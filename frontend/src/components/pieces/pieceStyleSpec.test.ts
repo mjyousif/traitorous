@@ -21,17 +21,15 @@ describe('PIECE_STYLE_SPECS', () => {
     ).toEqual(['nameplate']);
   });
 
-  it('uses distinct star placement modes for seated and flags while keeping compact and nameplate separate', () => {
+  it('uses distinct star anchors and pieceCarriesStar flags', () => {
     expect(
-      PIECE_STYLES.filter(
-        (s) => getPieceStyleSpec(s).starMode === 'carried-on-unit',
-      ),
-    ).toEqual(['seated']);
+      PIECE_STYLES.filter((s) => getPieceStyleSpec(s).starAnchor === 'unit'),
+    ).toEqual(['seated', 'flags']);
     expect(
-      PIECE_STYLES.filter((s) => getPieceStyleSpec(s).starMode === 'on-unit'),
-    ).toEqual(['flags']);
-    expect(
-      PIECE_STYLES.filter((s) => getPieceStyleSpec(s).starMode === 'separate'),
+      PIECE_STYLES.filter((s) => getPieceStyleSpec(s).starAnchor === 'star'),
     ).toEqual(['classic', 'compact', 'nameplate']);
+    expect(
+      PIECE_STYLES.filter((s) => getPieceStyleSpec(s).pieceCarriesStar),
+    ).toEqual(['seated', 'nameplate']);
   });
 });

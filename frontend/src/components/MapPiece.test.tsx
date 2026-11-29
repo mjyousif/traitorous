@@ -35,7 +35,9 @@ interface DrawOptions {
 function draw(options: DrawOptions = {}) {
   const { style = 'classic', pillName = 'Paris', pillAngle = 0 } = options;
   const pill =
-    style === 'nameplate' ? makePiecePill(pillName, 11, pillAngle) : null;
+    style === 'nameplate'
+      ? makePiecePill(pillName, 11, pillAngle, options.hasStar ?? false)
+      : null;
   const frame = getPieceFrame(style, options.flagDirection ?? 1, pill);
   const { container } = render(
     <svg>
@@ -325,6 +327,14 @@ describe('MapPiece: nameplate pills', () => {
     );
   });
 
+  it('places the star a fixed distance from the right end', () => {
+    const pill = makePiecePill('Paris', 11, 0, true);
+    const svg = draw({ style: 'nameplate', hasStar: true });
+    expect(
+      svg.querySelector(`g[transform="translate(${pill.width / 2 - 7}, 0)"]`),
+    ).not.toBeNull();
+  });
+
   it('rotates by the pill angle', () => {
     const svg = draw({ style: 'nameplate', pillAngle: 20 });
     expect(svg.querySelector(':scope > g')).toHaveAttribute(
@@ -333,13 +343,22 @@ describe('MapPiece: nameplate pills', () => {
     );
   });
 
-  it('leaves the supply star off the pill so it stays in its fixed map slot', () => {
+  it('shows a small supply star at the end only when the province has one', () => {
+    const withStar = draw({
+      style: 'nameplate',
+      hasStar: true,
+      starOwnerColor: '#123456',
+    });
     expect(
-      draw({
-        style: 'nameplate',
-        hasStar: true,
-        starOwnerColor: '#123456',
-      }).querySelector('circle[r="8.5"]'),
+      withStar.querySelector('g[transform^="translate("] circle[r="8.5"]'),
+    ).not.toBeNull();
+    expect(
+      withStar.querySelector('g[transform="scale(0.5)"] circle'),
+    ).toHaveAttribute('fill', '#123456');
+    expect(
+      draw({ style: 'nameplate', hasStar: false }).querySelector(
+        'circle[r="8.5"]',
+      ),
     ).toBeNull();
   });
 

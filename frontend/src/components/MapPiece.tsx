@@ -86,6 +86,7 @@ export function MapPiece({
         unitType={unitType}
         color={color}
         rim={rim}
+        starOwnerColor={starOwnerColor}
       />
     );
   }
@@ -111,7 +112,7 @@ export function MapPiece({
         variant={variant}
         scale={spec.discScale ?? 1}
       />
-      {spec.starMode === 'carried-on-unit' && showStar && (
+      {spec.pieceCarriesStar && showStar && (
         <g
           transform={`translate(${SEATED_STAR_OFFSET.x}, ${SEATED_STAR_OFFSET.y})`}
         >
