@@ -59,87 +59,71 @@ def test_lobby_read_does_not_download_game_states():
     asyncio.run(run_test())
 
 
-def test_lobby_row_keeps_seats_from_the_packed_summary():
-    summary = MultiplayerGameSummary(
-        game_id="lobby_row",
-        name="Seats",
-        status="active",
-        created_by="host@test.com",
-        created_at="2026-11-05T00:00:00Z",
-        participants={
-            "FRANCE": GameParticipant(
-                user_id="host",
-                email="host@test.com",
-                display_name="Host",
-                power=Power.FRANCE,
-                joined_at="2026-11-05T00:00:00Z",
-            )
-        },
-    )
+def test_lobby_row_decodes_normalized_participants_and_preview():
     row = {
         "room_code": "lobby_row",
-        "status": "in_progress",
-        "summary": summary.model_dump(mode="json"),
+        "name": "Seats",
+        "game_type": "PUBLIC",
+        "status": "active",
+        "has_passcode": False,
+        "board_preview": {"ownership": {"PAR": "FRANCE"}, "units": []},
+        "game_participants": [
+            {
+                "power": "FRANCE",
+                "user_id": None,
+                "guest_id": "host",
+                "guest_display_name": "Host",
+                "joined_at": "2026-11-05T00:00:00Z",
+                "surrendered": False,
+                "is_finalized": True,
+            }
+        ],
     }
 
-    assert list(build_summary_from_row(row).participants) == ["FRANCE"]
+    loaded = build_summary_from_row(row)
+    assert loaded is not None
+    assert list(loaded.participants) == ["FRANCE"]
+    assert loaded.finalized_powers == [Power.FRANCE]
+    assert loaded.board is not None and loaded.board.ownership["PAR"] == Power.FRANCE
 
 
-def test_load_reads_history_from_its_column_and_from_older_rows():
+def test_load_keeps_normalized_phase_history_lazy():
     async def run_test():
         game = build_scenario("standard_1901", Power.FRANCE, "history_rows")
         snapshot = game.model_dump(mode="json")
-        blob = {"state": snapshot, "summary": None, "passcode": None}
-        base = {"room_code": "history_rows", "status": "lobby", "name": "x"}
         env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
+        row = {
+            "room_code": "history_rows",
+            "name": "x",
+            "game_type": "PUBLIC",
+            "status": "active",
+            "current_phase_index": 12,
+            "game_participants": [],
+            "game_state": snapshot,
+        }
+        mock_client = AsyncMock(spec=httpx.AsyncClient)
+        mock_client.get.return_value = httpx.Response(status_code=200, json=[row])
+        with patch.dict(os.environ, env):
+            loaded = await load_game_from_db("history_rows", client=mock_client)
 
-        async def load_row(row):
-            mock_client = AsyncMock(spec=httpx.AsyncClient)
-            mock_client.get.return_value = httpx.Response(status_code=200, json=[row])
-            with patch.dict(os.environ, env):
-                return await load_game_from_db("history_rows", client=mock_client)
-
-        loaded_col = await load_row({**base, "game_state": blob, "history": [snapshot]})
-        assert len(loaded_col.history) == 1
-
-        loaded_blob = await load_row(
-            {**base, "game_state": {**blob, "history": [snapshot]}, "history": []}
-        )
-        assert len(loaded_blob.history) == 1
-
-        # Once migrated to normalized phases, current_phase_index > 0 keeps history lazy (None).
-        loaded_norm = await load_row(
-            {
-                **base,
-                "game_type": "PUBLIC",
-                "status": "active",
-                "current_phase_index": 12,
-                "game_participants": [],
-                "game_state": snapshot,
-            }
-        )
-        assert loaded_norm.phase_count == 12
-        assert loaded_norm.history is None
+        assert loaded is not None
+        assert loaded.phase_count == 12
+        assert loaded.history is None
 
     asyncio.run(run_test())
 
 
-def test_lobby_falls_back_to_whole_rows_if_supabase_refuses_the_columns():
+def test_lobby_raises_unavailable_if_supabase_rejects_projection():
     async def run_test():
-        row = {"room_code": "game_a", "name": "Alpha", "status": "lobby"}
-
-        async def get(url, headers=None, timeout=None):
-            if "select=*" in url:
-                return httpx.Response(status_code=200, json=[row])
-            return httpx.Response(status_code=400, json={"message": "failed to parse select"})
-
         mock_client = AsyncMock(spec=httpx.AsyncClient)
-        mock_client.get.side_effect = get
+        mock_client.get.return_value = httpx.Response(
+            status_code=400, json={"message": "failed to parse select"}
+        )
         env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
-        with patch.dict(os.environ, env):
-            summaries = await load_all_summaries_from_db(client=mock_client)
+        with patch.dict(os.environ, env), pytest.raises(SupabaseUnavailable):
+            await load_all_summaries_from_db(client=mock_client)
 
-        assert list(summaries) == ["game_a"]
+        assert mock_client.get.call_count == 1
 
     asyncio.run(run_test())
 
@@ -290,85 +274,65 @@ def test_load_profile_name_from_db_ignores_emails_and_validates_uuid():
     asyncio.run(run_test())
 
 
-def test_build_summary_from_row_backfills_creator_id_from_host_user_id():
+def test_build_summary_from_row_resolves_creator_id_from_host_or_guest():
     uid = "11111111-1111-1111-1111-111111111111"
-    row = {
-        "room_code": "backfill",
-        "host_user_id": uid,
-        "summary": {
-            "game_id": "backfill",
+    loaded = build_summary_from_row(
+        {
+            "room_code": "backfill",
             "name": "Backfill",
-            "created_by": "secret@example.com",
-            "created_at": "2026-11-05T00:00:00Z",
-        },
-    }
-    loaded = build_summary_from_row(row)
+            "game_type": "PUBLIC",
+            "status": "waiting",
+            "host_user_id": uid,
+            "game_participants": [],
+        }
+    )
     assert loaded is not None
     assert loaded.creator_id == uid
     assert loaded.created_by == ""
 
+    guest_loaded = build_summary_from_row(
+        {
+            "room_code": "guest_draft",
+            "name": "Guest Draft",
+            "game_type": "DRAFT",
+            "status": "active",
+            "creator_guest_id": "guest_99",
+            "game_participants": [],
+        }
+    )
+    assert guest_loaded is not None
+    assert guest_loaded.creator_id == "guest_99"
+    assert guest_loaded.is_sandbox is True and guest_loaded.is_draft is True
 
-def _private_row_with_unreadable_summary(room_code="secret_room"):
-    """A private game whose stored summary no longer validates, beside columns that say 'public'.
 
-    A save never writes `is_private`, `passcode` or the seats to their own columns, so those read
-    as a public, passcode-less, empty game.
-    """
-    broken = {
-        "game_id": room_code,
-        "name": "Private",
-        "created_at": "2026-11-05T00:00:00Z",
-        "is_private": True,
-        "has_passcode": True,
-        "participants": {"FRANCE": {"user_id": "alice"}},  # Missing fields: fails validation.
-    }
+def _unreadable_normalized_row(room_code="secret_room"):
+    """A normalized row whose game_participants cannot be validated."""
     return {
         "room_code": room_code,
         "name": "Private",
-        "status": "in_progress",
-        "is_private": False,
-        "game_state": {"summary": broken},
-        "summary": broken,
+        "game_type": "PRIVATE",
+        "status": "active",
+        "has_passcode": True,
+        "game_participants": [{"power": "NOT_A_POWER", "user_id": "alice"}],
     }
 
 
 def test_unreadable_stored_summary_is_withheld_not_replaced_by_a_public_one():
-    assert build_summary_from_row(_private_row_with_unreadable_summary()) is None
+    assert build_summary_from_row(_unreadable_normalized_row()) is None
+    assert build_summary_from_row({"room_code": "missing_type", "name": "Legacy"}) is None
 
 
 def test_unreadable_stored_summary_is_logged_as_a_warning(caplog):
     with caplog.at_level("WARNING", logger="diplomacy.database"):
-        build_summary_from_row(_private_row_with_unreadable_summary())
+        build_summary_from_row(_unreadable_normalized_row())
 
     assert any("secret_room" in r.message and r.levelname == "WARNING" for r in caplog.records)
-
-
-def test_row_without_any_stored_summary_still_reads_from_its_columns():
-    summary = build_summary_from_row(
-        {"room_code": "legacy", "name": "Old", "status": "lobby", "is_private": True}
-    )
-
-    assert summary is not None and summary.is_private
-
-
-def test_second_readable_summary_still_wins_over_an_unreadable_one():
-    good = MultiplayerGameSummary(
-        game_id="mixed", name="Mixed", created_at="2026-11-05T00:00:00Z", is_private=True
-    )
-    row = {
-        "room_code": "mixed",
-        "game_state": {"summary": {"game_id": "mixed"}},
-        "summary": good.model_dump(mode="json"),
-    }
-
-    assert build_summary_from_row(row).is_private
 
 
 def test_loading_a_game_with_an_unreadable_summary_is_unavailable_not_public():
     async def run_test():
         game = build_scenario("standard_1901", Power.FRANCE, "secret_room")
-        row = _private_row_with_unreadable_summary()
-        row["game_state"] = {**row["game_state"], "state": game.model_dump(mode="json")}
+        row = {**_unreadable_normalized_row(), "game_state": game.model_dump(mode="json")}
         mock_client = AsyncMock(spec=httpx.AsyncClient)
         mock_client.get.return_value = httpx.Response(status_code=200, json=[row])
         env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
@@ -381,8 +345,14 @@ def test_loading_a_game_with_an_unreadable_summary_is_unavailable_not_public():
 def test_lobby_read_marks_an_unreadable_summary_as_withheld():
     async def run_test():
         rows = [
-            _private_row_with_unreadable_summary(),
-            {"room_code": "fine", "name": "Fine", "status": "lobby"},
+            _unreadable_normalized_row(),
+            {
+                "room_code": "fine",
+                "name": "Fine",
+                "game_type": "PUBLIC",
+                "status": "waiting",
+                "game_participants": [],
+            },
         ]
         mock_client = AsyncMock(spec=httpx.AsyncClient)
         mock_client.get.return_value = httpx.Response(status_code=200, json=rows)

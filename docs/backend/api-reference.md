@@ -116,7 +116,7 @@ Returns the public multiplayer matches. A private campaign, a sandbox (saved or 
     "created_by": "Archduke",
     "creator_id": "usr_9988",
     "is_sandbox": false,
-    "status": "lobby",
+    "status": "waiting",
     "phase": "Movement",
     "season": "Spring",
     "year": 1901,

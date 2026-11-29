@@ -16,6 +16,7 @@ from storage.store import (
     GAMES,
 )
 from storage.supabase import (
+    LoadedGame,
     save_game_to_db,
 )
 
@@ -52,7 +53,7 @@ def test_cold_start_container_recovery_integration():
     # Mock DB load returning the saved state
     async def mock_load(game_id):
         if game_id == gid:
-            return (saved_state, saved_summary, [], None)
+            return LoadedGame(state=saved_state, summary=saved_summary, history=None, passcode=None)
         return None
 
     with patch.dict(

@@ -100,7 +100,19 @@ alter table public.profiles
   );
 
 -- Strip created_by, participant emails, UUID participant display_names, and admin_log emails/UUID actors
--- from public.multiplayer_games (top-level summary, game_state, and history snapshots).
+-- from public.multiplayer_games (skipped on replay after Phase 2 drops legacy summary/history columns).
+do $mig$
+begin
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public' and table_name = 'multiplayer_games' and column_name = 'summary'
+  ) and exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public' and table_name = 'multiplayer_games' and column_name = 'history'
+  ) then
+    execute $sql_clean$
 with cleaned as (
   select
     g.id,
@@ -353,4 +365,8 @@ where g.id = c.id
     g.summary is distinct from c.new_summary
     or g.game_state is distinct from c.new_game_state
     or g.history is distinct from c.new_history
-  );
+  )
+    $sql_clean$;
+  end if;
+end
+$mig$;

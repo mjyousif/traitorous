@@ -173,11 +173,13 @@ def test_supabase_and_press_queries_emit_telemetry(caplog: pytest.LogCaptureFixt
         "id": db_uuid,
         "room_code": "tele_game_1",
         "name": "Telemetry Match",
-        "status": "in_progress",
+        "game_type": "PUBLIC",
+        "status": "active",
         "phase": "Movement",
         "season": "Spring",
         "year": 1901,
-        "game_state": {"state": game.model_dump(mode="json")},
+        "game_state": game.model_dump(mode="json"),
+        "game_participants": [],
     }
     press_msg_2 = PressMessage(
         id="p2",

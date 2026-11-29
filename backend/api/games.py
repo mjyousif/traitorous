@@ -46,7 +46,7 @@ from storage.store import (
     resolve_game,
     sync_summary,
 )
-from storage.supabase import LoadedGame, SupabaseUnavailable
+from storage.supabase import SupabaseUnavailable
 from ws.connection_manager import (
     broadcast_lobby_update,
     manager,
@@ -187,7 +187,7 @@ async def delete_game(
     if not summary and supabase.is_persistence_enabled():
         loaded = await load_saved_game(game_id)
         if loaded:
-            summary = loaded.summary if isinstance(loaded, LoadedGame) else loaded[1]
+            summary = loaded.summary
 
     if not summary and game_id not in GAMES:
         return {"status": "deleted", "game_id": game_id}

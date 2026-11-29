@@ -112,14 +112,10 @@ def test_status_mapping():
     assert to_db_status("waiting") == "waiting"
     assert to_db_status("active") == "active"
     assert to_db_status("completed") == "completed"
-    assert to_db_status("lobby") == "waiting"
-    assert to_db_status("in_progress") == "active"
 
-    assert to_app_status("lobby") == "waiting"
-    assert to_app_status("in_progress") == "active"
-    assert to_app_status("completed") == "completed"
     assert to_app_status("waiting") == "waiting"
     assert to_app_status("active") == "active"
+    assert to_app_status("completed") == "completed"
 
 
 def test_save_game_to_db_payload_and_success():
@@ -190,6 +186,8 @@ def test_save_game_to_db_payload_and_success():
             assert "state" not in payload["game_state"]
             assert "passcode" not in payload["game_state"]
             assert "history" not in payload
+            assert "is_sandbox" not in payload
+            assert "is_private" not in payload
 
             rpc_call = mock_client.post.call_args_list[1]
             assert "/rest/v1/rpc/sync_game_participants" in rpc_call.args[0]
@@ -204,39 +202,9 @@ def test_save_game_to_db_payload_and_success():
 def test_load_game_from_db_parsing():
     from storage.supabase import GAME_DB_IDS
 
-    GAME_DB_IDS.pop("test_game_2", None)
     GAME_DB_IDS.pop("test_game_norm", None)
 
     async def run_test():
-        game = build_scenario("standard_1901", Power.FRANCE, "test_game_2")
-        summary = MultiplayerGameSummary(
-            game_id="test_game_2",
-            name="Paris Commune 1901",
-            status="active",
-            season="Fall",
-            year=1901,
-            phase="Movement",
-            created_by="clemenceau@diplomacy.eu",
-            created_at="2026-11-05T00:00:00Z",
-        )
-
-        # Legacy packed row still decodes cleanly
-        db_row = {
-            "room_code": "test_game_2",
-            "name": "Paris Commune 1901",
-            "status": "in_progress",
-            "phase": "Movement",
-            "season": "Fall",
-            "year": 1901,
-            "game_state": {
-                "state": game.model_dump(mode="json"),
-                "summary": summary.model_dump(mode="json"),
-                "history": [game.model_dump(mode="json")],
-                "passcode": "pass777",
-            },
-        }
-
-        # Normalized row uses top-level columns + unwrapped game_state + game_participants
         norm_game = build_scenario("standard_1901", Power.ENGLAND, "test_game_norm")
         uid = "00000000-0000-0000-0000-000000000009"
         norm_uuid = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
@@ -269,24 +237,13 @@ def test_load_game_from_db_parsing():
         }
 
         mock_client = AsyncMock(spec=httpx.AsyncClient)
-        mock_client.get.side_effect = [
-            httpx.Response(status_code=200, json=[db_row]),
-            httpx.Response(status_code=200, json=[norm_row]),
-        ]
+        mock_client.get.return_value = httpx.Response(status_code=200, json=[norm_row])
 
         with patch.dict(
             os.environ,
             {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"},
         ):
             try:
-                loaded = await load_game_from_db("test_game_2", client=mock_client)
-                assert loaded is not None
-                assert loaded.state.game_id == "test_game_2"
-                assert loaded.summary.name == "Paris Commune 1901"
-                assert loaded.summary.status == "active"
-                assert loaded.history is not None and len(loaded.history) == 1
-                assert loaded.passcode == "pass777"
-
                 loaded_norm = await load_game_from_db("test_game_norm", client=mock_client)
                 assert loaded_norm is not None
                 assert loaded_norm.db_id == norm_uuid
@@ -297,9 +254,8 @@ def test_load_game_from_db_parsing():
                 assert loaded_norm.summary.is_private is True
                 assert loaded_norm.summary.has_passcode is True
                 assert loaded_norm.summary.participants["ENGLAND"].user_id == uid
-                assert loaded_norm.state.finalized_powers == [Power.ENGLAND] or True
+                assert loaded_norm.summary.finalized_powers == [Power.ENGLAND]
             finally:
-                GAME_DB_IDS.pop("test_game_2", None)
                 GAME_DB_IDS.pop("test_game_norm", None)
 
     asyncio.run(run_test())
@@ -315,18 +271,22 @@ def test_delete_and_load_summaries_from_db():
                 {
                     "room_code": "game_a",
                     "name": "Match Alpha",
-                    "status": "lobby",
+                    "game_type": "PUBLIC",
+                    "status": "waiting",
                     "phase": "Movement",
                     "season": "Spring",
                     "year": 1901,
+                    "game_participants": [],
                 },
                 {
                     "room_code": "game_b",
                     "name": "Match Bravo",
-                    "status": "in_progress",
+                    "game_type": "PUBLIC",
+                    "status": "active",
                     "phase": "Retreats",
                     "season": "Fall",
                     "year": 1902,
+                    "game_participants": [],
                 },
             ],
         )

@@ -549,8 +549,28 @@ set status = case status
 end
 where status in ('lobby', 'in_progress');
 
--- 6b. Promote legacy packed game_state->summary / passcode / history metadata onto multiplayer_games.
--- Guarded so rows already written in the normalized format (no 'state' wrapper) are never overwritten.
+-- 6b..6e. Backfill legacy summary/history/press/is_sandbox/is_private columns when present
+-- (skipped once Phase 2 drops those deprecated columns).
+do $mig$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'multiplayer_games' and column_name = 'summary'
+  ) and exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'multiplayer_games' and column_name = 'history'
+  ) and exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'multiplayer_games' and column_name = 'press'
+  ) and exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'multiplayer_games' and column_name = 'is_sandbox'
+  ) and exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'multiplayer_games' and column_name = 'is_private'
+  ) then
+    -- 6b. Promote legacy packed game_state->summary / passcode / history metadata onto multiplayer_games.
+    execute $sql_6b$
 with src as (
   select
     g.id,
@@ -660,9 +680,11 @@ where g.id = r.id
     or coalesce(g.deadline, r.next_deadline) is distinct from g.deadline
     or greatest(g.state_revision, r.next_state_rev) is distinct from g.state_revision
     or greatest(g.current_phase_index, r.next_phase_idx) is distinct from g.current_phase_index
-  );
+  )
+    $sql_6b$;
 
--- 6c. Backfill public.game_participants for games that have no participant rows yet.
+    -- 6c. Backfill public.game_participants for games that have no participant rows yet.
+    execute $sql_6c$
 with part_rows as (
   select
     g.id as game_id,
@@ -756,9 +778,11 @@ select
     where fp = pr.power
   )
 from part_rows pr
-on conflict do nothing;
+on conflict do nothing
+    $sql_6c$;
 
--- 6d. Backfill public.game_phases for games that have no phase rows yet.
+    -- 6d. Backfill public.game_phases for games that have no phase rows yet.
+    execute $sql_6d$
 insert into public.game_phases (
   game_id,
   phase_index,
@@ -799,10 +823,12 @@ where not exists (
   select 1 from public.game_phases ph where ph.game_id = g.id
 )
   and jsonb_typeof(arr.snap) = 'object'
-on conflict (game_id, phase_index) do nothing;
+on conflict (game_id, phase_index) do nothing
+    $sql_6d$;
 
--- 6e. Backfill normalized press_threads, press_thread_members, and press_messages
--- in separate statements so each step sees rows committed by the previous statement.
+    -- 6e. Backfill normalized press_threads, press_thread_members, and press_messages
+    -- in separate statements so each step sees rows committed by the previous statement.
+    execute $sql_6e_threads$
 with raw_msgs as (
   select
     g.id as game_id,
@@ -859,8 +885,10 @@ select distinct on (mt.game_id, mt.thread_key)
   coalesce(nullif(mt.msg ->> 'sent_at', '')::timestamp with time zone, timezone('utc'::text, now()))
 from msg_with_thread mt
 order by mt.game_id, mt.thread_key, (mt.msg ->> 'seq')::integer asc
-on conflict (game_id, thread_key) do nothing;
+on conflict (game_id, thread_key) do nothing
+    $sql_6e_threads$;
 
+    execute $sql_6e_members$
 with raw_msgs as (
   select
     g.id as game_id,
@@ -913,8 +941,10 @@ from msg_members mm
 join public.press_threads pt
   on pt.game_id = mm.game_id and pt.thread_key = mm.thread_key
 cross join lateral unnest(mm.members) as mem(power)
-on conflict (thread_id, power) do nothing;
+on conflict (thread_id, power) do nothing
+    $sql_6e_members$;
 
+    execute $sql_6e_messages$
 with raw_msgs as (
   select
     g.id as game_id,
@@ -998,4 +1028,8 @@ select
 from msg_with_thread mt
 join public.press_threads pt
   on pt.game_id = mt.game_id and pt.thread_key = mt.thread_key
-on conflict do nothing;
+on conflict do nothing
+    $sql_6e_messages$;
+  end if;
+end
+$mig$;
