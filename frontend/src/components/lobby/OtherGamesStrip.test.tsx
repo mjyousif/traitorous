@@ -146,4 +146,55 @@ describe('OtherGamesStrip', () => {
     expect(props.onOpenSurrenderModal).toHaveBeenCalledTimes(3);
     expect(props.onEnterGame).not.toHaveBeenCalled();
   });
+
+  it('shows conveyor belt scroll controls when the track overflows and scrolls on click', () => {
+    setup();
+    expect(screen.queryByTestId('other-games-prev')).toBeNull();
+    expect(screen.queryByTestId('other-games-next')).toBeNull();
+
+    const belt = screen.getByTestId('other-games-belt');
+    let scrollLeft = 0;
+    Object.defineProperty(belt, 'clientWidth', {
+      configurable: true,
+      value: 500,
+    });
+    Object.defineProperty(belt, 'scrollWidth', {
+      configurable: true,
+      value: 1100,
+    });
+    Object.defineProperty(belt, 'scrollLeft', {
+      configurable: true,
+      get: () => scrollLeft,
+      set: (value: number) => {
+        scrollLeft = value;
+      },
+    });
+    belt.scrollBy = vi.fn(({ left }: ScrollToOptions) => {
+      scrollLeft = Math.max(0, Math.min(600, scrollLeft + (left ?? 0)));
+    }) as typeof belt.scrollBy;
+
+    fireEvent.scroll(belt);
+
+    const prev = screen.getByTestId('other-games-prev');
+    const next = screen.getByTestId('other-games-next');
+    expect(prev).toBeDisabled();
+    expect(next).toBeEnabled();
+
+    fireEvent.click(next);
+    expect(belt.scrollBy).toHaveBeenCalledWith({
+      left: 375,
+      behavior: 'smooth',
+    });
+    fireEvent.scroll(belt);
+    expect(prev).toBeEnabled();
+
+    fireEvent.click(next);
+    fireEvent.scroll(belt);
+    expect(next).toBeDisabled();
+
+    fireEvent.click(prev);
+    fireEvent.scroll(belt);
+    expect(prev).toBeEnabled();
+    expect(next).toBeEnabled();
+  });
 });
