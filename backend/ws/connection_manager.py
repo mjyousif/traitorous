@@ -129,6 +129,9 @@ class ConnectionManager:
     def disconnect_lobby(self, websocket: WebSocket) -> None:
         self.lobby_connections.discard(websocket)
 
+    def has_game_connections(self, game_id: str) -> bool:
+        return bool(self.game_connections.get(game_id))
+
     async def broadcast_game(
         self,
         game_id: str,

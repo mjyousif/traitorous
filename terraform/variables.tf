@@ -65,3 +65,10 @@ variable "custom_domains" {
   type        = list(string)
   default     = []
 }
+
+variable "internal_tick_secret" {
+  description = "Shared bearer secret authorizing POST /api/internal/tick-deadlines from Supabase pg_cron + pg_net"
+  type        = string
+  default     = ""
+  sensitive   = true
+}

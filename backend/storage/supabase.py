@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 import httpx
 from domain.board import Power
-from domain.game_state import GameState, MultiplayerGameSummary
+from domain.game_state import GameState, MultiplayerGameSummary, TimerStage
 from domain.ids import DEFAULT_GAME_ID
 from storage.supabase_codec import (
     APP_TO_DB_STATUS as APP_TO_DB_STATUS,
@@ -278,6 +278,18 @@ async def save_game_to_db(
     game_type = game_type_from_summary(summary)
     clean_passcode = passcode.strip() if isinstance(passcode, str) and passcode.strip() else None
     phase_idx = max(0, int(current_phase_index)) if current_phase_index is not None else 0
+    clock = state.timer
+    next_timer_epoch = (
+        clock.deadline
+        if clock is not None
+        and clock.stage in (TimerStage.RUNNING, TimerStage.VOTING)
+        and clock.deadline is not None
+        and not state.winner
+        and summary is not None
+        and not summary.is_sandbox
+        and summary.status == "active"
+        else None
+    )
 
     payload: dict[str, Any] = {
         "room_code": game_id,
@@ -289,6 +301,7 @@ async def save_game_to_db(
         "completed_at": summary.completed_at if summary else None,
         "last_moved_at": summary.last_moved_at if summary else None,
         "deadline": epoch_to_iso_timestamp(summary.deadline) if summary else None,
+        "next_timer_at": epoch_to_iso_timestamp(next_timer_epoch),
         "phase": state.phase,
         "season": state.season,
         "year": int(state.year),
@@ -367,6 +380,48 @@ async def delete_game_from_db(game_id: str, client: httpx.AsyncClient | None = N
     return ok
 
 
+async def load_overdue_game_ids(
+    now_iso: str,
+    *,
+    limit: int = 25,
+    client: httpx.AsyncClient | None = None,
+) -> list[str]:
+    """Return room codes of active multiplayer matches whose timer deadline has passed."""
+    if not is_persistence_enabled():
+        return []
+
+    base = f"{get_supabase_url()}/rest/v1/multiplayer_games"
+    encoded_now = quote(now_iso, safe="")
+    safe_limit = max(1, min(int(limit), 100))
+    filters = f"?status=eq.active&game_type=in.(PUBLIC,PRIVATE)&select=room_code&limit={safe_limit}"
+    url = f"{base}{filters}&next_timer_at=lte.{encoded_now}&order=next_timer_at.asc"
+    start, status_code = time.perf_counter(), 0
+    try:
+        resp = await _execute_http("get", url, get_headers(), client=client)
+        status_code = resp.status_code
+        if status_code == 400:
+            fallback_url = f"{base}{filters}&deadline=lte.{encoded_now}&order=deadline.asc"
+            resp = await _execute_http("get", fallback_url, get_headers(), client=client)
+            status_code = resp.status_code
+        if status_code != 200:
+            raise SupabaseUnavailable(f"HTTP {status_code} {resp.text}")
+        rows = resp.json()
+        if not isinstance(rows, list):
+            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+        record_supabase_query("load_overdue_games", "ok", status_code, _elapsed_ms(start))
+        return [
+            str(r["room_code"])
+            for r in rows
+            if isinstance(r, dict) and r.get("room_code") and r["room_code"] != DEFAULT_GAME_ID
+        ]
+    except SupabaseUnavailable:
+        record_supabase_query("load_overdue_games", "error", status_code, _elapsed_ms(start))
+        raise
+    except Exception as ex:
+        record_supabase_query("load_overdue_games", "error", status_code, _elapsed_ms(start))
+        raise SupabaseUnavailable(str(ex)) from ex
+
+
 __all__ = [
     "APP_TO_DB_STATUS",
     "DB_TO_APP_STATUS",
@@ -390,6 +445,7 @@ __all__ = [
     "is_valid_uuid",
     "load_all_summaries_from_db",
     "load_game_from_db",
+    "load_overdue_game_ids",
     "load_profile_name_from_db",
     "load_profile_names_from_db",
     "resolve_game_db_id",

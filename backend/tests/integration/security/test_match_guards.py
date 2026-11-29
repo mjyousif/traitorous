@@ -13,6 +13,7 @@ import time
 
 import jwt
 import pytest
+from api.internal import _require_internal_tick_auth
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from main import app
@@ -186,31 +187,66 @@ def test_a_stranger_cannot_touch_someone_elses_saved_sandbox(method, path, body)
     assert all(u.province != "PIC" for u in game.units)
 
 
+def _route_has_dep(route, dep) -> bool:
+    dependant = getattr(route, "dependant", None)
+    if dependant is not None and any(d.call is dep for d in dependant.dependencies):
+        return True
+    return any(d.dependency is dep for d in getattr(route, "dependencies", ()))
+
+
 def _api_routes_and_guard():
-    """Yield (path, guarded) for every HTTP route, however FastAPI stores included routers."""
+    """Yield (path, sandbox_guarded, tick_authed) for every HTTP route across FastAPI versions."""
     for route in app.routes:
         include = getattr(route, "include_context", None)
         if include is not None:
-            guarded = any(d.dependency is saved_sandbox_guard for d in include.dependencies)
+            inc_sandbox = any(d.dependency is saved_sandbox_guard for d in include.dependencies)
+            inc_tick = any(
+                d.dependency is _require_internal_tick_auth for d in include.dependencies
+            )
             for sub in route.original_router.routes:
-                yield sub.path, guarded
+                yield (
+                    sub.path,
+                    inc_sandbox or _route_has_dep(sub, saved_sandbox_guard),
+                    inc_tick or _route_has_dep(sub, _require_internal_tick_auth),
+                )
         elif isinstance(route, APIRoute):
             yield (
                 route.path,
-                any(d.call is saved_sandbox_guard for d in route.dependant.dependencies),
+                _route_has_dep(route, saved_sandbox_guard),
+                _route_has_dep(route, _require_internal_tick_auth),
             )
 
 
 def test_every_api_route_is_behind_the_saved_sandbox_guard():
     # main.py adds the guard to each router it includes. A router added without it would let
-    # anyone reach a saved sandbox through that router's routes.
+    # anyone reach a saved sandbox through that router's routes. Internal service routes carry no
+    # game_id, never operate on sandboxes, and authenticate with INTERNAL_TICK_SECRET instead of a
+    # Supabase user JWT (which saved_sandbox_guard -> get_current_user would reject).
+    internal_service_routes = {"/api/internal/tick-deadlines"}
     routes = list(_api_routes_and_guard())
-    api_paths = {path for path, _ in routes if path.startswith("/api")}
+    api_paths = {path for path, _, _ in routes if path.startswith("/api")}
     assert api_paths == {path for path in app.openapi()["paths"] if path.startswith("/api")}
     unguarded = sorted(
-        {path for path, guarded in routes if path.startswith("/api") and not guarded}
+        {
+            path
+            for path, sandbox_guarded, _ in routes
+            if path.startswith("/api")
+            and not sandbox_guarded
+            and path not in internal_service_routes
+        }
     )
     assert not unguarded, f"Routes without saved_sandbox_guard: {unguarded}"
+
+    found_internal = {path for path, _, _ in routes if path in internal_service_routes}
+    assert found_internal == internal_service_routes
+    missing_tick_auth = sorted(
+        {
+            path
+            for path, _, tick_authed in routes
+            if path in internal_service_routes and not tick_authed
+        }
+    )
+    assert not missing_tick_auth, f"Internal routes without tick auth: {missing_tick_auth}"
 
 
 def test_saved_sandboxes_socket_refuses_a_stranger():
