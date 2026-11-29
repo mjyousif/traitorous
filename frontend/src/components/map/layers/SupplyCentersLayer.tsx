@@ -7,15 +7,7 @@ import {
   type ProvinceInfo,
 } from '../../../types/diplomacy';
 import type { PieceStyle } from '../../../utils/displayPrefs';
-import { SupplyStar } from '../../MapPiece';
-
-const STAR_SCALE: Record<PieceStyle, number> = {
-  classic: 1,
-  seated: 0.85,
-  compact: 0.65,
-  flags: 0.72,
-  nameplate: 0.5,
-};
+import { getPieceStyleSpec, SupplyStar } from '../../MapPiece';
 
 export const SupplyCentersLayer = memo<{
   provinces: Record<string, ProvinceInfo>;
@@ -23,13 +15,12 @@ export const SupplyCentersLayer = memo<{
   pieceStyle: PieceStyle;
   occupied: string;
 }>(({ provinces, ownership, pieceStyle, occupied }) => {
-  // Name as piece draws each star beside its name or inside the pill instead
-  if (pieceStyle === 'nameplate') return null;
-
+  const spec = getPieceStyleSpec(pieceStyle);
   const layout = getMapLayout(pieceStyle);
-  const sharesUnitPoint = pieceStyle === 'seated' || pieceStyle === 'flags';
+  const usesUnitPoint = spec.starMode !== 'separate';
   // In Star seat the unit carries the star, so only empty centers are drawn here
-  const carried = pieceStyle === 'seated' ? new Set(occupied.split(',')) : null;
+  const carried =
+    spec.starMode === 'carried-on-unit' ? new Set(occupied.split(',')) : null;
   const hasOwnershipData = Object.keys(ownership).length > 0;
 
   return (
@@ -37,7 +28,7 @@ export const SupplyCentersLayer = memo<{
       {ALL_PROVINCE_GEOMETRIES.map((geom) => {
         const pInfo = provinces[geom.id];
         const entry = layout[geom.id];
-        const point = sharesUnitPoint ? entry?.unit : entry?.star;
+        const point = usesUnitPoint ? entry?.unit : entry?.star;
         if (
           !pInfo ||
           !pInfo.is_supply_center ||
@@ -55,7 +46,7 @@ export const SupplyCentersLayer = memo<{
           >
             <SupplyStar
               ownerColor={owner ? POWER_METADATA[owner].color : undefined}
-              scale={STAR_SCALE[pieceStyle]}
+              scale={spec.starScale}
             />
           </g>
         );

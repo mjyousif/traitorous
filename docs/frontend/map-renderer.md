@@ -91,15 +91,15 @@ The map is rendered as a layered SVG pipeline decomposed into memoized subcompon
   │      - Amber/gold highlights for sidebar hover, validation warnings, and vacant Winter home SCs
   │
   ├── 4. Province Names Layer (MapNamesLayer.tsx: MapNamesLayer):
-  │      - Classic: the original typesetting from StaticNamesLayer (AUTHENTIC_NAMES_SVG)
-  │      - Other styles: shared sea names and coast tags (`getSharedMapNamesSvg`,
-  │        allowing `compact` to nudge specific sea names and Bulgaria coast tags),
-  │        plus land names placed by the active layout, with a parchment halo
+  │      - Shared canonical sea names, coast tags (`getSharedMapNamesSvg`), and land names
+  │        (`CANONICAL_LAYOUT`), with a parchment halo (`nameplate` hides the label when
+  │        an occupied province's pill replaces it)
   │
   ├── 5. Supply Center Layer (SupplyCentersLayer.tsx: SupplyCentersLayer):
   │      - Circular markers with gold star / power crest
   │      - Distinguishes neutral vs power-owned centers
-  │      - Position, size and presence follow the active piece style
+  │      - Position, size and presence follow the active `PieceStyleSpec` (fixed canonical
+  │        slot for `compact` and `nameplate`, shared with the unit for `seated` and `flags`)
   │
   ├── 6. Order Vector Layer (layers/OrderArrowsLayer.tsx, one component per order in layers/orders/;
   │      data from hooks/useOrderOverlay.ts, curves from curveGeometry.ts: computeQuadraticCurve):
@@ -156,11 +156,11 @@ Each player chooses how pieces look from the display settings menu in the top ba
 
 | Style | Token | Supply center star | Names |
 | :--- | :--- | :--- | :--- |
-| `classic` | Full size (`r=17`) | Separate, at `scPos` | The original `AUTHENTIC_NAMES_SVG` |
-| `seated` (default) | 76% size | Shares the unit point. Alone when empty, on the token's rim when occupied | Fitted around the token |
-| `compact` | 65% size | Small separate coin | Fitted around the token and star |
-| `flags` | Base point with a flag on a pole, which may overhang borders and sea. `FLAG_SCALE` draws the cloth about as large as a classic token, and its frame (box, rings, badges, hit area) scales with it | Coin at the base | Fitted around the base and flag |
-| `nameplate` | None: the name lights up as a coloured pill | Inside the name or pill | The piece itself |
+| `classic` | Full size (`r=17`) | Separate, in its canonical slot | Canonical placement |
+| `seated` (default) | 76% size | Shares the unit point. Alone when empty, on the token's rim when occupied | Canonical placement |
+| `compact` | 65% size | Separate, in its canonical slot | Canonical placement |
+| `flags` | Base point with a flag on a pole (`flagDirection` derived automatically from the name box and board edge). `FLAG_SCALE` draws the cloth about as large as a classic token, and its frame scales with it | Coin at the unit's base | Canonical placement |
+| `nameplate` | None: the name lights up as a coloured pill (split-coast fleets anchor on `coastPositions`) | Separate, in its canonical slot | The piece itself when occupied |
 
 ![The four fitted piece styles with every province occupied](images/display-settings-piece-styles.jpg)
 
@@ -168,13 +168,13 @@ Marks show whether a piece is an army or a fleet: `icons` (crossed swords and a 
 
 ![The four army and fleet marks on Star seat pieces](images/display-settings-unit-marks.jpg)
 
-**Layouts (`data/mapLayouts.ts`)** hold each non-classic style's placements, recording only what differs from the province geometry (a province with no `unit` keeps its `unitPos`, one with no `star` keeps its `scPos`). `getSharedMapNamesSvg` also lets `compact` apply small map-coordinate offsets to specific sea names and Bulgaria's `SC`/`EC` coast tags without affecting `classic` or the other styles. Tight provinces such as Liverpool can't hold a token and a name at full size, so their tokens move and their names shrink, with a floor of 12 units (11 for Edinburgh, Denmark and Liverpool). A test checks every placement against the province outlines, so values can be edited by hand and the test reports any province that stops fitting. Text widths come from measured Libre Baskerville Bold metrics, which also size the pills at render time.
+**Canonical Layout (`data/mapLayouts.ts`) & Style Specs (`components/pieces/pieceStyleSpec.ts`)**: All piece styles—including `classic`—share one canonical layout (`CANONICAL_LAYOUT` and `getSharedMapNamesSvg`), which records only what differs from `EUROPE_PROVINCE_GEOMETRY` (a province with no `unit` keeps its `unitPos`, one with no `star` keeps its `scPos`). Tight provinces such as Liverpool can't hold a token and a name at full size, so their tokens move and their names shrink, with a floor of 12 units (11 for Edinburgh, Denmark and Liverpool). `computeFlagDirection` derives `1` or `-1` automatically from the canonical `name`, `unit`, and right board edge instead of maintaining a per-province flag table. Each style's differences—unit anchor (`unit` vs `name`), star placement (`separate`, `on-unit`, or `carried-on-unit`), disc/star/arrow scales, and whether occupied names are replaced—live declaratively in `PIECE_STYLE_SPECS`, keeping layout decoupled from piece rendering so custom maps only define one layout table. A test checks every canonical placement against the province outlines, so values can be edited by hand and the test reports any province that stops fitting. Text widths come from measured Libre Baskerville Bold metrics, which also size the pills at render time.
 
 **Drawing.** `MapPiece` is the only place piece bodies are drawn: units, simulation ghosts, winter builds and the previews in the settings menu all use it, so every style looks the same everywhere. Each style supplies a frame that sets ring sizes, badge offsets, banner positions, the step-aside offset for a dislodged unit, and an invisible hit area that keeps small pieces as easy to click as the original token. Rings follow each piece's real shape: a circle around a token, a rounded box around a whole flag (pole, cloth and the star at its foot, the frame's `box`), and the plate's own outline around a name plate, pointed at both ends for a fleet (`PieceOutline` takes the unit type for that). The point lookups read the active layout, so arrows, support lines, convoy paths and the floating unit menu all follow the pieces.
 
 ![Classic beside Star seat with every province occupied](images/display-settings-before-after.jpg)
 
-**Classic must stay pixel-identical to the original map.** With `letters`, its placements, frame values and disc shapes are the original numbers. The rims and highlights drawn around pieces are shared by every style and are not part of this. One known oddity is kept for this reason: `EUROPE_PROVINCE_GEOMETRY.CLY.unitPos` lies in the North Atlantic, so a Clyde unit draws on water in Classic. The other styles move it ashore.
+Because every style now binds onto the single canonical layout, `EUROPE_PROVINCE_GEOMETRY.CLY.unitPos` (which lies in the North Atlantic) is overridden ashore in `CANONICAL_ROWS` for `classic` as well, and switching styles no longer shifts province names or separate supply center stars.
 
 ---
 

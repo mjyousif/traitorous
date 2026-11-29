@@ -7,6 +7,7 @@ import type {
   PieceUnitType,
   PieceVariant,
 } from './pieces/pieceFrame';
+import { getPieceStyleSpec } from './pieces/pieceStyleSpec';
 import { DiscPiece } from './pieces/styles/DiscPiece';
 import { FlagPiece } from './pieces/styles/FlagPiece';
 import { PillPiece } from './pieces/styles/PillPiece';
@@ -36,13 +37,12 @@ export {
   type PieceVariant,
   pieceCarriesStar,
 } from './pieces/pieceFrame';
+export {
+  getPieceStyleSpec,
+  PIECE_STYLE_SPECS,
+  type PieceStyleSpec,
+} from './pieces/pieceStyleSpec';
 export { DEFAULT_RIM, HOVER_RIM, OWN_RIM, SupplyStar };
-
-const DISC_SCALE: Partial<Record<PieceStyle, number>> = {
-  classic: 1,
-  seated: 0.76,
-  compact: 0.65,
-};
 
 const SEATED_STAR_OFFSET: Point = { x: 11, y: 11 };
 const SEATED_STAR_SCALE = 0.62;
@@ -77,6 +77,7 @@ export function MapPiece({
   showStar = false,
   starOwnerColor,
 }: MapPieceProps) {
+  const spec = getPieceStyleSpec(style);
   if (frame.pill) {
     return (
       <PillPiece
@@ -85,7 +86,6 @@ export function MapPiece({
         unitType={unitType}
         color={color}
         rim={rim}
-        starOwnerColor={starOwnerColor}
       />
     );
   }
@@ -109,9 +109,9 @@ export function MapPiece({
         color={color}
         rim={rim}
         variant={variant}
-        scale={DISC_SCALE[style] ?? 1}
+        scale={spec.discScale ?? 1}
       />
-      {style === 'seated' && showStar && (
+      {spec.starMode === 'carried-on-unit' && showStar && (
         <g
           transform={`translate(${SEATED_STAR_OFFSET.x}, ${SEATED_STAR_OFFSET.y})`}
         >

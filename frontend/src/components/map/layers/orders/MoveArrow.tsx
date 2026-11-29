@@ -103,7 +103,7 @@ export function MoveArrow({
     supCount * 1.8 +
     (isSelectedOrHovered ? (historyView ? 2.2 : 1.2) : 0);
   const meta = POWER_METADATA[unit.power];
-  const ghostPiece = describePiece(target, order.target_coast, false);
+  const ghostPiece = describePiece(target, order.target_coast);
 
   return (
     <g

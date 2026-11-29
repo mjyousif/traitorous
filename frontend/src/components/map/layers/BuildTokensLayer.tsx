@@ -65,7 +65,7 @@ export function BuildTokensLayer({
         const cst = uType === 'F' ? bOrder?.origin_coast : null;
         const pt = getProvincePoint(homeProv, cst);
         const meta = POWER_METADATA[pwr];
-        const buildPiece = describePiece(homeProv, cst, false);
+        const buildPiece = describePiece(homeProv, cst);
 
         return (
           <g

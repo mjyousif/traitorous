@@ -414,7 +414,6 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(
             <MapNamesLayer
               pieceStyle={pieceStyle}
               provinces={provinces}
-              ownership={displayOwnership}
               occupied={occupiedProvinces}
             />
 

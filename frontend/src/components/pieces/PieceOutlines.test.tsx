@@ -50,7 +50,7 @@ describe('PieceOutline', () => {
   );
 
   it("follows a fleet plate's points instead of cutting them off", () => {
-    const pill = makePiecePill('Rumania', 12, 20, true);
+    const pill = makePiecePill('Rumania', 12, 20);
     const outline = draw(
       <PieceOutline
         frame={getPieceFrame('nameplate', 1, pill)}
@@ -72,7 +72,7 @@ describe('PieceOutline', () => {
   });
 
   it('draws a matching rounded plate around a pill', () => {
-    const pill = makePiecePill('Paris', 11, 30, false);
+    const pill = makePiecePill('Paris', 11, 30);
     const rect = draw(
       <PieceOutline
         frame={getPieceFrame('nameplate', 1, pill)}
@@ -134,7 +134,7 @@ describe('PieceHoldOutline', () => {
   });
 
   it("follows a fleet plate's points when it holds", () => {
-    const pill = makePiecePill('Rumania', 12, 0, true);
+    const pill = makePiecePill('Rumania', 12, 0);
     const svg = draw(
       <PieceHoldOutline
         frame={getPieceFrame('nameplate', 1, pill)}
@@ -153,11 +153,7 @@ describe('PieceHoldOutline', () => {
   });
 
   it('becomes the plate outline for a pill', () => {
-    const frame = getPieceFrame(
-      'nameplate',
-      1,
-      makePiecePill('Paris', 11, 0, false),
-    );
+    const frame = getPieceFrame('nameplate', 1, makePiecePill('Paris', 11, 0));
     const svg = draw(
       <PieceHoldOutline
         frame={frame}

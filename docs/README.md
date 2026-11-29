@@ -27,7 +27,8 @@ docs/
 │   ├── identity-and-auth.md               # Supabase JWTs, guest/demo sign-in, profiles & private passcodes
 │   ├── database.md                        # Supabase PostgreSQL schema (ER) & RLS boundaries
 │   ├── service-interactions.md            # Frontend-to-services topology, WS/HTTP flows & SPA routing
-│   └── data-models.md                     # Shared types, data contracts, schemas & serialization
+│   ├── data-models.md                     # Shared types, data contracts, schemas & serialization
+│   └── map-agnostic-engine.md             # Custom maps, MapDefinition, BoardTopology & style separation roadmap
 ├── features/
 │   ├── lobby-browse-and-filtering.md      # Public browser, paging/filters, My Games, Featured Hero & MiniMap
 │   ├── turn-clock.md                      # Movement voting, fixed phases, extensions, pause & deadline enforcement
@@ -69,6 +70,7 @@ docs/
 - [Database Setup & Row-Level Security](architecture/database.md): Mermaid ER diagram, JSONB storage design, and RLS security boundaries.
 - [Service Interactions & Frontend Communication](architecture/service-interactions.md): Frontend-to-backend/Supabase topology and sequence diagrams for Auth, WebSockets, Lobby, Sandbox, and `/game/<id>` routing.
 - [Data Models & Contracts](architecture/data-models.md): Authoritative schemas for `GameState`, `Order`, `Unit`, `ValidationIssue`, `PressMessage`, and `CampaignStatsResponse`.
+- [Map- & Nation-Agnostic Engine Architecture](architecture/map-agnostic-engine.md): Blueprint and roadmap for custom maps and nations (`MapDefinition`, `BoardTopology`, canonical layout + `PieceStyleSpec`, procedural geometry, and persistence).
 
 ## 2. Features & User Workflows
 

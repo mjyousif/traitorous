@@ -133,11 +133,7 @@ export function UnitToken({
       pieceStyle,
       Boolean(provinces[unit.province]?.is_supply_center),
     ) && !steppedAside;
-  const { frame, flagDirection } = describePiece(
-    unit.province,
-    unit.coast,
-    carriesStar,
-  );
+  const { frame, flagDirection } = describePiece(unit.province, unit.coast);
   const holdRing = isExplicitHold && !unit.is_dislodged;
   const bannerY = steppedAside ? frame.steppedAsideBannerY : frame.bannerY;
 
