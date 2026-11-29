@@ -140,7 +140,7 @@ erDiagram
 - **Normalized Press (`press_threads`, `press_thread_members`, `press_messages`, `press_read_cursors`)**: Each message appends one row in $O(1)$ under a deterministic `(game_id, thread_key)` thread, with a composite FK `(thread_id, game_id) -> press_threads(id, game_id)` preventing cross-game thread links. `press_read_cursors` stores one monotonic per-seat, per-channel high-water mark `(game_id, power, channel_key) -> last_read_seq` enforced by a `BEFORE UPDATE` trigger so unread counts sync across devices without per-message read rows.
 - **Authoritative Profiles & No-PII Constraints**: SQL `CHECK` constraints forbid `@` tokens in `creator_guest_id`, `guest_id`, and `guest_display_name`, and forbid storing `guest_display_name` on registered UUID seats. Registered display names live exclusively in `public.profiles` (`handle_new_user()` defaults invalid/email metadata to `'Envoy'`, enforced by `profiles_display_name_valid`).
 - **Optimistic Concurrency (`state_revision` & `board_revision`)**: `state_revision` increments on every authoritative state mutation; `board_revision` (inside `game_state`) increments on board/turn changes and is checked by `POST /api/admin/board-edit`.
-- **Two-Phase Migration Rollout**: Legacy columns `multiplayer_games.{summary, history, press, is_sandbox, is_private}` remain deprecated on disk during Phase 1 for zero-downtime Cloud Run deploys and are scheduled for removal in Phase 2.
+- **Canonical Columns Only**: Deprecated Phase 1 columns (`summary`, `history`, `press`, `is_sandbox`, `is_private`) and legacy wrapped `game_state.state` envelopes were removed in the Phase 2 contract migration (`20261129000000`).
 
 ---
 

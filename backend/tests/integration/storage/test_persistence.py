@@ -11,6 +11,7 @@ from storage.store import (
     UNSAVED_GAMES,
     cache_loaded_game,
 )
+from storage.supabase import LoadedGame
 from tests.integration.storage.helpers import (
     ARMY_PARIS_TO_BURGUNDY,
     BOB,
@@ -210,8 +211,13 @@ def test_overlapping_cold_start_reads_share_one_game_object(supabase):
     state = GameState.model_validate(first["game_state"])
     summary = MultiplayerGameSummary.model_validate(first["summary"])
 
-    winner = cache_loaded_game(game_id, (state, summary, [], None))
-    later = cache_loaded_game(game_id, (state.model_copy(deep=True), summary, [], None))
+    winner = cache_loaded_game(
+        game_id, LoadedGame(state=state, summary=summary, history=None, passcode=None)
+    )
+    later = cache_loaded_game(
+        game_id,
+        LoadedGame(state=state.model_copy(deep=True), summary=summary, history=None, passcode=None),
+    )
 
     assert later is winner
     assert GAMES[game_id] is winner

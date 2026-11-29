@@ -29,9 +29,6 @@ from storage.supabase_codec import (
     to_app_status,
     to_db_status,
 )
-from storage.supabase_codec import (
-    _serialize_summary_for_db as _serialize_summary_for_db,
-)
 from storage.supabase_http import (
     ROOM_CODE_REGEX as ROOM_CODE_REGEX,
 )
@@ -138,14 +135,6 @@ async def load_game_from_db(
     try:
         resp = await _execute_http("get", url, get_headers(), client=client)
         status_code = resp.status_code
-        if resp.status_code == 400:
-            # Legacy schema fallback when column projections aren't migrated yet.
-            fallback_url = (
-                f"{get_supabase_url()}/rest/v1/multiplayer_games"
-                f"?room_code=eq.{quote(game_id, safe='')}&select=*"
-            )
-            resp = await _execute_http("get", fallback_url, get_headers(), client=client)
-            status_code = resp.status_code
         if resp.status_code != 200:
             raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
         rows = resp.json()
@@ -160,10 +149,10 @@ async def load_game_from_db(
         if db_id:
             GAME_DB_IDS[game_id] = db_id
 
-        raw_gs = row.get("game_state", {})
-        packed = isinstance(raw_gs, dict) and "state" in raw_gs
-        state_data = raw_gs["state"] if packed else raw_gs
-        passcode = row.get("passcode") or (raw_gs.get("passcode") if packed else None)
+        state_data = row.get("game_state")
+        if not isinstance(state_data, dict):
+            raise SupabaseUnavailable(f"The stored game_state of '{game_id}' is unreadable.")
+        passcode = row.get("passcode")
 
         state = GameState.model_validate(state_data)
         if row.get("state_revision") is not None:
@@ -177,22 +166,11 @@ async def load_game_from_db(
                 summary.surrendered_powers.append(sp)
 
         phase_count = int(row.get("current_phase_index") or 0)
-        history: list[GameState] | None = None
-        legacy_hist = row.get("history") or (raw_gs.get("history") if packed else None)
-        if phase_count == 0 and isinstance(legacy_hist, list) and legacy_hist:
-            history = []
-            for h in legacy_hist:
-                try:
-                    history.append(GameState.model_validate(h))
-                except Exception as ex:
-                    logger.debug("Skipping unparseable history entry for %s: %s", game_id, ex)
-            phase_count = len(history)
-
         record_supabase_query("load_game", "ok", status_code, _elapsed_ms(start))
         return LoadedGame(
             state=state,
             summary=summary,
-            history=history,
+            history=None,
             passcode=passcode,
             phase_count=phase_count,
             db_id=db_id,
@@ -223,10 +201,6 @@ async def load_all_summaries_from_db(
     try:
         resp = await _execute_http("get", query_url, headers, client=client)
         status_code = resp.status_code
-        if resp.status_code == 400:
-            logger.warning("Supabase refused the lobby columns, reading whole rows: %s", resp.text)
-            resp = await _execute_http("get", f"{base_url}*", headers, client=client)
-            status_code = resp.status_code
         if resp.status_code != 200:
             raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
         rows = resp.json()
@@ -309,8 +283,6 @@ async def save_game_to_db(
         "room_code": game_id,
         "name": (summary.name if summary and summary.name else f"Match {game_id}").strip(),
         "game_type": game_type,
-        "is_sandbox": game_type in ("SANDBOX", "DRAFT"),
-        "is_private": game_type == "PRIVATE",
         "status": to_db_status(summary.status if summary else "waiting"),
         "scenario_id": state.scenario_id or "standard_1901",
         "winner": state.winner.value if state.winner else None,
@@ -406,7 +378,6 @@ __all__ = [
     "LoadedGame",
     "SupabaseUnavailable",
     "_serialize_state_for_db",
-    "_serialize_summary_for_db",
     "build_summary_from_row",
     "close_http_client",
     "delete_game_from_db",

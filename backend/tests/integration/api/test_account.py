@@ -124,43 +124,42 @@ def test_hydrate_summary_profiles_resolves_registered_names(clean_profiles):
     assert summary.participants["AUSTRIA"].display_name == "GuestPlayer"
 
 
-def test_serialize_summary_for_db_strips_uuid_display_name(clean_profiles):
-    from storage.supabase import _serialize_summary_for_db, build_summary_from_row
+def test_normalized_participant_rpc_and_summary_strip_uuid_display_name(clean_profiles):
+    from storage.supabase import build_summary_from_row, serialize_participant_for_rpc
 
     uid = "11111111-1111-1111-1111-111111111111"
-    summary = MultiplayerGameSummary(
-        game_id="g_norm",
-        name="Norm Test",
-        created_by="a@test.com",
-        creator_id=uid,
-        created_at="2026-01-01T00:00:00Z",
-        participants={
-            "FRANCE": GameParticipant(
-                user_id=uid,
-                display_name="Talleyrand",
-                power=Power.FRANCE,
-                joined_at="2026-01-01T00:00:00Z",
-            ),
-            "ITALY": GameParticipant(
-                user_id="guest",
-                display_name="GuestPlayer",
-                power=Power.ITALY,
-                joined_at="2026-01-01T00:00:00Z",
-            ),
-        },
+    france_part = GameParticipant(
+        user_id=uid,
+        display_name="Talleyrand",
+        power=Power.FRANCE,
+        joined_at="2026-01-01T00:00:00Z",
+    )
+    italy_part = GameParticipant(
+        user_id="guest",
+        display_name="GuestPlayer",
+        power=Power.ITALY,
+        joined_at="2026-01-01T00:00:00Z",
     )
 
-    serialized = _serialize_summary_for_db(summary)
-    assert "created_by" not in serialized
-    assert "email" not in serialized["participants"]["FRANCE"]
-    assert "email" not in serialized["participants"]["ITALY"]
-    assert "display_name" not in serialized["participants"]["FRANCE"]
-    assert serialized["participants"]["ITALY"]["display_name"] == "GuestPlayer"
+    france_seat = serialize_participant_for_rpc(france_part, is_finalized=False)
+    italy_seat = serialize_participant_for_rpc(italy_part, is_finalized=False)
+    assert france_seat["user_id"] == uid
+    assert france_seat["guest_display_name"] is None
+    assert italy_seat["guest_id"] == "guest"
+    assert italy_seat["guest_display_name"] == "GuestPlayer"
 
     PROFILE_NAMES[uid] = "Talleyrand"
     reloaded = build_summary_from_row(
-        {"room_code": "g_norm", "game_state": {"summary": serialized}}
+        {
+            "room_code": "g_norm",
+            "name": "Norm Test",
+            "game_type": "PUBLIC",
+            "status": "waiting",
+            "host_user_id": uid,
+            "game_participants": [france_seat, italy_seat],
+        }
     )
+    assert reloaded is not None
     hydrate_summary_profiles(reloaded)
     assert reloaded.participants["FRANCE"].display_name == "Talleyrand"
     assert reloaded.participants["ITALY"].display_name == "GuestPlayer"

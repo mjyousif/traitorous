@@ -35,20 +35,16 @@ PHASE_EXCLUDED_FIELDS = {
     "admin_log",
 }
 
-# Status mapping: Phase 1 writes canonical app statuses directly; DB->App still accepts legacy labels.
+# Canonical application/DB match statuses (legacy lobby/in_progress dropped in Phase 2).
 APP_TO_DB_STATUS = {
     "waiting": "waiting",
     "active": "active",
     "completed": "completed",
-    "lobby": "waiting",
-    "in_progress": "active",
 }
 DB_TO_APP_STATUS = {
-    "lobby": "waiting",
-    "in_progress": "active",
-    "completed": "completed",
     "waiting": "waiting",
     "active": "active",
+    "completed": "completed",
 }
 
 VALID_GAME_TYPES = {"PUBLIC", "PRIVATE", "SANDBOX", "DRAFT"}
@@ -210,18 +206,25 @@ def _decode_normalized_participants(
     return participants, finalized, surrendered
 
 
-def _build_normalized_summary(row: dict[str, Any]) -> MultiplayerGameSummary | None:
+def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None:
+    """Build a MultiplayerGameSummary from a normalized `multiplayer_games` row.
+
+    Returns None when stored summary/participant/preview data cannot be validated so a broken
+    private game is withheld rather than exposed as public/unprotected.
+    """
     room_code = row.get("room_code", "")
     try:
-        if "game_type" in row and row.get("game_type") is not None:
-            gt = str(row["game_type"]).upper()
-            if gt not in VALID_GAME_TYPES:
-                raise ValueError(f"Unknown game_type {gt!r}")
-            is_private, is_sandbox, is_draft = flags_from_game_type(gt)
-        else:
-            is_private = bool(row.get("is_private", False))
-            is_sandbox = bool(row.get("is_sandbox", False))
-            is_draft = bool(row.get("is_draft", False))
+        raw_gt = row.get("game_type")
+        if raw_gt is None:
+            raise ValueError("Missing game_type")
+        gt = str(raw_gt).upper()
+        if gt not in VALID_GAME_TYPES:
+            raise ValueError(f"Unknown game_type {gt!r}")
+        is_private, is_sandbox, is_draft = flags_from_game_type(gt)
+
+        raw_status = str(row.get("status") or "waiting")
+        if raw_status not in DB_TO_APP_STATUS:
+            raise ValueError(f"Unknown status {raw_status!r}")
 
         participants, finalized, surrendered = _decode_normalized_participants(
             row.get("game_participants")
@@ -242,7 +245,7 @@ def _build_normalized_summary(row: dict[str, Any]) -> MultiplayerGameSummary | N
         return MultiplayerGameSummary(
             game_id=room_code,
             name=row.get("name") or f"Match {room_code}",
-            status=to_app_status(row.get("status", "waiting")),
+            status=to_app_status(raw_status),
             winner=parsed_winner,
             completed_at=row.get("completed_at"),
             season=row.get("season", "Spring"),
@@ -264,75 +267,11 @@ def _build_normalized_summary(row: dict[str, Any]) -> MultiplayerGameSummary | N
         )
     except Exception as ex:
         logger.warning(
-            "Stored normalized summary of '%s' is unreadable, so the game is withheld: %s",
+            "Stored summary of '%s' is unreadable, so the game is withheld: %s",
             room_code,
             ex,
         )
         return None
-
-
-def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None:
-    """Build a MultiplayerGameSummary from a normalized Postgres row (or legacy fallback).
-
-    Returns None when stored summary/participant/preview data cannot be validated so a broken
-    private game is withheld rather than exposed as public/unprotected.
-    """
-    if "game_participants" in row or "game_type" in row:
-        # Guard: if a legacy row has an explicitly broken legacy summary AND empty normalized
-        # columns (e.g. mixed migration state), check legacy summary first only when no
-        # normalized participants/type were ever populated.
-        if row.get("game_type") is not None or row.get("game_participants") is not None:
-            return _build_normalized_summary(row)
-
-    room_code = row.get("room_code", "")
-    raw_blob = row.get("game_state") or {}
-    packed = raw_blob.get("summary") if isinstance(raw_blob, dict) else None
-    stored = False
-    for candidate in (packed, row.get("summary")):
-        if isinstance(candidate, dict) and candidate:
-            stored = True
-            try:
-                summary = MultiplayerGameSummary.model_validate(candidate)
-                if not summary.creator_id and row.get("host_user_id"):
-                    summary.creator_id = str(row["host_user_id"])
-                if "@" in (summary.created_by or "") or is_valid_uuid(summary.creator_id):
-                    summary.created_by = ""
-                return summary
-            except Exception as ex:
-                logger.warning(
-                    "Stored summary of '%s' is unreadable, so the game is withheld: %s",
-                    room_code,
-                    ex,
-                )
-    if stored:
-        return None
-
-    raw_winner = row.get("winner")
-    parsed_winner: Power | None = None
-    if raw_winner:
-        try:
-            parsed_winner = Power(raw_winner)
-        except ValueError:
-            parsed_winner = None
-    return MultiplayerGameSummary(
-        game_id=room_code,
-        name=row.get("name") or f"Match {room_code}",
-        status=to_app_status(row.get("status", "waiting")),
-        winner=parsed_winner,
-        completed_at=row.get("completed_at"),
-        season=row.get("season", "Spring"),
-        year=int(row.get("year", 1901)),
-        phase=row.get("phase", "Movement"),
-        created_by="",
-        creator_id=str(row.get("host_user_id")) if row.get("host_user_id") else None,
-        created_at=row.get("created_at") or datetime.now(timezone.utc).isoformat(),
-        participants={},
-        finalized_powers=[],
-        is_sandbox=bool(row.get("is_sandbox", False)),
-        is_draft=bool(row.get("is_draft", False)),
-        is_private=bool(row.get("is_private", False)),
-        has_passcode=bool(row.get("passcode")),
-    )
 
 
 def serialize_participant_for_rpc(part: GameParticipant, *, is_finalized: bool) -> dict[str, Any]:
@@ -379,20 +318,6 @@ def _scrub_state_dict(data: dict[str, Any]) -> dict[str, Any]:
             _EMAIL_TOKEN_RE.sub("Envoy", line) if isinstance(line, str) and "@" in line else line
             for line in turn_history
         ]
-    return data
-
-
-def _serialize_summary_for_db(summary: MultiplayerGameSummary) -> dict[str, Any]:
-    """Strip denormalized names and emails; public.profiles keyed by UUID is authoritative."""
-    data = summary.model_dump(mode="json")
-    data.pop("created_by", None)
-    participants = data.get("participants")
-    if isinstance(participants, dict):
-        for part in participants.values():
-            if isinstance(part, dict):
-                part.pop("email", None)
-                if is_valid_uuid(part.get("user_id")) or "@" in str(part.get("display_name") or ""):
-                    part.pop("display_name", None)
     return data
 
 

@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from main import app
 from storage.store import GAME_HISTORY, GAME_SUMMARIES, GAMES, evict_game
+from storage.supabase_codec import LoadedGame
 from tests.integration.api.helpers import (
     _auth_headers,
     _finalize,
@@ -356,7 +357,7 @@ def test_api_test_seed_scenarios_and_security(monkeypatch):
 
     async def _fake_load(gid: str):
         if gid == mp_gid:
-            return (saved_state, saved_summary, [], None)
+            return LoadedGame(state=saved_state, summary=saved_summary, history=[], passcode=None)
         return None
 
     monkeypatch.setattr("storage.supabase.load_game_from_db", _fake_load)

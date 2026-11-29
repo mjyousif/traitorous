@@ -260,27 +260,3 @@ def test_a_turn_resolved_during_a_save_still_saves_its_phase():
         clear_phase_tracking(game_id)
 
     asyncio.run(run_test())
-
-
-def test_history_kept_inside_an_older_row_migrates_to_game_phases_on_next_save(supabase):
-    game_id = _create_game()
-    _join(game_id, "GERMANY", BOB)
-    _resolve_turn(game_id)
-    # Simulate an un-migrated legacy row whose single resolved phase lived inside legacy_history.
-    supabase.rows[game_id]["legacy_history"] = [
-        supabase.phases[game_id][0]["snapshot"],
-    ]
-    supabase.phases.pop(game_id, None)
-    supabase.rows[game_id]["current_phase_index"] = 0
-    _restart_container(game_id)
-
-    client.get(f"/api/game?game_id={game_id}")
-    assert game_id in HISTORY_UNSAVED
-    supabase.saved_phase_batches.clear()
-
-    client.post(f"/api/unfinalize?game_id={game_id}", json={"power": "FRANCE"})
-    client.post(f"/api/unfinalize?game_id={game_id}", json={"power": "GERMANY"})
-
-    assert supabase.saved_phase_batches == [[0]]
-    assert list(supabase.phases[game_id]) == [0]
-    assert game_id not in HISTORY_UNSAVED

@@ -17,7 +17,6 @@ from domain.ids import DEFAULT_GAME_ID
 from engine.adjudicator.territory import displayed_owners
 from engine.reachability import compute_unit_options
 from fastapi import HTTPException, status
-from storage import phases as phases_storage
 from storage import supabase
 from storage.phases import (
     GAME_HISTORY as GAME_HISTORY,
@@ -279,7 +278,7 @@ async def persist_game(game_id: str) -> None:
         UNSAVED_GAMES.discard(game_id)
 
 
-async def load_saved_game(game_id: str) -> LoadedGame | tuple | None:
+async def load_saved_game(game_id: str) -> LoadedGame | None:
     """Read a game from Supabase, answering 503 rather than treating a failed read as no game."""
     try:
         return await supabase.load_game_from_db(game_id)
@@ -290,21 +289,17 @@ async def load_saved_game(game_id: str) -> LoadedGame | tuple | None:
         ) from ex
 
 
-def cache_loaded_game(game_id: str, loaded: LoadedGame | tuple) -> GameState:
+def cache_loaded_game(game_id: str, loaded: LoadedGame) -> GameState:
     """Hold a game read from Supabase in memory and return the copy every request must share."""
     if game_id in GAMES:
         return GAMES[game_id]
-    if isinstance(loaded, LoadedGame):
-        state = loaded.state
-        summary = loaded.summary
-        history = loaded.history
-        passcode = loaded.passcode
-        phase_count = loaded.phase_count
-        if loaded.db_id:
-            GAME_DB_IDS[game_id] = loaded.db_id
-    else:
-        state, summary, history, passcode = loaded
-        phase_count = len(history) if history else 0
+    state = loaded.state
+    summary = loaded.summary
+    history = loaded.history
+    passcode = loaded.passcode
+    phase_count = loaded.phase_count
+    if loaded.db_id:
+        GAME_DB_IDS[game_id] = loaded.db_id
 
     # Options are never saved (see DERIVED_STATE_FIELDS), so rebuild them from the board.
     state.unit_options = compute_unit_options(
@@ -316,10 +311,6 @@ def cache_loaded_game(game_id: str, loaded: LoadedGame | tuple) -> GameState:
         GAME_SUMMARIES[game_id] = summary
         _LAST_PARTICIPANTS_SIG[game_id] = _participants_signature(summary, state)
     set_loaded_phase_state(game_id, phase_count=phase_count, history=history)
-    if history:
-        # Legacy packed rows loaded with inline history will migrate into game_phases on next save.
-        phases_storage.PENDING_PHASE_UPSERTS[game_id] = {i: s for i, s in enumerate(history)}
-        HISTORY_UNSAVED.add(game_id)
     if passcode:
         GAME_PASSCODES[game_id] = passcode
     SANDBOX_CHECKPOINTS[game_id] = None

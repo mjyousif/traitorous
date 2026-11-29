@@ -174,21 +174,12 @@ class FakeSupabase:
             return None
         state = GameState.model_validate(row["game_state"])
         summary = MultiplayerGameSummary.model_validate(row["summary"])
-        legacy_raw = row.get("legacy_history")
-        legacy_hist = (
-            [GameState.model_validate(h) for h in legacy_raw]
-            if isinstance(legacy_raw, list) and legacy_raw
-            else None
-        )
-        phase_count = (
-            len(legacy_hist) if legacy_hist is not None else int(row.get("current_phase_index", 0))
-        )
         return LoadedGame(
             state=state,
             summary=summary,
-            history=legacy_hist,
+            history=None,
             passcode=row.get("passcode"),
-            phase_count=phase_count,
+            phase_count=int(row.get("current_phase_index", 0)),
             db_id=row["id"],
         )
 
