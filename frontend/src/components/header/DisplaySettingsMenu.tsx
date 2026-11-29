@@ -38,20 +38,18 @@ function PieceStylePreview({
   mark: UnitMark;
 }) {
   const spec = getPieceStyleSpec(style);
-  const pill = style === 'nameplate' ? makePiecePill('Rome', 11.5, 0) : null;
+  const pill =
+    style === 'nameplate' ? makePiecePill('Rome', 12, 0, true) : null;
   const frame = getPieceFrame(style, 1, pill);
   const pieceX = style === 'flags' ? -10 : style === 'nameplate' ? 0 : -6;
-  const pieceY = style === 'flags' ? 13 : style === 'nameplate' ? -5 : 0;
-  const starPos =
-    spec.starMode === 'carried-on-unit'
-      ? null
-      : spec.starMode === 'on-unit'
-        ? { x: pieceX, y: pieceY }
-        : style === 'classic'
-          ? { x: 21, y: 9 }
-          : style === 'nameplate'
-            ? { x: 0, y: 12 }
-            : { x: 19, y: 7 };
+  const pieceY = style === 'flags' ? 13 : 0;
+  const starPos = spec.pieceCarriesStar
+    ? null
+    : spec.starAnchor === 'unit'
+      ? { x: pieceX, y: pieceY }
+      : style === 'classic'
+        ? { x: 21, y: 9 }
+        : { x: 19, y: 7 };
 
   return (
     <svg
@@ -72,8 +70,8 @@ function PieceStylePreview({
           unitType="A"
           color={PREVIEW_COLOR}
           frame={frame}
-          hasStar={spec.starMode === 'on-unit'}
-          showStar={spec.starMode === 'carried-on-unit'}
+          hasStar={spec.starAnchor === 'unit' && !spec.pieceCarriesStar}
+          showStar={spec.pieceCarriesStar}
           starOwnerColor={PREVIEW_COLOR}
         />
       </g>

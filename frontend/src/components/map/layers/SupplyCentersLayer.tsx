@@ -17,10 +17,9 @@ export const SupplyCentersLayer = memo<{
 }>(({ provinces, ownership, pieceStyle, occupied }) => {
   const spec = getPieceStyleSpec(pieceStyle);
   const layout = getMapLayout(pieceStyle);
-  const usesUnitPoint = spec.starMode !== 'separate';
-  // In Star seat the unit carries the star, so only empty centers are drawn here
-  const carried =
-    spec.starMode === 'carried-on-unit' ? new Set(occupied.split(',')) : null;
+  const usesUnitPoint = spec.starAnchor === 'unit';
+  // In styles that carry the star on the piece, only empty centers are drawn here
+  const carried = spec.pieceCarriesStar ? new Set(occupied.split(',')) : null;
   const hasOwnershipData = Object.keys(ownership).length > 0;
 
   return (

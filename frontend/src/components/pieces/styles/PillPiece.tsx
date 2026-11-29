@@ -1,9 +1,10 @@
 import { MAP_NAME_FONT } from '../../../data/mapTextMetrics';
 import type { UnitMark } from '../../../utils/displayPrefs';
-import { UnitMarkGlyph } from '../marks';
+import { SupplyStar, UnitMarkGlyph } from '../marks';
 import { PILL_POINT, type PiecePill, type PieceUnitType } from '../pieceFrame';
 
 const PILL_MARK_SCALE = 0.56;
+const PILL_STAR_SCALE = 0.5;
 
 export function PillPiece({
   pill,
@@ -11,12 +12,14 @@ export function PillPiece({
   unitType,
   color,
   rim,
+  starOwnerColor,
 }: {
   pill: PiecePill;
   mark: UnitMark;
   unitType: PieceUnitType;
   color: string;
   rim: string;
+  starOwnerColor?: string;
 }) {
   const halfWidth = pill.width / 2;
   const halfHeight = pill.height / 2;
@@ -61,6 +64,11 @@ export function PillPiece({
       >
         {pill.name}
       </text>
+      {pill.hasStar && (
+        <g transform={`translate(${halfWidth - 7}, 0)`}>
+          <SupplyStar ownerColor={starOwnerColor} scale={PILL_STAR_SCALE} />
+        </g>
+      )}
     </g>
   );
 }

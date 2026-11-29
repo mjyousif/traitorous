@@ -40,6 +40,7 @@ export interface PieceGeometry {
   describePiece: (
     province: string,
     coast?: string | null,
+    showStar?: boolean,
   ) => { flagDirection: FlagDirection; frame: PieceFrame };
   /** A unit's point, stepped aside if it was dislodged by a unit now in its province. */
   getUnitPoint: (unit: Unit) => Point;
@@ -96,7 +97,7 @@ export function usePieceGeometry({
 
   /** How a piece standing in this province is drawn in the active style. */
   const describePiece = useCallback(
-    (province: string, coast?: string | null) => {
+    (province: string, coast?: string | null, showStar = false) => {
       const entry = layout[province];
       const flagDirection = entry?.flagDirection ?? 1;
       if (pieceStyle !== 'nameplate') {
@@ -111,6 +112,7 @@ export function usePieceGeometry({
         coast ? `${baseName} ${coast}` : baseName,
         entry?.name?.size ?? 12.5,
         coast ? 0 : (entry?.name?.angle ?? 0),
+        showStar,
       );
       return {
         flagDirection,

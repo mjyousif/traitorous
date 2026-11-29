@@ -88,6 +88,8 @@ describe('usePieceGeometry', () => {
       EUROPE_PROVINCE_GEOMETRY.STP.coastPositions?.NC,
     );
     expect(g.describePiece('PAR', null).frame.pill?.name).toBe('Paris');
+    expect(g.describePiece('PAR', null).frame.pill?.hasStar).toBe(false);
+    expect(g.describePiece('PAR', null, true).frame.pill?.hasStar).toBe(true);
     expect(g.describePiece('STP', 'NC').frame.pill?.name).toBe(
       'St. Petersburg NC',
     );

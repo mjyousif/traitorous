@@ -12,15 +12,17 @@ export type PieceVariant = 'unit' | 'ghost' | 'build';
 const PILL_MARK_ROOM = 18;
 /** A fleet's name plate tapers to a point at each end, this fraction of half its height. */
 export const PILL_POINT = 0.7;
+const PILL_STAR_ROOM = 13;
 const PILL_END_ROOM = 8;
 
 export interface PiecePill {
   name: string;
   fontSize: number;
   angle: number;
+  hasStar: boolean;
   width: number;
   height: number;
-  /** Where the name sits, so the mark has room at the left end. */
+  /** Where the name sits, so the mark and star have room at the ends. */
   textX: number;
 }
 
@@ -28,28 +30,29 @@ export function makePiecePill(
   name: string,
   fontSize: number,
   angle: number,
+  hasStar = false,
 ): PiecePill {
+  const endRoom = hasStar ? PILL_STAR_ROOM : PILL_END_ROOM;
   return {
     name,
     fontSize,
     angle,
-    width: measureMapName(name, fontSize) + PILL_MARK_ROOM + PILL_END_ROOM,
+    hasStar,
+    width: measureMapName(name, fontSize) + PILL_MARK_ROOM + endRoom,
     height: fontSize + 6,
-    textX: (PILL_MARK_ROOM - PILL_END_ROOM) / 2,
+    textX: (PILL_MARK_ROOM - endRoom) / 2,
   };
 }
 
 /**
- * Whether a piece in a supply centre carries the centre's star itself.
- * Elsewhere the star stays on the map in its own slot or beneath the piece.
+ * Whether a piece in a supply centre carries the centre's star itself, which in Name as
+ * piece also makes its plate wider. Elsewhere the star stays on the map.
  */
 export function pieceCarriesStar(
   style: PieceStyle,
   isSupplyCenter: boolean,
 ): boolean {
-  return (
-    isSupplyCenter && getPieceStyleSpec(style).starMode === 'carried-on-unit'
-  );
+  return isSupplyCenter && getPieceStyleSpec(style).pieceCarriesStar;
 }
 
 /** A rectangle in the piece's own coordinates, its unit point at the origin. */

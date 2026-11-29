@@ -103,16 +103,22 @@ describe('getPieceFrame', () => {
 });
 
 describe('makePiecePill', () => {
-  it('sizes the plate by the name and leaves room for the mark', () => {
-    const pill = makePiecePill('Paris', 11, 15);
-    expect(pill).toMatchObject({
+  it('sizes the plate by the name and leaves room for the mark and star', () => {
+    const plain = makePiecePill('Paris', 11, 15, false);
+    expect(plain).toMatchObject({
       name: 'Paris',
       fontSize: 11,
       angle: 15,
+      hasStar: false,
       height: 17,
     });
-    expect(pill.width).toBeCloseTo(measureMapName('Paris', 11) + 18 + 8);
-    expect(pill.textX).toBe((18 - 8) / 2);
+    expect(plain.width).toBeCloseTo(measureMapName('Paris', 11) + 18 + 8);
+    expect(plain.textX).toBe((18 - 8) / 2);
+
+    const starred = makePiecePill('Paris', 11, 15, true);
+    expect(starred.hasStar).toBe(true);
+    expect(starred.width).toBeCloseTo(measureMapName('Paris', 11) + 18 + 13);
+    expect(starred.textX).toBe((18 - 13) / 2);
   });
 });
 
@@ -125,10 +131,10 @@ describe('getPieceArrowScale', () => {
 });
 
 describe('pieceCarriesStar', () => {
-  it('puts a supply centre star on the piece only in Star seat', () => {
+  it('puts a supply centre star on the piece only in Star seat and Name as piece', () => {
     expect(
       PIECE_STYLES.filter((style) => pieceCarriesStar(style, true)),
-    ).toEqual(['seated']);
+    ).toEqual(['seated', 'nameplate']);
     expect(
       PIECE_STYLES.filter((style) => pieceCarriesStar(style, false)),
     ).toEqual([]);
