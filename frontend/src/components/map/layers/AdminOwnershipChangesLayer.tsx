@@ -64,7 +64,7 @@ export function AdminOwnershipChangesLayer({
           ? `OWNER: ${meta.shortName.toUpperCase()}`
           : 'OWNER: NEUTRAL';
         const pt = getProvincePoint(prov);
-        const pieceDesc = describePiece(prov, null, false);
+        const pieceDesc = describePiece(prov, null);
         const isOccupied = occupiedProvinces.has(prov);
         const bannerY = isOccupied
           ? pieceDesc.frame.bannerY + 18

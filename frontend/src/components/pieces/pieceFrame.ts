@@ -2,6 +2,7 @@ import type { Point } from '../../data/europeMapGeometry';
 import type { FlagDirection } from '../../data/mapLayouts';
 import { measureMapName } from '../../data/mapTextMetrics';
 import type { PieceStyle } from '../../utils/displayPrefs';
+import { getPieceStyleSpec } from './pieceStyleSpec';
 
 export type PieceUnitType = 'A' | 'F';
 
@@ -11,17 +12,15 @@ export type PieceVariant = 'unit' | 'ghost' | 'build';
 const PILL_MARK_ROOM = 18;
 /** A fleet's name plate tapers to a point at each end, this fraction of half its height. */
 export const PILL_POINT = 0.7;
-const PILL_STAR_ROOM = 13;
 const PILL_END_ROOM = 8;
 
 export interface PiecePill {
   name: string;
   fontSize: number;
   angle: number;
-  hasStar: boolean;
   width: number;
   height: number;
-  /** Where the name sits, so the mark and star have room at the ends. */
+  /** Where the name sits, so the mark has room at the left end. */
   textX: number;
 }
 
@@ -29,29 +28,28 @@ export function makePiecePill(
   name: string,
   fontSize: number,
   angle: number,
-  hasStar: boolean,
 ): PiecePill {
-  const endRoom = hasStar ? PILL_STAR_ROOM : PILL_END_ROOM;
   return {
     name,
     fontSize,
     angle,
-    hasStar,
-    width: measureMapName(name, fontSize) + PILL_MARK_ROOM + endRoom,
-    height: fontSize + 8,
-    textX: (PILL_MARK_ROOM - endRoom) / 2,
+    width: measureMapName(name, fontSize) + PILL_MARK_ROOM + PILL_END_ROOM,
+    height: fontSize + 6,
+    textX: (PILL_MARK_ROOM - PILL_END_ROOM) / 2,
   };
 }
 
 /**
- * Whether a piece in a supply centre carries the centre's star itself, which in Name as
- * piece also makes its plate wider. Elsewhere the star stays on the map beside it.
+ * Whether a piece in a supply centre carries the centre's star itself.
+ * Elsewhere the star stays on the map in its own slot or beneath the piece.
  */
 export function pieceCarriesStar(
   style: PieceStyle,
   isSupplyCenter: boolean,
 ): boolean {
-  return isSupplyCenter && (style === 'seated' || style === 'nameplate');
+  return (
+    isSupplyCenter && getPieceStyleSpec(style).starMode === 'carried-on-unit'
+  );
 }
 
 /** A rectangle in the piece's own coordinates, its unit point at the origin. */
@@ -113,17 +111,9 @@ function flagBox(direction: FlagDirection): PieceBox {
 /** A flag frame length, scaled with the flag and rounded to a tenth. */
 const flag = (n: number): number => Math.round(n * FLAG_SCALE * 10) / 10;
 
-const ARROW_SCALE: Record<PieceStyle, number> = {
-  classic: 1,
-  seated: 0.8,
-  compact: 0.7,
-  flags: 0.7,
-  nameplate: 0.8,
-};
-
 /** How far order arrows stop short of a piece, relative to the classic token. */
 export function getPieceArrowScale(style: PieceStyle): number {
-  return ARROW_SCALE[style];
+  return getPieceStyleSpec(style).arrowScale;
 }
 
 export function getPieceFrame(

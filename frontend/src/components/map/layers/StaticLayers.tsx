@@ -3,7 +3,6 @@ import {
   AUTHENTIC_BACKGROUND_SVG,
   AUTHENTIC_DEFS_SVG,
   AUTHENTIC_FOREGROUND_SVG,
-  AUTHENTIC_NAMES_SVG,
 } from '../../../data/europeMapGeometry';
 import styles from './StaticLayers.module.css';
 
@@ -20,14 +19,6 @@ export const StaticForegroundLayer = memo(() => (
     className="authentic-foreground-layer"
     pointerEvents="none"
     dangerouslySetInnerHTML={{ __html: AUTHENTIC_FOREGROUND_SVG }}
-  />
-));
-
-export const StaticNamesLayer = memo(() => (
-  <g
-    className="authentic-names-layer"
-    pointerEvents="none"
-    dangerouslySetInnerHTML={{ __html: AUTHENTIC_NAMES_SVG }}
   />
 ));
 

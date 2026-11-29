@@ -78,7 +78,7 @@ describe('getPieceFrame', () => {
   });
 
   it('frames a nameplate by its pill, turned by the pill angle', () => {
-    const pill = makePiecePill('Paris', 11, 0, false);
+    const pill = makePiecePill('Paris', 11, 0);
     const frame = getPieceFrame('nameplate', 1, pill);
     expect(frame.pill).toBe(pill);
     expect(frame.badgeLeft.x).toBeCloseTo(-pill.width / 2);
@@ -91,7 +91,7 @@ describe('getPieceFrame', () => {
     const turned = getPieceFrame(
       'nameplate',
       1,
-      makePiecePill('Paris', 11, 90, false),
+      makePiecePill('Paris', 11, 90),
     );
     expect(turned.badgeLeft.x).toBeCloseTo(pill.height / 2);
     expect(turned.badgeLeft.y).toBeCloseTo(-pill.width / 2);
@@ -103,21 +103,16 @@ describe('getPieceFrame', () => {
 });
 
 describe('makePiecePill', () => {
-  it('sizes the plate by the name and leaves room for the mark and star', () => {
-    const plain = makePiecePill('Paris', 11, 15, false);
-    expect(plain).toMatchObject({
+  it('sizes the plate by the name and leaves room for the mark', () => {
+    const pill = makePiecePill('Paris', 11, 15);
+    expect(pill).toMatchObject({
       name: 'Paris',
       fontSize: 11,
       angle: 15,
-      hasStar: false,
-      height: 19,
+      height: 17,
     });
-    expect(plain.width).toBeCloseTo(measureMapName('Paris', 11) + 18 + 8);
-    expect(plain.textX).toBe((18 - 8) / 2);
-
-    const starred = makePiecePill('Paris', 11, 15, true);
-    expect(starred.width).toBeCloseTo(measureMapName('Paris', 11) + 18 + 13);
-    expect(starred.textX).toBe((18 - 13) / 2);
+    expect(pill.width).toBeCloseTo(measureMapName('Paris', 11) + 18 + 8);
+    expect(pill.textX).toBe((18 - 8) / 2);
   });
 });
 
@@ -130,10 +125,10 @@ describe('getPieceArrowScale', () => {
 });
 
 describe('pieceCarriesStar', () => {
-  it('puts a supply centre star on the piece only in Star seat and Name as piece', () => {
+  it('puts a supply centre star on the piece only in Star seat', () => {
     expect(
       PIECE_STYLES.filter((style) => pieceCarriesStar(style, true)),
-    ).toEqual(['seated', 'nameplate']);
+    ).toEqual(['seated']);
     expect(
       PIECE_STYLES.filter((style) => pieceCarriesStar(style, false)),
     ).toEqual([]);

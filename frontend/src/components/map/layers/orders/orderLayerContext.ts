@@ -1,5 +1,4 @@
 import type { Point } from '../../../../data/europeMapGeometry';
-import type { FlagDirection } from '../../../../data/mapLayouts';
 import type {
   Order,
   ProvinceInfo,
@@ -8,7 +7,7 @@ import type {
   ValidationIssue,
 } from '../../../../types/diplomacy';
 import type { PieceStyle, UnitMark } from '../../../../utils/displayPrefs';
-import type { PieceFrame } from '../../../MapPiece';
+import type { PieceGeometry } from '../../hooks/usePieceGeometry';
 
 /** Everything the order arrows read from the map, handed down in one object. */
 export interface OrderLayerContext {
@@ -19,14 +18,10 @@ export interface OrderLayerContext {
   issuesByUnit: Record<string, ValidationIssue[]>;
   supportCountByUnitId: Record<string, number>;
   moveMidpointsByOrigin: Record<string, Point>;
-  getUnitPoint: (unit: Unit) => Point;
-  getProvincePoint: (provCode: string, coast?: string | null) => Point;
+  getUnitPoint: PieceGeometry['getUnitPoint'];
+  getProvincePoint: PieceGeometry['getProvincePoint'];
   /** How a piece standing in a province is drawn in the active style (for a move's ghost). */
-  describePiece: (
-    province: string,
-    coast: string | null | undefined,
-    showStar: boolean,
-  ) => { flagDirection: FlagDirection; frame: PieceFrame };
+  describePiece: PieceGeometry['describePiece'];
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
   /** How far the active style pushes arrows off a piece. */

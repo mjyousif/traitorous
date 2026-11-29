@@ -15,6 +15,7 @@ import { provinceName } from '../../../utils/turnFormat';
 import {
   getPieceArrowScale,
   getPieceFrame,
+  getPieceStyleSpec,
   makePiecePill,
   type PieceFrame,
 } from '../../MapPiece';
@@ -38,8 +39,7 @@ export interface PieceGeometry {
   /** How a piece standing in this province is drawn in the active style. */
   describePiece: (
     province: string,
-    coast: string | null | undefined,
-    showStar: boolean,
+    coast?: string | null,
   ) => { flagDirection: FlagDirection; frame: PieceFrame };
   /** A unit's point, stepped aside if it was dislodged by a unit now in its province. */
   getUnitPoint: (unit: Unit) => Point;
@@ -76,6 +76,7 @@ export function usePieceGeometry({
   }, [units]);
 
   const layout = getMapLayout(pieceStyle);
+  const spec = getPieceStyleSpec(pieceStyle);
   const arrowScale = getPieceArrowScale(pieceStyle);
 
   const getProvincePoint = useCallback(
@@ -85,14 +86,17 @@ export function usePieceGeometry({
       if (coast && geom.coastPositions && geom.coastPositions[coast]) {
         return geom.coastPositions[coast];
       }
+      if (spec.unitAnchor === 'name' && layout[provCode]?.name) {
+        return { x: layout[provCode].name.x, y: layout[provCode].name.y };
+      }
       return layout[provCode]?.unit ?? geom.unitPos;
     },
-    [layout],
+    [layout, spec.unitAnchor],
   );
 
   /** How a piece standing in this province is drawn in the active style. */
   const describePiece = useCallback(
-    (province: string, coast: string | null | undefined, showStar: boolean) => {
+    (province: string, coast?: string | null) => {
       const entry = layout[province];
       const flagDirection = entry?.flagDirection ?? 1;
       if (pieceStyle !== 'nameplate') {
@@ -107,7 +111,6 @@ export function usePieceGeometry({
         coast ? `${baseName} ${coast}` : baseName,
         entry?.name?.size ?? 12.5,
         coast ? 0 : (entry?.name?.angle ?? 0),
-        showStar,
       );
       return {
         flagDirection,
@@ -124,7 +127,6 @@ export function usePieceGeometry({
         const { dislodgeOffset } = describePiece(
           unit.province,
           unit.coast,
-          false,
         ).frame;
         return {
           x: basePt.x + dislodgeOffset.x,

@@ -69,7 +69,7 @@ describe('usePieceGeometry', () => {
   it('steps a dislodged unit aside, but only while another unit holds its province', () => {
     const shared = geometry([A_BUR_GER, A_BUR_OUT]);
     const base = shared.getProvincePoint('BUR');
-    const { dislodgeOffset } = shared.describePiece('BUR', null, false).frame;
+    const { dislodgeOffset } = shared.describePiece('BUR', null).frame;
     expect(shared.getUnitPoint(A_BUR_OUT)).toEqual({
       x: base.x + dislodgeOffset.x,
       y: base.y + dislodgeOffset.y,
@@ -80,15 +80,19 @@ describe('usePieceGeometry', () => {
     expect(alone.getUnitPoint(A_BUR_OUT)).toEqual(base);
   });
 
-  it('names a Name as piece pill after its province, with the coast for a fleet', () => {
+  it('names a Name as piece pill after its province and anchors it on the name, keeping split coasts on their coast', () => {
     const g = geometry([], 'nameplate');
-    expect(g.describePiece('PAR', null, false).frame.pill?.name).toBe('Paris');
-    expect(g.describePiece('STP', 'NC', false).frame.pill?.name).toBe(
+    const parName = getMapLayout('nameplate').PAR.name!;
+    expect(g.getProvincePoint('PAR')).toEqual({ x: parName.x, y: parName.y });
+    expect(g.getProvincePoint('STP', 'NC')).toEqual(
+      EUROPE_PROVINCE_GEOMETRY.STP.coastPositions?.NC,
+    );
+    expect(g.describePiece('PAR', null).frame.pill?.name).toBe('Paris');
+    expect(g.describePiece('STP', 'NC').frame.pill?.name).toBe(
       'St. Petersburg NC',
     );
-    expect(g.describePiece('PAR', null, true).frame.pill?.hasStar).toBe(true);
     expect(
-      geometry([], 'classic').describePiece('PAR', null, false).frame.pill,
+      geometry([], 'classic').describePiece('PAR', null).frame.pill,
     ).toBeNull();
   });
 

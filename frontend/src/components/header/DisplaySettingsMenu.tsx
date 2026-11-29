@@ -13,6 +13,7 @@ import {
 } from '../../utils/displayPrefs';
 import {
   getPieceFrame,
+  getPieceStyleSpec,
   MapPiece,
   makePiecePill,
   SupplyStar,
@@ -36,23 +37,21 @@ function PieceStylePreview({
   style: PieceStyle;
   mark: UnitMark;
 }) {
-  const pill =
-    style === 'nameplate' ? makePiecePill('Rome', 12, 0, true) : null;
+  const spec = getPieceStyleSpec(style);
+  const pill = style === 'nameplate' ? makePiecePill('Rome', 11.5, 0) : null;
   const frame = getPieceFrame(style, 1, pill);
-  // Star seat and Name as piece carry the star, so only the others draw one beside the piece
-  const separateStar: Record<
-    PieceStyle,
-    { x: number; y: number; scale: number } | null
-  > = {
-    classic: { x: 21, y: 9, scale: 1 },
-    seated: null,
-    compact: { x: 19, y: 7, scale: 0.65 },
-    flags: { x: -10, y: 13, scale: 0.72 },
-    nameplate: null,
-  };
-  const star = separateStar[style];
   const pieceX = style === 'flags' ? -10 : style === 'nameplate' ? 0 : -6;
-  const pieceY = style === 'flags' ? 13 : 0;
+  const pieceY = style === 'flags' ? 13 : style === 'nameplate' ? -5 : 0;
+  const starPos =
+    spec.starMode === 'carried-on-unit'
+      ? null
+      : spec.starMode === 'on-unit'
+        ? { x: pieceX, y: pieceY }
+        : style === 'classic'
+          ? { x: 21, y: 9 }
+          : style === 'nameplate'
+            ? { x: 0, y: 12 }
+            : { x: 19, y: 7 };
 
   return (
     <svg
@@ -61,9 +60,9 @@ function PieceStylePreview({
       aria-hidden="true"
     >
       <rect x="-36" y="-22" width="72" height="44" fill={PREVIEW_LAND} />
-      {star && (
-        <g transform={`translate(${star.x}, ${star.y})`}>
-          <SupplyStar ownerColor={PREVIEW_COLOR} scale={star.scale} />
+      {starPos && (
+        <g transform={`translate(${starPos.x}, ${starPos.y})`}>
+          <SupplyStar ownerColor={PREVIEW_COLOR} scale={spec.starScale} />
         </g>
       )}
       <g transform={`translate(${pieceX}, ${pieceY})`}>
@@ -73,8 +72,8 @@ function PieceStylePreview({
           unitType="A"
           color={PREVIEW_COLOR}
           frame={frame}
-          hasStar={style === 'flags'}
-          showStar={style === 'seated'}
+          hasStar={spec.starMode === 'on-unit'}
+          showStar={spec.starMode === 'carried-on-unit'}
           starOwnerColor={PREVIEW_COLOR}
         />
       </g>
