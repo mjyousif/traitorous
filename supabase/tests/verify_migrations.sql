@@ -628,3 +628,113 @@ begin
   end if;
 end
 $$;
+
+-- 9. Verify next_timer_at backfill, index, and idempotent re-run for offline deadline ticks (#433).
+do $$
+begin
+  delete from public.multiplayer_games where room_code in (
+    'mig_timer_running', 'mig_timer_voting', 'mig_timer_paused', 'mig_timer_sandbox', 'mig_timer_completed'
+  );
+
+  insert into public.multiplayer_games (room_code, name, game_type, status, deadline, game_state)
+  values
+  (
+    'mig_timer_running',
+    'Running Timer',
+    'PUBLIC',
+    'active',
+    to_timestamp(1795651200.0),
+    jsonb_build_object(
+      'game_id', 'mig_timer_running',
+      'timer', jsonb_build_object('stage', 'running', 'deadline', 1795651200.0)
+    )
+  ),
+  (
+    'mig_timer_voting',
+    'Voting Timer',
+    'PRIVATE',
+    'active',
+    null,
+    jsonb_build_object(
+      'game_id', 'mig_timer_voting',
+      'timer', jsonb_build_object('stage', 'voting', 'deadline', 1795651300.0)
+    )
+  ),
+  (
+    'mig_timer_paused',
+    'Paused Timer',
+    'PUBLIC',
+    'active',
+    null,
+    jsonb_build_object(
+      'game_id', 'mig_timer_paused',
+      'timer', jsonb_build_object('stage', 'paused', 'deadline', 1795651400.0)
+    )
+  ),
+  (
+    'mig_timer_sandbox',
+    'Sandbox Timer',
+    'SANDBOX',
+    'active',
+    null,
+    jsonb_build_object(
+      'game_id', 'mig_timer_sandbox',
+      'timer', jsonb_build_object('stage', 'running', 'deadline', 1795651500.0)
+    )
+  ),
+  (
+    'mig_timer_completed',
+    'Completed Timer',
+    'PUBLIC',
+    'completed',
+    null,
+    jsonb_build_object(
+      'game_id', 'mig_timer_completed',
+      'timer', jsonb_build_object('stage', 'running', 'deadline', 1795651600.0)
+    )
+  );
+end
+$$;
+
+\i supabase/migrations/20261129000001_offline_deadline_tick.sql
+\i supabase/migrations/20261129000001_offline_deadline_tick.sql
+
+do $$
+declare
+  ts_run timestamptz;
+  ts_vote timestamptz;
+  ts_pause timestamptz;
+  ts_sbx timestamptz;
+  ts_done timestamptz;
+  idx_count integer;
+begin
+  select next_timer_at into ts_run from public.multiplayer_games where room_code = 'mig_timer_running';
+  select next_timer_at into ts_vote from public.multiplayer_games where room_code = 'mig_timer_voting';
+  select next_timer_at into ts_pause from public.multiplayer_games where room_code = 'mig_timer_paused';
+  select next_timer_at into ts_sbx from public.multiplayer_games where room_code = 'mig_timer_sandbox';
+  select next_timer_at into ts_done from public.multiplayer_games where room_code = 'mig_timer_completed';
+
+  if ts_run is distinct from to_timestamp(1795651200.0) then
+    raise exception 'Expected mig_timer_running.next_timer_at=1795651200, got %', ts_run;
+  end if;
+  if ts_vote is distinct from to_timestamp(1795651300.0) then
+    raise exception 'Expected mig_timer_voting.next_timer_at=1795651300, got %', ts_vote;
+  end if;
+  if ts_pause is not null or ts_sbx is not null or ts_done is not null then
+    raise exception 'Expected paused/sandbox/completed next_timer_at to stay NULL, got %, %, %', ts_pause, ts_sbx, ts_done;
+  end if;
+
+  select count(*) into idx_count
+  from pg_indexes
+  where schemaname = 'public'
+    and tablename = 'multiplayer_games'
+    and indexname = 'idx_multiplayer_games_active_timer';
+  if idx_count <> 1 then
+    raise exception 'Expected idx_multiplayer_games_active_timer index to exist';
+  end if;
+
+  delete from public.multiplayer_games where room_code in (
+    'mig_timer_running', 'mig_timer_voting', 'mig_timer_paused', 'mig_timer_sandbox', 'mig_timer_completed'
+  );
+end
+$$;

@@ -167,7 +167,7 @@ def _finalize_powers(api: TestClient, gid: str, powers: tuple[str, ...]) -> None
         assert res.status_code == 200, res.text
 
 
-def test_full_normalized_lifecycle_against_live_postgrest(live_postgrest):
+def test_full_normalized_lifecycle_against_live_postgrest(live_postgrest, monkeypatch):
     api: TestClient = live_postgrest["client"]
     pg_url: str = live_postgrest["postgrest_url"]
     svc_headers: dict[str, str] = live_postgrest["service_headers"]
@@ -398,6 +398,61 @@ def test_full_normalized_lifecycle_against_live_postgrest(live_postgrest):
         ):
             r = raw.get(f"{pg_url}/{table}?limit=5", headers=anon_headers)
             assert r.status_code in (401, 403) or r.json() == []
+
+    # 8b. Offline deadline tick round-trip via next_timer_at and PostgREST query filter.
+    assert api.post(f"/api/games/{gid}/timer/start", headers=_rollback_headers()).status_code == 200
+    with httpx.Client(timeout=10.0) as raw:
+        timer_row = raw.get(
+            f"{pg_url}/multiplayer_games?id=eq.{quote(db_id, safe='')}&select=deadline,next_timer_at",
+            headers=svc_headers,
+        ).json()[0]
+        assert timer_row["deadline"] is None
+        assert timer_row["next_timer_at"] is not None
+
+        past_iso = "2020-01-01T00:00:00+00:00"
+        patch_res = raw.patch(
+            f"{pg_url}/multiplayer_games?id=eq.{quote(db_id, safe='')}",
+            headers=svc_headers,
+            json={"next_timer_at": past_iso},
+        )
+        assert patch_res.status_code in (200, 204), patch_res.text
+
+    evict_game(gid)
+    monkeypatch.setenv("INTERNAL_TICK_SECRET", "live-postgrest-tick-secret")
+    from storage.supabase import load_overdue_game_ids
+
+    overdue_before = asyncio.run(load_overdue_game_ids("2030-01-01T00:00:00+00:00"))
+    assert gid in overdue_before
+
+    # Expire the stored timer deadline in game_state so tick_timer sees it expired on load.
+    with httpx.Client(timeout=10.0) as raw:
+        row_gs = raw.get(
+            f"{pg_url}/multiplayer_games?id=eq.{quote(db_id, safe='')}&select=game_state",
+            headers=svc_headers,
+        ).json()[0]["game_state"]
+        row_gs["timer"]["deadline"] = 1577836800.0
+        raw.patch(
+            f"{pg_url}/multiplayer_games?id=eq.{quote(db_id, safe='')}",
+            headers=svc_headers,
+            json={"game_state": row_gs},
+        )
+
+    tick_res = api.post(
+        "/api/internal/tick-deadlines",
+        headers={"Authorization": "Bearer live-postgrest-tick-secret"},
+    )
+    assert tick_res.status_code == 200, tick_res.text
+    assert tick_res.json()["advanced"] == 1
+    assert gid not in GAMES
+
+    with httpx.Client(timeout=10.0) as raw:
+        after_row = raw.get(
+            f"{pg_url}/multiplayer_games?id=eq.{quote(db_id, safe='')}&select=deadline,next_timer_at",
+            headers=svc_headers,
+        ).json()[0]
+        assert after_row["deadline"] is None
+        assert after_row["next_timer_at"] is None
+    assert gid not in asyncio.run(load_overdue_game_ids("2030-01-01T00:00:00+00:00"))
 
     # 9. DELETE game cascades cleanly across all child tables.
     del_res = api.delete(f"/api/games/{gid}", headers=_rollback_headers())

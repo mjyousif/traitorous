@@ -78,6 +78,7 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | `POST` | `/api/admin/timer/deadline?game_id=` | Host: set the time left, nudge the deadline, or set an end time | `TimerDeadlineRequest` | `GameState` |
 | `POST` | `/api/admin/timer/stop?game_id=` | Host: turn the clock off (match becomes untimed) | *None* | `GameState` |
 | `PUT` | `/api/admin/timer/settings?game_id=` | Host: set the match's clock lengths | `TimerSettings` | `GameState` |
+| `POST` | `/api/internal/tick-deadlines` | Internal (`INTERNAL_TICK_SECRET` Bearer): adjudicate/settle overdue offline matches (`503` unconfigured, `401` invalid token, counts only) | *None* | `TickDeadlinesResponse` |
 
 ### Administrator & Game Creator Controls
 | Method | Endpoint | Description | Request Body | Response Model |
@@ -366,7 +367,7 @@ Each answers `403` for a power that is not playing, and `409` if the clock is in
 - **`stop`**: `timer = null`. The host can `start` it again.
 - **`settings`** (`PUT`): Body `TimerSettings` `{ "vote_minutes": [10, 45], "fixed_phase_minutes": 5, "vote_window_seconds": 60 }`. `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `fixed_phase_minutes` 1 minute to 30 days, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
 
-Nothing runs in the background. The game WebSocket and `GET /api/game` check the deadline (with clients sending a WebSocket `refresh` on countdown expiry, or the fallback HTTP poll when there is no socket), so a deadline is acted on within seconds while anyone is connected. A game nobody is connected to does not advance until someone returns.
+While players are connected, the game WebSocket and `GET /api/game` evaluate deadlines immediately (with clients sending a WebSocket `refresh` on countdown expiry, or the fallback HTTP poll when there is no socket). When all players are offline, `POST /api/internal/tick-deadlines` (authenticated with a constant-time `Authorization: Bearer <INTERNAL_TICK_SECRET>` check; `503` if unconfigured, `401` if invalid) is invoked by Supabase `pg_cron` + `pg_net` only when `multiplayer_games.next_timer_at <= now()`. It resolves up to 25 overdue active matches and returns only aggregate counts (`checked`, `advanced`, `skipped`, `errors`)—never exposing room IDs, orders, or masked state.
 
 ---
 

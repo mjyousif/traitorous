@@ -48,14 +48,15 @@ stateDiagram-v2
 
 ---
 
-## How Deadlines Are Enforced Without a Background Timer
+## How Deadlines Are Enforced Without an In-Process Timer
 
-`PhaseTimer.deadline` is an absolute Unix epoch timestamp (`time.time() + seconds`), and `tick_timer(game)` checks `has_expired(timer, time.time())` whenever:
+`PhaseTimer.deadline` is an absolute Unix epoch timestamp (`time.time() + seconds`), mirrored to `public.multiplayer_games.next_timer_at` (`running` and `voting` stages) and `public.multiplayer_games.deadline` (`running` stage only). `tick_timer(game)` checks `has_expired(timer, time.time())` whenever:
 
 1. A client's `PhaseTimerWidget` reaches `0:00` and sends `{"type": "refresh"}` over the WebSocket.
-2. Any client connects to `/ws/games/{game_id}` or loads `GET /api/game` (so an expired deadline while the server was scaled to zero resolves as soon as someone reconnects or fetches the match).
+2. Any client connects to `/ws/games/{game_id}` or loads `GET /api/game`.
+3. Every minute while overdue matches exist, Supabase `pg_cron` + `pg_net` invokes `POST /api/internal/tick-deadlines` (authorized via `INTERNAL_TICK_SECRET`) to wake Cloud Run, adjudicate expired `running` phases or settle expired `voting` windows, and unload cold state while keeping `GAME_SUMMARIES` updated.
 
-For the full infrastructure rationale (Cloud Run `min_instance_count = 0`, `cpu_idle = true`, and 25-second heartbeats), see [Runtime & Infrastructure Model](../architecture/runtime-and-infrastructure.md).
+For the full infrastructure rationale (Cloud Run `min_instance_count = 0`, `cpu_idle = true`, DB-gated `pg_cron`, and 25-second heartbeats), see [Runtime & Infrastructure Model](../architecture/runtime-and-infrastructure.md).
 
 ---
 

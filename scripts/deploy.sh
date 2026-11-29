@@ -26,12 +26,14 @@ SUPABASE_URL=""
 SUPABASE_ANON_KEY=""
 SUPABASE_SERVICE_ROLE_KEY=""
 SUPABASE_JWT_SECRET=""
+INTERNAL_TICK_SECRET=""
 
 if [ -f "frontend/.env" ]; then
   SUPABASE_URL=$(grep -E '^(VITE_)?SUPABASE_URL=' frontend/.env | head -n1 | cut -d '=' -f2- | tr -d ' "' || true)
   SUPABASE_ANON_KEY=$(grep -E '^(VITE_)?SUPABASE_ANON_KEY=' frontend/.env | head -n1 | cut -d '=' -f2- | tr -d ' "' || true)
   SUPABASE_SERVICE_ROLE_KEY=$(grep -E '^SUPABASE_SERVICE_ROLE_KEY=' frontend/.env | head -n1 | cut -d '=' -f2- | tr -d ' "' || true)
   SUPABASE_JWT_SECRET=$(grep -E '^SUPABASE_JWT_SECRET=' frontend/.env | head -n1 | cut -d '=' -f2- | tr -d ' "' || true)
+  INTERNAL_TICK_SECRET=$(grep -E '^INTERNAL_TICK_SECRET=' frontend/.env | head -n1 | cut -d '=' -f2- | tr -d ' "' || true)
 fi
 
 # The backend persists games only with the service role key. RLS gives the anon key zero rows,
@@ -54,6 +56,7 @@ add_env SUPABASE_URL "$SUPABASE_URL"
 add_env SUPABASE_KEY "$SUPABASE_SERVICE_ROLE_KEY"
 add_env SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_SERVICE_ROLE_KEY"
 add_env SUPABASE_JWT_SECRET "$SUPABASE_JWT_SECRET"
+add_env INTERNAL_TICK_SECRET "$INTERNAL_TICK_SECRET"
 ENV_FLAGS=()
 if [ -n "$ENV_VARS" ]; then
   ENV_FLAGS=(--update-env-vars "$ENV_VARS")

@@ -53,22 +53,24 @@ sequenceDiagram
 
 ## Why No Background Timer Runs (Phase Clock & Cloud Run)
 
-Cloud Run with `cpu_idle = true` and `min_instance_count = 0` only grants CPU while a request or WebSocket connection is active. A server-side `asyncio` sleep loop or cron task waiting for a 20-minute Movement deadline would be throttled or killed when the container scales to zero.
+Cloud Run with `cpu_idle = true` and `min_instance_count = 0` only grants CPU while a request or WebSocket connection is active. A server-side `asyncio` sleep loop waiting for a 20-minute or multi-day deadline would be throttled or killed when the container scales to zero.
 
-Instead, the phase clock is **purely timestamp-driven and request-evaluated**:
+Instead, the phase clock is **purely timestamp-driven and externally/request-evaluated**:
 
-- **Absolute Unix timestamps**: `PhaseTimer.deadline` stores an absolute UTC epoch timestamp (`now + seconds`), never a ticking countdown. It survives container restarts and scale-to-zero teardown unchanged.
-- **Client-driven evaluation**: When a client's `PhaseTimerWidget` counts down to zero, it sends `{"type": "refresh"}` over the WebSocket. The server runs `tick_timer(game)` on receipt—checking `has_expired(timer, time.time())`—and either closes a finished duration vote or triggers `execute_adjudication(game)` for a running phase.
-- **Expired clock while scaled to zero**: If all players disconnect and the container scales to zero before a deadline passes, nothing resolves at the exact deadline second. As soon as any player reconnects to `/ws/games/{game_id}` (which runs `tick_timer` on connect), loads `GET /api/game`, or sends `refresh`, the server sees `now >= deadline` and resolves the phase immediately.
+- **Absolute UTC timestamps**: `PhaseTimer.deadline` stores an absolute UTC epoch timestamp (`now + seconds`), never a ticking countdown. Active multiplayer matches persist `next_timer_at` (for both `running` and `voting` stages) alongside `deadline` (`running` only, for lobby cards) on `public.multiplayer_games` with a partial index (`idx_multiplayer_games_active_timer`).
+- **Client-driven fast path**: When a client's `PhaseTimerWidget` counts down to zero, it sends `{"type": "refresh"}` over the WebSocket, running `tick_timer(game)` immediately. `GET /api/game` and WebSocket connect also run `tick_timer(game)`.
+- **Offline DB-gated wake path (`pg_cron` + `pg_net` -> `POST /api/internal/tick-deadlines`)**: When all players close their tabs and Cloud Run scales to zero, a 1-minute Supabase `pg_cron` job runs `private.dispatch_overdue_deadlines()`. It performs an index-only `EXISTS` check on `public.multiplayer_games.next_timer_at <= now()` and **only** calls `net.http_post` (with a 30s timeout and Vault-stored `Bearer` token `internal_tick_secret` targeting `tick_endpoint_url`) when at least one active match is overdue—keeping Cloud Run at `$0` idle when no games are overdue. `POST /api/internal/tick-deadlines` lazy-loads each overdue match (~15 KB), runs `tick_timer` under `adjudication_lock`, persists the new state and `game_phases` row, unloads cold state if zero WebSockets are connected (preserving `GAME_SUMMARIES`), and returns aggregate counts only.
 
 ```mermaid
 flowchart LR
-    A["Phase starts / Vote closes"] -->|"Stores absolute epoch deadline"| B["GameState.timer.deadline"]
-    B -->|"Container may scale to 0"| C["No server-side timer loop"]
-    C -->|"Client reaches 0s OR player reconnects"| D["WS connect / refresh"]
+    A["Phase starts / Vote closes"] -->|"Stores absolute epoch + next_timer_at"| B["Postgres multiplayer_games"]
+    B -->|"Container may scale to 0"| C["No in-process timer loop"]
+    C -->|"Client reaches 0s / reconnects"| D["WS connect / refresh / GET /api/game"]
+    C -->|"Every 1 min (only if overdue row exists)"| I["pg_cron + pg_net -> POST /api/internal/tick-deadlines"]
     D -->|"tick_timer(game)"| E{"time.time() >= deadline?"}
-    E -->|"Yes (Running)"| F["Adjudicate turn & broadcast"]
-    E -->|"Yes (Voting)"| G["Close vote & start clock"]
+    I -->|"tick_timer(game)"| E
+    E -->|"Yes (Running)"| F["Adjudicate turn & persist"]
+    E -->|"Yes (Voting)"| G["Close vote & start clock / pause"]
     E -->|"No"| H["Resend current state"]
 ```
 

@@ -17,6 +17,7 @@ from storage.supabase import (
     is_persistence_enabled,
     load_all_summaries_from_db,
     load_game_from_db,
+    load_overdue_game_ids,
     save_game_to_db,
     to_app_status,
     to_db_status,
@@ -368,3 +369,95 @@ def test_http_client_is_pooled_per_event_loop_and_closed_cleanly():
         await close_http_client()
 
     asyncio.run(acquire_and_close())
+
+
+def test_save_game_tracks_next_timer_at_for_voting_and_running():
+    async def run_test():
+        from domain.game_state import PhaseTimer, TimerStage
+
+        env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
+        captured: list[dict] = []
+        with patch.dict(os.environ, env):
+            mock_client = AsyncMock(spec=httpx.AsyncClient)
+
+            async def fake_post(url, headers=None, json=None, **kwargs):
+                del url, headers, kwargs
+                captured.append(json)
+                return httpx.Response(status_code=201, json=[{"id": "db-uuid-1"}])
+
+            mock_client.post.side_effect = fake_post
+
+            state = build_scenario("standard_1901", Power.ENGLAND, "game_timer_meta")
+            summary = MultiplayerGameSummary(
+                game_id="game_timer_meta",
+                name="Timer Meta",
+                status="active",
+                created_at="2026-11-26T00:00:00Z",
+            )
+
+            state.timer = PhaseTimer(stage=TimerStage.VOTING, deadline=1800000000.0)
+            summary.deadline = None
+            assert await save_game_to_db(
+                "game_timer_meta",
+                state,
+                summary,
+                sync_participants=False,
+                client=mock_client,
+            )
+            assert captured[-1]["deadline"] is None
+            assert captured[-1]["next_timer_at"] is not None
+
+            state.timer = PhaseTimer(stage=TimerStage.RUNNING, deadline=1800000600.0, minutes=10)
+            summary.deadline = 1800000600.0
+            assert await save_game_to_db(
+                "game_timer_meta",
+                state,
+                summary,
+                sync_participants=False,
+                client=mock_client,
+            )
+            assert captured[-1]["deadline"] is not None
+            assert captured[-1]["next_timer_at"] == captured[-1]["deadline"]
+
+            state.timer = PhaseTimer(stage=TimerStage.PAUSED, deadline=None)
+            summary.deadline = None
+            assert await save_game_to_db(
+                "game_timer_meta",
+                state,
+                summary,
+                sync_participants=False,
+                client=mock_client,
+            )
+            assert captured[-1]["deadline"] is None
+            assert captured[-1]["next_timer_at"] is None
+
+    asyncio.run(run_test())
+
+
+def test_load_overdue_game_ids_queries_and_falls_back():
+    async def run_test():
+        env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
+        with patch.dict(os.environ, env):
+            ok_client = AsyncMock(spec=httpx.AsyncClient)
+            ok_client.get.return_value = httpx.Response(
+                status_code=200,
+                json=[{"room_code": "game_1"}, {"room_code": "proto_1901"}],
+            )
+            ids = await load_overdue_game_ids("2026-11-26T16:00:00+00:00", client=ok_client)
+            assert ids == ["game_1"]
+            called_url = ok_client.get.call_args[0][0]
+            assert "next_timer_at=lte." in called_url
+            assert "status=eq.active" in called_url
+
+            fallback_client = AsyncMock(spec=httpx.AsyncClient)
+            fallback_client.get.side_effect = [
+                httpx.Response(status_code=400, text="column next_timer_at does not exist"),
+                httpx.Response(status_code=200, json=[{"room_code": "game_2"}]),
+            ]
+            fallback_ids = await load_overdue_game_ids(
+                "2026-11-26T16:00:00+00:00", client=fallback_client
+            )
+            assert fallback_ids == ["game_2"]
+            assert "deadline=lte." in fallback_client.get.call_args_list[1][0][0]
+
+    asyncio.run(run_test())

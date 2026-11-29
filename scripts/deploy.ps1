@@ -15,7 +15,8 @@ param(
     [string]$SupabaseUrl = "",
     [string]$SupabaseAnonKey = "",
     [string]$SupabaseServiceRoleKey = "",
-    [string]$SupabaseJwtSecret = ""
+    [string]$SupabaseJwtSecret = "",
+    [string]$InternalTickSecret = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -74,6 +75,11 @@ if (Test-Path $EnvFilePath) {
         if ($line -match "^SUPABASE_JWT_SECRET\s*=\s*(.*)$") {
             if (-not $SupabaseJwtSecret) {
                 $SupabaseJwtSecret = $matches[1].Trim('"'' ')
+            }
+        }
+        if ($line -match "^INTERNAL_TICK_SECRET\s*=\s*(.*)$") {
+            if (-not $InternalTickSecret) {
+                $InternalTickSecret = $matches[1].Trim('"'' ')
             }
         }
     }
@@ -157,6 +163,7 @@ $envPairs = [ordered]@{
     SUPABASE_KEY              = $SupabaseServiceRoleKey
     SUPABASE_SERVICE_ROLE_KEY = $SupabaseServiceRoleKey
     SUPABASE_JWT_SECRET       = $SupabaseJwtSecret
+    INTERNAL_TICK_SECRET      = $InternalTickSecret
 }
 $envVars = ($envPairs.GetEnumerator() | Where-Object { $_.Value } | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ","
 

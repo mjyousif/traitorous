@@ -22,6 +22,7 @@ from api import (
     admin_units,
     games,
     history,
+    internal,
     lobby,
     orders,
     press,
@@ -168,6 +169,7 @@ for http_router in (
     press,
 ):
     app.include_router(http_router.router, dependencies=[Depends(saved_sandbox_guard)])
+app.include_router(internal.router)
 app.include_router(websocket.router)
 
 

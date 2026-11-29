@@ -156,6 +156,11 @@ resource "google_cloud_run_v2_service" "diplomacy_service" {
         name  = "FRONTEND_ORIGIN"
         value = var.frontend_origin
       }
+
+      env {
+        name  = "INTERNAL_TICK_SECRET"
+        value = var.internal_tick_secret
+      }
     }
   }
 }

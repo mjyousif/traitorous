@@ -7,3 +7,6 @@ artifact_repository_id = "diplomacy-repo"
 # Supabase Credentials (from https://supabase.com/dashboard/project/<ref>/settings/api)
 supabase_url           = "https://your-project-ref.supabase.co"
 supabase_anon_key      = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+# Shared bearer token for Supabase pg_cron + pg_net -> POST /api/internal/tick-deadlines
+# internal_tick_secret = "replace-with-random-secret-matching-supabase-vault"

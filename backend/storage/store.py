@@ -164,24 +164,35 @@ def has_unsaved_work(game_id: str) -> bool:
     )
 
 
-def evict_game(game_id: str) -> None:
-    """Forget everything held in memory for a game, including any private sandboxes of it."""
-    if game_id == DEFAULT_GAME_ID:
-        return
+def _drop_game_runtime_caches(game_id: str) -> None:
     GAMES.pop(game_id, None)
-    GAME_SUMMARIES.pop(game_id, None)
     GAME_PASSCODES.pop(game_id, None)
-    GAME_DB_IDS.pop(game_id, None)
     _LAST_PARTICIPANTS_SIG.pop(game_id, None)
     SANDBOX_CHECKPOINTS.pop(game_id, None)
     SANDBOX_HISTORY_CHECKPOINTS.pop(game_id, None)
     SANDBOX_BRANCHES.pop(game_id, None)
-    UNSAVED_GAMES.discard(game_id)
-    PRIVATE_SANDBOXES.pop(game_id, None)
-    PRIVATE_SANDBOX_TURNS.pop(game_id, None)
     ADJUDICATION_LOCKS.pop(game_id, None)
     clear_phase_tracking(game_id)
     clear_press_tracking(game_id)
+
+
+def unload_game_state(game_id: str) -> None:
+    """Drop heavy per-game state after an offline tick while keeping its lobby summary."""
+    if game_id == DEFAULT_GAME_ID or has_unsaved_work(game_id):
+        return
+    _drop_game_runtime_caches(game_id)
+
+
+def evict_game(game_id: str) -> None:
+    """Forget everything held in memory for a game, including any private sandboxes of it."""
+    if game_id == DEFAULT_GAME_ID:
+        return
+    _drop_game_runtime_caches(game_id)
+    GAME_SUMMARIES.pop(game_id, None)
+    GAME_DB_IDS.pop(game_id, None)
+    UNSAVED_GAMES.discard(game_id)
+    PRIVATE_SANDBOXES.pop(game_id, None)
+    PRIVATE_SANDBOX_TURNS.pop(game_id, None)
     for sandbox_id, (match_id, _) in list(PRIVATE_SANDBOXES.items()):
         if match_id == game_id:
             evict_game(sandbox_id)

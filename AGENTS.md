@@ -186,6 +186,7 @@ Rather than maintaining a brittle, exhaustive file list that rots as features ar
   - `admin_units.py`: Creator/admin Direct-Edit board commit (`board-edit`: units, ownership and orders in one batch with optimistic concurrency).
   - `admin_utils.py`: Admin audit log recording (`AdminActionLogEntry`), consolidated `"Admin"` phase snapshots in `GAME_HISTORY`, and before/after diff order generation.
   - `history.py`: Read-only turn history for the turn selector (resolved phases and their records).
+  - `internal.py`: Secret-authenticated maintenance endpoint (`POST /api/internal/tick-deadlines`) invoked by Supabase `pg_cron` + `pg_net` to adjudicate overdue offline matches.
   - `press.py`: Press (chat): reading a seat's press and sending public and private thread messages, signed or anonymous (a signed private one may carry suggested moves).
   - `websocket.py`: Live turn synchronization and WebSocket subscriptions.
 - **Domain Models (`backend/domain/`)**: Authoritative Pydantic v2 schemas: `board.py` (powers, provinces, units), `orders.py` (orders and adjudication results), `issues.py` (validation issues), `game_state.py` (`GameState`, `UnitMoveOptions`, clock, history, seats), `ids.py` (`DEFAULT_GAME_ID`, the shared default game's id), `press.py` (the stored `PressMessage` and the `PressMessageView` a player is sent), `stats.py` (`PowerStats`, `SCTimelinePoint`, `CampaignAward`, `CampaignStatsResponse`), and `requests.py` (request/response DTOs and WebSocket messages).
