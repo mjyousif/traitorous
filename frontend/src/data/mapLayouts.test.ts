@@ -3,13 +3,14 @@ import { getPieceFrame } from '../components/MapPiece';
 import { PIECE_STYLES } from '../utils/displayPrefs';
 import { EUROPE_PROVINCE_GEOMETRY, type Point } from './europeMapGeometry';
 import {
+  CANONICAL_COAST_TAGS_SVG,
   CANONICAL_LAYOUT,
+  COAST_TAGS_SVG,
   getMapLayout,
-  getSharedMapNamesSvg,
   LAND_PROVINCE_NAMES,
   SEA_SHORT_NAMES,
-  SHARED_MAP_NAMES_SVG,
 } from './mapLayouts';
+import { NAME_TYPOGRAPHY } from './mapNameTypography';
 import { measureMapName } from './mapTextMetrics';
 
 const SEAS = Object.keys(SEA_SHORT_NAMES);
@@ -173,6 +174,77 @@ function nameBox(provinceId: string): Point[] {
   return points;
 }
 
+/** The server's sea names, which the map sets in capitals along the water. */
+const SEA_NAMES: Record<string, string> = {
+  ADR: 'Adriatic Sea',
+  AEG: 'Aegean Sea',
+  BAL: 'Baltic Sea',
+  BAR: 'Barents Sea',
+  BLA: 'Black Sea',
+  BOT: 'Gulf of Bothnia',
+  EAS: 'Eastern Mediterranean',
+  ENG: 'English Channel',
+  HEL: 'Helgoland Bight',
+  ION: 'Ionian Sea',
+  IRI: 'Irish Sea',
+  LYO: 'Gulf of Lyon',
+  MAO: 'Mid-Atlantic Ocean',
+  NAO: 'North Atlantic Ocean',
+  NTH: 'North Sea',
+  NWG: 'Norwegian Sea',
+  SKA: 'Skagerrak',
+  TYS: 'Tyrrhenian Sea',
+  WES: 'Western Mediterranean',
+};
+
+// Sea names run along coasts, so a few letters may touch land.
+const SEA_NAME_SPILL = 0.1;
+
+/** Sample points over a sea name's lines, with the same box as `nameBox` makes for land. */
+function seaNameBox(seaId: string): Point[] {
+  const placement = CANONICAL_LAYOUT[seaId].name!;
+  const spacing = placement.spacing ?? 0;
+  const words = SEA_NAMES[seaId].toUpperCase().split(' ');
+  const { wrap } = placement;
+  const lines = wrap
+    ? [
+        {
+          text: words.slice(0, wrap.after).join(' '),
+          size: placement.size,
+          spacing,
+          dy: -wrap.leading / 2,
+        },
+        {
+          text: words.slice(wrap.after).join(' '),
+          size: wrap.size2 ?? placement.size,
+          spacing: wrap.spacing2 ?? spacing,
+          dy: wrap.leading / 2,
+        },
+      ]
+    : [{ text: words.join(' '), size: placement.size, spacing, dy: 0 }];
+  const cos = Math.cos((placement.angle * Math.PI) / 180);
+  const sin = Math.sin((placement.angle * Math.PI) / 180);
+  const points: Point[] = [];
+  for (const line of lines) {
+    const width =
+      measureMapName(line.text, line.size) +
+      line.spacing * (line.text.length - 1);
+    const height = line.size * 0.8;
+    const samples = Math.max(6, Math.round(width / 4));
+    for (let i = 0; i <= samples; i++) {
+      for (const v of [-0.5, 0, 0.5]) {
+        const localX = (i / samples - 0.5) * width;
+        const localY = line.dy + v * height;
+        points.push({
+          x: placement.x + cos * localX - sin * localY,
+          y: placement.y + sin * localX + cos * localY,
+        });
+      }
+    }
+  }
+  return points;
+}
+
 const nearestDistance = (points: Point[], to: Point) =>
   Math.min(
     ...points.map((point) => Math.hypot(point.x - to.x, point.y - to.y)),
@@ -194,48 +266,90 @@ describe('map layouts', () => {
     }
   });
 
-  it('shares the sea names and coast tags, and no land names, across all piece styles', () => {
+  it('shares the coast tags, and no province names, across all piece styles', () => {
     const texts = [
-      ...SHARED_MAP_NAMES_SVG.matchAll(/<tspan\b[^>]*>(.*?)<\/tspan>/gs),
+      ...COAST_TAGS_SVG.matchAll(/<tspan\b[^>]*>(.*?)<\/tspan>/gs),
     ].map(([, inner]) => inner.replace(/<[^>]+>/g, '').trim());
-    expect(texts).toContain('NORTH SEA');
     expect(
       texts.filter((text) => ['NC', 'SC', 'EC'].includes(text)),
     ).toHaveLength(6);
+    expect(texts).toHaveLength(6);
+    expect(texts).not.toContain('NORTH SEA');
     expect(texts).not.toContain('Liverpool');
-    expect(texts).not.toContain('LVP');
   });
 
-  it('applies canonical offsets to selected shared sea names and Bulgaria coast tags for all piece styles', () => {
-    const first = getSharedMapNamesSvg(PIECE_STYLES[0]);
-    expect(first).not.toBe(SHARED_MAP_NAMES_SVG);
-    for (const style of PIECE_STYLES) {
-      expect(getSharedMapNamesSvg(style)).toBe(first);
-    }
-
+  it('offsets the coast tags that need it', () => {
+    expect(CANONICAL_COAST_TAGS_SVG).not.toBe(COAST_TAGS_SVG);
     const openTagById = (svg: string, id: string) =>
       svg.match(new RegExp(`<text\\b[^>]*\\bid="${id}"[^>]*>`))?.[0] ?? '';
 
-    expect(openTagById(first, 'Helgoland-Bight')).toContain('translate(0 5)');
-    expect(openTagById(first, 'Tyrhennian-Sea')).toContain('translate(10 -5)');
-    expect(openTagById(first, 'ADRIATIC-SEA')).toContain('translate(-10 -15)');
-    expect(openTagById(first, 'SC')).toContain('translate(-0.5 -2.5)');
-    expect(openTagById(first, 'EC')).toContain('translate(-2.5 -1)');
-    // STP SC (text128) and SPA SC (text135) must remain untouched
-    expect(openTagById(first, 'text128')).toBe(
-      openTagById(SHARED_MAP_NAMES_SVG, 'text128'),
+    expect(openTagById(CANONICAL_COAST_TAGS_SVG, 'SC')).toContain(
+      'translate(-0.5 -2.5)',
     );
-    expect(openTagById(first, 'text135')).toBe(
-      openTagById(SHARED_MAP_NAMES_SVG, 'text135'),
+    expect(openTagById(CANONICAL_COAST_TAGS_SVG, 'EC')).toContain(
+      'translate(-2.5 -1)',
+    );
+    // STP SC (text128) and SPA SC (text135) must remain untouched
+    expect(openTagById(CANONICAL_COAST_TAGS_SVG, 'text128')).toBe(
+      openTagById(COAST_TAGS_SVG, 'text128'),
+    );
+    expect(openTagById(CANONICAL_COAST_TAGS_SVG, 'text135')).toBe(
+      openTagById(COAST_TAGS_SVG, 'text135'),
     );
   });
 
   describe('canonical layout', () => {
-    it('places a name in every land province, and none at sea', () => {
+    it('places a name in every land and sea province, and none on impassable terrain', () => {
       expect(failing(LAND, (id) => !CANONICAL_LAYOUT[id].name)).toEqual([]);
-      expect(failing(SEAS, (id) => Boolean(CANONICAL_LAYOUT[id].name))).toEqual(
-        [],
-      );
+      expect(failing(SEAS, (id) => !CANONICAL_LAYOUT[id].name)).toEqual([]);
+      expect(CANONICAL_LAYOUT.SWI.name).toBeUndefined();
+    });
+
+    it('sets sea names in italic capitals and land names in bold', () => {
+      expect(NAME_TYPOGRAPHY.SEA).toMatchObject({
+        fontStyle: 'italic',
+        uppercase: true,
+      });
+      expect(NAME_TYPOGRAPHY.LAND).toMatchObject({
+        fontWeight: 700,
+        uppercase: false,
+      });
+      expect(NAME_TYPOGRAPHY.COAST).toBe(NAME_TYPOGRAPHY.LAND);
+    });
+
+    it('only wraps a sea name that has words to break after', () => {
+      for (const id of SEAS) {
+        const { wrap } = CANONICAL_LAYOUT[id].name!;
+        if (!wrap) continue;
+        const words = SEA_NAMES[id].split(' ');
+        expect(words.length, id).toBeGreaterThan(wrap.after);
+      }
+    });
+
+    it('keeps every sea name inside its own sea', () => {
+      const spilled = failing(SEAS, (id) => {
+        const points = seaNameBox(id);
+        return (
+          points.filter((point) => !isInside(id, point)).length /
+            points.length >
+          SEA_NAME_SPILL
+        );
+      });
+      expect(spilled).toEqual([]);
+    });
+
+    it('never lets two sea names overlap', () => {
+      const clashes: string[] = [];
+      const boxes = SEAS.map((id) => ({ id, points: seaNameBox(id) }));
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const near = boxes[i].points.some(
+            (point) => nearestDistance(boxes[j].points, point) < 1.5,
+          );
+          if (near) clashes.push(`${boxes[i].id}/${boxes[j].id}`);
+        }
+      }
+      expect(clashes).toEqual([]);
     });
 
     it('keeps every land unit on its own province', () => {

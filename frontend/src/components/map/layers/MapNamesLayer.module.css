@@ -6,4 +6,8 @@
     stroke-width: 2.6px;
     stroke-linejoin: round;
   }
+
+  .map-sea-name {
+    fill: #000000;
+  }
 }

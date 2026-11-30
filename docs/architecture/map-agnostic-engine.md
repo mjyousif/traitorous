@@ -73,7 +73,7 @@ A key prerequisite for custom maps is ensuring map authors only define **one** c
 - **One Canonical Layout (`frontend/src/data/mapLayouts.ts`)**: All five piece styles (`classic`, `seated`, `compact`, `flags`, `nameplate`) bind onto the same `CANONICAL_LAYOUT` (`unit`, `star`, `name`, `coastPositions`). Switching styles changes how pieces and stars render without moving province names or separate supply-center stars.
 - **Declarative `PieceStyleSpec` (`frontend/src/components/pieces/pieceStyleSpec.ts`)**: Each style declares `unitAnchor` (`'unit'` vs. `'name'`, with split-coast fleets always using `coastPositions`), `starAnchor` (`'star'` vs. `'unit'`), `pieceCarriesStar` (`seated`, `nameplate`), `starScale`, `discScale`, `arrowScale`, and `replacesOccupiedName`.
 - **Derived Flag Orientation (`computeFlagDirection`)**: Automatically chooses right (`1`) or left (`-1`) so Command Flags avoid covering their own province name or overflowing the right edge of the `viewbox`.
-- **Remaining 1901 Label Coupling**: Sea names and split-coast tags (`SHARED_MAP_NAMES_SVG` / `SEA_SHORT_NAMES`) are still extracted from the static 1901 `AUTHENTIC_NAMES_SVG`. Migrating sea and coast labels onto structured `name_placement` records completes full label agnosticism in Phase 2.
+- **Remaining 1901 Label Coupling**: Province names, seas included, are drawn from the province table and `CANONICAL_ROWS` placements. Only the split-coast tags (`COAST_TAGS_SVG`) are still extracted from the static 1901 `AUTHENTIC_NAMES_SVG`, and `SEA_SHORT_NAMES` is a fixed table for pills. Migrating those onto structured `name_placement` records completes full label agnosticism in Phase 2.
 
 ---
 

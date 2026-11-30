@@ -15,11 +15,7 @@ import type {
   ValidationIssue,
 } from '../types/diplomacy';
 import type { StagedChangeEntry } from '../utils/adminHelpers';
-import type {
-  PieceStyle,
-  TerritoryNames,
-  UnitMark,
-} from '../utils/displayPrefs';
+import type { PieceStyle, UnitMark } from '../utils/displayPrefs';
 import type { HistoryActionType } from '../utils/historyHelpers';
 import { getActiveOrderButton } from '../utils/orderHelpers';
 import styles from './EuropeMap.module.css';
@@ -115,7 +111,6 @@ export interface EuropeMapProps {
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
   /** Full territory names or upper-case abbreviations on the map. */
-  territoryNames?: TerritoryNames;
   overlay?: React.ReactNode;
   /**
    * The phone layout. It raises the zoom ceiling, starts the camera filling the screen's height
@@ -419,7 +414,6 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(
             {/* 4. AUTHENTIC HAND-TYPESET PROVINCE & SEA ZONE NAMES */}
             <MapNamesLayer
               pieceStyle={pieceStyle}
-              territoryNames={props.territoryNames ?? 'full'}
               provinces={provinces}
               occupied={occupiedProvinces}
             />

@@ -87,12 +87,17 @@ export function usePieceGeometry({
       if (coast && geom.coastPositions && geom.coastPositions[coast]) {
         return geom.coastPositions[coast];
       }
-      if (spec.unitAnchor === 'name' && layout[provCode]?.name) {
+      // A fleet's piece stays on the sea's unit slot; only land is seated on its name.
+      if (
+        spec.unitAnchor === 'name' &&
+        layout[provCode]?.name &&
+        provinces[provCode]?.type !== 'SEA'
+      ) {
         return { x: layout[provCode].name.x, y: layout[provCode].name.y };
       }
       return layout[provCode]?.unit ?? geom.unitPos;
     },
-    [layout, spec.unitAnchor],
+    [layout, provinces, spec.unitAnchor],
   );
 
   /** How a piece standing in this province is drawn in the active style. */
@@ -108,12 +113,15 @@ export function usePieceGeometry({
       }
       // An abbreviation ("NTH") already fits; only full sea names need the shorter form.
       const shown = provinceName(provinces, province);
+      // A sea name is set along the water, not the pill, so the pill ignores it.
+      const landName =
+        provinces[province]?.type === 'SEA' ? undefined : entry?.name;
       const baseName =
         shown.length <= 3 ? shown : (SEA_SHORT_NAMES[province] ?? shown);
       const pill = makePiecePill(
         coast ? `${baseName} ${coast}` : baseName,
-        entry?.name?.size ?? 12.5,
-        coast ? 0 : (entry?.name?.angle ?? 0),
+        landName?.size ?? 12.5,
+        coast ? 0 : (landName?.angle ?? 0),
         showStar,
       );
       return {

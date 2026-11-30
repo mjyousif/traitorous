@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { withTerritoryNames } from '../../../data/provinceAbbreviations';
+import type { ProvinceInfo, ProvinceType } from '../../../types/diplomacy';
+import { PIECE_STYLES } from '../../../utils/displayPrefs';
+import { MapNamesLayer } from './MapNamesLayer';
+
+const info = (id: string, name: string, type: ProvinceType): ProvinceInfo => ({
+  id,
+  name,
+  type,
+  is_supply_center: false,
+  home_power: null,
+  coasts: [],
+  army_adj: [],
+  fleet_adj: {},
+});
+
+const PROVINCES = {
+  PAR: info('PAR', 'Paris', 'LAND'),
+  NTH: info('NTH', 'North Sea', 'SEA'),
+  ENG: info('ENG', 'English Channel', 'SEA'),
+  SWI: info('SWI', 'Switzerland', 'IMPASSABLE'),
+};
+
+function lines(provinces: Record<string, ProvinceInfo>, occupied = '') {
+  const { container } = render(
+    <svg>
+      <MapNamesLayer
+        pieceStyle="classic"
+        provinces={provinces}
+        occupied={occupied}
+      />
+    </svg>,
+  );
+  return container;
+}
+
+const texts = (root: Element) =>
+  [...root.querySelectorAll('text')].map((t) => t.textContent);
+
+describe('MapNamesLayer', () => {
+  it('draws land and sea names from the province table, and leaves impassable terrain unnamed', () => {
+    const shown = texts(lines(PROVINCES));
+    expect(shown).toContain('Paris');
+    expect(shown).toContain('NORTH SEA');
+    expect(shown.join(' ')).not.toContain('Switzerland');
+  });
+
+  it('breaks a two-word sea name over two lines at its own sizes', () => {
+    const root = lines(PROVINCES);
+    const channel = [...root.querySelectorAll('text')].filter((t) =>
+      ['ENGLISH', 'CHANNEL'].includes(t.textContent ?? ''),
+    );
+    expect(channel.map((t) => t.textContent)).toEqual(['ENGLISH', 'CHANNEL']);
+    expect(channel.map((t) => t.getAttribute('font-size'))).toEqual([
+      '12.8',
+      '9.6',
+    ]);
+  });
+
+  it('sets a sea in italic capitals and land in bold', () => {
+    const root = lines(PROVINCES);
+    const find = (label: string) =>
+      [...root.querySelectorAll('text')].find((t) => t.textContent === label)!;
+    expect(find('NORTH SEA').getAttribute('font-style')).toBe('italic');
+    expect(find('Paris').getAttribute('font-weight')).toBe('700');
+  });
+
+  it('follows the abbreviation setting for seas as for land, on one line', () => {
+    const shown = texts(lines(withTerritoryNames(PROVINCES, 'abbreviated')));
+    expect(shown).toEqual(expect.arrayContaining(['PAR', 'NTH', 'ENG']));
+    expect(shown).not.toContain('ENGLISH');
+  });
+
+  it('keeps coast tags for every style', () => {
+    for (const style of PIECE_STYLES) {
+      const { container } = render(
+        <svg>
+          <MapNamesLayer pieceStyle={style} provinces={PROVINCES} occupied="" />
+        </svg>,
+      );
+      expect(
+        texts(container).filter((t) => ['NC', 'SC', 'EC'].includes(t ?? '')),
+      ).toHaveLength(6);
+    }
+  });
+
+  it('hides an occupied land name when the piece stands in for it, but never a sea name', () => {
+    const { container } = render(
+      <svg>
+        <MapNamesLayer
+          pieceStyle="nameplate"
+          provinces={PROVINCES}
+          occupied="PAR,NTH"
+        />
+      </svg>,
+    );
+    expect(texts(container)).not.toContain('Paris');
+    expect(texts(container)).toContain('NORTH SEA');
+  });
+});
