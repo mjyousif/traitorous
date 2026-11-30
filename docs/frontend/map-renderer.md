@@ -91,7 +91,7 @@ The map is rendered as a layered SVG pipeline decomposed into memoized subcompon
   │      - Amber/gold highlights for sidebar hover, validation warnings, and vacant Winter home SCs
   │
   ├── 4. Province Names Layer (MapNamesLayer.tsx: MapNamesLayer):
-  │      - Shared canonical sea names, coast tags (`getSharedMapNamesSvg`), and land names
+  │      - Shared canonical sea names, coast tags (`getSharedMapNamesSvg`, abbreviated when the player chose abbreviations; see [Territory Names](../features/territory-names.md)), and land names
   │        (`CANONICAL_LAYOUT`), with a parchment halo (`nameplate` hides the label when
   │        an occupied province's pill replaces it)
   │

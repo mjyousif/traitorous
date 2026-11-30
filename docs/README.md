@@ -38,7 +38,8 @@ docs/
 │   ├── spectating.md                      # Read-only match viewing, claim-seat transition & public press
 │   ├── game-over-and-history.md           # Victory, surrender, full-campaign history, past-turn view & ownership log
 │   ├── campaign-stats-and-awards.md       # War Ledger metrics, SC timeline, diplomatic support matrix & awards
-│   └── notifications-and-sound.md         # Tab title attention indicators & background-tab Web Audio chimes
+│   ├── notifications-and-sound.md         # Tab title attention indicators & background-tab Web Audio chimes
+│   └── territory-names.md                 # Full or abbreviated territory names on map, orders & press
 ├── backend/
 │   ├── README.md                          # Backend overview, FastAPI setup & test harness
 │   ├── api-reference.md                   # Complete REST & WebSocket API reference
@@ -84,6 +85,7 @@ docs/
 - [Game Over & Turn History](features/game-over-and-history.md): 18-SC victory, surrender, full-campaign `GAME_HISTORY` inspection, past-turn arrows, and ownership-change log.
 - [Campaign Statistics & War Ledger](features/campaign-stats-and-awards.md): On-demand War Ledger metrics, Supply Center timeline, diplomatic support matrix, and campaign awards.
 - [Turn Notifications & Sound Effects](features/notifications-and-sound.md): Dynamic browser tab title attention indicators and background-tab Web Audio chimes.
+- [Territory Names](features/territory-names.md): Per-player choice of full names or upper-case three-letter abbreviations across the map, order panel and press links.
 
 ## 3. Backend Engine (FastAPI & Python)
 

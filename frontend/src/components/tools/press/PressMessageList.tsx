@@ -1,6 +1,7 @@
 import { VenetianMask } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef } from 'react';
+import { showsAbbreviations } from '../../../data/provinceAbbreviations';
 import {
   type GameParticipant,
   POWER_METADATA,
@@ -82,8 +83,10 @@ const PressBody: React.FC<
               onProvincePicked?.();
             }}
           >
-            {/* Shown the way this reader chose (full name or abbreviation), whatever was typed. */}
-            {provinceName(provinces, part.province)}
+            {/* As typed, unless this reader chose abbreviations. */}
+            {showsAbbreviations(provinces)
+              ? provinceName(provinces, part.province)
+              : part.text}
           </button>
         ),
       )}

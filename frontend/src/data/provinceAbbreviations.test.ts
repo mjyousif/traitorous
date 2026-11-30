@@ -10,6 +10,7 @@ import {
   provinceAbbreviation,
   SEA_FULL_NAMES,
   SEA_NAME_TEXT_IDS,
+  showsAbbreviations,
   withTerritoryNames,
 } from './provinceAbbreviations';
 
@@ -28,6 +29,16 @@ describe('provinceAbbreviation', () => {
   it('gives every province three capital letters', () => {
     for (const code of Object.keys(EUROPE_PROVINCE_GEOMETRY)) {
       expect(provinceAbbreviation(code)).toMatch(/^[A-Z]{3}$/);
+    }
+  });
+
+  it('never shows one territory with another territory’s code', () => {
+    const codes = Object.keys(EUROPE_PROVINCE_GEOMETRY);
+    const shown = codes.map(provinceAbbreviation);
+    expect(new Set(shown).size).toBe(codes.length);
+    for (const code of codes) {
+      const abbreviation = provinceAbbreviation(code);
+      if (abbreviation !== code) expect(codes).not.toContain(abbreviation);
     }
   });
 
@@ -55,6 +66,8 @@ describe('withTerritoryNames', () => {
     expect(shown.LYO.name).toBe('GOL');
     expect(provinces.BUD.name).toBe('Budapest');
     expect(withTerritoryNames(provinces, 'abbreviated')).toBe(shown);
+    expect(showsAbbreviations(shown)).toBe(true);
+    expect(showsAbbreviations(provinces)).toBe(false);
   });
 });
 

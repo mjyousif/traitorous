@@ -174,7 +174,7 @@ export function DisplaySettingsOptions({
 
       <fieldset className={styles.displaySettingsGroup}>
         <legend>Territory names</legend>
-        <div className={styles.displayMarkGrid}>
+        <div className={styles.displayMarkGrid} data-columns="1">
           {TERRITORY_NAMES.map((mode) => (
             <label
               key={mode}

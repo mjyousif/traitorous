@@ -20,6 +20,7 @@ export function provinceAbbreviation(code: string): string {
   return ABBREVIATION_OVERRIDES[upper] ?? upper;
 }
 
+const abbreviatedTables = new WeakSet<Record<string, ProvinceInfo>>();
 const abbreviatedCache = new WeakMap<
   Record<string, ProvinceInfo>,
   Record<string, ProvinceInfo>
@@ -43,7 +44,15 @@ export function withTerritoryNames(
     shown[code] = { ...info, name: provinceAbbreviation(code) };
   }
   abbreviatedCache.set(provinces, shown);
+  abbreviatedTables.add(shown);
   return shown;
+}
+
+/** True for a table `withTerritoryNames` made with abbreviations. */
+export function showsAbbreviations(
+  provinces: Record<string, ProvinceInfo>,
+): boolean {
+  return abbreviatedTables.has(provinces);
 }
 
 /** Full sea names, which the province table may have replaced with abbreviations. */
