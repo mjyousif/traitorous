@@ -2,6 +2,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { withTerritoryNames } from '../../data/provinceAbbreviations';
 import { pressStore } from '../../lib/pressStore';
 import { suggestionStore } from '../../lib/suggestionStore';
 import type { Power, PressMessage, ProvinceInfo } from '../../types/diplomacy';
@@ -348,9 +349,21 @@ describe('PressSection', () => {
       'BEL',
       'BUR',
     ]);
+    expect(links.map((l) => l.textContent)).toEqual(['BEL', 'burgundy']);
     await userEvent.click(links[0]);
     expect(onHighlightProvinces).toHaveBeenLastCalledWith(['BEL']);
     expect(onProvincePicked).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows every linked province as an abbreviation when the reader chose them', () => {
+    render(
+      <PressSection
+        {...base({ provinces: withTerritoryNames(PROVINCES, 'abbreviated') })}
+      />,
+    );
+    fill([msg(1, 'GERMANY', 'Support me into BEL, not burgundy')]);
+    const links = screen.getAllByTestId('press-province-link');
+    expect(links.map((l) => l.textContent)).toEqual(['BEL', 'BUR']);
   });
 
   it("shows the server's reason when a message is refused, and keeps the draft", async () => {

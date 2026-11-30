@@ -1,10 +1,11 @@
-import type { PieceStyle } from '../utils/displayPrefs';
+import type { PieceStyle, TerritoryNames } from '../utils/displayPrefs';
 import {
   AUTHENTIC_NAMES_SVG,
   EUROPE_PROVINCE_GEOMETRY,
   type Point,
 } from './europeMapGeometry';
 import { measureMapName } from './mapTextMetrics';
+import { provinceAbbreviation } from './provinceAbbreviations';
 
 /**
  * Canonical map placements shared by every piece style, including `classic`.
@@ -317,9 +318,87 @@ const CANONICAL_SHARED_MAP_NAMES_SVG = applySharedNameOffsets(
   CANONICAL_SHARED_NAME_OFFSETS,
 );
 
+function numberAttr(tag: string, name: string): number | null {
+  const match = tag.match(new RegExp(`\\s${name}="([-\\d.]+)"`));
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * Which sea each `<text id>` in the shared sea-name SVG labels. Only seas are
+ * listed: land names are drawn from the province table, so they follow the
+ * setting on their own, while sea names are fixed SVG text that must be rewritten.
+ */
+export const SEA_NAME_TEXT_IDS: Record<string, string> = {
+  'WEST-MEDITERRANEAN': 'WES',
+  'Gulf-of-Lyon': 'LYO',
+  'MID-ATLANTIC': 'MAO',
+  'Tyrhennian-Sea': 'TYS',
+  'ADRIATIC-SEA': 'ADR',
+  'IONIAN-SEA': 'ION',
+  'AEGEAN-SEA': 'AEG',
+  'EAST-MED': 'EAS',
+  'BLACK-SEA': 'BLA',
+  'BALTIC-SEA': 'BAL',
+  SKA: 'SKA',
+  'BARENTS-SEA': 'BAR',
+  'Gulf-of-Bothnia': 'BOT',
+  'Helgoland-Bight': 'HEL',
+  'IRISH-SEA': 'IRI',
+  'ENGLISH-CHANNEL': 'ENG',
+  'North-Sea': 'NTH',
+  'N.-ATLANTIC': 'NAO',
+  'Norwegian-Sea': 'NWG',
+};
+
+/**
+ * Swaps each sea name for its upper-case abbreviation, centred where the full
+ * name (one line or two) was set, keeping the label's angle and type.
+ */
+export function abbreviateSeaNames(svg: string): string {
+  return svg.replace(
+    /(<text\b[^>]*>)(.*?)(<\/text>)/gs,
+    (whole, openTag: string, inner: string, closeTag: string) => {
+      const id = openTag.match(/\bid="([^"]+)"/)?.[1];
+      const sea = id ? SEA_NAME_TEXT_IDS[id] : undefined;
+      if (!sea) return whole;
+      const size = numberAttr(openTag, 'font-size') ?? 12;
+      const lines = [...inner.matchAll(/<tspan\b([^>]*)>(.*?)<\/tspan>/gs)];
+      if (lines.length === 0) return whole;
+      let sumX = 0;
+      let sumY = 0;
+      for (const [, attrs, text] of lines) {
+        const lineSize = numberAttr(attrs, 'font-size') ?? size;
+        const spacing =
+          numberAttr(attrs, 'letter-spacing') ??
+          numberAttr(openTag, 'letter-spacing') ??
+          0;
+        const label = text.replace(/<[^>]+>/g, '').trim();
+        const width =
+          measureMapName(label, lineSize) +
+          spacing * Math.max(label.length - 1, 0);
+        sumX += (numberAttr(attrs, 'x') ?? 0) + width / 2;
+        sumY += numberAttr(attrs, 'y') ?? 0;
+      }
+      const x = (sumX / lines.length).toFixed(2);
+      const y = (sumY / lines.length).toFixed(2);
+      const label = provinceAbbreviation(sea);
+      return `${openTag}<tspan x="${x}" y="${y}" text-anchor="middle" style="text-anchor:middle">${label}</tspan>${closeTag}`;
+    },
+  );
+}
+
+const ABBREVIATED_SHARED_MAP_NAMES_SVG = abbreviateSeaNames(
+  CANONICAL_SHARED_MAP_NAMES_SVG,
+);
+
 /** Returns the shared sea/coast SVG labels for the canonical styles. */
-export function getSharedMapNamesSvg(_style?: PieceStyle): string {
-  return CANONICAL_SHARED_MAP_NAMES_SVG;
+export function getSharedMapNamesSvg(
+  _style?: PieceStyle,
+  territoryNames: TerritoryNames = 'full',
+): string {
+  return territoryNames === 'abbreviated'
+    ? ABBREVIATED_SHARED_MAP_NAMES_SVG
+    : CANONICAL_SHARED_MAP_NAMES_SVG;
 }
 
 /** Sea names short enough to fit on a pill in the Name as piece style. */

@@ -3,7 +3,7 @@ import { ALL_PROVINCE_GEOMETRIES } from '../../../data/europeMapGeometry';
 import { getMapLayout, getSharedMapNamesSvg } from '../../../data/mapLayouts';
 import { MAP_NAME_FONT } from '../../../data/mapTextMetrics';
 import type { ProvinceInfo } from '../../../types/diplomacy';
-import type { PieceStyle } from '../../../utils/displayPrefs';
+import type { PieceStyle, TerritoryNames } from '../../../utils/displayPrefs';
 import { getPieceStyleSpec } from '../../MapPiece';
 import styles from './MapNamesLayer.module.css';
 
@@ -12,9 +12,10 @@ import styles from './MapNamesLayer.module.css';
  */
 export const MapNamesLayer = memo<{
   pieceStyle: PieceStyle;
+  territoryNames?: TerritoryNames;
   provinces: Record<string, ProvinceInfo>;
   occupied: string;
-}>(({ pieceStyle, provinces, occupied }) => {
+}>(({ pieceStyle, territoryNames = 'full', provinces, occupied }) => {
   const spec = getPieceStyleSpec(pieceStyle);
   const layout = getMapLayout(pieceStyle);
   const hidden = spec.replacesOccupiedName
@@ -24,7 +25,9 @@ export const MapNamesLayer = memo<{
   return (
     <g className="authentic-names-layer" pointerEvents="none">
       <g
-        dangerouslySetInnerHTML={{ __html: getSharedMapNamesSvg(pieceStyle) }}
+        dangerouslySetInnerHTML={{
+          __html: getSharedMapNamesSvg(pieceStyle, territoryNames),
+        }}
       />
       {ALL_PROVINCE_GEOMETRIES.map((geom) => {
         const placement = layout[geom.id]?.name;

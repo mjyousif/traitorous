@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
+import { withTerritoryNames } from '../data/provinceAbbreviations';
 import type { Power, PressMessage, ProvinceInfo } from '../types/diplomacy';
 import {
   BACKCHANNEL,
@@ -185,6 +186,14 @@ describe('splitProvinceRefs', () => {
     expect(refs('Sail to the North Atlantic Ocean, not the North Sea')).toEqual(
       ['NAO', 'NTH'],
     );
+  });
+
+  it('still links full names when the table shows abbreviations', () => {
+    const abbreviated = withTerritoryNames(PROVINCES, 'abbreviated');
+    const ids = splitProvinceRefs('Burgundy and the North Sea', abbreviated)
+      .filter((p) => p.kind === 'province')
+      .map((p) => (p.kind === 'province' ? p.province : ''));
+    expect(ids).toEqual(['BUR', 'NTH']);
   });
 
   it('gives back the whole text, in order', () => {

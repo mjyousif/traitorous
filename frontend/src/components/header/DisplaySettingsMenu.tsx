@@ -1,10 +1,19 @@
-import { LayoutList, Rows3, Volume2, VolumeX } from 'lucide-react';
+import {
+  CaseUpper,
+  LayoutList,
+  Rows3,
+  Type,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import type { DisplayPrefsSaveState } from '../../hooks/useDisplayPrefs';
 import {
   type DisplayPrefs,
   PIECE_STYLE_LABELS,
   PIECE_STYLES,
   type PieceStyle,
+  TERRITORY_NAME_LABELS,
+  TERRITORY_NAMES,
   UI_SPACING_LABELS,
   UI_SPACINGS,
   UNIT_MARK_LABELS,
@@ -156,6 +165,43 @@ export function DisplaySettingsOptions({
                 </span>
                 <span className={styles.displayOptionName}>
                   {UI_SPACING_LABELS[spacing].name}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className={styles.displaySettingsGroup}>
+        <legend>Territory names</legend>
+        <div className={styles.displayMarkGrid} data-columns="1">
+          {TERRITORY_NAMES.map((mode) => (
+            <label
+              key={mode}
+              className={styles.displayOption}
+              title={TERRITORY_NAME_LABELS[mode].description}
+            >
+              <input
+                type="radio"
+                name="display-territory-names"
+                checked={prefs.territoryNames === mode}
+                onChange={() => onChange({ territoryNames: mode })}
+              />
+              <span className={styles.displayOptionCard}>
+                <span className={styles.displayOptionIcon} aria-hidden="true">
+                  {mode === 'abbreviated' ? (
+                    <CaseUpper size={16} />
+                  ) : (
+                    <Type size={16} />
+                  )}
+                </span>
+                <span className={styles.displayOptionText}>
+                  <span className={styles.displayOptionName}>
+                    {TERRITORY_NAME_LABELS[mode].name}
+                  </span>
+                  <span className={styles.displayOptionDescription}>
+                    {TERRITORY_NAME_LABELS[mode].description}
+                  </span>
                 </span>
               </span>
             </label>

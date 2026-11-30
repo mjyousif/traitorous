@@ -22,7 +22,8 @@ Diplomacy is a negotiation game, so seated players need to talk without leaving 
 - open a **private thread** with one or more other powers by picking recipients (on the Diplomatic Standing rows, via the letter button);
 - send either kind **signed** or **anonymous**;
 - attach **suggested orders** to public press (signed or anonymous), a signed private message, or a one-to-one backchannel during any active phase (Movement, Retreats, or Adjustments);
-- see an **unread** badge on the Press section, the collapsed rail and the phone's Press button.
+- see an **unread** badge on the Press section, the collapsed rail and the phone's Press button;
+- tap a territory named in a message to light it on the map. A reader who chose abbreviations sees every link as one (see [Territory Names](territory-names.md)); otherwise links read as typed.
 
 Only multiplayer matches have press. A hypothetical private copy (`sbx_*`) answers `404`; a solo or saved sandbox (or other non-match game) answers `409`. Only players holding a seat may send; a spectator or a host with no seat is refused with `403` (see [Spectating](spectating.md)). A power that has surrendered can no longer send.
 
@@ -130,6 +131,7 @@ The client keeps press in a small store outside React (`frontend/src/lib/pressSt
 ## Related docs
 
 - [Spectating](spectating.md)
+- [Territory Names](territory-names.md)
 - [Sandbox and Hypothetical Mode](sandbox-and-hypothetical-mode.md)
 - [Admin and creator controls](admin-and-creator-controls.md)
 - [Turn clock](turn-clock.md)

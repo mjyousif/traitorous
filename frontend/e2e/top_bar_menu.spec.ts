@@ -143,6 +143,17 @@ test.describe('Unified Top Bar Dropdowns', () => {
       ).toBeVisible();
       await rec.recordStep(page, '02_display_settings_open');
       await panel.getByRole('radio', { name: 'Normal', exact: true }).click();
+
+      // Territory names: abbreviations relabel the map's land and sea names, full names restore them
+      await expect(panel.getByText('Territory names')).toBeVisible();
+      await panel.getByRole('radio', { name: /Abbreviations/ }).click();
+      const mapNames = page.locator('.authentic-names-layer');
+      await expect(mapNames.getByText('MAO', { exact: true })).toBeVisible();
+      await expect(mapNames.getByText('BUR', { exact: true })).toBeVisible();
+      await expect(mapNames.getByText('Burgundy', { exact: true })).toHaveCount(0);
+      await rec.recordStep(page, '02b_territory_names_abbreviated');
+      await panel.getByRole('radio', { name: /Full names/ }).click();
+      await expect(mapNames.getByText('Burgundy', { exact: true })).toBeVisible();
       await page.getByTestId('account-menu-back').click();
 
       // Switch Game list (with inline current game subtext)

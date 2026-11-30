@@ -1,3 +1,4 @@
+import { withFullNames } from '../data/provinceAbbreviations';
 import {
   ALL_POWERS,
   type Power,
@@ -147,8 +148,10 @@ function provinceMatcher(provinces: Record<string, ProvinceInfo>) {
   let matcher: { pattern: RegExp; byName: Map<string, string> } | null = null;
   if (ids.length > 0) {
     const byName = new Map<string, string>();
+    // Match full names even when the reader's table shows codes.
+    const named = withFullNames(provinces);
     for (const id of ids) {
-      const name = provinces[id].name?.trim();
+      const name = named[id].name?.trim();
       // A short name ("Kiel" is fine, "Rum" is not) would match ordinary words.
       if (name && name.length >= 4) byName.set(name.toLowerCase(), id);
     }

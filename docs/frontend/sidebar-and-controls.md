@@ -46,6 +46,7 @@ To prevent interface bloat and preserve a clean, focused tactical workspace, adh
 `DisplaySettingsOptions` renders inside the unified top-bar dropdown (`AccountDropdownMenu.tsx` on both desktop and phones). It stays in a popover rather than a modal, so the map stays visible and each change shows live. It closes on an outside tap/click or Escape, and Escape returns focus to the dropdown trigger.
 
 - **Spacing**: Compact or Normal UI spacing (tightens sidebar padding and switches order cards and past-turn rows to compact one-line rows).
+- **Territory names**: Full names ("Budapest") or the existing upper-case province codes ("BUD", "MAO"; see [Territory Names](../features/territory-names.md)). `App.tsx` passes `withTerritoryNames(provinces, …)` to `GameWorkspace` and `AppModals`, so the map labels (land names, the sea names in `getSharedMapNamesSvg`, Name as piece pills), the order panel and the press province links all follow it. Press still links a full name or code typed in a message; with abbreviations on, every link shows the code, otherwise links read as typed.
 - **Piece style**: Classic, Star seat, Compact pieces, Command flags or Name as piece.
 - **Army and fleet marks**: Swords and ship, Tank and warship, NATO symbols, or A and F letters.
 - **Status line**: says where the choice is saved, such as "Saved to your account" or "Saved on this device. Sign in to keep it across devices".

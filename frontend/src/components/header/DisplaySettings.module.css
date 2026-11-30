@@ -154,4 +154,9 @@
   :global([data-layout="compact"]) .display-option-description {
     font-size: 0.76rem;
   }
+
+  /* "Abbreviations" is wider than half a phone menu, so the two choices stack. */
+  :global([data-layout="compact"]) .display-mark-grid[data-columns="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
