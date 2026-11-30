@@ -325,7 +325,6 @@ export function GameWorkspace({
         onDockedBarChange={handleDockedBarChange}
         pieceStyle={displayPrefs.pieceStyle}
         unitMark={displayPrefs.unitMark}
-        territoryNames={displayPrefs.territoryNames}
         provinces={provinces}
         units={historyTurn?.units ?? gameState.units}
         orders={historyTurn?.orders ?? suggestion?.orders ?? gameState.orders}

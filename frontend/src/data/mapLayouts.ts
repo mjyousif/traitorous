@@ -1,11 +1,10 @@
-import type { PieceStyle, TerritoryNames } from '../utils/displayPrefs';
+import type { PieceStyle } from '../utils/displayPrefs';
 import {
   AUTHENTIC_NAMES_SVG,
   EUROPE_PROVINCE_GEOMETRY,
   type Point,
 } from './europeMapGeometry';
 import { measureMapName } from './mapTextMetrics';
-import { provinceAbbreviation } from './provinceAbbreviations';
 
 /**
  * Canonical map placements shared by every piece style, including `classic`.
@@ -19,12 +18,27 @@ import { provinceAbbreviation } from './provinceAbbreviations';
  * value can be edited here by hand and the test will say if it stops fitting.
  */
 
+/** How a name that spans two lines is broken. */
+export interface MapNameWrap {
+  /** Words that stay on the first line. */
+  after: number;
+  /** Distance between the two line centres. */
+  leading: number;
+  /** Second line's size and letter spacing, when they differ from the first's. */
+  size2?: number;
+  spacing2?: number;
+}
+
 export interface MapNamePlacement {
   /** Centre of the name. */
   x: number;
   y: number;
   angle: number;
   size: number;
+  /** Extra space between letters. */
+  spacing?: number;
+  /** Absent for a name set on one line. */
+  wrap?: MapNameWrap;
 }
 
 export type FlagDirection = 1 | -1;
@@ -32,7 +46,7 @@ export type FlagDirection = 1 | -1;
 export interface ProvinceLayout {
   unit: Point;
   star?: Point;
-  /** Absent for sea zones, whose names live in `SHARED_MAP_NAMES_SVG`. */
+  /** Every land, coast and sea province has one; impassable terrain is unnamed. */
   name?: MapNamePlacement;
   flagDirection: FlagDirection;
 }
@@ -40,8 +54,10 @@ export interface ProvinceLayout {
 export type MapLayout = Record<string, ProvinceLayout>;
 
 interface LayoutRow {
-  /** Centre x, centre y, angle, size. */
-  name?: [number, number, number, number];
+  /** Centre x, centre y, angle, size and optional letter spacing. */
+  name?: [number, number, number, number, number?];
+  /** Present when the name is set on two lines. */
+  wrap?: MapNameWrap;
   unit?: [number, number];
   star?: [number, number];
 }
@@ -106,16 +122,19 @@ export const LAND_PROVINCE_NAMES: Record<string, string> = {
 };
 
 const CANONICAL_ROWS: Record<string, LayoutRow> = {
-  ADR: { unit: [830.6, 1124.1] },
-  AEG: { unit: [1028, 1268] },
+  ADR: { name: [744.86, 1048, 42, 12.8, 3], unit: [830.6, 1124.1] },
+  AEG: { name: [1030.43, 1223.17, 62, 12.8, 3], unit: [1028, 1268] },
   ALB: { name: [884, 1121.5, 60, 13], unit: [871, 1139] },
   ANK: { name: [1259.6, 1085.4, -14, 16] },
   APU: { name: [776, 1132, 25, 16], unit: [739, 1109] },
   ARM: { name: [1437, 1111, 0, 16] },
+  BAL: { name: [795.89, 614.84, -39, 12.8, 4] },
+  BAR: { name: [1010.39, 58.9, 16, 12.8, 4] },
   BEL: { name: [511, 774.5, 35, 16], unit: [538, 768], star: [516, 760] },
   BER: { name: [700.5, 723.5, 5, 16] },
-  BLA: { unit: [1224.2, 1018.6] },
+  BLA: { name: [1232.78, 997.51, -8, 12.8, 3], unit: [1224.2, 1018.6] },
   BOH: { name: [754.1, 831, 0, 16] },
+  BOT: { name: [858.79, 479.69, -4, 8.8, 1], wrap: { after: 2, leading: 14 } },
   BRE: { name: [350, 835, 0, 16], unit: [350.1, 866.1] },
   BUD: { name: [915.9, 920.6, 0, 16] },
   BUL: { name: [1007.5, 1056.6, -1, 16] },
@@ -123,22 +142,44 @@ const CANONICAL_ROWS: Record<string, LayoutRow> = {
   CLY: { name: [383, 480, -35, 15], unit: [359, 518] },
   CON: { name: [1120, 1159, -20, 14], unit: [1069, 1143] },
   DEN: { name: [636, 590, -55, 11], unit: [681, 614], star: [652, 589] },
+  EAS: { name: [1199.62, 1325.05, 0, 10.8, 2.2] },
   EDI: { name: [403, 524, -43, 11.5], unit: [397, 563], star: [396, 505] },
+  ENG: {
+    name: [305.56, 776.26, -3, 12.8, 3],
+    wrap: { after: 1, leading: 20, size2: 9.6, spacing2: 2.25 },
+  },
   FIN: { name: [935, 314, 0, 16], unit: [939.1, 345.3] },
   GAL: { name: [915, 823, 0, 16], unit: [965.9, 835.1] },
   GAS: { name: [375.5, 966.5, 0, 16] },
   GRE: { name: [926.9, 1173.6, 33, 16] },
-  HEL: { unit: [550, 623] },
+  HEL: {
+    name: [572.46, 655.83, -8, 8.4, 1.5],
+    wrap: { after: 1, leading: 13.5, size2: 7.39 },
+    unit: [550, 623],
+  },
   HOL: { name: [538, 733, -15, 13], unit: [558, 701], star: [527, 713] },
+  ION: { name: [834.75, 1315.58, -8, 12.8, 3] },
+  IRI: { name: [262.44, 699.41, -31, 12.8, 3] },
   KIE: { name: [623.5, 744.5, 0, 16] },
   LON: { name: [406.5, 717.5, -20, 16], unit: [420, 735], star: [400, 737] },
   LVN: { name: [963.4, 567.4, 0, 16] },
   LVP: { name: [387, 637, -65, 12], unit: [379, 608], star: [393, 654] },
+  LYO: { name: [479.75, 1103, 0, 11.2, 2.5] },
+  MAO: {
+    name: [109.73, 857.26, -4, 13, 2],
+    wrap: { after: 1, leading: 17 },
+  },
   MAR: { name: [477, 990, 0, 16] },
   MOS: { name: [1296.3, 493.4, -3, 16] },
   MUN: { name: [645.3, 861.2, 0, 16] },
   NAF: { name: [300, 1318, 0, 16], unit: [208.1, 1314.3] },
+  NAO: {
+    name: [158.59, 430.91, -3, 14, 2.5],
+    wrap: { after: 2, leading: 18 },
+  },
   NAP: { name: [749.5, 1142.5, 30, 16] },
+  NTH: { name: [485.88, 562.83, -9, 12.8, 3] },
+  NWG: { name: [563.32, 207.69, -5, 12.8, 3] },
   NWY: { name: [663, 411, 0, 16] },
   PAR: { name: [429.5, 859.5, 0, 16], unit: [411.9, 890.2], star: [445, 874] },
   PIC: { name: [459.5, 803.5, 0, 16] },
@@ -155,7 +196,7 @@ const CANONICAL_ROWS: Record<string, LayoutRow> = {
   SER: { name: [901.5, 1023.5, 0, 16] },
   SEV: { name: [1410.9, 781.6, -1, 16] },
   SIL: { name: [740, 769, 0, 16], unit: [794, 769] },
-  SKA: { unit: [671, 510] },
+  SKA: { name: [630.42, 538.2, -13, 9.2, 1.5], unit: [671, 510] },
   SMY: { name: [1238.3, 1198.1, -11, 16] },
   SPA: { name: [243, 1087, 0, 16] },
   STP: { name: [1150, 300, 0, 16] },
@@ -169,13 +210,13 @@ const CANONICAL_ROWS: Record<string, LayoutRow> = {
   },
   TUS: { name: [646.5, 1034.5, 40, 16], unit: [640, 1056] },
   TYR: { name: [681.5, 919.5, 0, 16] },
-  TYS: { unit: [683.9, 1204.4] },
+  TYS: { name: [677.15, 1184, 0, 10.8, 1.5], unit: [683.9, 1204.4] },
   UKR: { name: [1137.1, 777.5, -19, 16] },
   VEN: { name: [682, 1035.5, 40, 14] },
   VIE: { name: [803, 884, 0, 16], unit: [805.6, 936.5] },
   WAL: { name: [339, 727.5, 5, 15] },
   WAR: { name: [928, 725, 0, 16], unit: [897.1, 746.7], star: [927.3, 741.6] },
-  WES: { unit: [419, 1183] },
+  WES: { name: [384.52, 1222.64, -6, 10.9, 2.55], unit: [419, 1183] },
   YOR: { name: [409.5, 658.5, -60, 14], unit: [421, 680] },
 };
 
@@ -243,6 +284,8 @@ function buildCanonicalLayout(rows: Record<string, LayoutRow>): MapLayout {
       y: row.name[1],
       angle: row.name[2],
       size: row.name[3],
+      ...(row.name[4] !== undefined && { spacing: row.name[4] }),
+      ...(row.wrap && { wrap: row.wrap }),
     };
     layout[id] = {
       unit,
@@ -263,36 +306,15 @@ export function getMapLayout(_style?: PieceStyle): MapLayout {
 const COAST_TAGS = new Set(['NC', 'SC', 'EC']);
 
 /**
- * Sea names and coast tags, which read the same in every style. They come out of
- * `AUTHENTIC_NAMES_SVG` so the classic map and the canonical styles can't drift apart.
+ * Canonical map-coordinate offsets `[dx, dy]` for selected coast tags
+ * (keyed by `<text id="...">` in `AUTHENTIC_NAMES_SVG`).
  */
-export const SHARED_MAP_NAMES_SVG = [
-  ...AUTHENTIC_NAMES_SVG.matchAll(/<text\b[^>]*>.*?<\/text>/gs),
-]
-  .map(([markup]) => markup)
-  .filter((markup) => {
-    const text = [...markup.matchAll(/<tspan\b[^>]*>(.*?)<\/tspan>/gs)]
-      .map(([, inner]) => inner.replace(/<[^>]+>/g, '').trim())
-      .join(' ');
-    return (
-      COAST_TAGS.has(text) || (text.length > 3 && text === text.toUpperCase())
-    );
-  })
-  .join('');
-
-/**
- * Canonical map-coordinate offsets `[dx, dy]` for selected shared sea names
- * and coast tags (keyed by `<text id="...">` in `SHARED_MAP_NAMES_SVG`).
- */
-const CANONICAL_SHARED_NAME_OFFSETS: Record<string, [number, number]> = {
-  'Helgoland-Bight': [0, 5],
-  'Tyrhennian-Sea': [10, -5],
-  'ADRIATIC-SEA': [-10, -15],
+const COAST_TAG_OFFSETS: Record<string, [number, number]> = {
   SC: [-0.5, -2.5],
   EC: [-2.5, -1],
 };
 
-function applySharedNameOffsets(
+function applyOffsets(
   svg: string,
   offsets: Record<string, [number, number]>,
 ): string {
@@ -313,93 +335,28 @@ function applySharedNameOffsets(
   });
 }
 
-const CANONICAL_SHARED_MAP_NAMES_SVG = applySharedNameOffsets(
-  SHARED_MAP_NAMES_SVG,
-  CANONICAL_SHARED_NAME_OFFSETS,
-);
-
-function numberAttr(tag: string, name: string): number | null {
-  const match = tag.match(new RegExp(`\\s${name}="([-\\d.]+)"`));
-  return match ? Number(match[1]) : null;
-}
-
 /**
- * Which sea each `<text id>` in the shared sea-name SVG labels. Only seas are
- * listed: land names are drawn from the province table, so they follow the
- * setting on their own, while sea names are fixed SVG text that must be rewritten.
+ * The NC/SC/EC tags on split-coast provinces, which read the same in every style.
+ * Province names, land and sea alike, are drawn from the province table and the
+ * layout, not from this markup.
  */
-export const SEA_NAME_TEXT_IDS: Record<string, string> = {
-  'WEST-MEDITERRANEAN': 'WES',
-  'Gulf-of-Lyon': 'LYO',
-  'MID-ATLANTIC': 'MAO',
-  'Tyrhennian-Sea': 'TYS',
-  'ADRIATIC-SEA': 'ADR',
-  'IONIAN-SEA': 'ION',
-  'AEGEAN-SEA': 'AEG',
-  'EAST-MED': 'EAS',
-  'BLACK-SEA': 'BLA',
-  'BALTIC-SEA': 'BAL',
-  SKA: 'SKA',
-  'BARENTS-SEA': 'BAR',
-  'Gulf-of-Bothnia': 'BOT',
-  'Helgoland-Bight': 'HEL',
-  'IRISH-SEA': 'IRI',
-  'ENGLISH-CHANNEL': 'ENG',
-  'North-Sea': 'NTH',
-  'N.-ATLANTIC': 'NAO',
-  'Norwegian-Sea': 'NWG',
-};
+export const COAST_TAGS_SVG = [
+  ...AUTHENTIC_NAMES_SVG.matchAll(/<text\b[^>]*>.*?<\/text>/gs),
+]
+  .map(([markup]) => markup)
+  .filter((markup) => {
+    const text = [...markup.matchAll(/<tspan\b[^>]*>(.*?)<\/tspan>/gs)]
+      .map(([, inner]) => inner.replace(/<[^>]+>/g, '').trim())
+      .join(' ');
+    return COAST_TAGS.has(text);
+  })
+  .join('');
 
-/**
- * Swaps each sea name for its upper-case abbreviation, centred where the full
- * name (one line or two) was set, keeping the label's angle and type.
- */
-export function abbreviateSeaNames(svg: string): string {
-  return svg.replace(
-    /(<text\b[^>]*>)(.*?)(<\/text>)/gs,
-    (whole, openTag: string, inner: string, closeTag: string) => {
-      const id = openTag.match(/\bid="([^"]+)"/)?.[1];
-      const sea = id ? SEA_NAME_TEXT_IDS[id] : undefined;
-      if (!sea) return whole;
-      const size = numberAttr(openTag, 'font-size') ?? 12;
-      const lines = [...inner.matchAll(/<tspan\b([^>]*)>(.*?)<\/tspan>/gs)];
-      if (lines.length === 0) return whole;
-      let sumX = 0;
-      let sumY = 0;
-      for (const [, attrs, text] of lines) {
-        const lineSize = numberAttr(attrs, 'font-size') ?? size;
-        const spacing =
-          numberAttr(attrs, 'letter-spacing') ??
-          numberAttr(openTag, 'letter-spacing') ??
-          0;
-        const label = text.replace(/<[^>]+>/g, '').trim();
-        const width =
-          measureMapName(label, lineSize) +
-          spacing * Math.max(label.length - 1, 0);
-        sumX += (numberAttr(attrs, 'x') ?? 0) + width / 2;
-        sumY += numberAttr(attrs, 'y') ?? 0;
-      }
-      const x = (sumX / lines.length).toFixed(2);
-      const y = (sumY / lines.length).toFixed(2);
-      const label = provinceAbbreviation(sea);
-      return `${openTag}<tspan x="${x}" y="${y}" text-anchor="middle" style="text-anchor:middle">${label}</tspan>${closeTag}`;
-    },
-  );
-}
-
-const ABBREVIATED_SHARED_MAP_NAMES_SVG = abbreviateSeaNames(
-  CANONICAL_SHARED_MAP_NAMES_SVG,
+/** The coast tags as the canonical layout draws them, shared by every style. */
+export const CANONICAL_COAST_TAGS_SVG = applyOffsets(
+  COAST_TAGS_SVG,
+  COAST_TAG_OFFSETS,
 );
-
-/** Returns the shared sea/coast SVG labels for the canonical styles. */
-export function getSharedMapNamesSvg(
-  _style?: PieceStyle,
-  territoryNames: TerritoryNames = 'full',
-): string {
-  return territoryNames === 'abbreviated'
-    ? ABBREVIATED_SHARED_MAP_NAMES_SVG
-    : CANONICAL_SHARED_MAP_NAMES_SVG;
-}
 
 /** Sea names short enough to fit on a pill in the Name as piece style. */
 export const SEA_SHORT_NAMES: Record<string, string> = {

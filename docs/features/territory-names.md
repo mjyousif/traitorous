@@ -18,7 +18,7 @@ Each player chooses whether territories are shown by their full name ("Budapest"
 - The toggle is **Territory names** in the top bar's account menu, under **Display Settings**: **Full names** (the default) or **Abbreviations**. It works the same on desktop and in the phone menu.
 - The choice is saved like every other display preference: on the device at once, then to the account (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
 - With **Abbreviations** on:
-  - **Map**: land names, sea names and the **Name as piece** pills show abbreviations. Sea abbreviations sit at the centre of where the full name was set, at the same angle.
+  - **Map**: land names, sea names and the **Name as piece** pills show abbreviations. A sea abbreviation sits at the centre of its sea's name placement, at the same angle, on one line.
   - **Orders panel**: unit cards, order lines ("Defending PAR"), move, support, convoy and retreat targets, and the build and coast menus.
   - **Press**: every linked territory in a message shows as its abbreviation, whatever the writer typed ("Burgundy" reads "BUR").
 - With **Full names** on, press shows messages exactly as typed, as it always has: a typed code stays a code.
@@ -36,17 +36,16 @@ The abbreviation is the territory's existing province code, in capitals: the sam
 
 `App.tsx` builds the table that is shown, `withTerritoryNames(provinces, displayPrefs.territoryNames)`. For full names it is the server's table itself; for abbreviations it is a copy with every `name` replaced, cached per table so memoised children keep the same object. That table goes to `GameWorkspace` and `AppModals`, so everything that reads names through `provinceName(provinces, code)` or `provinces[code].name` follows the choice with no extra props. Game logic (order building, hooks that talk to the server) keeps the server's table.
 
-The sea names on the map are fixed SVG text, so they get their own path: `getSharedMapNamesSvg(style, territoryNames)` returns either the original markup or `abbreviateSeaNames(...)` of it, built once at load. `SEA_NAME_TEXT_IDS` in `mapLayouts.ts` says which sea each SVG text labels; only seas need it, because land names are drawn from the province table.
+Sea names take the same path as land names: `MapNamesLayer` draws every named province (land, coast and sea) from `provinces[code].name` at its placement in `CANONICAL_LAYOUT`, so abbreviations need no sea-specific code. A province type's typography (`NAME_TYPOGRAPHY` in `data/mapNameTypography.ts`) says how it is set: seas in italic capitals, land in bold. Impassable terrain is unnamed. Only the NC/SC/EC coast tags stay as shared SVG (`CANONICAL_COAST_TAGS_SVG`).
 
 ```mermaid
 flowchart LR
     Prefs["useDisplayPrefs<br/>territoryNames"] --> App["App.tsx<br/>withTerritoryNames()"]
     Server["provinces from server"] --> App
     App -->|"shown table"| WS["GameWorkspace / AppModals"]
-    WS --> Map["EuropeMap<br/>land names, pills"]
+    WS --> Map["EuropeMap<br/>land and sea names, pills"]
     WS --> Orders["MacroSidebar<br/>cards, order text, menus"]
     WS --> Press["PressMessageList<br/>province links"]
-    Prefs -->|"territoryNames"| Seas["MapNamesLayer<br/>getSharedMapNamesSvg()"]
 ```
 
 ---
@@ -67,7 +66,7 @@ A link keeps the text the writer typed, unless the reader chose abbreviations: t
 - The choice is a display preference: it never enters `GameState`, orders or any request to the backend. Order and adjudication code always works with province codes.
 - Only the table passed to views is changed. `useGameSession`'s `provinces` keeps the server's names.
 - An abbreviation is always the territory's existing province code (`provinceAbbreviations.test.ts`).
-- Every sea named on the map has an abbreviated label (`provinceAbbreviations.test.ts` checks `SEA_NAME_TEXT_IDS` against the shared sea SVG).
+- Every sea has a name placement, so it has an abbreviated label too (`mapLayouts.test.ts` checks the placements; `MapNamesLayer.test.tsx` checks the abbreviations).
 
 ---
 
