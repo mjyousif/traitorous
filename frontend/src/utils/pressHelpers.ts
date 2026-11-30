@@ -1,8 +1,4 @@
-import { LAND_PROVINCE_NAMES } from '../data/mapLayouts';
-import {
-  provinceAbbreviation,
-  SEA_FULL_NAMES,
-} from '../data/provinceAbbreviations';
+import { withFullNames } from '../data/provinceAbbreviations';
 import {
   ALL_POWERS,
   type Power,
@@ -132,14 +128,6 @@ export function mergeMessages(
 
 export { sameTurn } from './turnFormat';
 
-/** The province code an upper-case abbreviation stands for ("GOL" → LYO). */
-function provinceByAbbreviation(abbreviation: string): string | undefined {
-  for (const code of Object.keys(SEA_FULL_NAMES)) {
-    if (provinceAbbreviation(code) === abbreviation) return code;
-  }
-  return undefined;
-}
-
 export type PressBodyPart =
   | { kind: 'text'; text: string }
   | { kind: 'province'; text: string; province: string };
@@ -156,35 +144,25 @@ const matcherCache = new WeakMap<
 function provinceMatcher(provinces: Record<string, ProvinceInfo>) {
   const cached = matcherCache.get(provinces);
   if (cached !== undefined) return cached;
+  const ids = Object.keys(provinces);
   let matcher: { pattern: RegExp; byName: Map<string, string> } | null = null;
-  const codes = Object.keys(provinces);
-  if (codes.length > 0) {
+  if (ids.length > 0) {
     const byName = new Map<string, string>();
-    // Abbreviations that differ from the code ("GOL" for LYO) count like codes.
-    const ids = [
-      ...new Set([...codes, ...codes.map((id) => provinceAbbreviation(id))]),
-    ];
-    for (const id of codes) {
-      // The table may hold abbreviations, so full names also come from the map data.
-      for (const raw of [
-        provinces[id].name,
-        LAND_PROVINCE_NAMES[id],
-        SEA_FULL_NAMES[id],
-      ]) {
-        const name = raw?.trim();
-        // A short name ("Kiel" is fine, "Rum" is not) would match ordinary words.
-        if (name && name.length >= 4) byName.set(name.toLowerCase(), id);
-      }
+    // Match full names even when the reader's table shows codes.
+    const named = withFullNames(provinces);
+    for (const id of ids) {
+      const name = named[id].name?.trim();
+      // A short name ("Kiel" is fine, "Rum" is not) would match ordinary words.
+      if (name && name.length >= 4) byName.set(name.toLowerCase(), id);
     }
     // Longest names first, so "North Atlantic Ocean" wins over "North Sea"-style prefixes.
     const names = [...byName.keys()]
       .sort((a, b) => b.length - a.length)
       .map(escapeRegExp);
-    // Names are tried before codes, so "Mid-Atlantic" is not cut short by the code "MID".
-    const namePart = names.length ? `(?<name>${names.join('|')})|` : '';
+    const namePart = names.length ? `|(?<name>${names.join('|')})` : '';
     matcher = {
       pattern: new RegExp(
-        `(?<![\\p{L}\\p{N}])(?:${namePart}(?<id>${ids.map(escapeRegExp).join('|')}))(?![\\p{L}\\p{N}])`,
+        `(?<![\\p{L}\\p{N}])(?:(?<id>${ids.map(escapeRegExp).join('|')})${namePart})(?![\\p{L}\\p{N}])`,
         'giu',
       ),
       byName,
@@ -217,9 +195,7 @@ export function splitProvinceRefs(
     let province: string | undefined;
     if (match.groups?.id) {
       // Codes only count in capitals.
-      if (text === text.toUpperCase()) {
-        province = provinces[text] ? text : provinceByAbbreviation(text);
-      }
+      if (text === text.toUpperCase() && provinces[text]) province = text;
     } else {
       province = matcher.byName.get(text.toLowerCase());
     }

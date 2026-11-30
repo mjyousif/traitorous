@@ -148,7 +148,7 @@ test.describe('Unified Top Bar Dropdowns', () => {
       await expect(panel.getByText('Territory names')).toBeVisible();
       await panel.getByRole('radio', { name: /Abbreviations/ }).click();
       const mapNames = page.locator('.authentic-names-layer');
-      await expect(mapNames.getByText('MID', { exact: true })).toBeVisible();
+      await expect(mapNames.getByText('MAO', { exact: true })).toBeVisible();
       await expect(mapNames.getByText('BUR', { exact: true })).toBeVisible();
       await expect(mapNames.getByText('Burgundy', { exact: true })).toHaveCount(0);
       await rec.recordStep(page, '02b_territory_names_abbreviated');

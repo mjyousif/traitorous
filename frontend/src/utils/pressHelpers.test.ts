@@ -188,22 +188,6 @@ describe('splitProvinceRefs', () => {
     );
   });
 
-  it('links the abbreviations that differ from the code', () => {
-    expect(refs('Convoy through NAT, then NTH')).toEqual(['NAO', 'NTH']);
-  });
-
-  it('does not cut a full name short at an abbreviation', () => {
-    expect(refs('Sail to the North Atlantic Ocean')).toEqual(['NAO']);
-    const withMao = {
-      ...PROVINCES,
-      MAO: { ...PROVINCES.NAO, id: 'MAO', name: 'Mid-Atlantic Ocean' },
-    };
-    const ids = splitProvinceRefs('into the Mid-Atlantic Ocean', withMao)
-      .filter((p) => p.kind === 'province')
-      .map((p) => (p.kind === 'province' ? p.province : ''));
-    expect(ids).toEqual(['MAO']);
-  });
-
   it('still links full names when the table shows abbreviations', () => {
     const abbreviated = withTerritoryNames(PROVINCES, 'abbreviated');
     const ids = splitProvinceRefs('Burgundy and the North Sea', abbreviated)

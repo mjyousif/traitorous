@@ -5,10 +5,7 @@ import {
   type Point,
 } from './europeMapGeometry';
 import { measureMapName } from './mapTextMetrics';
-import {
-  provinceAbbreviation,
-  SEA_NAME_TEXT_IDS,
-} from './provinceAbbreviations';
+import { provinceAbbreviation } from './provinceAbbreviations';
 
 /**
  * Canonical map placements shared by every piece style, including `classic`.
@@ -325,6 +322,33 @@ function numberAttr(tag: string, name: string): number | null {
   const match = tag.match(new RegExp(`\\s${name}="([-\\d.]+)"`));
   return match ? Number(match[1]) : null;
 }
+
+/**
+ * Which sea each `<text id>` in the shared sea-name SVG labels. Only seas are
+ * listed: land names are drawn from the province table, so they follow the
+ * setting on their own, while sea names are fixed SVG text that must be rewritten.
+ */
+export const SEA_NAME_TEXT_IDS: Record<string, string> = {
+  'WEST-MEDITERRANEAN': 'WES',
+  'Gulf-of-Lyon': 'LYO',
+  'MID-ATLANTIC': 'MAO',
+  'Tyrhennian-Sea': 'TYS',
+  'ADRIATIC-SEA': 'ADR',
+  'IONIAN-SEA': 'ION',
+  'AEGEAN-SEA': 'AEG',
+  'EAST-MED': 'EAS',
+  'BLACK-SEA': 'BLA',
+  'BALTIC-SEA': 'BAL',
+  SKA: 'SKA',
+  'BARENTS-SEA': 'BAR',
+  'Gulf-of-Bothnia': 'BOT',
+  'Helgoland-Bight': 'HEL',
+  'IRISH-SEA': 'IRI',
+  'ENGLISH-CHANNEL': 'ENG',
+  'North-Sea': 'NTH',
+  'N.-ATLANTIC': 'NAO',
+  'Norwegian-Sea': 'NWG',
+};
 
 /**
  * Swaps each sea name for its upper-case abbreviation, centred where the full

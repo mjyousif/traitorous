@@ -4,13 +4,14 @@ import { EUROPE_PROVINCE_GEOMETRY } from './europeMapGeometry';
 import {
   abbreviateSeaNames,
   getSharedMapNamesSvg,
+  SEA_NAME_TEXT_IDS,
+  SEA_SHORT_NAMES,
   SHARED_MAP_NAMES_SVG,
 } from './mapLayouts';
 import {
   provinceAbbreviation,
-  SEA_FULL_NAMES,
-  SEA_NAME_TEXT_IDS,
   showsAbbreviations,
+  withFullNames,
   withTerritoryNames,
 } from './provinceAbbreviations';
 
@@ -26,48 +27,39 @@ const info = (id: string, name: string): ProvinceInfo => ({
 });
 
 describe('provinceAbbreviation', () => {
-  it('gives every province three capital letters', () => {
+  it('is the existing province code in capitals', () => {
     for (const code of Object.keys(EUROPE_PROVINCE_GEOMETRY)) {
-      expect(provinceAbbreviation(code)).toMatch(/^[A-Z]{3}$/);
+      expect(provinceAbbreviation(code)).toBe(code);
+      expect(code).toMatch(/^[A-Z]{3}$/);
     }
-  });
-
-  it('never shows one territory with another territory’s code', () => {
-    const codes = Object.keys(EUROPE_PROVINCE_GEOMETRY);
-    const shown = codes.map(provinceAbbreviation);
-    expect(new Set(shown).size).toBe(codes.length);
-    for (const code of codes) {
-      const abbreviation = provinceAbbreviation(code);
-      if (abbreviation !== code) expect(codes).not.toContain(abbreviation);
-    }
-  });
-
-  it('uses the abbreviations from issue 459 where they differ from the code', () => {
-    expect(provinceAbbreviation('LYO')).toBe('GOL');
-    expect(provinceAbbreviation('MAO')).toBe('MID');
-    expect(provinceAbbreviation('NAO')).toBe('NAT');
-    expect(provinceAbbreviation('NWG')).toBe('NRG');
-    expect(provinceAbbreviation('TYS')).toBe('TYN');
-    expect(provinceAbbreviation('STP')).toBe('STP');
-    expect(provinceAbbreviation('naf')).toBe('NAF');
+    expect(provinceAbbreviation('mao')).toBe('MAO');
   });
 });
 
 describe('withTerritoryNames', () => {
-  const provinces = { BUD: info('BUD', 'Budapest'), LYO: info('LYO', 'Gulf') };
+  const provinces = {
+    BUD: info('BUD', 'Budapest'),
+    LYO: info('LYO', 'Gulf of Lyon'),
+  };
 
   it('leaves the table alone for full names', () => {
     expect(withTerritoryNames(provinces, 'full')).toBe(provinces);
   });
 
-  it('swaps every name for its abbreviation and returns a stable table', () => {
+  it('swaps every name for its code and returns a stable table', () => {
     const shown = withTerritoryNames(provinces, 'abbreviated');
     expect(shown.BUD.name).toBe('BUD');
-    expect(shown.LYO.name).toBe('GOL');
+    expect(shown.LYO.name).toBe('LYO');
     expect(provinces.BUD.name).toBe('Budapest');
     expect(withTerritoryNames(provinces, 'abbreviated')).toBe(shown);
     expect(showsAbbreviations(shown)).toBe(true);
     expect(showsAbbreviations(provinces)).toBe(false);
+  });
+
+  it('gives back the full names from either table', () => {
+    const shown = withTerritoryNames(provinces, 'abbreviated');
+    expect(withFullNames(shown).LYO.name).toBe('Gulf of Lyon');
+    expect(withFullNames(provinces)).toBe(provinces);
   });
 });
 
@@ -79,7 +71,7 @@ describe('abbreviated sea names on the map', () => {
       .map(([, id]) => id)
       .filter((id) => id in SEA_NAME_TEXT_IDS);
     expect(new Set(ids.map((id) => SEA_NAME_TEXT_IDS[id]))).toEqual(
-      new Set(Object.keys(SEA_FULL_NAMES)),
+      new Set(Object.keys(SEA_SHORT_NAMES)),
     );
   });
 
@@ -87,7 +79,7 @@ describe('abbreviated sea names on the map', () => {
     const svg = getSharedMapNamesSvg(undefined, 'abbreviated');
     expect(svg).not.toContain('>WEST MEDITERRANEAN<');
     expect(svg).not.toContain('>CHANNEL<');
-    for (const label of ['WES', 'GOL', 'MID', 'NAT', 'NRG', 'TYN', 'ENG']) {
+    for (const label of ['WES', 'LYO', 'MAO', 'NAO', 'NWG', 'TYS', 'ENG']) {
       expect(svg).toContain(`>${label}</tspan>`);
     }
     // Coast tags are not seas and stay as they are.

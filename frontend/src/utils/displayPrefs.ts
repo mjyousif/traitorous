@@ -100,7 +100,7 @@ export const TERRITORY_NAME_LABELS: Record<
   },
   abbreviated: {
     name: 'Abbreviations',
-    description: 'BUD, MID',
+    description: 'BUD, MAO',
   },
 };
 
