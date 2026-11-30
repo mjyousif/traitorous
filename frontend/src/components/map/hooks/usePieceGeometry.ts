@@ -106,8 +106,10 @@ export function usePieceGeometry({
           frame: getPieceFrame(pieceStyle, flagDirection),
         };
       }
+      // An abbreviation ("NTH") already fits; only full sea names need the shorter form.
+      const shown = provinceName(provinces, province);
       const baseName =
-        SEA_SHORT_NAMES[province] ?? provinceName(provinces, province);
+        shown.length <= 3 ? shown : (SEA_SHORT_NAMES[province] ?? shown);
       const pill = makePiecePill(
         coast ? `${baseName} ${coast}` : baseName,
         entry?.name?.size ?? 12.5,

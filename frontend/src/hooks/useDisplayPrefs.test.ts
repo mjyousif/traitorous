@@ -24,12 +24,14 @@ const FLAGS: DisplayPrefs = {
   pieceStyle: 'flags',
   unitMark: 'nato',
   uiSpacing: 'normal',
+  territoryNames: 'full',
   soundNotifications: true,
 };
 const SEATED: DisplayPrefs = {
   pieceStyle: 'seated',
   unitMark: 'letters',
   uiSpacing: 'normal',
+  territoryNames: 'full',
   soundNotifications: true,
 };
 
@@ -79,6 +81,7 @@ describe('useDisplayPrefs for a guest', () => {
       pieceStyle: DEFAULT_DISPLAY_PREFS.pieceStyle,
       unitMark: 'nato',
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
+      territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
     });
   });

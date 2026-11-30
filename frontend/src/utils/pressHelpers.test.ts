@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
+import { withTerritoryNames } from '../data/provinceAbbreviations';
 import type { Power, PressMessage, ProvinceInfo } from '../types/diplomacy';
 import {
   BACKCHANNEL,
@@ -185,6 +186,30 @@ describe('splitProvinceRefs', () => {
     expect(refs('Sail to the North Atlantic Ocean, not the North Sea')).toEqual(
       ['NAO', 'NTH'],
     );
+  });
+
+  it('links the abbreviations that differ from the code', () => {
+    expect(refs('Convoy through NAT, then NTH')).toEqual(['NAO', 'NTH']);
+  });
+
+  it('does not cut a full name short at an abbreviation', () => {
+    expect(refs('Sail to the North Atlantic Ocean')).toEqual(['NAO']);
+    const withMao = {
+      ...PROVINCES,
+      MAO: { ...PROVINCES.NAO, id: 'MAO', name: 'Mid-Atlantic Ocean' },
+    };
+    const ids = splitProvinceRefs('into the Mid-Atlantic Ocean', withMao)
+      .filter((p) => p.kind === 'province')
+      .map((p) => (p.kind === 'province' ? p.province : ''));
+    expect(ids).toEqual(['MAO']);
+  });
+
+  it('still links full names when the table shows abbreviations', () => {
+    const abbreviated = withTerritoryNames(PROVINCES, 'abbreviated');
+    const ids = splitProvinceRefs('Burgundy and the North Sea', abbreviated)
+      .filter((p) => p.kind === 'province')
+      .map((p) => (p.kind === 'province' ? p.province : ''));
+    expect(ids).toEqual(['BUR', 'NTH']);
   });
 
   it('gives back the whole text, in order', () => {

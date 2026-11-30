@@ -18,12 +18,14 @@ const FLAGS_AND_TANKS: DisplayPrefs = {
   pieceStyle: 'flags',
   unitMark: 'vehicles',
   uiSpacing: 'normal',
+  territoryNames: 'full',
   soundNotifications: true,
 };
 const CLASSIC_LETTERS: DisplayPrefs = {
   pieceStyle: 'classic',
   unitMark: 'letters',
   uiSpacing: 'compact',
+  territoryNames: 'abbreviated',
   soundNotifications: false,
 };
 
@@ -43,6 +45,7 @@ describe('sanitizeDisplayPrefs', () => {
             pieceStyle,
             unitMark,
             uiSpacing,
+            territoryNames: 'full',
             soundNotifications: true,
           });
         }
@@ -63,14 +66,25 @@ describe('sanitizeDisplayPrefs', () => {
       pieceStyle: DEFAULT_DISPLAY_PREFS.pieceStyle,
       unitMark: 'vehicles',
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
+      territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
     });
     expect(sanitizeDisplayPrefs({ pieceStyle: 'flags' })).toEqual({
       pieceStyle: 'flags',
       unitMark: DEFAULT_DISPLAY_PREFS.unitMark,
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
+      territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
     });
+  });
+
+  it('keeps either territory name choice and repairs a bad one', () => {
+    expect(
+      sanitizeDisplayPrefs({ territoryNames: 'abbreviated' }).territoryNames,
+    ).toBe('abbreviated');
+    expect(
+      sanitizeDisplayPrefs({ territoryNames: 'tiny' }).territoryNames,
+    ).toBe('full');
   });
 
   it('drops fields it does not recognise', () => {

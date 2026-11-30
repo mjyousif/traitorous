@@ -22,10 +22,15 @@ export type UnitMark = (typeof UNIT_MARKS)[number];
 export const UI_SPACINGS = ['compact', 'normal'] as const;
 export type UiSpacing = (typeof UI_SPACINGS)[number];
 
+export const TERRITORY_NAMES = ['full', 'abbreviated'] as const;
+export type TerritoryNames = (typeof TERRITORY_NAMES)[number];
+
 export interface DisplayPrefs {
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
   uiSpacing: UiSpacing;
+  /** Full territory names ("Budapest") or upper-case abbreviations ("BUD"). */
+  territoryNames: TerritoryNames;
   soundNotifications: boolean;
 }
 
@@ -34,6 +39,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   pieceStyle: 'seated',
   unitMark: 'icons',
   uiSpacing: 'normal',
+  territoryNames: 'full',
   soundNotifications: true,
 };
 
@@ -84,6 +90,20 @@ export const UI_SPACING_LABELS: Record<
   },
 };
 
+export const TERRITORY_NAME_LABELS: Record<
+  TerritoryNames,
+  { name: string; description: string }
+> = {
+  full: {
+    name: 'Full names',
+    description: 'Budapest, Mid-Atlantic Ocean',
+  },
+  abbreviated: {
+    name: 'Abbreviations',
+    description: 'BUD, MID',
+  },
+};
+
 const STORAGE_KEY = 'diplomacy_1901_display_prefs';
 
 const isPieceStyle = (value: unknown): value is PieceStyle =>
@@ -94,6 +114,9 @@ const isUnitMark = (value: unknown): value is UnitMark =>
 
 const isUiSpacing = (value: unknown): value is UiSpacing =>
   UI_SPACINGS.includes(value as UiSpacing);
+
+const isTerritoryNames = (value: unknown): value is TerritoryNames =>
+  TERRITORY_NAMES.includes(value as TerritoryNames);
 
 /** Keeps each valid setting and falls back to the default for anything else. */
 /** The change that flips the screen between compact and normal spacing. */
@@ -115,6 +138,9 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     uiSpacing: isUiSpacing(candidate.uiSpacing)
       ? candidate.uiSpacing
       : DEFAULT_DISPLAY_PREFS.uiSpacing,
+    territoryNames: isTerritoryNames(candidate.territoryNames)
+      ? candidate.territoryNames
+      : DEFAULT_DISPLAY_PREFS.territoryNames,
     soundNotifications:
       typeof candidate.soundNotifications === 'boolean'
         ? candidate.soundNotifications

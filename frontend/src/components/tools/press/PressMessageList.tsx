@@ -82,7 +82,8 @@ const PressBody: React.FC<
               onProvincePicked?.();
             }}
           >
-            {part.text}
+            {/* Shown the way this reader chose (full name or abbreviation), whatever was typed. */}
+            {provinceName(provinces, part.province)}
           </button>
         ),
       )}

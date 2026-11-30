@@ -7,6 +7,7 @@ import type { EuropeMapHandle } from './components/EuropeMap';
 import { GameWorkspace } from './components/GameWorkspace';
 import { LobbyView } from './components/LobbyView';
 import { useConfirm } from './components/modal/ConfirmModal';
+import { withTerritoryNames } from './data/provinceAbbreviations';
 import { useAdminActions } from './hooks/useAdminActions';
 import { useAdminMode } from './hooks/useAdminMode';
 import { useAppSync } from './hooks/useAppSync';
@@ -81,6 +82,11 @@ export function App() {
     saveState: displayPrefsSaveState,
     updatePrefs: updateDisplayPrefs,
   } = useDisplayPrefs(authUser);
+  // Names as this player wants them shown (full or abbreviated). Game logic keeps `provinces`.
+  const shownProvinces = withTerritoryNames(
+    provinces,
+    displayPrefs.territoryNames,
+  );
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
   const [hoveredUnitId, setHoveredUnitId] = useState<string | null>(null);
   const [highlightedProvinces, setHighlightedProvinces] = useState<string[]>(
@@ -375,7 +381,7 @@ export function App() {
           viewMode={viewMode}
           isCompact={isCompact}
           gameState={boardState}
-          provinces={provinces}
+          provinces={shownProvinces}
           activeGameSummary={activeGameSummary}
           playerPower={activePower}
           lockedPower={lockedPower}
@@ -468,7 +474,7 @@ export function App() {
         handleSignOut={exits.handleSignOut}
         confirmModal={confirmModal}
         viewMode={viewMode}
-        provinces={provinces}
+        provinces={shownProvinces}
         activeGameSummary={activeGameSummary}
         gamePasscode={matchPasscodes[activeGameId] ?? null}
         gameOverModalOpen={gameOver.gameOverModalOpen}
