@@ -242,7 +242,7 @@ jobs:
           REGION: ${{ secrets.GCP_REGION || 'us-central1' }}
           SERVICE_NAME: ${{ secrets.GCP_SERVICE_NAME || 'traitorous' }}
           REPO_NAME: ${{ secrets.GCP_ARTIFACT_REPO || 'diplomacy-repo' }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: true
