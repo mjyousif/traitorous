@@ -2,6 +2,8 @@
 
 Welcome to **Traitorous (1901 Tactical Engine & Multiplayer Chancellery)**. This document serves as the primary operational blueprint, architectural reference, and coding standard for AI coding agents and human contributors working within this repository.
 
+> **Agent entry points**: this file is the single source of truth. Project skills live in `.agents/skills/<name>/SKILL.md`. Claude Code reads `CLAUDE.md` instead, which imports this file (`@AGENTS.md`) and keeps a table of the skills. When you add or remove a skill, update that table; `backend/tests/unit/test_agent_docs.py` fails if they drift. Don't copy rules into `CLAUDE.md`.
+
 ---
 
 ## 1. Quick Reference Commands
