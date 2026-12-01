@@ -19,7 +19,7 @@ This guide covers developer workflows, running the local development environment
 
 ## Prerequisites
 
-- **Python**: Version 3.10 or newer (with `pip` and `venv`).
+- **Python**: Version 3.11 or newer, and [uv](https://docs.astral.sh/uv/) (it installs and locks the Python dependencies and can fetch Python itself).
 - **Node.js**: Version 18.0 or newer (with `npm`).
 - **Git** (optional).
 
@@ -79,22 +79,12 @@ A value already in your shell wins. To try the production behaviour locally, run
 
 ### 1. Backend Service (`backend/`)
 ```bash
+# Create .venv and install the locked dependencies (runtime plus pytest and Ruff), from the repo root
+uv sync
+
+# Run dev server with auto-reload (no activation needed; `uv run` uses .venv)
 cd backend
-
-# Create virtual environment (first time)
-python -m venv .venv
-
-# Activate virtual environment
-# Windows:
-.venv\Scripts\Activate.ps1
-# macOS/Linux:
-source .venv/bin/activate
-
-# Install requirements (runtime packages plus pytest; install requirements-dev.txt for development linters)
-pip install -r requirements-dev.txt
-
-# Run dev server with auto-reload
-uvicorn main:app --reload --host 127.0.0.1 --port 8000
+uv run uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Starting Uvicorn by hand skips the launchers, so to use a [local demo sign-in](#local-demo-sign-in) set the flag yourself first:
@@ -105,13 +95,15 @@ export ENVIRONMENT=development ALLOW_INSECURE_DEV_AUTH=true      # macOS/Linux
 $env:ENVIRONMENT = "development"; $env:ALLOW_INSECURE_DEV_AUTH = "true"    # Windows PowerShell
 ```
 
-#### Regenerating the Python lock
-`backend/requirements-runtime.txt` holds the hand-edited version ranges. The Docker image installs `backend/requirements-runtime.lock` instead: every package and its dependencies pinned with hashes (`pip install --require-hashes`), so two builds of one commit install the same files. After changing a range, or to take newer releases, regenerate it on Python 3.11 (the image's version) with pip-tools installed:
+#### Changing Python dependencies
+Dependencies live in the root `pyproject.toml` (runtime ranges under `[project].dependencies`, pytest and Ruff in the `dev` group) and are pinned with hashes in `uv.lock`. The Docker image runs `uv sync --locked --no-dev`, so two builds of one commit install the same files and a stale lock fails the build.
 ```bash
-./scripts/lock-requirements.sh            # keep pins, add what changed
-./scripts/lock-requirements.sh --upgrade  # newest versions the ranges allow
+uv add <package>             # add a runtime dependency (cap it below its next major version)
+uv add --dev <package>       # add a dev tool
+uv lock --upgrade            # newest versions the ranges allow
+uv lock --upgrade-package X  # move one package
 ```
-The script refuses another Python version, because a lock made elsewhere can miss the dependencies only 3.11 pulls in. Commit the `.lock` with the change. `requirements.txt` and `requirements-dev.txt` (tests, linters) are not locked.
+Commit `pyproject.toml` and `uv.lock` together. The image is Python 3.11, so keep `requires-python` at `>=3.11`.
 
 ### 2. Frontend Application (`frontend/`)
 ```bash

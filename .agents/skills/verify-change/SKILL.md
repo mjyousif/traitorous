@@ -7,7 +7,7 @@ description: Use before declaring any code change done or opening a PR. Runs the
 
 Run from the repo root. Work out what you touched first (`git diff --stat origin/main`), then run only what applies, but never skip the docs step.
 
-In a fresh worktree run `npm ci` in `frontend/` (and `pip install -r backend/requirements.txt`) first, or the dev servers won't start.
+In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the dev servers won't start.
 
 ## 1. Pick the checks
 

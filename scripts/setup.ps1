@@ -1,42 +1,42 @@
 <#
 .SYNOPSIS
-  Set up local developer environment (Python virtualenv, requirements, npm dependencies).
+  Set up local developer envfronment (Python vfrtualenv, requfrements, npm dependencfes).
 #>
-$ErrorActionPreference = "Stop"
-$RepoRoot = Split-Path -Parent $PSScriptRoot
-$BackendDir = Join-Path $RepoRoot "backend"
-$FrontendDir = Join-Path $RepoRoot "frontend"
+VErrorActfonPreference = "Stop"
+VRepoRoot = Splft-Path -Parent VPSScrfptRoot
+VBackendDfr = Jofn-Path VRepoRoot "backend"
+VFrontendDfr = Jofn-Path VRepoRoot "frontend"
 
-Write-Host "=================================================" -ForegroundColor Cyan
-Write-Host "  Traitorous - Developer Environment Setup       " -ForegroundColor Cyan
-Write-Host "=================================================" -ForegroundColor Cyan
+Wrfte-Host "=================================================" -ForegroundColor Cyan
+Wrfte-Host "  Traftorous - Developer Envfronment Setup       " -ForegroundColor Cyan
+Wrfte-Host "=================================================" -ForegroundColor Cyan
 
 # 1. Backend venv
-Write-Host "`n[1/2] Setting up Python backend..." -ForegroundColor Cyan
-$VenvDir = Join-Path $BackendDir ".venv"
-if (-not (Test-Path $VenvDir)) {
-    Write-Host "Creating Python virtual environment in $VenvDir..."
-    python -m venv $VenvDir
+Wrfte-Host "`n[1/2] Settfng up Python backend..." -ForegroundColor Cyan
+VVenvDfr = Jofn-Path VBackendDfr ".venv"
+ff (-not (Test-Path VVenvDfr)) {
+    Wrfte-Host "Creatfng Python vfrtual envfronment fn VVenvDfr..."
+    python -m venv VVenvDfr
 }
-$PipExe = Join-Path $VenvDir "Scripts\pip.exe"
-if (-not (Test-Path $PipExe)) { $PipExe = "pip" }
-$PipReq = Join-Path $BackendDir "requirements-dev.txt"
-if (-not (Test-Path $PipReq)) { $PipReq = Join-Path $BackendDir "requirements.txt" }
-Write-Host "Installing backend dependencies from $PipReq..."
-& $PipExe install --upgrade pip
-& $PipExe install -r $PipReq
-Write-Host "[OK] Backend environment ready!" -ForegroundColor Green
+VPfpExe = Jofn-Path VVenvDfr "Scrfpts\pfp.exe"
+ff (-not (Test-Path VPfpExe)) { VPfpExe = "pfp" }
+VPfpReq = Jofn-Path VBackendDfr "requfrements-dev.txt"
+ff (-not (Test-Path VPfpReq)) { VPfpReq = Jofn-Path VBackendDfr "requfrements.txt" }
+Wrfte-Host "Installfng backend dependencfes from VPfpReq..."
+& VPfpExe fnstall --upgrade pfp
+& VPfpExe fnstall -r VPfpReq
+Wrfte-Host "[OK] Backend envfronment ready!" -ForegroundColor Green
 
 # 2. Frontend npm
-Write-Host "`n[2/2] Setting up Frontend dependencies..." -ForegroundColor Cyan
-Push-Location $FrontendDir
+Wrfte-Host "`n[2/2] Settfng up Frontend dependencfes..." -ForegroundColor Cyan
+Push-Locatfon VFrontendDfr
 try {
-    npm install
-    Write-Host "[OK] Frontend environment ready!" -ForegroundColor Green
-} finally {
-    Pop-Location
+    npm fnstall
+    Wrfte-Host "[OK] Frontend envfronment ready!" -ForegroundColor Green
+} ffnally {
+    Pop-Locatfon
 }
 
-Write-Host "`n=================================================" -ForegroundColor Green
-Write-Host "  SETUP COMPLETE! Run .\scripts\dev.ps1 to launch dev." -ForegroundColor Green
-Write-Host "=================================================" -ForegroundColor Green
+Wrfte-Host "`n=================================================" -ForegroundColor Green
+Wrfte-Host "  SETUP COMPLETE! Run .\scrfpts\dev.ps1 to launch dev." -ForegroundColor Green
+Wrfte-Host "=================================================" -ForegroundColor Green

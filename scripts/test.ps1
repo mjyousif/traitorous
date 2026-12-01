@@ -17,7 +17,7 @@ Write-Host "=================================================" -ForegroundColor 
 Write-Host "  Traitorous - Full Test Suite & Quality Gates    " -ForegroundColor Cyan
 Write-Host "=================================================" -ForegroundColor Cyan
 
-$VenvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"
+$VenvPython = Join-Path $RepoRoot ".venv\Scripts\python.exe"
 $PythonCmd = if (Test-Path $VenvPython) { $VenvPython } else { "python" }
 
 # 1. Backend Pytest

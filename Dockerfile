@@ -28,12 +28,15 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PORT=8080
 
-# Install the hash-pinned runtime dependencies (requirements.txt adds the test tools on top).
-# The lock is made from requirements-runtime.txt by scripts/lock-requirements.sh, so a build
-# installs exactly the versions and files that were reviewed, and a changed file fails the build.
-COPY backend/requirements-runtime.lock ./
-RUN pip install --no-cache-dir --require-hashes -r requirements-runtime.lock
-
+# Install the locked runtime dependencies (no dev group, so no test tools or Ruff).
+# uv.lock pins every package with hashes; --locked fails the build if it is out of date with
+# pyproject.toml instead of re-resolving, so a build installs exactly what was reviewed.
+COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /uvx /bin/
+ENV UV_COMPILE_BYTECODE=0 \
+    UV_LINK_MODE=copy \
+    PATH="/app/.venv/bin:$PATH"
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project
 # Copy backend application code and standalone map pack resources
 COPY backend/ ./
 COPY maps/ ./maps
