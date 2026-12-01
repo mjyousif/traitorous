@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_POWERS, type Power, type ProvinceInfo } from '../types/diplomacy';
+import { getAllPowers } from '../map/mapPackStore';
+import type { Power, ProvinceInfo } from '../types/diplomacy';
 import {
   accessiblePowerColor,
   formatPowerList,
@@ -184,7 +185,7 @@ describe('power formatting helpers', () => {
   it('lifts dark England and Germany colors while preserving others', () => {
     expect(accessiblePowerColor('ENGLAND')).toBe('#4f7fd8');
     expect(accessiblePowerColor('GERMANY')).toBe('#8c96a6');
-    for (const p of ALL_POWERS) {
+    for (const p of getAllPowers()) {
       expect(accessiblePowerColor(p)).toMatch(/^#[0-9a-f]{6}$/i);
     }
     expect(accessiblePowerColor('FRANCE')).not.toBe('#4f7fd8');

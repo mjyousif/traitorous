@@ -1,4 +1,4 @@
-import { EUROPE_PROVINCE_GEOMETRY } from '../../../data/europeMapGeometry';
+import { useMapPack } from '../../../map/mapPackStore';
 import type { Unit } from '../../../types/diplomacy';
 import { ConvoyChain } from './orders/ConvoyChain';
 import { MoveArrow } from './orders/MoveArrow';
@@ -12,6 +12,7 @@ interface OrderArrowsLayerProps {
 
 /** Every drawn order: convoy chains under support lines under move and retreat arrows. */
 export function OrderArrowsLayer({ units, ctx }: OrderArrowsLayerProps) {
+  const { provinceGeometry } = useMapPack();
   const { orders, isUnitOrderVisible } = ctx;
   const activeUnitByProv = new Map<string, Unit>();
   for (const u of units) {
@@ -105,7 +106,7 @@ export function OrderArrowsLayer({ units, ctx }: OrderArrowsLayerProps) {
           !o ||
           (o.order_type !== 'MOVE' && o.order_type !== 'RETREAT') ||
           !o.target ||
-          !EUROPE_PROVINCE_GEOMETRY[o.target]
+          !provinceGeometry[o.target]
         )
           return null;
         return (

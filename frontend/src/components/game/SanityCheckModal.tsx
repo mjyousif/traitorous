@@ -8,11 +8,8 @@ import {
   X,
 } from 'lucide-react';
 import type React from 'react';
-import {
-  POWER_METADATA,
-  type Power,
-  type ValidationIssue,
-} from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { Power, ValidationIssue } from '../../types/diplomacy';
 import { Modal, ModalCloseButton, ModalFooter } from '../modal/Modal';
 import { Button } from '../ui/Button';
 import sanityStyles from './SanityCheckModal.module.css';
@@ -36,7 +33,7 @@ export const SanityCheckModal: React.FC<SanityCheckModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const meta = POWER_METADATA[power];
+  const meta = getPowerMeta(power);
   const errorCount = issues.filter((i) => i.severity === 'error').length;
   const warningCount = issues.filter((i) => i.severity === 'warning').length;
 

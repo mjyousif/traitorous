@@ -1,12 +1,8 @@
 import { LayoutList, Rows3 } from 'lucide-react';
 import type React from 'react';
 import { useMemo } from 'react';
-import {
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
-  type TurnRecord,
-} from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { Power, ProvinceInfo, TurnRecord } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { UnitMark } from '../../utils/displayPrefs';
 import type { HistoryActionType } from '../../utils/historyHelpers';
@@ -162,7 +158,7 @@ const HistoryOrdersContent: React.FC<{
             {log.ownershipChanges.length === 0 ? densityToggle : null}
           </div>
           {log.groups.map((group) => {
-            const meta = POWER_METADATA[group.power];
+            const meta = getPowerMeta(group.power);
             return (
               <section
                 key={group.power}

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import type { Point } from '../../../data/europeMapGeometry';
 import type { Power, Unit } from '../../../types/diplomacy';
+import type { Point } from '../../../types/mapPack';
 import {
   compactHitRadius,
   halfNearestDistances,

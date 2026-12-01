@@ -1,13 +1,13 @@
-import {
-  ALL_POWERS,
-  type AuthUser,
-  type CampaignStatsResponse,
-  type GameParticipant,
-  type GameState,
-  type MultiplayerGameSummary,
-  type Power,
-  type PowerStats,
-  type ProvinceInfo,
+import { getAllPowers } from '../map/mapPackStore';
+import type {
+  AuthUser,
+  CampaignStatsResponse,
+  GameParticipant,
+  GameState,
+  MultiplayerGameSummary,
+  Power,
+  PowerStats,
+  ProvinceInfo,
 } from '../types/diplomacy';
 import { supplyCenterOwners } from './powerHelpers';
 
@@ -113,16 +113,16 @@ export function getSupplyCenterCounts(
     }
   }
 
-  return ALL_POWERS.map((power) => ({ power, count: counts[power] })).sort(
-    (a, b) => b.count - a.count,
-  );
+  return getAllPowers()
+    .map((power) => ({ power, count: counts[power] }))
+    .sort((a, b) => b.count - a.count);
 }
 
 function emptyMatrix(): Record<Power, Record<Power, number>> {
   const matrix = {} as Record<Power, Record<Power, number>>;
-  for (const row of ALL_POWERS) {
+  for (const row of getAllPowers()) {
     const inner = {} as Record<Power, number>;
-    for (const col of ALL_POWERS) {
+    for (const col of getAllPowers()) {
       inner[col] = 0;
     }
     matrix[row] = inner;
@@ -157,7 +157,7 @@ export function buildFallbackCampaignStats(
   }
 
   const powers = {} as Record<Power, PowerStats>;
-  for (const power of ALL_POWERS) {
+  for (const power of getAllPowers()) {
     const currentScs = scByPower[power] ?? 0;
     powers[power] = {
       power,

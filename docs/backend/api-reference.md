@@ -8,6 +8,7 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 ## Contents
 
 - [Endpoint Summary](#endpoint-summary)
+- [Detailed Specifications: Map Pack Resources](#detailed-specifications-map-pack-resources)
 - [Detailed Specifications: Lobby & Multiplayer Management](#detailed-specifications-lobby--multiplayer-management)
 - [Detailed Specifications: Match & Tactical Operations](#detailed-specifications-match--tactical-operations)
 - [Detailed Specifications: Administrator Controls](#detailed-specifications-administrator-controls)
@@ -17,6 +18,17 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 ---
 
 ## Endpoint Summary
+
+### Map Pack Resources
+| Method | Endpoint | Description | Request Body | Response Model |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/maps` | List available 4-layer Map Pack manifests with resolved layer URLs | *None* | `List[MapManifest]` |
+| `GET` | `/api/maps/{map_id}` | Fetch one Map Pack's `manifest.json` with resolved layer & art URLs | *None* | `MapManifest` |
+| `GET` | `/api/maps/{map_id}/nodes` | Fetch Layer 1 (`nodes.json`): powers, provinces, adjacencies, starting units | *None* | `NodeLayer` |
+| `GET` | `/api/maps/{map_id}/geometry` | Fetch Layer 2 (`geometry.json`): SVG province borders and impassable shapes | *None* | `GeometryLayer` |
+| `GET` | `/api/maps/{map_id}/style` | Fetch Layer 4 (`style.json`): placements, typography, theme, power styles, coast tags | *None* | `StyleLayer` |
+| `GET` | `/api/maps/{map_id}/openings` | Fetch optional map-specific opening lines (`{"openings": []}` when absent) | *None* | `OpeningsLayer` |
+| `GET` | `/api/maps/{map_id}/art/{asset_path}` | Fetch Layer 3 art/flag asset (`.svg`, `.png`, `.webp`) with `Cache-Control` | *None* | Binary/SVG asset |
 
 ### Lobby & Match Management
 | Method | Endpoint | Description | Request Body | Response Model |
@@ -99,6 +111,16 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | :--- | :--- | :--- | :--- | :--- |
 | `WS` | `/ws/games/{game_id}` | Live room state sync (orders, finalization, adjudication, participants), new press, and same-seat `press_read` cursor sync | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketGameUpdate`, `WebSocketPressUpdate`, `WebSocketPressReadUpdate` |
 | `WS` | `/ws/lobby` | Live multiplayer game browser sync | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketLobbyUpdate` |
+
+---
+
+## Detailed Specifications: Map Pack Resources
+
+The `/api/maps` router (`backend/api/maps.py`) serves standalone 4-layer Map Packs loaded through `storage.map_store.MapStore` (currently `LocalFileMapStore` reading `maps/<map_id>/`, designed for drop-in Postgres + Supabase Storage/GCS replacement).
+
+- **`GET /api/maps` & `GET /api/maps/{map_id}`**: Returns `MapManifest` JSON with `layers.nodes`, `layers.geometry`, `layers.style`, optional `layers.openings`, and `layers.art.{defs,background,foreground}` resolved to HTTP paths under `/api/maps/{map_id}/...`.
+- **`GET /api/maps/{map_id}/{nodes|geometry|style|openings}`**: Returns the corresponding layer JSON (`Cache-Control: public, max-age=3600` on geometry, style, and openings).
+- **`GET /api/maps/{map_id}/art/{asset_path}`**: Serves `.svg`, `.png`, and `.webp` assets from the pack's `art/` directory with strict path-traversal and MIME checks (`400` on invalid path/extension, `404` when missing).
 
 ---
 

@@ -1,10 +1,7 @@
 import { AlertTriangle, Globe, Lock, PlusCircle } from 'lucide-react';
 import type React from 'react';
-import {
-  type AuthUser,
-  POWER_METADATA,
-  type Power,
-} from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { AuthUser, Power } from '../../types/diplomacy';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import styles from './LobbyFormCard.module.css';
@@ -133,7 +130,7 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
             {creating
               ? 'Creating Campaign...'
               : user
-                ? `Create ${isPrivate ? 'Private' : ''} & Play as ${POWER_METADATA[selectedCreatePower].shortName}`
+                ? `Create ${isPrivate ? 'Private' : ''} & Play as ${getPowerMeta(selectedCreatePower).shortName}`
                 : 'Sign In to Host Campaign'}
           </span>
         </Button>

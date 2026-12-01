@@ -6,7 +6,8 @@ import {
   Pencil,
 } from 'lucide-react';
 import type React from 'react';
-import { POWER_METADATA, type Power } from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { Power } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { OrderProgress } from '../../utils/orderProgress';
 import { PowerFlag } from '../ui/PowerFlag';
@@ -43,7 +44,7 @@ export const CollapsedRail: React.FC<{
     ? expandTopTitle
     : 'Expand Tactical Orders';
 
-  const powerMeta = POWER_METADATA[activePower];
+  const powerMeta = getPowerMeta(activePower);
   const { myActiveFieldUnits, myIssues, scCountByPower, unconfirmedCount } =
     progress;
 

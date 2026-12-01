@@ -34,8 +34,9 @@ ENV PYTHONUNBUFFERED=1 \
 COPY backend/requirements-runtime.lock ./
 RUN pip install --no-cache-dir --require-hashes -r requirements-runtime.lock
 
-# Copy backend application code
+# Copy backend application code and standalone map pack resources
 COPY backend/ ./
+COPY maps/ ./maps
 
 # Copy compiled frontend static assets to ./static
 COPY --from=frontend-builder /app/frontend/dist ./static

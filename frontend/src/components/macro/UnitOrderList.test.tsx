@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { getPowerMeta } from '../../map/mapPackStore';
 import {
   A_BRE,
   A_PAR,
@@ -13,7 +15,7 @@ import {
   progressFor,
 } from '../../test/macroFixtures';
 import { orderFor, unitAt } from '../../test/mapFixtures';
-import { POWER_METADATA, type SimulationResult } from '../../types/diplomacy';
+import type { SimulationResult } from '../../types/diplomacy';
 import { UnitOrderList } from './UnitOrderList';
 
 type Props = Parameters<typeof UnitOrderList>[0];
@@ -32,7 +34,7 @@ const list = (
   const view = render(
     <UnitOrderList
       activePower="FRANCE"
-      powerMeta={POWER_METADATA.FRANCE}
+      powerMeta={getPowerMeta('FRANCE')}
       progress={progressFor({ orders, ...progressOver })}
       provinces={MACRO_PROVINCES}
       units={ALL_UNITS}

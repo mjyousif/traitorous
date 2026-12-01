@@ -1,0 +1,20 @@
+<filter xmlns="http://www.w3.org/2000/svg" height="1.0232975" y="-0.011648731" width="1.0207954" x="-0.010397691" id="filter848" style="color-interpolation-filters:sRGB">
+      <feGaussianBlur id="feGaussianBlur850" stdDeviation="5.7648684" />
+    </filter>
+    <pattern xmlns="http://www.w3.org/2000/svg" height="24" width="24" y="0" x="0" patternUnits="userSpaceOnUse" id="stripes">
+      <rect height="6" width="6" y="0" x="0" fill-opacity="0.13" fill="#000000" id="Rectangle" />
+      <rect height="6" width="6" y="12" x="12" fill-opacity="0.13" fill="#000000" id="rect13" />
+      <rect height="6" width="6" y="0" x="12" fill-opacity="0.13" fill="#FFFFFF" id="rect15" />
+      <rect height="6" width="6" y="12" x="0" fill-opacity="0.13" fill="#FFFFFF" id="rect17" />
+    </pattern>
+    <pattern xmlns="http://www.w3.org/2000/svg" patternTransform="rotate(35)" height="16" width="16" patternUnits="userSpaceOnUse" id="impassableStripes">
+      <line id="impassableStripesLine" stroke-width="18" stroke-opacity="0.1" stroke="#000000" y2="16" x2="0" y="0" x1="0" />
+    </pattern>
+    <pattern xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#pattern-4-3" id="pattern1827" patternTransform="matrix(1.000657,0,0,1.001476,-1.0006724,-1.0014925)" />
+    <pattern xmlns="http://www.w3.org/2000/svg" id="waterWaves" width="64" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 0 11 Q 16 6.5, 32 11 T 64 11" fill="none" stroke="#1c5575" stroke-width="1.1" stroke-linecap="round" stroke-opacity="0.36" />
+      <path d="M 0 9.8 Q 16 5.3, 32 9.8 T 64 9.8" fill="none" stroke="#ffffff" stroke-width="0.7" stroke-linecap="round" stroke-opacity="0.2" />
+      <path d="M 0 27 Q 16 31.5, 32 27 T 64 27" fill="none" stroke="#1c5575" stroke-width="1.1" stroke-linecap="round" stroke-opacity="0.36" />
+      <path d="M 0 25.8 Q 16 30.3, 32 25.8 T 64 25.8" fill="none" stroke="#ffffff" stroke-width="0.7" stroke-linecap="round" stroke-opacity="0.2" />
+    </pattern>
+    

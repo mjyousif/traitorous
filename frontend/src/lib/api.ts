@@ -1,7 +1,7 @@
+import { API_BASE } from './apiBase';
 import { authedFetch } from './supabase';
 
-/** Where the FastAPI backend is served from. Vite proxies it in development. */
-export const API_BASE = '/api';
+export { API_BASE };
 
 export type ApiQuery = Record<
   string,

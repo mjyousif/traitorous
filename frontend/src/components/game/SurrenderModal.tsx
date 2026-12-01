@@ -1,11 +1,8 @@
 import { Flag, LogOut, ShieldAlert, Trash2, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import {
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
-} from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { turnMiddotLabel } from '../../utils/turnFormat';
 import { Modal, ModalCloseButton, ModalFooter } from '../modal/Modal';
@@ -34,7 +31,7 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
 
   if (!isOpen || !game || !power) return null;
 
-  const meta = POWER_METADATA[power];
+  const meta = getPowerMeta(power);
   const isSandbox = Boolean(game.is_sandbox);
   const isActiveMatch = game.status === 'active' && !isSandbox;
 

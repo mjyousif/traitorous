@@ -1,10 +1,7 @@
 import { AlertTriangle, Eye, KeyRound } from 'lucide-react';
 import type React from 'react';
-import {
-  type AuthUser,
-  POWER_METADATA,
-  type Power,
-} from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { AuthUser, Power } from '../../types/diplomacy';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import styles from './LobbyFormCard.module.css';
@@ -100,7 +97,7 @@ export const JoinWithCodeCard: React.FC<JoinWithCodeCardProps> = ({
             {joinCodeLoading
               ? 'Verifying & Joining...'
               : user
-                ? `Unlock & Claim ${POWER_METADATA[joinCodePower].shortName}`
+                ? `Unlock & Claim ${getPowerMeta(joinCodePower).shortName}`
                 : 'Sign In to Join Campaign'}
           </span>
         </button>

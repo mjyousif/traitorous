@@ -1,11 +1,7 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
-import {
-  ALL_POWERS,
-  POWER_METADATA,
-  type Power,
-  type SCTimelinePoint,
-} from '../../types/diplomacy';
+import { getAllPowers, getPowerMeta } from '../../map/mapPackStore';
+import type { Power, SCTimelinePoint } from '../../types/diplomacy';
 import { PowerFlag } from '../ui/PowerFlag';
 import styles from './CampaignStats.module.css';
 
@@ -38,7 +34,7 @@ export const SupplyCenterTimelineChart: React.FC<
   const maxSc = useMemo(() => {
     let highest = 18;
     for (const pt of timeline) {
-      for (const p of ALL_POWERS) {
+      for (const p of getAllPowers()) {
         const val = pt.counts[p] ?? 0;
         if (val > highest) highest = val;
       }
@@ -64,8 +60,8 @@ export const SupplyCenterTimelineChart: React.FC<
   const latestPoint = timeline[timeline.length - 1];
 
   const orderedPowers = useMemo(() => {
-    if (!latestPoint) return ALL_POWERS;
-    return [...ALL_POWERS].sort(
+    if (!latestPoint) return getAllPowers();
+    return [...getAllPowers()].sort(
       (a, b) => (latestPoint.counts[b] ?? 0) - (latestPoint.counts[a] ?? 0),
     );
   }, [latestPoint]);
@@ -147,8 +143,8 @@ export const SupplyCenterTimelineChart: React.FC<
           );
         })}
 
-        {ALL_POWERS.map((power) => {
-          const meta = POWER_METADATA[power];
+        {getAllPowers().map((power) => {
+          const meta = getPowerMeta(power);
           const isSelected = focusedPower === power;
           const isMuted = focusedPower !== null && !isSelected;
           const points = timeline.map(
@@ -193,7 +189,7 @@ export const SupplyCenterTimelineChart: React.FC<
 
       <div className={styles.chartLegend}>
         {orderedPowers.map((power) => {
-          const meta = POWER_METADATA[power];
+          const meta = getPowerMeta(power);
           const currentCount = latestPoint?.counts[power] ?? 0;
           const isSelected = focusedPower === power;
           const isMuted = focusedPower !== null && !isSelected;

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+
 import { act, renderHook } from '@testing-library/react';
 import type React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Point } from '../../../data/europeMapGeometry';
 import { unitAt } from '../../../test/mapFixtures';
 import type { Unit } from '../../../types/diplomacy';
+import type { Point } from '../../../types/mapPack';
 import {
   DEFAULT_CAMERA,
   getViewportFit,

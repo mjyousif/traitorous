@@ -7,14 +7,14 @@ import {
 } from 'react';
 import { apiFetch, readErrorDetail } from '../lib/api';
 import { suggestionStore } from '../lib/suggestionStore';
-import {
-  type FinalizeResponse,
-  type GameState,
-  type Order,
-  type PhaseTimer,
-  POWER_METADATA,
-  type Power,
-  type ValidationIssue,
+import { getPowerMeta } from '../map/mapPackStore';
+import type {
+  FinalizeResponse,
+  GameState,
+  Order,
+  PhaseTimer,
+  Power,
+  ValidationIssue,
 } from '../types/diplomacy';
 import { turnLabel } from '../utils/timerHelpers';
 
@@ -208,7 +208,7 @@ export function useMatchActions({
         applyServerState(st);
         setSelectedUnitId(null);
         triggerToast(
-          `Cleared all orders for ${POWER_METADATA[playerPower].shortName}.`,
+          `Cleared all orders for ${getPowerMeta(playerPower).shortName}.`,
         );
       } else {
         triggerToast(
@@ -241,7 +241,7 @@ export function useMatchActions({
         } else {
           setSanityModalOpen(false);
           triggerToast(
-            `${POWER_METADATA[playerPower].name} orders locked & finalized!`,
+            `${getPowerMeta(playerPower).name} orders locked & finalized!`,
           );
           fetchGamesList();
         }
@@ -327,7 +327,7 @@ export function useMatchActions({
         setSelectedUnitId(null);
         triggerToast(
           st.winner
-            ? `${POWER_METADATA[st.winner].name} has won the game!`
+            ? `${getPowerMeta(st.winner).name} has won the game!`
             : sandboxGameId
               ? `Hypothetical turn stepped to ${st.season} ${st.year} (${st.phase} Phase).`
               : `Turn resolved! Now in ${st.season} ${st.year} (${st.phase} Phase).`,

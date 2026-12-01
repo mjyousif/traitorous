@@ -1,13 +1,9 @@
-import {
-  ALL_POWERS,
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
-} from '../types/diplomacy';
+import { getAllPowers, getPowerMeta } from '../map/mapPackStore';
+import type { Power, ProvinceInfo } from '../types/diplomacy';
 
 /** Human-readable short name for a power (e.g. `"France"`). */
 export function powerShortName(power: Power): string {
-  return POWER_METADATA[power]?.shortName ?? power;
+  return getPowerMeta(power)?.shortName ?? power;
 }
 
 /** Human-readable short name for a power, or `"Neutral"` when unowned. */
@@ -34,7 +30,7 @@ export function powerCode(power: Power): string {
 export function accessiblePowerColor(power: Power): string {
   if (power === 'ENGLAND') return '#4f7fd8';
   if (power === 'GERMANY') return '#8c96a6';
-  return POWER_METADATA[power].color;
+  return getPowerMeta(power).color;
 }
 
 /**
@@ -67,12 +63,12 @@ export function rankPowers(
   scCountByPower: Record<Power, number>,
   unitCountByPower: Record<Power, number>,
 ): RankedPower[] {
-  const sorted = [...ALL_POWERS].sort((a, b) => {
+  const sorted = [...getAllPowers()].sort((a, b) => {
     const scDiff = (scCountByPower[b] || 0) - (scCountByPower[a] || 0);
     if (scDiff !== 0) return scDiff;
     const unitDiff = (unitCountByPower[b] || 0) - (unitCountByPower[a] || 0);
     if (unitDiff !== 0) return unitDiff;
-    return ALL_POWERS.indexOf(a) - ALL_POWERS.indexOf(b);
+    return getAllPowers().indexOf(a) - getAllPowers().indexOf(b);
   });
 
   const result: RankedPower[] = [];

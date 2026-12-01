@@ -5,7 +5,7 @@ export type StarAnchorMode = 'star' | 'unit';
 
 /**
  * Declarative description of how a piece style binds onto the shared canonical map layout.
- * Layout coordinates live once in `mapLayouts.ts`; styles vary only in where they anchor
+ * Layout coordinates live in the active Map Pack's Style Layer (`style.json`); styles vary only in where they anchor
  * units and stars, whether an occupied piece carries its star, and how pieces render.
  */
 export interface PieceStyleSpec {

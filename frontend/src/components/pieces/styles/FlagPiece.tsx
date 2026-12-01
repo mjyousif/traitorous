@@ -1,4 +1,4 @@
-import type { FlagDirection } from '../../../data/mapLayouts';
+import type { FlagDirection } from '../../../types/mapPack';
 import type { UnitMark } from '../../../utils/displayPrefs';
 import { UnitMarkGlyph } from '../marks';
 import { FLAG_SCALE, type PieceUnitType } from '../pieceFrame';

@@ -37,11 +37,12 @@ frontend/
     │   ├── stats/               # Tabbed War Ledger & Campaign Statistics views (table, awards, SC timeline SVG, diplomatic matrix) embedded in GameOverModal
     │   ├── modal/               # Generic modal primitives (Modal, ConfirmModal, PromptDialog styles)
     │   └── pieces/              # Map piece geometry, outlines, marks, and styles/ (classic, seated, compact, flag, nameplate)
-    ├── data/                    # Static SVG map paths (europeMapGeometry), piece placements (mapLayouts), text metrics
+    ├── data/                    # Shared typography metrics (mapTextMetrics) and territory abbreviation helpers
     ├── hooks/                   # App state hooks (session, sync, sandbox, match/seat actions, auth, layout, history, display prefs)
-    ├── lib/                     # Shared API transport (api.ts), Supabase client singleton & auth helpers, and the press/suggestion stores
-    ├── test/                    # Vitest setup (jest-dom + cleanup) and shared map/macro/DOM fixtures
-    ├── types/                   # TypeScript contracts synchronized with backend/domain/*.py
+    ├── lib/                     # Shared API transport (api.ts, apiBase.ts), Supabase client singleton & auth helpers, and the press/suggestion stores
+    ├── map/                     # 4-layer Map Pack loader, layout builder, React provider/store, and cartography/layout tests
+    ├── test/                    # Vitest setup (jest-dom + cleanup + map pack disk hydration) and shared map/macro/DOM fixtures
+    ├── types/                   # TypeScript contracts (diplomacy.ts, stats.ts, mapPack.ts) synchronized with backend/domain/*.py
     └── utils/                   # Pure helpers: order builders/reachability/progress, history, rankings, sheet math, cx()
 ```
 

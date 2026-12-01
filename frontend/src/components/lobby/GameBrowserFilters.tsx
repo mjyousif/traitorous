@@ -1,7 +1,8 @@
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import { ALL_POWERS } from '../../types/diplomacy';
+import { getAllPowers } from '../../map/mapPackStore';
+
 import {
   activeFilterCount,
   BROWSE_SEASONS,
@@ -113,7 +114,7 @@ export const GameBrowserFilters: React.FC<GameBrowserFiltersProps> = ({
 
           <fieldset className={styles.countries} aria-label="Countries open">
             <span className={styles.label}>Countries open</span>
-            {ALL_POWERS.map((power) => {
+            {getAllPowers().map((power) => {
               const on = filters.countries.includes(power);
               return (
                 <button

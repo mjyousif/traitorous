@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
+
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import {
-  ALL_POWERS,
-  type CampaignAward,
-  type CampaignStatsResponse,
-  type Power,
-  type PowerStats,
+import { getAllPowers } from '../../map/mapPackStore';
+import type {
+  CampaignAward,
+  CampaignStatsResponse,
+  Power,
+  PowerStats,
 } from '../../types/diplomacy';
 import { CampaignAwardsRow } from './CampaignAwardsRow';
 import { DiplomaticSupportMatrix } from './DiplomaticSupportMatrix';
@@ -54,13 +55,13 @@ function makeStats(): CampaignStatsResponse {
   const supportMatrix = {} as Record<Power, Record<Power, number>>;
   const attackMatrix = {} as Record<Power, Record<Power, number>>;
 
-  for (const p of ALL_POWERS) {
+  for (const p of getAllPowers()) {
     powers[p] = makePowerStats(p);
     supportMatrix[p] = Object.fromEntries(
-      ALL_POWERS.map((q) => [q, 0]),
+      getAllPowers().map((q) => [q, 0]),
     ) as Record<Power, number>;
     attackMatrix[p] = Object.fromEntries(
-      ALL_POWERS.map((q) => [q, 0]),
+      getAllPowers().map((q) => [q, 0]),
     ) as Record<Power, number>;
   }
 

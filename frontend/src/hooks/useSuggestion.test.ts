@@ -1,14 +1,10 @@
 // @vitest-environment jsdom
+
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { suggestionStore } from '../lib/suggestionStore';
-import {
-  ALL_POWERS,
-  type GameState,
-  type Order,
-  type PressMessage,
-  type Unit,
-} from '../types/diplomacy';
+import { getAllPowers } from '../map/mapPackStore';
+import type { GameState, Order, PressMessage, Unit } from '../types/diplomacy';
 import {
   finishedOrders,
   type SuggestionBoardOptions,
@@ -240,7 +236,7 @@ describe('useSuggestionBoard', () => {
     const { result } = board();
     act(() => suggestionStore.startDraft([], TURN, true));
     expect(result.current?.label).toBe('your anonymous public suggestion');
-    expect(result.current?.map.editablePowers).toEqual([...ALL_POWERS]);
+    expect(result.current?.map.editablePowers).toEqual([...getAllPowers()]);
     act(() => result.current?.stage(move(UNITS[2], 'WAL')));
     expect(result.current?.count).toBe(1);
   });

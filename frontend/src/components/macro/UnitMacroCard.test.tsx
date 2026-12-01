@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { getPowerMeta } from '../../map/mapPackStore';
 import {
   A_BRE,
   A_PAR,
@@ -12,7 +14,7 @@ import {
   unitsByProvince,
 } from '../../test/macroFixtures';
 import { orderFor, unitAt } from '../../test/mapFixtures';
-import { POWER_METADATA } from '../../types/diplomacy';
+
 import { UnitMacroCard } from './UnitMacroCard';
 
 type Props = Parameters<typeof UnitMacroCard>[0];
@@ -28,7 +30,7 @@ const card = (over: Partial<Props> = {}) => {
   const props: Props = {
     unit: A_BRE,
     order: orderFor(A_BRE, 'HOLD', { is_explicit: false }),
-    powerMeta: POWER_METADATA.FRANCE,
+    powerMeta: getPowerMeta('FRANCE'),
     provinces: MACRO_PROVINCES,
     units: ALL_UNITS,
     unitsByProv: unitsByProvince(ALL_UNITS),
@@ -77,7 +79,7 @@ describe('UnitMacroCard header', () => {
     const badge = (r: HTMLElement) =>
       r.querySelector('[data-testid="unit-type-badge"]') as HTMLElement;
     expect(badge(card().root)).toHaveStyle({
-      backgroundColor: POWER_METADATA.FRANCE.color,
+      backgroundColor: getPowerMeta('FRANCE').color,
     });
     const dislodged = unitAt('FRANCE', 'A', 'BRE', { is_dislodged: true });
     const d = card({ unit: dislodged });
@@ -379,6 +381,25 @@ describe('UnitMacroCard compact dropdown hover', () => {
       'PIC',
       'PAR',
     ]);
+  });
+
+  it('clears card hover when pointer moves outside after a dropdown option click unmounts the menu', () => {
+    const { root, onHoverUnit, onHighlightProvinces } = card({
+      compact: true,
+      unitOptions: null,
+      order: orderFor(A_BRE, 'SUPPORT', {
+        target: 'PIC',
+        aux_unit_origin: 'PAR',
+      }),
+    });
+    fireEvent.pointerEnter(root, { pointerType: 'mouse' });
+    fireEvent.click(screen.getByTestId('select-support-unit'));
+    fireEvent.click(screen.getByRole('option', { name: /Paris/ }));
+
+    // Simulate Chromium skipping pointerLeave after the clicked menu unmounts.
+    fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
+    expect(onHoverUnit).toHaveBeenLastCalledWith(null);
+    expect(onHighlightProvinces).toHaveBeenLastCalledWith([]);
   });
 
   it('uses native select elements when useNativeSelect is true (mobile sheet)', () => {

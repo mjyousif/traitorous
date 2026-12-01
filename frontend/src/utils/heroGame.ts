@@ -1,9 +1,8 @@
-import { EUROPE_PROVINCE_GEOMETRY } from '../data/europeMapGeometry';
-import {
-  type AuthUser,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
+import { getLoadedMapPack, getPowerMeta } from '../map/mapPackStore';
+import type {
+  AuthUser,
+  MultiplayerGameSummary,
+  Power,
 } from '../types/diplomacy';
 import {
   getCompletedCampaignStatus,
@@ -118,9 +117,10 @@ export function supplyCenterCount(
   ownership: Record<string, Power> | undefined,
   power: Power,
 ): number {
+  const { provinces } = getLoadedMapPack().nodes;
   return Object.entries(ownership ?? {}).filter(
     ([prov, owner]) =>
-      owner === power && EUROPE_PROVINCE_GEOMETRY[prov]?.scPos !== undefined,
+      owner === power && provinces[prov]?.isSupplyCenter === true,
   ).length;
 }
 
@@ -173,7 +173,7 @@ export function describeMyGame(
 ): MyGameCopy {
   const urgency = gameUrgency(game, user);
   const power = myPowerIn(game, user) ?? 'FRANCE';
-  const name = POWER_METADATA[power].shortName;
+  const name = getPowerMeta(power).shortName;
 
   let status = 'Waiting on others';
   if (urgency === 'your-move') status = 'Your move';

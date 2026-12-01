@@ -9,7 +9,8 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type React from 'react';
-import { type CampaignAward, POWER_METADATA } from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { CampaignAward } from '../../types/diplomacy';
 import { PowerFlag } from '../ui/PowerFlag';
 import styles from './CampaignStats.module.css';
 
@@ -46,7 +47,7 @@ export const CampaignAwardsRow: React.FC<CampaignAwardsRowProps> = ({
   return (
     <div className={styles.awardsRow} data-testid="campaign-awards-row">
       {awards.map((award) => {
-        const meta = POWER_METADATA[award.power];
+        const meta = getPowerMeta(award.power);
         return (
           <div
             key={award.id}

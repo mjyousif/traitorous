@@ -1,12 +1,13 @@
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ALL_POWERS } from '../../types/diplomacy';
+import { getAllPowers } from '../../map/mapPackStore';
+
 import { PowerFlag } from './PowerFlag';
 
 describe('PowerFlag', () => {
   it('renders an SVG with appropriate attributes for each Great Power', () => {
-    for (const power of ALL_POWERS) {
+    for (const power of getAllPowers()) {
       const html = renderToString(React.createElement(PowerFlag, { power }));
       expect(html).toContain('<svg');
       expect(html).toContain(`data-testid="power-flag-${power.toLowerCase()}"`);

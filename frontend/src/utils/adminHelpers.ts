@@ -1,17 +1,17 @@
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import { apiFetch, readErrorDetail } from '../lib/api';
-import {
-  type AdminActionLogEntry,
-  ALL_POWERS,
-  type AuthUser,
-  type GameState,
-  type MultiplayerGameSummary,
-  type Order,
-  type Power,
-  type ProvinceInfo,
-  type ProvinceType,
-  type Unit,
-  type UnitType,
+import { getAllPowers } from '../map/mapPackStore';
+import type {
+  AdminActionLogEntry,
+  AuthUser,
+  GameState,
+  MultiplayerGameSummary,
+  Order,
+  Power,
+  ProvinceInfo,
+  ProvinceType,
+  Unit,
+  UnitType,
 } from '../types/diplomacy';
 import {
   isUnitUnchangedFromBase,
@@ -64,7 +64,8 @@ export function watchedPowerFor(
 ): Power {
   if (picked) return picked;
   return (
-    ALL_POWERS.find((p) => units?.some((u) => u.power === p)) ?? ALL_POWERS[0]
+    getAllPowers().find((p) => units?.some((u) => u.power === p)) ??
+    getAllPowers()[0]
   );
 }
 

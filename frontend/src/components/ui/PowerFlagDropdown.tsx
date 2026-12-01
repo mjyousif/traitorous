@@ -1,4 +1,5 @@
-import { ALL_POWERS, POWER_METADATA, type Power } from '../../types/diplomacy';
+import { getAllPowers, getPowerMeta } from '../../map/mapPackStore';
+import type { Power } from '../../types/diplomacy';
 import {
   IconSelectDropdown,
   type IconSelectDropdownClassNames,
@@ -49,9 +50,9 @@ export function PowerFlagDropdown({
             }
           : undefined
       }
-      options={ALL_POWERS.map((p) => ({
+      options={getAllPowers().map((p) => ({
         value: p,
-        label: POWER_METADATA[p].shortName,
+        label: getPowerMeta(p).shortName,
         icon: <PowerFlag power={p} width={18} height={12} />,
         testId: testId ? `${testId}-option-${p.toLowerCase()}` : undefined,
       }))}

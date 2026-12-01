@@ -1,11 +1,8 @@
 import { Eye, LogOut, Plus } from 'lucide-react';
 import type React from 'react';
 import type { SpectatorControls } from '../../hooks/useSpectate';
-import {
-  ALL_POWERS,
-  type GameParticipant,
-  type Power,
-} from '../../types/diplomacy';
+import { getAllPowers } from '../../map/mapPackStore';
+import type { GameParticipant, Power } from '../../types/diplomacy';
 import { accessiblePowerColor, powerShortName } from '../../utils/powerHelpers';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
@@ -48,7 +45,7 @@ export const SpectatorBar: React.FC<SpectatorBarProps> = ({
       <div className={styles.controls}>
         <fieldset className={styles.powers}>
           <legend className={styles.legend}>Show units of</legend>
-          {ALL_POWERS.map((power) => (
+          {getAllPowers().map((power) => (
             <button
               key={power}
               type="button"

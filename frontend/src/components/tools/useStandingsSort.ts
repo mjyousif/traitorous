@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ALL_POWERS, type Power, type Unit } from '../../types/diplomacy';
+import { getAllPowers } from '../../map/mapPackStore';
+import type { Power, Unit } from '../../types/diplomacy';
 import { rankPowers } from '../../utils/powerHelpers';
 
 export type StandingsSortMode = 'score' | 'default';
@@ -70,7 +71,7 @@ export function useStandingsSort(
     if (sortMode === 'score') {
       return rankPowers(scCountByPower, unitCountByPower);
     }
-    return ALL_POWERS.map((pwr) => ({
+    return getAllPowers().map((pwr) => ({
       power: pwr,
       rank: null,
       scCount: scCountByPower[pwr] || 0,

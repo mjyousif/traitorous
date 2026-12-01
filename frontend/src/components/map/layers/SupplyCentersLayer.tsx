@@ -1,11 +1,6 @@
 import { memo } from 'react';
-import { ALL_PROVINCE_GEOMETRIES } from '../../../data/europeMapGeometry';
-import { getMapLayout } from '../../../data/mapLayouts';
-import {
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
-} from '../../../types/diplomacy';
+import { useMapPack } from '../../../map/mapPackStore';
+import type { Power, ProvinceInfo } from '../../../types/diplomacy';
 import type { PieceStyle } from '../../../utils/displayPrefs';
 import { getPieceStyleSpec, SupplyStar } from '../../MapPiece';
 
@@ -15,8 +10,8 @@ export const SupplyCentersLayer = memo<{
   pieceStyle: PieceStyle;
   occupied: string;
 }>(({ provinces, ownership, pieceStyle, occupied }) => {
+  const { allProvinceGeometries, layout, powerMeta } = useMapPack();
   const spec = getPieceStyleSpec(pieceStyle);
-  const layout = getMapLayout(pieceStyle);
   const usesUnitPoint = spec.starAnchor === 'unit';
   // In styles that carry the star on the piece, only empty centers are drawn here
   const carried = spec.pieceCarriesStar ? new Set(occupied.split(',')) : null;
@@ -24,7 +19,7 @@ export const SupplyCentersLayer = memo<{
 
   return (
     <g className="supply-centers-layer" pointerEvents="none">
-      {ALL_PROVINCE_GEOMETRIES.map((geom) => {
+      {allProvinceGeometries.map((geom) => {
         const pInfo = provinces[geom.id];
         const entry = layout[geom.id];
         const point = usesUnitPoint ? entry?.unit : entry?.star;
@@ -44,7 +39,7 @@ export const SupplyCentersLayer = memo<{
             transform={`translate(${point.x}, ${point.y})`}
           >
             <SupplyStar
-              ownerColor={owner ? POWER_METADATA[owner].color : undefined}
+              ownerColor={owner ? powerMeta[owner]?.color : undefined}
               scale={spec.starScale}
             />
           </g>

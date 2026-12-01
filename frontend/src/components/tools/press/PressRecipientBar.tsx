@@ -1,10 +1,7 @@
 import { Megaphone } from 'lucide-react';
 import type React from 'react';
-import {
-  ALL_POWERS,
-  type GameParticipant,
-  type Power,
-} from '../../../types/diplomacy';
+import { getAllPowers } from '../../../map/mapPackStore';
+import type { GameParticipant, Power } from '../../../types/diplomacy';
 import {
   accessiblePowerColor,
   powerCode,
@@ -37,7 +34,7 @@ export const PressRecipientBar: React.FC<PressRecipientBarProps> = ({
   onSelectPublic,
   onTogglePower,
 }) => {
-  const others = ALL_POWERS.filter((power) => power !== viewer);
+  const others = getAllPowers().filter((power) => power !== viewer);
   const isPublic = recipients.length === 0;
 
   return (

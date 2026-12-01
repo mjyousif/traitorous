@@ -1,6 +1,6 @@
 import { AlertTriangle, Info } from 'lucide-react';
 import type React from 'react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   Order,
   OrderResolution,
@@ -93,7 +93,34 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
   };
 
   const isCompactRow = compact;
+  const cardRef = useRef<HTMLDivElement>(null);
   const isCardHoveredRef = useRef(false);
+  const [isCardHovered, setIsCardHovered] = useState(false);
+
+  const clearCardHover = useCallback(() => {
+    isCardHoveredRef.current = false;
+    setIsCardHovered(false);
+    onHoverUnit(null);
+    onHighlightProvinces([]);
+  }, [onHoverUnit, onHighlightProvinces]);
+
+  // Clicking an overflowing dropdown option unmounts the listbox while it is under the
+  // cursor, so Chromium may skip pointerLeave on the card when the pointer next moves.
+  useEffect(() => {
+    if (!isCardHovered) return;
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      if (cardRef.current && !cardRef.current.contains(e.target as Node)) {
+        clearCardHover();
+      }
+    };
+    document.addEventListener('pointermove', handlePointerMove, {
+      passive: true,
+    });
+    return () => {
+      document.removeEventListener('pointermove', handlePointerMove);
+    };
+  }, [isCardHovered, clearCardHover]);
   // A compact row with a warning (and no error) glows yellow and keeps the
   // explanation behind a ⚠ button, so the one-line layout stays one line.
   const hasWarnToggle = isCompactRow && hasWarn && !hasError;
@@ -126,6 +153,7 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
   return (
     <div
       key={unit.id}
+      ref={cardRef}
       className={cx(
         styles.unitMacroCard,
         isCompactRow && styles.unitMacroCardCompact,
@@ -150,14 +178,13 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
       onPointerEnter={(e) => {
         if (e.pointerType === 'touch') return;
         isCardHoveredRef.current = true;
+        setIsCardHovered(true);
         onHoverUnit(unit.id);
         onHighlightProvinces(getCardHighlightedProvinces());
       }}
       onPointerLeave={(e) => {
         if (e.pointerType === 'touch') return;
-        isCardHoveredRef.current = false;
-        onHoverUnit(null);
-        onHighlightProvinces([]);
+        clearCardHover();
       }}
     >
       {isCompactRow ? (

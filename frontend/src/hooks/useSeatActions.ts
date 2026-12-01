@@ -1,13 +1,13 @@
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import { apiFetch, readErrorDetail } from '../lib/api';
-import {
-  type AuthUser,
-  type GameState,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
+import { getPowerMeta } from '../map/mapPackStore';
+import type {
+  AuthUser,
+  GameState,
+  MultiplayerGameSummary,
+  Power,
+  ProvinceInfo,
 } from '../types/diplomacy';
 import { myPowerIn } from '../utils/heroGame';
 import {
@@ -224,7 +224,7 @@ export function useSeatActions({
       if (!isPrivate || !passcode) {
         await handleJoinOrEnterMultiplayerGame(summary.game_id, power);
         triggerToast(
-          `Created "${summary.name}" — You are commanding ${POWER_METADATA[power].shortName}!`,
+          `Created "${summary.name}" — You are commanding ${getPowerMeta(power).shortName}!`,
         );
       }
       return summary;
@@ -240,7 +240,7 @@ export function useSeatActions({
   ) => {
     if (!authUser) {
       openAuthPrompt(
-        `Sign in to claim ${POWER_METADATA[power].shortName} and play multiplayer.`,
+        `Sign in to claim ${getPowerMeta(power).shortName} and play multiplayer.`,
         'signin',
       );
       return;
@@ -353,13 +353,13 @@ export function useSeatActions({
           setActiveGameSummary(null);
         }
         triggerToast(
-          `Surrendered command of ${POWER_METADATA[power].shortName} and left match.`,
+          `Surrendered command of ${getPowerMeta(power).shortName} and left match.`,
         );
       } else {
         applyServerState(data.state);
         if (data.summary) setActiveGameSummary(data.summary);
         triggerToast(
-          `Command of ${POWER_METADATA[power].shortName} surrendered. Units stand in Civil Disorder.`,
+          `Command of ${getPowerMeta(power).shortName} surrendered. Units stand in Civil Disorder.`,
         );
       }
       await fetchGamesList();
@@ -405,7 +405,7 @@ export function useSeatActions({
     if (viewMode === 'multiplayer' && lockedPower && !sandboxMode) {
       if (power !== lockedPower) {
         triggerToast(
-          `Country locked: You are playing as ${POWER_METADATA[lockedPower].shortName} in this multiplayer campaign.`,
+          `Country locked: You are playing as ${getPowerMeta(lockedPower).shortName} in this multiplayer campaign.`,
         );
       }
       return;

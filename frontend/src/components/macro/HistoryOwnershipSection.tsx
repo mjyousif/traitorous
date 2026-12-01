@@ -1,5 +1,6 @@
 import type React from 'react';
-import { POWER_METADATA, type Power } from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { Power } from '../../types/diplomacy';
 import type { HistoryOwnershipChange } from '../../utils/historyOwnershipChanges';
 import type { HistoryPhaseKind } from '../../utils/historyTurnLog';
 import { powerShortNameOrNeutral } from '../../utils/powerHelpers';
@@ -14,7 +15,7 @@ const OwnerTag: React.FC<{ power: Power | null }> = ({ power }) => (
       style={
         power
           ? ({
-              '--owner-color': POWER_METADATA[power].fillColor,
+              '--owner-color': getPowerMeta(power).fillColor,
             } as React.CSSProperties)
           : undefined
       }
@@ -109,7 +110,7 @@ export const HistoryOwnershipSection: React.FC<
                       <SupplyStar
                         ownerColor={
                           change.nextPower
-                            ? POWER_METADATA[change.nextPower].color
+                            ? getPowerMeta(change.nextPower).color
                             : undefined
                         }
                       />

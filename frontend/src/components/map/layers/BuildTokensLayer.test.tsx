@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Point } from '../../../data/europeMapGeometry';
 import { FRANCE_PROVINCES } from '../../../test/mapFixtures';
 import type { Order, Power } from '../../../types/diplomacy';
+import type { Point } from '../../../types/mapPack';
 import { buildOrder, waiveOrder } from '../../../utils/orderBuilders';
 import { getPieceFrame } from '../../MapPiece';
 import { BuildTokensLayer } from './BuildTokensLayer';

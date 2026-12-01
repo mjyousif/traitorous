@@ -1,10 +1,6 @@
 import { withFullNames } from '../data/provinceAbbreviations';
-import {
-  ALL_POWERS,
-  type Power,
-  type PressMessage,
-  type ProvinceInfo,
-} from '../types/diplomacy';
+import { getAllPowers } from '../map/mapPackStore';
+import type { Power, PressMessage, ProvinceInfo } from '../types/diplomacy';
 
 /** The box every seated player reads. */
 export const PUBLIC_CHANNEL = 'public';
@@ -26,13 +22,15 @@ export interface PressChannel {
 
 /** A thread is the set of powers in it, whoever writes: "ENGLAND+FRANCE". */
 export function threadKey(members: Power[]): string {
-  return ALL_POWERS.filter((p) => members.includes(p)).join('+');
+  return getAllPowers()
+    .filter((p) => members.includes(p))
+    .join('+');
 }
 
 export function threadMembers(key: string): Power[] {
   return key
     .split('+')
-    .filter((p): p is Power => ALL_POWERS.includes(p as Power));
+    .filter((p): p is Power => getAllPowers().includes(p as Power));
 }
 
 /**

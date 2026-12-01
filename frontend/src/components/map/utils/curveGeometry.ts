@@ -1,4 +1,4 @@
-import type { Point } from '../../../data/europeMapGeometry';
+import type { Point } from '../../../types/mapPack';
 
 /** Override target point for very short hops where the standard unit center leaves the arrow hidden. */
 export function resolveMoveTargetPoint(

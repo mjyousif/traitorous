@@ -2,11 +2,11 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import type { PasscodeRequest } from '../hooks/useGameRoute';
-import {
-  type AuthUser,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
+import { getPowerMeta } from '../map/mapPackStore';
+import type {
+  AuthUser,
+  MultiplayerGameSummary,
+  Power,
 } from '../types/diplomacy';
 import { filterAndSortMyGames, pickHeroGame } from '../utils/heroGame';
 import { VersionBadge } from './header/VersionBadge';
@@ -109,7 +109,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   ) => {
     if (!user) {
       onOpenAuth(
-        `Sign in or create an account to claim ${POWER_METADATA[power].shortName} in "${game.name}".`,
+        `Sign in or create an account to claim ${getPowerMeta(power).shortName} in "${game.name}".`,
         'signin',
       );
       return;

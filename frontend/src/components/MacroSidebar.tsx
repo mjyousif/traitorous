@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useMemo } from 'react';
-import { POWER_METADATA } from '../types/diplomacy';
+import { getPowerMeta } from '../map/mapPackStore';
+
 import { cx } from '../utils/cx';
 import { isOpeningTurn } from '../utils/openings';
 import { getConsensusStatusInfo } from '../utils/orderHelpers';
@@ -89,7 +90,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
   pressToggleRef,
   spectator,
 }) => {
-  const powerMeta = POWER_METADATA[activePower];
+  const powerMeta = getPowerMeta(activePower);
   const isFinalized = finalizedPowers.includes(activePower);
   const isSurrendered = surrenderedPowers.includes(activePower);
   const isAdjustmentPhase = phase === 'Adjustments' || season === 'Winter';

@@ -1,27 +1,50 @@
 import { memo } from 'react';
-import {
-  AUTHENTIC_BACKGROUND_SVG,
-  AUTHENTIC_DEFS_SVG,
-  AUTHENTIC_FOREGROUND_SVG,
-} from '../../../data/europeMapGeometry';
+import { useMapPack } from '../../../map/mapPackStore';
+import type { LoadedArtAsset, MapViewBox } from '../../../types/mapPack';
 import styles from './StaticLayers.module.css';
 
-export const StaticBackgroundLayer = memo(() => (
-  <g
-    className={styles.authenticBackgroundLayer}
-    pointerEvents="none"
-    dangerouslySetInnerHTML={{ __html: AUTHENTIC_BACKGROUND_SVG }}
-  />
-));
+function renderArtContent(
+  asset: LoadedArtAsset | undefined,
+  viewBox: MapViewBox,
+) {
+  if (!asset) return null;
+  if (asset.kind === 'image') {
+    return (
+      <image
+        href={asset.url}
+        x={viewBox.x}
+        y={viewBox.y}
+        width={viewBox.width}
+        height={viewBox.height}
+        preserveAspectRatio="none"
+      />
+    );
+  }
+  return <g dangerouslySetInnerHTML={{ __html: asset.svg }} />;
+}
 
-export const StaticForegroundLayer = memo(() => (
-  <g
-    className="authentic-foreground-layer"
-    pointerEvents="none"
-    dangerouslySetInnerHTML={{ __html: AUTHENTIC_FOREGROUND_SVG }}
-  />
-));
+export const StaticBackgroundLayer = memo(() => {
+  const { art, manifest } = useMapPack();
+  if (!art.background) return null;
+  return (
+    <g className={styles.authenticBackgroundLayer} pointerEvents="none">
+      {renderArtContent(art.background, manifest.viewBox)}
+    </g>
+  );
+});
 
-export const StaticDefsLayer = memo(() => (
-  <g dangerouslySetInnerHTML={{ __html: AUTHENTIC_DEFS_SVG }} />
-));
+export const StaticForegroundLayer = memo(() => {
+  const { art, manifest } = useMapPack();
+  if (!art.foreground) return null;
+  return (
+    <g className="authentic-foreground-layer" pointerEvents="none">
+      {renderArtContent(art.foreground, manifest.viewBox)}
+    </g>
+  );
+});
+
+export const StaticDefsLayer = memo(() => {
+  const { art } = useMapPack();
+  if (!art.defs || art.defs.kind !== 'svg') return null;
+  return <g dangerouslySetInnerHTML={{ __html: art.defs.svg }} />;
+});

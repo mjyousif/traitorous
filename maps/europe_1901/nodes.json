@@ -1,0 +1,1722 @@
+{
+  "powers": [
+    {
+      "id": "FRANCE",
+      "name": "French Republic",
+      "shortName": "France",
+      "adjective": "French"
+    },
+    {
+      "id": "ENGLAND",
+      "name": "United Kingdom",
+      "shortName": "England",
+      "adjective": "British"
+    },
+    {
+      "id": "GERMANY",
+      "name": "German Empire",
+      "shortName": "Germany",
+      "adjective": "German"
+    },
+    {
+      "id": "ITALY",
+      "name": "Kingdom of Italy",
+      "shortName": "Italy",
+      "adjective": "Italian"
+    },
+    {
+      "id": "AUSTRIA",
+      "name": "Austria-Hungary",
+      "shortName": "Austria",
+      "adjective": "Austro-Hungarian"
+    },
+    {
+      "id": "RUSSIA",
+      "name": "Russian Empire",
+      "shortName": "Russia",
+      "adjective": "Russian"
+    },
+    {
+      "id": "TURKEY",
+      "name": "Ottoman Empire",
+      "shortName": "Turkey",
+      "adjective": "Ottoman"
+    }
+  ],
+  "provinces": {
+    "CLY": {
+      "id": "CLY",
+      "name": "Clyde",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "ENGLAND",
+      "coasts": [],
+      "armyAdj": [
+        "EDI",
+        "LVP"
+      ],
+      "fleetAdj": {
+        "": [
+          "NAO",
+          "NWG",
+          "EDI",
+          "LVP"
+        ]
+      }
+    },
+    "EDI": {
+      "id": "EDI",
+      "name": "Edinburgh",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "ENGLAND",
+      "coasts": [],
+      "armyAdj": [
+        "CLY",
+        "LVP",
+        "YOR"
+      ],
+      "fleetAdj": {
+        "": [
+          "NWG",
+          "NTH",
+          "YOR",
+          "CLY"
+        ]
+      }
+    },
+    "LVP": {
+      "id": "LVP",
+      "name": "Liverpool",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "ENGLAND",
+      "coasts": [],
+      "armyAdj": [
+        "CLY",
+        "EDI",
+        "YOR",
+        "WAL"
+      ],
+      "fleetAdj": {
+        "": [
+          "NAO",
+          "CLY",
+          "WAL",
+          "IRI"
+        ]
+      }
+    },
+    "YOR": {
+      "id": "YOR",
+      "name": "Yorkshire",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "ENGLAND",
+      "coasts": [],
+      "armyAdj": [
+        "EDI",
+        "LVP",
+        "WAL",
+        "LON"
+      ],
+      "fleetAdj": {
+        "": [
+          "EDI",
+          "NTH",
+          "LON"
+        ]
+      }
+    },
+    "WAL": {
+      "id": "WAL",
+      "name": "Wales",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "ENGLAND",
+      "coasts": [],
+      "armyAdj": [
+        "LVP",
+        "YOR",
+        "LON"
+      ],
+      "fleetAdj": {
+        "": [
+          "LVP",
+          "IRI",
+          "ENG",
+          "LON"
+        ]
+      }
+    },
+    "LON": {
+      "id": "LON",
+      "name": "London",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "ENGLAND",
+      "coasts": [],
+      "armyAdj": [
+        "YOR",
+        "WAL"
+      ],
+      "fleetAdj": {
+        "": [
+          "YOR",
+          "NTH",
+          "ENG",
+          "WAL"
+        ]
+      }
+    },
+    "BRE": {
+      "id": "BRE",
+      "name": "Brest",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "FRANCE",
+      "coasts": [],
+      "armyAdj": [
+        "PIC",
+        "PAR",
+        "GAS"
+      ],
+      "fleetAdj": {
+        "": [
+          "ENG",
+          "PIC",
+          "GAS",
+          "MAO"
+        ]
+      }
+    },
+    "PIC": {
+      "id": "PIC",
+      "name": "Picardy",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "FRANCE",
+      "coasts": [],
+      "armyAdj": [
+        "BEL",
+        "BUR",
+        "PAR",
+        "BRE"
+      ],
+      "fleetAdj": {
+        "": [
+          "ENG",
+          "BEL",
+          "BRE"
+        ]
+      }
+    },
+    "PAR": {
+      "id": "PAR",
+      "name": "Paris",
+      "type": "LAND",
+      "isSupplyCenter": true,
+      "homePower": "FRANCE",
+      "coasts": [],
+      "armyAdj": [
+        "PIC",
+        "BUR",
+        "GAS",
+        "BRE"
+      ],
+      "fleetAdj": {}
+    },
+    "BUR": {
+      "id": "BUR",
+      "name": "Burgundy",
+      "type": "LAND",
+      "isSupplyCenter": false,
+      "homePower": "FRANCE",
+      "coasts": [],
+      "armyAdj": [
+        "BEL",
+        "RUH",
+        "MUN",
+        "MAR",
+        "GAS",
+        "PAR",
+        "PIC"
+      ],
+      "fleetAdj": {}
+    },
+    "GAS": {
+      "id": "GAS",
+      "name": "Gascony",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "FRANCE",
+      "coasts": [],
+      "armyAdj": [
+        "BRE",
+        "PAR",
+        "BUR",
+        "MAR",
+        "SPA"
+      ],
+      "fleetAdj": {
+        "": [
+          "BRE",
+          "MAO",
+          "SPA/NC"
+        ]
+      }
+    },
+    "MAR": {
+      "id": "MAR",
+      "name": "Marseilles",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "FRANCE",
+      "coasts": [],
+      "armyAdj": [
+        "BUR",
+        "PIE",
+        "SPA",
+        "GAS"
+      ],
+      "fleetAdj": {
+        "": [
+          "SPA/SC",
+          "LYO",
+          "PIE"
+        ]
+      }
+    },
+    "SPA": {
+      "id": "SPA",
+      "name": "Spain",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [
+        "NC",
+        "SC"
+      ],
+      "armyAdj": [
+        "GAS",
+        "MAR",
+        "POR"
+      ],
+      "fleetAdj": {
+        "NC": [
+          "MAO",
+          "GAS",
+          "POR"
+        ],
+        "SC": [
+          "MAO",
+          "POR",
+          "WES",
+          "LYO",
+          "MAR"
+        ]
+      }
+    },
+    "POR": {
+      "id": "POR",
+      "name": "Portugal",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "SPA"
+      ],
+      "fleetAdj": {
+        "": [
+          "MAO",
+          "SPA/NC",
+          "SPA/SC"
+        ]
+      }
+    },
+    "BEL": {
+      "id": "BEL",
+      "name": "Belgium",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "HOL",
+        "RUH",
+        "BUR",
+        "PIC"
+      ],
+      "fleetAdj": {
+        "": [
+          "NTH",
+          "HOL",
+          "PIC",
+          "ENG"
+        ]
+      }
+    },
+    "HOL": {
+      "id": "HOL",
+      "name": "Holland",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "KIE",
+        "RUH",
+        "BEL"
+      ],
+      "fleetAdj": {
+        "": [
+          "NTH",
+          "HEL",
+          "KIE",
+          "BEL"
+        ]
+      }
+    },
+    "KIE": {
+      "id": "KIE",
+      "name": "Kiel",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "GERMANY",
+      "coasts": [],
+      "armyAdj": [
+        "DEN",
+        "BER",
+        "MUN",
+        "RUH",
+        "HOL"
+      ],
+      "fleetAdj": {
+        "": [
+          "HEL",
+          "DEN",
+          "BAL",
+          "BER",
+          "HOL"
+        ]
+      }
+    },
+    "RUH": {
+      "id": "RUH",
+      "name": "Ruhr",
+      "type": "LAND",
+      "isSupplyCenter": false,
+      "homePower": "GERMANY",
+      "coasts": [],
+      "armyAdj": [
+        "HOL",
+        "KIE",
+        "MUN",
+        "BUR",
+        "BEL"
+      ],
+      "fleetAdj": {}
+    },
+    "MUN": {
+      "id": "MUN",
+      "name": "Munich",
+      "type": "LAND",
+      "isSupplyCenter": true,
+      "homePower": "GERMANY",
+      "coasts": [],
+      "armyAdj": [
+        "KIE",
+        "BER",
+        "SIL",
+        "BOH",
+        "TYR",
+        "BUR",
+        "RUH"
+      ],
+      "fleetAdj": {}
+    },
+    "BER": {
+      "id": "BER",
+      "name": "Berlin",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "GERMANY",
+      "coasts": [],
+      "armyAdj": [
+        "KIE",
+        "PRU",
+        "SIL",
+        "MUN"
+      ],
+      "fleetAdj": {
+        "": [
+          "BAL",
+          "PRU",
+          "KIE"
+        ]
+      }
+    },
+    "PRU": {
+      "id": "PRU",
+      "name": "Prussia",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "GERMANY",
+      "coasts": [],
+      "armyAdj": [
+        "LVN",
+        "WAR",
+        "SIL",
+        "BER"
+      ],
+      "fleetAdj": {
+        "": [
+          "BAL",
+          "LVN",
+          "BER"
+        ]
+      }
+    },
+    "SIL": {
+      "id": "SIL",
+      "name": "Silesia",
+      "type": "LAND",
+      "isSupplyCenter": false,
+      "homePower": "GERMANY",
+      "coasts": [],
+      "armyAdj": [
+        "BER",
+        "PRU",
+        "WAR",
+        "GAL",
+        "BOH",
+        "MUN"
+      ],
+      "fleetAdj": {}
+    },
+    "DEN": {
+      "id": "DEN",
+      "name": "Denmark",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "SWE",
+        "KIE"
+      ],
+      "fleetAdj": {
+        "": [
+          "SKA",
+          "SWE",
+          "BAL",
+          "KIE",
+          "HEL",
+          "NTH"
+        ]
+      }
+    },
+    "NWY": {
+      "id": "NWY",
+      "name": "Norway",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "FIN",
+        "SWE",
+        "STP"
+      ],
+      "fleetAdj": {
+        "": [
+          "NWG",
+          "BAR",
+          "STP/NC",
+          "SWE",
+          "SKA",
+          "NTH"
+        ]
+      }
+    },
+    "SWE": {
+      "id": "SWE",
+      "name": "Sweden",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "NWY",
+        "FIN",
+        "DEN"
+      ],
+      "fleetAdj": {
+        "": [
+          "NWY",
+          "SKA",
+          "DEN",
+          "BAL",
+          "BOT",
+          "FIN"
+        ]
+      }
+    },
+    "FIN": {
+      "id": "FIN",
+      "name": "Finland",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "RUSSIA",
+      "coasts": [],
+      "armyAdj": [
+        "NWY",
+        "SWE",
+        "STP"
+      ],
+      "fleetAdj": {
+        "": [
+          "SWE",
+          "BOT",
+          "STP/SC"
+        ]
+      }
+    },
+    "PIE": {
+      "id": "PIE",
+      "name": "Piedmont",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "ITALY",
+      "coasts": [],
+      "armyAdj": [
+        "MAR",
+        "TYR",
+        "VEN",
+        "TUS"
+      ],
+      "fleetAdj": {
+        "": [
+          "MAR",
+          "LYO",
+          "TUS"
+        ]
+      }
+    },
+    "VEN": {
+      "id": "VEN",
+      "name": "Venice",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "ITALY",
+      "coasts": [],
+      "armyAdj": [
+        "TYR",
+        "TRI",
+        "APU",
+        "ROM",
+        "TUS",
+        "PIE"
+      ],
+      "fleetAdj": {
+        "": [
+          "TRI",
+          "ADR",
+          "APU"
+        ]
+      }
+    },
+    "TUS": {
+      "id": "TUS",
+      "name": "Tuscany",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "ITALY",
+      "coasts": [],
+      "armyAdj": [
+        "PIE",
+        "VEN",
+        "ROM"
+      ],
+      "fleetAdj": {
+        "": [
+          "PIE",
+          "LYO",
+          "TYS",
+          "ROM"
+        ]
+      }
+    },
+    "ROM": {
+      "id": "ROM",
+      "name": "Rome",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "ITALY",
+      "coasts": [],
+      "armyAdj": [
+        "TUS",
+        "VEN",
+        "APU",
+        "NAP"
+      ],
+      "fleetAdj": {
+        "": [
+          "TUS",
+          "TYS",
+          "NAP"
+        ]
+      }
+    },
+    "APU": {
+      "id": "APU",
+      "name": "Apulia",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "ITALY",
+      "coasts": [],
+      "armyAdj": [
+        "VEN",
+        "ROM",
+        "NAP"
+      ],
+      "fleetAdj": {
+        "": [
+          "VEN",
+          "ADR",
+          "ION",
+          "NAP"
+        ]
+      }
+    },
+    "NAP": {
+      "id": "NAP",
+      "name": "Naples",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "ITALY",
+      "coasts": [],
+      "armyAdj": [
+        "ROM",
+        "APU"
+      ],
+      "fleetAdj": {
+        "": [
+          "ROM",
+          "TYS",
+          "ION",
+          "APU"
+        ]
+      }
+    },
+    "TUN": {
+      "id": "TUN",
+      "name": "Tunis",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "NAF"
+      ],
+      "fleetAdj": {
+        "": [
+          "NAF",
+          "WES",
+          "TYS",
+          "ION"
+        ]
+      }
+    },
+    "NAF": {
+      "id": "NAF",
+      "name": "North Africa",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "TUN"
+      ],
+      "fleetAdj": {
+        "": [
+          "MAO",
+          "WES",
+          "TUN"
+        ]
+      }
+    },
+    "TYR": {
+      "id": "TYR",
+      "name": "Tyrolia",
+      "type": "LAND",
+      "isSupplyCenter": false,
+      "homePower": "AUSTRIA",
+      "coasts": [],
+      "armyAdj": [
+        "MUN",
+        "BOH",
+        "VIE",
+        "TRI",
+        "VEN",
+        "PIE"
+      ],
+      "fleetAdj": {}
+    },
+    "BOH": {
+      "id": "BOH",
+      "name": "Bohemia",
+      "type": "LAND",
+      "isSupplyCenter": false,
+      "homePower": "AUSTRIA",
+      "coasts": [],
+      "armyAdj": [
+        "MUN",
+        "SIL",
+        "GAL",
+        "VIE",
+        "TYR"
+      ],
+      "fleetAdj": {}
+    },
+    "VIE": {
+      "id": "VIE",
+      "name": "Vienna",
+      "type": "LAND",
+      "isSupplyCenter": true,
+      "homePower": "AUSTRIA",
+      "coasts": [],
+      "armyAdj": [
+        "BOH",
+        "GAL",
+        "BUD",
+        "TRI",
+        "TYR"
+      ],
+      "fleetAdj": {}
+    },
+    "GAL": {
+      "id": "GAL",
+      "name": "Galicia",
+      "type": "LAND",
+      "isSupplyCenter": false,
+      "homePower": "AUSTRIA",
+      "coasts": [],
+      "armyAdj": [
+        "WAR",
+        "UKR",
+        "RUM",
+        "BUD",
+        "VIE",
+        "BOH",
+        "SIL"
+      ],
+      "fleetAdj": {}
+    },
+    "BUD": {
+      "id": "BUD",
+      "name": "Budapest",
+      "type": "LAND",
+      "isSupplyCenter": true,
+      "homePower": "AUSTRIA",
+      "coasts": [],
+      "armyAdj": [
+        "VIE",
+        "GAL",
+        "RUM",
+        "SER",
+        "TRI"
+      ],
+      "fleetAdj": {}
+    },
+    "TRI": {
+      "id": "TRI",
+      "name": "Trieste",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "AUSTRIA",
+      "coasts": [],
+      "armyAdj": [
+        "TYR",
+        "VIE",
+        "BUD",
+        "SER",
+        "ALB",
+        "VEN"
+      ],
+      "fleetAdj": {
+        "": [
+          "VEN",
+          "ADR",
+          "ALB"
+        ]
+      }
+    },
+    "SER": {
+      "id": "SER",
+      "name": "Serbia",
+      "type": "LAND",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "BUD",
+        "RUM",
+        "BUL",
+        "GRE",
+        "ALB",
+        "TRI"
+      ],
+      "fleetAdj": {}
+    },
+    "ALB": {
+      "id": "ALB",
+      "name": "Albania",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "TRI",
+        "SER",
+        "GRE"
+      ],
+      "fleetAdj": {
+        "": [
+          "TRI",
+          "ADR",
+          "ION",
+          "GRE"
+        ]
+      }
+    },
+    "GRE": {
+      "id": "GRE",
+      "name": "Greece",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "ALB",
+        "SER",
+        "BUL"
+      ],
+      "fleetAdj": {
+        "": [
+          "ALB",
+          "ION",
+          "AEG",
+          "BUL/SC"
+        ]
+      }
+    },
+    "RUM": {
+      "id": "RUM",
+      "name": "Rumania",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "GAL",
+        "UKR",
+        "SEV",
+        "BUL",
+        "SER",
+        "BUD"
+      ],
+      "fleetAdj": {
+        "": [
+          "SEV",
+          "BLA",
+          "BUL/EC"
+        ]
+      }
+    },
+    "BUL": {
+      "id": "BUL",
+      "name": "Bulgaria",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [
+        "EC",
+        "SC"
+      ],
+      "armyAdj": [
+        "SER",
+        "RUM",
+        "CON",
+        "GRE"
+      ],
+      "fleetAdj": {
+        "EC": [
+          "RUM",
+          "BLA",
+          "CON"
+        ],
+        "SC": [
+          "CON",
+          "AEG",
+          "GRE"
+        ]
+      }
+    },
+    "STP": {
+      "id": "STP",
+      "name": "St. Petersburg",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "RUSSIA",
+      "coasts": [
+        "NC",
+        "SC"
+      ],
+      "armyAdj": [
+        "NWY",
+        "FIN",
+        "LVN",
+        "MOS"
+      ],
+      "fleetAdj": {
+        "NC": [
+          "BAR",
+          "NWY"
+        ],
+        "SC": [
+          "FIN",
+          "BOT",
+          "LVN"
+        ]
+      }
+    },
+    "LVN": {
+      "id": "LVN",
+      "name": "Livonia",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "RUSSIA",
+      "coasts": [],
+      "armyAdj": [
+        "STP",
+        "MOS",
+        "WAR",
+        "PRU"
+      ],
+      "fleetAdj": {
+        "": [
+          "STP/SC",
+          "BOT",
+          "BAL",
+          "PRU"
+        ]
+      }
+    },
+    "MOS": {
+      "id": "MOS",
+      "name": "Moscow",
+      "type": "LAND",
+      "isSupplyCenter": true,
+      "homePower": "RUSSIA",
+      "coasts": [],
+      "armyAdj": [
+        "STP",
+        "LVN",
+        "WAR",
+        "UKR",
+        "SEV"
+      ],
+      "fleetAdj": {}
+    },
+    "WAR": {
+      "id": "WAR",
+      "name": "Warsaw",
+      "type": "LAND",
+      "isSupplyCenter": true,
+      "homePower": "RUSSIA",
+      "coasts": [],
+      "armyAdj": [
+        "PRU",
+        "LVN",
+        "MOS",
+        "UKR",
+        "GAL",
+        "SIL"
+      ],
+      "fleetAdj": {}
+    },
+    "UKR": {
+      "id": "UKR",
+      "name": "Ukraine",
+      "type": "LAND",
+      "isSupplyCenter": false,
+      "homePower": "RUSSIA",
+      "coasts": [],
+      "armyAdj": [
+        "WAR",
+        "MOS",
+        "SEV",
+        "RUM",
+        "GAL"
+      ],
+      "fleetAdj": {}
+    },
+    "SEV": {
+      "id": "SEV",
+      "name": "Sevastopol",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "RUSSIA",
+      "coasts": [],
+      "armyAdj": [
+        "MOS",
+        "UKR",
+        "RUM",
+        "ARM"
+      ],
+      "fleetAdj": {
+        "": [
+          "RUM",
+          "BLA",
+          "ARM"
+        ]
+      }
+    },
+    "CON": {
+      "id": "CON",
+      "name": "Constantinople",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "TURKEY",
+      "coasts": [],
+      "armyAdj": [
+        "BUL",
+        "ANK",
+        "SMY"
+      ],
+      "fleetAdj": {
+        "": [
+          "BUL/EC",
+          "BUL/SC",
+          "BLA",
+          "ANK",
+          "SMY",
+          "AEG"
+        ]
+      }
+    },
+    "ANK": {
+      "id": "ANK",
+      "name": "Ankara",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "TURKEY",
+      "coasts": [],
+      "armyAdj": [
+        "CON",
+        "ARM",
+        "SMY"
+      ],
+      "fleetAdj": {
+        "": [
+          "CON",
+          "BLA",
+          "ARM"
+        ]
+      }
+    },
+    "SMY": {
+      "id": "SMY",
+      "name": "Smyrna",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "TURKEY",
+      "coasts": [],
+      "armyAdj": [
+        "CON",
+        "ANK",
+        "ARM",
+        "SYR"
+      ],
+      "fleetAdj": {
+        "": [
+          "CON",
+          "AEG",
+          "EAS",
+          "SYR"
+        ]
+      }
+    },
+    "ARM": {
+      "id": "ARM",
+      "name": "Armenia",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "TURKEY",
+      "coasts": [],
+      "armyAdj": [
+        "SEV",
+        "ANK",
+        "SMY",
+        "SYR"
+      ],
+      "fleetAdj": {
+        "": [
+          "SEV",
+          "BLA",
+          "ANK"
+        ]
+      }
+    },
+    "SYR": {
+      "id": "SYR",
+      "name": "Syria",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": "TURKEY",
+      "coasts": [],
+      "armyAdj": [
+        "SMY",
+        "ARM"
+      ],
+      "fleetAdj": {
+        "": [
+          "SMY",
+          "EAS"
+        ]
+      }
+    },
+    "NAO": {
+      "id": "NAO",
+      "name": "North Atlantic Ocean",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "NWG",
+          "CLY",
+          "LVP",
+          "IRI",
+          "MAO"
+        ]
+      }
+    },
+    "NWG": {
+      "id": "NWG",
+      "name": "Norwegian Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "NAO",
+          "BAR",
+          "NWY",
+          "NTH",
+          "EDI",
+          "CLY"
+        ]
+      }
+    },
+    "BAR": {
+      "id": "BAR",
+      "name": "Barents Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "NWG",
+          "STP/NC",
+          "NWY"
+        ]
+      }
+    },
+    "NTH": {
+      "id": "NTH",
+      "name": "North Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "NWG",
+          "NWY",
+          "SKA",
+          "DEN",
+          "HEL",
+          "HOL",
+          "BEL",
+          "ENG",
+          "LON",
+          "YOR",
+          "EDI"
+        ]
+      }
+    },
+    "IRI": {
+      "id": "IRI",
+      "name": "Irish Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "NAO",
+          "LVP",
+          "WAL",
+          "ENG",
+          "MAO"
+        ]
+      }
+    },
+    "ENG": {
+      "id": "ENG",
+      "name": "English Channel",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "IRI",
+          "WAL",
+          "LON",
+          "NTH",
+          "BEL",
+          "PIC",
+          "BRE",
+          "MAO"
+        ]
+      }
+    },
+    "MAO": {
+      "id": "MAO",
+      "name": "Mid-Atlantic Ocean",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "NAO",
+          "IRI",
+          "ENG",
+          "BRE",
+          "GAS",
+          "SPA/NC",
+          "POR",
+          "SPA/SC",
+          "WES",
+          "NAF"
+        ]
+      }
+    },
+    "SKA": {
+      "id": "SKA",
+      "name": "Skagerrak",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "NTH",
+          "NWY",
+          "SWE",
+          "DEN"
+        ]
+      }
+    },
+    "HEL": {
+      "id": "HEL",
+      "name": "Helgoland Bight",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "NTH",
+          "DEN",
+          "KIE",
+          "HOL"
+        ]
+      }
+    },
+    "BAL": {
+      "id": "BAL",
+      "name": "Baltic Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "DEN",
+          "SWE",
+          "BOT",
+          "LVN",
+          "PRU",
+          "BER",
+          "KIE"
+        ]
+      }
+    },
+    "BOT": {
+      "id": "BOT",
+      "name": "Gulf of Bothnia",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "SWE",
+          "FIN",
+          "STP/SC",
+          "LVN",
+          "BAL"
+        ]
+      }
+    },
+    "WES": {
+      "id": "WES",
+      "name": "Western Mediterranean",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "MAO",
+          "SPA/SC",
+          "LYO",
+          "TYS",
+          "TUN",
+          "NAF"
+        ]
+      }
+    },
+    "LYO": {
+      "id": "LYO",
+      "name": "Gulf of Lyon",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "SPA/SC",
+          "MAR",
+          "PIE",
+          "TUS",
+          "TYS",
+          "WES"
+        ]
+      }
+    },
+    "TYS": {
+      "id": "TYS",
+      "name": "Tyrrhenian Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "LYO",
+          "TUS",
+          "ROM",
+          "NAP",
+          "ION",
+          "TUN",
+          "WES"
+        ]
+      }
+    },
+    "ADR": {
+      "id": "ADR",
+      "name": "Adriatic Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "VEN",
+          "TRI",
+          "ALB",
+          "ION",
+          "APU"
+        ]
+      }
+    },
+    "ION": {
+      "id": "ION",
+      "name": "Ionian Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "TYS",
+          "NAP",
+          "APU",
+          "ADR",
+          "ALB",
+          "GRE",
+          "AEG",
+          "EAS",
+          "TUN"
+        ]
+      }
+    },
+    "AEG": {
+      "id": "AEG",
+      "name": "Aegean Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "GRE",
+          "BUL/SC",
+          "CON",
+          "SMY",
+          "EAS",
+          "ION"
+        ]
+      }
+    },
+    "EAS": {
+      "id": "EAS",
+      "name": "Eastern Mediterranean",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "ION",
+          "AEG",
+          "SMY",
+          "SYR"
+        ]
+      }
+    },
+    "BLA": {
+      "id": "BLA",
+      "name": "Black Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "RUM",
+          "SEV",
+          "ARM",
+          "ANK",
+          "CON",
+          "BUL/EC"
+        ]
+      }
+    },
+    "SWI": {
+      "id": "SWI",
+      "name": "Switzerland",
+      "type": "IMPASSABLE",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {}
+    }
+  },
+  "startingUnits": [
+    {
+      "id": "ENG_F_LON",
+      "power": "ENGLAND",
+      "unitType": "F",
+      "province": "LON",
+      "coast": null
+    },
+    {
+      "id": "ENG_F_EDI",
+      "power": "ENGLAND",
+      "unitType": "F",
+      "province": "EDI",
+      "coast": null
+    },
+    {
+      "id": "ENG_A_LVP",
+      "power": "ENGLAND",
+      "unitType": "A",
+      "province": "LVP",
+      "coast": null
+    },
+    {
+      "id": "FRA_A_PAR",
+      "power": "FRANCE",
+      "unitType": "A",
+      "province": "PAR",
+      "coast": null
+    },
+    {
+      "id": "FRA_A_MAR",
+      "power": "FRANCE",
+      "unitType": "A",
+      "province": "MAR",
+      "coast": null
+    },
+    {
+      "id": "FRA_F_BRE",
+      "power": "FRANCE",
+      "unitType": "F",
+      "province": "BRE",
+      "coast": null
+    },
+    {
+      "id": "GER_A_BER",
+      "power": "GERMANY",
+      "unitType": "A",
+      "province": "BER",
+      "coast": null
+    },
+    {
+      "id": "GER_A_MUN",
+      "power": "GERMANY",
+      "unitType": "A",
+      "province": "MUN",
+      "coast": null
+    },
+    {
+      "id": "GER_F_KIE",
+      "power": "GERMANY",
+      "unitType": "F",
+      "province": "KIE",
+      "coast": null
+    },
+    {
+      "id": "ITA_A_ROM",
+      "power": "ITALY",
+      "unitType": "A",
+      "province": "ROM",
+      "coast": null
+    },
+    {
+      "id": "ITA_A_VEN",
+      "power": "ITALY",
+      "unitType": "A",
+      "province": "VEN",
+      "coast": null
+    },
+    {
+      "id": "ITA_F_NAP",
+      "power": "ITALY",
+      "unitType": "F",
+      "province": "NAP",
+      "coast": null
+    },
+    {
+      "id": "AUS_A_VIE",
+      "power": "AUSTRIA",
+      "unitType": "A",
+      "province": "VIE",
+      "coast": null
+    },
+    {
+      "id": "AUS_A_BUD",
+      "power": "AUSTRIA",
+      "unitType": "A",
+      "province": "BUD",
+      "coast": null
+    },
+    {
+      "id": "AUS_F_TRI",
+      "power": "AUSTRIA",
+      "unitType": "F",
+      "province": "TRI",
+      "coast": null
+    },
+    {
+      "id": "RUS_A_MOS",
+      "power": "RUSSIA",
+      "unitType": "A",
+      "province": "MOS",
+      "coast": null
+    },
+    {
+      "id": "RUS_A_WAR",
+      "power": "RUSSIA",
+      "unitType": "A",
+      "province": "WAR",
+      "coast": null
+    },
+    {
+      "id": "RUS_F_SEV",
+      "power": "RUSSIA",
+      "unitType": "F",
+      "province": "SEV",
+      "coast": null
+    },
+    {
+      "id": "RUS_F_STP",
+      "power": "RUSSIA",
+      "unitType": "F",
+      "province": "STP",
+      "coast": "SC"
+    },
+    {
+      "id": "TUR_A_CON",
+      "power": "TURKEY",
+      "unitType": "A",
+      "province": "CON",
+      "coast": null
+    },
+    {
+      "id": "TUR_A_SMY",
+      "power": "TURKEY",
+      "unitType": "A",
+      "province": "SMY",
+      "coast": null
+    },
+    {
+      "id": "TUR_F_ANK",
+      "power": "TURKEY",
+      "unitType": "F",
+      "province": "ANK",
+      "coast": null
+    }
+  ]
+}

@@ -8,7 +8,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import type React from 'react';
-import { ALL_POWERS, POWER_METADATA, type Power } from '../../types/diplomacy';
+import { getAllPowers, getPowerMeta } from '../../map/mapPackStore';
+import type { Power } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import {
   ALL_HISTORY_ACTIONS,
@@ -60,7 +61,7 @@ export const PowerFilterChips: React.FC<PowerFilterChipsProps> = ({
         All
       </button>
     )}
-    {ALL_POWERS.map((p) => {
+    {getAllPowers().map((p) => {
       const selected = powers.includes(p);
       return (
         <button
@@ -73,8 +74,8 @@ export const PowerFilterChips: React.FC<PowerFilterChipsProps> = ({
           aria-pressed={selected}
           title={
             selected
-              ? `Remove ${POWER_METADATA[p].name} from filter`
-              : `Include ${POWER_METADATA[p].name} in filter`
+              ? `Remove ${getPowerMeta(p).name} from filter`
+              : `Include ${getPowerMeta(p).name} in filter`
           }
           style={
             {

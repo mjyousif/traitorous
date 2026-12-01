@@ -2,12 +2,12 @@ import { VenetianMask } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { showsAbbreviations } from '../../../data/provinceAbbreviations';
-import {
-  type GameParticipant,
-  POWER_METADATA,
-  type Power,
-  type PressMessage,
-  type ProvinceInfo,
+import { getPowerMeta } from '../../../map/mapPackStore';
+import type {
+  GameParticipant,
+  Power,
+  PressMessage,
+  ProvinceInfo,
 } from '../../../types/diplomacy';
 import { cx } from '../../../utils/cx';
 import { powerShortName } from '../../../utils/powerHelpers';
@@ -133,7 +133,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
         const mine = viewer !== null && message.sender === viewer;
         const hidden = message.sender === null;
         const color = message.sender
-          ? POWER_METADATA[message.sender]?.fillColor
+          ? getPowerMeta(message.sender)?.fillColor
           : undefined;
         // Only a signed message is named: a hidden author has no seat to look up.
         const playerName =

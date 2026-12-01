@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import type React from 'react';
-import { ALL_POWERS, POWER_METADATA, type Power } from '../../types/diplomacy';
+import { getAllPowers, getPowerMeta } from '../../map/mapPackStore';
+import type { Power } from '../../types/diplomacy';
 import { accessiblePowerColor, powerCode } from '../../utils/powerHelpers';
 import { PowerFlag } from '../ui/PowerFlag';
 import styles from './SheetPowerSwitcher.module.css';
@@ -34,8 +35,8 @@ export const SheetPowerSwitcher: React.FC<SheetPowerSwitcherProps> = ({
       }
     }}
   >
-    {ALL_POWERS.map((power) => {
-      const meta = POWER_METADATA[power];
+    {getAllPowers().map((power) => {
+      const meta = getPowerMeta(power);
       const isActive = power === activePower;
       const isFinalized = finalizedPowers.includes(power);
       return (

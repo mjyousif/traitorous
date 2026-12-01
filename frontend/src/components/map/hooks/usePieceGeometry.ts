@@ -1,15 +1,7 @@
 import { useCallback, useMemo } from 'react';
-import {
-  EUROPE_PROVINCE_GEOMETRY,
-  type Point,
-} from '../../../data/europeMapGeometry';
-import {
-  type FlagDirection,
-  getMapLayout,
-  type MapLayout,
-  SEA_SHORT_NAMES,
-} from '../../../data/mapLayouts';
+import { useMapPack } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo, Unit } from '../../../types/diplomacy';
+import type { FlagDirection, MapLayout, Point } from '../../../types/mapPack';
 import type { PieceStyle } from '../../../utils/displayPrefs';
 import { provinceName } from '../../../utils/turnFormat';
 import {
@@ -76,14 +68,15 @@ export function usePieceGeometry({
     };
   }, [units]);
 
-  const layout = getMapLayout(pieceStyle);
+  const { layout, provinceGeometry, seaShortNames, centerX, centerY } =
+    useMapPack();
   const spec = getPieceStyleSpec(pieceStyle);
   const arrowScale = getPieceArrowScale(pieceStyle);
 
   const getProvincePoint = useCallback(
     (provCode: string, coast?: string | null): Point => {
-      const geom = EUROPE_PROVINCE_GEOMETRY[provCode];
-      if (!geom) return { x: 760, y: 680 };
+      const geom = provinceGeometry[provCode];
+      if (!geom) return { x: centerX, y: centerY };
       if (coast && geom.coastPositions && geom.coastPositions[coast]) {
         return geom.coastPositions[coast];
       }
@@ -97,7 +90,7 @@ export function usePieceGeometry({
       }
       return layout[provCode]?.unit ?? geom.unitPos;
     },
-    [layout, provinces, spec.unitAnchor],
+    [layout, provinceGeometry, centerX, centerY, provinces, spec.unitAnchor],
   );
 
   /** How a piece standing in this province is drawn in the active style. */
@@ -117,7 +110,7 @@ export function usePieceGeometry({
       const landName =
         provinces[province]?.type === 'SEA' ? undefined : entry?.name;
       const baseName =
-        shown.length <= 3 ? shown : (SEA_SHORT_NAMES[province] ?? shown);
+        shown.length <= 3 ? shown : (seaShortNames[province] ?? shown);
       const pill = makePiecePill(
         coast ? `${baseName} ${coast}` : baseName,
         landName?.size ?? 12.5,
@@ -129,7 +122,7 @@ export function usePieceGeometry({
         frame: getPieceFrame(pieceStyle, flagDirection, pill),
       };
     },
-    [layout, pieceStyle, provinces],
+    [layout, pieceStyle, provinces, seaShortNames],
   );
 
   const getUnitPoint = useCallback(
