@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildLoadedMapPack, parseFlagSvg } from '../map/buildMapLayout';
+import { buildLoadedMapPack } from '../map/buildMapLayout';
 import type { Power } from '../types/diplomacy';
 import type {
   ArtLayerRef,
@@ -32,8 +32,7 @@ function loadDiskArt(
 
 function loadDiskFlag(mapDir: string, ref: ArtLayerRef): LoadedFlagAsset {
   if (ref.kind === 'image') return { kind: 'image', url: ref.asset };
-  const rawSvg = readFileSync(join(mapDir, ref.asset), 'utf8');
-  return { kind: 'svg', ...parseFlagSvg(rawSvg) };
+  return { kind: 'svg', svg: readFileSync(join(mapDir, ref.asset), 'utf8') };
 }
 
 /** Synchronously load a map pack from `maps/<mapId>/` on disk for Vitest suites. */

@@ -11,7 +11,7 @@ import type {
   OpeningsLayer,
   StyleLayer,
 } from '../types/mapPack';
-import { buildLoadedMapPack, parseFlagSvg } from './buildMapLayout';
+import { buildLoadedMapPack } from './buildMapLayout';
 
 export const DEFAULT_MAP_ID = 'europe_1901';
 
@@ -69,13 +69,7 @@ async function loadFlagAsset(
   mapId: string,
   ref: ArtLayerRef,
 ): Promise<LoadedFlagAsset> {
-  const url = resolveArtUrl(mapId, ref.asset);
-  if (ref.kind === 'image') {
-    return { kind: 'image', url };
-  }
-  const rawSvg = await fetchText(url);
-  const { viewBox, svgInner } = parseFlagSvg(rawSvg);
-  return { kind: 'svg', viewBox, svgInner };
+  return (await loadArtAsset(mapId, ref)) as LoadedFlagAsset;
 }
 
 /** Load and cache a 4-layer Map Pack from `/api/maps/<mapId>`. */

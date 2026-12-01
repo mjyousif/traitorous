@@ -68,21 +68,6 @@ export function computeFlagDirection(
   return hits(1) > hits(-1) ? -1 : 1;
 }
 
-/** Unwrap `<svg viewBox="...">...</svg>` into inner markup and viewBox for `<PowerFlag>`. */
-export function parseFlagSvg(rawSvg: string): {
-  viewBox: string;
-  svgInner: string;
-} {
-  const openMatch = rawSvg.match(/<svg\b([^>]*)>/i);
-  const viewBox =
-    openMatch?.[1].match(/\bviewBox="([^"]+)"/i)?.[1] ?? '0 0 60 40';
-  const svgInner = rawSvg
-    .replace(/^[\s\S]*?<svg\b[^>]*>/i, '')
-    .replace(/<\/svg>\s*$/i, '')
-    .trim();
-  return { viewBox, svgInner };
-}
-
 const toPoint = ([x, y]: [number, number]): Point => ({ x, y });
 
 export interface BuildMapPackInput {

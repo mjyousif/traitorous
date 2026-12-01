@@ -27,11 +27,10 @@ export const PowerFlag: React.FC<PowerFlagProps> = ({
   const meta = powerMeta[power];
   const flag = flags[power];
   const flagTitle = title || `Flag of ${meta?.name || power}`;
-  const viewBox = flag?.kind === 'svg' ? flag.viewBox : '0 0 60 40';
 
   return (
     <svg
-      viewBox={viewBox}
+      viewBox="0 0 60 40"
       width={width}
       height={height}
       role="img"
@@ -52,7 +51,7 @@ export const PowerFlag: React.FC<PowerFlagProps> = ({
     >
       {title ? <title>{title}</title> : null}
       {flag?.kind === 'svg' ? (
-        <g dangerouslySetInnerHTML={{ __html: flag.svgInner }} />
+        <g dangerouslySetInnerHTML={{ __html: flag.svg }} />
       ) : flag?.kind === 'image' ? (
         <image
           href={flag.url}

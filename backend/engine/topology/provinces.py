@@ -1,4 +1,4 @@
-"""Map topology & starting positions loaded from the Europe 1901 map pack resource."""
+"""Default map topology & starting positions loaded from the Map Pack store (replaced by per-game BoardTopology in #481)."""
 
 from domain.board import Power, ProvinceInfo, Unit
 from storage.map_store import DEFAULT_MAP_ID, get_map_store

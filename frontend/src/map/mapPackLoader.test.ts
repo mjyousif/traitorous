@@ -127,7 +127,12 @@ describe('fetchMapPack', () => {
         return new Response(JSON.stringify(style), { status: 200 });
       }
       if (url.endsWith('/art/fg.svg')) {
-        return new Response('<path d="M0,0" />', { status: 200 });
+        return new Response(
+          '<svg viewBox="0 0 800 600"><path d="M0,0" /></svg>',
+          {
+            status: 200,
+          },
+        );
       }
       if (url.endsWith('/art/flags/france.svg')) {
         return new Response(
@@ -149,12 +154,11 @@ describe('fetchMapPack', () => {
     });
     expect(pack.art.foreground).toEqual({
       kind: 'svg',
-      svg: '<path d="M0,0" />',
+      svg: '<svg viewBox="0 0 800 600"><path d="M0,0" /></svg>',
     });
     expect(pack.flags.FRANCE).toEqual({
       kind: 'svg',
-      viewBox: '0 0 60 40',
-      svgInner: '<rect width="60" height="40" />',
+      svg: '<svg viewBox="0 0 60 40"><rect width="60" height="40" /></svg>',
     });
     expect(pack.openings).toEqual([]);
 

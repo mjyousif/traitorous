@@ -1,6 +1,6 @@
-# Europe Map Renderer (`EuropeMap.tsx`)
+# Map Renderer (`EuropeMap.tsx`)
 
-The visual centerpiece of the application is `frontend/src/components/EuropeMap.tsx`. It is a fully vectorized, GPU-accelerated SVG cartographic map rendered from the active 4-layer **Map Pack** resource (`maps/europe_1901/`).
+The visual centerpiece of the application is `frontend/src/components/EuropeMap.tsx` (kept at its existing filename through Phase 1 and slated for a generic rename in Phase 2 / [#481](https://github.com/mjyousif/traitorous/issues/481)). It is a map-agnostic, GPU-accelerated SVG cartographic renderer hydrated from the active 4-layer **Map Pack** resource (`maps/<map_id>/`, defaulting to `europe_1901`).
 
 `EuropeMap` only lays the map out. A single view model (`useEuropeMap`) applies the props' defaults and composes the map's concerns: piece geometry, camera and gestures, selection and the click state machine, the order overlay, build homes, phone tap targets and menu placement. The layers and menus below are driven by `useMapPack()` and what `useEuropeMap` returns.
 
@@ -28,7 +28,7 @@ Map-specific data (nodes, SVG borders, artwork overlays, nation flags, layout co
 - **`manifest.json`**: `viewBox`, `victoryCenters`, starting season/year, and layer references.
 - **Node Layer (`nodes.json`)**: Playable powers, 76 provinces (`LAND`, `COAST`, `SEA`, `IMPASSABLE`), supply centers, adjacencies, and starting units.
 - **SVG Border Layer (`geometry.json`)**: Province hit/fill paths, split `coastPaths`, sea island `hitPath` overlays, and `impassableShapes`.
-- **Art Layer (`art/*.svg`, `art/flags/*.svg`)**: Standalone SVG defs, background/foreground artwork, and nation flags (supporting both inline SVG and raster image URLs).
+- **Art Layer (`art/*.svg`, `art/flags/*.svg`)**: Self-contained standalone `<svg viewBox="...">` files (`background.svg`, `foreground.svg`, optional `defs.svg`, and nation flags; loader also supports raster image URLs).
 - **Style Layer (`style.json`)**: Per-province `unit`, `star`, `coasts`, and `name` placements, `shortName` overrides, `coastTags`, `typography`, board `theme`, and per-power colors/opacities.
 - **Openings (`openings.json`, optional)**: Map-specific opening lines read by `utils/openings.ts`.
 

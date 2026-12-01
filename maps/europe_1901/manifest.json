@@ -18,10 +18,6 @@
     "style": "style.json",
     "openings": "openings.json",
     "art": {
-      "defs": {
-        "kind": "svg",
-        "asset": "art/defs.svg"
-      },
       "background": {
         "kind": "svg",
         "asset": "art/background.svg"

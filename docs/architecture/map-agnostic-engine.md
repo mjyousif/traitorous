@@ -1,15 +1,15 @@
 # Map- & Nation-Agnostic Engine Architecture
 
-This document defines the target architecture for transforming **Traitorous** from a hardcoded 1901 European Diplomacy implementation into a variant-agnostic platform supporting custom maps, custom nations, and procedural board geometry (tracking [#201](https://github.com/mjyousif/traitorous/issues/201) and building on the layout/style decoupling in [#456](https://github.com/mjyousif/traitorous/issues/456)).
+This document defines the architecture for transforming **Traitorous** from a hardcoded 1901 European Diplomacy implementation into a variant-agnostic platform supporting custom maps, custom nations, and procedural board geometry (tracking [#201](https://github.com/mjyousif/traitorous/issues/201), building on the layout/style decoupling in [#456](https://github.com/mjyousif/traitorous/issues/456) and the Phase 1 Map Pack extraction in [#480](https://github.com/mjyousif/traitorous/pull/480)).
 
 ## Contents
 
 - [Architectural Goal & Layer Boundary](#architectural-goal--layer-boundary)
-- [Unified Data Contract](#unified-data-contract)
-- [Layout vs. Style Separation (Implemented in #456)](#layout-vs-style-separation-implemented-in-456)
-- [Backend Decoupling](#backend-decoupling)
-- [Frontend Decoupling & Creator Studio](#frontend-decoupling--creator-studio)
-- [Persistence & Serialization Strategy](#persistence--serialization-strategy)
+- [4-Layer Map Pack Resource Model (Implemented in Phase 1)](#4-layer-map-pack-resource-model-implemented-in-phase-1)
+- [Layout vs. Style Separation](#layout-vs-style-separation)
+- [Backend Decoupling (Phase 2 — #481)](#backend-decoupling-phase-2--481)
+- [Frontend Decoupling & Creator Studio (Phase 3 — #482)](#frontend-decoupling--creator-studio-phase-3--482)
+- [Persistence & Object Storage Strategy](#persistence--object-storage-strategy)
 - [Phased Roadmap & Current Status](#phased-roadmap--current-status)
 - [Invariants](#invariants)
 
@@ -17,92 +17,104 @@ This document defines the target architecture for transforming **Traitorous** fr
 
 ## Architectural Goal & Layer Boundary
 
-Every subsystem—rules engine, DATC adjudicator, SVG renderer, lobby, and persistence—reads a single declarative **`MapDefinition`** rather than importing hardcoded 1901 constants (`PROVINCES`, `Power` enum, `EUROPE_PROVINCE_GEOMETRY`, `POWER_METADATA`). Visual piece styling stays completely independent of map data via **`PieceStyleSpec`**.
+Every subsystem—rules engine, DATC adjudicator, SVG renderer, lobby mini-map, and persistence—reads a declarative **Map Pack** (`maps/<map_id>/` locally in Phase 1, or Postgres JSONB + Supabase Storage / GCS in Phase 2) rather than hardcoding Europe 1901 constants in Python or TypeScript. Visual piece styling remains completely decoupled from map data via **`PieceStyleSpec`**.
 
 ```mermaid
 flowchart TB
-    MapDef["MapDefinition (Powers, Topology, Victory SCs, Geometry)"]
+    Manifest["MapManifest + 4-Layer Map Pack (nodes, geometry, art, style, openings)"]
 
-    subgraph Backend["Backend Agnostic Core"]
-        Topology["BoardTopology (Graph, Coasts, Sea Routing)"]
-        Validator["Order Validator & Reachability"]
-        Adjudicator["DATC Adjudicator (diplomacy.Map)"]
-        MapsAPI["Custom Maps Router (/api/maps)"]
+    subgraph Storage["Storage Layer (MapStore Protocol)"]
+        LocalFS["LocalFileMapStore (maps/<map_id>/ — Phase 1)"]
+        SupabaseDB["Supabase Postgres map_packs JSONB (Phase 2)"]
+        ObjectStore["Supabase Storage / GCS Art & Flags (Phase 2)"]
     end
 
-    subgraph Frontend["Frontend Agnostic Renderer"]
-        Layout["Canonical MapLayout (unit, star, name, coastPositions)"]
+    subgraph Backend["Backend Engine"]
+        MapsAPI["Maps Router (/api/maps/*)"]
+        Topology["BoardTopology & Graph Rules (Phase 2)"]
+        Adjudicator["Validator & Dynamic DATC Adjudicator (Phase 2)"]
+    end
+
+    subgraph Frontend["Frontend Renderer"]
+        Provider["<MapPackProvider> & buildLoadedMapPack()"]
         StyleSpec["PieceStyleSpec (Rendering & Anchor Rules)"]
-        Renderer["Map Renderer, Dynamic PowerFlag & Sidebars"]
-        Creator["Map & Nation Creator Studio"]
+        Renderer["Map Renderer, MiniMap, PowerFlag & Sidebars"]
+        Creator["Map & Nation Creator Studio (Phase 3)"]
     end
 
-    subgraph Storage["Supabase Persistence"]
-        CustomMaps["public.custom_maps (JSONB + RLS)"]
-        MapAssets["map-assets Storage Bucket (Art)"]
-    end
-
-    MapDef --> Topology
-    MapDef --> Layout
-    MapDef --> Renderer
-    Topology --> Validator
-    Topology --> Adjudicator
-    Layout --> Renderer
+    LocalFS --> MapsAPI
+    SupabaseDB -.-> MapsAPI
+    ObjectStore -.-> MapsAPI
+    Manifest --> MapsAPI
+    MapsAPI --> Provider
+    Provider --> Renderer
     StyleSpec --> Renderer
-    Creator --> MapsAPI
-    MapsAPI --> CustomMaps
-    Creator --> MapAssets
+    Topology --> Adjudicator
+    Creator -.-> MapsAPI
 ```
 
 ---
 
-## Unified Data Contract
+## 4-Layer Map Pack Resource Model (Implemented in Phase 1)
 
-All map and nation state flows through synchronized schemas in `backend/domain/` (Pydantic v2) and `frontend/src/types/` (TypeScript):
+All Europe 1901 data (previously hardcoded across Python/TypeScript modules) lives under `maps/europe_1901/` as a standalone 4-layer Map Pack validated by Pydantic v2 contracts (`backend/domain/map_pack.py`) and synchronized TypeScript types (`frontend/src/types/mapPack.ts`):
 
-- **`PowerDefinition`**: `{ id, name, color, flag_svg? }` — open string identifier (e.g., `"FRANCE"` or `"CARTHAGE"`), display name, hex color, and custom SVG or generated flag markup.
-- **`ProvinceGeometryDef`**: `{ id, paths, unit_pos, sc_pos?, coast_pos, name_placement? }` — closed SVG polygon paths and one canonical set of placement coordinates `(unit_pos, sc_pos, coast_pos, name_placement)`. Notice `flag_direction` is **not** stored per province: it is derived geometrically at load time from `(unit_pos, name_placement, viewbox)` via `computeFlagDirection`.
-- **`MapDefinition`**: `{ id, name, viewbox, victory_centers, powers, provinces, starting_units, geometry, background_svg?, foreground_svg?, background_image_url? }` — the complete, self-contained specification for both built-in `standard_1901` and user-authored maps.
+| Layer / File | Contents | Storage Target (Phase 2) |
+| :--- | :--- | :--- |
+| **`manifest.json`** | `schemaVersion`, `id` (`"europe_1901"`), `viewBox`, `victoryCenters`, `startSeason`/`startYear`, and layer/art references | `map_packs` metadata columns |
+| **Node Layer (`nodes.json`)** | Playable powers (`id`, `name`, `shortName`, `adjective`), provinces (`id`, `name`, `type`, `isSupplyCenter`, `homePower`, `coasts`, `armyAdj`, `fleetAdj`), and `startingUnits` | `map_packs.nodes` JSONB |
+| **SVG Border Layer (`geometry.json`)** | Per-province clickable border `path`, island `hitPath`, split `coastPaths`, and `impassableShapes` for lobby mini-maps | `map_packs.geometry` JSONB |
+| **Art Layer (`art/`)** | Self-contained `background.svg` and `foreground.svg` (`viewBox="0 0 1524 1357"`, embedded `<defs>`), optional `defs.svg`, and standalone flag SVGs (`art/flags/*.svg`); loader also supports raster `image` URLs | Supabase Storage (`map-assets`) / GCS |
+| **Style Layer (`style.json`)** | Map `theme` (`seaFill`, neutral fills, default opacities), label `typography`, per-power colors/opacities/flags, per-province canonical `unit`, `star`, `coasts`, `name`, `shortName` overrides, and 6 `coastTags` | `map_packs.style` JSONB |
+| **Openings (`openings.json`, optional)** | Map-specific book opening lines (53 Spring 1901 lines for `europe_1901`) | `map_packs.openings` JSONB |
 
----
+### Backend & Frontend Hydration
 
-## Layout vs. Style Separation (Implemented in #456)
-
-A key prerequisite for custom maps is ensuring map authors only define **one** canonical coordinate layout per map rather than tuning separate presets for every piece style:
-
-- **One Canonical Layout (`frontend/src/data/mapLayouts.ts`)**: All five piece styles (`classic`, `seated`, `compact`, `flags`, `nameplate`) bind onto the same `CANONICAL_LAYOUT` (`unit`, `star`, `name`, `coastPositions`). Switching styles changes how pieces and stars render without moving province names or separate supply-center stars.
-- **Declarative `PieceStyleSpec` (`frontend/src/components/pieces/pieceStyleSpec.ts`)**: Each style declares `unitAnchor` (`'unit'` vs. `'name'`, with split-coast fleets always using `coastPositions`), `starAnchor` (`'star'` vs. `'unit'`), `pieceCarriesStar` (`seated`, `nameplate`), `starScale`, `discScale`, `arrowScale`, and `replacesOccupiedName`.
-- **Derived Flag Orientation (`computeFlagDirection`)**: Automatically chooses right (`1`) or left (`-1`) so Command Flags avoid covering their own province name or overflowing the right edge of the `viewbox`.
-- **Remaining 1901 Label Coupling**: Province names, seas included, are drawn from the province table and `CANONICAL_ROWS` placements. Only the split-coast tags (`COAST_TAGS_SVG`) are still extracted from the static 1901 `AUTHENTIC_NAMES_SVG`, and `SEA_SHORT_NAMES` is a fixed table for pills. Migrating those onto structured `name_placement` records completes full label agnosticism in Phase 2.
-
----
-
-## Backend Decoupling
-
-1. **Open Nation Identifiers (`backend/domain/board.py`)**: Convert `Power` from a closed 7-member `Enum` (`AUSTRIA`..`TURKEY`) to a validated `PowerId = str` alias while retaining `STANDARD_POWERS` constants for `standard_1901` compatibility.
-2. **Instance-Scoped `BoardTopology` (`backend/engine/topology/` & `reachability/`)**: Replace module-level `PROVINCES`, `SEAS_BY_COAST`, and `COASTS_BY_SEA` globals with an immutable `BoardTopology` object initialized from `dict[str, ProvinceInfo]` and threaded through reachability, legality/blunder validation, order helpers, and AI order generation.
-3. **Dynamic DATC Adjudication (`backend/engine/adjudicator/`)**: Translate `MapDefinition` into an in-memory `diplomacy.Map` instance (powers, centers, provinces, and `A`/`F` adjacency rules) instead of instantiating `diplomacy.Game()` with `"standard"`, and replace hardcoded `18`-SC victory checks with `map_def.victory_centers`.
-4. **Custom Maps API (`backend/api/maps.py`)**: Expose map listing, retrieval, validation, and creation behind `main.py`'s `saved_sandbox_guard` loop.
+- **Map Pack ID vs. Scenario ID**: `"europe_1901"` identifies the **map resource**, whereas `"standard_1901"` remains the **scenario preset ID** in `backend/scenarios/presets.py` and existing Supabase `games` rows.
+- **`MapStore` Protocol (`backend/storage/map_store.py`)**: Defines `list_manifests`, `get_manifest`, `get_nodes`, `get_geometry_bytes`, `get_style_bytes`, `get_openings_bytes`, and `get_art_asset`. Phase 1 ships `LocalFileMapStore` (reading `MAPS_DIR`, defaulting to repo-root `maps/`, with path-traversal guards) and serves layers via `GET /api/maps/*` (`backend/api/maps.py`).
+- **`<MapPackProvider>` (`frontend/src/map/`)**: Mounted in `main.tsx` to load the active pack via `mapPackLoader.ts`, assemble derived `provinceGeometry`, `MapLayout`, `flagDirection`, and `seaShortNames` via `buildMapLayout.ts`, and expose `useMapPack()`, `getPowerMeta()`, and `getAllPowers()`. Vitest suites hydrate synchronously from disk via `src/test/loadMapPackFromDisk.ts`.
 
 ---
 
-## Frontend Decoupling & Creator Studio
+## Layout vs. Style Separation
 
-1. **Data-Driven Renderer (`frontend/src/components/map/`)**: Refactor map layers (`ProvincesLayer`, `SupplyCentersLayer`, `MapNamesLayer`, `StaticLayers`) and hooks (`useEuropeMap`, `usePieceGeometry`) to read `MapDefinition` rather than static `EUROPE_PROVINCE_GEOMETRY` / `ALL_PROVINCE_GEOMETRY` imports, while continuing to apply `PieceStyleSpec` uniformly.
-2. **Dynamic Power UI**: Replace direct `POWER_METADATA` and `ALL_POWERS` lookups across sidebars, lobby browsers, and `PowerFlag` with helpers backed by `gameState.map_definition.powers` (falling back to 1901 defaults when needed).
-3. **Map & Nation Creator Studio (`frontend/src/components/map-creator/`)**: Isolated feature module adhering to [Codebase Modularity](../../.agents/skills/codebase-modularity/SKILL.md) guidelines:
-   - **Planar Graph Editor**: Drag-and-drop `LAND`, `SEA`, and `IMPASSABLE` nodes on a configurable `viewBox`, auto-promoting coastal land nodes and blocking edge crossings in real time via 2D segment-intersection checks.
-   - **Procedural Province Geometry**: Planar dual face extraction (half-edge / DCEL) with optional Voronoi/midpoint smoothing so two polygons share a border **if and only if** an edge connects them in the graph, plus Pole of Inaccessibility (`polylabel`) computation for canonical `unit_pos`, `sc_pos`, and `name_placement` anchors.
-   - **Custom Art & Nations**: Configurable background/border artwork layers paired with an $N$-nation editor for custom colors, flags, home centers, starting units, and `victory_centers`.
+Map authors define **one** canonical coordinate layout in `style.json` rather than tuning separate presets per piece style:
+
+- **One Canonical Style Layout (`style.json` + `buildMapLayout.ts`)**: All five piece styles (`classic`, `seated`, `compact`, `flags`, `nameplate`) bind onto one canonical placement table (`unit`, `star`, `name`, `coasts`, `shortName`). Switching piece styles changes visuals without moving labels or stars.
+- **Declarative `PieceStyleSpec` (`frontend/src/components/pieces/pieceStyleSpec.ts`)**: Each style declares `unitAnchor` (`'unit'` vs. `'name'`, with split-coast fleets using `coastPositions`), `starAnchor` (`'star'` vs. `'unit'`), `pieceCarriesStar` (`seated`, `nameplate`), scales, and `replacesOccupiedName`.
+- **Derived Flag Orientation (`computeFlagDirection`)**: Derives right (`1`) vs. left (`-1`) per unit anchor dynamically at load time from `(unit, name, viewBox.width)` so flags avoid overlapping province labels or overflowing the map edge.
+- **Retired Hardcoded Modules**: `europeMapGeometry.ts`, `mapLayouts.ts`, `openings.ts`, `mapNameTypography.ts`, `impassableShapes.ts`, `AUTHENTIC_NAMES_SVG`, and Python's hardcoded `PROVINCES` table have all been retired into `maps/europe_1901/`.
 
 ---
 
-## Persistence & Serialization Strategy
+## Backend Decoupling (Phase 2 — #481)
 
-- **`public.custom_maps` Table**: Stores custom `MapDefinition` JSONB payloads alongside indexed metadata (`slug`, `name`, `author_id`, `is_public`, `power_count`, `sc_count`, `victory_centers`, `art_url`), locked down to `service_role` via Row-Level Security (matching `multiplayer_games`; see [Database Setup & Row-Level Security](database.md)).
-- **Immutable Match Snapshots**: Custom matches snapshot their active `MapDefinition` once on creation so later edits or deletions by a map author never corrupt active games. `standard_1901` matches omit `map_definition` from storage and hydrate it from the built-in preset on load.
-- **History Deduplication**: `map_definition` is excluded from per-turn `GAME_HISTORY` snapshots (`DERIVED_STATE_FIELDS`) so resolved turns never duplicate SVG paths or adjacency graphs.
-- **Lobby & Assets**: `MultiplayerGameSummary` carries `map_id`, `map_name`, and `all_powers` for lobby filtering; uploaded raster map artwork lives in a dedicated `map-assets` Supabase Storage bucket referenced by URL rather than embedded base64 blobs.
+In Phase 1, `backend/domain/board.py` retains the closed `Power` enum and `backend/engine/topology/provinces.py` hydrates module-level `PROVINCES` from `get_map_store().get_nodes(DEFAULT_MAP_ID)` to keep rules execution untouched. Phase 2 ([#481](https://github.com/mjyousif/traitorous/issues/481)) generalizes the backend:
+
+1. **Open Nation Identifiers (`PowerId = str`)**: Replace the closed 7-member `Power` enum in `backend/domain/board.py` and `frontend/src/types/diplomacy.ts` with open `PowerId` strings hydrated from `nodes.json` + `style.json`, parameterizing turn order, stats/awards, press channels, and lobby seat pickers.
+2. **Instance-Scoped `BoardTopology`**: Replace module-level `PROVINCES` globals with an immutable `BoardTopology` initialized from `NodeLayer` and threaded through reachability, legality/blunder validation, order helpers, and AI order generation.
+3. **Dynamic DATC Adjudication**: Build `diplomacy.Map` dynamically from `NodeLayer` instead of instantiating `diplomacy.Game()` with `"standard"`, and read victory threshold (`manifest.victoryCenters`) and start turn (`manifest.startSeason`, `manifest.startYear`) from the active Map Pack.
+4. **Match `map_id` Persistence**: Add `map_id` (defaulting to `"europe_1901"`) to `GameState`, `MultiplayerGameSummary`, presets, create-game requests, and a Supabase `games` schema migration.
+
+---
+
+## Frontend Decoupling & Creator Studio (Phase 3 — #482)
+
+Phase 3 ([#482](https://github.com/mjyousif/traitorous/issues/482)) builds an interactive browser **Map & Nation Creator Studio**:
+
+- **Planar Node-Graph Editor**: Place/edit `LAND`, `COAST`, `SEA`, and `IMPASSABLE` nodes, split coasts, supply centers, and adjacency edges with real-time planar edge-crossing guards (`nodes.json`).
+- **Procedural Border Polygon Generator**: Synthesize non-overlapping province polygons matching graph adjacencies with optional manual vertex refinement (`geometry.json`).
+- **Art Layer Uploader & Alignment Controls**: Upload SVG or raster PNG/WebP `background`/`foreground` art overlays and custom `<defs>` to Supabase Storage / GCS (`art/`).
+- **Interactive Style & Nation Editors**: Drag/scale anchors for stars, labels, coast tags, and units (`style.json`); configure custom nations (`PowerId`, colors, opacities, flags, home centers, starting units); playtest live in Sandbox and publish for multiplayer matches.
+
+---
+
+## Persistence & Object Storage Strategy
+
+- **`SupabaseMapStore` (Phase 2 — #481)**: Implements the `MapStore` protocol backed by:
+  - **Postgres JSONB (`map_packs` table)**: Stores manifest metadata (`id`, `slug`, `name`, `author_id`, `is_public`, `power_count`, `sc_count`, `victory_centers`) alongside `nodes`, `geometry`, `style`, and `openings` JSONB columns, locked down via RLS (`service_role` writes, controlled read policies).
+  - **Supabase Storage (`map-assets` bucket) / GCS**: Serves SVG and raster (`PNG`/`WebP`) art overlays and flag files via HTTP URLs with ETag/Cache-Control headers instead of embedding binary blobs in Postgres JSONB.
+- **History Deduplication**: Match `GAME_HISTORY` snapshots omit static Map Pack blobs (`geometry`, `art`, `style`) so resolved turns never duplicate cartography payloads.
 
 ---
 
@@ -110,17 +122,16 @@ A key prerequisite for custom maps is ensuring map authors only define **one** c
 
 | Phase | Scope | Status | Reference |
 | :--- | :--- | :--- | :--- |
-| **Phase 0** | Single canonical `MapLayout`, declarative `PieceStyleSpec`, derived `flagDirection` | **Implemented** | [#456](https://github.com/mjyousif/traitorous/issues/456), [Europe Map Renderer](../frontend/map-renderer.md) |
-| **Phase 1** | Backend `MapDefinition`, `BoardTopology`, `PowerId = str`, dynamic `diplomacy.Map` adjudication | Planned | [#201](https://github.com/mjyousif/traitorous/issues/201) |
-| **Phase 2** | Data-driven frontend map layers, structured sea/coast labels, dynamic `PowerFlag` & UI metadata | Planned | [#201](https://github.com/mjyousif/traitorous/issues/201) |
-| **Phase 3** | Map & Nation Creator Studio, procedural polygon generator, `public.custom_maps` & `map-assets` | Planned | [#201](https://github.com/mjyousif/traitorous/issues/201) |
+| **Phase 0** | Single canonical `MapLayout`, declarative `PieceStyleSpec`, derived `flagDirection` | **Implemented** | [#456](https://github.com/mjyousif/traitorous/issues/456), [Map Renderer](../frontend/map-renderer.md) |
+| **Phase 1** | Extract Europe 1901 into standalone 4-layer Map Pack (`maps/europe_1901/`), `MapStore` protocol, `/api/maps/*`, `<MapPackProvider>`, self-contained SVG art & flags | **Implemented** | [#480](https://github.com/mjyousif/traitorous/pull/480), [#201](https://github.com/mjyousif/traitorous/issues/201) |
+| **Phase 2** | Open `PowerId`, `BoardTopology`, dynamic `diplomacy.Map`, `map_id` on matches, `SupabaseMapStore` (Postgres JSONB + Supabase Storage / GCS) | Planned | [#481](https://github.com/mjyousif/traitorous/issues/481) |
+| **Phase 3** | Interactive Map & Nation Creator Studio UI (planar graph editor, procedural borders, art uploader, style & flag editors, publish flow) | Planned | [#482](https://github.com/mjyousif/traitorous/issues/482) |
 
 ---
 
 ## Invariants
 
-- **Invariant**: Every map—built-in or custom—defines **one** canonical layout (`unit`, `star`, `name`, `coastPositions`); piece styles vary strictly through `PieceStyleSpec` rather than per-style coordinate presets.
-- **Invariant**: `flagDirection` is always derived from canonical `(unit, name, viewbox)` geometry rather than authored in a per-province table.
-- **Invariant**: `standard_1901` remains 100% rules- and adjudication-parity compatible through `STANDARD_POWERS` and built-in preset hydration, with zero `map_definition` bloat in `standard_1901` database rows.
-- **Invariant**: Custom matches snapshot `MapDefinition` once at creation and exclude it from per-turn `GAME_HISTORY` records.
-- **Invariant**: Custom map routes live behind `saved_sandbox_guard`, and `public.custom_maps` keeps RLS closed to browser clients (`service_role` only).
+- **Invariant**: Every map defines **one** canonical layout (`unit`, `star`, `name`, `coasts`); piece styles vary strictly through `PieceStyleSpec` rather than per-style coordinate presets.
+- **Invariant**: `flagDirection` is derived from `(unit, name, viewBox.width)` geometry at load time rather than stored statically in `style.json`.
+- **Invariant**: All SVG art files (`background.svg`, `foreground.svg`, `flags/*.svg`) are self-contained, XML-valid `<svg viewBox="...">` documents with any required `<defs>` (`#filter848`, `#impassableStripes`) embedded cleanly so they render both standalone and inside `<MapPackProvider>`.
+- **Invariant**: `standard_1901` retains 100% DATC rules and visual parity; `/api/maps/*` stays read-only behind `saved_sandbox_guard` in Phase 1.

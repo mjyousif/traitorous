@@ -229,9 +229,7 @@ export type LoadedArtAsset =
   | { kind: 'svg'; svg: string }
   | { kind: 'image'; url: string };
 
-export type LoadedFlagAsset =
-  | { kind: 'svg'; svgInner: string; viewBox: string }
-  | { kind: 'image'; url: string };
+export type LoadedFlagAsset = LoadedArtAsset;
 
 export interface LoadedMapPack {
   manifest: MapManifest;

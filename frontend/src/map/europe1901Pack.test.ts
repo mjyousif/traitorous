@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { getLoadedMapPack, getPowerMeta } from './mapPackStore';
 
+// Regression suite for the bundled `maps/europe_1901/` data pack (migrated from the retired
+// `europeMapGeometry.test.ts`). Generic loader and layout tests live in `mapPackLoader.test.ts`
+// and `mapLayoutFit.test.ts`.
 describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
   const pack = getLoadedMapPack();
   const bgSvg =

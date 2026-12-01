@@ -1,6 +1,8 @@
-# Europe 1901 Map Data & Topology (`topology/`)
+# Map Data & Topology (`topology/`)
 
-The spatial topology of the European theatre is defined in `backend/engine/topology/`: `provinces.py` holds the province records, adjacencies and the 1901 starting position as pure data, and `graph.py` holds the rules that read them (`can_unit_move_directly`, `can_unit_support_province`, `can_army_be_convoyed_theoretically`, `split_province_code`). It establishes a symmetric, bidirectional graph for land and maritime movement, supply center ownership, and dual-coast mechanics.
+The spatial topology of the board lives in each Map Pack's Node Layer (`maps/<map_id>/nodes.json`, accessed via `storage.map_store.get_map_store()`). In Phase 1, `backend/engine/topology/provinces.py` hydrates `PROVINCES`, `get_initial_1901_units()`, and `get_initial_ownership()` from the default Map Pack (`DEFAULT_MAP_ID = "europe_1901"`) — see [#481](https://github.com/mjyousif/traitorous/issues/481) for replacing this module global with per-game `BoardTopology` in Phase 2 — while `graph.py` holds the movement rules (`can_unit_move_directly`, `can_unit_support_province`, `can_army_be_convoyed_theoretically`, `split_province_code`). Together they establish a symmetric, bidirectional graph for land and maritime movement, supply center ownership, and dual-coast mechanics.
+
+Below are the topology statistics for the default `europe_1901` pack:
 
 ## Contents
 

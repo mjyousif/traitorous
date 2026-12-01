@@ -1,6 +1,7 @@
 """Unit tests for the LocalFileMapStore 4-layer Map Pack loader."""
 
 import json
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -41,15 +42,19 @@ def test_list_and_load_europe_1901_pack():
     openings = json.loads(store.get_openings_bytes(DEFAULT_MAP_ID))
     assert len(openings["openings"]) == 53
 
-    for asset in ("defs.svg", "background.svg", "foreground.svg"):
+    for asset in ("background.svg", "foreground.svg"):
         data, mime = store.get_art_asset(DEFAULT_MAP_ID, asset)
         assert mime == "image/svg+xml"
-        assert len(data) > 0
+        root = ET.fromstring(data.decode("utf-8"))  # noqa: S314 - trusted repo SVG asset
+        assert root.tag == "{http://www.w3.org/2000/svg}svg"
+        assert root.attrib.get("viewBox") == "0 0 1524 1357"
 
     for pwr in nodes.powers:
         data, mime = store.get_art_asset(DEFAULT_MAP_ID, f"flags/{pwr.id.lower()}.svg")
         assert mime == "image/svg+xml"
-        assert b"<svg" in data
+        root = ET.fromstring(data.decode("utf-8"))  # noqa: S314 - trusted repo SVG asset
+        assert root.tag == "{http://www.w3.org/2000/svg}svg"
+        assert root.attrib.get("viewBox") == "0 0 60 40"
 
 
 def test_map_store_rejects_invalid_ids_and_traversal():
