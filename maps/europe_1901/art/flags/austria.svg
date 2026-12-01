@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40">
+  <rect width="60" height="13.333" fill="#C8102E" />
+  <rect y="13.333" width="60" height="13.334" fill="#FFFFFF" />
+  <rect y="26.667" width="30" height="13.333" fill="#C8102E" />
+  <rect x="30" y="26.667" width="30" height="13.333" fill="#008C45" />
+  <path
+  d="M15,15.5 c0,-2.2 1.5,-2.8 3,-2.8 c1.5,0 3,0.6 3,2.8 z"
+  fill="#FFD700"
+  stroke="#B8860B"
+  stroke-width="0.4"
+  />
+  <circle cx="18" cy="12.3" r="0.5" fill="#FFD700" />
+  <path
+  d="M14,16 h8 v4.5 c0,2.5 -4,4 -4,4 c0,0 -4,-1.5 -4,-4 z"
+  fill="#C8102E"
+  stroke="#8B0000"
+  stroke-width="0.3"
+  />
+  <rect x="14" y="18.2" width="8" height="2" fill="#FFFFFF" />
+  <path
+  d="M39,15.5 c0,-2 1.5,-2.5 3,-2.5 c1.5,0 3,0.5 3,2.5 z"
+  fill="#FFD700"
+  stroke="#B8860B"
+  stroke-width="0.4"
+  />
+  <line
+  x1="42"
+  y1="12.8"
+  x2="42.8"
+  y2="11.4"
+  stroke="#FFD700"
+  stroke-width="0.6"
+  stroke-linecap="round"
+  />
+  <path
+  d="M38,16 h8 v4.5 c0,2.5 -4,4 -4,4 c0,0 -4,-1.5 -4,-4 z"
+  fill="#C8102E"
+  stroke="#8B0000"
+  stroke-width="0.3"
+  />
+  <line
+  x1="38"
+  y1="17.2"
+  x2="42"
+  y2="17.2"
+  stroke="#FFFFFF"
+  stroke-width="0.8"
+  />
+  <line
+  x1="38"
+  y1="19.2"
+  x2="42"
+  y2="19.2"
+  stroke="#FFFFFF"
+  stroke-width="0.8"
+  />
+  <path d="M42,21 q1,-1 2,0 q1,-1 2,0 v3.5 h-4 z" fill="#008C45" />
+  <line
+  x1="44"
+  y1="16.5"
+  x2="44"
+  y2="21"
+  stroke="#FFFFFF"
+  stroke-width="0.6"
+  />
+  <line
+  x1="43"
+  y1="17.8"
+  x2="45"
+  y2="17.8"
+  stroke="#FFFFFF"
+  stroke-width="0.6"
+  />
+</svg>

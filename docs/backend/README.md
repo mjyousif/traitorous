@@ -18,14 +18,14 @@ The backend service is located in the `backend/` directory. It is built with **F
 backend/
 ├── main.py                  # FastAPI app instance, CORS/security headers, router inclusion
 ├── telemetry.py             # Structured JSON telemetry emitter & /api/* endpoint timing middleware
-├── api/                     # Domain-partitioned FastAPI routers (account, games, lobby, seats, orders, turns, sandbox, admin, history, press, websocket)
-├── domain/                  # Core Pydantic domain models & schemas (board, orders, issues, game state, press, stats, request/WS DTOs)
+├── api/                     # Domain-partitioned FastAPI routers (account, games, lobby, maps, seats, orders, turns, sandbox, admin, history, press, websocket)
+├── domain/                  # Core Pydantic domain models & schemas (board, orders, issues, game state, map_pack, press, stats, request/WS DTOs)
 ├── engine/                  # Authoritative rules & simulation engine (turn lifecycle, phase timer, campaign stats, order/default helpers)
 │   ├── adjudicator/         # DATC turn adjudication over python 'diplomacy', one module per phase
 │   ├── validator/           # Pre-flight tactical blunder & legality checker (Movement, Retreats, Builds)
 │   ├── reachability/        # Authoritative move, convoy chain, and support options per unit
-│   └── topology/            # Europe 1901 province data, adjacencies, coasts, and graph reachability rules
-├── storage/                 # In-memory room store, public/personal lobby queries, press store, and Supabase PostgREST persistence
+│   └── topology/            # Map topology loader (from storage/map_store.py) and graph reachability rules
+├── storage/                 # In-memory room store, map pack store (maps/), public/personal lobby queries, press store, and Supabase PostgREST persistence
 ├── security/                # Supabase JWT verification, viewer secrecy masking, and press/seat authorization
 ├── scenarios/               # Historical scenario presets & multiplayer lobby seeding
 ├── ws/                      # Thread-safe WebSocket connection tracking & broadcast dispatch

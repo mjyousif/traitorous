@@ -1,9 +1,6 @@
 import type React from 'react';
 import { forwardRef } from 'react';
-import {
-  EUROPE_PROVINCE_GEOMETRY,
-  MAP_VIEWBOX,
-} from '../data/europeMapGeometry';
+import { useMapPack } from '../map/mapPackStore';
 import type {
   Order,
   Power,
@@ -148,6 +145,7 @@ export interface SuggestionMapMode {
 
 export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(
   function EuropeMap(props, ref) {
+    const { viewBoxString, centerX, centerY, provinceGeometry } = useMapPack();
     const {
       provinces,
       units,
@@ -322,7 +320,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(
         {/* Main Interactive SVG Map */}
         <svg
           ref={svgRef}
-          viewBox={MAP_VIEWBOX}
+          viewBox={viewBoxString}
           className={styles.europeSvgCanvas}
           data-map-relocating={relocatingUnit ? 'true' : undefined}
           {...gestures.pointerHandlers}
@@ -340,7 +338,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(
             ref={cameraGroupRef}
             className={styles.cameraSceneGroup}
             transform={`translate(${cameraRef.current.x}, ${cameraRef.current.y}) scale(${cameraRef.current.zoom})`}
-            style={{ transformOrigin: '762px 678px' }}
+            style={{ transformOrigin: `${centerX}px ${centerY}px` }}
           >
             {/* 1. AUTHENTIC OCEAN & EUROPEAN CONTINENT SILHOUETTE BACKDROP */}
             <StaticBackgroundLayer />
@@ -386,7 +384,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(
             {/* 3B. ADMIN DIRECT-EDIT SELECTED PROVINCE OUTLINE (preserves owner fill inside) */}
             {directEditActive &&
               inspectedProvince &&
-              EUROPE_PROVINCE_GEOMETRY[inspectedProvince] && (
+              provinceGeometry[inspectedProvince] && (
                 <g
                   className="admin-inspected-province-outline"
                   data-testid="admin-inspected-province-outline"
@@ -394,7 +392,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(
                   pointerEvents="none"
                 >
                   <path
-                    d={EUROPE_PROVINCE_GEOMETRY[inspectedProvince].path}
+                    d={provinceGeometry[inspectedProvince].path}
                     fill="none"
                     stroke="#0f172a"
                     strokeWidth={7}
@@ -402,7 +400,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(
                     strokeLinejoin="round"
                   />
                   <path
-                    d={EUROPE_PROVINCE_GEOMETRY[inspectedProvince].path}
+                    d={provinceGeometry[inspectedProvince].path}
                     fill="none"
                     stroke="#ffffff"
                     strokeWidth={3.5}

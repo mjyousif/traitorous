@@ -1,14 +1,14 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
-import {
-  type AdminActionLogEntry,
-  type AuthUser,
-  type GameState,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
-  type ValidationIssue,
+import { getPowerMeta } from '../map/mapPackStore';
+import type {
+  AdminActionLogEntry,
+  AuthUser,
+  GameState,
+  MultiplayerGameSummary,
+  Power,
+  ProvinceInfo,
+  ValidationIssue,
 } from '../types/diplomacy';
 import { AdminActionWarningModal } from './admin/AdminActionWarningModal';
 import { AccountModal } from './auth/AccountModal';
@@ -156,7 +156,7 @@ export function AppModals({
             ? `${authUser.displayName}'s ${
                 gameState?.season || 'Spring'
               } ${gameState?.year || 1901} Study (${
-                POWER_METADATA[playerPower].shortName
+                getPowerMeta(playerPower).shortName
               })`
             : 'Tactical Sandbox Study'
         }

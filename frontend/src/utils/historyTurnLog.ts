@@ -1,12 +1,12 @@
-import {
-  ALL_POWERS,
-  type Order,
-  type OrderResolution,
-  type Power,
-  type ProvinceInfo,
-  type TurnRecord,
-  type Unit,
-  type UnitType,
+import { getAllPowers } from '../map/mapPackStore';
+import type {
+  Order,
+  OrderResolution,
+  Power,
+  ProvinceInfo,
+  TurnRecord,
+  Unit,
+  UnitType,
 } from '../types/diplomacy';
 import {
   type HistoryActionType,
@@ -242,7 +242,9 @@ function addAdjustmentEntries(
 
   for (const [key, res] of Object.entries(resMap)) {
     if (seenKeys.has(key) || res.order_type !== 'BUILD') continue;
-    const inferredPower = ALL_POWERS.find((p) => key.startsWith(`BUILD_${p}_`));
+    const inferredPower = getAllPowers().find((p) =>
+      key.startsWith(`BUILD_${p}_`),
+    );
     if (!inferredPower || !matchesHistoryPowers(inferredPower, selectedPowers))
       continue;
     if (!matchesHistoryActions('BUILD', selectedActions)) continue;
@@ -457,7 +459,7 @@ export function buildHistoryTurnLog(
     );
   }
 
-  const groups: HistoryPowerGroup[] = ALL_POWERS.flatMap((pwr) => {
+  const groups: HistoryPowerGroup[] = getAllPowers().flatMap((pwr) => {
     const list = buckets.get(pwr);
     return list && list.length > 0 ? [{ power: pwr, entries: list }] : [];
   });

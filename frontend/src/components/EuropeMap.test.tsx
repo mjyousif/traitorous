@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { getPowerMeta } from '../map/mapPackStore';
 import { FRANCE_PROVINCES, orderFor, unitAt } from '../test/mapFixtures';
-import { type Order, POWER_METADATA, type Power } from '../types/diplomacy';
+import type { Order, Power } from '../types/diplomacy';
 import { EuropeMap, type EuropeMapProps } from './EuropeMap';
 import { MacroSidebar } from './MacroSidebar';
 
@@ -395,7 +397,7 @@ describe('EuropeMap unit menu', () => {
     ).toBeInTheDocument();
     fireEvent.click(englandOwnerOpt);
     expect(onStageOwnership).toHaveBeenCalledWith('BUR', 'ENGLAND');
-    expect(burPath).toHaveAttribute('fill', POWER_METADATA.ENGLAND.fillColor);
+    expect(burPath).toHaveAttribute('fill', getPowerMeta('ENGLAND').fillColor);
     expect(
       screen.getByTestId('admin-inspected-province-outline'),
     ).toHaveAttribute('data-province-id', 'BUR');

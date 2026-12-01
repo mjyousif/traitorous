@@ -238,89 +238,6 @@ export interface PowerMeta {
   lightBg: string;
 }
 
-export const POWER_METADATA: Record<Power, PowerMeta> = {
-  ENGLAND: {
-    id: 'ENGLAND',
-    name: 'United Kingdom',
-    shortName: 'England',
-    adjective: 'British',
-    color: '#183668',
-    fillColor: '#1e3e73',
-    borderColor: '#0e2244',
-    lightBg: 'rgba(24, 54, 104, 0.18)',
-  },
-  FRANCE: {
-    id: 'FRANCE',
-    name: 'French Republic',
-    shortName: 'France',
-    adjective: 'French',
-    color: '#34789e',
-    fillColor: '#6aa9c9',
-    borderColor: '#215473',
-    lightBg: 'rgba(52, 120, 158, 0.16)',
-  },
-  GERMANY: {
-    id: 'GERMANY',
-    name: 'German Empire',
-    shortName: 'Germany',
-    adjective: 'German',
-    color: '#3d434d',
-    fillColor: '#6f7785',
-    borderColor: '#262a30',
-    lightBg: 'rgba(61, 67, 77, 0.18)',
-  },
-  ITALY: {
-    id: 'ITALY',
-    name: 'Kingdom of Italy',
-    shortName: 'Italy',
-    adjective: 'Italian',
-    color: '#2f6e49',
-    fillColor: '#5da177',
-    borderColor: '#1e4d31',
-    lightBg: 'rgba(47, 110, 73, 0.16)',
-  },
-  AUSTRIA: {
-    id: 'AUSTRIA',
-    name: 'Austria-Hungary',
-    shortName: 'Austria',
-    adjective: 'Austro-Hungarian',
-    color: '#9c3333',
-    fillColor: '#c96565',
-    borderColor: '#6e1f1f',
-    lightBg: 'rgba(156, 51, 51, 0.16)',
-  },
-  RUSSIA: {
-    id: 'RUSSIA',
-    name: 'Russian Empire',
-    shortName: 'Russia',
-    adjective: 'Russian',
-    color: '#67387e',
-    fillColor: '#754e85',
-    borderColor: '#431d56',
-    lightBg: 'rgba(103, 56, 126, 0.16)',
-  },
-  TURKEY: {
-    id: 'TURKEY',
-    name: 'Ottoman Empire',
-    shortName: 'Turkey',
-    adjective: 'Ottoman',
-    color: '#b88328',
-    fillColor: '#d9aa55',
-    borderColor: '#825a14',
-    lightBg: 'rgba(184, 131, 40, 0.16)',
-  },
-};
-
-export const ALL_POWERS: Power[] = [
-  'FRANCE',
-  'ENGLAND',
-  'GERMANY',
-  'ITALY',
-  'AUSTRIA',
-  'RUSSIA',
-  'TURKEY',
-];
-
 export interface GameParticipant {
   user_id: string;
   display_name: string;
@@ -541,57 +458,9 @@ export interface SeedScenarioRequest {
   active_power?: Power | null;
 }
 
-export interface PowerStats {
-  power: Power;
-  player_name: string | null;
-  is_eliminated: boolean;
-  is_surrendered: boolean;
-  current_scs: number;
-  peak_scs: number;
-  scs_captured: number;
-  scs_lost: number;
-  units_built: number;
-  armies_built: number;
-  fleets_built: number;
-  units_disbanded: number;
-  units_destroyed: number;
-  enemies_dislodged: number;
-  builds_waived: number;
-  foreign_supports_given: number;
-  foreign_supports_effective: number;
-  foreign_supports_received: number;
-  foreign_convoys: number;
-  convoys_executed: number;
-  supports_cut: number;
-  moves_succeeded: number;
-  moves_bounced: number;
-  move_success_rate: number;
-  self_bounces: number;
-  press_messages_sent: number;
-}
-
-export interface SCTimelinePoint {
-  label: string;
-  season: string;
-  year: number;
-  counts: Record<Power, number>;
-}
-
-export interface CampaignAward {
-  id: string;
-  title: string;
-  subtitle: string;
-  power: Power;
-  value: string;
-  count: number;
-}
-
-export interface CampaignStatsResponse {
-  game_id: string;
-  turns_resolved: number;
-  powers: Record<Power, PowerStats>;
-  sc_timeline: SCTimelinePoint[];
-  support_matrix: Record<Power, Record<Power, number>>;
-  attack_matrix: Record<Power, Record<Power, number>>;
-  awards: CampaignAward[];
-}
+export type {
+  CampaignAward,
+  CampaignStatsResponse,
+  PowerStats,
+  SCTimelinePoint,
+} from './stats';

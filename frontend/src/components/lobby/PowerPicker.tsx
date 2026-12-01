@@ -1,5 +1,6 @@
 import type React from 'react';
-import { ALL_POWERS, POWER_METADATA, type Power } from '../../types/diplomacy';
+import { getAllPowers, getPowerMeta } from '../../map/mapPackStore';
+import type { Power } from '../../types/diplomacy';
 import { PowerFlag } from '../ui/PowerFlag';
 import styles from './PowerPicker.module.css';
 
@@ -15,8 +16,8 @@ export const PowerPicker: React.FC<PowerPickerProps> = ({
 }) => {
   return (
     <div className={styles.createPowerPicker}>
-      {ALL_POWERS.map((pwr) => {
-        const meta = POWER_METADATA[pwr];
+      {getAllPowers().map((pwr) => {
+        const meta = getPowerMeta(pwr);
         const selected = selectedPower === pwr;
         return (
           <button

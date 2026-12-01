@@ -1,6 +1,7 @@
 import { memo } from 'react';
-import type { ProvinceGeometry } from '../../../data/europeMapGeometry';
-import { POWER_METADATA, type Power } from '../../../types/diplomacy';
+import { useMapPack } from '../../../map/mapPackStore';
+import type { Power } from '../../../types/diplomacy';
+import type { ProvinceGeometry } from '../../../types/mapPack';
 import styles from './ProvincePolygon.module.css';
 
 /** Thicker than the 3.5 of other reachable provinces, so an outline-only convoy still reads. */
@@ -43,6 +44,8 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
     onClickProvince,
     onHoverProvince,
   }) => {
+    const { powerMeta, powerStyles, style } = useMapPack();
+    const { theme } = style;
     let fill = 'transparent';
     let fillOpacity = 0;
 
@@ -65,17 +68,18 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
         fill = '#ffffff';
         fillOpacity = 0.22;
       } else {
-        fill = '#9ec5d6';
+        fill = theme.seaFill;
         fillOpacity = 0.28;
       }
     } else {
-      if (owner && POWER_METADATA[owner]) {
-        fill = POWER_METADATA[owner].fillColor;
-        const baseOpacity = owner === 'ENGLAND' ? 0.65 : 0.48;
-        const hoverOpacity = owner === 'ENGLAND' ? 0.8 : 0.68;
+      if (owner && powerMeta[owner]) {
+        fill = powerMeta[owner].fillColor;
+        const pStyle = powerStyles[owner];
+        const baseOpacity = pStyle?.fillOpacity ?? theme.defaultFillOpacity;
+        const hoverOpacity = pStyle?.hoverOpacity ?? theme.defaultHoverOpacity;
         fillOpacity = isHovered ? hoverOpacity : baseOpacity;
       } else {
-        fill = isHovered ? '#fffbeb' : '#f4d7b5';
+        fill = isHovered ? theme.neutralHoverFill : theme.neutralFill;
         fillOpacity = isHovered ? 0.55 : 0.15;
       }
 

@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { SuggestionMapMode } from '../components/EuropeMap';
 import { type SuggestionState, suggestionStore } from '../lib/suggestionStore';
-import {
-  ALL_POWERS,
-  type GameState,
-  type Order,
-  type Power,
-  type PressMessage,
-} from '../types/diplomacy';
+import { getAllPowers } from '../map/mapPackStore';
+import type { GameState, Order, Power, PressMessage } from '../types/diplomacy';
 import { holdOrder, waiveOrder } from '../utils/orderBuilders';
 import { isOrderIncomplete } from '../utils/orderHelpers';
 import { formatPowerList, powerShortName } from '../utils/powerHelpers';
@@ -112,7 +107,7 @@ export function useSuggestionBoard({
     if (!suggested) return null;
     const members = draft
       ? draft.members.length === 0
-        ? [...ALL_POWERS]
+        ? [...getAllPowers()]
         : draft.anonymous
           ? [...draft.members]
           : [power as Power, ...draft.members]

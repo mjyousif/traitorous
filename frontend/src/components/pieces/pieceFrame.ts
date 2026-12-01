@@ -1,6 +1,5 @@
-import type { Point } from '../../data/europeMapGeometry';
-import type { FlagDirection } from '../../data/mapLayouts';
 import { measureMapName } from '../../data/mapTextMetrics';
+import type { FlagDirection, Point } from '../../types/mapPack';
 import type { PieceStyle } from '../../utils/displayPrefs';
 import { getPieceStyleSpec } from './pieceStyleSpec';
 

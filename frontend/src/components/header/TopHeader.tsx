@@ -1,11 +1,11 @@
 import { Crown } from 'lucide-react';
 import type { DisplayPrefsSaveState } from '../../hooks/useDisplayPrefs';
-import {
-  type AuthUser,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
-  type TurnHistoryEntry,
+import { getPowerMeta } from '../../map/mapPackStore';
+import type {
+  AuthUser,
+  MultiplayerGameSummary,
+  Power,
+  TurnHistoryEntry,
 } from '../../types/diplomacy';
 import type { DisplayPrefs } from '../../utils/displayPrefs';
 import { BrandEmblem } from '../ui/BrandEmblem';
@@ -138,9 +138,7 @@ export function TopHeader({
                 title="View Campaign Conclusion Summary"
               >
                 <Crown size={14} />
-                <span>
-                  {POWER_METADATA[winner].shortName.toUpperCase()} WINS
-                </span>
+                <span>{getPowerMeta(winner).shortName.toUpperCase()} WINS</span>
               </button>
             </div>
           )}

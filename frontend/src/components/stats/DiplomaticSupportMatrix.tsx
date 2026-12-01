@@ -1,11 +1,7 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
-import {
-  ALL_POWERS,
-  POWER_METADATA,
-  type Power,
-  type PowerStats,
-} from '../../types/diplomacy';
+import { getAllPowers, getPowerMeta } from '../../map/mapPackStore';
+import type { Power, PowerStats } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
@@ -31,7 +27,7 @@ export const DiplomaticSupportMatrix: React.FC<
     let selfBounces = 0;
     let waived = 0;
 
-    for (const p of ALL_POWERS) {
+    for (const p of getAllPowers()) {
       const ps = powers[p];
       if (!ps) continue;
       convoys += ps.convoys_executed;
@@ -86,23 +82,23 @@ export const DiplomaticSupportMatrix: React.FC<
           <thead>
             <tr>
               <th>From \ To</th>
-              {ALL_POWERS.map((colPower) => (
-                <th key={colPower} title={POWER_METADATA[colPower].shortName}>
+              {getAllPowers().map((colPower) => (
+                <th key={colPower} title={getPowerMeta(colPower).shortName}>
                   <PowerFlag power={colPower} width={16} height={11} />
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {ALL_POWERS.map((rowPower) => (
+            {getAllPowers().map((rowPower) => (
               <tr key={rowPower}>
                 <td>
                   <span className={styles.matrixRowLabel}>
                     <PowerFlag power={rowPower} width={15} height={10} />
-                    <span>{POWER_METADATA[rowPower].shortName}</span>
+                    <span>{getPowerMeta(rowPower).shortName}</span>
                   </span>
                 </td>
-                {ALL_POWERS.map((colPower) => {
+                {getAllPowers().map((colPower) => {
                   const isSelf = rowPower === colPower;
                   const count = activeMatrix?.[rowPower]?.[colPower] ?? 0;
                   return (

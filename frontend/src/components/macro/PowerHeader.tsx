@@ -9,11 +9,8 @@ import {
   X,
 } from 'lucide-react';
 import type React from 'react';
-import {
-  POWER_METADATA,
-  type Power,
-  type ValidationIssue,
-} from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { Power, ValidationIssue } from '../../types/diplomacy';
 import {
   ALL_ADJUSTMENT_ACTIONS,
   ALL_HISTORY_ACTIONS,
@@ -328,7 +325,7 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
   powerSwitcherOpen = false,
   onTogglePowerSwitcher,
 }) => {
-  const powerMeta = POWER_METADATA[activePower];
+  const powerMeta = getPowerMeta(activePower);
   const { myBlockingIssues } = progress;
   const statusBadge = (
     <StatusBadge

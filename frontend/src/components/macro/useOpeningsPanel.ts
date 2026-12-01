@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Opening } from '../../data/openings';
 import { useSuggestionState } from '../../hooks/useSuggestion';
 import { suggestionStore } from '../../lib/suggestionStore';
 import type { Order, Power, Unit } from '../../types/diplomacy';
+import type { Opening } from '../../types/mapPack';
 import { openingOrders, openingsFor } from '../../utils/openings';
 
 export interface OpeningEntry {

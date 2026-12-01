@@ -24,6 +24,7 @@ from api import (
     history,
     internal,
     lobby,
+    maps,
     orders,
     press,
     sandbox,
@@ -166,6 +167,7 @@ for http_router in (
     admin_timer,
     admin_units,
     history,
+    maps,
     press,
 ):
     app.include_router(http_router.router, dependencies=[Depends(saved_sandbox_guard)])

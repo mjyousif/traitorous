@@ -1,4 +1,3 @@
-import type { Point } from '../../../../data/europeMapGeometry';
 import type {
   Order,
   ProvinceInfo,
@@ -6,6 +5,7 @@ import type {
   Unit,
   ValidationIssue,
 } from '../../../../types/diplomacy';
+import type { Point } from '../../../../types/mapPack';
 import type { PieceStyle, UnitMark } from '../../../../utils/displayPrefs';
 import type { PieceGeometry } from '../../hooks/usePieceGeometry';
 

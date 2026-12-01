@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { getPieceFrame } from '../components/MapPiece';
-import { PIECE_STYLES } from '../utils/displayPrefs';
-import { EUROPE_PROVINCE_GEOMETRY, type Point } from './europeMapGeometry';
-import {
-  CANONICAL_COAST_TAGS_SVG,
-  CANONICAL_LAYOUT,
-  COAST_TAGS_SVG,
-  getMapLayout,
-  LAND_PROVINCE_NAMES,
-  SEA_SHORT_NAMES,
-} from './mapLayouts';
-import { NAME_TYPOGRAPHY } from './mapNameTypography';
-import { measureMapName } from './mapTextMetrics';
+import { measureMapName } from '../data/mapTextMetrics';
+import type { Point } from '../types/mapPack';
+import { getLoadedMapPack } from './mapPackStore';
 
-const SEAS = Object.keys(SEA_SHORT_NAMES);
-const LAND = Object.keys(EUROPE_PROVINCE_GEOMETRY).filter(
-  (id) => id !== 'SWI' && !SEAS.includes(id),
+const pack = getLoadedMapPack();
+const SEAS = [...pack.seaIds];
+const LAND = Object.keys(pack.nodes.provinces).filter(
+  (id) =>
+    pack.nodes.provinces[id].type !== 'SEA' &&
+    pack.nodes.provinces[id].type !== 'IMPASSABLE',
 );
 
 // The screen shows the map below full size, so smaller text gets too small to read at default zoom
@@ -29,7 +23,7 @@ const STEEPEST_NAME_ANGLE = 85;
 const TOKEN_REACH = 14;
 const STAR_REACH = 6.5;
 const BASE_REACH = 5;
-const MAP_RIGHT_EDGE = 1524;
+const MAP_RIGHT_EDGE = pack.manifest.viewBox.width;
 
 /** Turns an SVG path into polygons, covering every command the map geometry uses. */
 function flattenPath(path: string): Point[][] {
@@ -129,7 +123,7 @@ function flattenPath(path: string): Point[][] {
 }
 
 const POLYGONS = Object.fromEntries(
-  Object.entries(EUROPE_PROVINCE_GEOMETRY).map(([id, geom]) => [
+  Object.entries(pack.provinceGeometry).map(([id, geom]) => [
     id,
     flattenPath(geom.path),
   ]),
@@ -154,8 +148,11 @@ function isInside(provinceId: string, { x, y }: Point): boolean {
 }
 
 function nameBox(provinceId: string): Point[] {
-  const placement = CANONICAL_LAYOUT[provinceId].name!;
-  const width = measureMapName(LAND_PROVINCE_NAMES[provinceId], placement.size);
+  const placement = pack.layout[provinceId].name!;
+  const width = measureMapName(
+    pack.nodes.provinces[provinceId].name,
+    placement.size,
+  );
   const height = placement.size * 0.8;
   const cos = Math.cos((placement.angle * Math.PI) / 180);
   const sin = Math.sin((placement.angle * Math.PI) / 180);
@@ -174,37 +171,13 @@ function nameBox(provinceId: string): Point[] {
   return points;
 }
 
-/** The server's sea names, which the map sets in capitals along the water. */
-const SEA_NAMES: Record<string, string> = {
-  ADR: 'Adriatic Sea',
-  AEG: 'Aegean Sea',
-  BAL: 'Baltic Sea',
-  BAR: 'Barents Sea',
-  BLA: 'Black Sea',
-  BOT: 'Gulf of Bothnia',
-  EAS: 'Eastern Mediterranean',
-  ENG: 'English Channel',
-  HEL: 'Helgoland Bight',
-  ION: 'Ionian Sea',
-  IRI: 'Irish Sea',
-  LYO: 'Gulf of Lyon',
-  MAO: 'Mid-Atlantic Ocean',
-  NAO: 'North Atlantic Ocean',
-  NTH: 'North Sea',
-  NWG: 'Norwegian Sea',
-  SKA: 'Skagerrak',
-  TYS: 'Tyrrhenian Sea',
-  WES: 'Western Mediterranean',
-};
-
 // Sea names run along coasts, so a few letters may touch land.
 const SEA_NAME_SPILL = 0.1;
 
-/** Sample points over a sea name's lines, with the same box as `nameBox` makes for land. */
 function seaNameBox(seaId: string): Point[] {
-  const placement = CANONICAL_LAYOUT[seaId].name!;
+  const placement = pack.layout[seaId].name!;
   const spacing = placement.spacing ?? 0;
-  const words = SEA_NAMES[seaId].toUpperCase().split(' ');
+  const words = pack.nodes.provinces[seaId].name.toUpperCase().split(' ');
   const { wrap } = placement;
   const lines = wrap
     ? [
@@ -250,78 +223,53 @@ const nearestDistance = (points: Point[], to: Point) =>
     ...points.map((point) => Math.hypot(point.x - to.x, point.y - to.y)),
   );
 
-/** Failures read as a list of province ids, so a broken edit names what to fix. */
 const failing = (provinces: string[], breaks: (id: string) => boolean) =>
   provinces.filter(breaks);
 
 describe('map layouts', () => {
   it('checks every land province', () => {
-    expect(Object.keys(LAND_PROVINCE_NAMES).sort()).toEqual([...LAND].sort());
     expect(LAND).toHaveLength(56);
+    expect(SEAS).toHaveLength(19);
   });
 
-  it('shares the exact same canonical layout object across all piece styles', () => {
-    for (const style of PIECE_STYLES) {
-      expect(getMapLayout(style)).toBe(CANONICAL_LAYOUT);
-    }
-  });
-
-  it('shares the coast tags, and no province names, across all piece styles', () => {
-    const texts = [
-      ...COAST_TAGS_SVG.matchAll(/<tspan\b[^>]*>(.*?)<\/tspan>/gs),
-    ].map(([, inner]) => inner.replace(/<[^>]+>/g, '').trim());
+  it('includes the 6 canonical coast tags (NC/SC/EC) with offsets', () => {
+    expect(pack.style.coastTags).toHaveLength(6);
     expect(
-      texts.filter((text) => ['NC', 'SC', 'EC'].includes(text)),
-    ).toHaveLength(6);
-    expect(texts).toHaveLength(6);
-    expect(texts).not.toContain('NORTH SEA');
-    expect(texts).not.toContain('Liverpool');
-  });
-
-  it('offsets the coast tags that need it', () => {
-    expect(CANONICAL_COAST_TAGS_SVG).not.toBe(COAST_TAGS_SVG);
-    const openTagById = (svg: string, id: string) =>
-      svg.match(new RegExp(`<text\\b[^>]*\\bid="${id}"[^>]*>`))?.[0] ?? '';
-
-    expect(openTagById(CANONICAL_COAST_TAGS_SVG, 'SC')).toContain(
-      'translate(-0.5 -2.5)',
+      pack.style.coastTags.every((t) => ['NC', 'SC', 'EC'].includes(t.text)),
+    ).toBe(true);
+    const byId = Object.fromEntries(
+      pack.style.coastTags.map((t) => [t.id, t.svg]),
     );
-    expect(openTagById(CANONICAL_COAST_TAGS_SVG, 'EC')).toContain(
-      'translate(-2.5 -1)',
-    );
-    // STP SC (text128) and SPA SC (text135) must remain untouched
-    expect(openTagById(CANONICAL_COAST_TAGS_SVG, 'text128')).toBe(
-      openTagById(COAST_TAGS_SVG, 'text128'),
-    );
-    expect(openTagById(CANONICAL_COAST_TAGS_SVG, 'text135')).toBe(
-      openTagById(COAST_TAGS_SVG, 'text135'),
-    );
+    expect(byId.SC).toContain('translate(-0.5 -2.5)');
+    expect(byId.EC).toContain('translate(-2.5 -1)');
+    expect(byId.text128).not.toContain('translate(');
+    expect(byId.text135).not.toContain('translate(');
   });
 
   describe('canonical layout', () => {
     it('places a name in every land and sea province, and none on impassable terrain', () => {
-      expect(failing(LAND, (id) => !CANONICAL_LAYOUT[id].name)).toEqual([]);
-      expect(failing(SEAS, (id) => !CANONICAL_LAYOUT[id].name)).toEqual([]);
-      expect(CANONICAL_LAYOUT.SWI.name).toBeUndefined();
+      expect(failing(LAND, (id) => !pack.layout[id].name)).toEqual([]);
+      expect(failing(SEAS, (id) => !pack.layout[id].name)).toEqual([]);
+      expect(pack.layout.SWI.name).toBeUndefined();
     });
 
     it('sets sea names in italic capitals and land names in bold', () => {
-      expect(NAME_TYPOGRAPHY.SEA).toMatchObject({
+      expect(pack.style.typography.SEA).toMatchObject({
         fontStyle: 'italic',
         uppercase: true,
       });
-      expect(NAME_TYPOGRAPHY.LAND).toMatchObject({
+      expect(pack.style.typography.LAND).toMatchObject({
         fontWeight: 700,
         uppercase: false,
       });
-      expect(NAME_TYPOGRAPHY.COAST).toBe(NAME_TYPOGRAPHY.LAND);
+      expect(pack.style.typography.COAST).toEqual(pack.style.typography.LAND);
     });
 
     it('only wraps a sea name that has words to break after', () => {
       for (const id of SEAS) {
-        const { wrap } = CANONICAL_LAYOUT[id].name!;
+        const { wrap } = pack.layout[id].name!;
         if (!wrap) continue;
-        const words = SEA_NAMES[id].split(' ');
+        const words = pack.nodes.provinces[id].name.split(' ');
         expect(words.length, id).toBeGreaterThan(wrap.after);
       }
     });
@@ -354,20 +302,20 @@ describe('map layouts', () => {
 
     it('keeps every land unit on its own province', () => {
       expect(
-        failing(LAND, (id) => !isInside(id, CANONICAL_LAYOUT[id].unit)),
+        failing(LAND, (id) => !isInside(id, pack.layout[id].unit)),
       ).toEqual([]);
     });
 
     it('keeps every sea unit at sea', () => {
       expect(
-        failing(SEAS, (id) => !isInside(id, CANONICAL_LAYOUT[id].unit)),
+        failing(SEAS, (id) => !isInside(id, pack.layout[id].unit)),
       ).toEqual([]);
     });
 
     it('keeps every star inside its own province', () => {
       expect(
         failing(LAND, (id) => {
-          const star = CANONICAL_LAYOUT[id].star;
+          const star = pack.layout[id].star;
           return Boolean(star) && !isInside(id, star!);
         }),
       ).toEqual([]);
@@ -378,12 +326,11 @@ describe('map layouts', () => {
         const floor = NAME_SIZE_EXCEPTIONS.includes(id)
           ? SMALLEST_NAME_SIZE
           : MIN_NAME_SIZE;
-        return CANONICAL_LAYOUT[id].name!.size < floor;
+        return pack.layout[id].name!.size < floor;
       });
       const tooSteep = failing(
         LAND,
-        (id) =>
-          Math.abs(CANONICAL_LAYOUT[id].name!.angle) > STEEPEST_NAME_ANGLE,
+        (id) => Math.abs(pack.layout[id].name!.angle) > STEEPEST_NAME_ANGLE,
       );
       expect(tooSmall).toEqual([]);
       expect(tooSteep).toEqual([]);
@@ -419,14 +366,14 @@ describe('map layouts', () => {
       const covered = failing(
         LAND,
         (id) =>
-          nearestDistance(nameBox(id), CANONICAL_LAYOUT[id].unit) < TOKEN_REACH,
+          nearestDistance(nameBox(id), pack.layout[id].unit) < TOKEN_REACH,
       );
       expect(covered).toEqual([]);
     });
 
     it('never puts a star on its own province name', () => {
       const covered = failing(LAND, (id) => {
-        const star = CANONICAL_LAYOUT[id].star;
+        const star = pack.layout[id].star;
         return (
           Boolean(star) && nearestDistance(nameBox(id), star!) < STAR_REACH
         );
@@ -448,7 +395,7 @@ describe('map layouts', () => {
       };
 
       const badBaseOrEdge = failing(LAND, (id) => {
-        const { unit, flagDirection } = CANONICAL_LAYOUT[id];
+        const { unit, flagDirection } = pack.layout[id];
         const frame = getPieceFrame('flags', flagDirection);
         const box = nameBox(id);
         const offRightEdge =
@@ -458,7 +405,7 @@ describe('map layouts', () => {
       expect(badBaseOrEdge).toEqual([]);
 
       const badDirection = failing(LAND, (id) => {
-        const { unit, flagDirection } = CANONICAL_LAYOUT[id];
+        const { unit, flagDirection } = pack.layout[id];
         if (unit.x + 48 > MAP_RIGHT_EDGE) return flagDirection !== -1;
         const box = nameBox(id);
         const other: 1 | -1 = flagDirection === 1 ? -1 : 1;

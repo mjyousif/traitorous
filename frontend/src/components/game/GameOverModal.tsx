@@ -1,14 +1,14 @@
 import { BarChart3, Crown, Eye, Handshake, Home, Table, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import {
-  type AuthUser,
-  type CampaignStatsResponse,
-  type GameState,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
+import { getPowerMeta } from '../../map/mapPackStore';
+import type {
+  AuthUser,
+  CampaignStatsResponse,
+  GameState,
+  MultiplayerGameSummary,
+  Power,
+  ProvinceInfo,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import {
@@ -67,7 +67,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
   if (!isOpen || !winner) return null;
 
-  const winnerMeta = POWER_METADATA[winner];
+  const winnerMeta = getPowerMeta(winner);
   const winnerPowerName = winnerMeta.shortName;
   const standings = getSupplyCenterCounts(gameState, provinces);
   const winnerScCount = standings.find((s) => s.power === winner)?.count ?? 18;
@@ -158,9 +158,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             been signed. <strong>{winnerPowerName}</strong> has secured{' '}
             <strong>{winnerScCount} supply centers</strong>, bringing the{' '}
             <strong>{seasonYear}</strong> campaign to a close. Though{' '}
-            <strong>{POWER_METADATA[viewerPower].shortName}</strong> did not
-            claim continental hegemony, your dispatches and maneuvers are
-            preserved in the Chancellery archives.
+            <strong>{getPowerMeta(viewerPower).shortName}</strong> did not claim
+            continental hegemony, your dispatches and maneuvers are preserved in
+            the Chancellery archives.
           </>
         ) : (
           <>

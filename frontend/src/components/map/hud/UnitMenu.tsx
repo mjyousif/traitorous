@@ -7,12 +7,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import {
-  type Order,
-  POWER_METADATA,
-  type ProvinceInfo,
-  type Unit,
-} from '../../../types/diplomacy';
+import { getPowerMeta } from '../../../map/mapPackStore';
+import type { Order, ProvinceInfo, Unit } from '../../../types/diplomacy';
 import { cx } from '../../../utils/cx';
 import { disbandOrder, holdOrder } from '../../../utils/orderBuilders';
 import {
@@ -101,7 +97,7 @@ export function UnitMenu({
           <span
             className={floatingStyles.tacticalPowerDot}
             style={{
-              backgroundColor: POWER_METADATA[unit.power].color,
+              backgroundColor: getPowerMeta(unit.power).color,
             }}
           />
           <strong>

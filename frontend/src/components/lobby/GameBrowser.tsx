@@ -1,11 +1,11 @@
 import { Globe, RefreshCw } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import {
-  type AuthUser,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
+import { getPowerMeta } from '../../map/mapPackStore';
+import type {
+  AuthUser,
+  MultiplayerGameSummary,
+  Power,
 } from '../../types/diplomacy';
 import {
   hasActiveFilters,
@@ -54,7 +54,7 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
   const claim = async (gameId: string, gameName: string, power: Power) => {
     if (!user) {
       onOpenAuth(
-        `Sign in or create an account to claim ${POWER_METADATA[power].shortName} in "${gameName}".`,
+        `Sign in or create an account to claim ${getPowerMeta(power).shortName} in "${gameName}".`,
         'signin',
       );
       return;

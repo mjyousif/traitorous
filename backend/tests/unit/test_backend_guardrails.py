@@ -15,7 +15,7 @@ REPO_ROOT = BACKEND_DIR.parent
 FRONTEND_TYPES_PATH = REPO_ROOT / "frontend" / "src" / "types" / "diplomacy.ts"
 
 CEILING_LINES = 500
-CEILING_ALLOWLIST = {"engine/topology/provinces.py"}
+CEILING_ALLOWLIST: set[str] = set()
 
 
 def test_production_modules_respect_500_line_ceiling():

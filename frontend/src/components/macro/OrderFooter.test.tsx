@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { POWER_METADATA } from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+
 import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
 import { ClearAllButton, OrderFooter } from './OrderFooter';
 
@@ -19,7 +21,7 @@ const footer = (over: Partial<Parameters<typeof OrderFooter>[0]> = {}) => {
   };
   const view = render(
     <OrderFooter
-      powerMeta={POWER_METADATA.FRANCE}
+      powerMeta={getPowerMeta('FRANCE')}
       isFinalized={false}
       blockingIssueCount={0}
       unconfirmedCount={0}

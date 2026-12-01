@@ -37,8 +37,9 @@ ENV UV_COMPILE_BYTECODE=0 \
     PATH="/app/.venv/bin:$PATH"
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
-# Copy backend application code
+# Copy backend application code and standalone map pack resources
 COPY backend/ ./
+COPY maps/ ./maps
 
 # Copy compiled frontend static assets to ./static
 COPY --from=frontend-builder /app/frontend/dist ./static

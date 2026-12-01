@@ -10,7 +10,8 @@ import type React from 'react';
 import { useMemo } from 'react';
 import { usePressState } from '../../hooks/usePress';
 import { pressStore } from '../../lib/pressStore';
-import { POWER_METADATA, type Power } from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { Power } from '../../types/diplomacy';
 import { buildChannels, threadKey } from '../../utils/pressHelpers';
 import { CollapsibleSection } from '../ui/CollapsibleSection';
 import { CountBadge } from '../ui/CountBadge';
@@ -154,7 +155,7 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
       <div className={styles.powersStandingList}>
         {displayedPowers.map(
           ({ power: pwr, rank, scCount: scs, unitCount: un }) => {
-            const meta = POWER_METADATA[pwr];
+            const meta = getPowerMeta(pwr);
             const isSelected = pwr === activePower;
             const isFinal = finalizedPowers.includes(pwr);
             const isSurr = surrenderedPowers.includes(pwr);

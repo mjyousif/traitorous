@@ -110,13 +110,18 @@ export interface ViewportFit {
   offsetY: number;
 }
 
-export function getViewportFit(width: number, height: number): ViewportFit {
-  const scale =
-    Math.min(width / MAP_VIEWBOX_WIDTH, height / MAP_VIEWBOX_HEIGHT) || 1;
+export function getViewportFit(
+  width: number,
+  height: number,
+  options?: Pick<CameraBoundsOptions, 'viewBoxWidth' | 'viewBoxHeight'>,
+): ViewportFit {
+  const vw = options?.viewBoxWidth ?? MAP_VIEWBOX_WIDTH;
+  const vh = options?.viewBoxHeight ?? MAP_VIEWBOX_HEIGHT;
+  const scale = Math.min(width / vw, height / vh) || 1;
   return {
     scale,
-    offsetX: (width - MAP_VIEWBOX_WIDTH * scale) / 2,
-    offsetY: (height - MAP_VIEWBOX_HEIGHT * scale) / 2,
+    offsetX: (width - vw * scale) / 2,
+    offsetY: (height - vh * scale) / 2,
   };
 }
 
@@ -125,8 +130,9 @@ export function elementPointToViewBox(
   pt: Point2D,
   width: number,
   height: number,
+  options?: Pick<CameraBoundsOptions, 'viewBoxWidth' | 'viewBoxHeight'>,
 ): Point2D {
-  const { scale, offsetX, offsetY } = getViewportFit(width, height);
+  const { scale, offsetX, offsetY } = getViewportFit(width, height, options);
   return { x: (pt.x - offsetX) / scale, y: (pt.y - offsetY) / scale };
 }
 
@@ -209,8 +215,9 @@ export function getPhoneDefaultCamera(
 ): CameraState {
   if (!(width > 0) || !(height > 0))
     return clampCamera({ ...DEFAULT_CAMERA }, options);
-  const fillHeightZoom =
-    (height * MAP_VIEWBOX_WIDTH) / (MAP_VIEWBOX_HEIGHT * width);
+  const vw = options?.viewBoxWidth ?? MAP_VIEWBOX_WIDTH;
+  const vh = options?.viewBoxHeight ?? MAP_VIEWBOX_HEIGHT;
+  const fillHeightZoom = (height * vw) / (vh * width);
   if (fillHeightZoom <= DEFAULT_CAMERA.zoom)
     return clampCamera({ ...DEFAULT_CAMERA }, options);
 
@@ -254,8 +261,8 @@ export function getWideHomeCamera(
   const stripWidth = width - insetLeft - insetRight;
   if (!(width > 0) || !(height > 0) || !(stripWidth > 0))
     return clampCamera({ ...DEFAULT_CAMERA }, options);
-  const scale = getViewportFit(width, height).scale;
-  const stripScale = getViewportFit(stripWidth, height).scale;
+  const scale = getViewportFit(width, height, options).scale;
+  const stripScale = getViewportFit(stripWidth, height, options).scale;
   const ratio = stripScale / scale;
   return clampCamera(
     {
@@ -292,7 +299,7 @@ export function keepPointInView(
   options?: CameraBoundsOptions,
 ): CameraState {
   if (!(width > 0) || !(height > 0)) return camera;
-  const { scale, offsetX, offsetY } = getViewportFit(width, height);
+  const { scale, offsetX, offsetY } = getViewportFit(width, height, options);
   const cx = options?.centerX ?? MAP_CENTER_X;
   const cy = options?.centerY ?? MAP_CENTER_Y;
   const screenX =

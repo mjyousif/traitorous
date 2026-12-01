@@ -1,12 +1,8 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
-import {
-  ALL_POWERS,
-  POWER_METADATA,
-  type Power,
-  type PowerStats,
-} from '../../types/diplomacy';
+import { getAllPowers, getPowerMeta } from '../../map/mapPackStore';
+import type { Power, PowerStats } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
@@ -64,11 +60,13 @@ export const StatsOverviewTable: React.FC<StatsOverviewTableProps> = ({
   };
 
   const rows = useMemo(() => {
-    const list = ALL_POWERS.map((p) => powers[p]).filter(Boolean);
+    const list = getAllPowers()
+      .map((p) => powers[p])
+      .filter(Boolean);
     return [...list].sort((a, b) => {
       if (sortKey === 'power') {
-        const cmp = POWER_METADATA[a.power].shortName.localeCompare(
-          POWER_METADATA[b.power].shortName,
+        const cmp = getPowerMeta(a.power).shortName.localeCompare(
+          getPowerMeta(b.power).shortName,
         );
         return sortDir === 'asc' ? cmp : -cmp;
       }
@@ -120,7 +118,7 @@ export const StatsOverviewTable: React.FC<StatsOverviewTableProps> = ({
           </thead>
           <tbody>
             {rows.map((row) => {
-              const meta = POWER_METADATA[row.power];
+              const meta = getPowerMeta(row.power);
               const isWinner = row.power === winner;
               const statusBadge = isWinner
                 ? { label: 'WON', attr: 'won' }

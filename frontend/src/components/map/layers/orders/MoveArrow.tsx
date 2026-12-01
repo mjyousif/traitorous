@@ -1,8 +1,5 @@
-import {
-  type Order,
-  POWER_METADATA,
-  type Unit,
-} from '../../../../types/diplomacy';
+import { getPowerMeta } from '../../../../map/mapPackStore';
+import type { Order, Unit } from '../../../../types/diplomacy';
 import { MapPiece, PieceOutline } from '../../../MapPiece';
 import {
   computeQuadraticCurve,
@@ -66,9 +63,7 @@ export function MoveArrow({
   const simRes = simActive ? simulationResult?.resolutions[unit.id] : null;
 
   let strokeColor =
-    order.order_type === 'RETREAT'
-      ? '#ea580c'
-      : POWER_METADATA[unit.power].color;
+    order.order_type === 'RETREAT' ? '#ea580c' : getPowerMeta(unit.power).color;
   let markerId =
     order.order_type === 'RETREAT'
       ? 'url(#arrow-warning)'
@@ -102,7 +97,7 @@ export function MoveArrow({
     4.5 +
     supCount * 1.8 +
     (isSelectedOrHovered ? (historyView ? 2.2 : 1.2) : 0);
-  const meta = POWER_METADATA[unit.power];
+  const meta = getPowerMeta(unit.power);
   const ghostPiece = describePiece(target, order.target_coast);
 
   return (

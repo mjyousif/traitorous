@@ -9,8 +9,8 @@ import {
 } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import type { OpeningApproach, OpeningRelation } from '../../data/openings';
 import type { Power } from '../../types/diplomacy';
+import type { OpeningApproach, OpeningRelation } from '../../types/mapPack';
 import { powerShortName } from '../../utils/powerHelpers';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';

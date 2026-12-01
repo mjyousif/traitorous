@@ -1,11 +1,18 @@
-import { POWER_METADATA, type Power } from '../../../types/diplomacy';
+import { useMapPack } from '../../../map/mapPackStore';
+import type { Power } from '../../../types/diplomacy';
+import type { LoadedMapPack } from '../../../types/mapPack';
 import type { TerritoryShiftPattern } from '../../../utils/historyOwnershipChanges';
 
-function stripeColor(power: Power | null): { fill: string; opacity: number } {
-  if (!power) return { fill: '#f4d7b5', opacity: 0.25 };
+function stripeColor(
+  pack: LoadedMapPack,
+  power: Power | null,
+): { fill: string; opacity: number } {
+  if (!power) return { fill: pack.style.theme.neutralFill, opacity: 0.25 };
+  const meta = pack.powerMeta[power];
+  const pStyle = pack.powerStyles[power];
   return {
-    fill: POWER_METADATA[power].fillColor,
-    opacity: power === 'ENGLAND' ? 0.68 : 0.54,
+    fill: meta?.fillColor ?? pack.style.theme.neutralFill,
+    opacity: pStyle?.shiftOpacity ?? pack.style.theme.defaultShiftOpacity,
   };
 }
 
@@ -15,11 +22,12 @@ export function TerritoryShiftPatternDefs({
 }: {
   patterns: readonly TerritoryShiftPattern[];
 }) {
+  const pack = useMapPack();
   return (
     <>
       {patterns.map((pat) => {
-        const prev = stripeColor(pat.prevPower);
-        const next = stripeColor(pat.nextPower);
+        const prev = stripeColor(pack, pat.prevPower);
+        const next = stripeColor(pack, pat.nextPower);
         return (
           <pattern
             key={pat.id}

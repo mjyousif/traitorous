@@ -1,11 +1,12 @@
-# Europe Map Renderer (`EuropeMap.tsx`)
+# Map Renderer (`EuropeMap.tsx`)
 
-The visual centerpiece of the application is `frontend/src/components/EuropeMap.tsx`. It is a fully vectorized, GPU-accelerated SVG cartographic map representing the European theatre in 1901.
+The visual centerpiece of the application is `frontend/src/components/EuropeMap.tsx` (kept at its existing filename through Phase 1 and slated for a generic rename in Phase 2 / [#481](https://github.com/mjyousif/traitorous/issues/481)). It is a map-agnostic, GPU-accelerated SVG cartographic renderer hydrated from the active 4-layer **Map Pack** resource (`maps/<map_id>/`, defaulting to `europe_1901`).
 
-`EuropeMap` only lays the map out. A single view model (`useEuropeMap`) applies the props' defaults and composes the map's concerns: piece geometry, camera and gestures, selection and the click state machine, the order overlay, build homes, phone tap targets and menu placement. The layers and menus below are driven by what it returns.
+`EuropeMap` only lays the map out. A single view model (`useEuropeMap`) applies the props' defaults and composes the map's concerns: piece geometry, camera and gestures, selection and the click state machine, the order overlay, build homes, phone tap targets and menu placement. The layers and menus below are driven by `useMapPack()` and what `useEuropeMap` returns.
 
 ## Contents
 
+- [Map Pack Resource Loading (`src/map/`)](#map-pack-resource-loading-srcmap)
 - [Geometry & Coordinate System](#geometry--coordinate-system)
 - [Pan & Zoom Engine](#pan--zoom-engine)
 - [SVG Rendering Layers](#svg-rendering-layers)
@@ -20,11 +21,26 @@ The visual centerpiece of the application is `frontend/src/components/EuropeMap.
 
 ---
 
+## Map Pack Resource Loading (`src/map/`)
+
+Map-specific data (nodes, SVG borders, artwork overlays, nation flags, layout coordinates, theme opacities, and Spring 1901 openings) lives outside JS/Python source code in `maps/europe_1901/` as a 4-layer Map Pack:
+
+- **`manifest.json`**: `viewBox`, `victoryCenters`, starting season/year, and layer references.
+- **Node Layer (`nodes.json`)**: Playable powers, 76 provinces (`LAND`, `COAST`, `SEA`, `IMPASSABLE`), supply centers, adjacencies, and starting units.
+- **SVG Border Layer (`geometry.json`)**: Province hit/fill paths, split `coastPaths`, sea island `hitPath` overlays, and `impassableShapes`.
+- **Art Layer (`art/*.svg`, `art/flags/*.svg`)**: Self-contained standalone `<svg viewBox="...">` files (`background.svg`, `foreground.svg`, optional `defs.svg`, and nation flags; loader also supports raster image URLs).
+- **Style Layer (`style.json`)**: Per-province `unit`, `star`, `coasts`, and `name` placements, `shortName` overrides, `coastTags`, `typography`, board `theme`, and per-power colors/opacities.
+- **Openings (`openings.json`, optional)**: Map-specific opening lines read by `utils/openings.ts`.
+
+`<MapPackProvider mapId="europe_1901">` (mounted in `main.tsx`) fetches `/api/maps/europe_1901` and its layers via `mapPackLoader.ts` into `mapPackStore.tsx` before rendering `<App />`. Vitest suites hydrate the same pack synchronously from disk in `src/test/setup.ts`.
+
+---
+
 ## Geometry & Coordinate System
 
-- **ViewBox**: Defined in `frontend/src/data/europeMapGeometry.ts` (`MAP_VIEWBOX = "0 0 1524 1357"`).
-- **Provinces & Borders**: Exact SVG boundary paths for all 76 provinces (the 75 playable ones plus impassable Switzerland, including neutral territories and coastal divisions) extracted from authentic historical cartography (`AUTHENTIC_BACKGROUND_SVG` and `AUTHENTIC_FOREGROUND_SVG`).
-- **Centroids**: Pre-calculated `Point { x, y }` coordinates for each province and split coast (e.g. `STP_NC`, `STP_SC`), determining unit placement and vector arrow anchors.
+- **ViewBox**: Defined in `manifest.viewBox` (default `0 0 1524 1357` for `europe_1901`), exposed via `useMapPack().viewBoxString`.
+- **Provinces & Borders**: SVG boundary paths for all 76 provinces (75 playable + impassable Switzerland, including neutral territories and coastal divisions) loaded from `geometry.json`, paired with `art/background.svg` and `art/foreground.svg`.
+- **Anchors & Centroids**: Reconciled `unit`, `star`, `coasts`, and `name` placements loaded from `style.json`, determining unit placement, SC stars, labels, and vector arrow anchors.
 
 ---
 
@@ -147,8 +163,8 @@ The map is rendered as a layered SVG pipeline decomposed into memoized subcompon
 
 The homepage draws a small, static picture of a game from the `board` on its summary (`ownership` and unit positions, sent only by `GET /api/games/mine`). It is not `EuropeMap`: nothing on it can be clicked, it has no camera, and it ignores the player's piece style and marks.
 
-- It draws the sea provinces of `ALL_PROVINCE_GEOMETRIES` (the keys of `SEA_SHORT_NAMES`) first, in the board's sea wash with a border line, so the sea territories show. Land goes on top, each in parchment or in its owner's `fillColor` washed over parchment, the way the board tints the land a power holds. The server has already applied the board's home-territory rule to `board.ownership` (`displayed_owners`), so unclaimed home land that is not a supply center, such as Burgundy at the start, is coloured for its home power here just as `ProvincesLayer` colours it from `home_power`.
-- Land nobody can enter (Iceland, Ireland, Switzerland, Cyprus and the small islands) is not neutral land a player could move into, so it gets its own flat stone colour instead of parchment. None of it but Switzerland is a province, so `lobby/impassableShapes.ts` reads those shapes from the board's `AUTHENTIC_FOREGROUND_SVG` (the ones it fills with `impassableStripes`), and `ImpassableLand.tsx` draws them in place of the `SWI` province. The hero passes `stripedLand` to lay the board's faint stripes over them; thumbnails keep the flat colour, where stripes would only blur.
+- It draws the sea provinces (`type === 'SEA'`) first, in the board's sea wash with a border line, so the sea territories show. Land goes on top, each in `style.theme.parchment` or in its owner's `fillColor` washed over parchment, the way the board tints the land a power holds. The server has already applied the board's home-territory rule to `board.ownership` (`displayed_owners`), so unclaimed home land that is not a supply center, such as Burgundy at the start, is coloured for its home power here just as `ProvincesLayer` colours it from `home_power`.
+- Land nobody can enter (Iceland, Ireland, Switzerland, Cyprus and the small islands) is not neutral land a player could move into, so it gets its own flat stone colour instead of parchment. `geometry.json` stores those shapes in `impassableShapes`, and `ImpassableLand.tsx` draws them in place of impassable provinces (`type === 'IMPASSABLE'`). The hero passes `stripedLand` to lay the board's faint stripes over them; thumbnails keep the flat colour, where stripes would only blur.
 - Units are plain marks at the `compact` layout's unit points, which keep every unit inside its own province: a circle for an army and the classic token's pentagon for a fleet, in the power's colour, with no letter or icon. The viewer's own units get a gold ring. Borders are one screen pixel wide at any size (`vector-effect: non-scaling-stroke`), so the thumbnails show them too. Thumbnails pass `showUnits={false}`.
 - With no `board` (a game saved before the field existed and not loaded since) it draws the bare map, and the hero says the map appears once the game has been opened.
 
@@ -170,7 +186,7 @@ Marks show whether a piece is an army or a fleet: `icons` (crossed swords and a 
 
 ![The four army and fleet marks on Star seat pieces](images/display-settings-unit-marks.jpg)
 
-**Canonical Layout (`data/mapLayouts.ts`) & Style Specs (`components/pieces/pieceStyleSpec.ts`)**: All piece styles—including `classic`—share one canonical layout (`CANONICAL_LAYOUT`), which records only what differs from `EUROPE_PROVINCE_GEOMETRY` (a province with no `unit` keeps its `unitPos`, one with no `star` keeps its `scPos`). Tight provinces such as Liverpool can't hold a token and a name at full size, so their tokens move and their names shrink, with a floor of 12 units (11 for Edinburgh, Denmark and Liverpool). `computeFlagDirection` derives `1` or `-1` automatically from the canonical `name`, `unit`, and right board edge instead of maintaining a per-province flag table. Each style's differences—unit anchor (`unit` vs `name`), star anchor (`star` vs `unit`), `pieceCarriesStar`, disc/star/arrow scales, and whether occupied names are replaced—live declaratively in `PIECE_STYLE_SPECS`, keeping layout decoupled from piece rendering so custom maps only define one layout table. A test checks every canonical placement against the province outlines, so values can be edited by hand and the test reports any province that stops fitting. Every land, coast and sea province has a name placement (centre, angle, size, and for seas a letter spacing and an optional two-line `wrap`); impassable terrain has none. `MapNamesLayer` draws all of them the same way, and `NAME_TYPOGRAPHY` (`data/mapNameTypography.ts`) keys the typeface off the province type. A style whose pieces stand in for names (`nameplate`) hides an occupied land name but never a sea name, and seats a fleet on the sea's `unit` slot, not its name. Text widths come from measured Libre Baskerville Bold metrics, which also size the pills at render time.
+**Canonical Layout (`style.json` / `src/map/buildMapLayout.ts`) & Style Specs (`components/pieces/pieceStyleSpec.ts`)**: All piece styles—including `classic`—share one canonical layout built from the Map Pack's `style.json` and `geometry.json`. Tight provinces such as Liverpool can't hold a token and a name at full size, so their tokens move and their names shrink, with a floor of 12 units (11 for Edinburgh, Denmark and Liverpool). `computeFlagDirection` derives `1` or `-1` automatically from the canonical `name`, `unit`, and right board edge (`viewBox.width`) instead of maintaining a per-province flag table. Each style's differences—unit anchor (`unit` vs `name`), star anchor (`star` vs `unit`), `pieceCarriesStar`, disc/star/arrow scales, and whether occupied names are replaced—live declaratively in `PIECE_STYLE_SPECS`, keeping layout decoupled from piece rendering so custom maps only define one layout table. `src/map/mapLayoutFit.test.ts` checks every canonical placement against the province outlines, so values in `style.json` can be edited by hand and the test reports any province that stops fitting. Every land, coast and sea province has a name placement (centre, angle, size, and for seas a letter spacing and an optional two-line `wrap`); impassable terrain has none. `MapNamesLayer` draws all of them the same way, and `style.typography` keys the typeface off the province type. A style whose pieces stand in for names (`nameplate`) hides an occupied land name but never a sea name, and seats a fleet on the sea's `unit` slot, not its name. Text widths come from measured Libre Baskerville Bold metrics, which also size the pills at render time.
 
 **Drawing.** `MapPiece` is the only place piece bodies are drawn: units, simulation ghosts, winter builds and the previews in the settings menu all use it, so every style looks the same everywhere. Each style supplies a frame that sets ring sizes, badge offsets, banner positions, the step-aside offset for a dislodged unit, and an invisible hit area that keeps small pieces as easy to click as the original token. Rings follow each piece's real shape: a circle around a token, a rounded box around a whole flag (pole, cloth and the star at its foot, the frame's `box`), and the plate's own outline around a name plate, pointed at both ends for a fleet (`PieceOutline` takes the unit type for that). The point lookups read the active layout, so arrows, support lines, convoy paths and the floating unit menu all follow the pieces.
 

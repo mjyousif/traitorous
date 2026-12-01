@@ -1,10 +1,10 @@
 import { Clock, Lock, Play } from 'lucide-react';
 import type React from 'react';
-import {
-  type AuthUser,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
+import { getPowerMeta } from '../../map/mapPackStore';
+import type {
+  AuthUser,
+  MultiplayerGameSummary,
+  Power,
 } from '../../types/diplomacy';
 import {
   deadlineLabel,
@@ -41,7 +41,7 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
   onOpenSurrenderModal,
 }) => {
   const copy = describeMyGame(game, user, nowMs);
-  const meta = POWER_METADATA[copy.power];
+  const meta = getPowerMeta(copy.power);
   const live = copy.urgency === 'your-move' || copy.urgency === 'waiting';
   const due = live ? deadlineLabel(game.deadline, nowMs) : null;
   const centers = game.board

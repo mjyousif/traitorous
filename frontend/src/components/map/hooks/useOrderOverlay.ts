@@ -1,8 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import {
-  EUROPE_PROVINCE_GEOMETRY,
-  type Point,
-} from '../../../data/europeMapGeometry';
+import { useMapPack } from '../../../map/mapPackStore';
 import type {
   Order,
   Power,
@@ -10,6 +7,7 @@ import type {
   Unit,
   ValidationIssue,
 } from '../../../types/diplomacy';
+import type { Point } from '../../../types/mapPack';
 import {
   type HistoryActionType,
   matchesHistoryActions,
@@ -166,6 +164,8 @@ export function useOrderOverlay({
     isAdjustmentPhase,
   ]);
 
+  const { provinceGeometry } = useMapPack();
+
   // Precompute Move midpoints so Support arrows point directly to the move arrow they support
   const moveMidpointsByOrigin = useMemo(() => {
     const midpoints: Record<string, Point> = {};
@@ -176,7 +176,7 @@ export function useOrderOverlay({
         o &&
         o.order_type === 'MOVE' &&
         o.target &&
-        EUROPE_PROVINCE_GEOMETRY[o.target]
+        provinceGeometry[o.target]
       ) {
         const p1 = getUnitPoint(u);
         const p2 = resolveMoveTargetPoint(
@@ -193,6 +193,7 @@ export function useOrderOverlay({
     units,
     orders,
     isUnitOrderVisible,
+    provinceGeometry,
     getUnitPoint,
     getProvincePoint,
     arrowScale,

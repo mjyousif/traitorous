@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { getAllPowers } from '../../map/mapPackStore';
 import type {
   AuthUser,
   CampaignStatsResponse,
@@ -11,7 +13,7 @@ import type {
   PowerStats,
   ProvinceInfo,
 } from '../../types/diplomacy';
-import { ALL_POWERS } from '../../types/diplomacy';
+
 import { GameOverModal } from './GameOverModal';
 
 const PROVINCES = {
@@ -155,7 +157,7 @@ describe('GameOverModal', () => {
     const user = userEvent.setup();
     const powers = {} as Record<Power, PowerStats>;
     const emptyMatrix = {} as Record<Power, Record<Power, number>>;
-    for (const p of ALL_POWERS) {
+    for (const p of getAllPowers()) {
       powers[p] = {
         power: p,
         player_name: p === 'FRANCE' ? 'Alice' : null,
@@ -185,7 +187,7 @@ describe('GameOverModal', () => {
         press_messages_sent: 0,
       };
       emptyMatrix[p] = Object.fromEntries(
-        ALL_POWERS.map((q) => [q, 0]),
+        getAllPowers().map((q) => [q, 0]),
       ) as Record<Power, number>;
     }
     emptyMatrix.ENGLAND.FRANCE = 3;
@@ -199,17 +201,16 @@ describe('GameOverModal', () => {
           label: 'Spring 1901',
           season: 'Spring',
           year: 1901,
-          counts: Object.fromEntries(ALL_POWERS.map((p) => [p, 3])) as Record<
-            Power,
-            number
-          >,
+          counts: Object.fromEntries(
+            getAllPowers().map((p) => [p, 3]),
+          ) as Record<Power, number>,
         },
         {
           label: 'Fall 1908',
           season: 'Fall',
           year: 1908,
           counts: Object.fromEntries(
-            ALL_POWERS.map((p) => [p, p === 'FRANCE' ? 18 : 2]),
+            getAllPowers().map((p) => [p, p === 'FRANCE' ? 18 : 2]),
           ) as Record<Power, number>,
         },
       ],

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Point } from '../../../data/europeMapGeometry';
 import { unitAt } from '../../../test/mapFixtures';
 import type { Power } from '../../../types/diplomacy';
+import type { Point } from '../../../types/mapPack';
 import { MIN_TOUCH_RADIUS_PX } from '../../../utils/mapCameraHelpers';
 import { getPieceFrame } from '../../MapPiece';
 import {

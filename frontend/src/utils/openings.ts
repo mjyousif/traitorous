@@ -1,21 +1,40 @@
-import { OPENINGS, type Opening } from '../data/openings';
+import { getLoadedMapPack } from '../map/mapPackStore';
 import type { Order, Power, Unit } from '../types/diplomacy';
+import {
+  OPENING_APPROACHES,
+  type Opening,
+  type OpeningApproach,
+  type OpeningRelation,
+  type OpeningSource,
+} from '../types/mapPack';
 import { holdOrder, moveOrder, supportOrder } from './orderBuilders';
 
-/** The turn the openings are for: the very first one. */
+export {
+  OPENING_APPROACHES,
+  type Opening,
+  type OpeningApproach,
+  type OpeningRelation,
+  type OpeningSource,
+};
+
+/** The turn the openings are for: the very first one of the active map pack. */
 export function isOpeningTurn(turn: {
   season: string;
   year: number;
   phase: string;
 }): boolean {
+  const { startSeason, startYear } = getLoadedMapPack().manifest;
   return (
-    turn.season === 'Spring' && turn.year === 1901 && turn.phase === 'Movement'
+    turn.season === startSeason &&
+    turn.year === startYear &&
+    turn.phase === 'Movement'
   );
 }
 
 /** A power's openings, most often played first; those with no figure come last. */
 export function openingsFor(power: Power): Opening[] {
-  return OPENINGS.filter((o) => o.power === power)
+  return getLoadedMapPack()
+    .openings.filter((o) => o.power === power)
     .map((o, i) => ({ o, i }))
     .sort(
       (a, b) => (b.o.popularity ?? -1) - (a.o.popularity ?? -1) || a.i - b.i,

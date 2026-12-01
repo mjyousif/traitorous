@@ -1,6 +1,7 @@
 import { ArrowLeft, Crown, Menu } from 'lucide-react';
 import type React from 'react';
-import { POWER_METADATA } from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+
 import { BrandEmblem } from '../ui/BrandEmblem';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import styles from './CompactTopBar.module.css';
@@ -108,8 +109,8 @@ export function CompactTopBar({
               data-testid="game-over-pill"
               className={styles.compactWinnerBadge}
               onClick={onOpenGameOverModal}
-              aria-label={`${POWER_METADATA[winner].shortName} wins. View campaign summary.`}
-              title={`${POWER_METADATA[winner].shortName} wins — View Campaign Summary`}
+              aria-label={`${getPowerMeta(winner).shortName} wins. View campaign summary.`}
+              title={`${getPowerMeta(winner).shortName} wins — View Campaign Summary`}
             >
               <Crown size={15} />
             </button>

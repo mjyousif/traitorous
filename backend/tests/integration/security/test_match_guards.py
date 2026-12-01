@@ -205,13 +205,13 @@ def _api_routes_and_guard():
             )
             for sub in route.original_router.routes:
                 yield (
-                    sub.path,
+                    getattr(sub, "path_format", sub.path),
                     inc_sandbox or _route_has_dep(sub, saved_sandbox_guard),
                     inc_tick or _route_has_dep(sub, _require_internal_tick_auth),
                 )
         elif isinstance(route, APIRoute):
             yield (
-                route.path,
+                getattr(route, "path_format", route.path),
                 _route_has_dep(route, saved_sandbox_guard),
                 _route_has_dep(route, _require_internal_tick_auth),
             )

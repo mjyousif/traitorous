@@ -1,13 +1,8 @@
 import { memo } from 'react';
-import { ALL_PROVINCE_GEOMETRIES } from '../../../data/europeMapGeometry';
-import {
-  CANONICAL_COAST_TAGS_SVG,
-  getMapLayout,
-  type MapNamePlacement,
-} from '../../../data/mapLayouts';
-import { NAME_TYPOGRAPHY } from '../../../data/mapNameTypography';
 import { MAP_NAME_FONT } from '../../../data/mapTextMetrics';
+import { useMapPack } from '../../../map/mapPackStore';
 import type { ProvinceInfo } from '../../../types/diplomacy';
+import type { MapNamePlacement } from '../../../types/mapPack';
 import type { PieceStyle } from '../../../utils/displayPrefs';
 import { getPieceStyleSpec } from '../../MapPiece';
 import styles from './MapNamesLayer.module.css';
@@ -59,20 +54,21 @@ export const MapNamesLayer = memo<{
   provinces: Record<string, ProvinceInfo>;
   occupied: string;
 }>(({ pieceStyle, provinces, occupied }) => {
+  const { allProvinceGeometries, layout, style } = useMapPack();
   const spec = getPieceStyleSpec(pieceStyle);
-  const layout = getMapLayout(pieceStyle);
   const hidden = spec.replacesOccupiedName
     ? new Set(occupied.split(','))
     : null;
+  const coastTagsSvg = style.coastTags.map((tag) => tag.svg).join('');
 
   return (
     <g className="authentic-names-layer" pointerEvents="none">
-      <g dangerouslySetInnerHTML={{ __html: CANONICAL_COAST_TAGS_SVG }} />
-      {ALL_PROVINCE_GEOMETRIES.map((geom) => {
+      {coastTagsSvg && <g dangerouslySetInnerHTML={{ __html: coastTagsSvg }} />}
+      {allProvinceGeometries.map((geom) => {
         const placement = layout[geom.id]?.name;
         const pInfo = provinces[geom.id];
         if (!placement || !pInfo) return null;
-        const typography = NAME_TYPOGRAPHY[pInfo.type];
+        const typography = style.typography[pInfo.type];
         // A piece that stands in for the name takes over on land; a fleet's piece
         // sits on the sea's unit slot, so the sea's name stays.
         if (hidden?.has(geom.id) && pInfo.type !== 'SEA') return null;
