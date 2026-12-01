@@ -18,9 +18,9 @@ def _skill_names() -> set[str]:
 
 def test_claude_md_imports_agents_md() -> None:
     text = CLAUDE_MD.read_text(encoding="utf-8")
-    assert re.search(
-        r"^@AGENTS\.md\s*$", text, re.MULTILINE
-    ), "CLAUDE.md must contain a line `@AGENTS.md` so Claude Code loads the shared rules."
+    found = re.search(r"^@AGENTS\.md\s*$", text, re.MULTILINE)
+    msg = "CLAUDE.md must contain a line `@AGENTS.md` so Claude Code loads the rules."
+    assert found, msg
 
 
 def test_claude_md_lists_every_skill() -> None:
@@ -29,7 +29,7 @@ def test_claude_md_lists_every_skill() -> None:
     skills = _skill_names()
     missing = sorted(skills - listed)
     stale = sorted(listed - skills)
-    assert not missing, f"Add a row to the skills table in CLAUDE.md for: {', '.join(missing)}"
-    assert (
-        not stale
-    ), f"CLAUDE.md lists skills that no longer exist in .agents/skills/: {', '.join(stale)}"
+    missing_msg = f"Add a row to the skills table in CLAUDE.md for: {', '.join(missing)}"
+    stale_msg = f"CLAUDE.md lists skills missing from .agents/skills/: {', '.join(stale)}"
+    assert not missing, missing_msg
+    assert not stale, stale_msg
