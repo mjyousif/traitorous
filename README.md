@@ -3,7 +3,7 @@
 [![CI](https://github.com/mjyousif/traitorous/actions/workflows/ci.yml/badge.svg)](https://github.com/mjyousif/traitorous/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Demo-traitoro.us-4285F4?logo=googlecloud&logoColor=white)](https://traitoro.us)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3.0-blue.svg)](LICENSE)
-![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.162+-009688?logo=fastapi&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178C6?logo=typescript&logoColor=white)
@@ -59,7 +59,7 @@ An interactive web-based tactical adjudicator, move-planner, and real-time multi
 | Component | Technologies | Role in System |
 | :--- | :--- | :--- |
 | **Frontend UI** | React 19, TypeScript, Vite, SVG, Lucide React | GPU-accelerated cartography, interactive tactical HUD, and order canvas |
-| **Backend Engine** | Python 3.10+, FastAPI, Pydantic v2, Uvicorn | Authoritative room state, WebSockets sync, and REST endpoints |
+| **Backend Engine** | Python 3.11+, FastAPI, Pydantic v2, Uvicorn | Authoritative room state, WebSockets sync, and REST endpoints |
 | **Adjudication** | `diplomacy` (DATC-compliant library) | Official deterministic resolution of moves, retreats, and adjustments |
 | **Auth & Database** | Supabase Auth, PostgreSQL, RLS *(optional)* | Multi-user authentication, OAuth providers, and user profiles |
 | **Deployment / IaC** | Docker, Google Cloud Run, Cloud Build, Terraform | Scale-to-zero serverless container hosting ($0 idle cost) |
@@ -107,8 +107,8 @@ python scripts/quickstart.py
 ---
 
 ## What the Quick Start Script Does
-1. **Prerequisite Check**: Verifies that Python 3.10+ and Node.js/npm are available.
-2. **Backend Setup**: Initializes `backend/.venv` and installs dependencies from `backend/requirements.txt` if needed.
+1. **Prerequisite Check**: Verifies that Python 3.11+, uv and Node.js/npm are available.
+2. **Backend Setup**: Runs `uv sync` to create `.venv` and install the locked dependencies from `uv.lock` if needed.
 3. **Frontend Setup**: Installs `frontend/node_modules` if needed.
 4. **Concurrent Execution**: Launches both the FastAPI server (`:8000`) and Vite dev server (`:5173`).
 5. **Auto-open Browser**: Opens `http://localhost:5173` automatically.

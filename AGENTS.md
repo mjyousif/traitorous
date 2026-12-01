@@ -24,12 +24,11 @@ Welcome to **Traitorous (1901 Tactical Engine & Multiplayer Chancellery)**. This
   ```
 
 ### Backend Commands (`backend/`)
-- **Virtual Environment & Dependencies**:
+- **Virtual Environment & Dependencies** (uv; `pyproject.toml` + `uv.lock` at the repo root, venv in `.venv/`):
   ```bash
-  cd backend
-  python -m venv .venv
-  # Windows: .venv\Scripts\Activate.ps1 | macOS/Linux: source .venv/bin/activate
-  pip install -r requirements-dev.txt # Or requirements.txt for tests only
+  uv sync            # runtime + dev group (pytest, ruff); add --no-dev for runtime only
+  uv add <pkg>       # add a runtime dependency (use --dev for tooling); commit pyproject.toml and uv.lock
+  uv run pytest backend/ -v   # run any tool inside the venv without activating it
   ```
 - **Linting & Formatting (Ruff)**:
   ```bash

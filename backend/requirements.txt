@@ -1,4 +1,0 @@
-# Everything for local development and CI: the runtime packages plus the test tools.
-# The Docker image installs requirements-runtime.txt only.
--r requirements-runtime.txt
-pytest>=9.2.0,<10.0

@@ -35,7 +35,7 @@ All dashboards and log-based metrics are synchronized automatically on every pus
 Cloud Run's built-in `run.googleapis.com/request_latencies` metric aggregates at the service/revision level and mixes `/api/*` calls with static asset downloads (`/assets/*`) and 3600 s WebSocket connections (`/ws/*`). Rather than adding OpenTelemetry or Cloud Monitoring SDKs, [`backend/telemetry.py`](../../backend/telemetry.py) emits single-line structured JSON directly to `stdout`:
 
 - **Compatible with `--cpu-throttling` (`cpu_idle = true`) and scale-to-zero (`min_instance_count = 0`)**: Cloud Run throttles container CPU immediately after a response completes. Background exporter threads (such as OpenTelemetry's periodic gRPC reader) stall or drop trailing metric batches when frozen; `stdout` JSON is collected out-of-band by Cloud Run's host logging agent with zero background threads or network calls.
-- **Zero cold-start or dependency overhead**: Adds zero packages to [`backend/requirements-runtime.txt`](../../backend/requirements-runtime.txt) and avoids SDK import latency on scale-from-zero boots.
+- **Zero cold-start or dependency overhead**: Adds zero packages to [`pyproject.toml`](../../pyproject.toml) runtime dependencies and avoids SDK import latency on scale-from-zero boots.
 - **Cost profile**: Log-based metrics are free on GCP, and Cloud Logging includes a 50 GiB/month free tier.
 
 > [!NOTE]
@@ -91,7 +91,7 @@ Use these baselines when verifying deploys or investigating user-reported slowdo
 | **`supabase_query` p95** | **40–150 ms** (warm pooled connection) | Jumps to **350–900 ms**: the shared `httpx.AsyncClient` pool (`supabase.get_http_client()`) was bypassed or closed prematurely, forcing fresh TLS handshakes per query. |
 | **`engine_adjudicate` p95** | **< 10 ms** | Spikes in a specific phase: inspect recent changes to `backend/engine/adjudicator/` or `diplomacy` library upgrades. |
 | **`/api/_unmatched` 4xx** | **~0 RPS** | Sustained 4xx on `/api/_unmatched`: frontend client bundle and backend router paths are out of sync, or bots are probing unknown `/api/*` paths. |
-| **Container Startup Latency** | **1–3 s** (`startup_cpu_boost = true`) | Climbs sharply: heavy runtime dependency added to `backend/requirements-runtime.txt` or startup sync (`load_all_summaries_from_db`) timing out. |
+| **Container Startup Latency** | **1–3 s** (`startup_cpu_boost = true`) | Climbs sharply: heavy runtime dependency added to `pyproject.toml` or startup sync (`load_all_summaries_from_db`) timing out. |
 | **Billable Instance Time / Max Concurrent Requests** | Drops to `0` when idle; `1` active instance max | Stays elevated with zero API traffic: open WebSocket connections (`/ws/*`) are keeping the container awake (see [`docs/guides/google-cloud-deployment.md`](google-cloud-deployment.md)). |
 
 ---

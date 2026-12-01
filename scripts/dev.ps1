@@ -10,7 +10,7 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $BackendDir = Join-Path $RepoRoot "backend"
 $FrontendDir = Join-Path $RepoRoot "frontend"
-$VenvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"
+$VenvPython = Join-Path $RepoRoot ".venv\Scripts\python.exe"
 
 Write-Host "=================================================" -ForegroundColor Cyan
 Write-Host "  Diplomacy 1901 Tactical Engine - Local Dev     " -ForegroundColor Cyan
@@ -24,8 +24,8 @@ if (Test-Path $VenvPython) {
     $hasUvicorn = & python -c "import uvicorn" 2>$null
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Virtual environment not found. Setting up backend..." -ForegroundColor Yellow
-        python -m venv (Join-Path $BackendDir ".venv")
-        & (Join-Path $BackendDir ".venv\Scripts\pip.exe") install -r (Join-Path $BackendDir "requirements.txt")
+        Push-Location $RepoRoot
+        try { uv sync --frozen } finally { Pop-Location }
         $PythonCmd = $VenvPython
     }
 }
