@@ -20,7 +20,7 @@ BACKEND_DIR = ROOT_DIR / "backend"
 FRONTEND_DIR = ROOT_DIR / "frontend"
 
 IS_WINDOWS = platform.system() == "Windows"
-VENV_DIR = BACKEND_DIR / ".venv"
+VENV_DIR = ROOT_DIR / ".venv"
 VENV_PYTHON = (
     VENV_DIR / ("Scripts" if IS_WINDOWS else "bin") / ("python.exe" if IS_WINDOWS else "python")
 )
@@ -88,25 +88,15 @@ def check_prerequisites():
 def setup_backend():
     print_colored("--> Setting up Python backend environment...", Colors.HEADER)
 
-    if not VENV_PYTHON.exists():
-        print_colored(f"  Creating virtual environment at {VENV_DIR}...", Colors.CYAN)
-        subprocess.run([sys.executable, "-m", "venv", str(VENV_DIR)], check=True)
+    uv = shutil.which("uv")
+    if not uv:
+        print_colored("Error: uv is required. Install it from https://docs.astral.sh/uv/", Colors.RED)
+        sys.exit(1)
 
-    requirements_file = BACKEND_DIR / "requirements.txt"
-    if requirements_file.exists():
-        # Check if basic dependencies are installed
-        check_cmd = [str(VENV_PYTHON), "-c", "import fastapi, uvicorn, pydantic"]
-        res = subprocess.run(check_cmd, capture_output=True)
-        if res.returncode != 0:
-            print_colored("  Installing Python backend dependencies...", Colors.CYAN)
-            subprocess.run(
-                [str(VENV_PYTHON), "-m", "pip", "install", "-r", str(requirements_file)],
-                check=True,
-            )
-        else:
-            print_colored("  [OK] Backend Python dependencies verified.", Colors.GREEN)
-    else:
-        print_colored(f"  Note: {requirements_file} not found.", Colors.YELLOW)
+    # Creates ROOT_DIR/.venv if needed and installs exactly what uv.lock pins (a no-op when current).
+    print_colored("  Syncing Python dependencies with uv...", Colors.CYAN)
+    subprocess.run([uv, "sync", "--frozen"], cwd=str(ROOT_DIR), check=True)
+    print_colored("  [OK] Backend Python dependencies verified.", Colors.GREEN)
 
 
 def setup_frontend():

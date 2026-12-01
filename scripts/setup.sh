@@ -11,15 +11,11 @@ echo "================================================="
 
 # 1. Backend venv
 echo -e "\n[1/2] Setting up Python backend..."
-if [ ! -d "$BACKEND_DIR/.venv" ]; then
-    python3 -m venv "$BACKEND_DIR/.venv" || python -m venv "$BACKEND_DIR/.venv"
+if ! command -v uv &>/dev/null; then
+    echo "uv is required. Install it from https://docs.astral.sh/uv/" >&2
+    exit 1
 fi
-PIP_CMD="$BACKEND_DIR/.venv/bin/pip"
-if [ ! -f "$PIP_CMD" ]; then PIP_CMD="pip"; fi
-PIP_REQ="$BACKEND_DIR/requirements-dev.txt"
-if [ ! -f "$PIP_REQ" ]; then PIP_REQ="$BACKEND_DIR/requirements.txt"; fi
-"$PIP_CMD" install --upgrade pip
-"$PIP_CMD" install -r "$PIP_REQ"
+(cd "$REPO_ROOT" && uv sync --frozen)
 echo "[✓] Backend environment ready!"
 
 # 2. Frontend npm

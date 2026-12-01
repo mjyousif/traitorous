@@ -19,10 +19,10 @@ echo "================================================="
 # 1. Backend Pytest
 echo -e "\n[1/2] Running Backend Tests (Pytest)..."
 cd "$REPO_ROOT"
-if [ -f "$BACKEND_DIR/.venv/bin/python" ]; then
-    PYTHON_CMD="$BACKEND_DIR/.venv/bin/python"
-elif [ -f "$BACKEND_DIR/.venv/Scripts/python.exe" ]; then
-    PYTHON_CMD="$BACKEND_DIR/.venv/Scripts/python.exe"
+if [ -f "$REPO_ROOT/.venv/bin/python" ]; then
+    PYTHON_CMD="$REPO_ROOT/.venv/bin/python"
+elif [ -f "$REPO_ROOT/.venv/Scripts/python.exe" ]; then
+    PYTHON_CMD="$REPO_ROOT/.venv/Scripts/python.exe"
 elif command -v python3 &>/dev/null; then
     PYTHON_CMD="python3"
 else
