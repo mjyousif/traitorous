@@ -1,6 +1,7 @@
 import { Lock, LogOut, ShieldCheck, User as UserIcon, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
+import { passkeysSupported } from '../../lib/passkeys';
 import { updateAccountDisplayName } from '../../lib/supabase';
 import type { AuthUser } from '../../types/diplomacy';
 import { Modal, ModalCloseButton } from '../modal/Modal';
@@ -8,6 +9,7 @@ import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import styles from './AccountModal.module.css';
 import authStyles from './AuthModal.module.css';
+import { PasskeysSection } from './PasskeysSection';
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -164,22 +166,26 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 : 'Save Username'}
           </span>
         </Button>
-
-        {!onboarding && (
-          <Button
-            variant="danger-soft"
-            className={styles.accountSignoutBtn}
-            onClick={() => {
-              onClose();
-              onSignOut();
-            }}
-            disabled={submitting}
-          >
-            <LogOut size={14} />
-            <span>Sign Out</span>
-          </Button>
-        )}
       </form>
+
+      {/* Outside the form, so a passkey button never submits the username. */}
+      {!onboarding && passkeysSupported() && <PasskeysSection />}
+
+      {!onboarding && (
+        <Button
+          variant="danger-soft"
+          fullWidth
+          className={styles.accountSignoutBtn}
+          onClick={() => {
+            onClose();
+            onSignOut();
+          }}
+          disabled={submitting}
+        >
+          <LogOut size={14} />
+          <span>Sign Out</span>
+        </Button>
+      )}
     </Modal>
   );
 };

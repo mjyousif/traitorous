@@ -130,6 +130,8 @@ To test cloud authentication locally rather than default local dev mode:
    ```
 2. Restart the frontend dev server. The app will detect the credentials and switch to cloud Supabase authentication.
 
+**Passkeys locally.** The production project's passkey relying party is `traitoro.us`, so browsers refuse its passkeys on `localhost`. To try passkeys on the dev server, use a separate Supabase project with **Authentication → Passkeys** enabled, relying party ID `localhost` and allowed origin `http://localhost:5173`. In local demo mode the passkey UI is hidden. See [Passkeys](../architecture/identity-and-auth.md#passkeys).
+
 ---
 
 ## Code Quality, Linting & Formatting

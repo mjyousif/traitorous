@@ -45,7 +45,7 @@ function setLocalStoredUser(user: AuthUser | null) {
   notifyLocalListeners(user);
 }
 
-function mapSupabaseUser(sbUser: any): AuthUser {
+export function mapSupabaseUser(sbUser: any): AuthUser {
   const email: string | null = sbUser.email || null;
   const rawMetaName =
     typeof sbUser.user_metadata?.display_name === 'string'
