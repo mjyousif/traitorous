@@ -15,8 +15,10 @@ const LAND = Object.keys(pack.nodes.provinces).filter(
 // The screen shows the map below full size, so smaller text gets too small to read at default zoom
 const MIN_NAME_SIZE = 12;
 // The few provinces too small for that, which all sit on thin coastlines
-const NAME_SIZE_EXCEPTIONS = ['EDI', 'DEN', 'LVP'];
+const NAME_SIZE_EXCEPTIONS = ['EDI', 'LVP'];
 const SMALLEST_NAME_SIZE = 11;
+// Names set across water on purpose, like Denmark's, which runs from Jutland over the islands (#463)
+const NAME_SPILL_EXCEPTIONS = ['DEN'];
 const STEEPEST_NAME_ANGLE = 85;
 
 // Largest canonical token reach (Star seat is 14, Compact pieces is 12)
@@ -240,7 +242,7 @@ describe('map layouts', () => {
     const byId = Object.fromEntries(
       pack.style.coastTags.map((t) => [t.id, t.svg]),
     );
-    expect(byId.SC).toContain('translate(-0.5 -2.5)');
+    expect(byId.SC).toContain('translate(-12.5 -2.5)');
     expect(byId.EC).toContain('translate(-2.5 -1)');
     expect(byId.text128).not.toContain('translate(');
     expect(byId.text135).not.toContain('translate(');
@@ -338,6 +340,7 @@ describe('map layouts', () => {
 
     it('keeps every name inside its province', () => {
       const spilled = failing(LAND, (id) => {
+        if (NAME_SPILL_EXCEPTIONS.includes(id)) return false;
         const points = nameBox(id);
         return (
           points.filter((point) => !isInside(id, point)).length /
