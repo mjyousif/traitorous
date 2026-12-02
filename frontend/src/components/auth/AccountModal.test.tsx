@@ -2,12 +2,22 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { passkeysSupported } from '../../lib/passkeys';
 import { updateAccountDisplayName } from '../../lib/supabase';
 import type { AuthUser } from '../../types/diplomacy';
 import { AccountModal } from './AccountModal';
 
 vi.mock('../../lib/supabase', () => ({
   updateAccountDisplayName: vi.fn(),
+}));
+
+vi.mock('../../lib/passkeys', () => ({
+  passkeysSupported: vi.fn(() => false),
+}));
+
+// The section has its own tests; here only whether it shows.
+vi.mock('./PasskeysSection', () => ({
+  PasskeysSection: () => <div data-testid="account-passkeys" />,
 }));
 
 const mockedUpdate = vi.mocked(updateAccountDisplayName);
@@ -23,6 +33,7 @@ const baseUser: AuthUser = {
 describe('AccountModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(passkeysSupported).mockReturnValue(false);
   });
 
   it('shows onboarding prompt and saves a new username', async () => {
@@ -139,5 +150,48 @@ describe('AccountModal', () => {
     );
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows passkey settings in account settings when passkeys are available', () => {
+    vi.mocked(passkeysSupported).mockReturnValue(true);
+    render(
+      <AccountModal
+        isOpen={true}
+        user={{ ...baseUser, needsUsernameSetup: false }}
+        onboarding={false}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+        onSignOut={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('account-passkeys')).toBeInTheDocument();
+  });
+
+  it('hides passkey settings while onboarding and when passkeys are unavailable', () => {
+    vi.mocked(passkeysSupported).mockReturnValue(true);
+    const { rerender } = render(
+      <AccountModal
+        isOpen={true}
+        user={baseUser}
+        onboarding={true}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+        onSignOut={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('account-passkeys')).not.toBeInTheDocument();
+
+    vi.mocked(passkeysSupported).mockReturnValue(false);
+    rerender(
+      <AccountModal
+        isOpen={true}
+        user={baseUser}
+        onboarding={false}
+        onClose={vi.fn()}
+        onUpdated={vi.fn()}
+        onSignOut={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('account-passkeys')).not.toBeInTheDocument();
   });
 });
