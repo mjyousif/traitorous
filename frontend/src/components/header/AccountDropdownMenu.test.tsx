@@ -92,7 +92,7 @@ describe('AccountDropdownMenu: profile header and structure', () => {
       'alice@example.test',
     );
 
-    // Order of sections: Profile -> Display Settings -> Account Settings -> Switch Game -> Sign Out
+    // Order of sections: Profile -> My Profile -> Account Settings -> Display Settings -> Switch Game -> Sign Out
     const profile = screen.getByTestId('account-menu-profile');
     const displayBtn = screen.getByTestId('account-menu-display-settings');
     const accountSettingsBtn = screen.getByTestId(
@@ -113,15 +113,15 @@ describe('AccountDropdownMenu: profile header and structure', () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      myProfileBtn.compareDocumentPosition(displayBtn) &
+      myProfileBtn.compareDocumentPosition(accountSettingsBtn) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      displayBtn.compareDocumentPosition(accountSettingsBtn) &
+      accountSettingsBtn.compareDocumentPosition(displayBtn) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      accountSettingsBtn.compareDocumentPosition(changeGameBtn) &
+      displayBtn.compareDocumentPosition(changeGameBtn) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
