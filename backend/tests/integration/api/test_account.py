@@ -1,5 +1,6 @@
 """Tests for account profile management (`PATCH /api/account/profile`) and profile hydration."""
 
+import asyncio
 from unittest.mock import AsyncMock
 
 import pytest
@@ -335,8 +336,7 @@ def test_my_profile_returns_portrait_after_update(clean_profiles, monkeypatch):
     assert profile_res.json()["avatar_url"] == "/portraits/pershing.jpg"
 
 
-@pytest.mark.asyncio
-async def test_ensure_profile_meta_loaded_hydrates_avatar_from_db(clean_profiles, monkeypatch):
+def test_ensure_profile_meta_loaded_hydrates_avatar_from_db(clean_profiles, monkeypatch):
     from storage.profiles import ensure_profile_meta_loaded
 
     uid = "11111111-1111-4111-8111-111111111111"
@@ -353,7 +353,7 @@ async def test_ensure_profile_meta_loaded_hydrates_avatar_from_db(clean_profiles
         ),
     )
 
-    await ensure_profile_meta_loaded(uid)
+    asyncio.run(ensure_profile_meta_loaded(uid))
     assert PROFILE_META[uid]["avatar_url"] == "/portraits/foch.jpg"
     assert PROFILE_META[uid]["created_at"] == "2026-01-01T00:00:00Z"
     assert PROFILE_NAMES[uid] == "Foch"
