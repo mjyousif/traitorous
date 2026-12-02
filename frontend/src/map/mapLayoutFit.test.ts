@@ -242,7 +242,7 @@ describe('map layouts', () => {
     const byId = Object.fromEntries(
       pack.style.coastTags.map((t) => [t.id, t.svg]),
     );
-    expect(byId.SC).toContain('translate(-0.5 -2.5)');
+    expect(byId.SC).toContain('translate(-12.5 -2.5)');
     expect(byId.EC).toContain('translate(-2.5 -1)');
     expect(byId.text128).not.toContain('translate(');
     expect(byId.text135).not.toContain('translate(');

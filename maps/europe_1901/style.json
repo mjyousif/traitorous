@@ -121,7 +121,7 @@
       ],
       "name": {
         "x": 582,
-        "y": 1330.5,
+        "y": 1327,
         "angle": 0,
         "size": 16
       }
@@ -297,8 +297,8 @@
           1008.7
         ],
         "SC": [
-          228.5,
-          1184.8
+          229,
+          1183.3
         ]
       },
       "name": {
@@ -875,8 +875,8 @@
           1055
         ],
         "SC": [
-          1008.2,
-          1101.7
+          1022,
+          1110
         ]
       },
       "name": {
@@ -1248,7 +1248,7 @@
     {
       "id": "SC",
       "text": "SC",
-      "svg": "<text xmlns=\"http://www.w3.org/2000/svg\" transform=\"translate(-0.5 -2.5) rotate(-6)\" style=\"font-family:'Libre Baskerville', Georgia, serif;font-weight:700;font-style:normal;font-size:12px;display:inline;fill:#000000;fill-rule:evenodd;stroke:none;stroke-width:1\" font-size=\"12\" id=\"SC\" x=\"-79.781807\" y=\"127.71195\"><tspan id=\"tspan120\" y=\"1219.8241\" x=\"876.54443\">SC</tspan></text>"
+      "svg": "<text xmlns=\"http://www.w3.org/2000/svg\" transform=\"translate(-12.5 -2.5) rotate(-6)\" style=\"font-family:'Libre Baskerville', Georgia, serif;font-weight:700;font-style:normal;font-size:12px;display:inline;fill:#000000;fill-rule:evenodd;stroke:none;stroke-width:1\" font-size=\"12\" id=\"SC\" x=\"-79.781807\" y=\"127.71195\"><tspan id=\"tspan120\" y=\"1219.8241\" x=\"876.54443\">SC</tspan></text>"
     },
     {
       "id": "EC",
