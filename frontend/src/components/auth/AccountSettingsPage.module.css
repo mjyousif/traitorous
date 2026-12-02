@@ -1,0 +1,233 @@
+@layer components {
+  .settings-page {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 32px 48px;
+    background: radial-gradient(
+      circle at 50% 0%,
+      #222834 0%,
+      var(--surface-page) 70%
+    );
+  }
+
+  .settings-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .top-nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .state-card {
+    padding: 44px 24px;
+    border-radius: var(--radius-xl);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-slate);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    color: var(--text-secondary);
+  }
+
+  .state-card h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--text-ivory);
+  }
+
+  .state-card p {
+    margin: 0;
+    max-width: 420px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .gold-accent {
+    color: var(--gold-text);
+    flex-shrink: 0;
+  }
+
+  .header-card,
+  .section-card {
+    padding: 20px 24px;
+    border-radius: var(--radius-xl);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-slate);
+  }
+
+  .header-card {
+    background: linear-gradient(
+      180deg,
+      rgba(34, 40, 54, 0.92) 0%,
+      rgba(22, 26, 34, 0.96) 100%
+    );
+  }
+
+  .identity-cluster {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .avatar-large {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-pill);
+    background: var(--gold-tint);
+    border: 2px solid var(--gold-primary);
+    color: var(--gold-text);
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .avatar-large-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .identity-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .title-row h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    color: var(--text-ivory);
+  }
+
+  .handle-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.86rem;
+  }
+
+  .display-name {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .handle {
+    color: var(--text-muted);
+  }
+
+  .section-title {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: var(--text-ivory);
+  }
+
+  .form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 480px;
+  }
+
+  .field-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .readonly-value {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px dashed #2e3545;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    user-select: text;
+  }
+
+  .readonly-value svg {
+    flex-shrink: 0;
+    color: var(--text-dim);
+  }
+
+  .form-actions {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .session-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .session-row .section-title {
+    margin-bottom: 4px;
+  }
+
+  .session-hint {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .settings-page {
+    padding: 14px 12px 32px;
+  }
+
+  :global([data-layout="compact"]) .settings-inner {
+    gap: 14px;
+  }
+
+  :global([data-layout="compact"]) .top-nav-row {
+    justify-content: flex-end;
+  }
+
+  :global([data-layout="compact"]) [data-testid="settings-back-lobby-btn"] {
+    display: none;
+  }
+
+  :global([data-layout="compact"]) .header-card,
+  :global([data-layout="compact"]) .section-card {
+    padding: 16px;
+  }
+
+  :global([data-layout="compact"]) .avatar-large {
+    width: 52px;
+    height: 52px;
+    font-size: 1.1rem;
+  }
+}

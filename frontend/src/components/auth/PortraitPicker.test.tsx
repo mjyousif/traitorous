@@ -12,6 +12,7 @@ vi.mock('../../lib/portraits', () => ({
 }));
 
 const first = LEADER_PORTRAITS[0];
+const franceLeader = LEADER_PORTRAITS.find((p) => p.country === 'France')!;
 
 describe('PortraitPicker', () => {
   beforeEach(() => {
@@ -19,7 +20,7 @@ describe('PortraitPicker', () => {
     vi.mocked(loadOwnAvatarUrl).mockResolvedValue(null);
   });
 
-  it('saves the clicked portrait and reports it', async () => {
+  it('shows visible leader captions and saves the clicked portrait', async () => {
     vi.mocked(saveAccountPortrait).mockResolvedValue({
       avatarUrl: `/portraits/${first.id}.jpg`,
       error: null,
@@ -27,16 +28,36 @@ describe('PortraitPicker', () => {
     const onChanged = vi.fn();
     render(<PortraitPicker onChanged={onChanged} />);
 
+    expect(screen.getByText(first.name)).toBeInTheDocument();
     await userEvent.click(screen.getByTestId(`portrait-option-${first.id}`));
 
     expect(saveAccountPortrait).toHaveBeenCalledWith(first.id);
     await waitFor(() =>
-      expect(onChanged).toHaveBeenCalledWith(`Portrait set to ${first.name}.`),
+      expect(onChanged).toHaveBeenCalledWith(
+        `Portrait set to ${first.name}.`,
+        `/portraits/${first.id}.jpg`,
+      ),
     );
     expect(screen.getByTestId(`portrait-option-${first.id}`)).toHaveAttribute(
       'aria-checked',
       'true',
     );
+    expect(screen.getByTestId('portrait-credit')).toHaveTextContent(first.name);
+  });
+
+  it('filters portraits by country', async () => {
+    render(<PortraitPicker onChanged={vi.fn()} />);
+
+    await userEvent.click(screen.getByTestId('portrait-filter-France'));
+    expect(
+      screen.getByTestId(`portrait-option-${franceLeader.id}`),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId(`portrait-option-${first.id}`)).toBeNull();
+
+    await userEvent.click(screen.getByTestId('portrait-filter-ALL'));
+    expect(
+      screen.getByTestId(`portrait-option-${first.id}`),
+    ).toBeInTheDocument();
   });
 
   it('marks the current portrait and can clear it', async () => {
@@ -45,15 +66,17 @@ describe('PortraitPicker', () => {
       avatarUrl: null,
       error: null,
     });
-    render(<PortraitPicker onChanged={vi.fn()} />);
+    const onChanged = vi.fn();
+    render(<PortraitPicker onChanged={onChanged} />);
 
     const clear = await screen.findByTestId('portrait-clear');
     await userEvent.click(clear);
 
     expect(saveAccountPortrait).toHaveBeenCalledWith(null);
     await waitFor(() =>
-      expect(screen.queryByTestId('portrait-clear')).toBeNull(),
+      expect(onChanged).toHaveBeenCalledWith('Portrait removed.', null),
     );
+    expect(screen.queryByTestId('portrait-clear')).toBeNull();
   });
 
   it('shows the error and keeps the selection when saving fails', async () => {

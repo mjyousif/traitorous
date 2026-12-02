@@ -2,18 +2,20 @@ import type { ViewMode } from './viewMode';
 
 /**
  * What the address bar asks for: a game by its link (`/game/<id>`), a user profile
- * (`/profile` or `/users/<username>`), the Solo Sandbox (`?view=sandbox` or `#sandbox`),
- * or the lobby (anything else).
+ * (`/profile` or `/users/<username>`), account settings (`/settings`), the Solo Sandbox
+ * (`?view=sandbox` or `#sandbox`), or the lobby (anything else).
  */
 export type GameRoute =
   | { kind: 'game'; gameId: string }
   | { kind: 'profile'; username: string | null }
+  | { kind: 'settings' }
   | { kind: 'sandbox' }
   | { kind: 'lobby' };
 
 const GAME_PATH = /^\/game\/([A-Za-z0-9_]+)\/?$/;
 const SELF_PROFILE_PATH = /^\/profile\/?$/;
 const USER_PROFILE_PATH = /^\/users\/([^/]+)\/?$/;
+const SETTINGS_PATH = /^\/settings\/?$/;
 
 /**
  * Whether a game can be opened from a link. Only multiplayer matches (`mp_`) can: a solo
@@ -36,6 +38,9 @@ export function parseGameRoute(loc: {
   }
   if (SELF_PROFILE_PATH.test(loc.pathname)) {
     return { kind: 'profile', username: null };
+  }
+  if (SETTINGS_PATH.test(loc.pathname)) {
+    return { kind: 'settings' };
   }
   const userMatch = USER_PROFILE_PATH.exec(loc.pathname);
   if (userMatch) {
@@ -64,13 +69,14 @@ export function currentGameRoute(): GameRoute {
 }
 
 /**
- * The screen the app opens on: `'profile'` for `/profile` or `/users/:username`, `'sandbox'`
- * for `?view=sandbox` or `#sandbox`, else `'lobby'`. A game link also starts in the lobby,
- * and `useGameRoute` opens the game from there.
+ * The screen the app opens on: `'profile'` for `/profile` or `/users/:username`, `'settings'`
+ * for `/settings`, `'sandbox'` for `?view=sandbox` or `#sandbox`, else `'lobby'`. A game link
+ * also starts in the lobby, and `useGameRoute` opens the game from there.
  */
 export function initialViewMode(): ViewMode {
   const kind = currentGameRoute().kind;
   if (kind === 'profile') return 'profile';
+  if (kind === 'settings') return 'settings';
   if (kind === 'sandbox') return 'sandbox';
   return 'lobby';
 }
@@ -114,6 +120,9 @@ export function urlFor(
   }
   if (viewMode === 'profile') {
     return profilePath(profileUsername);
+  }
+  if (viewMode === 'settings') {
+    return '/settings';
   }
   if (viewMode === 'sandbox' && current.kind === 'sandbox') return null;
   return '/';

@@ -3,6 +3,7 @@ import styles from './App.module.css';
 import { AppHeader } from './components/AppHeader';
 import { AppModals } from './components/AppModals';
 import { ErrorScreen, LoadingScreen } from './components/AppStatusScreens';
+import { AccountSettingsPage } from './components/auth/AccountSettingsPage';
 import type { EuropeMapHandle } from './components/EuropeMap';
 import { GameWorkspace } from './components/GameWorkspace';
 import { LobbyView } from './components/LobbyView';
@@ -54,20 +55,8 @@ export function App() {
     applyServerState,
     fetchGamesList,
   } = session;
-  const {
-    authUser,
-    authReady,
-    setAuthUser,
-    authModalOpen,
-    setAuthModalOpen,
-    authModalReason,
-    authModalTab,
-    openAuthPrompt,
-    accountModalOpen,
-    setAccountModalOpen,
-    accountModalOnboarding,
-    openAccountModal,
-  } = useAuthSession();
+  const auth = useAuthSession();
+  const { authUser, authReady, setAuthUser, openAuthPrompt } = auth;
   const {
     prefs: displayPrefs,
     saveState: displayPrefsSaveState,
@@ -111,6 +100,10 @@ export function App() {
     confirm,
   });
   const { isGameCreator, directEditActive, directEdit } = admin;
+  const closeAdminTools = () => {
+    admin.setAdminModalOpen(false);
+    admin.setAdminOverrideActive(false);
+  };
   // Hypothetical Mode, the scenario reset and saving a sandbox.
   const sandbox = useSandboxSession({
     activeGameId,
@@ -216,10 +209,7 @@ export function App() {
     triggerToast,
     confirmIfDirty: directEdit.confirmIfDirty,
     confirm,
-    closeAdminTools: () => {
-      admin.setAdminModalOpen(false);
-      admin.setAdminOverrideActive(false);
-    },
+    closeAdminTools,
     goLive: turnHistory.goLive,
     handleLoadScenario: sandbox.handleLoadScenario,
     fetchGamesList,
@@ -230,10 +220,7 @@ export function App() {
     authUser,
     matchPasscodes,
     confirmIfDirty: directEdit.confirmIfDirty,
-    closeAdminTools: () => {
-      admin.setAdminModalOpen(false);
-      admin.setAdminOverrideActive(false);
-    },
+    closeAdminTools,
     enterSeat: seats.handleJoinOrEnterMultiplayerGame,
     watchGame: spectate.watchGame,
     openGameOverModal: gameOver.openGameOverModal,
@@ -251,6 +238,7 @@ export function App() {
     watchGame: spectate.watchGame,
     leaveToLobby: exits.handleBackToLobby,
     openProfile: searchProfile.openProfile,
+    openSettings: searchProfile.openSettings,
     openSandbox: exits.guardedEnterSoloSandbox,
     triggerToast,
   });
@@ -273,11 +261,10 @@ export function App() {
   });
 
   if (loading && !gameState) return <LoadingScreen />;
-  if (errorMsg || !gameState) {
+  if (errorMsg || !gameState)
     return (
       <ErrorScreen message={errorMsg} onRetry={() => session.fetchGame()} />
     );
-  }
   const boardState = directEdit.effectiveGameState ?? gameState;
 
   return (
@@ -300,7 +287,7 @@ export function App() {
         updateDisplayPrefs={updateDisplayPrefs}
         authUser={authUser}
         openAuthPrompt={openAuthPrompt}
-        openAccountModal={openAccountModal}
+        onOpenAccount={() => void searchProfile.openSettings()}
         handleSignOut={exits.handleSignOut}
         handleBackToLobby={exits.handleBackToLobby}
         handleEnterSoloSandbox={exits.guardedEnterSoloSandbox}
@@ -361,10 +348,24 @@ export function App() {
           myGames={gamesList}
           refreshKey={searchProfile.profileRefreshKey}
           onBackToLobby={exits.handleBackToLobby}
-          onOpenAccount={() => openAccountModal(false)}
+          onOpenAccount={() => void searchProfile.openSettings()}
           onOpenAuth={(reason) => openAuthPrompt(reason, 'signin')}
           onOpenGame={(gid, opts) => void searchProfile.openGameById(gid, opts)}
           onHostNewGame={searchProfile.handleHostNewGameFromProfile}
+        />
+      ) : viewMode === 'settings' ? (
+        <AccountSettingsPage
+          user={authUser}
+          onBackToLobby={exits.handleBackToLobby}
+          onOpenProfile={() => void searchProfile.openProfile(null)}
+          onOpenAuth={(reason) => openAuthPrompt(reason, 'signin')}
+          onUpdated={(u, msg) => {
+            setAuthUser(u);
+            if (msg) triggerToast(msg);
+            fetchGamesList();
+            searchProfile.bumpProfileRefresh();
+          }}
+          onSignOut={() => void exits.handleSignOut()}
         />
       ) : (
         <GameWorkspace
@@ -456,14 +457,12 @@ export function App() {
         acknowledgingAdminEntries={directEdit.acknowledgingAdminEntries}
         authUser={authUser}
         setAuthUser={setAuthUser}
-        authModalOpen={authModalOpen}
-        setAuthModalOpen={setAuthModalOpen}
-        authModalTab={authModalTab}
-        authModalReason={authModalReason}
-        accountModalOpen={accountModalOpen}
-        setAccountModalOpen={setAccountModalOpen}
-        accountModalOnboarding={accountModalOnboarding}
-        handleSignOut={exits.handleSignOut}
+        authModalOpen={auth.authModalOpen}
+        setAuthModalOpen={auth.setAuthModalOpen}
+        authModalTab={auth.authModalTab}
+        authModalReason={auth.authModalReason}
+        accountModalOpen={auth.accountModalOpen}
+        setAccountModalOpen={auth.setAccountModalOpen}
         confirmModal={confirmModal}
         viewMode={viewMode}
         provinces={shownProvinces}

@@ -61,8 +61,6 @@ export interface AppModalsProps {
   authModalReason: string | null;
   accountModalOpen?: boolean;
   setAccountModalOpen?: Dispatch<SetStateAction<boolean>>;
-  accountModalOnboarding?: boolean;
-  handleSignOut?: () => void;
   fetchGamesList: () => Promise<void>;
   triggerToast: (msg: string) => void;
   /** From `useConfirm`. */
@@ -117,8 +115,6 @@ export function AppModals({
   authModalReason,
   accountModalOpen = false,
   setAccountModalOpen,
-  accountModalOnboarding = false,
-  handleSignOut,
   fetchGamesList,
   triggerToast,
   confirmModal,
@@ -218,7 +214,6 @@ export function AppModals({
       <AccountModal
         isOpen={accountModalOpen}
         user={authUser}
-        onboarding={accountModalOnboarding}
         onClose={() => setAccountModalOpen?.(false)}
         onUpdated={(u, msg) => {
           setAuthUser(u);
@@ -226,7 +221,6 @@ export function AppModals({
           fetchGamesList();
           onProfileUpdated?.();
         }}
-        onSignOut={() => handleSignOut?.()}
       />
       {onCloseSearchModal && onSelectSearchGame && onSelectSearchUser && (
         <SearchCommandModal

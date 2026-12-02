@@ -23,7 +23,11 @@ export function resolveWebSocketPath(
   activeGameId: string | null,
   power?: string | null,
 ): string | null {
-  if (viewMode === 'lobby' || viewMode === 'profile') {
+  if (
+    viewMode === 'lobby' ||
+    viewMode === 'profile' ||
+    viewMode === 'settings'
+  ) {
     return '/ws/lobby';
   }
   if (viewMode === 'sandbox') {

@@ -68,6 +68,7 @@ export function CompactTopBar({
 }: CompactTopBarProps) {
   const inGame = isBoardView(viewMode);
   const inProfile = viewMode === 'profile';
+  const inSettings = viewMode === 'settings';
 
   return (
     <header className={styles.compactTopBar} data-testid="compact-top-bar">
@@ -120,7 +121,7 @@ export function CompactTopBar({
             </button>
           )}
         </>
-      ) : inProfile ? (
+      ) : inProfile || inSettings ? (
         <>
           <button
             type="button"
@@ -132,7 +133,9 @@ export function CompactTopBar({
             <ArrowLeft size={20} />
           </button>
           <div className={styles.compactBrand} data-testid="compact-brand">
-            <span className={styles.compactBrandTitle}>Envoy Profile</span>
+            <span className={styles.compactBrandTitle}>
+              {inSettings ? 'Account Settings' : 'Envoy Profile'}
+            </span>
           </div>
         </>
       ) : (

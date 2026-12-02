@@ -101,9 +101,11 @@ export function AccountDropdownMenu({
       ? 'Lobby'
       : viewMode === 'profile'
         ? 'Profile'
-        : isInSoloDraft
-          ? 'Solo Sandbox'
-          : (activeGameSummary?.name ?? 'Current Match');
+        : viewMode === 'settings'
+          ? 'Settings'
+          : isInSoloDraft
+            ? 'Solo Sandbox'
+            : (activeGameSummary?.name ?? 'Current Match');
 
   const triggerTitle = authUser ? authUser.displayName : 'Guest Mode';
   const trimmedFullName = authUser?.fullName?.trim() || '';

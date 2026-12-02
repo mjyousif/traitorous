@@ -31,6 +31,8 @@ export interface GameRouteOptions {
   leaveToLobby: () => Promise<boolean>;
   /** Opens a user profile page (`null` for self). */
   openProfile?: (username: string | null) => Promise<boolean> | void;
+  /** Opens the Account Settings page. */
+  openSettings?: () => Promise<boolean> | void;
   /** Opens the Solo Sandbox. */
   openSandbox: () => Promise<void> | void;
   triggerToast: (msg: string) => void;
@@ -144,6 +146,11 @@ export function useGameRoute(options: GameRouteOptions) {
         finish(seq, opened === false ? 'push' : 'replace');
         return;
       }
+      if (route.kind === 'settings') {
+        const opened = o.openSettings ? await o.openSettings() : true;
+        finish(seq, opened === false ? 'push' : 'replace');
+        return;
+      }
       if (route.kind === 'sandbox') {
         if (o.viewMode !== 'sandbox') await o.openSandbox();
         finish(seq, 'replace');
@@ -157,6 +164,7 @@ export function useGameRoute(options: GameRouteOptions) {
       if (
         o.viewMode !== 'lobby' &&
         o.viewMode !== 'profile' &&
+        o.viewMode !== 'settings' &&
         !(await o.leaveToLobby())
       ) {
         finish(seq, 'push');

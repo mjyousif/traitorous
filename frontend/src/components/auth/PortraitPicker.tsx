@@ -1,36 +1,54 @@
-import { ImageOff } from 'lucide-react';
+import { Check, ImageOff } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import {
   groupPortraitsByCountry,
+  LEADER_PORTRAITS,
   portraitIdFromUrl,
   portraitUrl,
 } from '../../data/leaderPortraits';
 import { loadOwnAvatarUrl, saveAccountPortrait } from '../../lib/portraits';
+import { cx } from '../../utils/cx';
 import { Button } from '../ui/Button';
 import styles from './PortraitPicker.module.css';
 
 interface PortraitPickerProps {
-  /** Called after a portrait is saved or cleared, with the toast message. */
-  onChanged: (message: string) => void;
+  /** Controlled portrait id when the parent already loaded the user's avatar. */
+  selectedId?: string | null;
+  /** Called after a portrait is saved or cleared, with toast text and new avatar URL. */
+  onChanged: (message: string, avatarUrl: string | null) => void;
 }
 
 export const PortraitPicker: React.FC<PortraitPickerProps> = ({
+  selectedId: controlledId,
   onChanged,
 }) => {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const isControlled = controlledId !== undefined;
+  const [uncontrolledId, setUncontrolledId] = useState<string | null>(null);
+  const [countryFilter, setCountryFilter] = useState<string>('ALL');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isControlled) return;
     let cancelled = false;
     loadOwnAvatarUrl().then((url) => {
-      if (!cancelled) setSelectedId(portraitIdFromUrl(url));
+      if (!cancelled) setUncontrolledId(portraitIdFromUrl(url));
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isControlled]);
+
+  const selectedId = isControlled ? controlledId : uncontrolledId;
+  const groups = groupPortraitsByCountry();
+  const visibleGroups =
+    countryFilter === 'ALL'
+      ? groups
+      : groups.filter((g) => g.country === countryFilter);
+  const selectedPortrait = selectedId
+    ? (LEADER_PORTRAITS.find((p) => p.id === selectedId) ?? null)
+    : null;
 
   const choose = async (id: string | null, label: string) => {
     setSaving(true);
@@ -41,8 +59,11 @@ export const PortraitPicker: React.FC<PortraitPickerProps> = ({
       setError(res.error);
       return;
     }
-    setSelectedId(id);
-    onChanged(id ? `Portrait set to ${label}.` : 'Portrait removed.');
+    if (!isControlled) setUncontrolledId(id);
+    onChanged(
+      id ? `Portrait set to ${label}.` : 'Portrait removed.',
+      res.avatarUrl,
+    );
   };
 
   return (
@@ -52,65 +73,144 @@ export const PortraitPicker: React.FC<PortraitPickerProps> = ({
       data-testid="portrait-picker"
     >
       <div className={styles.header}>
-        <span className={styles.title}>Profile Portrait</span>
+        <div>
+          <h2 className={styles.title}>Profile Portrait</h2>
+          <p className={styles.subtitle}>
+            Choose a public-domain WWI leader or commander shown on your profile
+            and in search.
+          </p>
+        </div>
         {selectedId && (
           <Button
             variant="secondary"
+            size="sm"
             disabled={saving}
             onClick={() => choose(null, '')}
             data-testid="portrait-clear"
           >
             <ImageOff size={13} aria-hidden="true" />
-            <span>Remove</span>
+            <span>Remove Portrait</span>
           </Button>
         )}
       </div>
-      <div className={styles.scroll}>
-        {groupPortraitsByCountry().map((group) => (
+
+      <div
+        className={styles.filterBar}
+        role="group"
+        aria-label="Filter portraits by nation"
+      >
+        <button
+          type="button"
+          className={cx(
+            styles.filterPill,
+            countryFilter === 'ALL' && styles.filterPillActive,
+          )}
+          aria-pressed={countryFilter === 'ALL'}
+          onClick={() => setCountryFilter('ALL')}
+          data-testid="portrait-filter-ALL"
+        >
+          All ({LEADER_PORTRAITS.length})
+        </button>
+        {groups.map((g) => (
+          <button
+            key={g.country}
+            type="button"
+            className={cx(
+              styles.filterPill,
+              countryFilter === g.country && styles.filterPillActive,
+            )}
+            aria-pressed={countryFilter === g.country}
+            onClick={() => setCountryFilter(g.country)}
+            data-testid={`portrait-filter-${g.country}`}
+          >
+            {g.country}
+          </button>
+        ))}
+      </div>
+
+      <div className={styles.groups}>
+        {visibleGroups.map((group) => (
           <div key={group.country} className={styles.group}>
             <div className={styles.country}>{group.country}</div>
             <div className={styles.grid} role="radiogroup">
-              {group.portraits.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selectedId === p.id}
-                  aria-label={`${p.name}, ${p.role}`}
-                  title={`${p.name} (${p.role})`}
-                  disabled={saving}
-                  className={`${styles.option} ${selectedId === p.id ? styles.selected : ''}`}
-                  data-testid={`portrait-option-${p.id}`}
-                  onClick={() => choose(p.id, p.name)}
-                >
-                  <img
-                    src={portraitUrl(p.id)}
-                    alt=""
-                    loading="lazy"
-                    className={styles.img}
-                  />
-                </button>
-              ))}
+              {group.portraits.map((p) => {
+                const isSelected = selectedId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    aria-label={`${p.name}, ${p.role}`}
+                    disabled={saving}
+                    className={cx(styles.option, isSelected && styles.selected)}
+                    data-testid={`portrait-option-${p.id}`}
+                    onClick={() => choose(p.id, p.name)}
+                  >
+                    <div className={styles.thumbWrap}>
+                      <img
+                        src={portraitUrl(p.id)}
+                        alt=""
+                        loading="lazy"
+                        className={styles.img}
+                      />
+                      {isSelected && (
+                        <span
+                          className={styles.selectedBadge}
+                          aria-hidden="true"
+                        >
+                          <Check size={12} strokeWidth={3} />
+                        </span>
+                      )}
+                    </div>
+                    <div className={styles.caption}>
+                      <span className={styles.leaderName}>{p.name}</span>
+                      <span className={styles.leaderRole}>{p.role}</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         ))}
       </div>
+
       {error && (
         <div role="alert" className={styles.error}>
           {error}
         </div>
       )}
-      <p className={styles.credit}>
-        Public-domain photographs from{' '}
-        <a
-          href="https://commons.wikimedia.org/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Wikimedia Commons
-        </a>
-        . Credits are in <code>leaderPortraits.json</code>.
-      </p>
+
+      <div className={styles.footerCredits}>
+        {selectedPortrait && (
+          <p
+            className={styles.selectedAttribution}
+            data-testid="portrait-credit"
+          >
+            Selected: <strong>{selectedPortrait.name}</strong> —{' '}
+            {selectedPortrait.author || 'Unknown author'} (
+            {selectedPortrait.license}) ·{' '}
+            <a
+              href={selectedPortrait.source_url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Source on Wikimedia Commons
+            </a>
+          </p>
+        )}
+        <p className={styles.credit}>
+          All portraits are public-domain or CC0 photographs from{' '}
+          <a
+            href="https://commons.wikimedia.org/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Wikimedia Commons
+          </a>
+          .
+        </p>
+      </div>
     </section>
   );
 };
