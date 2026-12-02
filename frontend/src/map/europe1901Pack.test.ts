@@ -54,12 +54,12 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
   it('centers Helgoland Bight and Skagerrak labels cleanly (#42, #70, #71)', () => {
     expect(pack.style.provinces.HEL.name).toMatchObject({
       x: 572.46,
-      y: 655.83,
+      y: 648.83,
       angle: -8,
     });
     expect(pack.style.provinces.SKA.name).toMatchObject({
       x: 630.42,
-      y: 538.2,
+      y: 533.2,
       angle: -13,
     });
   });
@@ -69,7 +69,7 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
     expect(pack.style.provinces.BEL.name).toMatchObject({
       x: 511,
       y: 774.5,
-      size: 16,
+      size: 13,
     });
   });
 
