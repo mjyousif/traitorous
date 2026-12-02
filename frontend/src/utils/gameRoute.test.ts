@@ -68,17 +68,24 @@ describe('parseGameRoute', () => {
     expect(parseGameRoute(at('/users/'))).toEqual({ kind: 'lobby' });
     expect(parseGameRoute(at('/users/a/b'))).toEqual({ kind: 'lobby' });
   });
+
+  it('reads /settings route', () => {
+    expect(parseGameRoute(at('/settings'))).toEqual({ kind: 'settings' });
+    expect(parseGameRoute(at('/settings/'))).toEqual({ kind: 'settings' });
+    expect(parseGameRoute(at('/settings/extra'))).toEqual({ kind: 'lobby' });
+  });
 });
 
 describe('urlFor', () => {
   const lobby = { kind: 'lobby' } as const;
-  it('puts a match at its link, profiles at /profile or /users/:username, and the lobby at /', () => {
+  it('puts a match at its link, profiles at /profile or /users/:username, settings at /settings, and the lobby at /', () => {
     expect(urlFor('multiplayer', 'mp_1', lobby)).toBe('/game/mp_1');
     expect(urlFor('lobby', 'mp_1', lobby)).toBe('/');
     expect(urlFor('profile', 'mp_1', lobby, null)).toBe('/profile');
     expect(urlFor('profile', 'mp_1', lobby, 'Von Moltke')).toBe(
       '/users/Von%20Moltke',
     );
+    expect(urlFor('settings', 'mp_1', lobby)).toBe('/settings');
     expect(profilePath(null)).toBe('/profile');
     expect(profilePath('Talleyrand')).toBe('/users/Talleyrand');
   });

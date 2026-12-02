@@ -1,0 +1,227 @@
+[
+  {
+    "id": "pershing",
+    "name": "John J. Pershing",
+    "role": "General",
+    "country": "United States",
+    "source_url": "https://commons.wikimedia.org/wiki/File:General_John_Joseph_Pershing_head_on_shoulders.jpg",
+    "author": "Bain News Service, publisher",
+    "license": "Public domain"
+  },
+  {
+    "id": "wilson",
+    "name": "Woodrow Wilson",
+    "role": "President",
+    "country": "United States",
+    "source_url": "https://commons.wikimedia.org/wiki/File:President_Woodrow_Wilson_Harris_%26_Ewing_(3x4_cropped_b).jpg",
+    "author": "Harris & Ewing, photographer",
+    "license": "Public domain"
+  },
+  {
+    "id": "foch",
+    "name": "Ferdinand Foch",
+    "role": "Marshal",
+    "country": "France",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Maarschalk_Ferdinand_Foch_(1851-1929),_Bestanddeelnr_158-1095_(cropped).jpg",
+    "author": "Nationaal Archief",
+    "license": "CC0"
+  },
+  {
+    "id": "joffre",
+    "name": "Joseph Joffre",
+    "role": "Marshal",
+    "country": "France",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Portrait_de_Joseph_Joffre_(cropped)(b).jpg",
+    "author": "Unknown",
+    "license": "Public domain"
+  },
+  {
+    "id": "petain",
+    "name": "Philippe Pétain",
+    "role": "Marshal",
+    "country": "France",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Hw_petain_01.png",
+    "author": "Henri Manuel",
+    "license": "Public domain"
+  },
+  {
+    "id": "clemenceau",
+    "name": "Georges Clemenceau",
+    "role": "Prime Minister",
+    "country": "France",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Georges_Clemenceau_par_Nadar.jpg",
+    "author": "Paul Nadar",
+    "license": "Public domain"
+  },
+  {
+    "id": "haig",
+    "name": "Douglas Haig",
+    "role": "Field Marshal",
+    "country": "United Kingdom",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Sir_Douglas_Haig.jpg",
+    "author": "Elliott & Fry",
+    "license": "Public domain"
+  },
+  {
+    "id": "lloyd_george",
+    "name": "David Lloyd George",
+    "role": "Prime Minister",
+    "country": "United Kingdom",
+    "source_url": "https://commons.wikimedia.org/wiki/File:David_Lloyd_George.jpg",
+    "author": "Harris & Ewing",
+    "license": "Public domain"
+  },
+  {
+    "id": "kitchener",
+    "name": "Herbert Kitchener",
+    "role": "Field Marshal",
+    "country": "United Kingdom",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lord_Kitchener_AWM_A03547.jpg",
+    "author": "Elliott & Fry",
+    "license": "Public domain"
+  },
+  {
+    "id": "allenby",
+    "name": "Edmund Allenby",
+    "role": "Field Marshal",
+    "country": "United Kingdom",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Edmund_Allenby.jpg",
+    "author": "Unknown author",
+    "license": "Public domain"
+  },
+  {
+    "id": "cadorna",
+    "name": "Luigi Cadorna",
+    "role": "General",
+    "country": "Italy",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Luigi_Cadorna_02.jpg",
+    "author": "Unknown author",
+    "license": "Public domain"
+  },
+  {
+    "id": "diaz",
+    "name": "Armando Diaz",
+    "role": "General",
+    "country": "Italy",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Armando_Diaz_01.jpg",
+    "author": "Mario Nunes Vais",
+    "license": "Public domain"
+  },
+  {
+    "id": "victor_emmanuel_iii",
+    "name": "Victor Emmanuel III of Italy",
+    "role": "King",
+    "country": "Italy",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Vitorio_Emanuel_III_(cropped).jpg",
+    "author": "Mario Nunes Vais",
+    "license": "Public domain"
+  },
+  {
+    "id": "brusilov",
+    "name": "Aleksei Brusilov",
+    "role": "General",
+    "country": "Russia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:%D0%91%D1%80%D1%83%D1%81%D0%B8%D0%BB%D0%BE%D0%B2_%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B5%D0%B9_%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B5%D0%B5%D0%B2%D0%B8%D1%87.jpg",
+    "author": "Unknown author",
+    "license": "Public domain"
+  },
+  {
+    "id": "nicholas_ii",
+    "name": "Nicholas II of Russia",
+    "role": "Tsar",
+    "country": "Russia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Nicholas_II,_Russian_Emperor_(cropped_2).jpg",
+    "author": "Unknown author (originally uploaded to Wikimedia Commons on 22 August 2012 by Peruanec)",
+    "license": "Public domain"
+  },
+  {
+    "id": "albert_i",
+    "name": "Albert I of Belgium",
+    "role": "King",
+    "country": "Belgium",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Portrait_of_Albert_I_of_Belgium_(cropped).jpg",
+    "author": "Richard Speaight",
+    "license": "Public domain"
+  },
+  {
+    "id": "wilhelm_ii",
+    "name": "Wilhelm II",
+    "role": "Kaiser",
+    "country": "Germany",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Kaiser_Wilhelm_II_of_Germany_-_1902_(3x4_cropped).jpg",
+    "author": "Studio of Thomas Heinrich Voigt",
+    "license": "Public domain"
+  },
+  {
+    "id": "falkenhayn",
+    "name": "Erich von Falkenhayn",
+    "role": "General",
+    "country": "Germany",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Erich_von_Falkenhayn-retouched_(cropped)(2).jpg",
+    "author": "Albert Meyer",
+    "license": "Public domain"
+  },
+  {
+    "id": "mackensen",
+    "name": "August von Mackensen",
+    "role": "Field Marshal",
+    "country": "Germany",
+    "source_url": "https://commons.wikimedia.org/wiki/File:General_Feldmarschall_August_Von_Mackensen.png",
+    "author": "Unknown author",
+    "license": "Public domain"
+  },
+  {
+    "id": "franz_joseph",
+    "name": "Franz Joseph I of Austria",
+    "role": "Emperor",
+    "country": "Austria-Hungary",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Franz_Joseph_I_of_Austria.1910_(cropped).jpg",
+    "author": "Carl Pietzner",
+    "license": "Public domain"
+  },
+  {
+    "id": "karl_i",
+    "name": "Charles I of Austria",
+    "role": "Emperor",
+    "country": "Austria-Hungary",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Karl_I.,_Kaiser_von_%C3%96sterreich_(1887-1922).jpg",
+    "author": "Hermann Clemens Kosel",
+    "license": "Public domain"
+  },
+  {
+    "id": "conrad",
+    "name": "Franz Conrad von Hötzendorf",
+    "role": "Field Marshal",
+    "country": "Austria-Hungary",
+    "source_url": "https://commons.wikimedia.org/wiki/File:HOTZENDORF,_GEN._CONRAD_VON._GENERAL_STAFF,_GERMANY_(cropped).jpg",
+    "author": "Harris & Ewing Collection",
+    "license": "Public domain"
+  },
+  {
+    "id": "enver",
+    "name": "Enver Pasha",
+    "role": "Minister of War",
+    "country": "Ottoman Empire",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Enver_Pasha_1911_(cropped).jpg",
+    "author": "Nicola Perscheid",
+    "license": "Public domain"
+  },
+  {
+    "id": "ataturk",
+    "name": "Mustafa Kemal Atatürk",
+    "role": "Colonel",
+    "country": "Ottoman Empire",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Kemal_Atat%C3%BCrk_portrait.jpg",
+    "author": "Unknown author",
+    "license": "Public domain"
+  },
+  {
+    "id": "jemal",
+    "name": "Djemal Pasha",
+    "role": "Naval Minister",
+    "country": "Ottoman Empire",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Djemal_Pasha2.png",
+    "author": "Unknown author",
+    "license": "Public domain"
+  }
+]

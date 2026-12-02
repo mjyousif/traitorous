@@ -30,7 +30,7 @@ export interface AppHeaderProps {
   updateDisplayPrefs: (change: Partial<DisplayPrefs>) => void;
   authUser: AuthUser | null;
   openAuthPrompt: (reason?: string, tab?: AuthModalTab) => void;
-  openAccountModal?: (onboarding?: boolean) => void;
+  onOpenAccount?: () => void;
   handleSignOut: () => void;
   handleBackToLobby: () => void;
   handleEnterSoloSandbox: (event?: React.MouseEvent) => void;
@@ -82,7 +82,7 @@ export function AppHeader({
   updateDisplayPrefs,
   authUser,
   openAuthPrompt,
-  openAccountModal,
+  onOpenAccount,
   handleSignOut,
   handleBackToLobby,
   handleEnterSoloSandbox,
@@ -157,7 +157,7 @@ export function AppHeader({
     authUser,
     onSignIn: () => openAuthPrompt(undefined, 'signin'),
     onSignOut: handleSignOut,
-    onOpenAccount: openAccountModal ? () => openAccountModal(false) : undefined,
+    onOpenAccount,
     historyEntries,
     historyViewIndex,
     historyLocked,

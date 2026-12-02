@@ -1,7 +1,6 @@
-import { Lock, LogOut, ShieldCheck, User as UserIcon, X } from 'lucide-react';
+import { Lock, ShieldCheck, User as UserIcon, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import { passkeysSupported } from '../../lib/passkeys';
 import { updateAccountDisplayName } from '../../lib/supabase';
 import type { AuthUser } from '../../types/diplomacy';
 import { Modal, ModalCloseButton } from '../modal/Modal';
@@ -9,24 +8,23 @@ import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import styles from './AccountModal.module.css';
 import authStyles from './AuthModal.module.css';
-import { PasskeysSection } from './PasskeysSection';
 
 interface AccountModalProps {
   isOpen: boolean;
   user: AuthUser | null;
-  onboarding?: boolean;
   onClose: () => void;
   onUpdated: (user: AuthUser, message?: string) => void;
-  onSignOut: () => void;
 }
 
+/**
+ * First-time username onboarding modal shown automatically after initial sign-up when a user
+ * does not yet have a public handle (`needsUsernameSetup`).
+ */
 export const AccountModal: React.FC<AccountModalProps> = ({
   isOpen,
   user,
-  onboarding = false,
   onClose,
   onUpdated,
-  onSignOut,
 }) => {
   const [displayName, setDisplayName] = useState(
     user?.needsUsernameSetup ? '' : (user?.displayName ?? ''),
@@ -87,21 +85,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       <div className={authStyles.authModalHeader}>
         <div className={authStyles.authModalTitleRow}>
           <ShieldCheck size={20} className={authStyles.authShieldIcon} />
-          <h2 id="account-modal-title">
-            {onboarding ? 'Choose Your Public Username' : 'Account Settings'}
-          </h2>
+          <h2 id="account-modal-title">Choose Your Public Username</h2>
         </div>
         <ModalCloseButton onClick={onClose} aria-label="Close account modal">
           <X size={18} />
         </ModalCloseButton>
       </div>
 
-      {onboarding && (
-        <div className={authStyles.authReasonBanner}>
-          Pick a public username so other players do not see your real name or
-          email. If you skip this step, your name stays &ldquo;Envoy&rdquo;.
-        </div>
-      )}
+      <div className={authStyles.authReasonBanner}>
+        Pick a public username so other players do not see your real name or
+        email. If you skip this step, your name stays &ldquo;Envoy&rdquo;.
+      </div>
 
       <form
         className={authStyles.authForm}
@@ -158,34 +152,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           disabled={submitting}
         >
           <UserIcon size={15} />
-          <span>
-            {submitting
-              ? 'Saving...'
-              : onboarding
-                ? 'Set Username'
-                : 'Save Username'}
-          </span>
+          <span>{submitting ? 'Saving...' : 'Set Username'}</span>
         </Button>
       </form>
-
-      {/* Outside the form, so a passkey button never submits the username. */}
-      {!onboarding && passkeysSupported() && <PasskeysSection />}
-
-      {!onboarding && (
-        <Button
-          variant="danger-soft"
-          fullWidth
-          className={styles.accountSignoutBtn}
-          onClick={() => {
-            onClose();
-            onSignOut();
-          }}
-          disabled={submitting}
-        >
-          <LogOut size={14} />
-          <span>Sign Out</span>
-        </Button>
-      )}
     </Modal>
   );
 };

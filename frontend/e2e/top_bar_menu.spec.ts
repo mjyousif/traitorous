@@ -160,25 +160,32 @@ test.describe('Unified Top Bar Dropdowns', () => {
       ).toBeVisible();
       await page.getByTestId('account-menu-back').click();
 
-      // Account Settings modal: username form and Sign Out. Passkeys need real Supabase,
-      // so local demo auth shows no passkey section.
+      // Account Settings page (/settings): username form, WWI leader portrait picker, and Sign Out.
+      // Passkeys need real Supabase, so local demo auth shows no passkey section.
       await page.getByTestId('account-menu-account-settings').click();
-      const accountDialog = page.getByRole('dialog', {
-        name: 'Account Settings',
-      });
-      await expect(accountDialog).toBeVisible();
-      await expect(accountDialog.getByLabel('Public Username')).toHaveValue(
+      await expect(page).toHaveURL(/\/settings$/);
+      const settingsPage = page.getByTestId('account-settings-page');
+      await expect(settingsPage).toBeVisible();
+      await expect(settingsPage.getByLabel('Public Username')).toHaveValue(
         USER.displayName,
       );
       await expect(
-        accountDialog.getByRole('button', { name: 'Sign Out' }),
+        settingsPage.getByRole('button', { name: 'Sign Out' }),
       ).toBeVisible();
       await expect(page.getByTestId('account-passkeys')).toHaveCount(0);
+      await expect(page.getByTestId('portrait-picker')).toBeVisible();
+      await page.getByTestId('portrait-option-pershing').click();
+      await expect(page.getByTestId('portrait-option-pershing')).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+      await expect(page.getByTestId('settings-avatar-img')).toHaveAttribute(
+        'src',
+        '/portraits/pershing.jpg',
+      );
       await rec.recordStep(page, '02c_account_settings_open');
-      await accountDialog
-        .getByRole('button', { name: 'Close account modal' })
-        .click();
-      await expect(accountDialog).toHaveCount(0);
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp(`/game/${created.game_id}$`));
       if (!(await panel.isVisible())) await trigger.click();
 
       // Switch Game list (with inline current game subtext)

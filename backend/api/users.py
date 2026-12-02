@@ -16,6 +16,7 @@ from storage.profiles import (
     ProfileRecord,
     collect_known_users,
     ensure_profile_loaded,
+    ensure_profile_meta_loaded,
     resolve_display_name,
     resolve_username_slug,
     sanitize_public_name,
@@ -133,6 +134,7 @@ async def get_my_profile(
         raise HTTPException(status_code=401, detail="Authentication required.")
 
     await ensure_profile_loaded(current_user.user_id)
+    await ensure_profile_meta_loaded(current_user.user_id)
     known_users = collect_known_users(GAME_SUMMARIES)
     rec = known_users.get(current_user.user_id)
     if rec is None:
@@ -187,5 +189,13 @@ async def get_user_profile(
 
     if target is None:
         raise HTTPException(status_code=404, detail=f"User '{username}' not found.")
+
+    if target.user_id not in PROFILE_META and supabase.is_persistence_enabled():
+        await ensure_profile_meta_loaded(target.user_id)
+        meta = PROFILE_META.get(target.user_id, {})
+        if meta:
+            target.avatar_url = meta.get("avatar_url")
+            if meta.get("created_at"):
+                target.created_at = meta.get("created_at")
 
     return await _build_profile_response(target, known_users, current_user, page, page_size)

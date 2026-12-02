@@ -1,12 +1,19 @@
 """Account profile management: updating public username and syncing active games."""
 
-from domain.requests import UpdateProfileRequest, UpdateProfileResponse
+import re
+
+from domain.requests import (
+    UpdatePortraitRequest,
+    UpdatePortraitResponse,
+    UpdateProfileRequest,
+    UpdateProfileResponse,
+)
 from fastapi import APIRouter, Depends, HTTPException
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from storage import supabase
 from storage.lobby import is_public_listing
-from storage.profiles import PROFILE_NAMES
+from storage.profiles import PROFILE_META, PROFILE_NAMES
 from storage.store import (
     GAME_SUMMARIES,
     GAMES,
@@ -20,6 +27,10 @@ router = APIRouter(tags=["Account"])
 
 MIN_USERNAME_LEN = 2
 MAX_USERNAME_LEN = 24
+
+# Leader portraits are bundled static files in frontend/public/portraits/<id>.jpg.
+PORTRAIT_ID_RE = re.compile(r"^[a-z0-9_]{1,40}$")
+PORTRAIT_URL_PREFIX = "/portraits/"
 
 
 def normalize_display_name(raw: str) -> str:
@@ -90,3 +101,27 @@ async def update_account_profile(
         display_name=clean_name,
         updated_games=updated_games,
     )
+
+
+@router.put(
+    "/api/account/portrait",
+    response_model=UpdatePortraitResponse,
+    summary="Choose (or clear) a WWI leader profile portrait",
+)
+async def update_account_portrait(
+    req: UpdatePortraitRequest,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    if not current_user or not current_user.is_authenticated:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    avatar_url: str | None = None
+    if req.portrait_id is not None:
+        if not PORTRAIT_ID_RE.match(req.portrait_id):
+            raise HTTPException(status_code=422, detail="Unknown portrait.")
+        avatar_url = f"{PORTRAIT_URL_PREFIX}{req.portrait_id}.jpg"
+
+    meta = PROFILE_META.setdefault(current_user.user_id, {})
+    meta["avatar_url"] = avatar_url
+    await supabase.update_profile_avatar(current_user.user_id, avatar_url)
+    return UpdatePortraitResponse(status="ok", avatar_url=avatar_url)

@@ -34,7 +34,7 @@ Traitorous provides a unified global search command palette (`Cmd+K` / `Ctrl+K` 
 ## 3. User Profile Page (`/profile` & `/users/:username`)
 
 - **Self-Profile Navigation**: Signed-in users can open **My Profile** from `AccountDropdownMenu`, routing to `/profile`.
-- **Profile Header**: Shows avatar/monogram, display name, `@username` handle, join date, and a contextual CTA: **Edit Profile** (opens Account Settings) when `is_self` is true, or **Invite to Game** (copying an invite link for an open room or hosting a new campaign) otherwise.
+- **Profile Header**: Shows avatar/monogram, display name, `@username` handle, join date, and a contextual CTA: **Edit Profile** (routes to `/settings`, `AccountSettingsPage.tsx`) when `is_self` is true, or **Invite to Game** (copying an invite link for an open room or hosting a new campaign) otherwise.
 - **Career Statistics Grid**: Aggregated across completed multiplayer campaigns using resolved turn history (`engine/profile_service.py` + `storage/completed_stats.py`):
   - **Games Played** & **Win Rate** (Solos & Draws)
   - **Survival Rate** (completed with $\ge 1$ supply center)

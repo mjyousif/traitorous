@@ -101,9 +101,11 @@ export function AccountDropdownMenu({
       ? 'Lobby'
       : viewMode === 'profile'
         ? 'Profile'
-        : isInSoloDraft
-          ? 'Solo Sandbox'
-          : (activeGameSummary?.name ?? 'Current Match');
+        : viewMode === 'settings'
+          ? 'Settings'
+          : isInSoloDraft
+            ? 'Solo Sandbox'
+            : (activeGameSummary?.name ?? 'Current Match');
 
   const triggerTitle = authUser ? authUser.displayName : 'Guest Mode';
   const trimmedFullName = authUser?.fullName?.trim() || '';
@@ -231,6 +233,21 @@ export function AccountDropdownMenu({
                   </button>
                 )}
 
+                {authUser && onOpenAccount && (
+                  <button
+                    type="button"
+                    data-testid="account-menu-account-settings"
+                    className={popoverStyles.menuItem}
+                    onClick={() => {
+                      closeMenu();
+                      onOpenAccount();
+                    }}
+                  >
+                    <UserCog size={15} className={popoverStyles.menuItemIcon} />
+                    <span>Account Settings</span>
+                  </button>
+                )}
+
                 {inGame && (
                   <button
                     type="button"
@@ -250,21 +267,6 @@ export function AccountDropdownMenu({
                         styles.accountMenuChevron,
                       )}
                     />
-                  </button>
-                )}
-
-                {authUser && onOpenAccount && (
-                  <button
-                    type="button"
-                    data-testid="account-menu-account-settings"
-                    className={popoverStyles.menuItem}
-                    onClick={() => {
-                      closeMenu();
-                      onOpenAccount();
-                    }}
-                  >
-                    <UserCog size={15} className={popoverStyles.menuItemIcon} />
-                    <span>Account Settings</span>
                   </button>
                 )}
 
