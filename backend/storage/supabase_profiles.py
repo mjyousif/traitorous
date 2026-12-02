@@ -106,3 +106,120 @@ async def upsert_profile_display_name(
         client=client,
         json_payload=payload,
     )
+
+
+def _escape_ilike(value: str) -> str:
+    """Escape PostgREST `ilike` wildcard characters (`*`, `%`, `_`, `\\`)."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").replace("*", "")
+
+
+def _parse_profile_rows(rows: object) -> list[dict[str, str | None]]:
+    if not isinstance(rows, list):
+        return []
+    out: list[dict[str, str | None]] = []
+    for r in rows:
+        if not isinstance(r, dict) or not r.get("id"):
+            continue
+        raw_name = r.get("display_name")
+        clean = (raw_name or "").strip() if isinstance(raw_name, str) else ""
+        if not clean or "@" in clean:
+            continue
+        out.append(
+            {
+                "id": str(r["id"]),
+                "display_name": clean,
+                "avatar_url": r.get("avatar_url") if isinstance(r.get("avatar_url"), str) else None,
+                "created_at": r.get("created_at") if isinstance(r.get("created_at"), str) else None,
+            }
+        )
+    return out
+
+
+async def load_profiles_metadata_from_db(
+    client: httpx.AsyncClient | None = None,
+) -> list[dict[str, str | None]]:
+    """Load id, display_name, avatar_url, and created_at from public.profiles."""
+    if not is_persistence_enabled():
+        return []
+    url = f"{get_supabase_url()}/rest/v1/profiles?select=id,display_name,avatar_url,created_at"
+    start = time.perf_counter()
+    try:
+        resp = await _execute_http("get", url, get_headers(), client=client)
+        if resp.status_code != 200:
+            record_supabase_query(
+                "load_profiles_meta", "error", resp.status_code, _elapsed_ms(start)
+            )
+            return []
+        parsed = _parse_profile_rows(resp.json())
+        record_supabase_query("load_profiles_meta", "ok", resp.status_code, _elapsed_ms(start))
+        return parsed
+    except Exception as ex:
+        record_supabase_query("load_profiles_meta", "error", 0, _elapsed_ms(start))
+        logger.warning("Supabase exception loading profiles metadata: %s", ex)
+        return []
+
+
+async def search_profiles_in_db(
+    query: str,
+    *,
+    limit: int = 10,
+    client: httpx.AsyncClient | None = None,
+) -> list[dict[str, str | None]]:
+    """Search public.profiles by display_name via trigram-indexed `ilike`."""
+    clean_q = query.strip()
+    if not is_persistence_enabled() or not clean_q:
+        return []
+    escaped = _escape_ilike(clean_q)
+    if not escaped:
+        return []
+    safe_limit = max(1, min(int(limit), 50))
+    url = (
+        f"{get_supabase_url()}/rest/v1/profiles"
+        f"?display_name=ilike.{quote(f'*{escaped}*', safe='')}"
+        f"&select=id,display_name,avatar_url,created_at&limit={safe_limit}"
+    )
+    start = time.perf_counter()
+    try:
+        resp = await _execute_http("get", url, get_headers(), client=client)
+        if resp.status_code != 200:
+            record_supabase_query("search_profiles", "error", resp.status_code, _elapsed_ms(start))
+            return []
+        parsed = _parse_profile_rows(resp.json())
+        record_supabase_query("search_profiles", "ok", resp.status_code, _elapsed_ms(start))
+        return parsed
+    except Exception as ex:
+        record_supabase_query("search_profiles", "error", 0, _elapsed_ms(start))
+        logger.warning("Supabase exception searching profiles: %s", ex)
+        return []
+
+
+async def load_profile_by_display_name_from_db(
+    display_name: str,
+    *,
+    client: httpx.AsyncClient | None = None,
+) -> list[dict[str, str | None]]:
+    """Lookup profile rows matching `display_name` case-insensitively."""
+    clean_name = display_name.strip()
+    if not is_persistence_enabled() or not clean_name or "@" in clean_name:
+        return []
+    escaped = _escape_ilike(clean_name)
+    url = (
+        f"{get_supabase_url()}/rest/v1/profiles"
+        f"?display_name=ilike.{quote(escaped, safe='')}"
+        f"&select=id,display_name,avatar_url,created_at&limit=5"
+    )
+    start = time.perf_counter()
+    try:
+        resp = await _execute_http("get", url, get_headers(), client=client)
+        if resp.status_code != 200:
+            record_supabase_query(
+                "lookup_profile_name", "error", resp.status_code, _elapsed_ms(start)
+            )
+            return []
+        parsed = _parse_profile_rows(resp.json())
+        record_supabase_query("lookup_profile_name", "ok", resp.status_code, _elapsed_ms(start))
+        return parsed
+    except Exception as ex:
+        record_supabase_query("lookup_profile_name", "error", 0, _elapsed_ms(start))
+        logger.warning("Supabase exception looking up profile '%s': %s", clean_name, ex)
+        return []

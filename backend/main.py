@@ -28,8 +28,10 @@ from api import (
     orders,
     press,
     sandbox,
+    search,
     seats,
     turns,
+    users,
     websocket,
 )
 from engine.order_utils import resolve_static_path
@@ -169,6 +171,8 @@ for http_router in (
     history,
     maps,
     press,
+    search,
+    users,
 ):
     app.include_router(http_router.router, dependencies=[Depends(saved_sandbox_guard)])
 app.include_router(internal.router)

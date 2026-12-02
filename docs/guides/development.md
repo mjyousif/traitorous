@@ -248,6 +248,7 @@ python scripts/e2e_runner.py run blunder
 python scripts/e2e_runner.py run retreats
 python scripts/e2e_runner.py run builds
 python scripts/e2e_runner.py run mobile
+python scripts/e2e_runner.py run search_and_profiles
 
 # Watch the browser interactively (headed mode):
 python scripts/e2e_runner.py run movement --headed

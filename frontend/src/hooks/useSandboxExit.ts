@@ -1,9 +1,10 @@
 import { type Dispatch, type SetStateAction, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
 import type { Power } from '../types/diplomacy';
+import type { ViewMode } from '../utils/viewMode';
 
 export interface SandboxExitOptions {
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   /** From `useSandboxSession`: the private copy's id while the player is in one. */
   sandboxGameId: string | null;
   playerPower: Power;

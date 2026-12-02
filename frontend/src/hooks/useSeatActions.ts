@@ -14,10 +14,9 @@ import {
   readStoredSoloSandboxId,
   writeStoredSoloSandboxId,
 } from '../utils/soloSandboxStorage';
+import { isBoardView, type ViewMode } from '../utils/viewMode';
 import { confirmAndDeleteLocalSandbox } from './seatActionHelpers';
 import type { AuthModalTab } from './useAuthSession';
-
-type ViewMode = 'lobby' | 'sandbox' | 'multiplayer';
 
 export interface SeatActionsOptions {
   viewMode: ViewMode;
@@ -107,7 +106,7 @@ export function useSeatActions({
     // A spectator holds no seat to come back to.
     const watching = viewMode === 'multiplayer' && !lockedPower;
     if (
-      viewMode !== 'lobby' &&
+      isBoardView(viewMode) &&
       !watching &&
       activeGameSummary &&
       !activeGameSummary.is_draft
@@ -168,7 +167,7 @@ export function useSeatActions({
   };
 
   const handleEnterSoloSandbox = async (event?: React.MouseEvent) => {
-    const isExportingBoard = viewMode !== 'lobby' && Boolean(activeGameId);
+    const isExportingBoard = isBoardView(viewMode) && Boolean(activeGameId);
     if (viewMode === 'multiplayer' && activeGameSummary) {
       const confirmLeave = await confirm(
         {

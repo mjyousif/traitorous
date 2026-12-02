@@ -8,14 +8,18 @@ import type {
   MultiplayerGameSummary,
   Power,
   ProvinceInfo,
+  SearchGameHit,
+  SearchUserHit,
   ValidationIssue,
 } from '../types/diplomacy';
+import type { ViewMode } from '../utils/viewMode';
 import { AdminActionWarningModal } from './admin/AdminActionWarningModal';
 import { AccountModal } from './auth/AccountModal';
 import { AuthModal } from './auth/AuthModal';
 import { GameOverModal } from './game/GameOverModal';
 import { SanityCheckModal } from './game/SanityCheckModal';
 import { SurrenderModal } from './game/SurrenderModal';
+import { SearchCommandModal } from './search/SearchCommandModal';
 import { SaveSandboxModal } from './tools/SaveSandboxModal';
 
 export interface AppModalsProps {
@@ -64,13 +68,19 @@ export interface AppModalsProps {
   /** From `useConfirm`. */
   confirmModal: ReactNode;
   /** Game Over Modal, from `useGameOverModal`. */
-  viewMode?: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode?: ViewMode;
   provinces?: Record<string, ProvinceInfo>;
   activeGameSummary?: MultiplayerGameSummary | null;
   gamePasscode?: string | null;
   gameOverModalOpen?: boolean;
   onCloseGameOverModal?: () => void;
   onReturnToLobby?: () => void;
+  /** Global Search command modal. */
+  searchModalOpen?: boolean;
+  onCloseSearchModal?: () => void;
+  onSelectSearchGame?: (hit: SearchGameHit) => void;
+  onSelectSearchUser?: (hit: SearchUserHit) => void;
+  onProfileUpdated?: () => void;
 }
 
 /**
@@ -119,6 +129,11 @@ export function AppModals({
   gameOverModalOpen = false,
   onCloseGameOverModal,
   onReturnToLobby,
+  searchModalOpen = false,
+  onCloseSearchModal,
+  onSelectSearchGame,
+  onSelectSearchUser,
+  onProfileUpdated,
 }: AppModalsProps) {
   return (
     <>
@@ -209,9 +224,18 @@ export function AppModals({
           setAuthUser(u);
           if (msg) triggerToast(msg);
           fetchGamesList();
+          onProfileUpdated?.();
         }}
         onSignOut={() => handleSignOut?.()}
       />
+      {onCloseSearchModal && onSelectSearchGame && onSelectSearchUser && (
+        <SearchCommandModal
+          isOpen={searchModalOpen}
+          onClose={onCloseSearchModal}
+          onSelectGame={onSelectSearchGame}
+          onSelectUser={onSelectSearchUser}
+        />
+      )}
       {confirmModal}
     </>
   );

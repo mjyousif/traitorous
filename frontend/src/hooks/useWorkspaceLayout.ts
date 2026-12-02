@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SheetSnap } from '../utils/sheetHelpers';
+import type { ViewMode } from '../utils/viewMode';
 
 /** Below 1200px (narrow desktop / landscape tablet), start with Tools collapsed for map room. */
 export const NARROW_DESKTOP_QUERY = '(max-width: 1199px)';
@@ -17,7 +18,7 @@ function getMediaQuery(query: string): MediaQueryList | null {
 }
 
 export interface WorkspaceLayoutOptions {
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   activeGameId: string;
   /** From `useCompactLayout()`: true on a phone. */
   isCompact: boolean;

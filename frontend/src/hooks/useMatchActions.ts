@@ -17,9 +17,10 @@ import type {
   ValidationIssue,
 } from '../types/diplomacy';
 import { turnLabel } from '../utils/timerHelpers';
+import type { ViewMode } from '../utils/viewMode';
 
 export interface MatchActionsOptions {
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   activeGameId: string;
   /** The seat this player holds in a multiplayer match. */
   lockedPower: Power | null;

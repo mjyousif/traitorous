@@ -1,1 +1,8 @@
-export type ViewMode = 'lobby' | 'sandbox' | 'multiplayer';
+export type ViewMode = 'lobby' | 'sandbox' | 'multiplayer' | 'profile';
+
+/** True when the player is looking at a game board (Solo Sandbox or Multiplayer). */
+export function isBoardView(
+  viewMode: ViewMode,
+): viewMode is 'sandbox' | 'multiplayer' {
+  return viewMode === 'sandbox' || viewMode === 'multiplayer';
+}
