@@ -1,0 +1,100 @@
+@layer components {
+  .passkeys-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #2e3545;
+  }
+
+  .passkeys-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .passkeys-hint,
+  .passkeys-empty,
+  .passkeys-notice {
+    margin: 0;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .passkeys-notice {
+    color: var(--gold-text);
+  }
+
+  .passkeys-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .passkey-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--radius-md);
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid #2e3545;
+  }
+
+  .passkey-icon {
+    flex-shrink: 0;
+    color: var(--gold-text);
+  }
+
+  .passkey-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .passkey-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.82rem;
+    color: var(--text-bright);
+  }
+
+  .passkey-meta {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+
+  .passkey-rename {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .passkey-rename-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 1px solid #3b4456;
+    background: var(--surface-deep);
+    color: var(--text-bright);
+    font-size: 0.8rem;
+  }
+
+  .passkey-rename-input:focus {
+    outline: none;
+    border-color: var(--gold-primary);
+  }
+}

@@ -73,6 +73,13 @@
     border: 1px solid rgba(59, 130, 246, 0.35);
   }
 
+  button.passkey-btn {
+    margin-bottom: 8px;
+    padding: 9px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
   .auth-oauth-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;

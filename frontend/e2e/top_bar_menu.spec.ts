@@ -150,11 +150,36 @@ test.describe('Unified Top Bar Dropdowns', () => {
       const mapNames = page.locator('.authentic-names-layer');
       await expect(mapNames.getByText('MAO', { exact: true })).toBeVisible();
       await expect(mapNames.getByText('BUR', { exact: true })).toBeVisible();
-      await expect(mapNames.getByText('Burgundy', { exact: true })).toHaveCount(0);
+      await expect(mapNames.getByText('Burgundy', { exact: true })).toHaveCount(
+        0,
+      );
       await rec.recordStep(page, '02b_territory_names_abbreviated');
       await panel.getByRole('radio', { name: /Full names/ }).click();
-      await expect(mapNames.getByText('Burgundy', { exact: true })).toBeVisible();
+      await expect(
+        mapNames.getByText('Burgundy', { exact: true }),
+      ).toBeVisible();
       await page.getByTestId('account-menu-back').click();
+
+      // Account Settings modal: username form and Sign Out. Passkeys need real Supabase,
+      // so local demo auth shows no passkey section.
+      await page.getByTestId('account-menu-account-settings').click();
+      const accountDialog = page.getByRole('dialog', {
+        name: 'Account Settings',
+      });
+      await expect(accountDialog).toBeVisible();
+      await expect(accountDialog.getByLabel('Public Username')).toHaveValue(
+        USER.displayName,
+      );
+      await expect(
+        accountDialog.getByRole('button', { name: 'Sign Out' }),
+      ).toBeVisible();
+      await expect(page.getByTestId('account-passkeys')).toHaveCount(0);
+      await rec.recordStep(page, '02c_account_settings_open');
+      await accountDialog
+        .getByRole('button', { name: 'Close account modal' })
+        .click();
+      await expect(accountDialog).toHaveCount(0);
+      if (!(await panel.isVisible())) await trigger.click();
 
       // Switch Game list (with inline current game subtext)
       await expect(page.getByTestId('switch-game-current')).toHaveText(
