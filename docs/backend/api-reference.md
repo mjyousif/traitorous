@@ -46,6 +46,7 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | `POST` | `/api/games/{game_id}/acknowledge-game-over` | Stamp `game_over_seen_at` for the calling seated participant | *None* | `{ ok, game_over_seen_at, summary }` |
 | `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<uuid>`), or export `?source_game_id=` into a fresh draft | *None* | `MultiplayerGameSummary` |
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token) | `UpdateProfileRequest` | `UpdateProfileResponse` |
+| `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
 | `GET` | `/api/search` | Unified global search (`q`, `type`, `limit`) across Games, Users, and extensible Maps with private-game filtering | Query: `q`, `type`, `limit` | `GlobalSearchResponse` |
 | `GET` | `/api/users/me/profile` | Signed-in caller's own profile with career stats and paginated historical games (`401` without a token; `shared_games` omitted) | Query: `page`, `page_size` | `UserProfileResponse` |
 | `GET` | `/api/users/{username}/profile` | Public or viewer-aware user profile with career stats, shared games (`!is_self`), and paginated historical games (`404` if missing) | Query: `page`, `page_size` | `UserProfileResponse` |
@@ -371,6 +372,24 @@ Updates the signed-in caller's public `display_name` (2–24 characters, `@` rej
   "status": "ok",
   "display_name": "Metternich",
   "updated_games": 2
+}
+```
+
+### `PUT /api/account/portrait`
+Sets or clears the signed-in caller's profile `avatar_url` using a bundled public-domain WWI leader portrait ID (`^[a-z0-9_]{1,40}$`, resolving to `/portraits/<portrait_id>.jpg`), or `null` to remove it. Requires a valid Bearer token (`401` otherwise; `422` on invalid `portrait_id`). Updates the in-memory `PROFILE_META` cache and persists `avatar_url` to `public.profiles` in Supabase.
+
+#### Request (`UpdatePortraitRequest`):
+```json
+{
+  "portrait_id": "pershing"
+}
+```
+
+#### Response (`UpdatePortraitResponse`):
+```json
+{
+  "status": "ok",
+  "avatar_url": "/portraits/pershing.jpg"
 }
 ```
 

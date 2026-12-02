@@ -123,6 +123,26 @@ async def ensure_profile_loaded(user_id: str | None) -> None:
         PROFILE_NAMES[user_id] = clean
 
 
+async def ensure_profile_meta_loaded(user_id: str | None) -> None:
+    """Populate `PROFILE_META[user_id]` (and name if missing) on demand from `public.profiles`."""
+    if (
+        not is_valid_uuid(user_id)
+        or user_id in PROFILE_META
+        or not supabase.is_persistence_enabled()
+    ):
+        return
+    row = await supabase.load_profile_row_from_db(user_id)  # type: ignore[arg-type]
+    if not row or not user_id:
+        return
+    PROFILE_META[user_id] = {
+        "avatar_url": row.get("avatar_url"),
+        "created_at": row.get("created_at"),
+    }
+    clean = sanitize_public_name(row.get("display_name"))
+    if clean:
+        PROFILE_NAMES.setdefault(user_id, clean)
+
+
 def collect_known_users(
     summaries: Mapping[str, MultiplayerGameSummary],
 ) -> dict[str, ProfileRecord]:

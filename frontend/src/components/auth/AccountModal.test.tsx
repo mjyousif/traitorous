@@ -20,6 +20,11 @@ vi.mock('./PasskeysSection', () => ({
   PasskeysSection: () => <div data-testid="account-passkeys" />,
 }));
 
+// Its own tests cover it; here it only needs to render.
+vi.mock('./PortraitPicker', () => ({
+  PortraitPicker: () => <div data-testid="account-portrait" />,
+}));
+
 const mockedUpdate = vi.mocked(updateAccountDisplayName);
 
 const baseUser: AuthUser = {

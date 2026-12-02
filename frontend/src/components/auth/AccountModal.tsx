@@ -10,6 +10,7 @@ import fieldStyles from '../ui/FormField.module.css';
 import styles from './AccountModal.module.css';
 import authStyles from './AuthModal.module.css';
 import { PasskeysSection } from './PasskeysSection';
+import { PortraitPicker } from './PortraitPicker';
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -167,6 +168,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </span>
         </Button>
       </form>
+
+      {!onboarding && (
+        <PortraitPicker onChanged={(msg) => onUpdated(user, msg)} />
+      )}
 
       {/* Outside the form, so a passkey button never submits the username. */}
       {!onboarding && passkeysSupported() && <PasskeysSection />}

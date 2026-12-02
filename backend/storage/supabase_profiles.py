@@ -83,6 +83,39 @@ async def load_profile_name_from_db(
         return None
 
 
+async def load_profile_row_from_db(
+    user_id: str, client: httpx.AsyncClient | None = None
+) -> dict[str, str | None] | None:
+    """Load id, display_name, avatar_url, and created_at for a single user from public.profiles."""
+    if not is_persistence_enabled() or not is_valid_uuid(user_id):
+        return None
+
+    url = (
+        f"{get_supabase_url()}/rest/v1/profiles"
+        f"?id=eq.{quote(user_id, safe='')}"
+        f"&select=id,display_name,avatar_url,created_at&limit=1"
+    )
+    start = time.perf_counter()
+    try:
+        resp = await _execute_http("get", url, get_headers(), client=client)
+        if resp.status_code != 200:
+            record_supabase_query("load_profile_row", "error", resp.status_code, _elapsed_ms(start))
+            logger.warning(
+                "Supabase profile row read failed (%s): HTTP %d %s",
+                user_id,
+                resp.status_code,
+                resp.text,
+            )
+            return None
+        parsed = _parse_profile_rows(resp.json())
+        record_supabase_query("load_profile_row", "ok", resp.status_code, _elapsed_ms(start))
+        return parsed[0] if parsed else None
+    except Exception as ex:
+        record_supabase_query("load_profile_row", "error", 0, _elapsed_ms(start))
+        logger.warning("Supabase exception loading profile row '%s': %s", user_id, ex)
+        return None
+
+
 async def upsert_profile_display_name(
     user_id: str, display_name: str, client: httpx.AsyncClient | None = None
 ) -> bool:
@@ -103,6 +136,27 @@ async def upsert_profile_display_name(
         headers,
         (200, 201, 204),
         "profile upsert",
+        client=client,
+        json_payload=payload,
+    )
+
+
+async def update_profile_avatar(
+    user_id: str, avatar_url: str | None, client: httpx.AsyncClient | None = None
+) -> bool:
+    """Persist (or clear, with None) a user's `avatar_url` in public.profiles."""
+    if not is_persistence_enabled() or not is_valid_uuid(user_id):
+        return False
+    url = f"{get_supabase_url()}/rest/v1/profiles?id=eq.{quote(user_id, safe='')}"
+    headers = {**get_headers(), "Prefer": "return=minimal"}
+    payload = {"avatar_url": avatar_url, "updated_at": datetime.now(timezone.utc).isoformat()}
+    return await _execute_write_op(
+        "update_profile_avatar",
+        "patch",
+        url,
+        headers,
+        (200, 204),
+        "profile avatar update",
         client=client,
         json_payload=payload,
     )
