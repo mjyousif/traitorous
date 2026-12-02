@@ -738,3 +738,34 @@ begin
   );
 end
 $$;
+
+-- 11. Verify pg_trgm extension and search/profile indexes after double replay.
+\i supabase/migrations/20261202000000_search_trgm_and_profile_indexes.sql
+\i supabase/migrations/20261202000000_search_trgm_and_profile_indexes.sql
+
+do $$
+declare
+  ext_count integer;
+  idx_count integer;
+begin
+  select count(*) into ext_count
+  from pg_extension
+  where extname = 'pg_trgm';
+  if ext_count <> 1 then
+    raise exception 'Expected pg_trgm extension to be installed';
+  end if;
+
+  select count(*) into idx_count
+  from pg_indexes
+  where schemaname = 'public'
+    and indexname in (
+      'idx_multiplayer_games_name_trgm',
+      'idx_profiles_display_name_trgm',
+      'idx_profiles_display_name_lower',
+      'idx_game_participants_user_game'
+    );
+  if idx_count <> 4 then
+    raise exception 'Expected all 4 search/profile indexes to exist, found %', idx_count;
+  end if;
+end
+$$;

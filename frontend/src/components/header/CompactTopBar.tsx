@@ -1,6 +1,7 @@
-import { ArrowLeft, Crown, Menu } from 'lucide-react';
+import { ArrowLeft, Crown, Menu, Search } from 'lucide-react';
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
+import { isBoardView } from '../../utils/viewMode';
 
 import { BrandEmblem } from '../ui/BrandEmblem';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
@@ -59,11 +60,14 @@ export function CompactTopBar({
   onSelectHistoryTurn,
   onStepHistoryTurn,
   onOpenGameOverModal,
+  onOpenSearch,
+  onOpenProfile,
   toolsOpen = false,
   onToggleTools,
   toolsToggleRef,
 }: CompactTopBarProps) {
-  const inGame = viewMode !== 'lobby';
+  const inGame = isBoardView(viewMode);
+  const inProfile = viewMode === 'profile';
 
   return (
     <header className={styles.compactTopBar} data-testid="compact-top-bar">
@@ -116,6 +120,21 @@ export function CompactTopBar({
             </button>
           )}
         </>
+      ) : inProfile ? (
+        <>
+          <button
+            type="button"
+            data-testid="compact-back-lobby-btn"
+            className={styles.compactBarIconBtn}
+            onClick={onBackToLobby}
+            aria-label="Back to lobby"
+          >
+            <ArrowLeft size={20} />
+          </button>
+          <div className={styles.compactBrand} data-testid="compact-brand">
+            <span className={styles.compactBrandTitle}>Envoy Profile</span>
+          </div>
+        </>
       ) : (
         <div className={styles.compactBrand} data-testid="compact-brand">
           <BrandEmblem
@@ -128,6 +147,17 @@ export function CompactTopBar({
       )}
 
       <div className={styles.compactRightActions}>
+        {onOpenSearch && (
+          <button
+            type="button"
+            data-testid="navbar-search-trigger"
+            className={styles.compactSearchBtn}
+            onClick={onOpenSearch}
+            aria-label="Search games and players"
+          >
+            <Search size={17} />
+          </button>
+        )}
         {inGame && (
           <GameSettingsMenu
             viewMode={viewMode}
@@ -159,6 +189,7 @@ export function CompactTopBar({
           onSignIn={onSignIn}
           onSignOut={onSignOut}
           onOpenAccount={onOpenAccount}
+          onOpenProfile={onOpenProfile}
           displayPrefs={displayPrefs}
           displayPrefsSaveState={displayPrefsSaveState}
           onChangeDisplayPrefs={onChangeDisplayPrefs}

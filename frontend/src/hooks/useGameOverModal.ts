@@ -7,9 +7,10 @@ import type {
   Power,
 } from '../types/diplomacy';
 import { getMyParticipant } from '../utils/gameOverHelpers';
+import { isBoardView, type ViewMode } from '../utils/viewMode';
 
 export interface UseGameOverModalOptions {
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   activeGameId: string;
   gameState: GameState | null;
   activeGameSummary: MultiplayerGameSummary | null;
@@ -61,7 +62,7 @@ export function useGameOverModal({
   };
 
   useEffect(() => {
-    if (viewMode === 'lobby') {
+    if (!isBoardView(viewMode)) {
       setGameOverModalOpen(false);
       prevGameRef.current = { gameId: activeGameId, winner: null };
       return;

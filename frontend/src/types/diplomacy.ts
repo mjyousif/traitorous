@@ -459,6 +459,19 @@ export interface SeedScenarioRequest {
 }
 
 export type {
+  CareerStats,
+  GlobalSearchResponse,
+  HistoricalGameEntry,
+  HistoricalGameResult,
+  HistoricalGamesPage,
+  SearchGameHit,
+  SearchMapHit,
+  SearchType,
+  SearchUserHit,
+  SharedGameEntry,
+  UserProfileResponse,
+} from './searchProfile';
+export type {
   CampaignAward,
   CampaignStatsResponse,
   PowerStats,

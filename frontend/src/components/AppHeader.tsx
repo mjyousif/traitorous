@@ -11,12 +11,13 @@ import type {
 } from '../types/diplomacy';
 import type { DisplayPrefs } from '../utils/displayPrefs';
 import { filterAndSortMyGames } from '../utils/heroGame';
+import type { ViewMode } from '../utils/viewMode';
 import styles from './AppHeader.module.css';
 import { CompactTopBar } from './header/CompactTopBar';
 import { TopHeader, type TopHeaderProps } from './header/TopHeader';
 
 export interface AppHeaderProps {
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   isCompact: boolean;
   gameState: GameState;
   activeGameId: string;
@@ -59,6 +60,8 @@ export interface AppHeaderProps {
   onSelectHistoryTurn?: (index: number | null) => void;
   onStepHistoryTurn?: (delta: -1 | 1) => void;
   onOpenGameOverModal?: () => void;
+  onOpenSearch?: () => void;
+  onOpenProfile?: () => void;
 }
 
 /**
@@ -107,6 +110,8 @@ export function AppHeader({
   onSelectHistoryTurn,
   onStepHistoryTurn,
   onOpenGameOverModal,
+  onOpenSearch,
+  onOpenProfile,
 }: AppHeaderProps) {
   const myGames = filterAndSortMyGames(games, authUser);
   const isLockedPowerSurrendered = Boolean(
@@ -159,6 +164,8 @@ export function AppHeader({
     onSelectHistoryTurn,
     onStepHistoryTurn,
     onOpenGameOverModal,
+    onOpenSearch,
+    onOpenProfile,
   };
 
   return (

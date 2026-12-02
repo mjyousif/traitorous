@@ -141,6 +141,7 @@ erDiagram
 - **Authoritative Profiles & No-PII Constraints**: SQL `CHECK` constraints forbid `@` tokens in `creator_guest_id`, `guest_id`, and `guest_display_name`, and forbid storing `guest_display_name` on registered UUID seats. Registered display names live exclusively in `public.profiles` (`handle_new_user()` defaults invalid/email metadata to `'Envoy'`, enforced by `profiles_display_name_valid`).
 - **Optimistic Concurrency (`state_revision` & `board_revision`)**: `state_revision` increments on every authoritative state mutation; `board_revision` (inside `game_state`) increments on board/turn changes and is checked by `POST /api/admin/board-edit`.
 - **Canonical Columns Only**: Deprecated Phase 1 columns (`summary`, `history`, `press`, `is_sandbox`, `is_private`) and legacy wrapped `game_state.state` envelopes were removed in the Phase 2 contract migration (`20261129000000`).
+- **Search & Profile Indexes (`20261202000000`)**: `pg_trgm` powers GIN trigram indexes on `public.multiplayer_games(name)` (`idx_multiplayer_games_name_trgm`) and `public.profiles(display_name)` (`idx_profiles_display_name_trgm`), paired with `idx_profiles_display_name_lower` for case-insensitive profile lookups and `idx_game_participants_user_game` `(user_id, game_id) WHERE user_id IS NOT NULL` for fast shared/completed match discovery.
 
 ---
 
