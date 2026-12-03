@@ -98,6 +98,25 @@ describe('MapNamesLayer', () => {
     ]);
   });
 
+  it('shifts only the abbreviation of a name that has an abbreviation offset', () => {
+    const table = { ALB: info('ALB', 'Albania', 'LAND') };
+    const groupOf = (root: Element, label: string) =>
+      [...root.querySelectorAll('text')]
+        .find((t) => t.textContent === label)
+        ?.parentElement?.getAttribute('transform');
+    const origin = (transform: string | null | undefined) =>
+      (transform?.match(/translate\(([-\d.]+), ([-\d.]+)\)/) ?? [])
+        .slice(1)
+        .map(Number);
+
+    const [fx, fy] = origin(groupOf(lines(table), 'Albania'));
+    const [ax, ay] = origin(
+      groupOf(lines(withTerritoryNames(table, 'abbreviated')), 'ALB'),
+    );
+    expect(ax).toBeCloseTo(fx - 2.5);
+    expect(ay).toBeCloseTo(fy - 2.5);
+  });
+
   it('keeps coast tags for every style', () => {
     for (const style of PIECE_STYLES) {
       const { container } = render(

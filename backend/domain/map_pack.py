@@ -145,6 +145,9 @@ class MapNamePlacementDef(_CamelModel):
     size: float
     spacing: float | None = None
     wrap: MapNameWrapDef | None = None
+    # Map-unit shift [dx, dy] applied only to the abbreviation, for a code that
+    # sits better somewhere slightly different from the full name.
+    abbreviation_offset: tuple[float, float] | None = None
 
 
 class ProvinceStyleDef(_CamelModel):

@@ -88,10 +88,14 @@ export const MapNamesLayer = memo<{
               }
             : placement;
         const lines = nameLines(shown, setAt);
+        // A code may sit a little apart from where the full name is centred.
+        const [dx, dy] = (abbreviated && placement.abbreviationOffset) || [
+          0, 0,
+        ];
         return (
           <g
             key={`name_${geom.id}`}
-            transform={`translate(${placement.x}, ${placement.y}) rotate(${placement.angle})`}
+            transform={`translate(${placement.x + dx}, ${placement.y + dy}) rotate(${placement.angle})`}
           >
             {lines.map((line) => (
               <text

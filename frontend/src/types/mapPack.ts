@@ -139,6 +139,8 @@ export interface MapNamePlacement {
   size: number;
   spacing?: number;
   wrap?: MapNameWrap;
+  /** Map-unit shift [dx, dy] applied only when the abbreviation is shown. */
+  abbreviationOffset?: [number, number];
 }
 
 export interface ProvinceStyle {
