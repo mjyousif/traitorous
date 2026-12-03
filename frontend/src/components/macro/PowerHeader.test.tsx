@@ -235,15 +235,12 @@ describe('PowerHeader', () => {
       />,
     ).container;
 
-  it('panel: full power name, unit and center counts, and a collapse button', () => {
-    const onToggleCollapse = vi.fn();
-    const c = header({ onToggleCollapse });
+  it('panel: full power name without compact subtext', () => {
+    const c = header();
     expect(
       c.querySelector('[data-testid="power-banner-title"]'),
     ).toHaveTextContent('French Republic');
     expect(c.querySelector('[data-testid="power-banner-sub"]')).toBeNull();
-    fireEvent.click(screen.getByTestId('macro-sidebar-collapse-btn'));
-    expect(onToggleCollapse).toHaveBeenCalledTimes(1);
   });
 
   it('flags are drawn at the size of each layout', () => {
@@ -257,19 +254,6 @@ describe('PowerHeader', () => {
     expect([sheet.getAttribute('width'), sheet.getAttribute('height')]).toEqual(
       ['24', '16'],
     );
-  });
-
-  it('panel: the collapse button says what it does', () => {
-    header({ onToggleCollapse: vi.fn() });
-    expect(screen.getByTestId('macro-sidebar-collapse-btn')).toHaveAttribute(
-      'title',
-      'Collapse Tactical Orders',
-    );
-  });
-
-  it('panel: leaves out the collapse button when nothing can collapse', () => {
-    header();
-    expect(screen.queryByTestId('macro-sidebar-collapse-btn')).toBeNull();
   });
 
   it('sheet: short name and status only, without counts', () => {

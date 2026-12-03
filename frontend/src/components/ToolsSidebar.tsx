@@ -1,11 +1,10 @@
-import { MessagesSquare, PanelLeftClose, Sliders, X } from 'lucide-react';
+import { MessagesSquare, Sliders, X } from 'lucide-react';
 import type React from 'react';
 import { useRef } from 'react';
 import { useOverlayFocusEscape } from '../hooks/useOverlayFocusEscape';
 import { cx } from '../utils/cx';
 import styles from './ToolsSidebar.module.css';
 import { CollapsedRail } from './tools/CollapsedRail';
-import { MapControlsSection } from './tools/MapControlsSection';
 import { PressSection } from './tools/PressSection';
 import {
   PressUnreadBadge,
@@ -17,16 +16,14 @@ import type { ToolsSidebarProps } from './tools/toolsSidebarProps';
 import { Button } from './ui/Button';
 import scrollbarStyles from './ui/Scrollbars.module.css';
 import chromeStyles from './ui/SidebarChrome.module.css';
+import { SidebarCornerToggle } from './ui/SidebarCornerToggle';
 
 export type { ToolsSidebarProps };
 
 export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
   collapsed,
   onToggleCollapse,
-  zoomPercent,
-  onZoomIn,
-  onZoomOut,
-  onResetCamera,
+  cameraPosition = 'top-left',
   activePower,
   onSelectPower,
   ownership,
@@ -87,15 +84,19 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
       role={isDrawer ? 'dialog' : undefined}
       aria-modal={isDrawer ? true : undefined}
     >
+      {!isDrawer &&
+        cameraPosition !== 'top-left' &&
+        cameraPosition !== 'bottom-left' && (
+          <SidebarCornerToggle
+            side="left"
+            collapsed={isCollapsedPanel}
+            onToggle={onToggleCollapse}
+          />
+        )}
       {isCollapsedPanel ? (
         <CollapsedRail
           onToggleCollapse={onToggleCollapse}
-          zoomPercent={zoomPercent}
-          onZoomIn={onZoomIn}
-          onZoomOut={onZoomOut}
-          onResetCamera={onResetCamera}
-          sandboxMode={sandboxMode}
-          onToggleSandboxMode={onToggleSandboxMode}
+          cameraPosition={cameraPosition}
         />
       ) : (
         <>
@@ -105,7 +106,7 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               <Sliders size={16} className={chromeStyles.panelHeaderIcon} />
               <h3>CHANCELLERY TOOLS</h3>
             </div>
-            {isDrawer ? (
+            {isDrawer && (
               <button
                 ref={closeButtonRef}
                 type="button"
@@ -119,32 +120,11 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               >
                 <X size={20} />
               </button>
-            ) : (
-              <button
-                type="button"
-                data-testid="tools-sidebar-collapse-btn"
-                className={chromeStyles.sidebarCollapseToggleBtn}
-                onClick={onToggleCollapse}
-                title="Collapse Tools Sidebar"
-              >
-                <PanelLeftClose size={16} />
-              </button>
             )}
           </div>
 
           <div className={cx(styles.toolsSidebarContent, scrollbarStyles.thin)}>
-            {/* 2. CAMERA & MAP CONTROLS */}
-            {/* Phones zoom with the buttons on the map instead. */}
-            {!isDrawer && (
-              <MapControlsSection
-                zoomPercent={zoomPercent}
-                onZoomIn={onZoomIn}
-                onZoomOut={onZoomOut}
-                onResetCamera={onResetCamera}
-              />
-            )}
-
-            {/* 3. GREAT POWERS STANDING & SELECTION */}
+            {/* GREAT POWERS STANDING & SELECTION */}
             <StandingsSection
               activePower={activePower}
               onSelectPower={onSelectPower}

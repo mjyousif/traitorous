@@ -74,4 +74,10 @@
     color: var(--danger-light);
     margin-top: 6px;
   }
+
+  /* Reserves top space on the 44px collapsed rail when MapCameraBar sits in top-right mode. */
+  .railStripClearance {
+    height: 134px;
+    flex-shrink: 0;
+  }
 }

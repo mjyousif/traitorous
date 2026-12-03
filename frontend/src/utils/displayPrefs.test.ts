@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  CAMERA_POSITION_LABELS,
+  CAMERA_POSITIONS,
   DEFAULT_DISPLAY_PREFS,
   type DisplayPrefs,
   PIECE_STYLE_LABELS,
@@ -19,6 +21,7 @@ const FLAGS_AND_TANKS: DisplayPrefs = {
   unitMark: 'vehicles',
   uiSpacing: 'normal',
   territoryNames: 'full',
+  cameraPosition: 'top-right',
   soundNotifications: true,
 };
 const CLASSIC_LETTERS: DisplayPrefs = {
@@ -26,6 +29,7 @@ const CLASSIC_LETTERS: DisplayPrefs = {
   unitMark: 'letters',
   uiSpacing: 'compact',
   territoryNames: 'abbreviated',
+  cameraPosition: 'top-left',
   soundNotifications: false,
 };
 
@@ -46,6 +50,7 @@ describe('sanitizeDisplayPrefs', () => {
             unitMark,
             uiSpacing,
             territoryNames: 'full',
+            cameraPosition: 'top-left',
             soundNotifications: true,
           });
         }
@@ -67,6 +72,7 @@ describe('sanitizeDisplayPrefs', () => {
       unitMark: 'vehicles',
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
+      cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
     });
     expect(sanitizeDisplayPrefs({ pieceStyle: 'flags' })).toEqual({
@@ -74,6 +80,7 @@ describe('sanitizeDisplayPrefs', () => {
       unitMark: DEFAULT_DISPLAY_PREFS.unitMark,
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
+      cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
     });
   });
@@ -85,6 +92,23 @@ describe('sanitizeDisplayPrefs', () => {
     expect(
       sanitizeDisplayPrefs({ territoryNames: 'tiny' }).territoryNames,
     ).toBe('full');
+  });
+
+  it('keeps any camera position choice and repairs a bad one', () => {
+    for (const pos of [
+      'top-left',
+      'top-right',
+      'bottom-left',
+      'bottom-right',
+      'hidden',
+    ] as const) {
+      expect(sanitizeDisplayPrefs({ cameraPosition: pos }).cameraPosition).toBe(
+        pos,
+      );
+    }
+    expect(
+      sanitizeDisplayPrefs({ cameraPosition: 'center' }).cameraPosition,
+    ).toBe('top-left');
   });
 
   it('drops fields it does not recognise', () => {
@@ -104,6 +128,9 @@ describe('option labels', () => {
     );
     expect(Object.keys(UI_SPACING_LABELS).sort()).toEqual(
       [...UI_SPACINGS].sort(),
+    );
+    expect(Object.keys(CAMERA_POSITION_LABELS).sort()).toEqual(
+      [...CAMERA_POSITIONS].sort(),
     );
   });
 });

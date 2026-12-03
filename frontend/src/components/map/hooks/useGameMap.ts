@@ -462,6 +462,7 @@ export function useGameMap(
     occupiedProvinces,
     cameraRef,
     zoomAboutCentre,
+    stepZoom,
     resetCamera,
     gestures,
     dragMovedRef,

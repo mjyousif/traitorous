@@ -27,6 +27,7 @@ import { useOpeningsPanel } from './macro/useOpeningsPanel';
 import { usePanelCardScroll } from './macro/usePanelCardScroll';
 import scrollbarStyles from './ui/Scrollbars.module.css';
 import chromeStyles from './ui/SidebarChrome.module.css';
+import { SidebarCornerToggle } from './ui/SidebarCornerToggle';
 
 export type { MacroSidebarProps } from './macro/macroSidebarProps';
 
@@ -66,6 +67,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
   lobbyStatus,
   collapsed = false,
   onToggleCollapse,
+  cameraPosition = 'top-left',
   variant = 'panel',
   sheetSnap = 'peek',
   onSheetSnapChange,
@@ -285,6 +287,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         onSheetSnapChange={onSheetSnapChange}
         collapsed={collapsed}
         onToggleCollapse={onToggleCollapse}
+        cameraPosition={cameraPosition}
         provinces={provinces}
         orders={orders}
         ownership={ownership}
@@ -304,6 +307,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         onSheetSnapChange={onSheetSnapChange}
         collapsed={collapsed}
         onToggleCollapse={onToggleCollapse}
+        cameraPosition={cameraPosition}
         activePower={activePower}
         progress={progress}
         settings={turnClockSettings}
@@ -321,10 +325,20 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         data-testid="macro-sidebar-collapsed"
         aria-label="Tactical Orders Collapsed"
       >
+        {onToggleCollapse &&
+          cameraPosition !== 'top-right' &&
+          cameraPosition !== 'bottom-right' && (
+            <SidebarCornerToggle
+              side="right"
+              collapsed={true}
+              onToggle={onToggleCollapse}
+            />
+          )}
         <CollapsedRail
           activePower={activePower}
           progress={progress}
           onToggleCollapse={onToggleCollapse}
+          cameraPosition={cameraPosition}
         />
       </aside>
     );
@@ -337,6 +351,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         sheetSnap={sheetSnap}
         onSheetSnapChange={onSheetSnapChange}
         onToggleCollapse={onToggleCollapse}
+        cameraPosition={cameraPosition}
         historyTurn={historyTurn}
         historyLabel={historyLabel ?? ''}
         historyIsAdmin={historyIsAdmin}
@@ -407,6 +422,15 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
       data-spectating={spectator ? 'true' : undefined}
       aria-label="Tactical Command & Orders"
     >
+      {onToggleCollapse &&
+        cameraPosition !== 'top-right' &&
+        cameraPosition !== 'bottom-right' && (
+          <SidebarCornerToggle
+            side="right"
+            collapsed={false}
+            onToggle={onToggleCollapse}
+          />
+        )}
       {lockBar}
       {/* 1. ACTIVE POWER HEADER & TELEMETRY */}
       <div
@@ -422,7 +446,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
           isSurrendered={isSurrendered}
           isFinalized={isFinalized}
           locked={locked}
-          onToggleCollapse={onToggleCollapse}
         />
 
         {/* Quick Command Bar */}

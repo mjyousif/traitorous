@@ -56,6 +56,7 @@ function Toggle() {
     <MacroSidebar
       {...baseProps()}
       collapsed={collapsed}
+      cameraPosition="top-left"
       onToggleCollapse={() => setCollapsed((c) => !c)}
     />
   );
@@ -330,16 +331,22 @@ describe('MacroSidebar panel', () => {
   });
 
   describe('collapsing', () => {
-    it('has a collapse button when it can collapse', () => {
+    it('has a collapse button when cameraPosition is top-left', () => {
       const onToggleCollapse = vi.fn();
-      sidebar({ onToggleCollapse });
+      sidebar({ onToggleCollapse, cameraPosition: 'top-left' });
       fireEvent.click(screen.getByTestId('macro-sidebar-collapse-btn'));
       expect(onToggleCollapse).toHaveBeenCalledTimes(1);
+    });
+
+    it('omits the corner collapse button when cameraPosition is top-right', () => {
+      sidebar({ onToggleCollapse: vi.fn(), cameraPosition: 'top-right' });
+      expect(screen.queryByTestId('macro-sidebar-collapse-btn')).toBeNull();
     });
 
     it('shows the rail when collapsed', () => {
       const { container } = sidebar({
         collapsed: true,
+        cameraPosition: 'top-left',
         onToggleCollapse: vi.fn(),
       });
       const aside = container.querySelector('aside') as HTMLElement;
@@ -630,6 +637,7 @@ describe('MacroSidebar sheet', () => {
     const onClose = vi.fn();
     sidebar({
       onToggleCollapse: vi.fn(),
+      cameraPosition: 'top-left',
       turnClockSettings: {
         isOpen: true,
         onClose,
@@ -761,6 +769,7 @@ describe('MacroSidebar sheet', () => {
     const onStateUpdated = vi.fn();
     sidebar({
       onToggleCollapse: vi.fn(),
+      cameraPosition: 'top-left',
       turnClockSettings: {
         isOpen: true,
         onClose: vi.fn(),

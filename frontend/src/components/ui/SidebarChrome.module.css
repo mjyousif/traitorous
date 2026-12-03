@@ -42,7 +42,7 @@
   }
 
   .panel-header {
-    padding: 10px 14px;
+    padding: 12px 14px;
     background: #1f2530;
     border-bottom: 1px solid #2d3646;
     display: flex;
@@ -90,6 +90,66 @@
     background: #2b3544;
     color: var(--text-soft);
     border-color: var(--text-dim);
+  }
+
+  /* Floating collapse/expand button aligned with the sidebar header on both sides. */
+  .sidebar-corner-toggle {
+    position: absolute;
+    top: 8px;
+    z-index: var(--z-sidebar);
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(23, 27, 34, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border-slate);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-popover);
+    color: var(--text-subtle);
+    cursor: pointer;
+    transition: var(--transition-fast);
+  }
+
+  .sidebar-corner-toggle[data-side="left"] {
+    left: calc(100% + 8px);
+  }
+
+  .sidebar-corner-toggle[data-side="right"] {
+    right: calc(100% + 8px);
+  }
+
+  .sidebar-corner-toggle:hover {
+    background: #232b38;
+    color: var(--text-soft);
+    border-color: #3b4759;
+  }
+
+  .sidebar-shell[data-collapsed="true"] .sidebar-corner-toggle {
+    position: static;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    backdrop-filter: none;
+    color: var(--text-subtle);
+    box-shadow: none;
+  }
+
+  .sidebar-shell[data-collapsed="true"] .sidebar-corner-toggle:hover {
+    background: #232b38;
+    color: var(--text-soft);
+    border-color: #3b4759;
+  }
+
+  .sidebar-corner-toggle:focus-visible {
+    outline: 2px solid var(--info-sky);
+    outline-offset: -2px;
   }
 
   .sidebar-rail-btn {

@@ -134,6 +134,7 @@ describe('HistoryTurnPanel', () => {
         historyPowers={[]}
         provinces={PROVINCES}
         onToggleCollapse={onToggleCollapse}
+        cameraPosition="top-left"
       />,
     );
 

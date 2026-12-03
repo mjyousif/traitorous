@@ -1,7 +1,6 @@
 import {
   ChevronDown,
   ChevronUp,
-  PanelRightClose,
   Pencil,
   ShieldAlert,
   Undo2,
@@ -10,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Order, Power, ProvinceInfo, Unit } from '../../types/diplomacy';
 import type { StagedChangeEntry } from '../../utils/adminHelpers';
 import { cx } from '../../utils/cx';
+import type { CameraPosition } from '../../utils/displayPrefs';
 import type { OrderProgress } from '../../utils/orderProgress';
 import type { SheetSnap } from '../../utils/sheetHelpers';
 import type { DirectEditMapHandlers } from '../GameMap';
@@ -19,6 +19,7 @@ import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import chromeStyles from '../ui/SidebarChrome.module.css';
+import { SidebarCornerToggle } from '../ui/SidebarCornerToggle';
 import styles from './AdminDirectEditSidebar.module.css';
 import adminSidebarStyles from './AdminSidebar.module.css';
 import { CollapsedRail } from './CollapsedRail';
@@ -29,6 +30,7 @@ export interface AdminDirectEditSidebarProps {
   onSheetSnapChange?: (snap: SheetSnap) => void;
   collapsed: boolean;
   onToggleCollapse?: () => void;
+  cameraPosition?: CameraPosition;
   provinces: Record<string, ProvinceInfo>;
   orders: Record<string, Order>;
   ownership: Record<string, Power>;
@@ -48,6 +50,7 @@ export function AdminDirectEditSidebar({
   onSheetSnapChange,
   collapsed,
   onToggleCollapse,
+  cameraPosition = 'top-left',
   provinces,
   orders,
   ownership,
@@ -325,10 +328,21 @@ export function AdminDirectEditSidebar({
         data-collapsed="true"
         aria-label="Edit Board Collapsed"
       >
+        {onToggleCollapse &&
+          cameraPosition !== 'top-right' &&
+          cameraPosition !== 'bottom-right' && (
+            <SidebarCornerToggle
+              side="right"
+              collapsed={true}
+              onToggle={onToggleCollapse}
+              title="Expand Edit Board"
+            />
+          )}
         <CollapsedRail
           activePower={activePower}
           progress={progress}
           onToggleCollapse={onToggleCollapse}
+          cameraPosition={cameraPosition}
           adminMode="direct-edit"
           stagedChangesCount={stagedChanges.length}
         />
@@ -348,6 +362,17 @@ export function AdminDirectEditSidebar({
       data-testid="macro-sidebar"
       aria-label="Edit Board"
     >
+      {onToggleCollapse &&
+        cameraPosition !== 'top-right' &&
+        cameraPosition !== 'bottom-right' && (
+          <SidebarCornerToggle
+            side="right"
+            collapsed={false}
+            onToggle={onToggleCollapse}
+            title="Collapse Right Sidebar"
+            ariaLabel="Collapse Right Sidebar"
+          />
+        )}
       <div
         className={cx(
           macroStyles.activePowerBanner,
@@ -356,17 +381,6 @@ export function AdminDirectEditSidebar({
         style={{ borderLeft: '4px solid #b91c1c' }}
       >
         <div className={adminSidebarStyles.adminSidebarHeaderRow}>
-          {onToggleCollapse && (
-            <button
-              type="button"
-              className={chromeStyles.sidebarCollapseToggleBtn}
-              onClick={onToggleCollapse}
-              title="Collapse Right Sidebar"
-              aria-label="Collapse Right Sidebar"
-            >
-              <PanelRightClose size={15} />
-            </button>
-          )}
           <div
             className={adminSidebarStyles.adminSidebarTitle}
             data-testid="admin-sidebar-title"
