@@ -25,7 +25,9 @@
       "fontStyle": "italic",
       "fontWeight": 400,
       "uppercase": true,
-      "halo": false
+      "halo": false,
+      "abbreviationSize": 12.8,
+      "abbreviationSpacing": 3
     },
     "IMPASSABLE": {
       "fontStyle": "normal",

@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { MAP_NAME_FONT } from '../../../data/mapTextMetrics';
+import { showsAbbreviations } from '../../../data/provinceAbbreviations';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { ProvinceInfo } from '../../../types/diplomacy';
 import type { MapNamePlacement } from '../../../types/mapPack';
@@ -60,6 +61,7 @@ export const MapNamesLayer = memo<{
     ? new Set(occupied.split(','))
     : null;
   const coastTagsSvg = style.coastTags.map((tag) => tag.svg).join('');
+  const abbreviated = showsAbbreviations(provinces);
 
   return (
     <g className="authentic-names-layer" pointerEvents="none">
@@ -76,7 +78,16 @@ export const MapNamesLayer = memo<{
         const shown = typography.uppercase
           ? pInfo.name.toUpperCase()
           : pInfo.name;
-        const lines = nameLines(shown, placement);
+        // Abbreviations of a type share one size, so "HEL" reads like "NTH".
+        const setAt =
+          abbreviated && typography.abbreviationSize
+            ? {
+                ...placement,
+                size: typography.abbreviationSize,
+                spacing: typography.abbreviationSpacing ?? placement.spacing,
+              }
+            : placement;
+        const lines = nameLines(shown, setAt);
         return (
           <g
             key={`name_${geom.id}`}

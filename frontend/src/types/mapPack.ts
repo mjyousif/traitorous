@@ -108,6 +108,10 @@ export interface NameTypography {
   fontWeight: number;
   uppercase: boolean;
   halo: boolean;
+  /** One size for every abbreviation of this type, whatever size its full name has. */
+  abbreviationSize?: number;
+  /** The letter spacing that goes with `abbreviationSize`. */
+  abbreviationSpacing?: number;
 }
 
 export interface PowerStyle {

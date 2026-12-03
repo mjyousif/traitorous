@@ -114,6 +114,10 @@ class NameTypographyDef(_CamelModel):
     font_weight: int
     uppercase: bool
     halo: bool
+    # One size and letter spacing for every abbreviation of this type, so short
+    # codes read alike even where the full names are set at different sizes.
+    abbreviation_size: float | None = None
+    abbreviation_spacing: float | None = None
 
 
 class PowerStyleDef(_CamelModel):

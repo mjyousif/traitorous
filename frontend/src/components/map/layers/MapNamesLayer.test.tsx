@@ -74,6 +74,30 @@ describe('MapNamesLayer', () => {
     expect(shown).not.toContain('ENGLISH');
   });
 
+  it('sets every sea abbreviation at one size, whatever its full name is set at', () => {
+    const seas = {
+      ...PROVINCES,
+      HEL: info('HEL', 'Helgoland Bight', 'SEA'),
+      BOT: info('BOT', 'Gulf of Bothnia', 'SEA'),
+    };
+    const sizeOf = (root: Element, label: string) =>
+      [...root.querySelectorAll('text')]
+        .find((t) => t.textContent === label)
+        ?.getAttribute('font-size');
+
+    const full = lines(seas);
+    expect(sizeOf(full, 'HELGOLAND')).not.toBe(sizeOf(full, 'NORTH SEA'));
+
+    const short = lines(withTerritoryNames(seas, 'abbreviated'));
+    const nth = sizeOf(short, 'NTH');
+    expect(nth).toBeTruthy();
+    expect(['HEL', 'BOT', 'ENG'].map((code) => sizeOf(short, code))).toEqual([
+      nth,
+      nth,
+      nth,
+    ]);
+  });
+
   it('keeps coast tags for every style', () => {
     for (const style of PIECE_STYLES) {
       const { container } = render(
