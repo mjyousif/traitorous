@@ -3,6 +3,7 @@
 import json
 import os
 import time
+from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import quote
 
@@ -337,6 +338,7 @@ class SupabaseMapStore:
             "geometry": geometry.model_dump(by_alias=True, exclude_none=True),
             "style": style.model_dump(by_alias=True, exclude_none=True),
             "openings": (openings or OpeningsLayer()).model_dump(by_alias=True, exclude_none=True),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
         }
         url = f"{get_supabase_url()}/rest/v1/map_packs?on_conflict=id"
         headers = {**get_headers(), "Prefer": "resolution=merge-duplicates,return=minimal"}

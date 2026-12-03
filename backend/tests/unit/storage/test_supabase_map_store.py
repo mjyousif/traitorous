@@ -201,3 +201,22 @@ def test_path_traversal_and_local_fallback(tmp_path: Path):
     client.get.return_value = httpx.Response(200, json=[])
     with patch.dict(os.environ, ENV), pytest.raises(MapNotFoundError):
         no_fallback.get_manifest("unknown_map")
+
+
+def test_upsert_map_pack_sets_updated_at_and_merge_duplicates():
+    manifest, nodes, geometry, style, openings = _sample_layers()
+    client = MagicMock(spec=httpx.Client)
+    client.post.return_value = httpx.Response(201)
+    store = SupabaseMapStore(client=client, ttl_seconds=60.0)
+
+    with patch.dict(os.environ, ENV):
+        store.upsert_map_pack(manifest, nodes, geometry, style, openings)
+
+    client.post.assert_called_once()
+    call = client.post.call_args
+    assert call.args[0] == "https://proj.supabase.co/rest/v1/map_packs?on_conflict=id"
+    assert call.kwargs["headers"]["Prefer"] == "resolution=merge-duplicates,return=minimal"
+    payload = call.kwargs["json"]
+    assert payload["id"] == "mini_sea"
+    assert isinstance(payload["updated_at"], str)
+    assert "T" in payload["updated_at"]
