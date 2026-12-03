@@ -4,7 +4,6 @@ import asyncio
 import os
 from unittest.mock import patch
 
-from domain.board import Power
 from fastapi.testclient import TestClient
 from main import app
 from scenarios.presets import build_scenario
@@ -37,7 +36,7 @@ client = TestClient(app)
 def test_saves_never_overlap_and_the_last_one_has_the_newest_state():
     async def run_test():
         game_id = "overlapping_saves"
-        GAMES[game_id] = build_scenario("standard_1901", Power.FRANCE, game_id)
+        GAMES[game_id] = build_scenario("standard_1901", "FRANCE", game_id)
         running = 0
         most_running = 0
         saved_targets = []
@@ -158,7 +157,7 @@ def test_40_turn_campaign_survives_cold_start_and_appends_at_phase_index_40(supa
         "expected_year": g_state.year,
         "expected_phase": g_state.phase,
         "units": [u.model_dump(mode="json") for u in g_state.units],
-        "ownership": {k: v.value for k, v in g_state.ownership.items()},
+        "ownership": dict(g_state.ownership),
     }
     edit_res = client.post(
         f"/api/admin/board-edit?game_id={game_id}",
@@ -210,7 +209,7 @@ def test_a_phase_save_that_fails_is_sent_again(supabase):
 def test_a_turn_resolved_during_a_save_still_saves_its_phase():
     async def run_test():
         game_id = "history_during_save"
-        GAMES[game_id] = build_scenario("standard_1901", Power.FRANCE, game_id)
+        GAMES[game_id] = build_scenario("standard_1901", "FRANCE", game_id)
         clear_phase_tracking(game_id)
         GAME_HISTORY[game_id] = []
         GAME_HISTORY_LOADED.add(game_id)

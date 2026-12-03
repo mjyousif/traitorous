@@ -1,24 +1,19 @@
 """Press: the messages players send each other in a match (the public box and private threads, signed or anonymous)."""
 
-from domain.board import Power
+from collections.abc import Collection, Sequence
+
+from domain.board import PowerId
 from domain.orders import Order
 from pydantic import BaseModel, Field
 
 MAX_PRESS_BODY_LENGTH = 1000
 
-# Must match `ALL_POWERS` order in `frontend/src/types/diplomacy.ts` so thread keys align.
-CHANNEL_POWER_ORDER: tuple[Power, ...] = (
-    Power.FRANCE,
-    Power.ENGLAND,
-    Power.GERMANY,
-    Power.ITALY,
-    Power.AUSTRIA,
-    Power.RUSSIA,
-    Power.TURKEY,
-)
 
-
-def normalize_channel_key(channel: str, seat: Power) -> str | None:
+def normalize_channel_key(
+    channel: str,
+    seat: PowerId,
+    power_order: Sequence[PowerId],
+) -> str | None:
     """Validate and canonicalize a press channel key (`public`, `backchannel`, or `POWER+POWER...`)."""
     if channel in ("public", "backchannel"):
         return channel
@@ -28,10 +23,10 @@ def normalize_channel_key(channel: str, seat: Power) -> str | None:
     part_set = set(parts)
     if len(part_set) != len(parts):
         return None
-    valid_powers = {p.value for p in CHANNEL_POWER_ORDER}
-    if not part_set <= valid_powers or seat.value not in part_set:
+    valid_powers = set(power_order)
+    if not part_set <= valid_powers or seat not in part_set:
         return None
-    return "+".join(p.value for p in CHANNEL_POWER_ORDER if p.value in part_set)
+    return "+".join(p for p in power_order if p in part_set)
 
 
 class PressMessage(BaseModel):
@@ -44,14 +39,14 @@ class PressMessage(BaseModel):
     seq: int
     # The message's place in each reader's own feed (1, 2, 3...), set when it is sent. This is
     # the `seq` a reader is sent.
-    numbers: dict[Power, int] = Field(default_factory=dict)
+    numbers: dict[PowerId, int] = Field(default_factory=dict)
     # A public message's place among the public messages alone (1, 2, 3...), which is the `seq` a
     # spectator is sent. 0 for a private message, which a spectator never reads.
     public_number: int = 0
-    sender: Power
+    sender: PowerId
     anonymous: bool = False
     # Empty for public press. Otherwise the powers it was sent to, never including the sender.
-    recipients: list[Power] = Field(default_factory=list)
+    recipients: list[PowerId] = Field(default_factory=list)
     body: str
     sent_at: str
     # The turn it was sent in.
@@ -65,23 +60,23 @@ class PressMessage(BaseModel):
     # it is never read from the game's orders and never written to them.
     orders: list[Order] = Field(default_factory=list)
 
-    def readers(self) -> set[Power]:
+    def readers(self, all_powers: Collection[PowerId]) -> set[PowerId]:
         """Who may read it."""
         if not self.recipients:
-            return set(Power)
+            return set(all_powers)
         return {self.sender, *self.recipients}
 
 
-def number_messages(messages: list[PressMessage]) -> None:
+def number_messages(messages: list[PressMessage], all_powers: Collection[PowerId]) -> None:
     """Give each message that has no `numbers` yet its place in each reader's feed, and each
     public message that has no `public_number` yet its place among public messages, counting on
     from the messages before it. `messages` is in `seq` order. Press saved before either kind of
     numbering existed is numbered the same way when it is loaded."""
-    last: dict[Power, int] = {}
+    last: dict[PowerId, int] = {}
     last_public = 0
     for message in messages:
         if not message.numbers:
-            message.numbers = {p: last.get(p, 0) + 1 for p in message.readers()}
+            message.numbers = {p: last.get(p, 0) + 1 for p in message.readers(all_powers)}
         last.update(message.numbers)
         if not message.recipients:
             if not message.public_number:
@@ -95,12 +90,12 @@ class PressMessageView(BaseModel):
     id: str
     # Its place in this player's own feed, counting from 1.
     seq: int
-    sender: Power | None
+    sender: PowerId | None
     anonymous: bool
     # Who it was sent to. While an anonymous author is hidden in a group thread, this lists every
     # power in the thread instead (author included), since the real list leaves out the author.
     # For a one-to-one anonymous message, it lists only the recipient.
-    recipients: list[Power]
+    recipients: list[PowerId]
     body: str
     sent_at: str
     season: str
@@ -115,7 +110,7 @@ class PressFeed(BaseModel):
     For a spectator (a viewer with no seat) `power` is None and the feed is the public box alone.
     """
 
-    power: Power | None
+    power: PowerId | None
     messages: list[PressMessageView]
     last_read: dict[str, int] = Field(default_factory=dict)
 
@@ -123,7 +118,7 @@ class PressFeed(BaseModel):
 class PressReadRequest(BaseModel):
     """Marks a press channel read up to `seq` in the caller's own feed."""
 
-    power: Power
+    power: PowerId
     channel: str = Field(min_length=1, max_length=128)
     seq: int = Field(ge=0)
 
@@ -131,15 +126,15 @@ class PressReadRequest(BaseModel):
 class PressReadResponse(BaseModel):
     """Confirmed per-channel read cursors for the caller's seat."""
 
-    power: Power
+    power: PowerId
     last_read: dict[str, int] = Field(default_factory=dict)
 
 
 class PressPostRequest(BaseModel):
     # The seat the caller is writing from. It only picks among the caller's own seats.
-    power: Power
+    power: PowerId
     # Empty posts to the public box. Otherwise a private message to these powers.
-    recipients: list[Power] = Field(default_factory=list)
+    recipients: list[PowerId] = Field(default_factory=list)
     anonymous: bool = False
     # May be empty when `orders` are attached.
     body: str = Field(max_length=MAX_PRESS_BODY_LENGTH * 4)

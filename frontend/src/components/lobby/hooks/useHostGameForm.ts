@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useState } from 'react';
+import { getAllPowers } from '../../../map/mapPackStore';
 import type {
   AuthUser,
   MultiplayerGameSummary,
@@ -36,8 +37,9 @@ export function useHostGameForm({
   onDone,
 }: HostGameFormOptions) {
   const [newGameName, setNewGameName] = useState('');
-  const [selectedCreatePower, setSelectedCreatePower] =
-    useState<Power>('FRANCE');
+  const [selectedCreatePower, setSelectedCreatePower] = useState<Power>(
+    () => getAllPowers()[0] ?? 'FRANCE',
+  );
   const [isPrivate, setIsPrivate] = useState<boolean>(false);
   const [passcode, setPasscode] = useState<string>('');
   const [creating, setCreating] = useState(false);

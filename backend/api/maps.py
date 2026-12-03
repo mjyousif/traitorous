@@ -1,7 +1,10 @@
 """Read-only HTTP API serving 4-layer Map Pack resources (`/api/maps/*`)."""
 
+import hashlib
+import json
+
 from domain.map_pack import ArtLayerRef, MapArtLayers, MapLayerRefs, MapManifest
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from storage.map_store import InvalidMapAssetError, MapNotFoundError, get_map_store
 
 router = APIRouter(prefix="/api/maps", tags=["maps"])
@@ -12,7 +15,7 @@ _IMMUTABLE_CACHE_HEADERS = {"Cache-Control": "public, max-age=3600"}
 def _art_url(map_id: str, ref: ArtLayerRef | None) -> ArtLayerRef | None:
     if ref is None:
         return None
-    if ref.kind == "image" and ref.asset.startswith(("http://", "https://")):
+    if ref.asset.startswith(("http://", "https://")):
         return ref
     rel = ref.asset.lstrip("/")
     if rel.startswith("art/"):
@@ -46,6 +49,17 @@ def _handle_store_error(ex: Exception) -> HTTPException:
     raise ex
 
 
+def _etag_response(request: Request, payload: bytes, media_type: str) -> Response:
+    etag = f'"{hashlib.sha256(payload).hexdigest()[:24]}"'
+    headers = {**_IMMUTABLE_CACHE_HEADERS, "ETag": etag}
+    inm = request.headers.get("if-none-match", "")
+    if inm:
+        candidates = {tag.strip() for tag in inm.split(",")}
+        if etag in candidates or "*" in candidates:
+            return Response(status_code=304, headers=headers)
+    return Response(content=payload, media_type=media_type, headers=headers)
+
+
 @router.get("")
 def list_maps():
     store = get_map_store()
@@ -53,66 +67,65 @@ def list_maps():
 
 
 @router.get("/{map_id}")
-def get_map_manifest(map_id: str):
+def get_map_manifest(map_id: str, request: Request):
     store = get_map_store()
     try:
         manifest = store.get_manifest(map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
         raise _handle_store_error(ex) from ex
-    return _resolve_manifest_urls(manifest).model_dump(by_alias=True)
+    payload = json.dumps(
+        _resolve_manifest_urls(manifest).model_dump(by_alias=True),
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return _etag_response(request, payload, "application/json")
 
 
 @router.get("/{map_id}/nodes")
-def get_map_nodes(map_id: str):
+def get_map_nodes(map_id: str, request: Request):
     store = get_map_store()
     try:
         nodes = store.get_nodes(map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
         raise _handle_store_error(ex) from ex
-    return nodes.model_dump(by_alias=True)
+    payload = json.dumps(nodes.model_dump(by_alias=True), separators=(",", ":")).encode("utf-8")
+    return _etag_response(request, payload, "application/json")
 
 
 @router.get("/{map_id}/geometry")
-def get_map_geometry(map_id: str):
+def get_map_geometry(map_id: str, request: Request):
     store = get_map_store()
     try:
         payload = store.get_geometry_bytes(map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
         raise _handle_store_error(ex) from ex
-    return Response(
-        content=payload, media_type="application/json", headers=_IMMUTABLE_CACHE_HEADERS
-    )
+    return _etag_response(request, payload, "application/json")
 
 
 @router.get("/{map_id}/style")
-def get_map_style(map_id: str):
+def get_map_style(map_id: str, request: Request):
     store = get_map_store()
     try:
         payload = store.get_style_bytes(map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
         raise _handle_store_error(ex) from ex
-    return Response(
-        content=payload, media_type="application/json", headers=_IMMUTABLE_CACHE_HEADERS
-    )
+    return _etag_response(request, payload, "application/json")
 
 
 @router.get("/{map_id}/openings")
-def get_map_openings(map_id: str):
+def get_map_openings(map_id: str, request: Request):
     store = get_map_store()
     try:
         payload = store.get_openings_bytes(map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
         raise _handle_store_error(ex) from ex
-    return Response(
-        content=payload, media_type="application/json", headers=_IMMUTABLE_CACHE_HEADERS
-    )
+    return _etag_response(request, payload, "application/json")
 
 
 @router.get("/{map_id}/art/{asset_path:path}")
-def get_map_art(map_id: str, asset_path: str):
+def get_map_art(map_id: str, asset_path: str, request: Request):
     store = get_map_store()
     try:
         data, mime = store.get_art_asset(map_id, asset_path)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
         raise _handle_store_error(ex) from ex
-    return Response(content=data, media_type=mime, headers=_IMMUTABLE_CACHE_HEADERS)
+    return _etag_response(request, data, mime)

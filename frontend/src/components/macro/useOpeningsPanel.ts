@@ -67,9 +67,11 @@ export function useOpeningsPanel({
     if (suggestionStore.getState().opening) suggestionStore.clear();
   };
 
+  const isAvailable = available && entries.length > 0;
+
   return {
-    available,
-    open: open && available,
+    available: isAvailable,
+    open: open && isAvailable,
     toggle: () => (open ? close() : setOpen(true)),
     close,
     entries,

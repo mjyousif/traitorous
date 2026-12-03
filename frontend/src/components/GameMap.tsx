@@ -15,9 +15,9 @@ import type { StagedChangeEntry } from '../utils/adminHelpers';
 import type { PieceStyle, UnitMark } from '../utils/displayPrefs';
 import type { HistoryActionType } from '../utils/historyHelpers';
 import { getActiveOrderButton } from '../utils/orderHelpers';
-import styles from './EuropeMap.module.css';
+import styles from './GameMap.module.css';
 import { PieceLiftFilter } from './MapPiece';
-import { useEuropeMap } from './map/hooks/useEuropeMap';
+import { useGameMap } from './map/hooks/useGameMap';
 import { BuildMenu } from './map/hud/BuildMenu';
 import { CoastPicker } from './map/hud/CoastPicker';
 import { MapZoomControls } from './map/hud/MapZoomControls';
@@ -27,6 +27,7 @@ import { AdminOwnershipChangesLayer } from './map/layers/AdminOwnershipChangesLa
 import { ArrowMarkerDefs } from './map/layers/ArrowMarkerDefs';
 import { BuildTokensLayer } from './map/layers/BuildTokensLayer';
 import { MapNamesLayer } from './map/layers/MapNamesLayer';
+import { NativeImpassableLayer } from './map/layers/NativeImpassableLayer';
 import { OrderArrowsLayer } from './map/layers/OrderArrowsLayer';
 import { ProvincesLayer } from './map/layers/ProvincesLayer';
 import {
@@ -38,7 +39,7 @@ import { SupplyCentersLayer } from './map/layers/SupplyCentersLayer';
 import { TerritoryShiftPatternDefs } from './map/layers/TerritoryShiftPatternDefs';
 import { UnitsLayer } from './map/layers/UnitsLayer';
 
-export interface EuropeMapHandle {
+export interface GameMapHandle {
   stepZoom: (delta: number) => void;
   resetCamera: () => void;
   getZoom: () => number;
@@ -74,7 +75,7 @@ export interface DirectEditMapHandlers {
   onStageUnitOrder: (order: Order) => void;
 }
 
-export interface EuropeMapProps {
+export interface GameMapProps {
   provinces: Record<string, ProvinceInfo>;
   units: Unit[];
   orders: Record<string, Order>;
@@ -143,8 +144,8 @@ export interface SuggestionMapMode {
   unitIds: ReadonlySet<string>;
 }
 
-export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(
-  function EuropeMap(props, ref) {
+export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
+  function GameMap(props, ref) {
     const { viewBoxString, centerX, centerY, provinceGeometry } = useMapPack();
     const {
       provinces,
@@ -215,7 +216,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(
       showUnitMenu,
       orderLayerContext,
       unitLayerContext,
-    } = useEuropeMap(props, ref);
+    } = useGameMap(props, ref);
 
     return (
       <div
@@ -380,6 +381,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(
 
             {/* 3. AUTHENTIC FOREGROUND BORDERS, COASTLINES, ISLANDS, SWITZERLAND & COMPASS ROSE */}
             <StaticForegroundLayer />
+            <NativeImpassableLayer />
 
             {/* 3B. ADMIN DIRECT-EDIT SELECTED PROVINCE OUTLINE (preserves owner fill inside) */}
             {directEditActive &&

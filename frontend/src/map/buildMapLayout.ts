@@ -112,6 +112,7 @@ export function buildLoadedMapPack({
       fillColor: pStyle?.fillColor ?? '#94a3b8',
       borderColor: pStyle?.borderColor ?? '#334155',
       lightBg: pStyle?.lightBg ?? 'rgba(100, 116, 139, 0.16)',
+      ...(pStyle?.uiColor && { uiColor: pStyle.uiColor }),
     };
   }
 

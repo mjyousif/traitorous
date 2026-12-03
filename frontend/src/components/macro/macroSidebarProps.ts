@@ -14,7 +14,7 @@ import type {
 import type { UiSpacing, UnitMark } from '../../utils/displayPrefs';
 import type { HistoryActionType } from '../../utils/historyHelpers';
 import type { SheetSnap } from '../../utils/sheetHelpers';
-import type { DirectEditMapHandlers } from '../EuropeMap';
+import type { DirectEditMapHandlers } from '../GameMap';
 import type { AdminTurnClockSettings } from './AdminTurnClockSidebar';
 import type { HistoryHighlightFocus } from './HistoryTurnPanel';
 

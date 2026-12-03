@@ -3,8 +3,9 @@
 import asyncio
 import logging
 
-from domain.board import Power
+from domain.board import PowerId, validate_power_id
 from engine import turn_service
+from engine.topology.registry import get_topology
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials
@@ -93,10 +94,12 @@ async def ws_game_endpoint(
     await websocket.accept()
     current_user, passcode = await receive_socket_identity(websocket) if handshake else (None, None)
 
-    requested: Power | None = None
+    requested: PowerId | None = None
     if power:
         try:
-            requested = Power(power.upper())
+            cand = validate_power_id(power)
+            if cand in get_topology(GAMES[game_id].map_id).power_set:
+                requested = cand
         except ValueError:
             pass
     power_enum = viewer_power_for(game_id, current_user, requested)

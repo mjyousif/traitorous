@@ -2,7 +2,7 @@
 
 from enum import Enum
 
-from domain.board import Power
+from domain.board import PowerId
 from pydantic import BaseModel, Field
 
 
@@ -33,4 +33,4 @@ class ValidationIssue(BaseModel):
     message: str
     unit_ids: list[str] = Field(default_factory=list)
     provinces: list[str] = Field(default_factory=list)
-    power: Power
+    power: PowerId

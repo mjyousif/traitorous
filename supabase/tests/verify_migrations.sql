@@ -10,7 +10,8 @@ grant select, insert, update, delete on
   public.press_threads,
   public.press_thread_members,
   public.press_messages,
-  public.press_read_cursors
+  public.press_read_cursors,
+  public.map_packs
 to anon, authenticated;
 
 do $$
@@ -736,5 +737,84 @@ begin
   delete from public.multiplayer_games where room_code in (
     'mig_timer_running', 'mig_timer_voting', 'mig_timer_paused', 'mig_timer_sandbox', 'mig_timer_completed'
   );
+end
+$$;
+
+-- 10. Verify map_id on multiplayer_games and public.map_packs schema, indexes, and RLS (#481).
+do $$
+declare
+  inserted_map_id text;
+  default_map_id text;
+  pack_count integer;
+begin
+  delete from public.multiplayer_games where room_code = 'mig_map_default';
+  delete from public.map_packs where id = 'mig_custom_map';
+
+  -- Default map_id on multiplayer_games should be 'europe_1901'.
+  insert into public.multiplayer_games (room_code, name, game_type, status, game_state)
+  values ('mig_map_default', 'Default Map Match', 'PUBLIC', 'active', '{}'::jsonb)
+  returning map_id into default_map_id;
+  if default_map_id <> 'europe_1901' then
+    raise exception 'Expected default map_id to be europe_1901, got %', default_map_id;
+  end if;
+
+  -- Reject invalid map_id formats via CHECK constraint.
+  begin
+    insert into public.multiplayer_games (room_code, name, game_type, status, map_id, game_state)
+    values ('mig_map_bad', 'Invalid Map', 'PUBLIC', 'active', 'INVALID MAP!', '{}'::jsonb);
+    raise exception 'Expected invalid map_id to fail CHECK constraint';
+  exception when check_violation then null;
+  end;
+
+  -- Insert a valid map_packs row as privileged role.
+  insert into public.map_packs (
+    id, schema_version, version, name, view_box, victory_centers,
+    start_season, start_year, power_count, sc_count, nodes, geometry, style
+  )
+  values (
+    'mig_custom_map', 1, '1.0.0', 'Migration Test Map',
+    '{"x":0,"y":0,"width":100,"height":100}'::jsonb, 5,
+    'Spring', 431, 3, 9,
+    '{"powers":{},"provinces":{}}'::jsonb,
+    '{"provinces":{},"edges":[]}'::jsonb,
+    '{"powers":{},"theme":{}}'::jsonb
+  )
+  returning id into inserted_map_id;
+  if inserted_map_id <> 'mig_custom_map' then
+    raise exception 'Expected mig_custom_map insert to succeed';
+  end if;
+
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and tablename = 'multiplayer_games' and indexname = 'idx_multiplayer_games_map_id'
+  ) then
+    raise exception 'Expected idx_multiplayer_games_map_id index to exist';
+  end if;
+
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and tablename = 'map_packs' and indexname = 'idx_map_packs_author_id'
+  ) then
+    raise exception 'Expected idx_map_packs_author_id index to exist';
+  end if;
+
+  -- Under authenticated role, RLS must block reading/writing public.map_packs.
+  set local role authenticated;
+  select count(*) into pack_count from public.map_packs;
+  if pack_count <> 0 then
+    raise exception 'Expected authenticated role to see 0 map_packs rows via RLS, got %', pack_count;
+  end if;
+
+  begin
+    insert into public.map_packs (id, name, view_box, nodes, geometry, style)
+    values ('mig_denied_map', 'Denied', '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb);
+    raise exception 'Expected authenticated insert into map_packs to be denied';
+  exception when insufficient_privilege then null;
+  end;
+
+  reset role;
+
+  delete from public.multiplayer_games where room_code = 'mig_map_default';
+  delete from public.map_packs where id = 'mig_custom_map';
 end
 $$;

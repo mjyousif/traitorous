@@ -43,7 +43,7 @@ flowchart LR
     Prefs["useDisplayPrefs<br/>territoryNames"] --> App["App.tsx<br/>withTerritoryNames()"]
     Server["provinces from server"] --> App
     App -->|"shown table"| WS["GameWorkspace / AppModals"]
-    WS --> Map["EuropeMap<br/>land and sea names, pills"]
+    WS --> Map["GameMap<br/>land and sea names, pills"]
     WS --> Orders["MacroSidebar<br/>cards, order text, menus"]
     WS --> Press["PressMessageList<br/>province links"]
 ```

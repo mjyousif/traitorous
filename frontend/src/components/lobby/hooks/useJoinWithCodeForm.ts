@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useState } from 'react';
+import { getAllPowers } from '../../../map/mapPackStore';
 import type { AuthUser, Power } from '../../../types/diplomacy';
 
 interface JoinWithCodeFormOptions {
@@ -26,7 +27,9 @@ export function useJoinWithCodeForm({
 }: JoinWithCodeFormOptions) {
   const [joinCodeGameId, setJoinCodeGameId] = useState('');
   const [joinCodePasscode, setJoinCodePasscode] = useState('');
-  const [joinCodePower, setJoinCodePower] = useState<Power>('ENGLAND');
+  const [joinCodePower, setJoinCodePower] = useState<Power>(
+    () => getAllPowers()[1] ?? getAllPowers()[0] ?? 'ENGLAND',
+  );
   const [joinCodeLoading, setJoinCodeLoading] = useState(false);
   const [joinCodeError, setJoinCodeError] = useState<string | null>(null);
 

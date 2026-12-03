@@ -7,9 +7,10 @@ A player's own games, private ones included, come from `summaries_for_user` inst
 from datetime import datetime, timezone
 from typing import Literal
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import MultiplayerGameSummary
 from domain.requests import LobbyBrowsePage, LobbyGameRow
+from engine.topology.registry import get_topology
 from storage.profiles import resolve_host_name
 from storage.store import DEFAULT_GAME_ID, GAME_SUMMARIES
 
@@ -44,15 +45,19 @@ def summaries_for_user(user_id: str) -> list[MultiplayerGameSummary]:
     ]
 
 
-def open_powers(summary: MultiplayerGameSummary) -> list[Power]:
-    return [p for p in Power if p.value not in summary.participants]
+def open_powers(summary: MultiplayerGameSummary) -> list[PowerId]:
+    topo = get_topology(summary.map_id)
+    return [p for p in topo.powers if p not in summary.participants]
 
 
 def to_row(summary: MultiplayerGameSummary) -> LobbyGameRow:
-    open_seats = open_powers(summary)
+    topo = get_topology(summary.map_id)
+    open_seats = [p for p in topo.powers if p not in summary.participants]
+    open_set = set(open_seats)
     return LobbyGameRow(
         game_id=summary.game_id,
         name=summary.name,
+        map_id=summary.map_id,
         status=summary.status,
         season=summary.season,
         year=summary.year,
@@ -60,7 +65,7 @@ def to_row(summary: MultiplayerGameSummary) -> LobbyGameRow:
         host_name=resolve_host_name(summary),
         created_at=summary.created_at,
         last_moved_at=summary.last_moved_at or summary.created_at,
-        claimed_powers=[p for p in Power if p not in open_seats],
+        claimed_powers=[p for p in topo.powers if p not in open_set],
         open_powers=open_seats,
     )
 
@@ -97,18 +102,14 @@ def _is_open(row: LobbyGameRow) -> bool:
 def browse(
     summaries: list[MultiplayerGameSummary],
     seats: SeatFilter = "open",
-    countries: list[Power] | None = None,
+    countries: list[PowerId] | None = None,
     turn_op: TurnOp | None = None,
     season: str | None = None,
     year: int | None = None,
     page: int = 1,
     page_size: int = 10,
 ) -> LobbyBrowsePage:
-    """Filter, sort and page the given games.
-
-    Games with open seats come first, then the most recently played. `countries` keeps games
-    where every listed power is still unclaimed. A turn filter without a season compares years.
-    """
+    """Filter, sort and page the given games."""
     rows = [to_row(s) for s in summaries]
     if seats == "open":
         rows = [r for r in rows if _is_open(r)]

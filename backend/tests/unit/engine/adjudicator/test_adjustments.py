@@ -1,6 +1,6 @@
 """Supply center capture timing and winter builds and disbands."""
 
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.orders import Order, OrderType
 from engine.adjudicator.resolver import adjudicate_turn
 from engine.topology.provinces import get_initial_1901_units, get_initial_ownership
@@ -9,12 +9,12 @@ from engine.topology.provinces import get_initial_1901_units, get_initial_owners
 def test_adjudicator_winter_disbands_deficit():
     """In Fall/Winter, if units exceed SC count, disbands are required."""
     units = [
-        Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR"),
-        Unit(id="FRA_A_BUR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="BUR"),
-        Unit(id="FRA_F_MAO", power=Power.FRANCE, unit_type=UnitType.FLEET, province="MAO"),
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="FRA_A_BUR", power="FRANCE", unit_type=UnitType.ARMY, province="BUR"),
+        Unit(id="FRA_F_MAO", power="FRANCE", unit_type=UnitType.FLEET, province="MAO"),
     ]
     # France only owns 2 SCs (PAR, BRE) but has 3 units occupying non-SC provinces BUR & MAO
-    ownership = {"PAR": Power.FRANCE, "BRE": Power.FRANCE}
+    ownership = {"PAR": "FRANCE", "BRE": "FRANCE"}
     orders = {
         u.id: Order(
             unit_id=u.id,
@@ -39,24 +39,24 @@ def test_adjudicator_winter_builds_and_unique_unit_ids():
     """Winter builds spawn new units with unique IDs even when original home units moved elsewhere."""
     # FRA_A_PAR moved to HOL, FRA_A_MAR moved to SPA, FRA_F_BRE moved to POR
     units = [
-        Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="HOL"),
-        Unit(id="FRA_A_MAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="SPA"),
-        Unit(id="FRA_F_BRE", power=Power.FRANCE, unit_type=UnitType.FLEET, province="POR"),
-        Unit(id="RUS_A_STP", power=Power.RUSSIA, unit_type=UnitType.ARMY, province="FIN"),
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="HOL"),
+        Unit(id="FRA_A_MAR", power="FRANCE", unit_type=UnitType.ARMY, province="SPA"),
+        Unit(id="FRA_F_BRE", power="FRANCE", unit_type=UnitType.FLEET, province="POR"),
+        Unit(id="RUS_A_STP", power="RUSSIA", unit_type=UnitType.ARMY, province="FIN"),
     ]
     ownership = {
-        "PAR": Power.FRANCE,
-        "MAR": Power.FRANCE,
-        "BRE": Power.FRANCE,
-        "SPA": Power.FRANCE,
-        "POR": Power.FRANCE,
-        "STP": Power.RUSSIA,
-        "MOS": Power.RUSSIA,
+        "PAR": "FRANCE",
+        "MAR": "FRANCE",
+        "BRE": "FRANCE",
+        "SPA": "FRANCE",
+        "POR": "FRANCE",
+        "STP": "RUSSIA",
+        "MOS": "RUSSIA",
     }
     orders = {
         "BUILD_FRANCE_PAR": Order(
             unit_id="BUILD_FRANCE_PAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type=OrderType.BUILD,
@@ -64,7 +64,7 @@ def test_adjudicator_winter_builds_and_unique_unit_ids():
         ),
         "BUILD_FRANCE_BRE": Order(
             unit_id="BUILD_FRANCE_BRE",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="BRE",
             order_type=OrderType.BUILD,
@@ -72,7 +72,7 @@ def test_adjudicator_winter_builds_and_unique_unit_ids():
         ),
         "BUILD_FRANCE_MAR": Order(
             unit_id="BUILD_FRANCE_MAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="MAR",
             order_type=OrderType.WAIVE,
@@ -81,7 +81,7 @@ def test_adjudicator_winter_builds_and_unique_unit_ids():
         # Russia builds Fleet on STP/NC
         "BUILD_RUSSIA_STP": Order(
             unit_id="BUILD_RUSSIA_STP",
-            power=Power.RUSSIA,
+            power="RUSSIA",
             unit_type=UnitType.FLEET,
             origin="STP",
             origin_coast="NC",
@@ -95,7 +95,7 @@ def test_adjudicator_winter_builds_and_unique_unit_ids():
     assert res.next_year == 1902
     assert res.next_phase == "Movement"
 
-    fra_units = [u for u in res.new_units if u.power == Power.FRANCE]
+    fra_units = [u for u in res.new_units if u.power == "FRANCE"]
     assert len(fra_units) == 5
     # Verify all unit IDs are unique
     fra_ids = [u.id for u in fra_units]
@@ -103,9 +103,7 @@ def test_adjudicator_winter_builds_and_unique_unit_ids():
     assert "FRA_A_PAR" in fra_ids
     assert "FRA_A_PAR_2" in fra_ids
 
-    rus_stp = next(
-        (u for u in res.new_units if u.power == Power.RUSSIA and u.province == "STP"), None
-    )
+    rus_stp = next((u for u in res.new_units if u.power == "RUSSIA" and u.province == "STP"), None)
     assert rus_stp is not None
     assert rus_stp.unit_type == UnitType.FLEET
     assert rus_stp.coast == "NC"
@@ -114,15 +112,15 @@ def test_adjudicator_winter_builds_and_unique_unit_ids():
 def test_adjudicator_winter_disbands_execution():
     """Explicit disband or civil disorder in Winter Adjustments removes the unit from new_units."""
     units = [
-        Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR"),
-        Unit(id="FRA_A_BUR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="BUR"),
-        Unit(id="FRA_F_MAO", power=Power.FRANCE, unit_type=UnitType.FLEET, province="MAO"),
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="FRA_A_BUR", power="FRANCE", unit_type=UnitType.ARMY, province="BUR"),
+        Unit(id="FRA_F_MAO", power="FRANCE", unit_type=UnitType.FLEET, province="MAO"),
     ]
-    ownership = {"PAR": Power.FRANCE, "BRE": Power.FRANCE}
+    ownership = {"PAR": "FRANCE", "BRE": "FRANCE"}
     orders = {
         "FRA_A_BUR": Order(
             unit_id="FRA_A_BUR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="BUR",
             order_type=OrderType.DISBAND,
@@ -131,7 +129,7 @@ def test_adjudicator_winter_disbands_execution():
     }
 
     res = adjudicate_turn(units, orders, ownership, "Winter", 1901, "Adjustments")
-    fra_units = [u for u in res.new_units if u.power == Power.FRANCE]
+    fra_units = [u for u in res.new_units if u.power == "FRANCE"]
     assert len(fra_units) == 2
     assert all(u.id != "FRA_A_BUR" for u in fra_units)
 
@@ -190,9 +188,9 @@ def test_spring_vs_fall_sc_ownership_and_winter_builds():
         fall_units, fall_orders, res_spring.new_ownership, "Fall", 1901, "Movement"
     )
     # In Fall, ownership updates!
-    assert res_fall.new_ownership.get("SPA") == Power.FRANCE
-    assert res_fall.new_ownership.get("BEL") == Power.FRANCE
-    assert res_fall.new_ownership.get("POR") == Power.FRANCE
+    assert res_fall.new_ownership.get("SPA") == "FRANCE"
+    assert res_fall.new_ownership.get("BEL") == "FRANCE"
+    assert res_fall.new_ownership.get("POR") == "FRANCE"
     assert res_fall.next_season == "Winter"
     assert res_fall.next_phase == "Adjustments"
     assert res_fall.builds is not None
@@ -206,7 +204,7 @@ def test_spring_vs_fall_sc_ownership_and_winter_builds():
         b_id = f"BUILD_FRANCE_{h}"
         winter_orders[b_id] = Order(
             unit_id=b_id,
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin=h,
             order_type=OrderType.BUILD,
@@ -219,5 +217,5 @@ def test_spring_vs_fall_sc_ownership_and_winter_builds():
     assert res_winter.next_season == "Spring"
     assert res_winter.next_year == 1902
     assert res_winter.next_phase == "Movement"
-    fra_1902_units = [u for u in res_winter.new_units if u.power == Power.FRANCE]
+    fra_1902_units = [u for u in res_winter.new_units if u.power == "FRANCE"]
     assert len(fra_1902_units) == 6

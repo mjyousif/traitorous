@@ -2,11 +2,11 @@
 
 from collections import defaultdict
 
-from domain.board import Power, Unit
+from domain.board import PowerId, Unit
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
 from engine.topology.graph import can_unit_support_province
-from engine.validator.issues import IssueCollector, province_name
+from engine.validator.issues import IssueCollector
 
 
 def check_friendly_bounces(
@@ -16,7 +16,8 @@ def check_friendly_bounces(
     collector: IssueCollector,
 ) -> None:
     add_issue = collector.add
-    p_name = province_name
+    p_name = collector.province_name
+    topo = collector.topology
 
     move_support_counts: dict[str, int] = defaultdict(int)
     for u in units:
@@ -38,11 +39,13 @@ def check_friendly_bounces(
                     and sup_order.order_type == OrderType.MOVE
                     and sup_order.target == o.target
                 ):
-                    can_s, _ = can_unit_support_province(u.unit_type, u.province, u.coast, o.target)
+                    can_s, _ = can_unit_support_province(
+                        u.unit_type, u.province, u.coast, o.target, topology=topo
+                    )
                     if can_s:
                         move_support_counts[sup_unit.id] += 1
 
-    moves_by_power_and_target: dict[Power, dict[str, list[Unit]]] = defaultdict(
+    moves_by_power_and_target: dict[PowerId, dict[str, list[Unit]]] = defaultdict(
         lambda: defaultdict(list)
     )
     for u in units:

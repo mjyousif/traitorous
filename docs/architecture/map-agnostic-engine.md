@@ -87,14 +87,14 @@ Map authors define **one** canonical coordinate layout in `style.json` rather th
 
 ---
 
-## Backend Decoupling (Phase 2 — #481)
+## Backend & Frontend Decoupling (Phase 2 — #481)
 
-In Phase 1, `backend/domain/board.py` retains the closed `Power` enum and `backend/engine/topology/provinces.py` hydrates module-level `PROVINCES` from `get_map_store().get_nodes(DEFAULT_MAP_ID)` to keep rules execution untouched. Phase 2 ([#481](https://github.com/mjyousif/traitorous/issues/481)) generalizes the backend:
+Phase 2 ([#481](https://github.com/mjyousif/traitorous/issues/481)) generalizes both backend and frontend away from Europe 1901 assumptions:
 
-1. **Open Nation Identifiers (`PowerId = str`)**: Replace the closed 7-member `Power` enum in `backend/domain/board.py` and `frontend/src/types/diplomacy.ts` with open `PowerId` strings hydrated from `nodes.json` + `style.json`, parameterizing turn order, stats/awards, press channels, and lobby seat pickers.
-2. **Instance-Scoped `BoardTopology`**: Replace module-level `PROVINCES` globals with an immutable `BoardTopology` initialized from `NodeLayer` and threaded through reachability, legality/blunder validation, order helpers, and AI order generation.
-3. **Dynamic DATC Adjudication**: Build `diplomacy.Map` dynamically from `NodeLayer` instead of instantiating `diplomacy.Game()` with `"standard"`, and read victory threshold (`manifest.victoryCenters`) and start turn (`manifest.startSeason`, `manifest.startYear`) from the active Map Pack.
-4. **Match `map_id` Persistence**: Add `map_id` (defaulting to `"europe_1901"`) to `GameState`, `MultiplayerGameSummary`, presets, create-game requests, and a Supabase `games` schema migration.
+1. **Open Nation Identifiers (`PowerId = str`)**: Replaced the closed 7-member `Power` enum in `backend/domain/board.py` and `frontend/src/types/diplomacy.ts` with open `PowerId` strings hydrated from `nodes.json` + `style.json`, parameterizing turn order, stats/awards, press channels, order progress, standings, timeline charts, and lobby seat pickers.
+2. **Instance-Scoped `BoardTopology`**: Replaced module-level `PROVINCES` / `SEAS_BY_COAST` globals with immutable per-map `BoardTopology` (`backend/engine/topology/{board,registry}.py`) threaded through reachability, legality/blunder validation, order helpers, secrecy, and AI/default orders.
+3. **Dynamic DATC Adjudication**: Synthesizes and registers `diplomacy.Map` in memory (`backend/engine/topology/diplomacy_map.py`) instead of hardcoding `diplomacy.Game()` `"standard"`, reading victory threshold (`manifest.victoryCenters`) and start turn (`manifest.startSeason`, `manifest.startYear`) from the active Map Pack.
+4. **Match `map_id` Persistence & Multi-Map Frontend**: Added `map_id` (defaulting to `"europe_1901"`) to `GameState`, `MultiplayerGameSummary`, `LobbyGameRow`, `CreateGameRequest`, presets, and `public.multiplayer_games` (Create Campaign remains hardcoded to `'europe_1901'` until [#292](https://github.com/mjyousif/traitorous/issues/292)). Upgraded `mapPackStore.tsx` for multi-map rendering (`MiniMap`, `PowerFlag`, `GameBrowserRow`) and renamed `EuropeMap` -> `GameMap` with native land/sea borders, `seaFill` backdrop, and striped `NativeImpassableLayer` fallbacks.
 
 ---
 

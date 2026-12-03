@@ -1,7 +1,7 @@
 """Orders the engine drops or cannot read: the unit holds, and nothing is applied or credited."""
 
 import pytest
-from domain.board import Power, UnitType
+from domain.board import UnitType
 from domain.orders import OrderType
 from engine.adjudicator.resolver import adjudicate_turn
 from tests.unit.engine.adjudicator.helpers import _order, _unit
@@ -17,7 +17,7 @@ from tests.unit.engine.adjudicator.helpers import _order, _unit
     ],
 )
 def test_order_the_engine_rejects_leaves_the_unit_in_place(unit_type, origin, target):
-    unit = _unit("FRA_X", Power.FRANCE, unit_type, origin)
+    unit = _unit("FRA_X", "FRANCE", unit_type, origin)
     res = adjudicate_turn([unit], {unit.id: _order(unit, OrderType.MOVE, target)}, {})
 
     assert [(u.province, u.is_dislodged) for u in res.new_units] == [(origin, False)]
@@ -42,7 +42,7 @@ def test_incomplete_order_holds_instead_of_crashing_the_engine(
     unit_type, origin, order_type, fields
 ):
     """The engine raises on an order with no subject, and every later read of the game would too."""
-    unit = _unit("X", Power.FRANCE, unit_type, origin)
+    unit = _unit("X", "FRANCE", unit_type, origin)
 
     res = adjudicate_turn([unit], {unit.id: _order(unit, order_type, **fields)}, {})
 
@@ -52,7 +52,7 @@ def test_incomplete_order_holds_instead_of_crashing_the_engine(
 
 def test_army_cannot_cross_water_with_no_fleet_on_the_board():
     """The UI sends via_convoy for any non-adjacent army move, and the validator only warns."""
-    army = _unit("ENG_A_LON", Power.ENGLAND, UnitType.ARMY, "LON")
+    army = _unit("ENG_A_LON", "ENGLAND", UnitType.ARMY, "LON")
     order = _order(army, OrderType.MOVE, "BEL", via_convoy=True)
 
     res = adjudicate_turn([army], {army.id: order}, {})
@@ -62,8 +62,8 @@ def test_army_cannot_cross_water_with_no_fleet_on_the_board():
 
 
 def test_real_convoy_still_lands():
-    army = _unit("ENG_A_LON", Power.ENGLAND, UnitType.ARMY, "LON")
-    fleet = _unit("ENG_F_NTH", Power.ENGLAND, UnitType.FLEET, "NTH")
+    army = _unit("ENG_A_LON", "ENGLAND", UnitType.ARMY, "LON")
+    fleet = _unit("ENG_F_NTH", "ENGLAND", UnitType.FLEET, "NTH")
     orders = {
         army.id: _order(army, OrderType.MOVE, "BEL", via_convoy=True),
         fleet.id: _order(fleet, OrderType.CONVOY, "BEL", aux="LON"),
@@ -76,8 +76,8 @@ def test_real_convoy_still_lands():
 
 
 def test_rejected_support_adds_no_strength():
-    army = _unit("FRA_A_PAR", Power.FRANCE, UnitType.ARMY, "PAR")
-    fleet = _unit("FRA_F_BRE", Power.FRANCE, UnitType.FLEET, "BRE")  # Brest does not touch Burgundy
+    army = _unit("FRA_A_PAR", "FRANCE", UnitType.ARMY, "PAR")
+    fleet = _unit("FRA_F_BRE", "FRANCE", UnitType.FLEET, "BRE")  # Brest does not touch Burgundy
     orders = {
         army.id: _order(army, OrderType.MOVE, "BUR"),
         fleet.id: _order(fleet, OrderType.SUPPORT, "BUR", aux="PAR"),
@@ -90,9 +90,9 @@ def test_rejected_support_adds_no_strength():
 
 
 def test_unit_with_a_rejected_order_can_still_be_dislodged():
-    defender = _unit("FRA_A_BUR", Power.FRANCE, UnitType.ARMY, "BUR")
-    attacker = _unit("GER_A_MUN", Power.GERMANY, UnitType.ARMY, "MUN")
-    helper = _unit("GER_A_RUH", Power.GERMANY, UnitType.ARMY, "RUH")
+    defender = _unit("FRA_A_BUR", "FRANCE", UnitType.ARMY, "BUR")
+    attacker = _unit("GER_A_MUN", "GERMANY", UnitType.ARMY, "MUN")
+    helper = _unit("GER_A_RUH", "GERMANY", UnitType.ARMY, "RUH")
     orders = {
         defender.id: _order(defender, OrderType.MOVE, "MOS"),
         attacker.id: _order(attacker, OrderType.MOVE, "BUR"),
@@ -110,7 +110,7 @@ def test_unit_with_a_rejected_order_can_still_be_dislodged():
 
 
 def test_fleet_stays_put_when_the_coast_is_ambiguous():
-    fleet = _unit("FRA_F_MAO", Power.FRANCE, UnitType.FLEET, "MAO")
+    fleet = _unit("FRA_F_MAO", "FRANCE", UnitType.FLEET, "MAO")
 
     res = adjudicate_turn([fleet], {fleet.id: _order(fleet, OrderType.MOVE, "SPA")}, {})
 
@@ -119,7 +119,7 @@ def test_fleet_stays_put_when_the_coast_is_ambiguous():
 
 
 def test_fleet_gets_the_only_reachable_coast():
-    fleet = _unit("FRA_F_GAS", Power.FRANCE, UnitType.FLEET, "GAS")
+    fleet = _unit("FRA_F_GAS", "FRANCE", UnitType.FLEET, "GAS")
 
     res = adjudicate_turn([fleet], {fleet.id: _order(fleet, OrderType.MOVE, "SPA")}, {})
 

@@ -1,6 +1,6 @@
 """Movement checks across units: friendly fire, self-bounces, swaps and unmatched supports."""
 
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.issues import IssueCode
 from domain.orders import Order, OrderType
 from engine.topology.provinces import get_initial_1901_units
@@ -10,14 +10,14 @@ from engine.validator.orchestrator import validate_orders
 def test_validator_friendly_fire():
     """Supporting an opponent attack against your own holding unit triggers FRIENDLY_FIRE."""
     units = [
-        Unit(id="FRA_A_BUR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="BUR"),
-        Unit(id="FRA_A_MAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="MAR"),
-        Unit(id="GER_A_MUN", power=Power.GERMANY, unit_type=UnitType.ARMY, province="MUN"),
+        Unit(id="FRA_A_BUR", power="FRANCE", unit_type=UnitType.ARMY, province="BUR"),
+        Unit(id="FRA_A_MAR", power="FRANCE", unit_type=UnitType.ARMY, province="MAR"),
+        Unit(id="GER_A_MUN", power="GERMANY", unit_type=UnitType.ARMY, province="MUN"),
     ]
     orders = {
         "FRA_A_BUR": Order(
             unit_id="FRA_A_BUR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="BUR",
             order_type=OrderType.HOLD,
@@ -25,7 +25,7 @@ def test_validator_friendly_fire():
         ),
         "GER_A_MUN": Order(
             unit_id="GER_A_MUN",
-            power=Power.GERMANY,
+            power="GERMANY",
             unit_type=UnitType.ARMY,
             origin="MUN",
             order_type=OrderType.MOVE,
@@ -35,7 +35,7 @@ def test_validator_friendly_fire():
         # France orders A MAR to support Germany's attack into French-held Burgundy!
         "FRA_A_MAR": Order(
             unit_id="FRA_A_MAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="MAR",
             order_type=OrderType.SUPPORT,
@@ -45,7 +45,7 @@ def test_validator_friendly_fire():
         ),
     }
 
-    issues = validate_orders(units, orders, target_power=Power.FRANCE)
+    issues = validate_orders(units, orders, target_power="FRANCE")
     codes = {i.code for i in issues}
     assert IssueCode.FRIENDLY_FIRE in codes
     ff_issue = next(i for i in issues if i.code == IssueCode.FRIENDLY_FIRE)
@@ -56,13 +56,13 @@ def test_validator_friendly_fire():
 def test_validator_self_occupied_bounce_and_direct_swap():
     """Moving into a friendly occupied province without vacation triggers SELF_OCCUPIED_BOUNCE."""
     units = [
-        Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR"),
-        Unit(id="FRA_A_MAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="MAR"),
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="FRA_A_MAR", power="FRANCE", unit_type=UnitType.ARMY, province="MAR"),
     ]
     orders = {
         "FRA_A_PAR": Order(
             unit_id="FRA_A_PAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type=OrderType.HOLD,
@@ -70,7 +70,7 @@ def test_validator_self_occupied_bounce_and_direct_swap():
         ),
         "FRA_A_MAR": Order(
             unit_id="FRA_A_MAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="MAR",
             order_type=OrderType.MOVE,
@@ -85,13 +85,13 @@ def test_validator_self_occupied_bounce_and_direct_swap():
 
     # Test direct head-to-head swap without a convoy
     units_swap = [
-        Unit(id="FRA_A_BUR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="BUR"),
-        Unit(id="FRA_A_MAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="MAR"),
+        Unit(id="FRA_A_BUR", power="FRANCE", unit_type=UnitType.ARMY, province="BUR"),
+        Unit(id="FRA_A_MAR", power="FRANCE", unit_type=UnitType.ARMY, province="MAR"),
     ]
     orders_swap = {
         "FRA_A_BUR": Order(
             unit_id="FRA_A_BUR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="BUR",
             order_type=OrderType.MOVE,
@@ -100,7 +100,7 @@ def test_validator_self_occupied_bounce_and_direct_swap():
         ),
         "FRA_A_MAR": Order(
             unit_id="FRA_A_MAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="MAR",
             order_type=OrderType.MOVE,
@@ -149,14 +149,14 @@ def test_self_bounce_and_unmatched_support_validation():
 def test_foreign_support_does_not_leak_into_friendly_bounce_diagnostics():
     """Secret foreign support must not alter friendly bounce warnings or leak support presence."""
     units = [
-        Unit(id="ITA_A_VEN", power=Power.ITALY, unit_type=UnitType.ARMY, province="VEN"),
-        Unit(id="ITA_A_PIE", power=Power.ITALY, unit_type=UnitType.ARMY, province="PIE"),
-        Unit(id="AUT_A_TRI", power=Power.AUSTRIA, unit_type=UnitType.ARMY, province="TRI"),
+        Unit(id="ITA_A_VEN", power="ITALY", unit_type=UnitType.ARMY, province="VEN"),
+        Unit(id="ITA_A_PIE", power="ITALY", unit_type=UnitType.ARMY, province="PIE"),
+        Unit(id="AUT_A_TRI", power="AUSTRIA", unit_type=UnitType.ARMY, province="TRI"),
     ]
     orders = {
         "ITA_A_VEN": Order(
             unit_id="ITA_A_VEN",
-            power=Power.ITALY,
+            power="ITALY",
             unit_type=UnitType.ARMY,
             origin="VEN",
             order_type=OrderType.MOVE,
@@ -165,7 +165,7 @@ def test_foreign_support_does_not_leak_into_friendly_bounce_diagnostics():
         ),
         "ITA_A_PIE": Order(
             unit_id="ITA_A_PIE",
-            power=Power.ITALY,
+            power="ITALY",
             unit_type=UnitType.ARMY,
             origin="PIE",
             order_type=OrderType.MOVE,
@@ -175,7 +175,7 @@ def test_foreign_support_does_not_leak_into_friendly_bounce_diagnostics():
         # Austria secretly supports Italy's Army Venice to Tyrolia
         "AUT_A_TRI": Order(
             unit_id="AUT_A_TRI",
-            power=Power.AUSTRIA,
+            power="AUSTRIA",
             unit_type=UnitType.ARMY,
             origin="TRI",
             order_type=OrderType.SUPPORT,
@@ -186,7 +186,7 @@ def test_foreign_support_does_not_leak_into_friendly_bounce_diagnostics():
     }
     issues = validate_orders(units, orders)
     ita_bounce_issues = [
-        i for i in issues if i.power == Power.ITALY and i.code == IssueCode.SELF_BOUNCE
+        i for i in issues if i.power == "ITALY" and i.code == IssueCode.SELF_BOUNCE
     ]
     assert len(ita_bounce_issues) == 1
     issue = ita_bounce_issues[0]
@@ -198,13 +198,13 @@ def test_foreign_support_does_not_leak_into_friendly_bounce_diagnostics():
 def test_support_hold_of_own_unit_is_not_friendly_fire():
     """Issue #256: supporting your own unit to hold is not an attack on it."""
     units = [
-        Unit(id="AUS_A_BOH", power=Power.AUSTRIA, unit_type=UnitType.ARMY, province="BOH"),
-        Unit(id="AUS_A_TYR", power=Power.AUSTRIA, unit_type=UnitType.ARMY, province="TYR"),
+        Unit(id="AUS_A_BOH", power="AUSTRIA", unit_type=UnitType.ARMY, province="BOH"),
+        Unit(id="AUS_A_TYR", power="AUSTRIA", unit_type=UnitType.ARMY, province="TYR"),
     ]
     orders = {
         "AUS_A_TYR": Order(
             unit_id="AUS_A_TYR",
-            power=Power.AUSTRIA,
+            power="AUSTRIA",
             unit_type=UnitType.ARMY,
             origin="TYR",
             order_type=OrderType.HOLD,
@@ -212,7 +212,7 @@ def test_support_hold_of_own_unit_is_not_friendly_fire():
         ),
         "AUS_A_BOH": Order(
             unit_id="AUS_A_BOH",
-            power=Power.AUSTRIA,
+            power="AUSTRIA",
             unit_type=UnitType.ARMY,
             origin="BOH",
             order_type=OrderType.SUPPORT,
@@ -222,5 +222,5 @@ def test_support_hold_of_own_unit_is_not_friendly_fire():
         ),
     }
 
-    issues = validate_orders(units, orders, target_power=Power.AUSTRIA)
+    issues = validate_orders(units, orders, target_power="AUSTRIA")
     assert issues == []

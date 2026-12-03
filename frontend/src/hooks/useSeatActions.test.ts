@@ -192,6 +192,7 @@ describe('useSeatActions: creating and joining', () => {
     });
     expect(JSON.parse(init.body)).toEqual({
       name: 'G',
+      map_id: 'europe_1901',
       creator_power: 'FRANCE',
       user_id: 'u1',
       display_name: 'Ada',

@@ -108,10 +108,13 @@ export function toggleCountry(chosen: Power[], power: Power): Power[] {
     : [...chosen, power];
 }
 
-/** A year typed into the turn filter: a whole number from 1901, or nothing. */
-export function parseYear(raw: string): number | null {
+/** A year typed into the turn filter: a whole number from `minYear`, or nothing. */
+export function parseYear(
+  raw: string,
+  minYear: number = FIRST_YEAR,
+): number | null {
   const year = Number.parseInt(raw, 10);
-  return Number.isFinite(year) && year >= FIRST_YEAR ? year : null;
+  return Number.isFinite(year) && year >= minYear ? year : null;
 }
 
 const PHASE_SHORT: Record<string, string> = {

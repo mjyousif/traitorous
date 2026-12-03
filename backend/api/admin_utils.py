@@ -4,7 +4,7 @@ import copy
 import uuid
 from datetime import datetime, timezone
 
-from domain.board import Power, Unit
+from domain.board import PowerId, Unit
 from domain.game_state import AdminActionLogEntry, GameState
 from domain.orders import Order, OrderType, SimulationResult
 from engine.turn_service import publish_game_state
@@ -68,7 +68,7 @@ def compute_admin_orders(
     # 2. Units created in current state that were not in baseline -> BUILD
     for u in current_units:
         if u.id not in baseline_by_id:
-            build_id = f"BUILD_{u.power.value}_{u.province}"
+            build_id = f"BUILD_{u.power}_{u.province}"
             orders[build_id] = Order(
                 unit_id=build_id,
                 power=u.power,
@@ -93,7 +93,7 @@ def compute_admin_orders(
                     order_type=OrderType.DISBAND,
                     is_explicit=True,
                 )
-                build_id = f"BUILD_{u.power.value}_{u.province}"
+                build_id = f"BUILD_{u.power}_{u.province}"
                 orders[build_id] = Order(
                     unit_id=build_id,
                     power=u.power,
@@ -133,7 +133,7 @@ def compute_admin_orders(
 def compute_board_edit_summary(
     before_state: GameState,
     after_units: list[Unit],
-    after_ownership: dict[str, Power],
+    after_ownership: dict[str, PowerId],
     after_orders: dict[str, Order] | None = None,
 ) -> list[str]:
     """Generate human-readable [ADMIN OVERRIDE] summary lines for a batch board edit."""
@@ -144,24 +144,22 @@ def compute_board_edit_summary(
     for bu in before_state.units:
         if bu.id not in after_by_id:
             lines.append(
-                f"[ADMIN OVERRIDE] Destroyed {bu.power.value} {bu.unit_type.value} in {bu.province}."
+                f"[ADMIN OVERRIDE] Destroyed {bu.power} {bu.unit_type.value} in {bu.province}."
             )
 
     for u in after_units:
         if u.id not in before_by_id:
-            lines.append(
-                f"[ADMIN OVERRIDE] Spawned {u.power.value} {u.unit_type.value} at {u.province}."
-            )
+            lines.append(f"[ADMIN OVERRIDE] Spawned {u.power} {u.unit_type.value} at {u.province}.")
         else:
             bu = before_by_id[u.id]
             if bu.power != u.power or bu.unit_type != u.unit_type:
                 lines.append(
-                    f"[ADMIN OVERRIDE] Changed {bu.power.value} {bu.unit_type.value} in {bu.province} "
-                    f"to {u.power.value} {u.unit_type.value} in {u.province}."
+                    f"[ADMIN OVERRIDE] Changed {bu.power} {bu.unit_type.value} in {bu.province} "
+                    f"to {u.power} {u.unit_type.value} in {u.province}."
                 )
             elif bu.province != u.province or bu.coast != u.coast:
                 lines.append(
-                    f"[ADMIN OVERRIDE] Relocated {u.power.value} {u.unit_type.value} from {bu.province} to {u.province}."
+                    f"[ADMIN OVERRIDE] Relocated {u.power} {u.unit_type.value} from {bu.province} to {u.province}."
                 )
 
     all_scs = sorted(set(before_state.ownership.keys()) | set(after_ownership.keys()))
@@ -170,7 +168,7 @@ def compute_board_edit_summary(
         new_owner = after_ownership.get(prov)
         if prev_owner != new_owner:
             if new_owner is not None:
-                lines.append(f"[ADMIN OVERRIDE] Set ownership of {prov} to {new_owner.value}.")
+                lines.append(f"[ADMIN OVERRIDE] Set ownership of {prov} to {new_owner}.")
             else:
                 lines.append(f"[ADMIN OVERRIDE] Reset ownership of {prov} to Neutral.")
 
@@ -192,7 +190,7 @@ def compute_board_edit_summary(
                         or prev_order.aux_unit_origin != order.aux_unit_origin
                     ):
                         lines.append(
-                            f"[ADMIN OVERRIDE] Updated order for {u.power.value} {u.unit_type.value} in {u.province}."
+                            f"[ADMIN OVERRIDE] Updated order for {u.power} {u.unit_type.value} in {u.province}."
                         )
 
     if not lines:

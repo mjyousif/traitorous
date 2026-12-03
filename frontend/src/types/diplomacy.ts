@@ -1,11 +1,8 @@
-export type Power =
-  | 'AUSTRIA'
-  | 'ENGLAND'
-  | 'FRANCE'
-  | 'GERMANY'
-  | 'ITALY'
-  | 'RUSSIA'
-  | 'TURKEY';
+/** Open power identifier hydrated dynamically from the active Map Pack (e.g. `'FRANCE'`, `'ATHENS'`). */
+export type PowerId = string;
+
+/** Backward-compatible alias for `PowerId`. */
+export type Power = PowerId;
 
 export type UnitType = 'A' | 'F';
 
@@ -172,6 +169,7 @@ export interface AdminActionLogEntry {
 
 export interface GameState {
   game_id: string;
+  map_id?: string;
   season: string;
   year: number;
   phase: string;
@@ -236,6 +234,7 @@ export interface PowerMeta {
   fillColor: string;
   borderColor: string;
   lightBg: string;
+  uiColor?: string;
 }
 
 export interface GameParticipant {
@@ -251,6 +250,7 @@ export interface GameParticipant {
 export interface MultiplayerGameSummary {
   game_id: string;
   name: string;
+  map_id?: string;
   status: 'waiting' | 'active' | 'completed' | string;
   winner?: Power | null;
   completed_at?: string | null;
@@ -293,6 +293,7 @@ export interface BoardPreview {
 
 export interface CreateGameRequest {
   name: string;
+  map_id?: string;
   creator_power: Power;
   user_id?: string;
   display_name?: string | null;
@@ -352,6 +353,7 @@ export interface WebSocketLobbyUpdate {
 export interface LobbyGameRow {
   game_id: string;
   name: string;
+  map_id?: string;
   status: 'waiting' | 'active' | 'completed' | string;
   season: string;
   year: number;

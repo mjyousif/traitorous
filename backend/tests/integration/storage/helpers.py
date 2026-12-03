@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary, TurnHistoryEntry
 from domain.press import PressMessage
 from fastapi.testclient import TestClient
@@ -31,7 +31,7 @@ class FakeSupabase:
         self.phases: dict[str, dict[int, dict]] = {}
         self.press_threads: dict[str, dict[str, dict]] = {}
         self.press: dict[str, list[dict]] = {}
-        self.press_cursors: dict[str, dict[Power, dict[str, int]]] = {}
+        self.press_cursors: dict[str, dict[PowerId, dict[str, int]]] = {}
         self.db_ids: dict[str, str] = {}
         self.reads_fail = False
         self.writes_fail = False
@@ -277,7 +277,7 @@ class FakeSupabase:
                     "id": str(uuid.uuid4()),
                     "thread_key": t_key,
                     "thread_type": t_type,
-                    "members": [p.value for p in members],
+                    "members": list(members),
                 }
             row = m.model_dump(mode="json")
             row["thread_id"] = threads[t_key]["id"]

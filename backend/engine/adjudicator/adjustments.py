@@ -3,10 +3,11 @@
 from collections import defaultdict
 
 import diplomacy
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.orders import Order, OrderResolution, OrderType
 from engine.adjudicator.context import ResolutionContext
 from engine.adjudicator.translator import order_to_diplomacy_str
+from engine.topology.board import BoardTopology
 
 
 def build_adjustment_orders(
@@ -15,6 +16,7 @@ def build_adjustment_orders(
     orders: dict[str, Order],
     units_by_prov: dict[str, Unit],
     unit_by_id: dict[str, Unit],
+    topology: BoardTopology | None = None,
 ) -> dict[str, list[str]]:
     power_orders: dict[str, list[str]] = {}
     pre_builds = game.get_state().get("builds", {})
@@ -26,25 +28,22 @@ def build_adjustment_orders(
             disband_candidates = [
                 u
                 for u in units
-                if (u.power.value if hasattr(u.power, "value") else str(u.power)) == p_name
+                if u.power == p_name
                 and orders.get(u.id) is not None
                 and orders[u.id].order_type == OrderType.DISBAND
             ]
             disband_candidates.sort(key=lambda u: not orders[u.id].is_explicit)
             for u in disband_candidates[: abs(count)]:
-                d_str = order_to_diplomacy_str(orders[u.id], units_by_prov)
+                d_str = order_to_diplomacy_str(orders[u.id], units_by_prov, topology=topology)
                 if d_str:
                     power_orders.setdefault(p_name, []).append(d_str)
         elif count > 0 and homes:
             max_b = min(count, len(homes))
             build_candidates: list[Order] = []
             for ord_key, ord_obj in orders.items():
-                ord_pwr = (
-                    ord_obj.power.value if hasattr(ord_obj.power, "value") else str(ord_obj.power)
-                )
                 if (
                     ord_key not in unit_by_id
-                    and ord_pwr == p_name
+                    and ord_obj.power == p_name
                     and ord_obj.origin in homes
                     and ord_obj.order_type == OrderType.BUILD
                 ):
@@ -53,7 +52,7 @@ def build_adjustment_orders(
             build_candidates.sort(key=lambda o: not o.is_explicit)
             chosen_builds = build_candidates[:max_b]
             for b_ord in chosen_builds:
-                d_str = order_to_diplomacy_str(b_ord, units_by_prov)
+                d_str = order_to_diplomacy_str(b_ord, units_by_prov, topology=topology)
                 if d_str:
                     power_orders.setdefault(p_name, []).append(d_str)
             waive_count = max_b - len(chosen_builds)
@@ -77,7 +76,7 @@ def resolve_adjustments(ctx: ResolutionContext) -> None:
 
     existing_provs: set[str] = set()
     for u in units:
-        p_name = u.power.value if hasattr(u.power, "value") else str(u.power)
+        p_name = u.power
         ord_obj = orders.get(u.id)
         if u.province in surviving_provs_by_pwr.get(p_name, set()):
             # Unit survived Adjustments phase
@@ -119,10 +118,9 @@ def resolve_adjustments(ctx: ResolutionContext) -> None:
 
     # Check for new units created via builds
     for p_name, reg_list in engine_regular_by_pwr.items():
-        pwr = Power(p_name)
         for utype_str, base_prov, prov_coast in reg_list:
             if base_prov not in existing_provs:
-                base_uid = f"{pwr.value[:3]}_{utype_str}_{base_prov}"
+                base_uid = f"{p_name[:3]}_{utype_str}_{base_prov}"
                 new_uid = base_uid
                 suffix = 2
                 while new_uid in used_unit_ids:
@@ -134,7 +132,7 @@ def resolve_adjustments(ctx: ResolutionContext) -> None:
                 new_units.append(
                     Unit(
                         id=new_uid,
-                        power=pwr,
+                        power=p_name,
                         unit_type=UnitType(utype_str),
                         province=base_prov,
                         coast=prov_coast,

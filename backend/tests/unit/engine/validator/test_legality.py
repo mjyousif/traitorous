@@ -1,6 +1,6 @@
 """Movement checks one unit at a time: illegal moves and supports, unconfirmed orders."""
 
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
 from engine.topology.provinces import get_initial_1901_units
@@ -10,15 +10,15 @@ from engine.validator.orchestrator import validate_orders
 def test_validator_illegal_moves_and_support_boundaries():
     """Detect illegal moves and out-of-reach supports."""
     units = [
-        Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR"),
-        Unit(id="FRA_F_BRE", power=Power.FRANCE, unit_type=UnitType.FLEET, province="BRE"),
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="FRA_F_BRE", power="FRANCE", unit_type=UnitType.FLEET, province="BRE"),
     ]
 
     orders = {
         # Army cannot move into the English Channel (sea)
         "FRA_A_PAR": Order(
             unit_id="FRA_A_PAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type=OrderType.MOVE,
@@ -28,7 +28,7 @@ def test_validator_illegal_moves_and_support_boundaries():
         # Fleet in Brest cannot move inland to Paris
         "FRA_F_BRE": Order(
             unit_id="FRA_F_BRE",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="BRE",
             order_type=OrderType.MOVE,
@@ -44,7 +44,7 @@ def test_validator_illegal_moves_and_support_boundaries():
     orders_support = {
         "FRA_A_PAR": Order(
             unit_id="FRA_A_PAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type=OrderType.SUPPORT,
@@ -54,7 +54,7 @@ def test_validator_illegal_moves_and_support_boundaries():
         ),
         "FRA_F_BRE": Order(
             unit_id="FRA_F_BRE",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="BRE",
             order_type=OrderType.HOLD,
@@ -68,7 +68,7 @@ def test_validator_illegal_moves_and_support_boundaries():
     orders_self_sup = {
         "FRA_A_PAR": Order(
             unit_id="FRA_A_PAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type=OrderType.SUPPORT,
@@ -103,14 +103,14 @@ def test_validator_unassigned_unit_warnings():
 def test_foreign_support_does_not_leak_orders():
     """Supporting a foreign unit must emit INFO and never leak the foreign unit's actual order."""
     units = [
-        Unit(id="ITA_F_WES", power=Power.ITALY, unit_type=UnitType.FLEET, province="WES"),
-        Unit(id="FRA_F_POR", power=Power.FRANCE, unit_type=UnitType.FLEET, province="POR"),
+        Unit(id="ITA_F_WES", power="ITALY", unit_type=UnitType.FLEET, province="WES"),
+        Unit(id="FRA_F_POR", power="FRANCE", unit_type=UnitType.FLEET, province="POR"),
     ]
     # France secretly orders Portugal to move to Spain
     orders = {
         "ITA_F_WES": Order(
             unit_id="ITA_F_WES",
-            power=Power.ITALY,
+            power="ITALY",
             unit_type=UnitType.FLEET,
             origin="WES",
             order_type=OrderType.SUPPORT,
@@ -120,7 +120,7 @@ def test_foreign_support_does_not_leak_orders():
         ),
         "FRA_F_POR": Order(
             unit_id="FRA_F_POR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="POR",
             order_type=OrderType.MOVE,
@@ -130,7 +130,7 @@ def test_foreign_support_does_not_leak_orders():
         ),
     }
     issues = validate_orders(units, orders)
-    ita_issues = [i for i in issues if i.power == Power.ITALY]
+    ita_issues = [i for i in issues if i.power == "ITALY"]
     assert len(ita_issues) == 1
     issue = ita_issues[0]
     assert issue.severity == IssueSeverity.INFO
@@ -146,14 +146,14 @@ def test_foreign_support_does_not_leak_orders():
 def test_foreign_convoy_does_not_leak_orders():
     """Convoying a foreign army must emit INFO and never leak the foreign unit's actual order."""
     units = [
-        Unit(id="ENG_F_NTH", power=Power.ENGLAND, unit_type=UnitType.FLEET, province="NTH"),
-        Unit(id="FRA_A_BEL", power=Power.FRANCE, unit_type=UnitType.ARMY, province="BEL"),
+        Unit(id="ENG_F_NTH", power="ENGLAND", unit_type=UnitType.FLEET, province="NTH"),
+        Unit(id="FRA_A_BEL", power="FRANCE", unit_type=UnitType.ARMY, province="BEL"),
     ]
     # France secretly orders Belgium to Burgundy
     orders = {
         "ENG_F_NTH": Order(
             unit_id="ENG_F_NTH",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="NTH",
             order_type=OrderType.CONVOY,
@@ -163,7 +163,7 @@ def test_foreign_convoy_does_not_leak_orders():
         ),
         "FRA_A_BEL": Order(
             unit_id="FRA_A_BEL",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="BEL",
             order_type=OrderType.MOVE,
@@ -172,7 +172,7 @@ def test_foreign_convoy_does_not_leak_orders():
         ),
     }
     issues = validate_orders(units, orders)
-    eng_issues = [i for i in issues if i.power == Power.ENGLAND]
+    eng_issues = [i for i in issues if i.power == "ENGLAND"]
     assert len(eng_issues) == 1
     issue = eng_issues[0]
     assert issue.severity == IssueSeverity.INFO
@@ -187,14 +187,14 @@ def test_foreign_convoy_does_not_leak_orders():
 def test_army_convoy_across_water_with_foreign_fleet_emits_info_not_warning():
     """An army moving across water with a foreign fleet present emits INFO rather than leaking."""
     units = [
-        Unit(id="ENG_A_LON", power=Power.ENGLAND, unit_type=UnitType.ARMY, province="LON"),
-        Unit(id="FRA_F_ENG", power=Power.FRANCE, unit_type=UnitType.FLEET, province="ENG"),
+        Unit(id="ENG_A_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON"),
+        Unit(id="FRA_F_ENG", power="FRANCE", unit_type=UnitType.FLEET, province="ENG"),
     ]
     # France orders fleet to HOLD
     orders = {
         "ENG_A_LON": Order(
             unit_id="ENG_A_LON",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.ARMY,
             origin="LON",
             order_type=OrderType.MOVE,
@@ -203,7 +203,7 @@ def test_army_convoy_across_water_with_foreign_fleet_emits_info_not_warning():
         ),
         "FRA_F_ENG": Order(
             unit_id="FRA_F_ENG",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="ENG",
             order_type=OrderType.HOLD,
@@ -211,7 +211,7 @@ def test_army_convoy_across_water_with_foreign_fleet_emits_info_not_warning():
         ),
     }
     issues = validate_orders(units, orders)
-    eng_issues = [i for i in issues if i.power == Power.ENGLAND]
+    eng_issues = [i for i in issues if i.power == "ENGLAND"]
     assert len(eng_issues) == 1
     assert eng_issues[0].severity == IssueSeverity.INFO
     assert "Foreign Convoy Required" in eng_issues[0].title
@@ -220,13 +220,13 @@ def test_army_convoy_across_water_with_foreign_fleet_emits_info_not_warning():
 def test_convoy_to_water_tile_emits_illegal_convoy_error():
     """A fleet cannot convoy an army onto a sea zone (#142)."""
     units = [
-        Unit(id="ENG_F_ENG", power=Power.ENGLAND, unit_type=UnitType.FLEET, province="ENG"),
-        Unit(id="ENG_A_LON", power=Power.ENGLAND, unit_type=UnitType.ARMY, province="LON"),
+        Unit(id="ENG_F_ENG", power="ENGLAND", unit_type=UnitType.FLEET, province="ENG"),
+        Unit(id="ENG_A_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON"),
     ]
     orders = {
         "ENG_F_ENG": Order(
             unit_id="ENG_F_ENG",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="ENG",
             order_type=OrderType.CONVOY,
@@ -236,7 +236,7 @@ def test_convoy_to_water_tile_emits_illegal_convoy_error():
         ),
         "ENG_A_LON": Order(
             unit_id="ENG_A_LON",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.ARMY,
             origin="LON",
             order_type=OrderType.HOLD,
@@ -253,13 +253,13 @@ def test_convoy_to_water_tile_emits_illegal_convoy_error():
 def test_convoy_to_inland_province_emits_illegal_convoy_error():
     """A fleet cannot convoy an army to an inland landlocked province."""
     units = [
-        Unit(id="ENG_F_ENG", power=Power.ENGLAND, unit_type=UnitType.FLEET, province="ENG"),
-        Unit(id="ENG_A_LON", power=Power.ENGLAND, unit_type=UnitType.ARMY, province="LON"),
+        Unit(id="ENG_F_ENG", power="ENGLAND", unit_type=UnitType.FLEET, province="ENG"),
+        Unit(id="ENG_A_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON"),
     ]
     orders = {
         "ENG_F_ENG": Order(
             unit_id="ENG_F_ENG",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="ENG",
             order_type=OrderType.CONVOY,
@@ -269,7 +269,7 @@ def test_convoy_to_inland_province_emits_illegal_convoy_error():
         ),
         "ENG_A_LON": Order(
             unit_id="ENG_A_LON",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.ARMY,
             origin="LON",
             order_type=OrderType.HOLD,
@@ -286,13 +286,13 @@ def test_convoy_to_inland_province_emits_illegal_convoy_error():
 def test_convoy_from_inland_origin_emits_illegal_convoy_error():
     """A fleet cannot convoy an army starting from an inland landlocked province."""
     units = [
-        Unit(id="FRA_F_MAO", power=Power.FRANCE, unit_type=UnitType.FLEET, province="MAO"),
-        Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="FRA_F_MAO", power="FRANCE", unit_type=UnitType.FLEET, province="MAO"),
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
     ]
     orders = {
         "FRA_F_MAO": Order(
             unit_id="FRA_F_MAO",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="MAO",
             order_type=OrderType.CONVOY,
@@ -302,7 +302,7 @@ def test_convoy_from_inland_origin_emits_illegal_convoy_error():
         ),
         "FRA_A_PAR": Order(
             unit_id="FRA_A_PAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type=OrderType.HOLD,
@@ -319,13 +319,13 @@ def test_convoy_from_inland_origin_emits_illegal_convoy_error():
 def test_convoy_to_same_origin_emits_illegal_convoy_error():
     """A fleet cannot convoy an army back to its own origin province."""
     units = [
-        Unit(id="ENG_F_ENG", power=Power.ENGLAND, unit_type=UnitType.FLEET, province="ENG"),
-        Unit(id="ENG_A_LON", power=Power.ENGLAND, unit_type=UnitType.ARMY, province="LON"),
+        Unit(id="ENG_F_ENG", power="ENGLAND", unit_type=UnitType.FLEET, province="ENG"),
+        Unit(id="ENG_A_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON"),
     ]
     orders = {
         "ENG_F_ENG": Order(
             unit_id="ENG_F_ENG",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="ENG",
             order_type=OrderType.CONVOY,
@@ -335,7 +335,7 @@ def test_convoy_to_same_origin_emits_illegal_convoy_error():
         ),
         "ENG_A_LON": Order(
             unit_id="ENG_A_LON",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.ARMY,
             origin="LON",
             order_type=OrderType.HOLD,
@@ -353,13 +353,13 @@ def test_fleet_convoy_disconnected_or_incomplete_chain_emits_broken_convoy():
     """A fleet ordered to convoy without a connected sea path or missing a friendly relay warns."""
     # 1. Disconnected sea path: F NTH C A LON -> NAP with no fleets in ENG/MAO/WES/TYS
     units_disc = [
-        Unit(id="ENG_F_NTH", power=Power.ENGLAND, unit_type=UnitType.FLEET, province="NTH"),
-        Unit(id="ENG_A_LON", power=Power.ENGLAND, unit_type=UnitType.ARMY, province="LON"),
+        Unit(id="ENG_F_NTH", power="ENGLAND", unit_type=UnitType.FLEET, province="NTH"),
+        Unit(id="ENG_A_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON"),
     ]
     orders_disc = {
         "ENG_F_NTH": Order(
             unit_id="ENG_F_NTH",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="NTH",
             order_type=OrderType.CONVOY,
@@ -369,7 +369,7 @@ def test_fleet_convoy_disconnected_or_incomplete_chain_emits_broken_convoy():
         ),
         "ENG_A_LON": Order(
             unit_id="ENG_A_LON",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.ARMY,
             origin="LON",
             order_type=OrderType.MOVE,
@@ -388,14 +388,14 @@ def test_fleet_convoy_disconnected_or_incomplete_chain_emits_broken_convoy():
 
     # 2. Friendly 2-fleet chain where second friendly fleet (F MAO) is still holding -> WARNING
     units_inc = [
-        Unit(id="FRA_A_PIC", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PIC"),
-        Unit(id="FRA_F_ENG", power=Power.FRANCE, unit_type=UnitType.FLEET, province="ENG"),
-        Unit(id="FRA_F_MAO", power=Power.FRANCE, unit_type=UnitType.FLEET, province="MAO"),
+        Unit(id="FRA_A_PIC", power="FRANCE", unit_type=UnitType.ARMY, province="PIC"),
+        Unit(id="FRA_F_ENG", power="FRANCE", unit_type=UnitType.FLEET, province="ENG"),
+        Unit(id="FRA_F_MAO", power="FRANCE", unit_type=UnitType.FLEET, province="MAO"),
     ]
     orders_inc = {
         "FRA_A_PIC": Order(
             unit_id="FRA_A_PIC",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PIC",
             order_type=OrderType.MOVE,
@@ -405,7 +405,7 @@ def test_fleet_convoy_disconnected_or_incomplete_chain_emits_broken_convoy():
         ),
         "FRA_F_ENG": Order(
             unit_id="FRA_F_ENG",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="ENG",
             order_type=OrderType.CONVOY,
@@ -415,7 +415,7 @@ def test_fleet_convoy_disconnected_or_incomplete_chain_emits_broken_convoy():
         ),
         "FRA_F_MAO": Order(
             unit_id="FRA_F_MAO",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="MAO",
             order_type=OrderType.HOLD,

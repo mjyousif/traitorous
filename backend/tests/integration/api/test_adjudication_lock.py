@@ -4,7 +4,6 @@ import asyncio
 from unittest.mock import patch
 
 import pytest
-from domain.board import Power
 from engine.order_utils import turn_label
 from engine.turn_service import execute_adjudication
 from storage.store import ADJUDICATION_LOCKS, GAME_HISTORY, GAMES
@@ -64,7 +63,7 @@ def test_phases_nobody_waits_for_chain_inside_the_lock_without_deadlock():
     # Germany dislodges Russia, who nobody plays: the Retreats phase has no one to wait for.
     _dislodge_russia_in_silesia(game_id)
     game = GAMES[game_id]
-    game.finalized_powers = [Power.FRANCE, Power.GERMANY]
+    game.finalized_powers = ["FRANCE", "GERMANY"]
 
     async def run():
         with _slow_persist():

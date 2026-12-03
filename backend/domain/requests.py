@@ -1,38 +1,39 @@
 """Request and response bodies for the HTTP API and WebSocket messages."""
 
-from domain.board import Power, ProvinceInfo, Unit
+from domain.board import PowerId, ProvinceInfo, Unit
 from domain.game_state import GameState, MultiplayerGameSummary, TimerChoice, TurnHistoryEntry
+from domain.ids import DEFAULT_MAP_ID
 from domain.issues import ValidationIssue
 from domain.orders import Order
 from pydantic import BaseModel, Field, model_validator
 
 
 class OrderSubmissionRequest(BaseModel):
-    power: Power
+    power: PowerId
     orders: list[Order]
     turn: str | None = None  # See SingleOrderUpdateRequest.turn
 
 
 class SetPowerRequest(BaseModel):
-    power: Power
+    power: PowerId
 
 
 class SingleOrderUpdateRequest(BaseModel):
     order: Order
-    active_power: Power | None = None
+    active_power: PowerId | None = None
     # The turn the player was looking at, e.g. "Spring 1901 Movement". A request for an older
     # turn is refused, because a clock can resolve the phase while it is on its way.
     turn: str | None = None
 
 
 class FinalizeRequest(BaseModel):
-    power: Power
+    power: PowerId
     force: bool = False
     turn: str | None = None  # See SingleOrderUpdateRequest.turn
 
 
 class TimerVoteRequest(BaseModel):
-    power: Power
+    power: PowerId
     choice: TimerChoice = Field(pattern=r"^(pause|[1-9][0-9]{0,5})$")
 
 
@@ -59,7 +60,7 @@ class TimerDeadlineRequest(BaseModel):
 class TimerToggleRequest(BaseModel):
     """Ready up for a paused game, or ask for more time. `active=False` takes it back."""
 
-    power: Power
+    power: PowerId
     active: bool = True
 
 
@@ -72,18 +73,21 @@ class FinalizeResponse(BaseModel):
 
 class ScenarioRequest(BaseModel):
     scenario_id: str
-    active_power: Power | None = None
+    active_power: PowerId | None = None
+    map_id: str | None = None
 
 
 class SeedScenarioRequest(BaseModel):
     scenario_id: str
     game_id: str | None = None
-    active_power: Power | None = None
+    active_power: PowerId | None = None
+    map_id: str | None = None
 
 
 class CreateGameRequest(BaseModel):
     name: str
-    creator_power: Power
+    creator_power: PowerId
+    map_id: str = DEFAULT_MAP_ID
     user_id: str = "guest"
     display_name: str | None = None
     is_private: bool = False
@@ -91,7 +95,7 @@ class CreateGameRequest(BaseModel):
 
 
 class JoinGameRequest(BaseModel):
-    power: Power
+    power: PowerId
     user_id: str = "guest"
     display_name: str | None = None
     passcode: str | None = None
@@ -99,11 +103,11 @@ class JoinGameRequest(BaseModel):
 
 class LeaveGameRequest(BaseModel):
     user_id: str
-    power: Power | None = None
+    power: PowerId | None = None
 
 
 class SurrenderRequest(BaseModel):
-    power: Power
+    power: PowerId
     user_id: str
     leave: bool = True
 
@@ -131,7 +135,7 @@ class AdminSetTurnRequest(BaseModel):
 
 class AdminAcknowledgeRequest(BaseModel):
     entry_ids: list[str] | None = None
-    power: Power | None = None
+    power: PowerId | None = None
 
 
 class AdminBatchBoardEditRequest(BaseModel):
@@ -140,7 +144,7 @@ class AdminBatchBoardEditRequest(BaseModel):
     expected_year: int
     expected_phase: str
     units: list[Unit]
-    ownership: dict[str, Power]
+    ownership: dict[str, PowerId]
     orders: dict[str, Order] | None = None
     summary_lines: list[str] | None = None
 
@@ -164,6 +168,7 @@ class LobbyGameRow(BaseModel):
 
     game_id: str
     name: str
+    map_id: str = DEFAULT_MAP_ID
     status: str
     season: str
     year: int
@@ -171,8 +176,8 @@ class LobbyGameRow(BaseModel):
     host_name: str
     created_at: str
     last_moved_at: str
-    claimed_powers: list[Power]
-    open_powers: list[Power]
+    claimed_powers: list[PowerId]
+    open_powers: list[PowerId]
 
 
 class LobbyBrowsePage(BaseModel):

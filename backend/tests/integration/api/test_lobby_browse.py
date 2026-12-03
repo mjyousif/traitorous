@@ -59,7 +59,8 @@ def test_browse_turn_filter(only_these_games):
 
 
 def test_browse_rejects_bad_parameters():
-    assert client.get("/api/games/browse", params={"countries": "ATLANTIS"}).status_code == 422
+    assert client.get("/api/games/browse", params={"countries": "bad-country!"}).status_code == 422
+    assert client.get("/api/games/browse", params={"countries": "ATLANTIS"}).status_code == 200
     assert client.get("/api/games/browse", params={"seats": "half"}).status_code == 422
     assert client.get("/api/games/browse", params={"page_size": 500}).status_code == 422
     assert client.get("/api/games/browse", params={"page": 0}).status_code == 422

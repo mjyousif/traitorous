@@ -1,10 +1,11 @@
 """FastAPI router for turn history: every resolved phase of a game, with all orders and outcomes."""
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import GameState, TurnHistoryEntry, TurnRecord
 from domain.stats import CampaignStatsResponse
 from engine.adjudicator.resolver import adjudicate_turn
 from engine.stats import compute_campaign_stats
+from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from security.auth import AuthUser, get_current_user
 from security.passcode import client_address
@@ -77,14 +78,16 @@ async def get_campaign_stats(
         game_id, current_user, x_passcode, client_address(request)
     )
     summary = GAME_SUMMARIES.get(game.game_id)
-    player_names: dict[Power, str] = {}
+    player_names: dict[PowerId, str] = {}
     if summary:
         for part in summary.participants.values():
             player_names[part.power] = resolve_participant_name(part)
     press_messages = None
     if game.winner is not None:
         try:
-            press_messages = await press_of(game.game_id)
+            press_messages = await press_of(
+                game.game_id, all_powers=get_topology(game.map_id).powers
+            )
         except SupabaseUnavailable:
             press_messages = GAME_PRESS.get(game.game_id, [])
 
@@ -93,9 +96,9 @@ async def get_campaign_stats(
     cache_key = (
         current_phase_count(game.game_id),
         game.board_revision,
-        game.winner.value if game.winner else None,
-        tuple(sorted((p.value, name) for p, name in player_names.items())),
-        tuple(sorted(p.value for p in game.surrendered_powers)),
+        game.winner,
+        tuple(sorted((p, name) for p, name in player_names.items())),
+        tuple(sorted(game.surrendered_powers)),
         len(press_messages) if press_messages is not None else None,
     )
     cached = STATS_CACHE.get(game.game_id)
@@ -141,6 +144,7 @@ async def get_turn_record(
             snap.year,
             snap.phase,
             retreats=snap.retreats,
+            topology=get_topology(snap.map_id),
         )
     return TurnRecord(
         index=index,

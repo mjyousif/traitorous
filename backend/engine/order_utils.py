@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Any
 
-from domain.board import Power, ProvinceInfo, Unit, UnitType
+from domain.board import PowerId, ProvinceInfo, Unit, UnitType, validate_power_id
 from domain.game_state import GameState
 from domain.orders import Order, OrderType
 from engine.adjudicator.resolver import (
@@ -10,23 +10,25 @@ from engine.adjudicator.resolver import (
     create_diplomacy_game,
 )
 from engine.reachability import compute_unit_options
-from engine.topology.provinces import PROVINCES
+from engine.topology.board import BoardTopology
+from engine.topology.registry import get_topology
 from engine.validator.orchestrator import validate_orders
 from fastapi import HTTPException, status
 
 
-def validate_order_references(order: Order) -> None:
+def validate_order_references(order: Order, topology: BoardTopology | None = None) -> None:
     """Refuse orders naming provinces or coasts that do not exist."""
+    provinces = (topology or get_topology()).provinces
     named_provinces = [order.target, order.aux_unit_origin]
     if order.unit_id.startswith("BUILD_"):
         named_provinces.append(order.origin)
     for code in named_provinces:
-        if code and code not in PROVINCES:
+        if code and code not in provinces:
             raise HTTPException(status_code=400, detail=f"Unknown province '{code}'.")
 
     # Builds carry their coast on the unit being built, not on a target.
     if order.target_coast and order.order_type != OrderType.BUILD:
-        target_coasts = PROVINCES[order.target].coasts if order.target else []
+        target_coasts = provinces[order.target].coasts if order.target else []
         if order.target_coast not in target_coasts:
             raise HTTPException(
                 status_code=400,
@@ -66,10 +68,10 @@ def resolve_static_path(static_root: str, requested: str) -> str | None:
     return None
 
 
-def default_build_slot(power: Power, home: str) -> Order:
+def default_build_slot(power: PowerId, home: str) -> Order:
     """A home center with no decision yet. Nothing is built unless the player orders it."""
     return Order(
-        unit_id=f"BUILD_{power.value}_{home}",
+        unit_id=f"BUILD_{power}_{home}",
         power=power,
         unit_type=UnitType.ARMY,
         origin=home,
@@ -101,7 +103,7 @@ def create_default_orders(
 
     if phase == "Adjustments":
         for u in units:
-            p_count = (builds or {}).get(u.power.value, {}).get("count", 0)
+            p_count = (builds or {}).get(u.power, {}).get("count", 0)
             orders[u.id] = Order(
                 unit_id=u.id,
                 power=u.power,
@@ -115,11 +117,10 @@ def create_default_orders(
             for p_name, b_info in builds.items():
                 if b_info.get("count", 0) > 0:
                     for h in b_info.get("homes", []):
-                        slot = default_build_slot(Power(p_name), h)
+                        slot = default_build_slot(validate_power_id(p_name), h)
                         orders[slot.unit_id] = slot
         return orders
 
-    # Default Movement phase
     for u in units:
         orders[u.id] = Order(
             unit_id=u.id,
@@ -143,19 +144,21 @@ def refresh_diagnostics_and_simulation(game: GameState) -> None:
         game.preview = None
         return
 
+    topo = get_topology(game.map_id)
+
     if game.phase == "Adjustments":
-        game.builds = compute_current_builds(game.units, game.ownership, game.year)
+        game.builds = compute_current_builds(game.units, game.ownership, game.year, topology=topo)
         game.retreats = None
         for p_name, b_info in game.builds.items():
             if b_info.get("count", 0) > 0:
                 for h in b_info.get("homes", []):
-                    slot = default_build_slot(Power(p_name), h)
+                    slot = default_build_slot(validate_power_id(p_name), h)
                     game.orders.setdefault(slot.unit_id, slot)
     elif game.phase == "Retreats":
         game.builds = None
         if not game.retreats:
             r_game = create_diplomacy_game(
-                game.units, game.ownership, game.season, game.year, "Retreats"
+                game.units, game.ownership, game.season, game.year, "Retreats", topology=topo
             )
             game.retreats = r_game.get_state().get("retreats", {})
     else:
@@ -169,6 +172,7 @@ def refresh_diagnostics_and_simulation(game: GameState) -> None:
         phase=game.phase,
         builds=game.builds,
         retreats=game.retreats,
+        topology=topo,
     )
     game.preview = adjudicate_turn(
         game.units,
@@ -178,13 +182,14 @@ def refresh_diagnostics_and_simulation(game: GameState) -> None:
         game.year,
         game.phase,
         retreats=game.retreats,
+        topology=topo,
     )
     game.unit_options = compute_unit_options(
-        game.units, game.orders, game.phase, retreats=game.retreats
+        game.units, game.orders, game.phase, retreats=game.retreats, topology=topo
     )
 
 
-def put_into_civil_disorder(game: GameState, power: Power) -> None:
+def put_into_civil_disorder(game: GameState, power: PowerId) -> None:
     """Put a power into civil disorder."""
     for u in game.units:
         if u.power == power:
@@ -204,7 +209,7 @@ def put_into_civil_disorder(game: GameState, power: Power) -> None:
                 o.is_explicit = False
 
 
-def reset_foreign_orders(game: GameState, power: Power) -> None:
+def reset_foreign_orders(game: GameState, power: PowerId) -> None:
     """Reset all foreign orders to default holds/disbands/waives."""
     defaults = create_default_orders(game.units, game.phase, game.builds)
     for u_id, default_order in defaults.items():
@@ -212,7 +217,7 @@ def reset_foreign_orders(game: GameState, power: Power) -> None:
             game.orders[u_id] = default_order
 
 
-def get_required_finalizing_powers(game: GameState, summary: Any | None = None) -> list[Power]:
+def get_required_finalizing_powers(game: GameState, summary: Any | None = None) -> list[PowerId]:
     """Determine which powers must finalize before auto-adjudication occurs in multiplayer."""
     if summary is None:
         from storage.store import GAME_SUMMARIES
@@ -222,7 +227,7 @@ def get_required_finalizing_powers(game: GameState, summary: Any | None = None) 
     if not summary or getattr(summary, "is_sandbox", False):
         return []
 
-    claimed_powers: list[Power] = []
+    claimed_powers: list[PowerId] = []
     for part in summary.participants.values():
         if not part.surrendered and part.power not in game.surrendered_powers:
             claimed_powers.append(part.power)
@@ -240,19 +245,19 @@ def get_required_finalizing_powers(game: GameState, summary: Any | None = None) 
             for p_str, r_opts in game.retreats.items():
                 if r_opts:
                     try:
-                        dislodged_powers.add(Power(p_str))
+                        dislodged_powers.add(validate_power_id(p_str))
                     except ValueError:
                         pass
         return [p for p in claimed_powers if p in dislodged_powers]
 
     elif game.phase == "Adjustments":
-        adj_powers: set[Power] = set()
+        adj_powers: set[PowerId] = set()
         if game.builds:
             for p_str, b_dict in game.builds.items():
                 count = b_dict.get("count", 0) if isinstance(b_dict, dict) else 0
                 if count < 0 or (count > 0 and b_dict.get("homes")):
                     try:
-                        adj_powers.add(Power(p_str))
+                        adj_powers.add(validate_power_id(p_str))
                     except ValueError:
                         pass
         return [p for p in claimed_powers if p in adj_powers]
@@ -275,10 +280,13 @@ def everyone_is_ready(game: GameState) -> bool:
 
 def build_slot_province(slot_id: str) -> str | None:
     """The home centre a build slot (`BUILD_<POWER>_<PROVINCE>`) is for."""
-    parts = slot_id.split("_", 2)
-    if len(parts) < 3 or parts[0] != "BUILD":
+    if not slot_id.startswith("BUILD_"):
         return None
-    return parts[2]
+    rest = slot_id.removeprefix("BUILD_")
+    if "_" not in rest:
+        return None
+    _, prov = rest.rsplit("_", 1)
+    return prov or None
 
 
 def validate_build_slot(game: GameState, order: Order) -> None:
@@ -299,13 +307,16 @@ def validate_build_slot(game: GameState, order: Order) -> None:
         )
 
 
-def build_slot_power(slot_id: str) -> Power | None:
+def build_slot_power(slot_id: str) -> PowerId | None:
     """The power a build slot (`BUILD_<POWER>_<PROVINCE>`) belongs to, whatever an order claims."""
-    parts = slot_id.split("_")
-    if len(parts) < 3 or parts[0] != "BUILD":
+    if not slot_id.startswith("BUILD_"):
         return None
+    rest = slot_id.removeprefix("BUILD_")
+    if "_" not in rest:
+        return None
+    pwr, _ = rest.rsplit("_", 1)
     try:
-        return Power(parts[1])
+        return validate_power_id(pwr)
     except ValueError:
         return None
 
@@ -329,16 +340,16 @@ def reject_if_game_over(game: GameState) -> None:
     if game.winner:
         raise HTTPException(
             status_code=409,
-            detail=f"Game over: {game.winner.value} has already won.",
+            detail=f"Game over: {game.winner} has already won.",
         )
 
 
-def reject_if_surrendered(game: GameState, power: Power) -> None:
+def reject_if_surrendered(game: GameState, power: PowerId) -> None:
     """A surrendered power is in Civil Disorder, so a live match takes no orders for it."""
     from storage.store import is_multiplayer_match
 
     if power in game.surrendered_powers and is_multiplayer_match(game.game_id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"{power.value} has surrendered and is in Civil Disorder.",
+            detail=f"{power} has surrendered and is in Civil Disorder.",
         )

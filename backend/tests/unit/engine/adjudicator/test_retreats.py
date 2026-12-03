@@ -1,6 +1,6 @@
 """Retreat phase adjudication."""
 
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.orders import Order, OrderType
 from engine.adjudicator.resolver import adjudicate_turn
 
@@ -8,15 +8,15 @@ from engine.adjudicator.resolver import adjudicate_turn
 def test_adjudicator_retreat_phase_execution():
     """Dislodged units remain in new_units with is_dislodged=True and can retreat or disband in Retreats phase."""
     units = [
-        Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR"),
-        Unit(id="FRA_A_MAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="MAR"),
-        Unit(id="GER_A_BUR", power=Power.GERMANY, unit_type=UnitType.ARMY, province="BUR"),
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="FRA_A_MAR", power="FRANCE", unit_type=UnitType.ARMY, province="MAR"),
+        Unit(id="GER_A_BUR", power="GERMANY", unit_type=UnitType.ARMY, province="BUR"),
     ]
-    ownership = {"PAR": Power.FRANCE, "MAR": Power.FRANCE, "BUR": Power.GERMANY}
+    ownership = {"PAR": "FRANCE", "MAR": "FRANCE", "BUR": "GERMANY"}
     orders = {
         "FRA_A_PAR": Order(
             unit_id="FRA_A_PAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type=OrderType.MOVE,
@@ -25,7 +25,7 @@ def test_adjudicator_retreat_phase_execution():
         ),
         "FRA_A_MAR": Order(
             unit_id="FRA_A_MAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="MAR",
             order_type=OrderType.SUPPORT,
@@ -35,7 +35,7 @@ def test_adjudicator_retreat_phase_execution():
         ),
         "GER_A_BUR": Order(
             unit_id="GER_A_BUR",
-            power=Power.GERMANY,
+            power="GERMANY",
             unit_type=UnitType.ARMY,
             origin="BUR",
             order_type=OrderType.HOLD,
@@ -54,7 +54,7 @@ def test_adjudicator_retreat_phase_execution():
     retreat_orders = {
         "GER_A_BUR": Order(
             unit_id="GER_A_BUR",
-            power=Power.GERMANY,
+            power="GERMANY",
             unit_type=UnitType.ARMY,
             origin="BUR",
             order_type=OrderType.RETREAT,
@@ -83,7 +83,7 @@ def test_adjudicator_retreat_phase_execution():
     disband_orders = {
         "GER_A_BUR": Order(
             unit_id="GER_A_BUR",
-            power=Power.GERMANY,
+            power="GERMANY",
             unit_type=UnitType.ARMY,
             origin="BUR",
             order_type=OrderType.DISBAND,

@@ -101,6 +101,14 @@ export interface MapTheme {
   defaultFillOpacity: number;
   defaultHoverOpacity: number;
   defaultShiftOpacity: number;
+  renderNativeBorders?: boolean;
+  borderColor?: string;
+  borderWidth?: number;
+  seaBorderColor?: string;
+  seaBorderWidth?: number;
+  seaBorderDasharray?: string;
+  impassableStripeColor?: string;
+  impassableStripeOpacity?: number;
 }
 
 export interface NameTypography {
@@ -115,7 +123,8 @@ export interface PowerStyle {
   fillColor: string;
   borderColor: string;
   lightBg: string;
-  flag: ArtLayerRef;
+  uiColor?: string;
+  flag?: ArtLayerRef;
   fillOpacity?: number;
   hoverOpacity?: number;
   shiftOpacity?: number;

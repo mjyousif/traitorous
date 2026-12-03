@@ -2,16 +2,16 @@
 
 from datetime import datetime, timezone
 
-from domain.board import Power, ProvinceType, Unit, UnitType
+from domain.board import PowerId, ProvinceType, Unit, UnitType
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID
+from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
 from domain.orders import Order, OrderType
 from engine.adjudicator.resolver import adjudicate_turn
 from engine.order_utils import create_default_orders, refresh_diagnostics_and_simulation
-from engine.topology.provinces import PROVINCES, get_initial_1901_units, get_initial_ownership
+from engine.topology.registry import get_topology
 
 OrderSpec = tuple[str, OrderType, str | None, str | None, bool]
-BuildSpec = dict[Power, list[tuple[UnitType, str]]]
+BuildSpec = dict[PowerId, list[tuple[UnitType, str]]]
 
 _CAMPAIGN_TURNS: list[tuple[list[OrderSpec], BuildSpec | None]] = [
     # 1901 Spring & Fall
@@ -67,13 +67,13 @@ _CAMPAIGN_TURNS: list[tuple[list[OrderSpec], BuildSpec | None]] = [
             ("BLA", OrderType.MOVE, "SEV", None, False),
         ],
         {
-            Power.FRANCE: [(UnitType.ARMY, "PAR"), (UnitType.FLEET, "BRE"), (UnitType.ARMY, "MAR")],
-            Power.ENGLAND: [(UnitType.FLEET, "LON")],
-            Power.GERMANY: [(UnitType.ARMY, "BER"), (UnitType.FLEET, "KIE")],
-            Power.ITALY: [(UnitType.FLEET, "NAP")],
-            Power.AUSTRIA: [(UnitType.ARMY, "BUD")],
-            Power.RUSSIA: [(UnitType.ARMY, "MOS")],
-            Power.TURKEY: [(UnitType.FLEET, "ANK")],
+            "FRANCE": [(UnitType.ARMY, "PAR"), (UnitType.FLEET, "BRE"), (UnitType.ARMY, "MAR")],
+            "ENGLAND": [(UnitType.FLEET, "LON")],
+            "GERMANY": [(UnitType.ARMY, "BER"), (UnitType.FLEET, "KIE")],
+            "ITALY": [(UnitType.FLEET, "NAP")],
+            "AUSTRIA": [(UnitType.ARMY, "BUD")],
+            "RUSSIA": [(UnitType.ARMY, "MOS")],
+            "TURKEY": [(UnitType.FLEET, "ANK")],
         },
     ),
     # 1902 Spring & Fall: France takes LON, HOL, MUN
@@ -111,8 +111,8 @@ _CAMPAIGN_TURNS: list[tuple[list[OrderSpec], BuildSpec | None]] = [
             ("TYS", OrderType.MOVE, "LYO", None, False),
         ],
         {
-            Power.FRANCE: [(UnitType.ARMY, "PAR"), (UnitType.FLEET, "BRE"), (UnitType.ARMY, "MAR")],
-            Power.TURKEY: [(UnitType.ARMY, "SMY")],
+            "FRANCE": [(UnitType.ARMY, "PAR"), (UnitType.FLEET, "BRE"), (UnitType.ARMY, "MAR")],
+            "TURKEY": [(UnitType.ARMY, "SMY")],
         },
     ),
     # 1903 Spring & Fall: France takes LVP, EDI, KIE, BER
@@ -143,7 +143,7 @@ _CAMPAIGN_TURNS: list[tuple[list[OrderSpec], BuildSpec | None]] = [
             ("VEN", OrderType.MOVE, "TRI", None, False),
         ],
         {
-            Power.FRANCE: [(UnitType.FLEET, "BRE"), (UnitType.ARMY, "PAR"), (UnitType.ARMY, "MAR")],
+            "FRANCE": [(UnitType.FLEET, "BRE"), (UnitType.ARMY, "PAR"), (UnitType.ARMY, "MAR")],
         },
     ),
     # 1904 Spring & Fall: France takes HOL, KIE, NWY
@@ -171,7 +171,7 @@ _CAMPAIGN_TURNS: list[tuple[list[OrderSpec], BuildSpec | None]] = [
             ("MAR", OrderType.MOVE, "LYO", None, False),
         ],
         {
-            Power.FRANCE: [(UnitType.ARMY, "PAR"), (UnitType.FLEET, "BRE"), (UnitType.ARMY, "MAR")],
+            "FRANCE": [(UnitType.ARMY, "PAR"), (UnitType.FLEET, "BRE"), (UnitType.ARMY, "MAR")],
         },
     ),
     # 1905 Spring & Fall: France takes VEN, TUN, ROM (17 SCs)
@@ -194,7 +194,7 @@ _CAMPAIGN_TURNS: list[tuple[list[OrderSpec], BuildSpec | None]] = [
             ("MAO", OrderType.MOVE, "WES", None, False),
         ],
         {
-            Power.FRANCE: [(UnitType.ARMY, "PAR"), (UnitType.FLEET, "MAR")],
+            "FRANCE": [(UnitType.ARMY, "PAR"), (UnitType.FLEET, "MAR")],
         },
     ),
     # 1906 Spring: France positions F TYS; Italy sorties F NAP -> ION
@@ -218,7 +218,7 @@ def _apply_order_specs(
     if phase == "Adjustments" and build_specs:
         for power, locs in build_specs.items():
             for idx, (unit_type, prov) in enumerate(locs):
-                oid = f"{power.value[:3]}_BUILD_{prov}_{idx}"
+                oid = f"{power[:3]}_BUILD_{prov}_{idx}"
                 orders[oid] = Order(
                     unit_id=oid,
                     power=power,
@@ -252,9 +252,10 @@ def _apply_order_specs(
 
 def _simulate_one_turn_from_win_campaign(game_id: str) -> tuple[list[GameState], GameState]:
     """Replay a deterministic 1901-1906 campaign ending in Fall 1906 with France at 17 SCs."""
+    topo = get_topology(DEFAULT_MAP_ID)
     history: list[GameState] = []
-    units = get_initial_1901_units()
-    ownership = get_initial_ownership()
+    units = topo.initial_units()
+    ownership = topo.initial_ownership()
     season, year, phase = "Spring", 1901, "Movement"
 
     def advance(order_specs: list[OrderSpec], build_specs: BuildSpec | None = None) -> None:
@@ -293,14 +294,14 @@ def _simulate_one_turn_from_win_campaign(game_id: str) -> tuple[list[GameState],
             origin=u.province,
             origin_coast=u.coast,
             order_type=OrderType.HOLD,
-            is_explicit=u.power == Power.FRANCE,
+            is_explicit=u.power == "FRANCE",
         )
         for u in units
     }
-    tys_fleet = next(u for u in units if u.province == "TYS" and u.power == Power.FRANCE)
+    tys_fleet = next(u for u in units if u.province == "TYS" and u.power == "FRANCE")
     orders[tys_fleet.id] = Order(
         unit_id=tys_fleet.id,
-        power=Power.FRANCE,
+        power="FRANCE",
         unit_type=tys_fleet.unit_type,
         origin="TYS",
         order_type=OrderType.MOVE,
@@ -322,7 +323,7 @@ def _simulate_one_turn_from_win_campaign(game_id: str) -> tuple[list[GameState],
         year=year,
         phase=phase,
         scenario_id="one_turn_from_win",
-        active_power=Power.FRANCE,
+        active_power="FRANCE",
         units=units,
         orders=orders,
         ownership=ownership,
@@ -335,7 +336,7 @@ def _simulate_one_turn_from_win_campaign(game_id: str) -> tuple[list[GameState],
 
 
 def build_one_turn_from_win_scenario(
-    active_power: Power | None = None,
+    active_power: PowerId | None = None,
     game_id: str = DEFAULT_GAME_ID,
 ) -> GameState:
     """Build the Fall 1906 live GameState where France is one move from 18 SCs."""
@@ -352,16 +353,17 @@ def build_one_turn_from_win_history(game_id: str = DEFAULT_GAME_ID) -> list[Game
     return history
 
 
-def build_all_pieces_units() -> list[Unit]:
-    """Build 75 units (36 fleets, 39 armies) across all 75 passable provinces."""
-    passable = [prov for prov in PROVINCES.values() if prov.type != ProvinceType.IMPASSABLE]
+def build_all_pieces_units(map_id: str = DEFAULT_MAP_ID) -> list[Unit]:
+    """Build units (fleets and armies) across all passable provinces on the map."""
+    topo = get_topology(map_id)
+    passable = [prov for prov in topo.provinces.values() if prov.type != ProvinceType.IMPASSABLE]
     seas = [p for p in passable if p.type == ProvinceType.SEA]
     coasts = [p for p in passable if p.type == ProvinceType.COAST]
     lands = [p for p in passable if p.type == ProvinceType.LAND]
 
     fleet_provs = seas + coasts[:17]
     army_provs = coasts[17:] + lands
-    powers = list(Power)
+    powers = list(topo.powers)
 
     units: list[Unit] = []
     idx = 0
@@ -370,7 +372,7 @@ def build_all_pieces_units() -> list[Unit]:
         coast = prov.coasts[0] if prov.coasts else None
         units.append(
             Unit(
-                id=f"{power.value[:3]}_F_{prov.id}",
+                id=f"{power[:3]}_F_{prov.id}",
                 power=power,
                 unit_type=UnitType.FLEET,
                 province=prov.id,
@@ -383,7 +385,7 @@ def build_all_pieces_units() -> list[Unit]:
         power = powers[idx % len(powers)]
         units.append(
             Unit(
-                id=f"{power.value[:3]}_A_{prov.id}",
+                id=f"{power[:3]}_A_{prov.id}",
                 power=power,
                 unit_type=UnitType.ARMY,
                 province=prov.id,
@@ -411,14 +413,15 @@ async def seed_dev_games() -> None:
 
     if "dev_one_turn_win" not in GAME_SUMMARIES and "dev_one_turn_win" not in GAMES:
         gid = "dev_one_turn_win"
-        state = build_one_turn_from_win_scenario(Power.FRANCE, gid)
-        state.finalized_powers = [Power.TURKEY]
+        state = build_one_turn_from_win_scenario("FRANCE", gid)
+        state.finalized_powers = ["TURKEY"]
         GAMES[gid] = state
         SANDBOX_CHECKPOINTS[gid] = None
         replace_all_phases(gid, build_one_turn_from_win_history(gid))
         GAME_SUMMARIES[gid] = MultiplayerGameSummary(
             game_id=gid,
             name="Final Push to 18 SCs (1 Turn from Victory)",
+            map_id=state.map_id,
             status="waiting",
             season=state.season,
             year=state.year,
@@ -430,7 +433,7 @@ async def seed_dev_games() -> None:
                 "TURKEY": GameParticipant(
                     user_id="bot_sultan",
                     display_name="Sultan Mehmed",
-                    power=Power.TURKEY,
+                    power="TURKEY",
                     joined_at=now_iso,
                 )
             },
@@ -442,7 +445,7 @@ async def seed_dev_games() -> None:
 
     if "dev_all_pieces" not in GAME_SUMMARIES and "dev_all_pieces" not in GAMES:
         gid = "dev_all_pieces"
-        state = build_scenario("standard_1901", Power.FRANCE, gid)
+        state = build_scenario("standard_1901", "FRANCE", gid)
         units = build_all_pieces_units()
         state.units = units
         state.orders = create_default_orders(units, state.phase)
@@ -454,6 +457,7 @@ async def seed_dev_games() -> None:
         GAME_SUMMARIES[gid] = MultiplayerGameSummary(
             game_id=gid,
             name="All 75 Units Stress Board",
+            map_id=state.map_id,
             status="waiting",
             season=state.season,
             year=state.year,
@@ -465,7 +469,7 @@ async def seed_dev_games() -> None:
                 "AUSTRIA": GameParticipant(
                     user_id="bot_cartographer",
                     display_name="Chief Cartographer",
-                    power=Power.AUSTRIA,
+                    power="AUSTRIA",
                     joined_at=now_iso,
                 )
             },

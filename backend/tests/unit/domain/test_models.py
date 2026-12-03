@@ -4,7 +4,7 @@ import json
 import time
 
 import pytest
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.game_state import GameState, PhaseTimer, TimerStage
 from domain.issues import IssueCode, IssueSeverity, ValidationIssue
 from domain.orders import Order, OrderType
@@ -26,7 +26,7 @@ def full_game() -> GameState:
         units=units,
         orders=orders,
         ownership=ownership,
-        finalized_powers=[Power.FRANCE],
+        finalized_powers=["FRANCE"],
         issues=[
             ValidationIssue(
                 id="issue_1_SELF_BOUNCE",
@@ -36,14 +36,14 @@ def full_game() -> GameState:
                 message="m",
                 unit_ids=["FRA_A_PAR"],
                 provinces=["PAR"],
-                power=Power.FRANCE,
+                power="FRANCE",
             )
         ],
         preview=adjudicate_turn(units, orders, ownership),
         timer=PhaseTimer(
             stage=TimerStage.VOTING,
-            players=[Power.FRANCE, Power.ENGLAND],
-            votes={Power.FRANCE: "15"},
+            players=["FRANCE", "ENGLAND"],
+            votes={"FRANCE": "15"},
             deadline=time.time() + 60,
         ),
     )
@@ -91,16 +91,16 @@ def test_a_running_clock_reports_its_time_left_and_extension_bar():
 @pytest.mark.parametrize(
     "build",
     [
-        lambda: Unit(id="x", power="ATLANTIS", unit_type=UnitType.ARMY, province="PAR"),
-        lambda: Unit(id="x", power=Power.FRANCE, unit_type="TANK", province="PAR"),
+        lambda: Unit(id="x", power="bad power!", unit_type=UnitType.ARMY, province="PAR"),
+        lambda: Unit(id="x", power="FRANCE", unit_type="TANK", province="PAR"),
         lambda: Order(
             unit_id="x",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type="TELEPORT",
         ),
-        lambda: Unit(id="x", power=Power.FRANCE, unit_type=UnitType.ARMY),
+        lambda: Unit(id="x", power="FRANCE", unit_type=UnitType.ARMY),
         lambda: GameState.model_validate(
             {
                 "game_id": "g",
@@ -120,7 +120,7 @@ def test_unknown_values_and_missing_fields_are_refused(build):
 
 
 def test_an_order_defaults_to_an_unconfirmed_hold():
-    o = Order(unit_id="x", power=Power.FRANCE, unit_type=UnitType.ARMY, origin="PAR")
+    o = Order(unit_id="x", power="FRANCE", unit_type=UnitType.ARMY, origin="PAR")
     assert o.order_type == OrderType.HOLD
     assert o.is_explicit is False
     assert o.via_convoy is False

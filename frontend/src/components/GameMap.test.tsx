@@ -2,21 +2,26 @@
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import { getPowerMeta } from '../map/mapPackStore';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildLoadedMapPack } from '../map/buildMapLayout';
+import {
+  getLoadedMapPack,
+  getPowerMeta,
+  setLoadedMapPack,
+} from '../map/mapPackStore';
 import { FRANCE_PROVINCES, orderFor, unitAt } from '../test/mapFixtures';
-import type { Order, Power } from '../types/diplomacy';
-import { EuropeMap, type EuropeMapProps } from './EuropeMap';
+import type { Order, Power, ProvinceInfo } from '../types/diplomacy';
+import { GameMap, type GameMapProps } from './GameMap';
 import { MacroSidebar } from './MacroSidebar';
 
 const PAR = unitAt('FRANCE', 'A', 'PAR');
 const MAR = unitAt('FRANCE', 'A', 'MAR');
 
 /** The map with its selection held the way App holds it. */
-function MapWithSelection(props: Partial<EuropeMapProps>) {
+function MapWithSelection(props: Partial<GameMapProps>) {
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
   return (
-    <EuropeMap
+    <GameMap
       provinces={FRANCE_PROVINCES}
       units={[PAR, MAR]}
       orders={{}}
@@ -166,7 +171,7 @@ function DirectEditMap({
   );
 }
 
-describe('EuropeMap unit menu', () => {
+describe('GameMap unit menu', () => {
   it('shows a saved Hold on each newly selected unit, even after Move was pressed on the last one', () => {
     const orders: Record<string, Order> = {
       [PAR.id]: orderFor(PAR, 'HOLD'),
@@ -566,5 +571,215 @@ describe('EuropeMap unit menu', () => {
       stack?.querySelector('[data-testid="test-timer-pill"]'),
     ).not.toBeNull();
     expect(stack?.textContent).toContain('HYPOTHETICAL');
+  });
+});
+
+describe('Native border, backdrop, and impassable rendering', () => {
+  const europePack = getLoadedMapPack('europe_1901');
+
+  afterEach(() => {
+    setLoadedMapPack(europePack);
+  });
+
+  it('keeps idle province strokes off when art.foreground exists (europe_1901)', () => {
+    const { container } = render(<MapWithSelection />);
+    expect(
+      container.querySelector('[data-testid="native-map-backdrop"]'),
+    ).toBeNull();
+    expect(
+      container.querySelector('[data-testid="native-impassable-layer"]'),
+    ).toBeNull();
+    const parPath = container.querySelector(
+      '[data-testid="province-path"][data-province-id="PAR"]',
+    );
+    expect(parPath?.getAttribute('stroke')).toBe('none');
+    expect(parPath?.getAttribute('stroke-width')).toBe('0');
+  });
+
+  it('renders native sea backdrop, land/sea borders, and impassable stripes when art layers are absent', () => {
+    const typo = {
+      fontStyle: 'normal' as const,
+      fontWeight: 600,
+      uppercase: false,
+      halo: false,
+    };
+    const artlessPack = buildLoadedMapPack({
+      manifest: {
+        schemaVersion: 1,
+        id: 'artless_test',
+        version: '1.0.0',
+        name: 'Artless Test',
+        viewBox: { x: 0, y: 0, width: 300, height: 200 },
+        victoryCenters: 2,
+        startSeason: 'Spring',
+        startYear: 500,
+        layers: { nodes: 'n', geometry: 'g', style: 's', art: {} },
+      },
+      nodes: {
+        powers: [
+          {
+            id: 'ATHENS',
+            name: 'Athens',
+            shortName: 'Athens',
+            adjective: 'Athenian',
+          },
+          {
+            id: 'SPARTA',
+            name: 'Sparta',
+            shortName: 'Sparta',
+            adjective: 'Spartan',
+          },
+        ],
+        provinces: {
+          ATH: {
+            id: 'ATH',
+            name: 'Attica',
+            type: 'COAST',
+            isSupplyCenter: true,
+            homePower: 'ATHENS',
+            coasts: [],
+            armyAdj: ['AEG'],
+            fleetAdj: { '': ['AEG'] },
+          },
+          AEG: {
+            id: 'AEG',
+            name: 'Aegean Sea',
+            type: 'SEA',
+            isSupplyCenter: false,
+            homePower: null,
+            coasts: [],
+            armyAdj: [],
+            fleetAdj: { '': ['ATH'] },
+          },
+          OLY: {
+            id: 'OLY',
+            name: 'Olympus',
+            type: 'IMPASSABLE',
+            isSupplyCenter: false,
+            homePower: null,
+            coasts: [],
+            armyAdj: [],
+            fleetAdj: {},
+          },
+        },
+        startingUnits: [],
+      },
+      geometry: {
+        provinces: {
+          ATH: { path: 'M0,0 L40,0 L40,40 Z' },
+          AEG: { path: 'M0,50 L40,50 L40,90 Z' },
+          OLY: { path: 'M60,0 L90,0 L90,40 Z' },
+        },
+        impassableShapes: [],
+      },
+      style: {
+        theme: {
+          parchment: '#f3ead8',
+          neutralFill: '#e0d6be',
+          neutralHoverFill: '#efe8d6',
+          seaFill: '#8bb8cf',
+          defaultFillOpacity: 0.5,
+          defaultHoverOpacity: 0.65,
+          defaultShiftOpacity: 0.55,
+          borderColor: '#1f1b16',
+          borderWidth: 1.5,
+          seaBorderColor: '#3a5d73',
+          seaBorderWidth: 1.1,
+          seaBorderDasharray: '4 3',
+        },
+        typography: { LAND: typo, COAST: typo, SEA: typo, IMPASSABLE: typo },
+        powers: {
+          ATHENS: {
+            color: '#2563eb',
+            fillColor: '#60a5fa',
+            borderColor: '#1d4ed8',
+            lightBg: '#dbeafe',
+          },
+          SPARTA: {
+            color: '#b91c1c',
+            fillColor: '#f87171',
+            borderColor: '#991b1b',
+            lightBg: '#fee2e2',
+          },
+        },
+        provinces: {
+          ATH: { unit: [20, 20], star: [20, 10] },
+          AEG: { unit: [20, 70] },
+          OLY: { unit: [75, 20] },
+        },
+        coastTags: [],
+      },
+      art: {},
+      flags: {},
+      openings: { openings: [] },
+    });
+
+    setLoadedMapPack(artlessPack);
+    const provinces: Record<string, ProvinceInfo> = {
+      ATH: {
+        id: 'ATH',
+        name: 'Attica',
+        type: 'COAST',
+        is_supply_center: true,
+        home_power: 'ATHENS',
+        coasts: [],
+        army_adj: ['AEG'],
+        fleet_adj: { '': ['AEG'] },
+      },
+      AEG: {
+        id: 'AEG',
+        name: 'Aegean Sea',
+        type: 'SEA',
+        is_supply_center: false,
+        home_power: null,
+        coasts: [],
+        army_adj: [],
+        fleet_adj: { '': ['ATH'] },
+      },
+      OLY: {
+        id: 'OLY',
+        name: 'Olympus',
+        type: 'IMPASSABLE',
+        is_supply_center: false,
+        home_power: null,
+        coasts: [],
+        army_adj: [],
+        fleet_adj: {},
+      },
+    };
+    const { container } = render(
+      <MapWithSelection
+        provinces={provinces}
+        units={[]}
+        ownership={{ ATH: 'ATHENS' }}
+        activePower="ATHENS"
+      />,
+    );
+
+    const backdrop = container.querySelector(
+      '[data-testid="native-map-backdrop"]',
+    );
+    expect(backdrop).not.toBeNull();
+    expect(backdrop?.getAttribute('fill')).toBe('#8bb8cf');
+
+    const athPath = container.querySelector(
+      '[data-testid="province-path"][data-province-id="ATH"]',
+    );
+    expect(athPath?.getAttribute('stroke')).toBe('#1f1b16');
+    expect(athPath?.getAttribute('stroke-width')).toBe('1.5');
+    expect(athPath?.getAttribute('data-native-border')).toBe('true');
+
+    const aegPath = container.querySelector(
+      '[data-testid="province-path"][data-province-id="AEG"]',
+    );
+    expect(aegPath?.getAttribute('stroke')).toBe('#3a5d73');
+    expect(aegPath?.getAttribute('stroke-dasharray')).toBe('4 3');
+
+    const impLayer = container.querySelector(
+      '[data-testid="native-impassable-layer"]',
+    );
+    expect(impLayer).not.toBeNull();
+    expect(impLayer?.querySelector('pattern')).not.toBeNull();
+    expect(impLayer?.querySelectorAll('path')).toHaveLength(1);
   });
 });

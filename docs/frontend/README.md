@@ -56,7 +56,7 @@ App.tsx (Root View Container: 'lobby' | 'multiplayer' | 'sandbox')
 ├── LobbyView (viewMode === 'lobby')          ──► components/lobby/
 ├── GameWorkspace (multiplayer | sandbox)
 │   ├── ToolsSidebar                         ──► components/tools/
-│   ├── EuropeMap (SVG board + HUD)          ──► components/map/, components/pieces/, & components/game/PhaseTimerWidget
+│   ├── GameMap (SVG board + HUD)            ──► components/map/, components/pieces/, & components/game/PhaseTimerWidget
 │   └── MacroSidebar (order sheet & admin)   ──► components/macro/ & components/admin/
 └── AppModals (global modal coordinator)     ──► components/modal/, auth/, admin/, game/, tools/
 ```

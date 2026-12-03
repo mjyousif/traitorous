@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import type { SuggestionMapMode } from '../components/EuropeMap';
+import type { SuggestionMapMode } from '../components/GameMap';
 import { type SuggestionState, suggestionStore } from '../lib/suggestionStore';
 import { getAllPowers } from '../map/mapPackStore';
 import type { GameState, Order, Power, PressMessage } from '../types/diplomacy';

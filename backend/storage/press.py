@@ -7,14 +7,16 @@ so a press save never overwrites the live board and a turn save never clobbers c
 import logging
 import time
 import uuid
+from collections.abc import Collection
 from typing import Any
 from urllib.parse import quote
 
 import httpx
-from domain.board import Power
-from domain.ids import DEFAULT_GAME_ID
+from domain.board import PowerId, validate_power_id
+from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
 from domain.orders import Order
 from domain.press import PressMessage, number_messages
+from engine.topology.registry import get_topology
 from storage import supabase
 from storage.supabase import SupabaseUnavailable
 from telemetry import record_supabase_query
@@ -53,32 +55,31 @@ def _is_saved_game(game_id: str) -> bool:
     )
 
 
-def thread_identity(sender: Power, recipients: list[Power]) -> tuple[str, str, list[Power]]:
+def thread_identity(sender: PowerId, recipients: list[PowerId]) -> tuple[str, str, list[PowerId]]:
     """Return `(thread_key, thread_type, sorted_members)` for a press message."""
-    distinct_recips = sorted({p for p in recipients if p != sender}, key=lambda p: p.value)
+    distinct_recips = sorted({p for p in recipients if p != sender})
     if not distinct_recips:
         return ("public", "public", [])
-    members = sorted({sender, *distinct_recips}, key=lambda p: p.value)
-    thread_key = "_".join(p.value for p in members)
+    members = sorted({sender, *distinct_recips})
+    thread_key = "_".join(members)
     thread_type = "direct" if len(members) <= 2 else "group"
     return (thread_key, thread_type, members)
 
 
 def _message_from_db_row(row: dict[str, Any]) -> PressMessage:
-    sender = Power(row["sender_power"])
+    sender = validate_power_id(str(row["sender_power"]))
     thread_info = row.get("press_threads") or {}
     thread_type = str(thread_info.get("thread_type") or "public")
     members_raw = thread_info.get("press_thread_members") or []
     if thread_type == "public":
-        recipients: list[Power] = []
+        recipients: list[PowerId] = []
     else:
         recipients = sorted(
             {
-                Power(m["power"])
+                validate_power_id(str(m["power"]))
                 for m in members_raw
-                if m.get("power") and Power(m["power"]) != sender
-            },
-            key=lambda p: p.value,
+                if m.get("power") and validate_power_id(str(m["power"])) != sender
+            }
         )
 
     meta = row.get("meta") if isinstance(row.get("meta"), dict) else {}
@@ -86,7 +87,9 @@ def _message_from_db_row(row: dict[str, Any]) -> PressMessage:
     orders = [Order.model_validate(o) for o in raw_orders] if isinstance(raw_orders, list) else []
     raw_numbers = meta.get("numbers") or {}
     numbers = (
-        {Power(k): int(v) for k, v in raw_numbers.items()} if isinstance(raw_numbers, dict) else {}
+        {validate_power_id(str(k)): int(v) for k, v in raw_numbers.items()}
+        if isinstance(raw_numbers, dict)
+        else {}
     )
     public_number = int(meta.get("public_number") or 0)
 
@@ -160,7 +163,7 @@ async def _ensure_thread_ids(
 ) -> dict[str, str] | None:
     """Upsert any new press threads and members, returning `thread_key -> thread_uuid`."""
     cached = _PERSISTED_THREAD_IDS.setdefault(game_id, {})
-    needed: dict[str, tuple[str, list[Power], str]] = {}
+    needed: dict[str, tuple[str, list[PowerId], str]] = {}
     for msg in unsaved:
         t_key, t_type, members = thread_identity(msg.sender, msg.recipients)
         if t_key not in cached and t_key not in needed:
@@ -203,7 +206,7 @@ async def _ensure_thread_ids(
             cached[str(tr["thread_key"])] = str(tr["id"])
 
     member_rows = [
-        {"thread_id": cached[t_key], "power": p.value, "joined_at": sent_at}
+        {"thread_id": cached[t_key], "power": p, "joined_at": sent_at}
         for t_key, (_t_type, members, sent_at) in needed.items()
         if t_key in cached
         for p in members
@@ -274,7 +277,7 @@ async def save_press_to_db(
             if m.orders:
                 meta["orders"] = [o.model_dump(mode="json") for o in m.orders]
             if m.numbers:
-                meta["numbers"] = {p.value: n for p, n in m.numbers.items()}
+                meta["numbers"] = {p: n for p, n in m.numbers.items()}
             if m.public_number > 0:
                 meta["public_number"] = m.public_number
             msg_rows.append(
@@ -283,7 +286,7 @@ async def save_press_to_db(
                     "game_id": db_id,
                     "thread_id": t_id,
                     "seq": int(m.seq),
-                    "sender_power": m.sender.value,
+                    "sender_power": m.sender,
                     "is_anonymous": bool(m.anonymous),
                     "year": int(m.year),
                     "season": m.season,
@@ -316,23 +319,40 @@ async def save_press_to_db(
         return False
 
 
-async def press_of(game_id: str) -> list[PressMessage]:
+def _powers_for_game(game_id: str) -> Collection[PowerId]:
+    from storage.store import GAME_SUMMARIES, GAMES
+
+    if game_id in GAMES:
+        return get_topology(GAMES[game_id].map_id).powers
+    if game_id in GAME_SUMMARIES:
+        return get_topology(GAME_SUMMARIES[game_id].map_id).powers
+    return get_topology(DEFAULT_MAP_ID).powers
+
+
+async def press_of(
+    game_id: str,
+    all_powers: Collection[PowerId] | None = None,
+) -> list[PressMessage]:
     """The live list of a loaded game's press, read from Supabase the first time it is asked for."""
     if game_id not in GAME_PRESS:
         saved = await load_press_from_db(game_id) if _is_saved_game(game_id) else []
         saved.sort(key=lambda m: m.seq)
-        number_messages(saved)
+        number_messages(saved, all_powers or _powers_for_game(game_id))
         GAME_PRESS.setdefault(game_id, saved)
         if saved and game_id not in _PERSISTED_PRESS_SEQ:
             _PERSISTED_PRESS_SEQ[game_id] = max(m.seq for m in saved)
     return GAME_PRESS[game_id]
 
 
-def add_press(game_id: str, message: PressMessage) -> None:
+def add_press(
+    game_id: str,
+    message: PressMessage,
+    all_powers: Collection[PowerId] | None = None,
+) -> None:
     """Append to a game's press, numbered in each reader's feed."""
     messages = GAME_PRESS.setdefault(game_id, [])
     messages.append(message)
-    number_messages(messages)
+    number_messages(messages, all_powers or _powers_for_game(game_id))
     if len(messages) > MAX_PRESS_MESSAGES:
         del messages[: len(messages) - MAX_PRESS_MESSAGES]
 

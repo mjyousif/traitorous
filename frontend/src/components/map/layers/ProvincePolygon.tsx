@@ -22,6 +22,7 @@ export interface ProvincePolygonProps {
   isMoveCompatible?: boolean;
   /** SVG <pattern> id for alternating pre/post ownership stripes on past turns. */
   changePatternId?: string;
+  useNativeBorders?: boolean;
   onClickProvince: (provId: string, explicitCoast?: string | null) => void;
   onHoverProvince: (provId: string | null) => void;
 }
@@ -41,6 +42,7 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
     isMoveIncompatible = false,
     isMoveCompatible = false,
     changePatternId,
+    useNativeBorders = false,
     onClickProvince,
     onHoverProvince,
   }) => {
@@ -105,6 +107,7 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
     }
 
     const allowedCoasts = allowedCoastsStr ? allowedCoastsStr.split(',') : [];
+    const hasInteractiveStroke = isHighlighted || isReachable || hasWarning;
     const strokeColor = isHighlighted
       ? '#eab308'
       : isBlueReachable || isOutlineReachable
@@ -113,7 +116,27 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
           ? '#15803d'
           : hasWarning
             ? '#d97706'
-            : 'none';
+            : useNativeBorders
+              ? isSea
+                ? (theme.seaBorderColor ?? '#4b6c80')
+                : (theme.borderColor ?? '#2f2a24')
+              : 'none';
+    const strokeWidth =
+      isOutlineReachable && !isHighlighted
+        ? OUTLINE_STROKE_WIDTH
+        : hasInteractiveStroke
+          ? 3.5
+          : useNativeBorders
+            ? isSea
+              ? (theme.seaBorderWidth ?? 1.0)
+              : (theme.borderWidth ?? 1.2)
+            : 0;
+    const strokeDasharray =
+      isBlueReachable || isOutlineReachable
+        ? '6 3'
+        : !hasInteractiveStroke && useNativeBorders && isSea
+          ? (theme.seaBorderDasharray ?? '5 4')
+          : undefined;
 
     return (
       <g>
@@ -122,16 +145,9 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
           fill={fill}
           fillOpacity={fillOpacity}
           stroke={strokeColor}
-          strokeWidth={
-            isOutlineReachable && !isHighlighted
-              ? OUTLINE_STROKE_WIDTH
-              : isHighlighted || isReachable || hasWarning
-                ? 3.5
-                : 0
-          }
-          strokeDasharray={
-            isBlueReachable || isOutlineReachable ? '6 3' : undefined
-          }
+          strokeWidth={strokeWidth}
+          strokeDasharray={strokeDasharray}
+          data-native-border={useNativeBorders ? 'true' : undefined}
           className={styles.provinceInteractivePath}
           data-move={
             isMoveIncompatible

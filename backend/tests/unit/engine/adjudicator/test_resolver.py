@@ -2,7 +2,7 @@
 
 import random
 
-from domain.board import Power, ProvinceType, UnitType
+from domain.board import ProvinceType, UnitType
 from domain.orders import OrderType
 from engine.adjudicator.resolver import adjudicate_turn, create_diplomacy_game
 from engine.adjudicator.translator import order_to_diplomacy_str
@@ -69,7 +69,7 @@ def _engine_board(units, orders, ownership, season, year):
         strings = [
             order_to_diplomacy_str(orders[u.id], by_province) for u in units if u.power == power
         ]
-        game.set_orders(power.value, strings)
+        game.set_orders(power, strings)
     game.process()
     return sorted((power, unit) for power, located in game.get_units().items() for unit in located)
 
@@ -78,9 +78,7 @@ def _board(units):
     board = []
     for u in units:
         location = f"{u.province}/{u.coast}" if u.coast else u.province
-        board.append(
-            (u.power.value, f"{'*' if u.is_dislodged else ''}{u.unit_type.value} {location}")
-        )
+        board.append((u.power, f"{'*' if u.is_dislodged else ''}{u.unit_type.value} {location}"))
     return sorted(board)
 
 
@@ -123,11 +121,11 @@ def _board_one_center_from_a_solo():
     centers = sorted(
         p.id for p in PROVINCES.values() if p.is_supply_center and p.id not in ("TUN", "PAR")
     )[:16]
-    ownership = {center: Power.FRANCE for center in centers}
-    ownership["PAR"] = Power.FRANCE
-    fleet = _unit("FRA_F_ION", Power.FRANCE, UnitType.FLEET, "ION")
-    army = _unit("FRA_A_PAR", Power.FRANCE, UnitType.ARMY, "PAR")
-    rival = _unit("TUR_A_SMY", Power.TURKEY, UnitType.ARMY, "SMY")
+    ownership = {center: "FRANCE" for center in centers}
+    ownership["PAR"] = "FRANCE"
+    fleet = _unit("FRA_F_ION", "FRANCE", UnitType.FLEET, "ION")
+    army = _unit("FRA_A_PAR", "FRANCE", UnitType.ARMY, "PAR")
+    rival = _unit("TUR_A_SMY", "TURKEY", UnitType.ARMY, "SMY")
     orders = {fleet.id: _order(fleet, OrderType.MOVE, "TUN")}
     return [fleet, army, rival], orders, ownership
 
@@ -137,11 +135,11 @@ def test_solo_victory_names_the_winner_and_keeps_the_clock():
 
     res = adjudicate_turn(units, orders, ownership, "Fall", 1907, "Movement")
 
-    assert res.winner == Power.FRANCE
+    assert res.winner == "FRANCE"
     assert (res.next_season, res.next_year, res.next_phase) == ("Fall", 1907, "Movement")
     assert res.builds is None
     assert res.retreats is None
-    assert sum(owner == Power.FRANCE for owner in res.new_ownership.values()) == 18
+    assert sum(owner == "FRANCE" for owner in res.new_ownership.values()) == 18
     assert {u.id: u.province for u in res.new_units}["FRA_F_ION"] == "TUN"
 
 

@@ -2,7 +2,6 @@
 
 import asyncio
 
-from domain.board import Power
 from domain.game_state import PhaseTimer, TimerStage
 from engine.turn_service import execute_adjudication
 from storage.store import GAME_SUMMARIES, GAMES
@@ -35,7 +34,7 @@ async def _win_game(game_id: str) -> None:
     game.timer = PhaseTimer(
         duration_seconds=3600,
         stage=TimerStage.RUNNING,
-        players=[Power.FRANCE, Power.ENGLAND],
+        players=["FRANCE", "ENGLAND"],
         deadline=9999999999.0,
     )
     await execute_adjudication(game)
@@ -57,10 +56,10 @@ def test_game_over_clears_timer_hides_from_public_lobby_and_rejects_orders():
 
     game = GAMES[gid]
     summary = GAME_SUMMARIES[gid]
-    assert game.winner == Power.FRANCE
+    assert game.winner == "FRANCE"
     assert game.timer is None
     assert summary.status == "completed"
-    assert summary.winner == Power.FRANCE
+    assert summary.winner == "FRANCE"
     assert summary.completed_at is not None
 
     # Excluded from public lobby listings

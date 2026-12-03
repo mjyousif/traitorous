@@ -1,7 +1,7 @@
 """Order helpers: what unordered units do, build slots, coasts, and refusing orders that name nothing."""
 
 import pytest
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.game_state import GameState
 from domain.orders import Order, OrderType
 from engine.order_utils import (
@@ -18,9 +18,9 @@ from engine.order_utils import (
 from engine.topology.provinces import PROVINCES, get_initial_1901_units
 from fastapi import HTTPException
 
-PARIS = Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR")
+PARIS = Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR")
 DISLODGED = Unit(
-    id="GER_A_BUR", power=Power.GERMANY, unit_type=UnitType.ARMY, province="BUR", is_dislodged=True
+    id="GER_A_BUR", power="GERMANY", unit_type=UnitType.ARMY, province="BUR", is_dislodged=True
 )
 
 
@@ -59,19 +59,22 @@ def test_in_adjustments_every_open_home_gets_a_waived_build_slot():
 
 
 def test_a_default_build_slot_builds_nothing():
-    slot = default_build_slot(Power.ITALY, "NAP")
+    slot = default_build_slot("ITALY", "NAP")
     assert slot.unit_id == "BUILD_ITALY_NAP"
     assert slot.order_type == OrderType.WAIVE
-    assert slot.power == Power.ITALY
+    assert slot.power == "ITALY"
     assert slot.origin == "NAP"
 
 
 @pytest.mark.parametrize(
     "slot_id, power",
     [
-        ("BUILD_FRANCE_PAR", Power.FRANCE),
-        ("BUILD_RUSSIA_STP", Power.RUSSIA),
-        ("BUILD_ATLANTIS_PAR", None),
+        ("BUILD_FRANCE_PAR", "FRANCE"),
+        ("BUILD_RUSSIA_STP", "RUSSIA"),
+        ("BUILD_ATLANTIS_PAR", "ATLANTIS"),
+        ("BUILD_HOLY_ROMAN_ROM", "HOLY_ROMAN"),
+        ("BUILD_atlantis_PAR", "ATLANTIS"),
+        ("BUILD_bad-power!_PAR", None),
         ("FRA_A_PAR", None),
         ("BUILD_FRANCE", None),
         ("", None),
@@ -100,7 +103,7 @@ def test_only_a_fleet_on_a_split_coast_has_a_coast(unit_type, province, requeste
 def order(**fields) -> Order:
     base = {
         "unit_id": "FRA_A_PAR",
-        "power": Power.FRANCE,
+        "power": "FRANCE",
         "unit_type": UnitType.ARMY,
         "origin": "PAR",
     }
@@ -132,7 +135,7 @@ def test_orders_naming_places_that_do_not_exist_are_refused(bad):
         # Builds carry their coast on the unit being built, so it is not checked as a target.
         order(
             unit_id="BUILD_RUSSIA_STP",
-            power=Power.RUSSIA,
+            power="RUSSIA",
             unit_type=UnitType.FLEET,
             origin="STP",
             order_type=OrderType.BUILD,
@@ -183,10 +186,10 @@ def test_resetting_foreign_orders_keeps_only_the_players_own():
             update={"order_type": OrderType.MOVE, "target": "BUR", "is_explicit": True}
         )
 
-    reset_foreign_orders(g, Power.FRANCE)
+    reset_foreign_orders(g, "FRANCE")
 
     for o in g.orders.values():
-        if o.power == Power.FRANCE:
+        if o.power == "FRANCE":
             assert o.order_type == OrderType.MOVE
         else:
             assert o.order_type == OrderType.HOLD
@@ -204,7 +207,7 @@ def test_reject_if_surrendered_enforces_only_in_multiplayer(monkeypatch):
     gid = "mp_surrender_unit"
     g = board()
     g.game_id = gid
-    g.surrendered_powers = [Power.FRANCE]
+    g.surrendered_powers = ["FRANCE"]
     monkeypatch.setitem(
         GAME_SUMMARIES,
         gid,
@@ -213,10 +216,10 @@ def test_reject_if_surrendered_enforces_only_in_multiplayer(monkeypatch):
         ),
     )
     with pytest.raises(HTTPException) as exc:
-        reject_if_surrendered(g, Power.FRANCE)
+        reject_if_surrendered(g, "FRANCE")
     assert exc.value.status_code == 403
-    reject_if_surrendered(g, Power.GERMANY)
+    reject_if_surrendered(g, "GERMANY")
 
     # Sandboxes allow orders even if a power is marked surrendered.
     GAME_SUMMARIES[gid].is_sandbox = True
-    reject_if_surrendered(g, Power.FRANCE)
+    reject_if_surrendered(g, "FRANCE")

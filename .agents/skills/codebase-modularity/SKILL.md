@@ -14,7 +14,7 @@ This repository enforces strict modularity and separation of concerns to prevent
   - Any new file exceeding 500 lines is a code smell and must be decomposed before merging.
   - Large declarative data tables (e.g. `frontend/src/data/europeMapGeometry.ts` holding SVG coordinates or `backend/engine/topology/provinces.py` holding the 76-province adjacency map) are explicit exceptions, provided they contain pure static declarations with zero tangled logic.
 - **The Ratchet Rule for Existing Large Files**:
-  - Existing files that exceed the ceiling (e.g., `EuropeMap.tsx`, `App.tsx`, `MacroSidebar.tsx`) must NOT receive new monolithic blocks of logic.
+  - Existing files that exceed the ceiling (e.g., `GameMap.tsx`, `App.tsx`, `MacroSidebar.tsx`) must NOT receive new monolithic blocks of logic.
   - When modifying an existing large file, follow the ratchet principle: extract touched features, handlers, subcomponents, or hooks into separate files under the appropriate sub-package or feature folder. Every PR touching a large file should leave it smaller or at least no more bloated.
 
 ## 2. Backend Modularity (`backend/`)
@@ -82,4 +82,4 @@ Before concluding any refactor or feature:
 1. Run `git diff --stat origin/main` to inspect changed files.
 2. Check if any modified file exceeded 500 lines or grew substantially without modular extraction.
 3. Ensure no new API endpoints were added directly to `backend/main.py`.
-4. Ensure new UI elements are extracted to subcomponents rather than inlined as hundreds of JSX lines in `App.tsx` or `EuropeMap.tsx`.
+4. Ensure new UI elements are extracted to subcomponents rather than inlined as hundreds of JSX lines in `App.tsx` or `GameMap.tsx`.

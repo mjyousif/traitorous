@@ -1,6 +1,6 @@
 """Resolving turns: advancing, consensus finalization, and how a game ends."""
 
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.orders import Order, OrderType
 from fastapi.testclient import TestClient
 from main import app
@@ -68,15 +68,13 @@ def test_game_ends_only_after_the_retreat_of_the_deciding_turn():
     _put_game_one_center_from_a_solo(game_id)
     game = GAMES[game_id]
     # The 18th center is defended, so taking it dislodges a unit that still has to retreat.
+    game.units.append(Unit(id="TUR_A_TUN", power="TURKEY", unit_type=UnitType.ARMY, province="TUN"))
     game.units.append(
-        Unit(id="TUR_A_TUN", power=Power.TURKEY, unit_type=UnitType.ARMY, province="TUN")
-    )
-    game.units.append(
-        Unit(id="FRA_F_WES", power=Power.FRANCE, unit_type=UnitType.FLEET, province="WES")
+        Unit(id="FRA_F_WES", power="FRANCE", unit_type=UnitType.FLEET, province="WES")
     )
     game.orders["FRA_F_WES"] = Order(
         unit_id="FRA_F_WES",
-        power=Power.FRANCE,
+        power="FRANCE",
         unit_type=UnitType.FLEET,
         origin="WES",
         order_type=OrderType.SUPPORT,

@@ -1,6 +1,6 @@
 """Convoy orders and whether ordered fleets form a chain."""
 
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.issues import IssueCode
 from domain.orders import Order, OrderType
 from engine.validator.convoys import has_active_convoy_chain
@@ -10,15 +10,15 @@ from engine.validator.orchestrator import validate_orders
 def test_validator_convoy_validation_and_chain():
     """Verify convoy chain BFS and BROKEN_CONVOY detection."""
     units = [
-        Unit(id="ENG_A_LON", power=Power.ENGLAND, unit_type=UnitType.ARMY, province="LON"),
-        Unit(id="ENG_F_NTH", power=Power.ENGLAND, unit_type=UnitType.FLEET, province="NTH"),
+        Unit(id="ENG_A_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON"),
+        Unit(id="ENG_F_NTH", power="ENGLAND", unit_type=UnitType.FLEET, province="NTH"),
     ]
 
     # Case 1: Army attempts to move across sea to BEL with no convoy order
     orders_no_convoy = {
         "ENG_A_LON": Order(
             unit_id="ENG_A_LON",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.ARMY,
             origin="LON",
             order_type=OrderType.MOVE,
@@ -27,7 +27,7 @@ def test_validator_convoy_validation_and_chain():
         ),
         "ENG_F_NTH": Order(
             unit_id="ENG_F_NTH",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="NTH",
             order_type=OrderType.HOLD,
@@ -42,7 +42,7 @@ def test_validator_convoy_validation_and_chain():
     orders_valid_convoy = {
         "ENG_A_LON": Order(
             unit_id="ENG_A_LON",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.ARMY,
             origin="LON",
             order_type=OrderType.MOVE,
@@ -52,7 +52,7 @@ def test_validator_convoy_validation_and_chain():
         ),
         "ENG_F_NTH": Order(
             unit_id="ENG_F_NTH",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="NTH",
             order_type=OrderType.CONVOY,
@@ -69,7 +69,7 @@ def test_validator_convoy_validation_and_chain():
     orders_convoy_non_moving = {
         "ENG_A_LON": Order(
             unit_id="ENG_A_LON",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.ARMY,
             origin="LON",
             order_type=OrderType.HOLD,
@@ -77,7 +77,7 @@ def test_validator_convoy_validation_and_chain():
         ),
         "ENG_F_NTH": Order(
             unit_id="ENG_F_NTH",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="NTH",
             order_type=OrderType.CONVOY,
@@ -92,11 +92,11 @@ def test_validator_convoy_validation_and_chain():
 
 def test_convoy_move_to_a_coast_no_sea_chain_reaches_is_illegal():
     """The Black Sea borders no other sea, so no convoy runs from Belgium to Armenia."""
-    army = Unit(id="ENG_A_BEL", power=Power.ENGLAND, unit_type=UnitType.ARMY, province="BEL")
+    army = Unit(id="ENG_A_BEL", power="ENGLAND", unit_type=UnitType.ARMY, province="BEL")
     orders = {
         army.id: Order(
             unit_id=army.id,
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.ARMY,
             origin="BEL",
             order_type=OrderType.MOVE,

@@ -5,7 +5,7 @@ import uuid
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 
-from domain.board import Power, UnitType
+from domain.board import PowerId, UnitType, validate_power_id
 from domain.game_state import GameState
 from domain.orders import Order, OrderType
 from domain.press import (
@@ -26,7 +26,8 @@ from engine.order_utils import (
     normalize_unit_order,
     validate_order_references,
 )
-from engine.topology.provinces import PROVINCES
+from engine.topology.board import BoardTopology
+from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from security.auth import AuthUser, get_current_user
 from security.passcode import client_address
@@ -53,7 +54,7 @@ router = APIRouter(tags=["Press"])
 # A seat may send this many messages within the window before it is asked to slow down.
 RATE_LIMIT_MESSAGES = 8
 RATE_LIMIT_WINDOW_SECONDS = 10.0
-_recent_posts: dict[tuple[str, Power], deque[float]] = defaultdict(deque)
+_recent_posts: dict[tuple[str, PowerId], deque[float]] = defaultdict(deque)
 
 # What a suggestion may hold, by phase and target kind.
 PHASE_UNIT_ORDER_TYPES: dict[str, set[OrderType]] = {
@@ -77,7 +78,7 @@ async def _press_match(game_id: str | None) -> GameState:
     return game
 
 
-def _refuse_unheld(requested: Power | None, seat: Power | None) -> None:
+def _refuse_unheld(requested: PowerId | None, seat: PowerId | None) -> None:
     """A `power` the caller names only picks among their own seats."""
     if requested is not None and seat != requested:
         raise HTTPException(
@@ -87,8 +88,8 @@ def _refuse_unheld(requested: Power | None, seat: Power | None) -> None:
 
 
 async def _press_seat(
-    game_id: str | None, requested: Power | None, current_user: AuthUser | None
-) -> tuple[GameState, Power]:
+    game_id: str | None, requested: PowerId | None, current_user: AuthUser | None
+) -> tuple[GameState, PowerId]:
     """The match and the seat the caller writes press from. Only seated players send press: a
     spectator or a host without a seat is refused."""
     game = await _press_match(game_id)
@@ -102,16 +103,16 @@ async def _press_seat(
     return game, power
 
 
-async def _loaded_press(game_id: str) -> list[PressMessage]:
+async def _loaded_press(game_id: str, all_powers: tuple[PowerId, ...]) -> list[PressMessage]:
     try:
-        return await press_of(game_id)
+        return await press_of(game_id, all_powers=all_powers)
     except SupabaseUnavailable as ex:
         raise HTTPException(
             status_code=503, detail="Press is unavailable right now. Please try again shortly."
         ) from ex
 
 
-async def _loaded_cursors(game_id: str) -> dict[Power, dict[str, int]]:
+async def _loaded_cursors(game_id: str) -> dict[PowerId, dict[str, int]]:
     try:
         return await press_cursors_of(game_id)
     except SupabaseUnavailable as ex:
@@ -120,7 +121,7 @@ async def _loaded_cursors(game_id: str) -> dict[Power, dict[str, int]]:
         ) from ex
 
 
-def _check_rate(game_id: str, power: Power) -> None:
+def _check_rate(game_id: str, power: PowerId) -> None:
     now = time.monotonic()
     recent = _recent_posts[(game_id, power)]
     while recent and now - recent[0] > RATE_LIMIT_WINDOW_SECONDS:
@@ -134,20 +135,14 @@ def _check_rate(game_id: str, power: Power) -> None:
 
 
 def _suggested_orders(
-    game: GameState, seat: Power, recipients: list[Power], req: PressPostRequest
+    game: GameState,
+    seat: PowerId,
+    recipients: list[PowerId],
+    req: PressPostRequest,
+    topology: BoardTopology,
 ) -> list[Order]:
     """The orders a suggestion will carry, checked and rebuilt from the units or build slots they
-    are for.
-
-    A suggestion may be attached to public press (signed or anonymous), a signed private thread,
-    or a one-to-one anonymous backchannel, during any active phase (Movement, Retreats, or
-    Adjustments), with at most one order per unit or build slot. Public press allows any power's
-    units or build slots on the board so anonymous posts never leak sender identity; signed private
-    threads allow the sender and recipients; anonymous backchannels allow only the recipient's
-    units or build slots. Nothing here reads or writes the game's own orders: the message holds
-    only what the sender attached. Like `POST /api/order`, it checks that provinces and coasts
-    exist and belong to the current phase, not that the moves are legal.
-    """
+    are for."""
     if not req.orders:
         return []
     if req.anonymous and len(recipients) > 1:
@@ -161,8 +156,9 @@ def _suggested_orders(
             detail="Orders cannot be suggested in the current game state or phase.",
         )
 
+    provinces = topology.provinces
     if not recipients:
-        members = set(Power)
+        members = set(topology.powers)
     elif req.anonymous:
         members = set(recipients)
     else:
@@ -171,7 +167,7 @@ def _suggested_orders(
     builds = (
         game.builds
         if game.phase != "Adjustments" or game.builds is not None
-        else compute_current_builds(game.units, game.ownership, game.year)
+        else compute_current_builds(game.units, game.ownership, game.year, topology=topology)
     )
     units = {u.id: u for u in game.units}
     orders: dict[str, Order] = {}
@@ -188,11 +184,11 @@ def _suggested_orders(
                 )
             slot_power = build_slot_power(order.unit_id)
             home = build_slot_province(order.unit_id)
-            b_info = (builds or {}).get(slot_power.value, {}) if slot_power else {}
+            b_info = (builds or {}).get(slot_power, {}) if slot_power else {}
             valid_slot = (
                 slot_power is not None
                 and home is not None
-                and home in PROVINCES
+                and home in provinces
                 and (
                     order.unit_id in game.orders
                     or (b_info.get("count", 0) > 0 and home in b_info.get("homes", []))
@@ -205,10 +201,10 @@ def _suggested_orders(
                 )
             if slot_power not in members:
                 detail = (
-                    f"{order.unit_id} belongs to {slot_power.value}; anonymous backchannel "
+                    f"{order.unit_id} belongs to {slot_power}; anonymous backchannel "
                     "suggestions may only include the recipient's units."
                     if req.anonymous
-                    else f"{order.unit_id} belongs to {slot_power.value}, who is not in this thread."
+                    else f"{order.unit_id} belongs to {slot_power}, who is not in this thread."
                 )
                 raise HTTPException(status_code=422, detail=detail)
             if order.order_type not in BUILD_SLOT_ORDER_TYPES:
@@ -218,17 +214,17 @@ def _suggested_orders(
                 )
             if order.order_type == OrderType.BUILD:
                 if order.unit_type == UnitType.FLEET:
-                    if PROVINCES[home].type == "LAND":
+                    if provinces[home].type == "LAND":
                         raise HTTPException(
                             status_code=422,
                             detail=f"Cannot build a fleet in inland province '{home}'.",
                         )
-                    if order.origin_coast and order.origin_coast not in PROVINCES[home].coasts:
+                    if order.origin_coast and order.origin_coast not in provinces[home].coasts:
                         raise HTTPException(
                             status_code=400,
                             detail=f"'{home}' has no coast '{order.origin_coast}'.",
                         )
-                    origin_coast = fleet_coast(UnitType.FLEET, PROVINCES[home], order.origin_coast)
+                    origin_coast = fleet_coast(UnitType.FLEET, provinces[home], order.origin_coast)
                 else:
                     origin_coast = None
             else:
@@ -251,10 +247,10 @@ def _suggested_orders(
             raise HTTPException(status_code=422, detail=f"There is no unit {order.unit_id}.")
         if unit.power not in members:
             detail = (
-                f"{order.unit_id} belongs to {unit.power.value}; anonymous backchannel "
+                f"{order.unit_id} belongs to {unit.power}; anonymous backchannel "
                 "suggestions may only include the recipient's units."
                 if req.anonymous
-                else f"{order.unit_id} belongs to {unit.power.value}, who is not in this thread."
+                else f"{order.unit_id} belongs to {unit.power}, who is not in this thread."
             )
             raise HTTPException(status_code=422, detail=detail)
         if order.order_type not in PHASE_UNIT_ORDER_TYPES[game.phase]:
@@ -273,7 +269,7 @@ def _suggested_orders(
                     status_code=422,
                     detail=f"A RETREAT order for {order.unit_id} needs a target province.",
                 )
-        validate_order_references(order)
+        validate_order_references(order, topology=topology)
         suggested = normalize_unit_order(order, unit)
         suggested.is_explicit = True
         orders[unit.id] = suggested
@@ -295,20 +291,32 @@ def _suggested_orders(
 async def read_press(
     request: Request,
     game_id: str | None = Query(default=None),
-    power: Power | None = Query(default=None),
+    power: str | None = Query(default=None),
     after: int = Query(default=0, ge=0),
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await _press_match(game_id)
     gid = game.game_id
-    seat = viewer_power_for(gid, current_user, power)
-    _refuse_unheld(power, seat)
+    topo = get_topology(game.map_id)
+    requested_power: str | None = None
+    if power is not None:
+        try:
+            requested_power = validate_power_id(power)
+        except ValueError as ex:
+            raise HTTPException(status_code=422, detail=str(ex)) from ex
+        if requested_power not in topo.power_set:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Power '{requested_power}' does not exist on map '{game.map_id}'.",
+            )
+    seat = viewer_power_for(gid, current_user, requested_power)
+    _refuse_unheld(requested_power, seat)
     if seat is None:
         require_view_access(gid, current_user, x_passcode, client=client_address(request))
-        messages = await _loaded_press(gid)
+        messages = await _loaded_press(gid, topo.powers)
         return PressFeed(power=None, messages=spectator_feed(messages, after), last_read={})
-    messages = await _loaded_press(gid)
+    messages = await _loaded_press(gid, topo.powers)
     cursors = await _loaded_cursors(gid)
     return PressFeed(
         power=seat,
@@ -334,11 +342,12 @@ async def mark_press_read(
 ):
     game, seat = await _press_seat(game_id, req.power, current_user)
     gid = game.game_id
-    channel = normalize_channel_key(req.channel, seat)
+    topo = get_topology(game.map_id)
+    channel = normalize_channel_key(req.channel, seat, topo.powers)
     if channel is None:
         raise HTTPException(status_code=422, detail="Invalid press channel.")
 
-    messages = await _loaded_press(gid)
+    messages = await _loaded_press(gid, topo.powers)
     await _loaded_cursors(gid)
     max_seq = max((number_for(m, seat) for m in messages if can_read(m, seat)), default=0)
     clamped = min(req.seq, max_seq)
@@ -370,6 +379,7 @@ async def send_press(
 ):
     game, seat = await _press_seat(game_id, req.power, current_user)
     gid = game.game_id
+    topo = get_topology(game.map_id)
 
     body = req.body.strip()
     if not body and not req.orders:
@@ -379,12 +389,17 @@ async def send_press(
             status_code=422,
             detail=f"A message can be at most {MAX_PRESS_BODY_LENGTH} characters.",
         )
-    recipients = sorted({p for p in req.recipients if p != seat}, key=lambda p: p.value)
+    if invalid := [p for p in req.recipients if p not in topo.power_set]:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown recipient power(s) for map '{game.map_id}': {', '.join(invalid)}.",
+        )
+    recipients = sorted({p for p in req.recipients if p != seat})
     if req.recipients and not recipients:
         raise HTTPException(status_code=422, detail="You cannot send a message to yourself.")
     summary = GAME_SUMMARIES.get(gid)
     seated = set(summary.participants) if summary else set()
-    if empty := [p.value for p in recipients if p.value not in seated]:
+    if empty := [p for p in recipients if p not in seated]:
         raise HTTPException(
             status_code=422,
             detail=f"Nobody holds {', '.join(empty)} yet, so nobody would read it.",
@@ -392,13 +407,13 @@ async def send_press(
     if seat in game.surrendered_powers:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"{seat.value} has surrendered and can no longer send press.",
+            detail=f"{seat} has surrendered and can no longer send press.",
         )
 
     _check_rate(gid, seat)
-    await _loaded_press(gid)
+    await _loaded_press(gid, topo.powers)
     # Checked after the last await, so the orders are for the turn the message is stamped with.
-    orders = _suggested_orders(game, seat, recipients, req)
+    orders = _suggested_orders(game, seat, recipients, req, topo)
     # No await between reading the next number and adding the message, so no two share one.
     message = PressMessage(
         id=str(uuid.uuid4()),
@@ -413,7 +428,7 @@ async def send_press(
         phase=game.phase,
         orders=orders,
     )
-    add_press(gid, message)
+    add_press(gid, message, all_powers=topo.powers)
 
     await manager.broadcast_press(gid, message)
     await persist_press(gid)

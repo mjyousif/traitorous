@@ -5,7 +5,7 @@ from enum import Enum
 from pathlib import Path
 
 import pytest
-from domain.board import Power, ProvinceType, UnitType
+from domain.board import ProvinceType, UnitType
 from domain.game_state import TimerStage
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import OrderType
@@ -46,7 +46,6 @@ def _extract_ts_union_literals(ts_source: str, type_name: str) -> set[str]:
 @pytest.mark.parametrize(
     "py_enum, ts_name",
     [
-        (Power, "Power"),
         (UnitType, "UnitType"),
         (ProvinceType, "ProvinceType"),
         (OrderType, "OrderType"),
@@ -65,3 +64,10 @@ def test_backend_frontend_enum_contracts(py_enum: type[Enum], ts_name: str):
         f"backend-only={sorted(py_values - ts_values)}, "
         f"frontend-only={sorted(ts_values - py_values)}"
     )
+
+
+def test_power_id_contract_is_open_string():
+    """Power ids are dynamic Map Pack strings rather than a closed enum/union."""
+    ts_source = FRONTEND_TYPES_PATH.read_text(encoding="utf-8")
+    assert re.search(r"export\s+type\s+PowerId\s*=\s*string;", ts_source) is not None
+    assert re.search(r"export\s+type\s+Power\s*=\s*PowerId;", ts_source) is not None

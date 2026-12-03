@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
-from domain.board import Power, UnitType
+from domain.board import PowerId, UnitType, validate_power_id
 from domain.game_state import (
     BoardPreview,
     GameParticipant,
@@ -15,7 +15,9 @@ from domain.game_state import (
     MultiplayerGameSummary,
     PreviewUnit,
 )
+from domain.ids import DEFAULT_MAP_ID
 from engine.adjudicator.territory import displayed_owners
+from engine.topology.registry import get_topology
 
 logger = logging.getLogger("diplomacy.database")
 
@@ -131,7 +133,10 @@ def epoch_to_iso_timestamp(val: float | None) -> str | None:
     return datetime.fromtimestamp(float(val), tz=timezone.utc).isoformat()
 
 
-def build_board_preview_from_raw(raw: Any) -> BoardPreview | None:
+def build_board_preview_from_raw(
+    raw: Any,
+    map_id: str = DEFAULT_MAP_ID,
+) -> BoardPreview | None:
     """Build a BoardPreview from Postgres `board_preview(g)` output (or None when absent)."""
     if raw is None:
         return None
@@ -143,7 +148,9 @@ def build_board_preview_from_raw(raw: Any) -> BoardPreview | None:
     if not isinstance(raw_ownership, dict) or not isinstance(raw_units, list):
         raise ValueError("board_preview ownership/units have invalid types")
 
-    ownership: dict[str, Power] = {str(prov): Power(pwr) for prov, pwr in raw_ownership.items()}
+    ownership: dict[str, PowerId] = {
+        str(prov): validate_power_id(str(pwr)) for prov, pwr in raw_ownership.items()
+    }
     units: list[PreviewUnit] = []
     for u in raw_units:
         if not isinstance(u, dict):
@@ -152,18 +159,19 @@ def build_board_preview_from_raw(raw: Any) -> BoardPreview | None:
             continue
         units.append(
             PreviewUnit(
-                power=Power(u["power"]),
+                power=validate_power_id(str(u["power"])),
                 unit_type=UnitType(u["unit_type"]),
                 province=str(u["province"]),
                 coast=u.get("coast"),
             )
         )
-    return BoardPreview(ownership=displayed_owners(ownership), units=units)
+    topo = get_topology(map_id)
+    return BoardPreview(ownership=displayed_owners(ownership, topology=topo), units=units)
 
 
 def _decode_normalized_participants(
     raw_parts: Any,
-) -> tuple[dict[str, GameParticipant], list[Power], list[Power]]:
+) -> tuple[dict[str, GameParticipant], list[PowerId], list[PowerId]]:
     """Decode embedded `game_participants` rows into summary participants and status lists."""
     if raw_parts is None:
         return {}, [], []
@@ -171,14 +179,14 @@ def _decode_normalized_participants(
         raise ValueError("game_participants must be a list")
 
     participants: dict[str, GameParticipant] = {}
-    finalized: list[Power] = []
-    surrendered: list[Power] = []
+    finalized: list[PowerId] = []
+    surrendered: list[PowerId] = []
     for item in raw_parts:
         if not isinstance(item, dict):
             raise ValueError("participant row must be an object")
         if item.get("left_at") is not None:
             continue
-        pwr = Power(item["power"])
+        pwr = validate_power_id(str(item["power"]))
         uid_val = item.get("user_id")
         gid_val = item.get("guest_id")
         if uid_val and is_valid_uuid(str(uid_val)):
@@ -198,7 +206,7 @@ def _decode_normalized_participants(
             surrendered_at=item.get("surrendered_at"),
             game_over_seen_at=item.get("game_over_seen_at"),
         )
-        participants[pwr.value] = part
+        participants[pwr] = part
         if item.get("is_finalized"):
             finalized.append(pwr)
         if part.surrendered:
@@ -226,12 +234,13 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
         if raw_status not in DB_TO_APP_STATUS:
             raise ValueError(f"Unknown status {raw_status!r}")
 
+        map_id = str(row.get("map_id") or DEFAULT_MAP_ID).strip() or DEFAULT_MAP_ID
         participants, finalized, surrendered = _decode_normalized_participants(
             row.get("game_participants")
         )
-        board = build_board_preview_from_raw(row.get("board_preview"))
+        board = build_board_preview_from_raw(row.get("board_preview"), map_id=map_id)
         raw_winner = row.get("winner")
-        parsed_winner = Power(raw_winner) if raw_winner else None
+        parsed_winner = validate_power_id(str(raw_winner)) if raw_winner else None
         creator_id = (
             str(row["host_user_id"])
             if row.get("host_user_id")
@@ -245,6 +254,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
         return MultiplayerGameSummary(
             game_id=room_code,
             name=row.get("name") or f"Match {room_code}",
+            map_id=map_id,
             status=to_app_status(raw_status),
             winner=parsed_winner,
             completed_at=row.get("completed_at"),
@@ -288,7 +298,7 @@ def serialize_participant_for_rpc(part: GameParticipant, *, is_finalized: bool) 
         guest_display_name = raw_name if raw_name and "@" not in raw_name else None
 
     return {
-        "power": part.power.value,
+        "power": part.power,
         "user_id": user_id,
         "guest_id": guest_id,
         "guest_display_name": guest_display_name,

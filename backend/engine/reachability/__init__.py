@@ -19,7 +19,9 @@ from engine.reachability.convoys import (
 from engine.reachability.moves import direct_move_codes, retreat_codes
 from engine.reachability.sea_graph import stationed_sea_fleets
 from engine.reachability.supports import supportable_provinces, valid_supports
+from engine.topology.board import BoardTopology
 from engine.topology.graph import split_province_code
+from engine.topology.registry import get_topology
 
 __all__ = ["compute_unit_options"]
 
@@ -30,6 +32,7 @@ def compute_unit_options(
     phase: str,
     retreats: dict[str, Any] | None = None,
     winner: Any = None,
+    topology: BoardTopology | None = None,
 ) -> dict[str, UnitMoveOptions]:
     """
     Options by unit id.
@@ -47,26 +50,31 @@ def compute_unit_options(
             if u.is_dislodged
         }
 
-    sea_fleets = set(stationed_sea_fleets(units))
+    topo = topology or get_topology()
+    sea_fleets = set(stationed_sea_fleets(units, topology=topo))
     options: dict[str, UnitMoveOptions] = {}
     reach_by_unit: dict[str, set[str]] = {}
 
     for unit in units:
         if unit.is_dislodged:
             continue
-        direct = direct_move_codes(unit)
+        direct = direct_move_codes(unit, topology=topo)
         direct_bases = {split_province_code(code)[0] for code in direct}
         opt = UnitMoveOptions(direct_moves=direct)
         if unit.unit_type == UnitType.ARMY:
-            active, potential = army_convoy_destinations(unit, units, orders, sea_fleets)
+            active, potential = army_convoy_destinations(
+                unit, units, orders, sea_fleets, topology=topo
+            )
             opt.active_convoys = active
             opt.potential_convoys = potential
             opt.own_fleet_convoys = [
-                c for c in own_fleet_convoy_destinations(unit, units, sea_fleets) if c in potential
+                c
+                for c in own_fleet_convoy_destinations(unit, units, sea_fleets, topology=topo)
+                if c in potential
             ]
             reach_by_unit[unit.id] = direct_bases | set(active) | set(potential)
         else:
-            armies, targets = fleet_convoy_options(unit, units, orders, sea_fleets)
+            armies, targets = fleet_convoy_options(unit, units, orders, sea_fleets, topology=topo)
             opt.convoyable_armies = armies
             opt.convoy_targets = targets
             reach_by_unit[unit.id] = direct_bases

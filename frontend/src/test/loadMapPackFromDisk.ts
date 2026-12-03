@@ -59,7 +59,10 @@ export function loadMapPackFromDisk(
   const flags = Object.fromEntries(
     nodes.powers
       .filter((p) => style.powers[p.id]?.flag)
-      .map((p) => [p.id, loadDiskFlag(mapDir, style.powers[p.id].flag)]),
+      .map((p) => [
+        p.id,
+        loadDiskFlag(mapDir, style.powers[p.id].flag as ArtLayerRef),
+      ]),
   ) as Record<Power, LoadedFlagAsset>;
 
   return buildLoadedMapPack({

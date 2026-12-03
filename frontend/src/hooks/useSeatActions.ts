@@ -1,7 +1,8 @@
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import { apiFetch, readErrorDetail } from '../lib/api';
-import { getPowerMeta } from '../map/mapPackStore';
+import { DEFAULT_MAP_ID } from '../map/mapPackLoader';
+import { getAllPowers, getPowerMeta } from '../map/mapPackStore';
 import type {
   AuthUser,
   GameState,
@@ -115,7 +116,10 @@ export function useSeatActions({
       setPreviousGame({
         summary: activeGameSummary,
         power:
-          lockedPower ?? myPowerIn(activeGameSummary, authUser) ?? 'FRANCE',
+          lockedPower ??
+          myPowerIn(activeGameSummary, authUser) ??
+          getAllPowers(activeGameSummary.map_id)[0] ??
+          'FRANCE',
       });
     }
   };
@@ -206,6 +210,7 @@ export function useSeatActions({
         method: 'POST',
         json: {
           name,
+          map_id: DEFAULT_MAP_ID,
           creator_power: power,
           user_id: authUser.id,
           display_name: authUser.displayName,
@@ -439,7 +444,10 @@ export function useSeatActions({
 
   const handleDeleteSandbox = async (event?: React.MouseEvent) => {
     if (activeGameSummary && !activeGameSummary.is_draft) {
-      handleOpenSurrenderModal(activeGameSummary, lockedPower ?? 'FRANCE');
+      handleOpenSurrenderModal(
+        activeGameSummary,
+        lockedPower ?? getAllPowers(activeGameSummary.map_id)[0] ?? 'FRANCE',
+      );
       return;
     }
     if (!requireRealBoard('delete this sandbox')) return;

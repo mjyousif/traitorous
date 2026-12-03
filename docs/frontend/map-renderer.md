@@ -1,8 +1,8 @@
-# Map Renderer (`EuropeMap.tsx`)
+# Map Renderer (`GameMap.tsx`)
 
-The visual centerpiece of the application is `frontend/src/components/EuropeMap.tsx` (kept at its existing filename through Phase 1 and slated for a generic rename in Phase 2 / [#481](https://github.com/mjyousif/traitorous/issues/481)). It is a map-agnostic, GPU-accelerated SVG cartographic renderer hydrated from the active 4-layer **Map Pack** resource (`maps/<map_id>/`, defaulting to `europe_1901`).
+The visual centerpiece of the application is `frontend/src/components/GameMap.tsx` (renamed from `EuropeMap.tsx` in Phase 2 / [#481](https://github.com/mjyousif/traitorous/issues/481)). It is a map-agnostic, GPU-accelerated SVG cartographic renderer hydrated from the active 4-layer **Map Pack** resource (`maps/<map_id>/`, defaulting to `europe_1901`).
 
-`EuropeMap` only lays the map out. A single view model (`useEuropeMap`) applies the props' defaults and composes the map's concerns: piece geometry, camera and gestures, selection and the click state machine, the order overlay, build homes, phone tap targets and menu placement. The layers and menus below are driven by `useMapPack()` and what `useEuropeMap` returns.
+`GameMap` only lays the map out. A single view model (`useGameMap`) applies the props' defaults and composes the map's concerns: piece geometry, camera and gestures, selection and the click state machine, the order overlay, build homes, phone tap targets and menu placement. The layers and menus below are driven by `useMapPack()` and what `useGameMap` returns. When a Map Pack omits custom `art.background`/`art.foreground` overlays (or sets `style.theme.renderNativeBorders`), the renderer automatically draws a solid `seaFill` backdrop (`StaticBackgroundLayer`), solid land/dashed sea borders (`ProvincePolygon`), and hatched `IMPASSABLE` terrain (`NativeImpassableLayer`).
 
 ## Contents
 
@@ -161,7 +161,7 @@ The map is rendered as a layered SVG pipeline decomposed into memoized subcompon
 
 ## Mini Map (`components/lobby/MiniMap.tsx`)
 
-The homepage draws a small, static picture of a game from the `board` on its summary (`ownership` and unit positions, sent only by `GET /api/games/mine`). It is not `EuropeMap`: nothing on it can be clicked, it has no camera, and it ignores the player's piece style and marks.
+The homepage draws a small, static picture of a game from the `board` on its summary (`ownership` and unit positions, sent only by `GET /api/games/mine`), hydrated per row/card by `useMapPackById(game.map_id)`. It is not `GameMap`: nothing on it can be clicked, it has no camera, and it ignores the player's piece style and marks.
 
 - It draws the sea provinces (`type === 'SEA'`) first, in the board's sea wash with a border line, so the sea territories show. Land goes on top, each in `style.theme.parchment` or in its owner's `fillColor` washed over parchment, the way the board tints the land a power holds. The server has already applied the board's home-territory rule to `board.ownership` (`displayed_owners`), so unclaimed home land that is not a supply center, such as Burgundy at the start, is coloured for its home power here just as `ProvincesLayer` colours it from `home_power`.
 - Land nobody can enter (Iceland, Ireland, Switzerland, Cyprus and the small islands) is not neutral land a player could move into, so it gets its own flat stone colour instead of parchment. `geometry.json` stores those shapes in `impassableShapes`, and `ImpassableLand.tsx` draws them in place of impassable provinces (`type === 'IMPASSABLE'`). The hero passes `stripedLand` to lay the board's faint stripes over them; thumbnails keep the flat colour, where stripes would only blur.
