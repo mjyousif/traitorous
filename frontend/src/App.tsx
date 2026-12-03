@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import styles from './App.module.css';
 import { AppHeader } from './components/AppHeader';
 import { AppModals } from './components/AppModals';
 import { ErrorScreen, LoadingScreen } from './components/AppStatusScreens';
 import { AccountSettingsPage } from './components/auth/AccountSettingsPage';
-import type { GameMapHandle } from './components/GameMap';
 import { GameWorkspace } from './components/GameWorkspace';
 import { LobbyView } from './components/LobbyView';
 import { useConfirm } from './components/modal/ConfirmModal';
@@ -32,7 +31,6 @@ import type { SimulationResult } from './types/diplomacy';
 import { resolvePlayerPower } from './utils/adminHelpers';
 import { toggledUiSpacing } from './utils/displayPrefs';
 import { initialViewMode } from './utils/gameRoute';
-import { DEFAULT_CAMERA } from './utils/mapCameraHelpers';
 import { turnLabel } from './utils/timerHelpers';
 import { isBoardView, type ViewMode } from './utils/viewMode';
 
@@ -74,12 +72,8 @@ export function App() {
   const [highlightedProvinces, setHighlightedProvinces] = useState<string[]>(
     [],
   );
-  const [zoomPercent, setZoomPercent] = useState<number>(() =>
-    Math.round(DEFAULT_CAMERA.zoom * 100),
-  );
   const isCompact = useCompactLayout();
   const layout = useWorkspaceLayout({ viewMode, activeGameId, isCompact });
-  const mapRef = useRef<GameMapHandle | null>(null);
   const { toastBanner, triggerToast } = useToast();
   const { confirm, confirmModal } = useConfirm();
   const turnHistory = useTurnHistory({
@@ -390,9 +384,6 @@ export function App() {
           turnHistory={turnHistory}
           historyTurn={turnHistory.turn}
           viewedEntry={turnHistory.viewedEntry}
-          mapRef={mapRef}
-          zoomPercent={zoomPercent}
-          setZoomPercent={setZoomPercent}
           displayPrefs={displayPrefs}
           onToggleUiSpacing={() =>
             updateDisplayPrefs(toggledUiSpacing(displayPrefs))
