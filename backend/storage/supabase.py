@@ -61,6 +61,12 @@ from storage.supabase_profiles import (
     load_profile_names_from_db as load_profile_names_from_db,
 )
 from storage.supabase_profiles import (
+    load_profile_row_from_db as load_profile_row_from_db,
+)
+from storage.supabase_profiles import (
+    update_profile_avatar as update_profile_avatar,
+)
+from storage.supabase_profiles import (
     upsert_profile_display_name as upsert_profile_display_name,
 )
 from telemetry import record_supabase_query
@@ -451,10 +457,12 @@ __all__ = [
     "load_overdue_game_ids",
     "load_profile_name_from_db",
     "load_profile_names_from_db",
+    "load_profile_row_from_db",
     "resolve_game_db_id",
     "save_game_to_db",
     "sync_participants_to_db",
     "to_app_status",
     "to_db_status",
+    "update_profile_avatar",
     "upsert_profile_display_name",
 ]

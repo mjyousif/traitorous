@@ -99,4 +99,49 @@
     gap: 10px;
     white-space: nowrap;
   }
+
+  .search-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 7px;
+    background: var(--surface-raised);
+    border: 1px solid #3f4859;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition-base);
+    white-space: nowrap;
+  }
+
+  .search-trigger:hover {
+    background: #313949;
+    border-color: var(--gold-primary);
+    color: var(--text-bright);
+  }
+
+  .search-trigger-label {
+    min-width: 72px;
+    text-align: left;
+  }
+
+  .search-trigger[data-compact-bar="true"] .search-trigger-label {
+    min-width: auto;
+  }
+
+  .search-shortcut {
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-slate);
+    color: var(--text-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
 }

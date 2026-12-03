@@ -38,6 +38,7 @@ docs/
 │   ├── spectating.md                      # Read-only match viewing, claim-seat transition & public press
 │   ├── game-over-and-history.md           # Victory, surrender, full-campaign history, past-turn view & ownership log
 │   ├── campaign-stats-and-awards.md       # War Ledger metrics, SC timeline, diplomatic support matrix & awards
+│   ├── search-and-profiles.md             # Cmd+K global search, privacy rules, career stats & player profiles
 │   ├── notifications-and-sound.md         # Tab title attention indicators & background-tab Web Audio chimes
 │   └── territory-names.md                 # Full or abbreviated territory names on map, orders & press
 ├── backend/
@@ -84,6 +85,7 @@ docs/
 - [Spectating](features/spectating.md): Read-only observation of public or passcode-unlocked matches, spectator bar, public press, and claiming an open seat.
 - [Game Over & Turn History](features/game-over-and-history.md): 18-SC victory, surrender, full-campaign `GAME_HISTORY` inspection, past-turn arrows, and ownership-change log.
 - [Campaign Statistics & War Ledger](features/campaign-stats-and-awards.md): On-demand War Ledger metrics, Supply Center timeline, diplomatic support matrix, and campaign awards.
+- [Global Search & User Profiles](features/search-and-profiles.md): Unified `Cmd+K` search across Games and Users, privacy guarantees, career stats, and `/profile` / `/users/:username` pages.
 - [Turn Notifications & Sound Effects](features/notifications-and-sound.md): Dynamic browser tab title attention indicators and background-tab Web Audio chimes.
 - [Territory Names](features/territory-names.md): Per-player choice of full names or upper-case three-letter abbreviations across the map, order panel and press links.
 

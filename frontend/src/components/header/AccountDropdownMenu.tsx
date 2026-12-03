@@ -8,6 +8,7 @@ import {
   LogIn,
   LogOut,
   SlidersHorizontal,
+  UserCircle,
   UserCog,
   User as UserIcon,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { DisplayPrefs } from '../../utils/displayPrefs';
 import { describeMyGame, myPowerIn } from '../../utils/heroGame';
+import { isBoardView, type ViewMode } from '../../utils/viewMode';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
@@ -26,7 +28,7 @@ import { DisplaySettingsOptions } from './DisplaySettingsMenu';
 import popoverStyles from './HeaderPopover.module.css';
 
 export interface AccountDropdownMenuProps {
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   activeGameId?: string;
   activeGameSummary: MultiplayerGameSummary | null;
   myGames?: MultiplayerGameSummary[];
@@ -34,6 +36,7 @@ export interface AccountDropdownMenuProps {
   onSignIn: () => void;
   onSignOut: () => void;
   onOpenAccount?: () => void;
+  onOpenProfile?: () => void;
   displayPrefs: DisplayPrefs;
   displayPrefsSaveState: DisplayPrefsSaveState;
   onChangeDisplayPrefs: (change: Partial<DisplayPrefs>) => void;
@@ -56,6 +59,7 @@ export function AccountDropdownMenu({
   onSignIn,
   onSignOut,
   onOpenAccount,
+  onOpenProfile,
   displayPrefs,
   displayPrefsSaveState,
   onChangeDisplayPrefs,
@@ -69,7 +73,7 @@ export function AccountDropdownMenu({
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   const panelId = useId();
 
-  const inGame = viewMode !== 'lobby';
+  const inGame = isBoardView(viewMode);
 
   // Reset subview during render if the board context no longer allows it.
   const activeView: MenuView =
@@ -95,9 +99,13 @@ export function AccountDropdownMenu({
   const currentGameLabel =
     viewMode === 'lobby'
       ? 'Lobby'
-      : isInSoloDraft
-        ? 'Solo Sandbox'
-        : (activeGameSummary?.name ?? 'Current Match');
+      : viewMode === 'profile'
+        ? 'Profile'
+        : viewMode === 'settings'
+          ? 'Settings'
+          : isInSoloDraft
+            ? 'Solo Sandbox'
+            : (activeGameSummary?.name ?? 'Current Match');
 
   const triggerTitle = authUser ? authUser.displayName : 'Guest Mode';
   const trimmedFullName = authUser?.fullName?.trim() || '';
@@ -207,6 +215,39 @@ export function AccountDropdownMenu({
               <div className={popoverStyles.divider} />
 
               <div className={popoverStyles.menuList}>
+                {authUser && onOpenProfile && (
+                  <button
+                    type="button"
+                    data-testid="account-menu-my-profile"
+                    className={popoverStyles.menuItem}
+                    onClick={() => {
+                      closeMenu();
+                      onOpenProfile();
+                    }}
+                  >
+                    <UserCircle
+                      size={15}
+                      className={popoverStyles.menuItemIcon}
+                    />
+                    <span>My Profile</span>
+                  </button>
+                )}
+
+                {authUser && onOpenAccount && (
+                  <button
+                    type="button"
+                    data-testid="account-menu-account-settings"
+                    className={popoverStyles.menuItem}
+                    onClick={() => {
+                      closeMenu();
+                      onOpenAccount();
+                    }}
+                  >
+                    <UserCog size={15} className={popoverStyles.menuItemIcon} />
+                    <span>Account Settings</span>
+                  </button>
+                )}
+
                 {inGame && (
                   <button
                     type="button"
@@ -226,21 +267,6 @@ export function AccountDropdownMenu({
                         styles.accountMenuChevron,
                       )}
                     />
-                  </button>
-                )}
-
-                {authUser && onOpenAccount && (
-                  <button
-                    type="button"
-                    data-testid="account-menu-account-settings"
-                    className={popoverStyles.menuItem}
-                    onClick={() => {
-                      closeMenu();
-                      onOpenAccount();
-                    }}
-                  >
-                    <UserCog size={15} className={popoverStyles.menuItemIcon} />
-                    <span>Account Settings</span>
                   </button>
                 )}
 

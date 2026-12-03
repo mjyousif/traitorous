@@ -61,6 +61,7 @@ function renderMenu(overrides: Partial<AccountDropdownMenuProps> = {}) {
     onSignIn: vi.fn(),
     onSignOut: vi.fn(),
     onOpenAccount: vi.fn(),
+    onOpenProfile: vi.fn(),
     displayPrefs: DEFAULT_DISPLAY_PREFS,
     displayPrefsSaveState: 'device',
     onChangeDisplayPrefs: vi.fn(),
@@ -91,7 +92,7 @@ describe('AccountDropdownMenu: profile header and structure', () => {
       'alice@example.test',
     );
 
-    // Order of sections: Profile -> Display Settings -> Account Settings -> Switch Game -> Sign Out
+    // Order of sections: Profile -> My Profile -> Account Settings -> Display Settings -> Switch Game -> Sign Out
     const profile = screen.getByTestId('account-menu-profile');
     const displayBtn = screen.getByTestId('account-menu-display-settings');
     const accountSettingsBtn = screen.getByTestId(
@@ -99,22 +100,28 @@ describe('AccountDropdownMenu: profile header and structure', () => {
     );
     const changeGameBtn = screen.getByTestId('account-menu-change-game');
     const signOutBtn = screen.getByTestId('account-menu-signout');
+    const myProfileBtn = screen.getByTestId('account-menu-my-profile');
 
     expect(
       screen.queryByTestId('account-menu-edit-username'),
     ).not.toBeInTheDocument();
+    expect(myProfileBtn).toHaveTextContent('My Profile');
     expect(accountSettingsBtn).toHaveTextContent('Account Settings');
 
     expect(
-      profile.compareDocumentPosition(displayBtn) &
+      profile.compareDocumentPosition(myProfileBtn) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      displayBtn.compareDocumentPosition(accountSettingsBtn) &
+      myProfileBtn.compareDocumentPosition(accountSettingsBtn) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      accountSettingsBtn.compareDocumentPosition(changeGameBtn) &
+      accountSettingsBtn.compareDocumentPosition(displayBtn) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      displayBtn.compareDocumentPosition(changeGameBtn) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
@@ -181,6 +188,19 @@ describe('AccountDropdownMenu: profile header and structure', () => {
     await userEvent.click(screen.getByTestId('account-menu-signout'));
     expect(props.onSignOut).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('account-menu-panel')).not.toBeInTheDocument();
+  });
+
+  it('opens My Profile when signed in and omits it for guests', async () => {
+    const { props, rerender } = renderMenu();
+    await userEvent.click(screen.getByTestId('account-menu-trigger'));
+    await userEvent.click(screen.getByTestId('account-menu-my-profile'));
+    expect(props.onOpenProfile).toHaveBeenCalledTimes(1);
+
+    rerender(<AccountDropdownMenu {...props} authUser={null} />);
+    await userEvent.click(screen.getByTestId('account-menu-trigger'));
+    expect(
+      screen.queryByTestId('account-menu-my-profile'),
+    ).not.toBeInTheDocument();
   });
 });
 

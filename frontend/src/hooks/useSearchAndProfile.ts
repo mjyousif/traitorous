@@ -1,0 +1,166 @@
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { apiUrl } from '../lib/api';
+import type {
+  AuthUser,
+  MultiplayerGameSummary,
+  Power,
+  SearchGameHit,
+  SearchUserHit,
+} from '../types/diplomacy';
+import { initialProfileUsername } from '../utils/gameRoute';
+import { myPowerIn } from '../utils/heroGame';
+import type { ViewMode } from '../utils/viewMode';
+import type { PasscodeRequest } from './useGameRoute';
+
+export interface SearchAndProfileOptions {
+  viewMode: ViewMode;
+  setViewMode: Dispatch<SetStateAction<ViewMode>>;
+  authUser: AuthUser | null;
+  matchPasscodes: Record<string, string>;
+  confirmIfDirty: (action: string) => Promise<boolean>;
+  closeAdminTools: () => void;
+  enterSeat: (gameId: string, power: Power) => Promise<void>;
+  watchGame: (gameId: string) => Promise<void>;
+  openGameOverModal: () => void;
+  triggerToast: (msg: string) => void;
+}
+
+/**
+ * Coordinates the global search modal (`Cmd+K` / `Ctrl+K`), navigation to `/profile` and
+ * `/users/:username`, and opening games from search hits or profile history.
+ */
+export function useSearchAndProfile({
+  setViewMode,
+  authUser,
+  matchPasscodes,
+  confirmIfDirty,
+  closeAdminTools,
+  enterSeat,
+  watchGame,
+  openGameOverModal,
+  triggerToast,
+}: SearchAndProfileOptions) {
+  const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [profileUsername, setProfileUsername] = useState<string | null>(
+    initialProfileUsername,
+  );
+  const [profileRefreshKey, setProfileRefreshKey] = useState(0);
+  const [searchPasscodeRequest, setSearchPasscodeRequest] =
+    useState<PasscodeRequest | null>(null);
+  const [pendingHostDialog, setPendingHostDialog] = useState(false);
+
+  const openSearchRef = useRef(() => {});
+  openSearchRef.current = () => setSearchModalOpen((open) => !open);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'k'
+      ) {
+        e.preventDefault();
+        openSearchRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const openProfile = async (username: string | null): Promise<boolean> => {
+    if (!(await confirmIfDirty('open this profile'))) return false;
+    closeAdminTools();
+    setProfileUsername(username);
+    setViewMode('profile');
+    return true;
+  };
+
+  const openSettings = async (): Promise<boolean> => {
+    if (!(await confirmIfDirty('open account settings'))) return false;
+    closeAdminTools();
+    setViewMode('settings');
+    return true;
+  };
+
+  const openGameById = async (
+    gameId: string,
+    options?: { openStats?: boolean },
+  ) => {
+    if (!(await confirmIfDirty('open this campaign'))) return;
+    closeAdminTools();
+    let summary: MultiplayerGameSummary;
+    try {
+      const res = await fetch(apiUrl(`/games/${encodeURIComponent(gameId)}`));
+      if (!res.ok) {
+        triggerToast('Could not open this campaign.');
+        return;
+      }
+      summary = await res.json();
+    } catch {
+      triggerToast('Could not reach the server to open this campaign.');
+      return;
+    }
+
+    const seat = myPowerIn(summary, authUser);
+    if (seat) {
+      await enterSeat(gameId, seat);
+      if (options?.openStats) openGameOverModal();
+      return;
+    }
+    if (summary.has_passcode && !matchPasscodes[gameId]) {
+      setSearchPasscodeRequest({ gameId });
+      setViewMode('lobby');
+      return;
+    }
+    await watchGame(gameId);
+    if (options?.openStats) openGameOverModal();
+  };
+
+  const handleSelectSearchGame = async (hit: SearchGameHit) => {
+    if (!(await confirmIfDirty('open this campaign'))) return;
+    closeAdminTools();
+    if (hit.is_participant && hit.my_power) {
+      await enterSeat(hit.game_id, hit.my_power);
+      return;
+    }
+    if (hit.has_passcode && !matchPasscodes[hit.game_id]) {
+      setSearchPasscodeRequest({ gameId: hit.game_id });
+      setViewMode('lobby');
+      return;
+    }
+    await watchGame(hit.game_id);
+  };
+
+  const handleSelectSearchUser = (hit: SearchUserHit) => {
+    void openProfile(hit.is_self ? null : hit.username);
+  };
+
+  const handleHostNewGameFromProfile = () => {
+    setPendingHostDialog(true);
+    setViewMode('lobby');
+  };
+
+  return {
+    searchModalOpen,
+    setSearchModalOpen,
+    profileUsername,
+    profileRefreshKey,
+    bumpProfileRefresh: () => setProfileRefreshKey((n) => n + 1),
+    searchPasscodeRequest,
+    clearSearchPasscodeRequest: () => setSearchPasscodeRequest(null),
+    pendingHostDialog,
+    clearPendingHostDialog: () => setPendingHostDialog(false),
+    openProfile,
+    openSettings,
+    openGameById,
+    handleSelectSearchGame,
+    handleSelectSearchUser,
+    handleHostNewGameFromProfile,
+  };
+}

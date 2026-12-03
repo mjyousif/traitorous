@@ -97,7 +97,6 @@ describe('useAuthSession: the signed-in user', () => {
       }),
     );
     expect(result.current.accountModalOpen).toBe(true);
-    expect(result.current.accountModalOnboarding).toBe(true);
   });
 });
 

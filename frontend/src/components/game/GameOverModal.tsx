@@ -15,6 +15,7 @@ import {
   getMyParticipant,
   getSupplyCenterCounts,
 } from '../../utils/gameOverHelpers';
+import type { ViewMode } from '../../utils/viewMode';
 import { Modal, ModalCloseButton } from '../modal/Modal';
 import { CampaignAwardsRow } from '../stats/CampaignAwardsRow';
 import { DiplomaticSupportMatrix } from '../stats/DiplomaticSupportMatrix';
@@ -33,7 +34,7 @@ export interface GameOverModalProps {
   provinces: Record<string, ProvinceInfo>;
   summary: MultiplayerGameSummary | null;
   authUser: AuthUser | null;
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   onInspectBoard: () => void;
   onReturnToLobby: () => void;
   initialStats?: CampaignStatsResponse | null;

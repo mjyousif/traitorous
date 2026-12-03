@@ -1,13 +1,28 @@
 """Centralized UUID-based profile name resolution and public name sanitization."""
 
+from collections.abc import Mapping
+from dataclasses import dataclass
+
 from domain.game_state import AdminActionLogEntry, GameParticipant, MultiplayerGameSummary
+from domain.ids import DEFAULT_GAME_ID
 from storage import supabase
 from storage.supabase_codec import is_valid_uuid
 
 PROFILE_NAMES: dict[str, str] = {}
+PROFILE_META: dict[str, dict[str, str | None]] = {}
 
 DEFAULT_DISPLAY_NAME = "Envoy"
 UNKNOWN_HOST_NAME = "Unknown host"
+
+
+@dataclass(slots=True)
+class ProfileRecord:
+    """Resolved public user identity for search and profile views (never holds emails)."""
+
+    user_id: str
+    display_name: str
+    avatar_url: str | None = None
+    created_at: str | None = None
 
 
 def sanitize_public_name(raw: str | None) -> str | None:
@@ -106,3 +121,76 @@ async def ensure_profile_loaded(user_id: str | None) -> None:
     clean = sanitize_public_name(name)
     if clean and user_id:
         PROFILE_NAMES[user_id] = clean
+
+
+async def ensure_profile_meta_loaded(user_id: str | None) -> None:
+    """Populate `PROFILE_META[user_id]` (and name if missing) on demand from `public.profiles`."""
+    if (
+        not is_valid_uuid(user_id)
+        or user_id in PROFILE_META
+        or not supabase.is_persistence_enabled()
+    ):
+        return
+    row = await supabase.load_profile_row_from_db(user_id)  # type: ignore[arg-type]
+    if not row or not user_id:
+        return
+    PROFILE_META[user_id] = {
+        "avatar_url": row.get("avatar_url"),
+        "created_at": row.get("created_at"),
+    }
+    clean = sanitize_public_name(row.get("display_name"))
+    if clean:
+        PROFILE_NAMES.setdefault(user_id, clean)
+
+
+def collect_known_users(
+    summaries: Mapping[str, MultiplayerGameSummary],
+) -> dict[str, ProfileRecord]:
+    """Build a sanitized map of `user_id -> ProfileRecord` from profiles and match participants."""
+    users: dict[str, ProfileRecord] = {}
+
+    for uid, raw_name in list(PROFILE_NAMES.items()):
+        if not uid or uid == "guest" or "@" in uid:
+            continue
+        clean = sanitize_public_name(raw_name) or DEFAULT_DISPLAY_NAME
+        meta = PROFILE_META.get(uid, {})
+        users[uid] = ProfileRecord(
+            user_id=uid,
+            display_name=clean,
+            avatar_url=meta.get("avatar_url"),
+            created_at=meta.get("created_at"),
+        )
+
+    for gid, summary in list(summaries.items()):
+        if gid == DEFAULT_GAME_ID or summary.is_sandbox or summary.is_draft:
+            continue
+        for part in summary.participants.values():
+            uid = (part.user_id or "").strip()
+            if not uid or uid == "guest" or "@" in uid:
+                continue
+            meta = PROFILE_META.get(uid, {})
+            db_created = meta.get("created_at")
+            existing = users.get(uid)
+            if existing is None:
+                users[uid] = ProfileRecord(
+                    user_id=uid,
+                    display_name=resolve_participant_name(part),
+                    avatar_url=meta.get("avatar_url"),
+                    created_at=db_created or part.joined_at or None,
+                )
+            elif not db_created and part.joined_at:
+                if existing.created_at is None or part.joined_at < existing.created_at:
+                    existing.created_at = part.joined_at
+
+    return users
+
+
+def resolve_username_slug(
+    user_id: str,
+    display_name: str,
+    known_users: Mapping[str, ProfileRecord],
+) -> str:
+    """Use `display_name` as the URL slug when unique among known users, else fall back to `user_id`."""
+    lowered = display_name.lower()
+    matches = sum(1 for rec in known_users.values() if rec.display_name.lower() == lowered)
+    return display_name if matches == 1 else user_id

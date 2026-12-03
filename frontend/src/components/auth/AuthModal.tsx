@@ -1,4 +1,5 @@
 import {
+  Fingerprint,
   KeyRound,
   LogIn,
   Mail,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
+import { passkeysSupported, signInWithPasskey } from '../../lib/passkeys';
 import {
   isSupabaseConfigured,
   sendMagicLink,
@@ -23,6 +25,7 @@ import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import styles from './AuthModal.module.css';
+import { useConditionalPasskey } from './useConditionalPasskey';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -46,6 +49,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const showPasskeys = passkeysSupported();
+
+  const finishPasskeySignIn = (user: AuthUser) => {
+    onSuccess(user, `Welcome back, ${user.displayName}!`);
+    onClose();
+  };
+
+  // Offer saved passkeys in the email field's autofill while signing in. Paused during the
+  // passkey button's own prompt, since the browser runs one WebAuthn request at a time.
+  const abortPasskeyAutofill = useConditionalPasskey(
+    showPasskeys && isOpen && tab !== 'signup' && !passkeyBusy,
+    { onSignedIn: finishPasskeySignIn, onError: setError },
+  );
 
   // The modal stays mounted while closed, so `useState(initialTab)` alone
   // would keep the first tab forever. Reset during render (not in an
@@ -119,6 +136,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
+  const handlePasskey = async () => {
+    abortPasskeyAutofill();
+    setError(null);
+    setInfoMessage(null);
+    setPasskeyBusy(true);
+    setSubmitting(true);
+    try {
+      const res = await signInWithPasskey();
+      if (res.user) {
+        finishPasskeySignIn(res.user);
+      } else if (!res.cancelled && res.error) {
+        setError(res.error);
+      }
+    } finally {
+      setSubmitting(false);
+      setPasskeyBusy(false);
+    }
+  };
+
   const handleOAuth = async (provider: 'google' | 'discord') => {
     setError(null);
     setSubmitting(true);
@@ -174,6 +210,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </span>
         )}
       </div>
+
+      {showPasskeys && (
+        <Button
+          variant="secondary"
+          fullWidth
+          className={styles.passkeyBtn}
+          onClick={handlePasskey}
+          disabled={submitting}
+          data-testid="auth-passkey-signin"
+        >
+          <Fingerprint size={15} className={styles.oauthIcon} />
+          Sign in with a passkey
+        </Button>
+      )}
 
       {/* One-Click OAuth Providers */}
       <div className={styles.authOauthGrid}>

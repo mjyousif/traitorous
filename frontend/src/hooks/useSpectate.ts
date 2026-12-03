@@ -8,8 +8,7 @@ import type {
   ProvinceInfo,
 } from '../types/diplomacy';
 import { myPowerIn } from '../utils/heroGame';
-
-type ViewMode = 'lobby' | 'sandbox' | 'multiplayer';
+import type { ViewMode } from '../utils/viewMode';
 
 /** What `useSpectate` reads from `useGameSession`. */
 export interface SpectateSession {

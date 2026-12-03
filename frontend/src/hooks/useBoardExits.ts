@@ -52,11 +52,13 @@ export function useBoardExits({
     fetchGamesList();
     return true;
   };
-  /** Signs out, which also drops a multiplayer board to the lobby. */
+  /** Signs out, which also drops a multiplayer board or settings view to the lobby. */
   const handleSignOut = async () => {
     seats.clearPreviousGame();
     await signOutUser();
-    if (viewMode === 'multiplayer') setViewMode('lobby');
+    if (viewMode === 'multiplayer' || viewMode === 'settings') {
+      setViewMode('lobby');
+    }
     triggerToast('Signed out — now in Guest Mode.');
   };
   const guardedEnterSoloSandbox = async (event?: React.MouseEvent) => {

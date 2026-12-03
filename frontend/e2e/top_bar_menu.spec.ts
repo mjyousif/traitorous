@@ -150,11 +150,43 @@ test.describe('Unified Top Bar Dropdowns', () => {
       const mapNames = page.locator('.authentic-names-layer');
       await expect(mapNames.getByText('MAO', { exact: true })).toBeVisible();
       await expect(mapNames.getByText('BUR', { exact: true })).toBeVisible();
-      await expect(mapNames.getByText('Burgundy', { exact: true })).toHaveCount(0);
+      await expect(mapNames.getByText('Burgundy', { exact: true })).toHaveCount(
+        0,
+      );
       await rec.recordStep(page, '02b_territory_names_abbreviated');
       await panel.getByRole('radio', { name: /Full names/ }).click();
-      await expect(mapNames.getByText('Burgundy', { exact: true })).toBeVisible();
+      await expect(
+        mapNames.getByText('Burgundy', { exact: true }),
+      ).toBeVisible();
       await page.getByTestId('account-menu-back').click();
+
+      // Account Settings page (/settings): username form, WWI leader portrait picker, and Sign Out.
+      // Passkeys need real Supabase, so local demo auth shows no passkey section.
+      await page.getByTestId('account-menu-account-settings').click();
+      await expect(page).toHaveURL(/\/settings$/);
+      const settingsPage = page.getByTestId('account-settings-page');
+      await expect(settingsPage).toBeVisible();
+      await expect(settingsPage.getByLabel('Public Username')).toHaveValue(
+        USER.displayName,
+      );
+      await expect(
+        settingsPage.getByRole('button', { name: 'Sign Out' }),
+      ).toBeVisible();
+      await expect(page.getByTestId('account-passkeys')).toHaveCount(0);
+      await expect(page.getByTestId('portrait-picker')).toBeVisible();
+      await page.getByTestId('portrait-option-pershing').click();
+      await expect(page.getByTestId('portrait-option-pershing')).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+      await expect(page.getByTestId('settings-avatar-img')).toHaveAttribute(
+        'src',
+        '/portraits/pershing.jpg',
+      );
+      await rec.recordStep(page, '02c_account_settings_open');
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp(`/game/${created.game_id}$`));
+      if (!(await panel.isVisible())) await trigger.click();
 
       // Switch Game list (with inline current game subtext)
       await expect(page.getByTestId('switch-game-current')).toHaveText(

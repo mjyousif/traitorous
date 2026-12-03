@@ -32,9 +32,10 @@ import {
   writeStoredSoloSandboxId,
 } from '../utils/soloSandboxStorage';
 import { turnLabel } from '../utils/timerHelpers';
+import type { ViewMode } from '../utils/viewMode';
 
 export interface GameSessionOptions {
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   /** Where a server state's `preview` goes. */
   setSimulationResult: (result: SimulationResult) => void;
 }

@@ -274,6 +274,28 @@ describe('CompactTopBar', () => {
     await userEvent.click(pill);
     expect(onOpenGameOverModal).toHaveBeenCalledTimes(1);
   });
+
+  it('shows search trigger and back-to-lobby profile bar in profile view', async () => {
+    const onOpenSearch = vi.fn();
+    const onBackToLobby = vi.fn();
+    render(
+      <CompactTopBar
+        {...makeProps({
+          viewMode: 'profile',
+          onOpenSearch,
+          onBackToLobby,
+        })}
+      />,
+    );
+    expect(screen.getByTestId('compact-brand')).toHaveTextContent(
+      'Envoy Profile',
+    );
+    expect(screen.queryByTestId('turn-chronicle-pill')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('navbar-search-trigger'));
+    expect(onOpenSearch).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByTestId('compact-back-lobby-btn'));
+    expect(onBackToLobby).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('SurrenderModal on a phone', () => {

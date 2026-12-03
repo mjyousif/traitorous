@@ -50,6 +50,8 @@ interface LobbyViewProps {
   /** A private match's link opened with no passcode: Join with code opens to ask for it. */
   passcodeRequest?: PasscodeRequest | null;
   onPasscodeRequestShown?: () => void;
+  openHostRequested?: boolean;
+  onHostRequestShown?: () => void;
   onOpenSurrenderModal: (game: MultiplayerGameSummary, power: Power) => void;
 }
 
@@ -65,6 +67,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onWatchGame,
   passcodeRequest = null,
   onPasscodeRequestShown,
+  openHostRequested = false,
+  onHostRequestShown,
   onOpenSurrenderModal,
 }) => {
   // Host and Join with code open as dialogs from the action row; one at a time.
@@ -96,6 +100,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     setOpenDialog('join');
     onPasscodeRequestShown?.();
   }, [passcodeRequest]);
+
+  useEffect(() => {
+    if (!openHostRequested) return;
+    host.clearError();
+    setOpenDialog('host');
+    onHostRequestShown?.();
+  }, [openHostRequested]);
 
   // The user's active games (including unwitnessed & <24h grace); public games are in the browser
   const myGames = filterAndSortMyGames(games, user);

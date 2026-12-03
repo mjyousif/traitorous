@@ -390,4 +390,19 @@ describe('TopHeader: Game Settings and Account dropdowns', () => {
     await userEvent.click(screen.getByTestId('game-settings-surrender'));
     expect(onSurrenderClick).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the navbar search button when onOpenSearch is passed and hides board chrome on profile view', async () => {
+    const onOpenSearch = vi.fn();
+    renderHeader({
+      viewMode: 'profile',
+      onOpenSearch,
+      winner: 'FRANCE',
+    });
+    expect(screen.queryByTestId('turn-chronicle-pill')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('game-settings-trigger'),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('navbar-search-trigger'));
+    expect(onOpenSearch).toHaveBeenCalledTimes(1);
+  });
 });

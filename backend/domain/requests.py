@@ -195,3 +195,12 @@ class UpdateProfileResponse(BaseModel):
     status: str
     display_name: str
     updated_games: int
+
+
+class UpdatePortraitRequest(BaseModel):
+    portrait_id: str | None = None
+
+
+class UpdatePortraitResponse(BaseModel):
+    status: str
+    avatar_url: str | None = None

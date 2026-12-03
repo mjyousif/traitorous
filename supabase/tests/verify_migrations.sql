@@ -741,11 +741,13 @@ end
 $$;
 
 -- 10. Verify map_id on multiplayer_games and public.map_packs schema, indexes, and RLS (#481).
+\i supabase/migrations/20261202010000_map_packs_and_game_map_id.sql
+\i supabase/migrations/20261202010000_map_packs_and_game_map_id.sql
+
 do $$
 declare
   inserted_map_id text;
   default_map_id text;
-  pack_count integer;
 begin
   delete from public.multiplayer_games where room_code = 'mig_map_default';
   delete from public.map_packs where id = 'mig_custom_map';
@@ -798,12 +800,20 @@ begin
     raise exception 'Expected idx_map_packs_author_id index to exist';
   end if;
 
-  -- Under authenticated role, RLS must block reading/writing public.map_packs.
-  set local role authenticated;
-  select count(*) into pack_count from public.map_packs;
-  if pack_count <> 0 then
-    raise exception 'Expected authenticated role to see 0 map_packs rows via RLS, got %', pack_count;
+  if not exists (
+    select 1 from pg_tables
+    where schemaname = 'public' and tablename = 'map_packs' and rowsecurity
+  ) then
+    raise exception 'Expected RLS to be enabled on public.map_packs';
   end if;
+
+  -- Under authenticated role, revoked grants and RLS must block reading/writing public.map_packs.
+  set local role authenticated;
+  begin
+    perform count(*) from public.map_packs;
+    raise exception 'Expected authenticated select on map_packs to be denied';
+  exception when insufficient_privilege then null;
+  end;
 
   begin
     insert into public.map_packs (id, name, view_box, nodes, geometry, style)
@@ -816,5 +826,36 @@ begin
 
   delete from public.multiplayer_games where room_code = 'mig_map_default';
   delete from public.map_packs where id = 'mig_custom_map';
+end
+$$;
+
+-- 11. Verify pg_trgm extension and search/profile indexes after double replay.
+\i supabase/migrations/20261202000000_search_trgm_and_profile_indexes.sql
+\i supabase/migrations/20261202000000_search_trgm_and_profile_indexes.sql
+
+do $$
+declare
+  ext_count integer;
+  idx_count integer;
+begin
+  select count(*) into ext_count
+  from pg_extension
+  where extname = 'pg_trgm';
+  if ext_count <> 1 then
+    raise exception 'Expected pg_trgm extension to be installed';
+  end if;
+
+  select count(*) into idx_count
+  from pg_indexes
+  where schemaname = 'public'
+    and indexname in (
+      'idx_multiplayer_games_name_trgm',
+      'idx_profiles_display_name_trgm',
+      'idx_profiles_display_name_lower',
+      'idx_game_participants_user_game'
+    );
+  if idx_count <> 4 then
+    raise exception 'Expected all 4 search/profile indexes to exist, found %', idx_count;
+  end if;
 end
 $$;

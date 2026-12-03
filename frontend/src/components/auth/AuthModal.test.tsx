@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  conditionalPasskeyAvailable,
+  passkeysSupported,
+  signInWithPasskey,
+} from '../../lib/passkeys';
 import { AuthModal } from './AuthModal';
 
 vi.mock('../../lib/supabase', () => ({
@@ -14,6 +19,19 @@ vi.mock('../../lib/supabase', () => ({
   signInWithOAuthProvider: vi.fn(),
   signUpWithEmailPassword: vi.fn(),
 }));
+
+vi.mock('../../lib/passkeys', () => ({
+  passkeysSupported: vi.fn(() => false),
+  conditionalPasskeyAvailable: vi.fn(async () => false),
+  signInWithPasskey: vi.fn(),
+}));
+
+const passkeyUser = {
+  id: 'u1',
+  user_id: 'u1',
+  email: 'p@k.eu',
+  displayName: 'Talleyrand',
+};
 
 type Tab = 'signin' | 'signup' | 'magic';
 
@@ -109,5 +127,90 @@ describe('AuthModal', () => {
     render(<AuthModal isOpen={true} onClose={onClose} onSuccess={vi.fn()} />);
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AuthModal passkeys', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(passkeysSupported).mockReturnValue(true);
+    vi.mocked(conditionalPasskeyAvailable).mockResolvedValue(false);
+  });
+
+  it('hides the passkey button when passkeys are unavailable', () => {
+    vi.mocked(passkeysSupported).mockReturnValue(false);
+    render(<AuthModal isOpen={true} onClose={vi.fn()} onSuccess={vi.fn()} />);
+    expect(screen.queryByTestId('auth-passkey-signin')).not.toBeInTheDocument();
+  });
+
+  it('signs in with a passkey and closes', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const onSuccess = vi.fn();
+    vi.mocked(signInWithPasskey).mockResolvedValue({
+      user: passkeyUser,
+      error: null,
+    });
+    render(<AuthModal isOpen={true} onClose={onClose} onSuccess={onSuccess} />);
+
+    await user.click(screen.getByTestId('auth-passkey-signin'));
+
+    expect(signInWithPasskey).toHaveBeenCalledWith();
+    expect(onSuccess).toHaveBeenCalledWith(
+      passkeyUser,
+      'Welcome back, Talleyrand!',
+    );
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('shows no error when the player dismisses the passkey prompt', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    vi.mocked(signInWithPasskey).mockResolvedValue({
+      user: null,
+      error: null,
+      cancelled: true,
+    });
+    render(<AuthModal isOpen={true} onClose={onClose} onSuccess={vi.fn()} />);
+
+    await user.click(screen.getByTestId('auth-passkey-signin'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('auth-passkey-signin')).toBeEnabled(),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('shows the error when the passkey sign-in fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(signInWithPasskey).mockResolvedValue({
+      user: null,
+      error: 'Passkeys are not set up for localhost.',
+    });
+    render(<AuthModal isOpen={true} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+    await user.click(screen.getByTestId('auth-passkey-signin'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Passkeys are not set up for localhost.',
+    );
+  });
+
+  it('signs in when a passkey is picked from the email autofill', async () => {
+    const onClose = vi.fn();
+    const onSuccess = vi.fn();
+    vi.mocked(conditionalPasskeyAvailable).mockResolvedValue(true);
+    vi.mocked(signInWithPasskey).mockResolvedValue({
+      user: passkeyUser,
+      error: null,
+    });
+    render(<AuthModal isOpen={true} onClose={onClose} onSuccess={onSuccess} />);
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(signInWithPasskey).toHaveBeenCalledWith(
+      expect.objectContaining({ conditional: true }),
+    );
+    expect(onClose).toHaveBeenCalled();
   });
 });

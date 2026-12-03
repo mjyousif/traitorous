@@ -12,7 +12,9 @@ export function useActiveMapSync(
   mapId: string | undefined,
 ): void {
   const targetMapId =
-    viewMode === 'lobby' ? DEFAULT_MAP_ID : mapId || DEFAULT_MAP_ID;
+    viewMode === 'sandbox' || viewMode === 'multiplayer'
+      ? mapId || DEFAULT_MAP_ID
+      : DEFAULT_MAP_ID;
 
   useEffect(() => {
     let cancelled = false;

@@ -10,6 +10,7 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 - [Endpoint Summary](#endpoint-summary)
 - [Detailed Specifications: Map Pack Resources](#detailed-specifications-map-pack-resources)
 - [Detailed Specifications: Lobby & Multiplayer Management](#detailed-specifications-lobby--multiplayer-management)
+- [Detailed Specifications: Search & User Profiles](#detailed-specifications-search--user-profiles)
 - [Detailed Specifications: Match & Tactical Operations](#detailed-specifications-match--tactical-operations)
 - [Detailed Specifications: Administrator Controls](#detailed-specifications-administrator-controls)
 - [Detailed Specifications: Press](#detailed-specifications-press)
@@ -45,6 +46,10 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | `POST` | `/api/games/{game_id}/acknowledge-game-over` | Stamp `game_over_seen_at` for the calling seated participant | *None* | `{ ok, game_over_seen_at, summary }` |
 | `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<uuid>`), or export `?source_game_id=` into a fresh draft | *None* | `MultiplayerGameSummary` |
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token) | `UpdateProfileRequest` | `UpdateProfileResponse` |
+| `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
+| `GET` | `/api/search` | Unified global search (`q`, `type`, `limit`) across Games, Users, and extensible Maps with private-game filtering | Query: `q`, `type`, `limit` | `GlobalSearchResponse` |
+| `GET` | `/api/users/me/profile` | Signed-in caller's own profile with career stats and paginated historical games (`401` without a token; `shared_games` omitted) | Query: `page`, `page_size` | `UserProfileResponse` |
+| `GET` | `/api/users/{username}/profile` | Public or viewer-aware user profile with career stats, shared games (`!is_self`), and paginated historical games (`404` if missing) | Query: `page`, `page_size` | `UserProfileResponse` |
 
 ### Match & Tactical Operations
 | Method | Endpoint | Description | Request Body | Response Model |
@@ -370,6 +375,24 @@ Updates the signed-in caller's public `display_name` (2–24 characters, `@` rej
 }
 ```
 
+### `PUT /api/account/portrait`
+Sets or clears the signed-in caller's profile `avatar_url` using a bundled public-domain WWI leader portrait ID (`^[a-z0-9_]{1,40}$`, resolving to `/portraits/<portrait_id>.jpg`), or `null` to remove it. Requires a valid Bearer token (`401` otherwise; `422` on invalid `portrait_id`). Updates the in-memory `PROFILE_META` cache and persists `avatar_url` to `public.profiles` in Supabase.
+
+#### Request (`UpdatePortraitRequest`):
+```json
+{
+  "portrait_id": "pershing"
+}
+```
+
+#### Response (`UpdatePortraitResponse`):
+```json
+{
+  "status": "ok",
+  "avatar_url": "/portraits/pershing.jpg"
+}
+```
+
 ### Phase Clock: `POST /api/games/{game_id}/timer/...`
 
 The rules are in [the rulebook reference](../guides/rulebook-reference.md#9-turn-clock). The state is `GameState.timer`, which stays `null` until the host starts the clock, so matches without one are untimed.
@@ -390,6 +413,31 @@ Each answers `403` for a power that is not playing, and `409` if the clock is in
 - **`settings`** (`PUT`): Body `TimerSettings` `{ "vote_minutes": [10, 45], "fixed_phase_minutes": 5, "vote_window_seconds": 60 }`. `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `fixed_phase_minutes` 1 minute to 30 days, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
 
 While players are connected, the game WebSocket and `GET /api/game` evaluate deadlines immediately (with clients sending a WebSocket `refresh` on countdown expiry, or the fallback HTTP poll when there is no socket). When all players are offline, `POST /api/internal/tick-deadlines` (authenticated with a constant-time `Authorization: Bearer <INTERNAL_TICK_SECRET>` check; `503` if unconfigured, `401` if invalid) is invoked by Supabase `pg_cron` + `pg_net` only when `multiplayer_games.next_timer_at <= now()`. It resolves up to 25 overdue active matches and returns only aggregate counts (`checked`, `advanced`, `skipped`, `errors`)—never exposing room IDs, orders, or masked state.
+
+---
+
+## Detailed Specifications: Search & User Profiles
+
+### `GET /api/search`
+Scoped global search across multiplayer games, registered/active player profiles, and an extensible maps hook (`maps: []`).
+
+- **Query Parameters**:
+  - `q` *(string, max 100)*: Search term (whitespace-trimmed; empty returns empty lists).
+  - `type` *(`all | games | users | maps`, default `all`)*: Restricts which categories are queried and returned.
+  - `limit` *(int, `1..20`, default `5`)*: Maximum results per category.
+- **Auth & Privacy**:
+  - Optional Bearer token (`get_current_user`).
+  - **Private/Unlisted Games**: Private campaigns are omitted unless the authenticated caller is a participant or host, or the query matches the exact `game_id` (`room_code`). Passcodes, emails, and sandbox/draft rooms are never returned.
+  - **Ranking**: Exact matches rank ahead of prefix matches (`ILIKE 'q%'`), which rank ahead of substring and `pg_trgm` similarity matches. User hits include `shared_games_count` relative to the authenticated viewer and `is_self`.
+
+### `GET /api/users/me/profile` and `GET /api/users/{username}/profile`
+Returns a player's profile dossier (`UserProfileResponse`), including career statistics across completed campaigns (`games_played`, `solos`, `draws`, `win_rate`, `survived_games`, `survival_rate`, `units_created`, `units_destroyed`, `foreign_supports_given`, `foreign_supports_received`, `favorite_nation`), shared games with the viewer, and paginated `historical_games`.
+
+- **Auth & Masking**:
+  - `GET /api/users/me/profile` requires a valid Bearer token (`401` otherwise) and always sets `is_self: true` with `shared_games: []`.
+  - `GET /api/users/{username}/profile` accepts an optional Bearer token and resolves `{username}` by slug/user ID or case-insensitive display name (`404` if not found).
+  - When `is_self: true` or unauthenticated, `shared_games` is empty `[]`.
+  - `historical_games` excludes private campaigns unless `is_self: true` or the authenticated viewer also holds a seat in that campaign. Live unadjudicated orders and user emails are never exposed.
 
 ---
 

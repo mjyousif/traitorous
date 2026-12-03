@@ -18,13 +18,14 @@ import type {
 import { DEFAULT_GAME_ID } from '../utils/gameIds';
 import { readStoredSoloSandboxId } from '../utils/soloSandboxStorage';
 import { turnLabel } from '../utils/timerHelpers';
+import type { ViewMode } from '../utils/viewMode';
 import { useDiplomacyWebSocket } from './useDiplomacyWebSocket';
 
 export const FALLBACK_POLL_MS = 4000;
 export const IDLE_POLL_MS = 60_000;
 
 export interface GameSyncOptions {
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   activeGameId: string;
   /** The seat to read the match from; null for a spectator, who names none. */
   playerPower: Power | null;

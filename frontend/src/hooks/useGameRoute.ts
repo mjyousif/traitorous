@@ -18,6 +18,7 @@ import { watchRefusal } from './useSpectate';
 export interface GameRouteOptions {
   viewMode: ViewMode;
   activeGameId: string;
+  profileUsername?: string | null;
   authUser: AuthUser | null;
   /** The first read of who is signed in is done, so a link knows the player's seat. */
   authReady: boolean;
@@ -28,6 +29,10 @@ export interface GameRouteOptions {
   watchGame: (gameId: string) => Promise<void>;
   /** Leaves the board for the lobby, keeping any seat. False when the player stayed. */
   leaveToLobby: () => Promise<boolean>;
+  /** Opens a user profile page (`null` for self). */
+  openProfile?: (username: string | null) => Promise<boolean> | void;
+  /** Opens the Account Settings page. */
+  openSettings?: () => Promise<boolean> | void;
   /** Opens the Solo Sandbox. */
   openSandbox: () => Promise<void> | void;
   triggerToast: (msg: string) => void;
@@ -48,14 +53,12 @@ function writeUrl(path: string, how: UrlWrite) {
 }
 
 /**
- * The address bar and the screen on show, kept together. A match is at `/game/<id>` and
- * the lobby at `/`, so a link opens a game, a reload stays in it and Back returns to the
- * lobby. Opening a link takes a player into a seat they hold, asks for a private match's
- * passcode through Join with code, and otherwise watches. The passcode never enters the
- * address. `?view=sandbox` and `#sandbox` still open the Solo Sandbox.
+ * The address bar and the screen on show, kept together. A match is at `/game/<id>`,
+ * profiles at `/profile` and `/users/<username>`, and the lobby at `/`, so links open
+ * directly, reloads keep the route, and Back/Forward follow history.
  */
 export function useGameRoute(options: GameRouteOptions) {
-  const { viewMode, activeGameId, authReady } = options;
+  const { viewMode, activeGameId, profileUsername = null, authReady } = options;
   const latest = useRef(options);
   latest.current = options;
 
@@ -136,6 +139,18 @@ export function useGameRoute(options: GameRouteOptions) {
         finish(seq, left ? 'replace' : 'push');
         return;
       }
+      if (route.kind === 'profile') {
+        const opened = o.openProfile
+          ? await o.openProfile(route.username)
+          : true;
+        finish(seq, opened === false ? 'push' : 'replace');
+        return;
+      }
+      if (route.kind === 'settings') {
+        const opened = o.openSettings ? await o.openSettings() : true;
+        finish(seq, opened === false ? 'push' : 'replace');
+        return;
+      }
       if (route.kind === 'sandbox') {
         if (o.viewMode !== 'sandbox') await o.openSandbox();
         finish(seq, 'replace');
@@ -146,7 +161,12 @@ export function useGameRoute(options: GameRouteOptions) {
         return;
       }
       // Another board is left through the lobby, which closes its private sandbox.
-      if (o.viewMode !== 'lobby' && !(await o.leaveToLobby())) {
+      if (
+        o.viewMode !== 'lobby' &&
+        o.viewMode !== 'profile' &&
+        o.viewMode !== 'settings' &&
+        !(await o.leaveToLobby())
+      ) {
         finish(seq, 'push');
         return;
       }
@@ -160,10 +180,15 @@ export function useGameRoute(options: GameRouteOptions) {
   // Every other change of screen is a new page in the history.
   useEffect(() => {
     if (followingRef.current) return;
-    const target = urlFor(viewMode, activeGameId, currentGameRoute());
+    const target = urlFor(
+      viewMode,
+      activeGameId,
+      currentGameRoute(),
+      profileUsername,
+    );
     if (target !== null) writeUrl(target, nextWriteRef.current);
     nextWriteRef.current = 'push';
-  }, [viewMode, activeGameId, settled]);
+  }, [viewMode, activeGameId, profileUsername, settled]);
 
   return {
     /** A private match's link waiting on its passcode, for the lobby to ask. */

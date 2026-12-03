@@ -7,6 +7,7 @@ This document explains who a caller is to the Traitorous backend: how Supabase J
 - [Identity tiers](#identity-tiers)
 - [Token verification](#token-verification)
 - [Local demo and dev sign-in](#local-demo-and-dev-sign-in)
+- [Passkeys](#passkeys)
 - [Profiles and display names](#profiles-and-display-names)
 - [Seat ownership](#seat-ownership)
 - [Creator and admin](#creator-and-admin)
@@ -62,7 +63,17 @@ When Supabase is not configured in the frontend (`VITE_SUPABASE_URL` and `VITE_S
 
 On top of that, the Vite dev server (and only it, never a production build or Vitest) signs in a throwaway `Dev xxxx` player automatically, once per browser profile, so a local run can host and join immediately. Each browser profile or incognito window gets its own id, so two windows are two different players holding their own seats. `VITE_DEV_LOGIN=0` (the launcher's `--no-dev-login`) disables it to test the signed-out experience. See [Local Demo Sign-In](../guides/development.md#local-demo-sign-in).
 
-With Supabase configured, sign-in is real Supabase Auth (email/password, magic link, OAuth), and the session's access token becomes the Bearer token.
+With Supabase configured, sign-in is real Supabase Auth (email/password, magic link, OAuth, passkeys), and the session's access token becomes the Bearer token.
+
+## Passkeys
+
+Passkeys use Supabase Auth's built-in WebAuthn support (beta). A passkey sign-in ends in an ordinary Supabase session, so the backend verifies its token like any other and has no passkey code of its own.
+
+- **Adding one needs a session.** A player signs up and in the usual way, then adds a passkey under **Account Settings → Passkeys** (`components/auth/PasskeysSection.tsx`), where they can also rename or remove one. Email sign-in stays available, so a lost device never locks an account.
+- **Signing in.** The auth modal has a **Sign in with a passkey** button. On the Sign In and Magic Link tabs it also offers saved passkeys in the email field's autofill (WebAuthn conditional UI, `components/auth/useConditionalPasskey.ts`). Supabase helpers live in `frontend/src/lib/passkeys.ts`.
+- **Dashboard settings.** Passkeys are switched on under Supabase **Authentication → Passkeys**, with relying party ID `traitoro.us` and allowed origin `https://traitoro.us`. Add every other origin the site is served from (for example `https://www.traitoro.us`).
+- **Only on the relying party's domain.** Browsers refuse a passkey ceremony on any host outside the RP ID, so passkeys do not work on `localhost` or a Cloud Run `*.run.app` URL against the production project; the modal says so instead of failing silently. To test locally, point `frontend/.env` at a separate Supabase project whose RP ID is `localhost` and whose origin is `http://localhost:5173`.
+- **Hidden in local demo auth.** Without Supabase (or in a browser without WebAuthn) `passkeysSupported()` is false and no passkey UI appears.
 
 ## Profiles and display names
 
