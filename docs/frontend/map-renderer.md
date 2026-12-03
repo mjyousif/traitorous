@@ -23,23 +23,26 @@ The visual centerpiece of the application is `frontend/src/components/GameMap.ts
 
 ## Map Pack Resource Loading (`src/map/`)
 
-Map-specific data (nodes, SVG borders, artwork overlays, nation flags, layout coordinates, theme opacities, and Spring 1901 openings) lives outside JS/Python source code in `maps/europe_1901/` as a 4-layer Map Pack:
+Map-specific data (nodes, SVG borders, artwork overlays, nation flags, layout coordinates, theme opacities, and openings) lives outside JS/Python source code in `maps/<map_id>/` (and `public.map_packs` / `map-assets` in Supabase) as a 4-layer Map Pack:
 
 - **`manifest.json`**: `viewBox`, `victoryCenters`, starting season/year, and layer references.
-- **Node Layer (`nodes.json`)**: Playable powers, 76 provinces (`LAND`, `COAST`, `SEA`, `IMPASSABLE`), supply centers, adjacencies, and starting units.
+- **Node Layer (`nodes.json`)**: Playable powers (`PowerIdentity`), provinces (`LAND`, `COAST`, `SEA`, `IMPASSABLE`), supply centers, adjacencies, and starting units.
 - **SVG Border Layer (`geometry.json`)**: Province hit/fill paths, split `coastPaths`, sea island `hitPath` overlays, and `impassableShapes`.
-- **Art Layer (`art/*.svg`, `art/flags/*.svg`)**: Self-contained standalone `<svg viewBox="...">` files (`background.svg`, `foreground.svg`, optional `defs.svg`, and nation flags; loader also supports raster image URLs).
+- **Art Layer (`art/`, optional)**: Self-contained standalone `<svg viewBox="...">` files (`background.svg`, `foreground.svg`, optional `defs.svg`, and nation flags; loader also supports raster image URLs). When `art.background` / `art.foreground` are omitted (or `style.theme.renderNativeBorders` is true), `GameMap` automatically renders a solid `seaFill` backdrop (`StaticBackgroundLayer`), solid land / dashed sea borders (`ProvincePolygon`), and diagonal-striped `IMPASSABLE` terrain (`NativeImpassableLayer`).
 - **Style Layer (`style.json`)**: Per-province `unit`, `star`, `coasts`, and `name` placements, `shortName` overrides, `coastTags`, `typography`, board `theme`, and per-power colors/opacities.
-- **Openings (`openings.json`, optional)**: Map-specific opening lines read by `utils/openings.ts`.
+- **Openings (`openings.json`, optional)**: Map-specific opening lines read by `utils/openings.ts` (empty array when absent).
 
-`<MapPackProvider mapId="europe_1901">` (mounted in `main.tsx`) fetches `/api/maps/europe_1901` and its layers via `mapPackLoader.ts` into `mapPackStore.tsx` before rendering `<App />`. Vitest suites hydrate the same pack synchronously from disk in `src/test/setup.ts`.
+`<MapPackProvider mapId="europe_1901">` (mounted in `main.tsx`) fetches `/api/maps/<map_id>` via `mapPackLoader.ts` into the multi-map store in `mapPackStore.tsx` before rendering `<App />`:
+- **`useActiveMapSync(viewMode, mapId)`**: Calls `activateMapPack(map_id)` when opening a game/sandbox and switches back to `DEFAULT_MAP_ID` in lobby/profile/settings views without unmounting `<App />`.
+- **`useMapPackById(mapId)`**: Hydrates additional maps independently via `ensureMapPackLoaded(mapId)` so Lobby `MiniMap` cards and `GameBrowserRow` seat strips render multiple maps simultaneously.
+- Vitest suites hydrate `europe_1901` synchronously from disk in `src/test/setup.ts`.
 
 ---
 
 ## Geometry & Coordinate System
 
 - **ViewBox**: Defined in `manifest.viewBox` (default `0 0 1524 1357` for `europe_1901`), exposed via `useMapPack().viewBoxString`.
-- **Provinces & Borders**: SVG boundary paths for all 76 provinces (75 playable + impassable Switzerland, including neutral territories and coastal divisions) loaded from `geometry.json`, paired with `art/background.svg` and `art/foreground.svg`.
+- **Provinces & Borders**: SVG boundary paths for all provinces (76 in `europe_1901`: 75 playable + impassable Switzerland, including neutral territories and coastal divisions) loaded from `geometry.json`, paired with `art/background.svg` and `art/foreground.svg` (or native border/impassable layers when custom art is absent).
 - **Anchors & Centroids**: Reconciled `unit`, `star`, `coasts`, and `name` placements loaded from `style.json`, determining unit placement, SC stars, labels, and vector arrow anchors.
 
 ---
@@ -55,7 +58,7 @@ The map features smooth multi-modal navigation without a camera library. The cam
 2. **Pinch zoom**: a second finger turns the gesture into a pinch. The board point under the fingers' midpoint follows them, and the zoom changes by how far they spread (`pinchStep`). Lifting one finger carries on as a pan.
 3. **Bounded Panning (`mapCameraHelpers.ts`)**: Prevents dragging or zooming the map endlessly off-screen into an empty void. Panning coordinates `(x, y)` are dynamically clamped to allowable zoom-dependent boundaries via `clampCamera`, keeping the map firmly in view while allowing full inspection of border territories and split coasts without dead-zone drag lag.
 4. **Wheel Zoom**: zooms about the cursor. The wheel, a pinch and the zoom buttons all go through `zoomAtPoint`, which keeps the board point under an anchor still. Its anchor is in viewBox units, and `elementPointToViewBox` allows for the letterbox that `preserveAspectRatio` leaves around the board. Zoom is clamped between `0.75x` and `3.0x` (`6.0x` on phones).
-5. **Imperative Handle (`EuropeMapHandle`)**: Exposes `stepZoom`, `resetCamera` and `getZoom` so the Left Tools Sidebar controls zoom and fit without SVG re-renders. `stepZoom` zooms about the middle of the view.
+5. **Imperative Handle (`GameMapHandle`)**: Exposes `stepZoom`, `resetCamera` and `getZoom` so the Left Tools Sidebar controls zoom and fit without SVG re-renders. `stepZoom` zooms about the middle of the view.
 6. **Zoom reports**: `onZoomChange` fires at most once per animation frame, and only when the rounded percentage changes. During a pinch it waits until the fingers lift, because each report re-renders App.
 
 ### Phone camera (`compact` prop)
@@ -170,7 +173,7 @@ The homepage draws a small, static picture of a game from the `board` on its sum
 
 ## Piece Styles & Layouts
 
-Each player chooses how pieces look from the display settings menu in the top bar. This changes only what that player sees, so `pieceStyle` and `unitMark` are plain props on `EuropeMap`, and neither touches game state or the server. See [State Management](state-management.md#display-preferences-usedisplayprefs).
+Each player chooses how pieces look from the display settings menu in the top bar. This changes only what that player sees, so `pieceStyle` and `unitMark` are plain props on `GameMap`, and neither touches game state or the server. See [State Management](state-management.md#display-preferences-usedisplayprefs).
 
 | Style | Token | Supply center star | Names |
 | :--- | :--- | :--- | :--- |
@@ -192,7 +195,7 @@ Marks show whether a piece is an army or a fleet: `icons` (crossed swords and a 
 
 ![Classic beside Star seat with every province occupied](images/display-settings-before-after.jpg)
 
-Because every style now binds onto the single canonical layout, `EUROPE_PROVINCE_GEOMETRY.CLY.unitPos` (which lies in the North Atlantic) is overridden ashore in `CANONICAL_ROWS` for `classic` as well, and switching styles no longer shifts province names or separate supply center stars.
+Because every style now binds onto the single canonical placement in `style.json` / `geometry.json` (`buildMapLayout.ts`), switching styles (and moving Clydeside's `unit` point ashore for `europe_1901`) no longer shifts province names or separate supply center stars.
 
 ---
 
@@ -204,7 +207,7 @@ Hovering a province brightens a reachable one, and hovering a unit lifts it and 
 
 ## Map Overlay
 
-`EuropeMap` renders its `overlay` prop and `SimulationBanner` inside `.map-top-overlays` (`data-testid="map-top-overlays"`), outside the SVG, so panning and zooming do not move them and they do not trigger map gestures. On wide viewports `.map-top-overlays` uses `display: contents` so `PhaseTimerWidget`, `SimulationBanner`, and `SuggestionPill` keep their independent positions (`App.tsx` / `GameWorkspace.tsx` place `PhaseTimerWidget` at bottom-left, banners top-center). On compact phones `.map-top-overlays` becomes a flex column at the top of the map so multiple active overlays stack cleanly with 8px gaps without colliding. Toasts are centered at the bottom of the window to keep clear of it.
+`GameMap` renders its `overlay` prop and `SimulationBanner` inside `.map-top-overlays` (`data-testid="map-top-overlays"`), outside the SVG, so panning and zooming do not move them and they do not trigger map gestures. On wide viewports `.map-top-overlays` uses `display: contents` so `PhaseTimerWidget`, `SimulationBanner`, and `SuggestionPill` keep their independent positions (`App.tsx` / `GameWorkspace.tsx` place `PhaseTimerWidget` at bottom-left, banners top-center). On compact phones `.map-top-overlays` becomes a flex column at the top of the map so multiple active overlays stack cleanly with 8px gaps without colliding. Toasts are centered at the bottom of the window to keep clear of it.
 
 ---
 

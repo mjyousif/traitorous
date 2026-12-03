@@ -132,6 +132,19 @@ To test cloud authentication locally rather than default local dev mode:
 
 **Passkeys locally.** The production project's passkey relying party is `traitoro.us`, so browsers refuse its passkeys on `localhost`. To try passkeys on the dev server, use a separate Supabase project with **Authentication → Passkeys** enabled, relying party ID `localhost` and allowed origin `http://localhost:5173`. In local demo mode the passkey UI is hidden. See [Passkeys](../architecture/identity-and-auth.md#passkeys).
 
+### 4. Map Pack Configuration & Seeding
+Map Packs live under `maps/<map_id>/` (defaulting to `maps/europe_1901/`) and can be served either from disk or from Supabase `public.map_packs` + `map-assets` Storage:
+- **Validate local Map Packs (`--dry-run`)**:
+  ```bash
+  uv run python scripts/seed_maps.py --dry-run
+  ```
+- **Seed/update Supabase Map Packs**:
+  ```bash
+  uv run python scripts/seed_maps.py
+  ```
+  *(Requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; automatically runs on deploy in CI/CD and `scripts/deploy.{ps1,sh}`.)*
+- **Runtime overrides**: `MAP_STORE_BACKEND` (`auto` default | `local` | `supabase`), `MAPS_DIR` (local folder override), `MAP_CACHE_TTL_SECONDS` (default `300.0`), and `MAP_ASSETS_BASE_URL` (CDN/GCS public asset root). See [Authoring, Validating & Seeding Custom Map Packs](custom-maps.md).
+
 ---
 
 ## Code Quality, Linting & Formatting
