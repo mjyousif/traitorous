@@ -1,6 +1,6 @@
 """Unit tests for pure search ranking, privacy filtering, and mutual game counting."""
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from domain.ids import DEFAULT_GAME_ID
 from engine.search_service import search_games, search_maps, search_users
@@ -20,13 +20,13 @@ def _summary(
     participants: dict[str, str] | None = None,
     last_moved_at: str | None = None,
     created_at: str = "2026-11-01T00:00:00Z",
-    winner: Power | None = None,
+    winner: PowerId | None = None,
 ) -> MultiplayerGameSummary:
     parts = {
         pwr: GameParticipant(
             user_id=uid,
             display_name=f"Name_{uid}",
-            power=Power(pwr),
+            power=pwr,
             joined_at=created_at,
         )
         for pwr, uid in (participants or {}).items()
@@ -101,18 +101,21 @@ def test_search_games_private_visibility_and_exact_invite_code():
     bob_hits = search_games("Cabal", summaries, viewer_id="u_bob", limit=10)
     assert [h.game_id for h in bob_hits] == ["mp_priv1"]
     assert bob_hits[0].action == "open"
-    assert bob_hits[0].my_power == Power.GERMANY
+    assert bob_hits[0].my_power == "GERMANY"
 
 
 def test_search_games_action_reflects_open_vs_spectate():
-    all_seven = {p.value: f"u_{p.value}" for p in Power}
+    all_seven = {
+        p: f"u_{p}"
+        for p in ("AUSTRIA", "ENGLAND", "FRANCE", "GERMANY", "ITALY", "RUSSIA", "TURKEY")
+    }
     summaries = {
         "mp_full": _summary("mp_full", "Full Table", status="active", participants=all_seven),
         "mp_done": _summary(
             "mp_done",
             "Full Finished",
             status="completed",
-            winner=Power.FRANCE,
+            winner="FRANCE",
             participants={"FRANCE": "u_1"},
         ),
         "mp_open": _summary(

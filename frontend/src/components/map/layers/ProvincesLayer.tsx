@@ -93,7 +93,8 @@ export function ProvincesLayer({
     ],
   );
 
-  const { allProvinceGeometries } = useMapPack();
+  const { allProvinceGeometries, art, style } = useMapPack();
+  const useNativeBorders = style.theme.renderNativeBorders ?? !art.foreground;
   const hasOwnershipData = Object.keys(ownership).length > 0;
 
   return (
@@ -174,6 +175,7 @@ export function ProvincesLayer({
             isMoveIncompatible={isMoveIncompatible}
             isMoveCompatible={isMoveCompatible}
             changePatternId={territoryPatternByProv?.[geom.id]}
+            useNativeBorders={useNativeBorders}
             onClickProvince={onClickProvince}
             onHoverProvince={onHoverProvince}
           />

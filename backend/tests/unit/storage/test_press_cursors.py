@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
-from domain.board import Power
 from domain.press import normalize_channel_key
 from storage.press_cursors import (
     GAME_PRESS_CURSORS,
@@ -20,6 +19,7 @@ from storage.supabase import GAME_DB_IDS, SupabaseUnavailable
 
 ENV = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
 DB_UUID = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+POWERS = ("FRANCE", "ENGLAND", "GERMANY", "ITALY", "AUSTRIA", "RUSSIA", "TURKEY")
 
 
 def client_answering(method: str, *responses: httpx.Response) -> AsyncMock:
@@ -37,34 +37,35 @@ def run(coro):
 
 
 def test_normalize_channel_key_accepts_public_backchannel_and_canonicalizes_threads():
-    assert normalize_channel_key("public", Power.FRANCE) == "public"
-    assert normalize_channel_key("backchannel", Power.FRANCE) == "backchannel"
+    assert normalize_channel_key("public", "FRANCE", POWERS) == "public"
+    assert normalize_channel_key("backchannel", "FRANCE", POWERS) == "backchannel"
     # Frontend ALL_POWERS order puts FRANCE before ENGLAND before GERMANY.
-    assert normalize_channel_key("GERMANY+FRANCE", Power.FRANCE) == "FRANCE+GERMANY"
+    assert normalize_channel_key("GERMANY+FRANCE", "FRANCE", POWERS) == "FRANCE+GERMANY"
     assert (
-        normalize_channel_key("AUSTRIA+GERMANY+ENGLAND", Power.ENGLAND) == "ENGLAND+GERMANY+AUSTRIA"
+        normalize_channel_key("AUSTRIA+GERMANY+ENGLAND", "ENGLAND", POWERS)
+        == "ENGLAND+GERMANY+AUSTRIA"
     )
 
 
 def test_normalize_channel_key_rejects_foreign_or_malformed_channels():
-    assert normalize_channel_key("", Power.FRANCE) is None
-    assert normalize_channel_key("FRANCE", Power.FRANCE) is None
-    assert normalize_channel_key("ENGLAND+GERMANY", Power.FRANCE) is None
-    assert normalize_channel_key("FRANCE+FRANCE", Power.FRANCE) is None
-    assert normalize_channel_key("FRANCE+ATLANTIS", Power.FRANCE) is None
-    assert normalize_channel_key("random", Power.FRANCE) is None
+    assert normalize_channel_key("", "FRANCE", POWERS) is None
+    assert normalize_channel_key("FRANCE", "FRANCE", POWERS) is None
+    assert normalize_channel_key("ENGLAND+GERMANY", "FRANCE", POWERS) is None
+    assert normalize_channel_key("FRANCE+FRANCE", "FRANCE", POWERS) is None
+    assert normalize_channel_key("FRANCE+ATLANTIS", "FRANCE", POWERS) is None
+    assert normalize_channel_key("random", "FRANCE", POWERS) is None
 
 
 def test_advance_press_cursor_is_monotonic_and_clearable():
     clear_press_cursors("room_mono")
     try:
-        assert advance_press_cursor("room_mono", Power.FRANCE, "public", 0) is False
-        assert advance_press_cursor("room_mono", Power.FRANCE, "public", 4) is True
-        assert advance_press_cursor("room_mono", Power.FRANCE, "public", 4) is False
-        assert advance_press_cursor("room_mono", Power.FRANCE, "public", 2) is False
-        assert cursors_for_power("room_mono", Power.FRANCE) == {"public": 4}
-        assert advance_press_cursor("room_mono", Power.FRANCE, "public", 7) is True
-        assert cursors_for_power("room_mono", Power.FRANCE) == {"public": 7}
+        assert advance_press_cursor("room_mono", "FRANCE", "public", 0) is False
+        assert advance_press_cursor("room_mono", "FRANCE", "public", 4) is True
+        assert advance_press_cursor("room_mono", "FRANCE", "public", 4) is False
+        assert advance_press_cursor("room_mono", "FRANCE", "public", 2) is False
+        assert cursors_for_power("room_mono", "FRANCE") == {"public": 4}
+        assert advance_press_cursor("room_mono", "FRANCE", "public", 7) is True
+        assert cursors_for_power("room_mono", "FRANCE") == {"public": 7}
         assert "room_mono" in GAME_PRESS_CURSORS
     finally:
         clear_press_cursors("room_mono")
@@ -79,15 +80,15 @@ def test_load_reads_cursors_and_skips_malformed_rows():
             {"power": "FRANCE", "channel_key": "public", "last_read_seq": 3},
             {"power": "FRANCE", "channel_key": "FRANCE+GERMANY", "last_read_seq": 5},
             {"power": "GERMANY", "channel_key": "backchannel", "last_read_seq": 2},
-            {"power": "BOGUS", "channel_key": "public", "last_read_seq": 9},
+            {"power": "bad power!", "channel_key": "public", "last_read_seq": 9},
             {"power": "FRANCE", "channel_key": "", "last_read_seq": 9},
             {"power": "FRANCE", "channel_key": "public", "last_read_seq": -1},
         ]
         client = client_answering("get", httpx.Response(200, json=rows))
         loaded = run(load_press_cursors_from_db("room_1", client=client))
         assert loaded == {
-            Power.FRANCE: {"public": 3, "FRANCE+GERMANY": 5},
-            Power.GERMANY: {"backchannel": 2},
+            "FRANCE": {"public": 3, "FRANCE+GERMANY": 5},
+            "GERMANY": {"backchannel": 2},
         }
         url = client.get.call_args.args[0]
         assert "/rest/v1/press_read_cursors" in url
@@ -133,7 +134,7 @@ def test_save_incrementally_upserts_only_advanced_cursors():
             run(
                 save_press_cursors_to_db(
                     "room_1",
-                    {Power.FRANCE: {"public": 3, "FRANCE+GERMANY": 1}},
+                    {"FRANCE": {"public": 3, "FRANCE+GERMANY": 1}},
                     client=client,
                 )
             )
@@ -152,7 +153,7 @@ def test_save_incrementally_upserts_only_advanced_cursors():
             run(
                 save_press_cursors_to_db(
                     "room_1",
-                    {Power.FRANCE: {"public": 3, "FRANCE+GERMANY": 1}},
+                    {"FRANCE": {"public": 3, "FRANCE+GERMANY": 1}},
                     client=client,
                 )
             )
@@ -165,7 +166,7 @@ def test_save_incrementally_upserts_only_advanced_cursors():
             run(
                 save_press_cursors_to_db(
                     "room_1",
-                    {Power.FRANCE: {"public": 3, "FRANCE+GERMANY": 4}},
+                    {"FRANCE": {"public": 3, "FRANCE+GERMANY": 4}},
                     client=client,
                 )
             )
@@ -186,14 +187,14 @@ def test_save_reports_failure_when_game_missing_or_supabase_refuses():
         no_game = AsyncMock(spec=httpx.AsyncClient)
         no_game.get.return_value = httpx.Response(200, json=[])
         assert (
-            run(save_press_cursors_to_db("room_1", {Power.FRANCE: {"public": 2}}, client=no_game))
+            run(save_press_cursors_to_db("room_1", {"FRANCE": {"public": 2}}, client=no_game))
             is False
         )
 
         GAME_DB_IDS["room_1"] = DB_UUID
         refused = client_answering("post", httpx.Response(500, text="boom"))
         assert (
-            run(save_press_cursors_to_db("room_1", {Power.FRANCE: {"public": 2}}, client=refused))
+            run(save_press_cursors_to_db("room_1", {"FRANCE": {"public": 2}}, client=refused))
             is False
         )
     finally:

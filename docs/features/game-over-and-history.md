@@ -46,7 +46,7 @@ sequenceDiagram
 
 Players can switch between the live turn and any resolved turn via `TurnHistorySelector` (and the header `TurnChronicle` / mobile peek):
 
-- **Read-only board & arrows**: Selecting a past turn renders that turn's units, ownership, and resolved order arrows (succeeded, bounced, cut, dislodged) on `EuropeMap`, locking live order controls in `MacroSidebar`.
+- **Read-only board & arrows**: Selecting a past turn renders that turn's units, ownership, and resolved order arrows (succeeded, bounced, cut, dislodged) on `GameMap`, locking live order controls in `MacroSidebar`.
 - **Ownership & territory changes**: `HistoryOwnershipSection` (using `historyOwnershipChanges.ts` and `historyTurnLog.ts`) compares `turn.ownership` against `turn.resolution.new_ownership` on the selected `TurnRecord` to list Supply Center captures/losses and territory shifts, as well as admin-applied ownership changes.
 - **Turn log**: Summarizes the phase's movements, retreats, builds, and disbands alongside any admin action log entries.
 

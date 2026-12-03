@@ -2,7 +2,6 @@
 
 import time
 
-from domain.board import Power
 from domain.game_state import TimerStage
 from engine.phase_timer import (
     VOTE_WINDOW_SECONDS,
@@ -66,7 +65,7 @@ def test_a_player_can_change_their_vote_until_it_closes(client):
     start_clock(client, gid)
     vote(client, gid, "FRANCE", "15")
     vote(client, gid, "FRANCE", "30")
-    assert GAMES[gid].timer.votes == {Power.FRANCE: "30"}
+    assert GAMES[gid].timer.votes == {"FRANCE": "30"}
 
 
 def test_vote_window_running_out_counts_the_votes_cast(client):
@@ -165,7 +164,7 @@ def test_extension_can_be_taken_back_and_one_player_counts_once(client):
     run_vote(client, gid)
     extend(client, gid, "FRANCE")
     extend(client, gid, "FRANCE")
-    assert GAMES[gid].timer.extend_requests == [Power.FRANCE]
+    assert GAMES[gid].timer.extend_requests == ["FRANCE"]
     extend(client, gid, "FRANCE", active=False)
     assert GAMES[gid].timer.extend_requests == []
 

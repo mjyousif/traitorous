@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from domain.board import Power
+from domain.board import PowerId
 from pydantic import BaseModel, Field
 
 SearchType = Literal["all", "games", "users", "maps"]
@@ -24,10 +24,10 @@ class SearchGameHit(BaseModel):
     is_private: bool = False
     has_passcode: bool = False
     is_participant: bool = False
-    my_power: Power | None = None
-    open_powers: list[Power] = Field(default_factory=list)
+    my_power: PowerId | None = None
+    open_powers: list[PowerId] = Field(default_factory=list)
     action: Literal["open", "join", "spectate"] = "spectate"
-    winner: Power | None = None
+    winner: PowerId | None = None
 
 
 class SearchUserHit(BaseModel):

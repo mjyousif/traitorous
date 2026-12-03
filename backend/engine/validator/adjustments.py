@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from domain.board import Power, Unit
+from domain.board import Unit
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
 from engine.validator.issues import IssueCollector
@@ -19,7 +19,8 @@ def validate_adjustments(
 
     if builds:
         for p_str, b_info in builds.items():
-            pwr = Power(p_str)
+            pwr = str(p_str)
+            p_label = collector.power_name(pwr)
             count = b_info.get("count", 0)
             homes = b_info.get("homes", [])
             pwr_units = [u for u in units if u.power == pwr]
@@ -36,7 +37,7 @@ def validate_adjustments(
                         IssueSeverity.WARNING,
                         IssueCode.UNASSIGNED_UNIT,
                         f"Select {rem} More Unit{'s' if rem > 1 else ''} to Disband",
-                        f"{p_str.capitalize()} has {len(pwr_units)} units but fewer supply centers and must disband {needed_disbands} unit{'s' if needed_disbands > 1 else ''} ({len(disbanding_units)}/{needed_disbands} selected).",
+                        f"{p_label} has {len(pwr_units)} units but fewer supply centers and must disband {needed_disbands} unit{'s' if needed_disbands > 1 else ''} ({len(disbanding_units)}/{needed_disbands} selected).",
                         [u.id for u in pwr_units],
                         [u.province for u in pwr_units],
                         pwr,
@@ -62,7 +63,7 @@ def validate_adjustments(
                         IssueSeverity.WARNING,
                         IssueCode.UNASSIGNED_UNIT,
                         f"{unused} Unused Build{'s' if unused > 1 else ''}",
-                        f"{p_str.capitalize()} may build {slots} unit{'s' if slots > 1 else ''} ({len(chosen)}/{slots} chosen). Builds not ordered are waived.",
+                        f"{p_label} may build {slots} unit{'s' if slots > 1 else ''} ({len(chosen)}/{slots} chosen). Builds not ordered are waived.",
                         [f"BUILD_{p_str}_{h}" for h in undecided],
                         undecided,
                         pwr,

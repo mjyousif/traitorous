@@ -2,6 +2,7 @@ import type React from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import { signOutUser } from '../lib/supabase';
+import { getAllPowers } from '../map/mapPackStore';
 import type { AuthUser, MultiplayerGameSummary } from '../types/diplomacy';
 import { myPowerIn } from '../utils/heroGame';
 import type { ViewMode } from '../utils/viewMode';
@@ -94,7 +95,8 @@ export function useBoardExits({
   const guardedSwitchToGame = async (game: MultiplayerGameSummary) => {
     if (!(await confirmIfDirty('switch games'))) return;
     closeAdminTools();
-    const power = myPowerIn(game, authUser) ?? 'FRANCE';
+    const power =
+      myPowerIn(game, authUser) ?? getAllPowers(game.map_id)[0] ?? 'FRANCE';
     await seats.handleJoinOrEnterMultiplayerGame(game.game_id, power);
   };
   const guardedReturnToPreviousGame = seats.previousGame

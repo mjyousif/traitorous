@@ -20,6 +20,7 @@ erDiagram
     AUTH_USERS ||--o| PROFILES : "on_auth_user_created trigger"
     AUTH_USERS ||--o{ MULTIPLAYER_GAMES : "hosts (host_user_id)"
     AUTH_USERS ||--o{ GAME_PARTICIPANTS : "joins (user_id, nullable)"
+    AUTH_USERS ||--o{ MAP_PACKS : "authors (author_id, nullable)"
     MULTIPLAYER_GAMES ||--o{ GAME_PARTICIPANTS : "seats (game_id)"
     MULTIPLAYER_GAMES ||--o{ GAME_PHASES : "resolved phases (game_id)"
     MULTIPLAYER_GAMES ||--o{ PRESS_THREADS : "threads (game_id)"
@@ -42,6 +43,29 @@ erDiagram
         timestamptz updated_at
     }
 
+    MAP_PACKS {
+        text id PK "regex ^[a-z0-9_-]{1,64}$"
+        int4 schema_version
+        text version
+        text name
+        uuid author_id FK "nullable, references auth.users(id)"
+        bool is_public
+        jsonb view_box
+        int4 victory_centers
+        text start_season "Spring | Fall"
+        int4 start_year
+        int4 power_count
+        int4 sc_count
+        jsonb art_manifest
+        bool has_openings
+        jsonb nodes
+        jsonb geometry
+        jsonb style
+        jsonb openings
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
     MULTIPLAYER_GAMES {
         uuid id PK
         text room_code UK "App game_id (e.g. mp_..., solo_...)"
@@ -49,6 +73,7 @@ erDiagram
         text game_type "PUBLIC | PRIVATE | SANDBOX | DRAFT"
         text status "waiting, active, completed"
         text scenario_id
+        text map_id "default 'europe_1901', regex ^[a-z0-9_-]{1,64}$"
         text winner
         uuid host_user_id FK "references auth.users"
         text creator_guest_id "non-UUID guest creator when host_user_id is null"
@@ -142,26 +167,27 @@ erDiagram
 - **Optimistic Concurrency (`state_revision` & `board_revision`)**: `state_revision` increments on every authoritative state mutation; `board_revision` (inside `game_state`) increments on board/turn changes and is checked by `POST /api/admin/board-edit`.
 - **Canonical Columns Only**: Deprecated Phase 1 columns (`summary`, `history`, `press`, `is_sandbox`, `is_private`) and legacy wrapped `game_state.state` envelopes were removed in the Phase 2 contract migration (`20261129000000`).
 - **Search & Profile Indexes (`20261202000000`)**: `pg_trgm` powers GIN trigram indexes on `public.multiplayer_games(name)` (`idx_multiplayer_games_name_trgm`) and `public.profiles(display_name)` (`idx_profiles_display_name_trgm`), paired with `idx_profiles_display_name_lower` for case-insensitive profile lookups and `idx_game_participants_user_game` `(user_id, game_id) WHERE user_id IS NOT NULL` for fast shared/completed match discovery.
+- **Map Packs & `map_id` (`20261202010000`)**: Adds `public.multiplayer_games.map_id` (default `'europe_1901'`, constrained by `multiplayer_games_map_id_check` to `^[a-z0-9_-]{1,64}$`, indexed via `idx_multiplayer_games_map_id`), creates `public.map_packs` storing the 4 JSONB layers + manifest metadata (`idx_map_packs_author_id`, partial `idx_map_packs_is_public`), and guards provisioning of the public-read / `service_role`-write `map-assets` Storage bucket (5 MiB limit; `.svg`, `.png`, `.webp` only).
 
 ---
 
 ## 2. Row-Level Security (RLS) & Trust Boundaries
 
-In Diplomacy, orders are **simultaneous and secret** until adjudication. Therefore, **the frontend never queries game, participant, phase, or press tables in Supabase directly**. All game reads and writes go through the FastAPI backend using `service_role`, which sanitizes responses per viewer.
+In Diplomacy, orders are **simultaneous and secret** until adjudication. Therefore, **the frontend never queries game, participant, phase, press, or map-pack tables in Supabase directly**. All game and map reads/writes go through the FastAPI backend using `service_role`, which sanitizes responses per viewer.
 
 ```mermaid
 flowchart LR
     Client["Browser Client (React)"]
     SupaAuth["Supabase Auth (anon key)"]
     FastAPI["FastAPI Backend (service_role key)"]
-    PG_Games["public.multiplayer_games / game_participants / game_phases / press_* (RLS: service_role only)"]
+    PG_Games["public.multiplayer_games / game_participants / game_phases / press_* / map_packs (RLS: service_role only)"]
     PG_Profiles["public.profiles (RLS: public select, owner update)"]
 
     Client -->|"Sign in, OAuth, Session JWT"| SupaAuth
     Client -->|"REST /api/* and WS /ws/* (Bearer JWT)"| FastAPI
     FastAPI -->|"PostgREST + service_role"| PG_Games
     FastAPI -->|"PostgREST + service_role"| PG_Profiles
-    Client -.->|"Blocked by RLS (no anon or auth access)"| PG_Games
+    Client -.->|"Blocked by grants & RLS (no anon or auth access)"| PG_Games
     SupaAuth -->|"on_auth_user_created"| PG_Profiles
 ```
 
@@ -173,4 +199,5 @@ flowchart LR
 | `public.game_participants` | **No access** (RLS blocks all SELECT/INSERT/UPDATE/DELETE) | Full read/write access |
 | `public.game_phases` | **No access** (RLS blocks all SELECT/INSERT/UPDATE/DELETE) | Full read/write access |
 | `public.press_threads`, `press_thread_members`, `press_messages`, `press_read_cursors` | **No access** (RLS blocks all SELECT/INSERT/UPDATE/DELETE) | Full read/write access |
+| `public.map_packs` | **No access** (table grants revoked + RLS `service_role` only) | Full read/write access |
 | `public.profiles` | `SELECT` everyone; `UPDATE` own row (`(select auth.uid()) = id`) | Full read/write access |

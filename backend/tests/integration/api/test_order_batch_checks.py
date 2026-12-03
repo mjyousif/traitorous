@@ -1,7 +1,6 @@
 """Malformed orders an API client can send (#263): a build filed on another home centre's slot,
 two orders for one unit in a batch, and an army ordered to a coast."""
 
-from domain.board import Power
 from domain.orders import OrderType
 from fastapi.testclient import TestClient
 from main import app
@@ -24,7 +23,7 @@ def _winter(game_id, owed_one=False):
     _remove_unit(game_id, "FRA_A_PAR")
     _remove_unit(game_id, "FRA_A_MAR")
     if owed_one:
-        GAMES[game_id].ownership["BRE"] = Power.ENGLAND
+        GAMES[game_id].ownership["BRE"] = "ENGLAND"
     _set_turn(game_id, "Winter", "Adjustments")
     client.get(f"/api/game?game_id={game_id}")
     return game_id

@@ -56,7 +56,7 @@ def test_mine_carries_the_board_for_a_player_in_the_game(match):
     state = GAMES[match]
 
     shown = displayed_owners(state.ownership)
-    assert board["ownership"] == {prov: p.value for prov, p in shown.items()}
+    assert board["ownership"] == {prov: p for prov, p in shown.items()}
     # Home land nobody has claimed is coloured for its home power, as on the board.
     assert "BUR" not in state.ownership
     assert board["ownership"]["BUR"] == "FRANCE"
@@ -93,7 +93,7 @@ def test_lobby_socket_carries_no_board(match):
 
 
 def _order_move(who, gid, power, origin, target):
-    unit = next(u for u in GAMES[gid].units if u.power.value == power and u.province == origin)
+    unit = next(u for u in GAMES[gid].units if u.power == power and u.province == origin)
     sent = client.post(
         f"/api/order?game_id={gid}",
         headers=auth_headers(*who),

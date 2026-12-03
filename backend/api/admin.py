@@ -10,11 +10,11 @@ from api.admin_utils import (
     resolve_admin_actor,
 )
 from domain.game_state import (
-    FIRST_YEAR,
     PHASES_BY_SEASON,
     GameState,
     MultiplayerGameSummary,
 )
+from domain.ids import DEFAULT_MAP_ID
 from domain.requests import (
     AdminAcknowledgeRequest,
     AdminRollbackRequest,
@@ -28,6 +28,7 @@ from engine.order_utils import (
     turn_label,
 )
 from engine.phase_timer import start_phase_clock
+from engine.topology.registry import get_topology
 from engine.turn_service import publish_game_state, timer_players
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from scenarios.presets import SCENARIO_IDS, build_scenario, build_scenario_history
@@ -90,7 +91,8 @@ async def seed_test_scenario(req: SeedScenarioRequest):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Test seed endpoint is disabled in production. Set ENVIRONMENT=development or ENABLE_TEST_SEED_ENDPOINT=1 for local testing.",
         )
-    if req.scenario_id not in SCENARIO_IDS:
+    target_map_id = (req.map_id or DEFAULT_MAP_ID).strip()
+    if target_map_id == DEFAULT_MAP_ID and req.scenario_id not in SCENARIO_IDS:
         raise HTTPException(
             status_code=400,
             detail=f"Unknown scenario '{req.scenario_id}'. Available: {sorted(SCENARIO_IDS)}",
@@ -108,8 +110,10 @@ async def seed_test_scenario(req: SeedScenarioRequest):
     if gid not in GAMES:
         check_game_capacity()
     clear_ephemeral_sandboxes_for(gid)
-    replace_all_phases(gid, build_scenario_history(req.scenario_id, gid))
-    new_game = build_scenario(req.scenario_id, req.active_power, gid)
+    replace_all_phases(
+        gid, build_scenario_history(req.scenario_id, gid) if target_map_id == DEFAULT_MAP_ID else []
+    )
+    new_game = build_scenario(req.scenario_id, req.active_power, gid, map_id=target_map_id)
     if gid in GAMES:
         new_game.state_revision = GAMES[gid].state_revision + 1
         new_game.board_revision = GAMES[gid].board_revision + 1
@@ -121,6 +125,7 @@ async def seed_test_scenario(req: SeedScenarioRequest):
         GAME_SUMMARIES[gid] = MultiplayerGameSummary(
             game_id=gid,
             name=f"Seeded {req.scenario_id}",
+            map_id=new_game.map_id,
             status="active",
             created_at=datetime.now(timezone.utc).isoformat(),
             is_sandbox=True,
@@ -295,8 +300,9 @@ async def admin_set_turn(
         )
     if req.phase not in PHASES_BY_SEASON[req.season]:
         raise HTTPException(status_code=400, detail=f"{req.season} has no {req.phase} phase.")
-    if req.year < FIRST_YEAR:
-        raise HTTPException(status_code=400, detail=f"Year must be {FIRST_YEAR} or later.")
+    topo = get_topology(game.map_id)
+    if req.year < topo.start_year:
+        raise HTTPException(status_code=400, detail=f"Year must be {topo.start_year} or later.")
 
     before_state = game.model_copy(deep=True)
     game.season = req.season
@@ -353,7 +359,7 @@ async def acknowledge_admin_actions(
                 if caller_holds_seat(summary, part.power, current_user) and p_key not in extra_ids:
                     extra_ids.append(p_key)
     elif named_power and caller_holds_seat(summary, named_power, None):
-        ack_id = named_power.value
+        ack_id = named_power
         extra_ids = [ack_id]
     else:
         ack_id = "guest"

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { getAllPowers } from '../../map/mapPackStore';
+import { useMapPack } from '../../map/mapPackStore';
 import type { Power, Unit } from '../../types/diplomacy';
 import { rankPowers } from '../../utils/powerHelpers';
 
@@ -13,33 +13,22 @@ export function useStandingsSort(
   ownership: Record<string, Power>,
   units: Unit[],
 ) {
+  const { allPowers } = useMapPack();
+
   // Compute Supply Centers per power
-  const scCountByPower: Record<Power, number> = {
-    AUSTRIA: 0,
-    ENGLAND: 0,
-    FRANCE: 0,
-    GERMANY: 0,
-    ITALY: 0,
-    RUSSIA: 0,
-    TURKEY: 0,
-  };
+  const scCountByPower: Record<Power, number> = {};
+  const unitCountByPower: Record<Power, number> = {};
+  for (const pwr of allPowers) {
+    scCountByPower[pwr] = 0;
+    unitCountByPower[pwr] = 0;
+  }
   for (const [, pwr] of Object.entries(ownership)) {
-    if (scCountByPower[pwr] !== undefined) scCountByPower[pwr]++;
+    scCountByPower[pwr] = (scCountByPower[pwr] ?? 0) + 1;
   }
 
-  // Compute unit counts per power
-  const unitCountByPower: Record<Power, number> = {
-    AUSTRIA: 0,
-    ENGLAND: 0,
-    FRANCE: 0,
-    GERMANY: 0,
-    ITALY: 0,
-    RUSSIA: 0,
-    TURKEY: 0,
-  };
   for (const u of units) {
-    if (!u.is_dislodged && unitCountByPower[u.power] !== undefined) {
-      unitCountByPower[u.power]++;
+    if (!u.is_dislodged) {
+      unitCountByPower[u.power] = (unitCountByPower[u.power] ?? 0) + 1;
     }
   }
 
@@ -71,13 +60,13 @@ export function useStandingsSort(
     if (sortMode === 'score') {
       return rankPowers(scCountByPower, unitCountByPower);
     }
-    return getAllPowers().map((pwr) => ({
+    return allPowers.map((pwr) => ({
       power: pwr,
       rank: null,
       scCount: scCountByPower[pwr] || 0,
       unitCount: unitCountByPower[pwr] || 0,
     }));
-  }, [sortMode, scCountByPower, unitCountByPower]);
+  }, [allPowers, sortMode, scCountByPower, unitCountByPower]);
 
   return { sortMode, setSortMode: handleSetSortMode, displayedPowers };
 }

@@ -409,3 +409,193 @@ def test_mixed_multi_fleet_secret_convoy_never_leaks_via_http_or_socket():
     alice_ws = socket_state(f"/ws/games/{gid}?handshake=1", make_jwt(ALICE_ID, "alice@test.com"))
     assert alice_ws["unit_options"]["FRA_A_PIC"]["active_convoys"] == []
     assert "SPA" in alice_ws["unit_options"]["FRA_A_PIC"]["potential_convoys"]
+
+
+def test_custom_map_fog_of_war_masks_orders_and_press(
+    tmp_path, monkeypatch, forget_games_made_by_test
+):
+    """Custom maps enforce the same per-seat order masking and press secrecy."""
+    import json
+
+    from engine.topology.registry import clear_topology_cache
+    from storage import map_store as map_store_mod
+
+    root = tmp_path / "fow_custom"
+    root.mkdir()
+    (root / "manifest.json").write_text(
+        json.dumps(
+            {
+                "schemaVersion": 1,
+                "id": "fow_custom",
+                "version": "1.0.0",
+                "name": "FoW Custom",
+                "viewBox": {"x": 0, "y": 0, "width": 200, "height": 200},
+                "victoryCenters": 2,
+                "startSeason": "Spring",
+                "startYear": 1066,
+                "layers": {
+                    "nodes": "nodes.json",
+                    "geometry": "geometry.json",
+                    "style": "style.json",
+                    "art": {},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    (root / "nodes.json").write_text(
+        json.dumps(
+            {
+                "powers": [
+                    {
+                        "id": "NORMAN",
+                        "name": "Normans",
+                        "shortName": "Normans",
+                        "adjective": "Norman",
+                    },
+                    {"id": "SAXON", "name": "Saxons", "shortName": "Saxons", "adjective": "Saxon"},
+                    {
+                        "id": "VIKING",
+                        "name": "Vikings",
+                        "shortName": "Vikings",
+                        "adjective": "Viking",
+                    },
+                ],
+                "provinces": {
+                    "HAS": {
+                        "id": "HAS",
+                        "name": "Hastings",
+                        "type": "COAST",
+                        "isSupplyCenter": True,
+                        "homePower": "NORMAN",
+                        "armyAdj": ["LON"],
+                        "fleetAdj": {"": ["LON"]},
+                    },
+                    "LON": {
+                        "id": "LON",
+                        "name": "London",
+                        "type": "COAST",
+                        "isSupplyCenter": True,
+                        "homePower": "SAXON",
+                        "armyAdj": ["HAS", "YOR"],
+                        "fleetAdj": {"": ["HAS", "YOR"]},
+                    },
+                    "YOR": {
+                        "id": "YOR",
+                        "name": "York",
+                        "type": "COAST",
+                        "isSupplyCenter": True,
+                        "homePower": "VIKING",
+                        "armyAdj": ["LON"],
+                        "fleetAdj": {"": ["LON"]},
+                    },
+                },
+                "startingUnits": [
+                    {"id": "NOR_A_HAS", "power": "NORMAN", "unitType": "A", "province": "HAS"},
+                    {"id": "SAX_A_LON", "power": "SAXON", "unitType": "A", "province": "LON"},
+                    {"id": "VIK_A_YOR", "power": "VIKING", "unitType": "A", "province": "YOR"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    typo = {"fontStyle": "normal", "fontWeight": 600, "uppercase": False, "halo": False}
+    pstyle = {"color": "#111", "fillColor": "#222", "borderColor": "#000", "lightBg": "#eee"}
+    (root / "geometry.json").write_text(
+        json.dumps(
+            {
+                "provinces": {p: {"path": "M0,0 L1,1 Z"} for p in ("HAS", "LON", "YOR")},
+                "impassableShapes": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (root / "style.json").write_text(
+        json.dumps(
+            {
+                "theme": {
+                    "parchment": "#eee",
+                    "neutralFill": "#ddd",
+                    "neutralHoverFill": "#ccc",
+                    "seaFill": "#abc",
+                    "defaultFillOpacity": 0.6,
+                    "defaultHoverOpacity": 0.7,
+                    "defaultShiftOpacity": 0.8,
+                },
+                "typography": {"LAND": typo, "COAST": typo, "SEA": typo, "IMPASSABLE": typo},
+                "powers": {"NORMAN": pstyle, "SAXON": pstyle, "VIKING": pstyle},
+                "provinces": {p: {"unit": [10, 10]} for p in ("HAS", "LON", "YOR")},
+                "coastTags": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv("MAPS_DIR", str(tmp_path))
+    monkeypatch.setenv("MAP_STORE_BACKEND", "local")
+    map_store_mod.get_map_store.cache_clear()
+    clear_topology_cache()
+    try:
+        gid = client.post(
+            "/api/games",
+            json={"name": "1066", "map_id": "fow_custom", "creator_power": "NORMAN"},
+            headers=alice_headers(),
+        ).json()["game_id"]
+        assert (
+            client.post(
+                f"/api/games/{gid}/join", json={"power": "SAXON"}, headers=bob_headers()
+            ).status_code
+            == 200
+        )
+
+        assert (
+            client.post(
+                f"/api/order?game_id={gid}",
+                json={
+                    "order": {
+                        "unit_id": "NOR_A_HAS",
+                        "power": "NORMAN",
+                        "unit_type": "A",
+                        "origin": "HAS",
+                        "order_type": "MOVE",
+                        "target": "LON",
+                        "is_explicit": True,
+                    }
+                },
+                headers=alice_headers(),
+            ).status_code
+            == 200
+        )
+
+        bob_view = client.get(f"/api/game?game_id={gid}", headers=bob_headers()).json()["state"]
+        assert bob_view["orders"]["NOR_A_HAS"]["order_type"] == "HOLD"
+        assert bob_view["orders"]["NOR_A_HAS"]["target"] is None
+
+        # Private press from NORMAN -> SAXON is invisible to VIKING / outsiders
+        assert (
+            client.post(
+                f"/api/press?game_id={gid}",
+                json={"power": "NORMAN", "body": "Secret 1066 pact", "recipients": ["SAXON"]},
+                headers=alice_headers(),
+            ).status_code
+            == 200
+        )
+        carol_headers = auth_headers("00000000-0000-0000-0000-00000000c420", "carol@test.com")
+        assert (
+            client.post(
+                f"/api/games/{gid}/join", json={"power": "VIKING"}, headers=carol_headers
+            ).status_code
+            == 200
+        )
+        carol_press = client.get(f"/api/press?game_id={gid}", headers=carol_headers).json()[
+            "messages"
+        ]
+        assert carol_press == []
+        bob_press = client.get(f"/api/press?game_id={gid}", headers=bob_headers()).json()[
+            "messages"
+        ]
+        assert [m["body"] for m in bob_press] == ["Secret 1066 pact"]
+    finally:
+        monkeypatch.undo()
+        map_store_mod.get_map_store.cache_clear()
+        clear_topology_cache()

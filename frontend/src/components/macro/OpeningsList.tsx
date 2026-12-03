@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { useMapPack } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
 import type { OpeningApproach, OpeningRelation } from '../../types/mapPack';
 import { powerShortName } from '../../utils/powerHelpers';
@@ -80,18 +81,25 @@ const orderText = (text: string) => text.replace(' - ', ' → ');
  */
 export const OpeningsButton: React.FC<{ panel: OpeningsPanel }> = ({
   panel,
-}) => (
-  <button
-    type="button"
-    className={styles.openingsBtn}
-    data-testid="btn-openings"
-    aria-pressed={panel.open}
-    title="Book openings for Spring 1901, from the UK Diplomacy Zine Archive"
-    onClick={panel.toggle}
-  >
-    <BookOpen size={12} aria-hidden="true" /> Openings
-  </button>
-);
+}) => {
+  const { manifest } = useMapPack();
+  const title =
+    manifest.id === 'europe_1901'
+      ? 'Book openings for Spring 1901, from the UK Diplomacy Zine Archive'
+      : `Book openings for ${manifest.startSeason} ${manifest.startYear}`;
+  return (
+    <button
+      type="button"
+      className={styles.openingsBtn}
+      data-testid="btn-openings"
+      aria-pressed={panel.open}
+      title={title}
+      onClick={panel.toggle}
+    >
+      <BookOpen size={12} aria-hidden="true" /> Openings
+    </button>
+  );
+};
 
 const OpeningRow: React.FC<{
   entry: OpeningEntry;

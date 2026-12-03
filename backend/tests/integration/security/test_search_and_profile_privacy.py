@@ -1,7 +1,6 @@
 """Security & privacy tests for global search and user profiles."""
 
 import pytest
-from domain.board import Power
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from fastapi.testclient import TestClient
 from main import app
@@ -74,11 +73,11 @@ def test_private_games_and_emails_never_leak_via_search_or_profiles(clean_privac
     assert join_res.status_code == 200
 
     # Mark the private game completed.
-    GAMES[priv_gid].winner = Power.FRANCE
+    GAMES[priv_gid].winner = "FRANCE"
     GAME_SUMMARIES[priv_gid].status = "completed"
-    GAME_SUMMARIES[priv_gid].winner = Power.FRANCE
+    GAME_SUMMARIES[priv_gid].winner = "FRANCE"
     GAME_SUMMARIES[priv_gid].completed_at = "2026-11-20T00:00:00Z"
-    replace_all_phases(priv_gid, [build_scenario("standard_1901", Power.FRANCE, priv_gid)])
+    replace_all_phases(priv_gid, [build_scenario("standard_1901", "FRANCE", priv_gid)])
 
     # 2. Signed-out guest and Carol cannot find the private game by name or partial code.
     for hdrs in ({}, carol_headers()):
@@ -136,7 +135,7 @@ def test_saved_sandboxes_and_drafts_never_appear_in_search_or_profiles(clean_pri
         game_id="sbx_secret_study",
         name="Secret Study Plan",
         status="completed",
-        winner=Power.FRANCE,
+        winner="FRANCE",
         creator_id=ALICE_ID,
         created_at="2026-11-01T00:00:00Z",
         is_sandbox=True,
@@ -144,7 +143,7 @@ def test_saved_sandboxes_and_drafts_never_appear_in_search_or_profiles(clean_pri
             "FRANCE": GameParticipant(
                 user_id=ALICE_ID,
                 display_name="AliceStudy",
-                power=Power.FRANCE,
+                power="FRANCE",
                 joined_at="2026-11-01T00:00:00Z",
             )
         },

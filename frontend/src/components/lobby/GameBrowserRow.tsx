@@ -1,6 +1,10 @@
 import { ChevronDown, ChevronUp, Eye, Lock, Play, Plus } from 'lucide-react';
 import type React from 'react';
-import { getAllPowers, getPowerMeta } from '../../map/mapPackStore';
+import {
+  getPowerMeta,
+  useMapPack,
+  useMapPackById,
+} from '../../map/mapPackStore';
 import type { LobbyGameRow, Power } from '../../types/diplomacy';
 import {
   isRowJoinable,
@@ -49,6 +53,8 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
   onWatch,
   now,
 }) => {
+  const activePack = useMapPack();
+  const rowPack = useMapPackById(row.map_id) ?? activePack;
   const joinable = isRowJoinable(row);
   const showSeats = expanded && !myPower && joinable;
 
@@ -72,9 +78,10 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
           {shortTurn(row.season, row.year, row.phase)}
         </span>
         <ul className={styles.seats} aria-label="Seats">
-          {getAllPowers().map((power) => {
+          {rowPack.allPowers.map((power) => {
             const state = seatState(row, power, myPower);
-            const label = `${getPowerMeta(power).shortName}: ${SEAT_WORD[state]}`;
+            const meta = getPowerMeta(power, row.map_id);
+            const label = `${meta.shortName}: ${SEAT_WORD[state]}`;
             return (
               <li
                 key={power}
@@ -85,11 +92,16 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
                 aria-label={label}
                 style={
                   {
-                    '--seat-color': getPowerMeta(power).color,
+                    '--seat-color': meta.color,
                   } as React.CSSProperties
                 }
               >
-                <PowerFlag power={power} width={18} height={12} />
+                <PowerFlag
+                  power={power}
+                  mapId={row.map_id}
+                  width={18}
+                  height={12}
+                />
               </li>
             );
           })}
@@ -149,8 +161,8 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
 
       {showSeats && (
         <div className={styles.claimGrid} data-testid="browser-row-claims">
-          {getAllPowers().map((power) => {
-            const meta = getPowerMeta(power);
+          {rowPack.allPowers.map((power) => {
+            const meta = getPowerMeta(power, row.map_id);
             const free = row.open_powers.includes(power);
             const busy = joiningKey === `${row.game_id}_${power}`;
             return (
@@ -164,7 +176,12 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
                 style={{ '--seat-color': meta.color } as React.CSSProperties}
               >
                 <span className={styles.claimTop}>
-                  <PowerFlag power={power} width={18} height={12} />
+                  <PowerFlag
+                    power={power}
+                    mapId={row.map_id}
+                    width={18}
+                    height={12}
+                  />
                   <span className={styles.claimName}>{meta.shortName}</span>
                 </span>
                 <span className={styles.claimStatus}>

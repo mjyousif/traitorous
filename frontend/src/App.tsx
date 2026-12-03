@@ -4,12 +4,13 @@ import { AppHeader } from './components/AppHeader';
 import { AppModals } from './components/AppModals';
 import { ErrorScreen, LoadingScreen } from './components/AppStatusScreens';
 import { AccountSettingsPage } from './components/auth/AccountSettingsPage';
-import type { EuropeMapHandle } from './components/EuropeMap';
+import type { GameMapHandle } from './components/GameMap';
 import { GameWorkspace } from './components/GameWorkspace';
 import { LobbyView } from './components/LobbyView';
 import { useConfirm } from './components/modal/ConfirmModal';
 import { UserProfilePage } from './components/profile/UserProfilePage';
 import { withTerritoryNames } from './data/provinceAbbreviations';
+import { useActiveMapSync } from './hooks/useActiveMapSync';
 import { useAdminActions } from './hooks/useAdminActions';
 import { useAdminMode } from './hooks/useAdminMode';
 import { useAppSync } from './hooks/useAppSync';
@@ -40,6 +41,7 @@ export function App() {
   const [simulationResult, setSimulationResult] =
     useState<SimulationResult | null>(null);
   const session = useGameSession({ viewMode, setSimulationResult });
+  useActiveMapSync(viewMode, session.gameState?.map_id);
   const {
     activeGameId,
     activeGameSummary,
@@ -77,7 +79,7 @@ export function App() {
   );
   const isCompact = useCompactLayout();
   const layout = useWorkspaceLayout({ viewMode, activeGameId, isCompact });
-  const mapRef = useRef<EuropeMapHandle | null>(null);
+  const mapRef = useRef<GameMapHandle | null>(null);
   const { toastBanner, triggerToast } = useToast();
   const { confirm, confirmModal } = useConfirm();
   const turnHistory = useTurnHistory({

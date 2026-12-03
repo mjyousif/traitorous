@@ -28,9 +28,9 @@ import type { SheetSnap } from '../utils/sheetHelpers';
 import { turnLabel } from '../utils/timerHelpers';
 import {
   type DirectEditMapHandlers,
-  EuropeMap,
-  type EuropeMapHandle,
-} from './EuropeMap';
+  GameMap,
+  type GameMapHandle,
+} from './GameMap';
 import styles from './GameWorkspace.module.css';
 import { PhaseTimerWidget } from './game/PhaseTimerWidget';
 import { MacroSidebar } from './MacroSidebar';
@@ -72,7 +72,7 @@ export interface GameWorkspaceProps {
   turnHistory: TurnHistory;
   historyTurn: TurnRecord | null;
   viewedEntry: TurnHistoryEntry | null;
-  mapRef: RefObject<EuropeMapHandle | null>;
+  mapRef: RefObject<GameMapHandle | null>;
   zoomPercent: number;
   setZoomPercent: Dispatch<SetStateAction<number>>;
   displayPrefs: DisplayPrefs;
@@ -318,7 +318,7 @@ export function GameWorkspace({
       />
 
       {/* CENTER: Europe Map */}
-      <EuropeMap
+      <GameMap
         ref={mapRef}
         onZoomChange={setZoomPercent}
         compact={isCompact}

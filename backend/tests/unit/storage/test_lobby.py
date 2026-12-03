@@ -1,11 +1,11 @@
 """The lobby browser's filters, order and pages, on summaries built in memory."""
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from storage.lobby import browse, is_public_listing, summaries_for_user
 
 
-def _seat(power: Power, user: str) -> GameParticipant:
+def _seat(power: PowerId, user: str) -> GameParticipant:
     return GameParticipant(
         user_id=user,
         email=f"{user}@test.com",
@@ -15,8 +15,8 @@ def _seat(power: Power, user: str) -> GameParticipant:
     )
 
 
-def _game(gid, powers=(Power.FRANCE,), season="Spring", year=1901, moved=None, **kw):
-    seats = {p.value: _seat(p, "host" if i == 0 else f"u{i}") for i, p in enumerate(powers)}
+def _game(gid, powers=("FRANCE",), season="Spring", year=1901, moved=None, **kw):
+    seats = {p: _seat(p, "host" if i == 0 else f"u{i}") for i, p in enumerate(powers)}
     return MultiplayerGameSummary(
         game_id=gid,
         name=gid,
@@ -31,7 +31,7 @@ def _game(gid, powers=(Power.FRANCE,), season="Spring", year=1901, moved=None, *
     )
 
 
-ALL = tuple(Power)
+ALL = ("AUSTRIA", "ENGLAND", "FRANCE", "GERMANY", "ITALY", "RUSSIA", "TURKEY")
 
 
 def _ids(page):
@@ -64,13 +64,13 @@ def test_seat_filter_splits_open_and_full_games():
 
 def test_country_filter_needs_every_listed_power_open():
     games = [
-        _game("fr_it_taken", powers=(Power.FRANCE, Power.ITALY)),
-        _game("fr_taken", powers=(Power.FRANCE,)),
+        _game("fr_it_taken", powers=("FRANCE", "ITALY")),
+        _game("fr_taken", powers=("FRANCE",)),
     ]
 
-    assert _ids(browse(games, countries=[Power.ITALY])) == ["fr_taken"]
-    assert _ids(browse(games, countries=[Power.ENGLAND, Power.ITALY])) == ["fr_taken"]
-    assert set(_ids(browse(games, countries=[Power.ENGLAND]))) == {"fr_it_taken", "fr_taken"}
+    assert _ids(browse(games, countries=["ITALY"])) == ["fr_taken"]
+    assert _ids(browse(games, countries=["ENGLAND", "ITALY"])) == ["fr_taken"]
+    assert set(_ids(browse(games, countries=["ENGLAND"]))) == {"fr_it_taken", "fr_taken"}
 
 
 def test_turn_filter_orders_seasons_within_a_year():
@@ -103,11 +103,11 @@ def test_pages_split_the_list_and_report_the_total():
 
 
 def test_rows_name_the_host_without_any_email():
-    row = browse([_game("g", powers=(Power.FRANCE, Power.ITALY))]).games[0]
+    row = browse([_game("g", powers=("FRANCE", "ITALY"))]).games[0]
 
     assert row.host_name == "Host"
-    assert row.claimed_powers == [Power.FRANCE, Power.ITALY]
-    assert Power.ENGLAND in row.open_powers
+    assert row.claimed_powers == ["FRANCE", "ITALY"]
+    assert "ENGLAND" in row.open_powers
     assert "@" not in row.model_dump_json()
 
 
@@ -122,9 +122,9 @@ def test_private_games_sandboxes_and_drafts_are_not_public():
 def test_a_players_own_games_include_private_ones(monkeypatch):
     from storage import lobby
 
-    mine_private = _game("mine_private", powers=(Power.FRANCE, Power.ITALY), is_private=True)
+    mine_private = _game("mine_private", powers=("FRANCE", "ITALY"), is_private=True)
     theirs = _game("theirs", is_private=True)
-    theirs.participants = {"FRANCE": _seat(Power.FRANCE, "stranger")}
+    theirs.participants = {"FRANCE": _seat("FRANCE", "stranger")}
     theirs.creator_id = "stranger"
     monkeypatch.setattr(lobby, "GAME_SUMMARIES", {"mine_private": mine_private, "theirs": theirs})
 

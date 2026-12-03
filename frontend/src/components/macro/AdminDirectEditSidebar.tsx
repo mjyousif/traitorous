@@ -12,7 +12,7 @@ import type { StagedChangeEntry } from '../../utils/adminHelpers';
 import { cx } from '../../utils/cx';
 import type { OrderProgress } from '../../utils/orderProgress';
 import type { SheetSnap } from '../../utils/sheetHelpers';
-import type { DirectEditMapHandlers } from '../EuropeMap';
+import type { DirectEditMapHandlers } from '../GameMap';
 import macroStyles from '../MacroSidebar.module.css';
 import { AdminTileInspector } from '../map/hud/AdminTileInspector';
 import { BottomSheet } from '../ui/BottomSheet';

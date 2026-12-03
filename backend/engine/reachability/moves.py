@@ -3,19 +3,21 @@
 from typing import Any
 
 from domain.board import Unit, UnitType
-from engine.topology.provinces import PROVINCES
+from engine.topology.board import BoardTopology
+from engine.topology.registry import get_topology
 
 
 def _dedupe(entries: list[str]) -> list[str]:
     return list(dict.fromkeys(entries))
 
 
-def direct_move_codes(unit: Unit) -> list[str]:
+def direct_move_codes(unit: Unit, topology: BoardTopology | None = None) -> list[str]:
     """
     Adjacent provinces in map order. A fleet's entry onto a split coast keeps its coast
     ("SPA/NC"), exactly as the topology lists it.
     """
-    origin = PROVINCES.get(unit.province)
+    provinces = (topology or get_topology()).provinces
+    origin = provinces.get(unit.province)
     if not origin:
         return []
     if unit.unit_type == UnitType.ARMY:
@@ -31,7 +33,7 @@ def retreat_codes(unit: Unit, retreats: dict[str, Any] | None) -> list[str]:
     """The retreats the adjudicator allows a dislodged unit, keyed as `A PAR` or `F SPA/NC`."""
     if not unit.is_dislodged or not retreats:
         return []
-    by_unit = retreats.get(unit.power.value) or {}
+    by_unit = retreats.get(unit.power) or {}
     loc = f"{unit.province}/{unit.coast}" if unit.coast else unit.province
     kind = unit.unit_type.value
     raw = by_unit.get(f"{kind} {loc}") or by_unit.get(f"{kind} {unit.province}") or []

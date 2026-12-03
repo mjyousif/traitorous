@@ -3,7 +3,7 @@ import { useImperativeHandle, useRef, useState } from 'react';
 import type { Power, Unit } from '../../../types/diplomacy';
 import { canPlaceUnitTypeInProvince } from '../../../utils/adminHelpers';
 import type { HistoryActionType } from '../../../utils/historyHelpers';
-import type { EuropeMapHandle, EuropeMapProps } from '../../EuropeMap';
+import type { GameMapHandle, GameMapProps } from '../../GameMap';
 import type { OrderLayerContext } from '../layers/orders/orderLayerContext';
 import type { UnitLayerContext } from '../layers/units/unitLayerContext';
 import { useBuildHomes } from './useBuildHomes';
@@ -19,13 +19,13 @@ import { useTouchHitRadius } from './useTouchHitRadius';
 import { useUnitMenuPlacement } from './useUnitMenuPlacement';
 
 /**
- * The map's view model: every hook EuropeMap uses, wired together in one place, with the
- * props' defaults applied. EuropeMap only lays out what this returns.
+ * The map's view model: every hook GameMap uses, wired together in one place, with the
+ * props' defaults applied. GameMap only lays out what this returns.
  */
 const NO_HISTORY_POWERS: readonly Power[] = [];
 const NO_HISTORY_ACTIONS: readonly HistoryActionType[] = [];
 
-export function useEuropeMap(
+export function useGameMap(
   {
     provinces,
     units,
@@ -63,8 +63,8 @@ export function useEuropeMap(
     historyPowers = NO_HISTORY_POWERS,
     historyActions = NO_HISTORY_ACTIONS,
     suggestion = null,
-  }: EuropeMapProps,
-  ref: React.ForwardedRef<EuropeMapHandle>,
+  }: GameMapProps,
+  ref: React.ForwardedRef<GameMapHandle>,
 ) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);

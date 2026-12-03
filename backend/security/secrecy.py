@@ -1,11 +1,12 @@
 from collections.abc import Collection
 from contextvars import ContextVar
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary
 from engine.adjudicator.resolver import adjudicate_turn
 from engine.order_utils import create_default_orders
 from engine.reachability import compute_unit_options
+from engine.topology.registry import get_topology
 from fastapi import Depends, HTTPException, Request, status
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
@@ -94,7 +95,7 @@ def verify_admin_access(
 
 def verify_power_authorization(
     game_id: str,
-    power: Power,
+    power: PowerId,
     current_user: AuthUser | None = None,
 ) -> None:
     """Verify that the caller is authorized to command `power` in this match."""
@@ -108,11 +109,11 @@ def verify_power_authorization(
     if current_user and is_creator(summary, current_user.user_id):
         return
 
-    part = summary.participants.get(power.value)
+    part = summary.participants.get(power)
     if not part:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"{power.value} has no active envoy in this match.",
+            detail=f"{power} has no active envoy in this match.",
         )
 
     if current_user:
@@ -120,25 +121,25 @@ def verify_power_authorization(
             return
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Authorization denied: You do not command {power.value} in this match.",
+            detail=f"Authorization denied: You do not command {power} in this match.",
         )
 
     if part.user_id and is_valid_uuid(part.user_id):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Authentication required: Provide a valid Bearer token to command {power.value}.",
+            detail=f"Authentication required: Provide a valid Bearer token to command {power}.",
         )
 
 
 def caller_holds_seat(
     summary: MultiplayerGameSummary | None,
-    power: Power,
+    power: PowerId,
     current_user: AuthUser | None,
 ) -> bool:
     """True when the caller sits in `power`'s seat."""
     if not summary:
         return False
-    part = summary.participants.get(power.value)
+    part = summary.participants.get(power)
     if not part:
         return False
     if current_user:
@@ -149,8 +150,8 @@ def caller_holds_seat(
 def viewer_power_for(
     game_id: str,
     current_user: AuthUser | None,
-    requested: Power | None = None,
-) -> Power | None:
+    requested: PowerId | None = None,
+) -> PowerId | None:
     """The power whose hidden orders this caller may see in a live match."""
     summary = GAME_SUMMARIES.get(game_id)
     if not summary:
@@ -167,7 +168,7 @@ def viewer_power_for(
 
 def require_seat_holder(
     summary: MultiplayerGameSummary | None,
-    power: Power,
+    power: PowerId,
     current_user: AuthUser | None,
     *,
     guest_user_id: str | None = None,
@@ -176,18 +177,17 @@ def require_seat_holder(
     """Refuse anyone who does not hold `power`'s seat when that seat is claimed."""
     if not summary:
         return
-    p_val = power.value if hasattr(power, "value") else str(power)
-    part = summary.participants.get(p_val)
+    part = summary.participants.get(power)
     if not part:
         return
     if current_user:
         if part.user_id != current_user.user_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"You do not command {p_val} in this match.",
+                detail=f"You do not command {power} in this match.",
             )
     elif is_valid_uuid(part.user_id):
-        verb = action or f"act for {p_val}"
+        verb = action or f"act for {power}"
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Authentication required to {verb}.",
@@ -195,18 +195,18 @@ def require_seat_holder(
     elif guest_user_id is not None and part.user_id != guest_user_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"You do not command {p_val} in this match.",
+            detail=f"You do not command {power} in this match.",
         )
 
 
-def require_own_seat(game_id: str, power: Power, current_user: AuthUser | None) -> None:
+def require_own_seat(game_id: str, power: PowerId, current_user: AuthUser | None) -> None:
     """Refuse anything that would show `power`'s hidden orders to someone not in that seat."""
     if is_multiplayer_match(game_id) and not caller_holds_seat(
         GAME_SUMMARIES.get(game_id), power, current_user
     ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"You do not hold {power.value}'s seat in this match.",
+            detail=f"You do not hold {power}'s seat in this match.",
         )
 
 
@@ -241,9 +241,6 @@ def sanitize_summary_for_viewer(
 # to be handed the caller.
 _VIEWER_ACK_IDS: ContextVar[tuple[str, ...]] = ContextVar("viewer_ack_ids", default=())
 
-# Acknowledgement tokens that name no one: a seat, or an anonymous guest.
-_PUBLIC_ACK_TOKENS = frozenset({p.value for p in Power} | {"guest"})
-
 
 def viewer_ack_ids(user: AuthUser | None) -> tuple[str, ...]:
     """The acknowledgement tokens `user` files an admin log entry under: their user id."""
@@ -266,7 +263,8 @@ def sanitize_admin_log(game: GameState, viewer_ids: Collection[str]) -> list:
     """
     if not game.admin_log:
         return game.admin_log
-    allowed = _PUBLIC_ACK_TOKENS.union(viewer_ids)
+    topo = get_topology(game.map_id)
+    allowed = (topo.power_set | {"guest"}).union(viewer_ids)
     summary = GAME_SUMMARIES.get(game.game_id)
     entries = []
     for entry in game.admin_log:
@@ -297,7 +295,7 @@ def with_sanitized_admin_log(game: GameState, user: AuthUser | None) -> GameStat
 
 def sanitize_game_state_for_viewer(
     game: GameState,
-    viewer_power: Power | None = None,
+    viewer_power: PowerId | None = None,
     viewer_ids: Collection[str] | None = None,
 ) -> GameState:
     """Preserve simultaneous move secrecy (Fog of War) in active multiplayer matches.
@@ -329,6 +327,8 @@ def sanitize_game_state_for_viewer(
         masked_game.orders = defaults
         masked_game.issues = []
 
+    topo = get_topology(game.map_id)
+
     # Rebuilt for every viewer from what they may see, so the stored preview never leaves.
     masked_game.preview = None
     if not game.winner:
@@ -340,11 +340,12 @@ def sanitize_game_state_for_viewer(
             game.year,
             game.phase,
             retreats=game.retreats,
+            topology=topo,
         )
 
     # Rebuild options from masked orders so a foreign fleet's secret convoy never turns green.
     masked_game.unit_options = compute_unit_options(
-        game.units, masked_game.orders, game.phase, retreats=game.retreats
+        game.units, masked_game.orders, game.phase, retreats=game.retreats, topology=topo
     )
 
     return masked_game

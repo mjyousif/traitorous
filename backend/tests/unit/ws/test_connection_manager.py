@@ -4,7 +4,7 @@ import asyncio
 import logging
 import time
 
-from domain.board import Power
+from domain.board import PowerId
 from scenarios.presets import build_scenario
 from starlette.websockets import WebSocketDisconnect
 from ws import connection_manager as cm
@@ -38,8 +38,8 @@ def _manager_with(game_id, sockets_by_power):
 
 
 def test_state_is_masked_once_per_viewing_power_not_once_per_socket(monkeypatch):
-    game = build_scenario("standard_1901", Power.FRANCE, "bc_cost")
-    calls: list[Power | None] = []
+    game = build_scenario("standard_1901", "FRANCE", "bc_cost")
+    calls: list[PowerId | None] = []
     real = cm.sanitize_game_state_for_viewer
 
     def counting(state, power=None, viewer_ids=None):
@@ -48,10 +48,10 @@ def test_state_is_masked_once_per_viewing_power_not_once_per_socket(monkeypatch)
 
     monkeypatch.setattr(cm, "sanitize_game_state_for_viewer", counting)
     sockets = [
-        (FakeSocket(), Power.FRANCE),
-        (FakeSocket(), Power.FRANCE),
-        (FakeSocket(), Power.FRANCE),
-        (FakeSocket(), Power.GERMANY),
+        (FakeSocket(), "FRANCE"),
+        (FakeSocket(), "FRANCE"),
+        (FakeSocket(), "FRANCE"),
+        (FakeSocket(), "GERMANY"),
         (FakeSocket(), None),
         (FakeSocket(), None),
     ]
@@ -59,14 +59,14 @@ def test_state_is_masked_once_per_viewing_power_not_once_per_socket(monkeypatch)
 
     asyncio.run(manager.broadcast_game("bc_cost", state=game))
 
-    assert sorted(calls, key=str) == sorted([Power.FRANCE, Power.GERMANY, None], key=str)
+    assert sorted(calls, key=str) == sorted(["FRANCE", "GERMANY", None], key=str)
     assert all(len(ws.sent) == 1 for ws, _ in sockets)
 
 
 def test_sockets_of_one_power_each_get_only_their_own_acknowledgements():
     from domain.game_state import AdminActionLogEntry
 
-    game = build_scenario("standard_1901", Power.FRANCE, "bc_ack")
+    game = build_scenario("standard_1901", "FRANCE", "bc_ack")
     game.admin_log = [
         AdminActionLogEntry(
             id="e1",
@@ -78,7 +78,7 @@ def test_sockets_of_one_power_each_get_only_their_own_acknowledgements():
             acknowledged_by=["user-a", "a@x.com", "user-b", "b@x.com", "GERMANY", "guest"],
         )
     ]
-    calls: list[Power | None] = []
+    calls: list[PowerId | None] = []
     real = cm.sanitize_game_state_for_viewer
 
     def counting(state, power=None, viewer_ids=None):
@@ -108,9 +108,9 @@ def test_sockets_of_one_power_each_get_only_their_own_acknowledgements():
 
 
 def test_each_power_still_gets_only_its_own_masked_copy():
-    game = build_scenario("standard_1901", Power.FRANCE, "bc_masks")
+    game = build_scenario("standard_1901", "FRANCE", "bc_masks")
     france, germany = FakeSocket(), FakeSocket()
-    manager = _manager_with("bc_masks", [(france, Power.FRANCE), (germany, Power.GERMANY)])
+    manager = _manager_with("bc_masks", [(france, "FRANCE"), (germany, "GERMANY")])
 
     asyncio.run(manager.broadcast_game("bc_masks", state=game))
 
@@ -119,11 +119,9 @@ def test_each_power_still_gets_only_its_own_masked_copy():
 
 def test_one_stalled_client_does_not_hold_up_the_others(monkeypatch):
     monkeypatch.setattr(cm, "SEND_TIMEOUT_SECONDS", 0.2)
-    game = build_scenario("standard_1901", Power.FRANCE, "bc_slow")
+    game = build_scenario("standard_1901", "FRANCE", "bc_slow")
     stalled, fast_a, fast_b = FakeSocket("hang"), FakeSocket(), FakeSocket()
-    manager = _manager_with(
-        "bc_slow", [(stalled, Power.FRANCE), (fast_a, Power.GERMANY), (fast_b, None)]
-    )
+    manager = _manager_with("bc_slow", [(stalled, "FRANCE"), (fast_a, "GERMANY"), (fast_b, None)])
 
     started = time.perf_counter()
     asyncio.run(manager.broadcast_game("bc_slow", state=game))
@@ -135,11 +133,9 @@ def test_one_stalled_client_does_not_hold_up_the_others(monkeypatch):
 
 
 def test_a_closed_socket_is_dropped_quietly_and_an_unexpected_failure_is_logged(caplog):
-    game = build_scenario("standard_1901", Power.FRANCE, "bc_log")
+    game = build_scenario("standard_1901", "FRANCE", "bc_log")
     closed, boom, fine = FakeSocket("closed"), FakeSocket("boom"), FakeSocket()
-    manager = _manager_with(
-        "bc_log", [(closed, Power.FRANCE), (boom, Power.GERMANY), (fine, Power.ENGLAND)]
-    )
+    manager = _manager_with("bc_log", [(closed, "FRANCE"), (boom, "GERMANY"), (fine, "ENGLAND")])
 
     with caplog.at_level(logging.DEBUG, logger="diplomacy.ws"):
         asyncio.run(manager.broadcast_game("bc_log", state=game))
@@ -168,7 +164,7 @@ def test_payload_builders_produce_sanitized_game_and_lobby_updates(monkeypatch):
     from storage.store import GAME_SUMMARIES, GAMES
 
     gid = "mp_ws_builder"
-    game = build_scenario("standard_1901", Power.FRANCE, gid)
+    game = build_scenario("standard_1901", "FRANCE", gid)
     summary = MultiplayerGameSummary(
         game_id=gid,
         name="Builder Match",
@@ -179,7 +175,7 @@ def test_payload_builders_produce_sanitized_game_and_lobby_updates(monkeypatch):
     monkeypatch.setitem(GAMES, gid, game)
     monkeypatch.setitem(GAME_SUMMARIES, gid, summary)
 
-    game_payload = build_game_update_payload(gid, game, summary, Power.FRANCE)
+    game_payload = build_game_update_payload(gid, game, summary, "FRANCE")
     assert game_payload["type"] == "game_update"
     assert game_payload["game_id"] == gid
     assert game_payload["summary"]["created_by"] == "Envoy"

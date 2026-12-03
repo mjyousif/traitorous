@@ -3,7 +3,7 @@ import logging
 from collections import defaultdict
 from collections.abc import Collection
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary
 from domain.press import PressMessage
 from fastapi import WebSocket
@@ -57,7 +57,7 @@ def build_game_update_payload(
     game_id: str,
     state: GameState,
     summary: MultiplayerGameSummary | None,
-    power: Power | None,
+    power: PowerId | None,
     viewer_ids: Collection[str] = (),
     *,
     summary_json: dict | None = None,
@@ -94,13 +94,13 @@ class ConnectionManager:
     """Manages active WebSocket connections for game rooms and lobby."""
 
     def __init__(self) -> None:
-        self.game_connections: dict[str, dict[WebSocket, Power | None]] = defaultdict(dict)
+        self.game_connections: dict[str, dict[WebSocket, PowerId | None]] = defaultdict(dict)
         self.lobby_connections: set[WebSocket] = set()
         # Who each game socket is, as the admin-log tokens it may be shown (`viewer_ack_ids`).
         self.socket_viewers: dict[WebSocket, tuple[str, ...]] = {}
 
     async def connect_game(
-        self, game_id: str, websocket: WebSocket, power: Power | None = None
+        self, game_id: str, websocket: WebSocket, power: PowerId | None = None
     ) -> None:
         await websocket.accept()
         self.game_connections[game_id][websocket] = power
@@ -109,7 +109,7 @@ class ConnectionManager:
         self,
         game_id: str,
         websocket: WebSocket,
-        power: Power | None = None,
+        power: PowerId | None = None,
         viewer_ids: tuple[str, ...] = (),
     ) -> None:
         """Add a socket that has already been accepted."""
@@ -154,8 +154,8 @@ class ConnectionManager:
         summary_json = (
             sanitize_summary_for_viewer(summary).model_dump(mode="json") if summary else None
         )
-        payload_by_power: dict[Power | None, dict] = {}
-        payload_by_viewer: dict[tuple[Power | None, tuple[str, ...]], dict] = {}
+        payload_by_power: dict[PowerId | None, dict] = {}
+        payload_by_viewer: dict[tuple[PowerId | None, tuple[str, ...]], dict] = {}
         sends: list[tuple[WebSocket, dict]] = []
         for ws, ws_power in list(connections.items()):
             if ws_power not in payload_by_power:
@@ -210,7 +210,7 @@ class ConnectionManager:
             payload = {
                 "type": "press",
                 "game_id": game_id,
-                "power": ws_power.value if ws_power else None,
+                "power": ws_power if ws_power else None,
                 "messages": [view.model_dump(mode="json")],
             }
             sends.append((ws, payload))
@@ -219,7 +219,7 @@ class ConnectionManager:
             self.disconnect_game(game_id, ws)
 
     async def broadcast_press_read(
-        self, game_id: str, power: Power, last_read: dict[str, int]
+        self, game_id: str, power: PowerId, last_read: dict[str, int]
     ) -> None:
         """Push updated read cursors strictly to open sockets holding `power`'s seat."""
         connections = self.game_connections.get(game_id)
@@ -229,7 +229,7 @@ class ConnectionManager:
         payload = {
             "type": "press_read",
             "game_id": game_id,
-            "power": power.value,
+            "power": power,
             "last_read": dict(last_read),
         }
         sends = [(ws, payload) for ws, ws_power in list(connections.items()) if ws_power == power]

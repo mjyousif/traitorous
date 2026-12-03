@@ -6,9 +6,9 @@ from typing import Any
 from urllib.parse import quote
 
 import httpx
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary, TimerStage
-from domain.ids import DEFAULT_GAME_ID
+from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
 from storage.supabase_codec import (
     APP_TO_DB_STATUS as APP_TO_DB_STATUS,
 )
@@ -77,7 +77,7 @@ GAME_DB_IDS: dict[str, str] = {}
 # What the lobby reads for each game: metadata, virtual computed `has_passcode` & `board_preview`,
 # and active seats via embedded FK join (filtering out soft-left former players).
 LOBBY_COLUMNS = (
-    "id,room_code,name,game_type,status,scenario_id,winner,"
+    "id,room_code,name,game_type,status,map_id,scenario_id,winner,"
     "host_user_id,creator_guest_id,phase,season,year,"
     "current_phase_index,state_revision,"
     "deadline,created_at,completed_at,last_moved_at,has_passcode,board_preview,"
@@ -161,6 +161,8 @@ async def load_game_from_db(
         passcode = row.get("passcode")
 
         state = GameState.model_validate(state_data)
+        if row.get("map_id"):
+            state.map_id = str(row["map_id"])
         if row.get("state_revision") is not None:
             state.state_revision = max(state.state_revision, int(row["state_revision"]))
 
@@ -230,8 +232,8 @@ async def load_all_summaries_from_db(
 async def sync_participants_to_db(
     game_db_id: str,
     summary: MultiplayerGameSummary,
-    finalized_powers: list[Power] | tuple[Power, ...],
-    surrendered_powers: list[Power] | tuple[Power, ...],
+    finalized_powers: list[PowerId] | tuple[PowerId, ...],
+    surrendered_powers: list[PowerId] | tuple[PowerId, ...],
     *,
     phase_index: int = 0,
     client: httpx.AsyncClient | None = None,
@@ -246,7 +248,7 @@ async def sync_participants_to_db(
     rpc_body = {
         "p_game_id": game_db_id,
         "p_seats": seats_payload,
-        "p_surrendered_powers": [p.value for p in surrendered_powers],
+        "p_surrendered_powers": list(surrendered_powers),
         "p_phase_index": max(0, int(phase_index)),
     }
     return await _execute_write_op(
@@ -302,8 +304,9 @@ async def save_game_to_db(
         "name": (summary.name if summary and summary.name else f"Match {game_id}").strip(),
         "game_type": game_type,
         "status": to_db_status(summary.status if summary else "waiting"),
+        "map_id": state.map_id or DEFAULT_MAP_ID,
         "scenario_id": state.scenario_id or "standard_1901",
-        "winner": state.winner.value if state.winner else None,
+        "winner": state.winner if state.winner else None,
         "completed_at": summary.completed_at if summary else None,
         "last_moved_at": summary.last_moved_at if summary else None,
         "deadline": epoch_to_iso_timestamp(summary.deadline) if summary else None,

@@ -24,8 +24,8 @@ backend/
 │   ├── adjudicator/         # DATC turn adjudication over python 'diplomacy', one module per phase
 │   ├── validator/           # Pre-flight tactical blunder & legality checker (Movement, Retreats, Builds)
 │   ├── reachability/        # Authoritative move, convoy chain, and support options per unit
-│   └── topology/            # Map topology loader (from storage/map_store.py) and graph reachability rules
-├── storage/                 # In-memory room store, map pack store (maps/), public/personal lobby queries, press store, and Supabase PostgREST persistence
+│   └── topology/            # Per-map immutable BoardTopology, dynamic dpjudge .map compiler, and graph rules
+├── storage/                 # In-memory room store, MapStore (LocalFileMapStore / SupabaseMapStore), lobby queries, press store, and Supabase PostgREST persistence
 ├── security/                # Supabase JWT verification, viewer secrecy masking, and press/seat authorization
 ├── scenarios/               # Historical scenario presets & multiplayer lobby seeding
 ├── ws/                      # Thread-safe WebSocket connection tracking & broadcast dispatch

@@ -2,13 +2,15 @@
 
 import uuid
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import GameState
+from domain.ids import DEFAULT_MAP_ID
 from domain.requests import ScenarioRequest, SetPowerRequest
 from engine.order_utils import (
     refresh_diagnostics_and_simulation,
     reset_foreign_orders,
 )
+from engine.topology.registry import get_topology
 from engine.turn_service import publish_game_state
 from fastapi import APIRouter, Depends, HTTPException, Query
 from scenarios.presets import SCENARIO_IDS, build_scenario
@@ -24,6 +26,7 @@ from security.secrecy import (
     viewer_power_for,
     with_sanitized_admin_log,
 )
+from storage.map_store import InvalidMapAssetError, MapNotFoundError
 from storage.phases import ensure_history_loaded, replace_all_phases, set_loaded_phase_state
 from storage.store import (
     GAME_HISTORY,
@@ -46,7 +49,7 @@ router = APIRouter(tags=["Sandbox"])
 
 def open_private_sandbox(
     match: GameState,
-    power: Power,
+    power: PowerId,
     current_user: AuthUser | None = None,
 ) -> GameState:
     """Give a multiplayer seat a private ephemeral sandbox branch for the current turn."""
@@ -145,7 +148,7 @@ async def exit_sandbox_mode(
         if caller_holds_seat(summary, power, current_user):
             match = await close_private_sandbox(game)
             return sanitize_game_state_for_viewer(match, power)
-        if not summary or power.value not in summary.participants:
+        if not summary or power not in summary.participants:
             evict_game(gid)
         match = await resolve_game(match_id)
         return sanitize_game_state_for_viewer(match, viewer_power_for(match_id, current_user))
@@ -205,15 +208,33 @@ async def load_scenario(
     game_id: str | None = Query(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    if req.scenario_id not in SCENARIO_IDS:
-        raise HTTPException(status_code=400, detail=f"Unknown scenario '{req.scenario_id}'.")
     current = await resolve_game(game_id)
     gid = current.game_id
+    target_map_id = (req.map_id or current.map_id or DEFAULT_MAP_ID).strip()
+    try:
+        topo = get_topology(target_map_id)
+    except MapNotFoundError as ex:
+        raise HTTPException(status_code=404, detail=str(ex)) from ex
+    except InvalidMapAssetError as ex:
+        raise HTTPException(status_code=400, detail=str(ex)) from ex
+
+    if target_map_id == DEFAULT_MAP_ID and req.scenario_id not in SCENARIO_IDS:
+        raise HTTPException(status_code=400, detail=f"Unknown scenario '{req.scenario_id}'.")
+    if target_map_id != DEFAULT_MAP_ID and req.scenario_id not in (
+        "standard_1901",
+        f"{target_map_id}_start",
+    ):
+        raise HTTPException(status_code=400, detail=f"Unknown scenario '{req.scenario_id}'.")
+
     verify_admin_access(gid, current_user)
     clear_ephemeral_sandboxes_for(gid)
     replace_all_phases(gid, [])
-    power = req.active_power or current.active_power
-    new_game = build_scenario(req.scenario_id, power, gid)
+    power = (
+        req.active_power
+        if req.active_power in topo.power_set
+        else (current.active_power if current.active_power in topo.power_set else topo.powers[0])
+    )
+    new_game = build_scenario(req.scenario_id, power, gid, map_id=target_map_id)
     new_game.state_revision = current.state_revision + 1
     new_game.board_revision = current.board_revision + 1
     GAMES[gid] = new_game

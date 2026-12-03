@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import MultiplayerGameSummary
 from domain.stats import CampaignStatsResponse
 from engine.stats import compute_campaign_stats
@@ -35,15 +35,15 @@ async def get_completed_game_stats(
     except HTTPException:
         return None
 
-    player_names: dict[Power, str] = {
+    player_names: dict[PowerId, str] = {
         part.power: resolve_participant_name(part) for part in summary.participants.values()
     }
     phase_count = current_phase_count(game_id)
     key: tuple[Any, ...] = (
         phase_count,
         game.board_revision,
-        game.winner.value if game.winner else None,
-        tuple(sorted(p.value for p in game.surrendered_powers)),
+        game.winner,
+        tuple(sorted(game.surrendered_powers)),
     )
 
     cached = COMPLETED_STATS_CACHE.get(game_id)

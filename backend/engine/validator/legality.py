@@ -10,9 +10,8 @@ from engine.topology.graph import (
     can_unit_support_province,
     split_province_code,
 )
-from engine.topology.provinces import PROVINCES
 from engine.validator.convoys import has_active_convoy_chain, has_potential_convoy_chain
-from engine.validator.issues import IssueCollector, province_name
+from engine.validator.issues import IssueCollector
 
 
 def check_unit_orders(
@@ -23,8 +22,11 @@ def check_unit_orders(
     collector: IssueCollector,
 ) -> None:
     add_issue = collector.add
-    p_name = province_name
-    sea_fleet_map = stationed_sea_fleets(units)
+    p_name = collector.province_name
+    pwr_name = collector.power_name
+    topo = collector.topology
+    provinces = topo.provinces
+    sea_fleet_map = stationed_sea_fleets(units, topology=topo)
     sea_fleets = set(sea_fleet_map)
 
     for unit in units:
@@ -49,7 +51,7 @@ def check_unit_orders(
             continue
 
         elif order.order_type == OrderType.MOVE:
-            if not order.target or order.target not in PROVINCES:
+            if not order.target or order.target not in provinces:
                 add_issue(
                     IssueSeverity.ERROR,
                     IssueCode.ILLEGAL_MOVE,
@@ -62,18 +64,28 @@ def check_unit_orders(
                 continue
 
             ok, reason = can_unit_move_directly(
-                unit.unit_type, unit.province, unit.coast, order.target, order.target_coast
+                unit.unit_type,
+                unit.province,
+                unit.coast,
+                order.target,
+                order.target_coast,
+                topology=topo,
             )
             if not ok:
                 # Check if Army could be convoyed
                 if unit.unit_type == UnitType.ARMY and can_army_be_convoyed_theoretically(
-                    unit.province, order.target
+                    unit.province, order.target, topology=topo
                 ):
                     if not has_active_convoy_chain(
-                        unit.province, order.target, units, orders, power=unit.power
+                        unit.province, order.target, units, orders, power=unit.power, topology=topo
                     ):
                         if has_potential_convoy_chain(
-                            unit.province, order.target, units, orders, army_power=unit.power
+                            unit.province,
+                            order.target,
+                            units,
+                            orders,
+                            army_power=unit.power,
+                            topology=topo,
                         ):
                             add_issue(
                                 IssueSeverity.INFO,
@@ -108,10 +120,10 @@ def check_unit_orders(
                     )
             else:
                 # Check if fleet moves to a multi-coast province from a sea zone that touches BOTH coasts without specifying coast
-                targ_prov = PROVINCES[order.target]
+                targ_prov = provinces[order.target]
                 if unit.unit_type == UnitType.FLEET and targ_prov.coasts and not order.target_coast:
                     coast_key = unit.coast or ""
-                    adj_list = PROVINCES[unit.province].fleet_adj.get(coast_key, [])
+                    adj_list = provinces[unit.province].fleet_adj.get(coast_key, [])
                     matching_coasts = [
                         split_province_code(a)[1]
                         for a in adj_list
@@ -155,7 +167,7 @@ def check_unit_orders(
                 continue
 
             can_sup, sup_reason = can_unit_support_province(
-                unit.unit_type, unit.province, unit.coast, order.target
+                unit.unit_type, unit.province, unit.coast, order.target, topology=topo
             )
             if not can_sup:
                 add_issue(
@@ -188,12 +200,13 @@ def check_unit_orders(
                     if order.aux_unit_origin == order.target
                     else f"moving to {p_name(order.target)}"
                 )
+                sup_pwr_name = pwr_name(supported_unit.power)
                 add_issue(
                     IssueSeverity.INFO,
                     IssueCode.UNMATCHED_SUPPORT,
-                    f"Foreign Support for {supported_unit.power.value.capitalize()} in {p_name(supported_unit.province)}",
-                    f"{unit.unit_type.value} {p_name(unit.province)} is supporting foreign {supported_unit.power.value.capitalize()} {supported_unit.unit_type.value} in {p_name(supported_unit.province)} {target_desc}. "
-                    f"This support will only take effect if {supported_unit.power.value.capitalize()} orders it.",
+                    f"Foreign Support for {sup_pwr_name} in {p_name(supported_unit.province)}",
+                    f"{unit.unit_type.value} {p_name(unit.province)} is supporting foreign {sup_pwr_name} {supported_unit.unit_type.value} in {p_name(supported_unit.province)} {target_desc}. "
+                    f"This support will only take effect if {sup_pwr_name} orders it.",
                     [unit.id],
                     [unit.province, supported_unit.province, order.target],
                     unit.power,
@@ -262,13 +275,13 @@ def check_unit_orders(
         elif order.order_type == OrderType.CONVOY:
             if (
                 unit.unit_type != UnitType.FLEET
-                or PROVINCES[unit.province].type != ProvinceType.SEA
+                or provinces[unit.province].type != ProvinceType.SEA
             ):
                 add_issue(
                     IssueSeverity.ERROR,
                     IssueCode.ILLEGAL_CONVOY,
                     f"Illegal Convoy by {p_name(unit.province)}",
-                    f"Only a Fleet in a sea zone can execute a CONVOY order ({p_name(unit.province)} is {PROVINCES[unit.province].type.value}).",
+                    f"Only a Fleet in a sea zone can execute a CONVOY order ({p_name(unit.province)} is {provinces[unit.province].type.value}).",
                     [unit.id],
                     [unit.province],
                     unit.power,
@@ -287,7 +300,7 @@ def check_unit_orders(
                 )
                 continue
 
-            origin_prov = PROVINCES.get(order.aux_unit_origin)
+            origin_prov = provinces.get(order.aux_unit_origin)
             if not origin_prov or origin_prov.type != ProvinceType.COAST:
                 add_issue(
                     IssueSeverity.ERROR,
@@ -300,7 +313,7 @@ def check_unit_orders(
                 )
                 continue
 
-            target_prov = PROVINCES.get(order.target)
+            target_prov = provinces.get(order.target)
             if not target_prov or target_prov.type != ProvinceType.COAST:
                 reason = (
                     "a sea zone (water tile)"
@@ -342,7 +355,7 @@ def check_unit_orders(
                     unit.power,
                 )
             elif not has_sea_path_through(
-                order.aux_unit_origin, order.target, unit.province, sea_fleets
+                order.aux_unit_origin, order.target, unit.province, sea_fleets, topology=topo
             ):
                 add_issue(
                     IssueSeverity.WARNING,
@@ -355,12 +368,13 @@ def check_unit_orders(
                     unit.power,
                 )
             elif convoyed_unit.power != unit.power:
+                conv_pwr_name = pwr_name(convoyed_unit.power)
                 add_issue(
                     IssueSeverity.INFO,
                     IssueCode.BROKEN_CONVOY,
-                    f"Foreign Convoy for {convoyed_unit.power.value.capitalize()} in {p_name(convoyed_unit.province)}",
-                    f"Fleet in {p_name(unit.province)} is ordered to convoy foreign {convoyed_unit.power.value.capitalize()} Army in {p_name(convoyed_unit.province)} → {p_name(order.target)}. "
-                    f"This convoy will only take effect if {convoyed_unit.power.value.capitalize()} orders the Army to move to {p_name(order.target)}.",
+                    f"Foreign Convoy for {conv_pwr_name} in {p_name(convoyed_unit.province)}",
+                    f"Fleet in {p_name(unit.province)} is ordered to convoy foreign {conv_pwr_name} Army in {p_name(convoyed_unit.province)} → {p_name(order.target)}. "
+                    f"This convoy will only take effect if {conv_pwr_name} orders the Army to move to {p_name(order.target)}.",
                     [unit.id],
                     [unit.province, convoyed_unit.province, order.target],
                     unit.power,
@@ -383,13 +397,22 @@ def check_unit_orders(
                         unit.power,
                     )
                 elif not has_active_convoy_chain(
-                    order.aux_unit_origin, order.target, units, orders, power=unit.power
+                    order.aux_unit_origin,
+                    order.target,
+                    units,
+                    orders,
+                    power=unit.power,
+                    topology=topo,
                 ):
                     friendly_seas = {
                         prov for prov, flt in sea_fleet_map.items() if flt.power == unit.power
                     }
                     if has_sea_path_through(
-                        order.aux_unit_origin, order.target, unit.province, friendly_seas
+                        order.aux_unit_origin,
+                        order.target,
+                        unit.province,
+                        friendly_seas,
+                        topology=topo,
                     ):
                         add_issue(
                             IssueSeverity.WARNING,

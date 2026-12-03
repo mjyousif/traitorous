@@ -135,6 +135,19 @@ export async function fetchMapPack(
   }
 }
 
+export function getCachedMapPack(mapId: string): LoadedMapPack | undefined {
+  return packCache.get(mapId);
+}
+
+export function setCachedMapPack(pack: LoadedMapPack): void {
+  packCache.set(pack.manifest.id, pack);
+}
+
+/** Fetch summaries for all publicly available Map Packs from `/api/maps`. */
+export async function fetchMapManifests(): Promise<MapManifest[]> {
+  return await fetchJson<MapManifest[]>(`${API_BASE}/maps`);
+}
+
 export function clearMapPackCache(): void {
   packCache.clear();
   inFlight.clear();

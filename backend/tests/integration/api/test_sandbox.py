@@ -1,7 +1,6 @@
 """A player's private sandbox of a live match: isolation from the real match, and what carries back."""
 
 import pytest
-from domain.board import Power
 from domain.orders import OrderType
 from fastapi.testclient import TestClient
 from main import app
@@ -36,7 +35,7 @@ def test_opening_a_sandbox_leaves_an_opponents_finalized_orders_alone():
     sandbox = _enter_sandbox(game_id)
     _exit_sandbox(sandbox["game_id"])
 
-    assert GAMES[game_id].finalized_powers == [Power.GERMANY]
+    assert GAMES[game_id].finalized_powers == ["GERMANY"]
     assert GAMES[game_id].orders["GER_A_BER"].order_type == OrderType.MOVE
     assert GAMES[game_id].orders["GER_A_BER"].target == "SIL"
 
@@ -99,7 +98,7 @@ def test_hypothetical_orders_for_own_and_foreign_units_restore_real_match_on_exi
     assert state["orders"]["FRA_A_PAR"]["target"] == "MAR"
     assert state["orders"]["GER_A_BER"]["order_type"] == "HOLD"
     assert GAMES[game_id].orders["FRA_A_PAR"].target == "MAR"
-    assert GAMES[game_id].finalized_powers == [Power.FRANCE]
+    assert GAMES[game_id].finalized_powers == ["FRANCE"]
 
 
 def test_reentering_hypothetical_mode_same_turn_resumes_branch_until_turn_ends():
@@ -138,7 +137,7 @@ def test_browsing_a_sandbox_without_changes_keeps_own_finalization():
 
     _exit_sandbox(_enter_sandbox(game_id)["game_id"])
 
-    assert GAMES[game_id].finalized_powers == [Power.FRANCE]
+    assert GAMES[game_id].finalized_powers == ["FRANCE"]
 
 
 def test_exiting_after_match_moved_on_returns_new_live_turn():

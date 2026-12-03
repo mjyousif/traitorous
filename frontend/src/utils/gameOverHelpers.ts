@@ -93,28 +93,21 @@ export function getSupplyCenterCounts(
   gameState: GameState,
   provinces: Record<string, ProvinceInfo>,
 ): PowerSupplyStanding[] {
-  const counts: Record<Power, number> = {
-    FRANCE: 0,
-    ENGLAND: 0,
-    GERMANY: 0,
-    ITALY: 0,
-    AUSTRIA: 0,
-    RUSSIA: 0,
-    TURKEY: 0,
-  };
+  const counts: Record<Power, number> = {};
+  for (const pwr of getAllPowers(gameState.map_id)) {
+    counts[pwr] = 0;
+  }
 
   const owners =
     Object.keys(provinces).length > 0
       ? supplyCenterOwners(gameState.ownership || {}, provinces)
       : gameState.ownership || {};
   for (const owner of Object.values(owners)) {
-    if (owner in counts) {
-      counts[owner] += 1;
-    }
+    counts[owner] = (counts[owner] ?? 0) + 1;
   }
 
-  return getAllPowers()
-    .map((power) => ({ power, count: counts[power] }))
+  return getAllPowers(gameState.map_id)
+    .map((power) => ({ power, count: counts[power] ?? 0 }))
     .sort((a, b) => b.count - a.count);
 }
 

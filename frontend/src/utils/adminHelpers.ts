@@ -40,7 +40,7 @@ export function resolvePlayerPower(
   if (viewMode === 'multiplayer' && !lockedPower && watchedPower) {
     return watchedPower;
   }
-  return serverActivePower ?? lockedPower ?? 'FRANCE';
+  return serverActivePower ?? lockedPower ?? getAllPowers()[0] ?? 'FRANCE';
 }
 
 /**

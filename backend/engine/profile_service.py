@@ -4,9 +4,9 @@ from collections import Counter
 from collections.abc import Mapping
 from datetime import datetime, timezone
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID
+from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
 from domain.profile import (
     CareerStats,
     HistoricalGameEntry,
@@ -15,6 +15,7 @@ from domain.profile import (
     SharedGameEntry,
 )
 from domain.stats import CampaignStatsResponse
+from engine.topology.registry import get_topology
 
 
 def _when_ts(stamp: str | None) -> float:
@@ -60,7 +61,7 @@ def build_shared_games(
             elif target_part.surrendered:
                 outcome = "Surrendered"
             elif summary.winner is not None:
-                outcome = f"{summary.winner.value.title()} Solo"
+                outcome = f"{get_topology(summary.map_id).power_name(summary.winner)} Solo"
             else:
                 outcome = "Completed"
 
@@ -89,7 +90,7 @@ def build_shared_games(
     return [entry for _, entry in rows]
 
 
-def _fallback_sc_count(summary: MultiplayerGameSummary, power: Power) -> int:
+def _fallback_sc_count(summary: MultiplayerGameSummary, power: PowerId) -> int:
     if not summary.board:
         return 0
     return sum(1 for owner in summary.board.ownership.values() if owner == power)
@@ -114,8 +115,8 @@ def aggregate_career_stats_and_history(
     units_destroyed = 0
     foreign_supports_given = 0
     foreign_supports_received = 0
-    power_counts: Counter[Power] = Counter()
-    power_wins: Counter[Power] = Counter()
+    power_counts: Counter[PowerId] = Counter()
+    power_wins: Counter[PowerId] = Counter()
 
     history_rows: list[tuple[float, HistoricalGameEntry]] = []
 
@@ -170,7 +171,7 @@ def aggregate_career_stats_and_history(
             entry = HistoricalGameEntry(
                 game_id=summary.game_id,
                 name=summary.name,
-                map_name="Europe 1901",
+                map_name=get_topology(summary.map_id).manifest.name,
                 power=pwr,
                 final_sc_count=final_scs,
                 result=result,
@@ -183,12 +184,17 @@ def aggregate_career_stats_and_history(
             sort_ts = _when_ts(summary.completed_at or summary.last_moved_at or summary.created_at)
             history_rows.append((-sort_ts, entry))
 
-    favorite_nation: Power | None = None
+    favorite_nation: PowerId | None = None
     favorite_nation_games = 0
     if power_counts:
+        power_order = list(get_topology(DEFAULT_MAP_ID).powers)
         favorite_nation = max(
             power_counts.keys(),
-            key=lambda p: (power_counts[p], power_wins[p], -list(Power).index(p)),
+            key=lambda p: (
+                power_counts[p],
+                power_wins[p],
+                -(power_order.index(p) if p in power_order else len(power_order)),
+            ),
         )
         favorite_nation_games = power_counts[favorite_nation]
 

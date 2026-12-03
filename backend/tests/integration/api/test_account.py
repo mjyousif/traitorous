@@ -4,7 +4,6 @@ import asyncio
 from unittest.mock import AsyncMock
 
 import pytest
-from domain.board import Power
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from main import app
 from starlette.testclient import TestClient
@@ -116,13 +115,13 @@ def test_hydrate_summary_profiles_resolves_registered_names(clean_profiles):
             "ITALY": GameParticipant(
                 user_id="u1",
                 display_name="OldName",
-                power=Power.ITALY,
+                power="ITALY",
                 joined_at="2026-01-01T00:00:00Z",
             ),
             "AUSTRIA": GameParticipant(
                 user_id="guest_1",
                 display_name="GuestPlayer",
-                power=Power.AUSTRIA,
+                power="AUSTRIA",
                 joined_at="2026-01-01T00:00:00Z",
             ),
         },
@@ -139,13 +138,13 @@ def test_normalized_participant_rpc_and_summary_strip_uuid_display_name(clean_pr
     france_part = GameParticipant(
         user_id=uid,
         display_name="Talleyrand",
-        power=Power.FRANCE,
+        power="FRANCE",
         joined_at="2026-01-01T00:00:00Z",
     )
     italy_part = GameParticipant(
         user_id="guest",
         display_name="GuestPlayer",
-        power=Power.ITALY,
+        power="ITALY",
         joined_at="2026-01-01T00:00:00Z",
     )
 
@@ -221,7 +220,7 @@ def test_update_account_profile_does_not_overwrite_summary_created_by(monkeypatc
             "FRANCE": GameParticipant(
                 user_id=uid,
                 display_name="OldName",
-                power=Power.FRANCE,
+                power="FRANCE",
                 joined_at="2026-01-01T00:00:00Z",
             )
         },
@@ -255,7 +254,7 @@ def test_update_account_profile_skips_redundant_game_db_write_for_uuid(clean_pro
 
     uid = "55555555-5555-5555-5555-555555555555"
     gid = "g_uuid_no_rewrite"
-    GAMES[gid] = build_scenario("standard_1901", Power.FRANCE, gid)
+    GAMES[gid] = build_scenario("standard_1901", "FRANCE", gid)
     GAME_SUMMARIES[gid] = MultiplayerGameSummary(
         game_id=gid,
         name="UUID Rename Test",
@@ -266,7 +265,7 @@ def test_update_account_profile_skips_redundant_game_db_write_for_uuid(clean_pro
             "FRANCE": GameParticipant(
                 user_id=uid,
                 display_name="OldName",
-                power=Power.FRANCE,
+                power="FRANCE",
                 joined_at="2026-01-01T00:00:00Z",
             )
         },

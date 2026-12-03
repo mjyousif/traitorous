@@ -5,7 +5,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import (
     BoardPreview,
     GameState,
@@ -16,6 +16,7 @@ from domain.game_state import (
 from domain.ids import DEFAULT_GAME_ID
 from engine.adjudicator.territory import displayed_owners
 from engine.reachability import compute_unit_options
+from engine.topology.registry import get_topology
 from fastapi import HTTPException, status
 from storage import supabase
 from storage.phases import (
@@ -59,7 +60,7 @@ GAME_SUMMARIES: dict[str, MultiplayerGameSummary] = {}
 GAME_PASSCODES: dict[str, str] = {}
 UNSAVED_GAMES: set[str] = set()
 SAVES_RUNNING: dict[str, bool] = {}
-PRIVATE_SANDBOXES: dict[str, tuple[str, Power]] = {}
+PRIVATE_SANDBOXES: dict[str, tuple[str, PowerId]] = {}
 PRIVATE_SANDBOX_TURNS: dict[str, tuple[str, int, str]] = {}
 # Preserves a solo/saved sandbox's hypothetical branch for the current real turn across exit/re-enter.
 SANDBOX_BRANCHES: dict[str, tuple[tuple[str, int, str], GameState, list[GameState]]] = {}
@@ -74,8 +75,8 @@ def _participants_signature(
 ) -> tuple[Any, ...]:
     if summary is None:
         return ()
-    finalized = frozenset(p.value for p in state.finalized_powers)
-    surrendered = tuple(sorted(p.value for p in state.surrendered_powers))
+    finalized = frozenset(state.finalized_powers)
+    surrendered = tuple(sorted(state.surrendered_powers))
     seats = tuple(
         (
             pwr,
@@ -103,7 +104,7 @@ def init_default_game() -> None:
     if DEFAULT_GAME_ID not in GAMES:
         from scenarios.presets import build_scenario
 
-        GAMES[DEFAULT_GAME_ID] = build_scenario("standard_1901", Power.FRANCE, DEFAULT_GAME_ID)
+        GAMES[DEFAULT_GAME_ID] = build_scenario("standard_1901", "FRANCE", DEFAULT_GAME_ID)
 
 
 init_default_game()
@@ -211,14 +212,16 @@ def clear_ephemeral_sandboxes_for(game_id: str) -> None:
 def sync_summary(game_id: str) -> None:
     if game_id in GAME_SUMMARIES and game_id in GAMES:
         st = GAMES[game_id]
+        topo = get_topology(st.map_id)
         summary = GAME_SUMMARIES[game_id]
+        summary.map_id = st.map_id
         summary.season = st.season
         summary.year = st.year
         summary.phase = st.phase
         summary.finalized_powers = list(st.finalized_powers)
         summary.surrendered_powers = list(st.surrendered_powers)
         summary.board = BoardPreview(
-            ownership=displayed_owners(st.ownership),
+            ownership=displayed_owners(st.ownership, topology=topo),
             units=[
                 PreviewUnit(
                     power=u.power, unit_type=u.unit_type, province=u.province, coast=u.coast
@@ -314,7 +317,12 @@ def cache_loaded_game(game_id: str, loaded: LoadedGame) -> GameState:
 
     # Options are never saved (see DERIVED_STATE_FIELDS), so rebuild them from the board.
     state.unit_options = compute_unit_options(
-        state.units, state.orders, state.phase, retreats=state.retreats, winner=state.winner
+        state.units,
+        state.orders,
+        state.phase,
+        retreats=state.retreats,
+        winner=state.winner,
+        topology=get_topology(state.map_id),
     )
     GAMES[game_id] = state
     if summary:

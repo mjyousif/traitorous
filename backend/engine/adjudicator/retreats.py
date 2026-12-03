@@ -13,7 +13,7 @@ def build_retreat_orders(
     for u in units:
         if not u.is_dislodged:
             continue
-        p_name = u.power.value if hasattr(u.power, "value") else str(u.power)
+        p_name = u.power
         ord_obj = orders.get(u.id)
         if ord_obj and ord_obj.order_type == OrderType.RETREAT and ord_obj.target:
             d_str = order_to_diplomacy_str(ord_obj, units_by_prov)
@@ -75,7 +75,7 @@ def resolve_retreats(ctx: ResolutionContext) -> None:
             # Verify unit is now present at target in engine_regular_by_pwr
             matched_coast = ord_obj.target_coast if ord_obj else None
             landed = False
-            for ut, bp, cst in engine_regular_by_pwr.get(u.power.value, []):
+            for ut, bp, cst in engine_regular_by_pwr.get(u.power, []):
                 if ut == u.unit_type.value and bp == target:
                     landed = True
                     if cst:
@@ -96,7 +96,7 @@ def resolve_retreats(ctx: ResolutionContext) -> None:
                 used_unit_ids.add(u.id)
                 reason = f"Retreated safely to {p_name_fn(target)}."
                 summary.append(
-                    f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} retreated to {p_name_fn(target)}."
+                    f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} retreated to {p_name_fn(target)}."
                 )
                 resolutions[u.id] = OrderResolution(
                     unit_id=u.id,
@@ -110,12 +110,12 @@ def resolve_retreats(ctx: ResolutionContext) -> None:
                 if bounced:
                     reason = f"Retreat to {p_name_fn(target)} bounced — unit disbanded!"
                     summary.append(
-                        f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} bounced retreating to {p_name_fn(target)} and was disbanded."
+                        f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} bounced retreating to {p_name_fn(target)} and was disbanded."
                     )
                 else:
                     reason = f"Invalid retreat to {p_name_fn(target)} — unit disbanded!"
                     summary.append(
-                        f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} failed to retreat and was disbanded."
+                        f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} failed to retreat and was disbanded."
                     )
                 resolutions[u.id] = OrderResolution(
                     unit_id=u.id,
@@ -129,7 +129,7 @@ def resolve_retreats(ctx: ResolutionContext) -> None:
         else:
             reason = f"Disbanded dislodged {u.unit_type.value} in {p_name_fn(u.province)}."
             summary.append(
-                f"[{u.power.value}] Dislodged {u.unit_type.value} {p_name_fn(u.province)} was disbanded."
+                f"[{u.power}] Dislodged {u.unit_type.value} {p_name_fn(u.province)} was disbanded."
             )
             resolutions[u.id] = OrderResolution(
                 unit_id=u.id,

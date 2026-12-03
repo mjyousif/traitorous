@@ -1,6 +1,6 @@
 """What happens to what nobody ordered: missed retreats disband, missed builds are waived, missed disbands still happen."""
 
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.orders import OrderType
 from engine.order_utils import (
     create_default_orders,
@@ -33,7 +33,7 @@ def test_a_dislodged_units_default_order_is_to_disband():
         [
             Unit(
                 id="x",
-                power=Power.FRANCE,
+                power="FRANCE",
                 unit_type=UnitType.ARMY,
                 province="MUN",
                 is_dislodged=True,

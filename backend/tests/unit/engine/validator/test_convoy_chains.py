@@ -1,15 +1,15 @@
 """has_active_convoy_chain: ordered fleets must link the army's coast to its target's, sea by sea."""
 
-from domain.board import Power, Unit, UnitType
+from domain.board import PowerId, Unit, UnitType
 from domain.orders import Order, OrderType
 from engine.validator.convoys import has_active_convoy_chain
 
-ARMY = Unit(id="ENG_A_LON", power=Power.ENGLAND, unit_type=UnitType.ARMY, province="LON")
+ARMY = Unit(id="ENG_A_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON")
 
 
-def fleet(province: str, power: Power = Power.ENGLAND) -> Unit:
+def fleet(province: str, power: PowerId = "ENGLAND") -> Unit:
     return Unit(
-        id=f"{power.value[:3]}_F_{province}",
+        id=f"{power[:3]}_F_{province}",
         power=power,
         unit_type=UnitType.FLEET,
         province=province,
@@ -81,7 +81,7 @@ def test_a_fleet_in_a_coastal_province_cannot_carry_a_convoy():
 
 def test_another_powers_fleets_can_carry_the_army():
     units, orders = chain("ENG", "WES")
-    french = fleet("MAO", Power.FRANCE)
+    french = fleet("MAO", "FRANCE")
     units.append(french)
     orders[french.id] = convoy(french)
     assert has_active_convoy_chain("LON", "TUN", units, orders)

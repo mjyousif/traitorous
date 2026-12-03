@@ -4,7 +4,7 @@ Two players, Alice (France) and Bob (Germany), each try to see the other's plans
 """
 
 import pytest
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
 from domain.issues import IssueCode, IssueSeverity, ValidationIssue
 from domain.orders import Order, OrderType
@@ -25,7 +25,7 @@ ALICE = AuthUser(user_id="00000000-0000-0000-0000-00000000a11c")
 BOB = AuthUser(user_id="00000000-0000-0000-0000-000000000b0b")
 
 
-def seat(user: AuthUser, power: Power, name: str = "Envoy") -> GameParticipant:
+def seat(user: AuthUser, power: PowerId, name: str = "Envoy") -> GameParticipant:
     return GameParticipant(user_id=user.user_id, display_name=name, power=power, joined_at="t")
 
 
@@ -36,12 +36,12 @@ def summary(*seats: GameParticipant, is_sandbox: bool = False) -> MultiplayerGam
         status="active" if len(seats) > 1 else "waiting",
         created_by="alice@test.com",
         created_at="t",
-        participants={s.power.value: s for s in seats},
+        participants={s.power: s for s in seats},
         is_sandbox=is_sandbox,
     )
 
 
-def plan(power: Power, unit_id: str, origin: str, target: str) -> Order:
+def plan(power: PowerId, unit_id: str, origin: str, target: str) -> Order:
     return Order(
         unit_id=unit_id,
         power=power,
@@ -53,9 +53,9 @@ def plan(power: Power, unit_id: str, origin: str, target: str) -> Order:
     )
 
 
-def issue(power: Power) -> ValidationIssue:
+def issue(power: PowerId) -> ValidationIssue:
     return ValidationIssue(
-        id=f"issue_{power.value}",
+        id=f"issue_{power}",
         severity=IssueSeverity.WARNING,
         code=IssueCode.SELF_BOUNCE,
         title="t",
@@ -70,8 +70,8 @@ def issue(power: Power) -> ValidationIssue:
 def game():
     units = get_initial_1901_units()
     orders = create_default_orders(units)
-    orders["FRA_A_PAR"] = plan(Power.FRANCE, "FRA_A_PAR", "PAR", "BUR")
-    orders["GER_A_MUN"] = plan(Power.GERMANY, "GER_A_MUN", "MUN", "BUR")
+    orders["FRA_A_PAR"] = plan("FRANCE", "FRA_A_PAR", "PAR", "BUR")
+    orders["GER_A_MUN"] = plan("GERMANY", "GER_A_MUN", "MUN", "BUR")
     ownership = get_initial_ownership()
     g = GameState(
         game_id=GID,
@@ -81,18 +81,18 @@ def game():
         units=units,
         orders=orders,
         ownership=ownership,
-        issues=[issue(Power.FRANCE), issue(Power.GERMANY)],
+        issues=[issue("FRANCE"), issue("GERMANY")],
         preview=adjudicate_turn(units, orders, ownership),
     )
-    GAME_SUMMARIES[GID] = summary(seat(ALICE, Power.FRANCE), seat(BOB, Power.GERMANY))
+    GAME_SUMMARIES[GID] = summary(seat(ALICE, "FRANCE"), seat(BOB, "GERMANY"))
     yield g
     GAME_SUMMARIES.pop(GID, None)
 
 
 def test_each_player_sees_their_own_plan_and_only_holds_for_the_other(game):
     for viewer, mine, theirs in (
-        (Power.FRANCE, "FRA_A_PAR", "GER_A_MUN"),
-        (Power.GERMANY, "GER_A_MUN", "FRA_A_PAR"),
+        ("FRANCE", "FRA_A_PAR", "GER_A_MUN"),
+        ("GERMANY", "GER_A_MUN", "FRA_A_PAR"),
     ):
         seen = sanitize_game_state_for_viewer(game, viewer)
         assert seen.orders[mine].target == "BUR"
@@ -111,60 +111,60 @@ def test_the_turn_preview_is_rebuilt_from_what_the_viewer_may_see(game):
     # The real preview has the two armies bouncing in Burgundy. France's preview must not, or it
     # would give away that Germany is moving there.
     assert game.preview.resolutions["FRA_A_PAR"].bounced
-    seen = sanitize_game_state_for_viewer(game, Power.FRANCE)
+    seen = sanitize_game_state_for_viewer(game, "FRANCE")
     assert not seen.preview.resolutions["FRA_A_PAR"].bounced
     assert seen.preview.resolutions["GER_A_MUN"].order_type == OrderType.HOLD
 
 
 def test_masking_leaves_the_real_game_untouched(game):
-    sanitize_game_state_for_viewer(game, Power.FRANCE)
+    sanitize_game_state_for_viewer(game, "FRANCE")
     assert game.orders["GER_A_MUN"].target == "BUR"
     assert len(game.issues) == 2
 
 
 def test_a_lone_player_in_a_waiting_match_is_still_masked(game):
-    GAME_SUMMARIES[GID] = summary(seat(ALICE, Power.FRANCE))
+    GAME_SUMMARIES[GID] = summary(seat(ALICE, "FRANCE"))
     seen = sanitize_game_state_for_viewer(game, None)
     assert seen.orders["FRA_A_PAR"].order_type == OrderType.HOLD
 
 
 def test_orders_are_public_once_the_game_is_won(game):
-    game.winner = Power.FRANCE
+    game.winner = "FRANCE"
     assert sanitize_game_state_for_viewer(game, None) is game
 
 
 def test_solo_and_saved_sandboxes_are_not_masked(game):
     GAME_SUMMARIES.pop(GID)
     assert sanitize_game_state_for_viewer(game, None) is game
-    GAME_SUMMARIES[GID] = summary(seat(ALICE, Power.FRANCE), is_sandbox=True)
+    GAME_SUMMARIES[GID] = summary(seat(ALICE, "FRANCE"), is_sandbox=True)
     assert sanitize_game_state_for_viewer(game, None) is game
 
 
 def test_a_player_can_only_claim_their_own_seat(game):
-    assert viewer_power_for(GID, ALICE) == Power.FRANCE
-    assert viewer_power_for(GID, BOB) == Power.GERMANY
+    assert viewer_power_for(GID, ALICE) == "FRANCE"
+    assert viewer_power_for(GID, BOB) == "GERMANY"
     # Naming the other seat gets you nothing more than your own.
-    assert viewer_power_for(GID, BOB, Power.FRANCE) == Power.GERMANY
-    assert viewer_power_for(GID, ALICE, Power.GERMANY) == Power.FRANCE
+    assert viewer_power_for(GID, BOB, "FRANCE") == "GERMANY"
+    assert viewer_power_for(GID, ALICE, "GERMANY") == "FRANCE"
     stranger = AuthUser(user_id="00000000-0000-0000-0000-0000000ca201")
-    assert viewer_power_for(GID, stranger, Power.FRANCE) is None
+    assert viewer_power_for(GID, stranger, "FRANCE") is None
     # A signed-out caller cannot claim an account's seat.
-    assert viewer_power_for(GID, None, Power.FRANCE) is None
+    assert viewer_power_for(GID, None, "FRANCE") is None
 
 
 def test_a_guest_seat_is_open_to_a_signed_out_caller():
-    guest = GameParticipant(user_id="guest_123", display_name="g", power=Power.ITALY, joined_at="t")
+    guest = GameParticipant(user_id="guest_123", display_name="g", power="ITALY", joined_at="t")
     s = summary(guest)
-    assert caller_holds_seat(s, Power.ITALY, None)
-    assert not caller_holds_seat(s, Power.FRANCE, None)
+    assert caller_holds_seat(s, "ITALY", None)
+    assert not caller_holds_seat(s, "FRANCE", None)
 
 
 def test_the_seat_matches_by_user_id_only(game):
     same_id = AuthUser(user_id=ALICE.user_id)
     different_id = AuthUser(user_id="another-id")
-    assert caller_holds_seat(GAME_SUMMARIES[GID], Power.FRANCE, same_id)
-    assert not caller_holds_seat(GAME_SUMMARIES[GID], Power.FRANCE, different_id)
-    assert not caller_holds_seat(GAME_SUMMARIES[GID], Power.GERMANY, same_id)
+    assert caller_holds_seat(GAME_SUMMARIES[GID], "FRANCE", same_id)
+    assert not caller_holds_seat(GAME_SUMMARIES[GID], "FRANCE", different_id)
+    assert not caller_holds_seat(GAME_SUMMARIES[GID], "GERMANY", same_id)
 
 
 def test_secret_foreign_convoy_in_single_or_mixed_chain_never_turns_active(game):
@@ -174,21 +174,21 @@ def test_secret_foreign_convoy_in_single_or_mixed_chain_never_turns_active(game)
     from engine.order_utils import refresh_diagnostics_and_simulation
 
     game.units = [
-        Unit(id="FRA_A_PIC", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PIC"),
-        Unit(id="FRA_F_MAO", power=Power.FRANCE, unit_type=UnitType.FLEET, province="MAO"),
-        Unit(id="GER_F_ENG", power=Power.GERMANY, unit_type=UnitType.FLEET, province="ENG"),
+        Unit(id="FRA_A_PIC", power="FRANCE", unit_type=UnitType.ARMY, province="PIC"),
+        Unit(id="FRA_F_MAO", power="FRANCE", unit_type=UnitType.FLEET, province="MAO"),
+        Unit(id="GER_F_ENG", power="GERMANY", unit_type=UnitType.FLEET, province="ENG"),
     ]
     game.orders = {
         "FRA_A_PIC": Order(
             unit_id="FRA_A_PIC",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PIC",
             order_type=OrderType.HOLD,
         ),
         "FRA_F_MAO": Order(
             unit_id="FRA_F_MAO",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="MAO",
             order_type=OrderType.CONVOY,
@@ -198,7 +198,7 @@ def test_secret_foreign_convoy_in_single_or_mixed_chain_never_turns_active(game)
         ),
         "GER_F_ENG": Order(
             unit_id="GER_F_ENG",
-            power=Power.GERMANY,
+            power="GERMANY",
             unit_type=UnitType.FLEET,
             origin="ENG",
             order_type=OrderType.CONVOY,
@@ -213,7 +213,7 @@ def test_secret_foreign_convoy_in_single_or_mixed_chain_never_turns_active(game)
     assert "SPA" in game.unit_options["FRA_A_PIC"].potential_convoys
 
     # Masked for France: Germany's secret F ENG C A PIC -> SPA stays hidden and SPA stays potential
-    seen_fra = sanitize_game_state_for_viewer(game, Power.FRANCE)
+    seen_fra = sanitize_game_state_for_viewer(game, "FRANCE")
     assert seen_fra.unit_options["FRA_A_PIC"].active_convoys == []
     assert "SPA" in seen_fra.unit_options["FRA_A_PIC"].potential_convoys
     assert "SPA" in seen_fra.unit_options["FRA_F_MAO"].convoy_targets["PIC"].chained
@@ -229,7 +229,7 @@ def test_sanitize_summary_strips_all_emails_without_mutating_store(game):
     try:
         sanitized = sanitize_summary_for_viewer(raw)
         assert sanitized.created_by == "AliceDisplay"
-        assert sanitized.participants[Power.FRANCE.value].display_name == "AliceDisplay"
+        assert sanitized.participants["FRANCE"].display_name == "AliceDisplay"
         assert "@" not in sanitized.model_dump_json()
         assert "alice@test.com" in raw.created_by
     finally:
@@ -252,7 +252,7 @@ def test_sanitize_game_state_scrubs_email_from_admin_log_actor_to_envoy(game):
             acknowledged_by=[],
         )
     ]
-    seen = sanitize_game_state_for_viewer(game, Power.GERMANY)
+    seen = sanitize_game_state_for_viewer(game, "GERMANY")
     assert seen.admin_log[0].actor == "Envoy"
     assert seen.admin_log[0].actor_id is None
     assert "alice" not in seen.admin_log[0].actor
@@ -271,10 +271,10 @@ def test_resolve_host_name_and_sanitize_summary_prefer_profile_names_and_fallbac
         creator_id=uid,
         created_at="2026-11-13T00:00:00Z",
         participants={
-            Power.FRANCE.value: GameParticipant(
+            "FRANCE": GameParticipant(
                 user_id=uid,
                 display_name="secret@example.com",
-                power=Power.FRANCE,
+                power="FRANCE",
                 joined_at="2026-11-13T00:00:00Z",
             )
         },
@@ -285,14 +285,14 @@ def test_resolve_host_name_and_sanitize_summary_prefer_profile_names_and_fallbac
         assert resolve_host_name(summary) == "Envoy"
         no_profile = sanitize_summary_for_viewer(summary)
         assert no_profile.created_by == "Envoy"
-        assert no_profile.participants[Power.FRANCE.value].display_name == "Envoy"
+        assert no_profile.participants["FRANCE"].display_name == "Envoy"
         assert "secret" not in no_profile.model_dump_json()
 
         PROFILE_NAMES[uid] = "Freetvs"
         assert resolve_host_name(summary) == "Freetvs"
         with_profile = sanitize_summary_for_viewer(summary)
         assert with_profile.created_by == "Freetvs"
-        assert with_profile.participants[Power.FRANCE.value].display_name == "Freetvs"
+        assert with_profile.participants["FRANCE"].display_name == "Freetvs"
     finally:
         PROFILE_NAMES.pop(uid, None)
 
@@ -310,14 +310,14 @@ def test_require_seat_holder_enforces_account_and_guest_ownership():
         name="Seat Holder",
         created_at="2026-11-13T00:00:00Z",
         participants={
-            Power.FRANCE.value: GameParticipant(
+            "FRANCE": GameParticipant(
                 user_id=uid_alice,
-                power=Power.FRANCE,
+                power="FRANCE",
                 joined_at="2026-11-13T00:00:00Z",
             ),
-            Power.GERMANY.value: GameParticipant(
+            "GERMANY": GameParticipant(
                 user_id="guest_germany",
-                power=Power.GERMANY,
+                power="GERMANY",
                 joined_at="2026-11-13T00:00:00Z",
             ),
         },
@@ -326,21 +326,21 @@ def test_require_seat_holder_enforces_account_and_guest_ownership():
     bob = AuthUser(user_id=uid_bob, is_authenticated=True)
 
     # Empty summary or unclaimed seat passes
-    require_seat_holder(None, Power.FRANCE, None)
-    require_seat_holder(summary, Power.ENGLAND, bob)
+    require_seat_holder(None, "FRANCE", None)
+    require_seat_holder(summary, "ENGLAND", bob)
 
     # Authenticated owner passes; rival gets 403; unauthenticated gets 401 with custom verb
-    require_seat_holder(summary, Power.FRANCE, alice)
+    require_seat_holder(summary, "FRANCE", alice)
     with pytest.raises(HTTPException) as exc_403:
-        require_seat_holder(summary, Power.FRANCE, bob)
+        require_seat_holder(summary, "FRANCE", bob)
     assert exc_403.value.status_code == 403
     with pytest.raises(HTTPException) as exc_401:
-        require_seat_holder(summary, Power.FRANCE, None, action="vacate FRANCE")
+        require_seat_holder(summary, "FRANCE", None, action="vacate FRANCE")
     assert exc_401.value.status_code == 401
     assert "vacate FRANCE" in exc_401.value.detail
 
     # Guest seat matches guest_user_id and refuses mismatched guest_user_id
-    require_seat_holder(summary, Power.GERMANY, None, guest_user_id="guest_germany")
+    require_seat_holder(summary, "GERMANY", None, guest_user_id="guest_germany")
     with pytest.raises(HTTPException) as exc_guest:
-        require_seat_holder(summary, Power.GERMANY, None, guest_user_id="guest_other")
+        require_seat_holder(summary, "GERMANY", None, guest_user_id="guest_other")
     assert exc_guest.value.status_code == 403

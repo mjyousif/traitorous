@@ -1,20 +1,24 @@
 """Pure campaign statistics and War Ledger aggregation from resolved turn history."""
 
 from collections import defaultdict
+from collections.abc import Sequence
 
-from domain.board import Power, Unit, UnitType
+from domain.board import PowerId, Unit, UnitType, validate_power_id
 from domain.game_state import GameState
 from domain.orders import Order, OrderResolution, OrderType, SimulationResult
 from domain.press import PressMessage
 from domain.stats import CampaignAward, CampaignStatsResponse, PowerStats, SCTimelinePoint
 from engine.adjudicator.resolver import adjudicate_turn, compute_current_builds
 from engine.adjudicator.territory import supply_center_owners
+from engine.topology.board import BoardTopology
+from engine.topology.registry import get_topology
 
 
-def _count_scs(sc_owners: dict[str, Power]) -> dict[Power, int]:
-    counts: dict[Power, int] = {p: 0 for p in Power}
+def _count_scs(sc_owners: dict[str, PowerId], powers: Sequence[PowerId]) -> dict[PowerId, int]:
+    counts: dict[PowerId, int] = {p: 0 for p in powers}
     for owner in sc_owners.values():
-        counts[owner] += 1
+        if owner in counts:
+            counts[owner] += 1
     return counts
 
 
@@ -26,7 +30,7 @@ def _record_timeline_point(
     timeline: list[SCTimelinePoint],
     season: str,
     year: int,
-    counts: dict[Power, int],
+    counts: dict[PowerId, int],
     *,
     is_winner_turn: bool = False,
 ) -> None:
@@ -68,16 +72,17 @@ def _record_timeline_point(
 def _accumulate_movement_stats(
     snap: GameState,
     resolution: SimulationResult,
-    stats: dict[Power, PowerStats],
-    support_matrix: dict[Power, dict[Power, int]],
-    attack_matrix: dict[Power, dict[Power, int]],
+    stats: dict[PowerId, PowerStats],
+    support_matrix: dict[PowerId, dict[PowerId, int]],
+    attack_matrix: dict[PowerId, dict[PowerId, int]],
+    topology: BoardTopology,
 ) -> None:
     regular_units = [u for u in snap.units if not u.is_dislodged]
     units_by_prov = {u.province: u for u in regular_units}
-    snap_sc_owners = supply_center_owners(snap.ownership)
+    snap_sc_owners = supply_center_owners(snap.ownership, topology=topology)
     surviving_dislodged_ids = {nu.id for nu in resolution.new_units if nu.is_dislodged}
 
-    bounced_by_power_target: dict[tuple[Power, str], int] = defaultdict(int)
+    bounced_by_power_target: dict[tuple[PowerId, str], int] = defaultdict(int)
     succeeded_targets: set[str] = set()
     move_orders_into: dict[str, list[tuple[Unit, Order, OrderResolution | None]]] = defaultdict(
         list
@@ -140,7 +145,7 @@ def _accumulate_movement_stats(
         sup_res = resolution.resolutions.get(sup_u.id)
         if not sup_ord or sup_ord.order_type != OrderType.SUPPORT or not (sup_res and sup_res.cut):
             continue
-        seen_cutters: set[Power] = set()
+        seen_cutters: set[PowerId] = set()
         for atk_u, _atk_ord, atk_res in move_orders_into.get(sup_u.province, []):
             if atk_u.power == sup_u.power or atk_u.power in seen_cutters:
                 continue
@@ -157,7 +162,7 @@ def _accumulate_movement_stats(
 def _accumulate_retreat_stats(
     snap: GameState,
     resolution: SimulationResult,
-    stats: dict[Power, PowerStats],
+    stats: dict[PowerId, PowerStats],
 ) -> None:
     for u in snap.units:
         if not u.is_dislodged:
@@ -171,10 +176,11 @@ def _accumulate_retreat_stats(
 def _accumulate_adjustment_stats(
     snap: GameState,
     resolution: SimulationResult,
-    stats: dict[Power, PowerStats],
+    stats: dict[PowerId, PowerStats],
+    topology: BoardTopology,
 ) -> None:
     new_units_by_pwr_prov = {(nu.power, nu.province): nu for nu in resolution.new_units}
-    builds_by_power: dict[Power, int] = defaultdict(int)
+    builds_by_power: dict[PowerId, int] = defaultdict(int)
 
     for res_id, res in resolution.resolutions.items():
         if res.order_type != OrderType.BUILD or not res.succeeded:
@@ -204,14 +210,14 @@ def _accumulate_adjustment_stats(
     builds_info = (
         snap.builds
         if snap.builds is not None
-        else compute_current_builds(snap.units, snap.ownership, snap.year)
+        else compute_current_builds(snap.units, snap.ownership, snap.year, topology=topology)
     )
     for p_key, b_info in builds_info.items():
         try:
-            pwr = Power(p_key)
+            pwr = validate_power_id(p_key)
         except ValueError:
             continue
-        if not isinstance(b_info, dict):
+        if pwr not in stats or not isinstance(b_info, dict):
             continue
         count = int(b_info.get("count", 0))
         homes = b_info.get("homes", [])
@@ -220,7 +226,10 @@ def _accumulate_adjustment_stats(
             stats[pwr].builds_waived += max(0, max_b - builds_by_power.get(pwr, 0))
 
 
-def _compute_awards(stats: dict[Power, PowerStats]) -> list[CampaignAward]:
+def _compute_awards(
+    stats: dict[PowerId, PowerStats],
+    powers_ordered: Sequence[PowerId],
+) -> list[CampaignAward]:
     award_specs = [
         (
             "kingmaker",
@@ -283,10 +292,9 @@ def _compute_awards(stats: dict[Power, PowerStats]) -> list[CampaignAward]:
     ]
 
     awards: list[CampaignAward] = []
-    powers_ordered = list(Power)
 
-    def _pick_leader(metric_fn) -> tuple[Power, int] | None:
-        best_power: Power | None = None
+    def _pick_leader(metric_fn) -> tuple[PowerId, int] | None:
+        best_power: PowerId | None = None
         best_val = 0
         for p in powers_ordered:
             val = metric_fn(stats[p])
@@ -336,7 +344,7 @@ def _compute_awards(stats: dict[Power, PowerStats]) -> list[CampaignAward]:
 def compute_campaign_stats(
     history: list[GameState],
     current_state: GameState,
-    player_names: dict[Power, str] | None = None,
+    player_names: dict[PowerId, str] | None = None,
     press_messages: list[PressMessage] | None = None,
 ) -> CampaignStatsResponse:
     """Compute campaign statistics solely from resolved `history` and public `current_state`.
@@ -344,17 +352,19 @@ def compute_campaign_stats(
     Never inspects `current_state.orders`, `preview`, `issues`, or `unit_options` so live
     unresolved turn orders are never leaked.
     """
+    topo = get_topology(current_state.map_id)
+    powers = topo.powers
     names = player_names or {}
-    stats: dict[Power, PowerStats] = {
-        p: PowerStats(power=p, player_name=names.get(p)) for p in Power
+    stats: dict[PowerId, PowerStats] = {
+        p: PowerStats(power=p, player_name=names.get(p)) for p in powers
     }
-    support_matrix: dict[Power, dict[Power, int]] = {p: {q: 0 for q in Power} for p in Power}
-    attack_matrix: dict[Power, dict[Power, int]] = {p: {q: 0 for q in Power} for p in Power}
+    support_matrix: dict[PowerId, dict[PowerId, int]] = {p: {q: 0 for q in powers} for p in powers}
+    attack_matrix: dict[PowerId, dict[PowerId, int]] = {p: {q: 0 for q in powers} for p in powers}
 
     initial_ownership = history[0].ownership if history else current_state.ownership
-    prev_sc_owners = supply_center_owners(initial_ownership)
-    prev_counts = _count_scs(prev_sc_owners)
-    for p in Power:
+    prev_sc_owners = supply_center_owners(initial_ownership, topology=topo)
+    prev_counts = _count_scs(prev_sc_owners, powers)
+    for p in powers:
         stats[p].peak_scs = prev_counts[p]
 
     init_season = history[0].season if history else current_state.season
@@ -364,6 +374,7 @@ def compute_campaign_stats(
 
     turns_resolved = 0
     for snap in history:
+        snap_topo = get_topology(snap.map_id) if snap.map_id != topo.map_id else topo
         if snap.phase == "Admin" and snap.admin_resolution is not None:
             resolution = snap.admin_resolution
         else:
@@ -376,28 +387,31 @@ def compute_campaign_stats(
                 snap.year,
                 snap.phase,
                 retreats=snap.retreats,
+                topology=snap_topo,
             )
             if snap.phase == "Movement":
-                _accumulate_movement_stats(snap, resolution, stats, support_matrix, attack_matrix)
+                _accumulate_movement_stats(
+                    snap, resolution, stats, support_matrix, attack_matrix, snap_topo
+                )
             elif snap.phase == "Retreats":
                 _accumulate_retreat_stats(snap, resolution, stats)
             elif snap.phase == "Adjustments":
-                _accumulate_adjustment_stats(snap, resolution, stats)
+                _accumulate_adjustment_stats(snap, resolution, stats, snap_topo)
 
-        new_sc_owners = supply_center_owners(resolution.new_ownership)
+        new_sc_owners = supply_center_owners(resolution.new_ownership, topology=snap_topo)
         if snap.phase != "Admin" and new_sc_owners != prev_sc_owners:
             for prov in set(prev_sc_owners.keys()) | set(new_sc_owners.keys()):
                 old_owner = prev_sc_owners.get(prov)
                 new_owner = new_sc_owners.get(prov)
                 if old_owner != new_owner:
-                    if new_owner is not None:
+                    if new_owner is not None and new_owner in stats:
                         stats[new_owner].scs_captured += 1
-                    if old_owner is not None:
+                    if old_owner is not None and old_owner in stats:
                         stats[old_owner].scs_lost += 1
 
         prev_sc_owners = new_sc_owners
-        new_counts = _count_scs(new_sc_owners)
-        for p in Power:
+        new_counts = _count_scs(new_sc_owners, powers)
+        for p in powers:
             if new_counts[p] > stats[p].peak_scs:
                 stats[p].peak_scs = new_counts[p]
 
@@ -409,8 +423,8 @@ def compute_campaign_stats(
             is_winner_turn=bool(resolution.winner),
         )
 
-    current_sc_owners = supply_center_owners(current_state.ownership)
-    current_counts = _count_scs(current_sc_owners)
+    current_sc_owners = supply_center_owners(current_state.ownership, topology=topo)
+    current_counts = _count_scs(current_sc_owners, powers)
     active_unit_powers = {u.power for u in current_state.units if not u.is_dislodged}
     surrendered_set = set(current_state.surrendered_powers)
 
@@ -423,7 +437,7 @@ def compute_campaign_stats(
             is_winner_turn=bool(current_state.winner),
         )
 
-    for p in Power:
+    for p in powers:
         ps = stats[p]
         ps.current_scs = current_counts[p]
         ps.peak_scs = max(ps.peak_scs, ps.current_scs)
@@ -439,7 +453,7 @@ def compute_campaign_stats(
             if msg.sender in stats:
                 stats[msg.sender].press_messages_sent += 1
 
-    awards = _compute_awards(stats)
+    awards = _compute_awards(stats, powers)
 
     return CampaignStatsResponse(
         game_id=current_state.game_id,

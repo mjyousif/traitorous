@@ -79,6 +79,19 @@ echo "--> Building container with Google Cloud Build..."
 SHORT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "dev")
 gcloud builds submit --config=cloudbuild.yaml --substitutions="_SUPABASE_URL=${SUPABASE_URL},_SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY},_SHORT_SHA=${SHORT_SHA},_IMAGE_TAG=${IMAGE_TAG},_REGION=${REGION}" --project "$PROJECT_ID" .
 
+echo "--> Syncing built-in Map Packs to Supabase..."
+if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+  if command -v uv >/dev/null 2>&1; then
+    SUPABASE_URL="$SUPABASE_URL" SUPABASE_SERVICE_ROLE_KEY="$SUPABASE_SERVICE_ROLE_KEY" uv run --no-dev python "$REPO_ROOT/scripts/seed_maps.py"
+  elif [ -x "$REPO_ROOT/.venv/bin/python" ]; then
+    SUPABASE_URL="$SUPABASE_URL" SUPABASE_SERVICE_ROLE_KEY="$SUPABASE_SERVICE_ROLE_KEY" "$REPO_ROOT/.venv/bin/python" "$REPO_ROOT/scripts/seed_maps.py"
+  else
+    SUPABASE_URL="$SUPABASE_URL" SUPABASE_SERVICE_ROLE_KEY="$SUPABASE_SERVICE_ROLE_KEY" python3 "$REPO_ROOT/scripts/seed_maps.py"
+  fi
+else
+  echo "[!] Notice: Supabase URL or service role key not provided; skipping Map Pack sync."
+fi
+
 # --max-instances 1 is required: games live in one process.
 # --timeout 3600 lets a WebSocket stay open for an hour instead of 5 minutes.
 # --cpu-throttling ensures compute charges apply only during active request processing.

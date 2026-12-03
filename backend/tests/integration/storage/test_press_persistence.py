@@ -165,7 +165,6 @@ def test_anonymous_dm_and_group_threads_survive_restart(supabase):
 
 
 def test_press_read_cursors_survive_restart(supabase):
-    from domain.board import Power
 
     gid = _create_game()
     _join(gid, "GERMANY", BOB)
@@ -183,7 +182,7 @@ def test_press_read_cursors_survive_restart(supabase):
     )
     assert r2.status_code == 200
     assert r2.json()["last_read"] == {"public": 1, "FRANCE+GERMANY": 2}
-    assert supabase.press_cursors[gid][Power.GERMANY] == {"public": 1, "FRANCE+GERMANY": 2}
+    assert supabase.press_cursors[gid]["GERMANY"] == {"public": 1, "FRANCE+GERMANY": 2}
 
     _restart_container(gid)
 

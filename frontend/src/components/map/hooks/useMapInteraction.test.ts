@@ -59,7 +59,7 @@ interface Board {
   orders?: Record<string, Order>;
 }
 
-/** The selection and the click state machine, wired the way EuropeMap wires them. */
+/** The selection and the click state machine, wired the way GameMap wires them. */
 function setup(board: Board) {
   const onUpdateOrder = vi.fn<(order: Order) => void>();
   const isPanningRef = { current: false };

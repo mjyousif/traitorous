@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from domain.board import Power
+from domain.board import PowerId
 from pydantic import BaseModel, Field
 
 HistoricalGameResult = Literal["Solo", "Draw", "Survived", "Eliminated", "Surrendered"]
@@ -21,7 +21,7 @@ class CareerStats(BaseModel):
     units_destroyed: int = 0
     foreign_supports_given: int = 0
     foreign_supports_received: int = 0
-    favorite_nation: Power | None = None
+    favorite_nation: PowerId | None = None
     favorite_nation_games: int = 0
 
 
@@ -35,9 +35,9 @@ class SharedGameEntry(BaseModel):
     year: int
     phase: str
     is_private: bool = False
-    viewer_power: Power
-    target_power: Power
-    winner: Power | None = None
+    viewer_power: PowerId
+    target_power: PowerId
+    winner: PowerId | None = None
     outcome: str | None = None
     created_at: str
     completed_at: str | None = None
@@ -49,10 +49,10 @@ class HistoricalGameEntry(BaseModel):
     game_id: str
     name: str
     map_name: str = "Europe 1901"
-    power: Power
+    power: PowerId
     final_sc_count: int = 0
     result: HistoricalGameResult
-    winner: Power | None = None
+    winner: PowerId | None = None
     season: str
     year: int
     completed_at: str | None = None

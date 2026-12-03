@@ -1,4 +1,4 @@
-"""Storage abstraction for loading 4-layer Map Packs (local disk now, DB/object storage later)."""
+"""Storage abstraction for loading 4-layer Map Packs (local disk and Supabase/Object Storage)."""
 
 import json
 import os
@@ -7,9 +7,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
 
+from domain.ids import DEFAULT_MAP_ID as DEFAULT_MAP_ID
 from domain.map_pack import MapManifest, NodeLayer
 
-DEFAULT_MAP_ID = "europe_1901"
 _MAP_ID_PATTERN = re.compile(r"^[a-z0-9_-]+$")
 _ALLOWED_ART_MIME_TYPES: dict[str, str] = {
     ".svg": "image/svg+xml",
@@ -156,6 +156,17 @@ class LocalFileMapStore:
 
 
 @lru_cache(maxsize=1)
-def get_map_store() -> LocalFileMapStore:
-    """Return the singleton MapStore used by topology and API endpoints."""
-    return LocalFileMapStore()
+def get_map_store() -> MapStore:
+    """Return the singleton MapStore selected by `MAP_STORE_BACKEND` (`auto`, `local`, `supabase`)."""
+    backend = os.getenv("MAP_STORE_BACKEND", "auto").strip().lower()
+    local = LocalFileMapStore()
+    if backend == "local":
+        return local
+
+    from storage.supabase_http import is_persistence_enabled
+
+    if backend == "supabase" or (backend == "auto" and is_persistence_enabled()):
+        from storage.supabase_map_store import SupabaseMapStore
+
+        return SupabaseMapStore(fallback=local)
+    return local

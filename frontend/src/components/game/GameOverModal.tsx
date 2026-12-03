@@ -1,7 +1,7 @@
 import { BarChart3, Crown, Eye, Handshake, Home, Table, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import { getPowerMeta } from '../../map/mapPackStore';
+import { getPowerMeta, useMapPack } from '../../map/mapPackStore';
 import type {
   AuthUser,
   CampaignStatsResponse,
@@ -55,6 +55,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   initialStats = null,
   passcode = null,
 }) => {
+  const { manifest } = useMapPack();
   const [activeTab, setActiveTab] = useState<WarLedgerTab>('overview');
   const winner = gameState.winner;
   const { stats, loading } = useCampaignStats(
@@ -71,7 +72,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const winnerMeta = getPowerMeta(winner);
   const winnerPowerName = winnerMeta.shortName;
   const standings = getSupplyCenterCounts(gameState, provinces);
-  const winnerScCount = standings.find((s) => s.power === winner)?.count ?? 18;
+  const winnerScCount =
+    standings.find((s) => s.power === winner)?.count ?? manifest.victoryCenters;
 
   const myParticipant =
     viewMode === 'multiplayer' ? getMyParticipant(summary, authUser) : null;

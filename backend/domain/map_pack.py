@@ -1,10 +1,13 @@
 """Pydantic v2 schemas for the 4-layer Map Pack resource model."""
 
+import re
 from typing import Literal
 
-from domain.board import Power, ProvinceType, UnitType
-from pydantic import BaseModel, ConfigDict, Field
+from domain.board import PowerId, ProvinceType, UnitType
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
+
+_PROVINCE_ID_PATTERN = re.compile(r"^[A-Z0-9]{3}$")
 
 
 class _CamelModel(BaseModel):
@@ -50,7 +53,7 @@ class MapManifest(_CamelModel):
 
 
 class PowerIdentity(_CamelModel):
-    id: Power
+    id: PowerId
     name: str
     short_name: str
     adjective: str
@@ -61,7 +64,7 @@ class ProvinceNodeDef(_CamelModel):
     name: str
     type: ProvinceType
     is_supply_center: bool = False
-    home_power: Power | None = None
+    home_power: PowerId | None = None
     coasts: list[str] = Field(default_factory=list)
     army_adj: list[str] = Field(default_factory=list)
     fleet_adj: dict[str, list[str]] = Field(default_factory=dict)
@@ -69,7 +72,7 @@ class ProvinceNodeDef(_CamelModel):
 
 class StartingUnitDef(_CamelModel):
     id: str
-    power: Power
+    power: PowerId
     unit_type: UnitType
     province: str
     coast: str | None = None
@@ -79,6 +82,37 @@ class NodeLayer(_CamelModel):
     powers: list[PowerIdentity]
     provinces: dict[str, ProvinceNodeDef]
     starting_units: list[StartingUnitDef]
+
+    @model_validator(mode="after")
+    def _validate_consistency(self) -> "NodeLayer":
+        if len(self.powers) < 2:
+            raise ValueError("NodeLayer must declare at least 2 powers.")
+        power_ids: set[str] = set()
+        for power in self.powers:
+            if power.id in power_ids:
+                raise ValueError(f"Duplicate power id '{power.id}' in NodeLayer.")
+            power_ids.add(power.id)
+
+        for key, prov in self.provinces.items():
+            if not _PROVINCE_ID_PATTERN.match(prov.id) or key != prov.id:
+                raise ValueError(
+                    f"Province '{key}' / '{prov.id}' must be a matching 3-char uppercase code."
+                )
+            if prov.home_power is not None and prov.home_power not in power_ids:
+                raise ValueError(
+                    f"Province '{prov.id}' homePower '{prov.home_power}' is not a declared power."
+                )
+
+        for unit in self.starting_units:
+            if unit.power not in power_ids:
+                raise ValueError(
+                    f"Starting unit '{unit.id}' power '{unit.power}' is not a declared power."
+                )
+            if unit.province not in self.provinces:
+                raise ValueError(
+                    f"Starting unit '{unit.id}' references unknown province '{unit.province}'."
+                )
+        return self
 
 
 class ProvinceBorderGeometry(_CamelModel):
@@ -107,6 +141,14 @@ class MapThemeDef(_CamelModel):
     default_fill_opacity: float = 0.48
     default_hover_opacity: float = 0.68
     default_shift_opacity: float = 0.54
+    render_native_borders: bool | None = None
+    border_color: str = "#2f2a24"
+    border_width: float = 1.2
+    sea_border_color: str = "#4b6c80"
+    sea_border_width: float = 1.0
+    sea_border_dasharray: str = "5 4"
+    impassable_stripe_color: str = "#000000"
+    impassable_stripe_opacity: float = 0.14
 
 
 class NameTypographyDef(_CamelModel):
@@ -121,7 +163,8 @@ class PowerStyleDef(_CamelModel):
     fill_color: str
     border_color: str
     light_bg: str
-    flag: ArtLayerRef
+    flag: ArtLayerRef | None = None
+    ui_color: str | None = None
     fill_opacity: float | None = None
     hover_opacity: float | None = None
     shift_opacity: float | None = None
@@ -160,7 +203,7 @@ class CoastTagDef(_CamelModel):
 class StyleLayer(_CamelModel):
     theme: MapThemeDef
     typography: dict[ProvinceType, NameTypographyDef]
-    powers: dict[Power, PowerStyleDef]
+    powers: dict[PowerId, PowerStyleDef]
     provinces: dict[str, ProvinceStyleDef]
     coast_tags: list[CoastTagDef] = Field(default_factory=list)
 
@@ -173,12 +216,12 @@ class OpeningSourceDef(_CamelModel):
 
 class OpeningRelationDef(_CamelModel):
     kind: Literal["against", "with"]
-    power: Power
+    power: PowerId
 
 
 class OpeningDef(_CamelModel):
     id: str
-    power: Power
+    power: PowerId
     name: str
     orders: list[str]
     approach: Literal["standard", "defensive", "flexible", "aggressive", "gambit"]

@@ -2,7 +2,7 @@
 
 import pytest
 from api.admin_utils import compute_admin_orders, record_admin_history_and_log
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.game_state import GameState
 from domain.orders import OrderType
 from storage.store import GAME_HISTORY, GAMES, HISTORY_UNSAVED
@@ -17,12 +17,12 @@ def base_game():
         year=1901,
         phase="Movement",
         units=[
-            Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR"),
-            Unit(id="GER_A_BER", power=Power.GERMANY, unit_type=UnitType.ARMY, province="BER"),
-            Unit(id="ENG_F_LON", power=Power.ENGLAND, unit_type=UnitType.FLEET, province="LON"),
+            Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+            Unit(id="GER_A_BER", power="GERMANY", unit_type=UnitType.ARMY, province="BER"),
+            Unit(id="ENG_F_LON", power="ENGLAND", unit_type=UnitType.FLEET, province="LON"),
         ],
         orders={},
-        ownership={"PAR": Power.FRANCE, "BER": Power.GERMANY, "LON": Power.ENGLAND},
+        ownership={"PAR": "FRANCE", "BER": "GERMANY", "LON": "ENGLAND"},
         admin_log=[],
     )
     GAMES[gid] = st
@@ -36,13 +36,13 @@ def base_game():
 
 def test_compute_admin_orders_diff():
     baseline = [
-        Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR"),
-        Unit(id="GER_A_BER", power=Power.GERMANY, unit_type=UnitType.ARMY, province="BER"),
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="GER_A_BER", power="GERMANY", unit_type=UnitType.ARMY, province="BER"),
     ]
     # Current: FRA_A_PAR was destroyed; GER_A_BER moved to MUN; RUS_A_MOS was spawned
     current = [
-        Unit(id="GER_A_BER", power=Power.GERMANY, unit_type=UnitType.ARMY, province="MUN"),
-        Unit(id="RUS_A_MOS", power=Power.RUSSIA, unit_type=UnitType.ARMY, province="MOS"),
+        Unit(id="GER_A_BER", power="GERMANY", unit_type=UnitType.ARMY, province="MUN"),
+        Unit(id="RUS_A_MOS", power="RUSSIA", unit_type=UnitType.ARMY, province="MOS"),
     ]
 
     orders = compute_admin_orders(baseline, current)
@@ -57,7 +57,7 @@ def test_compute_admin_orders_diff():
     assert build_key in orders
     assert orders[build_key].order_type == OrderType.BUILD
     assert orders[build_key].origin == "MOS"
-    assert orders[build_key].power == Power.RUSSIA
+    assert orders[build_key].power == "RUSSIA"
 
     # 3. Teleported unit has MOVE from BER to MUN
     assert "GER_A_BER" in orders

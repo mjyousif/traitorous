@@ -3,7 +3,7 @@
 import time
 
 from api.admin_utils import create_admin_log_entry, resolve_admin_actor
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import AdminActionLogEntry, GameState, TimerStage
 from domain.issues import IssueSeverity
 from domain.orders import SimulationResult
@@ -27,6 +27,7 @@ from engine.phase_timer import (
     start_phase_clock,
     vote_choices,
 )
+from engine.topology.registry import get_topology
 from engine.turn_service import (
     execute_adjudication,
     publish_game_state,
@@ -55,7 +56,7 @@ router = APIRouter()
 
 async def require_timer_player(
     game_id: str,
-    power: Power,
+    power: PowerId,
     stage: TimerStage,
     current_user: AuthUser | None = None,
 ) -> GameState:
@@ -63,13 +64,13 @@ async def require_timer_player(
     if game.timer is None:
         raise HTTPException(status_code=409, detail="This match has no clock running.")
     if power not in game.timer.players:
-        raise HTTPException(status_code=403, detail=f"{power.value} is not playing in this match.")
+        raise HTTPException(status_code=403, detail=f"{power} is not playing in this match.")
     if game.timer.stage != stage:
         raise HTTPException(status_code=409, detail=f"The clock is not {stage.value} any more.")
 
     summary = GAME_SUMMARIES.get(game_id)
     if summary and not summary.is_sandbox:
-        require_seat_holder(summary, power, current_user, action=f"act for {power.value}")
+        require_seat_holder(summary, power, current_user, action=f"act for {power}")
 
     return game
 
@@ -98,6 +99,7 @@ async def finalize_power_orders(
         phase=game.phase,
         builds=game.builds,
         retreats=game.retreats,
+        topology=get_topology(game.map_id),
     )
 
     blocking_issues = [i for i in power_issues if i.severity != IssueSeverity.INFO]

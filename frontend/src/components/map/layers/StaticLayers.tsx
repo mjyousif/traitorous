@@ -24,8 +24,21 @@ function renderArtContent(
 }
 
 export const StaticBackgroundLayer = memo(() => {
-  const { art, manifest } = useMapPack();
-  if (!art.background) return null;
+  const { art, manifest, style } = useMapPack();
+  if (!art.background) {
+    return (
+      <g className={styles.authenticBackgroundLayer} pointerEvents="none">
+        <rect
+          x={manifest.viewBox.x}
+          y={manifest.viewBox.y}
+          width={manifest.viewBox.width}
+          height={manifest.viewBox.height}
+          fill={style.theme.seaFill}
+          data-testid="native-map-backdrop"
+        />
+      </g>
+    );
+  }
   return (
     <g className={styles.authenticBackgroundLayer} pointerEvents="none">
       {renderArtContent(art.background, manifest.viewBox)}

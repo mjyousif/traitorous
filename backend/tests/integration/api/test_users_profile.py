@@ -1,7 +1,6 @@
 """Integration tests for `/api/users/{username}/profile` and `/api/users/me/profile`."""
 
 import pytest
-from domain.board import Power
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from fastapi.testclient import TestClient
 from main import app
@@ -65,7 +64,7 @@ def test_user_profile_aggregates_real_completed_campaign_stats(clean_profile_sta
     bob_h = _auth_headers(bob_id, "metternich@example.test")
 
     gid = "mp_win_campaign"
-    state = build_one_turn_from_win_scenario(Power.FRANCE, gid)
+    state = build_one_turn_from_win_scenario("FRANCE", gid)
     GAMES[gid] = state
     replace_all_phases(gid, build_one_turn_from_win_history(gid))
     GAME_SUMMARIES[gid] = MultiplayerGameSummary(
@@ -81,13 +80,13 @@ def test_user_profile_aggregates_real_completed_campaign_stats(clean_profile_sta
             "FRANCE": GameParticipant(
                 user_id=alice_id,
                 display_name="Napoleon",
-                power=Power.FRANCE,
+                power="FRANCE",
                 joined_at="2026-11-01T00:00:00Z",
             ),
             "ITALY": GameParticipant(
                 user_id=bob_id,
                 display_name="Metternich",
-                power=Power.ITALY,
+                power="ITALY",
                 joined_at="2026-11-01T00:00:00Z",
             ),
         },

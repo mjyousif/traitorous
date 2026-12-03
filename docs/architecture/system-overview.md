@@ -36,7 +36,7 @@ For detailed Mermaid diagrams, see [Database Setup & Row-Level Security](databas
 ```mermaid
 flowchart TB
     subgraph Client["BROWSER CLIENT (React 19 + TypeScript + Vite)"]
-        Map["EuropeMap.tsx (SVG Geometry, Pan/Zoom, Order Arrows)"]
+        Map["GameMap.tsx (SVG Geometry, Pan/Zoom, Order Arrows)"]
         Sidebar["MacroSidebar & ToolsSidebar (Order Editors, Press, Standings)"]
         Modals["Modals & Lobby (AuthModal, LobbyView, SaveSandboxModal, SurrenderModal)"]
         Map <-->|"Local State (App.tsx & Hooks)"| Sidebar

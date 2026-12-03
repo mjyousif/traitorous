@@ -4,11 +4,13 @@ import uuid
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
+from domain.ids import DEFAULT_MAP_ID
 from domain.requests import GameBootstrapResponse
 from engine.order_utils import refresh_diagnostics_and_simulation
-from engine.topology.provinces import PROVINCES
+from engine.topology.registry import get_topology
+from fastapi import HTTPException
 from scenarios.presets import build_scenario
 from security.auth import AuthUser
 from security.creator import is_creator
@@ -23,6 +25,7 @@ from security.secrecy import (
     with_sanitized_admin_log,
 )
 from storage import supabase
+from storage.map_store import InvalidMapAssetError, MapNotFoundError
 from storage.phases import ensure_history_loaded, replace_all_phases
 from storage.profiles import ensure_profile_loaded, resolve_display_name
 from storage.store import (
@@ -47,7 +50,7 @@ def _draft_belongs_to_user(summary: MultiplayerGameSummary, user: AuthUser) -> b
 def _build_solo_draft_summary(
     gid: str,
     game_state: GameState,
-    active_power: Power,
+    active_power: PowerId,
     current_user: AuthUser | None,
 ) -> MultiplayerGameSummary:
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -56,6 +59,7 @@ def _build_solo_draft_summary(
     return MultiplayerGameSummary(
         game_id=gid,
         name=f"Draft Tactical Sandbox ({game_state.season} {game_state.year})",
+        map_id=game_state.map_id,
         status="active",
         season=game_state.season,
         year=game_state.year,
@@ -64,7 +68,7 @@ def _build_solo_draft_summary(
         creator_id=effective_user_id,
         created_at=now_iso,
         participants={
-            active_power.value: GameParticipant(
+            active_power: GameParticipant(
                 user_id=effective_user_id,
                 display_name=display_name,
                 power=active_power,
@@ -174,7 +178,7 @@ async def export_game_to_solo_sandbox(
     await persist_game(gid)
     return GameBootstrapResponse(
         state=with_sanitized_admin_log(game_state, current_user),
-        provinces=PROVINCES,
+        provinces=get_topology(game_state.map_id).provinces,
         summary=sanitize_summary_for_viewer(summary),
     )
 
@@ -186,6 +190,7 @@ async def create_or_resume_solo_sandbox(
     current_user: AuthUser | None,
     sync_lobby: Callable[[], Awaitable[None]],
     client: str,
+    map_id: str | None = None,
 ) -> GameBootstrapResponse:
     """Create a fresh draft sandbox, resume an existing draft, or export a board state."""
     if source_game_id and source_game_id.strip():
@@ -199,7 +204,7 @@ async def create_or_resume_solo_sandbox(
             game_state, summary = resumed
             return GameBootstrapResponse(
                 state=with_sanitized_admin_log(game_state, current_user),
-                provinces=PROVINCES,
+                provinces=get_topology(game_state.map_id).provinces,
                 summary=sanitize_summary_for_viewer(summary),
             )
 
@@ -221,23 +226,32 @@ async def create_or_resume_solo_sandbox(
                 game_state, summary = resumed
                 return GameBootstrapResponse(
                     state=with_sanitized_admin_log(game_state, current_user),
-                    provinces=PROVINCES,
+                    provinces=get_topology(game_state.map_id).provinces,
                     summary=sanitize_summary_for_viewer(summary),
                 )
 
     check_game_capacity()
+    resolved_map_id = (map_id or DEFAULT_MAP_ID).strip()
+    try:
+        topo = get_topology(resolved_map_id)
+    except MapNotFoundError as ex:
+        raise HTTPException(status_code=404, detail=str(ex)) from ex
+    except InvalidMapAssetError as ex:
+        raise HTTPException(status_code=400, detail=str(ex)) from ex
+
+    default_power = "FRANCE" if "FRANCE" in topo.power_set else topo.powers[0]
     gid = f"solo_{uuid.uuid4().hex[:8]}"
-    game_state = build_scenario("standard_1901", Power.FRANCE, gid)
+    game_state = build_scenario("standard_1901", default_power, gid, map_id=resolved_map_id)
     GAMES[gid] = game_state
     SANDBOX_CHECKPOINTS[gid] = None
     replace_all_phases(gid, [])
 
     await ensure_profile_loaded(current_user.user_id if current_user else None)
-    summary = _build_solo_draft_summary(gid, game_state, Power.FRANCE, current_user)
+    summary = _build_solo_draft_summary(gid, game_state, default_power, current_user)
     GAME_SUMMARIES[gid] = summary
     await persist_game(gid)
     return GameBootstrapResponse(
         state=game_state,
-        provinces=PROVINCES,
+        provinces=topo.provinces,
         summary=sanitize_summary_for_viewer(summary),
     )

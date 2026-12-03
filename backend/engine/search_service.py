@@ -4,10 +4,10 @@ from collections import defaultdict
 from collections.abc import Mapping
 from datetime import datetime, timezone
 
-from domain.board import Power
 from domain.game_state import MultiplayerGameSummary
 from domain.ids import DEFAULT_GAME_ID
 from domain.search import SearchGameHit, SearchMapHit, SearchUserHit
+from engine.topology.registry import get_topology
 from storage.lobby import open_powers
 from storage.profiles import ProfileRecord, resolve_username_slug
 
@@ -96,17 +96,18 @@ def search_games(
             if is_participant
             else ("join" if summary.status != "completed" and len(open_seats) > 0 else "spectate")
         )
+        topo = get_topology(summary.map_id)
         hit = SearchGameHit(
             game_id=summary.game_id,
             name=summary.name,
-            map_id="europe_1901",
-            map_name="Europe 1901",
+            map_id=summary.map_id,
+            map_name=topo.manifest.name,
             status=summary.status,
             season=summary.season,
             year=summary.year,
             phase=summary.phase,
             player_count=len(summary.participants),
-            max_players=len(Power),
+            max_players=len(topo.powers),
             is_private=summary.is_private,
             has_passcode=summary.has_passcode,
             is_participant=is_participant,

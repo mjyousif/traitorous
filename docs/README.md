@@ -50,11 +50,12 @@ docs/
 ├── frontend/
 │   ├── README.md                          # Frontend overview, view architecture & tooling
 │   ├── state-management.md                # Server-authoritative sync, hypothetical isolation & WebSocket client
-│   ├── map-renderer.md                    # Interactive EuropeMap SVG, layers, pan/zoom & click-to-order
+│   ├── map-renderer.md                    # Interactive GameMap SVG, layers, pan/zoom & click-to-order
 │   ├── sidebar-and-controls.md            # Dual collapsible sidebars, order controls & SanityCheckModal
 │   └── styling-and-themes.md              # Cartographic design system, CSS layers, power palettes & responsive rules
 └── guides/
     ├── development.md                     # Setup, local workflows, testing, E2E runner & troubleshooting
+    ├── custom-maps.md                     # 4-layer Map Pack schema, validation, env vars & Supabase seeding
     ├── google-cloud-deployment.md         # GCP Cloud Run + Supabase serverless deployment & Terraform IaC
     ├── observability-and-dashboards.md    # Cloud Monitoring dashboards, telemetry schemas & triage playbook
     └── rulebook-reference.md              # Standard 1901 Diplomacy rules mapped to engine behavior
@@ -69,10 +70,10 @@ docs/
 - [Consistency & Persistence](architecture/consistency-and-persistence.md): In-memory L1 store vs. Supabase JSONB, coalesced write-through saves, `state_revision` optimistic concurrency, and atomic board edits.
 - [Secrecy & Authorization](architecture/secrecy-and-authorization.md): Order masking (`sanitize_game_state_for_viewer`), WebSocket `auth` handshake, press visibility, and per-seat mutation checks.
 - [Identity & Authentication](architecture/identity-and-auth.md): Supabase JWT verification, guest vs. signed-in vs. local demo sign-in, profiles, creator identity, and private-match passcodes.
-- [Database Setup & Row-Level Security](architecture/database.md): Mermaid ER diagram, JSONB storage design, and RLS security boundaries.
+- [Database Setup & Row-Level Security](architecture/database.md): Mermaid ER diagram, JSONB storage design (`multiplayer_games`, `map_packs`), and RLS security boundaries.
 - [Service Interactions & Frontend Communication](architecture/service-interactions.md): Frontend-to-backend/Supabase topology and sequence diagrams for Auth, WebSockets, Lobby, Sandbox, and `/game/<id>` routing.
-- [Data Models & Contracts](architecture/data-models.md): Authoritative schemas for `GameState`, `Order`, `Unit`, `ValidationIssue`, `PressMessage`, and `CampaignStatsResponse`.
-- [Map- & Nation-Agnostic Engine Architecture](architecture/map-agnostic-engine.md): Blueprint and roadmap for custom maps and nations (`MapDefinition`, `BoardTopology`, canonical layout + `PieceStyleSpec`, procedural geometry, and persistence).
+- [Data Models & Contracts](architecture/data-models.md): Authoritative schemas for `GameState`, `Order`, `Unit`, `ValidationIssue`, `PressMessage`, `MapManifest`, and `CampaignStatsResponse`.
+- [Map- & Nation-Agnostic Engine Architecture](architecture/map-agnostic-engine.md): Architecture for custom maps and nations (`PowerId`, `BoardTopology`, dynamic `diplomacy.Map`, `SupabaseMapStore`, `GameMap`, and Phase 3 Creator Studio).
 
 ## 2. Features & User Workflows
 
@@ -95,19 +96,20 @@ docs/
 - [REST & WebSocket API Reference](backend/api-reference.md): Complete endpoint specifications, request/response contracts, and WebSocket protocol.
 - [Adjudication Engine (`adjudicator/`)](backend/adjudicator.md): Iterative DATC-inspired resolver via `diplomacy.Game` for movement, retreats, adjustments, and simulation.
 - [Order Validator & Sanity Checks (`validator/`)](backend/validator.md): Diagnostics engine detecting illegal moves, self-bounces, friendly fire, and broken convoys.
-- [Map Data & Adjacencies (`topology/`)](backend/map-data.md): 76 European provinces (75 playable, 34 Supply Centers) and split-coast mechanics (`STP`, `SPA`, `BUL`).
+- [Map Data & Topology (`topology/`)](backend/map-data.md): `BoardTopology`, dynamic `diplomacy.Map` compilation, dual-coast mechanics (`STP`, `SPA`, `BUL`), and `europe_1901` stats.
 
 ## 4. Frontend Application (React 19, TypeScript, Vite)
 
 - [Frontend Architecture](frontend/README.md): React 19 structure, feature directories, Vite proxy, and Vitest setup.
 - [State Management & API Sync](frontend/state-management.md): Server-authoritative state synchronization, hypothetical isolation, `/game/<id>` routing, and WebSocket client.
-- [Europe Map Renderer](frontend/map-renderer.md): High-performance SVG renderer, pan/zoom engine, interactive order arrows, and piece styles.
+- [Map Renderer (`GameMap`)](frontend/map-renderer.md): Map Pack SVG renderer, pan/zoom engine, interactive order arrows, native border/sea fallbacks, and piece styles.
 - [Dual Collapsible Sidebars & Tactical Controls](frontend/sidebar-and-controls.md): Layout principles, top bar display settings, order entry, press/standings panels, and `SanityCheckModal`.
 - [Styling & Cartographic Theme](frontend/styling-and-themes.md): CSS cascade layers, CSS Modules, antique brass/parchment design system, power palettes, and compact phone layout.
 
 ## 5. Guides & References
 
 - [Local Development & Testing Guide](guides/development.md): Quickstart commands, `pytest`, Vitest, E2E runner, playtest harness, and troubleshooting.
+- [Authoring, Validating & Seeding Custom Map Packs](guides/custom-maps.md): 4-layer Map Pack schemas (`maps/<map_id>/`), `seed_maps.py --dry-run` validation, environment variables, and Supabase sync.
 - [Google Cloud Serverless Deployment Blueprint](guides/google-cloud-deployment.md): Cloud Run scale-to-zero hosting, Terraform IaC, and GitHub Actions CI/CD.
 - [Observability, Dashboards & Telemetry Maintenance Guide](guides/observability-and-dashboards.md): Live Cloud Monitoring dashboards, structured JSON telemetry schemas, baselines, and CLI triage recipes.
 - [Diplomacy 1901 Rulebook Reference](guides/rulebook-reference.md): Exact correspondence between classic 1901 rules and engine behavior.

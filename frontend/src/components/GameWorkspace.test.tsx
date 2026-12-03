@@ -26,8 +26,8 @@ vi.mock('./ToolsSidebar', () => ({
     return <aside>{p.historyFooter}</aside>;
   },
 }));
-vi.mock('./EuropeMap', () => ({
-  EuropeMap: (p: any) => {
+vi.mock('./GameMap', () => ({
+  GameMap: (p: any) => {
     seen.map = p;
     return <section>{p.overlay}</section>;
   },

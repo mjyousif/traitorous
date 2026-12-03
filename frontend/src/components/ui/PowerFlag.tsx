@@ -1,9 +1,10 @@
 import type React from 'react';
-import { useMapPack } from '../../map/mapPackStore';
+import { useMapPack, useMapPackById } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
 
 export interface PowerFlagProps extends React.SVGProps<SVGSVGElement> {
   power: Power;
+  mapId?: string;
   width?: number | string;
   height?: number | string;
   className?: string;
@@ -11,11 +12,12 @@ export interface PowerFlagProps extends React.SVGProps<SVGSVGElement> {
 }
 
 /**
- * Renders a power's flag from the active Map Pack's Art Layer (`art/flags/*.svg` or image URL),
- * falling back to a solid banner in the power's color when no custom flag asset is defined.
+ * Renders a power's flag from the specified (or active) Map Pack's Art Layer, falling back to
+ * a colored monogram crest when no custom flag asset is defined.
  */
 export const PowerFlag: React.FC<PowerFlagProps> = ({
   power,
+  mapId,
   width = 22,
   height = 15,
   className = '',
@@ -23,10 +25,13 @@ export const PowerFlag: React.FC<PowerFlagProps> = ({
   style,
   ...rest
 }) => {
-  const { flags, powerMeta } = useMapPack();
-  const meta = powerMeta[power];
-  const flag = flags[power];
+  const activePack = useMapPack();
+  const specificPack = useMapPackById(mapId);
+  const pack = specificPack ?? activePack;
+  const meta = pack.powerMeta[power];
+  const flag = pack.flags[power];
   const flagTitle = title || `Flag of ${meta?.name || power}`;
+  const monogram = (meta?.shortName || power).slice(0, 3).toUpperCase();
 
   return (
     <svg
@@ -60,7 +65,19 @@ export const PowerFlag: React.FC<PowerFlagProps> = ({
           preserveAspectRatio="xMidYMid slice"
         />
       ) : (
-        <rect width="60" height="40" fill={meta?.color ?? '#64748b'} />
+        <g>
+          <rect width="60" height="40" fill={meta?.color ?? '#64748b'} />
+          <text
+            x="30"
+            y="26"
+            textAnchor="middle"
+            fontSize="16"
+            fontWeight="700"
+            fill="#ffffff"
+          >
+            {monogram}
+          </text>
+        </g>
       )}
     </svg>
   );

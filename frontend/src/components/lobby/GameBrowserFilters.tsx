@@ -1,7 +1,7 @@
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import { getAllPowers } from '../../map/mapPackStore';
+import { useMapPack } from '../../map/mapPackStore';
 
 import {
   activeFilterCount,
@@ -40,6 +40,7 @@ export const GameBrowserFilters: React.FC<GameBrowserFiltersProps> = ({
   filters,
   onChange,
 }) => {
+  const { allPowers } = useMapPack();
   const set = (patch: Partial<BrowseFilters>) =>
     onChange({ ...filters, ...patch });
 
@@ -114,7 +115,7 @@ export const GameBrowserFilters: React.FC<GameBrowserFiltersProps> = ({
 
           <fieldset className={styles.countries} aria-label="Countries open">
             <span className={styles.label}>Countries open</span>
-            {getAllPowers().map((power) => {
+            {allPowers.map((power) => {
               const on = filters.countries.includes(power);
               return (
                 <button

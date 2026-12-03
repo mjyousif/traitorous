@@ -1,4 +1,8 @@
-import { getLoadedMapPack, getPowerMeta } from '../map/mapPackStore';
+import {
+  getAllPowers,
+  getLoadedMapPack,
+  getPowerMeta,
+} from '../map/mapPackStore';
 import type {
   AuthUser,
   MultiplayerGameSummary,
@@ -116,8 +120,9 @@ export function filterAndSortMyGames(
 export function supplyCenterCount(
   ownership: Record<string, Power> | undefined,
   power: Power,
+  mapId?: string,
 ): number {
-  const { provinces } = getLoadedMapPack().nodes;
+  const { provinces } = getLoadedMapPack(mapId).nodes;
   return Object.entries(ownership ?? {}).filter(
     ([prov, owner]) =>
       owner === power && provinces[prov]?.isSupplyCenter === true,
@@ -172,8 +177,9 @@ export function describeMyGame(
   nowMs: number = Date.now(),
 ): MyGameCopy {
   const urgency = gameUrgency(game, user);
-  const power = myPowerIn(game, user) ?? 'FRANCE';
-  const name = getPowerMeta(power).shortName;
+  const power =
+    myPowerIn(game, user) ?? getAllPowers(game.map_id)[0] ?? 'FRANCE';
+  const name = getPowerMeta(power, game.map_id).shortName;
 
   let status = 'Waiting on others';
   if (urgency === 'your-move') status = 'Your move';

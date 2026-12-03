@@ -1,6 +1,6 @@
 """Unit tests for career stats aggregation, shared games, and historical pagination."""
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import BoardPreview, GameParticipant, MultiplayerGameSummary
 from domain.stats import CampaignStatsResponse, PowerStats
 from engine.profile_service import aggregate_career_stats_and_history, build_shared_games
@@ -11,10 +11,10 @@ def _completed_summary(
     name: str,
     *,
     participants: dict[str, tuple[str, bool]],
-    winner: Power | None = None,
+    winner: PowerId | None = None,
     is_private: bool = False,
     completed_at: str = "2026-11-10T00:00:00Z",
-    ownership: dict[str, Power] | None = None,
+    ownership: dict[str, PowerId] | None = None,
 ) -> MultiplayerGameSummary:
     return MultiplayerGameSummary(
         game_id=gid,
@@ -32,7 +32,7 @@ def _completed_summary(
             pwr: GameParticipant(
                 user_id=uid,
                 display_name=uid,
-                power=Power(pwr),
+                power=pwr,
                 joined_at="2026-11-01T00:00:00Z",
                 surrendered=surr,
             )
@@ -45,14 +45,14 @@ def test_aggregate_career_stats_and_private_history_filtering():
     s1 = _completed_summary(
         "mp_win",
         "French Triumph",
-        winner=Power.FRANCE,
+        winner="FRANCE",
         completed_at="2026-11-12T00:00:00Z",
         participants={"FRANCE": ("u_target", False), "GERMANY": ("u_other", False)},
     )
     s2 = _completed_summary(
         "mp_priv_surv",
         "Private Cabinet",
-        winner=Power.ITALY,
+        winner="ITALY",
         is_private=True,
         completed_at="2026-11-11T00:00:00Z",
         participants={"FRANCE": ("u_target", False), "ITALY": ("u_other", False)},
@@ -60,7 +60,7 @@ def test_aggregate_career_stats_and_private_history_filtering():
     s3 = _completed_summary(
         "mp_elim",
         "Fallen Empire",
-        winner=Power.RUSSIA,
+        winner="RUSSIA",
         completed_at="2026-11-10T00:00:00Z",
         participants={"GERMANY": ("u_target", False), "RUSSIA": ("u_other", False)},
     )
@@ -70,8 +70,8 @@ def test_aggregate_career_stats_and_private_history_filtering():
             game_id="mp_win",
             turns_resolved=10,
             powers={
-                Power.FRANCE: PowerStats(
-                    power=Power.FRANCE,
+                "FRANCE": PowerStats(
+                    power="FRANCE",
                     current_scs=18,
                     units_built=6,
                     units_destroyed=1,
@@ -84,8 +84,8 @@ def test_aggregate_career_stats_and_private_history_filtering():
             game_id="mp_priv_surv",
             turns_resolved=8,
             powers={
-                Power.FRANCE: PowerStats(
-                    power=Power.FRANCE,
+                "FRANCE": PowerStats(
+                    power="FRANCE",
                     current_scs=4,
                     units_built=2,
                     units_destroyed=2,
@@ -98,8 +98,8 @@ def test_aggregate_career_stats_and_private_history_filtering():
             game_id="mp_elim",
             turns_resolved=6,
             powers={
-                Power.GERMANY: PowerStats(
-                    power=Power.GERMANY,
+                "GERMANY": PowerStats(
+                    power="GERMANY",
                     current_scs=0,
                     units_built=1,
                     units_destroyed=4,
@@ -131,7 +131,7 @@ def test_aggregate_career_stats_and_private_history_filtering():
     assert career.units_destroyed == 7
     assert career.foreign_supports_given == 4
     assert career.foreign_supports_received == 7
-    assert career.favorite_nation == Power.FRANCE
+    assert career.favorite_nation == "FRANCE"
     assert career.favorite_nation_games == 2
 
     assert stranger_page.total == 2
@@ -174,18 +174,18 @@ def test_build_shared_games_excludes_self_and_sorts_active_before_completed():
             "FRANCE": GameParticipant(
                 user_id="u_v",
                 display_name="V",
-                power=Power.FRANCE,
+                power="FRANCE",
                 joined_at="2026-11-01T00:00:00Z",
             ),
             "ITALY": GameParticipant(
-                user_id="u_t", display_name="T", power=Power.ITALY, joined_at="2026-11-01T00:00:00Z"
+                user_id="u_t", display_name="T", power="ITALY", joined_at="2026-11-01T00:00:00Z"
             ),
         },
     )
     done = _completed_summary(
         "mp_done",
         "Old Match",
-        winner=Power.ITALY,
+        winner="ITALY",
         participants={"FRANCE": ("u_v", False), "ITALY": ("u_t", False)},
     )
     summaries = {"mp_act": active, "mp_done": done}
@@ -195,6 +195,6 @@ def test_build_shared_games_excludes_self_and_sorts_active_before_completed():
 
     shared = build_shared_games("u_v", "u_t", summaries)
     assert [s.game_id for s in shared] == ["mp_act", "mp_done"]
-    assert shared[0].viewer_power == Power.FRANCE
-    assert shared[0].target_power == Power.ITALY
+    assert shared[0].viewer_power == "FRANCE"
+    assert shared[0].target_power == "ITALY"
     assert shared[1].outcome == "Solo"

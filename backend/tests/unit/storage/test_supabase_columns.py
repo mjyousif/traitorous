@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
-from domain.board import Power
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from scenarios.presets import build_scenario
 from storage.supabase import (
@@ -21,7 +20,7 @@ from storage.supabase import (
 
 def test_save_without_history_leaves_the_column_out_of_the_write():
     async def run_test():
-        game = build_scenario("standard_1901", Power.ENGLAND, "no_history")
+        game = build_scenario("standard_1901", "ENGLAND", "no_history")
         mock_client = AsyncMock(spec=httpx.AsyncClient)
         mock_client.post.return_value = httpx.Response(status_code=201, json=[])
         env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
@@ -83,13 +82,13 @@ def test_lobby_row_decodes_normalized_participants_and_preview():
     loaded = build_summary_from_row(row)
     assert loaded is not None
     assert list(loaded.participants) == ["FRANCE"]
-    assert loaded.finalized_powers == [Power.FRANCE]
-    assert loaded.board is not None and loaded.board.ownership["PAR"] == Power.FRANCE
+    assert loaded.finalized_powers == ["FRANCE"]
+    assert loaded.board is not None and loaded.board.ownership["PAR"] == "FRANCE"
 
 
 def test_load_keeps_normalized_phase_history_lazy():
     async def run_test():
-        game = build_scenario("standard_1901", Power.FRANCE, "history_rows")
+        game = build_scenario("standard_1901", "FRANCE", "history_rows")
         snapshot = game.model_dump(mode="json")
         env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
         row = {
@@ -151,7 +150,7 @@ def test_save_game_to_db_strips_creator_email_uuid_names_and_admin_log_emails():
     db_uuid = "cccccccc-cccc-cccc-cccc-cccccccccccc"
     GAME_DB_IDS.pop("save_strip", None)
 
-    state = build_scenario("standard_1901", Power.FRANCE, "save_strip")
+    state = build_scenario("standard_1901", "FRANCE", "save_strip")
     state.admin_log = [
         AdminActionLogEntry(
             id="log1",
@@ -168,13 +167,13 @@ def test_save_game_to_db_strips_creator_email_uuid_names_and_admin_log_emails():
     france_part = GameParticipant(
         user_id=uid,
         display_name="Freetvs",
-        power=Power.FRANCE,
+        power="FRANCE",
         joined_at="2026-11-05T00:00:00Z",
     )
     guest_part = GameParticipant(
         user_id="guest_1234",
         display_name="Envoy Guest",
-        power=Power.ENGLAND,
+        power="ENGLAND",
         joined_at="2026-11-05T00:00:00Z",
     )
     summary = MultiplayerGameSummary(
@@ -227,7 +226,7 @@ def test_serialize_state_for_db_strips_raw_uuid_actor_and_turn_history_emails():
     from storage.supabase_codec import _serialize_state_for_db
 
     uid = "11111111-1111-1111-1111-111111111111"
-    state = build_scenario("standard_1901", Power.FRANCE, "state_scrub")
+    state = build_scenario("standard_1901", "FRANCE", "state_scrub")
     state.admin_log = [
         AdminActionLogEntry(
             id="log_uuid_actor",
@@ -313,7 +312,7 @@ def _unreadable_normalized_row(room_code="secret_room"):
         "game_type": "PRIVATE",
         "status": "active",
         "has_passcode": True,
-        "game_participants": [{"power": "NOT_A_POWER", "user_id": "alice"}],
+        "game_participants": [{"power": "bad power!", "user_id": "alice"}],
     }
 
 
@@ -331,7 +330,7 @@ def test_unreadable_stored_summary_is_logged_as_a_warning(caplog):
 
 def test_loading_a_game_with_an_unreadable_summary_is_unavailable_not_public():
     async def run_test():
-        game = build_scenario("standard_1901", Power.FRANCE, "secret_room")
+        game = build_scenario("standard_1901", "FRANCE", "secret_room")
         row = {**_unreadable_normalized_row(), "game_state": game.model_dump(mode="json")}
         mock_client = AsyncMock(spec=httpx.AsyncClient)
         mock_client.get.return_value = httpx.Response(status_code=200, json=[row])

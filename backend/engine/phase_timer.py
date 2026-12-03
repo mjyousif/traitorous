@@ -15,7 +15,7 @@ during a request.
 import math
 from collections import Counter
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import (
     PAUSE_CHOICE,
     GameState,
@@ -41,7 +41,7 @@ def vote_choices(timer: PhaseTimer) -> list[TimerChoice]:
     return [str(m) for m in sorted(timer.vote_minutes)] + [PAUSE_CHOICE]
 
 
-def tally_votes(votes: dict[Power, TimerChoice]) -> TimerChoice:
+def tally_votes(votes: dict[PowerId, TimerChoice]) -> TimerChoice:
     """Most votes wins and a tie goes to the longer option. Nobody voting pauses the game."""
     if not votes:
         return PAUSE_CHOICE
@@ -49,7 +49,7 @@ def tally_votes(votes: dict[Power, TimerChoice]) -> TimerChoice:
     return max(counts, key=lambda choice: (counts[choice], _length(choice)))
 
 
-def open_vote(players: list[Power], now: float, settings: TimerSettings) -> PhaseTimer:
+def open_vote(players: list[PowerId], now: float, settings: TimerSettings) -> PhaseTimer:
     return PhaseTimer(
         stage=TimerStage.VOTING,
         deadline=now + settings.vote_window_seconds,
@@ -58,7 +58,7 @@ def open_vote(players: list[Power], now: float, settings: TimerSettings) -> Phas
     )
 
 
-def start_phase_clock(game: GameState, players: list[Power], now: float) -> None:
+def start_phase_clock(game: GameState, players: list[PowerId], now: float) -> None:
     """Set the clock for the phase the game has just entered."""
     settings = game.timer_settings
     if game.winner or not players:
@@ -88,7 +88,7 @@ def close_vote(timer: PhaseTimer, now: float) -> None:
         timer.deadline = now + timer.minutes * 60
 
 
-def settle_timer(game: GameState, players: list[Power], now: float) -> None:
+def settle_timer(game: GameState, players: list[PowerId], now: float) -> None:
     """
     Apply whatever the current players have now agreed.
 
@@ -140,7 +140,7 @@ def host_pause(timer: PhaseTimer) -> None:
     _clear_requests(timer)
 
 
-def host_resume(game: GameState, players: list[Power], now: float) -> None:
+def host_resume(game: GameState, players: list[PowerId], now: float) -> None:
     """Lift any pause the way a new phase starts: a fresh vote, or the fixed clock."""
     start_phase_clock(game, players, now)
 

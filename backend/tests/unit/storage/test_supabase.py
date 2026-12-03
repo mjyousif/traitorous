@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
-from domain.board import Power
 from domain.game_state import MultiplayerGameSummary
 from scenarios.presets import build_scenario
 from storage.supabase import (
@@ -128,7 +127,7 @@ def test_save_game_to_db_payload_and_success():
     async def run_test():
         uid = "00000000-0000-0000-0000-000000000001"
         db_uuid = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
-        game = build_scenario("standard_1901", Power.ENGLAND, "test_game_1")
+        game = build_scenario("standard_1901", "ENGLAND", "test_game_1")
         summary = MultiplayerGameSummary(
             game_id="test_game_1",
             name="Test English Match",
@@ -143,7 +142,7 @@ def test_save_game_to_db_payload_and_success():
                 "ENGLAND": GameParticipant(
                     user_id=uid,
                     display_name="Churchill",
-                    power=Power.ENGLAND,
+                    power="ENGLAND",
                     joined_at="2026-11-05T00:00:00Z",
                 )
             },
@@ -206,7 +205,7 @@ def test_load_game_from_db_parsing():
     GAME_DB_IDS.pop("test_game_norm", None)
 
     async def run_test():
-        norm_game = build_scenario("standard_1901", Power.ENGLAND, "test_game_norm")
+        norm_game = build_scenario("standard_1901", "ENGLAND", "test_game_norm")
         uid = "00000000-0000-0000-0000-000000000009"
         norm_uuid = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
         norm_row = {
@@ -255,7 +254,7 @@ def test_load_game_from_db_parsing():
                 assert loaded_norm.summary.is_private is True
                 assert loaded_norm.summary.has_passcode is True
                 assert loaded_norm.summary.participants["ENGLAND"].user_id == uid
-                assert loaded_norm.summary.finalized_powers == [Power.ENGLAND]
+                assert loaded_norm.summary.finalized_powers == ["ENGLAND"]
             finally:
                 GAME_DB_IDS.pop("test_game_norm", None)
 
@@ -387,7 +386,7 @@ def test_save_game_tracks_next_timer_at_for_voting_and_running():
 
             mock_client.post.side_effect = fake_post
 
-            state = build_scenario("standard_1901", Power.ENGLAND, "game_timer_meta")
+            state = build_scenario("standard_1901", "ENGLAND", "game_timer_meta")
             summary = MultiplayerGameSummary(
                 game_id="game_timer_meta",
                 name="Timer Meta",

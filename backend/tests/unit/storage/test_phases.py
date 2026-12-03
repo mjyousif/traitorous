@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
-from domain.board import Power
 from domain.stats import CampaignStatsResponse
 from scenarios.presets import build_scenario
 from storage.phases import (
@@ -74,7 +73,7 @@ def test_load_phase_and_all_phases_from_db_roundtrip():
     gid = "phase_load_1"
     GAME_DB_IDS[gid] = DB_UUID
     try:
-        snap0 = build_scenario("standard_1901", Power.FRANCE, gid)
+        snap0 = build_scenario("standard_1901", "FRANCE", gid)
         snap1 = snap0.model_copy(deep=True, update={"season": "Fall", "state_revision": 2})
         row0 = {
             "phase_index": 0,
@@ -128,7 +127,7 @@ def test_upsert_and_delete_phases_from_db():
     gid = "phase_write_1"
     GAME_DB_IDS[gid] = DB_UUID
     try:
-        snap = build_scenario("standard_1901", Power.FRANCE, gid)
+        snap = build_scenario("standard_1901", "FRANCE", gid)
         post_client = _client("post", httpx.Response(201))
         ok = _run(upsert_phases_to_db(gid, {40: snap}, client=post_client))
         assert ok is True
@@ -154,7 +153,7 @@ def test_cold_start_append_at_phase_40_and_rollback_truncation():
             assert gid not in GAME_HISTORY_LOADED
             assert gid not in GAME_HISTORY
 
-            snap40 = build_scenario("standard_1901", Power.ENGLAND, gid)
+            snap40 = build_scenario("standard_1901", "ENGLAND", gid)
             idx = append_resolved_phase(gid, snap40)
             assert idx == 40
             assert current_phase_count(gid) == 41
@@ -175,7 +174,7 @@ def test_flush_phase_mutations_retries_after_failure():
     GAME_DB_IDS[gid] = DB_UUID
     clear_phase_tracking(gid)
     try:
-        snap = build_scenario("standard_1901", Power.ENGLAND, gid)
+        snap = build_scenario("standard_1901", "ENGLAND", gid)
 
         async def run_test():
             set_loaded_phase_state(gid, phase_count=10, history=None)

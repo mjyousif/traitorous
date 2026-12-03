@@ -1,11 +1,13 @@
 import type React from 'react';
 import { memo, useMemo } from 'react';
-import { useMapPack } from '../../map/mapPackStore';
+import { useMapPack, useMapPackById } from '../../map/mapPackStore';
 import type { BoardPreview, Power } from '../../types/diplomacy';
 import { ImpassableLand } from './ImpassableLand';
 import styles from './MiniMap.module.css';
 
 export interface MiniMapProps {
+  /** Which Map Pack to render; defaults to the active workspace pack. */
+  mapId?: string;
   /** The board to draw. With none, the map shows the bare provinces. */
   board: BoardPreview | null | undefined;
   /** The viewer's power: their units get a ring so they stand out. */
@@ -51,13 +53,16 @@ function blend(over: string, under: string, amount: number): string {
  */
 export const MiniMap: React.FC<MiniMapProps> = memo(
   ({
+    mapId,
     board,
     viewerPower = null,
     showUnits = true,
     stripedLand = false,
     label,
   }) => {
-    const pack = useMapPack();
+    const activePack = useMapPack();
+    const specificPack = useMapPackById(mapId);
+    const pack = specificPack ?? activePack;
     const {
       viewBoxString,
       allProvinceGeometries,
@@ -70,7 +75,7 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
     } = pack;
     const parchment = style.theme.parchment;
 
-    const { seas, land, ownerFill } = useMemo(() => {
+    const { seas, land, ownerFill, resolvedImpassables } = useMemo(() => {
       const seaList = allProvinceGeometries.filter(
         (g) => nodes.provinces[g.id]?.type === 'SEA',
       );
@@ -81,17 +86,44 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
       const fills = Object.fromEntries(
         allPowers.map((power) => [
           power,
-          blend(powerMeta[power].fillColor, parchment, 0.7),
+          blend(powerMeta[power]?.fillColor ?? '#94a3b8', parchment, 0.7),
         ]),
       ) as Record<Power, string>;
-      return { seas: seaList, land: landList, ownerFill: fills };
+      const impassables =
+        impassableShapes.length > 0
+          ? impassableShapes
+          : allProvinceGeometries
+              .filter((g) => nodes.provinces[g.id]?.type === 'IMPASSABLE')
+              .map((g) => ({
+                id: g.id,
+                kind: 'path' as const,
+                geometry: g.path,
+              }));
+      return {
+        seas: seaList,
+        land: landList,
+        ownerFill: fills,
+        resolvedImpassables: impassables,
+      };
     }, [
       allProvinceGeometries,
       nodes.provinces,
       allPowers,
       powerMeta,
       parchment,
+      impassableShapes,
     ]);
+
+    if (mapId && !specificPack) {
+      return (
+        <svg
+          className={styles.miniMap}
+          role="img"
+          aria-label={label}
+          data-testid="mini-map-loading"
+        />
+      );
+    }
 
     const ownership = board?.ownership ?? {};
     return (
@@ -107,6 +139,7 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
           <path
             key={geom.id}
             d={geom.path}
+            fill={style.theme.seaFill}
             className={styles.sea}
             data-province-id={geom.id}
             data-sea="true"
@@ -121,11 +154,11 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
               className={styles.province}
               data-province-id={geom.id}
               data-owner={owner}
-              fill={owner ? ownerFill[owner] : parchment}
+              fill={owner ? (ownerFill[owner] ?? parchment) : parchment}
             />
           );
         })}
-        <ImpassableLand shapes={impassableShapes} striped={stripedLand} />
+        <ImpassableLand shapes={resolvedImpassables} striped={stripedLand} />
         {showUnits &&
           board?.units.map((unit) => {
             const at = layout[unit.province]?.unit;
@@ -133,7 +166,7 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
             const mine = unit.power === viewerPower;
             const shared = {
               className: styles.unit,
-              fill: powerMeta[unit.power].color,
+              fill: powerMeta[unit.power]?.color ?? '#64748b',
               'data-testid': 'mini-map-unit',
               'data-power': unit.power,
               'data-mine': mine ? 'true' : undefined,

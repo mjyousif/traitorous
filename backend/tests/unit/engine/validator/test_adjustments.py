@@ -1,6 +1,6 @@
 """Winter checks: builds that would be lost."""
 
-from domain.board import Power, UnitType
+from domain.board import UnitType
 from domain.issues import IssueCode
 from domain.orders import Order, OrderType
 from engine.validator.orchestrator import validate_orders
@@ -9,7 +9,7 @@ from engine.validator.orchestrator import validate_orders
 def _french_build_slot(home, order_type, is_explicit):
     return Order(
         unit_id=f"BUILD_FRANCE_{home}",
-        power=Power.FRANCE,
+        power="FRANCE",
         unit_type=UnitType.ARMY,
         origin=home,
         order_type=order_type,
