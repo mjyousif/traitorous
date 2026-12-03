@@ -148,6 +148,8 @@ class MapNamePlacementDef(_CamelModel):
     # Map-unit shift [dx, dy] applied only to the abbreviation, for a code that
     # sits better somewhere slightly different from the full name.
     abbreviation_offset: tuple[float, float] | None = None
+    # Angle used in place of `angle` only for the abbreviation.
+    abbreviation_angle: float | None = None
 
 
 class ProvinceStyleDef(_CamelModel):

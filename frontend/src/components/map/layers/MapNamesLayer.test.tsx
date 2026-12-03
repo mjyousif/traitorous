@@ -117,6 +117,25 @@ describe('MapNamesLayer', () => {
     expect(ay).toBeCloseTo(fy - 2.5);
   });
 
+  it('turns only the abbreviation of a name that has an abbreviation angle', () => {
+    const table = { CON: info('CON', 'Constantinople', 'LAND') };
+    const angleOf = (root: Element, label: string) =>
+      Number(
+        [...root.querySelectorAll('text')]
+          .find((t) => t.textContent === label)
+          ?.parentElement?.getAttribute('transform')
+          ?.match(/rotate\(([-\d.]+)\)/)?.[1],
+      );
+
+    const full = angleOf(lines(table), 'Constantinople');
+    const code = angleOf(
+      lines(withTerritoryNames(table, 'abbreviated')),
+      'CON',
+    );
+    expect(code).not.toBe(full);
+    expect(code).toBe(full + 15);
+  });
+
   it('keeps coast tags for every style', () => {
     for (const style of PIECE_STYLES) {
       const { container } = render(

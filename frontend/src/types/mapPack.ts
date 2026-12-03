@@ -141,6 +141,8 @@ export interface MapNamePlacement {
   wrap?: MapNameWrap;
   /** Map-unit shift [dx, dy] applied only when the abbreviation is shown. */
   abbreviationOffset?: [number, number];
+  /** Angle used in place of `angle` only when the abbreviation is shown. */
+  abbreviationAngle?: number;
 }
 
 export interface ProvinceStyle {
