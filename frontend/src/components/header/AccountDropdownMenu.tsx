@@ -7,6 +7,7 @@ import {
   FlaskConical,
   LogIn,
   LogOut,
+  Map as MapIcon,
   SlidersHorizontal,
   UserCircle,
   UserCog,
@@ -42,6 +43,7 @@ export interface AccountDropdownMenuProps {
   onChangeDisplayPrefs: (change: Partial<DisplayPrefs>) => void;
   onSwitchToSoloSandbox?: () => void;
   onSelectGame?: (game: MultiplayerGameSummary) => void;
+  onOpenStudio?: () => void;
 }
 
 type MenuView = 'main' | 'display';
@@ -65,6 +67,7 @@ export function AccountDropdownMenu({
   onChangeDisplayPrefs,
   onSwitchToSoloSandbox,
   onSelectGame,
+  onOpenStudio,
 }: AccountDropdownMenuProps) {
   const [open, setOpen] = useState(false);
   const [menuView, setMenuView] = useState<MenuView>('main');
@@ -103,9 +106,11 @@ export function AccountDropdownMenu({
         ? 'Profile'
         : viewMode === 'settings'
           ? 'Settings'
-          : isInSoloDraft
-            ? 'Solo Sandbox'
-            : (activeGameSummary?.name ?? 'Current Match');
+          : viewMode === 'studio'
+            ? 'Map Studio'
+            : isInSoloDraft
+              ? 'Solo Sandbox'
+              : (activeGameSummary?.name ?? 'Current Match');
 
   const triggerTitle = authUser ? authUser.displayName : 'Guest Mode';
   const trimmedFullName = authUser?.fullName?.trim() || '';
@@ -267,6 +272,21 @@ export function AccountDropdownMenu({
                         styles.accountMenuChevron,
                       )}
                     />
+                  </button>
+                )}
+
+                {onOpenStudio && (
+                  <button
+                    type="button"
+                    data-testid="account-menu-studio"
+                    className={popoverStyles.menuItem}
+                    onClick={() => {
+                      closeMenu();
+                      onOpenStudio();
+                    }}
+                  >
+                    <MapIcon size={15} className={popoverStyles.menuItemIcon} />
+                    <span>Map Creator Studio</span>
                   </button>
                 )}
 

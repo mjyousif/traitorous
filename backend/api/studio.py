@@ -1,0 +1,341 @@
+"""Interactive Map & Nation Creator Studio API (`/api/studio/maps/*`)."""
+
+import json
+
+from api.games import sync_lobby_with_db
+from api.maps import _handle_store_error, _resolve_manifest_urls
+from api.solo_sandbox_helpers import create_or_resume_solo_sandbox
+from domain.map_pack import GeometryLayer, MapManifest, NodeLayer, OpeningsLayer, StyleLayer
+from domain.requests import GameBootstrapResponse
+from domain.studio import (
+    MapArtUploadRequest,
+    MapArtUploadResponse,
+    MapPackMeta,
+    MapValidationReport,
+    StudioMapBundle,
+    StudioMapDetailResponse,
+    StudioMapListResponse,
+    StudioPublishResponse,
+)
+from engine.map_validator import validate_map_pack
+from engine.topology.registry import invalidate_topology
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from security.auth import AuthUser, get_current_user
+from security.map_assets import (
+    decode_base64_asset,
+    sanitize_art_asset_path,
+    validate_art_bytes,
+    validate_svg_fragment,
+)
+from security.passcode import client_address
+from storage.map_store import (
+    InvalidMapAssetError,
+    MapNotFoundError,
+    MapStore,
+    _validate_map_id,
+    get_map_store,
+)
+from storage.map_store_codec import summary_from_pack
+
+router = APIRouter(prefix="/api/studio/maps", tags=["Map Creator Studio"])
+
+
+def _require_authenticated_user(current_user: AuthUser | None) -> AuthUser:
+    if not current_user or not current_user.user_id or current_user.user_id == "guest":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in to create, edit, or publish custom maps.",
+        )
+    return current_user
+
+
+def _require_editable_owner(store: MapStore, map_id: str, current_user: AuthUser) -> MapPackMeta:
+    try:
+        meta = store.get_pack_meta(map_id)
+    except (MapNotFoundError, InvalidMapAssetError) as ex:
+        raise _handle_store_error(ex) from ex
+    if meta.is_bundled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Bundled map '{map_id}' cannot be modified. Clone it into a new draft instead.",
+        )
+    if not meta.author_id or meta.author_id != current_user.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the creator of this custom map can modify it.",
+        )
+    return meta
+
+
+def _load_bundle(
+    store: MapStore, map_id: str
+) -> tuple[MapManifest, NodeLayer, GeometryLayer, StyleLayer, OpeningsLayer]:
+    manifest = _resolve_manifest_urls(store.get_manifest(map_id))
+    nodes = store.get_nodes(map_id)
+    geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
+    style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
+    openings = OpeningsLayer.model_validate_json(store.get_openings_bytes(map_id))
+    return manifest, nodes, geometry, style, openings
+
+
+def _validate_coast_tag_svgs(style: StyleLayer) -> None:
+    for tag in style.coast_tags:
+        validate_svg_fragment(tag.svg)
+
+
+@router.get("", response_model=StudioMapListResponse)
+def list_studio_maps(current_user: AuthUser | None = Depends(get_current_user)):
+    store = get_map_store()
+    author_id = current_user.user_id if current_user else None
+    my_maps, templates = store.list_studio_packs(author_id)
+    return StudioMapListResponse(my_maps=my_maps, templates=templates)
+
+
+@router.get("/{map_id}", response_model=StudioMapDetailResponse)
+def get_studio_map(
+    map_id: str,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    store = get_map_store()
+    try:
+        meta = store.get_pack_meta(map_id)
+    except (MapNotFoundError, InvalidMapAssetError) as ex:
+        raise _handle_store_error(ex) from ex
+    if not meta.is_public:
+        if not current_user or not meta.author_id or current_user.user_id != meta.author_id:
+            raise HTTPException(status_code=404, detail=f"Map pack '{map_id}' not found.")
+    try:
+        manifest, nodes, geometry, style, openings = _load_bundle(store, map_id)
+    except (MapNotFoundError, InvalidMapAssetError) as ex:
+        raise _handle_store_error(ex) from ex
+    return StudioMapDetailResponse(
+        manifest=manifest,
+        nodes=nodes,
+        geometry=geometry,
+        style=style,
+        openings=openings,
+        meta=meta,
+    )
+
+
+@router.post("", response_model=StudioMapDetailResponse, status_code=status.HTTP_201_CREATED)
+def create_studio_map(
+    bundle: StudioMapBundle,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    user = _require_authenticated_user(current_user)
+    store = get_map_store()
+    map_id = bundle.manifest.id
+    try:
+        _validate_map_id(map_id)
+        _validate_coast_tag_svgs(bundle.style)
+    except InvalidMapAssetError as ex:
+        raise HTTPException(status_code=400, detail=str(ex)) from ex
+
+    if store.is_bundled(map_id):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Map id '{map_id}' is reserved by a bundled map.",
+        )
+    try:
+        store.get_pack_meta(map_id)
+    except MapNotFoundError:
+        pass
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"A map with id '{map_id}' already exists.",
+        )
+
+    meta = store.save_map_pack(
+        bundle.manifest,
+        bundle.nodes,
+        bundle.geometry,
+        bundle.style,
+        bundle.openings,
+        author_id=user.user_id,
+        is_public=False,
+    )
+    invalidate_topology(map_id)
+    return StudioMapDetailResponse(
+        manifest=_resolve_manifest_urls(bundle.manifest),
+        nodes=bundle.nodes,
+        geometry=bundle.geometry,
+        style=bundle.style,
+        openings=bundle.openings or OpeningsLayer(),
+        meta=meta,
+    )
+
+
+@router.put("/{map_id}", response_model=StudioMapDetailResponse)
+def update_studio_map(
+    map_id: str,
+    bundle: StudioMapBundle,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    user = _require_authenticated_user(current_user)
+    if bundle.manifest.id != map_id:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Payload manifest id '{bundle.manifest.id}' does not match path '{map_id}'.",
+        )
+    store = get_map_store()
+    existing_meta = _require_editable_owner(store, map_id, user)
+    try:
+        _validate_coast_tag_svgs(bundle.style)
+        meta = store.save_map_pack(
+            bundle.manifest,
+            bundle.nodes,
+            bundle.geometry,
+            bundle.style,
+            bundle.openings,
+            author_id=user.user_id,
+            is_public=existing_meta.is_public,
+        )
+    except InvalidMapAssetError as ex:
+        raise HTTPException(status_code=400, detail=str(ex)) from ex
+    invalidate_topology(map_id)
+    return StudioMapDetailResponse(
+        manifest=_resolve_manifest_urls(bundle.manifest),
+        nodes=bundle.nodes,
+        geometry=bundle.geometry,
+        style=bundle.style,
+        openings=bundle.openings or OpeningsLayer(),
+        meta=meta,
+    )
+
+
+@router.post("/validate", response_model=MapValidationReport)
+def validate_studio_map(bundle: StudioMapBundle):
+    return validate_map_pack(bundle.manifest, bundle.nodes, bundle.geometry, bundle.style)
+
+
+@router.post("/{map_id}/publish", response_model=StudioPublishResponse)
+def publish_studio_map(
+    map_id: str,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    user = _require_authenticated_user(current_user)
+    store = get_map_store()
+    _require_editable_owner(store, map_id, user)
+    manifest = store.get_manifest(map_id)
+    nodes = store.get_nodes(map_id)
+    geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
+    style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
+
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    if not report.valid:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "message": "Map Pack failed validation and cannot be published.",
+                "errors": [e.model_dump(by_alias=True) for e in report.errors],
+            },
+        )
+    meta = store.set_map_pack_public(map_id, True)
+    invalidate_topology(map_id)
+    summary = summary_from_pack(manifest, nodes, meta)
+    return StudioPublishResponse(summary=summary, report=report)
+
+
+@router.post("/{map_id}/unpublish", response_model=StudioPublishResponse)
+def unpublish_studio_map(
+    map_id: str,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    user = _require_authenticated_user(current_user)
+    store = get_map_store()
+    _require_editable_owner(store, map_id, user)
+    manifest = store.get_manifest(map_id)
+    nodes = store.get_nodes(map_id)
+    geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
+    style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
+    meta = store.set_map_pack_public(map_id, False)
+    invalidate_topology(map_id)
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    summary = summary_from_pack(manifest, nodes, meta)
+    return StudioPublishResponse(summary=summary, report=report)
+
+
+@router.delete("/{map_id}")
+def delete_studio_map(
+    map_id: str,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    user = _require_authenticated_user(current_user)
+    store = get_map_store()
+    _require_editable_owner(store, map_id, user)
+    store.delete_map_pack(map_id)
+    invalidate_topology(map_id)
+    return {"status": "deleted", "id": map_id}
+
+
+@router.post("/{map_id}/assets", response_model=MapArtUploadResponse)
+def upload_studio_art_asset(
+    map_id: str,
+    req: MapArtUploadRequest,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    user = _require_authenticated_user(current_user)
+    store = get_map_store()
+    _require_editable_owner(store, map_id, user)
+    try:
+        rel, mime = sanitize_art_asset_path(req.asset_path, req.content_type)
+        raw_bytes = decode_base64_asset(req.content_base64)
+        validate_art_bytes(raw_bytes, mime)
+        store.upload_art_asset(map_id, rel, raw_bytes)
+    except InvalidMapAssetError as ex:
+        raise HTTPException(status_code=400, detail=str(ex)) from ex
+    kind = "svg" if mime == "image/svg+xml" else "image"
+    return MapArtUploadResponse(
+        asset_path=f"art/{rel}",
+        url=f"/api/maps/{map_id}/art/{rel}",
+        kind=kind,
+    )
+
+
+@router.post("/{map_id}/playtest", response_model=GameBootstrapResponse)
+async def playtest_studio_map(
+    map_id: str,
+    request: Request,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    store = get_map_store()
+    try:
+        meta = store.get_pack_meta(map_id)
+    except (MapNotFoundError, InvalidMapAssetError) as ex:
+        raise _handle_store_error(ex) from ex
+    if not meta.is_public:
+        user = _require_authenticated_user(current_user)
+        if not meta.author_id or meta.author_id != user.user_id:
+            raise HTTPException(status_code=404, detail=f"Map pack '{map_id}' not found.")
+
+    manifest = store.get_manifest(map_id)
+    nodes = store.get_nodes(map_id)
+    geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
+    style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    if not report.valid:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=json.loads(
+                json.dumps(
+                    {
+                        "message": "Map Pack must pass validation before playtesting.",
+                        "errors": [e.model_dump(by_alias=True) for e in report.errors],
+                    }
+                )
+            ),
+        )
+    store.invalidate_cache(map_id)
+    invalidate_topology(map_id)
+    return await create_or_resume_solo_sandbox(
+        resume_game_id=None,
+        source_game_id=None,
+        passcode=None,
+        current_user=current_user,
+        sync_lobby=sync_lobby_with_db,
+        client=client_address(request),
+        map_id=map_id,
+        force_new=True,
+    )

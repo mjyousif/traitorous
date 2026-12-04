@@ -2,6 +2,9 @@ param(
     [switch]$SeparateWindows,
     [switch]$NoBrowser,
     [switch]$NoDevLogin,
+    [switch]$Full,
+    [switch]$ResetDb,
+    [switch]$StopFull,
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$RemainingArgs
 )
@@ -38,15 +41,47 @@ if (-not (Test-Path (Join-Path $FrontendDir "node_modules"))) {
     Pop-Location
 }
 
+if ($StopFull) {
+    $PythonCmd = if (Test-Path $VenvPython) { $VenvPython } else { "python" }
+    Push-Location $RepoRoot
+    try {
+        & $PythonCmd (Join-Path $PSScriptRoot "quickstart.py") "--stop-full"
+    } finally {
+        Pop-Location
+    }
+    exit $LASTEXITCODE
+}
+
+$UseFull = $Full -or $ResetDb
+
 if ($SeparateWindows) {
     Write-Host "`nLaunching Backend and Frontend in separate windows..." -ForegroundColor Green
-    # Lets a local demo sign-in work, same as backend_env() in scripts/quickstart.py: the backend trusts
-    # unsigned demo tokens only with ALLOW_INSECURE_DEV_AUTH=true. A value already in the shell wins. It
-    # is set in the backend window so it cannot stay behind in the shell that ran this script.
     $BackendEnv = "if (-not `$env:ENVIRONMENT) { `$env:ENVIRONMENT = 'development' }; if (-not `$env:ALLOW_INSECURE_DEV_AUTH) { `$env:ALLOW_INSECURE_DEV_AUTH = 'true' }"
-    Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$BackendDir'; $BackendEnv; Write-Host 'FastAPI Backend running on http://127.0.0.1:8000' -ForegroundColor Cyan; & '$PythonCmd' -m uvicorn main:app --reload --port 8000"
-    # -NoDevLogin turns off the throwaway local player that is signed in on load, same as --no-dev-login in scripts/quickstart.py.
     $FrontendEnv = if ($NoDevLogin) { "`$env:VITE_DEV_LOGIN = '0';" } else { "" }
+
+    $supaInfo = $null
+    if ($UseFull) {
+        $action = if ($ResetDb) { "reset" } else { "start" }
+        Push-Location $RepoRoot
+        try {
+            $jsonRaw = & $PythonCmd (Join-Path $PSScriptRoot "local_supabase.py") $action "--json"
+            if ($LASTEXITCODE -ne 0) { throw "local_supabase.py $action failed with exit code $LASTEXITCODE" }
+            $boot = $jsonRaw | ConvertFrom-Json
+        } finally {
+            Pop-Location
+        }
+        $supaInfo = $boot.supabase
+        $bePairs = $boot.backend_env.PSObject.Properties | ForEach-Object {
+            "`$env:$($_.Name) = '$($_.Value -replace "'", "''")'"
+        }
+        $fePairs = $boot.frontend_env.PSObject.Properties | ForEach-Object {
+            "`$env:$($_.Name) = '$($_.Value -replace "'", "''")'"
+        }
+        $BackendEnv = ($bePairs -join "; ")
+        $FrontendEnv = ($fePairs -join "; ") + ";"
+    }
+
+    Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$BackendDir'; $BackendEnv; Write-Host 'FastAPI Backend running on http://127.0.0.1:8000' -ForegroundColor Cyan; & '$PythonCmd' -m uvicorn main:app --reload --port 8000"
     Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$FrontendDir'; $FrontendEnv Write-Host 'Vite Frontend running on http://localhost:5173' -ForegroundColor Green; npm run dev"
     
     if (-not $NoBrowser) {
@@ -54,8 +89,14 @@ if ($SeparateWindows) {
         Start-Process "http://localhost:5173"
     }
     Write-Host "`nServers started in separate windows." -ForegroundColor Green
-    Write-Host "Frontend: http://localhost:5173" -ForegroundColor Cyan
-    Write-Host "Backend:  http://127.0.0.1:8000" -ForegroundColor Cyan
+    Write-Host "Frontend:        http://localhost:5173" -ForegroundColor Cyan
+    Write-Host "Backend:         http://127.0.0.1:8000" -ForegroundColor Cyan
+    if ($supaInfo) {
+        Write-Host "Supabase API:    $($supaInfo.api_url)" -ForegroundColor Cyan
+        Write-Host "Supabase Studio: $($supaInfo.studio_url)" -ForegroundColor Cyan
+        Write-Host "Mailpit Inbox:   $($supaInfo.mailpit_url)" -ForegroundColor Cyan
+        Write-Host "Dev Login:       $($boot.dev_user.email) / $($boot.dev_user.password)" -ForegroundColor Green
+    }
 } else {
     $extraArgs = @()
     if ($NoBrowser) {
@@ -63,6 +104,12 @@ if ($SeparateWindows) {
     }
     if ($NoDevLogin) {
         $extraArgs += "--no-dev-login"
+    }
+    if ($Full) {
+        $extraArgs += "--full"
+    }
+    if ($ResetDb) {
+        $extraArgs += "--reset-db"
     }
     if ($RemainingArgs) {
         $extraArgs += $RemainingArgs

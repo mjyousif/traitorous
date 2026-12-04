@@ -1,6 +1,7 @@
 import { API_BASE } from '../lib/apiBase';
 import type { Power } from '../types/diplomacy';
 import type {
+  ArtLayerAlignment,
   ArtLayerRef,
   GeometryLayer,
   LoadedArtAsset,
@@ -37,8 +38,13 @@ function resolveArtUrl(mapId: string, asset: string): string {
   return resolveResourceUrl(`/api/maps/${mapId}/art/${rel}`);
 }
 
+async function fetchWithOptionalAuth(url: string): Promise<Response> {
+  const { authedFetch } = await import('../lib/supabase');
+  return authedFetch(url);
+}
+
 async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+  const res = await fetchWithOptionalAuth(url);
   if (!res.ok) {
     throw new Error(`Failed to fetch map resource (${res.status}): ${url}`);
   }
@@ -46,11 +52,31 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 async function fetchText(url: string): Promise<string> {
-  const res = await fetch(url);
+  const res = await fetchWithOptionalAuth(url);
   if (!res.ok) {
     throw new Error(`Failed to fetch map asset (${res.status}): ${url}`);
   }
   return await res.text();
+}
+
+function extractAlignment(ref: ArtLayerRef): ArtLayerAlignment | undefined {
+  const alignment: ArtLayerAlignment = {};
+  if (typeof ref.offsetX === 'number' && ref.offsetX !== 0) {
+    alignment.offsetX = ref.offsetX;
+  }
+  if (typeof ref.offsetY === 'number' && ref.offsetY !== 0) {
+    alignment.offsetY = ref.offsetY;
+  }
+  if (typeof ref.scale === 'number' && ref.scale !== 1) {
+    alignment.scale = ref.scale;
+  }
+  if (typeof ref.opacity === 'number' && ref.opacity !== 1) {
+    alignment.opacity = ref.opacity;
+  }
+  if (ref.blendMode) {
+    alignment.blendMode = ref.blendMode;
+  }
+  return Object.keys(alignment).length > 0 ? alignment : undefined;
 }
 
 async function loadArtAsset(
@@ -59,10 +85,14 @@ async function loadArtAsset(
 ): Promise<LoadedArtAsset | undefined> {
   if (!ref) return undefined;
   const url = resolveArtUrl(mapId, ref.asset);
+  const alignment = extractAlignment(ref);
   if (ref.kind === 'image') {
-    return { kind: 'image', url };
+    return alignment
+      ? { kind: 'image', url, alignment }
+      : { kind: 'image', url };
   }
-  return { kind: 'svg', svg: await fetchText(url) };
+  const svg = await fetchText(url);
+  return alignment ? { kind: 'svg', svg, alignment } : { kind: 'svg', svg };
 }
 
 async function loadFlagAsset(
@@ -146,6 +176,16 @@ export function setCachedMapPack(pack: LoadedMapPack): void {
 /** Fetch summaries for all publicly available Map Packs from `/api/maps`. */
 export async function fetchMapManifests(): Promise<MapManifest[]> {
   return await fetchJson<MapManifest[]>(`${API_BASE}/maps`);
+}
+
+export function invalidateMapPackCache(mapId?: string): void {
+  if (!mapId) {
+    packCache.clear();
+    inFlight.clear();
+    return;
+  }
+  packCache.delete(mapId);
+  inFlight.delete(mapId);
 }
 
 export function clearMapPackCache(): void {

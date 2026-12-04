@@ -30,7 +30,8 @@ frontend/
     │   ├── map/                 # Interactive SVG board: hooks/, hud/, layers/ (orders/, units/), and curve geometry
     │   ├── tools/               # Left ToolsSidebar sections (incl. PressSection and press/), filter chips (TurnHistorySelector), SaveSandboxModal, and collapsed rail
     │   ├── macro/               # Right MacroSidebar order sheet, controls/, admin sidebars, build slots, and the spectator Watching bar
-    │   ├── lobby/               # Map hero and strip of the player's games (MiniMap), public game browser (filters, rows with Watch and Join, pager, useLobbyBrowse), Host/Join buttons and their form dialogs, power picker
+    │   ├── lobby/               # Map hero and strip of the player's games (MiniMap), public game browser (filters, rows with Watch and Join, pager, useLobbyBrowse), Host/Join/Map Studio buttons and their form dialogs (with custom map theater selector), power picker
+│   ├── studio/              # Interactive Map & Nation Creator Studio (MapStudioPage, StudioCanvas, StudioLibraryModal, hooks/, and 6 stage inspectors/)
     │   ├── admin/               # AdminSettingsMenu, TurnControlTab, and AdminActionWarningModal
     │   ├── auth/                # Sign-in / sign-up modal, account settings modal and its passkey section, passkey autofill hook
     │   ├── game/                # PhaseTimerWidget and match-lifecycle modals (surrender, game over, sanity check)

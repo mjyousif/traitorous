@@ -1,0 +1,114 @@
+@layer components {
+  .studioRoot {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-page);
+    color: var(--text-primary);
+  }
+
+  .studioToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    background: var(--surface-panel);
+    border-bottom: 1px solid var(--border-slate);
+    flex-wrap: wrap;
+  }
+
+  .toolbarGroup {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .draftTitle {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-bright);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
+  }
+
+  .statusPill {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-slate);
+    color: var(--text-muted);
+  }
+
+  .statusPill[data-public="true"] {
+    background: var(--success-tint);
+    border-color: var(--success-primary);
+    color: var(--success-text);
+  }
+
+  .workspaceBody {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    position: relative;
+  }
+
+  .inspectorSidebar {
+    width: 360px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-panel);
+    border-left: 1px solid var(--border-slate);
+    min-height: 0;
+  }
+
+  .inspectorHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-slate);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--gold-text);
+  }
+
+  .mobileDrawerToggle {
+    display: none;
+  }
+}
+
+@layer compact {
+  [data-layout="compact"] .studioToolbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  [data-layout="compact"] .workspaceBody {
+    flex-direction: column;
+  }
+
+  [data-layout="compact"] .inspectorSidebar {
+    width: 100%;
+    height: 44%;
+    border-left: none;
+    border-top: 1px solid var(--border-slate);
+  }
+
+  [data-layout="compact"] .inspectorSidebar[data-collapsed="true"] {
+    height: auto;
+  }
+
+  [data-layout="compact"] .mobileDrawerToggle {
+    display: inline-flex;
+  }
+}

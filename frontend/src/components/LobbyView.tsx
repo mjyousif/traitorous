@@ -39,6 +39,7 @@ interface LobbyViewProps {
     power: Power,
     isPrivate?: boolean,
     passcode?: string,
+    mapId?: string,
   ) => Promise<MultiplayerGameSummary | void>;
   onJoinOrEnterGame: (
     gameId: string,
@@ -52,6 +53,9 @@ interface LobbyViewProps {
   onPasscodeRequestShown?: () => void;
   openHostRequested?: boolean;
   onHostRequestShown?: () => void;
+  onOpenStudio?: () => void;
+  pendingHostMapId?: string | null;
+  onHostMapRequestShown?: () => void;
   onOpenSurrenderModal: (game: MultiplayerGameSummary, power: Power) => void;
 }
 
@@ -69,6 +73,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onPasscodeRequestShown,
   openHostRequested = false,
   onHostRequestShown,
+  onOpenStudio,
+  pendingHostMapId = null,
+  onHostMapRequestShown,
   onOpenSurrenderModal,
 }) => {
   // Host and Join with code open as dialogs from the action row; one at a time.
@@ -76,6 +83,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const closeDialog = () => setOpenDialog(null);
   const host = useHostGameForm({
     user,
+    isOpen: openDialog === 'host',
+    initialMapId: pendingHostMapId,
     onOpenAuth,
     onCreateGame,
     onDone: closeDialog,
@@ -107,6 +116,14 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     setOpenDialog('host');
     onHostRequestShown?.();
   }, [openHostRequested]);
+
+  useEffect(() => {
+    if (!pendingHostMapId) return;
+    host.clearError();
+    host.selectMap(pendingHostMapId);
+    setOpenDialog('host');
+    onHostMapRequestShown?.();
+  }, [pendingHostMapId]);
 
   // The user's active games (including unwitnessed & <24h grace); public games are in the browser
   const myGames = filterAndSortMyGames(games, user);
@@ -169,6 +186,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             <MyGamesSection user={user} onOpenAuth={onOpenAuth} />
           )}
           <LobbyActionRow
+            onOpenStudio={onOpenStudio}
             onHostGame={() => {
               host.clearError();
               setOpenDialog('host');

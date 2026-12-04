@@ -1,0 +1,211 @@
+"""Unit tests for full Map Pack structural, graph, geometry, and DATC validation."""
+
+from domain.board import ProvinceType, UnitType
+from domain.map_pack import (
+    CoastTagDef,
+    GeometryLayer,
+    MapArtLayers,
+    MapLayerRefs,
+    MapManifest,
+    MapThemeDef,
+    MapViewBox,
+    NameTypographyDef,
+    NodeLayer,
+    PowerIdentity,
+    PowerStyleDef,
+    ProvinceBorderGeometry,
+    ProvinceNodeDef,
+    ProvinceStyleDef,
+    StartingUnitDef,
+    StyleLayer,
+)
+from engine.map_validator import validate_map_pack
+
+
+def _valid_pack() -> tuple[MapManifest, NodeLayer, GeometryLayer, StyleLayer]:
+    manifest = MapManifest(
+        id="test_aegean",
+        name="Test Aegean",
+        view_box=MapViewBox(width=400, height=300),
+        victory_centers=3,
+        start_season="Spring",
+        start_year=431,
+        layers=MapLayerRefs(
+            nodes="nodes.json",
+            geometry="geometry.json",
+            style="style.json",
+            art=MapArtLayers(),
+        ),
+    )
+    nodes = NodeLayer(
+        powers=[
+            PowerIdentity(id="ATHENS", name="Athens", short_name="Athens", adjective="Athenian"),
+            PowerIdentity(id="SPARTA", name="Sparta", short_name="Sparta", adjective="Spartan"),
+        ],
+        provinces={
+            "ATH": ProvinceNodeDef(
+                id="ATH",
+                name="Attica",
+                type=ProvinceType.COAST,
+                is_supply_center=True,
+                home_power="ATHENS",
+                army_adj=["BOE"],
+                fleet_adj={"": ["BOE", "AEG"]},
+            ),
+            "BOE": ProvinceNodeDef(
+                id="BOE",
+                name="Boeotia",
+                type=ProvinceType.COAST,
+                is_supply_center=True,
+                home_power=None,
+                army_adj=["ATH", "COR"],
+                fleet_adj={"": ["ATH", "COR", "AEG"]},
+            ),
+            "COR": ProvinceNodeDef(
+                id="COR",
+                name="Corinth",
+                type=ProvinceType.COAST,
+                is_supply_center=True,
+                home_power="SPARTA",
+                army_adj=["BOE"],
+                fleet_adj={"": ["BOE", "AEG"]},
+            ),
+            "AEG": ProvinceNodeDef(
+                id="AEG",
+                name="Aegean Sea",
+                type=ProvinceType.SEA,
+                is_supply_center=False,
+                home_power=None,
+                army_adj=[],
+                fleet_adj={"": ["ATH", "BOE", "COR"]},
+            ),
+            "OLY": ProvinceNodeDef(
+                id="OLY",
+                name="Olympus",
+                type=ProvinceType.IMPASSABLE,
+                is_supply_center=False,
+                home_power=None,
+                army_adj=[],
+                fleet_adj={},
+            ),
+        },
+        starting_units=[
+            StartingUnitDef(
+                id="ATH_A_ATH", power="ATHENS", unit_type=UnitType.ARMY, province="ATH"
+            ),
+            StartingUnitDef(
+                id="SPA_F_COR", power="SPARTA", unit_type=UnitType.FLEET, province="COR"
+            ),
+        ],
+    )
+    geometry = GeometryLayer(
+        provinces={
+            pid: ProvinceBorderGeometry(path="M0,0 L40,0 L40,40 Z") for pid in nodes.provinces
+        },
+        impassable_shapes=[],
+    )
+    typ = NameTypographyDef(font_style="normal", font_weight=700, uppercase=False, halo=True)
+    style = StyleLayer(
+        theme=MapThemeDef(),
+        typography={t: typ for t in ProvinceType},
+        powers={
+            "ATHENS": PowerStyleDef(
+                color="#2563eb", fill_color="#60a5fa", border_color="#1d4ed8", light_bg="#dbeafe"
+            ),
+            "SPARTA": PowerStyleDef(
+                color="#dc2626", fill_color="#f87171", border_color="#b91c1c", light_bg="#fee2e2"
+            ),
+        },
+        provinces={
+            pid: ProvinceStyleDef(
+                unit=(20, 20),
+                star=(12, 12) if p.is_supply_center else None,
+            )
+            for pid, p in nodes.provinces.items()
+        },
+    )
+    return manifest, nodes, geometry, style
+
+
+def test_valid_custom_pack_passes_datc_compilation():
+    manifest, nodes, geometry, style = _valid_pack()
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    assert report.valid is True
+    assert report.errors == []
+    assert report.stats.province_count == 5
+    assert report.stats.sc_count == 3
+    assert report.stats.impassable_count == 1
+
+
+def test_asymmetric_edge_and_missing_geometry_fail():
+    manifest, nodes, geometry, style = _valid_pack()
+    nodes.provinces["ATH"].army_adj = []  # BOE still points to ATH
+    del geometry.provinces["OLY"]
+
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    assert report.valid is False
+    codes = {e.code for e in report.errors}
+    assert "ASYMMETRIC_ARMY_EDGE" in codes
+    assert "MISSING_GEOMETRY" in codes
+
+
+def test_victory_exceeding_scs_and_illegal_unit_terrain_fail():
+    manifest, nodes, geometry, style = _valid_pack()
+    manifest.victory_centers = 10
+    nodes.starting_units[0].province = "AEG"  # Army on SEA
+
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    assert report.valid is False
+    codes = {e.code for e in report.errors}
+    assert "VICTORY_EXCEEDS_SCS" in codes
+    assert "ARMY_ON_SEA" in codes
+
+
+def test_disconnected_province_emits_warning_only():
+    manifest, nodes, geometry, style = _valid_pack()
+    nodes.provinces["ISL"] = ProvinceNodeDef(
+        id="ISL",
+        name="Isolated Isle",
+        type=ProvinceType.LAND,
+        is_supply_center=False,
+    )
+    geometry.provinces["ISL"] = ProvinceBorderGeometry(path="M100,100 L120,100 L120,120 Z")
+    style.provinces["ISL"] = ProvinceStyleDef(unit=(110, 110))
+
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    assert report.valid is True
+    assert any(
+        w.code == "DISCONNECTED_PROVINCE" and w.province_id == "ISL" for w in report.warnings
+    )
+
+
+def test_unsafe_coast_tag_svg_is_rejected():
+    manifest, nodes, geometry, style = _valid_pack()
+    style.coast_tags = [CoastTagDef(id="bad", text="NC", svg="<script>alert(1)</script>")]
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    assert report.valid is False
+    assert any(e.code == "INVALID_COAST_TAG_SVG" for e in report.errors)
+
+
+def test_reserved_datc_keywords_and_3char_power_id_are_rejected():
+    manifest, nodes, geometry, style = _valid_pack()
+    nodes.provinces["THE"] = ProvinceNodeDef(
+        id="THE",
+        name="HOLD",
+        type=ProvinceType.LAND,
+        is_supply_center=False,
+    )
+    geometry.provinces["THE"] = ProvinceBorderGeometry(path="M120,120 L140,120 L140,140 Z")
+    style.provinces["THE"] = ProvinceStyleDef(unit=(130, 130))
+    nodes.powers.append(
+        PowerIdentity(id="USA", name="United States", short_name="USA", adjective="American")
+    )
+    style.powers["USA"] = PowerStyleDef(
+        color="#111111", fill_color="#222222", border_color="#000000", light_bg="#eeeeee"
+    )
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    assert report.valid is False
+    codes = {e.code for e in report.errors}
+    assert "RESERVED_PROVINCE_ID" in codes
+    assert "RESERVED_PROVINCE_NAME" in codes
+    assert "INVALID_POWER_ID_LENGTH" in codes

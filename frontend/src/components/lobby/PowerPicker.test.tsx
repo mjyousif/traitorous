@@ -39,4 +39,13 @@ describe('PowerPicker', () => {
     await userEvent.click(screen.getByText(getPowerMeta('TURKEY').shortName));
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('TURKEY');
   });
+
+  it('defaults gracefully to active pack powers when optional mapId is passed', () => {
+    render(
+      <PowerPicker selected="FRANCE" mapId="europe_1901" onSelect={vi.fn()} />,
+    );
+    expect(
+      screen.getByText(getPowerMeta('FRANCE').shortName),
+    ).toBeInTheDocument();
+  });
 });

@@ -40,6 +40,9 @@ export const NativeImpassableLayer: React.FC = memo(() => {
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(45)"
         >
+          {!art.background && (
+            <rect width={8} height={8} fill={style.theme.neutralFill} />
+          )}
           <rect
             width={4}
             height={8}

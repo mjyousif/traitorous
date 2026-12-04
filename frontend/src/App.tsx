@@ -1,14 +1,11 @@
 import { useRef, useState } from 'react';
 import styles from './App.module.css';
+import { AppContent } from './components/AppContent';
 import { AppHeader } from './components/AppHeader';
 import { AppModals } from './components/AppModals';
 import { ErrorScreen, LoadingScreen } from './components/AppStatusScreens';
-import { AccountSettingsPage } from './components/auth/AccountSettingsPage';
 import type { GameMapHandle } from './components/GameMap';
-import { GameWorkspace } from './components/GameWorkspace';
-import { LobbyView } from './components/LobbyView';
 import { useConfirm } from './components/modal/ConfirmModal';
-import { UserProfilePage } from './components/profile/UserProfilePage';
 import { withTerritoryNames } from './data/provinceAbbreviations';
 import { useActiveMapSync } from './hooks/useActiveMapSync';
 import { useAdminActions } from './hooks/useAdminActions';
@@ -25,6 +22,7 @@ import { useSandboxSession } from './hooks/useSandboxSession';
 import { useSearchAndProfile } from './hooks/useSearchAndProfile';
 import { useSeatActions } from './hooks/useSeatActions';
 import { useSpectate } from './hooks/useSpectate';
+import { useStudioNavigation } from './hooks/useStudioNavigation';
 import { useToast } from './hooks/useToast';
 import { useTurnHistory } from './hooks/useTurnHistory';
 import { useWorkspaceLayout } from './hooks/useWorkspaceLayout';
@@ -228,11 +226,29 @@ export function App() {
     openGameOverModal: gameOver.openGameOverModal,
     triggerToast,
   });
-  // The address bar: `/game/<id>`, `/profile`, `/users/<username>`, Back/Forward, and `?view=sandbox`.
+  const studioNav = useStudioNavigation({
+    setViewMode,
+    setActiveGameId: session.setActiveGameId,
+    setActiveGameSummary: session.setActiveGameSummary,
+    setLockedPower: session.setLockedPower,
+    setProvinces: session.setProvinces,
+    setLoading: session.setLoading,
+    setSelectedUnitId,
+    setSandboxGameId: sandbox.setSandboxGameId,
+    setSandboxMode: sandbox.setSandboxMode,
+    setShowSimulationOverlay: sandbox.setShowSimulationOverlay,
+    boardRequestSeq: session.boardRequestSeq,
+    applyServerState,
+    confirmIfDirty: directEdit.confirmIfDirty,
+    closeAdminTools,
+    triggerToast,
+  });
+  // The address bar: `/game/<id>`, `/profile`, `/users/<username>`, `/studio`, Back/Forward, and `?view=sandbox`.
   const route = useGameRoute({
     viewMode,
     activeGameId,
     profileUsername: searchProfile.profileUsername,
+    studioMapId: studioNav.studioMapId,
     authUser,
     authReady,
     matchPasscodes,
@@ -241,6 +257,7 @@ export function App() {
     leaveToLobby: exits.handleBackToLobby,
     openProfile: searchProfile.openProfile,
     openSettings: searchProfile.openSettings,
+    openStudio: studioNav.openStudio,
     openSandbox: exits.guardedEnterSoloSandbox,
     triggerToast,
   });
@@ -319,119 +336,56 @@ export function App() {
         onOpenGameOverModal={gameOver.openGameOverModal}
         onOpenSearch={() => searchProfile.setSearchModalOpen(true)}
         onOpenProfile={() => void searchProfile.openProfile(null)}
+        onOpenStudio={() => void studioNav.openStudio(null)}
+        playtestReturnMapId={studioNav.playtestReturnMapId}
+        onReturnToStudio={studioNav.handleReturnToStudio}
       />
 
-      {viewMode === 'lobby' ? (
-        <LobbyView
-          user={authUser}
-          games={gamesList}
-          loadingGames={loadingGames}
-          onRefreshGames={fetchGamesList}
-          onEnterSandbox={exits.guardedEnterSoloSandbox}
-          onOpenAuth={openAuthPrompt}
-          onCreateGame={seats.handleCreateMultiplayerGame}
-          onJoinOrEnterGame={seats.handleJoinOrEnterMultiplayerGame}
-          onWatchGame={spectate.watchGame}
-          passcodeRequest={
-            route.passcodeRequest ?? searchProfile.searchPasscodeRequest
-          }
-          onPasscodeRequestShown={() => {
-            route.clearPasscodeRequest();
-            searchProfile.clearSearchPasscodeRequest();
-          }}
-          openHostRequested={searchProfile.pendingHostDialog}
-          onHostRequestShown={searchProfile.clearPendingHostDialog}
-          onOpenSurrenderModal={seats.handleOpenSurrenderModal}
-        />
-      ) : viewMode === 'profile' ? (
-        <UserProfilePage
-          username={searchProfile.profileUsername}
-          authUser={authUser}
-          myGames={gamesList}
-          refreshKey={searchProfile.profileRefreshKey}
-          onBackToLobby={exits.handleBackToLobby}
-          onOpenAccount={() => void searchProfile.openSettings()}
-          onOpenAuth={(reason) => openAuthPrompt(reason, 'signin')}
-          onOpenGame={(gid, opts) => void searchProfile.openGameById(gid, opts)}
-          onHostNewGame={searchProfile.handleHostNewGameFromProfile}
-        />
-      ) : viewMode === 'settings' ? (
-        <AccountSettingsPage
-          user={authUser}
-          onBackToLobby={exits.handleBackToLobby}
-          onOpenProfile={() => void searchProfile.openProfile(null)}
-          onOpenAuth={(reason) => openAuthPrompt(reason, 'signin')}
-          onUpdated={(u, msg) => {
-            setAuthUser(u);
-            if (msg) triggerToast(msg);
-            fetchGamesList();
-            searchProfile.bumpProfileRefresh();
-          }}
-          onSignOut={() => void exits.handleSignOut()}
-        />
-      ) : (
-        <GameWorkspace
-          viewMode={viewMode}
-          isCompact={isCompact}
-          gameState={boardState}
-          provinces={shownProvinces}
-          activeGameSummary={activeGameSummary}
-          playerPower={activePower}
-          lockedPower={lockedPower}
-          leftSidebarCollapsed={layout.leftSidebarCollapsed}
-          setLeftSidebarCollapsed={layout.setLeftSidebarCollapsed}
-          rightSidebarCollapsed={layout.rightSidebarCollapsed}
-          setRightSidebarCollapsed={layout.setRightSidebarCollapsed}
-          sheetSnap={layout.sheetSnap}
-          setSheetSnap={layout.setSheetSnap}
-          toolsDrawerOpen={layout.toolsDrawerOpen}
-          closeToolsDrawer={layout.closeToolsDrawer}
-          handleDockedBarChange={layout.handleDockedBarChange}
-          turnHistory={turnHistory}
-          historyTurn={turnHistory.turn}
-          viewedEntry={turnHistory.viewedEntry}
-          mapRef={mapRef}
-          zoomPercent={zoomPercent}
-          setZoomPercent={setZoomPercent}
-          displayPrefs={displayPrefs}
-          onToggleUiSpacing={() =>
-            updateDisplayPrefs(toggledUiSpacing(displayPrefs))
-          }
-          selectedUnitId={selectedUnitId}
-          setSelectedUnitId={setSelectedUnitId}
-          hoveredUnitId={hoveredUnitId}
-          setHoveredUnitId={setHoveredUnitId}
-          highlightedProvinces={highlightedProvinces}
-          setHighlightedProvinces={setHighlightedProvinces}
-          simulationResult={simulationResult}
-          sandboxMode={sandbox.sandboxMode}
-          sandboxGameId={sandbox.sandboxGameId}
-          showSimulationOverlay={sandbox.showSimulationOverlay}
-          setShowSimulationOverlay={sandbox.setShowSimulationOverlay}
-          matchTimer={sandbox.matchTimer}
-          handleToggleSandboxMode={sandbox.handleToggleSandboxMode}
-          handleClearForeignPreMoves={sandbox.handleClearForeignPreMoves}
-          handleLoadScenario={sandbox.handleLoadScenario}
-          handleOpenSaveSandboxModal={sandbox.handleOpenSaveSandboxModal}
-          handleUpdateOrder={
-            directEditActive
-              ? directEdit.stageUnitOrder
-              : matchActions.handleUpdateOrder
-          }
-          handleClearAllOrders={matchActions.handleClearAllOrders}
-          handleFinalizeClick={matchActions.handleFinalizeClick}
-          handleUnfinalizeClick={matchActions.handleUnfinalizeClick}
-          handleAdjudicateTurn={matchActions.handleAdjudicateTurn}
-          postTimerAction={matchActions.postTimerAction}
-          handleTimerExpired={handleTimerExpired}
-          handleSelectPower={spectate.handleSelectPower}
-          spectator={spectate.spectator}
-          isGameCreator={isGameCreator}
-          directEditActive={directEditActive}
-          directEdit={directEdit}
-          turnClockSettings={adminActions.turnClockSettings}
-        />
-      )}
+      <AppContent
+        viewMode={viewMode}
+        isCompact={isCompact}
+        authUser={authUser}
+        setAuthUser={setAuthUser}
+        openAuthPrompt={openAuthPrompt}
+        gamesList={gamesList}
+        loadingGames={loadingGames}
+        fetchGamesList={fetchGamesList}
+        boardState={boardState}
+        shownProvinces={shownProvinces}
+        activeGameSummary={activeGameSummary}
+        activePower={activePower}
+        lockedPower={lockedPower}
+        displayPrefs={displayPrefs}
+        onToggleUiSpacing={() =>
+          updateDisplayPrefs(toggledUiSpacing(displayPrefs))
+        }
+        mapRef={mapRef}
+        zoomPercent={zoomPercent}
+        setZoomPercent={setZoomPercent}
+        selectedUnitId={selectedUnitId}
+        setSelectedUnitId={setSelectedUnitId}
+        hoveredUnitId={hoveredUnitId}
+        setHoveredUnitId={setHoveredUnitId}
+        highlightedProvinces={highlightedProvinces}
+        setHighlightedProvinces={setHighlightedProvinces}
+        simulationResult={simulationResult}
+        layout={layout}
+        turnHistory={turnHistory}
+        sandbox={sandbox}
+        matchActions={{ ...matchActions, handleTimerExpired }}
+        seats={seats}
+        spectate={spectate}
+        exits={exits}
+        directEditActive={directEditActive}
+        directEdit={directEdit}
+        isGameCreator={isGameCreator}
+        adminActions={adminActions}
+        searchProfile={searchProfile}
+        routePasscodeRequest={route.passcodeRequest}
+        clearRoutePasscodeRequest={route.clearPasscodeRequest}
+        studioNav={studioNav}
+        triggerToast={triggerToast}
+      />
 
       <AppModals
         gameState={gameState}

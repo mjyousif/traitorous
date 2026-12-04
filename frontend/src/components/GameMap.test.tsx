@@ -678,6 +678,7 @@ describe('Native border, backdrop, and impassable rendering', () => {
           neutralFill: '#e0d6be',
           neutralHoverFill: '#efe8d6',
           seaFill: '#8bb8cf',
+          voidFill: '#1e1b18',
           defaultFillOpacity: 0.5,
           defaultHoverOpacity: 0.65,
           defaultShiftOpacity: 0.55,
@@ -760,7 +761,7 @@ describe('Native border, backdrop, and impassable rendering', () => {
       '[data-testid="native-map-backdrop"]',
     );
     expect(backdrop).not.toBeNull();
-    expect(backdrop?.getAttribute('fill')).toBe('#8bb8cf');
+    expect(backdrop?.getAttribute('fill')).toBe('#1e1b18');
 
     const athPath = container.querySelector(
       '[data-testid="province-path"][data-province-id="ATH"]',
@@ -772,6 +773,7 @@ describe('Native border, backdrop, and impassable rendering', () => {
     const aegPath = container.querySelector(
       '[data-testid="province-path"][data-province-id="AEG"]',
     );
+    expect(aegPath?.getAttribute('fill')).toBe('#8bb8cf');
     expect(aegPath?.getAttribute('stroke')).toBe('#3a5d73');
     expect(aegPath?.getAttribute('stroke-dasharray')).toBe('4 3');
 

@@ -9,6 +9,7 @@ export type GameRoute =
   | { kind: 'game'; gameId: string }
   | { kind: 'profile'; username: string | null }
   | { kind: 'settings' }
+  | { kind: 'studio'; mapId: string | null }
   | { kind: 'sandbox' }
   | { kind: 'lobby' };
 
@@ -16,6 +17,7 @@ const GAME_PATH = /^\/game\/([A-Za-z0-9_]+)\/?$/;
 const SELF_PROFILE_PATH = /^\/profile\/?$/;
 const USER_PROFILE_PATH = /^\/users\/([^/]+)\/?$/;
 const SETTINGS_PATH = /^\/settings\/?$/;
+const STUDIO_PATH = /^\/studio(?:\/([a-z0-9_-]{1,64}))?\/?$/;
 
 /**
  * Whether a game can be opened from a link. Only multiplayer matches (`mp_`) can: a solo
@@ -41,6 +43,10 @@ export function parseGameRoute(loc: {
   }
   if (SETTINGS_PATH.test(loc.pathname)) {
     return { kind: 'settings' };
+  }
+  const studioMatch = STUDIO_PATH.exec(loc.pathname);
+  if (studioMatch) {
+    return { kind: 'studio', mapId: studioMatch[1] ?? null };
   }
   const userMatch = USER_PROFILE_PATH.exec(loc.pathname);
   if (userMatch) {
@@ -77,6 +83,7 @@ export function initialViewMode(): ViewMode {
   const kind = currentGameRoute().kind;
   if (kind === 'profile') return 'profile';
   if (kind === 'settings') return 'settings';
+  if (kind === 'studio') return 'studio';
   if (kind === 'sandbox') return 'sandbox';
   return 'lobby';
 }
@@ -85,6 +92,17 @@ export function initialViewMode(): ViewMode {
 export function initialProfileUsername(): string | null {
   const route = currentGameRoute();
   return route.kind === 'profile' ? route.username : null;
+}
+
+/** Initial studio map ID (`null` for new/default studio) when loaded directly on `/studio/:mapId`. */
+export function initialStudioMapId(): string | null {
+  const route = currentGameRoute();
+  return route.kind === 'studio' ? route.mapId : null;
+}
+
+/** The path a studio route points to (`null` means `/studio`). */
+export function studioPath(mapId: string | null = null): string {
+  return mapId ? `/studio/${encodeURIComponent(mapId)}` : '/studio';
 }
 
 /** The path a game's link points to. */
@@ -114,6 +132,7 @@ export function urlFor(
   activeGameId: string,
   current: GameRoute,
   profileUsername: string | null = null,
+  studioMapId: string | null = null,
 ): string | null {
   if (viewMode === 'multiplayer' && isLinkableGameId(activeGameId)) {
     return gamePath(activeGameId);
@@ -123,6 +142,9 @@ export function urlFor(
   }
   if (viewMode === 'settings') {
     return '/settings';
+  }
+  if (viewMode === 'studio') {
+    return studioPath(studioMapId);
   }
   if (viewMode === 'sandbox' && current.kind === 'sandbox') return null;
   return '/';

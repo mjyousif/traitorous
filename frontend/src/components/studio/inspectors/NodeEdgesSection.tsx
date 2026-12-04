@@ -1,0 +1,143 @@
+import { useState } from 'react';
+import { edgeMatchesPair } from '../../../utils/studio/planarGraph';
+import type {
+  StudioDraft,
+  StudioEdgeMode,
+} from '../../../utils/studio/studioTypes';
+import { Button } from '../../ui/Button';
+import styles from './StudioInspector.module.css';
+
+export interface NodeEdgesSectionProps {
+  draft: StudioDraft;
+  provinceId: string;
+  onConnectEdge: (fromId: string, toId: string) => void;
+  onCommitDraft: (
+    updater: (prev: StudioDraft) => StudioDraft,
+    options?: { recordUndo?: boolean; syncEdges?: boolean },
+  ) => void;
+}
+
+export function NodeEdgesSection({
+  draft,
+  provinceId,
+  onConnectEdge,
+  onCommitDraft,
+}: NodeEdgesSectionProps) {
+  const [connectTarget, setConnectTarget] = useState('');
+  const prov = draft.nodes.provinces[provinceId];
+  const connectedEdges = draft.edges.filter(
+    (e) => e.from === provinceId || e.to === provinceId,
+  );
+  const otherProvinces = Object.keys(draft.nodes.provinces)
+    .filter(
+      (id) =>
+        id !== provinceId &&
+        !draft.edges.some((e) => edgeMatchesPair(e, provinceId, id)),
+    )
+    .sort();
+
+  const isImpassable = prov?.type === 'IMPASSABLE';
+
+  return (
+    <div className={styles.sectionCard}>
+      <h3 className={styles.sectionTitle}>
+        Adjacency Edges ({connectedEdges.length})
+      </h3>
+      {isImpassable && (
+        <p className={styles.mutedHint}>
+          Edges on impassable provinces shape borders only and do not allow unit
+          movement.
+        </p>
+      )}
+      {otherProvinces.length > 0 && (
+        <div className={styles.row2}>
+          <select
+            aria-label="Connect province"
+            className={styles.edgeSelect}
+            value={connectTarget}
+            onChange={(e) => setConnectTarget(e.target.value)}
+          >
+            <option value="">Connect to…</option>
+            {otherProvinces.map((pid) => (
+              <option key={pid} value={pid}>
+                {pid} — {draft.nodes.provinces[pid].name}
+              </option>
+            ))}
+          </select>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!connectTarget}
+            onClick={() => {
+              if (connectTarget) {
+                onConnectEdge(provinceId, connectTarget);
+                setConnectTarget('');
+              }
+            }}
+          >
+            Add Edge
+          </Button>
+        </div>
+      )}
+
+      {connectedEdges.map((edge) => {
+        const peer = edge.from === provinceId ? edge.to : edge.from;
+        const peerImpassable =
+          draft.nodes.provinces[peer]?.type === 'IMPASSABLE';
+        const lockedBorderOnly = isImpassable || peerImpassable;
+        return (
+          <div key={edge.id} className={styles.edgeRow}>
+            <span className={styles.edgeLabel}>
+              {provinceId} ↔ {peer}
+            </span>
+            <select
+              aria-label={`Edge mode ${edge.id}`}
+              className={styles.edgeSelect}
+              value={lockedBorderOnly ? 'border' : edge.mode}
+              disabled={lockedBorderOnly}
+              onChange={(e) => {
+                const mode = e.target.value as StudioEdgeMode;
+                onCommitDraft(
+                  (prev) => ({
+                    ...prev,
+                    edges: prev.edges.map((item) =>
+                      item.id === edge.id ? { ...item, mode } : item,
+                    ),
+                  }),
+                  { syncEdges: true },
+                );
+              }}
+            >
+              {lockedBorderOnly ? (
+                <option value="border">Border only</option>
+              ) : (
+                <>
+                  <option value="army">Army</option>
+                  <option value="fleet">Fleet</option>
+                  <option value="both">Army + Fleet</option>
+                  <option value="border">Border only</option>
+                </>
+              )}
+            </select>
+            <button
+              type="button"
+              className={styles.chipRemove}
+              aria-label={`Delete edge ${edge.id}`}
+              onClick={() =>
+                onCommitDraft(
+                  (prev) => ({
+                    ...prev,
+                    edges: prev.edges.filter((x) => x.id !== edge.id),
+                  }),
+                  { syncEdges: true },
+                )
+              }
+            >
+              ×
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
