@@ -212,7 +212,9 @@ describe('MoveControls', () => {
     expect(trigger).toHaveAttribute('data-compact', 'true');
 
     fireEvent.click(trigger);
-    const marOpt = screen.getByRole('option', { name: 'Marseilles (Convoy)' });
+    const marOpt = screen.getByRole('option', {
+      name: /Marseilles \(Convoy\)/,
+    });
     fireEvent.pointerEnter(marOpt, { pointerType: 'mouse' });
     expect(onHoverProvince).toHaveBeenLastCalledWith('MAR');
 
@@ -224,5 +226,34 @@ describe('MoveControls', () => {
         is_explicit: true,
       }),
     );
+  });
+
+  it('shows the owning power flag for owned territories and dotted outline for unclaimed land', () => {
+    const provincesWithSea = {
+      ...MACRO_PROVINCES,
+      ENG: { ...MACRO_PROVINCES.ENG, type: 'SEA' as const, home_power: null },
+    };
+    render(
+      <MoveControls
+        unit={A_BRE}
+        order={moveOrder(A_BRE, 'PAR', null, false)}
+        provinces={provincesWithSea}
+        ownership={{ PAR: 'FRANCE' }}
+        reachable={[...REACHABLE, { province: 'ENG', coasts: [] }]}
+        unitOptions={OPTIONS_A_BRE}
+        onUpdateOrder={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('select-order-target'));
+    const parOpt = screen.getByRole('option', { name: /Paris/ });
+    const gasOpt = screen.getByRole('option', { name: /Gascony/ });
+    const engOpt = screen.getByRole('option', { name: /English Channel/ });
+
+    expect(parOpt.querySelector('svg.power-flag')).not.toBeNull();
+    expect(
+      gasOpt.querySelector('[data-testid="unclaimed-flag-outline"]'),
+    ).not.toBeNull();
+    expect(engOpt.querySelector('svg')).toBeNull();
   });
 });

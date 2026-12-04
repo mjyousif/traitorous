@@ -93,10 +93,16 @@ describe('UnitOrderList', () => {
     const [par, bre, eng] = cards(container);
     expect(par).toHaveAttribute('data-status', 'error');
     expect(
-      par.querySelectorAll('[data-testid="unit-diagnostic-alert"]'),
-    ).toHaveLength(1);
+      par.querySelector('[data-testid="btn-unit-warning-toggle"]'),
+    ).toHaveAttribute('data-severity', 'error');
     expect(bre).toHaveAttribute('data-status', 'warning');
+    expect(
+      bre.querySelector('[data-testid="btn-unit-warning-toggle"]'),
+    ).toHaveAttribute('data-severity', 'warning');
     expect(eng).not.toHaveAttribute('data-status');
+    expect(
+      eng.querySelector('[data-testid="btn-unit-warning-toggle"]'),
+    ).toBeNull();
   });
 
   it('holds back the warning for the selected unit until its order is finished or it is deselected', () => {
@@ -332,5 +338,31 @@ describe('UnitOrderList', () => {
       { isRetreatPhase: true },
     );
     expect(screen.queryByTestId('btn-toggle-compact-orders')).toBeNull();
+  });
+
+  it('filters units by search query and army/fleet toggle', () => {
+    list();
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(3);
+
+    fireEvent.click(screen.getByTestId('unit-filter-fleet'));
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(1);
+    expect(screen.getByTestId('unit-prov-title')).toHaveTextContent(
+      'English Channel',
+    );
+
+    fireEvent.click(screen.getByTestId('unit-filter-army'));
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(2);
+
+    const search = screen.getByTestId('unit-search-input');
+    fireEvent.change(search, { target: { value: 'par' } });
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(1);
+    expect(screen.getByTestId('unit-prov-title')).toHaveTextContent('Paris');
+
+    fireEvent.change(search, { target: { value: 'xyz' } });
+    expect(screen.queryAllByTestId('unit-macro-card')).toHaveLength(0);
+    expect(screen.getByTestId('unit-filter-empty')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('unit-filter-reset'));
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(3);
   });
 });

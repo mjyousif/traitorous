@@ -25,6 +25,12 @@
     gap: 8px;
   }
 
+  .power-banner-top[data-clearing="true"] .power-banner-actions-right,
+  .macro-sheet-status-row[data-clearing="true"] .power-banner-actions-right {
+    flex: 1;
+    width: 100%;
+  }
+
   .power-crest-icon {
     font-size: 1.05rem;
   }

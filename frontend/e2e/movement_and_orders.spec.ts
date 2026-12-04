@@ -64,7 +64,7 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
       // Picking MOVE only opens the order: no destination is chosen for the player
       await expect(targetSelect).toHaveText(/Move to…/);
       await expect(orderArrow).toHaveCount(0);
-      await expect(parisCard.locator('[data-testid="unit-mini-pill"]')).toHaveText(/Incomplete/);
+      await expect(parisCard.locator('[data-testid="unit-mini-pill"]')).toHaveCount(0);
       await recorder.recordStep(page, '04b_move_opened_with_no_destination');
       // Hovering a destination in the menu previews it on the map before it is chosen
       await targetSelect.click();

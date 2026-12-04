@@ -322,15 +322,14 @@ describe('MacroSidebar', () => {
       const body = html.slice(html.indexOf('bottom-sheet-body'));
       expect(peek).toContain('France');
       expect(peek).not.toContain('data-testid="macro-sheet-counts"');
-      expect(peek).toContain('Finalize (1)');
+      expect(peek).toContain('Finalize Orders');
       expect(body).not.toContain('ACTIVE ORDERS');
       expect(body).toContain('data-unit-id="A_PAR"');
       expect(peek).toContain('data-testid="sheet-power-switcher-trigger"');
       expect(peek).toContain('data-testid="btn-finalize-orders"');
       expect(peek).toContain('data-testid="btn-adjudicate-phase"');
-      expect(peek).not.toContain('data-testid="btn-clear-all"');
-      expect(body).toContain('data-testid="macro-sheet-utility-bar"');
-      expect(body).toContain('data-testid="btn-clear-all"');
+      expect(peek).toContain('data-testid="btn-clear-all"');
+      expect(body).not.toContain('data-testid="macro-sheet-utility-bar"');
     });
 
     it('keeps the consensus card out of the multiplayer peek and shows a Press launcher instead', () => {
@@ -383,13 +382,14 @@ describe('MacroSidebar', () => {
     });
   });
 
-  it('renders collapsed rail view when collapsed is true', () => {
+  it('renders collapsed rail view without flag or order count when collapsed is true', () => {
     const html = renderToString(
       React.createElement(MacroSidebar, { ...baseMacroProps, collapsed: true }),
     );
     expect(html).toContain('aria-label="Tactical Orders Collapsed"');
     expect(html).toContain('data-testid="macro-sidebar-collapsed"');
-    expect(html).toContain('data-testid="rail-power-crest"');
+    expect(html).not.toContain('data-testid="rail-power-crest"');
+    expect(html).not.toContain('data-testid="rail-badge-unconfirmed"');
     expect(html).not.toContain('ACTIVE ORDERS');
   });
 
@@ -545,7 +545,7 @@ describe('MacroSidebar', () => {
       }),
     );
     expect(macroHtml).not.toContain('Secret England North Sea order');
-    expect(macroHtml).toContain('Foreign Convoy Required');
+    expect(macroHtml).toContain('data-severity="info"');
     expect(macroHtml).not.toContain('has-warnings');
     expect(macroHtml).not.toContain('Finalize France (');
 
