@@ -11,7 +11,7 @@ For the underlying architectural design and roadmap, see [Map- & Nation-Agnostic
 - [3. Minimal Custom Map Example](#3-minimal-custom-map-example)
 - [4. Local Validation, Runtime Env Vars & Seeding](#4-local-validation-runtime-env-vars--seeding)
 - [5. Testing Custom Maps](#5-testing-custom-maps)
-- [6. Current UI Scope & Next Milestones](#6-current-ui-scope--next-milestones)
+- [6. Interactive Map & Nation Creator Studio (`#482`)](#6-interactive-map--nation-creator-studio-482)
 
 ---
 
@@ -155,6 +155,7 @@ Both the GitHub Actions deploy job (`.github/workflows/ci.yml`) and manual deplo
 | `MAPS_DIR` | repo `maps/` | Overrides the filesystem root scanned by `LocalFileMapStore`. |
 | `MAP_CACHE_TTL_SECONDS` | `300.0` | In-memory cache TTL (seconds) in `SupabaseMapStore` before re-querying PostgREST/Storage. Set `0` to disable TTL caching. |
 | `MAP_ASSETS_BASE_URL` | unset | Optional public CDN/GCS base URL (`<base>/<map_id>/<asset_path>`) overriding Supabase Storage `/storage/v1/object/map-assets` fetches. |
+| `ENABLE_MAP_STUDIO` | `false` (`true` in local dev launchers) | Runtime feature flag enabling `/studio`, Studio UI entry points, and `/api/studio/maps/*` (exposed via `GET /api/features`; returns `404` on Studio routes when disabled). |
 
 ---
 
@@ -167,7 +168,39 @@ Backend tests already verify custom non-European maps end-to-end:
 
 ---
 
-## 6. Current UI Scope & Next Milestones
+## 6. Interactive Map & Nation Creator Studio (`#482`)
 
-- **New Game Map Selection (`#292`)**: Although the engine, API, and frontend renderer support arbitrary `map_id` packs, the Create Campaign / Host Game dialog remains hardcoded to `europe_1901` (`DEFAULT_MAP_ID`); the user-facing map selector UI is tracked in [#292](https://github.com/mjyousif/traitorous/issues/292).
-- **Interactive Creator Studio (`#482`, Phase 3)**: Browser-based graph editing, procedural border synthesis, art uploaders, and publishing workflows are planned in [#482](https://github.com/mjyousif/traitorous/issues/482).
+> [!NOTE]
+> The Studio UI and `/api/studio/maps/*` endpoints are gated behind `ENABLE_MAP_STUDIO` (default `false` in production, `true` in local dev launchers). Toggle it at runtime in Cloud Run (`gcloud run services update traitorous --update-env-vars ENABLE_MAP_STUDIO=true`), GitHub Actions (`vars.ENABLE_MAP_STUDIO`), or Terraform (`enable_map_studio = true`) with no container rebuild. See [Runtime Feature Flags](../architecture/feature-flags.md).
+
+The browser-based **Map & Nation Creator Studio** (`/studio` and `/studio/<map_id>`) allows creators to author, validate, playtest, and publish custom 4-layer Map Packs directly from the Lobby (`Map Studio`) or the top-bar account menu (`Map Creator Studio`):
+
+1. **Planar Province Node-Graph (`Nodes`)**: Place `LAND`, `COAST`, `SEA`, and `IMPASSABLE` nodes, toggle Supply Centers and home powers, configure split coasts (`NC`/`SC`/`EC`), and draw/edit `army` / `fleet` / `both` (and `border`-only for impassable regions) edges with real-time planar edge-crossing prevention and live `python-diplomacy` keyword/naming guards.
+2. **Procedural Border Synthesis (`Borders`)**: Generate a gap-free full-bleed Canonical Organic (plus Fantasy Atlas, Noisy Fractal, or Classic Voronoi) polygon partition with `IMPASSABLE` shapes, split-coast sectors, live Canonical Border Fidelity audit, Polylabel anchors, and shared-vertex dragging.
+3. **Optional Artwork & Stage Import (`Art`)**: Leave `art` empty for clean zero-art native rendering (`voidFill` off-map backdrop + opaque `seaFill`/`neutralFill` polygons), or upload/paste/export per-stage JSON/`.svg` assets (validated for magic bytes and SVG XSS/XXE safety) with pan/scale/opacity/blend alignment controls and AI cartography prompts.
+4. **Style & Marker Placement (`Style`)**: Drag unit anchors, SC stars, dislodged anchors, coast markers, and rotatable/wrappable province labels directly on the canvas, and tune `theme` colors and per-terrain typography.
+5. **Custom Nations & Flags (`Nations`)**: Define custom powers (`PowerId`, names, colors), design procedural SVG flags or upload custom flag files, configure `startSeason` / `startYear` / `victoryCenters`, and assign starting units.
+6. **DATC Validation, Playtest & Publish (`Publish`)**: Run full server DATC map compilation (`POST /api/studio/maps/validate`), launch a live Solo Sandbox playtest (`POST /api/studio/maps/{map_id}/playtest`), publish to the Lobby (`POST /api/studio/maps/{map_id}/publish`), and host multiplayer matches directly on published custom maps from the **Host New Multiplayer Game** dialog.
+
+### Manual Modes (A / B / C) vs. File / AI Workspace
+
+The Studio toolbar provides two dedicated modes:
+- **Manual** (6-stage authoring: `Nodes`, `Borders`, `Art`, `Style`, `Nations`, `Publish`):
+  - **Mode A (`Graph-First Organic`)**: Micro-mesh organic borders routed cleanly around curved-planar crossing edges (crossed segments show a non-blocking warning toast instead of rejecting edges).
+  - **Mode B (`Silhouette -> Auto-Graph`)**: Paint Land / Sea / Impassable directly with the in-canvas **Terrain Brush** or upload an SVG/PNG silhouette (`#00ff00` Land, `#0000ff` Sea, `#ff0000` Peak), then subdivide and infer symmetric graph edges automatically.
+  - **Mode C (`Silhouette + Edge-Locked`)**: Subdivide the terrain silhouette while enforcing every canonical edge (`0` phantom borders, `0` dark unclaimed voids).
+- **File / AI** (Blueprint & Agentic Studio):
+  - Configure map scale (`Powers`, `Provinces`, `Victory Centers`, target Mode A/B/C) to copy a structured AI brief or autonomous CLI command.
+  - Import/export `.map-pack.json` bundles, stage JSONs, labeled `.svg` geometry, or terrain silhouettes and synthesize Mode A/B/C borders in one click.
+  - Inspect combined DATC + Canonical Border Fidelity metrics and copy a structured JSON fix prompt back into your LLM or agent.
+
+### Standalone Agentic CLI (`scripts/map_cli.py`)
+
+External tools and autonomous agents can build, validate, and preview custom maps headless from the terminal (see [`.agents/skills/create-map/SKILL.md`](../../.agents/skills/create-map/SKILL.md)):
+
+```bash
+uv run python scripts/map_cli.py scaffold --id my_map --name "My Theater" --out my_map.json
+uv run python scripts/map_cli.py build-borders my_map.json --mode A --out packed.map-pack.json
+uv run python scripts/map_cli.py validate packed.map-pack.json --strict-borders --json
+uv run python scripts/map_cli.py render packed.map-pack.json --out preview.png
+```

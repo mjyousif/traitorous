@@ -126,6 +126,7 @@ export function buildLoadedMapPack({
     const pNode = nodes.provinces[id];
     const unit = pStyle ? toPoint(pStyle.unit) : { x: centerX, y: centerY };
     const star = pStyle?.star ? toPoint(pStyle.star) : undefined;
+    const dislodged = pStyle?.dislodged ? toPoint(pStyle.dislodged) : undefined;
     const coastPositions = pStyle?.coasts
       ? Object.fromEntries(
           Object.entries(pStyle.coasts).map(([ck, xy]) => [ck, toPoint(xy)]),
@@ -142,6 +143,7 @@ export function buildLoadedMapPack({
       unitPos: unit,
       labelPos,
       ...(star && { scPos: star }),
+      ...(dislodged && { dislodgedPos: dislodged }),
       ...(coastPositions && { coastPositions }),
       ...(border.coastPaths && { coastPaths: border.coastPaths }),
     };
@@ -151,6 +153,7 @@ export function buildLoadedMapPack({
     layout[id] = {
       unit,
       star,
+      ...(dislodged && { dislodged }),
       name: pStyle?.name,
       flagDirection: computeFlagDirection(
         unit,

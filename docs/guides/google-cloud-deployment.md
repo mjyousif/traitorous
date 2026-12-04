@@ -10,7 +10,8 @@ This guide outlines how to deploy the **Traitorous (1901 Tactical Engine & Multi
 - [4. Infrastructure as Code (Terraform)](#4-infrastructure-as-code-terraform)
 - [5. Automated CI/CD Deployment (GitHub Actions)](#5-automated-cicd-deployment-github-actions)
 - [6. Single-Container Multi-Stage Dockerfile](#6-single-container-multi-stage-dockerfile)
-- [7. Cloud Monitoring Dashboards & Endpoint Observability](#7-cloud-monitoring-dashboards--endpoint-observability)
+- [7. Runtime Feature Flags (Instant Toggles Without Rebuild)](#7-runtime-feature-flags-instant-toggles-without-rebuild)
+- [8. Cloud Monitoring Dashboards & Endpoint Observability](#8-cloud-monitoring-dashboards--endpoint-observability)
 
 ---
 
@@ -101,7 +102,7 @@ terraform apply -var="project_id=your-gcp-project-id"
   - Terraform owns the service's whole environment list: a variable set by hand in the console is removed on the next `terraform apply`. `PORT` is not set, because Cloud Run reserves it. `SUPABASE_KEY` is the service role key only.
 - [`terraform/monitoring.tf`](../../terraform/monitoring.tf): Provisions 5 Google Cloud Log-Based Metrics (`google_logging_metric`) extracting structured JSON fields emitted by [`backend/telemetry.py`](../../backend/telemetry.py).
 - [`terraform/dashboards.tf`](../../terraform/dashboards.tf): Provisions 3 Google Cloud Monitoring Dashboards (`google_monitoring_dashboard`) for API Endpoint Performance, Cloud Run Infrastructure & Scale-to-Zero Health, and Game Engine & Supabase Persistence.
-- [`terraform/variables.tf`](../../terraform/variables.tf): Configurable parameters (`project_id`, `region`, `service_name`, container image, Supabase URL, anon key, service role key, JWT secret).
+- [`terraform/variables.tf`](../../terraform/variables.tf): Configurable parameters (`project_id`, `region`, `service_name`, container image, Supabase URL, anon key, service role key, JWT secret, `enable_map_studio` defaulting to `false`).
 - [`terraform/outputs.tf`](../../terraform/outputs.tf): Emits the live Cloud Run service URL, Artifact Registry endpoint, and provisioned Cloud Monitoring Dashboard resource IDs.
 
 ---
@@ -138,6 +139,9 @@ Add the following **Repository Secrets** under **Settings > Secrets and variable
 - `SUPABASE_JWT_SECRET`: *(Optional)* Supabase JWT secret for cryptographic admin token authorization.
 - `GCP_REGION`: *(Optional, defaults to `us-central1`)*
 
+Add the following optional **Repository Variables** under **Settings > Secrets and variables > Actions > Variables**:
+- `ENABLE_MAP_STUDIO`: Set to `true` or `false` to control the Map & Nation Creator Studio across CI deployments. Leave unset to preserve whatever value is configured directly on the Cloud Run service (`--update-env-vars` omits empty variables).
+
 ---
 
 ## 6. Single-Container Multi-Stage Dockerfile
@@ -150,7 +154,23 @@ The test suite (`backend/tests/`) is left out of the image by [`.dockerignore`](
 
 ---
 
-## 7. Cloud Monitoring Dashboards & Endpoint Observability
+## 7. Runtime Feature Flags (Instant Toggles Without Rebuild)
+
+Experimental capabilities can be dark-launched behind runtime environment variables evaluated by [`backend/features.py`](../../backend/features.py) and exposed to the frontend via `GET /api/features` (`Cache-Control: no-store`). Because flags are read at runtime rather than baked into the Vite bundle (`VITE_*`), toggling a flag on Cloud Run requires no Docker image rebuild.
+
+- **`ENABLE_MAP_STUDIO`** *(default `false` in production; `true` in local dev launchers)*: Gates `/studio`, `/studio/:mapId`, Studio UI entry points, and all `/api/studio/maps/*` routes (`404 Not Found` when disabled). Public Map Packs (including `ancient_greece`) and the Host Game **Map Theater** selector remain active regardless of this flag.
+- **Instant Cloud Run toggle**:
+  ```bash
+  gcloud run services update traitorous --region us-central1 --update-env-vars ENABLE_MAP_STUDIO=true
+  ```
+- **Terraform (`terraform/terraform.tfvars`)**: Set `enable_map_studio = true` (or `false`) before `terraform apply` (note that Terraform owns the full Cloud Run `env` list and resets console overrides).
+- **Deploy scripts**: Pass `-EnableMapStudio "true"` to [`scripts/deploy.ps1`](../../scripts/deploy.ps1), set `ENABLE_MAP_STUDIO=true` before [`scripts/deploy.sh`](../../scripts/deploy.sh), or add `ENABLE_MAP_STUDIO=true` to `frontend/.env` (when omitted, `--update-env-vars` leaves the live Cloud Run value untouched).
+
+See [Runtime Feature Flags Architecture & Runbook](../architecture/feature-flags.md) for the full design, boolean parsing rules, and contributor guide.
+
+---
+
+## 8. Cloud Monitoring Dashboards & Endpoint Observability
 
 Because Cloud Run's built-in `run.googleapis.com/request_latencies` metric aggregates across the entire service and mixes `/api/*` calls with static assets and long-lived WebSocket connections, [`backend/telemetry.py`](../../backend/telemetry.py) emits single-line structured JSON logs to `stdout` when running in Cloud Run (`K_SERVICE` set, or `ENABLE_GCP_TELEMETRY=1`).
 

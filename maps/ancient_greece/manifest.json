@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "ancient_greece",
+  "version": "1.0.0",
+  "name": "Ancient Greece (431 BCE)",
+  "viewBox": {
+    "x": 0,
+    "y": 0,
+    "width": 1400,
+    "height": 1100
+  },
+  "victoryCenters": 15,
+  "startSeason": "Spring",
+  "startYear": 431,
+  "layers": {
+    "nodes": "nodes.json",
+    "geometry": "geometry.json",
+    "style": "style.json",
+    "openings": "openings.json",
+    "art": {
+      "background": {
+        "kind": "svg",
+        "asset": "art/background.svg"
+      },
+      "foreground": {
+        "kind": "svg",
+        "asset": "art/foreground.svg"
+      }
+    }
+  }
+}

@@ -62,6 +62,9 @@ export interface AppHeaderProps {
   onOpenGameOverModal?: () => void;
   onOpenSearch?: () => void;
   onOpenProfile?: () => void;
+  onOpenStudio?: () => void;
+  playtestReturnMapId?: string | null;
+  onReturnToStudio?: () => void;
 }
 
 /**
@@ -112,6 +115,9 @@ export function AppHeader({
   onOpenGameOverModal,
   onOpenSearch,
   onOpenProfile,
+  onOpenStudio,
+  playtestReturnMapId,
+  onReturnToStudio,
 }: AppHeaderProps) {
   const myGames = filterAndSortMyGames(games, authUser);
   const isLockedPowerSurrendered = Boolean(
@@ -166,6 +172,9 @@ export function AppHeader({
     onOpenGameOverModal,
     onOpenSearch,
     onOpenProfile,
+    onOpenStudio,
+    playtestReturnMapId,
+    onReturnToStudio,
   };
 
   return (

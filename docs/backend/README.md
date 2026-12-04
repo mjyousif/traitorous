@@ -17,8 +17,9 @@ The backend service is located in the `backend/` directory. It is built with **F
 ```
 backend/
 ├── main.py                  # FastAPI app instance, CORS/security headers, router inclusion
+├── features.py              # Runtime feature flags read from env vars (fail-closed defaults)
 ├── telemetry.py             # Structured JSON telemetry emitter & /api/* endpoint timing middleware
-├── api/                     # Domain-partitioned FastAPI routers (account, games, lobby, maps, seats, orders, turns, sandbox, admin, history, press, websocket)
+├── api/                     # Domain-partitioned FastAPI routers (account, features, games, lobby, maps, studio, seats, orders, turns, sandbox, admin, history, press, search, users, internal, websocket)
 ├── domain/                  # Core Pydantic domain models & schemas (board, orders, issues, game state, map_pack, press, stats, request/WS DTOs)
 ├── engine/                  # Authoritative rules & simulation engine (turn lifecycle, phase timer, campaign stats, order/default helpers)
 │   ├── adjudicator/         # DATC turn adjudication over python 'diplomacy', one module per phase

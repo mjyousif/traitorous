@@ -119,4 +119,39 @@ describe('CreateCampaignPanel', () => {
     ).toBeEnabled();
     expect(screen.getByText('Name taken')).toBeInTheDocument();
   });
+
+  it('shows the Map Theater selector when availableMaps is provided and notifies on change', async () => {
+    const setSelectedMapId = vi.fn();
+    const { user } = setup({
+      selectedMapId: 'europe_1901',
+      setSelectedMapId,
+      availableMaps: [
+        {
+          schemaVersion: 1,
+          id: 'europe_1901',
+          version: '1.0.0',
+          name: 'Europe 1901 (Classic)',
+          viewBox: { x: 0, y: 0, width: 1524, height: 1357 },
+          victoryCenters: 18,
+          startSeason: 'Spring',
+          startYear: 1901,
+          layers: { nodes: '', geometry: '', style: '', art: {} },
+        },
+        {
+          schemaVersion: 1,
+          id: 'aegean_custom',
+          version: '1.0.0',
+          name: 'Aegean 431 BC',
+          viewBox: { x: 0, y: 0, width: 800, height: 600 },
+          victoryCenters: 6,
+          startSeason: 'Spring',
+          startYear: 431,
+          layers: { nodes: '', geometry: '', style: '', art: {} },
+        },
+      ],
+    });
+    const select = screen.getByTestId('host-map-select');
+    await user.selectOptions(select, 'aegean_custom');
+    expect(setSelectedMapId).toHaveBeenCalledWith('aegean_custom');
+  });
 });

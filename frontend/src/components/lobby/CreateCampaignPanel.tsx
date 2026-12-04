@@ -1,7 +1,8 @@
 import { AlertTriangle, Globe, Lock, PlusCircle } from 'lucide-react';
 import type React from 'react';
-import { getPowerMeta } from '../../map/mapPackStore';
+import { getPowerMeta, useMapPackById } from '../../map/mapPackStore';
 import type { AuthUser, Power } from '../../types/diplomacy';
+import type { MapManifest } from '../../types/mapPack';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import styles from './LobbyFormCard.module.css';
@@ -11,6 +12,9 @@ export interface CreateCampaignPanelProps {
   user: AuthUser | null;
   newGameName: string;
   setNewGameName: (val: string) => void;
+  selectedMapId?: string;
+  setSelectedMapId?: (val: string) => void;
+  availableMaps?: MapManifest[];
   isPrivate: boolean;
   setIsPrivate: (val: boolean) => void;
   passcode: string;
@@ -22,11 +26,14 @@ export interface CreateCampaignPanelProps {
   handleCreateMatch: (e: React.FormEvent) => void;
 }
 
-/** The Host New Multiplayer Game card: name, public or private, passcode, country. */
+/** The Host New Multiplayer Game card: name, map theater, public or private, passcode, country. */
 export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
   user,
   newGameName,
   setNewGameName,
+  selectedMapId,
+  setSelectedMapId,
+  availableMaps = [],
   isPrivate,
   setIsPrivate,
   passcode,
@@ -37,6 +44,11 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
   creating,
   handleCreateMatch,
 }) => {
+  const chosenPack = useMapPackById(selectedMapId);
+  const chosenPowerMeta =
+    chosenPack?.powerMeta[selectedCreatePower] ??
+    getPowerMeta(selectedCreatePower);
+
   return (
     <div className={styles.lobbyCreateCard} data-testid="create-campaign-card">
       <div className={styles.lobbyCreateHeader}>
@@ -44,8 +56,8 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
         <h3>Host New Multiplayer Game</h3>
       </div>
       <p className={styles.lobbyCreateDesc}>
-        Create a new 1901 European theater as either a public match or a private
-        campaign with a secret passcode.
+        Create a new campaign on the 1901 European theater or a published custom
+        map as a public match or private passcode game.
       </p>
 
       <form onSubmit={handleCreateMatch} className={styles.lobbyCreateForm}>
@@ -59,6 +71,24 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
             onChange={(e) => setNewGameName(e.target.value)}
           />
         </div>
+
+        {availableMaps.length > 0 && setSelectedMapId && (
+          <div className={fieldStyles.field}>
+            <label htmlFor="host-map-select">Map Theater</label>
+            <select
+              id="host-map-select"
+              data-testid="host-map-select"
+              value={selectedMapId ?? availableMaps[0].id}
+              onChange={(e) => setSelectedMapId(e.target.value)}
+            >
+              {availableMaps.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} ({m.startSeason} {m.startYear})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Public vs Private Campaign Toggle */}
         <div className={fieldStyles.field}>
@@ -111,6 +141,7 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
           <PowerPicker
             selected={selectedCreatePower}
             onSelect={setSelectedCreatePower}
+            mapId={selectedMapId}
           />
         </div>
 
@@ -130,7 +161,7 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
             {creating
               ? 'Creating Campaign...'
               : user
-                ? `Create ${isPrivate ? 'Private' : ''} & Play as ${getPowerMeta(selectedCreatePower).shortName}`
+                ? `Create ${isPrivate ? 'Private' : ''} & Play as ${chosenPowerMeta.shortName}`
                 : 'Sign In to Host Campaign'}
           </span>
         </Button>

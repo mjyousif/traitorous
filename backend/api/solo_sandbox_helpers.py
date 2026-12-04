@@ -191,6 +191,7 @@ async def create_or_resume_solo_sandbox(
     sync_lobby: Callable[[], Awaitable[None]],
     client: str,
     map_id: str | None = None,
+    force_new: bool = False,
 ) -> GameBootstrapResponse:
     """Create a fresh draft sandbox, resume an existing draft, or export a board state."""
     if source_game_id and source_game_id.strip():
@@ -198,17 +199,20 @@ async def create_or_resume_solo_sandbox(
             source_game_id.strip(), resume_game_id, passcode, current_user, sync_lobby, client
         )
 
-    if resume_game_id:
+    requested_map = map_id.strip() if map_id and map_id.strip() else None
+
+    if not force_new and resume_game_id:
         resumed = await try_load_draft_sandbox(resume_game_id.strip(), current_user)
         if resumed:
             game_state, summary = resumed
-            return GameBootstrapResponse(
-                state=with_sanitized_admin_log(game_state, current_user),
-                provinces=get_topology(game_state.map_id).provinces,
-                summary=sanitize_summary_for_viewer(summary),
-            )
+            if requested_map is None or game_state.map_id == requested_map:
+                return GameBootstrapResponse(
+                    state=with_sanitized_admin_log(game_state, current_user),
+                    provinces=get_topology(game_state.map_id).provinces,
+                    summary=sanitize_summary_for_viewer(summary),
+                )
 
-    if current_user and current_user.user_id and current_user.user_id != "guest":
+    if not force_new and current_user and current_user.user_id and current_user.user_id != "guest":
         candidates = [
             s
             for gid, s in GAME_SUMMARIES.items()
@@ -218,6 +222,7 @@ async def create_or_resume_solo_sandbox(
             and s.creator_id
             and s.creator_id != "guest"
             and _draft_belongs_to_user(s, current_user)
+            and (requested_map is None or s.map_id == requested_map)
         ]
         candidates.sort(key=lambda s: s.created_at or "", reverse=True)
         for cand in candidates:
@@ -231,7 +236,7 @@ async def create_or_resume_solo_sandbox(
                 )
 
     check_game_capacity()
-    resolved_map_id = (map_id or DEFAULT_MAP_ID).strip()
+    resolved_map_id = requested_map or DEFAULT_MAP_ID
     try:
         topo = get_topology(resolved_map_id)
     except MapNotFoundError as ex:

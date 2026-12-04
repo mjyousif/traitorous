@@ -22,6 +22,7 @@ docs/
 ├── architecture/
 │   ├── system-overview.md                 # Full-stack architecture, design principles & state sync
 │   ├── runtime-and-infrastructure.md      # Cloud Run scale-to-zero, single-instance model, lazy loading & clock/timeouts
+│   ├── feature-flags.md                   # Runtime feature flags (ENABLE_MAP_STUDIO), /api/features, 404 guards & toggling
 │   ├── consistency-and-persistence.md     # L1 cache, write-through persistence, state_revision & atomic edits
 │   ├── secrecy-and-authorization.md       # Order masking, WS auth handshake, press visibility & seat authorization
 │   ├── identity-and-auth.md               # Supabase JWTs, guest/demo sign-in, profiles & private passcodes
@@ -67,6 +68,7 @@ docs/
 
 - [System Overview & Architecture](architecture/system-overview.md): High-level topology, architectural principles, state synchronization, and sandbox checkpointing.
 - [Runtime & Infrastructure Model](architecture/runtime-and-infrastructure.md): Cloud Run scale-to-zero (`min_instance_count = 0`, `max_instance_count = 1`), lazy loading, request-driven phase clock, and WebSocket heartbeats/timeouts.
+- [Runtime Feature Flags](architecture/feature-flags.md): Fail-closed runtime flags (`ENABLE_MAP_STUDIO`, `GET /api/features`), pre-validation `404` route guards, lazy chunk splitting, and Cloud Run/Terraform/CI toggling.
 - [Consistency & Persistence](architecture/consistency-and-persistence.md): In-memory L1 store vs. Supabase JSONB, coalesced write-through saves, `state_revision` optimistic concurrency, and atomic board edits.
 - [Secrecy & Authorization](architecture/secrecy-and-authorization.md): Order masking (`sanitize_game_state_for_viewer`), WebSocket `auth` handshake, press visibility, and per-seat mutation checks.
 - [Identity & Authentication](architecture/identity-and-auth.md): Supabase JWT verification, guest vs. signed-in vs. local demo sign-in, profiles, creator identity, and private-match passcodes.

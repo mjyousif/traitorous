@@ -1,4 +1,4 @@
-import { KeyRound, PlusCircle } from 'lucide-react';
+import { KeyRound, Map as MapIcon, PlusCircle } from 'lucide-react';
 import type React from 'react';
 import { Button } from '../ui/Button';
 import styles from './LobbyActionRow.module.css';
@@ -6,14 +6,27 @@ import styles from './LobbyActionRow.module.css';
 export interface LobbyActionRowProps {
   onHostGame: () => void;
   onJoinWithCode: () => void;
+  onOpenStudio?: () => void;
 }
 
-/** The two buttons above the game lists that open the Host and Join with code dialogs. */
+/** The action buttons above the game lists that open Map Studio, Join with code, and Host dialogs. */
 export const LobbyActionRow: React.FC<LobbyActionRowProps> = ({
   onHostGame,
   onJoinWithCode,
+  onOpenStudio,
 }) => (
   <div className={styles.row} data-testid="lobby-action-row">
+    {onOpenStudio && (
+      <Button
+        variant="secondary"
+        className={styles.action}
+        data-testid="lobby-open-studio-btn"
+        onClick={onOpenStudio}
+      >
+        <MapIcon size={15} />
+        <span>Map Studio</span>
+      </Button>
+    )}
     <Button
       variant="secondary"
       className={styles.action}

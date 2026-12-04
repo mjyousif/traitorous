@@ -202,6 +202,7 @@ def run_scenario(
                 backend_env["ENVIRONMENT"] = "development"
             backend_env.setdefault("ALLOW_INSECURE_DEV_AUTH", "true")
             backend_env.setdefault("SEED_DEV_GAMES", "0")
+            backend_env.setdefault("ENABLE_MAP_STUDIO", "true")
             backend_proc = subprocess.Popen(
                 backend_cmd,
                 cwd=str(BACKEND_DIR),

@@ -16,8 +16,19 @@ import webbrowser
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = ROOT_DIR / "scripts"
 BACKEND_DIR = ROOT_DIR / "backend"
 FRONTEND_DIR = ROOT_DIR / "frontend"
+
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from local_supabase import (  # noqa: E402
+    DEFAULT_DEV_EMAIL,
+    DEFAULT_DEV_PASSWORD,
+    bootstrap_full_local,
+    stop_local_supabase,
+)
 
 IS_WINDOWS = platform.system() == "Windows"
 VENV_DIR = ROOT_DIR / ".venv"
@@ -132,42 +143,66 @@ def run_tests():
     return True
 
 
-def backend_env() -> dict:
-    """Environment for the local backend, so a local demo sign-in works.
+def backend_env(extra: dict[str, str] | None = None) -> dict:
+    """Environment for the local backend.
 
-    Demo sign-ins send unsigned `alg: none` tokens, which backend/security/auth.py only
-    accepts when ALLOW_INSECURE_DEV_AUTH=true (and never on Cloud Run or under
-    ENVIRONMENT=production). A value already set in the shell wins, so
-    `ALLOW_INSECURE_DEV_AUTH=false python scripts/quickstart.py` or
-    `ENVIRONMENT=production python scripts/quickstart.py` still rejects them. Nothing that
-    deploys the app runs this launcher or may set this flag.
+    In Quick Local mode (default), enables ALLOW_INSECURE_DEV_AUTH=true so unsigned local demo
+    tokens work without Supabase. In Full Local mode (`--full`), `extra` sets SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY, MAP_STORE_BACKEND=supabase, and ALLOW_INSECURE_DEV_AUTH=false.
     """
     env = os.environ.copy()
     if not env.get("ENVIRONMENT"):
         env["ENVIRONMENT"] = "development"
     env.setdefault("ALLOW_INSECURE_DEV_AUTH", "true")
+    env.setdefault("ENABLE_MAP_STUDIO", "true")
+    if extra:
+        env.update(extra)
     return env
 
 
-def frontend_env(dev_login: bool) -> dict:
+def frontend_env(dev_login: bool, extra: dict[str, str] | None = None) -> dict:
     """Environment for the Vite dev server.
 
-    The frontend signs in a throwaway local player on load by default (see devSignIn in
-    frontend/src/lib/supabase.ts), only on the dev server and never in a production
-    build. `--no-dev-login` sets VITE_DEV_LOGIN=0 to turn that off.
+    In Quick Local mode, signs in a throwaway local player unless `--no-dev-login` is passed.
+    In Full Local mode (`--full`), `extra` injects VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY,
+    and VITE_DEV_LOGIN=0 so Vite uses real local Supabase Auth.
     """
     env = os.environ.copy()
     if not dev_login:
         env["VITE_DEV_LOGIN"] = "0"
+    if extra:
+        env.update(extra)
     return env
 
 
-def start_services(backend_only=False, frontend_only=False, no_open=False, dev_login=True):
+def start_services(
+    backend_only=False,
+    frontend_only=False,
+    no_open=False,
+    dev_login=True,
+    backend_overrides: dict[str, str] | None = None,
+    frontend_overrides: dict[str, str] | None = None,
+    supa_info: dict[str, str] | None = None,
+):
     procs = []
 
+    tier_label = (
+        "Tier 2: Full Offline Local (Supabase Postgres + Auth + Storage)"
+        if supa_info
+        else "Tier 1: Quick Local (In-Memory State + Disk Maps)"
+    )
     print_colored("\n=======================================================", Colors.BOLD)
     print_colored("   Starting Diplomacy 1901 Tactical Engine Dev Stack   ", Colors.BOLD + Colors.CYAN)
+    print_colored(f"   {tier_label}", Colors.CYAN)
     print_colored("=======================================================\n", Colors.BOLD)
+
+    resolved_backend_env = backend_env(backend_overrides)
+    studio_enabled = resolved_backend_env.get("ENABLE_MAP_STUDIO", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
 
     # Start Backend
     if not frontend_only:
@@ -184,7 +219,7 @@ def start_services(backend_only=False, frontend_only=False, no_open=False, dev_l
         p_backend = subprocess.Popen(
             backend_cmd,
             cwd=str(BACKEND_DIR),
-            env=backend_env(),
+            env=resolved_backend_env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -212,7 +247,7 @@ def start_services(backend_only=False, frontend_only=False, no_open=False, dev_l
         p_frontend = subprocess.Popen(
             frontend_cmd,
             cwd=str(FRONTEND_DIR),
-            env=frontend_env(dev_login),
+            env=frontend_env(dev_login, frontend_overrides),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -244,8 +279,22 @@ def start_services(backend_only=False, frontend_only=False, no_open=False, dev_l
         threading.Thread(target=open_browser, daemon=True).start()
 
     print_colored("\nDev servers running!", Colors.BOLD + Colors.GREEN)
-    print_colored("  - Frontend: http://localhost:5173", Colors.CYAN)
-    print_colored("  - Backend:  http://127.0.0.1:8000 (Docs: http://127.0.0.1:8000/docs)", Colors.CYAN)
+    print_colored("  - Frontend:        http://localhost:5173", Colors.CYAN)
+    if studio_enabled:
+        print_colored("  - Map Studio:      http://localhost:5173/studio", Colors.CYAN)
+    print_colored("  - Backend:         http://127.0.0.1:8000 (Docs: http://127.0.0.1:8000/docs)", Colors.CYAN)
+    if supa_info:
+        print_colored(f"  - Supabase API:    {supa_info['api_url']}", Colors.CYAN)
+        print_colored(f"  - Supabase Studio: {supa_info['studio_url']}", Colors.CYAN)
+        print_colored(f"  - Mailpit Inbox:   {supa_info['mailpit_url']}", Colors.CYAN)
+        print_colored(
+            f"  - Dev Login:       {DEFAULT_DEV_EMAIL} / {DEFAULT_DEV_PASSWORD}",
+            Colors.GREEN,
+        )
+        print_colored(
+            "  (Local Supabase containers stay up on Ctrl+C; run `--stop-full` to stop them.)",
+            Colors.YELLOW,
+        )
     print_colored("Press Ctrl+C to terminate both servers.\n", Colors.YELLOW)
 
     try:
@@ -283,12 +332,34 @@ def main():
         action="store_true",
         help="Do not sign in a throwaway local player on load (to test the signed-out experience)",
     )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="Tier 2 Full Offline Local: boot local Supabase Docker stack (Postgres + Auth + Storage + Studio)",
+    )
+    parser.add_argument(
+        "--reset-db",
+        action="store_true",
+        help="Reset local Supabase database and replay all migrations cleanly (implies --full)",
+    )
+    parser.add_argument(
+        "--stop-full",
+        action="store_true",
+        help="Stop local Supabase Docker containers and exit",
+    )
 
     args = parser.parse_args()
 
+    if args.stop_full:
+        stop_local_supabase(ROOT_DIR)
+        print_colored("[OK] Local Supabase containers stopped.", Colors.GREEN)
+        return
+
+    use_full = args.full or args.reset_db
+
     check_prerequisites()
 
-    if not args.frontend_only:
+    if not args.frontend_only or use_full:
         setup_backend()
 
     if not args.backend_only:
@@ -302,11 +373,24 @@ def main():
         success = run_tests()
         sys.exit(0 if success else 1)
 
+    backend_overrides: dict[str, str] | None = None
+    frontend_overrides: dict[str, str] | None = None
+    supa_info: dict[str, str] | None = None
+    if use_full:
+        py_exe = str(VENV_PYTHON if VENV_PYTHON.is_file() else sys.executable)
+        boot = bootstrap_full_local(ROOT_DIR, python_exe=py_exe, reset_db=args.reset_db)
+        supa_info = boot["supabase"]  # type: ignore[assignment]
+        backend_overrides = boot["backend_env"]  # type: ignore[assignment]
+        frontend_overrides = boot["frontend_env"]  # type: ignore[assignment]
+
     start_services(
         backend_only=args.backend_only,
         frontend_only=args.frontend_only,
         no_open=args.no_open,
         dev_login=not args.no_dev_login,
+        backend_overrides=backend_overrides,
+        frontend_overrides=frontend_overrides,
+        supa_info=supa_info,
     )
 
 

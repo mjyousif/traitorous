@@ -19,6 +19,7 @@ export interface GameRouteOptions {
   viewMode: ViewMode;
   activeGameId: string;
   profileUsername?: string | null;
+  studioMapId?: string | null;
   authUser: AuthUser | null;
   /** The first read of who is signed in is done, so a link knows the player's seat. */
   authReady: boolean;
@@ -33,8 +34,14 @@ export interface GameRouteOptions {
   openProfile?: (username: string | null) => Promise<boolean> | void;
   /** Opens the Account Settings page. */
   openSettings?: () => Promise<boolean> | void;
+  /** Opens the Map Creator Studio. */
+  openStudio?: (mapId?: string | null) => Promise<boolean> | void;
   /** Opens the Solo Sandbox. */
   openSandbox: () => Promise<void> | void;
+  /** Whether runtime feature flags have finished loading from `/api/features`. */
+  featuresReady?: boolean;
+  /** Whether the Map & Nation Creator Studio feature flag is enabled. */
+  mapStudioEnabled?: boolean;
   triggerToast: (msg: string) => void;
 }
 
@@ -58,14 +65,23 @@ function writeUrl(path: string, how: UrlWrite) {
  * directly, reloads keep the route, and Back/Forward follow history.
  */
 export function useGameRoute(options: GameRouteOptions) {
-  const { viewMode, activeGameId, profileUsername = null, authReady } = options;
+  const {
+    viewMode,
+    activeGameId,
+    profileUsername = null,
+    studioMapId = null,
+    authReady,
+    featuresReady = true,
+  } = options;
   const latest = useRef(options);
   latest.current = options;
 
   const [initialRoute] = useState<GameRoute>(currentGameRoute);
   // While a link or a Back/Forward is being followed the screen is in between, so the
   // address is left alone; `finish` writes it once the screen has settled.
-  const followingRef = useRef(initialRoute.kind === 'game');
+  const followingRef = useRef(
+    initialRoute.kind === 'game' || initialRoute.kind === 'studio',
+  );
   const nextWriteRef = useRef<UrlWrite>('replace');
   const navSeqRef = useRef(0);
   const [settled, setSettled] = useState(0);
@@ -126,6 +142,24 @@ export function useGameRoute(options: GameRouteOptions) {
     void openLink(initialRoute.gameId).then(() => finish(seq, 'replace'));
   }, [authReady]);
 
+  // A `/studio` deep-link waits for runtime feature flags before entering Studio or redirecting to `/`.
+  const studioStartedRef = useRef(false);
+  useEffect(() => {
+    if (!featuresReady || studioStartedRef.current) return;
+    studioStartedRef.current = true;
+    if (initialRoute.kind !== 'studio') return;
+    const seq = ++navSeqRef.current;
+    const o = latest.current;
+    if (o.mapStudioEnabled && o.openStudio) {
+      void Promise.resolve(o.openStudio(initialRoute.mapId)).then((opened) =>
+        finish(seq, opened === false ? 'push' : 'replace'),
+      );
+    } else {
+      o.triggerToast('Map Creator Studio is not enabled on this server.');
+      finish(seq, 'replace');
+    }
+  }, [featuresReady]);
+
   // Back and Forward: the address has already changed, so the screen follows it.
   useEffect(() => {
     const onPopState = async () => {
@@ -148,6 +182,17 @@ export function useGameRoute(options: GameRouteOptions) {
       }
       if (route.kind === 'settings') {
         const opened = o.openSettings ? await o.openSettings() : true;
+        finish(seq, opened === false ? 'push' : 'replace');
+        return;
+      }
+      if (route.kind === 'studio') {
+        if (!o.mapStudioEnabled) {
+          const left = o.viewMode === 'lobby' || (await o.leaveToLobby());
+          o.triggerToast('Map Creator Studio is not enabled on this server.');
+          finish(seq, left ? 'replace' : 'push');
+          return;
+        }
+        const opened = o.openStudio ? await o.openStudio(route.mapId) : true;
         finish(seq, opened === false ? 'push' : 'replace');
         return;
       }
@@ -185,14 +230,17 @@ export function useGameRoute(options: GameRouteOptions) {
       activeGameId,
       currentGameRoute(),
       profileUsername,
+      studioMapId,
     );
     if (target !== null) writeUrl(target, nextWriteRef.current);
     nextWriteRef.current = 'push';
-  }, [viewMode, activeGameId, profileUsername, settled]);
+  }, [viewMode, activeGameId, profileUsername, studioMapId, settled]);
 
   return {
     /** A private match's link waiting on its passcode, for the lobby to ask. */
     passcodeRequest,
     clearPasscodeRequest: () => setPasscodeRequest(null),
+    /** True while a direct `/studio` URL is waiting for runtime feature flags. */
+    resolvingStudioRoute: initialRoute.kind === 'studio' && !featuresReady,
   };
 }

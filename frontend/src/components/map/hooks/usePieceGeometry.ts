@@ -129,6 +129,10 @@ export function usePieceGeometry({
     (unit: Unit): Point => {
       const basePt = getProvincePoint(unit.province, unit.coast);
       if (unit.is_dislodged && unitsByProv[unit.province]) {
+        const customDislodged = layout[unit.province]?.dislodged;
+        if (customDislodged) {
+          return customDislodged;
+        }
         const { dislodgeOffset } = describePiece(
           unit.province,
           unit.coast,
@@ -140,7 +144,7 @@ export function usePieceGeometry({
       }
       return basePt;
     },
-    [unitsByProv, getProvincePoint, describePiece],
+    [unitsByProv, getProvincePoint, describePiece, layout],
   );
 
   // Where a phone's camera starts: the middle of the player's own units, if they have any.
