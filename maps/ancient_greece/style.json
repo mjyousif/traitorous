@@ -1,0 +1,794 @@
+{
+  "theme": {
+    "parchment": "#edd9b7",
+    "neutralFill": "#edd9b7",
+    "neutralHoverFill": "#fffbeb",
+    "seaFill": "#9ec5d6",
+    "voidFill": "#2c2926",
+    "defaultFillOpacity": 0.5,
+    "defaultHoverOpacity": 0.7,
+    "defaultShiftOpacity": 0.56,
+    "renderNativeBorders": true
+  },
+  "typography": {
+    "LAND": {
+      "fontStyle": "normal",
+      "fontWeight": 700,
+      "uppercase": false,
+      "halo": true
+    },
+    "COAST": {
+      "fontStyle": "normal",
+      "fontWeight": 700,
+      "uppercase": false,
+      "halo": true
+    },
+    "SEA": {
+      "fontStyle": "italic",
+      "fontWeight": 600,
+      "uppercase": true,
+      "halo": false
+    },
+    "IMPASSABLE": {
+      "fontStyle": "normal",
+      "fontWeight": 600,
+      "uppercase": false,
+      "halo": true
+    }
+  },
+  "powers": {
+    "ATHENS": {
+      "color": "#2563eb",
+      "fillColor": "#5b9bd5",
+      "borderColor": "#1d4ed8",
+      "lightBg": "rgba(37, 99, 235, 0.16)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/athens.svg"
+      }
+    },
+    "SPARTA": {
+      "color": "#b91c1c",
+      "fillColor": "#d96b6b",
+      "borderColor": "#991b1b",
+      "lightBg": "rgba(185, 28, 28, 0.16)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/sparta.svg"
+      }
+    },
+    "THEBES": {
+      "color": "#d97706",
+      "fillColor": "#e9b949",
+      "borderColor": "#b45309",
+      "lightBg": "rgba(217, 119, 6, 0.16)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/thebes.svg"
+      }
+    },
+    "MACEDONIA": {
+      "color": "#7c3aed",
+      "fillColor": "#a78bfa",
+      "borderColor": "#5b21b6",
+      "lightBg": "rgba(124, 58, 237, 0.16)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/macedonia.svg"
+      }
+    },
+    "PERSIA": {
+      "color": "#0d9488",
+      "fillColor": "#4db6ac",
+      "borderColor": "#115e59",
+      "lightBg": "rgba(13, 148, 136, 0.16)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/persia.svg"
+      }
+    }
+  },
+  "provinces": {
+    "ILL": {
+      "unit": [
+        121.6,
+        85.2
+      ],
+      "name": {
+        "x": 121.6,
+        "y": 99.2,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "EPI": {
+      "unit": [
+        231.1,
+        317.6
+      ],
+      "star": [
+        217.1,
+        305.6
+      ],
+      "name": {
+        "x": 231.1,
+        "y": 331.6,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "PEL": {
+      "unit": [
+        425.7,
+        131.7
+      ],
+      "star": [
+        411.7,
+        119.69999999999999
+      ],
+      "name": {
+        "x": 425.7,
+        "y": 145.7,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "CHA": {
+      "unit": [
+        571.7,
+        201.4
+      ],
+      "star": [
+        557.7,
+        189.4
+      ],
+      "name": {
+        "x": 571.7,
+        "y": 215.4,
+        "angle": 0,
+        "size": 10
+      }
+    },
+    "AMP": {
+      "unit": [
+        632.5,
+        100.7
+      ],
+      "star": [
+        618.5,
+        88.7
+      ],
+      "name": {
+        "x": 632.5,
+        "y": 114.7,
+        "angle": 0,
+        "size": 10
+      }
+    },
+    "THR": {
+      "unit": [
+        839.3,
+        69.7
+      ],
+      "star": [
+        825.3,
+        57.7
+      ],
+      "name": {
+        "x": 839.3,
+        "y": 83.7,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "CHR": {
+      "unit": [
+        936.6,
+        209.2
+      ],
+      "name": {
+        "x": 936.6,
+        "y": 223.2,
+        "angle": 0,
+        "size": 10
+      }
+    },
+    "BYZ": {
+      "unit": [
+        1179.8,
+        69.7
+      ],
+      "star": [
+        1165.8,
+        57.7
+      ],
+      "name": {
+        "x": 1179.8,
+        "y": 83.7,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "THS": {
+      "unit": [
+        437.9,
+        333.1
+      ],
+      "star": [
+        423.9,
+        321.1
+      ],
+      "name": {
+        "x": 437.9,
+        "y": 347.1,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "AET": {
+      "unit": [
+        328.4,
+        464.8
+      ],
+      "name": {
+        "x": 328.4,
+        "y": 478.8,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "PHC": {
+      "unit": [
+        444.0,
+        480.3
+      ],
+      "star": [
+        430.0,
+        468.3
+      ],
+      "name": {
+        "x": 444.0,
+        "y": 494.3,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "LOC": {
+      "unit": [
+        492.6,
+        453.9
+      ],
+      "star": [
+        478.6,
+        441.9
+      ],
+      "name": {
+        "x": 492.6,
+        "y": 467.9,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "BOE": {
+      "unit": [
+        541.3,
+        511.3
+      ],
+      "star": [
+        527.3,
+        499.3
+      ],
+      "name": {
+        "x": 541.3,
+        "y": 525.3,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "ATT": {
+      "unit": [
+        608.2,
+        568.6
+      ],
+      "star": [
+        594.2,
+        556.6
+      ],
+      "name": {
+        "x": 608.2,
+        "y": 582.6,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "COR": {
+      "unit": [
+        504.8,
+        577.9
+      ],
+      "star": [
+        490.8,
+        565.9
+      ],
+      "name": {
+        "x": 504.8,
+        "y": 591.9,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "ACH": {
+      "unit": [
+        389.2,
+        546.9
+      ],
+      "name": {
+        "x": 389.2,
+        "y": 560.9,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "ELI": {
+      "unit": [
+        328.4,
+        619.7
+      ],
+      "star": [
+        314.4,
+        607.7
+      ],
+      "name": {
+        "x": 328.4,
+        "y": 633.7,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "ARC": {
+      "unit": [
+        419.6,
+        635.2
+      ],
+      "star": [
+        405.6,
+        623.2
+      ],
+      "name": {
+        "x": 419.6,
+        "y": 649.2,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "ARG": {
+      "unit": [
+        504.8,
+        635.2
+      ],
+      "star": [
+        490.8,
+        623.2
+      ],
+      "name": {
+        "x": 504.8,
+        "y": 649.2,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "MES": {
+      "unit": [
+        371.0,
+        712.7
+      ],
+      "star": [
+        357.0,
+        700.7
+      ],
+      "name": {
+        "x": 371.0,
+        "y": 726.7,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "LAC": {
+      "unit": [
+        456.1,
+        728.2
+      ],
+      "star": [
+        442.1,
+        716.2
+      ],
+      "name": {
+        "x": 456.1,
+        "y": 742.2,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "CRC": {
+      "unit": [
+        125.3,
+        314.5
+      ],
+      "star": [
+        111.3,
+        302.5
+      ],
+      "name": {
+        "x": 125.3,
+        "y": 328.5,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "CEP": {
+      "unit": [
+        212.9,
+        531.4
+      ],
+      "name": {
+        "x": 212.9,
+        "y": 545.4,
+        "angle": 0,
+        "size": 10
+      }
+    },
+    "EUB": {
+      "unit": [
+        602.1,
+        475.6
+      ],
+      "star": [
+        588.1,
+        463.6
+      ],
+      "name": {
+        "x": 602.1,
+        "y": 489.6,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "LEM": {
+      "unit": [
+        784.5,
+        268.0
+      ],
+      "name": {
+        "x": 784.5,
+        "y": 282.0,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "LES": {
+      "unit": [
+        894.0,
+        376.5
+      ],
+      "star": [
+        880.0,
+        364.5
+      ],
+      "name": {
+        "x": 894.0,
+        "y": 390.5,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "CHI": {
+      "unit": [
+        881.8,
+        503.5
+      ],
+      "star": [
+        867.8,
+        491.5
+      ],
+      "name": {
+        "x": 881.8,
+        "y": 517.5,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "SAM": {
+      "unit": [
+        975.5,
+        608.9
+      ],
+      "name": {
+        "x": 975.5,
+        "y": 622.9,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "CYC": {
+      "unit": [
+        812.5,
+        708.0
+      ],
+      "star": [
+        798.5,
+        696.0
+      ],
+      "name": {
+        "x": 812.5,
+        "y": 722.0,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "RHO": {
+      "unit": [
+        1112.9,
+        847.5
+      ],
+      "star": [
+        1098.9,
+        835.5
+      ],
+      "name": {
+        "x": 1112.9,
+        "y": 861.5,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "CRT": {
+      "unit": [
+        754.1,
+        996.2
+      ],
+      "star": [
+        740.1,
+        984.2
+      ],
+      "name": {
+        "x": 754.1,
+        "y": 1010.2,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "TRO": {
+      "unit": [
+        930.5,
+        278.9
+      ],
+      "star": [
+        916.5,
+        266.9
+      ],
+      "name": {
+        "x": 930.5,
+        "y": 292.9,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "MYS": {
+      "unit": [
+        1070.4,
+        255.6
+      ],
+      "name": {
+        "x": 1070.4,
+        "y": 269.6,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "AEO": {
+      "unit": [
+        1009.6,
+        410.6
+      ],
+      "name": {
+        "x": 1009.6,
+        "y": 424.6,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "LYD": {
+      "unit": [
+        1161.6,
+        488.0
+      ],
+      "star": [
+        1147.6,
+        476.0
+      ],
+      "name": {
+        "x": 1161.6,
+        "y": 502.0,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "ION": {
+      "unit": [
+        1027.8,
+        565.5
+      ],
+      "star": [
+        1013.8,
+        553.5
+      ],
+      "name": {
+        "x": 1027.8,
+        "y": 579.5,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "CAR": {
+      "unit": [
+        1143.4,
+        704.9
+      ],
+      "star": [
+        1129.4,
+        692.9
+      ],
+      "name": {
+        "x": 1143.4,
+        "y": 718.9,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "PHR": {
+      "unit": [
+        1301.5,
+        224.6
+      ],
+      "name": {
+        "x": 1301.5,
+        "y": 238.6,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "INS": {
+      "unit": [
+        97.3,
+        643.0
+      ],
+      "name": {
+        "x": 97.3,
+        "y": 655.0,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "GOC": {
+      "unit": [
+        419.6,
+        515.9
+      ],
+      "name": {
+        "x": 419.6,
+        "y": 527.9,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "MED": {
+      "unit": [
+        364.9,
+        968.3
+      ],
+      "name": {
+        "x": 364.9,
+        "y": 980.3,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "MYR": {
+      "unit": [
+        602.1,
+        704.9
+      ],
+      "name": {
+        "x": 602.1,
+        "y": 716.9,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "NAE": {
+      "unit": [
+        717.6,
+        232.4
+      ],
+      "name": {
+        "x": 717.6,
+        "y": 244.4,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "HEL": {
+      "unit": [
+        881.8,
+        247.9
+      ],
+      "name": {
+        "x": 881.8,
+        "y": 259.9,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "PRP": {
+      "unit": [
+        1125.1,
+        154.9
+      ],
+      "name": {
+        "x": 1125.1,
+        "y": 166.9,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "AEG": {
+      "unit": [
+        742.0,
+        488.0
+      ],
+      "name": {
+        "x": 742.0,
+        "y": 500.0,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "ICA": {
+      "unit": [
+        930.5,
+        588.7
+      ],
+      "name": {
+        "x": 930.5,
+        "y": 600.7,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "CRS": {
+      "unit": [
+        754.1,
+        852.1
+      ],
+      "name": {
+        "x": 754.1,
+        "y": 864.1,
+        "angle": 0,
+        "size": 11
+      }
+    },
+    "EMD": {
+      "unit": [
+        1070.4,
+        937.3
+      ],
+      "name": {
+        "x": 1070.4,
+        "y": 949.3,
+        "angle": 0,
+        "size": 11
+      }
+    }
+  },
+  "coastTags": []
+}

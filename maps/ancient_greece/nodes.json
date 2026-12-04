@@ -1,0 +1,1193 @@
+{
+  "powers": [
+    {
+      "id": "ATHENS",
+      "name": "Athens",
+      "shortName": "ATH",
+      "adjective": "Athenian"
+    },
+    {
+      "id": "SPARTA",
+      "name": "Sparta",
+      "shortName": "SPA",
+      "adjective": "Spartan"
+    },
+    {
+      "id": "THEBES",
+      "name": "Thebes",
+      "shortName": "THB",
+      "adjective": "Theban"
+    },
+    {
+      "id": "MACEDONIA",
+      "name": "Macedonia",
+      "shortName": "MAC",
+      "adjective": "Macedonian"
+    },
+    {
+      "id": "PERSIA",
+      "name": "Persia",
+      "shortName": "PER",
+      "adjective": "Persian"
+    }
+  ],
+  "provinces": {
+    "ILL": {
+      "id": "ILL",
+      "name": "Illyria",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "CRC",
+        "EPI",
+        "PEL"
+      ],
+      "fleetAdj": {
+        "": [
+          "CRC",
+          "EPI",
+          "INS"
+        ]
+      }
+    },
+    "EPI": {
+      "id": "EPI",
+      "name": "Epirus",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "AET",
+        "CEP",
+        "CRC",
+        "ILL",
+        "PEL",
+        "THS"
+      ],
+      "fleetAdj": {
+        "": [
+          "AET",
+          "CEP",
+          "CRC",
+          "ILL",
+          "INS"
+        ]
+      }
+    },
+    "PEL": {
+      "id": "PEL",
+      "name": "Pella",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "MACEDONIA",
+      "coasts": [],
+      "armyAdj": [
+        "AMP",
+        "CHA",
+        "EPI",
+        "ILL",
+        "THS"
+      ],
+      "fleetAdj": {
+        "": [
+          "AMP",
+          "CHA",
+          "NAE",
+          "THS"
+        ]
+      }
+    },
+    "CHA": {
+      "id": "CHA",
+      "name": "Chalcidice",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "MACEDONIA",
+      "coasts": [],
+      "armyAdj": [
+        "AMP",
+        "PEL"
+      ],
+      "fleetAdj": {
+        "": [
+          "AMP",
+          "NAE",
+          "PEL"
+        ]
+      }
+    },
+    "AMP": {
+      "id": "AMP",
+      "name": "Amphipolis",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "MACEDONIA",
+      "coasts": [],
+      "armyAdj": [
+        "CHA",
+        "PEL",
+        "THR"
+      ],
+      "fleetAdj": {
+        "": [
+          "CHA",
+          "NAE",
+          "PEL",
+          "THR"
+        ]
+      }
+    },
+    "THR": {
+      "id": "THR",
+      "name": "Thrace",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "AMP",
+        "BYZ",
+        "CHR"
+      ],
+      "fleetAdj": {
+        "": [
+          "AMP",
+          "CHR",
+          "NAE"
+        ]
+      }
+    },
+    "CHR": {
+      "id": "CHR",
+      "name": "Chersonese",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "BYZ",
+        "LEM",
+        "MYS",
+        "THR",
+        "TRO"
+      ],
+      "fleetAdj": {
+        "": [
+          "BYZ",
+          "HEL",
+          "LEM",
+          "MYS",
+          "NAE",
+          "PRP",
+          "THR",
+          "TRO"
+        ]
+      }
+    },
+    "BYZ": {
+      "id": "BYZ",
+      "name": "Byzantium",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "CHR",
+        "PHR",
+        "THR"
+      ],
+      "fleetAdj": {
+        "": [
+          "CHR",
+          "PHR",
+          "PRP"
+        ]
+      }
+    },
+    "THS": {
+      "id": "THS",
+      "name": "Thessaly",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "AET",
+        "EPI",
+        "EUB",
+        "LOC",
+        "PEL",
+        "PHC"
+      ],
+      "fleetAdj": {
+        "": [
+          "EUB",
+          "LOC",
+          "NAE",
+          "PEL"
+        ]
+      }
+    },
+    "AET": {
+      "id": "AET",
+      "name": "Aetolia",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "ACH",
+        "CEP",
+        "EPI",
+        "PHC",
+        "THS"
+      ],
+      "fleetAdj": {
+        "": [
+          "ACH",
+          "CEP",
+          "EPI",
+          "GOC",
+          "INS",
+          "PHC"
+        ]
+      }
+    },
+    "PHC": {
+      "id": "PHC",
+      "name": "Phocis",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "THEBES",
+      "coasts": [],
+      "armyAdj": [
+        "AET",
+        "BOE",
+        "LOC",
+        "THS"
+      ],
+      "fleetAdj": {
+        "": [
+          "AET",
+          "BOE",
+          "GOC"
+        ]
+      }
+    },
+    "LOC": {
+      "id": "LOC",
+      "name": "Locris",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "THEBES",
+      "coasts": [],
+      "armyAdj": [
+        "BOE",
+        "EUB",
+        "PHC",
+        "THS"
+      ],
+      "fleetAdj": {
+        "": [
+          "AEG",
+          "BOE",
+          "EUB",
+          "NAE",
+          "THS"
+        ]
+      }
+    },
+    "BOE": {
+      "id": "BOE",
+      "name": "Boeotia",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "THEBES",
+      "coasts": [],
+      "armyAdj": [
+        "ATT",
+        "COR",
+        "EUB",
+        "LOC",
+        "PHC"
+      ],
+      "fleetAdj": {
+        "": [
+          "AEG",
+          "ATT",
+          "COR",
+          "EUB",
+          "GOC",
+          "LOC",
+          "MYR",
+          "PHC"
+        ]
+      }
+    },
+    "ATT": {
+      "id": "ATT",
+      "name": "Attica",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "ATHENS",
+      "coasts": [],
+      "armyAdj": [
+        "ARG",
+        "BOE",
+        "COR",
+        "CYC",
+        "EUB"
+      ],
+      "fleetAdj": {
+        "": [
+          "AEG",
+          "ARG",
+          "BOE",
+          "COR",
+          "CYC",
+          "EUB",
+          "MYR"
+        ]
+      }
+    },
+    "COR": {
+      "id": "COR",
+      "name": "Corinth",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "ACH",
+        "ARG",
+        "ATT",
+        "BOE"
+      ],
+      "fleetAdj": {
+        "": [
+          "ACH",
+          "ARG",
+          "ATT",
+          "BOE",
+          "GOC",
+          "MYR"
+        ]
+      }
+    },
+    "ACH": {
+      "id": "ACH",
+      "name": "Achaea",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "AET",
+        "ARC",
+        "ARG",
+        "COR",
+        "ELI"
+      ],
+      "fleetAdj": {
+        "": [
+          "AET",
+          "COR",
+          "ELI",
+          "GOC",
+          "INS"
+        ]
+      }
+    },
+    "ELI": {
+      "id": "ELI",
+      "name": "Elis",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "ACH",
+        "ARC",
+        "CEP",
+        "MES"
+      ],
+      "fleetAdj": {
+        "": [
+          "ACH",
+          "CEP",
+          "INS",
+          "MES"
+        ]
+      }
+    },
+    "ARC": {
+      "id": "ARC",
+      "name": "Arcadia",
+      "type": "LAND",
+      "isSupplyCenter": true,
+      "homePower": "SPARTA",
+      "coasts": [],
+      "armyAdj": [
+        "ACH",
+        "ARG",
+        "ELI",
+        "LAC",
+        "MES"
+      ],
+      "fleetAdj": {}
+    },
+    "ARG": {
+      "id": "ARG",
+      "name": "Argolis",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "ACH",
+        "ARC",
+        "ATT",
+        "COR",
+        "LAC"
+      ],
+      "fleetAdj": {
+        "": [
+          "ATT",
+          "COR",
+          "LAC",
+          "MYR"
+        ]
+      }
+    },
+    "MES": {
+      "id": "MES",
+      "name": "Messenia",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "SPARTA",
+      "coasts": [],
+      "armyAdj": [
+        "ARC",
+        "ELI",
+        "LAC"
+      ],
+      "fleetAdj": {
+        "": [
+          "ELI",
+          "INS",
+          "LAC",
+          "MYR"
+        ]
+      }
+    },
+    "LAC": {
+      "id": "LAC",
+      "name": "Laconia",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "SPARTA",
+      "coasts": [],
+      "armyAdj": [
+        "ARC",
+        "ARG",
+        "MES"
+      ],
+      "fleetAdj": {
+        "": [
+          "ARG",
+          "MED",
+          "MES",
+          "MYR"
+        ]
+      }
+    },
+    "CRC": {
+      "id": "CRC",
+      "name": "Corcyra",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "EPI",
+        "ILL"
+      ],
+      "fleetAdj": {
+        "": [
+          "EPI",
+          "ILL",
+          "INS"
+        ]
+      }
+    },
+    "CEP": {
+      "id": "CEP",
+      "name": "Cephallenia",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "AET",
+        "ELI",
+        "EPI"
+      ],
+      "fleetAdj": {
+        "": [
+          "AET",
+          "ELI",
+          "EPI",
+          "INS"
+        ]
+      }
+    },
+    "EUB": {
+      "id": "EUB",
+      "name": "Euboea",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "ATHENS",
+      "coasts": [],
+      "armyAdj": [
+        "ATT",
+        "BOE",
+        "LOC",
+        "THS"
+      ],
+      "fleetAdj": {
+        "": [
+          "AEG",
+          "ATT",
+          "BOE",
+          "LOC",
+          "NAE",
+          "THS"
+        ]
+      }
+    },
+    "LEM": {
+      "id": "LEM",
+      "name": "Lemnos",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "CHR"
+      ],
+      "fleetAdj": {
+        "": [
+          "CHR",
+          "HEL",
+          "NAE"
+        ]
+      }
+    },
+    "LES": {
+      "id": "LES",
+      "name": "Lesbos",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "AEO",
+        "TRO"
+      ],
+      "fleetAdj": {
+        "": [
+          "AEO",
+          "HEL",
+          "ICA",
+          "TRO"
+        ]
+      }
+    },
+    "CHI": {
+      "id": "CHI",
+      "name": "Chios",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "ION"
+      ],
+      "fleetAdj": {
+        "": [
+          "AEG",
+          "ICA",
+          "ION"
+        ]
+      }
+    },
+    "SAM": {
+      "id": "SAM",
+      "name": "Samos",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "ION"
+      ],
+      "fleetAdj": {
+        "": [
+          "ICA",
+          "ION"
+        ]
+      }
+    },
+    "CYC": {
+      "id": "CYC",
+      "name": "Cyclades",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "ATHENS",
+      "coasts": [],
+      "armyAdj": [
+        "ATT"
+      ],
+      "fleetAdj": {
+        "": [
+          "AEG",
+          "ATT",
+          "CRS",
+          "ICA",
+          "MYR"
+        ]
+      }
+    },
+    "RHO": {
+      "id": "RHO",
+      "name": "Rhodes",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "CAR"
+      ],
+      "fleetAdj": {
+        "": [
+          "CAR",
+          "EMD"
+        ]
+      }
+    },
+    "CRT": {
+      "id": "CRT",
+      "name": "Crete",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "CRS",
+          "EMD",
+          "MED",
+          "MYR"
+        ]
+      }
+    },
+    "TRO": {
+      "id": "TRO",
+      "name": "Troas",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "PERSIA",
+      "coasts": [],
+      "armyAdj": [
+        "AEO",
+        "CHR",
+        "LES",
+        "MYS"
+      ],
+      "fleetAdj": {
+        "": [
+          "AEO",
+          "CHR",
+          "HEL",
+          "LES"
+        ]
+      }
+    },
+    "MYS": {
+      "id": "MYS",
+      "name": "Mysia",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "AEO",
+        "CHR",
+        "LYD",
+        "PHR",
+        "TRO"
+      ],
+      "fleetAdj": {
+        "": [
+          "CHR",
+          "PHR",
+          "PRP"
+        ]
+      }
+    },
+    "AEO": {
+      "id": "AEO",
+      "name": "Aeolis",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "ION",
+        "LES",
+        "LYD",
+        "MYS",
+        "TRO"
+      ],
+      "fleetAdj": {
+        "": [
+          "HEL",
+          "ICA",
+          "ION",
+          "LES",
+          "TRO"
+        ]
+      }
+    },
+    "LYD": {
+      "id": "LYD",
+      "name": "Lydia",
+      "type": "LAND",
+      "isSupplyCenter": true,
+      "homePower": "PERSIA",
+      "coasts": [],
+      "armyAdj": [
+        "AEO",
+        "CAR",
+        "ION",
+        "MYS",
+        "PHR"
+      ],
+      "fleetAdj": {}
+    },
+    "ION": {
+      "id": "ION",
+      "name": "Ionia",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": "PERSIA",
+      "coasts": [],
+      "armyAdj": [
+        "AEO",
+        "CAR",
+        "CHI",
+        "LYD",
+        "SAM"
+      ],
+      "fleetAdj": {
+        "": [
+          "AEO",
+          "CAR",
+          "CHI",
+          "ICA",
+          "SAM"
+        ]
+      }
+    },
+    "CAR": {
+      "id": "CAR",
+      "name": "Caria",
+      "type": "COAST",
+      "isSupplyCenter": true,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "ION",
+        "LYD",
+        "RHO"
+      ],
+      "fleetAdj": {
+        "": [
+          "EMD",
+          "ICA",
+          "ION",
+          "RHO"
+        ]
+      }
+    },
+    "PHR": {
+      "id": "PHR",
+      "name": "Phrygia",
+      "type": "COAST",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [
+        "BYZ",
+        "LYD",
+        "MYS"
+      ],
+      "fleetAdj": {
+        "": [
+          "BYZ",
+          "MYS",
+          "PRP"
+        ]
+      }
+    },
+    "INS": {
+      "id": "INS",
+      "name": "Ionian Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "ACH",
+          "AET",
+          "CEP",
+          "CRC",
+          "ELI",
+          "EPI",
+          "GOC",
+          "ILL",
+          "MED",
+          "MES",
+          "MYR"
+        ]
+      }
+    },
+    "GOC": {
+      "id": "GOC",
+      "name": "Gulf of Corinth",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "ACH",
+          "AET",
+          "BOE",
+          "COR",
+          "INS",
+          "MYR",
+          "PHC"
+        ]
+      }
+    },
+    "MED": {
+      "id": "MED",
+      "name": "Mediterranean Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "CRS",
+          "CRT",
+          "INS",
+          "LAC",
+          "MYR"
+        ]
+      }
+    },
+    "MYR": {
+      "id": "MYR",
+      "name": "Myrtoan Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "AEG",
+          "ARG",
+          "ATT",
+          "BOE",
+          "COR",
+          "CRS",
+          "CRT",
+          "CYC",
+          "GOC",
+          "INS",
+          "LAC",
+          "MED",
+          "MES"
+        ]
+      }
+    },
+    "NAE": {
+      "id": "NAE",
+      "name": "North Aegean",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "AEG",
+          "AMP",
+          "CHA",
+          "CHR",
+          "EUB",
+          "HEL",
+          "LEM",
+          "LOC",
+          "PEL",
+          "THR",
+          "THS"
+        ]
+      }
+    },
+    "HEL": {
+      "id": "HEL",
+      "name": "Hellespont",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "AEG",
+          "AEO",
+          "CHR",
+          "ICA",
+          "LEM",
+          "LES",
+          "NAE",
+          "PRP",
+          "TRO"
+        ]
+      }
+    },
+    "PRP": {
+      "id": "PRP",
+      "name": "Propontis",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "BYZ",
+          "CHR",
+          "HEL",
+          "MYS",
+          "PHR"
+        ]
+      }
+    },
+    "AEG": {
+      "id": "AEG",
+      "name": "Aegean Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "ATT",
+          "BOE",
+          "CHI",
+          "CRS",
+          "CYC",
+          "EUB",
+          "HEL",
+          "ICA",
+          "LOC",
+          "MYR",
+          "NAE"
+        ]
+      }
+    },
+    "ICA": {
+      "id": "ICA",
+      "name": "Icarian Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "AEG",
+          "AEO",
+          "CAR",
+          "CHI",
+          "CRS",
+          "CYC",
+          "EMD",
+          "HEL",
+          "ION",
+          "LES",
+          "SAM"
+        ]
+      }
+    },
+    "CRS": {
+      "id": "CRS",
+      "name": "Cretan Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "AEG",
+          "CRT",
+          "CYC",
+          "EMD",
+          "ICA",
+          "MED",
+          "MYR"
+        ]
+      }
+    },
+    "EMD": {
+      "id": "EMD",
+      "name": "Carpathian Sea",
+      "type": "SEA",
+      "isSupplyCenter": false,
+      "homePower": null,
+      "coasts": [],
+      "armyAdj": [],
+      "fleetAdj": {
+        "": [
+          "CAR",
+          "CRS",
+          "CRT",
+          "ICA",
+          "RHO"
+        ]
+      }
+    }
+  },
+  "startingUnits": [
+    {
+      "id": "ATHENS_A_ATT",
+      "power": "ATHENS",
+      "unitType": "A",
+      "province": "ATT",
+      "coast": null
+    },
+    {
+      "id": "ATHENS_F_EUB",
+      "power": "ATHENS",
+      "unitType": "F",
+      "province": "EUB",
+      "coast": null
+    },
+    {
+      "id": "ATHENS_F_CYC",
+      "power": "ATHENS",
+      "unitType": "F",
+      "province": "CYC",
+      "coast": null
+    },
+    {
+      "id": "SPARTA_A_LAC",
+      "power": "SPARTA",
+      "unitType": "A",
+      "province": "LAC",
+      "coast": null
+    },
+    {
+      "id": "SPARTA_A_ARC",
+      "power": "SPARTA",
+      "unitType": "A",
+      "province": "ARC",
+      "coast": null
+    },
+    {
+      "id": "SPARTA_F_MES",
+      "power": "SPARTA",
+      "unitType": "F",
+      "province": "MES",
+      "coast": null
+    },
+    {
+      "id": "THEBES_A_BOE",
+      "power": "THEBES",
+      "unitType": "A",
+      "province": "BOE",
+      "coast": null
+    },
+    {
+      "id": "THEBES_A_PHC",
+      "power": "THEBES",
+      "unitType": "A",
+      "province": "PHC",
+      "coast": null
+    },
+    {
+      "id": "THEBES_F_LOC",
+      "power": "THEBES",
+      "unitType": "F",
+      "province": "LOC",
+      "coast": null
+    },
+    {
+      "id": "MACEDONIA_A_PEL",
+      "power": "MACEDONIA",
+      "unitType": "A",
+      "province": "PEL",
+      "coast": null
+    },
+    {
+      "id": "MACEDONIA_A_AMP",
+      "power": "MACEDONIA",
+      "unitType": "A",
+      "province": "AMP",
+      "coast": null
+    },
+    {
+      "id": "MACEDONIA_F_CHA",
+      "power": "MACEDONIA",
+      "unitType": "F",
+      "province": "CHA",
+      "coast": null
+    },
+    {
+      "id": "PERSIA_A_LYD",
+      "power": "PERSIA",
+      "unitType": "A",
+      "province": "LYD",
+      "coast": null
+    },
+    {
+      "id": "PERSIA_F_ION",
+      "power": "PERSIA",
+      "unitType": "F",
+      "province": "ION",
+      "coast": null
+    },
+    {
+      "id": "PERSIA_F_TRO",
+      "power": "PERSIA",
+      "unitType": "F",
+      "province": "TRO",
+      "coast": null
+    }
+  ]
+}

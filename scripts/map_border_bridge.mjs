@@ -40,7 +40,12 @@ async function rasterizeSilhouette(file, vb, terrainMod) {
   const grid = terrainMod.createTerrainMask(vb, 0, 240);
   try {
     const { chromium } = require('playwright');
-    const browser = await chromium.launch({ headless: true });
+    let browser;
+    try {
+      browser = await chromium.launch({ headless: true });
+    } catch {
+      browser = await chromium.launch({ channel: 'chrome', headless: true });
+    }
     const page = await browser.newPage({ viewport: { width: grid.width, height: grid.height } });
     const ext = path.extname(file).toLowerCase();
     const dataUrl =
