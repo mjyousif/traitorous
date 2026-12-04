@@ -15,6 +15,12 @@ from tests.integration.security.helpers import alice_headers, bob_headers
 client = TestClient(app)
 
 
+@pytest.fixture(autouse=True)
+def enable_map_studio_flag(monkeypatch: pytest.MonkeyPatch):
+    """Enable the Map & Nation Creator Studio feature flag for studio integration tests."""
+    monkeypatch.setenv("ENABLE_MAP_STUDIO", "true")
+
+
 def _sample_studio_bundle(map_id: str = "studio_aegean") -> dict:
     return {
         "manifest": {

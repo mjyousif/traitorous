@@ -16,7 +16,8 @@ param(
     [string]$SupabaseAnonKey = "",
     [string]$SupabaseServiceRoleKey = "",
     [string]$SupabaseJwtSecret = "",
-    [string]$InternalTickSecret = ""
+    [string]$InternalTickSecret = "",
+    [string]$EnableMapStudio = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -80,6 +81,11 @@ if (Test-Path $EnvFilePath) {
         if ($line -match "^INTERNAL_TICK_SECRET\s*=\s*(.*)$") {
             if (-not $InternalTickSecret) {
                 $InternalTickSecret = $matches[1].Trim('"'' ')
+            }
+        }
+        if ($line -match "^ENABLE_MAP_STUDIO\s*=\s*(.*)$") {
+            if (-not $EnableMapStudio) {
+                $EnableMapStudio = $matches[1].Trim('"'' ')
             }
         }
     }
@@ -194,6 +200,7 @@ $envPairs = [ordered]@{
     SUPABASE_SERVICE_ROLE_KEY = $SupabaseServiceRoleKey
     SUPABASE_JWT_SECRET       = $SupabaseJwtSecret
     INTERNAL_TICK_SECRET      = $InternalTickSecret
+    ENABLE_MAP_STUDIO         = $EnableMapStudio
 }
 $envVars = ($envPairs.GetEnumerator() | Where-Object { $_.Value } | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ","
 

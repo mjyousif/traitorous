@@ -80,6 +80,7 @@ if ($SeparateWindows) {
         $BackendEnv = ($bePairs -join "; ")
         $FrontendEnv = ($fePairs -join "; ") + ";"
     }
+    $BackendEnv = "$BackendEnv; if (-not `$env:ENABLE_MAP_STUDIO) { `$env:ENABLE_MAP_STUDIO = 'true' }"
 
     Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$BackendDir'; $BackendEnv; Write-Host 'FastAPI Backend running on http://127.0.0.1:8000' -ForegroundColor Cyan; & '$PythonCmd' -m uvicorn main:app --reload --port 8000"
     Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$FrontendDir'; $FrontendEnv Write-Host 'Vite Frontend running on http://localhost:5173' -ForegroundColor Green; npm run dev"

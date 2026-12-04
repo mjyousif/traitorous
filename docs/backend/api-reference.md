@@ -20,6 +20,11 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 
 ## Endpoint Summary
 
+### Runtime Feature Flags
+| Method | Endpoint | Description | Request Body | Response Model |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/features` | Return active runtime feature flags (`Cache-Control: no-store`; `ENABLE_MAP_STUDIO`, defaults `false`) | *None* | `FeatureFlags` |
+
 ### Map Pack Resources
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
@@ -32,6 +37,8 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | `GET` | `/api/maps/{map_id}/art/{asset_path}` | Fetch Layer 3 art/flag asset (`.svg`, `.png`, `.webp`) with `Cache-Control` | *None* | Binary/SVG asset |
 
 ### Map Creator Studio (`/api/studio/maps/*`)
+> Requires `ENABLE_MAP_STUDIO=true` (returns `404 Not Found` when disabled).
+
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/studio/maps` | List the signed-in caller's custom drafts/published maps (`myMaps`) and cloneable public `templates` | *None* | `StudioMapListResponse` |

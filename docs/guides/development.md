@@ -105,6 +105,16 @@ To test the signed-out experience (the guest sandbox, the sign-in prompts), star
 
 A value already in your shell wins. To try the production behaviour locally, run `ALLOW_INSECURE_DEV_AUTH=false python scripts/quickstart.py` (or `ENVIRONMENT=production python scripts/quickstart.py`), and a demo sign-in gets a `401`.
 
+### Map Studio Feature Flag (`ENABLE_MAP_STUDIO`)
+The Map & Nation Creator Studio (`/studio`, Lobby/Account menu entry points, and `/api/studio/maps/*`) is gated behind the runtime `ENABLE_MAP_STUDIO` environment variable:
+- **Production default (`false`)**: `GET /api/features` returns `{"map_studio": false}`, Studio entry points and `/studio` routes are hidden/redirected, and `/api/studio/maps/*` returns `404`.
+- **Local dev default (`true`)**: `scripts/quickstart.py`, `scripts/dev.ps1`, `scripts/dev.sh`, and `scripts/e2e_runner.py` default `ENABLE_MAP_STUDIO=true` unless already set in your shell.
+- **Testing the disabled state locally**:
+  ```powershell
+  $env:ENABLE_MAP_STUDIO = "false"; .\scripts\dev.ps1
+  ```
+- **Toggling in Cloud Run / Terraform / CI**: Update `ENABLE_MAP_STUDIO=true|false` directly on the Cloud Run service (no Docker rebuild required), set `vars.ENABLE_MAP_STUDIO` in GitHub Actions, or set `enable_map_studio = true` in `terraform/terraform.tfvars`.
+
 > [!WARNING]
 > With this flag the backend trusts unsigned tokens, and it also reads other tokens without checking their signature if it has no Supabase keys, so anyone who can reach it can act as any player. It belongs on a local machine only. Never set `ALLOW_INSECURE_DEV_AUTH=true`, `ENVIRONMENT=development` or `ENVIRONMENT=test` in `scripts/deploy.*`, `terraform/`, the `Dockerfile` or CI. The deployed container runs Uvicorn directly, so it never gets the flag from these launchers, and a flag that did leak into Cloud Run would be ignored.
 

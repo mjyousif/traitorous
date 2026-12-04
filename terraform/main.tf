@@ -161,6 +161,11 @@ resource "google_cloud_run_v2_service" "diplomacy_service" {
         name  = "INTERNAL_TICK_SECRET"
         value = var.internal_tick_secret
       }
+
+      env {
+        name  = "ENABLE_MAP_STUDIO"
+        value = tostring(var.enable_map_studio)
+      }
     }
   }
 }

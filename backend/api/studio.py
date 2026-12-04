@@ -20,6 +20,8 @@ from domain.studio import (
 from engine.map_validator import validate_map_pack
 from engine.topology.registry import invalidate_topology
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.routing import APIRoute
+from features import is_map_studio_enabled
 from security.auth import AuthUser, get_current_user
 from security.map_assets import (
     decode_base64_asset,
@@ -37,7 +39,29 @@ from storage.map_store import (
 )
 from storage.map_store_codec import summary_from_pack
 
-router = APIRouter(prefix="/api/studio/maps", tags=["Map Creator Studio"])
+
+class _StudioFeatureRoute(APIRoute):
+    """Short-circuits all `/api/studio/maps/*` routes with 404 when Studio is disabled."""
+
+    def get_route_handler(self):
+        original_handler = super().get_route_handler()
+
+        async def gated_handler(request: Request):
+            if not is_map_studio_enabled():
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Not Found",
+                )
+            return await original_handler(request)
+
+        return gated_handler
+
+
+router = APIRouter(
+    prefix="/api/studio/maps",
+    tags=["Map Creator Studio"],
+    route_class=_StudioFeatureRoute,
+)
 
 
 def _require_authenticated_user(current_user: AuthUser | None) -> AuthUser:

@@ -154,6 +154,7 @@ def backend_env(extra: dict[str, str] | None = None) -> dict:
     if not env.get("ENVIRONMENT"):
         env["ENVIRONMENT"] = "development"
     env.setdefault("ALLOW_INSECURE_DEV_AUTH", "true")
+    env.setdefault("ENABLE_MAP_STUDIO", "true")
     if extra:
         env.update(extra)
     return env
@@ -195,6 +196,14 @@ def start_services(
     print_colored(f"   {tier_label}", Colors.CYAN)
     print_colored("=======================================================\n", Colors.BOLD)
 
+    resolved_backend_env = backend_env(backend_overrides)
+    studio_enabled = resolved_backend_env.get("ENABLE_MAP_STUDIO", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
     # Start Backend
     if not frontend_only:
         print_colored("Starting FastAPI backend on http://127.0.0.1:8000...", Colors.BLUE)
@@ -210,7 +219,7 @@ def start_services(
         p_backend = subprocess.Popen(
             backend_cmd,
             cwd=str(BACKEND_DIR),
-            env=backend_env(backend_overrides),
+            env=resolved_backend_env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -271,7 +280,8 @@ def start_services(
 
     print_colored("\nDev servers running!", Colors.BOLD + Colors.GREEN)
     print_colored("  - Frontend:        http://localhost:5173", Colors.CYAN)
-    print_colored("  - Map Studio:      http://localhost:5173/studio", Colors.CYAN)
+    if studio_enabled:
+        print_colored("  - Map Studio:      http://localhost:5173/studio", Colors.CYAN)
     print_colored("  - Backend:         http://127.0.0.1:8000 (Docs: http://127.0.0.1:8000/docs)", Colors.CYAN)
     if supa_info:
         print_colored(f"  - Supabase API:    {supa_info['api_url']}", Colors.CYAN)

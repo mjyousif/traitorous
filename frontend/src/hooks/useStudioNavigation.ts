@@ -12,6 +12,7 @@ import { writeStoredSoloSandboxId } from '../utils/soloSandboxStorage';
 import type { ViewMode } from '../utils/viewMode';
 
 export interface StudioNavigationOptions {
+  enabled: boolean;
   setViewMode: Dispatch<SetStateAction<ViewMode>>;
   setActiveGameId: Dispatch<SetStateAction<string>>;
   setActiveGameSummary: Dispatch<SetStateAction<MultiplayerGameSummary | null>>;
@@ -31,6 +32,7 @@ export interface StudioNavigationOptions {
 
 /** Coordinates navigation into Map Creator Studio, live Sandbox Playtest, and Lobby custom-map hosting. */
 export function useStudioNavigation({
+  enabled,
   setViewMode,
   setActiveGameId,
   setActiveGameSummary,
@@ -56,6 +58,7 @@ export function useStudioNavigation({
   const [pendingHostMapId, setPendingHostMapId] = useState<string | null>(null);
 
   const openStudio = async (mapId: string | null = null): Promise<boolean> => {
+    if (!enabled) return false;
     if (!(await confirmIfDirty('open the Map Creator Studio'))) return false;
     closeAdminTools();
     setPlaytestReturnMapId(null);
@@ -107,7 +110,7 @@ export function useStudioNavigation({
   };
 
   const handleReturnToStudio = () => {
-    if (!playtestReturnMapId) return;
+    if (!enabled || !playtestReturnMapId) return;
     setStudioMapId(playtestReturnMapId);
     setPlaytestReturnMapId(null);
     setViewMode('studio');

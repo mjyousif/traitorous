@@ -83,7 +83,6 @@ export function initialViewMode(): ViewMode {
   const kind = currentGameRoute().kind;
   if (kind === 'profile') return 'profile';
   if (kind === 'settings') return 'settings';
-  if (kind === 'studio') return 'studio';
   if (kind === 'sandbox') return 'sandbox';
   return 'lobby';
 }

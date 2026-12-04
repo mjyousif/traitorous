@@ -32,6 +32,8 @@ const reply = (status: number, body: unknown = {}) =>
 interface HarnessOptions {
   authUser?: AuthUser | null;
   authReady?: boolean;
+  featuresReady?: boolean;
+  mapStudioEnabled?: boolean;
   matchPasscodes?: Record<string, string>;
   viewMode?: ViewMode;
   leaveAllowed?: boolean;
@@ -43,15 +45,23 @@ function renderRoute(opts: HarnessOptions = {}) {
     enterSeat: vi.fn(),
     watchGame: vi.fn(),
     leaveToLobby: vi.fn(),
+    openStudio: vi.fn(),
     openSandbox: vi.fn(),
     triggerToast: vi.fn(),
   };
   const view = renderHook(
-    ({ authReady }: { authReady: boolean }) => {
+    ({
+      authReady,
+      featuresReady,
+    }: {
+      authReady: boolean;
+      featuresReady: boolean;
+    }) => {
       const [viewMode, setViewMode] = useState<ViewMode>(
         opts.viewMode ?? 'lobby',
       );
       const [activeGameId, setActiveGameId] = useState('proto_1901');
+      const [studioMapId, setStudioMapId] = useState<string | null>(null);
       const open = (id: string) => {
         setActiveGameId(id);
         setViewMode('multiplayer');
@@ -59,8 +69,11 @@ function renderRoute(opts: HarnessOptions = {}) {
       const route = useGameRoute({
         viewMode,
         activeGameId,
+        studioMapId,
         authUser: opts.authUser ?? null,
         authReady,
+        featuresReady,
+        mapStudioEnabled: opts.mapStudioEnabled,
         matchPasscodes: opts.matchPasscodes ?? {},
         enterSeat: async (id: string, power: Power) => {
           calls.enterSeat(id, power);
@@ -76,15 +89,33 @@ function renderRoute(opts: HarnessOptions = {}) {
           setViewMode('lobby');
           return true;
         },
+        openStudio: async (mapId: string | null = null) => {
+          calls.openStudio(mapId);
+          setStudioMapId(mapId);
+          setViewMode('studio');
+          return true;
+        },
         openSandbox: () => {
           calls.openSandbox();
           setViewMode('sandbox');
         },
         triggerToast: calls.triggerToast,
       });
-      return { route, viewMode, activeGameId, open, setViewMode };
+      return {
+        route,
+        viewMode,
+        activeGameId,
+        studioMapId,
+        open,
+        setViewMode,
+      };
     },
-    { initialProps: { authReady: opts.authReady ?? true } },
+    {
+      initialProps: {
+        authReady: opts.authReady ?? true,
+        featuresReady: opts.featuresReady ?? true,
+      },
+    },
   );
   return { ...view, calls };
 }
@@ -157,8 +188,44 @@ describe('useGameRoute on load', () => {
     await act(async () => {});
     expect(plainFetch).not.toHaveBeenCalled();
     expect(here()).toBe('/game/mp_1');
-    rerender({ authReady: true });
+    rerender({ authReady: true, featuresReady: true });
     await waitFor(() => expect(plainFetch).toHaveBeenCalledTimes(1));
+  });
+
+  it('waits for featuresReady on /studio/:mapId and opens Studio when enabled', async () => {
+    loadAt('/studio/aegean_1');
+    const { result, calls, rerender } = renderRoute({
+      featuresReady: false,
+      mapStudioEnabled: true,
+    });
+    expect(result.current.route.resolvingStudioRoute).toBe(true);
+    expect(calls.openStudio).not.toHaveBeenCalled();
+    expect(here()).toBe('/studio/aegean_1');
+
+    rerender({ authReady: true, featuresReady: true });
+    await waitFor(() => expect(result.current.viewMode).toBe('studio'));
+    expect(result.current.route.resolvingStudioRoute).toBe(false);
+    expect(calls.openStudio).toHaveBeenCalledWith('aegean_1');
+    expect(here()).toBe('/studio/aegean_1');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('redirects /studio to / with a toast when Map Studio is disabled', async () => {
+    loadAt('/studio');
+    const { result, calls, rerender } = renderRoute({
+      featuresReady: false,
+      mapStudioEnabled: false,
+    });
+    expect(result.current.route.resolvingStudioRoute).toBe(true);
+
+    rerender({ authReady: true, featuresReady: true });
+    await waitFor(() => expect(here()).toBe('/'));
+    expect(result.current.viewMode).toBe('lobby');
+    expect(calls.openStudio).not.toHaveBeenCalled();
+    expect(calls.triggerToast).toHaveBeenCalledWith(
+      'Map Creator Studio is not enabled on this server.',
+    );
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('asks for a private match passcode and puts the lobby at /', async () => {
@@ -278,5 +345,21 @@ describe('useGameRoute after load', () => {
     expect(calls.openSandbox).toHaveBeenCalledTimes(1);
     expect(result.current.viewMode).toBe('sandbox');
     expect(here()).toBe('/?view=sandbox');
+  });
+
+  it('redirects popstate to /studio back to / when Map Studio is disabled', async () => {
+    const { result, calls } = renderRoute({ mapStudioEnabled: false });
+    await act(async () => {});
+    act(() => result.current.open('mp_1'));
+    push.mockClear();
+
+    await popTo('/studio');
+    expect(calls.leaveToLobby).toHaveBeenCalledTimes(1);
+    expect(calls.openStudio).not.toHaveBeenCalled();
+    expect(calls.triggerToast).toHaveBeenCalledWith(
+      'Map Creator Studio is not enabled on this server.',
+    );
+    expect(result.current.viewMode).toBe('lobby');
+    expect(here()).toBe('/');
   });
 });

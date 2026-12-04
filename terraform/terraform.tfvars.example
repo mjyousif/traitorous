@@ -10,3 +10,6 @@ supabase_anon_key      = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 
 # Shared bearer token for Supabase pg_cron + pg_net -> POST /api/internal/tick-deadlines
 # internal_tick_secret = "replace-with-random-secret-matching-supabase-vault"
+
+# Runtime feature flags (keep false in production until ready to launch Map Creator Studio)
+# enable_map_studio = false

@@ -286,6 +286,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET }}
           INTERNAL_TICK_SECRET: ${{ secrets.INTERNAL_TICK_SECRET }}
+          ENABLE_MAP_STUDIO: ${{ vars.ENABLE_MAP_STUDIO }}
         run: |
           echo "Target Project: $PROJECT_ID"
           echo "Target Region : $REGION"
@@ -311,6 +312,7 @@ jobs:
           add_env SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_SERVICE_ROLE_KEY"
           add_env SUPABASE_JWT_SECRET "$SUPABASE_JWT_SECRET"
           add_env INTERNAL_TICK_SECRET "$INTERNAL_TICK_SECRET"
+          add_env ENABLE_MAP_STUDIO "$ENABLE_MAP_STUDIO"
           if [ -n "$SUPABASE_URL" ] && [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::warning::SUPABASE_SERVICE_ROLE_KEY is not set. Game persistence stays off unless the service already has it."
           fi

@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { type Dispatch, lazy, type SetStateAction, Suspense } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
 import type { GameRouteOptions } from '../hooks/useGameRoute';
 import type {
@@ -11,11 +11,17 @@ import type {
 } from '../types/diplomacy';
 import type { DisplayPrefs } from '../utils/displayPrefs';
 import type { ViewMode } from '../utils/viewMode';
+import { LoadingScreen } from './AppStatusScreens';
 import { AccountSettingsPage } from './auth/AccountSettingsPage';
 import { GameWorkspace } from './GameWorkspace';
 import { LobbyView } from './LobbyView';
 import { UserProfilePage } from './profile/UserProfilePage';
-import { MapStudioPage } from './studio/MapStudioPage';
+
+const MapStudioPage = lazy(() =>
+  import('./studio/MapStudioPage').then((m) => ({
+    default: m.MapStudioPage,
+  })),
+);
 
 export interface AppContentProps {
   viewMode: ViewMode;
@@ -55,6 +61,7 @@ export interface AppContentProps {
   routePasscodeRequest: GameRouteOptions extends never ? never : any;
   clearRoutePasscodeRequest: () => void;
   studioNav: any;
+  mapStudioEnabled: boolean;
   triggerToast: (msg: string) => void;
 }
 
@@ -96,9 +103,24 @@ export function AppContent({
   routePasscodeRequest,
   clearRoutePasscodeRequest,
   studioNav,
+  mapStudioEnabled,
   triggerToast,
 }: AppContentProps) {
-  if (viewMode === 'lobby') {
+  if (viewMode === 'studio' && mapStudioEnabled) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <MapStudioPage
+          initialMapId={studioNav.studioMapId}
+          authUser={authUser}
+          onOpenAuth={openAuthPrompt}
+          onPlaytestMap={studioNav.handlePlaytestStudioMap}
+          onHostWithMap={studioNav.handleHostCustomMap}
+          triggerToast={triggerToast}
+        />
+      </Suspense>
+    );
+  }
+  if (viewMode === 'lobby' || viewMode === 'studio') {
     return (
       <LobbyView
         user={authUser}
@@ -119,7 +141,9 @@ export function AppContent({
         }}
         openHostRequested={searchProfile.pendingHostDialog}
         onHostRequestShown={searchProfile.clearPendingHostDialog}
-        onOpenStudio={() => void studioNav.openStudio(null)}
+        onOpenStudio={
+          mapStudioEnabled ? () => void studioNav.openStudio(null) : undefined
+        }
         pendingHostMapId={studioNav.pendingHostMapId}
         onHostMapRequestShown={studioNav.clearPendingHostMapId}
         onOpenSurrenderModal={seats.handleOpenSurrenderModal}
@@ -155,18 +179,6 @@ export function AppContent({
           searchProfile.bumpProfileRefresh();
         }}
         onSignOut={() => void exits.handleSignOut()}
-      />
-    );
-  }
-  if (viewMode === 'studio') {
-    return (
-      <MapStudioPage
-        initialMapId={studioNav.studioMapId}
-        authUser={authUser}
-        onOpenAuth={openAuthPrompt}
-        onPlaytestMap={studioNav.handlePlaytestStudioMap}
-        onHostWithMap={studioNav.handleHostCustomMap}
-        triggerToast={triggerToast}
       />
     );
   }

@@ -14,6 +14,7 @@ import { useAuthSession } from './hooks/useAuthSession';
 import { useBoardExits } from './hooks/useBoardExits';
 import { useCompactLayout } from './hooks/useCompactLayout';
 import { useDisplayPrefs } from './hooks/useDisplayPrefs';
+import { useFeatureFlags } from './hooks/useFeatureFlags';
 import { useGameRoute } from './hooks/useGameRoute';
 import { useGameSession } from './hooks/useGameSession';
 import { useMatchActions } from './hooks/useMatchActions';
@@ -220,7 +221,10 @@ export function App() {
     openGameOverModal: gameOver.openGameOverModal,
     triggerToast,
   });
+  const { flags: featureFlags, ready: featuresReady } = useFeatureFlags();
+  const mapStudioEnabled = featureFlags.mapStudio;
   const studioNav = useStudioNavigation({
+    enabled: mapStudioEnabled,
     setViewMode,
     setActiveGameId: session.setActiveGameId,
     setActiveGameSummary: session.setActiveGameSummary,
@@ -253,6 +257,8 @@ export function App() {
     openSettings: searchProfile.openSettings,
     openStudio: studioNav.openStudio,
     openSandbox: exits.guardedEnterSoloSandbox,
+    featuresReady,
+    mapStudioEnabled,
     triggerToast,
   });
 
@@ -273,7 +279,8 @@ export function App() {
     confirm,
   });
 
-  if (loading && !gameState) return <LoadingScreen />;
+  if ((loading && !gameState) || route.resolvingStudioRoute)
+    return <LoadingScreen />;
   if (errorMsg || !gameState)
     return (
       <ErrorScreen message={errorMsg} onRetry={() => session.fetchGame()} />
@@ -330,9 +337,15 @@ export function App() {
         onOpenGameOverModal={gameOver.openGameOverModal}
         onOpenSearch={() => searchProfile.setSearchModalOpen(true)}
         onOpenProfile={() => void searchProfile.openProfile(null)}
-        onOpenStudio={() => void studioNav.openStudio(null)}
-        playtestReturnMapId={studioNav.playtestReturnMapId}
-        onReturnToStudio={studioNav.handleReturnToStudio}
+        onOpenStudio={
+          mapStudioEnabled ? () => void studioNav.openStudio(null) : undefined
+        }
+        playtestReturnMapId={
+          mapStudioEnabled ? studioNav.playtestReturnMapId : null
+        }
+        onReturnToStudio={
+          mapStudioEnabled ? studioNav.handleReturnToStudio : undefined
+        }
       />
 
       <AppContent
@@ -375,6 +388,7 @@ export function App() {
         routePasscodeRequest={route.passcodeRequest}
         clearRoutePasscodeRequest={route.clearPasscodeRequest}
         studioNav={studioNav}
+        mapStudioEnabled={mapStudioEnabled}
         triggerToast={triggerToast}
       />
 

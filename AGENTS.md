@@ -177,10 +177,11 @@ Rather than maintaining a brittle, exhaustive file list that rots as features ar
   - **Invariant**: `main.py` is an assembler (< 350 lines); never add route handlers (`@app.get`, `@app.post`) directly here, and never re-export names from it. Tests import and patch a name in the module that owns it (`storage.supabase.<fn>` for every Supabase call).
 - **API Routers (`backend/api/`)**: Domain-partitioned FastAPI routers. Every HTTP endpoint and WebSocket connection belongs in its domain router:
   - `account.py`: Account profile management (public display name updates and syncing active games).
+  - `features.py`: Runtime feature flag endpoint (`GET /api/features`, backed by `backend/features.py` env vars such as `ENABLE_MAP_STUDIO`).
   - `games.py`: Match lifecycle: lobby list, creation, loading, deletion, and saving a sandbox to an account.
   - `lobby.py`: The lobby browser (`/api/games/browse`, paged and filtered public matches) and the caller's own games (`/api/games/mine`). Included before `games.py` so those paths are not read as a game id.
   - `maps.py`: Read-only 4-layer Map Pack resource endpoints (`/api/maps`, `/api/maps/{map_id}`, `/nodes`, `/geometry`, `/style`, `/openings`, `/art/{asset_path}`).
-  - `studio.py`: Map & Nation Creator Studio API (`/api/studio/maps/*`): draft/publish CRUD, SVG/raster asset uploads (`security/map_assets.py`), DATC map validation (`engine/map_validator.py`), and live sandbox playtest launch.
+  - `studio.py`: Map & Nation Creator Studio API (`/api/studio/maps/*`, gated by `ENABLE_MAP_STUDIO`): draft/publish CRUD, SVG/raster asset uploads (`security/map_assets.py`), DATC map validation (`engine/map_validator.py`), and live sandbox playtest launch.
   - `seats.py`: Seat claiming (join), leaving, surrender, and picking the active power.
   - `orders.py`: Move/retreat/build order submission, atomic batch updates, and order confirmation.
   - `turns.py`: Finalization, turn adjudication, phase timer voting, and extension requests.
@@ -203,6 +204,7 @@ Rather than maintaining a brittle, exhaustive file list that rots as features ar
 - **Scenarios & Presets (`backend/scenarios/`)**: Scenario definitions and match presets (`presets.py`).
 - **Real-Time WebSockets (`backend/ws/`)**: Thread-safe WebSocket connection manager and broadcast dispatch (`connection_manager.py`).
 - **Telemetry (`backend/telemetry.py`)**: Zero-dependency structured JSON emitter and pure ASGI `/api/*` timing middleware (`TelemetryMiddleware`, normalizing parameterized FastAPI route templates) feeding Cloud Logging log-based metrics provisioned in `terraform/monitoring.tf` and `terraform/dashboards.tf`.
+- **Runtime Feature Flags (`backend/features.py`)**: Fail-closed environment flag helpers (`is_map_studio_enabled()`, `get_feature_flags()`) gating experimental features like Map Creator Studio.
 - **Test Harness (`backend/tests/`)**: `unit/` tests one module at a time and mirrors the package it covers (`tests/unit/engine/adjudicator/test_movement.py`); `integration/` drives the app through HTTP and the game socket (`tests/integration/api/`). Every test file passes on its own.
 
 ### Frontend Packages (`frontend/src/`)
