@@ -68,8 +68,34 @@ describe('MapStudioPage', () => {
     expect(screen.getByTestId('studio-publish-inspector')).toBeInTheDocument();
     expect(screen.getByTestId('studio-validation-ok')).toBeInTheDocument();
 
-    // Per-stage import card works (test pasting Nations JSON)
-    await user.click(within(tablist).getByRole('tab', { name: 'Nations' }));
+    // Borders workflow selector switches to Mode B and exposes Terrain Brush
+    await user.click(within(tablist).getByRole('tab', { name: 'Borders' }));
+    await user.selectOptions(
+      screen.getByTestId('studio-border-mode-select'),
+      'mask-auto-graph',
+    );
+    expect(screen.getByTestId('studio-terrain-brush-card')).toBeInTheDocument();
+    await user.click(screen.getByTestId('studio-brush-land'));
+    expect(
+      screen.getByTestId('studio-canvas-svg').getAttribute('data-tool'),
+    ).toBe('brush');
+    await user.click(screen.getByTestId('studio-generate-borders-btn'));
+
+    // Switch top-level workspace to File / AI for blueprint import & parameterized prompts
+    const wsTabs = screen.getByRole('tablist', {
+      name: 'Studio workspace mode',
+    });
+    await user.click(within(wsTabs).getByRole('tab', { name: 'File / AI' }));
+    expect(screen.getByTestId('studio-ai-file-inspector')).toBeInTheDocument();
+    expect(screen.getByTestId('studio-ai-feedback-card')).toBeInTheDocument();
+    await user.click(screen.getByTestId('studio-ai-copy-brief-btn'));
+    expect(triggerToast).toHaveBeenCalled();
+
+    // Select Nations stage in File / AI import card and paste JSON
+    await user.selectOptions(
+      screen.getByTestId('studio-ai-import-stage-select'),
+      'nations',
+    );
     expect(
       screen.getByTestId('studio-import-card-nations'),
     ).toBeInTheDocument();
@@ -79,6 +105,13 @@ describe('MapStudioPage', () => {
       '{"name":"Imported AI Theater"}'.replace(/\{/g, '{{'),
     );
     await user.click(screen.getByTestId('studio-import-paste-nations'));
+
+    // Return to Manual workspace -> Nations & Nodes checks
+    await user.click(within(wsTabs).getByRole('tab', { name: 'Manual' }));
+    const manualTabs = screen.getByRole('tablist', {
+      name: 'Map Studio stages',
+    });
+    await user.click(within(manualTabs).getByRole('tab', { name: 'Nations' }));
     expect(screen.getByText('Imported AI Theater')).toBeInTheDocument();
 
     // Adding a 3-letter nation like USA generates a DATC-safe power ID automatically
@@ -87,7 +120,7 @@ describe('MapStudioPage', () => {
     expect(screen.getByText(/Nation Details: USA_POWER/i)).toBeInTheDocument();
 
     // Selecting a province shows live inline errors for reserved DATC IDs & names
-    await user.click(within(tablist).getByRole('tab', { name: 'Nodes' }));
+    await user.click(within(manualTabs).getByRole('tab', { name: 'Nodes' }));
     fireEvent.pointerDown(screen.getByTestId('studio-node-ATH'), {
       pointerId: 1,
     });

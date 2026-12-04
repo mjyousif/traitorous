@@ -5,7 +5,6 @@ import type { StudioDraft } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
-import { StageImportCard } from './StageImportCard';
 import styles from './StudioInspector.module.css';
 
 export interface ArtInspectorProps {
@@ -18,7 +17,6 @@ export interface ArtInspectorProps {
     assetPath: string,
     file: File,
   ) => Promise<ArtLayerRef | null>;
-  triggerToast?: (msg: string) => void;
 }
 
 const BLEND_MODES = [
@@ -34,7 +32,6 @@ export function ArtInspector({
   draft,
   onCommitDraft,
   onUploadArtFile,
-  triggerToast,
 }: ArtInspectorProps) {
   const art = draft.manifest.layers.art;
   const renderNative = draft.style.theme.renderNativeBorders ?? !art.foreground;
@@ -283,15 +280,6 @@ export function ArtInspector({
           </Button>
         )}
       </div>
-
-      <StageImportCard
-        draft={draft}
-        stage="art"
-        title="Upload / Paste Art Alignment JSON"
-        hint="Import or export layer transform alignment JSON (offsets, scale, opacity, blend modes)."
-        onCommitDraft={onCommitDraft}
-        triggerToast={triggerToast}
-      />
     </div>
   );
 }

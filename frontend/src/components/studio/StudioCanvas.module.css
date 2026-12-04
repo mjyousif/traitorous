@@ -19,7 +19,8 @@
 
   .svgCanvas[data-tool="add-land"],
   .svgCanvas[data-tool="add-sea"],
-  .svgCanvas[data-tool="add-impassable"] {
+  .svgCanvas[data-tool="add-impassable"],
+  .svgCanvas[data-tool="brush"] {
     cursor: crosshair;
   }
 

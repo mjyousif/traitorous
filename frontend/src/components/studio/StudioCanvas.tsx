@@ -24,6 +24,9 @@ export interface StudioCanvasProps {
   stage: StudioStage;
   tool: StudioTool;
   vertexEditMode: boolean;
+  brushActive?: boolean;
+  maskPreviewUrl?: string | null;
+  showMaskOverlay?: boolean;
   selectedProvinceId: string | null;
   layers: StudioLayerVisibility;
   onToggleLayer: (key: keyof StudioLayerVisibility) => void;
@@ -84,6 +87,9 @@ export function StudioCanvas({
   stage,
   tool,
   vertexEditMode,
+  brushActive = false,
+  maskPreviewUrl,
+  showMaskOverlay = false,
   selectedProvinceId,
   layers,
   onToggleLayer,
@@ -139,7 +145,7 @@ export function StudioCanvas({
         ref={svgRef}
         className={styles.svgCanvas}
         data-testid="studio-canvas-svg"
-        data-tool={stage === 'nodes' ? tool : 'select'}
+        data-tool={brushActive ? 'brush' : stage === 'nodes' ? tool : 'select'}
         viewBox={`${viewX} ${viewY} ${viewW} ${viewH}`}
         onPointerDown={onSvgPointerDown}
         onPointerMove={onSvgPointerMove}
@@ -185,84 +191,92 @@ export function StudioCanvas({
         )}
 
         {layers.borders &&
-          Object.entries(draft.geometry.provinces).map(([pid, geom]) => {
-            const prov = draft.nodes.provinces[pid];
-            if (!prov) return null;
-            const hasBgArt = Boolean(layers.art && liveMapPack.art.background);
-            const isSea = prov.type === 'SEA';
-            const isSelected = selectedProvinceId === pid;
-            const pStyle = prov.homePower
-              ? draft.style.powers[prov.homePower]
-              : undefined;
-            const fill = isSea
-              ? theme.seaFill
-              : pStyle
-                ? pStyle.fillColor
-                : theme.neutralFill;
-            const fillOpacity = hasBgArt
-              ? isSea
-                ? 0.28
-                : pStyle
-                  ? (pStyle.fillOpacity ?? theme.defaultFillOpacity)
-                  : 0.35
-              : isSea || !pStyle
-                ? 1
-                : (pStyle.fillOpacity ?? theme.defaultFillOpacity);
-            const pathEl = (
-              <path
-                key={hasBgArt || isSea || !pStyle ? `poly_${pid}` : undefined}
-                data-studio-prov={pid}
-                d={geom.path}
-                fill={fill}
-                fillOpacity={fillOpacity}
-                stroke={
-                  isSelected
-                    ? '#facc15'
-                    : useNative
-                      ? isSea
-                        ? (theme.seaBorderColor ?? '#4b6c80')
-                        : (theme.borderColor ?? '#2f2a24')
-                      : 'none'
-                }
-                strokeWidth={
-                  isSelected
-                    ? 3
-                    : useNative
-                      ? isSea
-                        ? (theme.seaBorderWidth ?? 1.0)
-                        : (theme.borderWidth ?? 1.2)
-                      : 0
-                }
-                strokeDasharray={
-                  useNative && isSea
-                    ? (theme.seaBorderDasharray ?? '5 4')
-                    : undefined
-                }
-                onPointerDown={(e) => {
-                  if (stage !== 'nodes') {
-                    e.stopPropagation();
-                    onNodePointerDown(pid, e);
-                  }
-                }}
-              />
-            );
-            if (!hasBgArt && !isSea && pStyle) {
-              return (
-                <g key={`poly_${pid}`}>
-                  <path
-                    data-studio-underlay={pid}
-                    d={geom.path}
-                    fill="#ffffff"
-                    fillOpacity={1}
-                    stroke="none"
-                    pointerEvents="none"
-                  />
-                  {pathEl}
-                </g>
+          Object.entries(draft.geometry.provinces)
+            .sort(([idA], [idB]) => {
+              const sA = draft.nodes.provinces[idA]?.type === 'SEA' ? 0 : 1;
+              const sB = draft.nodes.provinces[idB]?.type === 'SEA' ? 0 : 1;
+              return sA - sB;
+            })
+            .map(([pid, geom]) => {
+              const prov = draft.nodes.provinces[pid];
+              if (!prov) return null;
+              const hasBgArt = Boolean(
+                layers.art && liveMapPack.art.background,
               );
-            }
-            return pathEl;
-          })}
+              const isSea = prov.type === 'SEA';
+              const isSelected = selectedProvinceId === pid;
+              const pStyle = prov.homePower
+                ? draft.style.powers[prov.homePower]
+                : undefined;
+              const fill = isSea
+                ? theme.seaFill
+                : pStyle
+                  ? pStyle.fillColor
+                  : theme.neutralFill;
+              const fillOpacity = hasBgArt
+                ? isSea
+                  ? 0.28
+                  : pStyle
+                    ? (pStyle.fillOpacity ?? theme.defaultFillOpacity)
+                    : 0.35
+                : isSea || !pStyle
+                  ? 1
+                  : (pStyle.fillOpacity ?? theme.defaultFillOpacity);
+              const pathEl = (
+                <path
+                  key={hasBgArt || isSea || !pStyle ? `poly_${pid}` : undefined}
+                  data-studio-prov={pid}
+                  d={geom.path}
+                  fill={fill}
+                  fillOpacity={fillOpacity}
+                  stroke={
+                    isSelected
+                      ? '#facc15'
+                      : useNative
+                        ? isSea
+                          ? (theme.seaBorderColor ?? '#4b6c80')
+                          : (theme.borderColor ?? '#2f2a24')
+                        : 'none'
+                  }
+                  strokeWidth={
+                    isSelected
+                      ? 3
+                      : useNative
+                        ? isSea
+                          ? (theme.seaBorderWidth ?? 1.0)
+                          : (theme.borderWidth ?? 1.2)
+                        : 0
+                  }
+                  strokeDasharray={
+                    useNative && isSea
+                      ? (theme.seaBorderDasharray ?? '5 4')
+                      : undefined
+                  }
+                  onPointerDown={(e) => {
+                    if (stage !== 'nodes') {
+                      e.stopPropagation();
+                      onNodePointerDown(pid, e);
+                    }
+                  }}
+                />
+              );
+              if (!hasBgArt && !isSea && pStyle) {
+                return (
+                  <g key={`poly_${pid}`}>
+                    <path
+                      data-studio-underlay={pid}
+                      d={geom.path}
+                      fill="#ffffff"
+                      fillOpacity={1}
+                      stroke="none"
+                      pointerEvents="none"
+                    />
+                    {pathEl}
+                  </g>
+                );
+              }
+              return pathEl;
+            })}
 
         {layers.borders &&
           draft.geometry.impassableShapes.map((shape) =>
@@ -292,6 +306,20 @@ export function StudioCanvas({
         {layers.art &&
           liveMapPack.art.foreground &&
           renderStudioArt(liveMapPack.art.foreground, vb)}
+
+        {showMaskOverlay && maskPreviewUrl && (
+          <image
+            href={maskPreviewUrl}
+            x={vb.x}
+            y={vb.y}
+            width={vb.width}
+            height={vb.height}
+            opacity={0.48}
+            preserveAspectRatio="none"
+            pointerEvents="none"
+            data-testid="studio-terrain-mask-overlay"
+          />
+        )}
 
         {layers.labels &&
           Object.entries(draft.style.provinces).map(([pid, pStyle]) => {

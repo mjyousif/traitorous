@@ -181,9 +181,8 @@ export function useStudioCanvas({
       if (crossings.length > 0) {
         flashCrossings(
           crossings,
-          `Blocked: edge ${fromId} ↔ ${toId} crosses an existing edge (planar graph required).`,
+          `Note: edge ${fromId} ↔ ${toId} crosses visually — organic/masked borders route curved paths around it.`,
         );
-        return;
       }
       const [a, b] = fromId < toId ? [fromId, toId] : [toId, fromId];
       onCommitDraft(
@@ -412,28 +411,19 @@ export function useStudioCanvas({
           currentPos,
         );
         if (bad.length > 0) {
-          onCommitDraft(
-            (prev) => ({
-              ...prev,
-              nodePositions: {
-                ...prev.nodePositions,
-                [drag.provinceId]: drag.origin,
-              },
-            }),
-            { recordUndo: false },
-          );
           flashCrossings(
             bad,
-            'Move reverted: moving this node causes edges to cross.',
+            'Note: moved node crosses another edge visually — regenerate organic/masked borders to route around it.',
           );
         }
       }
     }
     setDrag(null);
-  }, [drag, draft.edges, draft.nodePositions, flashCrossings, onCommitDraft]);
+  }, [drag, draft.edges, draft.nodePositions, flashCrossings]);
 
   return {
     svgRef,
+    clientToSvg,
     zoom,
     pan,
     edgeSourceId,

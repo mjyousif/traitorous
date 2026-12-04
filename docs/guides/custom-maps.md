@@ -177,3 +177,26 @@ The browser-based **Map & Nation Creator Studio** (`/studio` and `/studio/<map_i
 4. **Style & Marker Placement (`Style`)**: Drag unit anchors, SC stars, dislodged anchors, coast markers, and rotatable/wrappable province labels directly on the canvas, and tune `theme` colors and per-terrain typography.
 5. **Custom Nations & Flags (`Nations`)**: Define custom powers (`PowerId`, names, colors), design procedural SVG flags or upload custom flag files, configure `startSeason` / `startYear` / `victoryCenters`, and assign starting units.
 6. **DATC Validation, Playtest & Publish (`Publish`)**: Run full server DATC map compilation (`POST /api/studio/maps/validate`), launch a live Solo Sandbox playtest (`POST /api/studio/maps/{map_id}/playtest`), publish to the Lobby (`POST /api/studio/maps/{map_id}/publish`), and host multiplayer matches directly on published custom maps from the **Host New Multiplayer Game** dialog.
+
+### Manual Modes (A / B / C) vs. File / AI Workspace
+
+The Studio toolbar provides two dedicated modes:
+- **Manual** (6-stage authoring: `Nodes`, `Borders`, `Art`, `Style`, `Nations`, `Publish`):
+  - **Mode A (`Graph-First Organic`)**: Micro-mesh organic borders routed cleanly around curved-planar crossing edges (crossed segments show a non-blocking warning toast instead of rejecting edges).
+  - **Mode B (`Silhouette -> Auto-Graph`)**: Paint Land / Sea / Impassable directly with the in-canvas **Terrain Brush** or upload an SVG/PNG silhouette (`#00ff00` Land, `#0000ff` Sea, `#ff0000` Peak), then subdivide and infer symmetric graph edges automatically.
+  - **Mode C (`Silhouette + Edge-Locked`)**: Subdivide the terrain silhouette while enforcing every canonical edge (`0` phantom borders, `0` dark unclaimed voids).
+- **File / AI** (Blueprint & Agentic Studio):
+  - Configure map scale (`Powers`, `Provinces`, `Victory Centers`, target Mode A/B/C) to copy a structured AI brief or autonomous CLI command.
+  - Import/export `.map-pack.json` bundles, stage JSONs, labeled `.svg` geometry, or terrain silhouettes and synthesize Mode A/B/C borders in one click.
+  - Inspect combined DATC + Canonical Border Fidelity metrics and copy a structured JSON fix prompt back into your LLM or agent.
+
+### Standalone Agentic CLI (`scripts/map_cli.py`)
+
+External tools and autonomous agents can build, validate, and preview custom maps headless from the terminal (see [`.agents/skills/create-map/SKILL.md`](../../.agents/skills/create-map/SKILL.md)):
+
+```bash
+uv run python scripts/map_cli.py scaffold --id my_map --name "My Theater" --out my_map.json
+uv run python scripts/map_cli.py build-borders my_map.json --mode A --out packed.map-pack.json
+uv run python scripts/map_cli.py validate packed.map-pack.json --strict-borders --json
+uv run python scripts/map_cli.py render packed.map-pack.json --out preview.png
+```

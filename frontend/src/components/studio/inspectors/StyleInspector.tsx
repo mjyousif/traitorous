@@ -7,7 +7,6 @@ import type { StudioDraft } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
-import { StageImportCard } from './StageImportCard';
 import styles from './StudioInspector.module.css';
 import { ThemePaletteCard } from './ThemePaletteCard';
 
@@ -18,7 +17,6 @@ export interface StyleInspectorProps {
     updater: (prev: StudioDraft) => StudioDraft,
     options?: { recordUndo?: boolean; syncEdges?: boolean },
   ) => void;
-  triggerToast?: (msg: string) => void;
 }
 
 const PROVINCE_TYPES: ProvinceType[] = ['LAND', 'COAST', 'SEA', 'IMPASSABLE'];
@@ -27,7 +25,6 @@ export function StyleInspector({
   draft,
   selectedProvinceId,
   onCommitDraft,
-  triggerToast,
 }: StyleInspectorProps) {
   const [newTagText, setNewTagText] = useState('NC');
   const [newTagX, setNewTagX] = useState(120);
@@ -384,15 +381,6 @@ export function StyleInspector({
           <span>Add Coast Tag</span>
         </Button>
       </div>
-
-      <StageImportCard
-        draft={draft}
-        stage="style"
-        title="Upload / Paste Style JSON"
-        hint="Import `style.json` palette colors, typography rules, or per-province marker anchors."
-        onCommitDraft={onCommitDraft}
-        triggerToast={triggerToast}
-      />
     </div>
   );
 }

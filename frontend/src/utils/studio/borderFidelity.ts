@@ -1,5 +1,5 @@
 import type { GeometryLayer, NodeLayer, Point } from '../../types/mapPack';
-import { parsePolygonPath } from './polygonGenerator';
+import { parseMultiPolygonPath } from './polygonGenerator';
 import type { StudioEdge } from './studioTypes';
 
 export interface BorderFidelityReport {
@@ -16,16 +16,18 @@ interface BBox {
   maxY: number;
 }
 
-function polyBBox(pts: Point[], pad = 6): BBox {
+function multiPolyBBox(rings: Point[][], pad = 6): BBox {
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
-  for (const p of pts) {
-    minX = Math.min(minX, p.x);
-    minY = Math.min(minY, p.y);
-    maxX = Math.max(maxX, p.x);
-    maxY = Math.max(maxY, p.y);
+  for (const ring of rings) {
+    for (const p of ring) {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    }
   }
   return {
     minX: minX - pad,
@@ -83,16 +85,20 @@ function sharedSegmentOverlap(
   return hi - lo;
 }
 
-function sharedBorderLength(polyA: Point[], polyB: Point[]): number {
+function sharedBorderLength(ringsA: Point[][], ringsB: Point[][]): number {
   let total = 0;
-  for (let i = 0; i < polyA.length; i++) {
-    const a1 = polyA[i];
-    const a2 = polyA[(i + 1) % polyA.length];
-    for (let j = 0; j < polyB.length; j++) {
-      const b1 = polyB[j];
-      const b2 = polyB[(j + 1) % polyB.length];
-      total += sharedSegmentOverlap(a1, a2, b1, b2);
-      if (total >= 6) return total;
+  for (const polyA of ringsA) {
+    for (const polyB of ringsB) {
+      for (let i = 0; i < polyA.length; i++) {
+        const a1 = polyA[i];
+        const a2 = polyA[(i + 1) % polyA.length];
+        for (let j = 0; j < polyB.length; j++) {
+          const b1 = polyB[j];
+          const b2 = polyB[(j + 1) % polyB.length];
+          total += sharedSegmentOverlap(a1, a2, b1, b2);
+          if (total >= 6) return total;
+        }
+      }
     }
   }
   return total;
@@ -107,13 +113,13 @@ export function auditBorderFidelity(
   const navIds = Object.keys(nodes.provinces)
     .filter((id) => nodes.provinces[id].type !== 'IMPASSABLE')
     .sort();
-  const polys = new Map<string, Point[]>();
+  const polys = new Map<string, Point[][]>();
   const boxes = new Map<string, BBox>();
   for (const id of navIds) {
-    const pts = parsePolygonPath(geometry.provinces[id]?.path ?? '');
-    if (pts.length >= 3) {
-      polys.set(id, pts);
-      boxes.set(id, polyBBox(pts));
+    const rings = parseMultiPolygonPath(geometry.provinces[id]?.path ?? '');
+    if (rings.length > 0) {
+      polys.set(id, rings);
+      boxes.set(id, multiPolyBBox(rings));
     }
   }
 

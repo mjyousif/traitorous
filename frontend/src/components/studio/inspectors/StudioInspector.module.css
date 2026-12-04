@@ -338,6 +338,22 @@
     color: var(--text-primary);
     font-size: 12px;
   }
+
+  .brushStatusPill {
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-slate);
+    background: var(--surface-elevated);
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .brushStatusPill[data-ready="true"] {
+    border-color: var(--success-primary);
+    background: var(--success-tint);
+    color: var(--success-text);
+  }
 }
 
 @layer compact {

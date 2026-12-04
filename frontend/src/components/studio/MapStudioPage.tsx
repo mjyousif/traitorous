@@ -13,12 +13,15 @@ import type {
   StudioLayerVisibility,
   StudioStage,
   StudioTool,
+  StudioWorkspaceMode,
 } from '../../utils/studio/studioTypes';
 import { useConfirm } from '../modal/ConfirmModal';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useStudioCanvas } from './hooks/useStudioCanvas';
 import { useStudioDocument } from './hooks/useStudioDocument';
+import { useTerrainBrush } from './hooks/useTerrainBrush';
+import { AiFileInspector } from './inspectors/AiFileInspector';
 import { ArtInspector } from './inspectors/ArtInspector';
 import { BordersInspector } from './inspectors/BordersInspector';
 import { NationsInspector } from './inspectors/NationsInspector';
@@ -55,6 +58,8 @@ export function MapStudioPage({
   onHostWithMap,
   triggerToast,
 }: MapStudioPageProps) {
+  const [workspaceMode, setWorkspaceMode] =
+    useState<StudioWorkspaceMode>('manual');
   const [stage, setStage] = useState<StudioStage>('nodes');
   const [tool, setTool] = useState<StudioTool>('select');
   const [vertexEditMode, setVertexEditMode] = useState(false);
@@ -74,6 +79,7 @@ export function MapStudioPage({
   const { confirm, confirmModal } = useConfirm();
 
   const doc = useStudioDocument({ initialMapId, triggerToast });
+  const terrainBrush = useTerrainBrush(triggerToast);
   const canvas = useStudioCanvas({
     draft: doc.draft,
     stage,
@@ -84,6 +90,34 @@ export function MapStudioPage({
     onCommitDraft: doc.commitDraft,
     triggerToast,
   });
+
+  const brushActive =
+    workspaceMode === 'manual' &&
+    stage === 'borders' &&
+    terrainBrush.brushMode !== 'none';
+
+  const handleCanvasPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (brushActive && e.button === 0 && !e.shiftKey) {
+      terrainBrush.beginStroke(
+        canvas.clientToSvg(e.clientX, e.clientY),
+        doc.draft,
+      );
+      return;
+    }
+    canvas.handleSvgPointerDown(e);
+  };
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (brushActive) {
+      terrainBrush.continueStroke(canvas.clientToSvg(e.clientX, e.clientY));
+    }
+    canvas.handleSvgPointerMove(e);
+  };
+
+  const handleCanvasPointerUp = () => {
+    terrainBrush.endStroke();
+    canvas.handleSvgPointerUp();
+  };
 
   const isSignedIn = Boolean(authUser && authUser.id !== 'guest');
 
@@ -156,14 +190,29 @@ export function MapStudioPage({
           </span>
         </div>
 
-        <SegmentedControl
-          semantics="tabs"
-          tone="gold"
-          ariaLabel="Map Studio stages"
-          value={stage}
-          onChange={setStage}
-          options={STAGE_OPTIONS}
-        />
+        <div className={styles.toolbarGroup}>
+          <SegmentedControl
+            semantics="tabs"
+            tone="gold"
+            ariaLabel="Studio workspace mode"
+            value={workspaceMode}
+            onChange={setWorkspaceMode}
+            options={[
+              { value: 'manual', label: 'Manual' },
+              { value: 'ai-file', label: 'File / AI' },
+            ]}
+          />
+          {workspaceMode === 'manual' && (
+            <SegmentedControl
+              semantics="tabs"
+              tone="gold"
+              ariaLabel="Map Studio stages"
+              value={stage}
+              onChange={setStage}
+              options={STAGE_OPTIONS}
+            />
+          )}
+        </div>
 
         <div className={styles.toolbarGroup}>
           <Button
@@ -214,6 +263,13 @@ export function MapStudioPage({
           stage={stage}
           tool={tool}
           vertexEditMode={vertexEditMode}
+          brushActive={brushActive}
+          maskPreviewUrl={terrainBrush.maskPreviewUrl}
+          showMaskOverlay={
+            workspaceMode === 'manual' &&
+            stage === 'borders' &&
+            terrainBrush.showMaskOverlay
+          }
           selectedProvinceId={selectedProvinceId}
           layers={layers}
           onToggleLayer={(key) =>
@@ -228,10 +284,10 @@ export function MapStudioPage({
           onSetDrag={canvas.setDrag}
           onZoomBy={canvas.zoomBy}
           onFitView={canvas.fitView}
-          onSvgPointerDown={canvas.handleSvgPointerDown}
+          onSvgPointerDown={handleCanvasPointerDown}
           onNodePointerDown={canvas.handleNodePointerDown}
-          onSvgPointerMove={canvas.handleSvgPointerMove}
-          onSvgPointerUp={canvas.handleSvgPointerUp}
+          onSvgPointerMove={handleCanvasPointerMove}
+          onSvgPointerUp={handleCanvasPointerUp}
         />
 
         <aside
@@ -240,7 +296,9 @@ export function MapStudioPage({
         >
           <div className={styles.inspectorHeader}>
             <span>
-              {STAGE_OPTIONS.find((s) => s.value === stage)?.label} Inspector
+              {workspaceMode === 'ai-file'
+                ? 'File & AI Blueprint Workspace'
+                : `${STAGE_OPTIONS.find((s) => s.value === stage)?.label} Inspector`}
             </span>
             <Button
               size="sm"
@@ -256,99 +314,111 @@ export function MapStudioPage({
             </Button>
           </div>
 
-          {!mobileInspectorCollapsed && (
-            <>
-              {stage === 'nodes' && (
-                <NodesInspector
-                  draft={doc.draft}
-                  tool={tool}
-                  onChangeTool={setTool}
-                  selectedProvinceId={selectedProvinceId}
-                  onSelectProvince={setSelectedProvinceId}
-                  onCommitDraft={doc.commitDraft}
-                  onRemoveProvince={canvas.removeProvince}
-                  onConnectEdge={canvas.connectEdge}
-                  clientReport={doc.clientReport}
-                  triggerToast={triggerToast}
-                />
-              )}
-              {stage === 'borders' && (
-                <BordersInspector
-                  draft={doc.draft}
-                  vertexEditMode={vertexEditMode}
-                  onToggleVertexEditMode={setVertexEditMode}
-                  onCommitDraft={doc.commitDraft}
-                  triggerToast={triggerToast}
-                />
-              )}
-              {stage === 'art' && (
-                <ArtInspector
-                  draft={doc.draft}
-                  onCommitDraft={doc.commitDraft}
-                  onUploadArtFile={async (assetPath, file) => {
-                    if (!isSignedIn) {
-                      onOpenAuth('Sign in to upload map artwork.', 'signin');
-                      return null;
-                    }
-                    return await doc.uploadArtFile(assetPath, file);
-                  }}
-                  triggerToast={triggerToast}
-                />
-              )}
-              {stage === 'style' && (
-                <StyleInspector
-                  draft={doc.draft}
-                  selectedProvinceId={selectedProvinceId}
-                  onCommitDraft={doc.commitDraft}
-                  triggerToast={triggerToast}
-                />
-              )}
-              {stage === 'nations' && (
-                <NationsInspector
-                  draft={doc.draft}
-                  liveMapPack={doc.liveMapPack}
-                  clientReport={doc.clientReport}
-                  onCommitDraft={doc.commitDraft}
-                  onUploadArtFile={async (assetPath, fileOrSvg) => {
-                    if (!isSignedIn) {
-                      onOpenAuth('Sign in to upload custom flags.', 'signin');
-                      return null;
-                    }
-                    return await doc.uploadArtFile(assetPath, fileOrSvg);
-                  }}
-                  triggerToast={triggerToast}
-                />
-              )}
-              {stage === 'publish' && (
-                <PublishInspector
-                  draft={doc.draft}
-                  clientReport={doc.clientReport}
-                  serverReport={doc.serverReport}
-                  validating={doc.validating}
-                  publishing={doc.publishing}
-                  isSignedIn={isSignedIn}
-                  onValidateServer={() => void doc.runServerValidation()}
-                  onPlaytest={() => void handlePlaytest()}
-                  onPublish={() => {
-                    if (!isSignedIn) {
-                      onOpenAuth('Sign in to publish custom maps.', 'signin');
-                      return;
-                    }
-                    void doc.publishMap();
-                  }}
-                  onUnpublish={() => void doc.unpublishMap()}
-                  onHostMatch={() => onHostWithMap(doc.draft.manifest.id)}
-                  onDelete={() => void handleDelete()}
-                  onSelectProvince={(pid) => {
-                    setSelectedProvinceId(pid);
-                    setStage('nodes');
-                  }}
-                  onCommitDraft={doc.commitDraft}
-                  triggerToast={triggerToast}
-                />
-              )}
-            </>
-          )}
+          {!mobileInspectorCollapsed &&
+            (workspaceMode === 'ai-file' ? (
+              <AiFileInspector
+                draft={doc.draft}
+                clientReport={doc.clientReport}
+                serverReport={doc.serverReport}
+                validating={doc.validating}
+                terrainBrush={terrainBrush}
+                onValidateServer={() => void doc.runServerValidation()}
+                onSelectProvince={(pid) => {
+                  setSelectedProvinceId(pid);
+                  setWorkspaceMode('manual');
+                  setStage('nodes');
+                }}
+                onCommitDraft={doc.commitDraft}
+                triggerToast={triggerToast}
+              />
+            ) : (
+              <>
+                {stage === 'nodes' && (
+                  <NodesInspector
+                    draft={doc.draft}
+                    tool={tool}
+                    onChangeTool={setTool}
+                    selectedProvinceId={selectedProvinceId}
+                    onSelectProvince={setSelectedProvinceId}
+                    onCommitDraft={doc.commitDraft}
+                    onRemoveProvince={canvas.removeProvince}
+                    onConnectEdge={canvas.connectEdge}
+                    clientReport={doc.clientReport}
+                  />
+                )}
+                {stage === 'borders' && (
+                  <BordersInspector
+                    draft={doc.draft}
+                    vertexEditMode={vertexEditMode}
+                    onToggleVertexEditMode={setVertexEditMode}
+                    terrainBrush={terrainBrush}
+                    onCommitDraft={doc.commitDraft}
+                    triggerToast={triggerToast}
+                  />
+                )}
+                {stage === 'art' && (
+                  <ArtInspector
+                    draft={doc.draft}
+                    onCommitDraft={doc.commitDraft}
+                    onUploadArtFile={async (assetPath, file) => {
+                      if (!isSignedIn) {
+                        onOpenAuth('Sign in to upload map artwork.', 'signin');
+                        return null;
+                      }
+                      return await doc.uploadArtFile(assetPath, file);
+                    }}
+                  />
+                )}
+                {stage === 'style' && (
+                  <StyleInspector
+                    draft={doc.draft}
+                    selectedProvinceId={selectedProvinceId}
+                    onCommitDraft={doc.commitDraft}
+                  />
+                )}
+                {stage === 'nations' && (
+                  <NationsInspector
+                    draft={doc.draft}
+                    liveMapPack={doc.liveMapPack}
+                    clientReport={doc.clientReport}
+                    onCommitDraft={doc.commitDraft}
+                    onUploadArtFile={async (assetPath, fileOrSvg) => {
+                      if (!isSignedIn) {
+                        onOpenAuth('Sign in to upload custom flags.', 'signin');
+                        return null;
+                      }
+                      return await doc.uploadArtFile(assetPath, fileOrSvg);
+                    }}
+                  />
+                )}
+                {stage === 'publish' && (
+                  <PublishInspector
+                    draft={doc.draft}
+                    clientReport={doc.clientReport}
+                    serverReport={doc.serverReport}
+                    validating={doc.validating}
+                    publishing={doc.publishing}
+                    isSignedIn={isSignedIn}
+                    onValidateServer={() => void doc.runServerValidation()}
+                    onPlaytest={() => void handlePlaytest()}
+                    onPublish={() => {
+                      if (!isSignedIn) {
+                        onOpenAuth('Sign in to publish custom maps.', 'signin');
+                        return;
+                      }
+                      void doc.publishMap();
+                    }}
+                    onUnpublish={() => void doc.unpublishMap()}
+                    onHostMatch={() => onHostWithMap(doc.draft.manifest.id)}
+                    onDelete={() => void handleDelete()}
+                    onSelectProvince={(pid) => {
+                      setSelectedProvinceId(pid);
+                      setStage('nodes');
+                    }}
+                  />
+                )}
+              </>
+            ))}
         </aside>
       </div>
 

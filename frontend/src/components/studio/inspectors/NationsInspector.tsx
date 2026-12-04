@@ -12,7 +12,6 @@ import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { DraftFlagPreview } from './DraftFlagPreview';
 import { FlagDesignerCard } from './FlagDesignerCard';
-import { StageImportCard } from './StageImportCard';
 import { StartingUnitsCard } from './StartingUnitsCard';
 import styles from './StudioInspector.module.css';
 
@@ -28,7 +27,6 @@ export interface NationsInspectorProps {
     assetPath: string,
     fileOrSvg: File | { svgText: string; name?: string },
   ) => Promise<ArtLayerRef | null>;
-  triggerToast?: (msg: string) => void;
 }
 
 const PALETTE_PRESETS = [
@@ -47,7 +45,6 @@ export function NationsInspector({
   clientReport,
   onCommitDraft,
   onUploadArtFile,
-  triggerToast,
 }: NationsInspectorProps) {
   const [selectedPowerId, setSelectedPowerId] = useState<string>(
     () => draft.nodes.powers[0]?.id ?? '',
@@ -421,15 +418,6 @@ export function NationsInspector({
           />
         </>
       )}
-
-      <StageImportCard
-        draft={draft}
-        stage="nations"
-        title="Upload / Paste Nations JSON"
-        hint="Import powers, palette colors, starting units, and campaign settings from AI JSON."
-        onCommitDraft={onCommitDraft}
-        triggerToast={triggerToast}
-      />
     </div>
   );
 }

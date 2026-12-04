@@ -20,7 +20,6 @@ import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { NodeEdgesSection } from './NodeEdgesSection';
-import { StageImportCard } from './StageImportCard';
 import styles from './StudioInspector.module.css';
 
 export interface NodesInspectorProps {
@@ -36,7 +35,6 @@ export interface NodesInspectorProps {
   onRemoveProvince: (provinceId: string) => void;
   onConnectEdge: (fromId: string, toId: string) => void;
   clientReport: MapValidationReport;
-  triggerToast?: (msg: string) => void;
 }
 
 export function NodesInspector({
@@ -49,7 +47,6 @@ export function NodesInspector({
   onRemoveProvince,
   onConnectEdge,
   clientReport,
-  triggerToast,
 }: NodesInspectorProps) {
   const [newCoast, setNewCoast] = useState('');
   const [renameCode, setRenameCode] = useState('');
@@ -478,15 +475,6 @@ export function NodesInspector({
           </div>
         </div>
       </div>
-
-      <StageImportCard
-        draft={draft}
-        stage="nodes"
-        title="Upload / Paste Nodes JSON"
-        hint="Import AI-generated `nodes.json` (provinces, edges, and optional nodePositions)."
-        onCommitDraft={onCommitDraft}
-        triggerToast={triggerToast}
-      />
     </div>
   );
 }

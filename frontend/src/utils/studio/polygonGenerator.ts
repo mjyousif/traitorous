@@ -87,6 +87,35 @@ export function serializePolygonPath(pts: Point[]): string {
     .join(' ')} Z`;
 }
 
+/** Serialize multiple closed rings (outer islands and/or inner holes) into one SVG path. */
+export function serializeMultiPolygonPath(rings: Point[][]): string {
+  return rings
+    .filter((ring) => ring.length >= 3)
+    .map(serializePolygonPath)
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** Parse one or more `M/L ... Z` subpaths into polygon vertex arrays. */
+export function parseMultiPolygonPath(pathD: string): Point[][] {
+  if (!pathD) return [];
+  const subpaths = pathD
+    .split(/(?=[Mm])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const rings: Point[][] = [];
+  for (const sub of subpaths) {
+    const nums = sub.match(/-?\d+(?:\.\d+)?/g);
+    if (!nums || nums.length < 6) continue;
+    const pts: Point[] = [];
+    for (let i = 0; i + 1 < nums.length; i += 2) {
+      pts.push({ x: Number(nums[i]), y: Number(nums[i + 1]) });
+    }
+    if (pts.length >= 3) rings.push(pts);
+  }
+  return rings;
+}
+
 /** Parse simple `M/L` SVG path polygons into vertex arrays. */
 export function parsePolygonPath(pathD: string): Point[] {
   const nums = pathD.match(/-?\d+(?:\.\d+)?/g);
@@ -170,7 +199,7 @@ export function computePolylabel(poly: Point[]): Point {
   return { x: Math.round(best.x), y: Math.round(best.y) };
 }
 
-function buildCoastPath(
+export function buildCoastPath(
   center: Point,
   targetPts: Point[],
   radius = 34,

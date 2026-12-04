@@ -2,20 +2,23 @@ import { AlertTriangle, CheckCircle2, Shapes, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { cx } from '../../../utils/cx';
 import { auditBorderFidelity } from '../../../utils/studio/borderFidelity';
-import { generateBordersFromGraph } from '../../../utils/studio/polygonGenerator';
+import { synthesizeBordersForDraft } from '../../../utils/studio/borderPipeline';
 import type {
   BorderStylePreset,
+  BorderWorkflowMode,
   StudioDraft,
 } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
-import { StageImportCard } from './StageImportCard';
+import type { TerrainBrushController } from '../hooks/useTerrainBrush';
 import styles from './StudioInspector.module.css';
+import { TerrainBrushCard } from './TerrainBrushCard';
 
 export interface BordersInspectorProps {
   draft: StudioDraft;
   vertexEditMode: boolean;
   onToggleVertexEditMode: (active: boolean) => void;
+  terrainBrush: TerrainBrushController;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
     options?: { recordUndo?: boolean; syncEdges?: boolean },
@@ -27,10 +30,13 @@ export function BordersInspector({
   draft,
   vertexEditMode,
   onToggleVertexEditMode,
+  terrainBrush,
   onCommitDraft,
   triggerToast,
 }: BordersInspectorProps) {
-  const [borderStyle, setBorderStyle] = useState<BorderStylePreset>('dual');
+  const [workflowMode, setWorkflowMode] =
+    useState<BorderWorkflowMode>('graph-organic');
+  const [borderStyle, setBorderStyle] = useState<BorderStylePreset>('organic');
   const [coastRoughness, setCoastRoughness] = useState(0.6);
   const [inlandMeander, setInlandMeander] = useState(0.35);
   const [curveSmoothing, setCurveSmoothing] = useState(1);
@@ -44,41 +50,49 @@ export function BordersInspector({
   );
 
   const handleGenerate = () => {
-    onCommitDraft((prev) => {
-      const result = generateBordersFromGraph(
-        prev.nodes,
-        prev.nodePositions,
-        prev.style.provinces,
-        prev.manifest.viewBox,
-        {
-          style: borderStyle,
-          smoothing:
-            borderStyle === 'atlas'
-              ? 3
-              : borderStyle === 'dual' || borderStyle === 'fractal'
-                ? 2
-                : 0,
-          organicJitter: Math.max(coastRoughness, inlandMeander) * 0.25,
-          coastRoughness,
-          inlandMeander,
-          curveSmoothing,
-          straightSeaLanes,
-          seed,
-          autoPlaceAnchors,
-        },
-        prev.edges,
-      );
-      return {
-        ...prev,
-        geometry: result.geometry,
-        style: {
-          ...prev.style,
-          provinces: result.provinceStyles,
-        },
-      };
-    });
+    let toastSummary = '';
+    onCommitDraft(
+      (prev) => {
+        const result = synthesizeBordersForDraft(
+          prev,
+          {
+            workflowMode,
+            style: borderStyle,
+            smoothing:
+              borderStyle === 'atlas'
+                ? 3
+                : borderStyle === 'organic' ||
+                    borderStyle === 'dual' ||
+                    borderStyle === 'fractal'
+                  ? 2
+                  : 0,
+            organicJitter: Math.max(coastRoughness, inlandMeander) * 0.25,
+            coastRoughness,
+            inlandMeander,
+            curveSmoothing,
+            straightSeaLanes,
+            seed,
+            autoPlaceAnchors,
+          },
+          terrainBrush.terrainMask,
+        );
+        toastSummary = result.summary;
+        return {
+          ...prev,
+          nodes: result.nodes ?? prev.nodes,
+          edges: result.edges ?? prev.edges,
+          geometry: result.geometry,
+          style: {
+            ...prev.style,
+            provinces: result.provinceStyles,
+          },
+        };
+      },
+      { recordUndo: true, syncEdges: workflowMode === 'mask-auto-graph' },
+    );
     triggerToast?.(
-      `Synthesized ${Object.keys(draft.nodes.provinces).length} non-overlapping province polygons.`,
+      toastSummary ||
+        `Synthesized ${Object.keys(draft.nodes.provinces).length} non-overlapping province polygons.`,
     );
   };
 
@@ -87,6 +101,7 @@ export function BordersInspector({
     (sum, g) => sum + (g.coastPaths ? Object.keys(g.coastPaths).length : 0),
     0,
   );
+  const isMaskedMode = workflowMode !== 'graph-organic';
 
   return (
     <div
@@ -94,33 +109,61 @@ export function BordersInspector({
       data-testid="studio-borders-inspector"
     >
       <div className={styles.sectionCard}>
-        <h3 className={styles.sectionTitle}>Procedural Border Generator</h3>
+        <h3 className={styles.sectionTitle}>Border Workflow &amp; Generator</h3>
         <p className={styles.mutedHint}>
-          Generates a gap-free polygon partition with terrain-aware coastlines,
-          meandering inland borders, and Chaikin-smoothed curves.
+          Choose Graph-First (nodes &amp; curved edges), Geography-First
+          (silhouette &rarr; auto-graph), or Edge-Locked hybrid subdivision.
         </p>
 
         <div className={styles.rangeRow}>
           <div className={styles.rangeHeader}>
-            <span>Border Algorithm</span>
+            <span>Workflow Mode</span>
           </div>
           <select
-            aria-label="Border Algorithm"
-            data-testid="studio-border-style-select"
+            aria-label="Workflow Mode"
+            data-testid="studio-border-mode-select"
             className={styles.selectInput}
-            value={borderStyle}
-            onChange={(e) =>
-              setBorderStyle(e.target.value as BorderStylePreset)
-            }
+            value={workflowMode}
+            onChange={(e) => {
+              const next = e.target.value as BorderWorkflowMode;
+              setWorkflowMode(next);
+              if (next === 'graph-organic') terrainBrush.setBrushMode('none');
+            }}
           >
-            <option value="dual">Canonical Organic (Recommended)</option>
-            <option value="fractal">Noisy Fractal (Voronoi)</option>
-            <option value="atlas">Fantasy Atlas (Organic fBm)</option>
-            <option value="classic">Classic Polygonal (Voronoi)</option>
+            <option value="graph-organic">Mode A: Graph-First Organic</option>
+            <option value="mask-auto-graph">
+              Mode B: Silhouette &rarr; Auto-Graph
+            </option>
+            <option value="mask-edge-locked">
+              Mode C: Silhouette + Edge-Locked
+            </option>
           </select>
         </div>
 
-        {borderStyle !== 'classic' && (
+        {workflowMode === 'graph-organic' && (
+          <div className={styles.rangeRow}>
+            <div className={styles.rangeHeader}>
+              <span>Border Algorithm</span>
+            </div>
+            <select
+              aria-label="Border Algorithm"
+              data-testid="studio-border-style-select"
+              className={styles.selectInput}
+              value={borderStyle}
+              onChange={(e) =>
+                setBorderStyle(e.target.value as BorderStylePreset)
+              }
+            >
+              <option value="organic">Organic Micro-Mesh (Recommended)</option>
+              <option value="dual">Dual-Graph Planar</option>
+              <option value="fractal">Noisy Fractal (Voronoi)</option>
+              <option value="atlas">Fantasy Atlas (Organic fBm)</option>
+              <option value="classic">Classic Polygonal (Voronoi)</option>
+            </select>
+          </div>
+        )}
+
+        {(isMaskedMode || borderStyle !== 'classic') && (
           <>
             <div className={styles.rangeRow}>
               <div className={styles.rangeHeader}>
@@ -209,9 +252,23 @@ export function BordersInspector({
           onClick={handleGenerate}
         >
           <Sparkles size={15} />
-          <span>Generate Borders from Graph</span>
+          <span>
+            {workflowMode === 'mask-auto-graph'
+              ? 'Subdivide Silhouette & Infer Graph'
+              : workflowMode === 'mask-edge-locked'
+                ? 'Subdivide Silhouette (Edge-Locked)'
+                : 'Generate Borders from Graph'}
+          </span>
         </Button>
       </div>
+
+      {isMaskedMode && (
+        <TerrainBrushCard
+          draft={draft}
+          brush={terrainBrush}
+          viewBox={draft.manifest.viewBox}
+        />
+      )}
 
       <div className={styles.sectionCard} data-testid="studio-border-fidelity">
         <h3 className={styles.sectionTitle}>Canonical Border Fidelity</h3>
@@ -255,16 +312,6 @@ export function BordersInspector({
           </div>
         )}
       </div>
-
-      <StageImportCard
-        draft={draft}
-        stage="borders"
-        title="Upload / Paste SVG or Geometry"
-        accept=".svg,.json,image/svg+xml,application/json"
-        hint="Import labeled <path>/<polygon> vectors from an `.svg` (using id or data-province) or a `geometry.json` file."
-        onCommitDraft={onCommitDraft}
-        triggerToast={triggerToast}
-      />
 
       <div className={styles.sectionCard}>
         <h3 className={styles.sectionTitle}>Manual Vertex Refinement</h3>

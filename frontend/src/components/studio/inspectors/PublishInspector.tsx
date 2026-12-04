@@ -15,7 +15,6 @@ import type {
 } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
-import { StageImportCard } from './StageImportCard';
 import styles from './StudioInspector.module.css';
 
 export interface PublishInspectorProps {
@@ -32,11 +31,6 @@ export interface PublishInspectorProps {
   onHostMatch: () => void;
   onDelete: () => void;
   onSelectProvince: (provinceId: string) => void;
-  onCommitDraft: (
-    updater: (prev: StudioDraft) => StudioDraft,
-    options?: { recordUndo?: boolean; syncEdges?: boolean },
-  ) => void;
-  triggerToast?: (msg: string) => void;
 }
 
 export function PublishInspector({
@@ -53,8 +47,6 @@ export function PublishInspector({
   onHostMatch,
   onDelete,
   onSelectProvince,
-  onCommitDraft,
-  triggerToast,
 }: PublishInspectorProps) {
   const activeReport = serverReport ?? clientReport;
 
@@ -218,15 +210,6 @@ export function PublishInspector({
           </Button>
         </div>
       </div>
-
-      <StageImportCard
-        draft={draft}
-        stage="publish"
-        title="Import / Export Full Map Pack"
-        hint="Import or paste a complete 4-layer `.map-pack.json` bundle (manifest, nodes, geometry, style)."
-        onCommitDraft={onCommitDraft}
-        triggerToast={triggerToast}
-      />
     </div>
   );
 }

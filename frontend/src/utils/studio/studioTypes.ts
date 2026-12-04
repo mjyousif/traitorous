@@ -38,6 +38,15 @@ export const DEFAULT_STUDIO_THEME: StyleLayer['theme'] = {
   impassableStripeOpacity: 0.14,
 };
 
+export type StudioWorkspaceMode = 'manual' | 'ai-file';
+
+export type BorderWorkflowMode =
+  | 'graph-organic'
+  | 'mask-auto-graph'
+  | 'mask-edge-locked';
+
+export type TerrainBrushMode = 'none' | 'land' | 'sea' | 'impassable';
+
 export type StudioStage =
   | 'nodes'
   | 'borders'
@@ -144,7 +153,12 @@ export interface StudioDraft {
   isNewUnsaved: boolean;
 }
 
-export type BorderStylePreset = 'dual' | 'fractal' | 'atlas' | 'classic';
+export type BorderStylePreset =
+  | 'organic'
+  | 'dual'
+  | 'fractal'
+  | 'atlas'
+  | 'classic';
 
 export interface BorderGenOptions {
   smoothing: number;
@@ -152,6 +166,7 @@ export interface BorderGenOptions {
   seed: number;
   autoPlaceAnchors: boolean;
   style?: BorderStylePreset;
+  workflowMode?: BorderWorkflowMode;
   coastRoughness?: number;
   inlandMeander?: number;
   curveSmoothing?: number;
