@@ -1,4 +1,4 @@
-import { Crown, Search } from 'lucide-react';
+import { Crown, Map as MapIcon, Search } from 'lucide-react';
 import type { DisplayPrefsSaveState } from '../../hooks/useDisplayPrefs';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type {
@@ -10,6 +10,7 @@ import type {
 import type { DisplayPrefs } from '../../utils/displayPrefs';
 import { isBoardView, type ViewMode } from '../../utils/viewMode';
 import { BrandEmblem } from '../ui/BrandEmblem';
+import { Button } from '../ui/Button';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import { GameSettingsMenu } from './GameSettingsMenu';
 import styles from './TopHeader.module.css';
@@ -58,6 +59,9 @@ export interface TopHeaderProps {
   onOpenGameOverModal?: () => void;
   onOpenSearch?: () => void;
   onOpenProfile?: () => void;
+  onOpenStudio?: () => void;
+  playtestReturnMapId?: string | null;
+  onReturnToStudio?: () => void;
 }
 
 /**
@@ -105,6 +109,9 @@ export function TopHeader({
   onOpenGameOverModal,
   onOpenSearch,
   onOpenProfile,
+  onOpenStudio,
+  playtestReturnMapId,
+  onReturnToStudio,
 }: TopHeaderProps) {
   const inGame = isBoardView(viewMode);
   const isMac =
@@ -157,6 +164,17 @@ export function TopHeader({
 
       {/* Right Header Controls: Search, Game Settings & Account Menu */}
       <div className={styles.headerRightActions}>
+        {viewMode === 'sandbox' && playtestReturnMapId && onReturnToStudio && (
+          <Button
+            size="sm"
+            variant="secondary"
+            data-testid="return-to-studio-btn"
+            onClick={onReturnToStudio}
+          >
+            <MapIcon size={14} />
+            <span>Back to Studio</span>
+          </Button>
+        )}
         {onOpenSearch && (
           <button
             type="button"
@@ -211,6 +229,7 @@ export function TopHeader({
           onChangeDisplayPrefs={onChangeDisplayPrefs}
           onSwitchToSoloSandbox={onSwitchToSoloSandbox}
           onSelectGame={onSelectGame}
+          onOpenStudio={onOpenStudio}
         />
       </div>
     </header>

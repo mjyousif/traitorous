@@ -19,6 +19,7 @@ export interface GameRouteOptions {
   viewMode: ViewMode;
   activeGameId: string;
   profileUsername?: string | null;
+  studioMapId?: string | null;
   authUser: AuthUser | null;
   /** The first read of who is signed in is done, so a link knows the player's seat. */
   authReady: boolean;
@@ -33,6 +34,8 @@ export interface GameRouteOptions {
   openProfile?: (username: string | null) => Promise<boolean> | void;
   /** Opens the Account Settings page. */
   openSettings?: () => Promise<boolean> | void;
+  /** Opens the Map Creator Studio. */
+  openStudio?: (mapId?: string | null) => Promise<boolean> | void;
   /** Opens the Solo Sandbox. */
   openSandbox: () => Promise<void> | void;
   triggerToast: (msg: string) => void;
@@ -58,7 +61,13 @@ function writeUrl(path: string, how: UrlWrite) {
  * directly, reloads keep the route, and Back/Forward follow history.
  */
 export function useGameRoute(options: GameRouteOptions) {
-  const { viewMode, activeGameId, profileUsername = null, authReady } = options;
+  const {
+    viewMode,
+    activeGameId,
+    profileUsername = null,
+    studioMapId = null,
+    authReady,
+  } = options;
   const latest = useRef(options);
   latest.current = options;
 
@@ -151,6 +160,11 @@ export function useGameRoute(options: GameRouteOptions) {
         finish(seq, opened === false ? 'push' : 'replace');
         return;
       }
+      if (route.kind === 'studio') {
+        const opened = o.openStudio ? await o.openStudio(route.mapId) : true;
+        finish(seq, opened === false ? 'push' : 'replace');
+        return;
+      }
       if (route.kind === 'sandbox') {
         if (o.viewMode !== 'sandbox') await o.openSandbox();
         finish(seq, 'replace');
@@ -185,10 +199,11 @@ export function useGameRoute(options: GameRouteOptions) {
       activeGameId,
       currentGameRoute(),
       profileUsername,
+      studioMapId,
     );
     if (target !== null) writeUrl(target, nextWriteRef.current);
     nextWriteRef.current = 'push';
-  }, [viewMode, activeGameId, profileUsername, settled]);
+  }, [viewMode, activeGameId, profileUsername, studioMapId, settled]);
 
   return {
     /** A private match's link waiting on its passcode, for the lobby to ask. */

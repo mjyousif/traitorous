@@ -30,6 +30,7 @@ from api import (
     sandbox,
     search,
     seats,
+    studio,
     turns,
     users,
     websocket,
@@ -172,6 +173,7 @@ for http_router in (
     maps,
     press,
     search,
+    studio,
     users,
 ):
     app.include_router(http_router.router, dependencies=[Depends(saved_sandbox_guard)])

@@ -5,6 +5,7 @@ __pycache__/
 *.so
 .Python
 backend/.venv/
+backend/.local_maps/
 .venv/
 env/
 venv/
@@ -49,3 +50,7 @@ crash.*.log
 *.key.json
 *sa-key*.json
 gcp-key*.json
+
+# Supabase CLI local metadata
+supabase/.temp/
+supabase/.branches/

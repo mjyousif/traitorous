@@ -23,13 +23,27 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 ### Map Pack Resources
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/maps` | List available 4-layer Map Pack manifests with resolved layer URLs | *None* | `List[MapManifest]` |
-| `GET` | `/api/maps/{map_id}` | Fetch one Map Pack's `manifest.json` with resolved layer & art URLs | *None* | `MapManifest` |
+| `GET` | `/api/maps` | List available public 4-layer Map Pack manifests with resolved layer URLs | *None* | `List[MapManifest]` |
+| `GET` | `/api/maps/{map_id}` | Fetch one Map Pack's `manifest.json` with resolved layer & art URLs (drafts require author auth) | *None* | `MapManifest` |
 | `GET` | `/api/maps/{map_id}/nodes` | Fetch Layer 1 (`nodes.json`): powers, provinces, adjacencies, starting units | *None* | `NodeLayer` |
 | `GET` | `/api/maps/{map_id}/geometry` | Fetch Layer 2 (`geometry.json`): SVG province borders and impassable shapes | *None* | `GeometryLayer` |
 | `GET` | `/api/maps/{map_id}/style` | Fetch Layer 4 (`style.json`): placements, typography, theme, power styles, coast tags | *None* | `StyleLayer` |
 | `GET` | `/api/maps/{map_id}/openings` | Fetch optional map-specific opening lines (`{"openings": []}` when absent) | *None* | `OpeningsLayer` |
 | `GET` | `/api/maps/{map_id}/art/{asset_path}` | Fetch Layer 3 art/flag asset (`.svg`, `.png`, `.webp`) with `Cache-Control` | *None* | Binary/SVG asset |
+
+### Map Creator Studio (`/api/studio/maps/*`)
+| Method | Endpoint | Description | Request Body | Response Model |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/studio/maps` | List the signed-in caller's custom drafts/published maps (`myMaps`) and cloneable public `templates` | *None* | `StudioMapListResponse` |
+| `GET` | `/api/studio/maps/{map_id}` | Fetch full 4-layer bundle + ownership metadata (private drafts require author auth) | *None* | `StudioMapDetailResponse` |
+| `POST` | `/api/studio/maps` | Create a new private custom Map Pack draft (`401` if guest, `409` on ID collision) | `StudioMapBundle` | `StudioMapDetailResponse` |
+| `PUT` | `/api/studio/maps/{map_id}` | Update an existing custom Map Pack (`403` on bundled or non-owner maps) | `StudioMapBundle` | `StudioMapDetailResponse` |
+| `POST` | `/api/studio/maps/validate` | Run full structural, adjacency, geometry, style, and DATC compilation validation | `StudioMapBundle` | `MapValidationReport` |
+| `POST` | `/api/studio/maps/{map_id}/assets` | Upload sanitized `.svg`/`.png`/`.webp` background, foreground, defs, or flag asset (5 MiB max; owner only) | `MapArtUploadRequest` | `MapArtUploadResponse` |
+| `POST` | `/api/studio/maps/{map_id}/publish` | Validate and publish a custom Map Pack to public Lobby listings (owner only; `422` if invalid) | *None* | `StudioPublishResponse` |
+| `POST` | `/api/studio/maps/{map_id}/unpublish` | Revert a published custom Map Pack to private draft (owner only) | *None* | `StudioPublishResponse` |
+| `DELETE` | `/api/studio/maps/{map_id}` | Delete a custom Map Pack (`403` on bundled or non-owner maps) | *None* | `{ status, id }` |
+| `POST` | `/api/studio/maps/{map_id}/playtest` | Validate and launch a fresh Solo Sandbox session on the custom Map Pack | *None* | `GameBootstrapResponse` |
 
 ### Lobby & Match Management
 | Method | Endpoint | Description | Request Body | Response Model |

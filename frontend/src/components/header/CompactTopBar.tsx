@@ -1,4 +1,4 @@
-import { ArrowLeft, Crown, Menu, Search } from 'lucide-react';
+import { ArrowLeft, Crown, Map as MapIcon, Menu, Search } from 'lucide-react';
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import { isBoardView } from '../../utils/viewMode';
@@ -62,6 +62,9 @@ export function CompactTopBar({
   onOpenGameOverModal,
   onOpenSearch,
   onOpenProfile,
+  onOpenStudio,
+  playtestReturnMapId,
+  onReturnToStudio,
   toolsOpen = false,
   onToggleTools,
   toolsToggleRef,
@@ -69,6 +72,7 @@ export function CompactTopBar({
   const inGame = isBoardView(viewMode);
   const inProfile = viewMode === 'profile';
   const inSettings = viewMode === 'settings';
+  const inStudio = viewMode === 'studio';
 
   return (
     <header className={styles.compactTopBar} data-testid="compact-top-bar">
@@ -121,7 +125,7 @@ export function CompactTopBar({
             </button>
           )}
         </>
-      ) : inProfile || inSettings ? (
+      ) : inProfile || inSettings || inStudio ? (
         <>
           <button
             type="button"
@@ -134,7 +138,11 @@ export function CompactTopBar({
           </button>
           <div className={styles.compactBrand} data-testid="compact-brand">
             <span className={styles.compactBrandTitle}>
-              {inSettings ? 'Account Settings' : 'Envoy Profile'}
+              {inSettings
+                ? 'Account Settings'
+                : inStudio
+                  ? 'Map Studio'
+                  : 'Envoy Profile'}
             </span>
           </div>
         </>
@@ -150,6 +158,18 @@ export function CompactTopBar({
       )}
 
       <div className={styles.compactRightActions}>
+        {viewMode === 'sandbox' && playtestReturnMapId && onReturnToStudio && (
+          <button
+            type="button"
+            data-testid="return-to-studio-btn"
+            className={styles.compactWinnerBadge}
+            onClick={onReturnToStudio}
+            aria-label="Back to Map Studio"
+            title="Back to Map Studio"
+          >
+            <MapIcon size={15} />
+          </button>
+        )}
         {onOpenSearch && (
           <button
             type="button"
@@ -198,6 +218,7 @@ export function CompactTopBar({
           onChangeDisplayPrefs={onChangeDisplayPrefs}
           onSwitchToSoloSandbox={onSwitchToSoloSandbox}
           onSelectGame={onSelectGame}
+          onOpenStudio={onOpenStudio}
         />
       </div>
     </header>

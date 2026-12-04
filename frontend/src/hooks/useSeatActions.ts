@@ -199,17 +199,19 @@ export function useSeatActions({
     power: Power,
     isPrivate?: boolean,
     passcode?: string,
+    mapId?: string,
   ): Promise<MultiplayerGameSummary | void> => {
     if (!authUser) {
       openAuthPrompt('Please sign in to create a multiplayer game.', 'signup');
       return;
     }
+    const targetMapId = mapId || DEFAULT_MAP_ID;
     try {
       const res = await apiFetch('/games', {
         method: 'POST',
         json: {
           name,
-          map_id: DEFAULT_MAP_ID,
+          map_id: targetMapId,
           creator_power: power,
           user_id: authUser.id,
           display_name: authUser.displayName,
@@ -228,7 +230,7 @@ export function useSeatActions({
       if (!isPrivate || !passcode) {
         await handleJoinOrEnterMultiplayerGame(summary.game_id, power);
         triggerToast(
-          `Created "${summary.name}" — You are commanding ${getPowerMeta(power).shortName}!`,
+          `Created "${summary.name}" — You are commanding ${getPowerMeta(power, targetMapId).shortName}!`,
         );
       }
       return summary;

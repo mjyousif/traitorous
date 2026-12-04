@@ -6,6 +6,7 @@ import {
   DEFAULT_MAP_ID,
   fetchMapPack,
   getCachedMapPack,
+  invalidateMapPackCache,
   setCachedMapPack,
 } from './mapPackLoader';
 
@@ -46,6 +47,18 @@ export function clearLoadedMapPack(): void {
   packsById.clear();
   pendingMapRequests.clear();
   activeMapId = DEFAULT_MAP_ID;
+  emitChange();
+}
+
+export function invalidateMapPack(mapId?: string): void {
+  invalidateMapPackCache(mapId);
+  if (!mapId) {
+    packsById.clear();
+    pendingMapRequests.clear();
+  } else {
+    packsById.delete(mapId);
+    pendingMapRequests.delete(mapId);
+  }
   emitChange();
 }
 

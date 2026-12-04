@@ -12,7 +12,15 @@ export interface MapViewBox {
   height: number;
 }
 
-export interface ArtLayerRef {
+export interface ArtLayerAlignment {
+  offsetX?: number;
+  offsetY?: number;
+  scale?: number;
+  opacity?: number;
+  blendMode?: string | null;
+}
+
+export interface ArtLayerRef extends ArtLayerAlignment {
   kind: 'svg' | 'image';
   asset: string;
 }
@@ -98,6 +106,7 @@ export interface MapTheme {
   neutralFill: string;
   neutralHoverFill: string;
   seaFill: string;
+  voidFill?: string;
   defaultFillOpacity: number;
   defaultHoverOpacity: number;
   defaultShiftOpacity: number;
@@ -149,6 +158,7 @@ export interface MapNamePlacement {
 export interface ProvinceStyle {
   unit: [number, number];
   star?: [number, number];
+  dislodged?: [number, number];
   coasts?: Record<string, [number, number]>;
   name?: MapNamePlacement;
   shortName?: string;
@@ -219,6 +229,7 @@ export interface ProvinceGeometry {
   unitPos: Point;
   labelPos: Point;
   scPos?: Point;
+  dislodgedPos?: Point;
   coastPositions?: Record<string, Point>;
   coastPaths?: Record<string, string>;
 }
@@ -228,6 +239,7 @@ export type FlagDirection = 1 | -1;
 export interface ProvinceLayout {
   unit: Point;
   star?: Point;
+  dislodged?: Point;
   name?: MapNamePlacement;
   flagDirection: FlagDirection;
 }
@@ -235,8 +247,8 @@ export interface ProvinceLayout {
 export type MapLayout = Record<string, ProvinceLayout>;
 
 export type LoadedArtAsset =
-  | { kind: 'svg'; svg: string }
-  | { kind: 'image'; url: string };
+  | { kind: 'svg'; svg: string; alignment?: ArtLayerAlignment }
+  | { kind: 'image'; url: string; alignment?: ArtLayerAlignment };
 
 export type LoadedFlagAsset = LoadedArtAsset;
 

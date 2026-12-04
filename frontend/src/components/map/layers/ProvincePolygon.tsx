@@ -46,8 +46,9 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
     onClickProvince,
     onHoverProvince,
   }) => {
-    const { powerMeta, powerStyles, style } = useMapPack();
+    const { art, powerMeta, powerStyles, style } = useMapPack();
     const { theme } = style;
+    const hasBgArt = Boolean(art.background);
     let fill = 'transparent';
     let fillOpacity = 0;
 
@@ -71,7 +72,7 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
         fillOpacity = 0.22;
       } else {
         fill = theme.seaFill;
-        fillOpacity = 0.28;
+        fillOpacity = hasBgArt ? 0.28 : 1;
       }
     } else {
       if (owner && powerMeta[owner]) {
@@ -82,7 +83,7 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
         fillOpacity = isHovered ? hoverOpacity : baseOpacity;
       } else {
         fill = isHovered ? theme.neutralHoverFill : theme.neutralFill;
-        fillOpacity = isHovered ? 0.55 : 0.15;
+        fillOpacity = hasBgArt ? (isHovered ? 0.55 : 0.15) : 1;
       }
 
       if (isHighlighted) {
@@ -138,8 +139,25 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
           ? (theme.seaBorderDasharray ?? '5 4')
           : undefined;
 
+    const zeroArtBaseFill = !hasBgArt
+      ? isSea
+        ? theme.seaFill
+        : owner && powerMeta[owner]
+          ? '#ffffff'
+          : theme.neutralFill
+      : null;
+
     return (
       <g>
+        {zeroArtBaseFill && (
+          <path
+            d={geom.path}
+            fill={zeroArtBaseFill}
+            fillOpacity={1}
+            stroke="none"
+            pointerEvents="none"
+          />
+        )}
         <path
           d={geom.path}
           fill={fill}

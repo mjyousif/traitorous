@@ -24,6 +24,11 @@ class MapViewBox(_CamelModel):
 class ArtLayerRef(_CamelModel):
     kind: Literal["svg", "image"]
     asset: str
+    offset_x: float = 0.0
+    offset_y: float = 0.0
+    scale: float = 1.0
+    opacity: float = 1.0
+    blend_mode: str | None = None
 
 
 class MapArtLayers(_CamelModel):
@@ -138,6 +143,7 @@ class MapThemeDef(_CamelModel):
     neutral_fill: str = "#f4d7b5"
     neutral_hover_fill: str = "#fffbeb"
     sea_fill: str = "#9ec5d6"
+    void_fill: str | None = None
     default_fill_opacity: float = 0.48
     default_hover_opacity: float = 0.68
     default_shift_opacity: float = 0.54
@@ -189,6 +195,7 @@ class MapNamePlacementDef(_CamelModel):
 class ProvinceStyleDef(_CamelModel):
     unit: tuple[float, float]
     star: tuple[float, float] | None = None
+    dislodged: tuple[float, float] | None = None
     coasts: dict[str, tuple[float, float]] | None = None
     name: MapNamePlacementDef | None = None
     short_name: str | None = None

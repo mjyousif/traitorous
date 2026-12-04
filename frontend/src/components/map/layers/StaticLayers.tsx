@@ -1,3 +1,4 @@
+import type React from 'react';
 import { memo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { LoadedArtAsset, MapViewBox } from '../../../types/mapPack';
@@ -8,8 +9,8 @@ function renderArtContent(
   viewBox: MapViewBox,
 ) {
   if (!asset) return null;
-  if (asset.kind === 'image') {
-    return (
+  const inner =
+    asset.kind === 'image' ? (
       <image
         href={asset.url}
         x={viewBox.x}
@@ -18,9 +19,32 @@ function renderArtContent(
         height={viewBox.height}
         preserveAspectRatio="none"
       />
+    ) : (
+      <g dangerouslySetInnerHTML={{ __html: asset.svg }} />
     );
-  }
-  return <g dangerouslySetInnerHTML={{ __html: asset.svg }} />;
+
+  const align = asset.alignment;
+  if (!align) return inner;
+  const ox = align.offsetX ?? 0;
+  const oy = align.offsetY ?? 0;
+  const scale = align.scale ?? 1;
+  const opacity = align.opacity ?? 1;
+  const transform =
+    ox !== 0 || oy !== 0 || scale !== 1
+      ? `translate(${ox}, ${oy}) scale(${scale})`
+      : undefined;
+  const style: React.CSSProperties | undefined = align.blendMode
+    ? { mixBlendMode: align.blendMode as React.CSSProperties['mixBlendMode'] }
+    : undefined;
+  return (
+    <g
+      transform={transform}
+      opacity={opacity !== 1 ? opacity : undefined}
+      style={style}
+    >
+      {inner}
+    </g>
+  );
 }
 
 export const StaticBackgroundLayer = memo(() => {
@@ -33,7 +57,7 @@ export const StaticBackgroundLayer = memo(() => {
           y={manifest.viewBox.y}
           width={manifest.viewBox.width}
           height={manifest.viewBox.height}
-          fill={style.theme.seaFill}
+          fill={style.theme.voidFill ?? '#2c2926'}
           data-testid="native-map-backdrop"
         />
       </g>
