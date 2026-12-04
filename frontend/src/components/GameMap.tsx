@@ -12,7 +12,11 @@ import type {
   ValidationIssue,
 } from '../types/diplomacy';
 import type { StagedChangeEntry } from '../utils/adminHelpers';
-import type { PieceStyle, UnitMark } from '../utils/displayPrefs';
+import type {
+  CameraPosition,
+  PieceStyle,
+  UnitMark,
+} from '../utils/displayPrefs';
 import type { HistoryActionType } from '../utils/historyHelpers';
 import { getActiveOrderButton } from '../utils/orderHelpers';
 import styles from './GameMap.module.css';
@@ -20,7 +24,7 @@ import { PieceLiftFilter } from './MapPiece';
 import { useGameMap } from './map/hooks/useGameMap';
 import { BuildMenu } from './map/hud/BuildMenu';
 import { CoastPicker } from './map/hud/CoastPicker';
-import { MapZoomControls } from './map/hud/MapZoomControls';
+import { MapCameraControls } from './map/hud/MapCameraControls';
 import { SimulationBanner } from './map/hud/SimulationBanner';
 import { UnitMenu } from './map/hud/UnitMenu';
 import { AdminOwnershipChangesLayer } from './map/layers/AdminOwnershipChangesLayer';
@@ -108,22 +112,19 @@ export interface GameMapProps {
   /** This player's own display choice. It changes nothing for anyone else. */
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
+  /** Where desktop map zoom controls sit, and sidebar states for rail merging. */
+  cameraPosition?: CameraPosition;
+  leftSidebarCollapsed?: boolean;
+  rightSidebarCollapsed?: boolean;
+  onToggleLeftSidebar?: () => void;
+  onToggleRightSidebar?: () => void;
   /** Full territory names or upper-case abbreviations on the map. */
   overlay?: React.ReactNode;
-  /**
-   * The phone layout. It raises the zoom ceiling, starts the camera filling the screen's height
-   * around the player's own units, and puts zoom buttons on the map.
-   */
+  /** Phone layout: raises zoom ceiling, frames player's units, and puts zoom buttons on the map. */
   compact?: boolean;
-  /**
-   * Phone only: told when the docked unit bar appears or goes, so App can lower the order sheet
-   * out of its way. The bar sits at the bottom of the map, just above the sheet's peek.
-   */
+  /** Phone only: notifies App when the docked unit bar appears/hides so the sheet lowers. */
   onDockedBarChange?: (visible: boolean) => void;
-  /**
-   * A past turn from the turn selector. Every power's orders are drawn with how they resolved,
-   * nothing can be selected or edited, and the hypothetical banner stays hidden.
-   */
+  /** Past turn from the turn selector: read-only, all powers drawn with resolution status. */
   historyView?: boolean;
   /** History only: draw only these powers' orders. Empty or omitted draws everyone's. */
   historyPowers?: readonly Power[];
@@ -133,12 +134,7 @@ export interface GameMapProps {
   suggestion?: SuggestionMapMode | null;
 }
 
-/**
- * How the map shows a move suggestion (see `hooks/useSuggestion`). `orders` then holds the
- * suggestion, and only the units in `unitIds` have theirs drawn. While it is being written,
- * `editablePowers` are the powers whose units can be ordered; a received one is read-only
- * (`historyView`) and has none.
- */
+/** How the map shows a move suggestion (`hooks/useSuggestion`). Received suggestions have `editablePowers: null`. */
 export interface SuggestionMapMode {
   editablePowers: Power[] | null;
   unitIds: ReadonlySet<string>;
@@ -187,6 +183,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       occupiedProvinces,
       cameraRef,
       zoomAboutCentre,
+      stepZoom,
       resetCamera,
       gestures,
       dragMovedRef,
@@ -475,14 +472,20 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
           </g>
         </svg>
 
-        {/* Phones have no wheel and the tools rail is out of reach, so zoom lives on the map. */}
-        {compact && (
-          <MapZoomControls
-            onZoomIn={() => zoomAboutCentre(cameraRef.current.zoom * 1.5)}
-            onZoomOut={() => zoomAboutCentre(cameraRef.current.zoom / 1.5)}
-            onReset={resetCamera}
-          />
-        )}
+        {/* Desktop: zoom & fit-map card (top-left or top-right). Phones use touch buttons. */}
+        <MapCameraControls
+          compact={compact}
+          cameraPosition={props.cameraPosition}
+          leftSidebarCollapsed={props.leftSidebarCollapsed}
+          rightSidebarCollapsed={props.rightSidebarCollapsed}
+          onToggleLeftSidebar={props.onToggleLeftSidebar}
+          onToggleRightSidebar={props.onToggleRightSidebar}
+          onCompactZoomIn={() => zoomAboutCentre(cameraRef.current.zoom * 1.5)}
+          onCompactZoomOut={() => zoomAboutCentre(cameraRef.current.zoom / 1.5)}
+          onDesktopZoomIn={() => stepZoom(0.4)}
+          onDesktopZoomOut={() => stepZoom(-0.4)}
+          onResetCamera={resetCamera}
+        />
       </div>
     );
   },

@@ -1,14 +1,8 @@
-import {
-  AlertTriangle,
-  ChevronLeft,
-  Clock,
-  PanelRightOpen,
-  Pencil,
-} from 'lucide-react';
+import { AlertTriangle, Clock, Pencil } from 'lucide-react';
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
-import { cx } from '../../utils/cx';
+import type { CameraPosition } from '../../utils/displayPrefs';
 import type { OrderProgress } from '../../utils/orderProgress';
 import { PowerFlag } from '../ui/PowerFlag';
 import chromeStyles from '../ui/SidebarChrome.module.css';
@@ -25,24 +19,17 @@ export const CollapsedRail: React.FC<{
   activePower: Power;
   progress: OrderProgress;
   onToggleCollapse?: () => void;
+  cameraPosition?: CameraPosition;
   adminMode?: CollapsedRailAdminMode;
   stagedChangesCount?: number;
 }> = ({
   activePower,
   progress,
-  onToggleCollapse,
+  cameraPosition = 'top-left',
   adminMode,
   stagedChangesCount = 0,
 }) => {
   const isDirectEdit = adminMode === 'direct-edit';
-  const expandTopTitle = adminMode
-    ? isDirectEdit
-      ? 'Expand Edit Board'
-      : 'Expand Turn and Clock Settings'
-    : 'Expand Tactical Command & Orders';
-  const expandBottomTitle = adminMode
-    ? expandTopTitle
-    : 'Expand Tactical Orders';
 
   const powerMeta = getPowerMeta(activePower);
   const { myActiveFieldUnits, myIssues, scCountByPower, unconfirmedCount } =
@@ -50,22 +37,12 @@ export const CollapsedRail: React.FC<{
 
   return (
     <>
-      {onToggleCollapse && (
-        <button
-          type="button"
-          data-testid="macro-sidebar-expand-btn"
-          className={cx(
-            chromeStyles.sidebarRailBtn,
-            chromeStyles.railToggleBtn,
-          )}
-          onClick={onToggleCollapse}
-          title={expandTopTitle}
-        >
-          <PanelRightOpen size={16} />
-        </button>
+      {cameraPosition === 'top-right' && (
+        <div className={styles.railStripClearance} aria-hidden="true" />
       )}
-
-      <div className={chromeStyles.railDivider} />
+      {cameraPosition !== 'bottom-right' && (
+        <div className={chromeStyles.railDivider} />
+      )}
 
       {adminMode ? (
         <>
@@ -135,20 +112,12 @@ export const CollapsedRail: React.FC<{
         </>
       )}
 
-      <div className={chromeStyles.railSpacer} />
-
-      {onToggleCollapse && (
-        <button
-          type="button"
-          className={cx(
-            chromeStyles.sidebarRailBtn,
-            chromeStyles.railExpandChevron,
-          )}
-          onClick={onToggleCollapse}
-          title={expandBottomTitle}
-        >
-          <ChevronLeft size={16} />
-        </button>
+      {cameraPosition === 'bottom-right' && (
+        <>
+          <div className={chromeStyles.railSpacer} aria-hidden="true" />
+          <div className={chromeStyles.railDivider} />
+          <div className={styles.railStripClearance} aria-hidden="true" />
+        </>
       )}
     </>
   );

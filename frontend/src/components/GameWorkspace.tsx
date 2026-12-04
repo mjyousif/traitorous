@@ -1,9 +1,4 @@
-import {
-  type Dispatch,
-  type RefObject,
-  type SetStateAction,
-  useState,
-} from 'react';
+import { type Dispatch, type SetStateAction, useState } from 'react';
 import { usePressSync } from '../hooks/usePress';
 import { useSidebarSelection } from '../hooks/useSidebarSelection';
 import type { SpectatorControls } from '../hooks/useSpectate';
@@ -26,11 +21,7 @@ import type { DisplayPrefs } from '../utils/displayPrefs';
 import { supplyCenterOwners } from '../utils/powerHelpers';
 import type { SheetSnap } from '../utils/sheetHelpers';
 import { turnLabel } from '../utils/timerHelpers';
-import {
-  type DirectEditMapHandlers,
-  GameMap,
-  type GameMapHandle,
-} from './GameMap';
+import { type DirectEditMapHandlers, GameMap } from './GameMap';
 import styles from './GameWorkspace.module.css';
 import { PhaseTimerWidget } from './game/PhaseTimerWidget';
 import { MacroSidebar } from './MacroSidebar';
@@ -72,9 +63,6 @@ export interface GameWorkspaceProps {
   turnHistory: TurnHistory;
   historyTurn: TurnRecord | null;
   viewedEntry: TurnHistoryEntry | null;
-  mapRef: RefObject<GameMapHandle | null>;
-  zoomPercent: number;
-  setZoomPercent: Dispatch<SetStateAction<number>>;
   displayPrefs: DisplayPrefs;
   onToggleUiSpacing?: () => void;
   selectedUnitId: string | null;
@@ -143,9 +131,6 @@ export function GameWorkspace({
   turnHistory,
   historyTurn,
   viewedEntry,
-  mapRef,
-  zoomPercent,
-  setZoomPercent,
   displayPrefs,
   onToggleUiSpacing,
   selectedUnitId,
@@ -276,13 +261,10 @@ export function GameWorkspace({
       <ToolsSidebar
         collapsed={leftSidebarCollapsed}
         onToggleCollapse={() => setLeftSidebarCollapsed((prev) => !prev)}
+        cameraPosition={displayPrefs.cameraPosition}
         variant={isCompact ? 'drawer' : 'panel'}
         open={toolsDrawerOpen}
         onClose={closeToolsDrawer}
-        zoomPercent={zoomPercent}
-        onZoomIn={() => mapRef.current?.stepZoom(0.2)}
-        onZoomOut={() => mapRef.current?.stepZoom(-0.2)}
-        onResetCamera={() => mapRef.current?.resetCamera()}
         activePower={playerPower}
         onSelectPower={handleSelectPower}
         ownership={supplyCenterOwners(boardOwnership, provinces)}
@@ -319,12 +301,15 @@ export function GameWorkspace({
 
       {/* CENTER: Europe Map */}
       <GameMap
-        ref={mapRef}
-        onZoomChange={setZoomPercent}
         compact={isCompact}
         onDockedBarChange={handleDockedBarChange}
         pieceStyle={displayPrefs.pieceStyle}
         unitMark={displayPrefs.unitMark}
+        cameraPosition={displayPrefs.cameraPosition}
+        leftSidebarCollapsed={leftSidebarCollapsed}
+        rightSidebarCollapsed={rightSidebarCollapsed}
+        onToggleLeftSidebar={() => setLeftSidebarCollapsed((prev) => !prev)}
+        onToggleRightSidebar={() => setRightSidebarCollapsed((prev) => !prev)}
         provinces={provinces}
         units={historyTurn?.units ?? gameState.units}
         orders={historyTurn?.orders ?? suggestion?.orders ?? gameState.orders}
@@ -417,6 +402,7 @@ export function GameWorkspace({
       <MacroSidebar
         collapsed={rightSidebarCollapsed}
         onToggleCollapse={() => setRightSidebarCollapsed((prev) => !prev)}
+        cameraPosition={displayPrefs.cameraPosition}
         variant={isCompact ? 'sheet' : 'panel'}
         sheetSnap={sheetSnap}
         onSheetSnapChange={setSheetSnap}

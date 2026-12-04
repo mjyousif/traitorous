@@ -25,12 +25,23 @@ export type UiSpacing = (typeof UI_SPACINGS)[number];
 export const TERRITORY_NAMES = ['full', 'abbreviated'] as const;
 export type TerritoryNames = (typeof TERRITORY_NAMES)[number];
 
+export const CAMERA_POSITIONS = [
+  'top-left',
+  'top-right',
+  'bottom-left',
+  'bottom-right',
+  'hidden',
+] as const;
+export type CameraPosition = (typeof CAMERA_POSITIONS)[number];
+
 export interface DisplayPrefs {
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
   uiSpacing: UiSpacing;
   /** Full territory names ("Budapest") or upper-case abbreviations ("BUD"). */
   territoryNames: TerritoryNames;
+  /** Where desktop map zoom controls sit, or 'hidden' to hide them. */
+  cameraPosition: CameraPosition;
   soundNotifications: boolean;
 }
 
@@ -40,6 +51,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   unitMark: 'icons',
   uiSpacing: 'normal',
   territoryNames: 'full',
+  cameraPosition: 'top-left',
   soundNotifications: true,
 };
 
@@ -104,6 +116,32 @@ export const TERRITORY_NAME_LABELS: Record<
   },
 };
 
+export const CAMERA_POSITION_LABELS: Record<
+  CameraPosition,
+  { name: string; description: string }
+> = {
+  'top-left': {
+    name: 'Top left',
+    description: 'Floating in the upper-left corner.',
+  },
+  'top-right': {
+    name: 'Top right',
+    description: 'Floating in the upper-right corner.',
+  },
+  'bottom-left': {
+    name: 'Bottom left',
+    description: 'Floating in the lower-left corner.',
+  },
+  'bottom-right': {
+    name: 'Bottom right',
+    description: 'Floating in the lower-right corner.',
+  },
+  hidden: {
+    name: 'Hidden',
+    description: 'Hide the map zoom buttons.',
+  },
+};
+
 const STORAGE_KEY = 'diplomacy_1901_display_prefs';
 
 const isPieceStyle = (value: unknown): value is PieceStyle =>
@@ -117,6 +155,9 @@ const isUiSpacing = (value: unknown): value is UiSpacing =>
 
 const isTerritoryNames = (value: unknown): value is TerritoryNames =>
   TERRITORY_NAMES.includes(value as TerritoryNames);
+
+const isCameraPosition = (value: unknown): value is CameraPosition =>
+  CAMERA_POSITIONS.includes(value as CameraPosition);
 
 /** Keeps each valid setting and falls back to the default for anything else. */
 /** The change that flips the screen between compact and normal spacing. */
@@ -141,6 +182,9 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     territoryNames: isTerritoryNames(candidate.territoryNames)
       ? candidate.territoryNames
       : DEFAULT_DISPLAY_PREFS.territoryNames,
+    cameraPosition: isCameraPosition(candidate.cameraPosition)
+      ? candidate.cameraPosition
+      : DEFAULT_DISPLAY_PREFS.cameraPosition,
     soundNotifications:
       typeof candidate.soundNotifications === 'boolean'
         ? candidate.soundNotifications

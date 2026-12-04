@@ -72,7 +72,7 @@ App passes `compact` from `useCompactLayout()`. On a phone the map:
 - **Makes pieces finger-sized**: every piece gets a transparent hit circle at least 22px in radius on screen (`compactHitRadius`), capped at half the distance to the nearest other piece (`halfNearestDistances`) so neighbours keep their own targets. Classic and Name as piece get one too, which they don't need on desktop. It is resized once the zoom has been still for 150ms, not on every frame of a pinch.
 - **Says "Tap"** instead of "Click" in its hints.
 
-The wide layout keeps the `3.0x` ceiling, renders no zoom buttons, floats its popups and keeps the styles' own hit areas. Its start is described below.
+The wide layout keeps the `3.0x` ceiling, puts zoom and fit buttons in the Chancellery Tools header, floats its popups and keeps the styles' own hit areas. Its start is described below.
 
 ### Map under the sidebars
 

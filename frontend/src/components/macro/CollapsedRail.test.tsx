@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { A_PAR, issue, progressFor } from '../../test/macroFixtures';
 import { CollapsedRail } from './CollapsedRail';
@@ -58,18 +58,7 @@ describe('CollapsedRail', () => {
     );
   });
 
-  it('expands from either button, when something can expand it', () => {
-    const onToggleCollapse = vi.fn();
-    rail(progressFor(), onToggleCollapse);
-    fireEvent.click(screen.getByTestId('macro-sidebar-expand-btn'));
-    expect(onToggleCollapse).toHaveBeenCalledTimes(1);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Expand Tactical Orders' }),
-    );
-    expect(onToggleCollapse).toHaveBeenCalledTimes(2);
-  });
-
-  it('has no buttons without a toggle', () => {
+  it('has no duplicate expand buttons inside the rail', () => {
     const c = rail();
     expect(c.querySelectorAll('button')).toHaveLength(0);
   });
@@ -95,10 +84,6 @@ describe('CollapsedRail', () => {
     const editCrest = screen.getByTestId('rail-admin-crest');
     expect(editCrest).toHaveAttribute('title', 'Edit Board');
     expect(editCrest.querySelector('svg.lucide-pencil')).not.toBeNull();
-    expect(screen.getByTestId('macro-sidebar-expand-btn')).toHaveAttribute(
-      'title',
-      'Expand Edit Board',
-    );
 
     rerender(
       <CollapsedRail
@@ -131,9 +116,5 @@ describe('CollapsedRail', () => {
     const clockCrest = screen.getByTestId('rail-admin-crest');
     expect(clockCrest).toHaveAttribute('title', 'Turn and Clock Settings');
     expect(clockCrest.querySelector('svg.lucide-clock')).not.toBeNull();
-    expect(screen.getByTestId('macro-sidebar-expand-btn')).toHaveAttribute(
-      'title',
-      'Expand Turn and Clock Settings',
-    );
   });
 });

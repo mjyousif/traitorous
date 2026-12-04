@@ -1,5 +1,10 @@
 import {
+  ArrowDownLeft,
+  ArrowDownRight,
+  ArrowUpLeft,
+  ArrowUpRight,
   CaseUpper,
+  EyeOff,
   LayoutList,
   Rows3,
   Type,
@@ -8,6 +13,8 @@ import {
 } from 'lucide-react';
 import type { DisplayPrefsSaveState } from '../../hooks/useDisplayPrefs';
 import {
+  CAMERA_POSITION_LABELS,
+  CAMERA_POSITIONS,
   type DisplayPrefs,
   PIECE_STYLE_LABELS,
   PIECE_STYLES,
@@ -254,6 +261,63 @@ export function DisplaySettingsOptions({
             </label>
           ))}
         </div>
+      </fieldset>
+
+      <fieldset className={styles.displaySettingsGroup}>
+        <legend>Zoom controls</legend>
+        <div className={styles.displayMarkGrid}>
+          {CAMERA_POSITIONS.filter((pos) => pos !== 'hidden').map((pos) => (
+            <label
+              key={pos}
+              className={styles.displayOption}
+              title={CAMERA_POSITION_LABELS[pos].description}
+            >
+              <input
+                type="radio"
+                name="display-camera-position"
+                checked={prefs.cameraPosition === pos}
+                onChange={() => onChange({ cameraPosition: pos })}
+              />
+              <span className={styles.displayOptionCard}>
+                <span className={styles.displayOptionIcon} aria-hidden="true">
+                  {pos === 'top-left' ? (
+                    <ArrowUpLeft size={16} />
+                  ) : pos === 'top-right' ? (
+                    <ArrowUpRight size={16} />
+                  ) : pos === 'bottom-left' ? (
+                    <ArrowDownLeft size={16} />
+                  ) : (
+                    <ArrowDownRight size={16} />
+                  )}
+                </span>
+                <span className={styles.displayOptionName}>
+                  {CAMERA_POSITION_LABELS[pos].name}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <label className={styles.displayOption}>
+          <input
+            type="radio"
+            name="display-camera-position"
+            checked={prefs.cameraPosition === 'hidden'}
+            onChange={() => onChange({ cameraPosition: 'hidden' })}
+          />
+          <span className={styles.displayOptionCard}>
+            <span className={styles.displayOptionIcon} aria-hidden="true">
+              <EyeOff size={16} />
+            </span>
+            <span className={styles.displayOptionText}>
+              <span className={styles.displayOptionName}>
+                {CAMERA_POSITION_LABELS.hidden.name}
+              </span>
+              <span className={styles.displayOptionDescription}>
+                {CAMERA_POSITION_LABELS.hidden.description}
+              </span>
+            </span>
+          </span>
+        </label>
       </fieldset>
 
       <fieldset className={styles.displaySettingsGroup}>

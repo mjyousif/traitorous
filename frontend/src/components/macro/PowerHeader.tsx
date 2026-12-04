@@ -5,7 +5,6 @@ import {
   Flag,
   History,
   Lock,
-  PanelRightClose,
   X,
 } from 'lucide-react';
 import type React from 'react';
@@ -22,7 +21,6 @@ import {
   PowerFilterChips,
 } from '../tools/TurnHistorySelector';
 import { PowerFlag } from '../ui/PowerFlag';
-import chromeStyles from '../ui/SidebarChrome.module.css';
 import styles from './PowerHeader.module.css';
 
 /** Civil Disorder, Finalized, the issue count or Drafting. */
@@ -233,7 +231,6 @@ export const HistoryLockBar: React.FC<{
   onSelectHistoryPowers?: (powers: Power[]) => void;
   onSelectHistoryActions?: (actions: HistoryActionType[]) => void;
   onReturnToLive?: () => void;
-  onToggleCollapse?: () => void;
 }> = ({
   historyLabel,
   historyPhase,
@@ -244,7 +241,6 @@ export const HistoryLockBar: React.FC<{
   onSelectHistoryPowers,
   onSelectHistoryActions,
   onReturnToLive,
-  onToggleCollapse,
 }) => (
   <div
     className={styles.historyLockBar}
@@ -252,17 +248,6 @@ export const HistoryLockBar: React.FC<{
     data-admin-phase={historyIsAdmin ? 'true' : undefined}
   >
     <div className={styles.historyLockMainRow}>
-      {onToggleCollapse && (
-        <button
-          type="button"
-          data-testid="macro-sidebar-collapse-btn"
-          className={chromeStyles.sidebarCollapseToggleBtn}
-          onClick={onToggleCollapse}
-          title="Collapse Turn Log"
-        >
-          <PanelRightClose size={15} />
-        </button>
-      )}
       <History
         size={13}
         className={styles.historyLockIcon}
@@ -305,7 +290,6 @@ interface PowerHeaderProps {
   isFinalized: boolean;
   /** The past-turn lock: the sheet's row goes inert with the rest of its peek. */
   locked: boolean;
-  onToggleCollapse?: () => void;
   /** Phone sheet only: true when tapping the power opens the 1-tap 7-power switcher. */
   canSwitchPower?: boolean;
   powerSwitcherOpen?: boolean;
@@ -320,7 +304,6 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
   isSurrendered,
   isFinalized,
   locked,
-  onToggleCollapse,
   canSwitchPower = false,
   powerSwitcherOpen = false,
   onTogglePowerSwitcher,
@@ -394,17 +377,6 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
 
   return (
     <div className={styles.powerBannerTop}>
-      {onToggleCollapse && (
-        <button
-          type="button"
-          data-testid="macro-sidebar-collapse-btn"
-          className={chromeStyles.sidebarCollapseToggleBtn}
-          onClick={onToggleCollapse}
-          title="Collapse Tactical Orders"
-        >
-          <PanelRightClose size={15} />
-        </button>
-      )}
       <div className={styles.powerBannerMainCol}>
         <div
           className={styles.powerBannerTitle}

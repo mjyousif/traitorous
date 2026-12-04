@@ -11,7 +11,11 @@ import type {
   UnitMoveOptions,
   ValidationIssue,
 } from '../../types/diplomacy';
-import type { UiSpacing, UnitMark } from '../../utils/displayPrefs';
+import type {
+  CameraPosition,
+  UiSpacing,
+  UnitMark,
+} from '../../utils/displayPrefs';
 import type { HistoryActionType } from '../../utils/historyHelpers';
 import type { SheetSnap } from '../../utils/sheetHelpers';
 import type { DirectEditMapHandlers } from '../GameMap';
@@ -63,6 +67,8 @@ export interface MacroSidebarProps {
   // Collapsible Props
   collapsed?: boolean;
   onToggleCollapse?: () => void;
+  /** Desktop zoom controls position; when 'top-right', the collapse toggle lives in MapCameraBar. */
+  cameraPosition?: CameraPosition;
   /**
    * 'panel' is the desktop sidebar. 'sheet' is the phone's pull-up order sheet, which shows the
    * power, Clear All and Finalize at its peek and the unit cards when pulled up.
