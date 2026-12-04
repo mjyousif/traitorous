@@ -459,7 +459,7 @@ describe('MacroSidebar sheet', () => {
     expect(
       body.querySelectorAll('[data-testid="unit-macro-card"]'),
     ).toHaveLength(3);
-    expect(body).toHaveTextContent('Tap a card or the map');
+    expect(body).not.toHaveTextContent('ACTIVE ORDERS');
     expect(
       container.querySelector('[data-testid="macro-sheet-surrender"]'),
     ).toBeNull();
@@ -881,37 +881,40 @@ describe('MacroSidebar: auto-scroll and compact orders', () => {
     ).toBe(480 - 300 + 8);
   });
 
-  it('toggles between detailed and compact one-line order rows', () => {
-    window.localStorage.removeItem('sloplomacy_compact_orders');
+  it('renders detailed or compact one-line order rows based on uiSpacing', () => {
     const onUpdateOrder = vi.fn();
-    const { container } = sidebar({
-      orders: {
-        [A_PAR.id]: {
-          unit_id: A_PAR.id,
-          power: 'FRANCE',
-          unit_type: 'A',
-          origin: 'PAR',
-          order_type: 'MOVE',
-          target: 'PIC',
-          via_convoy: false,
-          is_explicit: true,
-        },
+    const orderMap = {
+      [A_PAR.id]: {
+        unit_id: A_PAR.id,
+        power: 'FRANCE',
+        unit_type: 'A' as const,
+        origin: 'PAR',
+        order_type: 'MOVE' as const,
+        target: 'PIC',
+        via_convoy: false,
+        is_explicit: true,
       },
+    };
+    const normalView = sidebar({
+      uiSpacing: 'normal',
+      orders: orderMap,
       onUpdateOrder,
     });
 
-    const toggle = screen.getByTestId('btn-toggle-compact-orders');
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByTestId('btn-toggle-compact-orders')).toBeNull();
     expect(
-      container.querySelector('[data-testid="unit-compact-row"]'),
+      normalView.container.querySelector('[data-testid="unit-compact-row"]'),
     ).toBeNull();
+    normalView.unmount();
 
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    const { container } = sidebar({
+      uiSpacing: 'compact',
+      orders: orderMap,
+      onUpdateOrder,
+    });
     expect(
       container.querySelectorAll('[data-testid="unit-compact-row"]'),
     ).toHaveLength(3);
-    expect(window.localStorage.getItem('sloplomacy_compact_orders')).toBe('1');
 
     const cards = container.querySelectorAll('[data-testid="unit-macro-card"]');
     const firstCard = cards[0] as HTMLElement;
@@ -938,13 +941,6 @@ describe('MacroSidebar: auto-scroll and compact orders', () => {
         target: 'BUR',
       }),
     );
-
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    expect(
-      container.querySelector('[data-testid="unit-compact-row"]'),
-    ).toBeNull();
-    window.localStorage.removeItem('sloplomacy_compact_orders');
   });
 });
 

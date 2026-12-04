@@ -1,7 +1,6 @@
 import { CheckCircle2 } from 'lucide-react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
-import type { DisplayPrefsSaveState } from '../hooks/useDisplayPrefs';
 import type {
   AuthUser,
   GameState,
@@ -9,7 +8,6 @@ import type {
   Power,
   TurnHistoryEntry,
 } from '../types/diplomacy';
-import type { DisplayPrefs } from '../utils/displayPrefs';
 import { filterAndSortMyGames } from '../utils/heroGame';
 import type { ViewMode } from '../utils/viewMode';
 import styles from './AppHeader.module.css';
@@ -25,9 +23,7 @@ export interface AppHeaderProps {
   games?: MultiplayerGameSummary[];
   playerPower: Power;
   lockedPower?: Power | null;
-  displayPrefs: DisplayPrefs;
-  displayPrefsSaveState: DisplayPrefsSaveState;
-  updateDisplayPrefs: (change: Partial<DisplayPrefs>) => void;
+  onOpenDisplaySettings?: () => void;
   authUser: AuthUser | null;
   openAuthPrompt: (reason?: string, tab?: AuthModalTab) => void;
   onOpenAccount?: () => void;
@@ -80,9 +76,7 @@ export function AppHeader({
   games = [],
   playerPower,
   lockedPower = null,
-  displayPrefs,
-  displayPrefsSaveState,
-  updateDisplayPrefs,
+  onOpenDisplaySettings,
   authUser,
   openAuthPrompt,
   onOpenAccount,
@@ -150,9 +144,7 @@ export function AppHeader({
     onSwitchToSoloSandbox,
     onSelectGame,
     playerPower: lockedPower ?? playerPower,
-    displayPrefs,
-    displayPrefsSaveState,
-    onChangeDisplayPrefs: updateDisplayPrefs,
+    onOpenDisplaySettings,
     isGameCreator,
     onOpenAdminTools: openAdminTools,
     adminOverrideActive: directEditActive,

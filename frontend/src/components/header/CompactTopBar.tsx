@@ -40,9 +40,7 @@ export function CompactTopBar({
   onSwitchToSoloSandbox,
   onSelectGame,
   playerPower,
-  displayPrefs,
-  displayPrefsSaveState,
-  onChangeDisplayPrefs,
+  onOpenDisplaySettings,
   isGameCreator = false,
   onOpenAdminTools,
   adminOverrideActive = false,
@@ -213,9 +211,7 @@ export function CompactTopBar({
           onSignOut={onSignOut}
           onOpenAccount={onOpenAccount}
           onOpenProfile={onOpenProfile}
-          displayPrefs={displayPrefs}
-          displayPrefsSaveState={displayPrefsSaveState}
-          onChangeDisplayPrefs={onChangeDisplayPrefs}
+          onOpenDisplaySettings={onOpenDisplaySettings}
           onSwitchToSoloSandbox={onSwitchToSoloSandbox}
           onSelectGame={onSelectGame}
           onOpenStudio={onOpenStudio}

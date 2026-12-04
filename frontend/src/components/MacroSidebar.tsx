@@ -231,7 +231,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
       isSheet={isSheet}
       // A spectator gets the read-only rows: no order buttons that only look pressable.
       compactOrders={compactOrders || Boolean(spectator)}
-      onToggleCompactOrders={spectator ? undefined : handleToggleCompactOrders}
       onSelectUnit={onSelectUnit}
       onHoverUnit={onHoverUnit}
       onHighlightProvinces={onHighlightProvinces}

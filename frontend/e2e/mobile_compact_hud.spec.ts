@@ -63,7 +63,7 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(page.locator('[data-testid="btn-finalize-orders"]')).toBeVisible();
       await expect(page.locator('[data-testid="btn-adjudicate-phase"]')).toBeVisible();
       await expect(page.locator('[data-testid="macro-sheet-counts"]')).toHaveCount(0);
-      await expect(page.locator('[data-testid="macro-list-header"] [data-testid="macro-unit-counts"]')).toContainText('3 Units • 3 SCs');
+      await expect(page.locator('[data-testid="macro-list-header"]')).toHaveCount(0);
 
       const peekMetrics = await page.evaluate(() => {
         const sheet = document.querySelector('[data-testid="macro-sidebar"]')!.getBoundingClientRect();
@@ -107,11 +107,11 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(page.locator('[data-testid="account-menu-panel"]')).toBeVisible();
       await expect(page.locator('[data-testid="account-menu-change-game"]')).toBeVisible();
       await page.locator('[data-testid="account-menu-display-settings"]').tap();
-      await expect(page.locator('[data-testid="account-menu-back"]')).toBeVisible();
-      await recorder.recordStep(page, '03_menu_display_settings');
-      await page.locator('[data-testid="account-menu-back"]').tap();
-      await accountTrigger.tap();
       await expect(page.locator('[data-testid="account-menu-panel"]')).toHaveCount(0);
+      await expect(page.locator('[data-testid="display-settings-modal"]')).toBeVisible();
+      await recorder.recordStep(page, '03_menu_display_settings');
+      await page.locator('[data-testid="display-settings-done"]').tap();
+      await expect(page.locator('[data-testid="display-settings-modal"]')).toHaveCount(0);
 
       const gameSettingsTrigger = page.locator('[data-testid="game-settings-trigger"]');
       await gameSettingsTrigger.tap();
@@ -219,12 +219,11 @@ test.describe('Scenario 06: Phone game screen', () => {
       await accountTrigger.tap();
       await page.locator('[data-testid="account-menu-display-settings"]').tap();
       const spacingFieldset = page
-        .locator('[data-testid="account-menu-panel"] fieldset')
+        .locator('[data-testid="display-settings-modal"] fieldset')
         .filter({ hasText: 'Spacing' });
       await spacingFieldset.locator('label', { hasText: 'Compact' }).tap();
-      await page.locator('[data-testid="account-menu-back"]').tap();
-      await accountTrigger.tap();
-      await expect(page.locator('[data-testid="account-menu-panel"]')).toHaveCount(0);
+      await page.locator('[data-testid="display-settings-done"]').tap();
+      await expect(page.locator('[data-testid="display-settings-modal"]')).toHaveCount(0);
 
       await page.locator('[data-testid="bottom-sheet-handle"]').tap();
       await expect.poll(() => sheetSnap(page)).toBe('half');
@@ -242,8 +241,7 @@ test.describe('Scenario 06: Phone game screen', () => {
       await accountTrigger.tap();
       await page.locator('[data-testid="account-menu-display-settings"]').tap();
       await spacingFieldset.locator('label', { hasText: 'Normal' }).tap();
-      await page.locator('[data-testid="account-menu-back"]').tap();
-      await accountTrigger.tap();
+      await page.locator('[data-testid="display-settings-done"]').tap();
 
       // 7. Back to the lobby: Guest Hero renders above the fold and above the public game browser.
       await page.locator('[data-testid="compact-back-lobby-btn"]').tap();

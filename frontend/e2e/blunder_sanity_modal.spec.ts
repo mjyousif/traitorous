@@ -21,7 +21,10 @@ test.describe('Scenario 03: Tactical Blunder Detection & Sanity Check Modal', ()
 
       // 2b. Compact rows glow yellow for a warning and keep the explanation
       // behind a ⚠ button (#271).
-      await page.locator('[data-testid="btn-toggle-compact-orders"]').click();
+      await page.getByTestId('account-menu-trigger').click();
+      await page.getByTestId('account-menu-display-settings').click();
+      await page.getByTestId('display-settings-modal').getByRole('radio', { name: 'Compact', exact: true }).click();
+      await page.getByTestId('display-settings-done').click();
       const warnRow = page
         .locator('[data-testid="unit-macro-card"][data-compact="true"][data-status="warning"]')
         .first();
@@ -46,7 +49,10 @@ test.describe('Scenario 03: Tactical Blunder Detection & Sanity Check Modal', ()
       await expect(
         warnRow.locator('[data-testid="unit-diagnostic-alert"][data-severity="warning"]'),
       ).toHaveCount(0);
-      await page.locator('[data-testid="btn-toggle-compact-orders"]').click();
+      await page.getByTestId('account-menu-trigger').click();
+      await page.getByTestId('account-menu-display-settings').click();
+      await page.getByTestId('display-settings-modal').getByRole('radio', { name: 'Normal', exact: true }).click();
+      await page.getByTestId('display-settings-done').click();
 
       // 3. Attempt to finalize orders with warnings active
       const finalizeBtn = page.locator('[data-testid="btn-finalize-orders"]');

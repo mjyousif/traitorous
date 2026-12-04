@@ -1,4 +1,3 @@
-import { LayoutList, Rows3 } from 'lucide-react';
 import type React from 'react';
 import type {
   Order,
@@ -41,7 +40,6 @@ interface UnitOrderListProps {
   /** The phone sheet words its hints for a finger. */
   isSheet: boolean;
   compactOrders?: boolean;
-  onToggleCompactOrders?: () => void;
   onSelectUnit: (unitId: string | null) => void;
   onHoverUnit: (unitId: string | null) => void;
   onHighlightProvinces: (provinces: string[]) => void;
@@ -69,7 +67,6 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
   isRetreatPhase,
   isSheet,
   compactOrders = false,
-  onToggleCompactOrders,
   onSelectUnit,
   onHoverUnit,
   onHighlightProvinces,
@@ -108,24 +105,6 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
 
   const showBuildsSection =
     isAdjustmentPhase && buildCount > 0 && buildHomes.length > 0;
-  const densityToggle =
-    !isSheet && onToggleCompactOrders ? (
-      <button
-        type="button"
-        data-testid="btn-toggle-compact-orders"
-        className={styles.macroDensityToggle}
-        aria-pressed={compactOrders}
-        onClick={onToggleCompactOrders}
-        title={
-          compactOrders
-            ? 'Switch to detailed order cards'
-            : 'Switch to compact one-line order rows'
-        }
-      >
-        {compactOrders ? <Rows3 size={12} /> : <LayoutList size={12} />}
-        <span>{compactOrders ? 'Detailed' : 'Compact'}</span>
-      </button>
-    ) : null;
   const hintLabel = (
     <span className={styles.macroHint} data-testid="macro-hint">
       {isSheet ? 'Tap a card or the map' : 'Click card or map'}
@@ -147,7 +126,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
             <span>
               HOME BUILDS ({assignedBuildsCount}/{maxAllowedBuilds} ASSIGNED)
             </span>
-            {densityToggle ?? hintLabel}
+            {hintLabel}
           </div>
           {buildHomes.map((homeProv) => {
             const bId = `BUILD_${activePower}_${homeProv}`;
@@ -172,21 +151,21 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
         </div>
       )}
 
-      <div
-        className={styles.macroListHeader}
-        data-testid="macro-list-header"
-        data-sticky="true"
-      >
-        <span>
-          {isAdjustmentPhase && buildCount < 0
-            ? `DISBAND UNITS (${assignedDisbandsCount}/${neededDisbands} SELECTED)`
-            : 'ACTIVE ORDERS'}
-        </span>
-        <span className={styles.macroCounts} data-testid="macro-unit-counts">
-          {countsText}
-        </span>
-        {!showBuildsSection && densityToggle ? densityToggle : hintLabel}
-      </div>
+      {isAdjustmentPhase && buildCount < 0 && (
+        <div
+          className={styles.macroListHeader}
+          data-testid="macro-list-header"
+          data-sticky="true"
+        >
+          <span>
+            {`DISBAND UNITS (${assignedDisbandsCount}/${neededDisbands} SELECTED)`}
+          </span>
+          <span className={styles.macroCounts} data-testid="macro-unit-counts">
+            {countsText}
+          </span>
+          {hintLabel}
+        </div>
+      )}
 
       {myUnits.map((unit) => {
         const order = orders[unit.id];

@@ -323,7 +323,8 @@ describe('MacroSidebar', () => {
       expect(peek).toContain('France');
       expect(peek).not.toContain('data-testid="macro-sheet-counts"');
       expect(peek).toContain('Finalize (1)');
-      expect(body.replace(/<!-- -->/g, '')).toContain('2 Units • 2 SCs');
+      expect(body).not.toContain('ACTIVE ORDERS');
+      expect(body).toContain('data-unit-id="A_PAR"');
       expect(peek).toContain('data-testid="sheet-power-switcher-trigger"');
       expect(peek).toContain('data-testid="btn-finalize-orders"');
       expect(peek).toContain('data-testid="btn-adjudicate-phase"');
@@ -352,8 +353,8 @@ describe('MacroSidebar', () => {
     it('keeps the unit cards in the body, and never shows a rail', () => {
       const html = sheet({ collapsed: true });
       const body = html.slice(html.indexOf('bottom-sheet-body'));
-      expect(body).toContain('ACTIVE ORDERS');
       expect(body).toContain('data-unit-id="A_PAR"');
+      expect(body).not.toContain('ACTIVE ORDERS');
       expect(html).not.toContain('data-testid="macro-sidebar-collapsed"');
       expect(html).not.toContain('data-testid="macro-sidebar-collapse-btn"');
     });
@@ -398,7 +399,6 @@ describe('MacroSidebar', () => {
     );
     expect(html).toContain('aria-label="Tactical Command &amp; Orders"');
     expect(html).toContain('France');
-    expect(html).toContain('ACTIVE ORDERS');
     expect(html).toContain('Paris');
     expect(html).toContain('Brest');
     expect(html).toContain('Finalize');
