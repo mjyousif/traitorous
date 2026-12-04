@@ -86,7 +86,7 @@
     left: 0;
     right: 0;
     z-index: var(--z-dropdown);
-    max-height: 220px;
+    max-height: 260px;
     overflow-y: auto;
     border-radius: var(--radius-sm);
     border: 1px solid #3b4456;

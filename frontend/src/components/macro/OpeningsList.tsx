@@ -79,9 +79,10 @@ const orderText = (text: string) => text.replace(' - ', ' → ');
  * The order panel's Openings button. It sits beside Clear All, and swaps the unit cards for the
  * list of book openings while it is pressed.
  */
-export const OpeningsButton: React.FC<{ panel: OpeningsPanel }> = ({
-  panel,
-}) => {
+export const OpeningsButton: React.FC<{
+  panel: OpeningsPanel;
+  compact?: boolean;
+}> = ({ panel, compact = false }) => {
   const { manifest } = useMapPack();
   const title =
     manifest.id === 'europe_1901'
@@ -92,11 +93,13 @@ export const OpeningsButton: React.FC<{ panel: OpeningsPanel }> = ({
       type="button"
       className={styles.openingsBtn}
       data-testid="btn-openings"
+      data-compact={compact ? 'true' : undefined}
       aria-pressed={panel.open}
+      aria-label="Openings"
       title={title}
       onClick={panel.toggle}
     >
-      <BookOpen size={12} aria-hidden="true" /> Openings
+      <BookOpen size={compact ? 13 : 14} aria-hidden="true" />
     </button>
   );
 };

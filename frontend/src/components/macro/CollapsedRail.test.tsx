@@ -14,39 +14,14 @@ const rail = (progress = progressFor(), onToggleCollapse?: () => void) =>
   ).container;
 
 describe('CollapsedRail', () => {
-  it('shows the crest with the power, its units and its centers', () => {
+  it('omits the power flag and unconfirmed order count', () => {
     const c = rail();
-    const crest = c.querySelector(
-      '[data-testid="rail-power-crest"]',
-    ) as HTMLElement;
-    expect(crest).toHaveAttribute(
-      'title',
-      'Commanding French Republic (3 Units, 3 SC)',
-    );
-  });
-
-  it('draws the crest flag at 18 by 12', () => {
-    const flag = rail().querySelector('svg.power-flag') as SVGElement;
-    expect([flag.getAttribute('width'), flag.getAttribute('height')]).toEqual([
-      '18',
-      '12',
-    ]);
-  });
-
-  it('shows the unconfirmed count, or a check when everything is confirmed', () => {
+    expect(c.querySelector('[data-testid="rail-power-crest"]')).toBeNull();
+    expect(c.querySelector('svg.power-flag')).toBeNull();
     expect(
-      rail().querySelector('[data-testid="rail-badge-unconfirmed"]'),
-    ).toHaveTextContent('3');
-    const confirmed = Object.fromEntries(
-      Object.values(progressFor().unitsByProv).map((u) => [
-        u.id,
-        { unit_id: u.id, is_explicit: true },
-      ]),
-    );
-    const c = rail(progressFor({ orders: confirmed as never }));
-    expect(
-      c.querySelectorAll('[data-testid="rail-badge-clean"]')[0],
-    ).toHaveTextContent('✓');
+      c.querySelector('[data-testid="rail-badge-unconfirmed"]'),
+    ).toBeNull();
+    expect(c.querySelector('[data-testid="rail-badge-clean"]')).toBeNull();
   });
 
   it('warns about every issue, informational ones included', () => {

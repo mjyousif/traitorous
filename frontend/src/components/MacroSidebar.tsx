@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getPowerMeta } from '../map/mapPackStore';
 
 import { cx } from '../utils/cx';
@@ -187,18 +187,26 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
     turn: turnLabel({ season, year, phase }),
   });
 
+  const [isClearingAll, setIsClearingAll] = useState(false);
+  useEffect(() => {
+    setIsClearingAll(false);
+  }, [season, phase]);
+
   // The pieces of the expanded panel. The desktop panel and the phone sheet arrange the same
   // pieces differently, so neither copies the other.
   const clearAllButton =
     isSurrendered || spectator ? null : (
-      <>
-        <ClearAllButton
-          key={season + phase}
-          onClearAllOrders={onClearAllOrders}
-        />
-        {openings.available && <OpeningsButton panel={openings} />}
-      </>
+      <ClearAllButton
+        key={season + phase}
+        compact={compactOrders}
+        confirming={isClearingAll}
+        onClearAllOrders={onClearAllOrders}
+        onConfirmingChange={setIsClearingAll}
+      />
     );
+  const openingsButton = openings.available ? (
+    <OpeningsButton panel={openings} compact={compactOrders} />
+  ) : null;
 
   const phaseContext = (
     <PhaseContext
@@ -220,6 +228,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
       provinces={provinces}
       units={units}
       orders={orders}
+      ownership={ownership}
       retreats={retreats}
       unitOptions={unitOptions}
       selectedUnitId={selectedUnitId}
@@ -231,6 +240,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
       isSheet={isSheet}
       // A spectator gets the read-only rows: no order buttons that only look pressable.
       compactOrders={compactOrders || Boolean(spectator)}
+      unitMark={unitMark}
       onSelectUnit={onSelectUnit}
       onHoverUnit={onHoverUnit}
       onHighlightProvinces={onHighlightProvinces}
@@ -396,10 +406,13 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         spectating={Boolean(spectator)}
         lockBar={lockBar}
         clearAllButton={clearAllButton}
+        openingsButton={openingsButton}
+        isClearingAll={isClearingAll}
         phaseContext={phaseContext}
         unitList={unitList}
         canSwitchPower={canSwitchPower}
         onSelectPower={onSelectPower}
+        onSelectUnit={onSelectUnit}
         onHighlightProvinces={onHighlightProvinces}
         onFinalizeClick={onFinalizeClick}
         onUnfinalizeClick={onUnfinalizeClick}
@@ -436,7 +449,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         inert={locked || undefined}
         className={styles.activePowerBanner}
         data-testid="active-power-banner"
-        style={{ borderLeft: `4px solid ${powerMeta.color}` }}
       >
         <PowerHeader
           variant="panel"
@@ -445,12 +457,10 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
           isSurrendered={isSurrendered}
           isFinalized={isFinalized}
           locked={locked}
+          clearAllButton={clearAllButton}
+          openingsButton={openingsButton}
+          isClearingAll={isClearingAll}
         />
-
-        {/* Quick Command Bar */}
-        {clearAllButton && (
-          <div className={styles.macroQuickActions}>{clearAllButton}</div>
-        )}
 
         {phaseContext}
       </div>
@@ -461,6 +471,11 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         data-testid="macro-units-scroll-area"
         ref={panelScrollRef}
         inert={locked || isSurrendered || undefined}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && selectedUnitId) {
+            onSelectUnit(null);
+          }
+        }}
       >
         {unitList}
       </div>

@@ -1,18 +1,24 @@
 @layer components {
   .quick-action-btn {
-    flex: 1;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    padding: 5px 8px;
+    padding: 0;
     border-radius: var(--radius-sm);
     border: 1px solid #394253;
     background: #282f3d;
     color: var(--text-secondary);
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  .quick-action-btn[data-compact="true"] {
+    width: 26px;
+    height: 26px;
   }
 
   .quick-action-btn:hover {
@@ -32,30 +38,24 @@
     color: var(--color-white);
   }
 
-  /* Clear All's question: Yes and Cancel split the button's own spot in half. An invisible copy
-     of the button sits in the same cell, so the question is as wide as the button wherever
-     the row sizes it by its content (the phone sheet). */
   .clear-all-confirm {
     flex: 1;
-    display: grid;
-  }
-
-  .clear-all-confirm > * {
-    grid-area: 1 / 1;
-  }
-
-  .clear-all-ghost {
-    visibility: hidden;
+    width: 100%;
+    display: flex;
   }
 
   .clear-all-choices {
     display: flex;
-    gap: 4px;
+    gap: 6px;
+    width: 100%;
   }
 
   .clear-all-choices > .quick-action-btn {
     flex: 1 1 0;
+    width: auto;
     min-width: 0;
+    padding: 0 10px;
+    gap: 5px;
   }
 
   /* Multiplayer Resolution & Consensus Controls */

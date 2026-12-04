@@ -21,26 +21,16 @@ describe('StatusBadge', () => {
       />,
     ).container;
 
-  it('says Drafting when nothing is wrong', () => {
-    expect(badge().textContent).toBe('Drafting');
-  });
-
-  it('counts blocking issues and pluralises', () => {
+  it('renders nothing while drafting, finalized, or when issues exist', () => {
+    expect(badge().textContent).toBe('');
+    expect(badge({ isFinalized: true }).textContent).toBe('');
     expect(badge({ blockingIssues: [issue(A_PAR, 'error')] }).textContent).toBe(
-      ' 1 Issue',
+      '',
     );
-    expect(
-      badge({
-        blockingIssues: [issue(A_PAR, 'error'), issue(A_PAR, 'warning')],
-      }).textContent,
-    ).toBe(' 2 Issues');
   });
 
-  it('puts Finalized over the issue count, and Civil Disorder over both', () => {
+  it('shows Civil Disorder when surrendered', () => {
     const issues = [issue(A_PAR, 'error')];
-    expect(
-      badge({ isFinalized: true, blockingIssues: issues }).textContent,
-    ).toBe(' Finalized');
     expect(
       badge({ isSurrendered: true, isFinalized: true, blockingIssues: issues })
         .textContent,
@@ -235,11 +225,11 @@ describe('PowerHeader', () => {
       />,
     ).container;
 
-  it('panel: full power name without compact subtext', () => {
+  it('panel: short power name without compact subtext', () => {
     const c = header();
     expect(
       c.querySelector('[data-testid="power-banner-title"]'),
-    ).toHaveTextContent('French Republic');
+    ).toHaveTextContent('France');
     expect(c.querySelector('[data-testid="power-banner-sub"]')).toBeNull();
   });
 
@@ -256,15 +246,13 @@ describe('PowerHeader', () => {
     );
   });
 
-  it('sheet: short name and status only, without counts', () => {
+  it('sheet: short name only, without counts or drafting badge', () => {
     const c = header({ variant: 'sheet' });
     expect(
       c.querySelector('[data-testid="power-name-text"]'),
     ).toHaveTextContent('France');
     expect(c.querySelector('[data-testid="macro-sheet-counts"]')).toBeNull();
-    expect(c.querySelector('[data-testid="status-badge"]')).toHaveTextContent(
-      'Drafting',
-    );
+    expect(c.querySelector('[data-testid="status-badge"]')).toBeNull();
   });
 
   it('sheet: goes inert when the sheet shows a past turn', () => {

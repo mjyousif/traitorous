@@ -1,37 +1,31 @@
-import { AlertTriangle, Anchor, CheckCircle2, Swords } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import type {
   Order,
   OrderType,
+  Power,
   ProvinceInfo,
   Unit,
   UnitMoveOptions,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
+import type { UnitMark } from '../../utils/displayPrefs';
 import { provinceName, unitTypeName } from '../../utils/turnFormat';
-import type { IconSelectDropdownClassNames } from '../ui/IconSelectDropdown';
-import { MoveControls } from './controls/MoveControls';
-import { orderParamDropdownClassNames } from './controls/orderParamDropdown';
-import { RetreatControls } from './controls/RetreatControls';
 import { OrderParameterControls } from './OrderParameterControls';
 import { OrderTypeTabs } from './OrderTypeTabs';
+import { UnitIssueToggle } from './UnitIssueToggle';
 import styles from './UnitMacroCard.module.css';
-
-const compactRowDropdownClassNames: IconSelectDropdownClassNames = {
-  root: cx(orderParamDropdownClassNames.root, styles.unitCompactDropdown),
-  trigger: orderParamDropdownClassNames.trigger,
-  value: orderParamDropdownClassNames.value,
-  menu: cx(orderParamDropdownClassNames.menu, styles.unitCompactMenu),
-  native: cx(orderParamDropdownClassNames.native, styles.unitCompactNative),
-};
+import { UnitTypeIcon } from './UnitTypeIcon';
 
 export interface UnitCardCompactRowProps {
   unit: Unit;
   order: Order | undefined;
   powerColor: string;
+  unitMark?: UnitMark;
   provinces: Record<string, ProvinceInfo>;
   units: Unit[];
   unitsByProv: Record<string, Unit>;
   orders: Record<string, Order>;
+  ownership?: Record<string, Power>;
   reachable: { province: string; coasts: string[] }[];
   validRetreats: { province: string; coasts: string[] }[];
   unitOptions: UnitMoveOptions | null;
@@ -40,24 +34,28 @@ export interface UnitCardCompactRowProps {
   isAdjustmentPhase: boolean;
   buildCount: number;
   useNativeSelect: boolean;
-  /** The ⚠ button that opens a warning, shown only for a warning with no error. */
-  hasWarnToggle: boolean;
-  isWarnOpen: boolean;
-  onToggleWarn: () => void;
+  /** Clickable icon that expands/collapses diagnostic alerts. */
+  hasIssuesToggle: boolean;
+  hasError: boolean;
+  hasWarn: boolean;
+  isIssuesOpen: boolean;
+  onToggleIssues: () => void;
   handleOrderTypeChange: (unit: Unit, type: OrderType) => void;
   onUpdateOrder: (order: Order) => void;
   onHoverProvince: (prov: string | null) => void;
 }
 
-/** A unit's one-line row: type badge, province, order tabs and the target control. */
+/** A unit's one-line row: type icon, province, right-aligned order tabs, and subcontrols below when needed. */
 export function UnitCardCompactRow({
   unit,
   order,
   powerColor,
+  unitMark = 'icons',
   provinces,
   units,
   unitsByProv,
   orders,
+  ownership,
   reachable,
   validRetreats,
   unitOptions,
@@ -66,32 +64,39 @@ export function UnitCardCompactRow({
   isAdjustmentPhase,
   buildCount,
   useNativeSelect,
-  hasWarnToggle,
-  isWarnOpen,
-  onToggleWarn,
+  hasIssuesToggle,
+  hasError,
+  hasWarn,
+  isIssuesOpen,
+  onToggleIssues,
   handleOrderTypeChange,
   onUpdateOrder,
   onHoverProvince: handleHoverOptionProvince,
 }: UnitCardCompactRowProps) {
+  const badgeColor = unit.is_dislodged
+    ? '#ea580c'
+    : isDisbanding
+      ? '#dc2626'
+      : powerColor;
+
+  const hasSubcontrols =
+    (!isAdjustmentPhase &&
+      !isRetreatPhase &&
+      (order?.order_type === 'MOVE' ||
+        order?.order_type === 'SUPPORT' ||
+        order?.order_type === 'CONVOY')) ||
+    (isRetreatPhase && unit.is_dislodged && order?.order_type === 'RETREAT');
+
   return (
     <>
       <div className={styles.unitCompactRow} data-testid="unit-compact-row">
-        <span
-          className={cx(styles.unitTypeBadge, styles.compact)}
-          data-testid="unit-type-badge"
-          data-unit-type={unit.unit_type === 'A' ? 'army' : 'fleet'}
-          style={{
-            backgroundColor: unit.is_dislodged
-              ? '#ea580c'
-              : isDisbanding
-                ? '#dc2626'
-                : powerColor,
-          }}
+        <UnitTypeIcon
+          unitType={unit.unit_type}
+          unitMark={unitMark}
+          color={badgeColor}
+          size={18}
           title={`${unitTypeName(unit.unit_type)} in ${provinceName(provinces, unit.province)}`}
-        >
-          {unit.unit_type === 'A' ? <Swords size={10} /> : <Anchor size={10} />}
-          {unit.unit_type}
-        </span>
+        />
         <span
           className={styles.unitCompactProv}
           title={`${provinceName(provinces, unit.province)} (${unit.province}${unit.coast ? `/${unit.coast}` : ''})`}
@@ -126,48 +131,6 @@ export function UnitCardCompactRow({
             )
           ) : isRetreatPhase ? (
             unit.is_dislodged ? (
-              <>
-                <OrderTypeTabs
-                  unit={unit}
-                  order={order}
-                  provinces={provinces}
-                  validRetreats={validRetreats}
-                  isDisbanding={isDisbanding}
-                  isRetreatPhase={isRetreatPhase}
-                  isAdjustmentPhase={isAdjustmentPhase}
-                  buildCount={buildCount}
-                  compact={true}
-                  handleOrderTypeChange={handleOrderTypeChange}
-                />
-                {order?.order_type === 'RETREAT' ? (
-                  <RetreatControls
-                    dropdownClassNames={compactRowDropdownClassNames}
-                    unit={unit}
-                    order={order}
-                    provinces={provinces}
-                    validRetreats={validRetreats}
-                    compact={true}
-                    useNativeSelect={useNativeSelect}
-                    onUpdateOrder={onUpdateOrder}
-                    onHoverProvince={handleHoverOptionProvince}
-                  />
-                ) : (
-                  <span
-                    className={styles.unitCompactTargetPlaceholder}
-                    aria-hidden="true"
-                  />
-                )}
-              </>
-            ) : (
-              <span
-                className={cx(styles.unitMiniPill, styles.confirmed)}
-                data-testid="unit-mini-pill"
-              >
-                <CheckCircle2 size={10} /> Retained
-              </span>
-            )
-          ) : (
-            <>
               <OrderTypeTabs
                 unit={unit}
                 order={order}
@@ -180,71 +143,62 @@ export function UnitCardCompactRow({
                 compact={true}
                 handleOrderTypeChange={handleOrderTypeChange}
               />
-              {order?.order_type === 'MOVE' ? (
-                <MoveControls
-                  dropdownClassNames={compactRowDropdownClassNames}
-                  unit={unit}
-                  order={order}
-                  provinces={provinces}
-                  reachable={reachable}
-                  unitOptions={unitOptions}
-                  compact={true}
-                  useNativeSelect={useNativeSelect}
-                  onUpdateOrder={onUpdateOrder}
-                  onHoverProvince={handleHoverOptionProvince}
-                />
-              ) : (
-                <span
-                  className={styles.unitCompactTargetPlaceholder}
-                  aria-hidden="true"
-                />
-              )}
-            </>
-          )}
-        </div>
-        {hasWarnToggle && (
-          <button
-            type="button"
-            className={styles.unitWarningToggle}
-            data-testid="btn-unit-warning-toggle"
-            data-active={isWarnOpen ? 'true' : undefined}
-            aria-expanded={isWarnOpen}
-            aria-label={isWarnOpen ? 'Hide warning' : 'Show warning'}
-            title={isWarnOpen ? 'Hide warning' : 'Show warning'}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleWarn();
-            }}
-          >
-            <AlertTriangle size={12} />
-          </button>
-        )}
-      </div>
-      {!isAdjustmentPhase &&
-        !isRetreatPhase &&
-        (order?.order_type === 'SUPPORT' || order?.order_type === 'CONVOY') && (
-          <div
-            className={styles.unitCompactSubcontrols}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <OrderParameterControls
+            ) : (
+              <span
+                className={cx(styles.unitMiniPill, styles.confirmed)}
+                data-testid="unit-mini-pill"
+              >
+                <CheckCircle2 size={10} /> Retained
+              </span>
+            )
+          ) : (
+            <OrderTypeTabs
               unit={unit}
               order={order}
               provinces={provinces}
-              units={units}
-              unitsByProv={unitsByProv}
-              orders={orders}
-              reachable={reachable}
               validRetreats={validRetreats}
-              unitOptions={unitOptions}
+              isDisbanding={isDisbanding}
               isRetreatPhase={isRetreatPhase}
+              isAdjustmentPhase={isAdjustmentPhase}
+              buildCount={buildCount}
               compact={true}
-              useNativeSelect={useNativeSelect}
-              onUpdateOrder={onUpdateOrder}
-              onHoverProvince={handleHoverOptionProvince}
+              handleOrderTypeChange={handleOrderTypeChange}
             />
-          </div>
+          )}
+        </div>
+        {hasIssuesToggle && (
+          <UnitIssueToggle
+            hasError={hasError}
+            hasWarn={hasWarn}
+            isOpen={isIssuesOpen}
+            onToggle={onToggleIssues}
+          />
         )}
+      </div>
+      {hasSubcontrols && (
+        <div
+          className={styles.unitCompactSubcontrols}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <OrderParameterControls
+            unit={unit}
+            order={order}
+            provinces={provinces}
+            units={units}
+            unitsByProv={unitsByProv}
+            orders={orders}
+            ownership={ownership}
+            reachable={reachable}
+            validRetreats={validRetreats}
+            unitOptions={unitOptions}
+            isRetreatPhase={isRetreatPhase}
+            compact={true}
+            useNativeSelect={useNativeSelect}
+            onUpdateOrder={onUpdateOrder}
+            onHoverProvince={handleHoverOptionProvince}
+          />
+        </div>
+      )}
     </>
   );
 }

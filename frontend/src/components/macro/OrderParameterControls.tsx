@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   Order,
+  Power,
   ProvinceInfo,
   Unit,
   UnitMoveOptions,
@@ -18,6 +19,7 @@ interface OrderParameterControlsProps {
   units: Unit[];
   unitsByProv: Record<string, Unit>;
   orders: Record<string, Order>;
+  ownership?: Record<string, Power>;
   reachable: { province: string; coasts: string[] }[];
   validRetreats: { province: string; coasts: string[] }[];
   unitOptions?: UnitMoveOptions | null;
@@ -39,6 +41,7 @@ export const OrderParameterControls: React.FC<OrderParameterControlsProps> = ({
   units,
   unitsByProv,
   orders,
+  ownership,
   reachable,
   validRetreats,
   unitOptions = null,
@@ -71,6 +74,7 @@ export const OrderParameterControls: React.FC<OrderParameterControlsProps> = ({
         unit={unit}
         order={order}
         provinces={provinces}
+        ownership={ownership}
         reachable={reachable}
         unitOptions={unitOptions}
         compact={compact}

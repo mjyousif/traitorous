@@ -22,8 +22,17 @@ import styles from './OrderFooter.module.css';
  */
 export const ClearAllButton: React.FC<{
   onClearAllOrders: () => void;
-}> = ({ onClearAllOrders }) => {
-  const [confirming, setConfirming] = useState(false);
+  compact?: boolean;
+  confirming?: boolean;
+  onConfirmingChange?: (confirming: boolean) => void;
+}> = ({
+  onClearAllOrders,
+  compact = false,
+  confirming: controlledConfirming,
+  onConfirmingChange,
+}) => {
+  const [internalConfirming, setInternalConfirming] = useState(false);
+  const confirming = controlledConfirming ?? internalConfirming;
   const cancelRef = useRef<HTMLButtonElement>(null);
   const clearRef = useRef<HTMLButtonElement>(null);
   // Focus follows the swap only when the player was using these buttons, so a rerender never
@@ -38,7 +47,8 @@ export const ClearAllButton: React.FC<{
 
   const swap = (next: boolean) => {
     moveFocus.current = true;
-    setConfirming(next);
+    if (controlledConfirming === undefined) setInternalConfirming(next);
+    onConfirmingChange?.(next);
   };
 
   if (!confirming) {
@@ -48,10 +58,12 @@ export const ClearAllButton: React.FC<{
         type="button"
         className={cx(styles.quickActionBtn, styles.clearAllBtn)}
         data-testid="btn-clear-all"
+        data-compact={compact ? 'true' : undefined}
+        aria-label="Clear all orders"
         title="Clear all orders and return every unit to its default"
         onClick={() => swap(true)}
       >
-        <Eraser size={12} /> Clear All Orders
+        <Eraser size={compact ? 13 : 14} aria-hidden="true" />
       </button>
     );
   }
@@ -68,17 +80,6 @@ export const ClearAllButton: React.FC<{
         swap(false);
       }}
     >
-      {/* An invisible copy of the button under the two, so they keep its exact footprint. A
-          button, so it has the same font; `visibility: hidden` keeps it out of reach and out of
-          the accessibility tree. */}
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-hidden="true"
-        className={cx(styles.quickActionBtn, styles.clearAllGhost)}
-      >
-        <Eraser size={12} /> Clear All Orders
-      </button>
       <div className={styles.clearAllChoices}>
         <button
           type="button"
@@ -90,7 +91,7 @@ export const ClearAllButton: React.FC<{
             onClearAllOrders();
           }}
         >
-          <Eraser size={12} /> Yes
+          <Eraser size={12} aria-hidden="true" /> Clear All
         </button>
         <button
           ref={cancelRef}
@@ -165,7 +166,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
   isFinalized,
   isSurrendered = false,
   blockingIssueCount,
-  unconfirmedCount,
+  unconfirmedCount: _unconfirmedCount,
   isMultiplayer,
   gameOver,
   isAdjustmentPhase,
@@ -181,11 +182,9 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
     ? `Finalize (${blockingIssueCount} Warning${blockingIssueCount > 1 ? 's' : ''})`
     : `Finalize ${powerMeta.shortName} (${blockingIssueCount} Warning${blockingIssueCount > 1 ? 's' : ''})`;
   const finalizeText = compactLabels
-    ? `Finalize${unconfirmedCount > 0 ? ` (${unconfirmedCount})` : ' Orders'}`
-    : `Finalize ${powerMeta.shortName} Orders${unconfirmedCount > 0 ? ` (${unconfirmedCount} Unconfirmed)` : ''}`;
-  const unfinalizeText = compactLabels
-    ? 'Finalized · Unlock'
-    : 'Orders Finalized — Click to Unlock';
+    ? 'Finalize Orders'
+    : `Finalize ${powerMeta.shortName} Orders`;
+  const unfinalizeText = 'Orders Finalized';
   const resolveText = gameOver
     ? 'Game Over'
     : compactLabels

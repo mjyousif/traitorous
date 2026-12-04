@@ -72,9 +72,121 @@
     border-color: rgba(234, 179, 8, 0.55);
     color: #fde047;
   }
+
+  .unit-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 2px;
+  }
+
+  .unit-search-wrap {
+    position: relative;
+    flex: 1 1 120px;
+    min-width: 110px;
+    display: flex;
+    align-items: center;
+  }
+
+  .unit-search-icon {
+    position: absolute;
+    left: 8px;
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  .unit-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px 24px 5px 26px;
+    border-radius: var(--radius-sm);
+    border: 1px solid #353f52;
+    background: #191d25;
+    color: var(--text-bright);
+    font-size: 0.74rem;
+    line-height: 1.3;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .unit-search-input::placeholder {
+    color: var(--text-dim);
+  }
+
+  .unit-search-input:focus {
+    outline: none;
+    border-color: var(--gold-primary);
+    box-shadow: 0 0 0 2px rgba(200, 150, 62, 0.2);
+  }
+
+  .unit-search-clear {
+    position: absolute;
+    right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .unit-search-clear:hover {
+    color: var(--color-white);
+    background: #282f3d;
+  }
+
+  .unit-type-segmented {
+    flex-shrink: 0;
+  }
+
+  .unit-filter-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px dashed #353f52;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+  }
+
+  .unit-filter-reset-btn {
+    padding: 3px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid #353f52;
+    background: #1d222c;
+    color: var(--text-primary);
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .unit-filter-reset-btn:hover {
+    background: #282f3d;
+    border-color: var(--text-dim);
+  }
 }
 
 @layer compact {
+  :global([data-layout="compact"]) .unit-search-input {
+    font-size: 16px;
+    min-height: 36px;
+    padding: 6px 28px 6px 28px;
+  }
+
+  :global([data-layout="compact"]) .unit-search-clear {
+    width: 28px;
+    height: 28px;
+  }
+
   :global([data-layout="compact"]) .macro-list-header {
     flex-wrap: wrap;
     gap: 4px 8px;

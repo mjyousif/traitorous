@@ -5,12 +5,14 @@ import type {
   Order,
   OrderResolution,
   OrderType,
+  Power,
   ProvinceInfo,
   Unit,
   UnitMoveOptions,
   ValidationIssue,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
+import type { UnitMark } from '../../utils/displayPrefs';
 import { splitProvinceCode } from '../../utils/orderHelpers';
 import { UnitCardCompactRow } from './UnitCardCompactRow';
 import { UnitCardDetail } from './UnitCardDetail';
@@ -29,6 +31,7 @@ export interface UnitMacroCardProps {
   units: Unit[];
   unitsByProv: Record<string, Unit>;
   orders: Record<string, Order>;
+  ownership?: Record<string, Power>;
   reachable: { province: string; coasts: string[] }[];
   validRetreats: { province: string; coasts: string[] }[];
   unitOptions?: UnitMoveOptions | null;
@@ -44,6 +47,7 @@ export interface UnitMacroCardProps {
   isAdjustmentPhase: boolean;
   buildCount: number;
   compact?: boolean;
+  unitMark?: UnitMark;
   useNativeSelect?: boolean;
   /** Desktop selects the unit when an order tab is picked; the phone sheet keeps the sheet open. */
   selectOnOrderTypeChange?: boolean;
@@ -62,6 +66,7 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
   units,
   unitsByProv,
   orders,
+  ownership,
   reachable,
   validRetreats,
   unitOptions = null,
@@ -77,6 +82,7 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
   isAdjustmentPhase,
   buildCount,
   compact = false,
+  unitMark = 'icons',
   useNativeSelect = false,
   selectOnOrderTypeChange = true,
   onSelectUnit,
@@ -121,14 +127,11 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
       document.removeEventListener('pointermove', handlePointerMove);
     };
   }, [isCardHovered, clearCardHover]);
-  // A compact row with a warning (and no error) glows yellow and keeps the
-  // explanation behind a ⚠ button, so the one-line layout stays one line.
-  const hasWarnToggle = isCompactRow && hasWarn && !hasError;
-  const [isWarnOpen, setIsWarnOpen] = useState(false);
-  const visibleIssues =
-    hasWarnToggle && !isWarnOpen
-      ? unitIssues.filter((iss) => iss.severity !== 'warning')
-      : unitIssues;
+  // Diagnostic alerts (errors, warnings, and info) stay folded behind the upper-right icon
+  // until the player clicks it to inspect them.
+  const hasIssuesToggle = unitIssues.length > 0;
+  const [isIssuesOpen, setIsIssuesOpen] = useState(false);
+  const visibleIssues = isIssuesOpen ? unitIssues : [];
 
   const getCardHighlightedProvinces = useCallback(() => {
     const provs = [unit.province];
@@ -159,7 +162,6 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
         isCompactRow && styles.unitMacroCardCompact,
         isSelected && styles.selected,
         isHovered && styles.hovered,
-        hasError ? styles.cardError : hasWarn && styles.cardWarning,
       )}
       data-testid="unit-macro-card"
       data-unit-id={unit.id}
@@ -192,10 +194,12 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
           unit={unit}
           order={order}
           powerColor={powerMeta.color}
+          unitMark={unitMark}
           provinces={provinces}
           units={units}
           unitsByProv={unitsByProv}
           orders={orders}
+          ownership={ownership}
           reachable={reachable}
           validRetreats={validRetreats}
           unitOptions={unitOptions}
@@ -204,9 +208,11 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
           isAdjustmentPhase={isAdjustmentPhase}
           buildCount={buildCount}
           useNativeSelect={useNativeSelect}
-          hasWarnToggle={hasWarnToggle}
-          isWarnOpen={isWarnOpen}
-          onToggleWarn={() => setIsWarnOpen((open) => !open)}
+          hasIssuesToggle={hasIssuesToggle}
+          hasError={hasError}
+          hasWarn={hasWarn}
+          isIssuesOpen={isIssuesOpen}
+          onToggleIssues={() => setIsIssuesOpen((open) => !open)}
           handleOrderTypeChange={handleOrderTypeChange}
           onUpdateOrder={onUpdateOrder}
           onHoverProvince={handleHoverOptionProvince}
@@ -216,16 +222,21 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
           unit={unit}
           order={order}
           powerColor={powerMeta.color}
+          unitMark={unitMark}
           provinces={provinces}
           units={units}
           unitsByProv={unitsByProv}
           orders={orders}
+          ownership={ownership}
           reachable={reachable}
           validRetreats={validRetreats}
           unitOptions={unitOptions}
           summary={summary}
           hasError={hasError}
           hasWarn={hasWarn}
+          hasIssuesToggle={hasIssuesToggle}
+          isIssuesOpen={isIssuesOpen}
+          onToggleIssues={() => setIsIssuesOpen((open) => !open)}
           isDisbanding={isDisbanding}
           isRetreatPhase={isRetreatPhase}
           isAdjustmentPhase={isAdjustmentPhase}
