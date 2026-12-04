@@ -49,14 +49,18 @@ test.describe('Scenario 04: Dislodgement & Retreat Resolution', () => {
       await expect(retreatArrow).toBeVisible();
       await recorder.recordStep(page, '03_retreat_order_submitted');
 
-      // 5b. Toggle Compact mode and verify dislodged and retained rows stay condensed
-      const compactToggle = page.locator('[data-testid="btn-toggle-compact-orders"]');
-      await expect(compactToggle).toBeVisible();
-      await compactToggle.click();
+      // 5b. Toggle Compact mode via Display Settings and verify dislodged and retained rows stay condensed
+      await page.getByTestId('account-menu-trigger').click();
+      await page.getByTestId('account-menu-display-settings').click();
+      await page.getByTestId('display-settings-modal').getByRole('radio', { name: 'Compact', exact: true }).click();
+      await page.getByTestId('display-settings-done').click();
       await expect(page.locator('[data-testid="unit-compact-row"]').first()).toBeVisible();
       await expect(page.locator('[data-testid="select-retreat-target"]')).toHaveAttribute('data-compact', 'true');
       await recorder.recordStep(page, '03b_retreat_compact');
-      await compactToggle.click();
+      await page.getByTestId('account-menu-trigger').click();
+      await page.getByTestId('account-menu-display-settings').click();
+      await page.getByTestId('display-settings-modal').getByRole('radio', { name: 'Normal', exact: true }).click();
+      await page.getByTestId('display-settings-done').click();
 
       // 6. Adjudicate retreats
       const adjudicateBtn = page.locator('[data-testid="btn-adjudicate-phase"]');

@@ -1,5 +1,6 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
+import type { DisplayPrefsSaveState } from '../hooks/useDisplayPrefs';
 import { getPowerMeta } from '../map/mapPackStore';
 import type {
   AdminActionLogEntry,
@@ -12,13 +13,15 @@ import type {
   SearchUserHit,
   ValidationIssue,
 } from '../types/diplomacy';
-import type { ViewMode } from '../utils/viewMode';
+import type { DisplayPrefs } from '../utils/displayPrefs';
+import { isBoardView, type ViewMode } from '../utils/viewMode';
 import { AdminActionWarningModal } from './admin/AdminActionWarningModal';
 import { AccountModal } from './auth/AccountModal';
 import { AuthModal } from './auth/AuthModal';
 import { GameOverModal } from './game/GameOverModal';
 import { SanityCheckModal } from './game/SanityCheckModal';
 import { SurrenderModal } from './game/SurrenderModal';
+import { DisplaySettingsModal } from './header/DisplaySettingsModal';
 import { SearchCommandModal } from './search/SearchCommandModal';
 import { SaveSandboxModal } from './tools/SaveSandboxModal';
 
@@ -79,6 +82,12 @@ export interface AppModalsProps {
   onSelectSearchGame?: (hit: SearchGameHit) => void;
   onSelectSearchUser?: (hit: SearchUserHit) => void;
   onProfileUpdated?: () => void;
+  /** Display Settings modal. */
+  displaySettingsOpen?: boolean;
+  onCloseDisplaySettings?: () => void;
+  displayPrefs?: DisplayPrefs;
+  displayPrefsSaveState?: DisplayPrefsSaveState;
+  onChangeDisplayPrefs?: (change: Partial<DisplayPrefs>) => void;
 }
 
 /**
@@ -130,6 +139,11 @@ export function AppModals({
   onSelectSearchGame,
   onSelectSearchUser,
   onProfileUpdated,
+  displaySettingsOpen = false,
+  onCloseDisplaySettings,
+  displayPrefs,
+  displayPrefsSaveState = 'device',
+  onChangeDisplayPrefs,
 }: AppModalsProps) {
   return (
     <>
@@ -228,6 +242,15 @@ export function AppModals({
           onClose={onCloseSearchModal}
           onSelectGame={onSelectSearchGame}
           onSelectUser={onSelectSearchUser}
+        />
+      )}
+      {displayPrefs && onChangeDisplayPrefs && onCloseDisplaySettings && (
+        <DisplaySettingsModal
+          isOpen={displaySettingsOpen && isBoardView(viewMode)}
+          prefs={displayPrefs}
+          saveState={displayPrefsSaveState}
+          onChange={onChangeDisplayPrefs}
+          onClose={onCloseDisplaySettings}
         />
       )}
       {confirmModal}

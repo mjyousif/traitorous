@@ -5,7 +5,6 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
-import { DEFAULT_DISPLAY_PREFS } from '../../utils/displayPrefs';
 import { SurrenderModal } from '../game/SurrenderModal';
 import { CompactTopBar, type CompactTopBarProps } from './CompactTopBar';
 
@@ -42,9 +41,7 @@ function makeProps(
     onEnterSoloSandbox: vi.fn(),
     matchSummary: null,
     playerPower: 'FRANCE',
-    displayPrefs: DEFAULT_DISPLAY_PREFS,
-    displayPrefsSaveState: 'device',
-    onChangeDisplayPrefs: vi.fn(),
+    onOpenDisplaySettings: vi.fn(),
     authUser: null,
     onSignIn: vi.fn(),
     onSignOut: vi.fn(),
@@ -206,6 +203,7 @@ describe('CompactTopBar', () => {
     const onSignOut = vi.fn();
     const onSwitchToSoloSandbox = vi.fn();
     const onSelectGame = vi.fn();
+    const onOpenDisplaySettings = vi.fn();
     const { rerender } = render(
       <CompactTopBar
         {...makeProps({
@@ -214,6 +212,7 @@ describe('CompactTopBar', () => {
           onSignOut,
           onSwitchToSoloSandbox,
           onSelectGame,
+          onOpenDisplaySettings,
         })}
       />,
     );
@@ -238,15 +237,16 @@ describe('CompactTopBar', () => {
           onSignOut,
           onSwitchToSoloSandbox,
           onSelectGame,
+          onOpenDisplaySettings,
         })}
       />,
     );
 
     await userEvent.click(trigger);
     await userEvent.click(screen.getByTestId('account-menu-display-settings'));
-    expect(screen.getByTestId('account-menu-back')).toBeInTheDocument();
-    await userEvent.click(screen.getByTestId('account-menu-back'));
+    expect(onOpenDisplaySettings).toHaveBeenCalledTimes(1);
 
+    await userEvent.click(trigger);
     await userEvent.click(screen.getByTestId('account-menu-change-game'));
     await userEvent.click(screen.getByTestId('change-game-item-solo'));
     expect(onSwitchToSoloSandbox).toHaveBeenCalledTimes(1);

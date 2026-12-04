@@ -1,5 +1,4 @@
 import { Crown, Map as MapIcon, Search } from 'lucide-react';
-import type { DisplayPrefsSaveState } from '../../hooks/useDisplayPrefs';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type {
   AuthUser,
@@ -7,7 +6,6 @@ import type {
   Power,
   TurnHistoryEntry,
 } from '../../types/diplomacy';
-import type { DisplayPrefs } from '../../utils/displayPrefs';
 import { isBoardView, type ViewMode } from '../../utils/viewMode';
 import { BrandEmblem } from '../ui/BrandEmblem';
 import { Button } from '../ui/Button';
@@ -36,9 +34,7 @@ export interface TopHeaderProps {
   onSwitchToSoloSandbox?: () => void;
   onSelectGame?: (game: MultiplayerGameSummary) => void;
   playerPower: Power;
-  displayPrefs: DisplayPrefs;
-  displayPrefsSaveState: DisplayPrefsSaveState;
-  onChangeDisplayPrefs: (change: Partial<DisplayPrefs>) => void;
+  onOpenDisplaySettings?: () => void;
   isGameCreator?: boolean;
   onOpenAdminTools?: () => void;
   adminOverrideActive?: boolean;
@@ -87,9 +83,7 @@ export function TopHeader({
   onSwitchToSoloSandbox,
   onSelectGame,
   playerPower,
-  displayPrefs,
-  displayPrefsSaveState,
-  onChangeDisplayPrefs,
+  onOpenDisplaySettings,
   isGameCreator = false,
   onOpenAdminTools,
   adminOverrideActive = false,
@@ -224,9 +218,7 @@ export function TopHeader({
           onSignOut={onSignOut}
           onOpenAccount={onOpenAccount}
           onOpenProfile={onOpenProfile}
-          displayPrefs={displayPrefs}
-          displayPrefsSaveState={displayPrefsSaveState}
-          onChangeDisplayPrefs={onChangeDisplayPrefs}
+          onOpenDisplaySettings={onOpenDisplaySettings}
           onSwitchToSoloSandbox={onSwitchToSoloSandbox}
           onSelectGame={onSelectGame}
           onOpenStudio={onOpenStudio}

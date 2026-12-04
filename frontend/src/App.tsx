@@ -71,6 +71,7 @@ export function App() {
   const [highlightedProvinces, setHighlightedProvinces] = useState<string[]>(
     [],
   );
+  const [displaySettingsOpen, setDisplaySettingsOpen] = useState(false);
   const isCompact = useCompactLayout();
   const layout = useWorkspaceLayout({ viewMode, activeGameId, isCompact });
   const { toastBanner, triggerToast } = useToast();
@@ -302,9 +303,7 @@ export function App() {
         games={gamesList}
         playerPower={activePower}
         lockedPower={lockedPower}
-        displayPrefs={displayPrefs}
-        displayPrefsSaveState={displayPrefsSaveState}
-        updateDisplayPrefs={updateDisplayPrefs}
+        onOpenDisplaySettings={() => setDisplaySettingsOpen(true)}
         authUser={authUser}
         openAuthPrompt={openAuthPrompt}
         onOpenAccount={() => void searchProfile.openSettings()}
@@ -442,6 +441,11 @@ export function App() {
         }
         onSelectSearchUser={searchProfile.handleSelectSearchUser}
         onProfileUpdated={searchProfile.bumpProfileRefresh}
+        displaySettingsOpen={displaySettingsOpen}
+        onCloseDisplaySettings={() => setDisplaySettingsOpen(false)}
+        displayPrefs={displayPrefs}
+        displayPrefsSaveState={displayPrefsSaveState}
+        onChangeDisplayPrefs={updateDisplayPrefs}
       />
     </div>
   );

@@ -3,7 +3,6 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
-import { DEFAULT_DISPLAY_PREFS } from '../../utils/displayPrefs';
 import { TopHeader, type TopHeaderProps } from './TopHeader';
 
 const ALICE: AuthUser = {
@@ -26,9 +25,7 @@ function renderHeader(overrides: Partial<TopHeaderProps> = {}) {
     onEnterSoloSandbox: vi.fn(),
     matchSummary: null,
     playerPower: 'FRANCE',
-    displayPrefs: DEFAULT_DISPLAY_PREFS,
-    displayPrefsSaveState: 'device',
-    onChangeDisplayPrefs: vi.fn(),
+    onOpenDisplaySettings: vi.fn(),
     authUser: null,
     onSignIn: vi.fn(),
     onSignOut: vi.fn(),
@@ -248,9 +245,7 @@ describe('TopHeader: Game Settings and Account dropdowns', () => {
     ).toBeInTheDocument();
 
     await userEvent.click(screen.getByTestId('account-menu-display-settings'));
-    expect(
-      screen.getByRole('heading', { name: 'Display settings' }),
-    ).toBeInTheDocument();
+    expect(props.onOpenDisplaySettings).toHaveBeenCalledTimes(1);
 
     rerender(<TopHeader {...props} viewMode="lobby" />);
     expect(
