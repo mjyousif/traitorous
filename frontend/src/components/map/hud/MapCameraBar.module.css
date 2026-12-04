@@ -47,6 +47,10 @@
     transition: right 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
+  :global([data-resizing="true"]) .map-camera-bar[data-position] {
+    transition: none;
+  }
+
   /* When either sidebar is collapsed, its controls move onto the 44px rail. */
   .map-camera-bar[data-collapsed="true"] {
     width: var(--sidebar-rail-width);

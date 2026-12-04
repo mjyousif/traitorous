@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SheetSnap } from '../utils/sheetHelpers';
+import {
+  readSavedSidebarWidths,
+  saveSidebarWidths,
+} from '../utils/sidebarWidth';
 import type { ViewMode } from '../utils/viewMode';
 
 /** Below 1200px (narrow desktop / landscape tablet), start with Tools collapsed for map room. */
@@ -41,6 +45,16 @@ export function useWorkspaceLayout({
   const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState<boolean>(
     () => getMediaQuery(TABLET_COLLAPSED_QUERY)?.matches ?? false,
   );
+  const [leftSidebarWidth, setLeftSidebarWidth] = useState<number>(
+    () => readSavedSidebarWidths().left,
+  );
+  const [rightSidebarWidth, setRightSidebarWidth] = useState<number>(
+    () => readSavedSidebarWidths().right,
+  );
+
+  useEffect(() => {
+    saveSidebarWidths(leftSidebarWidth, rightSidebarWidth);
+  }, [leftSidebarWidth, rightSidebarWidth]);
 
   useEffect(() => {
     const narrowQuery = getMediaQuery(NARROW_DESKTOP_QUERY);
@@ -94,6 +108,10 @@ export function useWorkspaceLayout({
     setLeftSidebarCollapsed,
     rightSidebarCollapsed,
     setRightSidebarCollapsed,
+    leftSidebarWidth,
+    setLeftSidebarWidth,
+    rightSidebarWidth,
+    setRightSidebarWidth,
     sheetSnap,
     setSheetSnap,
     toolsDrawerOpen,

@@ -26,10 +26,20 @@
     box-shadow: -2px 0 12px rgba(0, 0, 0, 0.35);
   }
 
-  .sidebar-shell[data-expanded="true"] {
-    width: var(--sidebar-width);
-    min-width: var(--sidebar-width);
-    max-width: var(--sidebar-width);
+  :global([data-resizing="true"]) .sidebar-shell {
+    transition: none;
+  }
+
+  .sidebar-shell[data-side="left"][data-expanded="true"] {
+    width: var(--left-sidebar-width, var(--sidebar-width));
+    min-width: var(--left-sidebar-width, var(--sidebar-width));
+    max-width: var(--left-sidebar-width, var(--sidebar-width));
+  }
+
+  .sidebar-shell[data-side="right"][data-expanded="true"] {
+    width: var(--right-sidebar-width, var(--sidebar-width));
+    min-width: var(--right-sidebar-width, var(--sidebar-width));
+    max-width: var(--right-sidebar-width, var(--sidebar-width));
   }
 
   .sidebar-shell[data-collapsed="true"] {
@@ -39,6 +49,10 @@
     align-items: center;
     padding: 8px 0;
     background: #13161c;
+  }
+
+  .sidebar-shell[data-collapsed="true"]:has(.sidebar-corner-toggle) {
+    padding-top: 46px;
   }
 
   .panel-header {
@@ -111,7 +125,17 @@
     box-shadow: var(--shadow-popover);
     color: var(--text-subtle);
     cursor: pointer;
-    transition: var(--transition-fast);
+    transition:
+      left 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+      right 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+      background 0.12s ease,
+      border-color 0.12s ease,
+      color 0.12s ease,
+      box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  :global([data-resizing="true"]) .sidebar-corner-toggle {
+    transition: none;
   }
 
   .sidebar-corner-toggle[data-side="left"] {
@@ -129,8 +153,6 @@
   }
 
   .sidebar-shell[data-collapsed="true"] .sidebar-corner-toggle {
-    position: static;
-    flex-shrink: 0;
     width: 32px;
     height: 32px;
     border: 1px solid transparent;
@@ -139,6 +161,16 @@
     backdrop-filter: none;
     color: var(--text-subtle);
     box-shadow: none;
+  }
+
+  .sidebar-shell[data-collapsed="true"]
+    .sidebar-corner-toggle[data-side="left"] {
+    left: calc(100% - 38px);
+  }
+
+  .sidebar-shell[data-collapsed="true"]
+    .sidebar-corner-toggle[data-side="right"] {
+    right: calc(100% - 38px);
   }
 
   .sidebar-shell[data-collapsed="true"] .sidebar-corner-toggle:hover {
