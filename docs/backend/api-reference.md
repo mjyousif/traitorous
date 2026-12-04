@@ -8,6 +8,7 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 ## Contents
 
 - [Endpoint Summary](#endpoint-summary)
+- [Detailed Specifications: Runtime Feature Flags](#detailed-specifications-runtime-feature-flags)
 - [Detailed Specifications: Map Pack Resources](#detailed-specifications-map-pack-resources)
 - [Detailed Specifications: Lobby & Multiplayer Management](#detailed-specifications-lobby--multiplayer-management)
 - [Detailed Specifications: Search & User Profiles](#detailed-specifications-search--user-profiles)
@@ -137,6 +138,25 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | :--- | :--- | :--- | :--- | :--- |
 | `WS` | `/ws/games/{game_id}` | Live room state sync (orders, finalization, adjudication, participants), new press, and same-seat `press_read` cursor sync | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketGameUpdate`, `WebSocketPressUpdate`, `WebSocketPressReadUpdate` |
 | `WS` | `/ws/lobby` | Live multiplayer game browser sync | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketLobbyUpdate` |
+
+---
+
+## Detailed Specifications: Runtime Feature Flags
+
+The `/api/features` router ([`backend/api/features.py`](../../backend/api/features.py)) exposes public runtime feature flags evaluated per request by [`backend/features.py`](../../backend/features.py).
+
+### `GET /api/features`
+- **Auth**: None required (safe public boolean flags; registered inside `saved_sandbox_guard` in `backend/main.py`).
+- **Headers**: Always sets `Cache-Control: no-store` so Cloud Run environment changes take effect immediately on browser reload.
+- **Response (`FeatureFlags`)**:
+  ```json
+  {
+    "map_studio": false
+  }
+  ```
+- **Evaluation semantics**: Reads `ENABLE_MAP_STUDIO` dynamically (`1`/`true`/`yes`/`on` → `true`; `0`/`false`/`no`/`off`, unset, empty, or unrecognized → `false`, failing closed). When `map_studio` is `false`, `_StudioFeatureRoute` in [`backend/api/studio.py`](../../backend/api/studio.py) short-circuits every `/api/studio/maps/*` route with `404 Not Found` prior to body parsing or authentication.
+
+See [Runtime Feature Flags](../architecture/feature-flags.md) for full lifecycle details.
 
 ---
 

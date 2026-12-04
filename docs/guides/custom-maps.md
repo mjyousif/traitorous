@@ -171,7 +171,7 @@ Backend tests already verify custom non-European maps end-to-end:
 ## 6. Interactive Map & Nation Creator Studio (`#482`)
 
 > [!NOTE]
-> The Studio UI and `/api/studio/maps/*` endpoints are gated behind `ENABLE_MAP_STUDIO` (default `false` in production, `true` in local dev launchers). Toggle it at runtime in Cloud Run (`gcloud run services update traitorous --update-env-vars ENABLE_MAP_STUDIO=true`), GitHub Actions (`vars.ENABLE_MAP_STUDIO`), or Terraform (`enable_map_studio = true`) with no container rebuild.
+> The Studio UI and `/api/studio/maps/*` endpoints are gated behind `ENABLE_MAP_STUDIO` (default `false` in production, `true` in local dev launchers). Toggle it at runtime in Cloud Run (`gcloud run services update traitorous --update-env-vars ENABLE_MAP_STUDIO=true`), GitHub Actions (`vars.ENABLE_MAP_STUDIO`), or Terraform (`enable_map_studio = true`) with no container rebuild. See [Runtime Feature Flags](../architecture/feature-flags.md).
 
 The browser-based **Map & Nation Creator Studio** (`/studio` and `/studio/<map_id>`) allows creators to author, validate, playtest, and publish custom 4-layer Map Packs directly from the Lobby (`Map Studio`) or the top-bar account menu (`Map Creator Studio`):
 
