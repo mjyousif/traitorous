@@ -1,4 +1,4 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
 import type { GameRouteOptions } from '../hooks/useGameRoute';
 import type {
@@ -12,7 +12,6 @@ import type {
 import type { DisplayPrefs } from '../utils/displayPrefs';
 import type { ViewMode } from '../utils/viewMode';
 import { AccountSettingsPage } from './auth/AccountSettingsPage';
-import type { GameMapHandle } from './GameMap';
 import { GameWorkspace } from './GameWorkspace';
 import { LobbyView } from './LobbyView';
 import { UserProfilePage } from './profile/UserProfilePage';
@@ -34,9 +33,6 @@ export interface AppContentProps {
   lockedPower: Power | null;
   displayPrefs: DisplayPrefs;
   onToggleUiSpacing: () => void;
-  mapRef: RefObject<GameMapHandle | null>;
-  zoomPercent: number;
-  setZoomPercent: Dispatch<SetStateAction<number>>;
   selectedUnitId: string | null;
   setSelectedUnitId: Dispatch<SetStateAction<string | null>>;
   hoveredUnitId: string | null;
@@ -78,9 +74,6 @@ export function AppContent({
   lockedPower,
   displayPrefs,
   onToggleUiSpacing,
-  mapRef,
-  zoomPercent,
-  setZoomPercent,
   selectedUnitId,
   setSelectedUnitId,
   hoveredUnitId,
@@ -198,9 +191,6 @@ export function AppContent({
       turnHistory={turnHistory}
       historyTurn={turnHistory.turn}
       viewedEntry={turnHistory.viewedEntry}
-      mapRef={mapRef}
-      zoomPercent={zoomPercent}
-      setZoomPercent={setZoomPercent}
       displayPrefs={displayPrefs}
       onToggleUiSpacing={onToggleUiSpacing}
       selectedUnitId={selectedUnitId}

@@ -4,7 +4,6 @@ import { AppContent } from './components/AppContent';
 import { AppHeader } from './components/AppHeader';
 import { AppModals } from './components/AppModals';
 import { ErrorScreen, LoadingScreen } from './components/AppStatusScreens';
-import type { GameMapHandle } from './components/GameMap';
 import { useConfirm } from './components/modal/ConfirmModal';
 import { withTerritoryNames } from './data/provinceAbbreviations';
 import { useActiveMapSync } from './hooks/useActiveMapSync';
@@ -354,9 +353,6 @@ export function App() {
         onToggleUiSpacing={() =>
           updateDisplayPrefs(toggledUiSpacing(displayPrefs))
         }
-        mapRef={mapRef}
-        zoomPercent={zoomPercent}
-        setZoomPercent={setZoomPercent}
         selectedUnitId={selectedUnitId}
         setSelectedUnitId={setSelectedUnitId}
         hoveredUnitId={hoveredUnitId}
