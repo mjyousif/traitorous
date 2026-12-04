@@ -134,20 +134,21 @@
   .history-lock-filter-row {
     display: grid;
     grid-template-columns: 46px minmax(0, 1fr) 22px;
-    align-items: center;
+    align-items: start;
     gap: 6px;
   }
 
   .history-lock-filter-row-label {
     font-size: 0.65rem;
     font-weight: 600;
+    line-height: 23px;
     color: var(--text-muted);
   }
 
   .history-lock-filter-section .history-lock-filter-chips {
     margin: 0;
     gap: 3px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     justify-content: flex-start;
   }
 

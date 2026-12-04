@@ -195,6 +195,10 @@ export function AppContent({
       setLeftSidebarCollapsed={layout.setLeftSidebarCollapsed}
       rightSidebarCollapsed={layout.rightSidebarCollapsed}
       setRightSidebarCollapsed={layout.setRightSidebarCollapsed}
+      leftSidebarWidth={layout.leftSidebarWidth}
+      setLeftSidebarWidth={layout.setLeftSidebarWidth}
+      rightSidebarWidth={layout.rightSidebarWidth}
+      setRightSidebarWidth={layout.setRightSidebarWidth}
       sheetSnap={layout.sheetSnap}
       setSheetSnap={layout.setSheetSnap}
       toolsDrawerOpen={layout.toolsDrawerOpen}

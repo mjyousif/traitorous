@@ -1,31 +1,20 @@
-import { type Dispatch, type SetStateAction, useState } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 import { usePressSync } from '../hooks/usePress';
 import { useSidebarSelection } from '../hooks/useSidebarSelection';
-import type { SpectatorControls } from '../hooks/useSpectate';
 import { useSuggestionBoard } from '../hooks/useSuggestion';
-import type { TurnHistory } from '../hooks/useTurnHistory';
 import { suggestionStore } from '../lib/suggestionStore';
-import type {
-  GameState,
-  MultiplayerGameSummary,
-  Order,
-  PhaseTimer,
-  Power,
-  ProvinceInfo,
-  SimulationResult,
-  TurnHistoryEntry,
-  TurnRecord,
-  ValidationIssue,
-} from '../types/diplomacy';
-import type { DisplayPrefs } from '../utils/displayPrefs';
+import type { Power, ValidationIssue } from '../types/diplomacy';
 import { supplyCenterOwners } from '../utils/powerHelpers';
-import type { SheetSnap } from '../utils/sheetHelpers';
+import {
+  DEFAULT_SIDEBAR_WIDTH,
+  SIDEBAR_RAIL_WIDTH,
+} from '../utils/sidebarWidth';
 import { turnLabel } from '../utils/timerHelpers';
-import { type DirectEditMapHandlers, GameMap } from './GameMap';
+import { GameMap } from './GameMap';
 import styles from './GameWorkspace.module.css';
 import { PhaseTimerWidget } from './game/PhaseTimerWidget';
+import type { GameWorkspaceProps } from './gameWorkspaceProps';
 import { MacroSidebar } from './MacroSidebar';
-import type { AdminTurnClockSettings } from './macro/AdminTurnClockSidebar';
 import type { HistoryHighlightFocus } from './macro/HistoryTurnPanel';
 import { SuggestionPill } from './map/hud/SuggestionPill';
 import { ToolsSidebar } from './ToolsSidebar';
@@ -34,75 +23,14 @@ import {
   MobilePressSheet,
   useMobilePressSheet,
 } from './tools/press/MobilePressSheet';
+import { SidebarResizeHandle } from './ui/SidebarResizeHandle';
+
+export type { GameWorkspaceProps } from './gameWorkspaceProps';
 
 // Stable empties for a past turn, so memoized layers are not rebuilt every render.
 const NO_ISSUES: ValidationIssue[] = [];
 const NO_PROVINCES: string[] = [];
 const NO_POWERS: Power[] = [];
-
-export interface GameWorkspaceProps {
-  viewMode: 'sandbox' | 'multiplayer';
-  isCompact: boolean;
-  gameState: GameState;
-  provinces: Record<string, ProvinceInfo>;
-  activeGameSummary: MultiplayerGameSummary | null;
-  playerPower: Power;
-  /** The seat this player holds in a multiplayer match. */
-  lockedPower: Power | null;
-  /** From `useWorkspaceLayout`. */
-  leftSidebarCollapsed: boolean;
-  setLeftSidebarCollapsed: Dispatch<SetStateAction<boolean>>;
-  rightSidebarCollapsed: boolean;
-  setRightSidebarCollapsed: Dispatch<SetStateAction<boolean>>;
-  sheetSnap: SheetSnap;
-  setSheetSnap: Dispatch<SetStateAction<SheetSnap>>;
-  toolsDrawerOpen: boolean;
-  closeToolsDrawer: () => void;
-  handleDockedBarChange: (visible: boolean) => void;
-  /** The turn selector, and the past turn on the map (null for the live turn). */
-  turnHistory: TurnHistory;
-  historyTurn: TurnRecord | null;
-  viewedEntry: TurnHistoryEntry | null;
-  displayPrefs: DisplayPrefs;
-  onToggleUiSpacing?: () => void;
-  selectedUnitId: string | null;
-  setSelectedUnitId: Dispatch<SetStateAction<string | null>>;
-  hoveredUnitId: string | null;
-  setHoveredUnitId: Dispatch<SetStateAction<string | null>>;
-  highlightedProvinces: string[];
-  setHighlightedProvinces: Dispatch<SetStateAction<string[]>>;
-  simulationResult: SimulationResult | null;
-  /** From `useSandboxSession`. */
-  sandboxMode: boolean;
-  sandboxGameId: string | null;
-  showSimulationOverlay: boolean;
-  setShowSimulationOverlay: Dispatch<SetStateAction<boolean>>;
-  matchTimer: PhaseTimer | null;
-  handleToggleSandboxMode: () => void;
-  handleClearForeignPreMoves: () => void;
-  handleLoadScenario: (scenarioId: string) => void;
-  handleOpenSaveSandboxModal: () => void;
-  /** From `useMatchActions` and `useGameSync`. */
-  handleUpdateOrder: (order: Order) => void;
-  handleClearAllOrders: () => void;
-  handleFinalizeClick: (force?: boolean) => void;
-  handleUnfinalizeClick: () => void;
-  handleAdjudicateTurn: () => void;
-  postTimerAction: (
-    action: 'start' | 'vote' | 'extend' | 'ready',
-    body?: Record<string, unknown>,
-  ) => void;
-  handleTimerExpired: () => void;
-  /** From `useSpectate`: picks the power on screen (only locally while watching). */
-  handleSelectPower: (power: Power) => void;
-  /** Set while watching the match without a seat: nothing on the board can be ordered. */
-  spectator?: SpectatorControls;
-  /** The host's tools. */
-  isGameCreator: boolean;
-  directEditActive: boolean;
-  directEdit?: DirectEditMapHandlers;
-  turnClockSettings?: AdminTurnClockSettings;
-}
 
 /**
  * The game screen of a sandbox or a match: the tools sidebar (a drawer on a phone), the map
@@ -123,6 +51,10 @@ export function GameWorkspace({
   setLeftSidebarCollapsed,
   rightSidebarCollapsed,
   setRightSidebarCollapsed,
+  leftSidebarWidth = DEFAULT_SIDEBAR_WIDTH,
+  setLeftSidebarWidth,
+  rightSidebarWidth = DEFAULT_SIDEBAR_WIDTH,
+  setRightSidebarWidth,
   sheetSnap,
   setSheetSnap,
   toolsDrawerOpen,
@@ -165,6 +97,13 @@ export function GameWorkspace({
 }: GameWorkspaceProps) {
   const viewingHistory = historyTurn !== null;
   const ignore = () => {};
+  const workspaceRef = useRef<HTMLElement | null>(null);
+  const [resizingSidebars, setResizingSidebars] = useState(false);
+  const getWorkspaceWidth = () => workspaceRef.current?.clientWidth ?? 0;
+  const workspaceStyle = {
+    '--left-sidebar-width': `${leftSidebarWidth}px`,
+    '--right-sidebar-width': `${rightSidebarWidth}px`,
+  } as CSSProperties;
   const [showAllSandboxMoves, setShowAllSandboxMoves] = useState<boolean>(true);
   const [hoveredHistoryFocus, setHoveredHistoryFocus] =
     useState<HistoryHighlightFocus | null>(null);
@@ -252,10 +191,13 @@ export function GameWorkspace({
 
   return (
     <main
+      ref={workspaceRef}
       className={styles.warRoomWorkspace}
+      style={workspaceStyle}
       data-testid="game-workspace"
       data-left-collapsed={leftSidebarCollapsed ? 'true' : undefined}
       data-right-collapsed={rightSidebarCollapsed ? 'true' : undefined}
+      data-resizing={resizingSidebars ? 'true' : undefined}
     >
       {/* LEFT SIDEBAR: Tools, Legend, Zoom, Standing, Sandbox & Admin */}
       <ToolsSidebar
@@ -472,6 +414,32 @@ export function GameWorkspace({
         onUnfinalizeClick={handleUnfinalizeClick}
         onAdjudicateTurn={handleAdjudicateTurn}
       />
+
+      {!isCompact && !leftSidebarCollapsed && setLeftSidebarWidth && (
+        <SidebarResizeHandle
+          side="left"
+          width={leftSidebarWidth}
+          otherOccupiedWidth={
+            rightSidebarCollapsed ? SIDEBAR_RAIL_WIDTH : rightSidebarWidth
+          }
+          getWorkspaceWidth={getWorkspaceWidth}
+          onWidthChange={setLeftSidebarWidth}
+          onResizeStateChange={setResizingSidebars}
+        />
+      )}
+
+      {!isCompact && !rightSidebarCollapsed && setRightSidebarWidth && (
+        <SidebarResizeHandle
+          side="right"
+          width={rightSidebarWidth}
+          otherOccupiedWidth={
+            leftSidebarCollapsed ? SIDEBAR_RAIL_WIDTH : leftSidebarWidth
+          }
+          getWorkspaceWidth={getWorkspaceWidth}
+          onWidthChange={setRightSidebarWidth}
+          onResizeStateChange={setResizingSidebars}
+        />
+      )}
 
       {isCompact && pressProps && (
         <MobilePressSheet
