@@ -138,6 +138,46 @@ function ZoomCornerIcon({ pos }: { pos: Exclude<CameraPosition, 'hidden'> }) {
 }
 
 /**
+ * Symbols or letters on the one-line order rows. Those rows exist only in Compact spacing, so the
+ * choice is drawn under the Compact option and only while it is selected.
+ */
+function OrderButtonsChoice({
+  prefs,
+  onChange,
+}: Pick<DisplaySettingsOptionsProps, 'prefs' | 'onChange'>) {
+  return (
+    <div
+      className={styles.nestedOptions}
+      role="radiogroup"
+      aria-label="Compact order buttons"
+      data-testid="display-order-buttons"
+    >
+      <span className={styles.nestedOptionsLabel}>Order buttons</span>
+      {ORDER_BUTTONS.map((mode) => (
+        <label key={mode} className={styles.nativeControlRow}>
+          <input
+            type="radio"
+            name="display-order-buttons"
+            className={styles.nativeControlInput}
+            checked={prefs.orderButtons === mode}
+            onChange={() => onChange({ orderButtons: mode })}
+            data-testid={`display-order-buttons-${mode}`}
+          />
+          <span className={styles.displayOptionText}>
+            <span className={styles.displayOptionName}>
+              {ORDER_BUTTON_LABELS[mode].name}
+            </span>
+            <span className={styles.displayOptionDescription}>
+              {ORDER_BUTTON_LABELS[mode].description}
+            </span>
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/**
  * The Display Settings choices for the selected category, rendered inside `DisplaySettingsModal`.
  */
 export function DisplaySettingsOptions({
@@ -257,55 +297,30 @@ export function DisplaySettingsOptions({
         <legend>Spacing</legend>
         <div className={styles.nativeControlList}>
           {SPACING_ORDER.map((spacing) => (
-            <label
-              key={spacing}
-              className={styles.nativeControlRow}
-              data-center="true"
-            >
-              <input
-                type="radio"
-                name="display-ui-spacing"
-                className={styles.nativeControlInput}
-                checked={prefs.uiSpacing === spacing}
-                onChange={() => onChange({ uiSpacing: spacing })}
-              />
-              <span className={styles.compactOptionIcon} aria-hidden="true">
-                {spacing === 'compact' ? (
-                  <Rows3 size={14} />
-                ) : (
-                  <LayoutList size={14} />
-                )}
-              </span>
-              <span className={styles.displayOptionName}>
-                {UI_SPACING_LABELS[spacing].name}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className={styles.displaySettingsGroup}>
-        <legend>Compact order buttons</legend>
-        <div className={styles.nativeControlList}>
-          {ORDER_BUTTONS.map((mode) => (
-            <label key={mode} className={styles.nativeControlRow}>
-              <input
-                type="radio"
-                name="display-order-buttons"
-                className={styles.nativeControlInput}
-                checked={prefs.orderButtons === mode}
-                onChange={() => onChange({ orderButtons: mode })}
-                data-testid={`display-order-buttons-${mode}`}
-              />
-              <span className={styles.displayOptionText}>
+            <div key={spacing}>
+              <label className={styles.nativeControlRow} data-center="true">
+                <input
+                  type="radio"
+                  name="display-ui-spacing"
+                  className={styles.nativeControlInput}
+                  checked={prefs.uiSpacing === spacing}
+                  onChange={() => onChange({ uiSpacing: spacing })}
+                />
+                <span className={styles.compactOptionIcon} aria-hidden="true">
+                  {spacing === 'compact' ? (
+                    <Rows3 size={14} />
+                  ) : (
+                    <LayoutList size={14} />
+                  )}
+                </span>
                 <span className={styles.displayOptionName}>
-                  {ORDER_BUTTON_LABELS[mode].name}
+                  {UI_SPACING_LABELS[spacing].name}
                 </span>
-                <span className={styles.displayOptionDescription}>
-                  {ORDER_BUTTON_LABELS[mode].description}
-                </span>
-              </span>
-            </label>
+              </label>
+              {spacing === 'compact' && prefs.uiSpacing === 'compact' && (
+                <OrderButtonsChoice prefs={prefs} onChange={onChange} />
+              )}
+            </div>
           ))}
         </div>
       </fieldset>
