@@ -10,6 +10,7 @@ import {
   IconSelectDropdown,
   type IconSelectOption,
 } from '../../ui/IconSelectDropdown';
+import { PowerFlag } from '../../ui/PowerFlag';
 import styles from '../OrderParameterControls.module.css';
 import { orderParamDropdownClassNames } from './orderParamDropdown';
 
@@ -80,23 +81,24 @@ export const ConvoyControls: React.FC<ConvoyControlsProps> = ({
     });
   };
 
+  const armyOption = (pid: string, group?: string): IconSelectOption => {
+    const army = units.find(
+      (u2) => u2.province === pid && u2.unit_type === 'A' && !u2.is_dislodged,
+    );
+    return {
+      value: pid,
+      label: `A ${provinceName(provinces, pid)}`,
+      icon: army && <PowerFlag power={army.power} width={14} height={10} />,
+      group,
+    };
+  };
+
   const armyOpts: IconSelectOption[] = armyReach
     ? [
-        ...directArmies.map((pid) => ({
-          value: pid,
-          label: `A ${provinceName(provinces, pid)}`,
-          group: 'Adjacent Shore',
-        })),
-        ...chainedArmies.map((pid) => ({
-          value: pid,
-          label: `A ${provinceName(provinces, pid)}`,
-          group: 'Via Fleet Chain',
-        })),
+        ...directArmies.map((pid) => armyOption(pid, 'Adjacent Shore')),
+        ...chainedArmies.map((pid) => armyOption(pid, 'Via Fleet Chain')),
       ]
-    : fallbackArmies.map((pid) => ({
-        value: pid,
-        label: `A ${provinceName(provinces, pid)}`,
-      }));
+    : fallbackArmies.map((pid) => armyOption(pid));
 
   const targetOpts: IconSelectOption[] = unitOptions
     ? [

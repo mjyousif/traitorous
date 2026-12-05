@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ALL_UNITS, F_ENG, MACRO_PROVINCES } from '../../../test/macroFixtures';
 import type { Order, UnitMoveOptions } from '../../../types/diplomacy';
@@ -149,6 +149,30 @@ describe('ConvoyControls', () => {
     });
   });
 
+  it('flags each army with its owner, in the list and once chosen', () => {
+    render(
+      <ConvoyControls
+        order={convoyOrder(F_ENG, 'BRE', 'LON')}
+        provinces={MACRO_PROVINCES}
+        units={ALL_UNITS}
+        unitOptions={OPTIONS}
+        onUpdateOrder={vi.fn()}
+      />,
+    );
+
+    const armyTrigger = screen.getByRole('button', { name: 'Convoyed army' });
+    expect(
+      within(armyTrigger).getByTestId('power-flag-france'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(armyTrigger);
+    expect(
+      within(screen.getByRole('option', { name: /A Picardy/ })).getByTestId(
+        'power-flag-england',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('shows blank placeholders until an army and a destination are chosen', () => {
     const blank: Order = {
       ...convoyOrder(F_ENG, 'BRE', 'LON'),
@@ -179,7 +203,7 @@ describe('ConvoyControls', () => {
 
     const armyTrigger = screen.getByRole('button', { name: 'Convoyed army' });
     fireEvent.click(armyTrigger);
-    const picOpt = screen.getByRole('option', { name: 'A Picardy' });
+    const picOpt = screen.getByRole('option', { name: /A Picardy/ });
     fireEvent.pointerEnter(picOpt, { pointerType: 'mouse' });
     expect(onHoverProvince).toHaveBeenLastCalledWith('PIC');
     fireEvent.click(picOpt);
