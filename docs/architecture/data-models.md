@@ -299,6 +299,7 @@ interface GameParticipant {
   surrendered?: boolean;
   surrendered_at?: string | null;
   game_over_seen_at?: string | null;
+  hidden_at?: string | null; // set when the player leaves a finished game (#527)
 }
 ```
 

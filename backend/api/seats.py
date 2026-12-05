@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 
 from domain.board import PowerId
-from domain.game_state import GameParticipant, GameState
+from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
 from domain.requests import (
     GameBootstrapResponse,
     JoinGameRequest,
@@ -170,6 +170,9 @@ async def leave_game(
                 summary=None,
             )
 
+    if game_state.winner or summary.status == "completed":
+        return await _hide_finished_game(game_state, summary, effective_user_id, req.power)
+
     leaving_powers: list[PowerId] = []
     for p_key, part in list(summary.participants.items()):
         if part.user_id == effective_user_id and (req.power is None or part.power == req.power):
@@ -219,6 +222,37 @@ async def leave_game(
     return GameBootstrapResponse(
         state=sanitize_game_state_for_viewer(game_state),
         provinces=topo.provinces,
+        summary=sanitize_summary_for_viewer(summary),
+    )
+
+
+async def _hide_finished_game(
+    game_state: GameState,
+    summary: MultiplayerGameSummary,
+    user_id: str,
+    power: PowerId | None,
+) -> GameBootstrapResponse:
+    """Leaving a finished game only takes it out of the player's own list (#527).
+
+    The seat stays, stamped `hidden_at`, so the game is never deleted when its last player
+    leaves, keeps counting in each player's history and career stats, and its board is untouched.
+    """
+    seats = [
+        part
+        for part in summary.participants.values()
+        if part.user_id == user_id and part.hidden_at is None and power in (None, part.power)
+    ]
+    if not seats:
+        raise HTTPException(
+            status_code=400, detail="User is not an active participant in this game."
+        )
+    now_iso = datetime.now(timezone.utc).isoformat()
+    for part in seats:
+        part.hidden_at = now_iso
+    await publish_game_state(game_state, refresh=False, lobby=True)
+    return GameBootstrapResponse(
+        state=sanitize_game_state_for_viewer(game_state),
+        provinces=get_topology(game_state.map_id).provinces,
         summary=sanitize_summary_for_viewer(summary),
     )
 

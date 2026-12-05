@@ -205,6 +205,7 @@ def _decode_normalized_participants(
             surrendered=bool(item.get("surrendered", False)),
             surrendered_at=item.get("surrendered_at"),
             game_over_seen_at=item.get("game_over_seen_at"),
+            hidden_at=item.get("hidden_at"),
         )
         participants[pwr] = part
         if item.get("is_finalized"):
@@ -306,6 +307,7 @@ def serialize_participant_for_rpc(part: GameParticipant, *, is_finalized: bool) 
         "surrendered": bool(part.surrendered),
         "surrendered_at": part.surrendered_at,
         "game_over_seen_at": part.game_over_seen_at,
+        "hidden_at": part.hidden_at,
         "is_finalized": bool(is_finalized),
     }
 

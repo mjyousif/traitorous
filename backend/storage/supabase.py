@@ -82,7 +82,7 @@ LOBBY_COLUMNS = (
     "current_phase_index,state_revision,"
     "deadline,created_at,completed_at,last_moved_at,has_passcode,board_preview,"
     "game_participants(power,user_id,guest_id,guest_display_name,joined_at,"
-    "surrendered,surrendered_at,game_over_seen_at,is_finalized)"
+    "surrendered,surrendered_at,game_over_seen_at,hidden_at,is_finalized)"
 )
 
 GAME_LOAD_COLUMNS = f"{LOBBY_COLUMNS},passcode,game_state"
