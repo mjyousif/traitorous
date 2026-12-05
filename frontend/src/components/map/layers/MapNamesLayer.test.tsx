@@ -48,15 +48,15 @@ describe('MapNamesLayer', () => {
     expect(shown.join(' ')).not.toContain('Switzerland');
   });
 
-  it('breaks a two-word sea name over two lines at its own sizes', () => {
+  it('breaks a two-word sea name over two lines', () => {
     const root = lines(PROVINCES);
     const channel = [...root.querySelectorAll('text')].filter((t) =>
       ['ENGLISH', 'CHANNEL'].includes(t.textContent ?? ''),
     );
     expect(channel.map((t) => t.textContent)).toEqual(['ENGLISH', 'CHANNEL']);
     expect(channel.map((t) => t.getAttribute('font-size'))).toEqual([
-      '12.8',
-      '9.6',
+      '10.8',
+      '10.8',
     ]);
   });
 
@@ -72,6 +72,65 @@ describe('MapNamesLayer', () => {
     const shown = texts(lines(withTerritoryNames(PROVINCES, 'abbreviated')));
     expect(shown).toEqual(expect.arrayContaining(['PAR', 'NTH', 'ENG']));
     expect(shown).not.toContain('ENGLISH');
+  });
+
+  it('sets every sea abbreviation at one size', () => {
+    const seas = {
+      ...PROVINCES,
+      HEL: info('HEL', 'Helgoland Bight', 'SEA'),
+      BOT: info('BOT', 'Gulf of Bothnia', 'SEA'),
+    };
+    const sizeOf = (root: Element, label: string) =>
+      [...root.querySelectorAll('text')]
+        .find((t) => t.textContent === label)
+        ?.getAttribute('font-size');
+
+    const short = lines(withTerritoryNames(seas, 'abbreviated'));
+    const nth = sizeOf(short, 'NTH');
+    expect(nth).toBeTruthy();
+    expect(['HEL', 'BOT', 'ENG'].map((code) => sizeOf(short, code))).toEqual([
+      nth,
+      nth,
+      nth,
+    ]);
+  });
+
+  it('shifts only the abbreviation of a name that has an abbreviation offset', () => {
+    const table = { ALB: info('ALB', 'Albania', 'LAND') };
+    const groupOf = (root: Element, label: string) =>
+      [...root.querySelectorAll('text')]
+        .find((t) => t.textContent === label)
+        ?.parentElement?.getAttribute('transform');
+    const origin = (transform: string | null | undefined) =>
+      (transform?.match(/translate\(([-\d.]+), ([-\d.]+)\)/) ?? [])
+        .slice(1)
+        .map(Number);
+
+    const [fx, fy] = origin(groupOf(lines(table), 'Albania'));
+    const [ax, ay] = origin(
+      groupOf(lines(withTerritoryNames(table, 'abbreviated')), 'ALB'),
+    );
+    expect(ax).toBeCloseTo(fx - 2.5);
+    expect(ay).toBeCloseTo(fy - 2.5);
+  });
+
+  it('turns only the abbreviation of a name that has an abbreviation angle', () => {
+    const table = { CON: info('CON', 'Constantinople', 'LAND') };
+    const angleOf = (root: Element, label: string) =>
+      Number(
+        [...root.querySelectorAll('text')]
+          .find((t) => t.textContent === label)
+          ?.parentElement?.getAttribute('transform')
+          ?.match(/rotate\(([-\d.]+)\)/)?.[1],
+      );
+
+    const full = angleOf(lines(table), 'Constantinople');
+    const code = angleOf(
+      lines(withTerritoryNames(table, 'abbreviated')),
+      'CON',
+    );
+    expect(code).not.toBe(full);
+    expect(code).toBe(full + 15);
   });
 
   it('keeps coast tags for every style', () => {

@@ -162,6 +162,10 @@ class NameTypographyDef(_CamelModel):
     font_weight: int
     uppercase: bool
     halo: bool
+    # One size and letter spacing for every abbreviation of this type, so short
+    # codes read alike even where the full names are set at different sizes.
+    abbreviation_size: float | None = None
+    abbreviation_spacing: float | None = None
 
 
 class PowerStyleDef(_CamelModel):
@@ -190,6 +194,11 @@ class MapNamePlacementDef(_CamelModel):
     size: float
     spacing: float | None = None
     wrap: MapNameWrapDef | None = None
+    # Map-unit shift [dx, dy] applied only to the abbreviation, for a code that
+    # sits better somewhere slightly different from the full name.
+    abbreviation_offset: tuple[float, float] | None = None
+    # Angle used in place of `angle` only for the abbreviation.
+    abbreviation_angle: float | None = None
 
 
 class ProvinceStyleDef(_CamelModel):

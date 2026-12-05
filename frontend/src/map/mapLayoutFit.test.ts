@@ -14,9 +14,6 @@ const LAND = Object.keys(pack.nodes.provinces).filter(
 
 // The screen shows the map below full size, so smaller text gets too small to read at default zoom
 const MIN_NAME_SIZE = 12;
-// The few provinces too small for that, which all sit on thin coastlines
-const NAME_SIZE_EXCEPTIONS = ['EDI', 'LVP'];
-const SMALLEST_NAME_SIZE = 11;
 // Names set across water on purpose, like Denmark's, which runs from Jutland over the islands (#463)
 const NAME_SPILL_EXCEPTIONS = ['DEN'];
 const STEEPEST_NAME_ANGLE = 85;
@@ -324,12 +321,10 @@ describe('map layouts', () => {
     });
 
     it('keeps names readable', () => {
-      const tooSmall = failing(LAND, (id) => {
-        const floor = NAME_SIZE_EXCEPTIONS.includes(id)
-          ? SMALLEST_NAME_SIZE
-          : MIN_NAME_SIZE;
-        return pack.layout[id].name!.size < floor;
-      });
+      const tooSmall = failing(
+        LAND,
+        (id) => pack.layout[id].name!.size < MIN_NAME_SIZE,
+      );
       const tooSteep = failing(
         LAND,
         (id) => Math.abs(pack.layout[id].name!.angle) > STEEPEST_NAME_ANGLE,

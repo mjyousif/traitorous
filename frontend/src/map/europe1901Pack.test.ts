@@ -43,12 +43,11 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
     );
   });
 
-  it('scales down sea zone font sizes (#43)', () => {
+  it('sets every sea name at the Eastern Mediterranean size (#43)', () => {
     const seaSizes = [...pack.seaIds].map(
       (id) => pack.style.provinces[id]?.name?.size ?? 0,
     );
-    expect(Math.max(...seaSizes)).toBeLessThanOrEqual(14);
-    expect(seaSizes.filter((s) => s === 12.8).length).toBeGreaterThanOrEqual(8);
+    expect(new Set(seaSizes)).toEqual(new Set([10.8]));
   });
 
   it('centers Helgoland Bight and Skagerrak labels cleanly (#42, #70, #71)', () => {

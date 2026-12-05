@@ -125,6 +125,10 @@ export interface NameTypography {
   fontWeight: number;
   uppercase: boolean;
   halo: boolean;
+  /** One size for every abbreviation of this type, whatever size its full name has. */
+  abbreviationSize?: number;
+  /** The letter spacing that goes with `abbreviationSize`. */
+  abbreviationSpacing?: number;
 }
 
 export interface PowerStyle {
@@ -153,6 +157,10 @@ export interface MapNamePlacement {
   size: number;
   spacing?: number;
   wrap?: MapNameWrap;
+  /** Map-unit shift [dx, dy] applied only when the abbreviation is shown. */
+  abbreviationOffset?: [number, number];
+  /** Angle used in place of `angle` only when the abbreviation is shown. */
+  abbreviationAngle?: number;
 }
 
 export interface ProvinceStyle {
