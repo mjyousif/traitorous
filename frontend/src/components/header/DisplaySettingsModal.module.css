@@ -83,6 +83,8 @@
     font-family: inherit;
     font-size: 0.84rem;
     font-weight: 600;
+    /* Inter's space is narrow at this size and weight, so "Board Appearance" read as one word (#522). */
+    word-spacing: 0.15em;
     text-align: left;
     cursor: pointer;
     transition: var(--transition-fast);
