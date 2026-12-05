@@ -1099,12 +1099,12 @@
         "x": 572.46,
         "y": 648.83,
         "angle": -8,
-        "size": 10.8,
-        "spacing": 2.2,
+        "size": 8.4,
+        "spacing": 1.5,
         "wrap": {
           "after": 1,
-          "leading": 17.4,
-          "size2": 10.8
+          "leading": 13.5,
+          "size2": 7.39
         }
       },
       "shortName": "Helgoland"
