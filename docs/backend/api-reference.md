@@ -732,9 +732,20 @@ Computes and returns the Campaign Statistics & War Ledger (`CampaignStatsRespons
       "value": "5 dislodged",
       "count": 5
     }
+  ],
+  "openings": {
+    "ENGLAND": {
+      "orders": ["A LVP - YOR", "F EDI - NWG", "F LON - NTH"],
+      "names": ["Northern Opening, Yorkshire Variation"]
+    }
+  },
+  "hot_provinces": [
+    { "province": "GAL", "bounces": 4, "captures": 0, "dislodgements": 0 }
   ]
 }
 ```
+
+`openings` holds each power's first-turn orders and the book openings they follow (`names` empty = off-book, `orders` empty = no order given; the whole map empty when the history has no first turn). `hot_provinces` lists up to 8 provinces by bounced moves into them, supply-centre captures and dislodgements. Both come from the same single adjudication pass as the rest of the ledger.
 
 ---
 

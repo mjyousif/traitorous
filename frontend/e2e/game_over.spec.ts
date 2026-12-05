@@ -143,6 +143,19 @@ test.describe('Scenario: Game Over Modal & Final Board Inspection', () => {
       ).toBeVisible();
       await recorder.recordStep(page, '03_war_ledger_diplomacy');
 
+      // 3c. Openings & Hot Spots: this game was set up at Fall 1907, so it has no first
+      // turn on record, but France's capture of Tunis is among the fought-over provinces
+      await modal.locator('[data-testid="game-over-tab-battlefield"]').click();
+      const battlefield = modal.locator('[data-testid="openings-hot-spots"]');
+      await expect(battlefield).toBeVisible();
+      await expect(battlefield).toContainText(
+        'No first-turn orders on record.',
+      );
+      await expect(
+        battlefield.locator('[data-testid="hot-province-tun"]'),
+      ).toBeVisible();
+      await recorder.recordStep(page, '03c_war_ledger_openings_hot_spots');
+
       // 4. Click "Inspect Final Board" to close modal and inspect read-only board
       const inspectBtn = page.locator('[data-testid="game-over-inspect-btn"]');
       await inspectBtn.click();

@@ -12,6 +12,7 @@ import type {
 } from '../../types/diplomacy';
 import { CampaignAwardsRow } from './CampaignAwardsRow';
 import { DiplomaticSupportMatrix } from './DiplomaticSupportMatrix';
+import { OpeningsHotSpots } from './OpeningsHotSpots';
 import { StatsOverviewTable } from './StatsOverviewTable';
 import { SupplyCenterTimelineChart } from './SupplyCenterTimelineChart';
 
@@ -256,5 +257,48 @@ describe('CampaignStats components', () => {
     expect(screen.getByTestId('matrix-cell-england-france')).toHaveTextContent(
       '0',
     );
+  });
+
+  it("shows each power's opening, marks off-book and unplayed turns, and lists hot provinces", () => {
+    render(
+      <OpeningsHotSpots
+        openings={{
+          ENGLAND: {
+            orders: ['A LVP - YOR', 'F EDI - NWG', 'F LON - NTH'],
+            names: ['Northern Opening, Yorkshire Variation'],
+          },
+          FRANCE: { orders: ['A MAR H', 'A PAR H', 'F BRE H'], names: [] },
+          ITALY: { orders: [], names: [] },
+        }}
+        hotProvinces={[
+          { province: 'GAL', bounces: 3, captures: 0, dislodgements: 1 },
+        ]}
+      />,
+    );
+
+    const england = screen.getByTestId('opening-row-england');
+    expect(
+      within(england).getByText('Northern Opening, Yorkshire Variation'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('opening-row-france')).getByText('Off-book'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('opening-row-italy')).getByText(
+        'No orders given',
+      ),
+    ).toBeInTheDocument();
+    const gal = screen.getByTestId('hot-province-gal');
+    expect(within(gal).getByText('3')).toBeInTheDocument();
+  });
+
+  it('explains a ledger with no first turn and no fought-over provinces', () => {
+    render(<OpeningsHotSpots />);
+    expect(
+      screen.getByText('No first-turn orders on record.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('No province has been fought over yet.'),
+    ).toBeInTheDocument();
   });
 });

@@ -45,6 +45,20 @@ export interface CampaignAward {
   count: number;
 }
 
+/** A power's first-turn orders and the book openings they follow (`names` empty = off-book). */
+export interface OpeningPlayed {
+  orders: string[];
+  names: string[];
+}
+
+/** How fought-over a province was across the game. */
+export interface ProvinceHeat {
+  province: string;
+  bounces: number;
+  captures: number;
+  dislodgements: number;
+}
+
 export interface CampaignStatsResponse {
   game_id: string;
   turns_resolved: number;
@@ -53,4 +67,7 @@ export interface CampaignStatsResponse {
   support_matrix: Record<Power, Record<Power, number>>;
   attack_matrix: Record<Power, Record<Power, number>>;
   awards: CampaignAward[];
+  /** Absent on the board-only placeholder shown while the ledger loads. */
+  openings?: Partial<Record<Power, OpeningPlayed>>;
+  hot_provinces?: ProvinceHeat[];
 }

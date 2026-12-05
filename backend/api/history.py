@@ -4,7 +4,7 @@ from domain.board import PowerId
 from domain.game_state import GameState, TurnHistoryEntry, TurnRecord
 from domain.stats import CampaignStatsResponse
 from engine.adjudicator.resolver import adjudicate_turn
-from engine.stats import compute_campaign_stats
+from engine.game_record import compute_full_ledger
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from security.auth import AuthUser, get_current_user
@@ -106,7 +106,7 @@ async def get_campaign_stats(
         return cached[1]
 
     history = await ensure_history_loaded(game.game_id)
-    stats = compute_campaign_stats(
+    stats = compute_full_ledger(
         history, game, player_names=player_names, press_messages=press_messages
     )
     STATS_CACHE[game.game_id] = (cache_key, stats)

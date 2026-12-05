@@ -5,7 +5,7 @@ from typing import Any
 from domain.board import PowerId
 from domain.game_state import MultiplayerGameSummary
 from domain.stats import CampaignStatsResponse
-from engine.stats import compute_campaign_stats
+from engine.game_record import compute_full_ledger
 from fastapi import HTTPException
 from storage.phases import STATS_CACHE, current_phase_count, ensure_history_loaded
 from storage.profiles import resolve_participant_name
@@ -64,6 +64,6 @@ async def get_completed_game_stats(
     except (HTTPException, SupabaseUnavailable):
         return None
 
-    stats = compute_campaign_stats(history, game, player_names=player_names)
+    stats = compute_full_ledger(history, game, player_names=player_names)
     _cache_completed_stats(game_id, key, stats)
     return stats

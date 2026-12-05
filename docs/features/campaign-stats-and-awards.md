@@ -8,6 +8,7 @@ The Campaign Statistics & War Ledger aggregates tactical, diplomatic, and logist
 - [Per-Power Metrics & Support Matrix](#per-power-metrics--support-matrix)
 - [Supply Center Timeline](#supply-center-timeline)
 - [Campaign Awards](#campaign-awards)
+- [Openings & Hot Spots](#openings--hot-spots)
 - [Invariants & Access Control](#invariants--access-control)
 - [Related Docs](#related-docs)
 
@@ -15,19 +16,24 @@ The Campaign Statistics & War Ledger aggregates tactical, diplomatic, and logist
 
 ## When and How Stats Are Computed
 
-Campaign stats are computed **on demand** by `compute_campaign_stats()` ([`backend/engine/stats.py`](../../backend/engine/stats.py)) when a client requests `GET /api/history/stats?game_id={id}` ([`backend/api/history.py`](../../backend/api/history.py)):
+Campaign stats are computed **on demand** by `compute_full_ledger()` ([`backend/engine/game_record.py`](../../backend/engine/game_record.py)) when a client requests `GET /api/history/stats?game_id={id}` ([`backend/api/history.py`](../../backend/api/history.py)). It runs the War Ledger pass in [`backend/engine/stats.py`](../../backend/engine/stats.py) once, with a `GameFactsCollector` ([`backend/engine/stats_extras.py`](../../backend/engine/stats_extras.py)) riding along to gather openings and province heat:
 
 1. The backend resolves the game and lazy-loads its full campaign `GAME_HISTORY` from `public.game_phases` (skipping `"Admin"` override snapshots when counting tactical orders), caching the resulting `CampaignStatsResponse` in `STATS_CACHE` keyed by `(phase_count, board_revision, winner, player_names, surrendered_powers, press_count)`.
-2. Each resolved phase is replayed/inspected against its adjudication outcome to accumulate per-power counters and Supply Center timeline points.
-3. The resulting `CampaignStatsResponse` is returned to the frontend `useCampaignStats` hook, which feeds the Overview table, SC Timeline chart, Diplomatic Support Matrix, and Awards row inside `GameOverModal`.
+2. Each resolved phase is adjudicated **once** (`compute_anonymous_stats`) to accumulate per-power counters and Supply Center timeline points. The same resolution is handed to any `PhaseCollector` passed in, so extra facts never cost a second adjudication. This anonymous ledger has no player names and no press counted, which is what a finished game's stored statistics record keeps.
+3. `with_names_and_press()` then copies the ledger with player names set and, once the game has a winner, press counted (re-picking the awards, since press decides Silver Tongue). This step is cheap.
+4. The resulting `CampaignStatsResponse` is returned to the frontend `useCampaignStats` hook, which feeds the Overview table, SC Timeline chart, Diplomatic Support Matrix, Openings & Hot Spots tab, and Awards row inside `GameOverModal`.
 
 ```mermaid
 flowchart LR
-    History["GAME_HISTORY (resolved snapshots)"] --> Stats["compute_campaign_stats()"]
+    History["GAME_HISTORY (resolved snapshots)"] --> Stats["compute_anonymous_stats() (one adjudication per phase)"]
     Live["Current GameState (final SC counts)"] --> Stats
-    Summary["GAME_SUMMARIES (player display names)"] --> Stats
-    Stats --> Response["CampaignStatsResponse"]
-    Response --> UI["GameOverModal (Awards, Overview, SC Chart, Support Matrix)"]
+    Stats -- "each phase + its resolution" --> Facts["GameFactsCollector (openings, moves, province heat)"]
+    Stats --> Anon["Anonymous ledger + openings + hot_provinces"]
+    Facts --> Anon
+    Summary["GAME_SUMMARIES (player display names) + press"] --> Named["with_names_and_press()"]
+    Anon --> Named
+    Named --> Response["CampaignStatsResponse"]
+    Response --> UI["GameOverModal (Awards, Overview, SC Chart, Support Matrix, Openings & Hot Spots)"]
 ```
 
 ---
@@ -50,7 +56,7 @@ For every Great Power (`PowerStats`), the engine tracks:
 
 ## Campaign Awards
 
-`_compute_awards()` selects up to **4** `CampaignAward` leaders (requiring a strictly positive count; ties go to canonical `Power` order):
+`compute_awards()` ([`backend/engine/stats_awards.py`](../../backend/engine/stats_awards.py)) selects up to **4** `CampaignAward` leaders (requiring a strictly positive count; ties go to canonical `Power` order):
 
 - **Primary awards**:
   - **Kingmaker** (`kingmaker`): Most foreign supports given
@@ -65,9 +71,19 @@ For every Great Power (`PowerStats`), the engine tracks:
 
 ---
 
+## Openings & Hot Spots
+
+The fourth War Ledger tab shows two things gathered by `GameFactsCollector` in the same pass:
+
+- **First-turn openings** (`openings`, one `OpeningPlayed` per power): the power's orders on the game's first Movement turn, written the way the adjudicator writes them (`F STP/SC - BOT`, `A MAR S A PAR - BUR`, `A VEN H`) and sorted, with an unordered unit written as a hold. `engine/openings_index.py` matches them against the map pack's book openings (`maps/<map_id>/openings.json`): an opening matches when all of its orders were played, the most specific match wins, and both names are shown when two book openings share the same orders. A power that gave no explicit order shows "No orders given" (an empty `orders` list), never an all-hold opening, and a turn that matches nothing shows "Off-book". A game whose history does not start on its first turn (one set up mid-game) has no `openings`.
+- **Most fought-over provinces** (`hot_provinces`, up to 8 `ProvinceHeat` rows): for each province, the moves into it that bounced, the times its supply centre changed hands, and the units dislodged there, ranked by their total. `"Admin"` snapshots count toward none of them.
+
+---
+
 ## Invariants & Access Control
 
 - **Resolved turns only**: Stats never read unrevealed live-turn `orders` from `GameState`, so inspecting `/api/history/stats` mid-match cannot leak another player's current-turn plans. Similarly, `press_messages_sent` and the `silver_tongue` award are only populated once `game.winner` is set, so mid-match stats calls never leak private or anonymous press volume.
+- **One adjudication per phase**: anything else derived from history (openings, province heat, a finished game's statistics record) is a `PhaseCollector` on the War Ledger pass, never a second replay.
 - **View access**: `_resolve_accessible_history()` enforces `require_view_access` (including passcode checks on private matches) and rejects ephemeral `sbx_*` private sandboxes (`404`).
 
 ---
