@@ -48,15 +48,15 @@ describe('MapNamesLayer', () => {
     expect(shown.join(' ')).not.toContain('Switzerland');
   });
 
-  it('breaks a two-word sea name over two lines at its own sizes', () => {
+  it('breaks a two-word sea name over two lines', () => {
     const root = lines(PROVINCES);
     const channel = [...root.querySelectorAll('text')].filter((t) =>
       ['ENGLISH', 'CHANNEL'].includes(t.textContent ?? ''),
     );
     expect(channel.map((t) => t.textContent)).toEqual(['ENGLISH', 'CHANNEL']);
     expect(channel.map((t) => t.getAttribute('font-size'))).toEqual([
-      '12.8',
-      '9.6',
+      '10.8',
+      '10.8',
     ]);
   });
 
@@ -74,7 +74,7 @@ describe('MapNamesLayer', () => {
     expect(shown).not.toContain('ENGLISH');
   });
 
-  it('sets every sea abbreviation at one size, whatever its full name is set at', () => {
+  it('sets every sea abbreviation at one size', () => {
     const seas = {
       ...PROVINCES,
       HEL: info('HEL', 'Helgoland Bight', 'SEA'),
@@ -84,9 +84,6 @@ describe('MapNamesLayer', () => {
       [...root.querySelectorAll('text')]
         .find((t) => t.textContent === label)
         ?.getAttribute('font-size');
-
-    const full = lines(seas);
-    expect(sizeOf(full, 'HELGOLAND')).not.toBe(sizeOf(full, 'NORTH SEA'));
 
     const short = lines(withTerritoryNames(seas, 'abbreviated'));
     const nth = sizeOf(short, 'NTH');
