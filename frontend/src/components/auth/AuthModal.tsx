@@ -198,18 +198,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className={styles.authReasonBanner}>{reasonBanner}</div>
       )}
 
-      <div className={styles.authProviderStatus}>
-        {isSupabaseConfigured ? (
-          <span className={styles.statusPill} data-source="live">
-            ● Connected to Supabase Auth
-          </span>
-        ) : (
+      {!isSupabaseConfigured && (
+        <div className={styles.authProviderStatus}>
           <span className={styles.statusPill} data-source="local">
             <Zap size={12} /> Local Dev Auth Mode (Add VITE_SUPABASE_URL in .env
             for cloud)
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
       {showPasskeys && (
         <Button
