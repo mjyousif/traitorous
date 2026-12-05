@@ -13,6 +13,7 @@ export interface CreateCampaignPanelProps {
   user: AuthUser | null;
   newGameName: string;
   setNewGameName: (val: string) => void;
+  mapStudioEnabled?: boolean;
   selectedMapId?: string;
   setSelectedMapId?: (val: string) => void;
   availableMaps?: MapManifest[];
@@ -32,6 +33,7 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
   user,
   newGameName,
   setNewGameName,
+  mapStudioEnabled = false,
   selectedMapId,
   setSelectedMapId,
   availableMaps = [],
@@ -45,7 +47,9 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
   creating,
   handleCreateMatch,
 }) => {
-  const chosenPack = useMapPackById(selectedMapId);
+  const showMapTheater =
+    mapStudioEnabled && availableMaps.length > 0 && Boolean(setSelectedMapId);
+  const chosenPack = useMapPackById(showMapTheater ? selectedMapId : undefined);
   const chosenPowerMeta =
     chosenPack?.powerMeta[selectedCreatePower] ??
     getPowerMeta(selectedCreatePower);
@@ -57,8 +61,9 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
         <h3>Host New Multiplayer Game</h3>
       </div>
       <p className={styles.lobbyCreateDesc}>
-        Create a new campaign on the 1901 European theater or a published custom
-        map as a public match or private passcode game.
+        {showMapTheater
+          ? 'Create a new campaign on the 1901 European theater or a published custom map as a public match or private passcode game.'
+          : 'Create a new campaign on the 1901 European theater as a public match or private passcode game.'}
       </p>
 
       <form onSubmit={handleCreateMatch} className={styles.lobbyCreateForm}>
@@ -73,7 +78,7 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
           />
         </div>
 
-        {availableMaps.length > 0 && setSelectedMapId && (
+        {showMapTheater && setSelectedMapId && (
           <div className={fieldStyles.field}>
             <label htmlFor="host-map-select">Map Theater</label>
             <select
@@ -142,7 +147,7 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
           <PowerPicker
             selected={selectedCreatePower}
             onSelect={setSelectedCreatePower}
-            mapId={selectedMapId}
+            mapId={showMapTheater ? selectedMapId : undefined}
           />
         </div>
 

@@ -144,6 +144,7 @@ export function AppContent({
         onOpenStudio={
           mapStudioEnabled ? () => void studioNav.openStudio(null) : undefined
         }
+        mapStudioEnabled={mapStudioEnabled}
         pendingHostMapId={studioNav.pendingHostMapId}
         onHostMapRequestShown={studioNav.clearPendingHostMapId}
         onOpenSurrenderModal={seats.handleOpenSurrenderModal}
