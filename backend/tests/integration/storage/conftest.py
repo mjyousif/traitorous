@@ -4,6 +4,7 @@ import os
 from unittest.mock import patch
 
 import pytest
+from storage.game_results import PENDING_RESULTS
 from storage.phases import (
     GAME_HISTORY_LOADED,
     GAME_PHASE_COUNTS,
@@ -66,6 +67,9 @@ def supabase():
             "storage.press_cursors.load_press_cursors_from_db", side_effect=db.load_press_cursors
         ),
         patch("storage.press_cursors.save_press_cursors_to_db", side_effect=db.save_press_cursors),
+        patch("storage.game_results.record_result_in_db", side_effect=db.record_result),
+        patch("storage.game_results.delete_result_from_db", side_effect=db.delete_result),
+        patch("storage.game_results.load_result_ledger", side_effect=db.load_result_ledger),
     ):
         yield db
     UNSAVED_GAMES.clear()
@@ -83,3 +87,4 @@ def supabase():
     _LAST_PARTICIPANTS_SIG.clear()
     _PERSISTED_PRESS_SEQ.clear()
     _PERSISTED_THREAD_IDS.clear()
+    PENDING_RESULTS.clear()
