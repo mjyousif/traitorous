@@ -456,7 +456,11 @@
           "leading": 16.9,
           "size2": 10.8,
           "spacing2": 2.2
-        }
+        },
+        "abbreviationOffset": [
+          0,
+          -5
+        ]
       },
       "shortName": "Channel"
     },
