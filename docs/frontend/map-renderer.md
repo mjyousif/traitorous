@@ -29,6 +29,7 @@ Map-specific data (nodes, SVG borders, artwork overlays, nation flags, layout co
 - **Node Layer (`nodes.json`)**: Playable powers (`PowerIdentity`), provinces (`LAND`, `COAST`, `SEA`, `IMPASSABLE`), supply centers, adjacencies, and starting units.
 - **SVG Border Layer (`geometry.json`)**: Province hit/fill paths, split `coastPaths`, sea island `hitPath` overlays, and `impassableShapes`.
 - **Art Layer (`art/`, optional)**: Self-contained standalone `<svg viewBox="...">` files (`background.svg`, `foreground.svg`, optional `defs.svg`, and nation flags; loader also supports raster image URLs). When `art.background` / `art.foreground` are omitted (or `style.theme.renderNativeBorders` is true), `GameMap` automatically renders a solid `seaFill` backdrop (`StaticBackgroundLayer`), solid land / dashed sea borders (`ProvincePolygon`), and diagonal-striped `IMPASSABLE` terrain (`NativeImpassableLayer`).
+  - **Long outlines are drawn in pieces.** Browsers draw the map in tiles and stroke a path whole for every tile it touches, so one long outline (a coastline of thousands of segments) makes zooming and dragging slow, and slower the deeper the zoom. Before the game map draws `background` or `foreground` art, `splitLongStrokes` (`src/map/splitLongStrokes.ts`) turns each unfilled path of more than 80 segments into a `<g>` of 40-segment pieces carrying the path's attributes. The art files stay as authored, and every pack gets this. The pieces overlap by one segment, so every corner is drawn whole by one piece with the path's own join. A translucent stroke would be darker where they overlap, so the path's `stroke-opacity` or `opacity` moves to the group. CSS that makes such an outline translucent must do the same, with an opaque stroke plus `opacity` (as `StaticLayers.module.css` does for Europe's `#Shape`). Filled, dashed and marked paths, and paths with `S`, `T` or `A` commands, are left whole. The Map Studio canvas draws the art as authored.
 - **Style Layer (`style.json`)**: Per-province `unit`, `star`, `coasts`, and `name` placements, `shortName` overrides, `coastTags`, `typography`, board `theme`, and per-power colors/opacities.
 - **Openings (`openings.json`, optional)**: Map-specific opening lines read by `utils/openings.ts` (empty array when absent).
 
@@ -123,14 +124,16 @@ The map is rendered as a layered SVG pipeline decomposed into memoized subcompon
   │        `seated` and `nameplate`)
   │
   ├── 6. Order Vector Layer (layers/OrderArrowsLayer.tsx, one component per order in layers/orders/;
-  │      data from hooks/useOrderOverlay.ts, curves from curveGeometry.ts: computeQuadraticCurve):
+  │      data from hooks/useOrderOverlay.ts, curves from curveGeometry.ts: computeQuadraticCurve, computeArrow):
   │      - ConvoyChain: a dashed blue line army → fleet → shore, and a dashed ring on the fleet
   │      - SupportVector: a dashed teal line to the supported unit, or to the middle of the move it
   │        supports (`moveMidpointsByOrigin`, or a projected dashed move arrow with `+N` when the
   │        supported move isn't visible, such as for a foreign unit); a ring around a unit supported to hold
   │      - MoveArrow: a curved arrow in the power's colour (convoyed moves dashed), retreats orange
   │        and dashed, thicker and badged +N for each valid support, red or amber for issues
-  │      - Arrowheads in the SVG defs (layers/ArrowMarkerDefs.tsx)
+  │      - Each arrow draws its own arrowhead (computeArrow), filled with the shaft's colour and
+  │        haloed like it, sized to the stroke width; the shaft stops inside the head so no line
+  │        or halo sticks out past it
   │      - Holds have no arrow: the units layer rings a unit whose player chose Hold. A unit with
   │        no order yet (a default hold) is not marked; the order list shows what is left to order
   │

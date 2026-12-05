@@ -28,7 +28,6 @@ import { MapCameraControls } from './map/hud/MapCameraControls';
 import { SimulationBanner } from './map/hud/SimulationBanner';
 import { UnitMenu } from './map/hud/UnitMenu';
 import { AdminOwnershipChangesLayer } from './map/layers/AdminOwnershipChangesLayer';
-import { ArrowMarkerDefs } from './map/layers/ArrowMarkerDefs';
 import { BuildTokensLayer } from './map/layers/BuildTokensLayer';
 import { MapNamesLayer } from './map/layers/MapNamesLayer';
 import { NativeImpassableLayer } from './map/layers/NativeImpassableLayer';
@@ -326,7 +325,6 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
           <defs>
             <StaticDefsLayer />
 
-            <ArrowMarkerDefs />
             <PieceLiftFilter />
 
             <TerritoryShiftPatternDefs patterns={territoryPatterns} />
