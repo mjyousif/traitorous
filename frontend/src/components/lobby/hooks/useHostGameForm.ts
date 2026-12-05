@@ -21,6 +21,7 @@ export interface CreatedPrivateCampaign {
 interface HostGameFormOptions {
   user: AuthUser | null;
   isOpen?: boolean;
+  mapStudioEnabled?: boolean;
   initialMapId?: string | null;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onCreateGame: (
@@ -38,6 +39,7 @@ interface HostGameFormOptions {
 export function useHostGameForm({
   user,
   isOpen = false,
+  mapStudioEnabled = false,
   initialMapId = null,
   onOpenAuth,
   onCreateGame,
@@ -57,13 +59,20 @@ export function useHostGameForm({
     useState<CreatedPrivateCampaign | null>(null);
 
   useEffect(() => {
+    if (!mapStudioEnabled) {
+      setSelectedMapId(DEFAULT_MAP_ID);
+      return;
+    }
     if (initialMapId) {
       setSelectedMapId(initialMapId);
     }
-  }, [initialMapId]);
+  }, [initialMapId, mapStudioEnabled]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !mapStudioEnabled) {
+      setAvailableMaps([]);
+      return;
+    }
     let cancelled = false;
     void fetchMapManifests()
       .then((list) => {
@@ -75,7 +84,7 @@ export function useHostGameForm({
     return () => {
       cancelled = true;
     };
-  }, [isOpen]);
+  }, [isOpen, mapStudioEnabled]);
 
   const handleSelectMapId = (mapId: string) => {
     setSelectedMapId(mapId);
@@ -150,6 +159,7 @@ export function useHostGameForm({
     panel: {
       newGameName,
       setNewGameName,
+      mapStudioEnabled,
       selectedMapId,
       setSelectedMapId: handleSelectMapId,
       availableMaps,

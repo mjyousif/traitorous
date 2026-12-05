@@ -54,6 +54,7 @@ interface LobbyViewProps {
   openHostRequested?: boolean;
   onHostRequestShown?: () => void;
   onOpenStudio?: () => void;
+  mapStudioEnabled?: boolean;
   pendingHostMapId?: string | null;
   onHostMapRequestShown?: () => void;
   onOpenSurrenderModal: (game: MultiplayerGameSummary, power: Power) => void;
@@ -74,6 +75,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   openHostRequested = false,
   onHostRequestShown,
   onOpenStudio,
+  mapStudioEnabled = false,
   pendingHostMapId = null,
   onHostMapRequestShown,
   onOpenSurrenderModal,
@@ -86,6 +88,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const host = useHostGameForm({
     user,
     isOpen: openDialog === 'host',
+    mapStudioEnabled,
     initialMapId: pendingHostMapId,
     onOpenAuth,
     onCreateGame,
@@ -120,12 +123,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   }, [openHostRequested]);
 
   useEffect(() => {
-    if (!pendingHostMapId) return;
+    if (!pendingHostMapId || !mapStudioEnabled) return;
     host.clearError();
     host.selectMap(pendingHostMapId);
     setOpenDialog('host');
     onHostMapRequestShown?.();
-  }, [pendingHostMapId]);
+  }, [pendingHostMapId, mapStudioEnabled]);
 
   // The user's active games (including unwitnessed & <24h grace); public games are in the browser
   const myGames = filterAndSortMyGames(games, user);
