@@ -105,6 +105,19 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
     expect(before).toContain('1167.1749,33.532907');
   });
 
+  it('keeps the coastline outline in short pieces so deep zoom redraws quickly in Firefox', () => {
+    const start = bgSvg.indexOf('id="Shape"');
+    expect(start).toBeGreaterThan(-1);
+    const tagStart = bgSvg.lastIndexOf('<', start);
+    expect(bgSvg.slice(tagStart, tagStart + 2)).toBe('<g');
+    const group = bgSvg.slice(start, bgSvg.indexOf('</g>', start));
+    const pieces = [...group.matchAll(/<path d="([^"]*)"/g)].map((m) => m[1]);
+    expect(pieces.length).toBeGreaterThan(100);
+    for (const d of pieces) {
+      expect(d.match(/[LC]/g)?.length ?? 0).toBeLessThanOrEqual(40);
+    }
+  });
+
   it('loads all 76 provinces, 34 supply centers, 19 seas, 7 flags, and 53 openings', () => {
     expect(Object.keys(pack.nodes.provinces)).toHaveLength(76);
     expect(pack.allProvinceGeometries).toHaveLength(76);

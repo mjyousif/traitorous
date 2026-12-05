@@ -1,8 +1,17 @@
 @layer components {
+  /*
+   * The coastline outline. In the map art it is a group of short pieces, not one long path:
+   * Firefox redraws the map's SVG tile by tile on every zoom step, and one 8,000-point path
+   * has to be stroked whole for every tile, which made the deep zoom levels slow.
+   * The pieces meet with round caps, which draw the same corner as a round join. They
+   * overlap there, so the ink is opaque: #a29e82 is 26% of rgb(20, 14, 8) over the sea
+   * (#d4d0ad, the only thing under it), what the old rgba(20, 14, 8, 0.26) stroke showed.
+   */
   .authentic-background-layer :global(#Shape) {
     filter: none !important;
-    stroke: rgba(20, 14, 8, 0.26) !important;
+    stroke: #a29e82 !important;
     stroke-width: 7px !important;
     stroke-linejoin: round !important;
+    stroke-linecap: round !important;
   }
 }
