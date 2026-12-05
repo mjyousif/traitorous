@@ -9,8 +9,12 @@ import {
 } from '../../lib/passkeys';
 import { AuthModal } from './AuthModal';
 
+let supabaseConfigured = false;
+
 vi.mock('../../lib/supabase', () => ({
-  isSupabaseConfigured: false,
+  get isSupabaseConfigured() {
+    return supabaseConfigured;
+  },
   sendMagicLink: vi.fn(),
   signInWithEmailPassword: vi.fn(async () => ({
     user: null,
@@ -127,6 +131,24 @@ describe('AuthModal', () => {
     render(<AuthModal isOpen={true} onClose={onClose} onSuccess={vi.fn()} />);
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the local dev badge only when Supabase is not configured and never shows Connected to Supabase Auth', () => {
+    supabaseConfigured = false;
+    const { rerender } = render(renderModal(true, 'signin'));
+    expect(screen.getByText(/Local Dev Auth Mode/)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Connected to Supabase Auth/),
+    ).not.toBeInTheDocument();
+
+    supabaseConfigured = true;
+    rerender(renderModal(true, 'signin'));
+    expect(screen.queryByText(/Local Dev Auth Mode/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Connected to Supabase Auth/),
+    ).not.toBeInTheDocument();
+
+    supabaseConfigured = false;
   });
 });
 
