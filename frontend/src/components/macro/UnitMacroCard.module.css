@@ -150,7 +150,7 @@
 
   /* Compact one-line order rows (#223) */
   .unitMacroCardCompact {
-    padding: 4px 7px;
+    padding: 2px 7px;
     border-radius: 7px;
   }
 
@@ -159,7 +159,7 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-    height: 30px;
+    height: 26px;
   }
 
   .unitTypeBadge.compact {
@@ -191,9 +191,8 @@
   }
 
   .unitCompactSubcontrols {
-    margin-top: 5px;
-    padding-top: 5px;
-    border-top: 1px solid #2c3342;
+    margin-top: 4px;
+    padding-bottom: 2px;
   }
 
   /* Diagnostic Alert inside Unit Card */
