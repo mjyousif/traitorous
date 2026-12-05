@@ -123,14 +123,16 @@ The map is rendered as a layered SVG pipeline decomposed into memoized subcompon
   │        `seated` and `nameplate`)
   │
   ├── 6. Order Vector Layer (layers/OrderArrowsLayer.tsx, one component per order in layers/orders/;
-  │      data from hooks/useOrderOverlay.ts, curves from curveGeometry.ts: computeQuadraticCurve):
+  │      data from hooks/useOrderOverlay.ts, curves from curveGeometry.ts: computeQuadraticCurve, computeArrow):
   │      - ConvoyChain: a dashed blue line army → fleet → shore, and a dashed ring on the fleet
   │      - SupportVector: a dashed teal line to the supported unit, or to the middle of the move it
   │        supports (`moveMidpointsByOrigin`, or a projected dashed move arrow with `+N` when the
   │        supported move isn't visible, such as for a foreign unit); a ring around a unit supported to hold
   │      - MoveArrow: a curved arrow in the power's colour (convoyed moves dashed), retreats orange
   │        and dashed, thicker and badged +N for each valid support, red or amber for issues
-  │      - Arrowheads in the SVG defs (layers/ArrowMarkerDefs.tsx)
+  │      - Each arrow draws its own arrowhead (computeArrow), filled with the shaft's colour and
+  │        haloed like it, sized to the stroke width; the shaft stops inside the head so no line
+  │        or halo sticks out past it
   │      - Holds have no arrow: the units layer rings a unit whose player chose Hold. A unit with
   │        no order yet (a default hold) is not marked; the order list shows what is left to order
   │
