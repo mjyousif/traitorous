@@ -1,4 +1,4 @@
-# Traitorous (1901 Tactical Engine & Multiplayer Chancellery)
+# Traitorous
 
 [![CI](https://github.com/mjyousif/traitorous/actions/workflows/ci.yml/badge.svg)](https://github.com/mjyousif/traitorous/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Demo-traitoro.us-4285F4?logo=googlecloud&logoColor=white)](https://traitoro.us)
