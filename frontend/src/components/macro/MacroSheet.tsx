@@ -1,6 +1,7 @@
 import { MessagesSquare } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
+import type { OrderPendingState } from '../../hooks/useMatchActions';
 import type { Order, Power, PowerMeta, Unit } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
@@ -52,6 +53,7 @@ export interface MacroSheetProps {
   onFinalizeClick: () => void;
   onUnfinalizeClick: () => void;
   onAdjudicateTurn: () => void;
+  orderPending?: OrderPendingState;
   onOpenPress?: () => void;
   pressToggleRef?: React.Ref<HTMLButtonElement>;
 }
@@ -93,6 +95,7 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
   onFinalizeClick,
   onUnfinalizeClick,
   onAdjudicateTurn,
+  orderPending,
   onOpenPress,
   pressToggleRef,
 }) => {
@@ -170,6 +173,7 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
                   consensusInfo={consensusInfo}
                   showConsensusCard={false}
                   compactLabels={true}
+                  orderPending={orderPending}
                   onFinalizeClick={onFinalizeClick}
                   onUnfinalizeClick={onUnfinalizeClick}
                   onAdjudicateTurn={onAdjudicateTurn}

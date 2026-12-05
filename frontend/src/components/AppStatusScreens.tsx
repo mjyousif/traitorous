@@ -1,12 +1,13 @@
 import { AlertTriangle, Compass } from 'lucide-react';
 // The shell's stylesheet also holds the two full-screen states, so they stay with its height rules.
 import styles from '../App.module.css';
+import { spinIconClass } from './ui/Spinner';
 
 /** Shown while the first board loads. */
 export function LoadingScreen() {
   return (
     <div className={styles.loadingScreen}>
-      <Compass className="spin-icon" size={38} />
+      <Compass className={spinIconClass} size={38} aria-hidden="true" />
       <h2>Unrolling 1901 Imperial War Atlas...</h2>
     </div>
   );

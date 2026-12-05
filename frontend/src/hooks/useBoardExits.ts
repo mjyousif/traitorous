@@ -64,7 +64,7 @@ export function useBoardExits({
   const guardedEnterSoloSandbox = async (event?: React.MouseEvent) => {
     if (!(await confirmIfDirty('open the Solo Sandbox'))) return;
     closeAdminTools();
-    seats.handleEnterSoloSandbox(event);
+    await seats.handleEnterSoloSandbox(event);
   };
   const guardedResetSandbox = async (event?: React.MouseEvent) => {
     if (!(await confirmIfDirty('reset the sandbox'))) return;

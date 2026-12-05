@@ -9,6 +9,7 @@ import type {
   Unit,
 } from '../../../types/diplomacy';
 import { turnLabel } from '../../../utils/turnFormat';
+import { Spinner } from '../../ui/Spinner';
 import styles from './PressSuggestion.module.css';
 import { SuggestedOrders } from './SuggestedOrders';
 
@@ -109,7 +110,8 @@ export const PressSuggestionCard: React.FC<PressSuggestionCardProps> = ({
               title="Copy the orders for your units into your own orders. Nothing is finalized."
               onClick={take}
             >
-              Use these orders
+              {busy && <Spinner size={12} />}
+              <span>{busy ? 'Applying…' : 'Use these orders'}</span>
             </button>
           )}
         </div>

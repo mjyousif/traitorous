@@ -52,13 +52,6 @@
 
   .spinner {
     color: var(--gold-primary);
-    animation: profile-spin 0.9s linear infinite;
-  }
-
-  @keyframes profile-spin {
-    to {
-      transform: rotate(360deg);
-    }
   }
 
   .gold-accent {

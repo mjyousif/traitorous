@@ -26,7 +26,7 @@ frontend/
     ├── styles/                  # Cascade layers (index.css), tokens.css, base.css, cssGuard.test.ts, and layerOrder.test.ts
     ├── components/              # App & feature entrypoints (with co-located *.module.css & *.test.ts[x])
     │   ├── header/              # Desktop/compact top bars, display settings menu, turn chronicle, version badge
-    │   ├── ui/                  # Shared UI primitives (Button, IconSelectDropdown, PowerFlagDropdown, SegmentedControl, CountBadge, StatusBadge, BottomSheet, CollapsibleSection, BrandEmblem, PowerFlag, chrome/form/scrollbar styles)
+    │   ├── ui/                  # Shared UI primitives (Button, IconSelectDropdown, PowerFlagDropdown, SegmentedControl, CountBadge, StatusBadge, Spinner, BottomSheet, CollapsibleSection, BrandEmblem, PowerFlag, chrome/form/scrollbar styles)
     │   ├── map/                 # Interactive SVG board: hooks/, hud/, layers/ (orders/, units/), and curve geometry
     │   ├── tools/               # Left ToolsSidebar sections (incl. PressSection and press/), filter chips (TurnHistorySelector), SaveSandboxModal, and collapsed rail
     │   ├── macro/               # Right MacroSidebar order sheet, controls/, admin sidebars, build slots, and the spectator Watching bar

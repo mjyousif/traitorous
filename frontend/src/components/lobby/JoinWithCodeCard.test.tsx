@@ -134,4 +134,16 @@ describe('JoinWithCodeCard watch', () => {
     expect(props.handleWatchClick).toHaveBeenCalled();
     expect(props.handleJoinCodeSubmit).not.toHaveBeenCalled();
   });
+
+  it('shows a spinner on Watch when watching is in flight', () => {
+    setup({
+      joinCodeGameId: 'mp_1',
+      joinCodeLoading: true,
+      joinCodeAction: 'watch',
+    });
+    const watchBtn = screen.getByTestId('join-code-watch');
+    expect(watchBtn).toBeDisabled();
+    expect(watchBtn).toHaveTextContent('Opening...');
+    expect(watchBtn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
+  });
 });

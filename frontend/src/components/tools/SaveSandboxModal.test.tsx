@@ -80,5 +80,9 @@ describe('SaveSandboxModal', () => {
     );
     await user.keyboard('{Escape}');
     expect(handleCancel).toHaveBeenCalledTimes(3);
+    const saveBtn = screen.getByTestId('btn-confirm-save-sandbox');
+    expect(saveBtn).toBeDisabled();
+    expect(saveBtn).toHaveTextContent('Saving...');
+    expect(saveBtn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
   });
 });

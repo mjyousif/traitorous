@@ -70,6 +70,7 @@ export function useSandboxSession({
   const [saveSandboxModalOpen, setSaveSandboxModalOpen] =
     useState<boolean>(false);
   const [savingSandbox, setSavingSandbox] = useState<boolean>(false);
+  const [togglingSandbox, setTogglingSandbox] = useState<boolean>(false);
 
   // Drafts and previews go to the private copy while there is one.
   const draftGameId = sandboxGameId ?? activeGameId;
@@ -148,9 +149,10 @@ export function useSandboxSession({
   };
 
   const handleToggleSandboxMode = async () => {
-    if (!gameState) return;
+    if (!gameState || togglingSandbox) return;
     const entering = !sandboxMode;
     if (entering) goLive();
+    setTogglingSandbox(true);
     try {
       if (entering) {
         const res = await apiFetch('/sandbox/enter', {
@@ -204,6 +206,8 @@ export function useSandboxSession({
       }
     } catch (e) {
       console.error(e);
+    } finally {
+      setTogglingSandbox(false);
     }
   };
 
@@ -249,6 +253,7 @@ export function useSandboxSession({
     saveSandboxModalOpen,
     setSaveSandboxModalOpen,
     savingSandbox,
+    togglingSandbox,
     draftGameId,
     matchTimer,
     requireRealBoard,

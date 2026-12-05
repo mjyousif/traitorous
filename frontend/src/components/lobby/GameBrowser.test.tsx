@@ -145,4 +145,54 @@ describe('GameBrowser', () => {
       'Could not load games: Backend returned 500',
     );
   });
+
+  it('shows a loading spinner and spins Refresh while fetching lobbies', async () => {
+    let resolveFetch!: (value: unknown) => void;
+    fetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveFetch = resolve;
+        }),
+    );
+    renderBrowser();
+    expect(screen.getByTestId('game-browser-spinner')).toBeInTheDocument();
+    expect(screen.getByTestId('game-browser-loading')).toHaveTextContent(
+      'Loading multiplayer lobbies…',
+    );
+    const refreshBtn = screen.getByTestId('game-browser-refresh');
+    expect(refreshBtn).toBeDisabled();
+    expect(
+      refreshBtn.querySelector('[data-spinning="true"]'),
+    ).toBeInTheDocument();
+
+    resolveFetch({ ok: true, json: async () => browsePage([browseRow()], 1) });
+    await screen.findByTestId('browser-row-mp_open');
+    expect(screen.queryByTestId('game-browser-spinner')).toBeNull();
+    expect(screen.queryByTestId('game-browser-loading')).toBeNull();
+    expect(refreshBtn).toBeEnabled();
+    expect(refreshBtn.querySelector('[data-spinning="true"]')).toBeNull();
+  });
+
+  it('shows a spinner on Watch while spectating is in flight', async () => {
+    const user = userEvent.setup();
+    let resolveWatch!: () => void;
+    const onWatchGame = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveWatch = resolve;
+        }),
+    );
+    renderBrowser({ onWatchGame });
+    const row = await screen.findByTestId('browser-row-mp_open');
+    const watchBtn = within(row).getByTestId('browser-row-watch');
+    await user.click(watchBtn);
+
+    expect(watchBtn).toBeDisabled();
+    expect(watchBtn).toHaveTextContent('Opening...');
+    expect(watchBtn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
+
+    resolveWatch();
+    await waitFor(() => expect(watchBtn).toBeEnabled());
+    expect(watchBtn).toHaveTextContent('Watch');
+  });
 });

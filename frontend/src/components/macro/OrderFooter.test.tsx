@@ -71,6 +71,14 @@ describe('ClearAllButton', () => {
     expect(btn).toHaveAttribute('data-compact', 'true');
     expect(btn).toHaveAccessibleName('Clear all orders');
   });
+
+  it('shows a spinner and disables the button while clearing', () => {
+    render(<ClearAllButton onClearAllOrders={vi.fn()} clearing={true} />);
+    const btn = screen.getByTestId('btn-clear-all');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAccessibleName('Clearing orders');
+    expect(btn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
+  });
 });
 
 describe('OrderFooter', () => {
@@ -177,6 +185,32 @@ describe('OrderFooter', () => {
       expect(
         container.querySelector('[data-testid="btn-creator-override"]'),
       ).toBeNull();
+    });
+  });
+
+  describe('pending loading indicators', () => {
+    it('shows a spinner and disables Finalize while finalizing', () => {
+      footer({ orderPending: { finalizing: true } });
+      const btn = screen.getByTestId('btn-finalize-orders');
+      expect(btn).toBeDisabled();
+      expect(btn).toHaveTextContent('Finalizing…');
+      expect(btn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
+    });
+
+    it('shows a spinner and disables Unlock while unfinalizing', () => {
+      footer({ isFinalized: true, orderPending: { finalizing: true } });
+      const btn = screen.getByTestId('btn-unfinalize-orders');
+      expect(btn).toBeDisabled();
+      expect(btn).toHaveTextContent('Unlocking…');
+      expect(btn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
+    });
+
+    it('shows a spinner and disables Resolve while adjudicating', () => {
+      footer({ orderPending: { adjudicating: true } });
+      const btn = screen.getByTestId('btn-adjudicate-phase');
+      expect(btn).toBeDisabled();
+      expect(btn).toHaveTextContent('Resolving Phase…');
+      expect(btn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
     });
   });
 });

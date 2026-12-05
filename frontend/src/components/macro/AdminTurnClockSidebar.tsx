@@ -73,7 +73,10 @@ export function AdminTurnClockSidebar({
     number | null
   >(null);
   const [canRollback, setCanRollback] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loadingAction, setLoadingAction] = useState<
+    'rollback' | 'set-turn' | null
+  >(null);
+  const loading = loadingAction !== null;
   const [actionError, setActionError] = useState<string | null>(null);
   const { confirm, confirmModal } = useConfirm();
 
@@ -137,7 +140,7 @@ export function AdminTurnClockSidebar({
       event,
     );
     if (!ok) return;
-    setLoading(true);
+    setLoadingAction('rollback');
     setActionError(null);
     try {
       const res = await apiFetch('/admin/rollback', {
@@ -161,12 +164,12 @@ export function AdminTurnClockSidebar({
         e instanceof Error ? e.message : 'Network error executing rollback.',
       );
     } finally {
-      setLoading(false);
+      setLoadingAction(null);
     }
   };
 
   const handleSetTurn = async () => {
-    setLoading(true);
+    setLoadingAction('set-turn');
     setActionError(null);
     try {
       const res = await apiFetch('/admin/set-turn', {
@@ -192,7 +195,7 @@ export function AdminTurnClockSidebar({
         e instanceof Error ? e.message : 'Network error setting turn.',
       );
     } finally {
-      setLoading(false);
+      setLoadingAction(null);
     }
   };
 
@@ -213,6 +216,7 @@ export function AdminTurnClockSidebar({
         selectedSnapshotIndex={selectedSnapshotIndex}
         onSelectSnapshotIndex={setSelectedSnapshotIndex}
         loading={loading}
+        loadingAction={loadingAction}
         handleRollback={handleRollback}
         selectedSeason={selectedSeason}
         setSelectedSeason={setSelectedSeason}

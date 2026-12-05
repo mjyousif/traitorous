@@ -17,6 +17,19 @@
     background: #303847;
   }
 
+  .refresh:disabled {
+    opacity: 0.7;
+    cursor: default;
+  }
+
+  .header-spinner {
+    color: var(--gold-primary);
+  }
+
+  .loading-spinner {
+    color: var(--gold-primary);
+  }
+
   .list {
     display: flex;
     flex-direction: column;
@@ -24,6 +37,11 @@
     margin: 0;
     padding: 0;
     list-style: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .list[data-busy="true"] {
+    opacity: 0.65;
   }
 
   .empty-icon {

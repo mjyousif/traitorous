@@ -109,9 +109,13 @@ describe('CreateCampaignPanel', () => {
     expect(a.props.handleCreateMatch).toHaveBeenCalledTimes(1);
     a.view.unmount();
     const b = setup({ creating: true });
+    const creatingBtn = screen.getByRole('button', {
+      name: 'Creating Campaign...',
+    });
+    expect(creatingBtn).toBeDisabled();
     expect(
-      screen.getByRole('button', { name: 'Creating Campaign...' }),
-    ).toBeDisabled();
+      creatingBtn.querySelector('[data-spinner="true"]'),
+    ).toBeInTheDocument();
     b.view.unmount();
     setup({ user: null, createError: 'Name taken' });
     expect(

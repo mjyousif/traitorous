@@ -113,6 +113,10 @@
 
   .card-btn,
   .discard-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     padding: 2px 8px;
     border: 1px solid #7c5a16;
     border-radius: 5px;

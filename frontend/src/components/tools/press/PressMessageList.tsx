@@ -15,6 +15,7 @@ import { sameTurn, splitProvinceRefs } from '../../../utils/pressHelpers';
 import { provinceName, turnMiddotLabel } from '../../../utils/turnFormat';
 import { PowerFlag } from '../../ui/PowerFlag';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
+import { Spinner } from '../../ui/Spinner';
 import styles from '../PressSection.module.css';
 import {
   PressSuggestionCard,
@@ -30,6 +31,8 @@ export interface PressMessageListProps {
   participants?: Record<string, GameParticipant>;
   /** Shown when the channel has no messages. */
   emptyText: string;
+  /** True while the initial press feed is loading. */
+  loading?: boolean;
   onHighlightProvinces: (ids: string[]) => void;
   /** A province link was tapped or clicked (the phone closes its drawer to show the map). */
   onProvincePicked?: () => void;
@@ -101,6 +104,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
   provinces,
   participants,
   emptyText,
+  loading = false,
   onHighlightProvinces,
   onProvincePicked,
   listRef,
@@ -127,7 +131,15 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
         else if (listRef) listRef.current = el;
       }}
     >
-      {messages.length === 0 && <p className={styles.emptyText}>{emptyText}</p>}
+      {messages.length === 0 && (
+        <p
+          className={styles.emptyText}
+          data-loading={loading ? 'true' : undefined}
+        >
+          {loading && <Spinner size={13} />}
+          <span>{emptyText}</span>
+        </p>
+      )}
       {messages.map((message, i) => {
         const previous = messages[i - 1];
         const mine = viewer !== null && message.sender === viewer;

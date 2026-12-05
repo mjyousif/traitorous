@@ -91,6 +91,7 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
               ? 'Press could not be loaded. It will be tried again.'
               : 'No public press yet.'
         }
+        loading={press.status === 'loading'}
         onHighlightProvinces={onHighlightProvinces}
         onProvincePicked={onProvincePicked}
         suggestions={{

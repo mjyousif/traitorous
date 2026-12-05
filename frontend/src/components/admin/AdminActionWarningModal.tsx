@@ -5,6 +5,7 @@ import { turnLabel } from '../../utils/turnFormat';
 import sanityStyles from '../game/SanityCheckModal.module.css';
 import { Modal, ModalFooter } from '../modal/Modal';
 import { Button } from '../ui/Button';
+import { Spinner } from '../ui/Spinner';
 
 export interface AdminActionWarningModalProps {
   isOpen: boolean;
@@ -107,7 +108,8 @@ export const AdminActionWarningModal: React.FC<
           onClick={onAcknowledge}
           disabled={loading}
         >
-          {loading ? 'Acknowledging...' : 'Acknowledge & Continue'}
+          {loading && <Spinner size={14} />}
+          <span>{loading ? 'Acknowledging...' : 'Acknowledge & Continue'}</span>
         </Button>
       </ModalFooter>
     </Modal>

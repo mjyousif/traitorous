@@ -73,6 +73,7 @@ export function GameWorkspace({
   setHighlightedProvinces,
   simulationResult,
   sandboxMode,
+  togglingSandbox = false,
   sandboxGameId,
   showSimulationOverlay,
   setShowSimulationOverlay,
@@ -86,6 +87,7 @@ export function GameWorkspace({
   handleFinalizeClick,
   handleUnfinalizeClick,
   handleAdjudicateTurn,
+  orderPending,
   postTimerAction,
   handleTimerExpired,
   handleSelectPower,
@@ -223,6 +225,7 @@ export function GameWorkspace({
         showAllMoves={showAllSandboxMoves}
         onChangeShowAllMoves={setShowAllSandboxMoves}
         sandboxMode={sandboxMode}
+        togglingSandbox={togglingSandbox}
         viewingHistory={viewingHistory}
         onToggleSandboxMode={spectator ? undefined : handleToggleSandboxMode}
         onClearForeignPreMoves={handleClearForeignPreMoves}
@@ -413,6 +416,7 @@ export function GameWorkspace({
         onFinalizeClick={() => handleFinalizeClick(false)}
         onUnfinalizeClick={handleUnfinalizeClick}
         onAdjudicateTurn={handleAdjudicateTurn}
+        orderPending={orderPending}
       />
 
       {!isCompact && !leftSidebarCollapsed && setLeftSidebarWidth && (

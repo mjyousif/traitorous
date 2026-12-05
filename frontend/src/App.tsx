@@ -397,6 +397,7 @@ export function App() {
         sanityModalOpen={matchActions.sanityModalOpen}
         setSanityModalOpen={matchActions.setSanityModalOpen}
         sanityModalIssues={matchActions.sanityModalIssues}
+        finalizingOrders={matchActions.orderPending.finalizing}
         handleFinalizeClick={matchActions.handleFinalizeClick}
         setSelectedUnitId={setSelectedUnitId}
         setHighlightedProvinces={setHighlightedProvinces}

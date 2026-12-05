@@ -47,15 +47,7 @@
   }
 
   .spinner {
-    flex-shrink: 0;
     color: var(--text-muted);
-    animation: search-spin 0.9s linear infinite;
-  }
-
-  @keyframes search-spin {
-    to {
-      transform: rotate(360deg);
-    }
   }
 
   .clear-btn {

@@ -15,6 +15,7 @@ import {
   IconSelectDropdown,
   type IconSelectOption,
 } from '../ui/IconSelectDropdown';
+import { Spinner } from '../ui/Spinner';
 import styles from './TurnControlTab.module.css';
 
 const SEASON_OPTIONS: IconSelectOption[] = [
@@ -55,6 +56,7 @@ export interface TurnControlTabProps {
   selectedSnapshotIndex?: number | null;
   onSelectSnapshotIndex?: (index: number) => void;
   loading: boolean;
+  loadingAction?: 'rollback' | 'set-turn' | null;
   handleRollback: (event: React.MouseEvent) => void | Promise<void>;
   selectedSeason: string;
   setSelectedSeason: (val: string) => void;
@@ -72,6 +74,7 @@ export const TurnControlTab: React.FC<TurnControlTabProps> = ({
   selectedSnapshotIndex = null,
   onSelectSnapshotIndex,
   loading,
+  loadingAction = null,
   handleRollback,
   selectedSeason,
   setSelectedSeason,
@@ -141,8 +144,14 @@ export const TurnControlTab: React.FC<TurnControlTabProps> = ({
             }
             onClick={handleRollback}
           >
-            <RotateCcw size={15} />
-            <span>Revert</span>
+            {loadingAction === 'rollback' ? (
+              <Spinner size={15} />
+            ) : (
+              <RotateCcw size={15} />
+            )}
+            <span>
+              {loadingAction === 'rollback' ? 'Reverting…' : 'Revert'}
+            </span>
           </Button>
         </div>
       </div>
@@ -248,8 +257,12 @@ export const TurnControlTab: React.FC<TurnControlTabProps> = ({
             disabled={loading}
             onClick={handleSetTurn}
           >
-            <Check size={14} />
-            <span>Apply</span>
+            {loadingAction === 'set-turn' ? (
+              <Spinner size={14} />
+            ) : (
+              <Check size={14} />
+            )}
+            <span>{loadingAction === 'set-turn' ? 'Applying…' : 'Apply'}</span>
           </Button>
         </div>
       </div>

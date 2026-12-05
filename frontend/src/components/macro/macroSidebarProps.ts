@@ -1,4 +1,5 @@
 import type React from 'react';
+import type { OrderPendingState } from '../../hooks/useMatchActions';
 import type { SpectatorControls } from '../../hooks/useSpectate';
 import type {
   GameParticipant,
@@ -59,6 +60,8 @@ export interface MacroSidebarProps {
   onUnfinalizeClick: () => void;
   onSimulatePreMoves?: () => void;
   onAdjudicateTurn: () => void;
+  /** In-flight flags for Clear All, Finalize/Unfinalize, and Resolve Phase. */
+  orderPending?: OrderPendingState;
   onLoadScenario?: (scenarioId: string) => void;
   onSaveSandboxClick?: () => void;
   surrenderedPowers?: Power[];

@@ -28,6 +28,7 @@ export interface ToolsSidebarProps {
   onChangeShowAllMoves?: (showAll: boolean) => void;
   // Sandbox & Hypothetical Mode
   sandboxMode: boolean;
+  togglingSandbox?: boolean;
   viewingHistory?: boolean;
   /** Absent while watching without a seat: Hypothetical Mode needs a seat. */
   onToggleSandboxMode?: () => void;

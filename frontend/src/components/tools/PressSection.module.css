@@ -80,6 +80,13 @@
     text-align: center;
   }
 
+  .empty-text[data-loading="true"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
   .message-wrap {
     display: flex;
     flex-direction: column;

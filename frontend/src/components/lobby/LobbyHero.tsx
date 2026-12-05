@@ -2,10 +2,12 @@ import { Compass, Crown, FlaskConical, LogIn, Sparkles } from 'lucide-react';
 import type React from 'react';
 import type { AuthUser } from '../../types/diplomacy';
 import { Button } from '../ui/Button';
+import { Spinner } from '../ui/Spinner';
 import styles from './LobbyHero.module.css';
 
 export interface LobbyHeroProps {
   user: AuthUser | null;
+  enteringSandbox?: boolean;
   onEnterSandbox: () => void;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
 }
@@ -13,6 +15,7 @@ export interface LobbyHeroProps {
 /** The banner at the top of the lobby: the Solo Sandbox button and the two mode cards. */
 export const LobbyHero: React.FC<LobbyHeroProps> = ({
   user,
+  enteringSandbox = false,
   onEnterSandbox,
   onOpenAuth,
 }) => {
@@ -49,11 +52,20 @@ export const LobbyHero: React.FC<LobbyHeroProps> = ({
             variant="primary"
             data-testid="btn-enter-sandbox"
             className={styles.lobbyPrimaryCta}
+            disabled={enteringSandbox}
             onClick={onEnterSandbox}
           >
-            <FlaskConical size={18} />
+            {enteringSandbox ? (
+              <Spinner size={18} />
+            ) : (
+              <FlaskConical size={18} />
+            )}
             <span>
-              {user ? 'Launch Solo Sandbox' : 'Launch Solo Sandbox (Guest)'}
+              {enteringSandbox
+                ? 'Launching Solo Sandbox...'
+                : user
+                  ? 'Launch Solo Sandbox'
+                  : 'Launch Solo Sandbox (Guest)'}
             </span>
           </Button>
 

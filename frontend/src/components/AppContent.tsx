@@ -217,6 +217,7 @@ export function AppContent({
       setHighlightedProvinces={setHighlightedProvinces}
       simulationResult={simulationResult}
       sandboxMode={sandbox.sandboxMode}
+      togglingSandbox={sandbox.togglingSandbox}
       sandboxGameId={sandbox.sandboxGameId}
       showSimulationOverlay={sandbox.showSimulationOverlay}
       setShowSimulationOverlay={sandbox.setShowSimulationOverlay}
@@ -234,6 +235,7 @@ export function AppContent({
       handleFinalizeClick={matchActions.handleFinalizeClick}
       handleUnfinalizeClick={matchActions.handleUnfinalizeClick}
       handleAdjudicateTurn={matchActions.handleAdjudicateTurn}
+      orderPending={matchActions.orderPending}
       postTimerAction={matchActions.postTimerAction}
       handleTimerExpired={matchActions.handleTimerExpired}
       handleSelectPower={spectate.handleSelectPower}

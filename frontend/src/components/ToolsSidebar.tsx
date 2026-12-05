@@ -36,6 +36,7 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
   showAllMoves,
   onChangeShowAllMoves,
   sandboxMode,
+  togglingSandbox = false,
   viewingHistory = false,
   onToggleSandboxMode,
   onClearForeignPreMoves,
@@ -172,6 +173,7 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
             {onToggleSandboxMode && (
               <SandboxToolsSection
                 sandboxMode={sandboxMode}
+                togglingSandbox={togglingSandbox}
                 onToggleSandboxMode={onToggleSandboxMode}
                 onClearForeignPreMoves={onClearForeignPreMoves}
                 foreignModifiedOrdersCount={foreignModifiedOrdersCount}

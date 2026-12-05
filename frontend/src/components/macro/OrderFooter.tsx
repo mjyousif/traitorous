@@ -9,9 +9,11 @@ import {
 } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import type { OrderPendingState } from '../../hooks/useMatchActions';
 import type { PowerMeta } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
+import { Spinner } from '../ui/Spinner';
 import styles from './OrderFooter.module.css';
 
 /**
@@ -23,11 +25,13 @@ import styles from './OrderFooter.module.css';
 export const ClearAllButton: React.FC<{
   onClearAllOrders: () => void;
   compact?: boolean;
+  clearing?: boolean;
   confirming?: boolean;
   onConfirmingChange?: (confirming: boolean) => void;
 }> = ({
   onClearAllOrders,
   compact = false,
+  clearing = false,
   confirming: controlledConfirming,
   onConfirmingChange,
 }) => {
@@ -59,11 +63,16 @@ export const ClearAllButton: React.FC<{
         className={cx(styles.quickActionBtn, styles.clearAllBtn)}
         data-testid="btn-clear-all"
         data-compact={compact ? 'true' : undefined}
-        aria-label="Clear all orders"
+        aria-label={clearing ? 'Clearing orders' : 'Clear all orders'}
         title="Clear all orders and return every unit to its default"
+        disabled={clearing}
         onClick={() => swap(true)}
       >
-        <Eraser size={compact ? 13 : 14} aria-hidden="true" />
+        {clearing ? (
+          <Spinner size={compact ? 13 : 14} />
+        ) : (
+          <Eraser size={compact ? 13 : 14} aria-hidden="true" />
+        )}
       </button>
     );
   }
@@ -152,6 +161,7 @@ interface OrderFooterProps {
   showConsensusCard?: boolean;
   /** Phone sheet peek uses shorter button labels to fit on one row. */
   compactLabels?: boolean;
+  orderPending?: OrderPendingState;
   onFinalizeClick: () => void;
   onUnfinalizeClick: () => void;
   onAdjudicateTurn: () => void;
@@ -174,10 +184,13 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
   consensusInfo,
   showConsensusCard = true,
   compactLabels = false,
+  orderPending,
   onFinalizeClick,
   onUnfinalizeClick,
   onAdjudicateTurn,
 }) => {
+  const finalizing = Boolean(orderPending?.finalizing);
+  const adjudicating = Boolean(orderPending?.adjudicating);
   const warningText = compactLabels
     ? `Finalize (${blockingIssueCount} Warning${blockingIssueCount > 1 ? 's' : ''})`
     : `Finalize ${powerMeta.shortName} (${blockingIssueCount} Warning${blockingIssueCount > 1 ? 's' : ''})`;
@@ -187,13 +200,17 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
   const unfinalizeText = 'Orders Finalized';
   const resolveText = gameOver
     ? 'Game Over'
-    : compactLabels
-      ? 'Resolve'
-      : isAdjustmentPhase
-        ? 'Resolve Adjustments & Advance'
-        : isRetreatPhase
-          ? 'Resolve Retreats & Advance'
-          : 'Resolve Phase';
+    : adjudicating
+      ? compactLabels
+        ? 'Resolving…'
+        : 'Resolving Phase…'
+      : compactLabels
+        ? 'Resolve'
+        : isAdjustmentPhase
+          ? 'Resolve Adjustments & Advance'
+          : isRetreatPhase
+            ? 'Resolve Retreats & Advance'
+            : 'Resolve Phase';
 
   return (
     <>
@@ -201,12 +218,17 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
         <button
           type="button"
           data-testid="btn-finalize-orders"
-          disabled={isSurrendered}
+          disabled={isSurrendered || finalizing}
           data-warning={blockingIssueCount > 0 ? 'true' : undefined}
           className={styles.finalizePrimaryBtn}
           onClick={onFinalizeClick}
         >
-          {blockingIssueCount > 0 ? (
+          {finalizing ? (
+            <>
+              <Spinner size={15} />
+              <span>Finalizing…</span>
+            </>
+          ) : blockingIssueCount > 0 ? (
             <>
               <AlertTriangle size={15} />
               <span>{warningText}</span>
@@ -222,12 +244,12 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
         <button
           type="button"
           data-testid="btn-unfinalize-orders"
-          disabled={isSurrendered}
+          disabled={isSurrendered || finalizing}
           className={styles.unfinalizeBtn}
           onClick={onUnfinalizeClick}
         >
-          <Unlock size={15} />
-          <span>{unfinalizeText}</span>
+          {finalizing ? <Spinner size={15} /> : <Unlock size={15} />}
+          <span>{finalizing ? 'Unlocking…' : unfinalizeText}</span>
         </button>
       )}
 
@@ -238,9 +260,9 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
           className={styles.adjudicateTurnBtn}
           title="Execute turn adjudication and advance to the next season"
           onClick={onAdjudicateTurn}
-          disabled={gameOver}
+          disabled={gameOver || adjudicating}
         >
-          <Play size={14} />
+          {adjudicating ? <Spinner size={14} /> : <Play size={14} />}
           <span>{resolveText}</span>
         </button>
       ) : (

@@ -6,6 +6,7 @@ import type { AuthUser } from '../../types/diplomacy';
 import { Modal, ModalCloseButton } from '../modal/Modal';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
+import { Spinner } from '../ui/Spinner';
 import styles from './AccountModal.module.css';
 import authStyles from './AuthModal.module.css';
 
@@ -151,7 +152,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           className={authStyles.authSubmitBtn}
           disabled={submitting}
         >
-          <UserIcon size={15} />
+          {submitting ? <Spinner size={15} /> : <UserIcon size={15} />}
           <span>{submitting ? 'Saving...' : 'Set Username'}</span>
         </Button>
       </form>

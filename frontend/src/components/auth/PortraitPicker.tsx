@@ -10,6 +10,7 @@ import {
 import { loadOwnAvatarUrl, saveAccountPortrait } from '../../lib/portraits';
 import { cx } from '../../utils/cx';
 import { Button } from '../ui/Button';
+import { Spinner } from '../ui/Spinner';
 import styles from './PortraitPicker.module.css';
 
 interface PortraitPickerProps {
@@ -26,7 +27,8 @@ export const PortraitPicker: React.FC<PortraitPickerProps> = ({
   const isControlled = controlledId !== undefined;
   const [uncontrolledId, setUncontrolledId] = useState<string | null>(null);
   const [countryFilter, setCountryFilter] = useState<string>('ALL');
-  const [saving, setSaving] = useState(false);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const saving = savingId !== null;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,10 +53,10 @@ export const PortraitPicker: React.FC<PortraitPickerProps> = ({
     : null;
 
   const choose = async (id: string | null, label: string) => {
-    setSaving(true);
+    setSavingId(id ?? '__clear__');
     setError(null);
     const res = await saveAccountPortrait(id);
-    setSaving(false);
+    setSavingId(null);
     if (res.error) {
       setError(res.error);
       return;
@@ -88,8 +90,14 @@ export const PortraitPicker: React.FC<PortraitPickerProps> = ({
             onClick={() => choose(null, '')}
             data-testid="portrait-clear"
           >
-            <ImageOff size={13} aria-hidden="true" />
-            <span>Remove Portrait</span>
+            {savingId === '__clear__' ? (
+              <Spinner size={13} />
+            ) : (
+              <ImageOff size={13} aria-hidden="true" />
+            )}
+            <span>
+              {savingId === '__clear__' ? 'Removing...' : 'Remove Portrait'}
+            </span>
           </Button>
         )}
       </div>
@@ -154,12 +162,16 @@ export const PortraitPicker: React.FC<PortraitPickerProps> = ({
                         loading="lazy"
                         className={styles.img}
                       />
-                      {isSelected && (
+                      {(isSelected || savingId === p.id) && (
                         <span
                           className={styles.selectedBadge}
                           aria-hidden="true"
                         >
-                          <Check size={12} strokeWidth={3} />
+                          {savingId === p.id ? (
+                            <Spinner size={12} />
+                          ) : (
+                            <Check size={12} strokeWidth={3} />
+                          )}
                         </span>
                       )}
                     </div>
