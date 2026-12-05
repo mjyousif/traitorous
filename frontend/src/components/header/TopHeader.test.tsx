@@ -397,7 +397,9 @@ describe('TopHeader: Game Settings and Account dropdowns', () => {
     expect(
       screen.queryByTestId('game-settings-trigger'),
     ).not.toBeInTheDocument();
-    await userEvent.click(screen.getByTestId('navbar-search-trigger'));
+    const trigger = screen.getByTestId('navbar-search-trigger');
+    expect(trigger).not.toHaveTextContent(/ctrl|⌘/i);
+    await userEvent.click(trigger);
     expect(onOpenSearch).toHaveBeenCalledTimes(1);
   });
 });

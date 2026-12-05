@@ -13,7 +13,7 @@ Traitorous provides a unified global search command palette (`Cmd+K` / `Ctrl+K` 
 
 ## 1. Global Search (`Cmd+K` / Navbar)
 
-- **Triggers**: Pressing `Cmd+K` (macOS) or `Ctrl+K` (Windows/Linux) from any screen, or clicking the search trigger button in the desktop (`TopHeader`) or compact phone (`CompactTopBar`) navbar.
+- **Triggers**: Pressing `Cmd+K` (macOS) or `Ctrl+K` (Windows/Linux), or clicking the search trigger button in the desktop (`TopHeader`) or compact phone (`CompactTopBar`) navbar. Search is offered only off the board (the lobby, profiles, settings): in a game or sandbox the button is hidden and the shortcut does nothing. The button shows no shortcut hint.
 - **Scoped Filter Chips**: `[ All ]`, `[ Games ]`, and `[ Users ]` (plus an extensible `[ Maps ]` slot gated behind `ENABLE_MAPS_SEARCH` until custom map packs launch).
 - **Debounced Instant Results & Cancellation**: `useGlobalSearch` debounces queries by 250ms and cancels superseded in-flight requests with `AbortController`.
 - **Keyboard Navigation**: `ArrowUp` / `ArrowDown` step across grouped results, `Enter` opens the highlighted item, and `Escape` closes the dialog.
