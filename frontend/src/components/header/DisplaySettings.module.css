@@ -169,6 +169,21 @@
     padding-left: 24px;
   }
 
+  .nested-options {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 2px 0 4px;
+    padding-left: 24px;
+  }
+
+  .nested-options-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+  }
+
   .dropdown-preview-wrap {
     display: inline-flex;
     flex: none;
@@ -247,6 +262,10 @@
   :global([data-layout="compact"]) .zoom-dropdown-wrap {
     max-width: 100%;
     padding-left: 0;
+  }
+
+  :global([data-layout="compact"]) .nested-options {
+    padding-left: 20px;
   }
 
   :global([data-layout="compact"]) .native-control-row {

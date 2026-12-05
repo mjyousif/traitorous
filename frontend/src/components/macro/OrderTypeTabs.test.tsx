@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { A_BRE, F_ENG, MACRO_PROVINCES } from '../../test/macroFixtures';
 import { orderFor, unitAt } from '../../test/mapFixtures';
 import { OrderTypeTabs } from './OrderTypeTabs';
+import { OrderButtonsContext } from './orderButtonsContext';
 
 const tabs = (over: Partial<Parameters<typeof OrderTypeTabs>[0]> = {}) => {
   const handleOrderTypeChange = vi.fn();
@@ -61,6 +62,65 @@ describe('OrderTypeTabs in a movement phase', () => {
     expect(handleOrderTypeChange).toHaveBeenCalledWith(F_ENG, 'CONVOY');
     fireEvent.click(screen.getByTestId('btn-order-type-MOVE'));
     expect(handleOrderTypeChange).toHaveBeenLastCalledWith(F_ENG, 'MOVE');
+  });
+});
+
+describe('OrderTypeTabs compact buttons', () => {
+  const lettered = (over: Partial<Parameters<typeof OrderTypeTabs>[0]>) =>
+    render(
+      <OrderButtonsContext.Provider value="letters">
+        <OrderTypeTabs
+          unit={A_BRE}
+          order={undefined}
+          provinces={MACRO_PROVINCES}
+          validRetreats={[]}
+          isDisbanding={false}
+          isRetreatPhase={false}
+          isAdjustmentPhase={false}
+          buildCount={0}
+          compact
+          handleOrderTypeChange={vi.fn()}
+          {...over}
+        />
+      </OrderButtonsContext.Provider>,
+    ).container;
+
+  it('show symbols by default, named for screen readers', () => {
+    const { container } = tabs({ unit: F_ENG, compact: true });
+    expect(names(container)).toEqual(['', '', '', '']);
+    expect(container.querySelectorAll('button svg')).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'Support' })).toBeEnabled();
+  });
+
+  it('show H, M, S and C when the player picks letters (#514)', () => {
+    const container = lettered({ unit: F_ENG });
+    expect(names(container)).toEqual(['H', 'M', 'S', 'C']);
+    expect(container.querySelectorAll('button svg')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Convoy' })).toHaveTextContent(
+      'C',
+    );
+  });
+
+  it('keep the disabled C for an army, as the symbol row does', () => {
+    const c = screen.getByTestId.bind(screen);
+    lettered({});
+    expect(c('btn-order-type-CONVOY')).toBeDisabled();
+    expect(c('btn-order-type-CONVOY')).toHaveTextContent('C');
+  });
+
+  it('show R and D for a dislodged unit', () => {
+    const dislodged = unitAt('FRANCE', 'A', 'PAR', { is_dislodged: true });
+    const container = lettered({
+      unit: dislodged,
+      isRetreatPhase: true,
+      validRetreats: [{ province: 'BUR', coasts: [] }],
+    });
+    expect(names(container)).toEqual(['R', 'D']);
+  });
+
+  it('leave the full cards with their icon and word', () => {
+    const container = lettered({ compact: false });
+    expect(names(container)).toEqual(['Hold', 'Move', 'Support']);
   });
 });
 

@@ -58,7 +58,7 @@ A suggestion is held the same way (`lib/suggestionStore.ts`): a draft being writ
 
 ## Display Preferences (`useDisplayPrefs`)
 
-`hooks/useDisplayPrefs.ts` holds each player's choice of piece style and marks, spacing, territory names (full or abbreviated, see [Territory Names](../features/territory-names.md)) and the turn chime. It never touches game state or the FastAPI backend, because it only changes what that player sees.
+`hooks/useDisplayPrefs.ts` holds each player's choice of piece style and marks, spacing, the compact order buttons (symbols or letters), territory names (full or abbreviated, see [Territory Names](../features/territory-names.md)) and the turn chime. It never touches game state or the FastAPI backend, because it only changes what that player sees.
 
 | Situation | What happens |
 | :--- | :--- |

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_DISPLAY_PREFS } from '../../utils/displayPrefs';
@@ -120,6 +120,31 @@ describe('DisplaySettingsModal', () => {
       screen.getByRole('checkbox', { name: /Turn & vote chime/i }),
     );
     expect(props.onChange).toHaveBeenCalledWith({ soundNotifications: false });
+  });
+
+  it('hides the order buttons choice unless Compact spacing is selected (#530)', () => {
+    renderModal();
+    expect(
+      screen.queryByRole('radiogroup', { name: 'Compact order buttons' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('radio', { name: /^Letters/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('switches the compact order buttons between symbols and letters under Compact spacing (#514)', async () => {
+    const { props } = renderModal({
+      prefs: { ...DEFAULT_DISPLAY_PREFS, uiSpacing: 'compact' },
+    });
+    const group = screen.getByRole('radiogroup', {
+      name: 'Compact order buttons',
+    });
+    const symbols = within(group).getByRole('radio', { name: /^Symbols/ });
+    const letters = within(group).getByRole('radio', { name: /^Letters/ });
+    expect(symbols).toBeChecked();
+    expect(letters).not.toBeChecked();
+    await userEvent.click(letters);
+    expect(props.onChange).toHaveBeenCalledWith({ orderButtons: 'letters' });
   });
 
   it('updates Board Appearance preferences (piece style dropdown, unit marks dropdown, territory names)', async () => {

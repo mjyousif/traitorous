@@ -8,6 +8,7 @@ import type {
 } from '../../types/diplomacy';
 import { isChosenDisband } from '../../utils/orderHelpers';
 import styles from './OrderTypeTabs.module.css';
+import { useOrderButtons } from './orderButtonsContext';
 
 interface OrderTypeTabsProps {
   unit: Unit;
@@ -50,6 +51,8 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
   compact = false,
   handleOrderTypeChange,
 }) => {
+  // The compact buttons show letters (H, M, S, C, R, D) when the player picks them in Display Settings
+  const letters = useOrderButtons() === 'letters';
   if (isRetreatPhase) {
     if (!unit.is_dislodged) return null;
     return (
@@ -80,7 +83,11 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
             onClick={() => handleOrderTypeChange(unit, 'RETREAT')}
           >
             {compact ? (
-              <MoveRight size={12} aria-hidden="true" />
+              letters ? (
+                'R'
+              ) : (
+                <MoveRight size={12} aria-hidden="true" />
+              )
             ) : (
               <>
                 <MoveRight size={11} /> Retreat
@@ -109,7 +116,11 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
           onClick={() => handleOrderTypeChange(unit, 'DISBAND')}
         >
           {compact ? (
-            <Trash2 size={12} aria-hidden="true" />
+            letters ? (
+              'D'
+            ) : (
+              <Trash2 size={12} aria-hidden="true" />
+            )
           ) : (
             <>
               <Trash2 size={11} /> Disband
@@ -208,7 +219,11 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
             onClick={() => handleOrderTypeChange(unit, oType)}
           >
             {compact ? (
-              <Icon size={12} aria-hidden="true" />
+              letters ? (
+                oType[0]
+              ) : (
+                <Icon size={12} aria-hidden="true" />
+              )
             ) : (
               <>
                 <Icon size={11} aria-hidden="true" />
