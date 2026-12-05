@@ -15,7 +15,7 @@ import type {
 } from '../types/diplomacy';
 import { initialProfileUsername } from '../utils/gameRoute';
 import { myPowerIn } from '../utils/heroGame';
-import type { ViewMode } from '../utils/viewMode';
+import { isBoardView, type ViewMode } from '../utils/viewMode';
 import type { PasscodeRequest } from './useGameRoute';
 
 export interface SearchAndProfileOptions {
@@ -32,10 +32,11 @@ export interface SearchAndProfileOptions {
 }
 
 /**
- * Coordinates the global search modal (`Cmd+K` / `Ctrl+K`), navigation to `/profile` and
+ * Coordinates the global search modal (`Cmd+K` / `Ctrl+K`, off the board only), navigation to `/profile` and
  * `/users/:username`, and opening games from search hits or profile history.
  */
 export function useSearchAndProfile({
+  viewMode,
   setViewMode,
   authUser,
   matchPasscodes,
@@ -56,7 +57,11 @@ export function useSearchAndProfile({
   const [pendingHostDialog, setPendingHostDialog] = useState(false);
 
   const openSearchRef = useRef(() => {});
-  openSearchRef.current = () => setSearchModalOpen((open) => !open);
+  // Search lives off the board: in a game or sandbox the shortcut does nothing.
+  const onBoard = isBoardView(viewMode);
+  openSearchRef.current = () => {
+    if (!onBoard) setSearchModalOpen((open) => !open);
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

@@ -334,7 +334,11 @@ export function App() {
         onSelectHistoryTurn={adminActions.showPastTurn}
         onStepHistoryTurn={adminActions.stepPastTurn}
         onOpenGameOverModal={gameOver.openGameOverModal}
-        onOpenSearch={() => searchProfile.setSearchModalOpen(true)}
+        onOpenSearch={
+          isBoardView(viewMode)
+            ? undefined
+            : () => searchProfile.setSearchModalOpen(true)
+        }
         onOpenProfile={() => void searchProfile.openProfile(null)}
         onOpenStudio={
           mapStudioEnabled ? () => void studioNav.openStudio(null) : undefined

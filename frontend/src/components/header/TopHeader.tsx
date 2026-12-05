@@ -108,9 +108,6 @@ export function TopHeader({
   onReturnToStudio,
 }: TopHeaderProps) {
   const inGame = isBoardView(viewMode);
-  const isMac =
-    typeof navigator !== 'undefined' &&
-    /mac/i.test(navigator.platform || navigator.userAgent);
 
   return (
     <header className={styles.imperialTopHeader}>
@@ -174,16 +171,12 @@ export function TopHeader({
             type="button"
             data-testid="navbar-search-trigger"
             className={styles.searchTrigger}
-            data-compact-bar={String(inGame)}
             onClick={onOpenSearch}
             aria-label="Search games and players"
-            title="Search games and players (Ctrl+K / Cmd+K)"
+            title="Search games and players"
           >
             <Search size={14} aria-hidden="true" />
             <span className={styles.searchTriggerLabel}>Search…</span>
-            <kbd className={styles.searchShortcut}>
-              {isMac ? '⌘K' : 'Ctrl K'}
-            </kbd>
           </button>
         )}
         {inGame && (
