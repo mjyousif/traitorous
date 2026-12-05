@@ -108,6 +108,7 @@ class FakeSupabase:
                         "surrendered": is_surr,
                         "surrendered_at": seat["surrendered_at"] or (now_iso if is_surr else None),
                         "game_over_seen_at": seat["game_over_seen_at"],
+                        "hidden_at": seat["hidden_at"],
                         "is_finalized": bool(seat["is_finalized"]),
                     }
                 )
@@ -115,6 +116,7 @@ class FakeSupabase:
                 active["surrendered"] = is_surr
                 active["surrendered_at"] = seat["surrendered_at"] or active["surrendered_at"]
                 active["game_over_seen_at"] = seat["game_over_seen_at"]
+                active["hidden_at"] = seat["hidden_at"]
                 active["is_finalized"] = bool(seat["is_finalized"])
                 active["guest_display_name"] = seat["guest_display_name"]
 

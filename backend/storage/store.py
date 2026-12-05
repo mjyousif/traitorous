@@ -92,6 +92,7 @@ def _participants_signature(
             bool(part.surrendered),
             part.surrendered_at,
             part.game_over_seen_at,
+            part.hidden_at,
             pwr in finalized,
         )
         for pwr, part in sorted(summary.participants.items())

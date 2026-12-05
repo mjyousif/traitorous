@@ -35,14 +35,22 @@ def public_summaries() -> list[MultiplayerGameSummary]:
 
 
 def summaries_for_user(user_id: str) -> list[MultiplayerGameSummary]:
-    """Every game the user holds a seat in or owns, private ones and saved sandboxes included."""
+    """Every game the user holds a seat in or owns, private ones and saved sandboxes included.
+
+    A finished game the user has left (every seat of theirs `hidden_at`) is not listed.
+    """
     return [
         s
         for gid, s in GAME_SUMMARIES.items()
-        if gid != DEFAULT_GAME_ID
-        and not s.is_draft
-        and (s.creator_id == user_id or any(p.user_id == user_id for p in s.participants.values()))
+        if gid != DEFAULT_GAME_ID and not s.is_draft and _listed_for(s, user_id)
     ]
+
+
+def _listed_for(summary: MultiplayerGameSummary, user_id: str) -> bool:
+    seats = [p for p in summary.participants.values() if p.user_id == user_id]
+    if seats:
+        return any(p.hidden_at is None for p in seats)
+    return summary.creator_id == user_id
 
 
 def open_powers(summary: MultiplayerGameSummary) -> list[PowerId]:

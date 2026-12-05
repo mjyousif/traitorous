@@ -208,6 +208,9 @@ class GameParticipant(BaseModel):
     surrendered: bool = False
     surrendered_at: str | None = None
     game_over_seen_at: str | None = None
+    # Set when the player leaves a finished game: it leaves their "My games" but the seat stays,
+    # so the game keeps counting in their history and career stats.
+    hidden_at: str | None = None
 
 
 class PreviewUnit(BaseModel):
