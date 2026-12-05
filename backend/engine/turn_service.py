@@ -24,6 +24,7 @@ from engine.phase_timer import (
 from engine.topology.registry import get_topology
 from fastapi import BackgroundTasks
 from storage import store
+from storage.completed_stats import record_completion
 from storage.phases import append_resolved_phase
 from storage.store import (
     GAME_SUMMARIES,
@@ -183,6 +184,8 @@ async def _resolve_phase(game: GameState, admin_entry: AdminActionLogEntry | Non
             summary.status = "completed"
             if not summary.completed_at:
                 summary.completed_at = datetime.now(timezone.utc).isoformat()
+        # Stored once, from the same pass that fills the War Ledger (best effort).
+        await record_completion(game)
     if game.timer:
         start_phase_clock(game, timer_players(game), time.time())
     if summary := GAME_SUMMARIES.get(gid):

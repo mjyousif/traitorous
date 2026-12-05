@@ -239,15 +239,15 @@ def test_history_and_stats_keep_full_35_turn_campaign_without_30_phase_cap():
 def test_history_stats_cache_hits_and_invalidates_on_turn_advance(monkeypatch):
     from unittest.mock import MagicMock
 
-    import api.history as history_api
+    import storage.completed_stats as completed_stats
 
     game_id = _seated_game()
     _finalize(game_id, "FRANCE")
     _finalize(game_id, "GERMANY")
 
-    real_compute = history_api.compute_full_ledger
+    real_compute = completed_stats.compute_ledger_and_facts
     spy = MagicMock(side_effect=real_compute)
-    monkeypatch.setattr(history_api, "compute_full_ledger", spy)
+    monkeypatch.setattr(completed_stats, "compute_ledger_and_facts", spy)
 
     first = client.get(f"/api/history/stats?game_id={game_id}")
     second = client.get(f"/api/history/stats?game_id={game_id}")

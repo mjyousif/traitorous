@@ -11,7 +11,9 @@ grant select, insert, update, delete on
   public.press_thread_members,
   public.press_messages,
   public.press_read_cursors,
-  public.map_packs
+  public.map_packs,
+  public.game_results,
+  public.game_power_results
 to anon, authenticated;
 
 do $$
@@ -857,5 +859,145 @@ begin
   if idx_count <> 4 then
     raise exception 'Expected all 4 search/profile indexes to exist, found %', idx_count;
   end if;
+end
+$$;
+
+-- 12. Verify game_results / game_power_results and record_game_result after double replay (#492).
+\i supabase/migrations/20261206000000_game_results.sql
+\i supabase/migrations/20261206000000_game_results.sql
+
+do $$
+declare
+  v_game uuid;
+  v_first bigint;
+  v_second bigint;
+  parent_count integer;
+  child_count integer;
+  kept_game uuid;
+  powers jsonb;
+  result jsonb;
+  seen integer;
+  unindexed integer;
+begin
+  delete from public.game_results where room_code = 'mig_results_game';
+  delete from public.multiplayer_games where room_code = 'mig_results_game';
+
+  insert into public.multiplayer_games (room_code, name, game_type, status, game_state)
+  values ('mig_results_game', 'Results Match', 'PUBLIC', 'completed', '{}'::jsonb)
+  returning id into v_game;
+
+  select jsonb_agg(jsonb_build_object(
+    'power', p,
+    'outcome', case when p = 'FRANCE' then 'solo' else 'survived' end,
+    'seated', p in ('FRANCE', 'GERMANY'),
+    'final_scs', case when p = 'FRANCE' then 18 else 2 end,
+    'peak_scs', case when p = 'FRANCE' then 18 else 4 end,
+    'opening_orders', case when p = 'FRANCE' then 'A MAR - SPA;A PAR - BUR;F BRE - MAO' else '' end,
+    'move_counts', jsonb_build_object('S|A PAR - BUR', 1),
+    'support_to', '{}'::jsonb,
+    'attacks_on', jsonb_build_object('GERMANY', 2)
+  ))
+  into powers
+  from unnest(array['AUSTRIA', 'ENGLAND', 'FRANCE', 'GERMANY', 'ITALY', 'RUSSIA', 'TURKEY']) as p;
+
+  result := jsonb_build_object(
+    'room_code', 'mig_results_game',
+    'map_id', 'europe_1901',
+    'is_private', false,
+    'outcome', 'solo',
+    'winner', 'FRANCE',
+    'seat_count', 2,
+    'phase_count', 30,
+    'movement_turns', 14,
+    'start_year', 1901,
+    'end_year', 1907,
+    'end_season', 'Fall',
+    'completed_at', '2026-12-05T12:00:00+00:00',
+    'record_version', 1,
+    'province_stats', jsonb_build_object('BUR', jsonb_build_array(3, 1, 0)),
+    'ledger', jsonb_build_object('game_id', 'mig_results_game', 'powers', jsonb_build_object(
+      'FRANCE', jsonb_build_object('power', 'FRANCE', 'player_name', null)))
+  );
+
+  -- Recording twice replaces the record: one parent, seven children.
+  v_first := public.record_game_result(v_game, result, powers);
+  v_second := public.record_game_result(v_game, result, powers);
+  if v_first is null or v_second is null or v_first = v_second then
+    raise exception 'Expected record_game_result to replace the record, got ids % and %', v_first, v_second;
+  end if;
+
+  select count(*) into parent_count from public.game_results where game_id = v_game;
+  select count(*) into child_count from public.game_power_results where result_id = v_second;
+  if parent_count <> 1 or child_count <> 7 then
+    raise exception 'Expected 1 game_results row and 7 game_power_results rows, got % and %', parent_count, child_count;
+  end if;
+  if exists (select 1 from public.game_power_results where result_id = v_first) then
+    raise exception 'Expected the first record''s power rows to be gone';
+  end if;
+
+  -- A ledger naming a player is refused.
+  begin
+    perform public.record_game_result(
+      v_game,
+      jsonb_set(result, '{ledger,powers,FRANCE,player_name}', '"Real Person"'::jsonb),
+      powers
+    );
+    raise exception 'Expected a ledger with a player name to fail its CHECK constraint';
+  exception when check_violation then null;
+  end;
+
+  -- The authenticated role sees no rows and cannot record.
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  set local role authenticated;
+  select count(*) into seen from public.game_results;
+  if seen <> 0 then
+    raise exception 'Expected RLS to hide game_results from authenticated, saw % rows', seen;
+  end if;
+  select count(*) into seen from public.game_power_results;
+  if seen <> 0 then
+    raise exception 'Expected RLS to hide game_power_results from authenticated, saw % rows', seen;
+  end if;
+  begin
+    perform public.record_game_result(v_game, result, powers);
+    raise exception 'Expected authenticated to be denied record_game_result';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+
+  -- Deleting the game keeps its record, anonymised: game_id becomes NULL, power rows stay.
+  delete from public.multiplayer_games where id = v_game;
+  select game_id into kept_game from public.game_results where id = v_second;
+  if not found then
+    raise exception 'Expected the game_results row to outlive its game';
+  end if;
+  if kept_game is not null then
+    raise exception 'Expected game_id to be set NULL when the game is deleted, got %', kept_game;
+  end if;
+  select count(*) into child_count from public.game_power_results where result_id = v_second;
+  if child_count <> 7 then
+    raise exception 'Expected 7 game_power_results rows after deleting the game, got %', child_count;
+  end if;
+
+  -- Every foreign key on the two tables is covered by an index that leads with its column.
+  select count(*) into unindexed
+  from pg_constraint c
+  where c.contype = 'f'
+    and c.conrelid in ('public.game_results'::regclass, 'public.game_power_results'::regclass)
+    and not exists (
+      select 1 from pg_index i
+      where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1]
+    );
+  if unindexed <> 0 then
+    raise exception 'Expected every game_results / game_power_results foreign key to be indexed, % are not', unindexed;
+  end if;
+
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and tablename = 'game_results' and indexname = 'idx_game_results_map_completed'
+  ) then
+    raise exception 'Expected idx_game_results_map_completed index to exist';
+  end if;
+
+  delete from public.game_results where id = v_second;
 end
 $$;

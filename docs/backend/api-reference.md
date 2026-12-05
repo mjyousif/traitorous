@@ -91,7 +91,7 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/history` | List all resolved phases of the game, oldest first | *None* | `List[TurnHistoryEntry]` |
-| `GET` | `/api/history/stats` | Per-power tactical, diplomatic, and logistics War Ledger derived strictly from resolved history | *None* | `CampaignStatsResponse` |
+| `GET` | `/api/history/stats` | Per-power tactical, diplomatic, and logistics War Ledger derived strictly from resolved history (a won match's is read from its stored stats record) | *None* | `CampaignStatsResponse` |
 | `GET` | `/api/press` | The press (chat) the caller's seat may read, oldest first, plus that seat's per-channel `last_read` cursors (a spectator: the public box alone with `{}`); `?after=<seq>` for newer messages only | *None* | `PressFeed` |
 | `POST` | `/api/press` | Send press from the caller's seat to the public box or a private thread, signed or anonymous | `PressPostRequest` | `PressMessageView` |
 | `POST` | `/api/press/read` | Advance the caller's own per-channel read cursor monotonically and push `press_read` to the same seat's other sockets | `PressReadRequest` | `PressReadResponse` |
@@ -683,6 +683,7 @@ Computes and returns the Campaign Statistics & War Ledger (`CampaignStatsRespons
 
 - **Query Parameters**: `game_id` *(optional)*. Header `X-Passcode` and `Authorization: Bearer <token>` work identically to `GET /api/history`.
 - **Access & Secrecy**: Enforces `require_view_access` (private matches require passcode or seated membership; private sandboxes `sbx_...` return `404`; saved sandboxes are restricted to their owner via `saved_sandbox_guard`). **Never reads or exposes live unresolved turn orders** (`current_state.orders`, `preview`, `issues`, or `unit_options`).
+- **Finished matches**: once a multiplayer match is won, the ledger comes from its stored stats record (`public.game_results.ledger`, anonymous) instead of re-adjudicating every phase; player names and press counts are added per request after the access check. A record that no longer matches the game (`phase_count`, `winner`, `record_version`) is rebuilt and stored again, so this read may write. See [Campaign Statistics](../features/campaign-stats-and-awards.md#stored-record-of-a-finished-game).
 
 #### Response (`CampaignStatsResponse`):
 ```json

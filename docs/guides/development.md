@@ -188,6 +188,12 @@ Map Packs live under `maps/<map_id>/` (defaulting to `maps/europe_1901/`) and ca
   uv run python scripts/seed_maps.py
   ```
   *(Requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; automatically runs on deploy in CI/CD and `scripts/deploy.{ps1,sh}`.)*
+- **Backfill finished games' stats records** (issue #492; idempotent, also re-records rows with an older `record_version`):
+  ```bash
+  uv run python scripts/backfill_game_results.py --dry-run
+  uv run python scripts/backfill_game_results.py
+  ```
+  *(Requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` and the `20261206000000_game_results.sql` migration. Not run on deploy: games are recorded when they are won, and an older finished game is recorded the first time its War Ledger is opened.)*
 - **Runtime overrides**: `MAP_STORE_BACKEND` (`auto` default | `local` | `supabase`), `MAPS_DIR` (local folder override), `MAP_CACHE_TTL_SECONDS` (default `300.0`), and `MAP_ASSETS_BASE_URL` (CDN/GCS public asset root). See [Authoring, Validating & Seeding Custom Map Packs](custom-maps.md).
 
 ---

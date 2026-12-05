@@ -416,3 +416,12 @@ Returned by `GET /api/history/stats` and rendered inside `GameOverModal` (`compo
 - `OpeningPlayed`: A power's first-turn orders and the book openings they follow `{ orders: string[], names: string[] }` (`names` empty = off-book; `orders` empty = no order given).
 - `ProvinceHeat`: How fought-over a province was `{ province, bounces, captures, dislodgements }`.
 - `CampaignStatsResponse`: Top-level payload `{ game_id, turns_resolved, powers, sc_timeline, support_matrix, attack_matrix, awards, openings, hot_provinces }`. `openings` (`Record<Power, OpeningPlayed>`) is empty when the history has no first turn; `hot_provinces` holds up to 8 rows. Both are optional in `types/stats.ts`, since the board-only placeholder shown while the ledger loads has neither.
+
+### Finished-game stats record (`backend/domain/game_record.py`)
+
+Backend only (no TypeScript mirror): written to `public.game_results` / `public.game_power_results` when a multiplayer match is won, and never sent to a client as is.
+
+- `GameRecord`: `{ record_version, room_code, map_id, is_private, outcome ("solo" | "draw"), winner, seat_count, phase_count, movement_turns, start_year, end_year, end_season, completed_at, province_stats, ledger, powers }`. `ledger` is the anonymous `CampaignStatsResponse` (no player names, no press counts); names and press are added when it is read. `province_stats` maps a province to `[bounces, captures, dislodgements]`. `RECORD_VERSION` goes up whenever what a record holds or how it is computed changes, so stale rows can be found and rebuilt.
+- `PowerRecord`: one power's line `{ power, outcome ("solo" | "survived" | "eliminated" | "surrendered"), seated, final_scs, peak_scs, scs_captured, scs_lost, units_built, units_destroyed, enemies_dislodged, supports_given, supports_received, moves_succeeded, moves_bounced, orders_total, orders_explicit, eliminated_year, opening_orders, fall_orders, move_counts, support_to, attacks_on }`.
+- Neither holds a user id, email or display name, so a record can outlive its game.
+- `StoredLedger` (`backend/storage/game_results.py`): what `/api/history/stats` reads back `{ phase_count, winner, record_version, ledger }`; `is_fresh(phase_count, winner)` decides whether it still describes the game.
