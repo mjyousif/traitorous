@@ -4,6 +4,8 @@ import {
   CAMERA_POSITIONS,
   DEFAULT_DISPLAY_PREFS,
   type DisplayPrefs,
+  ORDER_BUTTON_LABELS,
+  ORDER_BUTTONS,
   PIECE_STYLE_LABELS,
   PIECE_STYLES,
   readStoredDisplayPrefs,
@@ -21,6 +23,7 @@ const FLAGS_AND_TANKS: DisplayPrefs = {
   unitMark: 'vehicles',
   uiSpacing: 'normal',
   territoryNames: 'full',
+  orderButtons: 'symbols',
   cameraPosition: 'top-right',
   soundNotifications: true,
 };
@@ -29,6 +32,7 @@ const CLASSIC_LETTERS: DisplayPrefs = {
   unitMark: 'letters',
   uiSpacing: 'compact',
   territoryNames: 'abbreviated',
+  orderButtons: 'letters',
   cameraPosition: 'top-left',
   soundNotifications: false,
 };
@@ -50,6 +54,7 @@ describe('sanitizeDisplayPrefs', () => {
             unitMark,
             uiSpacing,
             territoryNames: 'full',
+            orderButtons: 'symbols',
             cameraPosition: 'top-left',
             soundNotifications: true,
           });
@@ -72,6 +77,7 @@ describe('sanitizeDisplayPrefs', () => {
       unitMark: 'vehicles',
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
+      orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
       cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
     });
@@ -80,6 +86,7 @@ describe('sanitizeDisplayPrefs', () => {
       unitMark: DEFAULT_DISPLAY_PREFS.unitMark,
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
+      orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
       cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
     });
@@ -92,6 +99,17 @@ describe('sanitizeDisplayPrefs', () => {
     expect(
       sanitizeDisplayPrefs({ territoryNames: 'tiny' }).territoryNames,
     ).toBe('full');
+  });
+
+  it('keeps either order button choice and repairs a bad one', () => {
+    for (const mode of ORDER_BUTTONS) {
+      expect(sanitizeDisplayPrefs({ orderButtons: mode }).orderButtons).toBe(
+        mode,
+      );
+    }
+    expect(sanitizeDisplayPrefs({ orderButtons: 'emoji' }).orderButtons).toBe(
+      'symbols',
+    );
   });
 
   it('keeps any camera position choice and repairs a bad one', () => {
@@ -128,6 +146,9 @@ describe('option labels', () => {
     );
     expect(Object.keys(UI_SPACING_LABELS).sort()).toEqual(
       [...UI_SPACINGS].sort(),
+    );
+    expect(Object.keys(ORDER_BUTTON_LABELS).sort()).toEqual(
+      [...ORDER_BUTTONS].sort(),
     );
     expect(Object.keys(CAMERA_POSITION_LABELS).sort()).toEqual(
       [...CAMERA_POSITIONS].sort(),

@@ -122,6 +122,16 @@ describe('DisplaySettingsModal', () => {
     expect(props.onChange).toHaveBeenCalledWith({ soundNotifications: false });
   });
 
+  it('switches the compact order buttons between symbols and letters (#514)', async () => {
+    const { props } = renderModal();
+    const symbols = screen.getByRole('radio', { name: /^Symbols/ });
+    const letters = screen.getByRole('radio', { name: /^Letters/ });
+    expect(symbols).toBeChecked();
+    expect(letters).not.toBeChecked();
+    await userEvent.click(letters);
+    expect(props.onChange).toHaveBeenCalledWith({ orderButtons: 'letters' });
+  });
+
   it('updates Board Appearance preferences (piece style dropdown, unit marks dropdown, territory names)', async () => {
     const { props } = renderModal();
 

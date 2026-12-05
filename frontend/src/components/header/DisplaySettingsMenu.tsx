@@ -11,6 +11,8 @@ import {
   CAMERA_POSITIONS,
   type CameraPosition,
   type DisplayPrefs,
+  ORDER_BUTTON_LABELS,
+  ORDER_BUTTONS,
   PIECE_STYLE_LABELS,
   PIECE_STYLES,
   type PieceStyle,
@@ -276,6 +278,32 @@ export function DisplaySettingsOptions({
               </span>
               <span className={styles.displayOptionName}>
                 {UI_SPACING_LABELS[spacing].name}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className={styles.displaySettingsGroup}>
+        <legend>Compact order buttons</legend>
+        <div className={styles.nativeControlList}>
+          {ORDER_BUTTONS.map((mode) => (
+            <label key={mode} className={styles.nativeControlRow}>
+              <input
+                type="radio"
+                name="display-order-buttons"
+                className={styles.nativeControlInput}
+                checked={prefs.orderButtons === mode}
+                onChange={() => onChange({ orderButtons: mode })}
+                data-testid={`display-order-buttons-${mode}`}
+              />
+              <span className={styles.displayOptionText}>
+                <span className={styles.displayOptionName}>
+                  {ORDER_BUTTON_LABELS[mode].name}
+                </span>
+                <span className={styles.displayOptionDescription}>
+                  {ORDER_BUTTON_LABELS[mode].description}
+                </span>
               </span>
             </label>
           ))}

@@ -360,10 +360,19 @@ A player's own map display choice. It's frontend only, so it has no counterpart 
 ```typescript
 type PieceStyle = 'classic' | 'seated' | 'compact' | 'flags' | 'nameplate';
 type UnitMark = 'icons' | 'vehicles' | 'nato' | 'letters';
+type UiSpacing = 'compact' | 'normal';
+type TerritoryNames = 'full' | 'abbreviated';
+type OrderButtons = 'symbols' | 'letters';
+type CameraPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'hidden';
 
 interface DisplayPrefs {
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
+  uiSpacing: UiSpacing;
+  territoryNames: TerritoryNames;
+  orderButtons: OrderButtons; // compact order rows: icons or H/M/S/C letters
+  cameraPosition: CameraPosition;
+  soundNotifications: boolean;
 }
 ```
 
