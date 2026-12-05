@@ -44,10 +44,10 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
     );
   });
 
-  it('sets every sea name at the Eastern Mediterranean size (#43)', () => {
-    const seaSizes = [...pack.seaIds].map(
-      (id) => pack.style.provinces[id]?.name?.size ?? 0,
-    );
+  it('sets every sea name but Helgoland Bight, Skagerrak and the Gulf of Bothnia at the Eastern Mediterranean size (#43)', () => {
+    const seaSizes = [...pack.seaIds]
+      .filter((id) => !['HEL', 'SKA', 'BOT'].includes(id))
+      .map((id) => pack.style.provinces[id]?.name?.size ?? 0);
     expect(new Set(seaSizes)).toEqual(new Set([10.8]));
   });
 
@@ -56,11 +56,13 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
       x: 572.46,
       y: 648.83,
       angle: -8,
+      size: 8.4,
     });
     expect(pack.style.provinces.SKA.name).toMatchObject({
       x: 630.42,
       y: 533.2,
       angle: -13,
+      size: 9.2,
     });
   });
 
