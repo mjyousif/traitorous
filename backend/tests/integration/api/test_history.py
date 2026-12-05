@@ -245,9 +245,9 @@ def test_history_stats_cache_hits_and_invalidates_on_turn_advance(monkeypatch):
     _finalize(game_id, "FRANCE")
     _finalize(game_id, "GERMANY")
 
-    real_compute = history_api.compute_campaign_stats
+    real_compute = history_api.compute_full_ledger
     spy = MagicMock(side_effect=real_compute)
-    monkeypatch.setattr(history_api, "compute_campaign_stats", spy)
+    monkeypatch.setattr(history_api, "compute_full_ledger", spy)
 
     first = client.get(f"/api/history/stats?game_id={game_id}")
     second = client.get(f"/api/history/stats?game_id={game_id}")

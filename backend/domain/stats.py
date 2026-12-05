@@ -55,6 +55,26 @@ class CampaignAward(BaseModel):
     count: int
 
 
+class OpeningPlayed(BaseModel):
+    """The orders a power gave on the first turn and the book openings they follow.
+
+    `names` is empty for an off-book turn; `orders` is empty when the power gave no order.
+    """
+
+    orders: list[str] = Field(default_factory=list)
+    names: list[str] = Field(default_factory=list)
+
+
+class ProvinceHeat(BaseModel):
+    """How fought-over one province was: bounced moves into it, supply-centre captures, and
+    units dislodged there."""
+
+    province: str
+    bounces: int = 0
+    captures: int = 0
+    dislodgements: int = 0
+
+
 class CampaignStatsResponse(BaseModel):
     """Complete War Ledger payload derived from resolved game history."""
 
@@ -65,3 +85,5 @@ class CampaignStatsResponse(BaseModel):
     support_matrix: dict[PowerId, dict[PowerId, int]] = Field(default_factory=dict)
     attack_matrix: dict[PowerId, dict[PowerId, int]] = Field(default_factory=dict)
     awards: list[CampaignAward] = Field(default_factory=list)
+    openings: dict[PowerId, OpeningPlayed] = Field(default_factory=dict)
+    hot_provinces: list[ProvinceHeat] = Field(default_factory=list)

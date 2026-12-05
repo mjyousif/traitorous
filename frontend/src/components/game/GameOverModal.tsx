@@ -1,4 +1,13 @@
-import { BarChart3, Crown, Eye, Handshake, Home, Table, X } from 'lucide-react';
+import {
+  BarChart3,
+  Crown,
+  Eye,
+  Flame,
+  Handshake,
+  Home,
+  Table,
+  X,
+} from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import { getPowerMeta, useMapPack } from '../../map/mapPackStore';
@@ -19,6 +28,7 @@ import type { ViewMode } from '../../utils/viewMode';
 import { Modal, ModalCloseButton } from '../modal/Modal';
 import { CampaignAwardsRow } from '../stats/CampaignAwardsRow';
 import { DiplomaticSupportMatrix } from '../stats/DiplomaticSupportMatrix';
+import { OpeningsHotSpots } from '../stats/OpeningsHotSpots';
 import { StatsOverviewTable } from '../stats/StatsOverviewTable';
 import { SupplyCenterTimelineChart } from '../stats/SupplyCenterTimelineChart';
 import { useCampaignStats } from '../stats/useCampaignStats';
@@ -42,7 +52,7 @@ export interface GameOverModalProps {
   passcode?: string | null;
 }
 
-type WarLedgerTab = 'overview' | 'timeline' | 'diplomacy';
+type WarLedgerTab = 'overview' | 'timeline' | 'diplomacy' | 'battlefield';
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   isOpen,
@@ -207,6 +217,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 icon: <Handshake size={14} aria-hidden="true" />,
                 testId: 'game-over-tab-diplomacy',
               },
+              {
+                value: 'battlefield',
+                label: 'Openings & Hot Spots',
+                icon: <Flame size={14} aria-hidden="true" />,
+                testId: 'game-over-tab-battlefield',
+              },
             ]}
           />
           <span className={styles.gameOverLedgerMeta}>
@@ -236,6 +252,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               powers={stats.powers}
               supportMatrix={stats.support_matrix}
               attackMatrix={stats.attack_matrix}
+            />
+          )}
+          {activeTab === 'battlefield' && (
+            <OpeningsHotSpots
+              openings={stats.openings}
+              hotProvinces={stats.hot_provinces}
             />
           )}
         </div>

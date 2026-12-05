@@ -476,6 +476,8 @@ export type {
 export type {
   CampaignAward,
   CampaignStatsResponse,
+  OpeningPlayed,
   PowerStats,
+  ProvinceHeat,
   SCTimelinePoint,
 } from './stats';
