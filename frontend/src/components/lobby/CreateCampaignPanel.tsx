@@ -5,6 +5,7 @@ import type { AuthUser, Power } from '../../types/diplomacy';
 import type { MapManifest } from '../../types/mapPack';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
+import { Spinner } from '../ui/Spinner';
 import styles from './LobbyFormCard.module.css';
 import { PowerPicker } from './PowerPicker';
 
@@ -156,7 +157,7 @@ export const CreateCampaignPanel: React.FC<CreateCampaignPanelProps> = ({
         )}
 
         <Button type="submit" variant="primary" disabled={creating}>
-          <PlusCircle size={16} />
+          {creating ? <Spinner size={16} /> : <PlusCircle size={16} />}
           <span>
             {creating
               ? 'Creating Campaign...'

@@ -14,6 +14,7 @@ import {
 } from '../../utils/heroGame';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
+import { Spinner } from '../ui/Spinner';
 import { StatusBadge } from '../ui/StatusBadge';
 import styles from './FeaturedGameHero.module.css';
 import { GameActionsMenu } from './GameActionsMenu';
@@ -25,6 +26,7 @@ export interface FeaturedGameHeroProps {
   game: MultiplayerGameSummary;
   /** The time the deadline is counted from; passed in so tests can fix it. */
   nowMs?: number;
+  entering?: boolean;
   onEnterGame: (game: MultiplayerGameSummary, power: Power) => void;
   onOpenSurrenderModal: (game: MultiplayerGameSummary, power: Power) => void;
 }
@@ -37,6 +39,7 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
   user,
   game,
   nowMs = Date.now(),
+  entering = false,
   onEnterGame,
   onOpenSurrenderModal,
 }) => {
@@ -114,10 +117,11 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
             variant="primary"
             className={styles.enter}
             data-testid="hero-enter-btn"
+            disabled={entering}
             onClick={() => onEnterGame(game, copy.power)}
           >
-            <Play size={15} />
-            <span>{copy.enterLabel}</span>
+            {entering ? <Spinner size={15} /> : <Play size={15} />}
+            <span>{entering ? 'Entering...' : copy.enterLabel}</span>
           </Button>
           <GameActionsMenu
             gameName={game.name}

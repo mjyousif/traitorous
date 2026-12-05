@@ -24,6 +24,7 @@ import { Modal, ModalCloseButton } from '../modal/Modal';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { Spinner } from '../ui/Spinner';
 import styles from './AuthModal.module.css';
 import { useConditionalPasskey } from './useConditionalPasskey';
 
@@ -46,10 +47,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [busyAction, setBusyAction] = useState<
+    'passkey' | 'google' | 'discord' | 'submit' | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
-  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const submitting = busyAction !== null;
+  const passkeyBusy = busyAction === 'passkey';
   const showPasskeys = passkeysSupported();
 
   const finishPasskeySignIn = (user: AuthUser) => {
@@ -91,7 +95,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     setError(null);
     setInfoMessage(null);
-    setSubmitting(true);
+    setBusyAction('submit');
 
     try {
       if (tab === 'signin') {
@@ -132,7 +136,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }
       }
     } finally {
-      setSubmitting(false);
+      setBusyAction(null);
     }
   };
 
@@ -140,8 +144,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     abortPasskeyAutofill();
     setError(null);
     setInfoMessage(null);
-    setPasskeyBusy(true);
-    setSubmitting(true);
+    setBusyAction('passkey');
     try {
       const res = await signInWithPasskey();
       if (res.user) {
@@ -150,14 +153,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setError(res.error);
       }
     } finally {
-      setSubmitting(false);
-      setPasskeyBusy(false);
+      setBusyAction(null);
     }
   };
 
   const handleOAuth = async (provider: 'google' | 'discord') => {
     setError(null);
-    setSubmitting(true);
+    setBusyAction(provider);
     try {
       const res = await signInWithOAuthProvider(provider);
       if (res.error) {
@@ -166,7 +168,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         onClose();
       }
     } finally {
-      setSubmitting(false);
+      setBusyAction(null);
     }
   };
 
@@ -216,8 +218,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           disabled={submitting}
           data-testid="auth-passkey-signin"
         >
-          <Fingerprint size={15} className={styles.oauthIcon} />
-          Sign in with a passkey
+          {busyAction === 'passkey' ? (
+            <Spinner size={15} className={styles.oauthIcon} />
+          ) : (
+            <Fingerprint size={15} className={styles.oauthIcon} />
+          )}
+          {busyAction === 'passkey'
+            ? 'Waiting for passkey…'
+            : 'Sign in with a passkey'}
         </Button>
       )}
 
@@ -229,8 +237,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           onClick={() => handleOAuth('google')}
           disabled={submitting}
         >
-          <span className={styles.oauthIcon}>G</span>
-          Continue with Google
+          {busyAction === 'google' ? (
+            <Spinner size={14} className={styles.oauthIcon} />
+          ) : (
+            <span className={styles.oauthIcon}>G</span>
+          )}
+          {busyAction === 'google' ? 'Connecting…' : 'Continue with Google'}
         </Button>
         <Button
           variant="secondary"
@@ -238,8 +250,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           onClick={() => handleOAuth('discord')}
           disabled={submitting}
         >
-          <span className={styles.oauthIcon}>◈</span>
-          Continue with Discord
+          {busyAction === 'discord' ? (
+            <Spinner size={14} className={styles.oauthIcon} />
+          ) : (
+            <span className={styles.oauthIcon}>◈</span>
+          )}
+          {busyAction === 'discord' ? 'Connecting…' : 'Continue with Discord'}
         </Button>
       </div>
 
@@ -352,7 +368,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           className={styles.authSubmitBtn}
           disabled={submitting}
         >
-          {submitting
+          {busyAction === 'submit' && <Spinner size={15} />}
+          {busyAction === 'submit'
             ? 'Authenticating...'
             : tab === 'signin'
               ? 'Sign In to Chancellery'

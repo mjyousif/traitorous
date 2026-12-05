@@ -26,6 +26,7 @@ import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { Spinner } from '../ui/Spinner';
 import styles from './GameOverModal.module.css';
 
 export interface GameOverModalProps {
@@ -209,9 +210,14 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             ]}
           />
           <span className={styles.gameOverLedgerMeta}>
-            {loading
-              ? 'Compiling war ledger…'
-              : `${stats.turns_resolved} resolved ${stats.turns_resolved === 1 ? 'phase' : 'phases'}`}
+            {loading ? (
+              <>
+                <Spinner size={13} />
+                <span>Compiling war ledger…</span>
+              </>
+            ) : (
+              `${stats.turns_resolved} resolved ${stats.turns_resolved === 1 ? 'phase' : 'phases'}`
+            )}
           </span>
         </div>
 

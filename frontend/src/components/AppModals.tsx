@@ -32,6 +32,7 @@ export interface AppModalsProps {
   sanityModalOpen: boolean;
   setSanityModalOpen: Dispatch<SetStateAction<boolean>>;
   sanityModalIssues: ValidationIssue[];
+  finalizingOrders?: boolean;
   handleFinalizeClick: (force?: boolean) => void;
   setSelectedUnitId: Dispatch<SetStateAction<string | null>>;
   setHighlightedProvinces: Dispatch<SetStateAction<string[]>>;
@@ -100,6 +101,7 @@ export function AppModals({
   sanityModalOpen,
   setSanityModalOpen,
   sanityModalIssues,
+  finalizingOrders = false,
   handleFinalizeClick,
   setSelectedUnitId,
   setHighlightedProvinces,
@@ -152,6 +154,7 @@ export function AppModals({
         isOpen={sanityModalOpen}
         power={playerPower}
         issues={sanityModalIssues}
+        finalizing={finalizingOrders}
         onClose={() => setSanityModalOpen(false)}
         onInspectIssue={(issue) => {
           setSanityModalOpen(false);

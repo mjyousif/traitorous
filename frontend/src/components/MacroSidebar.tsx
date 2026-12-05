@@ -63,6 +63,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
   onFinalizeClick,
   onUnfinalizeClick,
   onAdjudicateTurn,
+  orderPending,
   participants,
   lobbyStatus,
   collapsed = false,
@@ -199,6 +200,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
       <ClearAllButton
         key={season + phase}
         compact={compactOrders}
+        clearing={orderPending?.clearing}
         confirming={isClearingAll}
         onClearAllOrders={onClearAllOrders}
         onConfirmingChange={setIsClearingAll}
@@ -261,6 +263,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
       isAdjustmentPhase={isAdjustmentPhase}
       isRetreatPhase={isRetreatPhase}
       consensusInfo={consensusInfo}
+      orderPending={orderPending}
       onFinalizeClick={onFinalizeClick}
       onUnfinalizeClick={onUnfinalizeClick}
       onAdjudicateTurn={onAdjudicateTurn}
@@ -417,6 +420,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         onFinalizeClick={onFinalizeClick}
         onUnfinalizeClick={onUnfinalizeClick}
         onAdjudicateTurn={onAdjudicateTurn}
+        orderPending={orderPending}
         onOpenPress={onOpenPress}
         pressToggleRef={pressToggleRef}
       />

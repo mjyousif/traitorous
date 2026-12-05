@@ -20,10 +20,17 @@
 
   .passkeys-hint,
   .passkeys-empty,
+  .passkeys-loading,
   .passkeys-notice {
     margin: 0;
     font-size: 0.76rem;
     color: var(--text-muted);
+  }
+
+  .passkeys-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .passkeys-notice {

@@ -12,12 +12,14 @@ import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power, ValidationIssue } from '../../types/diplomacy';
 import { Modal, ModalCloseButton, ModalFooter } from '../modal/Modal';
 import { Button } from '../ui/Button';
+import { Spinner } from '../ui/Spinner';
 import sanityStyles from './SanityCheckModal.module.css';
 
 interface SanityCheckModalProps {
   isOpen: boolean;
   power: Power;
   issues: ValidationIssue[];
+  finalizing?: boolean;
   onClose: () => void;
   onInspectIssue: (issue: ValidationIssue) => void;
   onConfirmFinalizeAnyway: () => void;
@@ -27,6 +29,7 @@ export const SanityCheckModal: React.FC<SanityCheckModalProps> = ({
   isOpen,
   power,
   issues,
+  finalizing = false,
   onClose,
   onInspectIssue,
   onConfirmFinalizeAnyway,
@@ -143,17 +146,22 @@ export const SanityCheckModal: React.FC<SanityCheckModalProps> = ({
         <Button
           variant="secondary"
           data-testid="btn-sanity-back"
+          disabled={finalizing}
           onClick={onClose}
         >
           Go Back &amp; Revise Orders
         </Button>
         <button
+          type="button"
           className={sanityStyles.sanityForceConfirmBtn}
           data-testid="btn-sanity-force-confirm"
+          disabled={finalizing}
           onClick={onConfirmFinalizeAnyway}
         >
-          <CheckCircle2 size={16} />
-          <span>Yes, I&apos;m Sure — Finalize Anyway</span>
+          {finalizing ? <Spinner size={16} /> : <CheckCircle2 size={16} />}
+          <span>
+            {finalizing ? 'Finalizing…' : "Yes, I'm Sure — Finalize Anyway"}
+          </span>
         </button>
       </ModalFooter>
     </Modal>

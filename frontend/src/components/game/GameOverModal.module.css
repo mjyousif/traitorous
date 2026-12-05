@@ -96,6 +96,9 @@
   }
 
   .game-over-ledger-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-size: 0.74rem;
     color: var(--text-muted);
     font-weight: 600;

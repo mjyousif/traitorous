@@ -1,4 +1,4 @@
-import { Loader2, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -11,6 +11,7 @@ import { cx } from '../../utils/cx';
 import { Modal, ModalCloseButton } from '../modal/Modal';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { Spinner } from '../ui/Spinner';
 import { useGlobalSearch } from './hooks/useGlobalSearch';
 import styles from './SearchCommandModal.module.css';
 import { SearchGameCard } from './SearchGameCard';
@@ -178,11 +179,7 @@ export const SearchCommandModal: React.FC<SearchCommandModalProps> = ({
             spellCheck={false}
           />
           {loading && (
-            <Loader2
-              size={15}
-              className={styles.spinner}
-              aria-label="Searching"
-            />
+            <Spinner size={15} className={styles.spinner} label="Searching" />
           )}
           {query && (
             <button

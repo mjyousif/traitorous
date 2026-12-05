@@ -32,7 +32,7 @@ interface LobbyViewProps {
   games: MultiplayerGameSummary[];
   loadingGames: boolean;
   onRefreshGames: () => void;
-  onEnterSandbox: () => void;
+  onEnterSandbox: () => void | Promise<void>;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onCreateGame: (
     name: string,
@@ -80,6 +80,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 }) => {
   // Host and Join with code open as dialogs from the action row; one at a time.
   const [openDialog, setOpenDialog] = useState<'host' | 'join' | null>(null);
+  const [launchingSandbox, setLaunchingSandbox] = useState(false);
+  const [enteringGameId, setEnteringGameId] = useState<string | null>(null);
   const closeDialog = () => setOpenDialog(null);
   const host = useHostGameForm({
     user,
@@ -131,6 +133,16 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const heroGame = pickHeroGame(myGames, user);
   const otherGames = myGames.filter((g) => g !== heroGame);
 
+  const handleEnterSandboxClick = async () => {
+    if (launchingSandbox) return;
+    setLaunchingSandbox(true);
+    try {
+      await onEnterSandbox();
+    } finally {
+      setLaunchingSandbox(false);
+    }
+  };
+
   const handlePowerSlotClick = async (
     game: MultiplayerGameSummary,
     power: Power,
@@ -144,10 +156,15 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     }
 
     // Every game reaching here holds the player's seat, so no passcode is asked for.
+    setEnteringGameId(game.game_id);
     try {
       await onJoinOrEnterGame(game.game_id, power);
     } catch (err) {
       console.error(err);
+    } finally {
+      setEnteringGameId((current) =>
+        current === game.game_id ? null : current,
+      );
     }
   };
 
@@ -157,13 +174,15 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         <FeaturedGameHero
           user={user}
           game={heroGame}
+          entering={enteringGameId === heroGame.game_id}
           onEnterGame={handlePowerSlotClick}
           onOpenSurrenderModal={onOpenSurrenderModal}
         />
       ) : (
         <LobbyHero
           user={user}
-          onEnterSandbox={onEnterSandbox}
+          enteringSandbox={launchingSandbox}
+          onEnterSandbox={handleEnterSandboxClick}
           onOpenAuth={onOpenAuth}
         />
       )}
@@ -178,9 +197,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             <OtherGamesStrip
               user={user}
               games={otherGames}
+              enteringGameId={enteringGameId}
+              enteringSandbox={launchingSandbox}
               onEnterGame={handlePowerSlotClick}
               onOpenSurrenderModal={onOpenSurrenderModal}
-              onEnterSandbox={onEnterSandbox}
+              onEnterSandbox={handleEnterSandboxClick}
             />
           ) : (
             <MyGamesSection user={user} onOpenAuth={onOpenAuth} />

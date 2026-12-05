@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
+import type { OrderPendingState } from '../hooks/useMatchActions';
 import type { SpectatorControls } from '../hooks/useSpectate';
 import type { TurnHistory } from '../hooks/useTurnHistory';
 import type {
@@ -55,6 +56,7 @@ export interface GameWorkspaceProps {
   simulationResult: SimulationResult | null;
   /** From `useSandboxSession`. */
   sandboxMode: boolean;
+  togglingSandbox?: boolean;
   sandboxGameId: string | null;
   showSimulationOverlay: boolean;
   setShowSimulationOverlay: Dispatch<SetStateAction<boolean>>;
@@ -69,6 +71,7 @@ export interface GameWorkspaceProps {
   handleFinalizeClick: (force?: boolean) => void;
   handleUnfinalizeClick: () => void;
   handleAdjudicateTurn: () => void;
+  orderPending?: OrderPendingState;
   postTimerAction: (
     action: 'start' | 'vote' | 'extend' | 'ready',
     body?: Record<string, unknown>,

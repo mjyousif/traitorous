@@ -15,6 +15,7 @@ import type { OpeningApproach, OpeningRelation } from '../../types/mapPack';
 import { powerShortName } from '../../utils/powerHelpers';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
+import { Spinner } from '../ui/Spinner';
 import styles from './OpeningsList.module.css';
 import type { OpeningEntry, OpeningsPanel } from './useOpeningsPanel';
 
@@ -228,7 +229,8 @@ const OpeningRow: React.FC<{
             onClick={use}
             title="Fill in these orders. Nothing is finalized."
           >
-            Use these orders
+            {busy && <Spinner size={13} />}
+            <span>{busy ? 'Applying…' : 'Use these orders'}</span>
           </Button>
           {error && (
             <p className={styles.error} role="alert">

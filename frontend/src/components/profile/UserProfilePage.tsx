@@ -1,10 +1,11 @@
-import { ArrowLeft, Loader2, LogIn, UserX } from 'lucide-react';
+import { ArrowLeft, LogIn, UserX } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
+import { Spinner } from '../ui/Spinner';
 import { CareerStatsGrid } from './CareerStatsGrid';
 import { useUserProfile } from './hooks/useUserProfile';
 import { InviteToGameModal } from './InviteToGameModal';
@@ -65,7 +66,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
 
         {loading && !profile ? (
           <div className={styles.stateCard} data-testid="profile-loading">
-            <Loader2 size={22} className={styles.spinner} />
+            <Spinner size={22} className={styles.spinner} />
             <span>Loading Envoy dossier...</span>
           </div>
         ) : errorStatus === 401 ? (

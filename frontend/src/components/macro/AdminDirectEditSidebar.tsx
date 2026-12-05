@@ -20,6 +20,7 @@ import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import chromeStyles from '../ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from '../ui/SidebarCornerToggle';
+import { Spinner } from '../ui/Spinner';
 import styles from './AdminDirectEditSidebar.module.css';
 import adminSidebarStyles from './AdminSidebar.module.css';
 import { CollapsedRail } from './CollapsedRail';
@@ -139,7 +140,8 @@ export function AdminDirectEditSidebar({
         }}
         disabled={committing || stagedChanges.length === 0}
       >
-        {committing ? 'Applying…' : 'Apply'}
+        {committing && <Spinner size={12} />}
+        <span>{committing ? 'Applying…' : 'Apply'}</span>
       </button>
       <Button
         variant="secondary"

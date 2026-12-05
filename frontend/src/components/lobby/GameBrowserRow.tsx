@@ -16,6 +16,7 @@ import {
 import { turnMiddotLabel } from '../../utils/turnFormat';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
+import { Spinner } from '../ui/Spinner';
 import styles from './GameBrowserRow.module.css';
 
 const SEAT_WORD: Record<SeatState, string> = {
@@ -32,6 +33,8 @@ export interface GameBrowserRowProps {
   myPower: Power | null;
   /** `${game_id}_${power}` while that seat is being claimed. */
   joiningKey: string | null;
+  /** True while this game is being opened to spectate. */
+  watching?: boolean;
   onClaim: (power: Power) => void;
   /** Opens the game to watch without a seat. Not offered in a game the player is in. */
   onWatch?: () => void;
@@ -49,6 +52,7 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
   onToggle,
   myPower,
   joiningKey,
+  watching = false,
   onClaim,
   onWatch,
   now,
@@ -57,6 +61,9 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
   const rowPack = useMapPackById(row.map_id) ?? activePack;
   const joinable = isRowJoinable(row);
   const showSeats = expanded && !myPower && joinable;
+  const resuming = Boolean(
+    myPower && joiningKey === `${row.game_id}_${myPower}`,
+  );
 
   return (
     <li
@@ -112,10 +119,11 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
               variant="primary"
               size="sm"
               className={styles.button}
+              disabled={resuming}
               onClick={() => onClaim(myPower)}
             >
-              <Play size={12} />
-              <span>Resume</span>
+              {resuming ? <Spinner size={12} /> : <Play size={12} />}
+              <span>{resuming ? 'Entering...' : 'Resume'}</span>
             </Button>
           ) : (
             <>
@@ -125,11 +133,12 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
                   size="sm"
                   className={styles.button}
                   data-testid="browser-row-watch"
+                  disabled={watching}
                   onClick={onWatch}
                   title={`Watch "${row.name}" without a seat`}
                 >
-                  <Eye size={12} />
-                  <span>Watch</span>
+                  {watching ? <Spinner size={12} /> : <Eye size={12} />}
+                  <span>{watching ? 'Opening...' : 'Watch'}</span>
                 </Button>
               )}
               <button
@@ -186,7 +195,9 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
                 </span>
                 <span className={styles.claimStatus}>
                   {busy ? (
-                    'Entering...'
+                    <>
+                      <Spinner size={11} /> Entering...
+                    </>
                   ) : free ? (
                     <>
                       <Plus size={11} /> Claim {meta.shortName}

@@ -12,6 +12,7 @@ import {
 import { useConfirm } from '../modal/ConfirmModal';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
+import { Spinner } from '../ui/Spinner';
 import styles from './PasskeysSection.module.css';
 
 function formatDate(iso: string | undefined): string | null {
@@ -29,7 +30,13 @@ export const PasskeysSection: React.FC = () => {
   const { confirm, confirmModal } = useConfirm();
   const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<
+    | { kind: 'add' }
+    | { kind: 'rename'; id: string }
+    | { kind: 'delete'; id: string }
+    | null
+  >(null);
+  const busy = busyAction !== null;
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -51,7 +58,7 @@ export const PasskeysSection: React.FC = () => {
   const handleAdd = async () => {
     setError(null);
     setNotice(null);
-    setBusy(true);
+    setBusyAction({ kind: 'add' });
     try {
       const res = await registerPasskey();
       if (res.passkey) {
@@ -61,7 +68,7 @@ export const PasskeysSection: React.FC = () => {
         setError(res.error);
       }
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -75,7 +82,7 @@ export const PasskeysSection: React.FC = () => {
   const handleRename = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingId) return;
-    setBusy(true);
+    setBusyAction({ kind: 'rename', id: editingId });
     try {
       const res = await renamePasskey(editingId, editName);
       if (res.error) {
@@ -85,7 +92,7 @@ export const PasskeysSection: React.FC = () => {
       setEditingId(null);
       await load();
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -105,14 +112,14 @@ export const PasskeysSection: React.FC = () => {
     if (!ok) return;
     setError(null);
     setNotice(null);
-    setBusy(true);
+    setBusyAction({ kind: 'delete', id: passkey.id });
     try {
       const res = await deletePasskey(passkey.id);
       if (res.error) setError(res.error);
       else setNotice('Passkey removed.');
       await load();
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
@@ -130,7 +137,10 @@ export const PasskeysSection: React.FC = () => {
       </p>
 
       {loading && passkeys === null ? (
-        <p className={styles.passkeysEmpty}>Loading passkeys…</p>
+        <p className={styles.passkeysLoading} role="status">
+          <Spinner size={14} />
+          <span>Loading passkeys…</span>
+        </p>
       ) : passkeys && passkeys.length === 0 ? (
         <p className={styles.passkeysEmpty}>
           No passkeys yet. Add one to sign in without a password on this device.
@@ -155,7 +165,9 @@ export const PasskeysSection: React.FC = () => {
                     autoFocus
                   />
                   <Button type="submit" size="sm" disabled={busy}>
-                    Save
+                    {busyAction?.kind === 'rename' &&
+                      busyAction.id === passkey.id && <Spinner size={12} />}
+                    <span>Save</span>
                   </Button>
                   <Button
                     size="sm"
@@ -197,7 +209,12 @@ export const PasskeysSection: React.FC = () => {
                     disabled={busy}
                     aria-label={`Remove ${passkey.friendly_name || 'passkey'}`}
                   >
-                    <Trash2 size={13} />
+                    {busyAction?.kind === 'delete' &&
+                    busyAction.id === passkey.id ? (
+                      <Spinner size={13} />
+                    ) : (
+                      <Trash2 size={13} />
+                    )}
                   </Button>
                 </>
               )}
@@ -223,8 +240,16 @@ export const PasskeysSection: React.FC = () => {
         fullWidth
         data-testid="account-passkey-add"
       >
-        <Plus size={14} />
-        <span>{busy ? 'Waiting for your device…' : 'Add a passkey'}</span>
+        {busyAction?.kind === 'add' ? (
+          <Spinner size={14} />
+        ) : (
+          <Plus size={14} />
+        )}
+        <span>
+          {busyAction?.kind === 'add'
+            ? 'Waiting for your device…'
+            : 'Add a passkey'}
+        </span>
       </Button>
 
       {confirmModal}

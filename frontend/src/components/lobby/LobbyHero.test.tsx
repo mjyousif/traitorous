@@ -77,4 +77,12 @@ describe('LobbyHero', () => {
       ],
     );
   });
+
+  it('shows a spinner and disables the button while launching Solo Sandbox', () => {
+    setup({ user: ME, enteringSandbox: true });
+    const btn = screen.getByTestId('btn-enter-sandbox');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveTextContent('Launching Solo Sandbox...');
+    expect(btn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
+  });
 });

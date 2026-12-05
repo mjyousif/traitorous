@@ -12,6 +12,7 @@ import {
   myPowerIn,
   pageCount,
 } from '../../utils/lobbyBrowse';
+import { Spinner, spinIconClass } from '../ui/Spinner';
 import styles from './GameBrowser.module.css';
 import { GameBrowserFilters } from './GameBrowserFilters';
 import { GameBrowserPager } from './GameBrowserPager';
@@ -48,6 +49,7 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
     useLobbyBrowse(refreshSignal);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [joiningKey, setJoiningKey] = useState<string | null>(null);
+  const [watchingGameId, setWatchingGameId] = useState<string | null>(null);
   const now = Date.now();
   const busy = loadingGames || loading;
 
@@ -69,6 +71,17 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
     }
   };
 
+  const watch = async (gameId: string) => {
+    setWatchingGameId(gameId);
+    try {
+      await onWatchGame(gameId);
+    } catch {
+      // onWatchGame surfaces its own toast
+    } finally {
+      setWatchingGameId((current) => (current === gameId ? null : current));
+    }
+  };
+
   const rows = result?.games ?? [];
   const pages = pageCount(result?.total ?? 0, result?.page_size);
   const filtered = hasActiveFilters(filters);
@@ -79,14 +92,29 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
         <div className={sectionStyles.lobbySectionTitle}>
           <Globe size={18} />
           <h2>Multiplayer Lobbies — Pick Your Country</h2>
+          {busy && (
+            <Spinner
+              size={15}
+              className={styles.headerSpinner}
+              label="Loading lobbies"
+              testId="game-browser-spinner"
+            />
+          )}
         </div>
         <button
           type="button"
           className={styles.refresh}
           onClick={onRefreshGames}
           disabled={busy}
+          aria-busy={busy || undefined}
+          data-testid="game-browser-refresh"
         >
-          <RefreshCw size={14} className={busy ? 'spin-icon' : ''} />
+          <RefreshCw
+            size={14}
+            className={busy ? spinIconClass : undefined}
+            data-spinning={busy ? 'true' : undefined}
+            aria-hidden="true"
+          />
           <span>Refresh</span>
         </button>
       </div>
@@ -96,6 +124,15 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
       {error && rows.length === 0 ? (
         <div className={sectionStyles.lobbyEmptyBox} role="alert">
           Could not load games: {error}
+        </div>
+      ) : busy && rows.length === 0 ? (
+        <div
+          className={sectionStyles.lobbyEmptyBox}
+          data-testid="game-browser-loading"
+          role="status"
+        >
+          <Spinner size={20} className={styles.loadingSpinner} />
+          <span>Loading multiplayer lobbies…</span>
         </div>
       ) : rows.length === 0 && result ? (
         <div className={sectionStyles.lobbyEmptyBox} data-variant="no-lobbies">
@@ -115,7 +152,12 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
         </div>
       ) : (
         <>
-          <ul className={styles.list} data-testid="browser-list">
+          <ul
+            className={styles.list}
+            data-testid="browser-list"
+            data-busy={busy ? 'true' : undefined}
+            aria-busy={busy || undefined}
+          >
             {rows.map((row) => (
               <GameBrowserRow
                 key={row.game_id}
@@ -129,8 +171,9 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
                 }
                 myPower={myPowerIn(row.game_id, myGames, user?.id ?? null)}
                 joiningKey={joiningKey}
+                watching={watchingGameId === row.game_id}
                 onClaim={(power) => claim(row.game_id, row.name, power)}
-                onWatch={() => onWatchGame(row.game_id).catch(() => {})}
+                onWatch={() => void watch(row.game_id)}
               />
             ))}
           </ul>

@@ -18,6 +18,7 @@ import { cx } from '../../utils/cx';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
+import { Spinner } from '../ui/Spinner';
 import styles from './AccountSettingsPage.module.css';
 import { PasskeysSection } from './PasskeysSection';
 import { PortraitPicker } from './PortraitPicker';
@@ -241,7 +242,11 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
 
                 <div className={styles.formActions}>
                   <Button type="submit" variant="primary" disabled={submitting}>
-                    <UserIcon size={15} />
+                    {submitting ? (
+                      <Spinner size={15} />
+                    ) : (
+                      <UserIcon size={15} />
+                    )}
                     <span>{submitting ? 'Saving...' : 'Save Username'}</span>
                   </Button>
                 </div>
