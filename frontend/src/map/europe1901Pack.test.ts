@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getLoadedMapPack, getPowerMeta } from './mapPackStore';
+import { splitLongStrokes } from './splitLongStrokes';
 
 // Regression suite for the bundled `maps/europe_1901/` data pack (migrated from the retired
 // `europeMapGeometry.test.ts`). Generic loader and layout tests live in `mapPackLoader.test.ts`
@@ -103,6 +104,14 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
     const before = fgSvg.slice(Math.max(0, idx - 2000), idx);
     expect(before).toContain('fill:#f4d7b5');
     expect(before).toContain('1167.1749,33.532907');
+  });
+
+  it('draws the coastline outline in short pieces so zooming and dragging stay quick', () => {
+    const split = splitLongStrokes(bgSvg);
+    const start = split.indexOf('id="Shape"');
+    expect(split.slice(split.lastIndexOf('<', start), start)).toMatch(/^<g\b/);
+    const group = split.slice(start, split.indexOf('</g>', start));
+    expect(group.match(/<path d=/g)?.length).toBeGreaterThan(100);
   });
 
   it('loads all 76 provinces, 34 supply centers, 19 seas, 7 flags, and 53 openings', () => {
