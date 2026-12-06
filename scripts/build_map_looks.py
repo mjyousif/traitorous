@@ -1,0 +1,375 @@
+"""Bake the art of europe_1901's period looks (Survey, Lamplit) from the pack's classic art.
+
+    python scripts/build_map_looks.py
+
+Writes `maps/europe_1901/art/skins/<look>/` for each look:
+
+- `background.svg`: the look's paper (sea and land), coast rings in the sea, a graticule and an
+  inked coastline.
+- `foreground.svg`: the classic borders re-inked in the look's colour and width.
+- `grain.webp`: the paper grain and wear, drawn over the province fills (the `overlay` slot).
+
+Every line is "hand drawn" here, once: each point of the classic art is pushed by a smooth
+displacement field of `WOBBLE` map units. The field depends only on the point's position, so a
+border and the coastline it ends on move together and still meet. Nothing is filtered at run
+time (no SVG filters), so the looks cost the map no more than the classic art does.
+
+The looks' colours for fills, names and arrows live in `maps/europe_1901/manifest.json`; this
+script only makes the art. It needs numpy and Pillow (not backend requirements: they are only
+needed to rebuild the art). The output is deterministic, so a rebuild with no change to this
+file or the classic art changes no file.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+PACK = ROOT / "maps" / "europe_1901"
+ART = PACK / "art"
+WIDTH, HEIGHT = 1524, 1357
+
+# Largest shift of a hand-drawn line, in map units.
+WOBBLE = 0.8
+
+
+@dataclass(frozen=True)
+class Look:
+    id: str
+    sea: str
+    land: str
+    ring: str  # coast rings in the sea
+    ink: str  # coastline and borders
+    border_width: float
+    border_opacity: float
+    coast_width: float
+    graticule: str
+    graticule_opacity: float
+    grain_dark: tuple[int, int, int]
+    grain_light: tuple[int, int, int]
+    grain: float  # 0..1, how strong the grain is
+    seed: int
+
+
+LOOKS = (
+    Look(
+        id="survey",
+        sea="#a7b7b9",
+        land="#ddd6b6",
+        ring="#7f9497",
+        ink="#3a2716",
+        border_width=0.6,
+        border_opacity=0.75,
+        coast_width=1.3,
+        graticule="#5a4a36",
+        graticule_opacity=0.16,
+        grain_dark=(58, 39, 22),
+        grain_light=(250, 244, 226),
+        grain=0.7,
+        seed=1901,
+    ),
+    Look(
+        id="lamplit",
+        sea="#17211f",
+        land="#3a2d21",
+        ring="#2c3d39",
+        ink="#c8a265",
+        border_width=0.6,
+        border_opacity=0.8,
+        coast_width=1.2,
+        graticule="#c8a265",
+        graticule_opacity=0.12,
+        grain_dark=(6, 5, 4),
+        grain_light=(239, 228, 200),
+        grain=0.7,
+        seed=1902,
+    ),
+)
+
+# Coast rings: (stroke width of the ring, gap drawn over its inside), outermost first.
+RINGS = ((30.0, 28.6), (19.0, 17.8), (10.0, 9.0))
+
+
+# --- Paths -------------------------------------------------------------------------------------
+
+TOKEN = re.compile(r"[MLHVCZmlhvcz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+
+
+def displace(x: float, y: float) -> tuple[float, float]:
+    """The wobble at a point: two waves of different lengths per axis, at most `WOBBLE` long."""
+    dx = 0.6 * math.sin(x / 7.3 + y / 11.9 + 0.7) + 0.4 * math.sin(x / 19.1 - y / 23.7 + 2.1)
+    dy = 0.6 * math.sin(y / 8.1 - x / 13.3 + 1.3) + 0.4 * math.sin(y / 17.9 + x / 21.1 + 0.4)
+    return x + WOBBLE * dx, y + WOBBLE * dy
+
+
+def parse_path(d: str) -> list[tuple[str, list[tuple[float, float]]]]:
+    """The path as absolute `M`, `L`, `C` and `Z` commands, each with its points."""
+    toks = TOKEN.findall(d)
+    out: list[tuple[str, list[tuple[float, float]]]] = []
+    x = y = sx = sy = 0.0
+    cmd = ""
+    i = 0
+
+    def num() -> float:
+        nonlocal i
+        i += 1
+        return float(toks[i - 1])
+
+    while i < len(toks):
+        if re.fullmatch(r"[A-Za-z]", toks[i]):
+            cmd = toks[i]
+            i += 1
+        rel = cmd.islower()
+        ox, oy = (x, y) if rel else (0.0, 0.0)
+        c = cmd.upper()
+        if c == "M":
+            x, y = ox + num(), oy + num()
+            sx, sy = x, y
+            out.append(("M", [(x, y)]))
+            cmd = "l" if rel else "L"
+        elif c == "L":
+            x, y = ox + num(), oy + num()
+            out.append(("L", [(x, y)]))
+        elif c == "H":
+            x = ox + num()
+            out.append(("L", [(x, y)]))
+        elif c == "V":
+            y = oy + num()
+            out.append(("L", [(x, y)]))
+        elif c == "C":
+            pts = [(ox + num(), oy + num()) for _ in range(3)]
+            x, y = pts[-1]
+            out.append(("C", pts))
+        elif c == "Z":
+            out.append(("Z", []))
+            x, y = sx, sy
+        else:
+            raise ValueError(f"path command {cmd!r} is not handled")
+    return out
+
+
+def fmt(v: float) -> str:
+    return f"{v:.2f}".rstrip("0").rstrip(".")
+
+
+def write_path(cmds, move=displace) -> str:
+    parts = []
+    for c, pts in cmds:
+        moved = [move(px, py) for px, py in pts]
+        parts.append(c + " ".join(f"{fmt(px)},{fmt(py)}" for px, py in moved))
+    return "".join(parts)
+
+
+def wobble_points(points: str) -> str:
+    nums = [float(n) for n in TOKEN.findall(points)]
+    pairs = [displace(nums[k], nums[k + 1]) for k in range(0, len(nums) - 1, 2)]
+    return " ".join(f"{fmt(px)},{fmt(py)}" for px, py in pairs)
+
+
+def flatten(cmds) -> list[list[tuple[float, float]]]:
+    """Each subpath as a polyline (curves sampled), for the simplified coast rings."""
+    lines: list[list[tuple[float, float]]] = []
+    cur: list[tuple[float, float]] = []
+    for c, pts in cmds:
+        if c == "M":
+            if len(cur) > 1:
+                lines.append(cur)
+            cur = [pts[0]]
+        elif c == "L":
+            cur.append(pts[0])
+        elif c == "C":
+            (x0, y0), ((x1, y1), (x2, y2), (x3, y3)) = cur[-1], pts
+            for k in range(1, 5):
+                t = k / 4
+                u = 1 - t
+                cur.append(
+                    (
+                        u**3 * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t**3 * x3,
+                        u**3 * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t**3 * y3,
+                    )
+                )
+        elif c == "Z" and cur:
+            cur.append(cur[0])
+    if len(cur) > 1:
+        lines.append(cur)
+    return lines
+
+
+def simplify(pts: list[tuple[float, float]], tol: float) -> list[tuple[float, float]]:
+    """Ramer-Douglas-Peucker: a wide ring needs none of the coast's small bays."""
+    if len(pts) < 3:
+        return pts
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop()
+        (ax, ay), (bx, by) = pts[a], pts[b]
+        dx, dy = bx - ax, by - ay
+        norm = math.hypot(dx, dy)
+        best, at = 0.0, -1
+        for k in range(a + 1, b):
+            px, py = pts[k]
+            # A closed outline starts and ends on one point: measure from that point.
+            dist = (
+                abs(dy * (px - ax) - dx * (py - ay)) / norm
+                if norm > 1e-9
+                else math.hypot(px - ax, py - ay)
+            )
+            if dist > best:
+                best, at = dist, k
+        if best > tol:
+            keep[at] = True
+            stack += [(a, at), (at, b)]
+    return [p for p, k in zip(pts, keep, strict=True) if k]
+
+
+def polyline_d(lines) -> str:
+    return "".join(
+        "M" + "L".join(f"{fmt(x)},{fmt(y)}" for x, y in line) for line in lines if len(line) > 1
+    )
+
+
+# --- Classic art -------------------------------------------------------------------------------
+
+
+def classic_element(svg: str, element_id: str) -> str:
+    match = re.search(rf'<path\b[^>]*\bid="{element_id}"[^>]*>', svg)
+    if not match:
+        raise ValueError(f"classic background has no #{element_id}")
+    d = re.search(r'\bd="([^"]*)"', match.group(0))
+    return d.group(1)
+
+
+def background_svg(look: Look, coast: str, land: str) -> str:
+    coast_cmds = parse_path(coast)
+    land_cmds = parse_path(land)
+    rings = []
+    for k, (ring_w, gap_w) in enumerate(RINGS):
+        line = polyline_d([simplify(p, 0.6 + ring_w / 20) for p in flatten(coast_cmds)])
+        rings.append(
+            f'<path d="{line}" style="fill:none;stroke:{look.ring};stroke-width:{ring_w};'
+            f'stroke-linejoin:round" opacity="{0.55 + 0.15 * k:.2f}"/>'
+            f'<path d="{line}" style="fill:none;stroke:{look.sea};stroke-width:{gap_w};'
+            'stroke-linejoin:round"/>'
+        )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}">\n'
+        f'<rect id="look-sea" width="{WIDTH}" height="{HEIGHT}" fill="{look.sea}"/>\n'
+        f'<g id="look-coast-rings">{"".join(rings)}</g>\n'
+        f'<path id="look-land" d="{write_path(land_cmds)}" style="fill:{look.land}"/>\n'
+        f"{graticule(look)}\n"
+        f'<path id="look-coastline" d="{write_path(coast_cmds)}" style="fill:none;'
+        f"stroke:{look.ink};stroke-width:{look.coast_width};stroke-linejoin:round;"
+        f'stroke-linecap:round" opacity="0.85"/>\n'
+        "</svg>\n"
+    )
+
+
+def graticule(look: Look) -> str:
+    """Meridians leaning in towards the pole and parallels bowed like a conic projection's."""
+    cx, pole_y = WIDTH / 2, -2600.0
+    lines = []
+    for k in range(-9, 10):
+        x_bottom = cx + k * 130
+        # The meridian's top end, on the line from its foot to the pole.
+        t = HEIGHT / (HEIGHT - pole_y)
+        x_top = x_bottom + (cx - x_bottom) * t
+        lines.append(f"M{fmt(x_bottom)},{HEIGHT}L{fmt(x_top)},0")
+    for k in range(1, 12):
+        radius = HEIGHT - pole_y - k * 125 + 60
+        # The arc's ends sit where it leaves the map; a gentle bow, centred on the pole.
+        half = math.asin(min(1.0, (WIDTH * 0.75) / radius))
+        x0, y0 = cx - radius * math.sin(half), pole_y + radius * math.cos(half)
+        x1 = cx + radius * math.sin(half)
+        lines.append(f"M{fmt(x0)},{fmt(y0)}A{fmt(radius)},{fmt(radius)} 0 0 0 {fmt(x1)},{fmt(y0)}")
+    return (
+        f'<path id="look-graticule" d="{"".join(lines)}" style="fill:none;stroke:{look.graticule};'
+        f'stroke-width:0.6" opacity="{look.graticule_opacity}"/>'
+    )
+
+
+def foreground_svg(look: Look, classic: str) -> str:
+    """The classic borders, wobbled and re-inked; fills keep their meaning in the look's paper."""
+    svg = re.sub(r'\bd="([^"]*)"', lambda m: f'd="{write_path(parse_path(m.group(1)))}"', classic)
+    svg = re.sub(r'\bpoints="([^"]*)"', lambda m: f'points="{wobble_points(m.group(1))}"', svg)
+    svg = svg.replace("stroke:#000000", f"stroke:{look.ink}")
+    svg = svg.replace('stroke="#000000"', f'stroke="{look.ink}"')
+    svg = re.sub(
+        r"stroke-width:1(?=[;\"])",
+        f"stroke-width:{look.border_width};stroke-opacity:{look.border_opacity}",
+        svg,
+    )
+    # Land the classic art paints over the background (islands, coast patches) takes the paper.
+    return svg.replace("fill:#f4d7b5", f"fill:{look.land}")
+
+
+# --- Grain -------------------------------------------------------------------------------------
+
+
+GRAIN_W, GRAIN_H = WIDTH // 2, HEIGHT // 2
+
+
+def smooth_noise(rng: np.random.Generator, cell: int) -> np.ndarray:
+    """Values in 0..1 that change over about `cell` pixels (coarse noise, scaled up smoothly)."""
+    small = rng.random((GRAIN_H // cell + 2, GRAIN_W // cell + 2))
+    img = Image.fromarray((small * 255).astype(np.uint8)).resize(
+        (GRAIN_W, GRAIN_H), Image.Resampling.BICUBIC
+    )
+    return np.asarray(img, dtype=np.float32) / 255
+
+
+def grain_webp(look: Look, out: Path) -> None:
+    """Paper grain, foxing and worn edges as one translucent image.
+
+    Drawn at half the map's size (the map stretches it): per-pixel noise does not compress, and
+    at full size the file was over 2 MB.
+    """
+    rng = np.random.default_rng(look.seed)
+    fine = rng.random((GRAIN_H, GRAIN_W), dtype=np.float32)
+    fibre = smooth_noise(rng, 2)
+    wear = smooth_noise(rng, 45) * 0.6 + smooth_noise(rng, 13) * 0.4
+
+    # Darker at the edges of the sheet, like handled paper.
+    yy, xx = np.mgrid[0:GRAIN_H, 0:GRAIN_W].astype(np.float32)
+    edge = np.minimum.reduce([xx, yy, GRAIN_W - 1 - xx, GRAIN_H - 1 - yy]) / 70
+    vignette = np.clip(1 - edge, 0, 1) ** 2
+
+    speck = (fine - 0.5) * 0.55 + (fibre - 0.5) * 0.45  # -0.5..0.5, + is light
+    stain = np.clip((wear - 0.55) * 2.2, 0, 1)
+    dark = np.clip(-speck, 0, None) * 0.5 + stain * 0.14 + vignette * 0.28
+    light = np.clip(speck, 0, None) * 0.35
+
+    alpha = np.clip((dark + light) * look.grain, 0, 1)
+    mix = np.where(dark >= light, 0.0, 1.0)[..., None]
+    rgb = (
+        np.array(look.grain_dark, np.float32) * (1 - mix)
+        + np.array(look.grain_light, np.float32) * mix
+    )
+    rgba = np.dstack([rgb, alpha * 255]).astype(np.uint8)
+    Image.fromarray(rgba, "RGBA").save(out, "WEBP", quality=45, method=6)
+
+
+def main() -> None:
+    background = (ART / "background.svg").read_text()
+    foreground = (ART / "foreground.svg").read_text()
+    coast = classic_element(background, "Shape")
+    land = classic_element(background, "path838")
+    for look in LOOKS:
+        out = ART / "skins" / look.id
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "background.svg").write_text(background_svg(look, coast, land))
+        (out / "foreground.svg").write_text(foreground_svg(look, foreground))
+        grain_webp(look, out / "grain.webp")
+        sizes = ", ".join(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(out.iterdir()))
+        print(f"{look.id}: {sizes}")
+
+
+if __name__ == "__main__":
+    main()

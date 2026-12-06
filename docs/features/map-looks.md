@@ -1,11 +1,12 @@
 # Map Looks
 
-A map can ship more than one look: the same provinces, placements and rules drawn with different art and colours (for `europe_1901`: Classic today, with Survey and Lamplit planned). Each player picks the look they see, as a display preference. The look never changes the game, and two players in one match can see different looks.
+A map can ship more than one look: the same provinces, placements and rules drawn with different art and colours (for `europe_1901`: Classic, Survey and Lamplit). Each player picks the look they see, as a display preference. The look never changes the game, and two players in one match can see different looks.
 
 ## Contents
 
 - [User-facing behavior](#user-facing-behavior)
 - [What a look is](#what-a-look-is)
+- [Europe's looks](#europes-looks)
 - [How a look reaches the map](#how-a-look-reaches-the-map)
 - [Invariants](#invariants)
 - [Related docs](#related-docs)
@@ -46,10 +47,25 @@ A look is an entry in the pack's `manifest.json` under `skins` (`MapSkinDef`):
     "style": { "theme": { "seaFill": "#a7b7b9" }, "powers": { "FRANCE": { "fillColor": "#2f5a94" } } }
   }
 ],
-"defaultSkin": "classic"
+"defaultSkin": "survey"
 ```
 
-`europe_1901` currently has one look, `classic`, which is the pack's own art and style unchanged.
+---
+
+## Europe's looks
+
+`europe_1901` ships three looks and opens in **Survey** until a player picks another.
+
+| Look | Paper and sea | Borders and coast | Territory | Names | Order arrows |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Classic | The pack's own art and `style.json`, unchanged | Black ink | The game colours, tinted | Libre Baskerville | The standard arrows |
+| Survey | Khaki land, grey-green sea with coast rings, a faint graticule, paper grain and worn edges | Fine sepia ink, hand-drawn | Muted power hues, tinted and hatched | Special Elite, uppercase | Grease pencil: thinner, hand-drawn, no halo, dotted supports |
+| Lamplit | Dark brown land, near-black sea with coast rings, graticule, grain | Gilt ink, hand-drawn | Lighter muted hues for the dark paper, tinted and hatched | Special Elite, uppercase, in pale ink with a dark halo | Chalk: pale power colours, hand-drawn, no halo |
+
+- Only the territory fill changes colour (`fillColor` and `pattern`). Each power's `color`, `lightBg` and flag stay the same in every look, so pieces, sidebar flags and standings read the same whichever look a player picks.
+- Special Elite comes from the same Google Fonts request as the app's other fonts (`frontend/index.html`).
+- The look art is baked by `scripts/build_map_looks.py` from the classic art, into `maps/europe_1901/art/skins/<look>/`: `background.svg` (paper, coast rings, graticule, inked coastline), `foreground.svg` (the classic borders, re-inked) and `grain.webp` (the `overlay`: grain, stains and worn edges as one translucent image, drawn at half size). Every line is made hand-drawn once, there, by a smooth displacement field that depends only on position, so a border still meets the coastline it ends on. Rebuilding with no change gives the same files. The script needs numpy and Pillow, which the app does not.
+- The looks' colours, fonts and arrows are the `style` patches in `manifest.json`, so they can be tuned without rebuilding the art.
 
 ---
 

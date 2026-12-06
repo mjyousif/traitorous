@@ -1,9 +1,9 @@
-import { memo } from 'react';
+import { type CSSProperties, memo } from 'react';
 import { MAP_NAME_FONT } from '../../../data/mapTextMetrics';
 import { showsAbbreviations } from '../../../data/provinceAbbreviations';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { ProvinceInfo } from '../../../types/diplomacy';
-import type { MapNamePlacement } from '../../../types/mapPack';
+import type { MapNamePlacement, NameTypography } from '../../../types/mapPack';
 import type { PieceStyle } from '../../../utils/displayPrefs';
 import { getPieceStyleSpec } from '../../MapPiece';
 import styles from './MapNamesLayer.module.css';
@@ -65,7 +65,15 @@ export const MapNamesLayer = memo<{
 
   return (
     <g className="authentic-names-layer" pointerEvents="none">
-      {coastTagsSvg && <g dangerouslySetInnerHTML={{ __html: coastTagsSvg }} />}
+      {coastTagsSvg && (
+        <g
+          className={styles.coastTags}
+          style={coastTagInk(style.typography.COAST)}
+          data-ink={style.typography.COAST?.color ? '' : undefined}
+          data-font={style.typography.COAST?.fontFamily ? '' : undefined}
+          dangerouslySetInnerHTML={{ __html: coastTagsSvg }}
+        />
+      )}
       {allProvinceGeometries.map((geom) => {
         const placement = layout[geom.id]?.name;
         const pInfo = provinces[geom.id];
@@ -111,6 +119,7 @@ export const MapNamesLayer = memo<{
                 y={line.dy}
                 textAnchor="middle"
                 dominantBaseline="central"
+                style={nameInk(typography)}
                 fontFamily={typography.fontFamily ?? MAP_NAME_FONT}
                 fontStyle={typography.fontStyle}
                 fontWeight={typography.fontWeight}
@@ -126,3 +135,24 @@ export const MapNamesLayer = memo<{
     </g>
   );
 });
+
+/** A look's own ink and halo, as inline style so it beats the module's defaults. */
+function nameInk(typography: NameTypography): CSSProperties | undefined {
+  if (!typography.color && !typography.haloColor) return undefined;
+  return {
+    fill: typography.color ?? undefined,
+    stroke: typography.halo ? (typography.haloColor ?? undefined) : undefined,
+  };
+}
+
+/**
+ * Coast tags ("NC", "SC") are the pack's own SVG with their ink set inline, so a look's coast
+ * ink and font reach them through custom properties the module applies over that.
+ */
+function coastTagInk(typography: NameTypography | undefined) {
+  if (!typography?.color && !typography?.fontFamily) return undefined;
+  return {
+    '--coast-tag-ink': typography.color ?? undefined,
+    '--coast-tag-font': typography.fontFamily ?? undefined,
+  } as CSSProperties;
+}
