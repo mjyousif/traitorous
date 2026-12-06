@@ -133,25 +133,38 @@ def test_list_manifests_projects_metadata_and_caches_per_map():
     assert [m.id for m in first] == ["mini_sea"]
     assert second[0].victory_centers == 2
     assert got.name == "Mini Sea"
-    assert client.get.call_count == 1
-    assert "select=id,schema_version," in client.get.call_args.args[0]
+    # Each read first checks the pack's version (its metadata); the manifest was read once.
+    assert len(_reads(client, "select=id,schema_version,")) == 1
 
     store.invalidate_cache("mini_sea")
     with patch.dict(os.environ, ENV):
         store.get_manifest("mini_sea")
-    assert client.get.call_count == 2
+    assert len(_reads(client, "select=id,schema_version,")) == 2
+
+
+def _reads(client: MagicMock, marker: str) -> list[str]:
+    return [c.args[0] for c in client.get.call_args_list if marker in c.args[0]]
 
 
 def test_single_column_jsonb_reads_and_art_storage_vs_cdn():
     _, nodes, geometry, style, openings = _sample_layers()
     client = MagicMock(spec=httpx.Client)
-    client.get.side_effect = [
-        httpx.Response(200, json=[{"nodes": nodes.model_dump(by_alias=True)}]),
-        httpx.Response(200, json=[{"geometry": geometry.model_dump(by_alias=True)}]),
-        httpx.Response(200, json=[{"style": style.model_dump(by_alias=True)}]),
-        httpx.Response(200, json=[{"openings": openings.model_dump(by_alias=True)}]),
-        httpx.Response(200, content=b"<svg>flag</svg>"),
-    ]
+    columns = {
+        "nodes": nodes.model_dump(by_alias=True),
+        "geometry": geometry.model_dump(by_alias=True),
+        "style": style.model_dump(by_alias=True),
+        "openings": openings.model_dump(by_alias=True),
+    }
+
+    def answer(url: str, headers=None) -> httpx.Response:
+        if "/storage/v1/object/" in url:
+            return httpx.Response(200, content=b"<svg>flag</svg>")
+        if "select=author_id,is_public,updated_at" in url:
+            return httpx.Response(200, json=[{"is_public": True, "updated_at": "2026-12-01"}])
+        column = url.rsplit("select=", 1)[1]
+        return httpx.Response(200, json=[{column: columns[column]}])
+
+    client.get.side_effect = answer
     store = SupabaseMapStore(client=client, ttl_seconds=60.0, assets_base_url="")
     with patch.dict(os.environ, ENV):
         loaded_nodes = store.get_nodes("mini_sea")
@@ -166,7 +179,7 @@ def test_single_column_jsonb_reads_and_art_storage_vs_cdn():
         assert body == b"<svg>flag</svg>"
         assert mime == "image/svg+xml"
 
-    urls = [call.args[0] for call in client.get.call_args_list]
+    urls = [call.args[0] for call in client.get.call_args_list if "updated_at" not in call.args[0]]
     assert "select=nodes" in urls[0]
     assert "select=geometry" in urls[1]
     assert "select=style" in urls[2]

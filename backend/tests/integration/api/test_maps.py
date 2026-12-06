@@ -15,13 +15,14 @@ def test_list_and_fetch_europe_1901_map_pack():
     manifest_res = client.get("/api/maps/europe_1901")
     assert manifest_res.status_code == 200
     manifest = manifest_res.json()
-    assert manifest["layers"]["nodes"] == "/api/maps/europe_1901/nodes"
-    assert manifest["layers"]["geometry"] == "/api/maps/europe_1901/geometry"
-    assert manifest["layers"]["style"] == "/api/maps/europe_1901/style"
-    assert manifest["layers"]["openings"] == "/api/maps/europe_1901/openings"
-    assert (
-        manifest["layers"]["art"]["background"]["asset"]
-        == "/api/maps/europe_1901/art/background.svg"
+    # Each URL carries the pack's version (`?v=`); see test_map_cache_headers.py.
+    layers = manifest["layers"]
+    assert layers["nodes"].startswith("/api/maps/europe_1901/nodes?v=")
+    assert layers["geometry"].startswith("/api/maps/europe_1901/geometry?v=")
+    assert layers["style"].startswith("/api/maps/europe_1901/style?v=")
+    assert layers["openings"].startswith("/api/maps/europe_1901/openings?v=")
+    assert layers["art"]["background"]["asset"].startswith(
+        "/api/maps/europe_1901/art/background.svg?v="
     )
 
     nodes_res = client.get(manifest["layers"]["nodes"])
