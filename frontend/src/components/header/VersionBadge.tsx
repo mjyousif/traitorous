@@ -1,6 +1,7 @@
 import { Check, ExternalLink, GitCommit } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
+import { parseBuildRevision } from '../../utils/buildRevision';
 import { copyText } from '../../utils/clipboard';
 import { cx } from '../../utils/cx';
 import styles from './VersionBadge.module.css';
@@ -16,14 +17,14 @@ export const VersionBadge: React.FC<VersionBadgeProps> = ({
 }) => {
   const [copyState, setCopyState] = useState<'copied' | 'failed' | null>(null);
   const copied = copyState === 'copied';
-  const commit =
-    typeof __COMMIT_HASH__ !== 'undefined' && __COMMIT_HASH__
-      ? __COMMIT_HASH__
-      : 'dev';
-  const isKnownCommit = commit !== 'dev' && commit.length >= 4;
-  const commitUrl = isKnownCommit
-    ? `https://github.com/mjyousif/traitorous/commit/${commit}`
-    : undefined;
+  const revision = parseBuildRevision(
+    typeof __COMMIT_HASH__ !== 'undefined' ? __COMMIT_HASH__ : undefined,
+  );
+  const commit = revision.label;
+  const commitUrl = revision.url;
+  const linkTitle = revision.dirty
+    ? `Built from local changes on top of commit ${revision.commit}; view that commit on GitHub`
+    : `View commit ${commit} on GitHub`;
 
   const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -64,7 +65,7 @@ export const VersionBadge: React.FC<VersionBadgeProps> = ({
           target="_blank"
           rel="noopener noreferrer"
           className={styles.versionBadgeLink}
-          title={`View commit ${commit} on GitHub`}
+          title={linkTitle}
           aria-label="View commit on GitHub"
         >
           <ExternalLink size={10} />

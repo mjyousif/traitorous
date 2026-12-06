@@ -79,12 +79,36 @@ Or interactively provide Supabase secrets:
 ./scripts/deploy.sh
 ```
 
+Commit and push before you deploy: both scripts refuse a dirty tree or an unpushed commit (see [Deploys Come From a Public Commit](#deploys-come-from-a-public-commit)).
+
 ### What the Automated Scripts Do:
-1. Validates that `gcloud` is authenticated and configured.
-2. Ensures required GCP APIs are enabled (`run.googleapis.com`, `cloudbuild.googleapis.com`, `artifactregistry.googleapis.com`) and verifies the `diplomacy-repo` Artifact Registry repository exists.
-3. Triggers **Google Cloud Build** using [`cloudbuild.yaml`](../../cloudbuild.yaml) to build the multi-stage [`Dockerfile`](../../Dockerfile) and push it to `${REGION}-docker.pkg.dev/<project>/diplomacy-repo/<service>:latest`.
-4. Deploys the image to **Google Cloud Run** with `--min-instances 0` (scale-to-zero), `--max-instances 1` (games live in one process, protecting budget), `--cpu-throttling` (request-based billing), `--cpu-boost` (startup CPU acceleration), and `--timeout 3600` (WebSockets stay open for an hour).
-5. Sets the Supabase variables with `--update-env-vars`. Variables you set by hand on the service are kept, and a value the script doesn't have is left as it is on the service instead of being blanked.
+1. Runs [`scripts/check_deploy_tree.py`](../../scripts/check_deploy_tree.py), which stops the deploy unless the working tree is clean and `HEAD` is on a branch of `origin`, and prints the commit stamp the image is built with.
+2. Validates that `gcloud` is authenticated and configured.
+3. Ensures required GCP APIs are enabled (`run.googleapis.com`, `cloudbuild.googleapis.com`, `artifactregistry.googleapis.com`) and verifies the `diplomacy-repo` Artifact Registry repository exists.
+4. Triggers **Google Cloud Build** using [`cloudbuild.yaml`](../../cloudbuild.yaml) to build the multi-stage [`Dockerfile`](../../Dockerfile) with the checked stamp as `_SHORT_SHA` (the image's `VITE_GIT_COMMIT`) and push it to `${REGION}-docker.pkg.dev/<project>/diplomacy-repo/<service>:latest`.
+5. Deploys the image to **Google Cloud Run** with `--min-instances 0` (scale-to-zero), `--max-instances 1` (games live in one process, protecting budget), `--cpu-throttling` (request-based billing), `--cpu-boost` (startup CPU acceleration), and `--timeout 3600` (WebSockets stay open for an hour).
+6. Sets the Supabase variables with `--update-env-vars`. Variables you set by hand on the service are kept, and a value the script doesn't have is left as it is on the service instead of being blanked.
+
+### Deploys Come From a Public Commit
+The site is AGPL-3.0, and section 13 asks that its users can get the source of the exact version running. The version badge (`VersionBadge`, in the lobby footer) shows the build's commit and links to `github.com/mjyousif/traitorous/commit/<sha>`, so every deploy must come from a commit that is on GitHub with nothing on top of it.
+
+```mermaid
+flowchart LR
+    D["deploy.sh / deploy.ps1"] --> G["check_deploy_tree.py"]
+    G -->|"git status --porcelain not empty"| X["Refuse (exit 1)"]
+    G -->|"HEAD on no origin/* branch after fetch --prune"| X
+    G -->|"clean and pushed"| S["stamp = short sha"]
+    G -->|"problems + --allow-dirty"| W["Loud warning, stamp = sha-dirty"]
+    S --> B["Cloud Build: _SHORT_SHA -> VITE_GIT_COMMIT"]
+    W --> B
+    B --> V["Badge links to the commit"]
+```
+
+- **Dirty tree**: any staged, unstaged or untracked (not git-ignored) file refuses the deploy. `gcloud builds submit` uploads those files, but they are not in the commit the badge names.
+- **Unpushed commit**: the script fetches `origin` (with `--prune`, so a branch deleted or force-pushed on GitHub no longer counts) and refuses unless `git branch -r --contains HEAD` lists an `origin/*` branch. Any pushed branch will do, not only `main`.
+- **Emergency override**: `./scripts/deploy.sh --allow-dirty` or `.\scripts\deploy.ps1 -AllowDirty` deploys anyway, prints a banner warning, and stamps the build `<sha>-dirty`. The badge then shows `rev <sha>-dirty` and links to the commit it was built on, with a title saying the build had local changes. Push the changes and redeploy from a clean tree as soon as you can.
+- **Cloud Build**: [`cloudbuild.yaml`](../../cloudbuild.yaml) refuses a build with an empty `_SHORT_SHA`, so running `gcloud builds submit` by hand cannot ship a badge with no commit.
+- **GitHub Actions** builds `github.sha` from a fresh checkout of a pushed ref, so it is clean and public by construction. **Terraform** builds nothing; it deploys whichever image `container_image` names.
 
 ### Game Persistence Needs the Service Role Key
 The backend saves games only with `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_KEY` holding the service role key). It never falls back to the anon key: RLS gives the anon key zero rows, so the lobby sync would take every saved game for deleted. With no service role key, or with a key that is the anon key, persistence stays off and the server logs an error once at the first database call. Games then live in memory only and are lost when the instance stops.
@@ -144,7 +168,7 @@ flowchart TD
 1. **Quality Gates**: The quality-gate jobs run on every push and pull request: Code Quality & Linting (Ruff, Biome, `tsc`), Backend Tests (`pytest`, Python 3.11), Frontend Tests & Build Check (`vitest`, `npm run build`, Node.js 22), E2E Tests (Playwright: every scenario through `scripts/e2e_runner.py run --all` on bundled Chromium, uploading `artifacts/e2e/` on failure), and Supabase Migration Tests (every migration applied twice to a scratch Postgres to prove it is idempotent, trigger and RLS checks, then live FastAPI ↔ PostgREST ↔ Postgres tests). Each job has a `timeout-minutes` limit, so a hung test fails the run instead of holding it for six hours.
 2. **Conditional Deployment**: The deploy job needs every quality gate and runs only on a push to `main` (or `master`) or a manual `workflow_dispatch`, never for a pull request.
 3. **Migrations**: When `DATABASE_URL` (or `SUPABASE_DB_URL`) is set, runs every migration with `psql -v ON_ERROR_STOP=1 --single-transaction`. A failing migration rolls back the whole run and stops the deploy. Without the secret the step is skipped.
-4. **Direct Docker Build & Artifact Registry**: Builds the multi-stage container directly on GitHub Actions runners with Docker Buildx and GitHub Actions layer caching (`type=gha`), pushing directly to GCP Artifact Registry without consuming Google Cloud Build minutes or Cloud Storage staging quotas.
+4. **Direct Docker Build & Artifact Registry**: Builds the multi-stage container, stamped with the full `github.sha` as `VITE_GIT_COMMIT` (a pushed commit, so the version badge's source link always resolves), directly on GitHub Actions runners with Docker Buildx and GitHub Actions layer caching (`type=gha`), pushing directly to GCP Artifact Registry without consuming Google Cloud Build minutes or Cloud Storage staging quotas.
 5. **Map Pack Sync**: Whenever `VITE_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured, runs [`scripts/seed_maps.py`](../../scripts/seed_maps.py) to idempotently upsert repo-bundled Map Packs (`maps/europe_1901`) and art assets into `public.map_packs` and the `map-assets` bucket before deploying the revision (and likewise in [`scripts/deploy.ps1`](../../scripts/deploy.ps1) / [`scripts/deploy.sh`](../../scripts/deploy.sh)).
 6. **Cloud Run Deployment**: Deploys a new revision to Google Cloud Run with `--no-default-url`, `--update-env-vars`, `--cpu-throttling`, and `--cpu-boost`.
 7. **Monitoring Sync**: Runs [`scripts/sync_gcp_monitoring.py`](../../scripts/sync_gcp_monitoring.py) to idempotently create/update the 5 Cloud Logging log-based metrics and 3 Cloud Monitoring dashboards, posting direct Console links into the GitHub Actions job summary.
