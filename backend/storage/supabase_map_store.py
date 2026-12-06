@@ -1,6 +1,8 @@
 """Supabase Postgres JSONB + Object Storage (Supabase Storage / GCS) MapStore."""
 
+import hashlib
 import json
+import logging
 import os
 import time
 from datetime import datetime, timezone
@@ -16,12 +18,12 @@ from domain.map_pack import (
     StyleLayer,
 )
 from domain.studio import MapPackMeta, StudioMapSummary
+from storage.map_pack_cache import PackCache
 from storage.map_store import (
     InvalidMapAssetError,
     LocalFileMapStore,
     MapNotFoundError,
     _validate_map_id,
-    sanitize_art_rel_path,
 )
 from storage.map_store_codec import (
     MANIFEST_SELECT,
@@ -32,9 +34,11 @@ from storage.map_store_codec import (
     summary_from_row,
 )
 from storage.supabase_http import get_headers, get_supabase_url
+from storage.supabase_map_assets import SupabaseMapAssetsMixin
 from telemetry import record_supabase_query
 
 _DEFAULT_CACHE_TTL_SECONDS = 300.0
+logger = logging.getLogger(__name__)
 
 
 def _cache_ttl_seconds() -> float:
@@ -51,7 +55,7 @@ def _elapsed_ms(start: float) -> float:
     return (time.perf_counter() - start) * 1000.0
 
 
-class SupabaseMapStore:
+class SupabaseMapStore(SupabaseMapAssetsMixin):
     """Reads and manages Map Packs in `public.map_packs` JSONB + `map-assets` Storage."""
 
     def __init__(
@@ -79,10 +83,11 @@ class SupabaseMapStore:
             .rstrip("/")
         )
         self._manifests_list_cache: tuple[float, list[MapManifest]] | None = None
-        self._manifest_cache: dict[str, tuple[float, MapManifest]] = {}
-        self._nodes_cache: dict[str, tuple[float, NodeLayer]] = {}
-        self._bytes_cache: dict[tuple[str, str], tuple[float, bytes]] = {}
-        self._art_cache: dict[tuple[str, str], tuple[float, bytes, str]] = {}
+        # The layers and art hold until the pack's version moves; only its metadata uses the TTL.
+        self._manifest_cache: PackCache[MapManifest] = PackCache(self._ttl)
+        self._nodes_cache: PackCache[NodeLayer] = PackCache(self._ttl)
+        self._bytes_cache: PackCache[bytes] = PackCache(self._ttl)
+        self._art_cache: PackCache[tuple[bytes, str]] = PackCache(self._ttl)
         self._meta_cache: dict[str, tuple[float, MapPackMeta]] = {}
 
     def close(self) -> None:
@@ -91,20 +96,15 @@ class SupabaseMapStore:
 
     def invalidate_cache(self, map_id: str | None = None) -> None:
         self._manifests_list_cache = None
+        caches = (self._manifest_cache, self._nodes_cache, self._bytes_cache, self._art_cache)
         if map_id is None:
-            self._manifest_cache.clear()
-            self._nodes_cache.clear()
-            self._bytes_cache.clear()
-            self._art_cache.clear()
+            for cache in caches:
+                cache.clear()
             self._meta_cache.clear()
             return
-        self._manifest_cache.pop(map_id, None)
-        self._nodes_cache.pop(map_id, None)
+        for cache in caches:
+            cache.drop(map_id)
         self._meta_cache.pop(map_id, None)
-        for key in [k for k in self._bytes_cache if k[0] == map_id]:
-            del self._bytes_cache[key]
-        for key in [k for k in self._art_cache if k[0] == map_id]:
-            del self._art_cache[key]
 
     def _is_fresh(self, ts: float) -> bool:
         return self._ttl > 0 and (time.monotonic() - ts) < self._ttl
@@ -155,6 +155,21 @@ class SupabaseMapStore:
             return self._fallback.get_pack_meta(safe_id)
         raise MapNotFoundError(f"Map pack '{map_id}' not found.")
 
+    def _pack_version(self, safe_id: str) -> str | None:
+        """The pack's `updated_at`, or None when only the local fallback knows the pack."""
+        try:
+            return self.get_pack_meta(safe_id).updated_at
+        except Exception:
+            return None
+
+    def get_pack_version(self, map_id: str) -> str:
+        """A short token that changes whenever the pack does (see `MapStore.get_pack_version`)."""
+        safe_id = _validate_map_id(map_id)
+        updated_at = self._pack_version(safe_id)
+        if updated_at is None and self._fallback is not None:
+            return self._fallback.get_pack_version(safe_id)
+        return hashlib.sha256((updated_at or "").encode("utf-8")).hexdigest()[:16]
+
     def list_manifests(self) -> list[MapManifest]:
         if self._manifests_list_cache and self._is_fresh(self._manifests_list_cache[0]):
             return list(self._manifests_list_cache[1])
@@ -165,11 +180,11 @@ class SupabaseMapStore:
                 "map_packs_list",
                 f"map_packs?select={MANIFEST_SELECT}&is_public=eq.true&order=id.asc",
             )
-            now = time.monotonic()
             for row in rows:
                 manifest = manifest_from_row(row)
                 by_id[manifest.id] = manifest
-                self._manifest_cache[manifest.id] = (now, manifest)
+                # Read without its version, so `get_manifest` re-reads it once with one.
+                self._manifest_cache.put(manifest.id, None, manifest)
         except Exception:
             if self._fallback is None:
                 raise
@@ -232,9 +247,10 @@ class SupabaseMapStore:
 
     def get_manifest(self, map_id: str) -> MapManifest:
         safe_id = _validate_map_id(map_id)
-        cached = self._manifest_cache.get(safe_id)
-        if cached and self._is_fresh(cached[0]):
-            return cached[1]
+        version = self._pack_version(safe_id)
+        cached = self._manifest_cache.get(safe_id, version)
+        if cached is not None:
+            return cached
         try:
             rows = self._rest_get(
                 "map_packs_manifest",
@@ -242,7 +258,7 @@ class SupabaseMapStore:
             )
             if rows:
                 manifest = manifest_from_row(rows[0])
-                self._manifest_cache[safe_id] = (time.monotonic(), manifest)
+                self._manifest_cache.put(safe_id, version, manifest)
                 return manifest
         except Exception:
             if self._fallback is None:
@@ -253,9 +269,10 @@ class SupabaseMapStore:
 
     def get_nodes(self, map_id: str) -> NodeLayer:
         safe_id = _validate_map_id(map_id)
-        cached = self._nodes_cache.get(safe_id)
-        if cached and self._is_fresh(cached[0]):
-            return cached[1]
+        version = self._pack_version(safe_id)
+        cached = self._nodes_cache.get(safe_id, version)
+        if cached is not None:
+            return cached
         try:
             rows = self._rest_get(
                 "map_packs_nodes",
@@ -263,7 +280,7 @@ class SupabaseMapStore:
             )
             if rows and rows[0].get("nodes") is not None:
                 nodes = NodeLayer.model_validate(rows[0]["nodes"])
-                self._nodes_cache[safe_id] = (time.monotonic(), nodes)
+                self._nodes_cache.put(safe_id, version, nodes)
                 return nodes
         except Exception:
             if self._fallback is None:
@@ -275,9 +292,10 @@ class SupabaseMapStore:
     def _get_json_layer_bytes(self, map_id: str, column: str, operation: str) -> bytes:
         safe_id = _validate_map_id(map_id)
         cache_key = (safe_id, column)
-        cached = self._bytes_cache.get(cache_key)
-        if cached and self._is_fresh(cached[0]):
-            return cached[1]
+        version = self._pack_version(safe_id)
+        cached = self._bytes_cache.get(cache_key, version)
+        if cached is not None:
+            return cached
         try:
             rows = self._rest_get(
                 operation,
@@ -285,7 +303,7 @@ class SupabaseMapStore:
             )
             if rows and rows[0].get(column) is not None:
                 payload = json.dumps(rows[0][column], separators=(",", ":")).encode("utf-8")
-                self._bytes_cache[cache_key] = (time.monotonic(), payload)
+                self._bytes_cache.put(cache_key, version, payload)
                 return payload
         except Exception:
             if self._fallback is None:
@@ -307,44 +325,6 @@ class SupabaseMapStore:
 
     def get_openings_bytes(self, map_id: str) -> bytes:
         return self._get_json_layer_bytes(map_id, "openings", "map_packs_openings")
-
-    def get_art_asset(self, map_id: str, asset_path: str) -> tuple[bytes, str]:
-        safe_id = _validate_map_id(map_id)
-        rel, mime = sanitize_art_rel_path(asset_path)
-        cache_key = (safe_id, rel)
-        cached = self._art_cache.get(cache_key)
-        if cached and self._is_fresh(cached[0]):
-            return cached[1], cached[2]
-
-        encoded_path = "/".join(quote(seg, safe="") for seg in rel.split("/"))
-        if self._assets_base_url:
-            url = f"{self._assets_base_url}/{safe_id}/{encoded_path}"
-            headers: dict[str, str] = {}
-        else:
-            url = f"{get_supabase_url()}/storage/v1/object/map-assets/{safe_id}/{encoded_path}"
-            headers = {
-                "apikey": get_headers()["apikey"],
-                "Authorization": get_headers()["Authorization"],
-            }
-
-        start, status_code = time.perf_counter(), 0
-        try:
-            resp = self._client.get(url, headers=headers)
-            status_code = resp.status_code
-            if status_code == 200:
-                record_supabase_query("map_assets_get", "ok", status_code, _elapsed_ms(start))
-                data = resp.content
-                self._art_cache[cache_key] = (time.monotonic(), data, mime)
-                return data, mime
-            record_supabase_query("map_assets_get", "error", status_code, _elapsed_ms(start))
-        except Exception:
-            record_supabase_query("map_assets_get", "error", 0, _elapsed_ms(start))
-            if self._fallback is None:
-                raise
-
-        if self._fallback is not None:
-            return self._fallback.get_art_asset(safe_id, rel)
-        raise MapNotFoundError(f"Art asset '{asset_path}' for map '{map_id}' not found.")
 
     def upsert_map_pack(
         self,
@@ -449,26 +429,6 @@ class SupabaseMapStore:
         if resp.status_code not in (200, 204):
             raise RuntimeError(f"map_packs delete HTTP {resp.status_code}: {resp.text}")
         self.invalidate_cache(safe_id)
-
-    def upload_art_asset(self, map_id: str, asset_path: str, content: bytes) -> None:
-        """Upload one art or flag file to Supabase Storage `map-assets` bucket."""
-        safe_id = _validate_map_id(map_id)
-        if self.is_bundled(safe_id):
-            raise InvalidMapAssetError(f"Bundled map '{safe_id}' cannot be modified.")
-        rel, mime = sanitize_art_rel_path(asset_path)
-        encoded_path = "/".join(quote(seg, safe="") for seg in rel.split("/"))
-        url = f"{get_supabase_url()}/storage/v1/object/map-assets/{safe_id}/{encoded_path}"
-        headers = {
-            "apikey": get_headers()["apikey"],
-            "Authorization": get_headers()["Authorization"],
-            "Content-Type": mime,
-            "x-upsert": "true",
-            "Cache-Control": "public, max-age=3600",
-        }
-        resp = self._client.post(url, headers=headers, content=content)
-        if resp.status_code not in (200, 201):
-            raise RuntimeError(f"Storage upload HTTP {resp.status_code}: {resp.text}")
-        self._art_cache.pop((safe_id, rel), None)
 
 
 __all__ = ["SupabaseMapStore", "summary_from_pack"]
