@@ -4,6 +4,7 @@ from contextvars import ContextVar
 from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary
 from engine.adjudicator.resolver import adjudicate_turn
+from engine.game_over import is_game_over
 from engine.order_utils import create_default_orders
 from engine.reachability import compute_unit_options
 from engine.topology.registry import get_topology
@@ -372,7 +373,7 @@ def sanitize_game_state_for_viewer(
     sanitized_log = sanitize_admin_log(
         game, _VIEWER_ACK_IDS.get() if viewer_ids is None else viewer_ids
     )
-    if not is_multiplayer_match(game.game_id) or game.winner:
+    if not is_multiplayer_match(game.game_id) or is_game_over(game):
         if sanitized_log is not game.admin_log and any(
             a is not b for a, b in zip(sanitized_log, game.admin_log, strict=False)
         ):
@@ -397,7 +398,7 @@ def sanitize_game_state_for_viewer(
 
     # Rebuilt for every viewer from what they may see, so the stored preview never leaves.
     masked_game.preview = None
-    if not game.winner:
+    if not is_game_over(game):
         masked_game.preview = adjudicate_turn(
             game.units,
             masked_game.orders,

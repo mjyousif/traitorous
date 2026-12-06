@@ -1,6 +1,7 @@
 import type { AdminTurnClockSettings } from '../components/macro/AdminTurnClockSidebar';
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import type { AuthUser, GameState } from '../types/diplomacy';
+import { isGameOver } from '../utils/gameOver';
 import { turnLabel } from '../utils/turnFormat';
 import type { ViewMode } from '../utils/viewMode';
 import type { useAdminMode } from './useAdminMode';
@@ -102,7 +103,7 @@ export function useAdminActions({
     turnHistory.step(delta);
   };
   const handleAdminResolveTurn = async (event?: React.MouseEvent) => {
-    if (!boardState || boardState.winner) return;
+    if (!boardState || isGameOver(boardState)) return;
     if (!requireRealBoard('resolve the real turn')) return;
     const isMp = viewMode === 'multiplayer';
     const ok = await confirm(

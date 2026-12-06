@@ -136,3 +136,16 @@ def test_only_won_human_matches_are_eligible():
         assert not is_stats_eligible(gid, _summary(game_id=gid))
     bots = {"b": GameParticipant(user_id="bot_france", power="FRANCE", joined_at="t")}
     assert not is_stats_eligible(GAME_ID, _summary(participants=bots))
+
+
+def test_a_drawn_match_is_eligible_and_recorded_as_a_draw():
+    history, won = _won_campaign()
+    game = won.model_copy(update={"winner": None, "draw_powers": ["ENGLAND", "FRANCE"]})
+    summary = _summary(winner=None, draw_powers=["ENGLAND", "FRANCE"])
+    assert is_stats_eligible(GAME_ID, summary)
+
+    record = build_game_record(history, game, summary)
+    assert record.outcome == "draw" and record.winner is None
+    by_power = {p.power: p for p in record.powers}
+    assert by_power["FRANCE"].outcome == "survived"
+    assert all(p.outcome != "solo" for p in record.powers)

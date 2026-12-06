@@ -4,8 +4,8 @@ import type {
   AuthUser,
   GameState,
   MultiplayerGameSummary,
-  Power,
 } from '../types/diplomacy';
+import { isGameOver } from '../utils/gameOver';
 import { getMyParticipant } from '../utils/gameOverHelpers';
 import { isBoardView, type ViewMode } from '../utils/viewMode';
 
@@ -28,9 +28,11 @@ export function useGameOverModal({
 }: UseGameOverModalOptions) {
   const [gameOverModalOpen, setGameOverModalOpen] = useState(false);
 
-  const prevGameRef = useRef<{ gameId: string; winner: Power | null }>({
+  // A win or an agreed draw: either ends the game and opens the modal.
+  const gameOver = isGameOver(gameState);
+  const prevGameRef = useRef<{ gameId: string; over: boolean }>({
     gameId: activeGameId,
-    winner: gameState?.winner ?? null,
+    over: gameOver,
   });
   const autoShownGamesRef = useRef<Set<string>>(new Set());
   const ackedGamesRef = useRef<Set<string>>(new Set());
@@ -64,18 +66,17 @@ export function useGameOverModal({
   useEffect(() => {
     if (!isBoardView(viewMode)) {
       setGameOverModalOpen(false);
-      prevGameRef.current = { gameId: activeGameId, winner: null };
+      prevGameRef.current = { gameId: activeGameId, over: false };
       return;
     }
 
-    const currentWinner = gameState?.winner ?? null;
     const prev = prevGameRef.current;
     const sameGame = prev.gameId === activeGameId;
-    const justWon = sameGame && !prev.winner && Boolean(currentWinner);
+    const justEnded = sameGame && !prev.over && gameOver;
 
-    prevGameRef.current = { gameId: activeGameId, winner: currentWinner };
+    prevGameRef.current = { gameId: activeGameId, over: gameOver };
 
-    if (!currentWinner) {
+    if (!gameOver) {
       setGameOverModalOpen(false);
       return;
     }
@@ -89,7 +90,7 @@ export function useGameOverModal({
     );
 
     if (
-      justWon ||
+      justEnded ||
       (unwitnessedParticipant && !autoShownGamesRef.current.has(activeGameId))
     ) {
       autoShownGamesRef.current.add(activeGameId);
@@ -98,7 +99,7 @@ export function useGameOverModal({
         void acknowledgeIfNeeded(activeGameId);
       }
     }
-  }, [viewMode, activeGameId, gameState?.winner, activeGameSummary, authUser]);
+  }, [viewMode, activeGameId, gameOver, activeGameSummary, authUser]);
 
   const openGameOverModal = () => {
     setGameOverModalOpen(true);

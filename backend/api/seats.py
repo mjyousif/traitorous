@@ -11,6 +11,8 @@ from domain.requests import (
     SetPowerRequest,
     SurrenderRequest,
 )
+from engine.draws import drop_member as drop_draw_member
+from engine.game_over import is_game_over
 from engine.order_utils import (
     everyone_is_ready,
     put_into_civil_disorder,
@@ -170,7 +172,7 @@ async def leave_game(
                 summary=None,
             )
 
-    if game_state.winner or summary.status == "completed":
+    if is_game_over(game_state) or summary.status == "completed":
         return await _hide_finished_game(game_state, summary, effective_user_id, req.power)
 
     leaving_powers: list[PowerId] = []
@@ -198,6 +200,7 @@ async def leave_game(
             game_state.finalized_powers.remove(pwr)
 
         put_into_civil_disorder(game_state, pwr)
+        drop_draw_member(game_state, pwr)
 
         game_state.turn_history.append(
             f"The envoy of {pwr} has vacated their seat and left the campaign. Imperial units stand in Civil Disorder."
@@ -288,6 +291,7 @@ async def surrender_power(
         game_state.surrendered_powers.append(req.power)
 
     put_into_civil_disorder(game_state, req.power)
+    drop_draw_member(game_state, req.power)
 
     if req.power in game_state.finalized_powers:
         game_state.finalized_powers.remove(req.power)
@@ -362,7 +366,7 @@ async def acknowledge_game_over(
 ):
     game, summary = await resolve_game_with_summary(game_id)
     gid = game.game_id
-    if not game.winner and summary.status != "completed":
+    if not is_game_over(game) and summary.status != "completed":
         raise HTTPException(status_code=409, detail="Game has not concluded yet.")
 
     if not current_user and not summary.is_sandbox:

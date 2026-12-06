@@ -112,6 +112,19 @@ class SurrenderRequest(BaseModel):
     leave: bool = True
 
 
+class DrawProposeRequest(BaseModel):
+    """Propose a draw: `power` is the caller's own seat, `powers` the others who would share it."""
+
+    power: PowerId
+    powers: list[PowerId] = Field(max_length=64)
+
+
+class DrawResponseRequest(BaseModel):
+    """Accept or decline the draw on the table for `power`, the caller's own seat."""
+
+    power: PowerId
+
+
 class SaveSandboxRequest(BaseModel):
     name: str
     user_id: str

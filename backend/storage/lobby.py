@@ -10,6 +10,7 @@ from typing import Literal
 from domain.board import PowerId
 from domain.game_state import MultiplayerGameSummary
 from domain.requests import LobbyBrowsePage, LobbyGameRow
+from engine.game_over import is_game_over
 from engine.topology.registry import get_topology
 from storage.profiles import resolve_host_name
 from storage.store import DEFAULT_GAME_ID, GAME_SUMMARIES
@@ -26,7 +27,7 @@ def is_public_listing(game_id: str, summary: MultiplayerGameSummary) -> bool:
         and not summary.is_sandbox
         and not summary.is_draft
         and summary.status != "completed"
-        and summary.winner is None
+        and not is_game_over(summary)
     )
 
 

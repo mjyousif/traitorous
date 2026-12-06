@@ -26,7 +26,7 @@ export function useCampaignStats(
     [gameState, provinces, summary],
   );
 
-  const fetchKey = `${gameState.game_id}:${gameState.state_revision ?? 0}:${gameState.season}:${gameState.year}:${gameState.phase}:${gameState.winner ?? ''}`;
+  const fetchKey = `${gameState.game_id}:${gameState.state_revision ?? 0}:${gameState.season}:${gameState.year}:${gameState.phase}:${gameState.winner ?? ''}:${(gameState.draw_powers ?? []).join(',')}`;
   const [cached, setCached] = useState<CachedStats | null>(null);
   const [loading, setLoading] = useState(false);
 

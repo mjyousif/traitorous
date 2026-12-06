@@ -9,6 +9,7 @@ from engine.adjudicator.resolver import (
     compute_current_builds,
     create_diplomacy_game,
 )
+from engine.game_over import is_game_over
 from engine.reachability import compute_unit_options
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
@@ -171,7 +172,7 @@ def create_default_orders(
 
 def refresh_diagnostics_and_simulation(game: GameState) -> None:
     """Re-run real-time tactical validation and non-destructive turn simulation."""
-    if game.winner:
+    if is_game_over(game):
         game.builds = None
         game.retreats = None
         game.issues = []
@@ -305,7 +306,7 @@ def everyone_is_ready(game: GameState) -> bool:
     from storage.store import GAME_SUMMARIES
 
     summary = GAME_SUMMARIES.get(game.game_id)
-    if not summary or summary.is_sandbox or summary.status != "active" or game.winner:
+    if not summary or summary.is_sandbox or summary.status != "active" or is_game_over(game):
         return False
     required = get_required_finalizing_powers(game, summary)
     if required:
@@ -377,6 +378,8 @@ def reject_if_game_over(game: GameState) -> None:
             status_code=409,
             detail=f"Game over: {game.winner} has already won.",
         )
+    if game.draw_powers:
+        raise HTTPException(status_code=409, detail="Game over: the game ended in a draw.")
 
 
 def reject_if_surrendered(game: GameState, power: PowerId) -> None:
