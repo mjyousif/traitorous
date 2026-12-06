@@ -14,6 +14,7 @@ import { StandingsSection } from './tools/StandingsSection';
 import type { ToolsSidebarProps } from './tools/toolsSidebarProps';
 import { Button } from './ui/Button';
 import scrollbarStyles from './ui/Scrollbars.module.css';
+import { SidebarBody } from './ui/SidebarBody';
 import chromeStyles from './ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from './ui/SidebarCornerToggle';
 
@@ -101,7 +102,7 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
           cameraPosition={cameraPosition}
         />
       ) : (
-        <>
+        <SidebarBody>
           {/* 1. SIDEBAR HEADER */}
           <div className={chromeStyles.panelHeader}>
             <div className={chromeStyles.panelHeaderTitle}>
@@ -193,7 +194,7 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               </div>
             )}
           </div>
-        </>
+        </SidebarBody>
       )}
     </aside>
   );

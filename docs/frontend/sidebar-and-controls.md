@@ -9,6 +9,8 @@ Both sidebars default to the same width (`--sidebar-width`, 360px, in `styles/to
 
 On a wide screen the sidebars float over the map instead of sitting beside it: the map fills the whole workspace underneath them. Opening or collapsing a sidebar only covers or uncovers the map's edge, so the board never moves or re-fits. The workspace (`GameWorkspace`) marks a collapsed sidebar with `data-left-collapsed` / `data-right-collapsed`, and its stylesheet turns those into `--map-inset-left` / `--map-inset-right` for whatever sits over the map. See [Map under the sidebars](map-renderer.md#map-under-the-sidebars).
 
+Opening a sidebar reveals it rather than re-laying it out: every expanded panel puts its content in `SidebarBody` (`components/ui/`), which holds the sidebar's final width while the `<aside>` animates from the rail, and clips it there. The `<aside>` itself never clips, because the corner toggle hangs outside it. Closing swaps in the rail at once.
+
 Phones have no rails. The right sidebar becomes a pull-up order sheet and the left one a drawer opened from ≡ in the top bar. See [Phone Game Screen](#phone-game-screen).
 
 ## Contents

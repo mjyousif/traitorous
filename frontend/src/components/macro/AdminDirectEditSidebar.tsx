@@ -18,6 +18,7 @@ import { AdminTileInspector } from '../map/hud/AdminTileInspector';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
+import { SidebarBody } from '../ui/SidebarBody';
 import chromeStyles from '../ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from '../ui/SidebarCornerToggle';
 import { Spinner } from '../ui/Spinner';
@@ -375,38 +376,43 @@ export function AdminDirectEditSidebar({
             ariaLabel="Collapse Right Sidebar"
           />
         )}
-      <div
-        className={cx(
-          macroStyles.activePowerBanner,
-          adminSidebarStyles.adminSidebarBanner,
-        )}
-        style={{ borderLeft: '4px solid #b91c1c' }}
-      >
-        <div className={adminSidebarStyles.adminSidebarHeaderRow}>
-          <div
-            className={adminSidebarStyles.adminSidebarTitle}
-            data-testid="admin-sidebar-title"
-          >
-            <Pencil size={16} className={adminSidebarStyles.adminSidebarIcon} />
-            <div>
-              <h2 className={adminSidebarStyles.adminSidebarHeading}>
-                Edit Board
-              </h2>
-              <span className={adminSidebarStyles.adminSidebarSubtitle}>
-                Click any map territory or unit to edit
-              </span>
+      <SidebarBody>
+        <div
+          className={cx(
+            macroStyles.activePowerBanner,
+            adminSidebarStyles.adminSidebarBanner,
+          )}
+          style={{ borderLeft: '4px solid #b91c1c' }}
+        >
+          <div className={adminSidebarStyles.adminSidebarHeaderRow}>
+            <div
+              className={adminSidebarStyles.adminSidebarTitle}
+              data-testid="admin-sidebar-title"
+            >
+              <Pencil
+                size={16}
+                className={adminSidebarStyles.adminSidebarIcon}
+              />
+              <div>
+                <h2 className={adminSidebarStyles.adminSidebarHeading}>
+                  Edit Board
+                </h2>
+                <span className={adminSidebarStyles.adminSidebarSubtitle}>
+                  Click any map territory or unit to edit
+                </span>
+              </div>
             </div>
           </div>
+          {stagedActionsRow}
+          {stagedChangesDrawer}
         </div>
-        {stagedActionsRow}
-        {stagedChangesDrawer}
-      </div>
 
-      <div
-        className={cx(macroStyles.macroUnitsScrollArea, scrollbarStyles.thin)}
-      >
-        {inspectorContent}
-      </div>
+        <div
+          className={cx(macroStyles.macroUnitsScrollArea, scrollbarStyles.thin)}
+        >
+          {inspectorContent}
+        </div>
+      </SidebarBody>
     </aside>
   );
 }
