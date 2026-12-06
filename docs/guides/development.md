@@ -11,6 +11,7 @@ This guide covers developer workflows, running the local development environment
 - [Running the Automated Test Suite](#running-the-automated-test-suite)
 - [Comparing Rendered Styles Between Two Builds](#comparing-rendered-styles-between-two-builds)
 - [LLM-Driven E2E Interactive Testing](#llm-driven-e2e-interactive-testing)
+- [Agent Skills (`.agents/skills/`)](#agent-skills-agentsskills)
 - [Agent Playtest Harness (`scripts/playtest/`)](#agent-playtest-harness-scriptsplaytest)
 - [Repository Governance & Branch Protection (`main`)](#repository-governance--branch-protection-main)
 - [Troubleshooting & FAQ](#troubleshooting--faq)
@@ -353,6 +354,25 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | `admin_resolve_turn` | Admin Direct-Edit board changes (ownership, spawn, relocate, undo) with concurrent player orders and finalization, Fog-of-War & order preservation, force-resolve turn, and `AdminActionWarningModal` acknowledgement (aliases: `admin`, `admin_board_edit`) | `artifacts/e2e/admin_resolve_turn/` |
 
 Each scenario exports a `summary.json` containing the execution status (`PASSED`/`FAILED`), step-by-step screenshot paths, and any browser console or uncaught page runtime errors.
+
+---
+
+## Agent Skills (`.agents/skills/`)
+
+Project skills (playbooks for agents) live in one place, `.agents/skills/<name>/SKILL.md`, and are listed in the skills table in `AGENTS.md` section 5.7. Agents that scan `.agents/skills/` find them there.
+
+Claude Code reads project skills from `.claude/skills/` instead. `scripts/link_skills.py` makes `.claude/skills` a link to `.agents/skills`, so both read the same files:
+
+| Platform | Link | Needs |
+| :--- | :--- | :--- |
+| Windows | Directory junction (`mklink /J`) | Nothing: no admin rights or Developer Mode |
+| macOS / Linux | Relative symlink to `../.agents/skills` | Nothing |
+
+- The link is git-ignored, so git never stores a symlink and Windows checkouts are not affected by `core.symlinks`.
+- It is made by the `SessionStart` hook in the committed `.claude/settings.json` (once you trust the folder), and by `scripts/dev.ps1`, `scripts/dev.sh` / `quickstart.py` and `scripts/setup.sh`. Run `python scripts/link_skills.py` to make it yourself. The script is safe to rerun.
+- Claude Code reads skills when a session starts, so the first session in a fresh clone or worktree may start before the hook makes the link. Later sessions load the skills.
+- If `.claude/skills` is already a real folder, the script leaves it alone and warns, since it may hold your own skills.
+- Never copy a skill into `.claude/skills`. Add or edit it in `.agents/skills/` and add its row to the `AGENTS.md` table; `backend/tests/unit/test_agent_docs.py` fails if the table and the folders drift.
 
 ---
 

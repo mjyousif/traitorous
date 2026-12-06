@@ -23,6 +23,7 @@ FRONTEND_DIR = ROOT_DIR / "frontend"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from link_skills import main as link_skills  # noqa: E402
 from local_supabase import (  # noqa: E402
     DEFAULT_DEV_EMAIL,
     DEFAULT_DEV_PASSWORD,
@@ -358,6 +359,7 @@ def main():
     use_full = args.full or args.reset_db
 
     check_prerequisites()
+    link_skills()  # .claude/skills -> .agents/skills, so Claude Code finds the project skills
 
     if not args.frontend_only or use_full:
         setup_backend()

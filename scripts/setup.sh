@@ -24,6 +24,9 @@ cd "$FRONTEND_DIR"
 npm install
 echo "[✓] Frontend environment ready!"
 
+# Claude Code reads project skills from .claude/skills; link it to .agents/skills.
+(cd "$REPO_ROOT" && uv run --no-project python scripts/link_skills.py)
+
 echo -e "\n================================================="
 echo "  SETUP COMPLETE! Run ./scripts/dev.sh to launch dev."
 echo "================================================="

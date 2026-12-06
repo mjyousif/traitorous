@@ -2,6 +2,8 @@
 
 Welcome to **Traitorous**. This document serves as the primary operational blueprint, architectural reference, and coding standard for AI coding agents and human contributors working within this repository.
 
+> **Agent entry points**: this file is the single source of truth. Project skills live only in `.agents/skills/<name>/SKILL.md`; never copy one elsewhere. Claude Code reads this file itself, so there is no `CLAUDE.md`; don't add one. Claude Code finds project skills in `.claude/skills/`, so `scripts/link_skills.py` makes that a git-ignored link to `.agents/skills/` (a junction on Windows, a symlink elsewhere), run by the `SessionStart` hook in `.claude/settings.json` and the dev launchers. The first session in a fresh checkout can start before the link exists: if a skill from the table in section 5.7 is missing from your skill list, read its `SKILL.md` yourself. Agents that don't discover skills use that table too. When you add or remove a skill, update it; `backend/tests/unit/test_agent_docs.py` fails if it drifts.
+
 ---
 
 ## 1. Quick Reference Commands
@@ -408,7 +410,7 @@ AI coding agents and contributors should run the **one relevant** interactive E2
 - **Keep it targeted.** Pick the single scenario that covers the change and look only at the screenshots for the affected steps. Skip E2E only when nothing a user can see or click could change (docs, comments, test-only changes, fully covered refactors, infra scripts, or internals such as persistence or security headers that leave responses unchanged). Reserve `run --all` for broad changes (shared layout, App.tsx state flow, map rendering), since it is slow and reading screenshots costs tokens.
 
 ### 7. Project Skills & Working Style
-Reusable playbooks live in `.agents/skills/`. Read the matching `SKILL.md` before starting that kind of work:
+Reusable playbooks live in `.agents/skills/` (Claude Code loads them through the `.claude/skills` link described at the top of this file). Read the matching `SKILL.md` before starting that kind of work:
 
 | Skill | Use when |
 | :--- | :--- |
@@ -419,6 +421,7 @@ Reusable playbooks live in `.agents/skills/`. Read the matching `SKILL.md` befor
 | `open-pr` | Committing, opening or updating a PR, or resolving conflicts on a stacked PR |
 | `db-persistence` | Modifying Supabase persistence (`backend/storage/supabase.py`), database migrations, profile resolution, or lobby/game serialization |
 | `supabase`, `supabase-postgres-best-practices` | Anything touching the database, RLS, migrations or Supabase Auth |
+| `create-map` | Building or changing a Map Pack under `maps/`: GIS or hand-drawn borders, DATC validation and visual checks with `scripts/map_cli.py` |
 
 Working rules for agents:
 - **Fetch first.** `main` moves quickly. Run `git fetch origin` and base your work on `origin/main`. Read the code as it is now, not as your checkout last saw it.
