@@ -31,6 +31,7 @@ def _resolve_manifest_urls(manifest: MapManifest) -> MapManifest:
     resolved_art = MapArtLayers(
         defs=_art_url(mid, art.defs),
         background=_art_url(mid, art.background),
+        overlay=_art_url(mid, art.overlay),
         foreground=_art_url(mid, art.foreground),
     )
     resolved_layers = MapLayerRefs(

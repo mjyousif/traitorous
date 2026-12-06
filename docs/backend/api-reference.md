@@ -170,7 +170,7 @@ See [Runtime Feature Flags](../architecture/feature-flags.md) for full lifecycle
 
 The `/api/maps` router (`backend/api/maps.py`) serves standalone 4-layer Map Packs loaded through `storage.map_store.MapStore` (`SupabaseMapStore` backed by `public.map_packs` JSONB + `map-assets` Storage / `MAP_ASSETS_BASE_URL` with local disk fallback via `LocalFileMapStore`, controlled by `MAP_STORE_BACKEND`).
 
-- **`GET /api/maps` & `GET /api/maps/{map_id}`**: Returns `MapManifest` JSON with `layers.nodes`, `layers.geometry`, `layers.style`, optional `layers.openings`, and `layers.art.{defs,background,foreground}` resolved to HTTP paths under `/api/maps/{map_id}/...`.
+- **`GET /api/maps` & `GET /api/maps/{map_id}`**: Returns `MapManifest` JSON with `layers.nodes`, `layers.geometry`, `layers.style`, optional `layers.openings`, and `layers.art.{defs,background,overlay,foreground}` resolved to HTTP paths under `/api/maps/{map_id}/...`.
 - **`GET /api/maps/{map_id}/{nodes|geometry|style|openings}`**: Returns the corresponding layer JSON with `ETag` (`If-None-Match` -> `304 Not Modified`) and `Cache-Control: public, max-age=3600` (also on `/api/maps/{map_id}`).
 - **`GET /api/maps/{map_id}/art/{asset_path}`**: Serves `.svg`, `.png`, and `.webp` assets from the pack's `art/` directory with strict path-traversal and MIME checks (`400` on invalid path/extension, `404` when missing).
 

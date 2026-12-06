@@ -10,6 +10,7 @@ The visual centerpiece of the application is `frontend/src/components/GameMap.ts
 - [Geometry & Coordinate System](#geometry--coordinate-system)
 - [Pan & Zoom Engine](#pan--zoom-engine)
 - [SVG Rendering Layers](#svg-rendering-layers)
+- [Style Options for Map Looks](#style-options-for-map-looks)
 - [Mini Map (`components/lobby/MiniMap.tsx`)](#mini-map-componentslobbyminimaptsx)
 - [Piece Styles & Layouts](#piece-styles--layouts)
 - [Hover](#hover)
@@ -29,7 +30,7 @@ Map-specific data (nodes, SVG borders, artwork overlays, nation flags, layout co
 - **Node Layer (`nodes.json`)**: Playable powers (`PowerIdentity`), provinces (`LAND`, `COAST`, `SEA`, `IMPASSABLE`), supply centers, adjacencies, and starting units.
 - **SVG Border Layer (`geometry.json`)**: Province hit/fill paths, split `coastPaths`, sea island `hitPath` overlays, and `impassableShapes`.
 - **Art Layer (`art/`, optional)**: Self-contained standalone `<svg viewBox="...">` files (`background.svg`, `foreground.svg`, optional `defs.svg`, and nation flags; loader also supports raster image URLs). When `art.background` / `art.foreground` are omitted (or `style.theme.renderNativeBorders` is true), `GameMap` automatically renders a solid `seaFill` backdrop (`StaticBackgroundLayer`), solid land / dashed sea borders (`ProvincePolygon`), and diagonal-striped `IMPASSABLE` terrain (`NativeImpassableLayer`).
-  - **Long outlines are drawn in pieces.** Browsers draw the map in tiles and stroke a path whole for every tile it touches, so one long outline (a coastline of thousands of segments) makes zooming and dragging slow, and slower the deeper the zoom. Before the game map draws `background` or `foreground` art, `splitLongStrokes` (`src/map/splitLongStrokes.ts`) turns each unfilled path of more than 80 segments into a `<g>` of 40-segment pieces carrying the path's attributes. The art files stay as authored, and every pack gets this. The pieces overlap by one segment, so every corner is drawn whole by one piece with the path's own join. A translucent stroke would be darker where they overlap, so the path's `stroke-opacity` or `opacity` moves to the group. CSS that makes such an outline translucent must do the same, with an opaque stroke plus `opacity` (as `StaticLayers.module.css` does for Europe's `#Shape`). Filled, dashed and marked paths, and paths with `S`, `T` or `A` commands, are left whole. The Map Studio canvas draws the art as authored.
+  - **Long outlines are drawn in pieces.** Browsers draw the map in tiles and stroke a path whole for every tile it touches, so one long outline (a coastline of thousands of segments) makes zooming and dragging slow, and slower the deeper the zoom. Before the game map draws `background`, `overlay` or `foreground` art, `splitLongStrokes` (`src/map/splitLongStrokes.ts`) turns each unfilled path of more than 80 segments into a `<g>` of 40-segment pieces carrying the path's attributes. The art files stay as authored, and every pack gets this. The pieces overlap by one segment, so every corner is drawn whole by one piece with the path's own join. A translucent stroke would be darker where they overlap, so the path's `stroke-opacity` or `opacity` moves to the group. CSS that makes such an outline translucent must do the same, with an opaque stroke plus `opacity` (as `StaticLayers.module.css` does for Europe's `#Shape`). Filled, dashed and marked paths, and paths with `S`, `T` or `A` commands, are left whole. The Map Studio canvas draws the art as authored.
 - **Style Layer (`style.json`)**: Per-province `unit`, `star`, `coasts`, and `name` placements, `shortName` overrides, `coastTags`, `typography`, board `theme`, and per-power colors/opacities.
 - **Openings (`openings.json`, optional)**: Map-specific opening lines read by `utils/openings.ts` (empty array when absent).
 
@@ -109,6 +110,10 @@ The map is rendered as a layered SVG pipeline decomposed into memoized subcompon
   │      - Convoys that need another power's fleet (not in `own_fleet_convoys`): dashed outline only, no fill
   │      - No convoy destinations are lit while a Hold is the unit's chosen order
   │      - Amber/gold highlights for sidebar hover, validation warnings, and vacant Winter home SCs
+  │      - A power's hatching (`pattern`, `PowerHatchPatternDefs.tsx`) over its plain tint only
+  │
+  ├── 3B. Overlay texture, then foreground art (StaticLayers.tsx: StaticForegroundLayer), never hit
+  │      by the pointer
   │
   ├── 4. Province Names Layer (MapNamesLayer.tsx: MapNamesLayer):
   │      - Province names (land, coast and sea, from the province table, which holds codes when the player chose abbreviations; see [Territory Names](../features/territory-names.md)) and the shared coast tags (`style.json` `coastTags`)
@@ -162,6 +167,21 @@ The map is rendered as a layered SVG pipeline decomposed into memoized subcompon
          - The Hypothetical Mode banner, and a phone's zoom buttons
 </svg>
 ```
+
+---
+
+## Style Options for Map Looks
+
+A pack's art and `style.json` can ask for a period look without any code of its own. Every option is optional, and a pack that sets none (Europe's Classic) draws exactly as before. A map look (`manifest.skins`) sets them through the same `theme`, `typography`, `powers` and `art` keys.
+
+| Option | Where | What the renderer does |
+| :--- | :--- | :--- |
+| Overlay texture | `manifest.layers.art.overlay` | Drawn over the province fills and under `foreground` (`StaticForegroundLayer`), with `pointer-events: none`, so grain and wear tint the owners' colours too. Usually a baked raster (`kind: "image"`) with `blendMode: "multiply"`. |
+| Hatching | `powers.<P>.pattern` (`{ angle, spacing, width, color?, opacity }`, map units) | One `<pattern>` per power (`PowerHatchPatternDefs`), laid by `ProvincePolygon` over the power's plain tint. Highlights, target lighting and past-turn stripes replace it. `color` defaults to the power's `borderColor`. |
+| Name font | `typography.<TYPE>.fontFamily` | `MapNamesLayer` sets that type's names in it (a CSS font-family list). The Name as piece pills keep Libre Baskerville, whose metrics size them. |
+| Arrow style | `theme.arrows` (`widthScale`, `wobble`, `halo`, `opacity`, `supportDasharray`) and `powers.<P>.arrowColor` | Read by `useArrowStyle` (`layers/orders/arrowStyle.ts`) in every move, support and convoy line. `wobble` is baked into the path (`utils/handDrawn.ts`: the curve is sampled and nudged sideways by noise seeded with the unit id, ends pinned), so it costs nothing at draw time and an order wobbles the same way every render. Without `halo` the pale outline goes, but the yellow one marking a focused past-turn order stays. Error, warning, retreat and outcome colours never change. |
+
+- **Invariant**: Textures are baked into art or paths, never drawn with live SVG filters (`feTurbulence`, `feDisplacementMap`), which are redrawn whenever the map is zoomed or dragged; long outlines are split for the same reason (see [Map Pack Resource Loading](#map-pack-resource-loading-srcmap)).
 
 ---
 

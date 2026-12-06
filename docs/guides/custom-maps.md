@@ -55,7 +55,7 @@ All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelMo
 | `victoryCenters` | `number` | Supply center threshold for a solo victory (default `18`). |
 | `startSeason` | `"Spring" \| "Fall"` | Starting season when a new game initializes on this map. |
 | `startYear` | `number` | Starting year (supports historical eras prior to 1000 AD; `adjudicator/translator.py` zero-pads keys as `f"{s_abbr}{year:04d}{p_abbr}"`). |
-| `layers` | `object` | Relative paths for `nodes`, `geometry`, `style`, optional `openings`, and `art` (`defs`, `background`, `foreground`, each `{ kind: "svg" \| "image", asset }`). |
+| `layers` | `object` | Relative paths for `nodes`, `geometry`, `style`, optional `openings`, and `art` (`defs`, `background`, `overlay`, `foreground`, each `{ kind: "svg" \| "image", asset }`; `overlay` is a texture drawn over the province fills). |
 
 ### Node Layer (`nodes.json` / `NodeLayer`)
 
@@ -83,9 +83,9 @@ All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelMo
 
 ### Style Layer (`style.json` / `StyleLayer`)
 
-- **`theme`**: `parchment`, `neutralFill`, `neutralHoverFill`, `seaFill`, `defaultFillOpacity`, `defaultHoverOpacity`, `defaultShiftOpacity`, plus optional native border/stripe settings (`renderNativeBorders`, `borderColor`, `borderWidth`, `seaBorderColor`, `seaBorderWidth`, `seaBorderDasharray`, `impassableStripeColor`, `impassableStripeOpacity`).
-- **`typography`**: Map keyed by `ProvinceType` (`LAND`, `COAST`, `SEA`, `IMPASSABLE`) specifying `{ fontStyle, fontWeight, uppercase, halo }`.
-- **`powers`**: Map keyed by `PowerId` specifying `{ color, fillColor, borderColor, lightBg, flag?, uiColor?, fillOpacity?, hoverOpacity?, shiftOpacity? }`.
+- **`theme`**: `parchment`, `neutralFill`, `neutralHoverFill`, `seaFill`, `defaultFillOpacity`, `defaultHoverOpacity`, `defaultShiftOpacity`, plus optional native border/stripe settings (`renderNativeBorders`, `borderColor`, `borderWidth`, `seaBorderColor`, `seaBorderWidth`, `seaBorderDasharray`, `impassableStripeColor`, `impassableStripeOpacity`), and an optional arrow style `arrows: { widthScale, wobble, halo, opacity, supportDasharray }` (see [Style Options for Map Looks](../frontend/map-renderer.md#style-options-for-map-looks)).
+- **`typography`**: Map keyed by `ProvinceType` (`LAND`, `COAST`, `SEA`, `IMPASSABLE`) specifying `{ fontStyle, fontWeight, uppercase, halo }`, plus optional `abbreviationSize`, `abbreviationSpacing` and `fontFamily` (a CSS font-family list).
+- **`powers`**: Map keyed by `PowerId` specifying `{ color, fillColor, borderColor, lightBg, flag?, uiColor?, fillOpacity?, hoverOpacity?, shiftOpacity?, pattern?, arrowColor? }`; `pattern` is hatching over the fill (`{ angle, spacing, width, color?, opacity }`) and `arrowColor` the colour of the power's move arrows.
 - **`provinces`**: Canonical coordinate layout keyed by province ID (`{ unit: [x, y], star?: [x, y], coasts?: { [coast]: [x, y] }, name?: { x, y, angle, size, spacing?, wrap? }, shortName?: string }`). `flagDirection` is derived dynamically at load time in `frontend/src/map/buildMapLayout.ts`.
 - **`coastTags`**: Optional `{ id, text, svg }[]`.
 

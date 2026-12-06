@@ -28,6 +28,8 @@ export interface ArtLayerRef extends ArtLayerAlignment {
 export interface MapArtLayers {
   defs?: ArtLayerRef;
   background?: ArtLayerRef;
+  /** Over the province fills, under `foreground`: paper grain and other textures. */
+  overlay?: ArtLayerRef;
   foreground?: ArtLayerRef;
 }
 
@@ -118,6 +120,29 @@ export interface MapTheme {
   seaBorderDasharray?: string;
   impassableStripeColor?: string;
   impassableStripeOpacity?: number;
+  /** How order arrows are drawn; absent keeps the standard arrows. */
+  arrows?: ArrowStyleDef | null;
+}
+
+/** A look's order arrows. Gameplay colours (errors, warnings, outcomes) never change. */
+export interface ArrowStyleDef {
+  widthScale?: number;
+  /** Largest sideways shift of a hand-drawn line, in map units (baked into the path). */
+  wobble?: number;
+  halo?: boolean;
+  opacity?: number;
+  supportDasharray?: string | null;
+}
+
+/** Lines laid over a power's territory fill. */
+export interface HatchPatternDef {
+  kind?: 'hatch';
+  angle?: number;
+  spacing?: number;
+  width?: number;
+  /** Defaults to the power's `borderColor`. */
+  color?: string | null;
+  opacity?: number;
 }
 
 export interface NameTypography {
@@ -129,6 +154,8 @@ export interface NameTypography {
   abbreviationSize?: number;
   /** The letter spacing that goes with `abbreviationSize`. */
   abbreviationSpacing?: number;
+  /** CSS font-family list for these names; absent keeps the app's map font. */
+  fontFamily?: string | null;
 }
 
 export interface PowerStyle {
@@ -141,6 +168,10 @@ export interface PowerStyle {
   fillOpacity?: number;
   hoverOpacity?: number;
   shiftOpacity?: number;
+  /** Lines drawn over the power's fill; absent is a plain tint. */
+  pattern?: HatchPatternDef | null;
+  /** Colour of the power's move arrows; defaults to `color`. */
+  arrowColor?: string | null;
 }
 
 export interface MapNameWrap {
@@ -280,6 +311,7 @@ export interface LoadedMapPack {
   art: {
     defs?: LoadedArtAsset;
     background?: LoadedArtAsset;
+    overlay?: LoadedArtAsset;
     foreground?: LoadedArtAsset;
   };
   flags: Record<Power, LoadedFlagAsset>;

@@ -34,6 +34,9 @@ class ArtLayerRef(_CamelModel):
 class MapArtLayers(_CamelModel):
     defs: ArtLayerRef | None = None
     background: ArtLayerRef | None = None
+    # Drawn over the province fills and under `foreground`, never hit by the pointer: paper grain,
+    # wear and other textures that should tint the owners' colours too.
+    overlay: ArtLayerRef | None = None
     foreground: ArtLayerRef | None = None
 
 
@@ -138,6 +141,34 @@ class GeometryLayer(_CamelModel):
     impassable_shapes: list[ImpassableShapeDef] = Field(default_factory=list)
 
 
+class ArrowStyleDef(_CamelModel):
+    """A look's order arrows. Gameplay colours (errors, warnings, outcomes) are never changed."""
+
+    # Multiplies every arrow's stroke width (and so its head).
+    width_scale: float = Field(default=1.0, gt=0, le=4)
+    # Hand-drawn wobble: the largest sideways shift of the line, in map units. Baked into the
+    # path when it is built, never an SVG filter.
+    wobble: float = Field(default=0.0, ge=0, le=6)
+    # The pale outline under each arrow that keeps it readable over the fills.
+    halo: bool = True
+    opacity: float = Field(default=1.0, gt=0, le=1)
+    # Dash pattern for supports and convoys in place of the standard one.
+    support_dasharray: str | None = Field(default=None, max_length=40, pattern=r"^[0-9. ,]+$")
+
+
+class HatchPatternDef(_CamelModel):
+    """Lines laid over a power's territory fill ("hatching and tint")."""
+
+    kind: Literal["hatch"] = "hatch"
+    angle: float = 45.0
+    # Distance between lines and line width, in map units.
+    spacing: float = Field(default=6.0, gt=0, le=64)
+    width: float = Field(default=1.0, gt=0, le=32)
+    # Defaults to the power's `borderColor`.
+    color: str | None = None
+    opacity: float = Field(default=0.6, ge=0, le=1)
+
+
 class MapThemeDef(_CamelModel):
     parchment: str = "#efd3b0"
     neutral_fill: str = "#f4d7b5"
@@ -155,6 +186,8 @@ class MapThemeDef(_CamelModel):
     sea_border_dasharray: str = "5 4"
     impassable_stripe_color: str = "#000000"
     impassable_stripe_opacity: float = 0.14
+    # How order arrows are drawn; None keeps the standard arrows.
+    arrows: ArrowStyleDef | None = None
 
 
 class NameTypographyDef(_CamelModel):
@@ -166,6 +199,8 @@ class NameTypographyDef(_CamelModel):
     # codes read alike even where the full names are set at different sizes.
     abbreviation_size: float | None = None
     abbreviation_spacing: float | None = None
+    # A CSS font-family list for these names; None keeps the app's map font.
+    font_family: str | None = Field(default=None, max_length=200, pattern=r"^[A-Za-z0-9 ,'\"_-]+$")
 
 
 class PowerStyleDef(_CamelModel):
@@ -178,6 +213,10 @@ class PowerStyleDef(_CamelModel):
     fill_opacity: float | None = None
     hover_opacity: float | None = None
     shift_opacity: float | None = None
+    # Lines drawn over the power's fill; None is a plain tint.
+    pattern: HatchPatternDef | None = None
+    # Colour of the power's move arrows; defaults to `color`.
+    arrow_color: str | None = None
 
 
 class MapNameWrapDef(_CamelModel):
