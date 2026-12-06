@@ -36,7 +36,7 @@ The abbreviation is the territory's existing province code, in capitals: the sam
 
 `App.tsx` builds the table that is shown, `withTerritoryNames(provinces, displayPrefs.territoryNames)`. For full names it is the server's table itself; for abbreviations it is a copy with every `name` replaced, cached per table so memoised children keep the same object. That table goes to `GameWorkspace` and `AppModals`, so everything that reads names through `provinceName(provinces, code)` or `provinces[code].name` follows the choice with no extra props. Game logic (order building, hooks that talk to the server) keeps the server's table.
 
-Sea names take the same path as land names: `MapNamesLayer` draws every named province (land, coast and sea) from `provinces[code].name` at its placement in `CANONICAL_LAYOUT`, so abbreviations need no sea-specific code. A province type's typography (`style.typography` in the map pack's `style.json`) says how it is set: seas in italic capitals, land in bold. Every full sea name is set at one size (the Eastern Mediterranean's 10.8, both lines of a two-line name), except the narrow Helgoland Bight (8.4), Skagerrak (9.2) and Gulf of Bothnia (8.8). The sea typography also gives one `abbreviationSize` and `abbreviationSpacing`, and with abbreviations on every sea code is set at it. A code shares its full name's placement, but a placement may add an `abbreviationOffset` or `abbreviationAngle` to move or turn only the code (Albania's "ALB", Constantinople's "CON"). Impassable terrain is unnamed. Only the NC/SC/EC coast tags stay as shared SVG (`CANONICAL_COAST_TAGS_SVG`).
+Sea names take the same path as land names: `MapNamesLayer` draws every named province (land, coast and sea) from `provinces[code].name` at its placement in the map pack's `style.json` (built into the shared layout by `src/map/`), so abbreviations need no sea-specific code. A province type's typography (`style.typography` in the map pack's `style.json`) says how it is set: seas in italic capitals, land in bold. Every full sea name is set at one size (the Eastern Mediterranean's 10.8, both lines of a two-line name), except the narrow Helgoland Bight (8.4), Skagerrak (9.2) and Gulf of Bothnia (8.8). The sea typography also gives one `abbreviationSize` and `abbreviationSpacing`, and with abbreviations on every sea code is set at it. A code shares its full name's placement, but a placement may add an `abbreviationOffset` or `abbreviationAngle` to move or turn only the code (Albania's "ALB", Constantinople's "CON"). Impassable terrain is unnamed. The NC/SC/EC coast tags are SVG snippets in the same `style.json` (`coastTags`).
 
 ```mermaid
 flowchart LR
@@ -66,7 +66,7 @@ A link keeps the text the writer typed, unless the reader chose abbreviations: t
 - The choice is a display preference: it never enters `GameState`, orders or any request to the backend. Order and adjudication code always works with province codes.
 - Only the table passed to views is changed. `useGameSession`'s `provinces` keeps the server's names.
 - An abbreviation is always the territory's existing province code (`provinceAbbreviations.test.ts`).
-- Every sea has a name placement, so it has an abbreviated label too (`mapLayouts.test.ts` checks the placements; `MapNamesLayer.test.tsx` checks the abbreviations).
+- Every sea has a name placement, so it has an abbreviated label too (the map-layout tests in `src/map/` check the placements; `MapNamesLayer.test.tsx` checks the abbreviations).
 
 ---
 

@@ -111,8 +111,8 @@ The map is rendered as a layered SVG pipeline decomposed into memoized subcompon
   │      - Amber/gold highlights for sidebar hover, validation warnings, and vacant Winter home SCs
   │
   ├── 4. Province Names Layer (MapNamesLayer.tsx: MapNamesLayer):
-  │      - Province names (land, coast and sea, from the province table, which holds codes when the player chose abbreviations; see [Territory Names](../features/territory-names.md)) and the shared coast tags (`CANONICAL_COAST_TAGS_SVG`)
-  │        (`CANONICAL_LAYOUT`), with a parchment halo (`nameplate` hides the label when
+  │      - Province names (land, coast and sea, from the province table, which holds codes when the player chose abbreviations; see [Territory Names](../features/territory-names.md)) and the shared coast tags (`style.json` `coastTags`)
+  │        (the map pack's layout), with a parchment halo (`nameplate` hides the label when
   │        an occupied province's pill replaces it)
   │
   ├── 5. Supply Center Layer (SupplyCentersLayer.tsx: SupplyCentersLayer):

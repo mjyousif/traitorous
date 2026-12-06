@@ -301,7 +301,7 @@ Deletes a game from memory and Supabase. Only the host can delete a multiplayer 
 ---
 
 ### 5. `POST /api/games/{game_id}/join`
-Claims an open Great Power seat for a user. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](#passcode-limit) and answers `403`; once the limit is reached, `429`.
+Claims an open Great Power seat for a user. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
 
 #### Request (`JoinGameRequest`):
 ```json
@@ -974,7 +974,7 @@ Establishes a persistent, low-latency WebSocket connection scoped to a specific 
 - **Connection Handshake**:
   - Validates that `game_id` exists. If the game is missing, closes with code `4004`.
   - Accepts the socket, then reads the `auth` message when `handshake=1`.
-  - For private campaigns, a caller who holds no seat must give the passcode in the `auth` message, checked in constant time; if it is missing or wrong, closes with code `4403`, and after too many wrong passcodes with `4429` (see the [passcode limit](#passcode-limit)).
+  - For private campaigns, a caller who holds no seat must give the passcode in the `auth` message, checked in constant time; if it is missing or wrong, closes with code `4403`, and after too many wrong passcodes with `4429` (see the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes)).
   - A caller with no seat is a spectator: every `game_update` masks all unadjudicated orders, and only public press is pushed, with `power` `null`.
   - Immediately transmits the sanitized `game_update` payload tailored to the connected viewer's power.
 - **Client Heartbeats & Refresh**:

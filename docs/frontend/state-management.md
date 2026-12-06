@@ -46,7 +46,7 @@ flowchart TD
 | Turn history | `useTurnHistory` | The resolved-phase list is refetched whenever the live turn changes (covers socket updates and rollbacks); a phase on show is re-found by season, year and phase, and the view returns to live if it is gone. It always reads `activeGameId`, never `sandboxGameId`. While a past turn is set the map is read-only and the orders panel is dimmed. |
 | Toast | `useToast` | A new message replaces the current one; each clears after 4.5 seconds. |
 
-State the workspace alone uses (`mapRef`, `zoomPercent`, `hoveredUnitId`) and the turn-selector helpers stay in App so they survive a trip to the lobby. Hover ignores touch pointers, since a finger has no hover and a tap would leave the highlight on. `EuropeMap` reports zoom at most once per frame so zooming does not re-render App on every event. Derived values such as the order panel's progress counts are recomputed on render and never stored.
+State the workspace alone uses (`mapRef`, `zoomPercent`, `hoveredUnitId`) and the turn-selector helpers stay in App so they survive a trip to the lobby. Hover ignores touch pointers, since a finger has no hover and a tap would leave the highlight on. `GameMap` reports zoom at most once per frame so zooming does not re-render App on every event. Derived values such as the order panel's progress counts are recomputed on render and never stored.
 
 ### Press and suggestions live outside React
 
@@ -84,7 +84,7 @@ Every mutation action follows a predictable unidirectional data loop scoped by `
 User Click (e.g. Move Army)
          │
          ▼
-EuropeMap.tsx or MacroSidebar.tsx
+GameMap.tsx or MacroSidebar.tsx
          │
          ▼
 App.handleUpdateOrder(order)

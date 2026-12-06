@@ -7,7 +7,7 @@ The Diplomacy 1901 Tactical Engine maintains synchronized data contracts between
 - [Core Identifiers & Enumerations](#core-identifiers--enumerations)
 - [Primary Schemas](#primary-schemas)
 - [Lobby & Multiplayer Schemas](#lobby--multiplayer-schemas)
-- [Map Pack Schemas (`backend/domain/map_pack.py` & `frontend/src/types/mapPack.ts`)](#map-pack-schemas-backenddomainmap_packpy--frontendstypesmappackts)
+- [Map Pack Schemas (`backend/domain/map_pack.py` & `frontend/src/types/mapPack.ts`)](#map-pack-schemas-backenddomainmap_packpy--frontendsrctypesmappackts)
 - [Authentication & Identity Schemas](#authentication--identity-schemas)
 - [Administrator Schemas](#administrator-schemas)
 - [Real-Time WebSocket Synchronization Schemas](#real-time-websocket-synchronization-schemas)
