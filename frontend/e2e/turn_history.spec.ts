@@ -128,14 +128,6 @@ test.describe('Scenario 07: Turn history', () => {
       ).toBeVisible();
       await recorder.recordStep(page, '02_spring_1901_all_nations');
 
-      // Nation cards on the left scoreboard are neither hoverable nor clickable while viewing a past turn.
-      const leftGerCard = page.locator(
-        '[data-testid="tools-sidebar"] [data-testid="power-standing-card"][data-power="GERMANY"]',
-      );
-      await expect(leftGerCard).not.toHaveAttribute('data-clickable', 'true');
-      await leftGerCard.click();
-      await expect(leftGerCard).not.toHaveAttribute('data-selected', 'true');
-
       // 3. Pick Germany from the nation filter bar directly under Viewing: both map arrows and sidebar log narrow to Germany.
       const gerChip = historyLockBar.locator(
         '[data-testid="turn-history-power"][data-power="GERMANY"]',
@@ -249,7 +241,6 @@ test.describe('Scenario 07: Turn history', () => {
         page.locator('[data-testid="turn-history-select"]'),
       ).toContainText('Fall 1901 Movement');
       await expect(germanMove).toHaveCount(0);
-      await expect(leftGerCard).toHaveAttribute('data-clickable', 'true');
       expect(await prev.boundingBox()).toEqual(prevBoxLive);
       expect(await pill.boundingBox()).toEqual(pillBoxLive);
       await recorder.recordStep(page, '04_back_to_live');

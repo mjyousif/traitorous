@@ -12,8 +12,7 @@ test.describe('Opening a collapsed sidebar', () => {
 
     try {
       await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
-      await page.goto('/');
-      await page.getByTestId('btn-enter-sandbox').click();
+      await page.goto('/?view=sandbox');
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });

@@ -314,11 +314,9 @@ test.describe('Scenario: Press between three players', () => {
       const lamp = alice.locator('[data-testid="press-suggest"]:visible');
       await lamp.click();
       await expect(lamp).toHaveAttribute('aria-pressed', 'true');
-      const alicePill = alice.locator('[data-testid="suggestion-pill"]');
-      await expect(alicePill).toHaveAttribute('data-mode', 'draft');
-      await expect(
-        alice.locator('[data-testid="history-lock-bar"]'),
-      ).toBeVisible();
+      // The draft takes over the right sidebar.
+      const aliceDraftHeader = alice.getByTestId('suggestion-draft-header');
+      await expect(aliceDraftHeader).toBeVisible();
       await recorder.recordStep(alice, 'suggest_mode_started_empty');
 
       // 2. Alice orders a German unit and one of her own on the map. England is not in the
@@ -333,10 +331,14 @@ test.describe('Scenario: Press between three players', () => {
       await expect(
         alice.locator('[data-testid="unit-floating-menu"]'),
       ).toHaveCount(0);
+      // The draft lists the thread's units (France's and Germany's three each), not England's.
       const draft = alice.locator('[data-testid="press-suggestion-draft"]');
       await expect(
         draft.locator('[data-testid="suggested-order"]'),
-      ).toHaveCount(2);
+      ).toHaveCount(6);
+      await expect(
+        draft.locator('[data-testid="unit-macro-card"][data-unit-id^="ENG_"]'),
+      ).toHaveCount(0);
       await recorder.recordStep(alice, 'joint_plan_drawn_on_map_and_listed');
 
       // Nothing has reached the server: Alice's real orders are as they were.
@@ -344,17 +346,12 @@ test.describe('Scenario: Press between three players', () => {
 
       // 3. Sending it ends suggest mode, and her own board shows no such order.
       await send(alice, 'Take Burgundy. I go north.');
-      await expect(alicePill).toHaveCount(0);
+      await expect(aliceDraftHeader).toHaveCount(0);
       await expect(arrow(alice, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
       const sent = messages(alice)
         .last()
         .locator('[data-testid="press-suggestion"]');
-      await expect(sent.locator('[data-testid="suggested-order"]')).toHaveCount(
-        2,
-      );
-      await expect(sent.locator('[data-testid="suggestion-use"]')).toHaveCount(
-        0,
-      );
+      await expect(sent).toContainText('You sent suggested orders.');
       await recorder.recordStep(alice, 'suggestion_sent_in_thread');
       expect((await ordersOf(ALICE, gameId)).FRA_A_PAR.order_type).toBe('HOLD');
 
@@ -365,7 +362,8 @@ test.describe('Scenario: Press between three players', () => {
       );
       expect(carolFeed.messages).toEqual([]);
 
-      // 4. Bob opens the thread and shows the plan on the map: both halves, read-only.
+      // 4. Bob opens the thread and views the plan: both halves on the map, in a reply draft
+      //    of his own that sends nothing until he does.
       await bob
         .locator('[data-testid="press-section"]')
         .scrollIntoViewIfNeeded();
@@ -373,24 +371,21 @@ test.describe('Scenario: Press between three players', () => {
       const card = messages(bob)
         .last()
         .locator('[data-testid="press-suggestion"]');
-      await expect(
-        card.locator('[data-testid="suggested-orders-GERMANY"]'),
-      ).toContainText('A MUN');
-      await card.locator('[data-testid="suggestion-show"]').click();
-      const bobPill = bob.locator('[data-testid="suggestion-pill"]');
-      await expect(bobPill).toHaveAttribute('data-mode', 'view');
+      await expect(card).toContainText('France has sent you suggested orders.');
+      const show = card.locator('[data-testid="suggestion-show"]');
+      await show.click();
+      await expect(show).toHaveAttribute('aria-pressed', 'true');
+      await expect(bob.getByTestId('suggestion-draft-header')).toBeVisible();
       await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toBeVisible();
-      await unit(bob, 'GER_A_MUN').click({ force: true });
-      await expect(
-        bob.locator('[data-testid="unit-floating-menu"]'),
-      ).toHaveCount(0);
       await recorder.recordStep(bob, 'recipient_views_suggestion_on_map');
       expect((await ordersOf(BOB, gameId)).GER_A_MUN.order_type).toBe('HOLD');
 
-      // 5. Bob takes it: his own unit gets the order, France's half stays a claim.
-      await bobPill.locator('[data-testid="suggestion-take"]').click();
-      await expect(bobPill).toHaveCount(0);
+      // 5. Back on the live board, Bob takes it: his own unit gets the order, France's half
+      //    stays a claim.
+      await show.click();
+      await expect(bob.getByTestId('suggestion-draft-header')).toHaveCount(0);
+      await card.locator('[data-testid="suggestion-use-orders"]').click();
       await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
       await recorder.recordStep(bob, 'recipient_took_the_orders');

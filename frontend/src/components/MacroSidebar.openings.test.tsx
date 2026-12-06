@@ -82,6 +82,28 @@ describe('MacroSidebar openings', () => {
     expect(screen.queryByTestId('openings-list')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['Hypothetical Mode', { sandboxMode: true }],
+    ['a sandbox', { isMultiplayer: false }],
+  ] as [string, Partial<MacroSidebarProps>][])(
+    'offers them in %s, in the panel and the phone sheet, and swaps the cards for the list',
+    (_, over) => {
+      const { unmount } = render(<MacroSidebar {...props(over)} />);
+      expect(screen.getByTestId('hypothetical-units-list')).toBeInTheDocument();
+      fireEvent.click(button() as HTMLElement);
+      expect(screen.getByTestId('openings-list')).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('openings-close'));
+      expect(screen.queryByTestId('openings-list')).not.toBeInTheDocument();
+      unmount();
+      render(
+        <MacroSidebar
+          {...props({ ...over, variant: 'sheet', sheetSnap: 'full' })}
+        />,
+      );
+      expect(button()).toBeInTheDocument();
+    },
+  );
+
   it('closes the list and clears the preview when a host panel takes over', () => {
     const { rerender } = render(<MacroSidebar {...props()} />);
     fireEvent.click(button() as HTMLElement);

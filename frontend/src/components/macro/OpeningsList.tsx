@@ -283,3 +283,20 @@ export const OpeningsList: React.FC<{ panel: OpeningsPanel; power: Power }> = ({
     </ul>
   </section>
 );
+
+/**
+ * The Openings button (null when openings are not on offer) and the open list (null while it is
+ * closed), for the order panel, the phone sheet and the all-nations sidebar alike.
+ */
+export function openingsParts(
+  panel: OpeningsPanel,
+  power: Power,
+  compact: boolean,
+): { button: React.ReactNode; list: React.ReactNode } {
+  return {
+    button: panel.available ? (
+      <OpeningsButton panel={panel} compact={compact} />
+    ) : null,
+    list: panel.open ? <OpeningsList panel={panel} power={power} /> : null,
+  };
+}
