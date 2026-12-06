@@ -6,7 +6,7 @@
     background: var(--surface-card-alt);
     color: var(--text-soft);
     border: 1.5px solid var(--gold-primary);
-    border-radius: 14px;
+    border-radius: var(--modal-radius);
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
     padding: 22px 24px 24px;
     display: flex;
@@ -15,10 +15,10 @@
   }
 
   .game-over-modal-card[data-victory="true"] {
-    border-color: #d4af37;
+    border-color: var(--gold-metal);
     box-shadow:
       0 24px 64px rgba(0, 0, 0, 0.8),
-      0 0 0 1px rgba(212, 175, 55, 0.3);
+      0 0 0 1px color-mix(in srgb, var(--gold-metal) 30%, transparent);
   }
 
   .game-over-modal-header {
@@ -27,7 +27,7 @@
     justify-content: space-between;
     gap: 12px;
     padding-bottom: 12px;
-    border-bottom: 1px solid #333b4d;
+    border-bottom: 1px solid var(--legacy-border-333b4d);
   }
 
   .game-over-badge {
@@ -36,9 +36,9 @@
     gap: 6px;
     padding: 4px 11px;
     border-radius: var(--radius-pill);
-    background: rgba(212, 175, 55, 0.16);
-    border: 1px solid rgba(212, 175, 55, 0.65);
-    color: #f5e6b3;
+    background: color-mix(in srgb, var(--gold-metal) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gold-metal) 65%, transparent);
+    color: var(--legacy-ink-f5e6b3);
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -124,20 +124,20 @@
     font-weight: 700;
     cursor: pointer;
     transition: var(--transition-base);
-    border: 1px solid #d4af37;
+    border: 1px solid var(--gold-metal);
     background: linear-gradient(
       135deg,
-      rgba(212, 175, 55, 0.28) 0%,
-      rgba(180, 130, 35, 0.2) 100%
+      color-mix(in srgb, var(--gold-metal) 28%, transparent) 0%,
+      var(--legacy-bg-b48223-a20) 100%
     );
-    color: #fef3c7;
+    color: var(--legacy-ink-fef3c7);
   }
 
   .game-over-primary-btn:hover {
     background: linear-gradient(
       135deg,
-      rgba(212, 175, 55, 0.42) 0%,
-      rgba(180, 130, 35, 0.32) 100%
+      color-mix(in srgb, var(--gold-metal) 42%, transparent) 0%,
+      var(--legacy-bg-b48223-a32) 100%
     );
   }
 }

@@ -5,8 +5,8 @@
     gap: 4px;
     padding: 3px;
     border-radius: var(--radius-md);
-    border: 1px solid var(--border-slate);
-    background: var(--surface-deep);
+    border: 1px solid var(--segmented-border);
+    background: var(--segmented-bg);
     flex-wrap: wrap;
   }
 
@@ -19,8 +19,8 @@
     gap: 2px;
     padding: 2px;
     border-radius: 5px;
-    border-color: #28303e;
-    background: var(--surface-panel);
+    border-color: var(--segmented-border-sm);
+    background: var(--segmented-bg-sm);
     flex-wrap: nowrap;
   }
 
@@ -33,7 +33,7 @@
     border: none;
     border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--text-muted);
+    color: var(--segmented-ink);
     font-size: 0.76rem;
     font-weight: 700;
     cursor: pointer;
@@ -49,14 +49,14 @@
     gap: 4px;
     padding: 3px 6px;
     border-radius: 3px;
-    color: var(--text-subtle);
+    color: var(--segmented-ink-sm);
     font-size: 0.64rem;
     font-weight: 600;
   }
 
   .option:hover {
-    color: var(--text-soft);
-    background: rgba(255, 255, 255, 0.04);
+    color: var(--segmented-hover-ink);
+    background: var(--segmented-hover-bg);
   }
 
   .option:focus-visible {
@@ -64,21 +64,27 @@
     outline-offset: 1px;
   }
 
+  /* Every colour comes from the --segmented-* tokens a theme package sets (styles/theme-*.css). */
   .option[data-active="true"][data-tone="gold"] {
-    background: var(--surface-raised);
-    color: var(--gold-text);
+    background: var(--segmented-on-bg);
+    color: var(--segmented-gold-on-ink);
+  }
+
+  :where(.option[data-active="true"][data-tone="gold"]),
+  :where(.option[data-active="true"][data-tone="neutral"]) {
+    box-shadow: var(--segmented-on-shadow);
   }
 
   .option[data-active="true"][data-tone="sky"] {
-    background: #262f3e;
-    color: #60a5fa;
+    background: var(--segmented-sky-on-bg);
+    color: var(--segmented-sky-on-ink);
     font-weight: 700;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--segmented-sky-on-shadow);
   }
 
   .option[data-active="true"][data-tone="neutral"] {
-    background: var(--surface-raised);
-    color: var(--text-bright);
+    background: var(--segmented-on-bg);
+    color: var(--segmented-neutral-on-ink);
   }
 }
 

@@ -53,8 +53,8 @@
     line-height: 28px;
     padding: 0 8px;
     border-radius: var(--radius-sm);
-    border: 1px solid #353f52;
-    background: #191d25;
+    border: 1px solid var(--legacy-border-353f52);
+    background: var(--legacy-bg-191d25);
     color: var(--text-primary);
     font-size: 0.76rem;
     font-weight: 600;
@@ -66,7 +66,7 @@
 
   select.orderParamNative:focus {
     outline: none;
-    border-color: #eab308;
+    border-color: var(--yellow-primary);
   }
 
   select.orderParamNative[data-compact="true"] {
@@ -91,7 +91,7 @@
 
   .retreatDisbandMsg {
     font-size: 11px;
-    color: #f87171;
+    color: var(--danger-light);
   }
 }
 

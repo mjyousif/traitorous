@@ -7,9 +7,9 @@
     gap: 4px;
     margin-top: 4px;
     padding: 5px 6px;
-    border: 1px solid #5b4a1e;
+    border: 1px solid var(--legacy-border-5b4a1e);
     border-radius: 5px;
-    background: rgba(180, 83, 9, 0.1);
+    background: color-mix(in srgb, var(--amber-deep) 10%, transparent);
   }
 
   .draft {
@@ -21,7 +21,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    color: #fcd34d;
+    color: var(--gold-soft);
     font-size: 0.62rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -100,7 +100,7 @@
 
   .remove-btn:hover,
   .remove-btn:focus-visible {
-    background: rgba(248, 113, 113, 0.2);
+    background: color-mix(in srgb, var(--danger-light) 20%, transparent);
     color: var(--danger-text-soft);
     outline: none;
   }
@@ -118,7 +118,7 @@
     justify-content: center;
     gap: 5px;
     padding: 2px 8px;
-    border: 1px solid #7c5a16;
+    border: 1px solid var(--legacy-border-7c5a16);
     border-radius: 5px;
     background: var(--surface-panel);
     color: var(--gold-text);
@@ -131,17 +131,17 @@
   .card-btn:hover:not(:disabled),
   .discard-btn:hover {
     border-color: var(--amber-hover);
-    color: #fffbeb;
+    color: var(--legacy-ink-fffbeb);
   }
 
   .card-btn[aria-pressed="true"] {
-    background: rgba(180, 83, 9, 0.35);
+    background: color-mix(in srgb, var(--amber-deep) 35%, transparent);
   }
 
   .card-btn[data-variant="primary"] {
     border-color: var(--amber-deep);
     background: var(--amber-deep);
-    color: #fffbeb;
+    color: var(--legacy-ink-fffbeb);
   }
 
   .card-btn[data-variant="primary"]:hover:not(:disabled) {
@@ -155,7 +155,7 @@
 
   .card-btn:focus-visible,
   .discard-btn:focus-visible {
-    outline: 2px solid #fcd34d;
+    outline: 2px solid var(--gold-soft);
     outline-offset: 1px;
   }
 
@@ -167,7 +167,7 @@
     width: 32px;
     flex-shrink: 0;
     padding: 0;
-    border: 1px solid #3a475c;
+    border: 1px solid var(--legacy-border-3a475c);
     border-radius: var(--radius-sm);
     background: var(--surface-panel);
     color: var(--text-subtle);
@@ -187,11 +187,12 @@
     border-color: var(--amber-hover);
     background: var(--amber-deep);
     color: var(--color-white);
-    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.3);
+    box-shadow: 0 0 0 2px
+      color-mix(in srgb, var(--amber-hover) 30%, transparent);
   }
 
   .suggest-btn:focus-visible {
-    outline: 2px solid #fcd34d;
+    outline: 2px solid var(--gold-soft);
     outline-offset: 1px;
   }
 }
@@ -217,7 +218,7 @@
 
   :global([data-layout="compact"]) .card-btn:hover:not(:disabled),
   :global([data-layout="compact"]) .discard-btn:hover {
-    border-color: #7c5a16;
+    border-color: var(--legacy-border-7c5a16);
     color: var(--gold-text);
   }
 
@@ -225,7 +226,7 @@
     .card-btn[data-variant="primary"]:hover:not(:disabled) {
     border-color: var(--amber-deep);
     background: var(--amber-deep);
-    color: #fffbeb;
+    color: var(--legacy-ink-fffbeb);
   }
 
   :global([data-layout="compact"]) .remove-btn {
@@ -239,7 +240,7 @@
   }
 
   :global([data-layout="compact"]) .suggest-btn:hover {
-    border-color: #3a475c;
+    border-color: var(--legacy-border-3a475c);
     color: var(--text-subtle);
   }
 

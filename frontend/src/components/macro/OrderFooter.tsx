@@ -13,6 +13,7 @@ import type { OrderPendingState } from '../../hooks/useMatchActions';
 import type { PowerMeta } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
+import { Button } from '../ui/Button';
 import { Spinner } from '../ui/Spinner';
 import styles from './OrderFooter.module.css';
 
@@ -215,12 +216,12 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
   return (
     <>
       {!isFinalized ? (
-        <button
-          type="button"
+        <Button
+          variant={blockingIssueCount > 0 ? 'caution' : 'confirm'}
           data-testid="btn-finalize-orders"
           disabled={isSurrendered || finalizing}
           data-warning={blockingIssueCount > 0 ? 'true' : undefined}
-          className={styles.finalizePrimaryBtn}
+          className={styles.finalizeBtn}
           onClick={onFinalizeClick}
         >
           {finalizing ? (
@@ -239,10 +240,10 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
               <span>{finalizeText}</span>
             </>
           )}
-        </button>
+        </Button>
       ) : (
-        <button
-          type="button"
+        <Button
+          variant="confirmed"
           data-testid="btn-unfinalize-orders"
           disabled={isSurrendered || finalizing}
           className={styles.unfinalizeBtn}
@@ -250,12 +251,12 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
         >
           {finalizing ? <Spinner size={15} /> : <Unlock size={15} />}
           <span>{finalizing ? 'Unlocking…' : unfinalizeText}</span>
-        </button>
+        </Button>
       )}
 
       {!isMultiplayer && (
-        <button
-          type="button"
+        <Button
+          variant="neutral"
           data-testid="btn-adjudicate-phase"
           className={styles.adjudicateTurnBtn}
           title="Execute turn adjudication and advance to the next season"
@@ -264,7 +265,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
         >
           {adjudicating ? <Spinner size={14} /> : <Play size={14} />}
           <span>{resolveText}</span>
-        </button>
+        </Button>
       )}
     </>
   );

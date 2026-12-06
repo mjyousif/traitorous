@@ -36,7 +36,11 @@
     /* index.html sets viewport-fit=cover, so keep content clear of the notch and home bar. */
     padding: env(safe-area-inset-top) env(safe-area-inset-right)
       env(safe-area-inset-bottom) env(safe-area-inset-left);
-    -webkit-tap-highlight-color: rgba(200, 150, 62, 0.25);
+    -webkit-tap-highlight-color: color-mix(
+      in srgb,
+      var(--gold-primary) 25%,
+      transparent
+    );
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }

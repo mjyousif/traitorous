@@ -42,7 +42,8 @@ docs/
 │   ├── search-and-profiles.md             # Cmd+K global search, privacy rules, career stats & player profiles
 │   ├── game-stats.md                      # Public /stats page: country results, common moves, hot spots, alliances
 │   ├── notifications-and-sound.md         # Tab title attention indicators & per-event match sounds
-│   └── territory-names.md                 # Full or abbreviated territory names on map, orders & press
+│   ├── territory-names.md                 # Full or abbreviated territory names on map, orders & press
+│   └── themes.md                          # Default, Aero & 1901 themes: packages, components & surfaces
 ├── backend/
 │   ├── README.md                          # Backend overview, FastAPI setup & test harness
 │   ├── api-reference.md                   # Complete REST & WebSocket API reference
@@ -93,6 +94,7 @@ docs/
 - [Global Search & User Profiles](features/search-and-profiles.md): Unified `Cmd+K` search across Games and Users, privacy guarantees, career stats, and `/profile` / `/users/:username` pages.
 - [Notifications & Sound Effects](features/notifications-and-sound.md): Tab title attention indicators and distinct chimes for press, turns, clock votes and host actions.
 - [Territory Names](features/territory-names.md): Per-player choice of full names or upper-case three-letter abbreviations across the map, order panel and press links.
+- [Interface Themes](features/themes.md): Default, Frutiger Aero and 1901 themes for the app around the map, built from theme packages, shared components and surfaces (dialogs as letters, press as telegrams).
 
 ## 3. Backend Engine (FastAPI & Python)
 

@@ -137,7 +137,8 @@
     font-family: var(--font-mono);
     font-size: 0.77rem;
     color: var(--text-primary);
-    border-bottom: 1px solid rgba(51, 65, 85, 0.45);
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--border-slate) 45%, transparent);
     white-space: nowrap;
   }
 
@@ -298,7 +299,7 @@
   .matrix-table td {
     padding: 6px 6px;
     text-align: center;
-    border: 1px solid rgba(51, 65, 85, 0.45);
+    border: 1px solid color-mix(in srgb, var(--border-slate) 45%, transparent);
   }
 
   .matrix-table th {
@@ -323,7 +324,7 @@
   }
 
   .matrix-cell[data-diagonal="true"] {
-    background: rgba(15, 23, 42, 0.4);
+    background: var(--legacy-bg-0f172a-a40);
     color: var(--text-dim);
   }
 

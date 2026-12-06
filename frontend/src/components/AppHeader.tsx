@@ -191,7 +191,11 @@ export function AppHeader({
 
       {/* TOAST NOTIFICATION */}
       {toastBanner && (
-        <div className={styles.imperialToastBanner} data-testid="toast-banner">
+        <div
+          className={styles.imperialToastBanner}
+          data-testid="toast-banner"
+          data-surface="telegram"
+        >
           <CheckCircle2 size={16} />
           <span>{toastBanner}</span>
         </div>

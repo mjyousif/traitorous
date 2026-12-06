@@ -12,7 +12,7 @@
 
   button.action[data-variant="primary"]:hover {
     border-color: var(--gold-text);
-    box-shadow: 0 0 12px rgba(229, 185, 100, 0.25);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--gold-light) 25%, transparent);
   }
 }
 

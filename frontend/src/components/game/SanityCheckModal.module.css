@@ -3,7 +3,7 @@
     max-width: 620px;
     background: var(--surface-card-alt);
     border: 2px solid var(--amber-primary);
-    border-radius: 14px;
+    border-radius: var(--modal-radius);
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
     overflow: hidden;
     display: flex;
@@ -19,10 +19,10 @@
     padding: 18px 22px;
     background: linear-gradient(
       180deg,
-      rgba(245, 158, 11, 0.16) 0%,
-      rgba(28, 33, 43, 0) 100%
+      color-mix(in srgb, var(--amber-primary) 16%, transparent) 0%,
+      color-mix(in srgb, var(--surface-card-alt) 0%, transparent) 100%
     );
-    border-bottom: 1px solid #333b4d;
+    border-bottom: 1px solid var(--legacy-border-333b4d);
   }
 
   .sanity-header-title-group {
@@ -62,7 +62,7 @@
   .sanity-summary-banner {
     padding: 12px 22px;
     background: var(--surface-subtle);
-    border-bottom: 1px solid #2b3242;
+    border-bottom: 1px solid var(--legacy-border-2b3242);
     font-size: 0.83rem;
     color: var(--text-secondary);
     line-height: 1.45;
@@ -82,8 +82,8 @@
     gap: 12px;
     padding: 12px 14px;
     border-radius: var(--radius-lg);
-    background: #242a36;
-    border: 1px solid #394256;
+    background: var(--legacy-bg-242a36);
+    border: 1px solid var(--legacy-border-394256);
   }
 
   .sanity-issue-item[data-severity="warning"] {
@@ -91,7 +91,7 @@
   }
 
   .sanity-issue-item[data-severity="info"] {
-    border-left: 4px solid #3b82f6;
+    border-left: 4px solid var(--info-blue);
   }
 
   .sanity-issue-item[data-severity="error"] {
@@ -104,7 +104,7 @@
   }
 
   .sanity-issue-item[data-severity="info"] .sanity-issue-icon {
-    color: #60a5fa;
+    color: var(--info-primary);
   }
 
   .sanity-issue-item[data-severity="error"] .sanity-issue-icon {
@@ -132,16 +132,16 @@
 
   .sanity-code-pill[data-severity="warning"] {
     background: var(--amber-tint);
-    color: #fcd34d;
+    color: var(--gold-soft);
   }
 
   .sanity-code-pill[data-severity="info"] {
-    background: rgba(59, 130, 246, 0.2);
-    color: #93c5fd;
+    background: color-mix(in srgb, var(--info-blue) 20%, transparent);
+    color: var(--info-text);
   }
 
   .sanity-code-pill[data-severity="error"] {
-    background: rgba(239, 68, 68, 0.25);
+    background: color-mix(in srgb, var(--danger-primary) 25%, transparent);
     color: var(--danger-text);
   }
 
@@ -161,8 +161,8 @@
   }
 
   button.sanity-inspect-btn:hover {
-    background: #2d3748;
-    border-color: #eab308;
+    background: var(--legacy-bg-2d3748);
+    border-color: var(--yellow-primary);
   }
 
   .sanity-modal-footer {
@@ -172,7 +172,7 @@
     gap: 12px;
     padding: 15px 22px;
     background: var(--surface-subtle);
-    border-top: 1px solid #2d3545;
+    border-top: 1px solid var(--legacy-border-2d3545);
   }
 
   .sanity-force-confirm-btn {
@@ -216,8 +216,8 @@
   .admin-warning-entry-card {
     padding: 10px 14px;
     border-radius: var(--radius-lg);
-    border: 1px solid rgba(239, 68, 68, 0.4);
-    background: rgba(127, 29, 29, 0.18);
+    border: 1px solid color-mix(in srgb, var(--danger-primary) 40%, transparent);
+    background: color-mix(in srgb, var(--danger-darkest) 18%, transparent);
   }
 
   .admin-warning-entry-header {
@@ -233,8 +233,8 @@
   .admin-warning-turn-badge {
     padding: 2px 8px;
     border-radius: var(--radius-pill);
-    background: rgba(239, 68, 68, 0.25);
-    color: #fee2e2;
+    background: color-mix(in srgb, var(--danger-primary) 25%, transparent);
+    color: var(--legacy-ink-fee2e2);
     font-weight: 700;
   }
 

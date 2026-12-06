@@ -7,6 +7,7 @@ import type {
   Unit,
 } from '../../types/diplomacy';
 import { isChosenDisband } from '../../utils/orderHelpers';
+import { ToggleButton } from '../ui/ToggleButton';
 import styles from './OrderTypeTabs.module.css';
 import { useOrderButtons } from './orderButtonsContext';
 
@@ -62,24 +63,14 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
         data-compact={compact ? 'true' : undefined}
       >
         {validRetreats.length > 0 && (
-          <button
-            type="button"
+          <ToggleButton
             data-testid="btn-order-retreat"
             data-compact={compact ? 'true' : undefined}
-            aria-pressed={order?.order_type === 'RETREAT'}
+            active={order?.order_type === 'RETREAT'}
+            tone="warning"
             aria-label="Retreat"
-            data-active={order?.order_type === 'RETREAT' ? 'true' : undefined}
             title="Retreat"
             className={styles.orderTabBtn}
-            style={
-              order?.order_type === 'RETREAT'
-                ? {
-                    backgroundColor: '#ea580c',
-                    borderColor: '#fdba74',
-                    color: '#fff',
-                  }
-                : undefined
-            }
             onClick={() => handleOrderTypeChange(unit, 'RETREAT')}
           >
             {compact ? (
@@ -93,26 +84,16 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
                 <MoveRight size={11} /> Retreat
               </>
             )}
-          </button>
+          </ToggleButton>
         )}
-        <button
-          type="button"
+        <ToggleButton
           data-testid="btn-order-disband"
           data-compact={compact ? 'true' : undefined}
-          aria-pressed={isChosenDisband(order)}
+          active={isChosenDisband(order)}
+          tone="danger"
           aria-label="Disband"
-          data-active={isChosenDisband(order) ? 'true' : undefined}
           title="Disband"
           className={styles.orderTabBtn}
-          style={
-            isChosenDisband(order)
-              ? {
-                  backgroundColor: '#dc2626',
-                  borderColor: '#fca5a5',
-                  color: '#fff',
-                }
-              : undefined
-          }
           onClick={() => handleOrderTypeChange(unit, 'DISBAND')}
         >
           {compact ? (
@@ -126,7 +107,7 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
               <Trash2 size={11} /> Disband
             </>
           )}
-        </button>
+        </ToggleButton>
       </div>
     );
   }
@@ -139,13 +120,11 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
         data-testid="order-type-tabs"
         data-compact={compact ? 'true' : undefined}
       >
-        <button
-          type="button"
+        <ToggleButton
           data-testid="btn-adjustment-keep"
           data-compact={compact ? 'true' : undefined}
           data-compact-label={compact ? 'true' : undefined}
-          aria-pressed={!isDisbanding}
-          data-active={!isDisbanding ? 'true' : undefined}
+          active={!isDisbanding}
           title="Keep unit"
           className={styles.orderTabBtn}
           onClick={() => handleOrderTypeChange(unit, 'HOLD')}
@@ -157,25 +136,15 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
               <Shield size={11} /> Keep Unit
             </>
           )}
-        </button>
-        <button
-          type="button"
+        </ToggleButton>
+        <ToggleButton
           data-testid="btn-adjustment-disband"
           data-compact={compact ? 'true' : undefined}
           data-compact-label={compact ? 'true' : undefined}
-          aria-pressed={isDisbanding}
-          data-active={isDisbanding ? 'true' : undefined}
+          active={isDisbanding}
+          tone="danger"
           title="Disband unit"
           className={styles.orderTabBtn}
-          style={
-            isDisbanding
-              ? {
-                  backgroundColor: '#dc2626',
-                  borderColor: '#fca5a5',
-                  color: '#fff',
-                }
-              : undefined
-          }
           onClick={() => handleOrderTypeChange(unit, 'DISBAND')}
         >
           {compact ? (
@@ -185,7 +154,7 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
               <Trash2 size={11} /> Disband Unit
             </>
           )}
-        </button>
+        </ToggleButton>
       </div>
     );
   }
@@ -205,15 +174,13 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
         }
         const active = (order?.order_type || 'HOLD') === oType;
         return (
-          <button
+          <ToggleButton
             key={oType}
-            type="button"
             disabled={convoyUnsupported}
             className={styles.orderTabBtn}
             data-testid={`btn-order-type-${oType}`}
             data-compact={compact ? 'true' : undefined}
-            data-active={active ? 'true' : undefined}
-            aria-pressed={active}
+            active={active}
             aria-label={label}
             title={convoyUnsupported ? 'Only fleets at sea can convoy' : label}
             onClick={() => handleOrderTypeChange(unit, oType)}
@@ -230,7 +197,7 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
                 {label}
               </>
             )}
-          </button>
+          </ToggleButton>
         );
       })}
     </div>

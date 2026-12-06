@@ -6,9 +6,9 @@
     gap: 10px;
     height: 60px;
     padding: 0 14px;
-    background: linear-gradient(180deg, #1f242d 0%, #171b22 100%);
-    border-bottom: 1px solid #353b47;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    background: var(--topbar-bg);
+    border-bottom: 1px solid var(--topbar-edge);
+    box-shadow: var(--topbar-shadow);
     z-index: var(--z-header-bar);
   }
 
@@ -34,7 +34,7 @@
     font-size: 1.05rem;
     font-weight: 800;
     letter-spacing: 0.08em;
-    color: #f7ebd2;
+    color: var(--topbar-title);
     line-height: 1.1;
     white-space: nowrap;
   }
@@ -52,9 +52,9 @@
     gap: 6px;
     padding: 5px 12px;
     border-radius: var(--radius-pill);
-    border: 1px solid #d4af37;
-    background: rgba(212, 175, 55, 0.14);
-    color: #f5e6b3;
+    border: 1px solid var(--gold-metal);
+    background: color-mix(in srgb, var(--gold-metal) 14%, transparent);
+    color: var(--legacy-ink-f5e6b3);
     font-size: 0.74rem;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -66,7 +66,7 @@
   }
 
   .game-over-pill:hover {
-    background: rgba(212, 175, 55, 0.26);
+    background: color-mix(in srgb, var(--gold-metal) 26%, transparent);
   }
 
   .brand-and-nav {
@@ -108,8 +108,8 @@
     height: 32px;
     padding: 0 10px;
     border-radius: 7px;
-    background: var(--surface-raised);
-    border: 1px solid #3f4859;
+    background: var(--topbar-button-bg);
+    border: 1px solid var(--topbar-button-border);
     color: var(--text-muted);
     font-family: inherit;
     font-size: 0.78rem;
@@ -120,7 +120,7 @@
   }
 
   .search-trigger:hover {
-    background: #313949;
+    background: var(--topbar-button-hover-bg);
     border-color: var(--gold-primary);
     color: var(--text-bright);
   }

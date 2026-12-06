@@ -9,7 +9,7 @@
 
   .backdrop[data-scrim="standard"] {
     z-index: var(--z-modal);
-    background: rgba(10, 13, 18, 0.78);
+    background: var(--legacy-bg-0a0d12-a78);
     backdrop-filter: blur(6px);
     padding: 20px;
   }
@@ -17,7 +17,7 @@
   /* The game-over notice sits above the standard scrim. */
   .backdrop[data-scrim="raised"] {
     z-index: var(--z-modal-raised);
-    background: rgba(10, 13, 18, 0.78);
+    background: var(--legacy-bg-0a0d12-a78);
     backdrop-filter: blur(6px);
     padding: 20px;
   }
@@ -25,7 +25,7 @@
   /* Surrender and leave sit above the standard scrim. */
   .backdrop[data-scrim="emphatic"] {
     z-index: var(--z-modal-emphatic);
-    background: rgba(10, 13, 18, 0.82);
+    background: var(--legacy-bg-0a0d12-a82);
     backdrop-filter: blur(6px);
     padding: 20px;
   }
@@ -33,12 +33,18 @@
   /* In-app confirmation (ConfirmModal), shown above every other modal. */
   .backdrop[data-scrim="blocking"] {
     z-index: var(--z-modal-blocking);
-    background: rgba(8, 10, 15, 0.7);
+    background: var(--legacy-bg-080a0f-a70);
     padding: 16px;
   }
 
   .card {
     width: 100%;
+  }
+
+  /* The paper a theme lays over a dialog's own colour (a letter's grain and foxing); none in the
+     default theme. Two classes outrank a dialog's \`background\` shorthand, which would reset it. */
+  .backdrop > .card {
+    background-image: var(--modal-paper);
   }
 
   .close {

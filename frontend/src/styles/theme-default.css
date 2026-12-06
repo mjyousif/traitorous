@@ -1,0 +1,316 @@
+/* Theme package: Default (today's look). It sets every token a component reads, so the other
+   packages may override only what they change. It also matches an explicit
+   [data-theme='default'] scope, which resets a subtree inside another theme (Display Settings'
+   previews). A token set to `initial` is unset: the component then falls back to the CSS property's
+   own default (inherited for fonts and text-shadow, none for shadows and filters).
+
+   Surfaces: an element marked data-surface (a dialog is a "letter", a press message a "telegram")
+   may get a palette of its own from a theme. A token that refers to another, such as
+   --toggle-ink: var(--text-muted), is worked out where it is declared, so every theme package
+   declares its tokens on surfaces too ([data-surface] here, [data-theme="x"] [data-surface] in
+   a theme), and a surface's own palette then reaches every component inside it. This package
+   gives no surface a palette of its own, so the default look is the same everywhere. */
+
+:root,
+[data-theme="default"],
+[data-surface] {
+  /* ---- Button (components/ui/Button.module.css) ---- */
+  --button-font: initial;
+  --button-letter-spacing: initial;
+  --button-font-size: 0.82rem;
+  --button-font-size-sm: 0.74rem;
+  --button-weight: 700;
+  --button-weight-sm: 600;
+  --button-weight-strong: 800;
+  --button-padding: 9px 16px;
+  --button-padding-sm: 5px 10px;
+  --button-radius: var(--radius-md);
+  --button-radius-sm: var(--radius-sm);
+  --button-disabled-opacity: 0.5;
+  --button-disabled-filter: initial;
+  --button-active-transform: initial;
+  --button-decor-inset: initial;
+  --button-decor-height: initial;
+  --button-decor-radius: initial;
+
+  --button-primary-bg: var(--gold-gradient);
+  --button-primary-border: #e5b964;
+  --button-primary-ink: var(--surface-page);
+  --button-primary-shadow: initial;
+  --button-primary-text-shadow: initial;
+  --button-primary-decor: initial;
+  --button-primary-decor-border: initial;
+  --button-primary-hover-bg: initial;
+  --button-primary-hover-border: var(--gold-text);
+  --button-primary-hover-ink: initial;
+  --button-primary-hover-shadow: initial;
+  --button-primary-hover-filter: brightness(1.08);
+
+  --button-secondary-bg: var(--surface-elevated);
+  --button-secondary-border: #434e63;
+  --button-secondary-ink: var(--text-soft);
+  --button-secondary-shadow: initial;
+  --button-secondary-text-shadow: initial;
+  --button-secondary-decor: initial;
+  --button-secondary-decor-border: initial;
+  --button-secondary-hover-bg: #2e3748;
+  --button-secondary-hover-border: var(--border-slate-strong);
+  --button-secondary-hover-ink: var(--color-white);
+  --button-secondary-hover-shadow: initial;
+  --button-secondary-hover-filter: initial;
+
+  --button-danger-bg: linear-gradient(
+    180deg,
+    var(--danger-strong) 0%,
+    #991b1b 100%
+  );
+  --button-danger-border: var(--danger-primary);
+  --button-danger-ink: var(--color-white);
+  --button-danger-shadow: initial;
+  --button-danger-text-shadow: initial;
+  --button-danger-decor: initial;
+  --button-danger-decor-border: initial;
+  --button-danger-hover-bg: linear-gradient(
+    180deg,
+    var(--danger-primary) 0%,
+    #b91c1c 100%
+  );
+  --button-danger-hover-border: var(--danger-light);
+  --button-danger-hover-ink: initial;
+  --button-danger-hover-shadow: 0 4px 14px rgba(220, 38, 38, 0.4);
+  --button-danger-hover-filter: initial;
+
+  --button-danger-soft-bg: rgba(239, 68, 68, 0.12);
+  --button-danger-soft-border: rgba(239, 68, 68, 0.4);
+  --button-danger-soft-ink: var(--danger-text);
+  --button-danger-soft-shadow: initial;
+  --button-danger-soft-text-shadow: initial;
+  --button-danger-soft-decor: initial;
+  --button-danger-soft-decor-border: initial;
+  --button-danger-soft-hover-bg: rgba(239, 68, 68, 0.22);
+  --button-danger-soft-hover-border: rgba(248, 113, 113, 0.6);
+  --button-danger-soft-hover-ink: var(--danger-text-soft);
+  --button-danger-soft-hover-shadow: initial;
+  --button-danger-soft-hover-filter: initial;
+
+  --button-ghost-bg: transparent;
+  --button-ghost-border: var(--border-slate-strong);
+  --button-ghost-ink: var(--text-secondary);
+  --button-ghost-shadow: initial;
+  --button-ghost-text-shadow: initial;
+  --button-ghost-decor: initial;
+  --button-ghost-decor-border: initial;
+  --button-ghost-hover-bg: initial;
+  --button-ghost-hover-border: var(--info-sky);
+  --button-ghost-hover-ink: #e0f2fe;
+  --button-ghost-hover-shadow: initial;
+  --button-ghost-hover-filter: initial;
+
+  /* Each matches the hand-made button it replaced (macro/OrderFooter), pixel for pixel. */
+  --button-confirm-bg: linear-gradient(180deg, #059669 0%, #047857 100%);
+  --button-confirm-border: var(--success-strong);
+  --button-confirm-ink: var(--color-white);
+  --button-confirm-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+  --button-confirm-text-shadow: initial;
+  --button-confirm-decor: initial;
+  --button-confirm-decor-border: initial;
+  --button-confirm-hover-bg: initial;
+  --button-confirm-hover-border: initial;
+  --button-confirm-hover-ink: initial;
+  --button-confirm-hover-shadow: initial;
+  --button-confirm-hover-filter: brightness(1.08);
+  --button-confirm-disabled-opacity: 1;
+
+  --button-caution-bg: linear-gradient(
+    180deg,
+    var(--amber-hover) 0%,
+    var(--amber-deep) 100%
+  );
+  --button-caution-border: var(--amber-text);
+  --button-caution-ink: var(--color-white);
+  --button-caution-shadow: 0 4px 14px
+    color-mix(in srgb, var(--amber-hover) 35%, transparent);
+  --button-caution-text-shadow: initial;
+  --button-caution-decor: initial;
+  --button-caution-decor-border: initial;
+  --button-caution-hover-bg: initial;
+  --button-caution-hover-border: initial;
+  --button-caution-hover-ink: initial;
+  --button-caution-hover-shadow: initial;
+  --button-caution-hover-filter: brightness(1.08);
+  --button-caution-disabled-opacity: 1;
+
+  --button-confirmed-bg: var(--success-tint);
+  --button-confirmed-border: var(--success-primary);
+  --button-confirmed-ink: var(--success-text);
+  --button-confirmed-shadow: initial;
+  --button-confirmed-text-shadow: initial;
+  --button-confirmed-decor: initial;
+  --button-confirmed-decor-border: initial;
+  --button-confirmed-hover-bg: initial;
+  --button-confirmed-hover-border: initial;
+  --button-confirmed-hover-ink: initial;
+  --button-confirmed-hover-shadow: initial;
+  --button-confirmed-hover-filter: initial;
+  --button-confirmed-disabled-opacity: 1;
+
+  --button-neutral-bg: var(--border-subtle);
+  --button-neutral-border: #525d73;
+  --button-neutral-ink: var(--text-soft);
+  --button-neutral-shadow: initial;
+  --button-neutral-text-shadow: initial;
+  --button-neutral-decor: initial;
+  --button-neutral-decor-border: initial;
+  --button-neutral-hover-bg: #354052;
+  --button-neutral-hover-border: initial;
+  --button-neutral-hover-ink: initial;
+  --button-neutral-hover-shadow: initial;
+  --button-neutral-hover-filter: initial;
+  --button-neutral-disabled-opacity: 0.55;
+
+  /* ---- ToggleButton (components/ui/ToggleButton.module.css) ---- */
+  --toggle-font: initial;
+  --toggle-letter-spacing: initial;
+  --toggle-weight: 700;
+  --toggle-radius: 5px;
+  --toggle-bg: #1d222c;
+  --toggle-border: #353f52;
+  --toggle-ink: var(--text-muted);
+  --toggle-shadow: initial;
+  --toggle-text-shadow: initial;
+  --toggle-hover-bg: #282f3d;
+  --toggle-hover-ink: var(--text-primary);
+  --toggle-on-bg: var(--border-slate);
+  --toggle-on-border: var(--text-muted);
+  --toggle-on-ink: var(--color-white);
+  --toggle-on-shadow: initial;
+  --toggle-warning-on-bg: #ea580c;
+  --toggle-warning-on-border: #fdba74;
+  --toggle-warning-on-ink: #fff;
+  --toggle-danger-on-bg: #dc2626;
+  --toggle-danger-on-border: #fca5a5;
+  --toggle-danger-on-ink: #fff;
+
+  /* ---- Card (components/ui/Card.module.css) ---- */
+  --card-bg: #232934;
+  --card-border: #353e4f;
+  --card-radius: 9px;
+  --card-shadow: initial;
+  --card-hover-bg: #272e3b;
+  --card-hover-border: var(--text-dim);
+  --card-selected-border: var(--yellow-primary);
+  --card-selected-ring: 0 0 0 1px var(--yellow-primary);
+  --card-accent-warning: #ea580c;
+  --card-accent-danger: #dc2626;
+  /* Insets inside a card: a recessed well, and a small code chip. */
+  --card-well-bg: #191d25;
+  --card-well-border: #2c3342;
+  --card-chip-bg: #1a1e26;
+
+  /* ---- TextInput (components/ui/TextInput.module.css) ---- */
+  --input-font: initial;
+  --input-radius: var(--radius-sm);
+  --input-bg: #191d25;
+  --input-border: #353f52;
+  --input-ink: var(--text-bright);
+  --input-placeholder: var(--text-dim);
+  --input-shadow: initial;
+  --input-focus-border: var(--gold-primary);
+  --input-focus-ring: 0 0 0 2px
+    color-mix(in srgb, var(--gold-primary) 20%, transparent);
+
+  /* ---- Sidebar chrome (components/ui/SidebarChrome.module.css and the bands in it) ----
+     --sidebar-bg must be one colour, not a gradient: the corner toggle mixes it with color-mix(). */
+  --sidebar-bg: #171b22;
+  --sidebar-edge: #282f3d;
+  --sidebar-rail-bg: #13161c;
+  --sidebar-header-bg: #1f2530;
+  --sidebar-header-edge: var(--surface-hover);
+  /* The band under the header naming the power, and the footer holding the turn buttons.
+     --sidebar-title is the ink of a panel or power title. */
+  --sidebar-banner-bg: #212631;
+  --sidebar-banner-edge: #2f3746;
+  --sidebar-title: #f8eed9;
+  --sidebar-footer-bg: #161920;
+  --sidebar-footer-edge: #2e3543;
+  /* The small square buttons on the sidebar's edge. */
+  --sidebar-control-border: #364152;
+  --sidebar-control-hover-bg: #2b3544;
+
+  /* ---- Map HUD: panels and buttons that float over the map (zoom bar, sidebar corner toggle,
+     rail buttons) ---- */
+  --hud-bg: color-mix(in srgb, var(--sidebar-bg) 92%, transparent);
+  --hud-border: var(--border-slate);
+  --hud-shadow: var(--shadow-popover);
+  --hud-ink: var(--text-subtle);
+  --hud-control-hover-bg: #232b38;
+  --hud-control-hover-border: #3b4759;
+  --hud-control-hover-ink: var(--text-soft);
+  --hud-control-active-bg: var(--border-slate);
+  --hud-separator: #262e3c;
+
+  /* ---- Top bar (components/header/TopHeader.module.css and the controls on it) ---- */
+  --topbar-bg: linear-gradient(180deg, #1f242d 0%, #171b22 100%);
+  --topbar-edge: #353b47;
+  --topbar-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --topbar-title: #f7ebd2;
+  /* The turn arrows and the phase picker. */
+  --topbar-control-bg: #1c222d;
+  --topbar-control-border: var(--surface-hover);
+  --topbar-control-ink: var(--text-primary);
+  --topbar-control-hover-bg: #232b39;
+  --topbar-control-hover-border: var(--border-slate-strong);
+  --topbar-step-ink: var(--text-secondary);
+  --topbar-step-hover-bg: #2d3648;
+  --topbar-step-hover-ink: var(--color-white);
+  --topbar-phase-ink: #93a0b4;
+  /* The clock and search buttons. */
+  --topbar-button-bg: var(--surface-raised);
+  --topbar-button-border: #3f4859;
+  --topbar-button-hover-bg: #313949;
+  --topbar-button-hover-ink: var(--color-white);
+
+  /* ---- SegmentedControl (components/ui/SegmentedControl.module.css) ---- */
+  --segmented-bg: var(--surface-deep);
+  --segmented-border: var(--border-slate);
+  --segmented-bg-sm: var(--surface-panel);
+  --segmented-border-sm: var(--border-subtle);
+  --segmented-ink: var(--text-muted);
+  --segmented-ink-sm: var(--text-subtle);
+  --segmented-hover-bg: rgba(255, 255, 255, 0.04);
+  --segmented-hover-ink: var(--text-soft);
+  --segmented-on-bg: var(--surface-raised);
+  --segmented-on-shadow: initial;
+  --segmented-gold-on-ink: var(--gold-text);
+  --segmented-neutral-on-ink: var(--text-bright);
+  --segmented-sky-on-bg: #262f3e;
+  --segmented-sky-on-ink: var(--info-primary);
+  --segmented-sky-on-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+
+  /* ---- StatusBadge (components/ui/StatusBadge.module.css): urgent is "your move", done is
+     "finished" ---- */
+  --badge-radius: var(--radius-pill);
+  --badge-weight: 800;
+  --badge-border-width: 1px;
+  --badge-bg: var(--surface-raised);
+  --badge-border: var(--border-mid);
+  --badge-ink: var(--text-secondary);
+  --badge-urgent-bg: color-mix(in srgb, var(--gold-primary) 20%, transparent);
+  --badge-urgent-border: var(--gold-light);
+  --badge-urgent-ink: var(--gold-text);
+  --badge-done-bg: color-mix(in srgb, var(--info-sky) 12%, transparent);
+  --badge-done-border: var(--info-sky);
+  --badge-done-ink: var(--legacy-ink-bae6fd);
+  --badge-font: initial;
+  --badge-text-transform: initial;
+  --badge-transform: initial;
+  --badge-shadow: initial;
+  --badge-mask: initial;
+
+  /* ---- Paper: what a theme lays over a dialog (components/modal/Modal.module.css), a press
+     message (tools/PressSection.module.css) or the toast (AppHeader.module.css) ---- */
+  --modal-radius: 14px;
+  --modal-paper: none;
+  --press-message-paper: none;
+  --toast-paper: none;
+}

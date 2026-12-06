@@ -7,3 +7,9 @@
 
 @import "./tokens.css" layer(base);
 @import "./base.css" layer(base);
+/* Theme packages: theme-default.css sets every token and the others override it, so it comes first. */
+@import "./theme-default.css" layer(base);
+/* Generated: the leftover one-off shades, mapped onto every theme's palette (see the file). */
+@import "./theme-bridge.css" layer(base);
+@import "./theme-aero.css" layer(base);
+@import "./theme-1901.css" layer(base);

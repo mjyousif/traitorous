@@ -2,10 +2,11 @@
   div.admin-sidebar-banner {
     background: linear-gradient(
       135deg,
-      rgba(185, 28, 28, 0.18) 0%,
-      rgba(20, 24, 33, 0.95) 100%
+      color-mix(in srgb, var(--danger-dark) 18%, transparent) 0%,
+      var(--legacy-bg-141821-a95) 100%
     );
-    border-bottom: 1px solid rgba(185, 28, 28, 0.38);
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--danger-dark) 38%, transparent);
   }
 
   .admin-sidebar-header-row {
@@ -29,7 +30,7 @@
   }
 
   .admin-sidebar-icon {
-    color: #e05252;
+    color: var(--danger-muted);
     flex-shrink: 0;
   }
 
@@ -37,7 +38,7 @@
     margin: 0;
     font-size: 0.84rem;
     font-weight: 800;
-    color: #fee2e2;
+    color: var(--legacy-ink-fee2e2);
     line-height: 1.2;
   }
 

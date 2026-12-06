@@ -7,8 +7,12 @@
     gap: 24px;
     padding: 28px 32px;
     border-radius: 14px;
-    background: linear-gradient(135deg, #1e2430 0%, #171b24 100%);
-    border: 1px solid #363e4d;
+    background: linear-gradient(
+      135deg,
+      var(--legacy-bg-1e2430) 0%,
+      var(--legacy-bg-171b24) 100%
+    );
+    border: 1px solid var(--legacy-border-363e4d);
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
   }
 
@@ -25,8 +29,8 @@
     gap: 6px;
     padding: 4px 10px;
     border-radius: var(--radius-pill);
-    background: rgba(148, 163, 184, 0.14);
-    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text-muted) 28%, transparent);
     color: var(--text-secondary);
     font-size: 0.68rem;
     font-weight: 700;
@@ -34,8 +38,8 @@
   }
 
   .lobby-era-pill[data-variant="gold"] {
-    background: rgba(200, 150, 62, 0.16);
-    border-color: rgba(200, 150, 62, 0.45);
+    background: color-mix(in srgb, var(--gold-primary) 16%, transparent);
+    border-color: color-mix(in srgb, var(--gold-primary) 45%, transparent);
     color: var(--gold-text);
   }
 
@@ -43,7 +47,7 @@
     font-family: var(--font-display);
     font-size: 2rem;
     font-weight: 800;
-    color: #f7ebd2;
+    color: var(--legacy-ink-f7ebd2);
     margin: 0 0 10px;
     letter-spacing: 0.03em;
   }
@@ -67,7 +71,8 @@
     padding: 11px 20px;
     border-radius: 9px;
     font-size: 0.86rem;
-    box-shadow: 0 4px 14px rgba(200, 150, 62, 0.3);
+    box-shadow: 0 4px 14px
+      color-mix(in srgb, var(--gold-primary) 30%, transparent);
   }
 
   button.lobby-primary-cta:hover {
@@ -90,13 +95,13 @@
   .mode-card {
     padding: 16px;
     border-radius: var(--radius-lg);
-    background: rgba(15, 18, 24, 0.65);
-    border: 1px solid #323946;
+    background: var(--legacy-bg-0f1218-a65);
+    border: 1px solid var(--legacy-border-323946);
   }
 
   .mode-card[data-variant="mp"] {
-    border-color: rgba(200, 150, 62, 0.4);
-    background: rgba(200, 150, 62, 0.06);
+    border-color: color-mix(in srgb, var(--gold-primary) 40%, transparent);
+    background: color-mix(in srgb, var(--gold-primary) 6%, transparent);
   }
 
   .mode-card-header {

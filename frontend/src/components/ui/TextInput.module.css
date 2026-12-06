@@ -1,0 +1,27 @@
+/* Every colour and shape comes from the --input-* tokens a theme package sets (styles/theme-*.css). */
+@layer components {
+  .input {
+    border-radius: var(--input-radius);
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--input-ink);
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  :where(.input) {
+    font-family: var(--input-font);
+    box-shadow: var(--input-shadow);
+  }
+
+  .input::placeholder {
+    color: var(--input-placeholder);
+  }
+
+  .input:focus {
+    outline: none;
+    border-color: var(--input-focus-border);
+    box-shadow: var(--input-focus-ring);
+  }
+}

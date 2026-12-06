@@ -162,6 +162,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
             <article
               className={styles.message}
               data-testid="press-message"
+              data-surface="telegram"
               data-mine={mine ? 'true' : undefined}
               data-anonymous={message.anonymous ? 'true' : undefined}
               style={color ? { borderLeftColor: color } : undefined}

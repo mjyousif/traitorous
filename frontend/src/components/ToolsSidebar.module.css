@@ -26,7 +26,7 @@
     height: 26px;
     padding: 0;
     border-radius: var(--radius-sm);
-    border: 1px solid #364152;
+    border: 1px solid var(--legacy-border-364152);
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
@@ -34,16 +34,17 @@
   }
 
   .hypothetical-header-btn:hover:not(:disabled) {
-    background: rgba(14, 165, 233, 0.16);
+    background: color-mix(in srgb, var(--info-sky-strong) 16%, transparent);
     border-color: var(--info-sky);
     color: var(--info-sky);
   }
 
   .hypothetical-header-btn[data-active="true"] {
-    background: #0284c7;
+    background: var(--info-strong);
     border-color: var(--info-sky);
     color: var(--color-white);
-    box-shadow: 0 0 10px rgba(14, 165, 233, 0.55);
+    box-shadow: 0 0 10px
+      color-mix(in srgb, var(--info-sky-strong) 55%, transparent);
   }
 
   .hypothetical-header-btn:disabled {
@@ -56,8 +57,9 @@
     align-items: center;
     justify-content: space-between;
     padding: 6px 14px;
-    background: rgba(245, 158, 11, 0.12);
-    border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+    background: color-mix(in srgb, var(--amber-primary) 12%, transparent);
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--amber-primary) 30%, transparent);
     font-size: 0.67rem;
     color: var(--amber-text);
     flex-shrink: 0;
@@ -85,9 +87,10 @@
   }
 
   button.rail-active-glow[data-active="true"] {
-    background: #0284c7;
+    background: var(--info-strong);
     color: var(--color-white);
-    box-shadow: 0 0 10px rgba(14, 165, 233, 0.6);
+    box-shadow: 0 0 10px
+      color-mix(in srgb, var(--info-sky-strong) 60%, transparent);
   }
 
   /* Reserves top space on the 44px collapsed rail when MapCameraBar sits in top-left mode. */
@@ -118,7 +121,7 @@
   :global([data-layout="compact"]) .tools-drawer-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(5, 7, 10, 0.55);
+    background: var(--legacy-bg-05070a-a55);
     opacity: 0;
     transition: opacity 0.22s ease;
   }
@@ -169,7 +172,7 @@
 
   :global([data-layout="compact"]) .drawer-open-press-section {
     padding: 10px 14px;
-    border-bottom: 1px solid #262d3a;
+    border-bottom: 1px solid var(--legacy-border-262d3a);
   }
 
   :global([data-layout="compact"]) button.drawer-open-press-btn {
@@ -178,6 +181,6 @@
   }
 
   :global([data-layout="compact"]) button.drawer-open-press-btn:active {
-    background: #2b3446;
+    background: var(--legacy-bg-2b3446);
   }
 }

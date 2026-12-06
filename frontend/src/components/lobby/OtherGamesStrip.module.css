@@ -12,7 +12,7 @@
     font-family: var(--font-display);
     font-size: 1.05rem;
     font-weight: 700;
-    color: #f7ebd2;
+    color: var(--legacy-ink-f7ebd2);
   }
 
   .beltControls {
@@ -38,7 +38,7 @@
   }
 
   .beltBtn:hover:not(:disabled) {
-    background: #303847;
+    background: var(--surface-active);
     border-color: var(--gold-primary);
     color: var(--text-bright);
   }
@@ -106,8 +106,8 @@
     gap: 10px;
     padding: 10px;
     border-radius: var(--radius-xl);
-    background: #1a1f29;
-    border: 1px solid #313846;
+    background: var(--legacy-bg-1a1f29);
+    border: 1px solid var(--legacy-border-313846);
   }
 
   .card[data-urgency="your-move"] {
@@ -122,8 +122,8 @@
     width: 100%;
     border-radius: var(--radius-md);
     overflow: hidden;
-    background: #b9c3b4;
-    color: #4a3f33;
+    background: var(--legacy-bg-b9c3b4);
+    color: var(--legacy-ink-4a3f33);
   }
 
   .body {
@@ -146,7 +146,7 @@
     align-items: center;
     gap: 7px;
     margin: 0;
-    color: #9ca3af;
+    color: var(--legacy-ink-9ca3af);
     font-size: 0.8rem;
   }
 
@@ -165,8 +165,8 @@
   }
 
   button.enter:hover {
-    background: #303847;
-    border-color: #e5b964;
+    background: var(--surface-active);
+    border-color: var(--gold-light);
   }
 
   .sandboxOutline {
@@ -181,7 +181,7 @@
     padding: 20px 16px;
     border-radius: var(--radius-xl);
     background: transparent;
-    border: 1.5px dashed #3c4454;
+    border: 1.5px dashed var(--border-mid);
     color: var(--text-secondary);
     font-size: 0.9rem;
     font-weight: 700;
@@ -195,7 +195,7 @@
   .sandboxOutline:hover {
     border-color: var(--gold-text);
     color: var(--text-bright);
-    background: rgba(200, 150, 62, 0.06);
+    background: color-mix(in srgb, var(--gold-primary) 6%, transparent);
   }
 }
 
@@ -206,7 +206,7 @@
   }
 
   :global([data-layout="compact"]) .beltBtn:hover:not(:disabled) {
-    background: #303847;
+    background: var(--surface-active);
     border-color: var(--gold-primary);
     color: var(--text-bright);
   }
@@ -225,8 +225,8 @@
 
   /* The wide hover state, restated so the phone rule above does not drop it. */
   :global([data-layout="compact"]) button.enter:hover {
-    background: #303847;
-    border-color: #e5b964;
+    background: var(--surface-active);
+    border-color: var(--gold-light);
   }
 
   :global([data-layout="compact"]) .sandboxOutline {
@@ -237,6 +237,6 @@
   :global([data-layout="compact"]) .sandboxOutline:hover {
     border-color: var(--gold-text);
     color: var(--text-bright);
-    background: rgba(200, 150, 62, 0.06);
+    background: color-mix(in srgb, var(--gold-primary) 6%, transparent);
   }
 }

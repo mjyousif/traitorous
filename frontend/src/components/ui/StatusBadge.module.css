@@ -1,11 +1,21 @@
 @layer components {
+  /* The look comes from the theme's --badge-* tokens (a pill by default, a rubber stamp in 1901). */
   .badge {
     display: inline-block;
-    border-radius: var(--radius-pill);
-    font-weight: 800;
-    background: var(--surface-raised);
-    border: 1px solid #3c4454;
-    color: var(--text-secondary);
+    border-radius: var(--badge-radius);
+    font-weight: var(--badge-weight);
+    background: var(--badge-bg);
+    border: var(--badge-border-width) solid var(--badge-border);
+    color: var(--badge-ink);
+  }
+
+  /* Properties the default theme never set stay at zero specificity. */
+  :where(.badge) {
+    font-family: var(--badge-font);
+    text-transform: var(--badge-text-transform);
+    transform: var(--badge-transform);
+    box-shadow: var(--badge-shadow);
+    mask-image: var(--badge-mask);
   }
 
   .badge[data-size="md"] {
@@ -21,14 +31,14 @@
   }
 
   .badge[data-status="your-move"] {
-    background: rgba(200, 150, 62, 0.2);
-    border-color: #e5b964;
-    color: var(--gold-text);
+    background: var(--badge-urgent-bg);
+    border-color: var(--badge-urgent-border);
+    color: var(--badge-urgent-ink);
   }
 
   .badge[data-status="finished"] {
-    background: rgba(56, 189, 248, 0.12);
-    border-color: var(--info-sky);
-    color: #bae6fd;
+    background: var(--badge-done-bg);
+    border-color: var(--badge-done-border);
+    color: var(--badge-done-ink);
   }
 }

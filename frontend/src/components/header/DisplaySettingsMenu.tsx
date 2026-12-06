@@ -39,6 +39,7 @@ import {
 } from '../ui/IconSelectDropdown';
 import styles from './DisplaySettings.module.css';
 import { SoundSettingsSection } from './SoundSettingsSection';
+import { ThemeSettingsSection } from './ThemeSettingsSection';
 
 const PREVIEW_COLOR = '#2f6e49';
 const PREVIEW_LAND = '#c9c9a0';
@@ -296,6 +297,8 @@ export function DisplaySettingsOptions({
 
   return (
     <div key="interface" className={styles.categoryPane}>
+      <ThemeSettingsSection prefs={prefs} onChange={onChange} />
+
       <fieldset className={styles.displaySettingsGroup}>
         <legend>Spacing</legend>
         <div className={styles.nativeControlList}>

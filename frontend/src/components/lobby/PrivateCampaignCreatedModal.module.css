@@ -29,7 +29,7 @@
     padding: 5px 10px;
     border-radius: 5px;
     border: 1px solid var(--info-sky);
-    background: rgba(56, 189, 248, 0.12);
+    background: color-mix(in srgb, var(--info-sky) 12%, transparent);
     color: var(--info-sky);
     font-size: 0.74rem;
     font-weight: 700;
@@ -38,7 +38,7 @@
   }
 
   .cred-copy-btn:hover {
-    background: rgba(56, 189, 248, 0.25);
+    background: color-mix(in srgb, var(--info-sky) 25%, transparent);
   }
 }
 

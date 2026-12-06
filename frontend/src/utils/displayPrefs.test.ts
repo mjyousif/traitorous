@@ -11,6 +11,8 @@ import {
   readStoredDisplayPrefs,
   resolveSignInPrefs,
   sanitizeDisplayPrefs,
+  THEME_LABELS,
+  THEMES,
   UI_SPACING_LABELS,
   UI_SPACINGS,
   UNIT_MARK_LABELS,
@@ -19,6 +21,7 @@ import {
 } from './displayPrefs';
 
 const FLAGS_AND_TANKS: DisplayPrefs = {
+  theme: 'aero',
   pieceStyle: 'flags',
   unitMark: 'vehicles',
   uiSpacing: 'normal',
@@ -31,6 +34,7 @@ const FLAGS_AND_TANKS: DisplayPrefs = {
   soundWhen: 'always',
 };
 const CLASSIC_LETTERS: DisplayPrefs = {
+  theme: '1901',
   pieceStyle: 'classic',
   unitMark: 'letters',
   uiSpacing: 'compact',
@@ -56,6 +60,7 @@ describe('sanitizeDisplayPrefs', () => {
           expect(
             sanitizeDisplayPrefs({ pieceStyle, unitMark, uiSpacing }),
           ).toEqual({
+            theme: 'default',
             pieceStyle,
             unitMark,
             uiSpacing,
@@ -82,6 +87,7 @@ describe('sanitizeDisplayPrefs', () => {
     expect(
       sanitizeDisplayPrefs({ pieceStyle: 'hologram', unitMark: 'vehicles' }),
     ).toEqual({
+      theme: DEFAULT_DISPLAY_PREFS.theme,
       pieceStyle: DEFAULT_DISPLAY_PREFS.pieceStyle,
       unitMark: 'vehicles',
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
@@ -94,6 +100,7 @@ describe('sanitizeDisplayPrefs', () => {
       soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
     });
     expect(sanitizeDisplayPrefs({ pieceStyle: 'flags' })).toEqual({
+      theme: DEFAULT_DISPLAY_PREFS.theme,
       pieceStyle: 'flags',
       unitMark: DEFAULT_DISPLAY_PREFS.unitMark,
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
@@ -105,6 +112,15 @@ describe('sanitizeDisplayPrefs', () => {
       soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
       soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
     });
+  });
+
+  it('keeps every theme and falls back to the default for an unknown one', () => {
+    for (const theme of THEMES) {
+      expect(sanitizeDisplayPrefs({ theme }).theme).toBe(theme);
+      expect(THEME_LABELS[theme].name).toBeTruthy();
+    }
+    expect(sanitizeDisplayPrefs({ theme: 'vaporwave' }).theme).toBe('default');
+    expect(sanitizeDisplayPrefs({ theme: 7 }).theme).toBe('default');
   });
 
   it('repairs corrupted sound settings one switch at a time (#552)', () => {
