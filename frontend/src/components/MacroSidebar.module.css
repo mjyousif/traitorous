@@ -24,7 +24,9 @@
     gap: 6px;
   }
 
-  .macro-sidebar[data-history-locked="true"] > [inert],
+  .macro-sidebar[data-history-locked="true"]
+    [data-testid="sidebar-body"]
+    > [inert],
   .macro-sheet-peek[data-history-locked="true"] > [inert],
   .macro-sheet-body[data-history-locked="true"] {
     opacity: 0.4;
@@ -32,7 +34,7 @@
   }
 
   /* A spectator's cards are read-only, not a turn they left: shown at full strength. */
-  .macro-sidebar[data-spectating="true"] > [inert],
+  .macro-sidebar[data-spectating="true"] [data-testid="sidebar-body"] > [inert],
   .macro-sheet-peek[data-spectating="true"] > [inert],
   .macro-sheet-body[data-spectating="true"] {
     opacity: 1;

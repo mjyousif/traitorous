@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -67,8 +73,9 @@ describe('MacroSidebar panel', () => {
     const { container } = sidebar();
     const aside = container.querySelector('aside') as HTMLElement;
     expect(aside).toHaveAttribute('data-expanded', 'true');
+    const body = within(aside).getByTestId('sidebar-body');
     expect(
-      Array.from(aside.children).map((c) => c.getAttribute('data-testid')),
+      Array.from(body.children).map((c) => c.getAttribute('data-testid')),
     ).toEqual([
       'active-power-banner',
       'macro-units-scroll-area',

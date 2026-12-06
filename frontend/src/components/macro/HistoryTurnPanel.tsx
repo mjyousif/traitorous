@@ -19,6 +19,7 @@ import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
+import { SidebarBody } from '../ui/SidebarBody';
 import chromeStyles from '../ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from '../ui/SidebarCornerToggle';
 import { HistoryOwnershipSection } from './HistoryOwnershipSection';
@@ -456,39 +457,41 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
             title="Collapse Turn Log"
           />
         )}
-      <div
-        className={cx(styles.historyScrollPanel, scrollbarStyles.thin)}
-        data-testid="history-panel-scroll"
-      >
-        <HistoryLockBar
-          historyLabel={historyLabel}
-          historyPhase={historyTurn.phase}
-          historySeason={historyTurn.season}
-          historyIsAdmin={historyIsAdmin}
-          historyPowers={historyPowers}
-          historyActions={historyActions}
-          onSelectHistoryPowers={(next) => onSelectHistoryPowers?.(next)}
-          onSelectHistoryActions={(next) => onSelectHistoryActions?.(next)}
-        />
-
+      <SidebarBody>
         <div
-          className={styles.historyOrdersBody}
-          data-testid="history-orders-list"
+          className={cx(styles.historyScrollPanel, scrollbarStyles.thin)}
+          data-testid="history-panel-scroll"
         >
-          <HistoryOrdersContent
-            log={log}
-            filtered={filtered}
-            unitMark={unitMark}
-            selectedOrderId={selectedOrderId}
-            compact={compact}
-            densityToggle={densityToggle}
-            onSelectHistoryPowers={onSelectHistoryPowers}
-            onSelectHistoryActions={onSelectHistoryActions}
-            onHoverOrder={onHoverOrder}
-            onTogglePinOrder={onTogglePinOrder}
+          <HistoryLockBar
+            historyLabel={historyLabel}
+            historyPhase={historyTurn.phase}
+            historySeason={historyTurn.season}
+            historyIsAdmin={historyIsAdmin}
+            historyPowers={historyPowers}
+            historyActions={historyActions}
+            onSelectHistoryPowers={(next) => onSelectHistoryPowers?.(next)}
+            onSelectHistoryActions={(next) => onSelectHistoryActions?.(next)}
           />
+
+          <div
+            className={styles.historyOrdersBody}
+            data-testid="history-orders-list"
+          >
+            <HistoryOrdersContent
+              log={log}
+              filtered={filtered}
+              unitMark={unitMark}
+              selectedOrderId={selectedOrderId}
+              compact={compact}
+              densityToggle={densityToggle}
+              onSelectHistoryPowers={onSelectHistoryPowers}
+              onSelectHistoryActions={onSelectHistoryActions}
+              onHoverOrder={onHoverOrder}
+              onTogglePinOrder={onTogglePinOrder}
+            />
+          </div>
         </div>
-      </div>
+      </SidebarBody>
     </aside>
   );
 };

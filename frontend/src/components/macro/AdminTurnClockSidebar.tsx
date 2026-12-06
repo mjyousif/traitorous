@@ -20,6 +20,7 @@ import macroStyles from '../MacroSidebar.module.css';
 import { useConfirm } from '../modal/ConfirmModal';
 import { BottomSheet } from '../ui/BottomSheet';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
+import { SidebarBody } from '../ui/SidebarBody';
 import chromeStyles from '../ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from '../ui/SidebarCornerToggle';
 import adminSidebarStyles from './AdminSidebar.module.css';
@@ -331,28 +332,33 @@ export function AdminTurnClockSidebar({
             ariaLabel="Collapse Right Sidebar"
           />
         )}
-      <div
-        className={cx(
-          macroStyles.activePowerBanner,
-          adminSidebarStyles.adminSidebarBanner,
-        )}
-        style={{ borderLeft: '4px solid #b91c1c' }}
-      >
-        <div className={adminSidebarStyles.adminSidebarHeaderRow}>
-          <div className={adminSidebarStyles.adminSidebarTitle}>
-            <Wrench size={16} className={adminSidebarStyles.adminSidebarIcon} />
-            <h2 className={adminSidebarStyles.adminSidebarHeading}>
-              Turn and Clock Settings
-            </h2>
+      <SidebarBody>
+        <div
+          className={cx(
+            macroStyles.activePowerBanner,
+            adminSidebarStyles.adminSidebarBanner,
+          )}
+          style={{ borderLeft: '4px solid #b91c1c' }}
+        >
+          <div className={adminSidebarStyles.adminSidebarHeaderRow}>
+            <div className={adminSidebarStyles.adminSidebarTitle}>
+              <Wrench
+                size={16}
+                className={adminSidebarStyles.adminSidebarIcon}
+              />
+              <h2 className={adminSidebarStyles.adminSidebarHeading}>
+                Turn and Clock Settings
+              </h2>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div
-        className={cx(macroStyles.macroUnitsScrollArea, scrollbarStyles.thin)}
-      >
-        {bodyContent}
-      </div>
+        <div
+          className={cx(macroStyles.macroUnitsScrollArea, scrollbarStyles.thin)}
+        >
+          {bodyContent}
+        </div>
+      </SidebarBody>
     </aside>
   );
 }

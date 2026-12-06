@@ -55,6 +55,37 @@
     padding-top: 46px;
   }
 
+  /* SidebarBody: the content keeps its final width while the shell's width animates. */
+  .sidebar-clip {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    /* 'clip', unlike 'hidden', can't be scrolled by focus while the shell is still narrow. */
+    overflow: clip;
+  }
+
+  .sidebar-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 1;
+  }
+
+  /* Less the shell's 1px border. The content rides the moving inner edge, so it slides in. */
+  .sidebar-shell[data-side="left"] .sidebar-body {
+    align-self: flex-end;
+    width: calc(var(--left-sidebar-width, var(--sidebar-width)) - 1px);
+  }
+
+  .sidebar-shell[data-side="right"] .sidebar-body {
+    align-self: flex-start;
+    width: calc(var(--right-sidebar-width, var(--sidebar-width)) - 1px);
+  }
+
   .panel-header {
     padding: 12px 14px;
     background: #1f2530;
@@ -236,6 +267,11 @@
 }
 
 @layer compact {
+  /* The tools drawer sets its own width and slides as a whole. */
+  :global([data-layout="compact"]) .sidebar-shell[data-side] .sidebar-body {
+    width: 100%;
+  }
+
   :global([data-layout="compact"]) .panel-header[data-surface="sheet"] {
     flex-shrink: 0;
     padding: 8px 12px;

@@ -19,13 +19,14 @@ import { MacroSheet } from './macro/MacroSheet';
 import type { MacroSidebarProps } from './macro/macroSidebarProps';
 import { OpeningsButton, OpeningsList } from './macro/OpeningsList';
 import { ClearAllButton, OrderFooter } from './macro/OrderFooter';
+import { PanelUnitScroll } from './macro/PanelUnitScroll';
 import { HistoryLockBar, PhaseContext, PowerHeader } from './macro/PowerHeader';
 import { SpectatorBar } from './macro/SpectatorBar';
 import { UnitOrderList } from './macro/UnitOrderList';
 import { useCompactOrders } from './macro/useCompactOrders';
 import { useOpeningsPanel } from './macro/useOpeningsPanel';
 import { usePanelCardScroll } from './macro/usePanelCardScroll';
-import scrollbarStyles from './ui/Scrollbars.module.css';
+import { SidebarBody } from './ui/SidebarBody';
 import chromeStyles from './ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from './ui/SidebarCornerToggle';
 
@@ -447,53 +448,49 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
             onToggle={onToggleCollapse}
           />
         )}
-      {lockBar}
-      {/* 1. ACTIVE POWER HEADER & TELEMETRY */}
-      <div
-        inert={locked || undefined}
-        className={styles.activePowerBanner}
-        data-testid="active-power-banner"
-      >
-        <PowerHeader
-          variant="panel"
-          activePower={activePower}
-          progress={progress}
-          isSurrendered={isSurrendered}
-          isFinalized={isFinalized}
-          locked={locked}
-          clearAllButton={clearAllButton}
-          openingsButton={openingsButton}
-          isClearingAll={isClearingAll}
-        />
-
-        {phaseContext}
-      </div>
-
-      {/* 2. UNIT ORDERS LIST (BUILDS + FIELD UNITS) */}
-      <div
-        className={cx(styles.macroUnitsScrollArea, scrollbarStyles.thin)}
-        data-testid="macro-units-scroll-area"
-        ref={panelScrollRef}
-        inert={locked || isSurrendered || undefined}
-        onClick={(e) => {
-          if (e.target === e.currentTarget && selectedUnitId) {
-            onSelectUnit(null);
-          }
-        }}
-      >
-        {unitList}
-      </div>
-
-      {/* 3. STICKY FOOTER: FINALIZE & ADJUDICATE (a spectator has nothing to finalize) */}
-      {!spectator && (
+      <SidebarBody>
+        {lockBar}
+        {/* 1. ACTIVE POWER HEADER & TELEMETRY */}
         <div
-          className={styles.sidebarFooterActions}
-          data-testid="macro-footer-actions"
           inert={locked || undefined}
+          className={styles.activePowerBanner}
+          data-testid="active-power-banner"
         >
-          {footerActions}
+          <PowerHeader
+            variant="panel"
+            activePower={activePower}
+            progress={progress}
+            isSurrendered={isSurrendered}
+            isFinalized={isFinalized}
+            locked={locked}
+            clearAllButton={clearAllButton}
+            openingsButton={openingsButton}
+            isClearingAll={isClearingAll}
+          />
+
+          {phaseContext}
         </div>
-      )}
+
+        {/* 2. UNIT ORDERS LIST (BUILDS + FIELD UNITS) */}
+        <PanelUnitScroll
+          scrollRef={panelScrollRef}
+          inert={locked || isSurrendered}
+          onBackgroundClick={() => selectedUnitId && onSelectUnit(null)}
+        >
+          {unitList}
+        </PanelUnitScroll>
+
+        {/* 3. STICKY FOOTER: FINALIZE & ADJUDICATE (a spectator has nothing to finalize) */}
+        {!spectator && (
+          <div
+            className={styles.sidebarFooterActions}
+            data-testid="macro-footer-actions"
+            inert={locked || undefined}
+          >
+            {footerActions}
+          </div>
+        )}
+      </SidebarBody>
     </aside>
   );
 };

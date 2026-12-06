@@ -32,6 +32,7 @@ In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the de
 - Sanity Check modal, validator → `blunder`
 - retreats or dislodgement → `retreats`
 - winter builds or disbands → `builds`
+- the sidebar shells' collapse and expand transition (`SidebarBody`, `SidebarChrome.module.css`) → `sidebar_reveal`
 - anything phone or `compact` → `mobile`
 - turn selector, past turns on the map, `/api/history` → `history`
 - convoy reachability, fleet chains, green/blue convoy highlights → `convoy_scenarios`

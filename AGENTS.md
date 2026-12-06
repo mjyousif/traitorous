@@ -337,6 +337,7 @@ The game cycles through three standard phases per year:
 - **Invariant**: Phones have no sidebar rails. Orders live in the pull-up sheet (`MacroSidebar` with `variant="sheet"`, inside `BottomSheet`) and tools in the ≡ drawer (`ToolsSidebar` with `variant="drawer"`). Both variants arrange the desktop components' own pieces, so a change to an order control reaches both layouts. Don't copy one into the other.
 - **Invariant**: The phone game area must never scroll. `.war-room-workspace` uses `overflow: clip`, because the lowered sheet runs off the bottom and a box with `overflow: hidden` can still be scrolled by focus, `scrollIntoView` or script, which slides the whole game screen up.
 - Hover handlers use `onPointerEnter`/`onPointerLeave` and ignore `pointerType === 'touch'`, so a tap never leaves a hover highlight behind.
+- **Invariant**: An expanded sidebar `<aside>` wraps its content in `SidebarBody`, which keeps the final width while the shell's width animates. Content placed straight in the `<aside>` re-wraps at every width on the way (#555).
 - **Invariant**: On a wide screen both sidebars (`--sidebar-width`) float over a map that fills the workspace, so opening or collapsing one never resizes the map or moves the camera. Anything placed over the map keeps clear of them with `--map-inset-left` / `--map-inset-right` (`readMapInsets` in script), never a hardcoded width. On a phone the insets are 0 and the map container is restated as `position: relative` in its `compact` block.
 
 ### 10. Press (Chat)
