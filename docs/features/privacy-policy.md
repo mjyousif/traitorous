@@ -12,14 +12,16 @@ A public page that tells players what Traitorous stores about them, why, who pro
 
 ```mermaid
 flowchart LR
+    Footer["LobbyView footer"] -->|"Privacy Policy link, same tab"| Page["PrivacyPolicyPage (/privacy)"]
     Auth["AuthModal (sign in / sign up)"] -->|"Privacy Policy link, new tab"| Page["PrivacyPolicyPage (/privacy)"]
     Menu["AccountDropdownMenu"] -->|"Privacy Policy, new tab"| Page
     Url["Address bar /privacy"] -->|"parseGameRoute: kind 'privacy'"| Page
 ```
 
+- The lobby footer links it beside the build badge. Google's OAuth verification checks that the home page links the privacy policy, so this link must stay on the lobby. The lobby has nothing to lose, so it opens in the same tab.
 - The sign-in modal shows a note under the form linking the policy, so it is in front of everyone before they create an account (Google's OAuth consent screen also needs the URL).
 - The account menu has a **Privacy Policy** item for everyone, guests included.
-- Both links open `/privacy` in a new tab, so following one never drops a board or a sandbox. Loaded directly, `/privacy` opens `viewMode` `'privacy'` and Back/Forward return to it (`useGameRoute`, `openPrivacy` in `useSearchAndProfile`). It listens on the lobby socket like the other off-board pages.
+- The modal and menu links open `/privacy` in a new tab, so following one never drops a board or a sandbox. Loaded directly, `/privacy` opens `viewMode` `'privacy'` and Back/Forward return to it (`useGameRoute`, `openPrivacy` in `useSearchAndProfile`). It listens on the lobby socket like the other off-board pages.
 
 ## What the policy describes
 
