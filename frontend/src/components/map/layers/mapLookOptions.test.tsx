@@ -226,7 +226,7 @@ describe('map look renderer options', () => {
           ...pack.style.typography[kind],
           color: '#efe4c8',
           haloColor: 'rgba(23, 18, 13, 0.75)',
-          fontFamily: "'Special Elite', monospace",
+          fontFamily: "'Courier Prime', monospace",
         };
       }
       return pack;
@@ -240,7 +240,7 @@ describe('map look renderer options', () => {
     const tags = container.querySelector('[data-ink]') as SVGGElement;
     expect(tags.style.getPropertyValue('--coast-tag-ink')).toBe('#efe4c8');
     expect(tags.style.getPropertyValue('--coast-tag-font')).toBe(
-      "'Special Elite', monospace",
+      "'Courier Prime', monospace",
     );
     expect(tags).toHaveAttribute('data-font');
   });

@@ -70,20 +70,20 @@
         },
         "typography": {
           "LAND": {
-            "fontFamily": "'Special Elite', 'Courier New', monospace",
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
             "uppercase": true
           },
           "COAST": {
-            "fontFamily": "'Special Elite', 'Courier New', monospace",
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
             "uppercase": true
           },
           "SEA": {
-            "fontFamily": "'Special Elite', 'Courier New', monospace",
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
             "uppercase": true,
             "fontStyle": "normal"
           },
           "IMPASSABLE": {
-            "fontFamily": "'Special Elite', 'Courier New', monospace",
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
             "uppercase": true
           }
         },
@@ -215,25 +215,25 @@
         },
         "typography": {
           "LAND": {
-            "fontFamily": "'Special Elite', 'Courier New', monospace",
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
             "uppercase": true,
             "color": "#efe4c8",
             "haloColor": "rgba(23, 18, 13, 0.75)"
           },
           "COAST": {
-            "fontFamily": "'Special Elite', 'Courier New', monospace",
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
             "uppercase": true,
             "color": "#efe4c8",
             "haloColor": "rgba(23, 18, 13, 0.75)"
           },
           "SEA": {
-            "fontFamily": "'Special Elite', 'Courier New', monospace",
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
             "uppercase": true,
             "fontStyle": "normal",
             "color": "#efe4c8"
           },
           "IMPASSABLE": {
-            "fontFamily": "'Special Elite', 'Courier New', monospace",
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
             "uppercase": true,
             "color": "#efe4c8",
             "haloColor": "rgba(23, 18, 13, 0.75)"
