@@ -33,8 +33,23 @@ describe('PowerFilterChips', () => {
     const germanyChip = chips.find(
       (el) => el.getAttribute('data-power') === 'GERMANY',
     )!;
+    expect(
+      germanyChip.querySelector('[data-testid="power-flag-germany"]'),
+    ).not.toBeNull();
+    expect(germanyChip).toHaveAttribute(
+      'aria-label',
+      'Include German Empire in filter',
+    );
     fireEvent.click(germanyChip);
     expect(onSelectPowers).toHaveBeenCalledWith(['FRANCE', 'GERMANY']);
+
+    const franceChip = chips.find(
+      (el) => el.getAttribute('data-power') === 'FRANCE',
+    )!;
+    expect(franceChip).toHaveAttribute(
+      'aria-label',
+      'Remove French Republic from filter',
+    );
 
     fireEvent.click(chips[0]);
     expect(onSelectPowers).toHaveBeenCalledWith([]);
