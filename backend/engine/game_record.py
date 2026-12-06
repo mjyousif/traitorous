@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 
 from domain.board import PowerId
-from domain.game_record import GameRecord, PowerOutcome, PowerRecord
+from domain.game_record import GameRecord, PowerLine, PowerOutcome, PowerRecord
 from domain.game_state import GameState, MultiplayerGameSummary
 from domain.ids import DEFAULT_GAME_ID
 from domain.press import PressMessage
@@ -59,6 +59,28 @@ def _outcome(ps: PowerStats, winner: PowerId | None) -> PowerOutcome:
     if ps.is_surrendered:
         return "surrendered"
     return "survived"
+
+
+def power_lines_from_ledger(
+    ledger: CampaignStatsResponse, winner: PowerId | None
+) -> dict[PowerId, PowerLine]:
+    """The career-stats lines of a ledger, as a stored record would hold them. For a game with
+    no stored record yet."""
+    return {
+        power: PowerLine(
+            power=power,
+            outcome=_outcome(ps, winner),
+            final_scs=ps.current_scs,
+            peak_scs=ps.peak_scs,
+            scs_captured=ps.scs_captured,
+            units_built=ps.units_built,
+            units_destroyed=ps.units_destroyed,
+            enemies_dislodged=ps.enemies_dislodged,
+            supports_given=ps.foreign_supports_given,
+            supports_received=ps.foreign_supports_received,
+        )
+        for power, ps in ledger.powers.items()
+    }
 
 
 def _nonzero(row: dict[PowerId, int], power: PowerId) -> dict[PowerId, int]:

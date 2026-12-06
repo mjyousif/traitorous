@@ -35,7 +35,7 @@ Traitorous provides a unified global search command palette (`Cmd+K` / `Ctrl+K` 
 
 - **Self-Profile Navigation**: Signed-in users can open **My Profile** from `AccountDropdownMenu`, routing to `/profile`.
 - **Profile Header**: Shows avatar/monogram, display name, `@username` handle, join date, and a contextual CTA: **Edit Profile** (routes to `/settings`, `AccountSettingsPage.tsx`) when `is_self` is true, or **Invite to Game** (copying an invite link for an open room or hosting a new campaign) otherwise.
-- **Career Statistics Grid**: Aggregated across completed multiplayer campaigns using resolved turn history (`engine/profile_service.py` + `storage/completed_stats.py`):
+- **Career Statistics Grid**: Aggregated across completed multiplayer campaigns (`engine/profile_service.py`). The numbers come from each game's stored statistics record ([Finished-Game Stats Records](../architecture/consistency-and-persistence.md#finished-game-stats-records)): `_career_lines` reads the per-power rows of every finished game the player was in with one batched query (`stored_power_lines` / `load_power_lines`), so a profile never loads or re-adjudicates a game. Only a game with no usable record (a bot game, or one won before records existed and not yet backfilled) has its ledger rebuilt from history (`storage/completed_stats.py`, cached in a small `COMPLETED_STATS_CACHE`). If the records cannot be read the profile answers `503` rather than showing zeroed stats:
   - **Games Played** & **Win Rate** (Solos & Draws)
   - **Survival Rate** (completed with $\ge 1$ supply center)
   - **Favorite Nation** (most played Great Power)
@@ -54,7 +54,8 @@ flowchart LR
     SearchAPI["GET /api/search"]
     ProfileAPI["GET /api/users/me|username/profile"]
     Engine["search_service.py / profile_service.py"]
-    Cache["GAME_SUMMARIES + PROFILE_NAMES + COMPLETED_STATS_CACHE"]
+    Cache["GAME_SUMMARIES + PROFILE_NAMES"]
+    Records["game_results + game_power_results (one batched read)"]
     DB["Supabase Postgres (pg_trgm + composite indexes)"]
 
     UI -->|"250ms debounce + AbortController"| SearchAPI
@@ -64,4 +65,5 @@ flowchart LR
     Engine --> Cache
     SearchAPI -->|"trigram/exact lookup when DB enabled"| DB
     ProfileAPI -->|"participant/profile hydration"| DB
+    ProfileAPI -->|"career stats"| Records
 ```

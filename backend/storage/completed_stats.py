@@ -1,5 +1,6 @@
-"""The War Ledger served to players, a finished game's stored stats record, and the bounded cache
-of completed games' ledgers used by profile aggregation."""
+"""The War Ledger served to players, a finished game's stored stats record, and the small cache of
+ledgers rebuilt for profiles when a finished game has no stored record (bot games, games won
+before records existed and not yet backfilled). Profiles read stored records otherwise."""
 
 import logging
 from typing import Any
@@ -26,7 +27,7 @@ from storage.supabase import SupabaseUnavailable
 
 logger = logging.getLogger("diplomacy.server")
 
-_MAX_COMPLETED_CACHE = 500
+_MAX_COMPLETED_CACHE = 100
 COMPLETED_STATS_CACHE: dict[str, tuple[tuple[Any, ...], CampaignStatsResponse]] = {}
 
 
@@ -137,7 +138,8 @@ async def get_completed_game_stats(
     game_id: str,
     summary: MultiplayerGameSummary,
 ) -> CampaignStatsResponse | None:
-    """Return `CampaignStatsResponse` for a completed game, using bounded cache when fresh."""
+    """A completed game's ledger, rebuilt from its history: the profile fallback for a game with no
+    stored record. Cached (bounded) while fresh."""
     try:
         game = await resolve_game(game_id)
     except HTTPException:

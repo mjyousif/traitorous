@@ -17,11 +17,12 @@ from urllib.parse import quote
 
 import httpx
 from domain.board import PowerId
-from domain.game_record import RECORD_VERSION, GameRecord
+from domain.game_record import RECORD_VERSION, GameRecord, PowerLine
 from domain.global_stats import GlobalSums
 from domain.stats import CampaignStatsResponse
 from engine.game_record import MATCH_PREFIX
 from storage import supabase
+from storage.supabase_codec import is_valid_uuid
 from storage.supabase_http import (
     SupabaseUnavailable,
     _elapsed_ms,
@@ -45,6 +46,9 @@ DETACHED_RESULTS: list[GameRecord] = []
 RESULTS_GENERATION = 0
 
 _MISSING = object()
+# Game row ids per `load_power_lines` request, so its URL stays short.
+_POWER_LINES_CHUNK = 100
+_POWER_LINE_COLUMNS = ",".join(PowerLine.model_fields)
 
 
 @dataclass(frozen=True)
@@ -310,3 +314,68 @@ async def load_global_sums(map_id: str, client: httpx.AsyncClient | None = None)
     except Exception as ex:
         record_supabase_query("global_game_stats", "error", status_code, _elapsed_ms(start))
         raise SupabaseUnavailable(str(ex)) from ex
+
+
+def _lines_of(record: GameRecord) -> dict[PowerId, PowerLine]:
+    return {p.power: PowerLine.of(p) for p in record.powers}
+
+
+async def load_power_lines(
+    db_ids: list[str], client: httpx.AsyncClient | None = None
+) -> dict[str, dict[PowerId, PowerLine]]:
+    """The career-stats lines of every stored record on the given game rows: game row id ->
+    power -> line. A game with no record is left out. One request per `_POWER_LINES_CHUNK` ids;
+    raises `SupabaseUnavailable` when the database cannot say."""
+    ids = sorted({i for i in db_ids if is_valid_uuid(i)})
+    found: dict[str, dict[PowerId, PowerLine]] = {}
+    for at in range(0, len(ids), _POWER_LINES_CHUNK):
+        chunk = ",".join(ids[at : at + _POWER_LINES_CHUNK])
+        url = (
+            f"{get_supabase_url()}/rest/v1/game_results"
+            f"?game_id=in.({chunk})"
+            f"&select=game_id,game_power_results!inner({_POWER_LINE_COLUMNS})"
+        )
+        start, status_code = time.perf_counter(), 0
+        try:
+            resp = await _execute_http("get", url, get_headers(), client=client)
+            status_code = resp.status_code
+            if resp.status_code != 200:
+                raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
+            rows = resp.json()
+            if not isinstance(rows, list):
+                raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+            for row in rows:
+                lines = [PowerLine.model_validate(p) for p in row["game_power_results"]]
+                found[str(row["game_id"])] = {line.power: line for line in lines}
+            record_supabase_query("load_power_lines", "ok", status_code, _elapsed_ms(start))
+        except Exception as ex:
+            record_supabase_query("load_power_lines", "error", status_code, _elapsed_ms(start))
+            raise SupabaseUnavailable(str(ex)) from ex
+    return found
+
+
+async def stored_power_lines(
+    game_ids: list[str], client: httpx.AsyncClient | None = None
+) -> dict[str, dict[PowerId, PowerLine]]:
+    """The career-stats lines of each game's record, wherever it currently is (queued, in
+    memory, or in Supabase, read with one `load_power_lines` call). A game with no record is
+    left out. Raises `SupabaseUnavailable` when the database cannot say."""
+    found: dict[str, dict[PowerId, PowerLine]] = {}
+    by_db_id: dict[str, str] = {}
+    for gid in game_ids:
+        pending = PENDING_RESULTS.get(gid, _MISSING)
+        if pending is None:
+            continue
+        if isinstance(pending, GameRecord):
+            found[gid] = _lines_of(pending)
+        elif not _uses_db(gid):
+            record = RESULTS_BY_GAME.get(gid)
+            if record is not None:
+                found[gid] = _lines_of(record)
+        elif db_id := await supabase.resolve_game_db_id(gid, client=client):
+            by_db_id[db_id] = gid
+    if by_db_id:
+        for db_id, lines in (await load_power_lines(list(by_db_id), client=client)).items():
+            if db_id in by_db_id:
+                found[by_db_id[db_id]] = lines
+    return found
