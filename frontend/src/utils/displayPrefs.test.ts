@@ -231,7 +231,7 @@ describe('device storage', () => {
   });
 
   it('treats unreadable saved data as nothing saved', () => {
-    localStorage.setItem('diplomacy_1901_display_prefs', '{not json');
+    localStorage.setItem('traitorous_display_prefs', '{not json');
     expect(readStoredDisplayPrefs()).toBeNull();
   });
 

@@ -62,7 +62,7 @@ export function NodesInspector({
     .replace(/[^A-Z0-9]/g, '');
   const renameReservedError =
     cleanRenameCode.length === 3 && isReservedProvinceId(cleanRenameCode)
-      ? `Province ID '${cleanRenameCode}' is a reserved Diplomacy keyword (e.g. THE, CUT, TSR, VIA).`
+      ? `Province ID '${cleanRenameCode}' is a reserved order keyword (e.g. THE, CUT, TSR, VIA).`
       : null;
 
   const handleRenameProvince = () => {

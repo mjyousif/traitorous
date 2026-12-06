@@ -81,13 +81,13 @@ export const MobilePressSheet: React.FC<MobilePressSheetProps> = ({
       data-open={open ? 'true' : undefined}
       role="dialog"
       aria-modal={open ? true : undefined}
-      aria-label="Press & Diplomacy"
+      aria-label="Press"
       inert={!open}
     >
       <div className={chromeStyles.panelHeader} data-surface="sheet">
         <div className={chromeStyles.panelHeaderTitle}>
           <MessagesSquare size={16} className={chromeStyles.panelHeaderIcon} />
-          <h3>PRESS &amp; DIPLOMACY</h3>
+          <h3>PRESS</h3>
         </div>
         <button
           ref={closeButtonRef}

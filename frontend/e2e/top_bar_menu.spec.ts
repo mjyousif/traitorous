@@ -64,7 +64,7 @@ test.describe('Unified Top Bar Dropdowns', () => {
 
       await context.addInitScript((stored) => {
         localStorage.setItem(
-          'diplomacy_1901_local_auth_user',
+          'traitorous_local_auth_user',
           JSON.stringify(stored),
         );
       }, USER);

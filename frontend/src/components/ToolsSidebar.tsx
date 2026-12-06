@@ -172,7 +172,7 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
                       onClick={onOpenPress}
                     >
                       <MessagesSquare size={15} aria-hidden="true" />
-                      <span>Open Press &amp; Diplomacy</span>
+                      <span>Open Press</span>
                       <PressUnreadBadge />
                     </Button>
                   </div>
