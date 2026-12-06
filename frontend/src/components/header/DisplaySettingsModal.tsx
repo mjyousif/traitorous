@@ -1,4 +1,10 @@
-import { Bell, LayoutGrid, Map as MapIcon, SlidersHorizontal, X } from 'lucide-react';
+import {
+  Bell,
+  LayoutGrid,
+  Map as MapIcon,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { DisplayPrefsSaveState } from '../../hooks/useDisplayPrefs';
 import { cx } from '../../utils/cx';

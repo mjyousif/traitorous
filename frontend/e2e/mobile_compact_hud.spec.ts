@@ -109,7 +109,11 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(page.locator('[data-testid="account-menu-panel"]')).toHaveCount(0);
       await expect(page.locator('[data-testid="display-settings-modal"]')).toBeVisible();
       await recorder.recordStep(page, '03_menu_display_settings');
-      // The per-event sound switches fit the phone modal (#552)
+      // The per-event sound switches, on their own Notifications tab, fit the phone modal (#552)
+      await page
+        .getByTestId('display-settings-modal')
+        .getByTestId('display-category-notifications')
+        .tap();
       const soundSwitch = page
         .getByTestId('display-settings-modal')
         .getByRole('checkbox', { name: /Host action/ });
@@ -224,6 +228,11 @@ test.describe('Scenario 06: Phone game screen', () => {
       // 6b. Verify Compact spacing in Display Settings renders cleanly inside the raised sheet.
       await accountTrigger.tap();
       await page.locator('[data-testid="account-menu-display-settings"]').tap();
+      // The modal reopens on the last tab (Notifications, from step 3)
+      await page
+        .getByTestId('display-settings-modal')
+        .getByTestId('display-category-interface')
+        .tap();
       const spacingFieldset = page
         .locator('[data-testid="display-settings-modal"] fieldset')
         .filter({ hasText: 'Spacing' });

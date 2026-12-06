@@ -396,7 +396,6 @@ export function DisplaySettingsOptions({
           ))}
         </div>
       </fieldset>
-
     </div>
   );
 }

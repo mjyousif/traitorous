@@ -174,12 +174,19 @@
     border-bottom: 1px solid var(--border-slate);
   }
 
+  /* Three tabs share a phone's width: icon over label, and each may shrink below its text's
+     width, or the strip overflows and tapping the last tab scrolls the whole card sideways. */
   :global([data-layout="compact"]) .display-category-btn {
     flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
     justify-content: center;
+    gap: 3px;
     min-height: 44px;
-    padding: 8px 10px;
-    font-size: 0.82rem;
+    padding: 6px 4px;
+    font-size: 0.76rem;
+    line-height: 1.15;
+    text-align: center;
   }
 
   :global([data-layout="compact"]) .display-modal-body {
