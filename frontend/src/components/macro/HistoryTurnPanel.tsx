@@ -288,7 +288,11 @@ const HistoryOrdersContent: React.FC<{
         <section
           className={styles.historyPowerGroup}
           data-testid="history-admin-notes"
-          style={{ '--group-color': '#dc2626' } as React.CSSProperties}
+          style={
+            {
+              '--group-color': 'var(--history-group-admin)',
+            } as React.CSSProperties
+          }
         >
           <header className={styles.historyPowerHeader}>
             <div className={styles.historyPowerTitle}>
