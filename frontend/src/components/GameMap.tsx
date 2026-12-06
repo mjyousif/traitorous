@@ -84,6 +84,8 @@ export interface GameMapProps {
   ownership: Record<string, Power>;
   activePower: Power;
   sandboxMode: boolean;
+  /** A solo or saved sandbox: every power's pieces and build slots can be picked up. */
+  commandAllPowers?: boolean;
   /** Optional override for live order visibility: true draws all powers, false draws only activePower. */
   showAllMoves?: boolean;
   directEditActive?: boolean;

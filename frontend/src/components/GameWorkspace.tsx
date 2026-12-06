@@ -285,6 +285,7 @@ export function GameWorkspace({
         ownership={historyTurn?.ownership ?? gameState.ownership}
         activePower={playerPower}
         sandboxMode={sandboxMode}
+        commandAllPowers={!isMultiplayer}
         showAllMoves={
           directEditActive ||
           ((!isMultiplayer || sandboxMode) && showAllSandboxMoves)

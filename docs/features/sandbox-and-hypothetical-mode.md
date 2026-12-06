@@ -20,7 +20,7 @@ Traitorous supports both **Solo Sandboxes** (freeform tactical boards, scenario 
 | Aspect | Solo / Saved Sandbox | Multiplayer Hypothetical Mode |
 | :--- | :--- | :--- |
 | **Game ID** | Own ID (e.g. `proto_1901`, draft `solo_<8-hex>`, or saved `saved_<8-hex>` / `solo_<8-hex>`) | Ephemeral `sbx_<8-hex>` in `PRIVATE_SANDBOXES` |
-| **Ordering powers** | Every power's units are listed at once in `HypotheticalSidebar` | Every power's units inside the private branch; back to the player's own seat on exit |
+| **Ordering powers** | Every power's units are listed at once in `HypotheticalSidebar`, and every power's pieces and build slots can be picked up on the map (`commandAllPowers`) | Every power's units inside the private branch, from the sidebar and the map; back to the player's own seat on exit |
 | **History** | Its own resolved phases | Stepped turns are kept on the `sbx_` copy and readable by the seat holder only; the turn selector shows them under "Hypothetical" above the real match's |
 | **Persisted to DB?** | Yes, if saved to an account (`POST /api/games/save-sandbox`) | Never persisted to Supabase; lives only in memory |
 | **Real match impact** | Standalone | Zero impact; live match continues independently (including clock & WS updates) |

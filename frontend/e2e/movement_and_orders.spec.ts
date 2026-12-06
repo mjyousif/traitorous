@@ -128,44 +128,10 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
       await clickProvince(page, 'BUR');
       await expect(orderArrow).toBeVisible();
 
-      // 7. Finalize the French orders
-      // Clear All asks first: Cancel keeps the orders, then Yes clears them, and the
-      // move is given again before finalizing.
-      const clearAllBtn = page.locator('[data-testid="btn-clear-all"]');
-      await expect(clearAllBtn).toBeVisible();
-      await clearAllBtn.click();
-      await expect(page.locator('[data-testid="btn-clear-all-confirm"]')).toBeVisible();
-      await expect(page.locator('[data-testid="btn-clear-all-cancel"]')).toBeFocused();
-      await recorder.recordStep(page, '05b_clear_all_confirm');
-      await page.locator('[data-testid="btn-clear-all-cancel"]').click();
-      await expect(clearAllBtn).toBeVisible();
-      await expect(supportArrow).toBeVisible();
-      await clearAllBtn.click();
-      await page.locator('[data-testid="btn-clear-all-confirm"]').click();
-      await expect(clearAllBtn).toBeVisible();
-      await expect(supportArrow).toHaveCount(0);
-      await expect(orderArrow).toHaveCount(0);
-      await moveTab.click();
-      await targetSelect.click();
-      await parisCard.getByRole('option', { name: 'Burgundy' }).click();
-      await expect(orderArrow).toBeVisible();
-
-      const finalizeBtn = page.locator('[data-testid="btn-finalize-orders"]');
-      await expect(finalizeBtn).toBeVisible();
-      await finalizeBtn.click();
-
-      const sanityModal = page.locator('[data-testid="sanity-check-modal"]');
-      try {
-        await sanityModal.waitFor({ state: 'visible', timeout: 1500 });
-        await page.locator('[data-testid="btn-sanity-force-confirm"]').click();
-      } catch {
-        // No sanity check modal needed/shown
-      }
-
-      // Verify orders are finalized before adjudicating
-      const unfinalizeBtn = page.locator('[data-testid="btn-unfinalize-orders"]');
-      await expect(unfinalizeBtn).toBeVisible({ timeout: 5000 });
-      await recorder.recordStep(page, '06_orders_finalized');
+      // 7. A sandbox has no Finalize (one player orders every power): it resolves the phase.
+      // Finalize, Clear All and the order check are covered on a seat in a match (blunder).
+      await expect(page.locator('[data-testid="btn-finalize-orders"]')).toHaveCount(0);
+      await recorder.recordStep(page, '06_orders_ready_to_resolve');
 
       // 8. Execute adjudication
       const adjudicateBtn = page.locator('[data-testid="btn-adjudicate-phase"]');

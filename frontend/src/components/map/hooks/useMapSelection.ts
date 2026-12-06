@@ -20,6 +20,8 @@ export interface UseMapSelectionOptions {
   unitOptions?: Record<string, UnitMoveOptions> | null;
   activePower: Power;
   sandboxMode: boolean;
+  /** A solo or saved sandbox: one player orders every power, as its sidebar lists them all. */
+  commandAllPowers?: boolean;
   directEditActive: boolean;
   historyView: boolean;
   isAdjustmentPhase: boolean;
@@ -40,7 +42,7 @@ export interface MapSelection {
   selectedUnit: Unit | null;
   /** Server-computed options for the selected unit, if present. */
   selectedUnitOptions: UnitMoveOptions | null;
-  /** True in the sandbox, or for a host with Direct-Edit on. Never on a past turn. */
+  /** True in a sandbox or Hypothetical Mode, or for a host with Direct-Edit on. Never on a past turn. */
   canEditAnyPower: boolean;
   /** Whether the player may pick this unit up and order it now. */
   canControl: (unit: Unit) => boolean;
@@ -61,6 +63,7 @@ export function useMapSelection({
   unitOptions = null,
   activePower,
   sandboxMode,
+  commandAllPowers = false,
   directEditActive,
   historyView,
   isAdjustmentPhase,
@@ -68,7 +71,8 @@ export function useMapSelection({
   suggestPowers = null,
 }: UseMapSelectionOptions): MapSelection {
   // Check if selectedUnitId refers to a BUILD_ order or an existing Unit
-  const canEditAnyPower = !historyView && (sandboxMode || directEditActive);
+  const canEditAnyPower =
+    !historyView && (sandboxMode || commandAllPowers || directEditActive);
   const controlPower: Power | null = historyView ? null : activePower;
   const isSelectedBuildOrder = Boolean(
     !historyView &&

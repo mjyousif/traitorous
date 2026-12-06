@@ -326,19 +326,13 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         picCard.locator('[data-testid="unit-diagnostic-alert"]'),
       ).toHaveCount(1);
       await expect(picCard).not.toContainText('North Sea');
-      // Finalize button is green (info notes are not blocking warnings)
-      await expect(
-        page.locator('[data-testid="btn-finalize-orders"]'),
-      ).not.toContainText('Warning');
       await recorder.recordStep(
         page,
         '10_france_view_single_info_no_foreign_bleed',
       );
 
-      // 11. Switch to England: F NTH Convoy Step 1 keeps Picardy in Ocean Blue (via fleet chain), even when A PIC is moving!
-      await page
-        .locator('[data-testid="power-standing-card"][data-power="ENGLAND"]')
-        .click();
+      // 11. England's F NTH (the sandbox commands every nation): Convoy Step 1 keeps Picardy in
+      //     Ocean Blue (via fleet chain), even when A PIC is moving!
       await page
         .locator('[data-testid="unit-token"][data-unit-id="ENG_F_NTH"]')
         .click();

@@ -361,11 +361,11 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | Scenario | Focus Area | Step Screenshots Saved In |
 | :--- | :--- | :--- |
 | `movement` | Map province moves, Support vectors, Hold toggles, turn advance, Admin rollback | `artifacts/e2e/movement_and_orders/` |
-| `sandbox` | Lobby launch, the sign-up prompt on hosting while signed out, Hypothetical Mode foreign pre-move isolation | `artifacts/e2e/sandbox_isolation/` |
-| `blunder` | Self-bounce detection, Sanity Check modal, override flow (alias: `blunder_sanity`) | `artifacts/e2e/blunder_sanity_modal/` |
+| `sandbox` | Lobby dialogs, the sign-up prompts on Host and New sandbox, then a Saved Sandbox: every nation ordered from one list, orders kept when reopened from the lobby | `artifacts/e2e/sandbox_isolation/` |
+| `blunder` | Self-bounce detection, then on a seat in a match: Clear All's confirmation, Sanity Check modal, override flow (alias: `blunder_sanity`) | `artifacts/e2e/blunder_sanity_modal/` |
 | `retreats` | Dislodged unit ring, valid retreat selection, Fall advance | `artifacts/e2e/retreats_dislodgement/` |
 | `builds` | Winter adjustments, Army/Fleet builds, bicoastal STP/NC Fleet build, deficit disband | `artifacts/e2e/winter_builds/` |
-| `mobile` | Phone (390x844, touch taps): full-width map, order sheet, ≡ tools drawer, unified top bar, docked unit bar, card-to-map selection, a move by tap, a winter build, a past turn from the top bar, the lobby's Host and Join dialogs; plus a tablet-width workspace | `artifacts/e2e/mobile_compact_hud/`, `mobile_winter_build/`, `mobile_turn_history/`, `mobile_lobby_dialogs/`, `tablet_workspace/` |
+| `mobile` | Phone (390x844, touch taps): full-width map, a match's order sheet (Finalize, Clear, the order check), ≡ tools drawer, unified top bar, docked unit bar, card-to-map selection, a move by tap, a winter build, a past turn from the top bar, the lobby's Host and Join dialogs; plus a tablet-width workspace | `artifacts/e2e/mobile_compact_hud/`, `mobile_winter_build/`, `mobile_turn_history/`, `mobile_lobby_dialogs/`, `tablet_workspace/` |
 | `lobby_home` | Homepage for a player with games: the map hero of the game that needs them, the other-games strip, the ⋯ leave menu, the phone layout, and a second player who is sent no board and no private game | `artifacts/e2e/lobby_home/` |
 | `history` | Turn history: a resolved bounce shown with every nation's orders, nation chips, the read-only orders panel, back to live | `artifacts/e2e/turn_history/` |
 | `openings` | Spring 1901 book openings: the Openings button beside Clear All, the list in place of the unit cards with strengths, weaknesses and sources, a preview on the map, Use these orders filling in a seated player's orders (hidden from the other player) and, in Hypothetical Mode, only the private copy's; the button gone in Fall 1901; and the phone sheet | `artifacts/e2e/openings/`, `artifacts/e2e/openings_phone/` |
@@ -379,7 +379,7 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | `admin_turn_clock` | Host turn-clock overrides from Turn and Clock Settings: start, end the vote with a set time, nudge, pause and resume (what players see), new clock lengths, clock off; desktop and phone (aliases: `clock`, `timer`) | `artifacts/e2e/admin_turn_clock/` |
 | `stats` | The public Statistics page (`/stats`): three matches won through the API, then country results, common moves, hot spots, the alliances matrix and the locked openings panel, on desktop and phone | `artifacts/e2e/stats/` |
 | `game_over` | Game Over modal at 18+ supply centers, inspecting the final board, and reopening it from the top-bar winner pill | `artifacts/e2e/game_over/` |
-| `top_bar_menu` | Top-bar Game Settings (Solo Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out) | `artifacts/e2e/top_bar_menu/` |
+| `top_bar_menu` | Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out) | `artifacts/e2e/top_bar_menu/` |
 | `sidebar_reveal` | Opening each collapsed sidebar, paused partway through the width transition: the panel already has its final layout and is only partly revealed | `artifacts/e2e/sidebar_reveal/` |
 | `collapsible_sidebar` | The streamlined tools sidebar in a Solo Sandbox (Command Nation shown, no Hypothetical toggle or admin section) and the Administrator modes inside Game Settings | `artifacts/e2e/collapsible_sidebar/` |
 | `foreign_support` | Supporting a foreign unit shows an INFO diagnostic that leaks none of that power's orders | `artifacts/e2e/foreign_support_leak_fix/` |
