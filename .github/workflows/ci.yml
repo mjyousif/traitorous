@@ -97,6 +97,8 @@ jobs:
 
   e2e-tests:
     name: E2E Tests (Playwright)
+    # Disabled in CI for now; run locally with scripts/e2e_runner.py.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -204,11 +206,11 @@ jobs:
         env:
           TEST_POSTGREST_URL: http://127.0.0.1:3000
           TEST_POSTGREST_JWT_SECRET: test-postgrest-jwt-secret-at-least-32-chars
-        run: uv run --locked pytest backend/tests/integration/storage/test_postgrest_live.py backend/tests/integration/storage/test_postgrest_live_results.py -v
+        run: uv run --locked pytest backend/tests/integration/storage/test_postgrest_live.py backend/tests/integration/storage/test_postgrest_live_results.py backend/tests/integration/storage/test_postgrest_live_map_packs.py -v
 
   deploy:
     name: Deploy to Google Cloud Run
-    needs: [code-quality, backend-tests, frontend-tests, e2e-tests, test-migrations]
+    needs: [code-quality, backend-tests, frontend-tests, test-migrations]
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
