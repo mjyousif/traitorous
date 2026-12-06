@@ -124,7 +124,7 @@ function UnitMarkPreview({ mark }: { mark: UnitMark }) {
   );
 }
 
-export type DisplaySettingsCategory = 'interface' | 'board';
+export type DisplaySettingsCategory = 'interface' | 'board' | 'notifications';
 
 interface DisplaySettingsOptionsProps {
   prefs: DisplayPrefs;
@@ -190,6 +190,14 @@ export function DisplaySettingsOptions({
   category,
 }: DisplaySettingsOptionsProps) {
   const showZoomControls = prefs.cameraPosition !== 'hidden';
+
+  if (category === 'notifications') {
+    return (
+      <div key="notifications" className={styles.categoryPane}>
+        <SoundSettingsSection prefs={prefs} onChange={onChange} />
+      </div>
+    );
+  }
 
   if (category === 'board') {
     const pieceStyleOptions: IconSelectOption<PieceStyle>[] = PIECE_STYLES.map(
@@ -389,7 +397,6 @@ export function DisplaySettingsOptions({
         </div>
       </fieldset>
 
-      <SoundSettingsSection prefs={prefs} onChange={onChange} />
     </div>
   );
 }

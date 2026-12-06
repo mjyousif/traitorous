@@ -1,4 +1,4 @@
-import { LayoutGrid, Map as MapIcon, SlidersHorizontal, X } from 'lucide-react';
+import { Bell, LayoutGrid, Map as MapIcon, SlidersHorizontal, X } from 'lucide-react';
 import { useState } from 'react';
 import type { DisplayPrefsSaveState } from '../../hooks/useDisplayPrefs';
 import { cx } from '../../utils/cx';
@@ -26,6 +26,7 @@ const CATEGORIES: Array<{
 }> = [
   { id: 'interface', label: 'Interface', icon: LayoutGrid },
   { id: 'board', label: 'Board Appearance', icon: MapIcon },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
 ];
 
 export interface DisplaySettingsModalProps {
@@ -38,7 +39,7 @@ export interface DisplaySettingsModalProps {
 
 /**
  * Two-pane modal window for personal display preferences: category list on the
- * left ("Interface" and "Board Appearance") and live-applied settings on the right.
+ * left ("Interface", "Board Appearance" and "Notifications") and live-applied settings on the right.
  */
 export function DisplaySettingsModal({
   isOpen,
