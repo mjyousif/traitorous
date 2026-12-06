@@ -1,4 +1,3 @@
-import { MessagesSquare } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePressState } from '../../../hooks/usePress';
@@ -30,7 +29,6 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
 }) => {
   const press = usePressState();
   const { viewing } = useSuggestionState();
-  const [open, setOpen] = useState(true);
   const [onScreen, setOnScreen] = useState(true);
   const listRef = useRef<HTMLDivElement | null>(null);
   const ready = press.gameId === gameId && press.power === null;
@@ -61,12 +59,12 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [open]);
+  }, []);
   useEffect(() => {
-    if (ready && open && visible && onScreen && lastSeq > 0) {
+    if (ready && visible && onScreen && lastSeq > 0) {
       pressStore.markRead(PUBLIC_CHANNEL, lastSeq);
     }
-  }, [ready, open, visible, onScreen, lastSeq]);
+  }, [ready, visible, onScreen, lastSeq]);
 
   const content = (
     <div
@@ -75,9 +73,6 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
       data-spectating="true"
       data-press-sheet={variant === 'sheet' ? 'true' : undefined}
     >
-      <p className={styles.channelCaption} data-testid="press-channel-caption">
-        Public press
-      </p>
       <PressMessageList
         listRef={listRef}
         messages={messages}
@@ -89,7 +84,7 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
             ? 'Reading the dispatches…'
             : press.status === 'error'
               ? 'Press could not be loaded. It will be tried again.'
-              : 'No public press yet.'
+              : 'No messages yet.'
         }
         loading={press.status === 'loading'}
         onHighlightProvinces={onHighlightProvinces}
@@ -115,10 +110,10 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
 
   return (
     <CollapsibleSection
-      title="PRESS"
-      icon={<MessagesSquare size={12} />}
-      isOpen={open}
-      onToggle={setOpen}
+      title="Press"
+      className={styles.pressSectionHost}
+      contentClassName={styles.pressSectionContent}
+      collapsible={false}
       badge={
         unread > 0 ? (
           <span

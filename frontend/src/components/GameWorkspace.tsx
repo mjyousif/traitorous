@@ -12,7 +12,6 @@ import {
 import { turnLabel } from '../utils/timerHelpers';
 import { GameMap } from './GameMap';
 import styles from './GameWorkspace.module.css';
-import { PhaseTimerWidget } from './game/PhaseTimerWidget';
 import type { GameWorkspaceProps } from './gameWorkspaceProps';
 import { MacroSidebar } from './MacroSidebar';
 import type { HistoryHighlightFocus } from './macro/HistoryTurnPanel';
@@ -75,7 +74,6 @@ export function GameWorkspace({
   simulationResult,
   sandboxMode,
   togglingSandbox = false,
-  sandboxGameId,
   showSimulationOverlay,
   setShowSimulationOverlay,
   matchTimer,
@@ -89,8 +87,6 @@ export function GameWorkspace({
   handleUnfinalizeClick,
   handleAdjudicateTurn,
   orderPending,
-  postTimerAction,
-  handleTimerExpired,
   handleSelectPower,
   spectator,
   isGameCreator,
@@ -207,6 +203,7 @@ export function GameWorkspace({
         collapsed={leftSidebarCollapsed}
         onToggleCollapse={() => setLeftSidebarCollapsed((prev) => !prev)}
         cameraPosition={displayPrefs.cameraPosition}
+        standingsSort={displayPrefs.standingsSort}
         variant={isCompact ? 'drawer' : 'panel'}
         open={toolsDrawerOpen}
         onClose={closeToolsDrawer}
@@ -216,6 +213,14 @@ export function GameWorkspace({
         units={boardUnits}
         finalizedPowers={
           viewingHistory ? NO_POWERS : gameState.finalized_powers
+        }
+        readyPowers={
+          !viewingHistory &&
+          isMultiplayer &&
+          matchTimer?.stage === 'paused' &&
+          !matchTimer.host_paused
+            ? matchTimer.ready_powers
+            : NO_POWERS
         }
         surrenderedPowers={
           viewingHistory ? NO_POWERS : gameState.surrendered_powers
@@ -308,39 +313,12 @@ export function GameWorkspace({
         onClearSimulationOverlay={() => setShowSimulationOverlay(false)}
         onAdjudicateTurn={handleAdjudicateTurn}
         overlay={
-          <>
-            {viewMode === 'multiplayer' &&
-              activeGameSummary?.status === 'active' &&
-              !gameState.winner && (
-                <PhaseTimerWidget
-                  compact={isCompact}
-                  timer={matchTimer}
-                  seatPower={lockedPower}
-                  isHost={isGameCreator}
-                  hypothetical={!!sandboxGameId}
-                  onStart={() => postTimerAction('start')}
-                  onVote={(choice) =>
-                    postTimerAction('vote', { power: lockedPower, choice })
-                  }
-                  onExtend={(active) =>
-                    postTimerAction('extend', {
-                      power: lockedPower,
-                      active,
-                    })
-                  }
-                  onReady={(active) =>
-                    postTimerAction('ready', { power: lockedPower, active })
-                  }
-                  onExpire={handleTimerExpired}
-                />
-              )}
-            {suggestion && !viewingHistory && (
-              <SuggestionPill
-                suggestion={suggestion}
-                onClose={suggestionStore.clear}
-              />
-            )}
-          </>
+          suggestion && !viewingHistory ? (
+            <SuggestionPill
+              suggestion={suggestion}
+              onClose={suggestionStore.clear}
+            />
+          ) : undefined
         }
       />
 

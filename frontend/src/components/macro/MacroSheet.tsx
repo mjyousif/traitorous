@@ -15,7 +15,7 @@ import {
 import { BottomSheet } from '../ui/BottomSheet';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import styles from './MacroSheet.module.css';
-import { MultiplayerConsensusCard, OrderFooter } from './OrderFooter';
+import { OrderFooter } from './OrderFooter';
 import { PowerHeader } from './PowerHeader';
 import { SheetPowerSwitcher } from './SheetPowerSwitcher';
 import { useSheetSelection } from './useSheetSelection';
@@ -207,11 +207,6 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
         inert={locked || isSurrendered || undefined}
       >
         {phaseContext}
-        {isMultiplayer && (
-          <div className={styles.macroSheetConsensusWrap}>
-            <MultiplayerConsensusCard consensusInfo={consensusInfo} />
-          </div>
-        )}
         <div
           className={cx(macroStyles.macroUnitsScrollArea, scrollbarStyles.thin)}
           data-testid="macro-units-scroll-area"

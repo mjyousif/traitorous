@@ -1,4 +1,3 @@
-import { MessagesSquare } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sendPress, usePressState } from '../../hooks/usePress';
@@ -13,7 +12,6 @@ import type {
 } from '../../types/diplomacy';
 import { formatPowerList } from '../../utils/powerHelpers';
 import {
-  BACKCHANNEL,
   buildChannels,
   destinationOf,
   PUBLIC_CHANNEL,
@@ -25,7 +23,6 @@ import { PressComposer } from './press/PressComposer';
 import { PressMessageList } from './press/PressMessageList';
 import { PressRecipientBar } from './press/PressRecipientBar';
 import { PressSuggestionDraft } from './press/PressSuggestionDraft';
-import { channelLabel } from './press/pressLabels';
 import { SpectatorPress } from './press/SpectatorPress';
 
 export interface PressSectionProps {
@@ -55,13 +52,6 @@ export interface PressSectionProps {
   /** 'section' sits inside the sidebar's collapsible box; 'sheet' fills the phone Press sheet. */
   variant?: 'section' | 'sheet';
 }
-
-const EMPTY_TEXT: Record<string, string> = {
-  [PUBLIC_CHANNEL]:
-    'No public press yet. Every player reads what is posted here.',
-  [BACKCHANNEL]:
-    'No anonymous backchannel messages yet. Incoming unsigned notes addressed to you appear here.',
-};
 
 /**
  * Press: the public box and private threads of a match. The letter buttons on the Diplomatic
@@ -95,7 +85,6 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
 }) => {
   const press = usePressState();
   const { draft, viewing } = useSuggestionState();
-  const [open, setOpen] = useState(true);
   // A conversation picked from its chip that the recipients do not lead to: (after the game) a
   // thread the player was never in.
   const [browseKey, setBrowseKey] = useState<string | null>(null);
@@ -108,13 +97,12 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   const listRef = useRef<HTMLDivElement | null>(null);
 
   const ready = press.gameId === gameId && press.power === power;
-  // Picking a country on the standings leads to its conversation, and opens the section.
+  // Picking a country on the standings leads to its conversation.
   // Reset during render, so the list never shows the old conversation for a frame.
   const [seenRecipients, setSeenRecipients] = useState(recipients);
   if (seenRecipients !== recipients) {
     setSeenRecipients(recipients);
     setBrowseKey(null);
-    if (recipients.length > 0) setOpen(true);
   }
   const activeKey = browseKey ?? destinationOf(recipients, power);
   const channels = useMemo(
@@ -148,12 +136,12 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [open]);
+  }, []);
   useEffect(() => {
-    if (ready && open && visible && onScreen && active.lastSeq > 0) {
+    if (ready && visible && onScreen && active.lastSeq > 0) {
       pressStore.markRead(active.key, active.lastSeq);
     }
-  }, [ready, open, visible, onScreen, active.key, active.lastSeq]);
+  }, [ready, visible, onScreen, active.key, active.lastSeq]);
 
   const selectChannel = (key: string) => {
     const channel = channels.find((c) => c.key === key);
@@ -279,9 +267,6 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
         viewer={power}
         onSelect={selectChannel}
       />
-      <p className={styles.channelCaption} data-testid="press-channel-caption">
-        {channelLabel(active, power)}
-      </p>
       <PressMessageList
         listRef={listRef}
         messages={active.messages}
@@ -293,8 +278,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
             ? 'Reading the dispatches…'
             : press.status === 'error'
               ? 'Press could not be loaded. It will be tried again.'
-              : (EMPTY_TEXT[active.key] ??
-                'No messages yet. Only the powers in this thread read it.')
+              : 'No messages yet.'
         }
         loading={press.status === 'loading'}
         onHighlightProvinces={onHighlightProvinces}
@@ -345,10 +329,10 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
 
   return (
     <CollapsibleSection
-      title="PRESS"
-      icon={<MessagesSquare size={12} />}
-      isOpen={open}
-      onToggle={setOpen}
+      title="Press"
+      className={styles.pressSectionHost}
+      contentClassName={styles.pressSectionContent}
+      collapsible={false}
       badge={
         unread > 0 ? (
           <span

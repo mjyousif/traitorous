@@ -16,6 +16,8 @@ import {
   PIECE_STYLE_LABELS,
   PIECE_STYLES,
   type PieceStyle,
+  STANDINGS_SORT_LABELS,
+  STANDINGS_SORTS,
   TERRITORY_NAME_LABELS,
   TERRITORY_NAMES,
   UI_SPACING_LABELS,
@@ -356,6 +358,31 @@ export function DisplaySettingsOptions({
             />
           </div>
         )}
+      </fieldset>
+
+      <fieldset className={styles.displaySettingsGroup}>
+        <legend>Standings order</legend>
+        <div className={styles.nativeControlList}>
+          {STANDINGS_SORTS.map((mode) => (
+            <label key={mode} className={styles.nativeControlRow}>
+              <input
+                type="radio"
+                name="display-standings-sort"
+                className={styles.nativeControlInput}
+                checked={prefs.standingsSort === mode}
+                onChange={() => onChange({ standingsSort: mode })}
+              />
+              <span className={styles.displayOptionText}>
+                <span className={styles.displayOptionName}>
+                  {STANDINGS_SORT_LABELS[mode].name}
+                </span>
+                <span className={styles.displayOptionDescription}>
+                  {STANDINGS_SORT_LABELS[mode].description}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       <fieldset className={styles.displaySettingsGroup}>

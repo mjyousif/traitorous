@@ -95,21 +95,30 @@ describe('PhaseTimerWidget', () => {
     expect(guest).toContain('Waiting for the host');
   });
 
-  it('shows the vote options and who has yet to vote', () => {
+  it('shows inactiveReason instead of active controls when the game is not running', () => {
+    const html = render({
+      isHost: true,
+      inactiveReason: 'Turn clock starts once the match is active.',
+    });
+    expect(html).toContain('Turn Clock');
+    expect(html).toContain('Turn clock starts once the match is active.');
+    expect(html).not.toContain('Start First Vote');
+  });
+
+  it('shows the vote options and who has yet to vote without a large timer', () => {
     const html = render({ timer: voting });
     for (const option of ['15 min', '20 min', '30 min', 'Pause']) {
       expect(html).toContain(option);
     }
-    expect(html).toContain('0:42');
+    expect(html).not.toContain('role="timer"');
     expect(html).toContain('Yet to vote:');
     expect(html).toContain('England, Italy');
     expect(html).not.toContain('France, England');
   });
 
-  it('counts down in minutes and seconds with the extend button under the clock', () => {
+  it('shows the extend button without duplicating the large countdown clock', () => {
     const html = render({ timer: running });
-    expect(html).toContain('14:05');
-    expect(html.indexOf('14:05')).toBeLessThan(html.indexOf('5 Minutes'));
+    expect(html).not.toContain('role="timer"');
     expect(html.replace(/<!-- -->/g, '')).toContain('5 Minutes (0/3)');
   });
 
@@ -123,7 +132,7 @@ describe('PhaseTimerWidget', () => {
 
   it('lets someone without a seat watch but not act', () => {
     const watching = render({ timer: running, seatPower: null });
-    expect(watching).toContain('14:05');
+    expect(watching).toContain('Clock is running.');
     expect(watching).not.toContain('5 Minutes');
     expect(render({ timer: paused, seatPower: 'TURKEY' })).not.toContain(
       'Ready Up',
@@ -158,18 +167,38 @@ describe('PhaseTimerWidget when the host takes over', () => {
     );
   });
 
-  it('says when a clock over a day out ends, instead of ticking', () => {
+  it('says when a clock over a day out ends', () => {
     const html = render({
       timer: { ...running, remaining_seconds: 8 * 86400 + 13 * 3600 + 51 * 60 },
     });
     expect(html).toMatch(/Ends \w{3} /);
     expect(html).toContain('8 d 13 h left');
-    expect(html).not.toContain('Time Left');
   });
 
-  it('ticks in the last day', () => {
-    const html = render({ timer: { ...running, remaining_seconds: 3 * 3600 } });
-    expect(html).toContain('Time Left');
-    expect(html).toContain('3:00:00');
+  it('renders multiplayer consensus / resolution progress when consensusInfo is passed', () => {
+    const html = render({
+      timer: running,
+      consensusInfo: {
+        title: 'Resolution Progress: 1/2 Finalized',
+        description: 'Waiting on: England',
+        isWaitingForPlayers: false,
+      },
+    });
+    expect(html).toContain('Resolution Progress: 1/2 Finalized');
+    expect(html).toContain('Waiting on: England');
+  });
+
+  it('does not render resolution progress during the voting stage', () => {
+    const html = render({
+      timer: voting,
+      consensusInfo: {
+        title: 'Resolution Progress: 1/2 Finalized',
+        description: 'Waiting on: England',
+        isWaitingForPlayers: false,
+      },
+    });
+    expect(html).toContain('Vote on how long this turn should last:');
+    expect(html).not.toContain('Resolution Progress: 1/2 Finalized');
+    expect(html).not.toContain('Waiting on: England');
   });
 });

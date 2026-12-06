@@ -6,23 +6,19 @@
     flex-shrink: 0;
   }
 
-  .turn-chronicle-history[data-viewing-past="true"]:not(:last-child) {
-    margin-right: 37px;
-  }
-
   .turn-chronicle-live-btn {
     position: absolute;
-    left: calc(100% + 5px);
+    right: 5px;
     top: 50%;
     transform: translateY(-50%);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 34px;
+    width: 24px;
+    height: 24px;
     padding: 0;
     border: 1px solid var(--amber-deep);
-    border-radius: 7px;
+    border-radius: 5px;
     background: #78350f;
     color: var(--gold-text);
     cursor: pointer;
@@ -52,8 +48,8 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    width: 278px;
-    flex: 0 0 278px;
+    width: 318px;
+    flex: 0 0 318px;
     white-space: nowrap;
   }
 
@@ -88,6 +84,7 @@
   }
 
   .turn-chronicle-select-wrap {
+    position: relative;
     flex: 1;
     min-width: 0;
   }
@@ -122,6 +119,7 @@
     background: #1b1a16;
     border-color: #6b5426;
     color: var(--gold-text);
+    padding-right: 34px;
   }
 
   .turn-chronicle-history .dropdown-trigger:hover:not(:disabled) {
@@ -261,11 +259,6 @@
     justify-content: center;
   }
 
-  :global([data-layout="compact"])
-    .turn-chronicle-history[data-viewing-past="true"]:not(:last-child) {
-    margin-right: 0;
-  }
-
   :global([data-layout="compact"]) .turn-chronicle-pill {
     position: static;
     flex: 1 1 auto;
@@ -280,9 +273,16 @@
   }
 
   :global([data-layout="compact"]) .turn-chronicle-select-wrap {
-    position: static;
+    position: relative;
+    width: auto;
     flex: 1;
     min-width: 0;
+  }
+
+  :global([data-layout="compact"])
+    .turn-chronicle-pill[data-viewing-past="true"]
+    .dropdown-trigger {
+    padding-right: 36px;
   }
 
   :global([data-layout="compact"]) .turn-chronicle-history .dropdown-root {
@@ -348,10 +348,8 @@
   }
 
   :global([data-layout="compact"]) .turn-chronicle-live-btn {
-    position: static;
-    transform: none;
-    flex-shrink: 0;
-    width: 32px;
-    height: 40px;
+    right: 5px;
+    width: 28px;
+    height: 28px;
   }
 }

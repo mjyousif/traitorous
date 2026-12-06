@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { unitAt } from '../../test/mapFixtures';
 import type { Power } from '../../types/diplomacy';
-import { useStandingsSort } from './useStandingsSort';
-
-const KEY = 'sloplomacy_standings_sort';
+import { type StandingsSortMode, useStandingsSort } from './useStandingsSort';
 
 const order = (hook: ReturnType<typeof setup>) =>
   hook.result.current.displayedPowers.map((p) => p.power);
@@ -13,12 +11,10 @@ const order = (hook: ReturnType<typeof setup>) =>
 function setup(
   ownership: Record<string, Power>,
   units = [unitAt('FRANCE', 'A', 'PAR')],
+  sortMode: StandingsSortMode = 'score',
 ) {
-  return renderHook(() => useStandingsSort(ownership, units));
+  return renderHook(() => useStandingsSort(ownership, units, sortMode));
 }
-
-beforeEach(() => localStorage.clear());
-afterEach(() => vi.restoreAllMocks());
 
 describe('useStandingsSort: counts and ranking', () => {
   it('ranks by supply centres, highest first', () => {
@@ -96,8 +92,7 @@ describe('useStandingsSort: sort mode', () => {
   };
 
   it('lists the powers in standard order with no rank in default mode', () => {
-    const hook = setup(ownership);
-    act(() => hook.result.current.setSortMode('default'));
+    const hook = setup(ownership, [], 'default');
     expect(hook.result.current.sortMode).toBe('default');
     expect(order(hook)[0]).toBe('FRANCE');
     expect(
@@ -106,32 +101,5 @@ describe('useStandingsSort: sort mode', () => {
     expect(
       hook.result.current.displayedPowers.find((p) => p.power === 'ENGLAND'),
     ).toMatchObject({ scCount: 2, unitCount: 0 });
-  });
-
-  it('remembers the choice and starts from it next time', () => {
-    const first = setup(ownership);
-    act(() => first.result.current.setSortMode('default'));
-    expect(localStorage.getItem(KEY)).toBe('default');
-    first.unmount();
-    expect(setup(ownership).result.current.sortMode).toBe('default');
-    act(() => {});
-  });
-
-  it('ignores a stored value it does not know', () => {
-    localStorage.setItem(KEY, 'sideways');
-    expect(setup(ownership).result.current.sortMode).toBe('score');
-  });
-
-  it('still switches when storage throws', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    const hook = setup(ownership);
-    expect(hook.result.current.sortMode).toBe('score');
-    act(() => hook.result.current.setSortMode('default'));
-    expect(hook.result.current.sortMode).toBe('default');
   });
 });

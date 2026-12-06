@@ -251,9 +251,7 @@ describe('PressSection', () => {
     const backchannelTab = tab('backchannel');
     expect(backchannelTab).toHaveTextContent('Backchannel');
     await userEvent.click(backchannelTab);
-    expect(screen.getByTestId('press-channel-caption')).toHaveTextContent(
-      'Anonymous backchannel',
-    );
+    expect(screen.queryByTestId('press-channel-caption')).toBeNull();
     expect(bodies()).toEqual(['Watch the Channel']);
     expect(authors()).toEqual(['Anonymous']);
     expect(screen.getByTestId('press-input')).toBeDisabled();
@@ -266,6 +264,7 @@ describe('PressSection', () => {
   it('says where a message goes only when something stops it being sent', async () => {
     render(<PressSection {...base()} />);
     fill([]);
+    expect(screen.getByText('No messages yet.')).toBeInTheDocument();
     const line = screen.getByTestId('press-destination');
     // Read out with the field, but not drawn.
     expect(line).toHaveAttribute('data-quiet', 'true');
@@ -299,11 +298,10 @@ describe('PressSection', () => {
     expect(lastPost().body).toMatchObject({ recipients: [], anonymous: true });
   });
 
-  it('opens itself when a country is picked while it is folded', async () => {
+  it('renders without a collapse toggle so Press stays open', async () => {
     render(<PressSection {...base()} />);
     fill([]);
-    await userEvent.click(screen.getByTestId('sidebar-section-toggle'));
-    expect(screen.queryByTestId('press-section')).toBeNull();
+    expect(screen.queryByTestId('sidebar-section-toggle')).toBeNull();
     await tick('GERMANY');
     expect(destination()).toBe('Private to Germany.');
   });
@@ -394,9 +392,7 @@ describe('PressSection', () => {
 
     await userEvent.click(tab(threadKey(['FRANCE', 'GERMANY'])));
     expect(bodies()).toEqual(['Split Belgium?', 'Mystery note']);
-    expect(screen.getByTestId('press-channel-caption')).toHaveTextContent(
-      'Private thread with Germany',
-    );
+    expect(screen.queryByTestId('press-channel-caption')).toBeNull();
     expect(screen.getByTestId('press-input')).toBeEnabled();
     expect(authors()).toEqual(['Germany', 'Anonymous']);
   });

@@ -112,7 +112,7 @@ export function UnitCardDetail({
             unitType={unit.unit_type}
             unitMark={unitMark}
             color={badgeColor}
-            size={22}
+            size={19}
             title={`${unitTypeName(unit.unit_type)} in ${provinceName(provinces, unit.province)}`}
           />
           <div

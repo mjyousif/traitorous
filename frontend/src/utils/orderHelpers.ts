@@ -369,7 +369,7 @@ export function getConsensusStatusInfo({
   if (missingPowers.length > 0) {
     return {
       isWaitingForPlayers: false,
-      title: `Resolution Progress: ${finalizedCount}/${totalRequiredCount} Ready`,
+      title: `Resolution Progress: ${finalizedCount}/${totalRequiredCount} Finalized`,
       description: `Waiting on: ${formatPowerList(missingPowers)}`,
     };
   }

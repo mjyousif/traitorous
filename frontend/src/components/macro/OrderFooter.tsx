@@ -181,8 +181,8 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
   gameOver,
   isAdjustmentPhase,
   isRetreatPhase,
-  consensusInfo,
-  showConsensusCard = true,
+  consensusInfo: _consensusInfo,
+  showConsensusCard: _showConsensusCard = true,
   compactLabels = false,
   orderPending,
   onFinalizeClick,
@@ -253,7 +253,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
         </button>
       )}
 
-      {!isMultiplayer ? (
+      {!isMultiplayer && (
         <button
           type="button"
           data-testid="btn-adjudicate-phase"
@@ -265,10 +265,6 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
           {adjudicating ? <Spinner size={14} /> : <Play size={14} />}
           <span>{resolveText}</span>
         </button>
-      ) : (
-        showConsensusCard && (
-          <MultiplayerConsensusCard consensusInfo={consensusInfo} />
-        )
       )}
     </>
   );

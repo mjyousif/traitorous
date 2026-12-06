@@ -27,6 +27,8 @@ export type TerritoryNames = (typeof TERRITORY_NAMES)[number];
 
 export const ORDER_BUTTONS = ['symbols', 'letters'] as const;
 export type OrderButtons = (typeof ORDER_BUTTONS)[number];
+export const STANDINGS_SORTS = ['score', 'default'] as const;
+export type StandingsSort = (typeof STANDINGS_SORTS)[number];
 
 export const CAMERA_POSITIONS = [
   'top-left',
@@ -47,6 +49,8 @@ export interface DisplayPrefs {
   orderButtons: OrderButtons;
   /** Where desktop map zoom controls sit, or 'hidden' to hide them. */
   cameraPosition: CameraPosition;
+  /** How Great Powers are ordered in the standings list. */
+  standingsSort: StandingsSort;
   soundNotifications: boolean;
 }
 
@@ -58,6 +62,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   territoryNames: 'full',
   orderButtons: 'symbols',
   cameraPosition: 'top-left',
+  standingsSort: 'score',
   soundNotifications: true,
 };
 
@@ -136,6 +141,20 @@ export const ORDER_BUTTON_LABELS: Record<
   },
 };
 
+export const STANDINGS_SORT_LABELS: Record<
+  StandingsSort,
+  { name: string; description: string }
+> = {
+  score: {
+    name: 'By Score',
+    description: 'Sort by Supply Centers and units with numeric ranks.',
+  },
+  default: {
+    name: 'Default',
+    description: 'Standard canonical Great Power order.',
+  },
+};
+
 export const CAMERA_POSITION_LABELS: Record<
   CameraPosition,
   { name: string; description: string }
@@ -182,6 +201,9 @@ const isOrderButtons = (value: unknown): value is OrderButtons =>
 const isCameraPosition = (value: unknown): value is CameraPosition =>
   CAMERA_POSITIONS.includes(value as CameraPosition);
 
+const isStandingsSort = (value: unknown): value is StandingsSort =>
+  STANDINGS_SORTS.includes(value as StandingsSort);
+
 /** Keeps each valid setting and falls back to the default for anything else. */
 /** The change that flips the screen between compact and normal spacing. */
 export function toggledUiSpacing(prefs: DisplayPrefs): Partial<DisplayPrefs> {
@@ -211,6 +233,9 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     cameraPosition: isCameraPosition(candidate.cameraPosition)
       ? candidate.cameraPosition
       : DEFAULT_DISPLAY_PREFS.cameraPosition,
+    standingsSort: isStandingsSort(candidate.standingsSort)
+      ? candidate.standingsSort
+      : DEFAULT_DISPLAY_PREFS.standingsSort,
     soundNotifications:
       typeof candidate.soundNotifications === 'boolean'
         ? candidate.soundNotifications

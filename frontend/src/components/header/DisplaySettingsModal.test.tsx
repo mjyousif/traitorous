@@ -42,6 +42,7 @@ describe('DisplaySettingsModal', () => {
 
     expect(screen.getByText('Spacing')).toBeInTheDocument();
     expect(screen.getByText('Zoom controls')).toBeInTheDocument();
+    expect(screen.getByText('Standings order')).toBeInTheDocument();
     expect(screen.getByText('Notifications')).toBeInTheDocument();
     expect(screen.queryByText('Piece style')).not.toBeInTheDocument();
 
@@ -115,6 +116,12 @@ describe('DisplaySettingsModal', () => {
     expect(props.onChange).toHaveBeenCalledWith({
       cameraPosition: 'top-left',
     });
+
+    await userEvent.click(screen.getByRole('radio', { name: /Default/i }));
+    expect(props.onChange).toHaveBeenCalledWith({ standingsSort: 'default' });
+
+    await userEvent.click(screen.getByRole('radio', { name: /Default/i }));
+    expect(props.onChange).toHaveBeenCalledWith({ standingsSort: 'default' });
 
     await userEvent.click(
       screen.getByRole('checkbox', { name: /Turn & vote chime/i }),

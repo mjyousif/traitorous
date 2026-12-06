@@ -1,12 +1,12 @@
-import { ChevronUp, Clock, Pause, Play, Plus } from 'lucide-react';
+import { ChevronUp, Pause, Play, Plus, Users } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { PhaseTimer, Power, TimerChoice } from '../../types/diplomacy';
+import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
 import { formatPowerList } from '../../utils/powerHelpers';
 import {
   clockPillLabel,
   countVotes,
-  formatClock,
   formatDeadline,
   formatMinutes,
   LONG_CLOCK_SECONDS,
@@ -15,6 +15,33 @@ import {
   timerOptions,
 } from '../../utils/timerHelpers';
 import styles from './PhaseTimerWidget.module.css';
+
+/** Classic 1901 pocketwatch icon in Lucide's 24x24 2px-stroke style. */
+export function PocketWatchIcon({
+  size = 14,
+  ...rest
+}: { size?: number } & React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...rest}
+    >
+      <circle cx="12" cy="13.5" r="7.5" />
+      <path d="M12 10v3.5l2.2 1.4" />
+      <path d="M12 6V4" />
+      <circle cx="12" cy="2.8" r="1.3" />
+      <path d="M17.3 8.2l1.2-1.2" />
+    </svg>
+  );
+}
 
 export interface PhaseTimerWidgetProps {
   timer: PhaseTimer | null;
@@ -26,6 +53,10 @@ export interface PhaseTimerWidgetProps {
   onExtend: (active: boolean) => void;
   onReady: (active: boolean) => void;
   onExpire?: () => void;
+  /** Shown in place of active controls when the game is not in an active multiplayer match. */
+  inactiveReason?: string;
+  /** Multiplayer resolution / consensus progress shown inside the expanded turn clock. */
+  consensusInfo?: ConsensusStatusInfo;
   /** Phone: start as a small pill at the top of the map, and open the full widget on a tap. */
   compact?: boolean;
 }
@@ -33,7 +64,7 @@ export interface PhaseTimerWidgetProps {
 const LOW_TIME_SECONDS = 60;
 
 /** Counts down from what the server last reported, so a wrong device clock cannot matter. */
-function useCountdown(
+export function useCountdown(
   remainingSeconds: number | null | undefined,
   onExpire?: () => void,
 ): number | null {
@@ -82,33 +113,35 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
   onExtend,
   onReady,
   onExpire,
+  inactiveReason,
+  consensusInfo,
   compact = false,
 }) => {
   const seconds = useCountdown(timer?.remaining_seconds, onExpire);
   const [expanded, setExpanded] = useState(false);
   const isPlayer = !!timer && !!seatPower && timer.players.includes(seatPower);
-  // The whole vote is shorter than this, so only a phase clock can run low.
   const lowTime =
     timer?.stage === 'running' &&
     seconds !== null &&
     seconds <= LOW_TIME_SECONDS;
 
-  const renderClock = () => (
-    <div
-      className={styles.phaseTimerClock}
-      data-low={lowTime ? 'true' : undefined}
-      role="timer"
-    >
-      {seconds === null ? '--:--' : formatClock(seconds)}
-    </div>
-  );
-
   const renderBody = () => {
+    if (inactiveReason) {
+      return (
+        <>
+          <div className={styles.phaseTimerTitle}>
+            <PocketWatchIcon size={14} /> Turn Clock
+          </div>
+          <p className={styles.phaseTimerNote}>{inactiveReason}</p>
+        </>
+      );
+    }
+
     if (!timer) {
       return (
         <>
           <div className={styles.phaseTimerTitle}>
-            <Clock size={14} /> Turn Clock
+            <PocketWatchIcon size={14} /> Turn Clock
           </div>
           {isHost ? (
             <button
@@ -132,10 +165,9 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
       const myVote = seatPower ? timer.votes[seatPower] : undefined;
       return (
         <>
-          <div className={styles.phaseTimerTitle}>
-            <Clock size={14} /> Vote: Phase Length
-          </div>
-          {renderClock()}
+          <p className={styles.phaseTimerNote}>
+            Vote on how long this turn should last:
+          </p>
           <div className={styles.phaseTimerOptions}>
             {timerOptions(timer).map(({ choice, label }) => (
               <button
@@ -211,26 +243,21 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
         {farOff ? (
           <>
             <div className={styles.phaseTimerTitle}>
-              <Clock size={14} />{' '}
+              <PocketWatchIcon size={14} />{' '}
               {`Ends ${formatDeadline(new Date(Date.now() + seconds * 1000))}`}
             </div>
-            <div
-              className={styles.phaseTimerClock}
-              data-long="true"
-              role="timer"
-            >
+            <p className={styles.phaseTimerNote}>
               {`${formatMinutes(Math.max(1, Math.round(seconds / 60)))} left`}
-            </div>
+            </p>
           </>
         ) : (
-          <>
-            <div className={styles.phaseTimerTitle}>
-              <Clock size={14} /> Time Left
-            </div>
-            {renderClock()}
-          </>
+          isPlayer && (
+            <p className={styles.phaseTimerNote}>
+              Need more time? Vote to add 5 minutes:
+            </p>
+          )
         )}
-        {isPlayer && (
+        {isPlayer ? (
           <button
             type="button"
             data-testid="btn-timer-extend"
@@ -241,13 +268,15 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
             <Plus size={13} /> 5 Minutes ({timer.extend_requests.length}/
             {timer.extensions_needed})
           </button>
+        ) : (
+          !farOff && <p className={styles.phaseTimerNote}>Clock is running.</p>
         )}
       </>
     );
   };
 
   if (compact && !expanded) {
-    const Icon = timer?.stage === 'paused' ? Pause : Clock;
+    const Icon = timer?.stage === 'paused' ? Pause : PocketWatchIcon;
     return (
       <button
         type="button"
@@ -275,6 +304,7 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
     <aside
       className={styles.phaseTimerWidget}
       data-testid="phase-timer-widget"
+      data-low={lowTime ? 'true' : undefined}
       aria-label="Turn clock"
     >
       {compact && (
@@ -288,6 +318,23 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
         >
           <ChevronUp size={18} />
         </button>
+      )}
+      {consensusInfo && timer?.stage !== 'voting' && (
+        <div
+          className={styles.phaseTimerConsensus}
+          data-testid="mp-resolution-controls"
+          data-waiting={consensusInfo.isWaitingForPlayers ? 'true' : undefined}
+        >
+          <div className={styles.phaseTimerConsensusHeader}>
+            {consensusInfo.isWaitingForPlayers && (
+              <Users size={13} aria-hidden="true" />
+            )}
+            <span data-testid="consensus-title">{consensusInfo.title}</span>
+          </div>
+          <p className={styles.phaseTimerNote} data-testid="mp-consensus-desc">
+            {consensusInfo.description}
+          </p>
+        </div>
       )}
       {renderBody()}
       {hypothetical && timer && (

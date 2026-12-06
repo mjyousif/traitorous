@@ -180,22 +180,21 @@ export const TurnChronicle: React.FC<TurnChronicleProps> = ({
               }
             }}
           />
+          {viewingPast && (
+            <button
+              type="button"
+              className={styles.turnChronicleLiveBtn}
+              data-testid="turn-history-live"
+              data-admin-phase={viewingAdmin ? 'true' : undefined}
+              onClick={() => onSelect?.(null)}
+              aria-label="Back to live"
+              title="Back to live"
+            >
+              <BackToLiveIcon size={13} />
+            </button>
+          )}
         </div>
       </div>
-
-      {viewingPast && (
-        <button
-          type="button"
-          className={styles.turnChronicleLiveBtn}
-          data-testid="turn-history-live"
-          data-admin-phase={viewingAdmin ? 'true' : undefined}
-          onClick={() => onSelect?.(null)}
-          aria-label="Back to live"
-          title="Back to live"
-        >
-          <BackToLiveIcon size={16} />
-        </button>
-      )}
     </div>
   );
 };

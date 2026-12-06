@@ -27,6 +27,7 @@ const FLAGS: DisplayPrefs = {
   territoryNames: 'full',
   orderButtons: 'symbols',
   cameraPosition: 'top-right',
+  standingsSort: 'score',
   soundNotifications: true,
 };
 const SEATED: DisplayPrefs = {
@@ -36,6 +37,7 @@ const SEATED: DisplayPrefs = {
   territoryNames: 'full',
   orderButtons: 'symbols',
   cameraPosition: 'top-right',
+  standingsSort: 'score',
   soundNotifications: true,
 };
 
@@ -88,6 +90,7 @@ describe('useDisplayPrefs for a guest', () => {
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
       orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
       cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
+      standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
     });
   });

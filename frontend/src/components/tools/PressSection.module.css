@@ -5,6 +5,35 @@
     gap: 6px;
   }
 
+  .press-section-host[data-open="true"] {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .press-section-host[data-open="false"] {
+    margin-top: auto;
+  }
+
+  .press-section-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .press-section-host .press {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .press-section-host .message-list {
+    flex: 1 1 0;
+    min-height: 180px;
+    height: auto;
+  }
+
   .channel-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -50,13 +79,6 @@
   .channel-tab:focus-visible {
     outline: 2px solid #60a5fa;
     outline-offset: 1px;
-  }
-
-  .channel-caption {
-    margin: 0;
-    color: #7c8aa0;
-    font-size: 0.62rem;
-    line-height: 1.3;
   }
 
   .message-list {
@@ -398,8 +420,7 @@
     font-size: 0.74rem;
   }
 
-  :global([data-layout="compact"]) .destination,
-  :global([data-layout="compact"]) .channel-caption {
+  :global([data-layout="compact"]) .destination {
     font-size: 0.7rem;
   }
 }

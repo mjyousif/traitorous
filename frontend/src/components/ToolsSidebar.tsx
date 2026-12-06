@@ -1,4 +1,4 @@
-import { MessagesSquare, Sliders, X } from 'lucide-react';
+import { MessagesSquare, Sliders, Trash2, X } from 'lucide-react';
 import type React from 'react';
 import { useRef } from 'react';
 import { useOverlayFocusEscape } from '../hooks/useOverlayFocusEscape';
@@ -10,7 +10,6 @@ import {
   PressUnreadBadge,
   pressBadgeAnchor,
 } from './tools/press/PressUnreadBadge';
-import { SandboxToolsSection } from './tools/SandboxToolsSection';
 import { StandingsSection } from './tools/StandingsSection';
 import type { ToolsSidebarProps } from './tools/toolsSidebarProps';
 import { Button } from './ui/Button';
@@ -24,11 +23,13 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
   collapsed,
   onToggleCollapse,
   cameraPosition = 'top-left',
+  standingsSort = 'score',
   activePower,
   onSelectPower,
   ownership,
   units,
   finalizedPowers,
+  readyPowers = [],
   surrenderedPowers = [],
   issues,
   isMultiplayer = false,
@@ -36,9 +37,9 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
   showAllMoves,
   onChangeShowAllMoves,
   sandboxMode,
-  togglingSandbox = false,
+  togglingSandbox: _togglingSandbox = false,
   viewingHistory = false,
-  onToggleSandboxMode,
+  onToggleSandboxMode: _onToggleSandboxMode,
   onClearForeignPreMoves,
   foreignModifiedOrdersCount,
   adminOverrideActive = false,
@@ -107,31 +108,47 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               <Sliders size={16} className={chromeStyles.panelHeaderIcon} />
               <h3>CHANCELLERY TOOLS</h3>
             </div>
-            {isDrawer && (
-              <button
-                ref={closeButtonRef}
-                type="button"
-                data-testid="tools-drawer-close-btn"
-                className={cx(
-                  chromeStyles.sidebarCollapseToggleBtn,
-                  chromeStyles.panelCloseBtn,
-                )}
-                onClick={onClose}
-                aria-label="Close tools"
-              >
-                <X size={20} />
-              </button>
-            )}
+            <div className={styles.headerActions}>
+              {isDrawer && (
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  data-testid="tools-drawer-close-btn"
+                  className={cx(
+                    chromeStyles.sidebarCollapseToggleBtn,
+                    chromeStyles.panelCloseBtn,
+                  )}
+                  onClick={onClose}
+                  aria-label="Close tools"
+                >
+                  <X size={20} />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className={cx(styles.toolsSidebarContent, scrollbarStyles.thin)}>
-            {/* GREAT POWERS STANDING & SELECTION */}
+            {sandboxMode && foreignModifiedOrdersCount > 0 && (
+              <div className={styles.toolsForeignSummary}>
+                <span>{foreignModifiedOrdersCount} foreign moves plotted</span>
+                <button
+                  type="button"
+                  className={styles.toolsBtnMini}
+                  onClick={onClearForeignPreMoves}
+                  title="Discard all foreign pre-moves"
+                >
+                  <Trash2 size={11} /> Clear
+                </button>
+              </div>
+            )}
+
             <StandingsSection
               activePower={activePower}
               onSelectPower={onSelectPower}
               ownership={ownership}
               units={units}
               finalizedPowers={finalizedPowers}
+              readyPowers={readyPowers}
               surrenderedPowers={surrenderedPowers}
               issues={issues}
               isMultiplayer={isMultiplayer}
@@ -141,6 +158,7 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               sandboxMode={sandboxMode}
               viewingHistory={viewingHistory}
               adminOverrideActive={adminOverrideActive}
+              standingsSort={standingsSort}
               pressPower={
                 press && !press.surrendered
                   ? (press.power ?? undefined)
@@ -149,35 +167,30 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               onPressPick={isDrawer ? onOpenPress : undefined}
             />
 
-            {/* 5. PRESS: full panel on desktop, dedicated full-width launcher in phone drawer */}
-            {press &&
-              (isDrawer && onOpenPress ? (
-                <div className={styles.drawerOpenPressSection}>
-                  <Button
-                    variant="secondary"
-                    fullWidth
-                    className={cx(styles.drawerOpenPressBtn, pressBadgeAnchor)}
-                    data-testid="drawer-open-press-btn"
-                    onClick={onOpenPress}
-                  >
-                    <MessagesSquare size={15} aria-hidden="true" />
-                    <span>Open Press &amp; Diplomacy</span>
-                    <PressUnreadBadge />
-                  </Button>
-                </div>
-              ) : (
-                <PressSection {...press} visible={!isDrawer || open} />
-              ))}
-
-            {/* 6. HYPOTHETICAL MODE & PRE-MOVES */}
-            {onToggleSandboxMode && (
-              <SandboxToolsSection
-                sandboxMode={sandboxMode}
-                togglingSandbox={togglingSandbox}
-                onToggleSandboxMode={onToggleSandboxMode}
-                onClearForeignPreMoves={onClearForeignPreMoves}
-                foreignModifiedOrdersCount={foreignModifiedOrdersCount}
-              />
+            {/* PRESS: full panel on desktop, dedicated full-width launcher in phone drawer */}
+            {press && (
+              <div className={styles.pressBottomSlot}>
+                {isDrawer && onOpenPress ? (
+                  <div className={styles.drawerOpenPressSection}>
+                    <Button
+                      variant="secondary"
+                      fullWidth
+                      className={cx(
+                        styles.drawerOpenPressBtn,
+                        pressBadgeAnchor,
+                      )}
+                      data-testid="drawer-open-press-btn"
+                      onClick={onOpenPress}
+                    >
+                      <MessagesSquare size={15} aria-hidden="true" />
+                      <span>Open Press &amp; Diplomacy</span>
+                      <PressUnreadBadge />
+                    </Button>
+                  </div>
+                ) : (
+                  <PressSection {...press} visible={!isDrawer || open} />
+                )}
+              </div>
             )}
           </div>
         </>

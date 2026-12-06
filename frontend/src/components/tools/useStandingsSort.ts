@@ -1,17 +1,19 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useMapPack } from '../../map/mapPackStore';
 import type { Power, Unit } from '../../types/diplomacy';
+import type { StandingsSort } from '../../utils/displayPrefs';
 import { rankPowers } from '../../utils/powerHelpers';
 
-export type StandingsSortMode = 'score' | 'default';
+export type StandingsSortMode = StandingsSort;
 
 /**
- * The standings table: Supply Centers and units per power, and its sort mode (Score / Victory
- * Points vs Default standard order), which is remembered in `localStorage`.
+ * The standings table: Supply Centers and units per power, ordered according to the
+ * player's `standingsSort` display preference (`score` vs `default`).
  */
 export function useStandingsSort(
   ownership: Record<string, Power>,
   units: Unit[],
+  sortMode: StandingsSortMode = 'score',
 ) {
   const { allPowers } = useMapPack();
 
@@ -32,30 +34,6 @@ export function useStandingsSort(
     }
   }
 
-  // Standings sort mode (Score / Victory Points vs Default standard order)
-  const [sortMode, setSortMode] = useState<StandingsSortMode>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('sloplomacy_standings_sort');
-        if (saved === 'default' || saved === 'score') return saved;
-      } catch {
-        // Ignore storage errors in sandbox/incognito
-      }
-    }
-    return 'score';
-  });
-
-  const handleSetSortMode = (mode: StandingsSortMode) => {
-    setSortMode(mode);
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('sloplomacy_standings_sort', mode);
-      } catch {
-        // Ignore storage errors
-      }
-    }
-  };
-
   const displayedPowers = useMemo(() => {
     if (sortMode === 'score') {
       return rankPowers(scCountByPower, unitCountByPower);
@@ -68,5 +46,5 @@ export function useStandingsSort(
     }));
   }, [allPowers, sortMode, scCountByPower, unitCountByPower]);
 
-  return { sortMode, setSortMode: handleSetSortMode, displayedPowers };
+  return { sortMode, displayedPowers };
 }

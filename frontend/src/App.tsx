@@ -24,6 +24,7 @@ import { useSeatActions } from './hooks/useSeatActions';
 import { useSpectate } from './hooks/useSpectate';
 import { useStudioNavigation } from './hooks/useStudioNavigation';
 import { useToast } from './hooks/useToast';
+import { useTurnClockProps } from './hooks/useTurnClockProps';
 import { useTurnHistory } from './hooks/useTurnHistory';
 import { useWorkspaceLayout } from './hooks/useWorkspaceLayout';
 import type { SimulationResult } from './types/diplomacy';
@@ -281,6 +282,18 @@ export function App() {
     confirm,
   });
 
+  const turnClock = useTurnClockProps({
+    viewMode,
+    gameState,
+    activeGameSummary,
+    timer: sandbox.matchTimer,
+    seatPower: lockedPower,
+    isGameCreator,
+    hypothetical: !!sandbox.sandboxGameId,
+    postTimerAction: matchActions.postTimerAction,
+    onExpire: handleTimerExpired,
+  });
+
   if ((loading && !gameState) || route.resolvingStudioRoute)
     return <LoadingScreen />;
   if (errorMsg || !gameState)
@@ -351,6 +364,7 @@ export function App() {
         onReturnToStudio={
           mapStudioEnabled ? studioNav.handleReturnToStudio : undefined
         }
+        turnClock={turnClock}
       />
 
       <AppContent

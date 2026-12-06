@@ -283,48 +283,7 @@ describe('GameWorkspace: the live turn', () => {
   });
 });
 
-describe('GameWorkspace: the turn clock', () => {
-  it('shows the clock in an active match and sends its buttons', () => {
-    // The seat, not the power on show, votes.
-    const p = props({
-      isGameCreator: true,
-      sandboxGameId: 'sbx_1',
-      playerPower: 'ENGLAND',
-    });
-    const { getByText } = render(<GameWorkspace {...p} />);
-    expect(getByText('timer')).toBeInTheDocument();
-    expect(seen.timer.seatPower).toBe('FRANCE');
-    expect(seen.timer.isHost).toBe(true);
-    expect(seen.timer.hypothetical).toBe(true);
-    expect(seen.timer.onExpire).toBe(p.handleTimerExpired);
-    seen.timer.onStart();
-    seen.timer.onVote('pause');
-    seen.timer.onExtend(true);
-    seen.timer.onReady(false);
-    expect(vi.mocked(p.postTimerAction).mock.calls).toEqual([
-      ['start'],
-      ['vote', { power: 'FRANCE', choice: 'pause' }],
-      ['extend', { power: 'FRANCE', active: true }],
-      ['ready', { power: 'FRANCE', active: false }],
-    ]);
-  });
-
-  it('hides the clock in a sandbox, a lobby that has not started, or a won game', () => {
-    const cases = [
-      props({ viewMode: 'sandbox' }),
-      props({
-        activeGameSummary: { status: 'waiting' } as MultiplayerGameSummary,
-      }),
-      props({ activeGameSummary: null }),
-      props({ gameState: { ...LIVE, winner: 'FRANCE' } as GameState }),
-    ];
-    for (const p of cases) {
-      const { queryByText, unmount } = render(<GameWorkspace {...p} />);
-      expect(queryByText('timer')).toBeNull();
-      unmount();
-    }
-  });
-});
+// `GameWorkspace: the turn clock` moved to `AppHeader` / `TopBarTurnClock` (tested in `TopBarTurnClock.test.tsx`).
 
 describe('GameWorkspace: a past turn', () => {
   it('draws the past turn with nothing on it selectable', () => {

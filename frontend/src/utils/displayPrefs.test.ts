@@ -25,6 +25,7 @@ const FLAGS_AND_TANKS: DisplayPrefs = {
   territoryNames: 'full',
   orderButtons: 'symbols',
   cameraPosition: 'top-right',
+  standingsSort: 'default',
   soundNotifications: true,
 };
 const CLASSIC_LETTERS: DisplayPrefs = {
@@ -34,6 +35,7 @@ const CLASSIC_LETTERS: DisplayPrefs = {
   territoryNames: 'abbreviated',
   orderButtons: 'letters',
   cameraPosition: 'top-left',
+  standingsSort: 'score',
   soundNotifications: false,
 };
 
@@ -56,6 +58,7 @@ describe('sanitizeDisplayPrefs', () => {
             territoryNames: 'full',
             orderButtons: 'symbols',
             cameraPosition: 'top-left',
+            standingsSort: 'score',
             soundNotifications: true,
           });
         }
@@ -79,6 +82,7 @@ describe('sanitizeDisplayPrefs', () => {
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
       orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
       cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
+      standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
     });
     expect(sanitizeDisplayPrefs({ pieceStyle: 'flags' })).toEqual({
@@ -88,6 +92,7 @@ describe('sanitizeDisplayPrefs', () => {
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
       orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
       cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
+      standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
     });
   });

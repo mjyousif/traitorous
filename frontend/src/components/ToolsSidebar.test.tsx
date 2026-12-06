@@ -2,6 +2,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressStore } from '../lib/pressStore';
 import { unitAt } from '../test/mapFixtures';
 import { ToolsSidebar, type ToolsSidebarProps } from './ToolsSidebar';
 
@@ -24,16 +25,14 @@ const props = (extra: Partial<ToolsSidebarProps> = {}): ToolsSidebarProps => ({
 });
 
 describe('ToolsSidebar panel', () => {
-  it('stacks the sections in order without map camera controls', () => {
+  it('renders the Chancellery Tools header without tabs or hypothetical toggle', () => {
     render(<ToolsSidebar {...props()} />);
-    const text = document.body.textContent ?? '';
-    const order = [
-      'CHANCELLERY TOOLS',
-      'COMMAND NATION (SELECT)',
-      'HYPOTHETICAL MODE & PRE-MOVES',
-    ].map((t) => text.indexOf(t));
-    expect(order.every((i) => i >= 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(screen.getByText('CHANCELLERY TOOLS')).toBeInTheDocument();
+    expect(screen.queryByTestId('tools-tabs')).toBeNull();
+    expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
+    expect(screen.getByText('Command Nation (Select)')).toBeInTheDocument();
+    expect(screen.queryByText('HYPOTHETICAL MODE & PRE-MOVES')).toBeNull();
+
     expect(screen.queryByText('MAP VIEW & CAMERA')).toBeNull();
     expect(screen.queryByTestId('tools-drawer')).toBeNull();
     expect(
@@ -86,14 +85,13 @@ describe('ToolsSidebar panel', () => {
       foreignModifiedOrdersCount: 2,
     });
     render(<ToolsSidebar {...p} />);
-    expect(screen.getByText('DIPLOMATIC STANDING')).toBeInTheDocument();
+    expect(screen.getByText('Diplomatic Standing')).toBeInTheDocument();
     expect(screen.getByTestId('standings-moves-all')).toBeInTheDocument();
     expect(screen.getByTestId('standings-moves-selected')).toBeInTheDocument();
     expect(screen.getByTitle('Civil Disorder')).toBeInTheDocument();
+    expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
     expect(screen.getByText('2 foreign moves plotted')).toBeInTheDocument();
     expect(screen.queryByText('Plan All 7')).toBeNull();
-    await userEvent.click(screen.getByTestId('btn-toggle-sandbox'));
-    expect(p.onToggleSandboxMode).toHaveBeenCalledTimes(1);
   });
 
   it('passes the direct-edit override down', () => {
@@ -174,7 +172,6 @@ describe('ToolsSidebar wiring', () => {
         'onChangeShowAllMoves',
         () => screen.getByTestId('standings-moves-selected'),
       ],
-      ['onToggleSandboxMode', () => screen.getByTestId('btn-toggle-sandbox')],
       [
         'onClearForeignPreMoves',
         () => screen.getByTitle('Discard all foreign pre-moves'),
@@ -232,11 +229,11 @@ describe('ToolsSidebar wiring', () => {
     );
   });
 
-  it('shows the sandbox panel in the mode it is given without Reset 1901 or Save Sandbox buttons', () => {
+  it('hides the hypothetical eye button and omits Reset 1901 / Save Sandbox buttons', () => {
     const { rerender } = render(
       <ToolsSidebar {...props({ isMultiplayer: true })} />,
     );
-    expect(screen.getByTestId('btn-toggle-sandbox')).toBeInTheDocument();
+    expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
     expect(screen.queryByTestId('standings-moves-all')).toBeNull();
     expect(screen.queryByTestId('btn-reset-scenario')).toBeNull();
     expect(screen.queryByTestId('btn-save-sandbox')).toBeNull();
@@ -252,6 +249,72 @@ describe('ToolsSidebar wiring', () => {
     expect(screen.queryByTestId('btn-reset-scenario')).toBeNull();
     expect(screen.queryByTestId('btn-save-sandbox')).toBeNull();
   });
+
+  it('renders Standings and Press together in the sidebar', async () => {
+    pressStore.open('mp_1', 'FRANCE');
+    pressStore.setFeed('mp_1', { power: 'FRANCE', messages: [] });
+    const pressProps: ToolsSidebarProps['press'] = {
+      gameId: 'mp_1',
+      power: 'FRANCE',
+      surrendered: false,
+      provinces: {},
+      units: [],
+      participants: {
+        FRANCE: {
+          user_id: 'u1',
+          display_name: 'Alice',
+          power: 'FRANCE',
+          joined_at: '2026-01-01T00:00:00Z',
+        },
+        ENGLAND: {
+          user_id: 'u2',
+          display_name: 'Bob',
+          power: 'ENGLAND',
+          joined_at: '2026-01-01T00:00:00Z',
+        },
+      },
+      turn: 'Spring 1901 Movement',
+      suggestTurn: 'Spring 1901 Movement',
+      onHighlightProvinces: vi.fn(),
+    };
+    render(
+      <ToolsSidebar {...props({ isMultiplayer: true, press: pressProps })} />,
+    );
+
+    expect(screen.getByText('Diplomatic Standing')).toBeInTheDocument();
+    const englandPick = screen.getByTestId('press-recipient-ENGLAND');
+    await userEvent.click(englandPick);
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+  });
+
+  it('expands from the collapsed rail Press button', async () => {
+    pressStore.open('mp_1', 'FRANCE');
+    pressStore.setFeed('mp_1', { power: 'FRANCE', messages: [] });
+    const onToggleCollapse = vi.fn();
+    const pressProps: ToolsSidebarProps['press'] = {
+      gameId: 'mp_1',
+      power: 'FRANCE',
+      surrendered: false,
+      provinces: {},
+      units: [],
+      turn: 'Spring 1901 Movement',
+      suggestTurn: 'Spring 1901 Movement',
+      onHighlightProvinces: vi.fn(),
+    };
+    render(
+      <ToolsSidebar
+        {...props({
+          collapsed: true,
+          onToggleCollapse,
+          isMultiplayer: true,
+          press: pressProps,
+        })}
+      />,
+    );
+
+    await userEvent.click(screen.getByTestId('tools-rail-press-btn'));
+    expect(onToggleCollapse).toHaveBeenCalledOnce();
+  });
 });
 
 describe('ToolsSidebar drawer', () => {
@@ -266,7 +329,7 @@ describe('ToolsSidebar drawer', () => {
     expect(dialog).toHaveAttribute('data-drawer', 'true');
     expect(screen.queryByText('MAP VIEW & CAMERA')).toBeNull();
     expect(screen.queryByTestId('tools-sidebar-collapse-btn')).toBeNull();
-    expect(screen.getByText('COMMAND NATION (SELECT)')).toBeInTheDocument();
+    expect(screen.getByText('Command Nation (Select)')).toBeInTheDocument();
     expect(screen.queryByText('TACTICAL MAP LEGEND')).toBeNull();
     expect(screen.queryByLabelText('Tools Sidebar Collapsed')).toBeNull();
   });
