@@ -207,6 +207,54 @@ describe('map look renderer options', () => {
     expect(font('Paris')).toBe("'Libre Baskerville', Georgia, serif");
   });
 
+  function drawNames() {
+    return render(
+      <svg>
+        <MapNamesLayer
+          pieceStyle="classic"
+          provinces={FRANCE_PROVINCES}
+          occupied=""
+        />
+      </svg>,
+    ).container;
+  }
+
+  it("inks names and coast tags in a dark look's light colours", () => {
+    useLook((pack) => {
+      for (const kind of ['LAND', 'COAST'] as const) {
+        pack.style.typography[kind] = {
+          ...pack.style.typography[kind],
+          color: '#efe4c8',
+          haloColor: 'rgba(23, 18, 13, 0.75)',
+          fontFamily: "'Courier Prime', monospace",
+        };
+      }
+      return pack;
+    });
+    const container = drawNames();
+    const paris = [...container.querySelectorAll('text')].find(
+      (t) => t.textContent === 'Paris',
+    );
+    expect(paris?.style.fill).toBe('rgb(239, 228, 200)');
+    expect(paris?.style.stroke).toBe('rgba(23, 18, 13, 0.75)');
+    const tags = container.querySelector('[data-ink]') as SVGGElement;
+    expect(tags.style.getPropertyValue('--coast-tag-ink')).toBe('#efe4c8');
+    expect(tags.style.getPropertyValue('--coast-tag-font')).toBe(
+      "'Courier Prime', monospace",
+    );
+    expect(tags).toHaveAttribute('data-font');
+  });
+
+  it('leaves names and coast tags in their own ink without a look', () => {
+    const container = drawNames();
+    const paris = [...container.querySelectorAll('text')].find(
+      (t) => t.textContent === 'Paris',
+    );
+    expect(paris?.getAttribute('style')).toBeNull();
+    expect(container.querySelector('[data-ink]')).toBeNull();
+    expect(container.querySelector('[data-font]')).toBeNull();
+  });
+
   it('draws the overlay texture under the foreground art, out of the pointer’s way', () => {
     useLook((pack) => {
       pack.art.overlay = {

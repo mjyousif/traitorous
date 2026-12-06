@@ -32,7 +32,304 @@
     {
       "id": "classic",
       "name": "Classic"
+    },
+    {
+      "id": "survey",
+      "name": "Survey",
+      "art": {
+        "background": {
+          "kind": "image",
+          "asset": "art/skins/survey/paper.webp"
+        },
+        "overlay": {
+          "kind": "image",
+          "asset": "art/skins/survey/grain.webp"
+        },
+        "foreground": {
+          "kind": "svg",
+          "asset": "art/skins/survey/foreground.svg"
+        }
+      },
+      "style": {
+        "theme": {
+          "parchment": "#ddd6b6",
+          "neutralFill": "#ddd6b6",
+          "neutralHoverFill": "#f3eddb",
+          "seaFill": "#a7b7b9",
+          "defaultFillOpacity": 0.32,
+          "defaultHoverOpacity": 0.5,
+          "defaultShiftOpacity": 0.38,
+          "impassableStripeColor": "#3a2716",
+          "arrows": {
+            "widthScale": 0.9,
+            "wobble": 1.2,
+            "halo": false,
+            "opacity": 0.92,
+            "supportDasharray": "4 3"
+          }
+        },
+        "typography": {
+          "LAND": {
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
+            "uppercase": true
+          },
+          "COAST": {
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
+            "uppercase": true
+          },
+          "SEA": {
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
+            "uppercase": true,
+            "fontStyle": "normal"
+          },
+          "IMPASSABLE": {
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
+            "uppercase": true
+          }
+        },
+        "powers": {
+          "FRANCE": {
+            "fillColor": "#2f5a94",
+            "arrowColor": "#1d4fa8",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#2f5a94",
+              "opacity": 0.5
+            }
+          },
+          "ENGLAND": {
+            "fillColor": "#23365f",
+            "arrowColor": "#1a2f6a",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#23365f",
+              "opacity": 0.5
+            },
+            "fillOpacity": 0.34,
+            "hoverOpacity": 0.5,
+            "shiftOpacity": 0.4
+          },
+          "GERMANY": {
+            "fillColor": "#3a3c3a",
+            "arrowColor": "#33363b",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#3a3c3a",
+              "opacity": 0.5
+            }
+          },
+          "ITALY": {
+            "fillColor": "#4f7a30",
+            "arrowColor": "#2d6b3a",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#4f7a30",
+              "opacity": 0.5
+            }
+          },
+          "AUSTRIA": {
+            "fillColor": "#9a3a2e",
+            "arrowColor": "#a32a22",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#9a3a2e",
+              "opacity": 0.5
+            }
+          },
+          "RUSSIA": {
+            "fillColor": "#5a3f6e",
+            "arrowColor": "#5b2f7a",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#5a3f6e",
+              "opacity": 0.5
+            }
+          },
+          "TURKEY": {
+            "fillColor": "#a87a1c",
+            "arrowColor": "#b07a10",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#a87a1c",
+              "opacity": 0.5
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "lamplit",
+      "name": "Lamplit",
+      "art": {
+        "background": {
+          "kind": "image",
+          "asset": "art/skins/lamplit/paper.webp"
+        },
+        "overlay": {
+          "kind": "image",
+          "asset": "art/skins/lamplit/grain.webp"
+        },
+        "foreground": {
+          "kind": "svg",
+          "asset": "art/skins/lamplit/foreground.svg"
+        }
+      },
+      "style": {
+        "theme": {
+          "parchment": "#3a2d21",
+          "neutralFill": "#3a2d21",
+          "neutralHoverFill": "#5a4733",
+          "seaFill": "#17211f",
+          "defaultFillOpacity": 0.36,
+          "defaultHoverOpacity": 0.54,
+          "defaultShiftOpacity": 0.42,
+          "impassableStripeColor": "#c8a265",
+          "arrows": {
+            "widthScale": 0.9,
+            "wobble": 1.2,
+            "halo": false,
+            "opacity": 0.92,
+            "supportDasharray": "5 3"
+          }
+        },
+        "typography": {
+          "LAND": {
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
+            "uppercase": true,
+            "color": "#efe4c8",
+            "haloColor": "rgba(23, 18, 13, 0.75)"
+          },
+          "COAST": {
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
+            "uppercase": true,
+            "color": "#efe4c8",
+            "haloColor": "rgba(23, 18, 13, 0.75)"
+          },
+          "SEA": {
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
+            "uppercase": true,
+            "fontStyle": "normal",
+            "color": "#efe4c8"
+          },
+          "IMPASSABLE": {
+            "fontFamily": "'Courier Prime', 'Courier New', monospace",
+            "uppercase": true,
+            "color": "#efe4c8",
+            "haloColor": "rgba(23, 18, 13, 0.75)"
+          }
+        },
+        "powers": {
+          "FRANCE": {
+            "fillColor": "#5f9cc0",
+            "arrowColor": "#9cc8e6",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#5f9cc0",
+              "opacity": 0.55
+            }
+          },
+          "ENGLAND": {
+            "fillColor": "#6f8fcf",
+            "arrowColor": "#a9b9ef",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#6f8fcf",
+              "opacity": 0.55
+            },
+            "fillOpacity": 0.34,
+            "hoverOpacity": 0.5,
+            "shiftOpacity": 0.4
+          },
+          "GERMANY": {
+            "fillColor": "#9aa0a6",
+            "arrowColor": "#d6d9dc",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#9aa0a6",
+              "opacity": 0.55
+            }
+          },
+          "ITALY": {
+            "fillColor": "#6fae84",
+            "arrowColor": "#a6d7a0",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#6fae84",
+              "opacity": 0.55
+            }
+          },
+          "AUSTRIA": {
+            "fillColor": "#cf6a5e",
+            "arrowColor": "#f08a6a",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#cf6a5e",
+              "opacity": 0.55
+            }
+          },
+          "RUSSIA": {
+            "fillColor": "#a68ac4",
+            "arrowColor": "#c9a8e6",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#a68ac4",
+              "opacity": 0.55
+            }
+          },
+          "TURKEY": {
+            "fillColor": "#ddb04a",
+            "arrowColor": "#f0cf7a",
+            "pattern": {
+              "kind": "hatch",
+              "angle": 45,
+              "spacing": 6,
+              "width": 0.8,
+              "color": "#ddb04a",
+              "opacity": 0.55
+            }
+          }
+        }
+      }
     }
   ],
-  "defaultSkin": "classic"
+  "defaultSkin": "survey"
 }

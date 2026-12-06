@@ -1,11 +1,12 @@
 # Map Looks
 
-A map can ship more than one look: the same provinces, placements and rules drawn with different art and colours (for `europe_1901`: Classic today, with Survey and Lamplit planned). Each player picks the look they see, as a display preference. The look never changes the game, and two players in one match can see different looks.
+A map can ship more than one look: the same provinces, placements and rules drawn with different art and colours (for `europe_1901`: Classic, Survey and Lamplit). Each player picks the look they see, as a display preference. The look never changes the game, and two players in one match can see different looks.
 
 ## Contents
 
 - [User-facing behavior](#user-facing-behavior)
 - [What a look is](#what-a-look-is)
+- [Europe's looks](#europes-looks)
 - [How a look reaches the map](#how-a-look-reaches-the-map)
 - [Invariants](#invariants)
 - [Related docs](#related-docs)
@@ -46,10 +47,26 @@ A look is an entry in the pack's `manifest.json` under `skins` (`MapSkinDef`):
     "style": { "theme": { "seaFill": "#a7b7b9" }, "powers": { "FRANCE": { "fillColor": "#2f5a94" } } }
   }
 ],
-"defaultSkin": "classic"
+"defaultSkin": "survey"
 ```
 
-`europe_1901` currently has one look, `classic`, which is the pack's own art and style unchanged.
+---
+
+## Europe's looks
+
+`europe_1901` ships three looks and opens in **Survey** until a player picks another.
+
+| Look | Paper and sea | Borders and coast | Territory | Names | Order arrows |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Classic | The pack's own art and `style.json`, unchanged | Black ink | The game colours, tinted | Libre Baskerville | The standard arrows |
+| Survey | Khaki land, grey-green sea with coast rings, a faint graticule, paper grain and worn edges | Fine sepia ink, hand-drawn | Muted power hues, tinted and hatched | Courier Prime, uppercase | Grease pencil: thinner, hand-drawn, no halo, dotted supports |
+| Lamplit | Dark brown land, near-black sea with coast rings, graticule, grain | Gilt ink, hand-drawn | Lighter muted hues for the dark paper, tinted and hatched | Courier Prime, uppercase, in pale ink with a dark halo | Chalk: pale power colours, hand-drawn, no halo |
+
+- Only the territory fill changes colour (`fillColor` and `pattern`). Each power's `color`, `lightBg` and flag stay the same in every look, so pieces, sidebar flags and standings read the same whichever look a player picks.
+- Courier Prime comes from the same Google Fonts request as the app's other fonts (`frontend/index.html`). A "distressed" typewriter face (Special Elite) was tried first, but its many-node glyphs made Firefox's renderer work about a third harder on every zoom and drag.
+- The look art is baked by `scripts/build_map_looks.py` from the classic art, into `maps/europe_1901/art/skins/<look>/`: `paper.webp` (the `background`: sea, coast rings, land and graticule as one image at twice the map's size), `foreground.svg` (the coastline and the classic borders, re-inked) and `grain.webp` (the `overlay`: grain, stains and worn edges as one translucent image, drawn at half size). Every line is made hand-drawn once, there, by a smooth displacement field that depends only on position, so a border still meets the coastline it ends on. Rebuilding with no change gives the same files. The script needs numpy, Pillow and `rsvg-convert`, which the app does not.
+- The looks are built for Firefox's renderer, which redraws every vector on the map for each frame of a zoom or drag (see [Map Renderer](../frontend/map-renderer.md#style-options-for-map-looks)). Whatever never changes is one image (the coast rings as vectors cost more than all the borders together), and every ink is opaque, pre-blended with the paper, since a translucent outline is drawn in pieces inside a group of its own.
+- The looks' colours, fonts and arrows are the `style` patches in `manifest.json`, so they can be tuned without rebuilding the art.
 
 ---
 

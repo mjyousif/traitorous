@@ -3,7 +3,7 @@ import { loadMapPackFromDisk } from '../test/loadMapPackFromDisk';
 import type { MapManifest, MapSkin } from '../types/mapPack';
 import { applySkinArt, applySkinStyle, resolveSkin } from './mapSkins';
 
-const europe = loadMapPackFromDisk('europe_1901');
+const europe = loadMapPackFromDisk('europe_1901', 'classic');
 
 const SURVEY: MapSkin = {
   id: 'survey',
@@ -80,8 +80,32 @@ describe('applySkinStyle', () => {
 });
 
 describe('europe_1901 on disk', () => {
-  it('loads in its default Classic look, unchanged from the pack style', () => {
+  it('offers three looks and opens in Survey', () => {
+    expect(europe.manifest.skins?.map((skin) => skin.id)).toEqual([
+      'classic',
+      'survey',
+      'lamplit',
+    ]);
+    expect(loadMapPackFromDisk('europe_1901').activeSkin).toBe('survey');
+  });
+
+  it('draws Classic with the pack style unchanged', () => {
     expect(europe.activeSkin).toBe('classic');
-    expect(europe.manifest.skins?.map((skin) => skin.id)).toEqual(['classic']);
+    expect(europe.style.theme.seaFill).toBe('#9ec5d6');
+  });
+
+  it('keeps every power colour but the territory fill in each look', () => {
+    for (const id of ['survey', 'lamplit']) {
+      const look = loadMapPackFromDisk('europe_1901', id);
+      expect(look.activeSkin).toBe(id);
+      for (const [power, base] of Object.entries(europe.style.powers)) {
+        const styled =
+          look.style.powers[power as keyof typeof look.style.powers];
+        expect(styled.color).toBe(base.color);
+        expect(styled.lightBg).toBe(base.lightBg);
+        expect(styled.fillColor).not.toBe(base.fillColor);
+      }
+      expect(look.art.overlay).toBeDefined();
+    }
   });
 });

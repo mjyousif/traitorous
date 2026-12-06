@@ -10,4 +10,14 @@
   .map-sea-name {
     fill: #000000;
   }
+
+  /* A look's coast ink and font over the tags' own inline ones (`coastTagInk`); a map
+     with no look keeps what its tags say. */
+  .coast-tags[data-ink] :global(text) {
+    fill: var(--coast-tag-ink) !important;
+  }
+
+  .coast-tags[data-font] :global(text) {
+    font-family: var(--coast-tag-font) !important;
+  }
 }
