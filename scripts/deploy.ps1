@@ -17,7 +17,9 @@ param(
     [string]$SupabaseServiceRoleKey = "",
     [string]$SupabaseJwtSecret = "",
     [string]$InternalTickSecret = "",
-    [string]$EnableMapStudio = ""
+    [string]$EnableMapStudio = "",
+    # Emergency override: deploy a dirty or unpushed tree anyway, stamped "<sha>-dirty".
+    [switch]$AllowDirty
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,6 +28,25 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "  Traitorous 1901 - Google Cloud Run Automated Deployer   " -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
+
+# 0. AGPL-3.0 section 13: the version badge links to this commit on GitHub, so refuse a dirty
+# tree or a commit that is not pushed. The stamp printed here becomes the image's VITE_GIT_COMMIT.
+$guardArgs = @((Join-Path $RepoRoot "scripts\check_deploy_tree.py"))
+if ($AllowDirty) { $guardArgs += "--allow-dirty" }
+# The check writes its messages to stderr. Under "Stop", redirected stderr from a native command
+# (deploy.ps1 *> log.txt) would end the script with a NativeCommandError instead of showing them.
+$prevPreference = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+    $ShortSha = (& python @guardArgs)
+} finally {
+    $ErrorActionPreference = $prevPreference
+}
+if ($LASTEXITCODE -ne 0 -or -not $ShortSha) {
+    Write-Host "[!] Deployment halted by the source check above." -ForegroundColor Red
+    exit 1
+}
+$ShortSha = "$ShortSha".Trim()
 
 # 1. Resolve GCP Project
 $detectedProject = (gcloud config get-value project 2>$null).Trim()
@@ -132,8 +153,6 @@ Write-Host "--> Building container on Cloud Build ($ImageTag)..." -ForegroundCol
 
 $buildSuccess = $false
 try {
-    $ShortSha = (git rev-parse --short HEAD 2>$null)
-    if (-not $ShortSha) { $ShortSha = "dev" }
     gcloud builds submit `
         --config="$RepoRoot\cloudbuild.yaml" `
         --substitutions="_SUPABASE_URL=$SupabaseUrl,_SUPABASE_ANON_KEY=$SupabaseAnonKey,_SHORT_SHA=$ShortSha,_IMAGE_TAG=$ImageTag,_REGION=$Region" `
