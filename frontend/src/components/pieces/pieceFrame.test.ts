@@ -15,6 +15,7 @@ describe('getPieceFrame', () => {
       ringScale: 1,
       pill: null,
       box: null,
+      block: null,
       hitRadius: 0,
       badgeLeft: { x: -17, y: -17 },
       badgeRight: { x: 16, y: -16 },

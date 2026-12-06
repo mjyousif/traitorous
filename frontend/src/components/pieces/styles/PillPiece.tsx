@@ -1,5 +1,5 @@
 import { MAP_NAME_FONT } from '../../../data/mapTextMetrics';
-import type { UnitMark } from '../../../utils/displayPrefs';
+import type { BoardUnitMark } from '../../../utils/themePieces';
 import { SupplyStar, UnitMarkGlyph } from '../marks';
 import { PILL_POINT, type PiecePill, type PieceUnitType } from '../pieceFrame';
 
@@ -15,7 +15,7 @@ export function PillPiece({
   starOwnerColor,
 }: {
   pill: PiecePill;
-  mark: UnitMark;
+  mark: BoardUnitMark;
   unitType: PieceUnitType;
   color: string;
   rim: string;
