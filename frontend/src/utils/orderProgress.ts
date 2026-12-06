@@ -1,6 +1,7 @@
 import { getAllPowers } from '../map/mapPackStore';
 import type {
   GameParticipant,
+  GameState,
   Order,
   Power,
   ProvinceInfo,
@@ -240,4 +241,16 @@ export function computeOrderProgress({
     confirmedCount,
     unconfirmedCount,
   };
+}
+
+/** How many of other powers' units have a plotted order (a move, or an explicit hold). */
+export function countForeignPlottedOrders(
+  state: Pick<GameState, 'units' | 'orders'>,
+  ownPower: Power,
+): number {
+  return state.units.filter((u) => {
+    if (u.power === ownPower) return false;
+    const o = state.orders[u.id];
+    return Boolean(o && (o.order_type !== 'HOLD' || o.is_explicit));
+  }).length;
 }

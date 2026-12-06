@@ -66,6 +66,9 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | `POST` | `/api/games/{game_id}/join` | Claim a sovereign Great Power seat (validating passcode if private) | `JoinGameRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/leave` | Vacate claimed power in lobby or match, hide a finished match from the caller, or delete sandbox | `LeaveGameRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder | `SurrenderRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/draw/propose` | Propose a draw shared by the caller's seat and the powers named (their centres must exceed half) | `DrawProposeRequest` | `GameState` |
+| `POST` | `/api/games/{game_id}/draw/accept` | Accept the draw on the table for the caller's seat; the last acceptance ends the game | `DrawResponseRequest` | `GameState` |
+| `POST` | `/api/games/{game_id}/draw/decline` | Decline (or, as the proposer, withdraw) the draw on the table | `DrawResponseRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/acknowledge-game-over` | Stamp `game_over_seen_at` for the calling seated participant | *None* | `{ ok, game_over_seen_at, summary }` |
 | `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<uuid>`), or export `?source_game_id=` into a fresh draft | *None* | `MultiplayerGameSummary` |
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token) | `UpdateProfileRequest` | `UpdateProfileResponse` |
@@ -353,7 +356,17 @@ Concedes command of a Great Power into **Civil Disorder**. Surrendered units hol
 ### 7b. `POST /api/games/{game_id}/acknowledge-game-over`
 Stamps `participants[power].game_over_seen_at` (ISO-8601 UTC) for the calling seated participant when they witness the Game Over modal, starting the 24-hour post-witness grace period before the campaign leaves their active list.
 
-- **Authorization**: Requires authentication (`401`) and a claimed seat in the match (`403` for non-participants) on multiplayer games; rejects with `409` if the match has not concluded yet. Preserves the original `game_over_seen_at` timestamp on repeated calls.
+- **Authorization**: Requires authentication (`401`) and a claimed seat in the match (`403` for non-participants) on multiplayer games; rejects with `409` if the match has not concluded yet (a win or an agreed draw). Preserves the original `game_over_seen_at` timestamp on repeated calls.
+
+---
+
+### 7c. `POST /api/games/{game_id}/draw/propose`, `/draw/accept`, `/draw/decline`
+Coalition draws (see [Game Over & Turn History](../features/game-over-and-history.md#draws)). The caller's power always comes from their own seat: `power` only picks among the caller's seats (`caller_holds_seat`, `403` otherwise).
+
+- **Propose** (`DrawProposeRequest`: `{ "power": "FRANCE", "powers": ["ENGLAND"] }`): the members are `power` plus `powers`. `422` unless there are at least two, each is seated and not surrendered, and together they hold more than half of the map's supply centres. `409` if a draw is already proposed, the game is over, or the match is not a live multiplayer match (sandboxes, drafts, waiting lobbies). The response's `draw_proposal` is `{ proposer, powers, accepted: [proposer], season, year, phase }`.
+- **Accept** (`DrawResponseRequest`: `{ "power": "ENGLAND" }`): `409` if no draw is proposed for the current turn, `403` if `power` is not a member. When every member has accepted, the majority and seats are checked again (`409`, and the proposal withdrawn, if either no longer holds) and the game ends: `draw_powers` is set, the clock and proposal cleared, the summary marked `completed`, the result recorded and the state broadcast.
+- **Decline** (`DrawResponseRequest`): any member, the proposer included, withdraws the proposal.
+- A proposal also lapses when its phase resolves or a member leaves or surrenders. Every change is broadcast to the match like any other state change, through `sanitize_game_state_for_viewer`; the proposal itself is public.
 
 ---
 

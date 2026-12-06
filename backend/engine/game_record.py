@@ -8,6 +8,7 @@ from domain.game_state import GameState, MultiplayerGameSummary
 from domain.ids import DEFAULT_GAME_ID
 from domain.press import PressMessage
 from domain.stats import CampaignStatsResponse, PowerStats
+from engine.game_over import is_game_over
 from engine.stats import compute_anonymous_stats, with_names_and_press
 from engine.stats_extras import GameFactsCollector
 from engine.topology.registry import get_topology
@@ -17,11 +18,11 @@ BOT_USER_PREFIX = "bot_"
 
 
 def is_stats_eligible(game_id: str, summary: MultiplayerGameSummary | None) -> bool:
-    """Whether a game counts toward the global statistics: a won multiplayer match played by
+    """Whether a game counts toward the global statistics: a finished (won or drawn) multiplayer match played by
     people. Sandboxes, drafts, the shared default board, dev seeds and bot games never do."""
     if summary is None or game_id == DEFAULT_GAME_ID or not game_id.startswith(MATCH_PREFIX):
         return False
-    if summary.is_sandbox or summary.is_draft or summary.winner is None:
+    if summary.is_sandbox or summary.is_draft or not is_game_over(summary):
         return False
     return not any(p.user_id.startswith(BOT_USER_PREFIX) for p in summary.participants.values())
 
@@ -52,6 +53,8 @@ def compute_full_ledger(
 
 
 def _outcome(ps: PowerStats, winner: PowerId | None) -> PowerOutcome:
+    """A power's line in the record. A draw's members are "survived": the game's own `outcome`
+    says it was a draw, and nobody in it soloed."""
     if ps.power == winner:
         return "solo"
     if ps.is_eliminated:
@@ -133,6 +136,7 @@ def build_game_record(
         room_code=game.game_id,
         map_id=game.map_id,
         is_private=summary.is_private,
+        outcome="draw" if game.draw_powers else "solo",
         winner=game.winner,
         seat_count=len(summary.participants),
         phase_count=len(history),
