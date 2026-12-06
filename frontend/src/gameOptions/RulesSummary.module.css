@@ -1,0 +1,26 @@
+@layer components {
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .chip {
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--gold-dark);
+    background: var(--gold-tint);
+    color: var(--gold-text);
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .classic {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+}

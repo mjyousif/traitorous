@@ -6,6 +6,7 @@ from enum import Enum
 from typing import Any
 
 from domain.board import PowerId, Unit, UnitType
+from domain.game_rules import GameRules
 from domain.ids import DEFAULT_MAP_ID
 from domain.issues import ValidationIssue
 from domain.orders import Order, SimulationResult
@@ -174,6 +175,8 @@ class GameState(BaseModel):
     draw_proposal: DrawProposal | None = None
     timer: PhaseTimer | None = None  # None until the host starts the clock
     timer_settings: TimerSettings = Field(default_factory=TimerSettings)
+    # The options the host picked at creation (issue #292). Match settings: fixed for the game.
+    rules: GameRules = Field(default_factory=GameRules)
     admin_log: list[AdminActionLogEntry] = Field(default_factory=list)
     state_revision: int = 1
     board_revision: int = 1
@@ -278,6 +281,8 @@ class MultiplayerGameSummary(BaseModel):
     board: BoardPreview | None = None
     # Unix time the running phase clock ends. None when the match is untimed, voting or paused.
     deadline: float | None = None
+    # A copy of `GameState.rules`, so the lobby can show a match's options without its board.
+    rules: GameRules = Field(default_factory=GameRules)
 
 
 FIRST_YEAR = 1901

@@ -95,7 +95,9 @@ export function AccountDropdownMenu({
               ? 'Privacy Policy'
               : viewMode === 'studio'
                 ? 'Map Studio'
-                : (activeGameSummary?.name ?? 'Current Match');
+                : viewMode === 'newGame'
+                  ? 'New Game'
+                  : (activeGameSummary?.name ?? 'Current Match');
 
   const triggerTitle = authUser ? authUser.displayName : 'Guest Mode';
   const trimmedFullName = authUser?.fullName?.trim() || '';

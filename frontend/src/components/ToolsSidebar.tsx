@@ -147,7 +147,10 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               adminOverrideActive={adminOverrideActive}
               standingsSort={standingsSort}
               pressPower={
-                press && !press.surrendered
+                // The letter buttons pick a private thread, which only full press has.
+                press &&
+                !press.surrendered &&
+                (press.pressRule ?? 'full') === 'full'
                   ? (press.power ?? undefined)
                   : undefined
               }

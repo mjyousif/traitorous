@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from domain.board import PowerId, UnitType, validate_power_id
+from domain.game_rules import GameRules
 from domain.game_state import (
     BoardPreview,
     GameParticipant,
@@ -277,6 +278,8 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             has_passcode=has_pw,
             board=board,
             deadline=parse_iso_timestamp_to_epoch(row.get("deadline")),
+            # A row saved before the column existed reads `{}`: a classic game.
+            rules=GameRules.model_validate(row.get("rules") or {}),
         )
     except Exception as ex:
         logger.warning(

@@ -122,6 +122,23 @@ async def _loaded_cursors(game_id: str) -> dict[PowerId, dict[str, int]]:
         ) from ex
 
 
+def _refuse_by_press_rule(game: GameState, recipients: list[PowerId]) -> None:
+    """The host's press rule (`GameRules.press`), picked when the match was created. Once the
+    game is over the public box opens under every rule, so players can talk about the game."""
+    if recipients and not game.rules.private_press_allowed():
+        detail = (
+            "This match has no press."
+            if not game.rules.any_press_allowed()
+            else "This match allows public press only."
+        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
+    if not recipients and not game.rules.any_press_allowed() and not is_game_over(game):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This match has no press until the game is over.",
+        )
+
+
 def _check_rate(game_id: str, power: PowerId) -> None:
     now = time.monotonic()
     recent = _recent_posts[(game_id, power)]
@@ -370,7 +387,9 @@ async def mark_press_read(
         "`anonymous` the author is hidden (one-to-one anonymous messages go to the recipient's "
         "backchannel). The sender is the caller's own seat. Public press (signed or anonymous), "
         "signed private messages, and one-to-one backchannels may carry `orders` in any active "
-        "phase (Movement, Retreats, or Adjustments), which change nobody's real orders."
+        "phase (Movement, Retreats, or Adjustments), which change nobody's real orders. The "
+        "match's press rule may refuse private threads (`public`) or all press until the game "
+        "is over (`none`) with 403."
     ),
 )
 async def send_press(
@@ -410,6 +429,7 @@ async def send_press(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"{seat} has surrendered and can no longer send press.",
         )
+    _refuse_by_press_rule(game, recipients)
 
     _check_rate(gid, seat)
     existing_messages = await _loaded_press(gid, topo.powers)

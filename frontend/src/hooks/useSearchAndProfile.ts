@@ -32,8 +32,9 @@ export interface SearchAndProfileOptions {
 }
 
 /**
- * Coordinates the global search modal (`Cmd+K` / `Ctrl+K`, off the board only), navigation to `/profile` and
- * `/users/:username`, and opening games from search hits or profile history.
+ * Coordinates the global search modal (`Cmd+K` / `Ctrl+K`, off the board only), navigation to `/profile`,
+ * `/users/:username` and the other pages off the board (`/new` among them), and opening games from search
+ * hits or profile history.
  */
 export function useSearchAndProfile({
   viewMode,
@@ -54,7 +55,8 @@ export function useSearchAndProfile({
   const [profileRefreshKey, setProfileRefreshKey] = useState(0);
   const [searchPasscodeRequest, setSearchPasscodeRequest] =
     useState<PasscodeRequest | null>(null);
-  const [pendingHostDialog, setPendingHostDialog] = useState(false);
+  // The map the new game page opens on: one picked in Map Studio, or null for the usual.
+  const [newGameMapId, setNewGameMapId] = useState<string | null>(null);
 
   const openSearchRef = useRef(() => {});
   // Search lives off the board: in a game or sandbox the shortcut does nothing.
@@ -104,6 +106,14 @@ export function useSearchAndProfile({
     if (!(await confirmIfDirty('open the privacy policy'))) return false;
     closeAdminTools();
     setViewMode('privacy');
+    return true;
+  };
+
+  const openNewGame = async (mapId: string | null = null): Promise<boolean> => {
+    if (!(await confirmIfDirty('host a new game'))) return false;
+    closeAdminTools();
+    setNewGameMapId(mapId);
+    setViewMode('newGame');
     return true;
   };
 
@@ -161,8 +171,7 @@ export function useSearchAndProfile({
   };
 
   const handleHostNewGameFromProfile = () => {
-    setPendingHostDialog(true);
-    setViewMode('lobby');
+    void openNewGame();
   };
 
   return {
@@ -173,12 +182,12 @@ export function useSearchAndProfile({
     bumpProfileRefresh: () => setProfileRefreshKey((n) => n + 1),
     searchPasscodeRequest,
     clearSearchPasscodeRequest: () => setSearchPasscodeRequest(null),
-    pendingHostDialog,
-    clearPendingHostDialog: () => setPendingHostDialog(false),
+    newGameMapId,
     openProfile,
     openSettings,
     openStats,
     openPrivacy,
+    openNewGame,
     openGameById,
     handleSelectSearchGame,
     handleSelectSearchUser,

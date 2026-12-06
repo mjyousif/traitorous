@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { NewGameDraft } from '../utils/newGameDraft';
 import {
   broken,
   makeOptions,
@@ -27,18 +28,28 @@ beforeEach(() => {
 describe('useSeatActions: creating and joining', () => {
   const joined = { state: STATE, provinces: PROVINCES };
 
+  const draft = (over: Partial<NewGameDraft> = {}): NewGameDraft => ({
+    name: 'G',
+    mapId: 'europe_1901',
+    isPrivate: false,
+    passcode: '',
+    power: 'FRANCE',
+    rules: { press: 'full' },
+    ...over,
+  });
+
   it('sends a guest to sign up instead of creating a match', async () => {
     const o = makeOptions({ authUser: null });
     const { result } = renderSeats(o);
-    await act(() => result.current.handleCreateMultiplayerGame('G', 'FRANCE'));
+    await act(() => result.current.handleCreateMultiplayerGame(draft()));
     expect(o.openAuthPrompt).toHaveBeenCalledWith(
-      'Please sign in to create a multiplayer game.',
+      'Sign in or create an account to host a new multiplayer game.',
       'signup',
     );
     expect(supabase.authedFetch).not.toHaveBeenCalled();
   });
 
-  it('creates a public match and takes the creator to its board', async () => {
+  it('creates a public match with its rules and takes the creator to its board', async () => {
     supabase.authedFetch
       .mockResolvedValueOnce(reply(200, summary({ game_id: 'mp_9' })))
       .mockResolvedValueOnce(
@@ -48,7 +59,9 @@ describe('useSeatActions: creating and joining', () => {
     const { result } = renderSeats(o);
     let out: unknown;
     await act(async () => {
-      out = await result.current.handleCreateMultiplayerGame('G', 'FRANCE');
+      out = await result.current.handleCreateMultiplayerGame(
+        draft({ name: ' G ', rules: { press: 'none' } }),
+      );
     });
     const [url, init] = supabase.authedFetch.mock.calls[0];
     expect(url).toBe('/api/games');
@@ -64,6 +77,7 @@ describe('useSeatActions: creating and joining', () => {
       display_name: 'Ada',
       is_private: false,
       passcode: null,
+      rules: { press: 'none' },
     });
     expect(sent(1).url).toBe('/api/games/mp_9/join');
     expect(o.setViewMode).toHaveBeenCalledWith('multiplayer');
@@ -73,12 +87,27 @@ describe('useSeatActions: creating and joining', () => {
     expect(out).toEqual(summary({ game_id: 'mp_9' }));
   });
 
-  it('leaves a private match with a passcode in the lobby for its host to share', async () => {
-    supabase.authedFetch.mockResolvedValueOnce(reply(200, summary()));
+  it('names an unnamed match after its host', async () => {
+    supabase.authedFetch
+      .mockResolvedValueOnce(reply(200, summary()))
+      .mockResolvedValueOnce(reply(200, { ...joined, summary: summary() }));
+    const { result } = renderSeats(makeOptions());
+    await act(() =>
+      result.current.handleCreateMultiplayerGame(draft({ name: '  ' })),
+    );
+    expect(sent(0).body.name).toMatch(/^Ada's /);
+  });
+
+  it('leaves a private match for its host to share before entering', async () => {
+    supabase.authedFetch.mockResolvedValueOnce(
+      reply(200, summary({ is_private: true })),
+    );
     const o = makeOptions();
     const { result } = renderSeats(o);
     await act(() =>
-      result.current.handleCreateMultiplayerGame('G', 'FRANCE', true, ' pw '),
+      result.current.handleCreateMultiplayerGame(
+        draft({ isPrivate: true, passcode: ' pw ' }),
+      ),
     );
     expect(supabase.authedFetch).toHaveBeenCalledTimes(1);
     const body = JSON.parse(supabase.authedFetch.mock.calls[0][1].body);
@@ -88,32 +117,31 @@ describe('useSeatActions: creating and joining', () => {
     expect(o.triggerToast).not.toHaveBeenCalled();
   });
 
-  it('joins a private match with no passcode at once', async () => {
+  it('never sends the passcode of a public match', async () => {
     supabase.authedFetch
       .mockResolvedValueOnce(reply(200, summary()))
-      .mockResolvedValueOnce(
-        reply(200, { state: STATE, provinces: PROVINCES, summary: summary() }),
-      );
+      .mockResolvedValueOnce(reply(200, { ...joined, summary: summary() }));
     const { result } = renderSeats(makeOptions());
     await act(() =>
-      result.current.handleCreateMultiplayerGame('G', 'FRANCE', true, ''),
+      result.current.handleCreateMultiplayerGame(
+        draft({ passcode: 'left over' }),
+      ),
     );
-    expect(sent(1).url).toBe('/api/games/mp_1/join');
+    expect(sent(0).body.passcode).toBeNull();
   });
 
-  it("shows the server's reason when a match cannot be created", async () => {
-    supabase.authedFetch.mockResolvedValueOnce(
-      reply(400, { detail: 'Name taken' }),
-    );
-    supabase.authedFetch.mockResolvedValueOnce(broken);
+  it("throws the server's reason when a match cannot be created", async () => {
+    supabase.authedFetch
+      .mockResolvedValueOnce(reply(400, { detail: 'Name taken' }))
+      .mockResolvedValueOnce(broken);
     const o = makeOptions();
     const { result } = renderSeats(o);
-    await act(() => result.current.handleCreateMultiplayerGame('G', 'FRANCE'));
-    await act(() => result.current.handleCreateMultiplayerGame('G', 'FRANCE'));
-    expect(vi.mocked(o.triggerToast).mock.calls).toEqual([
-      ['Name taken'],
-      ['Could not create multiplayer campaign.'],
-    ]);
+    await expect(
+      result.current.handleCreateMultiplayerGame(draft()),
+    ).rejects.toThrow('Name taken');
+    await expect(
+      result.current.handleCreateMultiplayerGame(draft()),
+    ).rejects.toThrow('Could not create the game.');
     expect(o.fetchGamesList).not.toHaveBeenCalled();
   });
 

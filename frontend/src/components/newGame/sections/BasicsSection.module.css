@@ -1,0 +1,39 @@
+@layer components {
+  .name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 12px;
+    font-size: 0.9rem;
+  }
+
+  .select {
+    padding: 9px 12px;
+    border-radius: var(--input-radius);
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--input-ink);
+    font-family: var(--input-font);
+    font-size: 0.9rem;
+  }
+
+  .select:focus {
+    outline: none;
+    border-color: var(--input-focus-border);
+    box-shadow: var(--input-focus-ring);
+  }
+}
+
+@layer compact {
+  /* 16px stops iOS zooming into a focused box. */
+  :global([data-layout="compact"]) .input,
+  :global([data-layout="compact"]) .select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}

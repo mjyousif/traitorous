@@ -1,6 +1,6 @@
 // @scenario mobile
 // @order 6
-// @description Phone (390x844, touch): full-width map, order sheet, ≡ tools drawer, unified top bar (TurnChronicle, GameSettingsMenu, AccountDropdownMenu), docked unit bar, card-to-map selection, a move by tap, a winter build, past-turn history from the top bar, the lobby's Host and Join dialogs, and back to the lobby.
+// @description Phone (390x844, touch): full-width map, order sheet, ≡ tools drawer, unified top bar (TurnChronicle, GameSettingsMenu, AccountDropdownMenu), docked unit bar, card-to-map selection, a move by tap, a winter build, past-turn history from the top bar, the new game page and the Join dialog from the lobby, and back to the lobby.
 import { test, expect, Page } from '@playwright/test';
 import { clickProvince, ScenarioRecorder, playBurgundyBounce, seedScenario } from './helpers';
 import { createMatch, openMatch, type Player, postSeatOrder } from './match';
@@ -309,7 +309,7 @@ test.describe('Scenario 06: Phone game screen', () => {
     }
   });
 
-  test('opens Host game as a dialog that fits the phone', async ({ page }) => {
+  test('opens the new game page and Join with code, both fitting the phone', async ({ page }) => {
     const recorder = new ScenarioRecorder('mobile_lobby_dialogs');
     recorder.attachListeners(page);
 
@@ -342,16 +342,24 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expectNoSidewaysScroll(page);
       await recorder.recordStep(page, '00_guest_lobby');
       await page.getByRole('button', { name: 'Host game' }).tap();
-      const hostDialog = page.getByRole('dialog', { name: 'Host game' });
-      await expect(hostDialog).toBeVisible();
-      const box = await hostDialog.boundingBox();
-      const viewport = page.viewportSize();
-      expect(box && viewport && box.x >= 0 && box.x + box.width <= viewport.width).toBe(true);
-      expect(box && viewport && box.y >= 0 && box.y + box.height <= viewport.height).toBe(true);
+      await expect(page).toHaveURL(/\/new$/);
+      await expect(page.getByTestId('new-game-page')).toBeVisible();
+      // The starting board leads the phone page, and Create stays in reach at its foot.
+      const newGameLayout = await page.evaluate(() => {
+        const rect = (id: string) =>
+          document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+        return {
+          previewFirst: rect('new-game-preview').top < rect('new-game-basics').top,
+          createBottom: rect('new-game-create').bottom,
+          innerHeight: window.innerHeight,
+        };
+      });
+      expect(newGameLayout.previewFirst).toBe(true);
+      expect(newGameLayout.createBottom).toBeLessThanOrEqual(newGameLayout.innerHeight);
       await expectNoSidewaysScroll(page);
-      await recorder.recordStep(page, '01_host_game_dialog');
-      await page.getByRole('button', { name: 'Close Host game' }).tap();
-      await expect(hostDialog).toHaveCount(0);
+      await recorder.recordStep(page, '01_new_game_page');
+      await page.getByTestId('new-game-back').tap();
+      await expect(newSandboxBtn).toBeVisible();
 
       await page.getByRole('button', { name: 'Join with code' }).tap();
       await expect(page.getByRole('dialog', { name: 'Join with code' })).toBeVisible();

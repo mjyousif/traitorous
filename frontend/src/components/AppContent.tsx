@@ -19,6 +19,12 @@ import { LobbyView } from './LobbyView';
 import { PrivacyPolicyPage } from './legal/PrivacyPolicyPage';
 import { UserProfilePage } from './profile/UserProfilePage';
 
+const NewGamePage = lazy(() =>
+  import('./newGame/NewGamePage').then((m) => ({
+    default: m.NewGamePage,
+  })),
+);
+
 const MapStudioPage = lazy(() =>
   import('./studio/MapStudioPage').then((m) => ({
     default: m.MapStudioPage,
@@ -131,7 +137,7 @@ export function AppContent({
         onRefreshGames={fetchGamesList}
         onNewSandbox={sandbox.handleOpenNewSandboxModal}
         onOpenAuth={openAuthPrompt}
-        onCreateGame={seats.handleCreateMultiplayerGame}
+        onHostGame={() => void searchProfile.openNewGame()}
         onJoinOrEnterGame={seats.handleJoinOrEnterMultiplayerGame}
         onWatchGame={spectate.watchGame}
         passcodeRequest={
@@ -141,16 +147,26 @@ export function AppContent({
           clearRoutePasscodeRequest();
           searchProfile.clearSearchPasscodeRequest();
         }}
-        openHostRequested={searchProfile.pendingHostDialog}
-        onHostRequestShown={searchProfile.clearPendingHostDialog}
         onOpenStudio={
           mapStudioEnabled ? () => void studioNav.openStudio(null) : undefined
         }
-        mapStudioEnabled={mapStudioEnabled}
-        pendingHostMapId={studioNav.pendingHostMapId}
-        onHostMapRequestShown={studioNav.clearPendingHostMapId}
         onOpenSurrenderModal={seats.handleOpenSurrenderModal}
       />
+    );
+  }
+  if (viewMode === 'newGame') {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <NewGamePage
+          user={authUser}
+          initialMapId={searchProfile.newGameMapId}
+          mapStudioEnabled={mapStudioEnabled}
+          onBackToLobby={exits.handleBackToLobby}
+          onOpenAuth={openAuthPrompt}
+          onCreateGame={seats.handleCreateMultiplayerGame}
+          onEnterGame={seats.handleJoinOrEnterMultiplayerGame}
+        />
+      </Suspense>
     );
   }
   if (viewMode === 'profile') {

@@ -118,20 +118,26 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       await recorder.recordStep(page, '08_studio_published');
 
       await page.getByTestId('studio-host-custom-btn').click();
-      const hostDialog = page.getByRole('dialog', { name: 'Host game' });
-      await expect(hostDialog).toBeVisible({ timeout: 10000 });
-      await expect(hostDialog.getByTestId('host-map-select')).toHaveValue(
+      const newGame = page.getByTestId('new-game-page');
+      await expect(newGame).toBeVisible({ timeout: 10000 });
+      await expect(page).toHaveURL(/\/new$/);
+      await expect(newGame.getByTestId('new-game-map-select')).toHaveValue(
         customMapId,
         { timeout: 10000 },
       );
-      await expect(hostDialog).toContainText('Athens');
-      await expect(hostDialog).toContainText('Sparta');
-      await recorder.recordStep(page, '09_lobby_host_custom_map_dialog');
+      await expect(newGame.getByTestId('new-game-players')).toContainText(
+        'Athens',
+      );
+      await expect(newGame.getByTestId('new-game-players')).toContainText(
+        'Sparta',
+      );
+      await expect(newGame.getByTestId('new-game-glance')).toContainText(
+        'Athens',
+      );
+      await recorder.recordStep(page, '09_new_game_custom_map');
 
-      await hostDialog.getByLabel('Campaign Name').fill(`League ${stamp}`);
-      await hostDialog
-        .getByRole('button', { name: /Create\s+& Play as Athens/ })
-        .click();
+      await newGame.getByLabel('Game name').fill(`League ${stamp}`);
+      await page.getByTestId('new-game-create').click();
       await expect(page.getByTestId('turn-history-select')).toContainText(
         'Spring 431',
         { timeout: 15000 },

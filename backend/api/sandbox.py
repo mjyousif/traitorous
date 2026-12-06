@@ -235,6 +235,8 @@ async def load_scenario(
         else (current.active_power if current.active_power in topo.power_set else topo.powers[0])
     )
     new_game = build_scenario(req.scenario_id, power, gid, map_id=target_map_id)
+    # The rules were fixed when the match was created; a new board does not change them.
+    new_game.rules = current.rules.model_copy(deep=True)
     new_game.state_revision = current.state_revision + 1
     new_game.board_revision = current.board_revision + 1
     GAMES[gid] = new_game

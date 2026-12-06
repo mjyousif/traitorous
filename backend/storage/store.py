@@ -230,6 +230,7 @@ def sync_summary(game_id: str) -> None:
         summary.phase = st.phase
         summary.finalized_powers = list(st.finalized_powers)
         summary.surrendered_powers = list(st.surrendered_powers)
+        summary.rules = st.rules.model_copy(deep=True)
         summary.board = BoardPreview(
             ownership=displayed_owners(st.ownership, topology=topo),
             units=[

@@ -6,7 +6,8 @@ export type ViewMode =
   | 'settings'
   | 'stats'
   | 'privacy'
-  | 'studio';
+  | 'studio'
+  | 'newGame';
 
 /** True when the player is looking at a game board (Solo Sandbox or Multiplayer). */
 export function isBoardView(

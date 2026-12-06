@@ -1,0 +1,100 @@
+@layer components {
+  .aside {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .summary-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: var(--radius-xl);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-slate);
+  }
+
+  .map-frame {
+    aspect-ratio: 1524 / 1357;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border-slate);
+  }
+
+  .glance-title {
+    margin: 4px 0 0;
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    color: var(--text-ivory);
+  }
+
+  .glance {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .glance-row {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 0.84rem;
+  }
+
+  .glance-row dt {
+    color: var(--text-muted);
+  }
+
+  .glance-row dd {
+    margin: 0;
+    color: var(--text-primary);
+    min-width: 0;
+  }
+
+  .power {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .create-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .problem {
+    margin: 0;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--amber-text);
+  }
+}
+
+@layer compact {
+  /* One column: the board and summary lead the page, and Create waits in a bar at its foot. */
+  :global([data-layout="compact"]) .aside {
+    display: contents;
+  }
+
+  :global([data-layout="compact"]) .summary-card {
+    order: -1;
+    padding: 12px;
+    border-radius: var(--radius-lg);
+  }
+
+  :global([data-layout="compact"]) .create-bar {
+    order: 1;
+    position: sticky;
+    bottom: 0;
+    margin: 0 -12px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: var(--surface-page);
+    border-top: 1px solid var(--border-slate);
+  }
+}

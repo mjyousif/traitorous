@@ -26,10 +26,12 @@ export interface StudioNavigationOptions {
   applyServerState: (st: GameState) => void;
   confirmIfDirty: (action: string) => Promise<boolean>;
   closeAdminTools: () => void;
+  /** Opens the new game page on a map (`useSearchAndProfile`). */
+  openNewGame: (mapId: string | null) => Promise<boolean>;
   triggerToast: (msg: string) => void;
 }
 
-/** Coordinates navigation into Map Creator Studio, live Sandbox Playtest, and Lobby custom-map hosting. */
+/** Coordinates navigation into Map Creator Studio, live Sandbox Playtest, and hosting a game on a custom map. */
 export function useStudioNavigation({
   enabled,
   setViewMode,
@@ -46,6 +48,7 @@ export function useStudioNavigation({
   applyServerState,
   confirmIfDirty,
   closeAdminTools,
+  openNewGame,
   triggerToast,
 }: StudioNavigationOptions) {
   const [studioMapId, setStudioMapId] = useState<string | null>(
@@ -54,7 +57,6 @@ export function useStudioNavigation({
   const [playtestReturnMapId, setPlaytestReturnMapId] = useState<string | null>(
     null,
   );
-  const [pendingHostMapId, setPendingHostMapId] = useState<string | null>(null);
 
   const openStudio = async (mapId: string | null = null): Promise<boolean> => {
     if (!enabled) return false;
@@ -114,15 +116,12 @@ export function useStudioNavigation({
 
   const handleHostCustomMap = (mapId: string) => {
     setPlaytestReturnMapId(null);
-    setPendingHostMapId(mapId);
-    setViewMode('lobby');
+    void openNewGame(mapId);
   };
 
   return {
     studioMapId,
     playtestReturnMapId,
-    pendingHostMapId,
-    clearPendingHostMapId: () => setPendingHostMapId(null),
     openStudio,
     handlePlaytestStudioMap,
     handleReturnToStudio,

@@ -3,7 +3,7 @@ import type { ViewMode } from './viewMode';
 /**
  * What the address bar asks for: a game by its link (`/game/<id>`), a user profile
  * (`/profile` or `/users/<username>`), account settings (`/settings`), the public Statistics
- * page (`/stats`), the privacy policy (`/privacy`), the Solo Sandbox
+ * page (`/stats`), the privacy policy (`/privacy`), the new game page (`/new`), the Solo Sandbox
  * (`?view=sandbox` or `#sandbox`), or the lobby (anything else).
  */
 export type GameRoute =
@@ -12,6 +12,7 @@ export type GameRoute =
   | { kind: 'settings' }
   | { kind: 'stats' }
   | { kind: 'privacy' }
+  | { kind: 'newGame' }
   | { kind: 'studio'; mapId: string | null }
   | { kind: 'sandbox' }
   | { kind: 'lobby' };
@@ -22,6 +23,7 @@ const USER_PROFILE_PATH = /^\/users\/([^/]+)\/?$/;
 const SETTINGS_PATH = /^\/settings\/?$/;
 const STATS_PATH = /^\/stats\/?$/;
 const PRIVACY_PATH = /^\/privacy\/?$/;
+const NEW_GAME_PATH = /^\/new\/?$/;
 const STUDIO_PATH = /^\/studio(?:\/([a-z0-9_-]{1,64}))?\/?$/;
 
 /**
@@ -55,6 +57,9 @@ export function parseGameRoute(loc: {
   if (PRIVACY_PATH.test(loc.pathname)) {
     return { kind: 'privacy' };
   }
+  if (NEW_GAME_PATH.test(loc.pathname)) {
+    return { kind: 'newGame' };
+  }
   const studioMatch = STUDIO_PATH.exec(loc.pathname);
   if (studioMatch) {
     return { kind: 'studio', mapId: studioMatch[1] ?? null };
@@ -87,7 +92,7 @@ export function currentGameRoute(): GameRoute {
 
 /**
  * The screen the app opens on: `'profile'` for `/profile` or `/users/:username`, `'settings'`
- * for `/settings`, `'stats'` for `/stats`, `'privacy'` for `/privacy`, `'sandbox'` for `?view=sandbox` or `#sandbox`, else `'lobby'`. A game link
+ * for `/settings`, `'stats'` for `/stats`, `'privacy'` for `/privacy`, `'newGame'` for `/new`, `'sandbox'` for `?view=sandbox` or `#sandbox`, else `'lobby'`. A game link
  * also starts in the lobby, and `useGameRoute` opens the game from there.
  */
 export function initialViewMode(): ViewMode {
@@ -96,6 +101,7 @@ export function initialViewMode(): ViewMode {
   if (kind === 'settings') return 'settings';
   if (kind === 'stats') return 'stats';
   if (kind === 'privacy') return 'privacy';
+  if (kind === 'newGame') return 'newGame';
   if (kind === 'sandbox') return 'sandbox';
   return 'lobby';
 }
@@ -116,6 +122,9 @@ export function initialStudioMapId(): string | null {
 export function studioPath(mapId: string | null = null): string {
   return mapId ? `/studio/${encodeURIComponent(mapId)}` : '/studio';
 }
+
+/** The new game page. */
+export const NEW_GAME_PAGE_PATH = '/new';
 
 /** The path a game's link points to. */
 export function gamePath(gameId: string): string {
@@ -160,6 +169,9 @@ export function urlFor(
   }
   if (viewMode === 'privacy') {
     return '/privacy';
+  }
+  if (viewMode === 'newGame') {
+    return NEW_GAME_PAGE_PATH;
   }
   if (viewMode === 'studio') {
     return studioPath(studioMapId);
