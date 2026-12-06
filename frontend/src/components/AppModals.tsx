@@ -14,7 +14,7 @@ import type {
   ValidationIssue,
 } from '../types/diplomacy';
 import type { DisplayPrefs } from '../utils/displayPrefs';
-import { isBoardView, type ViewMode } from '../utils/viewMode';
+import type { ViewMode } from '../utils/viewMode';
 import { AdminActionWarningModal } from './admin/AdminActionWarningModal';
 import { AccountModal } from './auth/AccountModal';
 import { AuthModal } from './auth/AuthModal';
@@ -249,7 +249,7 @@ export function AppModals({
       )}
       {displayPrefs && onChangeDisplayPrefs && onCloseDisplaySettings && (
         <DisplaySettingsModal
-          isOpen={displaySettingsOpen && isBoardView(viewMode)}
+          isOpen={displaySettingsOpen}
           prefs={displayPrefs}
           saveState={displayPrefsSaveState}
           onChange={onChangeDisplayPrefs}

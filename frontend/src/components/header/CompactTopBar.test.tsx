@@ -220,8 +220,8 @@ describe('CompactTopBar', () => {
     const trigger = screen.getByTestId('account-menu-trigger');
     await userEvent.click(trigger);
     expect(
-      screen.queryByTestId('account-menu-display-settings'),
-    ).not.toBeInTheDocument();
+      screen.getByTestId('account-menu-display-settings'),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('account-menu-signin'));
     expect(onSignIn).toHaveBeenCalledTimes(1);
 

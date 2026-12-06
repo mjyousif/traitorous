@@ -221,7 +221,7 @@ describe('AccountDropdownMenu: profile header and structure', () => {
 });
 
 describe('AccountDropdownMenu: Display Settings action', () => {
-  it('shows Display Settings only outside the lobby and opens the modal on click', async () => {
+  it('shows Display Settings in the lobby and in a game, and opens the modal on click', async () => {
     const { rerender, props } = renderMenu({ viewMode: 'sandbox' });
     await userEvent.click(screen.getByTestId('account-menu-trigger'));
     await userEvent.click(screen.getByTestId('account-menu-display-settings'));
@@ -231,9 +231,8 @@ describe('AccountDropdownMenu: Display Settings action', () => {
 
     rerender(<AccountDropdownMenu {...props} viewMode="lobby" />);
     await userEvent.click(screen.getByTestId('account-menu-trigger'));
-    expect(
-      screen.queryByTestId('account-menu-display-settings'),
-    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('account-menu-display-settings'));
+    expect(props.onOpenDisplaySettings).toHaveBeenCalledTimes(2);
   });
 });
 
