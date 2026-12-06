@@ -1,3 +1,6 @@
+import type { DrawProposal } from './draws';
+
+export type { DrawProposal };
 /** Open power identifier hydrated dynamically from the active Map Pack (e.g. `'FRANCE'`, `'ATHENS'`). */
 export type PowerId = string;
 
@@ -106,17 +109,6 @@ export interface SimulationResult {
 }
 
 export type TimerStage = 'voting' | 'running' | 'paused';
-
-/** A draw some powers offered each other for the turn being played (`backend/engine/draws.py`). */
-export interface DrawProposal {
-  proposer: Power;
-  /** Every power in the draw, the proposer included. */
-  powers: Power[];
-  accepted: Power[];
-  season: string;
-  year: number;
-  phase: string;
-}
 
 /** A vote on a phase's length: a number of minutes the vote offers ('15'), or 'pause'. */
 export type TimerChoice = `${number}` | 'pause';

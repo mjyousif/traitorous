@@ -109,3 +109,7 @@ Orders are secret until their phase resolves, then everyone sees them, as when t
 ## Winning the Game
 
 The game ends as soon as one power controls 18 of the 34 supply centers. This is checked after Fall resolves, including any Fall retreats, and the Winter adjustments for that year are not played.
+
+### Draws
+
+Instead of playing on to a solo, two or more powers that together control more than half of the supply centers (18 of 34) may agree to a draw. One of them proposes it, naming the others; it is public. If every power named accepts before the phase resolves, the game ends as a draw shared by them, and every other power loses. One refusal ends the proposal. This is a coalition draw, not the "draw including all survivors" rule: powers outside the coalition have no say. A draw may be proposed in any phase of a live match.

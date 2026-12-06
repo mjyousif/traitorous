@@ -148,33 +148,26 @@ export function TopHeader({
 
           {!gameOver && turnClock && <TopBarTurnClock {...turnClock} />}
 
-          {drawPowers.length > 0 && !winner && (
+          {gameOver && (
             <div className={styles.headerCenterBadges}>
               <button
                 type="button"
                 className={styles.gameOverPill}
                 data-testid="game-over-pill"
-                data-result="draw"
+                data-result={winner ? 'solo' : 'draw'}
                 onClick={onOpenGameOverModal}
-                title={`Draw: ${drawPowers.map((p) => getPowerMeta(p).shortName).join(', ')} — View Campaign Conclusion Summary`}
+                title={
+                  winner
+                    ? 'View Campaign Conclusion Summary'
+                    : `Draw: ${drawPowers.map((p) => getPowerMeta(p).shortName).join(', ')} — View Campaign Conclusion Summary`
+                }
               >
-                <Handshake size={14} />
-                <span>DRAW</span>
-              </button>
-            </div>
-          )}
-
-          {winner && (
-            <div className={styles.headerCenterBadges}>
-              <button
-                type="button"
-                className={styles.gameOverPill}
-                data-testid="game-over-pill"
-                onClick={onOpenGameOverModal}
-                title="View Campaign Conclusion Summary"
-              >
-                <Crown size={14} />
-                <span>{getPowerMeta(winner).shortName.toUpperCase()} WINS</span>
+                {winner ? <Crown size={14} /> : <Handshake size={14} />}
+                <span>
+                  {winner
+                    ? `${getPowerMeta(winner).shortName.toUpperCase()} WINS`
+                    : 'DRAW'}
+                </span>
               </button>
             </div>
           )}

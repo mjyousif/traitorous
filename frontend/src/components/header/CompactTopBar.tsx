@@ -125,30 +125,25 @@ export function CompactTopBar({
 
           {!gameOver && turnClock && <TopBarTurnClock {...turnClock} />}
 
-          {drawPowers.length > 0 && !winner && (
+          {gameOver && (
             <button
               type="button"
               data-testid="game-over-pill"
-              data-result="draw"
+              data-result={winner ? 'solo' : 'draw'}
               className={styles.compactWinnerBadge}
               onClick={onOpenGameOverModal}
-              aria-label="The game ended in a draw. View campaign summary."
-              title="Draw — View Campaign Summary"
+              aria-label={
+                winner
+                  ? `${getPowerMeta(winner).shortName} wins. View campaign summary.`
+                  : 'The game ended in a draw. View campaign summary.'
+              }
+              title={
+                winner
+                  ? `${getPowerMeta(winner).shortName} wins — View Campaign Summary`
+                  : 'Draw — View Campaign Summary'
+              }
             >
-              <Handshake size={15} />
-            </button>
-          )}
-
-          {winner && (
-            <button
-              type="button"
-              data-testid="game-over-pill"
-              className={styles.compactWinnerBadge}
-              onClick={onOpenGameOverModal}
-              aria-label={`${getPowerMeta(winner).shortName} wins. View campaign summary.`}
-              title={`${getPowerMeta(winner).shortName} wins — View Campaign Summary`}
-            >
-              <Crown size={15} />
+              {winner ? <Crown size={15} /> : <Handshake size={15} />}
             </button>
           )}
         </>

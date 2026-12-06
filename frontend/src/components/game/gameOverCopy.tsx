@@ -26,8 +26,13 @@ export interface GameOverCopy {
   inspectLabel: string;
 }
 
-const names = (powers: Power[]) =>
-  powers.map((p) => getPowerMeta(p).shortName).join(', ');
+/** "France and Germany", "Austria, France and Germany". */
+const names = (powers: Power[]) => {
+  const all = powers.map((p) => getPowerMeta(p).shortName);
+  return all.length > 1
+    ? `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`
+    : all.join('');
+};
 
 /** What the Game Over modal says, for a solo win or a shared draw. */
 export function gameOverCopy({
@@ -69,7 +74,7 @@ export function gameOverCopy({
         </>
       ) : isParticipantDefeat && viewerPower ? (
         <>
-          Envoy <strong>{displayName}</strong>, <strong>{shared}</strong> have
+          Envoy <strong>{displayName}</strong>: <strong>{shared}</strong> have
           agreed to share a draw, bringing the <strong>{seasonYear}</strong>{' '}
           campaign to a close.{' '}
           <strong>{getPowerMeta(viewerPower).shortName}</strong> was not party
