@@ -114,7 +114,7 @@ export function CompactTopBar({
             onStep={onStepHistoryTurn}
           />
 
-          {turnClock && <TopBarTurnClock {...turnClock} />}
+          {!winner && turnClock && <TopBarTurnClock {...turnClock} />}
 
           {winner && (
             <button

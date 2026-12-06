@@ -275,6 +275,34 @@ describe('CompactTopBar', () => {
     expect(onOpenGameOverModal).toHaveBeenCalledTimes(1);
   });
 
+  it('replaces the turn clock with the winner pill when a game is won', () => {
+    render(
+      <CompactTopBar
+        {...makeProps({
+          winner: 'TURKEY',
+          turnClock: {
+            timer: null,
+            seatPower: 'FRANCE',
+            isHost: false,
+            hypothetical: false,
+            onStart: vi.fn(),
+            onVote: vi.fn(),
+            onExtend: vi.fn(),
+            onReady: vi.fn(),
+          },
+        })}
+      />,
+    );
+    expect(screen.getByTestId('game-over-pill')).toHaveAttribute(
+      'aria-label',
+      'Turkey wins. View campaign summary.',
+    );
+    expect(screen.queryByText('Paused')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('top-bar-timer-trigger'),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows search trigger and back-to-lobby profile bar in profile view', async () => {
     const onOpenSearch = vi.fn();
     const onBackToLobby = vi.fn();
