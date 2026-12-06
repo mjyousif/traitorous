@@ -2,6 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   _resetAudioContextForTests,
+  type AttentionChimeKind,
+  CHIMES,
+  chimeDuration,
   playAttentionChime,
   setupAudioUnlock,
   unlockAudio,
@@ -85,6 +88,34 @@ describe('soundEffects', () => {
     fakeCtx.createOscillator.mockClear();
     expect(await playAttentionChime('vote')).toBe(true);
     expect(fakeCtx.createOscillator).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps every chime short and different from the others', () => {
+    const kinds = Object.keys(CHIMES) as AttentionChimeKind[];
+    const signatures = new Set(
+      kinds.map((kind) =>
+        CHIMES[kind].map((n) => `${n.freq}/${n.wave}/${n.at}`).join(','),
+      ),
+    );
+    expect(signatures.size).toBe(kinds.length);
+    for (const kind of kinds) {
+      expect(chimeDuration(kind)).toBeLessThan(0.4);
+      for (const n of CHIMES[kind]) expect(n.gain).toBeLessThanOrEqual(0.12);
+    }
+  });
+
+  it('starts a chime asked for mid-chime once the first one ends', async () => {
+    const fakeCtx = makeFakeAudioContext('running');
+    installFakeAudioContext(fakeCtx);
+    const osc = fakeCtx.createOscillator();
+    fakeCtx.createOscillator.mockClear();
+
+    await playAttentionChime('public');
+    await playAttentionChime('admin');
+    const starts = osc.start.mock.calls.map((c: unknown[]) => c[0] as number);
+    expect(starts[0]).toBe(10);
+    // The admin chime's first note waits for the public bell to finish
+    expect(starts[1]).toBeGreaterThanOrEqual(10 + chimeDuration('public'));
   });
 
   it('resumes a suspended AudioContext before playing', async () => {

@@ -8,7 +8,12 @@ import type {
   Power,
   TimerChoice,
 } from '../types/diplomacy';
+import { DEFAULT_DISPLAY_PREFS, type SoundWhen } from '../utils/displayPrefs';
 import * as soundEffects from '../utils/soundEffects';
+import {
+  _resetSoundThrottleForTests,
+  type SoundPrefs,
+} from '../utils/soundNotifications';
 import {
   computeTurnAttention,
   DEFAULT_DOCUMENT_TITLE,
@@ -86,6 +91,18 @@ function makeVotingTimer(
     extensions_needed: 1,
     vote_minutes: [15, 20, 30],
     host_paused: false,
+  };
+}
+
+function soundPrefs(
+  overrides: Partial<SoundPrefs> & { when?: SoundWhen } = {},
+): SoundPrefs {
+  const { when, ...rest } = overrides;
+  return {
+    soundNotifications: true,
+    soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
+    soundWhen: when ?? 'background',
+    ...rest,
   };
 }
 
@@ -168,6 +185,7 @@ describe('useTurnNotifications', () => {
       .mockResolvedValue(true);
     vi.spyOn(soundEffects, 'setupAudioUnlock').mockReturnValue(() => {});
     setDocumentHidden(true);
+    _resetSoundThrottleForTests();
     document.title = DEFAULT_DOCUMENT_TITLE;
   });
 
@@ -188,7 +206,7 @@ describe('useTurnNotifications', () => {
           lockedPower: 'FRANCE',
           sandboxGameId: null,
           hypotheticalMatchTimer: null,
-          soundEnabled: sound,
+          soundPrefs: soundPrefs({ soundNotifications: sound }),
         }),
       { initialProps: { gs: initial } },
     );
@@ -202,7 +220,7 @@ describe('useTurnNotifications', () => {
     rerender({ gs: nextTurn });
 
     expect(chimeSpy).toHaveBeenCalledTimes(1);
-    expect(chimeSpy).toHaveBeenCalledWith('turn');
+    expect(chimeSpy).toHaveBeenCalledWith('move');
     expect(document.title).toBe(
       '● Your Move — Fall 1901 Movement · Traitorous',
     );
@@ -223,7 +241,7 @@ describe('useTurnNotifications', () => {
           lockedPower: 'FRANCE',
           sandboxGameId: null,
           hypotheticalMatchTimer: null,
-          soundEnabled: true,
+          soundPrefs: soundPrefs(),
         }),
       { initialProps: { gs: initial } },
     );
@@ -255,7 +273,7 @@ describe('useTurnNotifications', () => {
           lockedPower: 'FRANCE',
           sandboxGameId: null,
           hypotheticalMatchTimer: null,
-          soundEnabled: sound,
+          soundPrefs: soundPrefs({ soundNotifications: sound }),
         }),
       { initialProps: { gs: initial, sound: true } },
     );
@@ -265,6 +283,146 @@ describe('useTurnNotifications', () => {
 
     setDocumentHidden(true);
     rerender({ gs: makeGameState({ year: 1902 }), sound: false });
+    expect(chimeSpy).not.toHaveBeenCalled();
+  });
+
+  it('plays the soft turn chime when the turn changes and nothing is owed (#552)', () => {
+    const summary = makeSummary();
+    // France has finalized; the next phase is a retreat France takes no part in
+    const { rerender } = renderHook(
+      ({ gs }: { gs: GameState }) =>
+        useTurnNotifications({
+          viewMode: 'multiplayer',
+          gameState: gs,
+          activeGameSummary: summary,
+          lockedPower: 'FRANCE',
+          sandboxGameId: null,
+          hypotheticalMatchTimer: null,
+          soundPrefs: soundPrefs(),
+        }),
+      { initialProps: { gs: makeGameState({ finalized_powers: ['FRANCE'] }) } },
+    );
+    rerender({
+      gs: makeGameState({ phase: 'Retreats', retreats: {} }),
+    });
+    expect(chimeSpy).toHaveBeenCalledTimes(1);
+    expect(chimeSpy).toHaveBeenCalledWith('turn');
+  });
+
+  it('plays in a visible tab when set to always, and respects the turn switch', () => {
+    setDocumentHidden(false);
+    const summary = makeSummary();
+    const { rerender } = renderHook(
+      ({ gs, prefs }: { gs: GameState; prefs: SoundPrefs }) =>
+        useTurnNotifications({
+          viewMode: 'multiplayer',
+          gameState: gs,
+          activeGameSummary: summary,
+          lockedPower: 'FRANCE',
+          sandboxGameId: null,
+          hypotheticalMatchTimer: null,
+          soundPrefs: prefs,
+        }),
+      {
+        initialProps: {
+          gs: makeGameState(),
+          prefs: soundPrefs({ when: 'always' }),
+        },
+      },
+    );
+    rerender({
+      gs: makeGameState({ season: 'Fall' }),
+      prefs: soundPrefs({ when: 'always' }),
+    });
+    expect(chimeSpy).toHaveBeenCalledTimes(1);
+
+    _resetSoundThrottleForTests();
+    rerender({
+      gs: makeGameState({ year: 1902 }),
+      prefs: soundPrefs({
+        when: 'always',
+        soundEvents: { ...DEFAULT_DISPLAY_PREFS.soundEvents, turn: false },
+      }),
+    });
+    expect(chimeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('never chimes for turns stepped through in Hypothetical Mode, but does for the real turn on return', () => {
+    const summary = makeSummary();
+    const { rerender } = renderHook(
+      ({ gs, sbx }: { gs: GameState; sbx: string | null }) =>
+        useTurnNotifications({
+          viewMode: 'multiplayer',
+          gameState: gs,
+          activeGameSummary: summary,
+          lockedPower: 'FRANCE',
+          sandboxGameId: sbx,
+          hypotheticalMatchTimer: null,
+          soundPrefs: soundPrefs(),
+        }),
+      { initialProps: { gs: makeGameState(), sbx: null as string | null } },
+    );
+    rerender({ gs: makeGameState({ game_id: 'sbx_1' }), sbx: 'sbx_1' });
+    rerender({
+      gs: makeGameState({ game_id: 'sbx_1', season: 'Fall' }),
+      sbx: 'sbx_1',
+    });
+    rerender({
+      gs: makeGameState({ game_id: 'sbx_1', year: 1902 }),
+      sbx: 'sbx_1',
+    });
+    expect(chimeSpy).not.toHaveBeenCalled();
+
+    // The real match resolved meanwhile and the player is put back on it
+    rerender({ gs: makeGameState({ season: 'Fall' }), sbx: null });
+    expect(chimeSpy).toHaveBeenCalledTimes(1);
+    expect(chimeSpy).toHaveBeenCalledWith('move');
+  });
+
+  it('never chimes a spectator or a solo sandbox', () => {
+    const summary = makeSummary();
+    const { rerender } = renderHook(
+      ({
+        gs,
+        mode,
+        power,
+      }: {
+        gs: GameState;
+        mode: 'multiplayer' | 'sandbox';
+        power: Power | null;
+      }) =>
+        useTurnNotifications({
+          viewMode: mode,
+          gameState: gs,
+          activeGameSummary: summary,
+          lockedPower: power,
+          sandboxGameId: null,
+          hypotheticalMatchTimer: null,
+          soundPrefs: soundPrefs(),
+        }),
+      {
+        initialProps: {
+          gs: makeGameState(),
+          mode: 'multiplayer' as 'multiplayer' | 'sandbox',
+          power: null as Power | null,
+        },
+      },
+    );
+    rerender({
+      gs: makeGameState({ season: 'Fall' }),
+      mode: 'multiplayer',
+      power: null,
+    });
+    rerender({
+      gs: makeGameState({ game_id: 'solo_1' }),
+      mode: 'sandbox',
+      power: 'FRANCE',
+    });
+    rerender({
+      gs: makeGameState({ game_id: 'solo_1', year: 1902 }),
+      mode: 'sandbox',
+      power: 'FRANCE',
+    });
     expect(chimeSpy).not.toHaveBeenCalled();
   });
 });

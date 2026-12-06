@@ -38,6 +38,7 @@ import {
   type IconSelectOption,
 } from '../ui/IconSelectDropdown';
 import styles from './DisplaySettings.module.css';
+import { SoundSettingsSection } from './SoundSettingsSection';
 
 const PREVIEW_COLOR = '#2f6e49';
 const PREVIEW_LAND = '#c9c9a0';
@@ -385,28 +386,7 @@ export function DisplaySettingsOptions({
         </div>
       </fieldset>
 
-      <fieldset className={styles.displaySettingsGroup}>
-        <legend>Notifications</legend>
-        <label className={styles.nativeControlRow}>
-          <input
-            type="checkbox"
-            className={styles.nativeControlInput}
-            checked={prefs.soundNotifications}
-            onChange={(event) =>
-              onChange({ soundNotifications: event.target.checked })
-            }
-          />
-          <span className={styles.displayOptionText}>
-            <span className={styles.displayOptionName}>
-              Turn &amp; vote chime
-            </span>
-            <span className={styles.displayOptionDescription}>
-              Play an audio chime when a turn or vote needs your attention in a
-              background tab.
-            </span>
-          </span>
-        </label>
-      </fieldset>
+      <SoundSettingsSection prefs={prefs} onChange={onChange} />
     </div>
   );
 }

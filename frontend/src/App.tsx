@@ -134,7 +134,7 @@ export function App() {
     session,
     sandbox,
     authUser,
-    soundEnabled: displayPrefs.soundNotifications,
+    soundPrefs: displayPrefs,
     triggerToast,
     setSelectedUnitId,
     setSimulationResult,

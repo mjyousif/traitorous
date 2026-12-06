@@ -109,6 +109,13 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(page.locator('[data-testid="account-menu-panel"]')).toHaveCount(0);
       await expect(page.locator('[data-testid="display-settings-modal"]')).toBeVisible();
       await recorder.recordStep(page, '03_menu_display_settings');
+      // The per-event sound switches fit the phone modal (#552)
+      const soundSwitch = page
+        .getByTestId('display-settings-modal')
+        .getByRole('checkbox', { name: /Host action/ });
+      await soundSwitch.scrollIntoViewIfNeeded();
+      await expect(soundSwitch).toBeVisible();
+      await recorder.recordStep(page, '03a_sound_settings');
       await page.locator('[data-testid="display-settings-done"]').tap();
       await expect(page.locator('[data-testid="display-settings-modal"]')).toHaveCount(0);
 

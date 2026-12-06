@@ -27,6 +27,8 @@ const FLAGS_AND_TANKS: DisplayPrefs = {
   cameraPosition: 'top-right',
   standingsSort: 'default',
   soundNotifications: true,
+  soundEvents: { ...DEFAULT_DISPLAY_PREFS.soundEvents, admin: false },
+  soundWhen: 'always',
 };
 const CLASSIC_LETTERS: DisplayPrefs = {
   pieceStyle: 'classic',
@@ -37,6 +39,8 @@ const CLASSIC_LETTERS: DisplayPrefs = {
   cameraPosition: 'top-left',
   standingsSort: 'score',
   soundNotifications: false,
+  soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
+  soundWhen: 'background',
 };
 
 describe('sanitizeDisplayPrefs', () => {
@@ -60,6 +64,8 @@ describe('sanitizeDisplayPrefs', () => {
             cameraPosition: 'top-left',
             standingsSort: 'score',
             soundNotifications: true,
+            soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
+            soundWhen: 'background',
           });
         }
       }
@@ -84,6 +90,8 @@ describe('sanitizeDisplayPrefs', () => {
       cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
       standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
+      soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
+      soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
     });
     expect(sanitizeDisplayPrefs({ pieceStyle: 'flags' })).toEqual({
       pieceStyle: 'flags',
@@ -94,7 +102,34 @@ describe('sanitizeDisplayPrefs', () => {
       cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
       standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
+      soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
+      soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
     });
+  });
+
+  it('repairs corrupted sound settings one switch at a time (#552)', () => {
+    const repaired = sanitizeDisplayPrefs({
+      soundNotifications: 'yes',
+      soundEvents: { dm: false, anon: 'off', admin: 0, bogus: true },
+      soundWhen: 'sometimes',
+    });
+    expect(repaired.soundNotifications).toBe(true);
+    expect(repaired.soundEvents).toEqual({
+      ...DEFAULT_DISPLAY_PREFS.soundEvents,
+      dm: false,
+    });
+    expect(repaired.soundWhen).toBe('background');
+    for (const junk of [null, 'all', [true, false], 3]) {
+      expect(sanitizeDisplayPrefs({ soundEvents: junk }).soundEvents).toEqual(
+        DEFAULT_DISPLAY_PREFS.soundEvents,
+      );
+    }
+  });
+
+  it('keeps an old single-switch choice as the master switch', () => {
+    const old = sanitizeDisplayPrefs({ soundNotifications: false });
+    expect(old.soundNotifications).toBe(false);
+    expect(old.soundEvents).toEqual(DEFAULT_DISPLAY_PREFS.soundEvents);
   });
 
   it('keeps either territory name choice and repairs a bad one', () => {

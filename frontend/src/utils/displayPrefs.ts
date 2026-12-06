@@ -39,6 +39,22 @@ export const CAMERA_POSITIONS = [
 ] as const;
 export type CameraPosition = (typeof CAMERA_POSITIONS)[number];
 
+/** The match events that can play a sound, each with its own switch. */
+export const SOUND_EVENTS = [
+  'dm',
+  'public',
+  'anon',
+  'turn',
+  'vote',
+  'admin',
+] as const;
+export type SoundEvent = (typeof SOUND_EVENTS)[number];
+export type SoundEventPrefs = Record<SoundEvent, boolean>;
+
+/** Whether sounds play only while the tab is in the background, or always. */
+export const SOUND_WHENS = ['background', 'always'] as const;
+export type SoundWhen = (typeof SOUND_WHENS)[number];
+
 export interface DisplayPrefs {
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
@@ -51,7 +67,12 @@ export interface DisplayPrefs {
   cameraPosition: CameraPosition;
   /** How Great Powers are ordered in the standings list. */
   standingsSort: StandingsSort;
+  /** The master sound switch: off silences every event below. */
   soundNotifications: boolean;
+  /** Which match events play their sound. */
+  soundEvents: SoundEventPrefs;
+  /** Play sounds only in a background tab, or also while the tab is on screen. */
+  soundWhen: SoundWhen;
 }
 
 /** What a player sees until they choose. Star seat clears the most names without any action. */
@@ -64,6 +85,59 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   cameraPosition: 'top-left',
   standingsSort: 'score',
   soundNotifications: true,
+  soundEvents: {
+    dm: true,
+    public: true,
+    anon: true,
+    turn: true,
+    vote: true,
+    admin: true,
+  },
+  soundWhen: 'background',
+};
+
+export const SOUND_EVENT_LABELS: Record<
+  SoundEvent,
+  { name: string; description: string }
+> = {
+  dm: {
+    name: 'Private message',
+    description: 'A signed message in one of your private threads.',
+  },
+  public: {
+    name: 'Public message',
+    description: 'A signed message in the public box.',
+  },
+  anon: {
+    name: 'Anonymous message',
+    description: 'An unsigned message, public or in a group thread.',
+  },
+  turn: {
+    name: 'New turn',
+    description: 'A phase resolves. Louder when your orders are due.',
+  },
+  vote: {
+    name: 'Clock vote',
+    description: 'A vote on the phase length opens.',
+  },
+  admin: {
+    name: 'Host action',
+    description: 'The host edits the board, rolls back or changes the clock.',
+  },
+};
+
+export const SOUND_WHEN_LABELS: Record<
+  SoundWhen,
+  { name: string; description: string }
+> = {
+  background: {
+    name: 'In a background tab',
+    description: 'Only when you are looking at another tab or window.',
+  },
+  always: {
+    name: 'Always',
+    description: 'Also while the game is on screen.',
+  },
 };
 
 export const PIECE_STYLE_LABELS: Record<
@@ -204,12 +278,27 @@ const isCameraPosition = (value: unknown): value is CameraPosition =>
 const isStandingsSort = (value: unknown): value is StandingsSort =>
   STANDINGS_SORTS.includes(value as StandingsSort);
 
-/** Keeps each valid setting and falls back to the default for anything else. */
+const isSoundWhen = (value: unknown): value is SoundWhen =>
+  SOUND_WHENS.includes(value as SoundWhen);
+
+function sanitizeSoundEvents(raw: unknown): SoundEventPrefs {
+  const candidate = (
+    raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  ) as Partial<Record<SoundEvent, unknown>>;
+  const result = { ...DEFAULT_DISPLAY_PREFS.soundEvents };
+  for (const event of SOUND_EVENTS) {
+    const value = candidate[event];
+    if (typeof value === 'boolean') result[event] = value;
+  }
+  return result;
+}
+
 /** The change that flips the screen between compact and normal spacing. */
 export function toggledUiSpacing(prefs: DisplayPrefs): Partial<DisplayPrefs> {
   return { uiSpacing: prefs.uiSpacing === 'compact' ? 'normal' : 'compact' };
 }
 
+/** Keeps each valid setting and falls back to the default for anything else. */
 export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
   const candidate = (raw && typeof raw === 'object' ? raw : {}) as Partial<
     Record<keyof DisplayPrefs, unknown>
@@ -240,6 +329,10 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
       typeof candidate.soundNotifications === 'boolean'
         ? candidate.soundNotifications
         : DEFAULT_DISPLAY_PREFS.soundNotifications,
+    soundEvents: sanitizeSoundEvents(candidate.soundEvents),
+    soundWhen: isSoundWhen(candidate.soundWhen)
+      ? candidate.soundWhen
+      : DEFAULT_DISPLAY_PREFS.soundWhen,
   };
 }
 
