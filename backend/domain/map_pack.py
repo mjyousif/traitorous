@@ -251,6 +251,10 @@ class NameTypographyDef(_CamelModel):
     abbreviation_spacing: float | None = None
     # A CSS font-family list for these names; None keeps the app's map font.
     font_family: str | None = Field(default=None, max_length=200, pattern=r"^[A-Za-z0-9 ,'\"_-]+$")
+    # The names' ink and the halo behind them; None keeps the app's black ink and paper halo.
+    # A dark look sets light ink, or the names would vanish into its land.
+    color: str | None = None
+    halo_color: str | None = None
 
 
 class PowerStyleDef(_CamelModel):

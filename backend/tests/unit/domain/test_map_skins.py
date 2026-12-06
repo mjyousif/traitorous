@@ -7,7 +7,7 @@ from domain.map_pack import MapManifest, MapSkinStylePatch, StyleLayer
 from domain.map_skins import apply_skin_style, check_skins, find_skin
 from domain.studio import StudioMapBundle
 from pydantic import ValidationError
-from storage.map_store import DEFAULT_MAP_ID, LocalFileMapStore
+from storage.map_store import DEFAULT_MAP_ID, LocalFileMapStore, _default_maps_dir
 
 
 @pytest.fixture(scope="module")
@@ -30,11 +30,33 @@ def _manifest(**extra) -> MapManifest:
     )
 
 
-def test_europe_ships_a_classic_look_as_its_default(europe):
+def test_europe_ships_three_looks_with_survey_as_its_default(europe):
     manifest, style = europe
-    assert [skin.id for skin in manifest.skins] == ["classic"]
-    assert manifest.default_skin == "classic"
+    assert [skin.id for skin in manifest.skins] == ["classic", "survey", "lamplit"]
+    assert manifest.default_skin == "survey"
     check_skins(manifest, style)
+
+
+def test_europe_look_art_is_in_the_pack():
+    store = LocalFileMapStore()
+    manifest = store.get_manifest(DEFAULT_MAP_ID)
+    pack = _default_maps_dir() / DEFAULT_MAP_ID
+    for skin in manifest.skins:
+        for slot in ("defs", "background", "overlay", "foreground"):
+            ref = getattr(skin.art, slot)
+            if ref is not None:
+                assert (pack / ref.asset).is_file(), f"{skin.id} {slot}: {ref.asset}"
+
+
+def test_europe_looks_recolour_territory_only(europe):
+    """A look mutes the fills; pieces, flags and standings keep each power's game colour."""
+    manifest, style = europe
+    for skin in manifest.skins:
+        merged = apply_skin_style(style, skin.style)
+        for power, base in style.powers.items():
+            assert merged.powers[power].color == base.color
+            assert merged.powers[power].light_bg == base.light_bg
+            assert merged.powers[power].flag == base.flag
 
 
 def test_patch_overrides_only_the_keys_it_names(europe):

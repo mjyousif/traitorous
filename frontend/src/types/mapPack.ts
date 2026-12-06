@@ -178,6 +178,10 @@ export interface NameTypography {
   abbreviationSpacing?: number;
   /** CSS font-family list for these names; absent keeps the app's map font. */
   fontFamily?: string | null;
+  /** The names' ink; absent keeps black. A dark look sets a light one. */
+  color?: string | null;
+  /** The halo behind names that have one; absent keeps the paper-coloured halo. */
+  haloColor?: string | null;
 }
 
 export interface PowerStyle {

@@ -37,7 +37,7 @@ const setLoadedMapPack = (pack: LoadedMapPack) => store.setLoadedMapPack(pack);
 const setMapLookChoices = (choices: Record<string, string>) =>
   store.setMapLookChoices(choices);
 
-const base = loadMapPackFromDisk('europe_1901');
+const base = loadMapPackFromDisk('europe_1901', 'classic');
 const manifest: MapManifest = {
   ...base.manifest,
   skins: [
@@ -110,7 +110,14 @@ describe('MapLookSetting', () => {
   afterEach(() => setLoadedMapPack(base));
 
   it('is hidden while the open map has a single look', () => {
-    setLoadedMapPack(base);
+    setLoadedMapPack({
+      ...base,
+      manifest: {
+        ...base.manifest,
+        skins: [{ id: 'classic', name: 'Classic' }],
+        defaultSkin: 'classic',
+      },
+    });
     render(
       <MapLookSetting prefs={DEFAULT_DISPLAY_PREFS} onChange={() => {}} />,
     );
