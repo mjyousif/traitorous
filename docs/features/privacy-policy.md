@@ -36,9 +36,11 @@ flowchart LR
 | Endpoint telemetry | `backend/telemetry.py` | Route template, status and latency only; no user, game or address |
 | Wrong-passcode counts | `security/passcode.py`, memory only | Counted by IP, never saved |
 | Finished-game statistics | `public.game_results` | No personal data, kept after the game is deleted |
+| Page assets, fonts included | This server (`frontend/src/styles/fonts.css`, Fontsource npm packages) | Nothing is loaded from a font, analytics or ad service, so a page view reaches no third party |
 
 There is no in-app account deletion yet (tracked in #591): the page sends deletion and access requests to `privacy@traitoro.us` (`PRIVACY_CONTACT_EMAIL` in `PrivacyPolicyPage.tsx`), which Porkbun forwards to the maintainer.
 
 ## Keeping it true
 
+- **Invariant**: every asset a page loads (fonts, scripts, styles) comes from the app's own origin, and the CSP's `font-src` and `style-src` allow only `'self'`. A font CDN such as Google Fonts receives each visitor's IP address before any consent, which a German court held breaches GDPR (#592). A new web font is added as a Fontsource npm package in `styles/fonts.css`.
 - **Invariant**: a change that adds or removes stored personal data (a new account field, a new log line holding an id or address, a new analytics or third-party service, new browser storage, a different log retention) updates `PrivacyPolicyPage.tsx`, its `PRIVACY_POLICY_UPDATED` date and the table above in the same PR.

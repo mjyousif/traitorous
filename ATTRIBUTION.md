@@ -37,18 +37,16 @@ Traitorous is licensed under the [GNU Affero General Public License v3.0](LICENS
 ---
 
 ## 3. Typography & Fonts
-All fonts are loaded from the Google Fonts CDN (`frontend/index.html`); none are bundled in this repository.
+All fonts are self-hosted: they come from the [Fontsource](https://fontsource.org) npm packages (`@fontsource-variable/*` and `@fontsource/*`) (`frontend/src/styles/fonts.css`), are bundled into the build and served from the app's own origin. Each package carries the font's licence file, which ships in the build's third-party notices (`/third-party-notices/frontend.txt`).
 
 | Font | Designer | License |
 | :--- | :--- | :--- |
 | Cinzel | Natanael Gama | [SIL Open Font License 1.1](https://openfontlicense.org) |
-| Courier Prime | Alan Dague-Greene (Quote-Unquote Apps) | SIL Open Font License 1.1 |
 | EB Garamond | Georg Duffner, Octavio Pardo | SIL Open Font License 1.1 |
 | IM Fell English SC | Igino Marini | SIL Open Font License 1.1 |
 | Inter | Rasmus Andersson | SIL Open Font License 1.1 |
 | JetBrains Mono | JetBrains | SIL Open Font License 1.1 |
 | Libre Baskerville | Impallari Type (Pablo Impallari, Rodrigo Fuenzalida) | SIL Open Font License 1.1 |
-| Playfair Display | Claus Eggers Sørensen | SIL Open Font License 1.1 |
 | Special Elite | Astigmatic | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 
 ---

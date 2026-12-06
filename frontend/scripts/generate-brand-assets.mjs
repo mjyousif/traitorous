@@ -16,6 +16,16 @@ import { chromium } from '@playwright/test';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(__dirname, '../public');
 
+/** An @font-face for a self-hosted variable font (Latin), inlined so the page fetches nothing. */
+function fontFace(pkg, family) {
+  const file = path.resolve(
+    __dirname,
+    `../node_modules/@fontsource-variable/${pkg}/files/${pkg}-latin-wght-normal.woff2`,
+  );
+  const data = fs.readFileSync(file).toString('base64');
+  return `@font-face{font-family:'${family}';font-weight:100 900;src:url(data:font/woff2;base64,${data}) format('woff2');}`;
+}
+
 const MARK_PATHS = `
   <circle cx="27" cy="41" r="14" fill="none" stroke="currentColor" stroke-width="4" />
   <circle cx="27" cy="41" r="3.5" fill="currentColor" />
@@ -119,9 +129,7 @@ async function main() {
     const ogHtml = `<!doctype html>
       <html>
         <head>
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-          <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+          <style>${fontFace('cinzel', 'Cinzel')}${fontFace('inter', 'Inter')}</style>
         </head>
         <body style="margin:0;width:1200px;height:630px;background:radial-gradient(circle at 30% 42%,rgba(200,150,62,0.16) 0%,rgba(20,23,28,0) 58%),#14171c;color:#f1ede4;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;position:relative;overflow:hidden;">
           <div style="position:absolute;inset:24px;border:1px solid rgba(200,150,62,0.28);border-radius:16px;pointer-events:none;"></div>

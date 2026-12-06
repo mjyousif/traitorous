@@ -372,6 +372,7 @@ The game cycles through three standard phases per year:
 - **Invariant**: Never emit dynamic IDs (`game_id`, `user_id`, raw paths, query strings) as metric labels. `resolve_route_template` maps matched `/api/*` routes to parameterized FastAPI templates and collapses unrouted paths to `/api/_unmatched`.
 - **Invariant**: In Cloud Monitoring dashboards, `aggregation.groupByFields` must use unquoted singular `metric.label.<key>` (`metric.label.route_key`, never `metric.label."route_key"`), and `legendTemplate` must use plural `${metric.labels.<key>}` (never singular `${metric.label.<key>}`), otherwise charts drop labels and display raw dataset UUIDs in legends.
 - **Invariant**: The privacy policy (`components/legal/PrivacyPolicyPage.tsx`, [docs/features/privacy-policy.md](docs/features/privacy-policy.md)) states what the app stores. A change that logs an id or address, adds an account field, browser storage, a third-party service or changes log retention updates it and its date in the same PR.
+- **Invariant**: A page loads no font or stylesheet from another host: web fonts are Fontsource npm packages served through `frontend/src/styles/fonts.css`, never a font CDN, and the CSP's `font-src` and `style-src` stay `'self'` (#592).
 - **Invariant**: Keep `scripts/sync_gcp_monitoring.py` aligned with `terraform/monitoring.tf` and `terraform/dashboards.tf`, verified by `backend/tests/unit/test_telemetry.py`.
 
 ---

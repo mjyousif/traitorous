@@ -135,8 +135,8 @@ def _content_security_policy() -> bytes:
     """The page may run only its own scripts and talk only to this server and Supabase.
 
     Map art and flags are drawn inline, so this is the backstop if an SVG ever gets past
-    `security.map_assets`. Styles allow inline (React sets `style` attributes) and Google Fonts;
-    images allow any https source (map art may be hosted elsewhere, and OAuth avatars are).
+    `security.map_assets`. Styles allow inline (React sets `style` attributes); fonts are
+    self-hosted, so neither styles nor fonts may come from another host (#592). Images allow any https source (map art may be hosted elsewhere, and OAuth avatars are).
     """
     supabase_origins = "https://*.supabase.co wss://*.supabase.co"
     configured = (os.getenv("SUPABASE_URL") or "").rstrip("/")
@@ -145,8 +145,8 @@ def _content_security_policy() -> bytes:
     directives = (
         "default-src 'self'",
         "script-src 'self'",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src 'self' data: https://fonts.gstatic.com",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self'",
         "img-src 'self' data: blob: https:",
         f"connect-src 'self' {supabase_origins}",
         "object-src 'none'",
