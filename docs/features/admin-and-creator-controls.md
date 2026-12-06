@@ -15,9 +15,9 @@ Match creators (hosts) and sandbox owners have administrative tools to correct m
 
 ## Authorization & Scope
 
-- **Multiplayer matches**: `verify_admin_access()` ([`backend/security/secrecy.py`](../../backend/security/secrecy.py)) requires a valid Supabase JWT whose `user_id` matches the game's `creator_id` (or `created_by` email fallback when `creator_id` is unset). Guests and non-creator players receive `401` or `403`.
+- **Multiplayer matches**: `verify_admin_access()` ([`backend/security/secrecy.py`](../../backend/security/secrecy.py)) requires a valid Supabase JWT whose `user_id` matches the game's `creator_id` (`security.creator.is_creator`; there is no email fallback). Guests and non-creator players receive `401` or `403`.
 - **Sandboxes**: Solo sandboxes allow admin actions locally without creator restrictions (except private `sbx_*` hypothetical branches, which belong only to their owning player).
-- **Test seeding**: `POST /api/test/seed` is gated behind `ENABLE_TEST_SEED_ENDPOINT=1` (or `true`) or insecure dev-auth environments (`403` in production).
+- **Test seeding**: `POST /api/test/seed` is open only with `ENABLE_TEST_SEED_ENDPOINT=1` (or `true`), `ENVIRONMENT=test` or `development`, or insecure dev auth (`403` otherwise).
 
 ---
 
@@ -66,7 +66,7 @@ Every board edit or turn override records an `AdminActionLogEntry` (`id`, `times
 
 ## Invariants
 
-- **Never leak emails**: `resolve_admin_actor()` stores display names (or email local-parts as a last resort), never raw email addresses, in `admin_log`. `acknowledged_by` stores ids and emails, but is filtered per viewer on the way out (`security/secrecy.py`), so one player never sees another's.
+- **Never leak identities**: `resolve_admin_actor()` records the verified caller's `actor_id` (a UUID); the `actor` name is resolved from `public.profiles` on the way out and `actor_id` is cleared. `acknowledged_by` stores user ids, seats or `guest`, and `sanitize_admin_log` (`security/secrecy.py`) keeps only the viewer's own id and the nameless tokens, so one player never sees another's.
 - **Ephemeral sandbox cleanup**: Any turn rollback or set-turn clears attached `sbx_*` hypothetical branches (`clear_ephemeral_sandboxes_for`) so no player's "what-if" branch survives across a reset.
 - **Press is untouched**: Admin rollbacks and board edits never modify or delete `GAME_PRESS`.
 

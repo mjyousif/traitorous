@@ -1,6 +1,6 @@
 # System Overview & Architecture
 
-The **Diplomacy 1901 Tactical Engine & Multiplayer Chancellery** is designed as a server-authoritative, real-time tactical workspace for standard 7-player *Diplomacy*. It pairs a lightweight, deterministic Python adjudication backend with an interactive, vectorized React client, a Supabase Auth/PostgreSQL persistence layer, and scale-to-zero Google Cloud Run hosting.
+**Traitorous** is a server-authoritative, real-time tactical workspace for *Diplomacy*, on the standard 7-player map or any other map pack. It pairs a lightweight, deterministic Python adjudication backend with an interactive, vectorized React client, a Supabase Auth/PostgreSQL persistence layer, and scale-to-zero Google Cloud Run hosting.
 
 ## Contents
 
@@ -17,11 +17,11 @@ The **Diplomacy 1901 Tactical Engine & Multiplayer Chancellery** is designed as 
    - The adjudication engine treats each resolution step as a pure functional transition:
      $$\text{State}_{t+1} = \text{Adjudicate}(\text{State}_t, \text{Orders}_t)$$
    - Adjudication adheres strictly to official DATC rules via the Python `diplomacy` package.
-   - When configured, game state is persisted to Supabase PostgreSQL (`public.multiplayer_games`) as JSONB on every mutation, while the FastAPI in-memory dictionary operates as a sub-millisecond L1 cache.
+   - When configured, every change to a game is persisted to Supabase PostgreSQL (`public.multiplayer_games` and its normalized child tables; see [Database](database.md)), while memory stays authoritative for every loaded game.
    - Survives Cloud Run container scale-to-zero teardown and single-instance restarts with zero state loss (Cloud Run runs with `max_instance_count = 1`; see [Runtime & Infrastructure Model](runtime-and-infrastructure.md)).
 
-2. **Client-Side Real-Time Responsiveness**:
-   - Order validation, reachability checks, and tactical previews are rendered on the client canvas at 60 FPS without requiring round-trip network hops for intermediate dragging.
+2. **Server-Authoritative Rules, Responsive Client**:
+   - The server computes validation issues, each unit's legal moves (`unit_options`) and the adjudication preview, and sends them with the `GameState`. The client draws them and applies an order optimistically while the request is in flight.
    - Live WebSocket synchronization connects commanders in the same match room or lobby.
 
 3. **Zero Idle Cloud Spend**:
@@ -47,7 +47,7 @@ flowchart TB
         Validator["validator/ (Legality & Blunder Checks)"]
         Adjudicator["adjudicator/ ('diplomacy' Engine & Simulation)"]
         Storage["storage/ (L1 Store & supabase.py PostgREST)"]
-        Topology["topology/ (76 Provinces, Coasts, Centers)"]
+        Topology["topology/ (map pack provinces, coasts, centers)"]
 
         Main --> Validator
         Main --> Adjudicator
@@ -57,8 +57,8 @@ flowchart TB
     end
 
     subgraph Supabase["SUPABASE (Auth & PostgreSQL)"]
-        SupaAuth["Supabase Auth (Email, Google/Discord OAuth)"]
-        SupaDB["PostgreSQL (profiles, multiplayer_games JSONB, RLS)"]
+        SupaAuth["Supabase Auth (Email, magic link, passkeys, Google/Discord OAuth)"]
+        SupaDB["PostgreSQL (profiles, multiplayer_games and child tables, RLS)"]
     end
 
     Client <-->|"JSON REST /api/* & WebSocket /ws/*"| Main
@@ -82,10 +82,9 @@ User Action (e.g. Move Unit)
 POST /api/order?game_id={id} { order: Order }
              │
              ├──► 1. Update order in GAMES[game_id].orders
-             ├──► 2. Execute validator.validate_orders()
-             ├──► 3. Execute adjudicator.adjudicate_turn(..., is_simulation=True)
-             ├──► 4. Persist to Supabase storage/supabase.py (JSONB upsert into public.multiplayer_games)
-             └──► 5. Return updated GameState
+             ├──► 2. refresh_diagnostics_and_simulation(): validate_orders() + adjudicate_turn() preview
+             ├──► 3. Return the GameState, sanitized for the caller
+             └──► 4. Background: persist_game() to Supabase and broadcast per viewer
              │
              ▼
 App.applyServerState(st)

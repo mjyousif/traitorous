@@ -53,25 +53,25 @@ In 1901, seven Great Powers contest Europe with 22 initial units:
   - *Example*: `FRA A PAR S FRA A BUR -> RUH`. If `GER A RUH -> PAR`, RUH's attack does NOT cut `A PAR`'s support!
   - *Exception*: If `RUH` achieves superior strength and actually **dislodges** `A PAR`, the support is cut upon dislodgement.
 - **Engine Behavior**:
-  - Modeled in the adjudicator during the iterative resolution loop.
+  - Resolved by the `diplomacy` library; a cut support comes back with `cut = true` on its resolution.
 
 ### 5. Maritime Convoys
 - **Convoy Bridges**: Only Armies can be convoyed. Convoys must take place exclusively through `SEA` provinces (not coastal land provinces).
 - **Disruption by Dislodgement**: An attack on a convoying fleet does **not** cut its convoy order, unless the fleet is **dislodged**.
 - **Engine Behavior**:
-  - If any fleet in the BFS convoy chain is marked `dislodged`, the entire convoy route is broken and the army fails to advance (`bounced = true`).
+  - Resolved by the `diplomacy` library: a dislodged convoying fleet breaks the route and the army does not move. Before the turn resolves, the validator warns about a missing or broken chain (`BROKEN_CONVOY`), and `engine/reachability/` works out which convoy routes the map offers.
 
 ### 6. Self-Dislodgement Prohibition
 - **Rule**: A player can never dislodge one of their own units, even if an attack against it is supported with overwhelming force.
 - **Engine Behavior**:
-  - The adjudicator checks ownership of attacker and defender. If they match, `dislodged` is barred from being set to `true`.
+  - Enforced by the `diplomacy` library, so the attacked unit is never reported `dislodged`.
   - The validator flags this scenario with `FRIENDLY_FIRE`.
 
 ### 7. Fall Adjustments & Supply Center Control
 - In `Spring`, movements and dislodgements occur, but supply center ownership remains unchanged.
 - In `Fall`, any unit occupying a supply center at the conclusion of the movement/retreat phase claims ownership for its Great Power.
 - **Engine Behavior**:
-  - `POST /api/adjudicate` checks `if CURRENT_GAME.season == "Fall":` and updates `CURRENT_GAME.ownership` for all occupied supply centers.
+  - `adjudicate_turn` (`engine/adjudicator/resolver.py`) takes supply center owners from the `diplomacy` library (`game.get_centers()`) after every phase, and the library changes them only at the end of a Fall phase.
 
 ### 7a. Territory That Is Not a Supply Center
 - Land provinces that are not supply centers have no rules effect, but the map colours them by who last held them.
