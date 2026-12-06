@@ -28,4 +28,9 @@ export interface UnitMarkerSet {
   HoldBadge: ComponentType<{ count: number }>;
   IssueBadge: ComponentType<{ severity: IssueSeverity }>;
   Banner: ComponentType<{ kind: UnitBannerKind }>;
+  /**
+   * A short tag on an order (Bounced, Cut) in this set's look. Null keeps the order layers'
+   * own red tags.
+   */
+  Tag: ComponentType<{ text: string }> | null;
 }

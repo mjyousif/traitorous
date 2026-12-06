@@ -169,6 +169,7 @@ function Slip({ text }: { text: string }) {
 export const INK_BRASS_MARKERS: UnitMarkerSet = {
   Rings,
   Over,
+  Tag: ({ text }) => <Slip text={text} />,
   disbandingOpacity: 1,
   HoldBadge: ({ count }) => (
     <>

@@ -157,6 +157,44 @@ function GlossBadge({
   );
 }
 
+/** A glossy pill with a white rim and a highlight along its top, sized to its text. */
+function GlossPill({ text, color }: { text: string; color: string }) {
+  const width = Math.round(text.length * 6.2 + 16);
+  return (
+    <>
+      <rect
+        x={-width / 2}
+        y="-8.5"
+        width={width}
+        height="17"
+        rx="8.5"
+        fill={color}
+        stroke="#ffffff"
+        strokeWidth="1.3"
+      />
+      <rect
+        x={-width / 2 + 4}
+        y="-7"
+        width={width - 8}
+        height="6.5"
+        rx="3.25"
+        fill="#ffffff"
+        fillOpacity="0.4"
+      />
+      <text
+        y="3.6"
+        textAnchor="middle"
+        fill="#ffffff"
+        fontSize="9.5"
+        fontWeight="700"
+        fontFamily={SANS}
+      >
+        {text}
+      </text>
+    </>
+  );
+}
+
 export const GLASS_MARKERS: UnitMarkerSet = {
   Rings,
   Over: null,
@@ -189,41 +227,11 @@ export const GLASS_MARKERS: UnitMarkerSet = {
       </text>
     </GlossBadge>
   ),
-  Banner: ({ kind }) => {
-    const disband = kind === 'disband';
-    const width = disband ? 58 : 66;
-    return (
-      <>
-        <rect
-          x={-width / 2}
-          y="-8.5"
-          width={width}
-          height="17"
-          rx="8.5"
-          fill={disband ? '#ef4444' : '#f97316'}
-          stroke="#ffffff"
-          strokeWidth="1.3"
-        />
-        <rect
-          x={-width / 2 + 4}
-          y="-7"
-          width={width - 8}
-          height="6.5"
-          rx="3.25"
-          fill="#ffffff"
-          fillOpacity="0.4"
-        />
-        <text
-          y="3.6"
-          textAnchor="middle"
-          fill="#ffffff"
-          fontSize="9.5"
-          fontWeight="700"
-          fontFamily={SANS}
-        >
-          {disband ? 'Disband' : 'Dislodged'}
-        </text>
-      </>
-    );
-  },
+  Banner: ({ kind }) =>
+    kind === 'disband' ? (
+      <GlossPill text="Disband" color="#ef4444" />
+    ) : (
+      <GlossPill text="Dislodged" color="#f97316" />
+    ),
+  Tag: ({ text }) => <GlossPill text={text} color="#e11d48" />,
 };

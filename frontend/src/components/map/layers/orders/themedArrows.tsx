@@ -1,4 +1,5 @@
 import type { Point } from '../../../../types/mapPack';
+import { UNIT_MARKERS } from '../units/markers';
 
 /**
  * The pieces of order arrows that the themes' own pieces draw differently. Frutiger Aero's
@@ -16,6 +17,11 @@ export function edgeStart(from: Point, to: Point, arrowScale: number): Point {
   return { x: from.x + (dx / dist) * inset, y: from.y + (dy / dist) * inset };
 }
 
+/** Where a line from `from` towards `to` reaches a piece standing at `to`. */
+export function edgeEnd(from: Point, to: Point, arrowScale: number): Point {
+  return edgeStart(to, from, arrowScale);
+}
+
 /** The first point of an `M x,y ...` path. */
 export function pathStart(path: string): Point | null {
   const match = /^M\s*(-?[\d.]+)[ ,](-?[\d.]+)/.exec(path);
@@ -24,7 +30,9 @@ export function pathStart(path: string): Point | null {
 
 /**
  * A move as a glass tube: a white edge, the colour inside it a little clear, and a white
- * glint down its middle, with a glass bead where it leaves the bubble.
+ * glint down its middle, with a glass bead where it leaves the bubble. The head is solid
+ * and drawn last, so no part of the tube shows through it. A `faint` tube is a move that
+ * is only projected (a support for a move nobody has ordered).
  */
 export function GlassTube({
   path,
@@ -33,6 +41,7 @@ export function GlassTube({
   color,
   width,
   dashArray,
+  faint = false,
 }: {
   path: string;
   head: string;
@@ -40,9 +49,10 @@ export function GlassTube({
   color: string;
   width: number;
   dashArray?: string;
+  faint?: boolean;
 }) {
   return (
-    <g data-arrow-look="glass">
+    <g data-arrow-look="glass" opacity={faint ? 0.7 : undefined}>
       <path
         d={path}
         fill="none"
@@ -71,12 +81,6 @@ export function GlassTube({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <polygon
-        points={head}
-        fill={color}
-        fillOpacity="0.72"
-        data-testid="order-arrowhead"
-      />
       <path
         d={path}
         fill="none"
@@ -85,6 +89,14 @@ export function GlassTube({
         strokeWidth={Math.max(1, width * 0.22)}
         strokeDasharray={dashArray}
         strokeLinecap="round"
+      />
+      <polygon
+        points={head}
+        fill={color}
+        stroke="#ffffff"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+        data-testid="order-arrowhead"
       />
       {start && <GlassBead at={start} r={width * 0.5 + 2.4} color={color} />}
     </g>
@@ -115,19 +127,24 @@ export function GlassBead({
   );
 }
 
-/** A support as a chain of small bubbles from `from` to `to`, edged in `color`. */
+/**
+ * A support (or a leg of a convoy) as a chain of small bubbles from `from` to `to`, edged
+ * in `color`.
+ */
 export function BubbleChain({
   from,
   to,
   color,
   r = 2.8,
   spacing = 10,
+  testId = 'support-line',
 }: {
   from: Point;
   to: Point;
   color: string;
   r?: number;
   spacing?: number;
+  testId?: string;
 }) {
   const dist = Math.hypot(to.x - from.x, to.y - from.y);
   const count = Math.max(2, Math.round(dist / spacing) + 1);
@@ -140,7 +157,7 @@ export function BubbleChain({
     });
   }
   return (
-    <g data-testid="support-line" data-arrow-look="glass">
+    <g data-testid={testId} data-arrow-look="glass">
       {beads.map((at) => (
         <GlassBead
           key={`${at.x.toFixed(1)},${at.y.toFixed(1)}`}
@@ -164,4 +181,32 @@ export function themedRingPaint(
     return { strokeDasharray: '0.1 7', strokeLinecap: 'round' };
   }
   return null;
+}
+
+/** A theme's support count on a move: its own hold badge, a little larger. */
+export function ThemedBadge({
+  markers,
+  count,
+}: {
+  markers: 'inkBrass' | 'glass';
+  count: number;
+}) {
+  const { HoldBadge } = UNIT_MARKERS[markers];
+  return (
+    <g transform="scale(1.2)">
+      <HoldBadge count={count} />
+    </g>
+  );
+}
+
+/** A theme's tag on an order, such as Bounced. */
+export function ThemedTag({
+  markers,
+  text,
+}: {
+  markers: 'inkBrass' | 'glass';
+  text: string;
+}) {
+  const { Tag } = UNIT_MARKERS[markers];
+  return Tag ? <Tag text={text} /> : null;
 }

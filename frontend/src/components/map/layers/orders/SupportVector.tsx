@@ -4,7 +4,16 @@ import { computeArrow } from '../../utils/curveGeometry';
 import { useArrowStyle } from './arrowStyle';
 import type { OrderLayerContext } from './orderLayerContext';
 import { PieceRingAt } from './PieceRingAt';
-import { BubbleChain, edgeStart, themedRingPaint } from './themedArrows';
+import {
+  BubbleChain,
+  edgeEnd,
+  edgeStart,
+  GlassTube,
+  pathStart,
+  ThemedBadge,
+  ThemedTag,
+  themedRingPaint,
+} from './themedArrows';
 
 /** A support line to the supported unit, or to the middle of the move it supports, with CUT when a simulation cuts it. */
 export function SupportVector({
@@ -45,6 +54,7 @@ export function SupportVector({
     sandboxMode,
     simulationResult,
     pieceStyle,
+    supportCountByUnitId,
   } = ctx;
   const markers = getPieceStyleSpec(pieceStyle).markers;
   const glass = markers === 'glass';
@@ -99,8 +109,24 @@ export function SupportVector({
     markers === 'standard'
       ? supporterPt
       : edgeStart(supporterPt, targetPoint, arrowScale);
+  // It also stops short of what it supports: at the edge of a holding piece, or at the side
+  // of the move it backs, so it never runs on under a piece or an arrow.
+  const moveWidth =
+    (4.5 +
+      (supportedUnit ? supportCountByUnitId[supportedUnit.id] || 0 : 0) * 1.8) *
+    look.widthScale;
+  const lineEnd =
+    markers === 'standard'
+      ? targetPoint
+      : isSupportHold
+        ? edgeEnd(lineStart, targetPoint, arrowScale)
+        : stopShort(
+            lineStart,
+            targetPoint,
+            projectedMove ? 13 : moveWidth / 2 + 5,
+          );
   const supportPath = look.wobble(
-    `M ${lineStart.x},${lineStart.y} L ${targetPoint.x},${targetPoint.y}`,
+    `M ${lineStart.x},${lineStart.y} L ${lineEnd.x},${lineEnd.y}`,
     unit.id,
   );
   const supportDash = look.supportDasharray ?? '8 5';
@@ -140,20 +166,34 @@ export function SupportVector({
               />
             </>
           )}
-          <path
-            d={projectedPath}
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth={projectedWidth}
-            strokeDasharray={look.supportDasharray ?? '6 5'}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <polygon
-            points={projectedMove.head}
-            fill={strokeColor}
-            data-testid="order-arrowhead"
-          />
+          {glass ? (
+            <GlassTube
+              path={projectedPath}
+              head={projectedMove.head}
+              start={pathStart(projectedMove.path)}
+              color={strokeColor}
+              width={projectedWidth}
+              dashArray="7 6"
+              faint
+            />
+          ) : (
+            <>
+              <path
+                d={projectedPath}
+                fill="none"
+                stroke={strokeColor}
+                strokeWidth={projectedWidth}
+                strokeDasharray={look.supportDasharray ?? '6 5'}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <polygon
+                points={projectedMove.head}
+                fill={strokeColor}
+                data-testid="order-arrowhead"
+              />
+            </>
+          )}
         </g>
       )}
       {showHalo && (
@@ -168,7 +208,7 @@ export function SupportVector({
         />
       )}
       {glass ? (
-        <BubbleChain from={lineStart} to={targetPoint} color={strokeColor} />
+        <BubbleChain from={lineStart} to={lineEnd} color={strokeColor} />
       ) : (
         <path
           d={supportPath}
@@ -180,7 +220,11 @@ export function SupportVector({
           data-testid="support-line"
         />
       )}
-      {projectedMove && drawProjectedMove ? (
+      {projectedMove && drawProjectedMove && markers !== 'standard' ? (
+        <g transform={`translate(${targetPoint.x}, ${targetPoint.y})`}>
+          <ThemedBadge markers={markers} count={projectedSupportCount} />
+        </g>
+      ) : projectedMove && drawProjectedMove ? (
         <g transform={`translate(${targetPoint.x}, ${targetPoint.y})`}>
           <rect
             x="-16"
@@ -218,17 +262,28 @@ export function SupportVector({
             strokeLinecap={ringPaint?.strokeLinecap}
           />
         ) : (
-          <circle
-            cx={targetPoint.x}
-            cy={targetPoint.y}
-            r={8}
-            fill={strokeColor}
-            stroke={strokeColor}
-            strokeWidth="2.8"
-          />
+          markers === 'standard' && (
+            <circle
+              cx={targetPoint.x}
+              cy={targetPoint.y}
+              r={8}
+              fill={strokeColor}
+              stroke={strokeColor}
+              strokeWidth="2.8"
+            />
+          )
         ))
       )}
-      {simActive && simRes?.cut && (
+      {simActive && simRes?.cut && markers !== 'standard' && (
+        <g
+          transform={`translate(${(lineStart.x + lineEnd.x) / 2}, ${
+            (lineStart.y + lineEnd.y) / 2
+          })`}
+        >
+          <ThemedTag markers={markers} text="Cut" />
+        </g>
+      )}
+      {simActive && simRes?.cut && markers === 'standard' && (
         <g
           transform={`translate(${(supporterPt.x + targetPoint.x) / 2}, ${
             (supporterPt.y + targetPoint.y) / 2
@@ -257,4 +312,17 @@ export function SupportVector({
       )}
     </g>
   );
+}
+
+/** The point `gap` short of `to` on the way from `from`. */
+function stopShort(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  gap: number,
+) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const t = Math.max(0, (dist - gap) / dist);
+  return { x: from.x + dx * t, y: from.y + dy * t };
 }

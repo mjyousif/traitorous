@@ -5,10 +5,9 @@ import {
   computeArrow,
   resolveMoveTargetPoint,
 } from '../../utils/curveGeometry';
-import { UNIT_MARKERS } from '../units/markers';
 import { useArrowStyle } from './arrowStyle';
 import type { OrderLayerContext } from './orderLayerContext';
-import { GlassTube, pathStart } from './themedArrows';
+import { GlassTube, pathStart, ThemedBadge, ThemedTag } from './themedArrows';
 
 /**
  * A move or retreat arrow, thicker for each support it receives, coloured by its issues or simulated
@@ -194,7 +193,13 @@ export function MoveArrow({
         </g>
       )}
 
-      {simActive && simRes && simRes.bounced && (
+      {simActive && simRes && simRes.bounced && markers !== 'standard' && (
+        <g transform={`translate(${mid.x}, ${mid.y - 16})`}>
+          <ThemedTag markers={markers} text="Bounced" />
+        </g>
+      )}
+
+      {simActive && simRes && simRes.bounced && markers === 'standard' && (
         <g transform={`translate(${mid.x}, ${mid.y - 16})`}>
           <rect
             x="-36"
@@ -243,22 +248,6 @@ export function MoveArrow({
           />
         </g>
       )}
-    </g>
-  );
-}
-
-/** A theme's support count on a move: its own hold badge, a little larger. */
-function ThemedBadge({
-  markers,
-  count,
-}: {
-  markers: 'inkBrass' | 'glass';
-  count: number;
-}) {
-  const { HoldBadge } = UNIT_MARKERS[markers];
-  return (
-    <g transform="scale(1.2)">
-      <HoldBadge count={count} />
     </g>
   );
 }

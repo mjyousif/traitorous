@@ -57,6 +57,7 @@ function Rings({
 export const STANDARD_MARKERS: UnitMarkerSet = {
   Rings,
   Over: null,
+  Tag: null,
   disbandingOpacity: 1,
   HoldBadge: ({ count }) => (
     <>

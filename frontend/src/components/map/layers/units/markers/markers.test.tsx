@@ -64,3 +64,14 @@ describe('UNIT_MARKERS', () => {
     expect(ink.querySelectorAll('polygon')).toHaveLength(2);
   });
 });
+
+describe('order tags', () => {
+  it('leaves the standard tags to the order layers and themes its own', () => {
+    expect(UNIT_MARKERS.standard.Tag).toBeNull();
+    for (const set of ['inkBrass', 'glass'] as const) {
+      const Tag = UNIT_MARKERS[set].Tag;
+      expect(Tag).not.toBeNull();
+      if (Tag) expect(draw(<Tag text="Bounced" />).textContent).toBe('Bounced');
+    }
+  });
+});
