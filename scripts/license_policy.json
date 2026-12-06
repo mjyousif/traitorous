@@ -37,6 +37,10 @@
       "pyreadline3": {
         "license": "BSD-3-Clause",
         "reason": "Metadata only says 'BSD'; LICENSE.md is the 3-clause BSD text. Windows only, not in the image."
+      },
+      "uvloop": {
+        "license": "MIT OR Apache-2.0",
+        "reason": "Metadata's License field is free text ('MIT License'); the classifiers and the LICENSE-MIT and LICENSE-APACHE files show it is dual-licensed. Not installed on Windows, so only Linux CI and the image check it."
       }
     },
     "npm": {}
