@@ -379,8 +379,10 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | `game_over` | Game Over modal at 18+ supply centers, inspecting the final board, and reopening it from the top-bar winner pill | `artifacts/e2e/game_over/` |
 | `top_bar_menu` | Top-bar Game Settings (Solo Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out) | `artifacts/e2e/top_bar_menu/` |
 | `sidebar_reveal` | Opening each collapsed sidebar, paused partway through the width transition: the panel already has its final layout and is only partly revealed | `artifacts/e2e/sidebar_reveal/` |
-| `collapsible_sidebar` | Collapsible tools-sidebar sections (Command Nation, Hypothetical Mode) and the Administrator modes inside Game Settings | `artifacts/e2e/collapsible_sidebar/` |
+| `collapsible_sidebar` | The streamlined tools sidebar in a Solo Sandbox (Command Nation shown, no Hypothetical toggle or admin section) and the Administrator modes inside Game Settings | `artifacts/e2e/collapsible_sidebar/` |
 | `foreign_support` | Supporting a foreign unit shows an INFO diagnostic that leaks none of that power's orders | `artifacts/e2e/foreign_support_leak_fix/` |
+
+CI runs the whole suite (`e2e_runner.py run --all` with bundled Chromium) as the `E2E Tests (Playwright)` job and uploads `artifacts/e2e/` when it fails.
 
 Each scenario exports a `summary.json` containing the execution status (`PASSED`/`FAILED`), step-by-step screenshot paths, and any browser console or uncaught page runtime errors.
 
