@@ -37,7 +37,7 @@ from api import (
     users,
     websocket,
 )
-from engine.order_utils import resolve_static_path
+from api.static_paths import resolve_static_path
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware

@@ -17,7 +17,6 @@ from domain.studio import (
     StudioMapListResponse,
     StudioPublishResponse,
 )
-from engine.map_validator import validate_map_pack
 from engine.topology.registry import invalidate_topology
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.routing import APIRoute
@@ -30,6 +29,7 @@ from security.map_assets import (
     validate_svg_fragment,
 )
 from security.passcode import client_address
+from services.map_validator import validate_map_pack
 from storage.map_store import (
     InvalidMapAssetError,
     MapNotFoundError,

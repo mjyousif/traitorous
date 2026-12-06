@@ -29,7 +29,6 @@ from engine.order_utils import (
 )
 from engine.phase_timer import start_phase_clock
 from engine.topology.registry import get_topology
-from engine.turn_service import publish_game_state, timer_players
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from scenarios.presets import SCENARIO_IDS, build_scenario, build_scenario_history
 from security.auth import AuthUser, get_current_user, is_insecure_dev_auth_allowed
@@ -42,6 +41,7 @@ from security.secrecy import (
     viewer_power_for,
     with_sanitized_admin_log,
 )
+from services.turn_service import publish_game_state, timer_players
 from storage import supabase
 from storage.phases import (
     ensure_history_loaded,

@@ -4,7 +4,6 @@ import asyncio
 import logging
 
 from domain.board import PowerId, validate_power_id
-from engine import turn_service
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
@@ -17,6 +16,7 @@ from security.secrecy import (
     viewer_ack_ids,
     viewer_power_for,
 )
+from services import turn_service
 from storage import supabase
 from storage.store import (
     GAME_SUMMARIES,

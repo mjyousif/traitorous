@@ -2,7 +2,7 @@
 
 import asyncio
 
-from engine.turn_service import execute_adjudication
+from services.turn_service import execute_adjudication
 from storage.store import GAME_SUMMARIES, GAMES
 from tests.integration.api.helpers import _put_game_one_center_from_a_solo
 from tests.integration.storage.helpers import (

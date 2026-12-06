@@ -107,7 +107,7 @@ def test_loading_a_private_match_without_the_passcode_uses_no_try():
 
 
 def test_a_refused_viewer_cannot_tick_the_clock(monkeypatch):
-    import engine.turn_service as turn_service
+    import services.turn_service as turn_service
 
     gid = secret_plan_match(private=True)
     ticked: list[str] = []

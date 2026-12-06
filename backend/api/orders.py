@@ -9,20 +9,22 @@ from engine.order_utils import (
     create_default_orders,
     normalize_unit_order,
     refresh_diagnostics_and_simulation,
-    reject_if_game_over,
-    reject_if_surrendered,
-    reject_stale_turn,
-    validate_build_slot,
-    validate_order_references,
 )
 from engine.topology.registry import get_topology
-from engine.turn_service import publish_game_state
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from security.auth import AuthUser, get_current_user
 from security.secrecy import (
     sanitize_game_state_for_viewer,
     verify_power_authorization,
 )
+from services.order_guards import (
+    reject_if_game_over,
+    reject_if_surrendered,
+    reject_stale_turn,
+    validate_build_slot,
+    validate_order_references,
+)
+from services.turn_service import publish_game_state
 from storage.store import (
     is_multiplayer_match,
     resolve_game,

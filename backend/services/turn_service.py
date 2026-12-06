@@ -10,9 +10,7 @@ from engine.adjudicator.resolver import adjudicate_turn
 from engine.adjudicator.territory import supply_center_owners
 from engine.order_utils import (
     create_default_orders,
-    everyone_is_ready,
     refresh_diagnostics_and_simulation,
-    reject_if_game_over,
     turn_label,
 )
 from engine.phase_timer import (
@@ -23,6 +21,8 @@ from engine.phase_timer import (
 )
 from engine.topology.registry import get_topology
 from fastapi import BackgroundTasks
+from services.order_guards import reject_if_game_over
+from services.readiness import everyone_is_ready
 from storage import store
 from storage.completed_stats import record_completion
 from storage.phases import append_resolved_phase
