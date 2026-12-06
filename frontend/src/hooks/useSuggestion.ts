@@ -29,12 +29,41 @@ export function finishedOrders(orders: Record<string, Order>): Order[] {
   return Object.values(orders).filter((order) => !isOrderIncomplete(order));
 }
 
+function sameOrder(a: Order, b: Order): boolean {
+  return (
+    a.unit_id === b.unit_id &&
+    a.power === b.power &&
+    a.unit_type === b.unit_type &&
+    a.origin === b.origin &&
+    (a.origin_coast ?? null) === (b.origin_coast ?? null) &&
+    a.order_type === b.order_type &&
+    (a.target ?? null) === (b.target ?? null) &&
+    (a.target_coast ?? null) === (b.target_coast ?? null) &&
+    (a.aux_unit_origin ?? null) === (b.aux_unit_origin ?? null) &&
+    Boolean(a.via_convoy) === Boolean(b.via_convoy)
+  );
+}
+
+function areOrdersEqual(
+  a: Record<string, Order>,
+  b: Record<string, Order>,
+): boolean {
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every((k) => k in b && sameOrder(a[k], b[k]));
+}
+
 /** The suggestion on the map, as the game screen draws it. */
 export interface SuggestionBoard {
   /** `opening`: a Spring 1901 opening from the order panel, looked at like a received one. */
   mode: 'draft' | 'view' | 'opening';
-  /** Said after "Viewing", e.g. "your suggestion to Germany". */
+  /** Said after "Viewing" or "Writing", e.g. "your suggestion to Germany". */
   label: string;
+  /** Draft only: "Viewing" while unmodified from a received/sent message, "Writing" once edited. */
+  draftHeaderPrefix?: 'Viewing' | 'Writing';
+  /** Draft only: false when loaded from a message with no edits yet. */
+  hasDraftChanges?: boolean;
   /** Every unit's order as the map should hold it: the suggestion's, and a plain hold otherwise. */
   orders: Record<string, Order>;
   map: SuggestionMapMode;
@@ -42,6 +71,8 @@ export interface SuggestionBoard {
   count: number;
   /** The orders in it for the player's own units, which they could take. */
   mine: Order[];
+  /** Draft only: the staged orders in staging order, including incomplete ones. */
+  draftOrders: Order[];
   /** Draft only: gives a unit of the thread its suggested order. */
   stage: (order: Order) => void;
 }
@@ -161,7 +192,7 @@ export function useSuggestionBoard({
       }
     }
     if (draft) {
-      const label =
+      const writeLabel =
         draft.members.length === 0
           ? draft.anonymous
             ? 'your anonymous public suggestion'
@@ -169,13 +200,30 @@ export function useSuggestionBoard({
           : draft.anonymous
             ? `your anonymous suggestion to ${formatPowerList(draft.members)}`
             : `your suggestion to ${formatPowerList(draft.members)}`;
+      const unmodifiedSource = Boolean(
+        draft.sourceMessageId &&
+          draft.initialOrders &&
+          areOrdersEqual(draft.orders, draft.initialOrders),
+      );
+      const sourceSender = draft.sourceSender ?? null;
+      const viewLabel =
+        sourceSender === null
+          ? 'anonymous suggestion'
+          : sourceSender === power
+            ? 'your suggestion'
+            : `${powerShortName(sourceSender)}'s suggestion`;
       return {
         mode: 'draft' as const,
-        label,
+        label: unmodifiedSource ? viewLabel : writeLabel,
+        draftHeaderPrefix: unmodifiedSource ? 'Viewing' : 'Writing',
+        hasDraftChanges: !unmodifiedSource,
         orders,
         map: { editablePowers: members, unitIds },
         count: unitIds.size,
         mine,
+        draftOrders: Object.values(draft.orders).filter((o) =>
+          unitIds.has(o.unit_id),
+        ),
         stage: (order: Order) => {
           if (!members.includes(order.power)) return;
           if (
@@ -198,6 +246,7 @@ export function useSuggestionBoard({
         map: { editablePowers: null, unitIds },
         count: unitIds.size,
         mine,
+        draftOrders: [],
         stage: () => {},
       };
     }
@@ -214,6 +263,7 @@ export function useSuggestionBoard({
       map: { editablePowers: null, unitIds },
       count: unitIds.size,
       mine,
+      draftOrders: [],
       stage: () => {},
     };
   }, [active, power, draft, viewing, opening, units, phase, builds]);

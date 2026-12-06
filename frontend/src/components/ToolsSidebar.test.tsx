@@ -90,7 +90,7 @@ describe('ToolsSidebar panel', () => {
     expect(screen.getByTestId('standings-moves-selected')).toBeInTheDocument();
     expect(screen.getByTitle('Civil Disorder')).toBeInTheDocument();
     expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
-    expect(screen.getByText('2 foreign moves plotted')).toBeInTheDocument();
+    expect(screen.queryByText(/foreign moves plotted/)).toBeNull();
     expect(screen.queryByText('Plan All 7')).toBeNull();
   });
 
@@ -172,10 +172,6 @@ describe('ToolsSidebar wiring', () => {
         'onChangeShowAllMoves',
         () => screen.getByTestId('standings-moves-selected'),
       ],
-      [
-        'onClearForeignPreMoves',
-        () => screen.getByTitle('Discard all foreign pre-moves'),
-      ],
     ];
     for (const [name, find] of buttons) {
       const s = spies();
@@ -229,9 +225,11 @@ describe('ToolsSidebar wiring', () => {
     );
   });
 
-  it('hides the hypothetical eye button and omits Reset 1901 / Save Sandbox buttons', () => {
+  it('does not render the hypothetical eye button in the left sidebar and omits Reset 1901 / Save Sandbox buttons', () => {
     const { rerender } = render(
-      <ToolsSidebar {...props({ isMultiplayer: true })} />,
+      <ToolsSidebar
+        {...props({ isMultiplayer: true, onToggleSandboxMode: vi.fn() })}
+      />,
     );
     expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
     expect(screen.queryByTestId('standings-moves-all')).toBeNull();
@@ -245,6 +243,7 @@ describe('ToolsSidebar wiring', () => {
         })}
       />,
     );
+    expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
     expect(screen.getByTestId('standings-moves-all')).toBeInTheDocument();
     expect(screen.queryByTestId('btn-reset-scenario')).toBeNull();
     expect(screen.queryByTestId('btn-save-sandbox')).toBeNull();

@@ -54,7 +54,6 @@ function props(over: Partial<AppHeaderProps> = {}): AppHeaderProps {
     openAuthPrompt: vi.fn(),
     handleSignOut: vi.fn(),
     handleBackToLobby: vi.fn(),
-    handleEnterSoloSandbox: vi.fn(),
     toolsDrawerOpen: false,
     setToolsDrawerOpen: vi.fn(),
     toolsToggleRef: { current: null },
@@ -83,7 +82,6 @@ describe('AppHeader: the top bar', () => {
     expect(h.matchSummary).toBe(MATCH);
     expect(h.playerPower).toBe('FRANCE');
     expect(h.onBackToLobby).toBe(p.handleBackToLobby);
-    expect(h.onEnterSoloSandbox).toBe(p.handleEnterSoloSandbox);
     expect(h.activeGameId).toBe('mp_1');
     expect(h.myGames).toEqual([]);
     expect(h.onOpenDisplaySettings).toBe(p.onOpenDisplaySettings);
@@ -97,7 +95,6 @@ describe('AppHeader: the top bar', () => {
     const onResetSandbox = vi.fn();
     const onDeleteSandbox = vi.fn();
     const onReturnToPreviousGame = vi.fn();
-    const onSwitchToSoloSandbox = vi.fn();
     const onSelectGame = vi.fn();
     const onSelectHistoryTurn = vi.fn();
     const onStepHistoryTurn = vi.fn();
@@ -119,7 +116,6 @@ describe('AppHeader: the top bar', () => {
       onResetSandbox,
       onDeleteSandbox,
       onReturnToPreviousGame,
-      onSwitchToSoloSandbox,
       onSelectGame,
       historyEntries,
       historyViewIndex: 0,
@@ -140,7 +136,6 @@ describe('AppHeader: the top bar', () => {
     expect(c.onResetSandbox).toBe(onResetSandbox);
     expect(c.onDeleteSandbox).toBe(onDeleteSandbox);
     expect(c.onReturnToPreviousGame).toBe(onReturnToPreviousGame);
-    expect(c.onSwitchToSoloSandbox).toBe(onSwitchToSoloSandbox);
     expect(c.onSelectGame).toBe(onSelectGame);
     expect(c.historyEntries).toBe(historyEntries);
     expect(c.historyViewIndex).toBe(0);

@@ -1,7 +1,6 @@
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import { apiFetch } from '../lib/api';
 import { DEFAULT_GAME_ID } from '../utils/gameIds';
-import { writeStoredSoloSandboxId } from '../utils/soloSandboxStorage';
 
 export async function confirmAndDeleteLocalSandbox(opts: {
   activeGameId: string;
@@ -21,7 +20,6 @@ export async function confirmAndDeleteLocalSandbox(opts: {
     opts.event,
   );
   if (!ok) return false;
-  writeStoredSoloSandboxId(null);
   if (
     opts.activeGameId &&
     !opts.activeGameId.startsWith('local_') &&

@@ -22,6 +22,7 @@ import type { SheetSnap } from '../../utils/sheetHelpers';
 import type { DirectEditMapHandlers } from '../GameMap';
 import type { AdminTurnClockSettings } from './AdminTurnClockSidebar';
 import type { HistoryHighlightFocus } from './HistoryTurnPanel';
+import type { SuggestionDraftSidebarData } from './SuggestionDraftSidebar';
 
 export interface MacroSidebarProps {
   provinces: Record<string, ProvinceInfo>;
@@ -50,6 +51,7 @@ export interface MacroSidebarProps {
   adminOverrideActive?: boolean;
   onSelectPower?: (power: Power) => void;
   onToggleSandboxMode?: () => void;
+  togglingSandbox?: boolean;
   onSelectUnit: (unitId: string | null) => void;
   onHoverUnit: (unitId: string | null) => void;
   onHighlightProvinces: (provinces: string[]) => void;
@@ -108,6 +110,8 @@ export interface MacroSidebarProps {
   directEdit?: DirectEditMapHandlers;
   /** Repurposes the right sidebar into the Turn and Clock Settings panel. */
   turnClockSettings?: AdminTurnClockSettings;
+  /** Repurposes the right sidebar into the Press suggestion draft panel while writing one. */
+  suggestionDraft?: SuggestionDraftSidebarData;
   /** Phone sheet only: opens the full-width Press sheet from the peek bar. */
   onOpenPress?: () => void;
   /** Ref for the phone Press button so closing the Press sheet restores focus to it. */

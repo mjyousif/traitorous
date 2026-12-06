@@ -1,7 +1,7 @@
-import { type CSSProperties, useRef, useState } from 'react';
-import { usePressSync } from '../hooks/usePress';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { sendPress, usePressSync } from '../hooks/usePress';
 import { useSidebarSelection } from '../hooks/useSidebarSelection';
-import { useSuggestionBoard } from '../hooks/useSuggestion';
+import { finishedOrders, useSuggestionBoard } from '../hooks/useSuggestion';
 import { suggestionStore } from '../lib/suggestionStore';
 import type { Power, ValidationIssue } from '../types/diplomacy';
 import { supplyCenterOwners } from '../utils/powerHelpers';
@@ -157,6 +157,18 @@ export function GameWorkspace({
   });
   const suggestionView =
     suggestion?.mode !== undefined && suggestion.mode !== 'draft';
+  const prevSuggestionModeRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const mode = suggestion?.mode;
+    if (
+      mode === 'draft' &&
+      prevSuggestionModeRef.current !== 'draft' &&
+      rightSidebarCollapsed
+    ) {
+      setRightSidebarCollapsed(false);
+    }
+    prevSuggestionModeRef.current = mode;
+  }, [suggestion?.mode, rightSidebarCollapsed, setRightSidebarCollapsed]);
   const readOnly = viewingHistory || suggestionView || Boolean(spectator);
   const boardOwnership =
     historyTurn?.phase === 'Admin' && historyTurn.resolution?.new_ownership
@@ -313,7 +325,7 @@ export function GameWorkspace({
         onClearSimulationOverlay={() => setShowSimulationOverlay(false)}
         onAdjudicateTurn={handleAdjudicateTurn}
         overlay={
-          suggestion && !viewingHistory ? (
+          suggestion && suggestion.mode !== 'draft' && !viewingHistory ? (
             <SuggestionPill
               suggestion={suggestion}
               onClose={suggestionStore.clear}
@@ -349,13 +361,54 @@ export function GameWorkspace({
           historyLabel={
             viewedEntry
               ? turnLabel(viewedEntry)
-              : suggestion?.mode === 'opening'
-                ? null
-                : (suggestion?.label ?? null)
+              : suggestion?.mode === 'view'
+                ? suggestion.label
+                : null
           }
           historyIsAdmin={viewedEntry?.phase === 'Admin'}
           onReturnToLive={
             viewedEntry ? turnHistory.goLive : suggestionStore.clear
+          }
+          suggestionDraft={
+            suggestion?.mode === 'draft' && !viewingHistory
+              ? {
+                  label: suggestion.label,
+                  headerPrefix: suggestion.draftHeaderPrefix,
+                  hasChanges: suggestion.hasDraftChanges,
+                  editablePowers: suggestion.map.editablePowers ?? [],
+                  orders: suggestion.draftOrders,
+                  boardOrders: suggestion.orders,
+                  onStageOrder: suggestion.stage,
+                  onRemoveOrder: suggestionStore.removeOrder,
+                  onDiscard: suggestionStore.clear,
+                  onSend:
+                    pressGameId && lockedPower
+                      ? async () => {
+                          const currentDraft = suggestionStore.getState().draft;
+                          if (!currentDraft) return;
+                          const sendable = finishedOrders(currentDraft.orders);
+                          if (
+                            sendable.length === 0 ||
+                            sendable.length <
+                              Object.keys(currentDraft.orders).length
+                          ) {
+                            return;
+                          }
+                          await sendPress(pressGameId, {
+                            power: lockedPower,
+                            recipients: currentDraft.members,
+                            anonymous: Boolean(currentDraft.anonymous),
+                            body: '',
+                            orders: sendable,
+                            ...(currentDraft.sourceMessageId
+                              ? { reply_to_id: currentDraft.sourceMessageId }
+                              : {}),
+                          });
+                          suggestionStore.clear();
+                        }
+                      : undefined,
+                }
+              : undefined
           }
           provinces={provinces}
           units={gameState.units}
@@ -365,6 +418,8 @@ export function GameWorkspace({
           finalizedPowers={gameState.finalized_powers}
           surrenderedPowers={gameState.surrendered_powers}
           sandboxMode={sandboxMode}
+          togglingSandbox={togglingSandbox}
+          onToggleSandboxMode={spectator ? undefined : handleToggleSandboxMode}
           selectedUnitId={selectedUnitId}
           hoveredUnitId={hoveredUnitId}
           issues={gameState.issues}
@@ -396,6 +451,7 @@ export function GameWorkspace({
           onFinalizeClick={() => handleFinalizeClick(false)}
           onUnfinalizeClick={handleUnfinalizeClick}
           onAdjudicateTurn={handleAdjudicateTurn}
+          onSaveSandboxClick={handleOpenSaveSandboxModal}
           orderPending={orderPending}
         />
       </OrderButtonsContext.Provider>

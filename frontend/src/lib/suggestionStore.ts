@@ -12,6 +12,12 @@ export interface SuggestionDraft {
   turn: string;
   /** True for an anonymous one-to-one backchannel, where only recipient units may be staged. */
   anonymous?: boolean;
+  /** Set when started from a received/sent press message via "Show on map". */
+  sourceMessageId?: string;
+  /** The sender of `sourceMessageId`, used for the initial "Viewing [country]'s suggestion" label. */
+  sourceSender?: Power | null;
+  /** Baseline orders from `sourceMessageId` so we know when the user has made changes. */
+  initialOrders?: Record<string, Order>;
   /** The suggested orders, by unit id. */
   orders: Record<string, Order>;
 }
@@ -73,14 +79,32 @@ export const suggestionStore = {
     return state;
   },
 
-  /** Starts writing a suggestion to a thread. It starts empty. */
-  startDraft(members: Power[], turn: string, anonymous = false): void {
+  /** Starts writing a suggestion to a thread, optionally pre-populated from a message. */
+  startDraft(
+    members: Power[],
+    turn: string,
+    anonymous = false,
+    initialOrders: Order[] = [],
+    sourceMessageId?: string,
+    sourceSender?: Power | null,
+  ): void {
+    const orders: Record<string, Order> = {};
+    for (const order of initialOrders) {
+      orders[order.unit_id] = { ...order, is_explicit: true };
+    }
     set({
       draft: {
         members: [...members],
         turn,
-        orders: {},
+        orders,
         ...(anonymous ? { anonymous: true } : {}),
+        ...(sourceMessageId
+          ? {
+              sourceMessageId,
+              sourceSender: sourceSender ?? null,
+              initialOrders: { ...orders },
+            }
+          : {}),
       },
       viewing: null,
       opening: null,

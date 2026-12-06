@@ -512,7 +512,7 @@ describe('MacroSidebar sheet', () => {
       screen.queryByTestId('sheet-power-switcher-popover'),
     ).not.toBeInTheDocument();
 
-    // Hypothetical mode in multiplayer still allows switching powers...
+    // Hypothetical mode in multiplayer repurposes the sheet into Hypothetical Mode (no power switcher needed)...
     rerender(
       <MacroSidebar
         {...baseProps()}
@@ -523,8 +523,15 @@ describe('MacroSidebar sheet', () => {
       />,
     );
     expect(
-      screen.getByTestId('sheet-power-switcher-trigger'),
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === 'SPAN' &&
+          el.textContent === 'Testing Spring 1901 Movement',
+      ),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('sheet-power-switcher-trigger'),
+    ).not.toBeInTheDocument();
 
     // ...whereas live non-hypothetical multiplayer hides it.
     rerender(

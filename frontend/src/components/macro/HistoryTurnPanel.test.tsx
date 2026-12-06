@@ -672,4 +672,19 @@ describe('HistoryTurnPanel', () => {
         .map((el) => el.getAttribute('data-power')),
     ).toEqual(['ENGLAND', 'GERMANY']);
   });
+
+  it('marks history-lock-bar as hypothetical when viewing a hypothetical past turn', () => {
+    render(
+      <HistoryTurnPanel
+        variant="panel"
+        historyTurn={{ ...MOVEMENT_TURN, hypothetical: true }}
+        historyLabel="Fall 1903 Movement"
+        provinces={PROVINCES}
+      />,
+    );
+    expect(screen.getByTestId('history-lock-bar')).toHaveAttribute(
+      'data-hypothetical',
+      'true',
+    );
+  });
 });

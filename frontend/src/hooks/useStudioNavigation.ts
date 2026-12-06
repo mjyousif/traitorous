@@ -8,7 +8,6 @@ import type {
   ProvinceInfo,
 } from '../types/diplomacy';
 import { initialStudioMapId } from '../utils/gameRoute';
-import { writeStoredSoloSandboxId } from '../utils/soloSandboxStorage';
 import type { ViewMode } from '../utils/viewMode';
 
 export interface StudioNavigationOptions {
@@ -84,9 +83,6 @@ export function useStudioNavigation({
       const data = await res.json();
       await activateMapPack(mapId);
       boardRequestSeq.current++;
-      if (data.summary?.is_draft) {
-        writeStoredSoloSandboxId(data.state.game_id);
-      }
       setActiveGameId(data.state.game_id);
       setActiveGameSummary(data.summary);
       applyServerState(data.state);

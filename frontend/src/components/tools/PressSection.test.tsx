@@ -485,13 +485,17 @@ describe('PressSection: move suggestions', () => {
     });
     // The phone closes its drawer to show the map.
     expect(onProvincePicked).toHaveBeenCalled();
-    expect(screen.getByTestId('press-suggestion-draft')).toBeInTheDocument();
+    // The draft lives in the right sidebar, not below the chat window.
+    expect(screen.queryByTestId('press-suggestion-draft')).toBeNull();
+    expect(screen.getByTestId('press-suggest')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
     // The mask is put away: a suggestion is always signed.
     expect(screen.queryByTestId('press-anonymous')).toBeNull();
     expect(screen.getByTestId('press-send')).toBeDisabled();
 
     act(() => suggestionStore.stageOrder(order));
-    expect(screen.getAllByTestId('suggested-order')).toHaveLength(1);
     await userEvent.click(screen.getByTestId('press-send'));
     expect(lastPost().body).toEqual({
       power: 'FRANCE',
@@ -511,11 +515,7 @@ describe('PressSection: move suggestions', () => {
     act(() => suggestionStore.stageOrder({ ...order, target: null }));
     await userEvent.type(screen.getByTestId('press-input'), 'Hello');
     expect(screen.getByTestId('press-send')).toBeDisabled();
-    await userEvent.click(
-      within(screen.getByTestId('press-suggestion-draft')).getByRole('button', {
-        name: /^Remove/,
-      }),
-    );
+    act(() => suggestionStore.removeOrder('GER_A_MUN'));
     expect(screen.getByTestId('press-send')).toBeEnabled();
   });
 
@@ -660,5 +660,38 @@ describe('PressSection while watching', () => {
     expect(screen.queryByTestId('suggestion-use')).toBeNull();
     await userEvent.click(screen.getByTestId('suggestion-show'));
     expect(suggestionStore.getState().viewing).toEqual(publicSuggestion);
+  });
+
+  it('shows a clickable reply connector on counter-suggestions in chat', async () => {
+    const origOrder = {
+      unit_id: 'GER_A_MUN',
+      power: 'GERMANY' as Power,
+      unit_type: 'A' as const,
+      origin: 'MUN',
+      order_type: 'MOVE' as const,
+      target: 'BUR',
+      via_convoy: false,
+      is_explicit: true,
+    };
+    const origMsg = msg(1, 'GERMANY', '', ['FRANCE'], {
+      orders: [origOrder],
+    });
+    const counterMsg = msg(2, 'FRANCE', '', ['GERMANY'], {
+      orders: [{ ...origOrder, target: 'RUH' }],
+      reply_to_id: origMsg.id,
+    });
+
+    render(<PressSection {...base()} />);
+    fill([origMsg, counterMsg]);
+    await tick('GERMANY');
+
+    const replyLink = screen.getByTestId('press-reply-link');
+    expect(replyLink).toHaveTextContent(
+      "Counter-suggestion to Germany's orders",
+    );
+
+    await userEvent.click(replyLink);
+    const articles = screen.getAllByTestId('press-message');
+    expect(articles[0]).toHaveAttribute('data-reply-highlight', 'true');
   });
 });

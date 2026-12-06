@@ -7,10 +7,10 @@ from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from security.auth import AuthUser, get_current_user
 from security.passcode import client_address
-from security.secrecy import require_view_access
+from security.secrecy import require_own_seat, require_view_access
 from storage.completed_stats import campaign_stats
 from storage.phases import get_phase_snapshot, list_phase_entries
-from storage.store import is_private_sandbox, resolve_game
+from storage.store import PRIVATE_SANDBOXES, is_private_sandbox, resolve_game
 
 router = APIRouter(tags=["Turn History"])
 
@@ -20,10 +20,16 @@ async def _resolve_accessible_game(
     current_user: AuthUser | None,
     passcode: str | None,
     client: str,
+    *,
+    allow_private_sandbox_owner: bool = False,
 ) -> GameState:
-    """Resolve the current game after verifying view access; reject private sandboxes."""
+    """Resolve the current game after verifying view access."""
     if is_private_sandbox(game_id):
-        raise HTTPException(status_code=404, detail="A private sandbox has no shared history.")
+        if not allow_private_sandbox_owner or game_id not in PRIVATE_SANDBOXES:
+            raise HTTPException(status_code=404, detail="A private sandbox has no shared history.")
+        match_id, seat_power = PRIVATE_SANDBOXES[game_id]
+        require_own_seat(match_id, seat_power, current_user)
+        return await resolve_game(game_id)
     game = await resolve_game(game_id)
     require_view_access(game.game_id, current_user, passcode, client=client)
     return game
@@ -42,7 +48,11 @@ async def list_turn_history(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await _resolve_accessible_game(
-        game_id, current_user, x_passcode, client_address(request)
+        game_id,
+        current_user,
+        x_passcode,
+        client_address(request),
+        allow_private_sandbox_owner=True,
     )
     return await list_phase_entries(game.game_id)
 
@@ -63,7 +73,10 @@ async def get_campaign_stats(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await _resolve_accessible_game(
-        game_id, current_user, x_passcode, client_address(request)
+        game_id,
+        current_user,
+        x_passcode,
+        client_address(request),
     )
     return await campaign_stats(game)
 
@@ -82,7 +95,11 @@ async def get_turn_record(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await _resolve_accessible_game(
-        game_id, current_user, x_passcode, client_address(request)
+        game_id,
+        current_user,
+        x_passcode,
+        client_address(request),
+        allow_private_sandbox_owner=True,
     )
     snap = await get_phase_snapshot(game.game_id, index)
     if snap is None:

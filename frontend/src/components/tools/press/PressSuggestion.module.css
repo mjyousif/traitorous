@@ -1,38 +1,35 @@
 @layer components {
-  /* Move suggestions in press: the card under a message, and the draft above the composer. */
-  .card,
-  .draft {
+  /* Move suggestions in press: compact summary card under a message. */
+  .card {
     display: flex;
     flex-direction: column;
     gap: 4px;
     margin-top: 4px;
-    padding: 5px 6px;
+    padding: 6px 8px;
     border: 1px solid var(--legacy-border-5b4a1e);
     border-radius: 5px;
     background: color-mix(in srgb, var(--amber-deep) 10%, transparent);
   }
 
-  .draft {
-    margin-top: 0;
-  }
-
-  .card-title,
-  .draft-title {
+  .card-row {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
+  }
+
+  .card-icon {
+    flex-shrink: 0;
     color: var(--gold-soft);
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 
-  .draft-title span {
+  .card-summary {
     flex: 1;
+    min-width: 0;
+    color: var(--text-primary);
+    font-size: 0.72rem;
+    line-height: 1.35;
   }
 
-  .draft-hint,
   .card-stale {
     margin: 0;
     color: var(--text-muted);
@@ -40,96 +37,23 @@
     line-height: 1.35;
   }
 
-  .card-error {
-    margin: 0;
-    color: var(--danger-text);
-    font-size: 0.66rem;
-  }
-
-  .order-groups {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .order-group-name {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    color: var(--text-secondary);
-    font-size: 0.64rem;
-    font-weight: 700;
-  }
-
-  .order-lines {
-    margin: 1px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .order-line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 1px 0 1px 8px;
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    line-height: 1.45;
-  }
-
-  .order-line[data-incomplete="true"] {
-    color: var(--amber-text);
-  }
-
-  .remove-btn {
+  .card-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 18px;
-    height: 18px;
-    flex: none;
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-xs);
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-  }
-
-  .remove-btn:hover,
-  .remove-btn:focus-visible {
-    background: color-mix(in srgb, var(--danger-light) 20%, transparent);
-    color: var(--danger-text-soft);
-    outline: none;
-  }
-
-  .card-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-
-  .card-btn,
-  .discard-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    padding: 2px 8px;
+    flex-shrink: 0;
+    padding: 3px 10px;
     border: 1px solid var(--legacy-border-7c5a16);
     border-radius: 5px;
     background: var(--surface-panel);
     color: var(--gold-text);
     font: inherit;
-    font-size: 0.66rem;
+    font-size: 0.68rem;
     font-weight: 700;
     cursor: pointer;
   }
 
-  .card-btn:hover:not(:disabled),
-  .discard-btn:hover {
+  .card-btn:hover:not(:disabled) {
     border-color: var(--amber-hover);
     color: var(--legacy-ink-fffbeb);
   }
@@ -138,25 +62,9 @@
     background: color-mix(in srgb, var(--amber-deep) 35%, transparent);
   }
 
-  .card-btn[data-variant="primary"] {
-    border-color: var(--amber-deep);
-    background: var(--amber-deep);
-    color: var(--legacy-ink-fffbeb);
-  }
-
-  .card-btn[data-variant="primary"]:hover:not(:disabled) {
-    background: var(--amber-hover);
-  }
-
   .card-btn:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  .card-btn:focus-visible,
-  .discard-btn:focus-visible {
-    outline: 2px solid var(--gold-soft);
-    outline-offset: 1px;
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   /* The composer's button that starts a suggestion, beside the mask. */
@@ -198,40 +106,10 @@
 }
 
 @layer compact {
-  :global([data-layout="compact"]) .order-line {
-    font-size: 0.8rem;
-  }
-
-  :global([data-layout="compact"]) .order-group-name,
-  :global([data-layout="compact"]) .draft-hint,
-  :global([data-layout="compact"]) .card-stale,
-  :global([data-layout="compact"]) .card-error {
-    font-size: 0.76rem;
-  }
-
-  :global([data-layout="compact"]) .card-btn,
-  :global([data-layout="compact"]) .discard-btn {
+  :global([data-layout="compact"]) .card-btn {
     min-height: 36px;
-    padding: 0 12px;
-    font-size: 0.8rem;
-  }
-
-  :global([data-layout="compact"]) .card-btn:hover:not(:disabled),
-  :global([data-layout="compact"]) .discard-btn:hover {
-    border-color: var(--legacy-border-7c5a16);
-    color: var(--gold-text);
-  }
-
-  :global([data-layout="compact"])
-    .card-btn[data-variant="primary"]:hover:not(:disabled) {
-    border-color: var(--amber-deep);
-    background: var(--amber-deep);
-    color: var(--legacy-ink-fffbeb);
-  }
-
-  :global([data-layout="compact"]) .remove-btn {
-    width: 32px;
-    height: 32px;
+    padding: 4px 12px;
+    font-size: 0.74rem;
   }
 
   :global([data-layout="compact"]) .suggest-btn {

@@ -544,7 +544,7 @@ describe('GameMap unit menu', () => {
     expect(parPath?.getAttribute('data-ownership-changed')).toBeNull();
   });
 
-  it('wraps overlay and SimulationBanner inside a single map-top-overlays container', () => {
+  it('wraps overlay inside a single map-top-overlays container without SimulationBanner', () => {
     const { container } = render(
       <MapWithSelection
         compact={true}
@@ -570,7 +570,7 @@ describe('GameMap unit menu', () => {
     expect(
       stack?.querySelector('[data-testid="test-timer-pill"]'),
     ).not.toBeNull();
-    expect(stack?.textContent).toContain('HYPOTHETICAL');
+    expect(stack?.textContent).not.toContain('HYPOTHETICAL');
   });
 });
 

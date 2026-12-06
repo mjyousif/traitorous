@@ -61,11 +61,6 @@ export function useBoardExits({
     }
     triggerToast('Signed out — now in Guest Mode.');
   };
-  const guardedEnterSoloSandbox = async (event?: React.MouseEvent) => {
-    if (!(await confirmIfDirty('open the Solo Sandbox'))) return;
-    closeAdminTools();
-    await seats.handleEnterSoloSandbox(event);
-  };
   const guardedResetSandbox = async (event?: React.MouseEvent) => {
     if (!(await confirmIfDirty('reset the sandbox'))) return;
     const ok = await confirm(
@@ -87,11 +82,6 @@ export function useBoardExits({
     closeAdminTools();
     await seats.handleDeleteSandbox(event);
   };
-  const guardedSwitchToSoloSandbox = async () => {
-    if (!(await confirmIfDirty('switch to Solo Sandbox'))) return;
-    closeAdminTools();
-    await seats.handleSwitchToSoloSandbox();
-  };
   const guardedSwitchToGame = async (game: MultiplayerGameSummary) => {
     if (!(await confirmIfDirty('switch games'))) return;
     closeAdminTools();
@@ -110,10 +100,8 @@ export function useBoardExits({
   return {
     handleBackToLobby,
     handleSignOut,
-    guardedEnterSoloSandbox,
     guardedResetSandbox,
     guardedDeleteSandbox,
-    guardedSwitchToSoloSandbox,
     guardedSwitchToGame,
     guardedReturnToPreviousGame,
   };

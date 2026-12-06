@@ -38,7 +38,6 @@ function makeProps(
     turn: { season: 'Spring', year: 1901, phase: 'Movement' },
     winner: null,
     onBackToLobby: vi.fn(),
-    onEnterSoloSandbox: vi.fn(),
     matchSummary: null,
     playerPower: 'FRANCE',
     onOpenDisplaySettings: vi.fn(),
@@ -201,7 +200,6 @@ describe('CompactTopBar', () => {
   it('wires AccountDropdownMenu Display Settings (outside lobby), Switch Game, and Sign In/Out', async () => {
     const onSignIn = vi.fn();
     const onSignOut = vi.fn();
-    const onSwitchToSoloSandbox = vi.fn();
     const onSelectGame = vi.fn();
     const onOpenDisplaySettings = vi.fn();
     const { rerender } = render(
@@ -210,7 +208,6 @@ describe('CompactTopBar', () => {
           viewMode: 'lobby',
           onSignIn,
           onSignOut,
-          onSwitchToSoloSandbox,
           onSelectGame,
           onOpenDisplaySettings,
         })}
@@ -225,17 +222,21 @@ describe('CompactTopBar', () => {
     await userEvent.click(screen.getByTestId('account-menu-signin'));
     expect(onSignIn).toHaveBeenCalledTimes(1);
 
+    const otherMatch = {
+      ...MATCH,
+      game_id: 'mp_2',
+      name: 'Second Front',
+    } as MultiplayerGameSummary;
     rerender(
       <CompactTopBar
         {...makeProps({
           viewMode: 'multiplayer',
           activeGameId: 'mp_1',
           matchSummary: MATCH,
-          myGames: [MATCH],
+          myGames: [MATCH, otherMatch],
           authUser: ALICE,
           onSignIn,
           onSignOut,
-          onSwitchToSoloSandbox,
           onSelectGame,
           onOpenDisplaySettings,
         })}
@@ -248,8 +249,9 @@ describe('CompactTopBar', () => {
 
     await userEvent.click(trigger);
     await userEvent.click(screen.getByTestId('account-menu-change-game'));
-    await userEvent.click(screen.getByTestId('change-game-item-solo'));
-    expect(onSwitchToSoloSandbox).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('change-game-item-solo')).toBeNull();
+    await userEvent.click(screen.getByTestId('change-game-item-mp_2'));
+    expect(onSelectGame).toHaveBeenCalledWith(otherMatch);
 
     await userEvent.click(trigger);
     await userEvent.click(screen.getByTestId('account-menu-signout'));

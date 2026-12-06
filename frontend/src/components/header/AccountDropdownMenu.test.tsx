@@ -62,7 +62,6 @@ function renderMenu(overrides: Partial<AccountDropdownMenuProps> = {}) {
     onOpenAccount: vi.fn(),
     onOpenProfile: vi.fn(),
     onOpenDisplaySettings: vi.fn(),
-    onSwitchToSoloSandbox: vi.fn(),
     onSelectGame: vi.fn(),
     ...overrides,
   };
@@ -262,22 +261,16 @@ describe('AccountDropdownMenu: Switch Game', () => {
     const list = screen.getByTestId('change-game-list');
     expect(list).toBeInTheDocument();
 
-    const soloItem = within(list).getByTestId('change-game-item-solo');
     const currentItem = within(list).getByTestId('change-game-item-mp_1');
     const otherItem = within(list).getByTestId('change-game-item-mp_2');
 
-    expect(soloItem).toHaveAttribute('data-current', 'false');
+    expect(within(list).queryByTestId('change-game-item-solo')).toBeNull();
     expect(currentItem).toHaveAttribute('data-current', 'true');
     expect(otherItem).toHaveAttribute('data-current', 'false');
 
     await userEvent.click(otherItem);
     expect(props.onSelectGame).toHaveBeenCalledWith(otherGame);
     expect(screen.queryByTestId('account-menu-panel')).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByTestId('account-menu-trigger'));
-    await userEvent.click(screen.getByTestId('account-menu-change-game'));
-    await userEvent.click(screen.getByTestId('change-game-item-solo'));
-    expect(props.onSwitchToSoloSandbox).toHaveBeenCalledTimes(1);
 
     rerender(
       <AccountDropdownMenu
@@ -288,7 +281,7 @@ describe('AccountDropdownMenu: Switch Game', () => {
     );
     await userEvent.click(screen.getByTestId('account-menu-trigger'));
     expect(screen.getByTestId('switch-game-current')).toHaveTextContent(
-      'Solo Sandbox',
+      'Current Match',
     );
   });
 

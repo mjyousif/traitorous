@@ -1,6 +1,5 @@
 import { Lightbulb } from 'lucide-react';
 import type React from 'react';
-import { useState } from 'react';
 import { suggestionStore } from '../../../lib/suggestionStore';
 import type {
   Power,
@@ -8,10 +7,9 @@ import type {
   ProvinceInfo,
   Unit,
 } from '../../../types/diplomacy';
+import { powerShortName } from '../../../utils/powerHelpers';
 import { turnLabel } from '../../../utils/turnFormat';
-import { Spinner } from '../../ui/Spinner';
 import styles from './PressSuggestion.module.css';
-import { SuggestedOrders } from './SuggestedOrders';
 
 /** What the message list needs to draw and act on the move suggestions in it. */
 export interface PressSuggestionContext {
@@ -32,53 +30,46 @@ export interface PressSuggestionCardProps extends PressSuggestionContext {
   onShowMap?: () => void;
 }
 
+function suggestionSummaryText(
+  message: PressMessage,
+  viewer: Power | null,
+): string {
+  if (viewer !== null && message.sender === viewer) {
+    return 'You sent suggested orders.';
+  }
+  if (message.sender === null) {
+    return 'Anonymous suggested orders.';
+  }
+  const senderName = powerShortName(message.sender);
+  if (message.recipients.length === 0) {
+    return `${senderName} shared suggested orders.`;
+  }
+  return `${senderName} has sent you suggested orders.`;
+}
+
 /**
- * The orders a message suggests, under its text. During the turn it was sent in they can be
- * shown on the map, and the ones for the player's own units or build slots copied into their
- * orders (still editable, nothing finalized). Afterwards only the text of the orders is left.
+ * Compact press attachment for a message carrying suggested orders: shows who
+ * sent them and a "View" button that loads them into the right sidebar/map.
  */
 export const PressSuggestionCard: React.FC<PressSuggestionCardProps> = ({
   message,
   viewer,
-  provinces,
-  unitsByProvince,
   turn,
   boardFree,
   viewingId,
   onShowMap,
 }) => {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const current = turnLabel(message) === turn;
   const shown = viewingId === message.id;
-  const mine = viewer
-    ? message.orders.filter((order) => order.power === viewer)
-    : [];
-  const fromMe = viewer !== null && message.sender === viewer;
-
-  const take = async () => {
-    setBusy(true);
-    setError(null);
-    const problem = await suggestionStore.adopt(mine);
-    setBusy(false);
-    if (problem) setError(problem);
-    else if (shown) suggestionStore.clear();
-  };
 
   return (
     <div className={styles.card} data-testid="press-suggestion">
-      <div className={styles.cardTitle}>
-        <Lightbulb size={11} aria-hidden="true" />
-        Suggested orders
-      </div>
-      <SuggestedOrders
-        orders={message.orders}
-        viewer={viewer}
-        provinces={provinces}
-        unitsByProvince={unitsByProvince}
-      />
-      {current ? (
-        <div className={styles.cardActions}>
+      <div className={styles.cardRow}>
+        <Lightbulb size={13} className={styles.cardIcon} aria-hidden="true" />
+        <span className={styles.cardSummary}>
+          {suggestionSummaryText(message, viewer)}
+        </span>
+        {current && (
           <button
             type="button"
             className={styles.cardBtn}
@@ -88,41 +79,48 @@ export const PressSuggestionCard: React.FC<PressSuggestionCardProps> = ({
             title={
               boardFree
                 ? undefined
-                : 'Return to the live board to see it on the map'
+                : 'Return to the live board to view these orders'
             }
             onClick={() => {
               if (shown) suggestionStore.clear();
               else {
-                suggestionStore.view(message);
+                const isIncomingAnonDm =
+                  message.sender === null && message.recipients.length > 0;
+                if (viewer !== null && !isIncomingAnonDm) {
+                  const members =
+                    message.recipients.length === 0
+                      ? []
+                      : Array.from(
+                          new Set(
+                            [message.sender, ...message.recipients].filter(
+                              (p): p is Power => Boolean(p) && p !== viewer,
+                            ),
+                          ),
+                        );
+                  const anonymous =
+                    message.recipients.length === 1 && message.anonymous;
+                  suggestionStore.startDraft(
+                    members,
+                    turn,
+                    anonymous,
+                    message.orders,
+                    message.id,
+                    message.sender,
+                  );
+                } else {
+                  suggestionStore.view(message);
+                }
                 onShowMap?.();
               }
             }}
           >
-            {shown ? 'Hide from map' : 'Show on map'}
+            {shown ? 'Hide' : 'View'}
           </button>
-          {!fromMe && mine.length > 0 && (
-            <button
-              type="button"
-              className={styles.cardBtn}
-              data-variant="primary"
-              data-testid="suggestion-use"
-              disabled={busy || !boardFree}
-              title="Copy the orders for your units into your own orders. Nothing is finalized."
-              onClick={take}
-            >
-              {busy && <Spinner size={12} />}
-              <span>{busy ? 'Applying…' : 'Use these orders'}</span>
-            </button>
-          )}
-        </div>
-      ) : (
+        )}
+      </div>
+      {!current && (
         <p className={styles.cardStale} data-testid="suggestion-stale">
           For {message.season} {message.year}, which has passed.
-        </p>
-      )}
-      {error && (
-        <p className={styles.cardError} role="alert">
-          {error}
         </p>
       )}
     </div>

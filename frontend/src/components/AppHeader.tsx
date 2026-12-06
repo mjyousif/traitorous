@@ -31,11 +31,9 @@ export interface AppHeaderProps {
   onOpenStats?: () => void;
   handleSignOut: () => void;
   handleBackToLobby: () => void;
-  handleEnterSoloSandbox: (event?: React.MouseEvent) => void;
   onSaveSandbox?: () => void;
   onResetSandbox?: (event?: React.MouseEvent) => void;
   onDeleteSandbox?: (event?: React.MouseEvent) => void;
-  onSwitchToSoloSandbox?: () => void;
   onReturnToPreviousGame?: () => void;
   onSelectGame?: (game: MultiplayerGameSummary) => void;
   onOpenSurrenderModal?: (game: MultiplayerGameSummary, power: Power) => void;
@@ -64,6 +62,7 @@ export interface AppHeaderProps {
   playtestReturnMapId?: string | null;
   onReturnToStudio?: () => void;
   turnClock?: TopBarTurnClockProps;
+  sandboxMode?: boolean;
 }
 
 /**
@@ -86,11 +85,9 @@ export function AppHeader({
   onOpenStats,
   handleSignOut,
   handleBackToLobby,
-  handleEnterSoloSandbox,
   onSaveSandbox,
   onResetSandbox,
   onDeleteSandbox,
-  onSwitchToSoloSandbox,
   onReturnToPreviousGame,
   onSelectGame,
   onOpenSurrenderModal,
@@ -117,6 +114,7 @@ export function AppHeader({
   playtestReturnMapId,
   onReturnToStudio,
   turnClock,
+  sandboxMode = false,
 }: AppHeaderProps) {
   const myGames = filterAndSortMyGames(games, authUser);
   const isLockedPowerSurrendered = Boolean(
@@ -136,7 +134,6 @@ export function AppHeader({
     turn: gameState,
     winner: gameState.winner ?? null,
     onBackToLobby: handleBackToLobby,
-    onEnterSoloSandbox: handleEnterSoloSandbox,
     onSaveSandbox,
     onResetSandbox,
     onDeleteSandbox,
@@ -146,7 +143,6 @@ export function AppHeader({
     matchSummary: activeGameSummary,
     activeGameId,
     myGames,
-    onSwitchToSoloSandbox,
     onSelectGame,
     playerPower: lockedPower ?? playerPower,
     onOpenDisplaySettings,
@@ -174,6 +170,7 @@ export function AppHeader({
     playtestReturnMapId,
     onReturnToStudio,
     turnClock,
+    sandboxMode,
   };
 
   return (

@@ -37,7 +37,6 @@ export interface AccountDropdownMenuProps {
   onOpenStats?: () => void;
   onOpenProfile?: () => void;
   onOpenDisplaySettings?: () => void;
-  onSwitchToSoloSandbox?: () => void;
   onSelectGame?: (game: MultiplayerGameSummary) => void;
   onOpenStudio?: () => void;
 }
@@ -58,7 +57,6 @@ export function AccountDropdownMenu({
   onOpenStats,
   onOpenProfile,
   onOpenDisplaySettings,
-  onSwitchToSoloSandbox,
   onSelectGame,
   onOpenStudio,
 }: AccountDropdownMenuProps) {
@@ -82,10 +80,6 @@ export function AccountDropdownMenu({
     restoreFocusRef: toggleRef,
   });
 
-  const isInSoloDraft =
-    viewMode === 'sandbox' &&
-    (!activeGameSummary || Boolean(activeGameSummary.is_draft));
-
   const currentGameLabel =
     viewMode === 'lobby'
       ? 'Lobby'
@@ -97,9 +91,7 @@ export function AccountDropdownMenu({
             ? 'Statistics'
             : viewMode === 'studio'
               ? 'Map Studio'
-              : isInSoloDraft
-                ? 'Solo Sandbox'
-                : (activeGameSummary?.name ?? 'Current Match');
+              : (activeGameSummary?.name ?? 'Current Match');
 
   const triggerTitle = authUser ? authUser.displayName : 'Guest Mode';
   const trimmedFullName = authUser?.fullName?.trim() || '';
@@ -301,35 +293,6 @@ export function AccountDropdownMenu({
                   className={cx(styles.changeGameList, scrollbarStyles.thin)}
                   data-testid="change-game-list"
                 >
-                  <button
-                    type="button"
-                    data-testid="change-game-item-solo"
-                    className={styles.changeGameItem}
-                    data-current={isInSoloDraft}
-                    onClick={() => {
-                      closeMenu();
-                      if (!isInSoloDraft) onSwitchToSoloSandbox?.();
-                    }}
-                  >
-                    <span className={styles.changeGameIcon}>
-                      <FlaskConical size={14} />
-                    </span>
-                    <span className={styles.changeGameText}>
-                      <span className={styles.changeGameName}>
-                        Solo Sandbox
-                      </span>
-                      <span className={styles.changeGameMeta}>
-                        7-power practice board
-                      </span>
-                    </span>
-                    {isInSoloDraft && (
-                      <span className={styles.changeGameCurrentBadge}>
-                        <Check size={11} />
-                        Current
-                      </span>
-                    )}
-                  </button>
-
                   {myGames.map((game) => {
                     const copy = describeMyGame(game, authUser);
                     const power = myPowerIn(game, authUser);

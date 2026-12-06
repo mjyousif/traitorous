@@ -357,4 +357,62 @@ describe('useTurnHistory', () => {
     expect(result.current.powers).toEqual([]);
     expect(result.current.actions).toEqual([]);
   });
+
+  it('appends hypothetical turns from sandboxGameId and fetches records from the matching game', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), 'http://localhost');
+      const gid = url.searchParams.get('game_id');
+      if (url.pathname === '/api/history') {
+        if (gid === 'sbx_1') {
+          return Response.json([
+            { index: 0, season: 'Fall', year: 1901, phase: 'Movement' },
+            { index: 1, season: 'Winter', year: 1901, phase: 'Adjustments' },
+          ]);
+        }
+        return Response.json([S1901M]);
+      }
+      if (url.pathname === '/api/history/0' && gid === 'match_1') {
+        return Response.json(recordFor(S1901M));
+      }
+      if (url.pathname === '/api/history/1' && gid === 'sbx_1') {
+        return Response.json(recordFor({ ...W1901A, index: 1 }));
+      }
+      return new Response(null, { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result, rerender } = renderHook(
+      (opts: typeof baseOptions & { sandboxGameId?: string | null }) =>
+        useTurnHistory(opts),
+      {
+        initialProps: {
+          ...baseOptions,
+          sandboxGameId: 'sbx_1' as string | null,
+        },
+      },
+    );
+
+    await waitFor(() => expect(result.current.entries).toHaveLength(3));
+    expect(result.current.entries).toEqual([
+      { ...S1901M, index: 0, hypothetical: false },
+      { ...F1901M, index: 1, hypothetical: true },
+      { ...W1901A, index: 2, hypothetical: true },
+    ]);
+
+    // Selecting the hypothetical turn at combined index 2 fetches /history/1 from sbx_1.
+    act(() => result.current.select(2));
+    await waitFor(() => expect(result.current.turn?.index).toBe(2));
+    expect(result.current.turn?.hypothetical).toBe(true);
+    expect(result.current.turn?.phase).toBe('Adjustments');
+
+    // Selecting the real turn at combined index 0 fetches /history/0 from game_1.
+    act(() => result.current.select(0));
+    await waitFor(() => expect(result.current.turn?.index).toBe(0));
+    expect(result.current.turn?.hypothetical).toBe(false);
+
+    // Exiting Hypothetical Mode drops the hypothetical turns.
+    rerender({ ...baseOptions, sandboxGameId: null });
+    await waitFor(() => expect(result.current.entries).toHaveLength(1));
+    expect(result.current.entries[0]?.hypothetical).toBe(false);
+  });
 });

@@ -459,3 +459,57 @@ def test_game_over_keeps_private_suggestions_hidden(match):
     assert feed(match, carol_headers(), "ENGLAND")["messages"] == []
     (message,) = feed(match, bob_headers(), "GERMANY")["messages"]
     assert len(message["orders"]) == 2
+
+
+def test_reply_to_id_links_counter_suggestions_and_enforces_secrecy(match):
+    first = suggest(match, alice_headers(), "FRANCE", JOINT_PLAN)
+    assert first.status_code == 200
+    first_id = first.json()["id"]
+
+    # Bob (Germany) replies with a counter-suggestion referencing France's message.
+    counter = client.post(
+        f"/api/press?game_id={match}",
+        json={
+            "power": "GERMANY",
+            "recipients": ["FRANCE"],
+            "anonymous": False,
+            "body": "",
+            "orders": [order("GER_A_MUN", target="RUH")],
+            "reply_to_id": first_id,
+        },
+        headers=bob_headers(),
+    )
+    assert counter.status_code == 200, counter.text
+    assert counter.json()["reply_to_id"] == first_id
+
+    # Alice sees reply_to_id in her feed.
+    alice_msgs = feed(match, alice_headers(), "FRANCE")["messages"]
+    assert alice_msgs[-1]["reply_to_id"] == first_id
+
+    # Carol (England, not in France+Germany thread) cannot reference first_id.
+    snooped = client.post(
+        f"/api/press?game_id={match}",
+        json={
+            "power": "ENGLAND",
+            "recipients": [],
+            "anonymous": False,
+            "body": "Snooping",
+            "reply_to_id": first_id,
+        },
+        headers=carol_headers(),
+    )
+    assert snooped.status_code == 422
+
+    # Bob cannot leak his private message with Alice into a public post via reply_to_id.
+    leaked = client.post(
+        f"/api/press?game_id={match}",
+        json={
+            "power": "GERMANY",
+            "recipients": [],
+            "anonymous": False,
+            "body": "Leaking",
+            "reply_to_id": first_id,
+        },
+        headers=bob_headers(),
+    )
+    assert leaked.status_code == 422

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import styles from './App.module.css';
 import { AppContent } from './components/AppContent';
 import { AppHeader } from './components/AppHeader';
@@ -77,12 +77,34 @@ export function App() {
   const layout = useWorkspaceLayout({ viewMode, activeGameId, isCompact });
   const { toastBanner, triggerToast } = useToast();
   const { confirm, confirmModal } = useConfirm();
+  const goLiveRef = useRef<() => void>(() => {});
+  // Hypothetical Mode, the scenario reset and saving a sandbox.
+  const sandbox = useSandboxSession({
+    viewMode,
+    setViewMode,
+    activeGameId,
+    setActiveGameId: session.setActiveGameId,
+    setActiveGameSummary: session.setActiveGameSummary,
+    gameState,
+    playerPower,
+    authUser,
+    openAuthPrompt,
+    triggerToast,
+    goLive: () => goLiveRef.current(),
+    setLoading: session.setLoading,
+    setSelectedUnitId,
+    applyServerState,
+    fetchGame: session.fetchGame,
+    fetchGamesList,
+  });
   const turnHistory = useTurnHistory({
     gameId: activeGameId,
+    sandboxGameId: sandbox.sandboxMode ? sandbox.sandboxGameId : null,
     liveTurnKey: gameState ? turnLabel(gameState) : '',
     passcode: matchPasscodes[activeGameId] ?? null,
     enabled: isBoardView(viewMode),
   });
+  goLiveRef.current = turnHistory.goLive;
   const admin = useAdminMode({
     viewMode,
     activeGameId,
@@ -101,23 +123,6 @@ export function App() {
     admin.setAdminModalOpen(false);
     admin.setAdminOverrideActive(false);
   };
-  // Hypothetical Mode, the scenario reset and saving a sandbox.
-  const sandbox = useSandboxSession({
-    activeGameId,
-    setActiveGameId: session.setActiveGameId,
-    setActiveGameSummary: session.setActiveGameSummary,
-    gameState,
-    playerPower,
-    authUser,
-    openAuthPrompt,
-    triggerToast,
-    goLive: turnHistory.goLive,
-    setLoading: session.setLoading,
-    setSelectedUnitId,
-    applyServerState,
-    fetchGame: session.fetchGame,
-    fetchGamesList,
-  });
 
   // In multiplayer Hypothetical Mode, Standings and unit selection can switch the commanded power on the ephemeral branch.
   const activePower = resolvePlayerPower(
@@ -259,7 +264,6 @@ export function App() {
     openSettings: searchProfile.openSettings,
     openStats: searchProfile.openStats,
     openStudio: studioNav.openStudio,
-    openSandbox: exits.guardedEnterSoloSandbox,
     featuresReady,
     mapStudioEnabled,
     triggerToast,
@@ -317,6 +321,7 @@ export function App() {
         games={gamesList}
         playerPower={activePower}
         lockedPower={lockedPower}
+        sandboxMode={sandbox.sandboxMode}
         onOpenDisplaySettings={() => setDisplaySettingsOpen(true)}
         authUser={authUser}
         openAuthPrompt={openAuthPrompt}
@@ -324,11 +329,9 @@ export function App() {
         onOpenStats={() => void searchProfile.openStats()}
         handleSignOut={exits.handleSignOut}
         handleBackToLobby={exits.handleBackToLobby}
-        handleEnterSoloSandbox={exits.guardedEnterSoloSandbox}
         onSaveSandbox={sandbox.handleOpenSaveSandboxModal}
         onResetSandbox={exits.guardedResetSandbox}
         onDeleteSandbox={exits.guardedDeleteSandbox}
-        onSwitchToSoloSandbox={exits.guardedSwitchToSoloSandbox}
         onReturnToPreviousGame={exits.guardedReturnToPreviousGame}
         onSelectGame={exits.guardedSwitchToGame}
         onOpenSurrenderModal={seats.handleOpenSurrenderModal}
@@ -430,6 +433,7 @@ export function App() {
         saveSandboxModalOpen={sandbox.saveSandboxModalOpen}
         setSaveSandboxModalOpen={sandbox.setSaveSandboxModalOpen}
         savingSandbox={sandbox.savingSandbox}
+        canIncludeHypotheticalMoves={sandbox.canIncludeHypotheticalMoves}
         handleSaveSandboxToAccount={sandbox.handleSaveSandboxToAccount}
         fetchGamesList={fetchGamesList}
         triggerToast={triggerToast}

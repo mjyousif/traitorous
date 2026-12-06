@@ -51,7 +51,11 @@ export interface AppModalsProps {
   saveSandboxModalOpen: boolean;
   setSaveSandboxModalOpen: Dispatch<SetStateAction<boolean>>;
   savingSandbox: boolean;
-  handleSaveSandboxToAccount: (customName: string) => void;
+  canIncludeHypotheticalMoves?: boolean;
+  handleSaveSandboxToAccount: (
+    customName: string,
+    includeHypothetical?: boolean,
+  ) => void;
   /** Admin action warning modal for participants. */
   unacknowledgedAdminEntries?: AdminActionLogEntry[];
   onAcknowledgeAdminEntries?: () => Promise<void>;
@@ -114,6 +118,7 @@ export function AppModals({
   saveSandboxModalOpen,
   setSaveSandboxModalOpen,
   savingSandbox,
+  canIncludeHypotheticalMoves = false,
   handleSaveSandboxToAccount,
   unacknowledgedAdminEntries = [],
   onAcknowledgeAdminEntries,
@@ -189,6 +194,7 @@ export function AppModals({
             : 'Tactical Sandbox Study'
         }
         saving={savingSandbox}
+        hasHypotheticalMoves={canIncludeHypotheticalMoves}
         onSave={handleSaveSandboxToAccount}
         onCancel={() => setSaveSandboxModalOpen(false)}
       />

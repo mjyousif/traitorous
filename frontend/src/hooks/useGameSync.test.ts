@@ -8,7 +8,6 @@ import type {
   SimulationResult,
   WebSocketGameUpdate,
 } from '../types/diplomacy';
-import { SOLO_SANDBOX_STORAGE_KEY } from '../utils/soloSandboxStorage';
 import { type GameSyncOptions, IDLE_POLL_MS, useGameSync } from './useGameSync';
 
 const supabase = vi.hoisted(() => {
@@ -319,12 +318,6 @@ describe('useGameSync: the first load', () => {
     expect(opts.fetchGame).toHaveBeenCalledTimes(1);
     expect(opts.fetchGame).toHaveBeenCalledWith('proto_1901');
     expect(opts.fetchGamesList).toHaveBeenCalledTimes(1);
-  });
-
-  it('resumes the solo sandbox this browser remembers', () => {
-    localStorage.setItem(SOLO_SANDBOX_STORAGE_KEY, 'solo_ab12');
-    renderSync();
-    expect(opts.fetchGame).toHaveBeenCalledWith('solo_ab12');
   });
 });
 

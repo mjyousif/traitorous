@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, RotateCcw, Trash2 } from 'lucide-react';
 import type {
   Order,
   OrderType,
@@ -10,6 +10,7 @@ import type {
 import { cx } from '../../utils/cx';
 import type { UnitMark } from '../../utils/displayPrefs';
 import { provinceName, unitTypeName } from '../../utils/turnFormat';
+import { Button } from '../ui/Button';
 import { OrderParameterControls } from './OrderParameterControls';
 import { OrderTypeTabs } from './OrderTypeTabs';
 import { UnitIssueToggle } from './UnitIssueToggle';
@@ -43,6 +44,8 @@ export interface UnitCardDetailProps {
   handleOrderTypeChange: (unit: Unit, type: OrderType) => void;
   onUpdateOrder: (order: Order) => void;
   onHoverProvince: (prov: string | null) => void;
+  onRemove?: () => void;
+  removeLabel?: string;
 }
 
 /** A unit's full card: identity, order controls, and (when non-hold) the behavior bar. */
@@ -73,6 +76,8 @@ export function UnitCardDetail({
   handleOrderTypeChange,
   onUpdateOrder,
   onHoverProvince: handleHoverOptionProvince,
+  onRemove,
+  removeLabel,
 }: UnitCardDetailProps) {
   const badgeColor = unit.is_dislodged
     ? '#ea580c'
@@ -124,7 +129,7 @@ export function UnitCardDetail({
           </div>
         </div>
 
-        {(statusPill || hasIssuesToggle) && (
+        {(statusPill || hasIssuesToggle || onRemove) && (
           <div className={styles.unitHeaderRight}>
             {statusPill}
             {hasIssuesToggle && (
@@ -134,6 +139,23 @@ export function UnitCardDetail({
                 isOpen={isIssuesOpen}
                 onToggle={onToggleIssues}
               />
+            )}
+            {onRemove && (
+              <Button
+                variant="ghost"
+                className={styles.unitRemoveBtn}
+                aria-label={
+                  removeLabel ??
+                  `Revert ${provinceName(provinces, unit.province)}`
+                }
+                title="Revert suggestion"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRemove();
+                }}
+              >
+                <RotateCcw size={13} />
+              </Button>
             )}
           </div>
         )}

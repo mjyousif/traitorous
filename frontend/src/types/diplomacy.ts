@@ -203,6 +203,8 @@ export interface TurnHistoryEntry {
   season: string;
   year: number;
   phase: string;
+  /** Client-side tag: true for phases resolved in Hypothetical Mode. */
+  hypothetical?: boolean;
 }
 
 /**
@@ -395,6 +397,7 @@ export interface PressMessage {
   year: number;
   phase: string;
   orders: Order[];
+  reply_to_id?: string | null;
 }
 
 /** `GET /api/press`: what the player's power may read, oldest first. */
@@ -425,6 +428,8 @@ export interface PressPostRequest {
   body: string;
   /** Suggested orders: public press, a signed private thread, or a 1-to-1 anonymous backchannel. */
   orders?: Order[];
+  /** Optional ID of an earlier press message this suggestion was edited from. */
+  reply_to_id?: string | null;
 }
 
 /** New press for the seat this socket connected as. */

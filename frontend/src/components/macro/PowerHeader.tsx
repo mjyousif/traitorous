@@ -1,4 +1,4 @@
-import { ChevronDown, Filter, Flag, History, X } from 'lucide-react';
+import { ChevronDown, Eye, Filter, Flag, History, X } from 'lucide-react';
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power, ValidationIssue } from '../../types/diplomacy';
@@ -12,7 +12,9 @@ import {
   ActionFilterChips,
   PowerFilterChips,
 } from '../tools/TurnHistorySelector';
+import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
+import { Spinner } from '../ui/Spinner';
 import styles from './PowerHeader.module.css';
 
 /** Civil Disorder status badge (hidden unless surrendered). */
@@ -107,6 +109,7 @@ export const HistoryFilterSection: React.FC<{
   historyPhase?: string;
   historySeason?: string;
   historyIsAdmin?: boolean;
+  historyIsHypothetical?: boolean;
   historyPowers?: readonly Power[];
   historyActions?: readonly HistoryActionType[];
   onSelectHistoryPowers: (powers: Power[]) => void;
@@ -115,6 +118,7 @@ export const HistoryFilterSection: React.FC<{
   historyPhase,
   historySeason,
   historyIsAdmin = false,
+  historyIsHypothetical = false,
   historyPowers = [],
   historyActions = [],
   onSelectHistoryPowers,
@@ -125,6 +129,7 @@ export const HistoryFilterSection: React.FC<{
     <div
       className={styles.historyLockFilterSection}
       data-admin-phase={historyIsAdmin ? 'true' : undefined}
+      data-hypothetical={historyIsHypothetical ? 'true' : undefined}
     >
       <div
         className={styles.historyLockFilterHeader}
@@ -194,6 +199,7 @@ export const HistoryLockBar: React.FC<{
   historyPhase?: string;
   historySeason?: string;
   historyIsAdmin?: boolean;
+  historyIsHypothetical?: boolean;
   historyPowers?: readonly Power[];
   historyActions?: readonly HistoryActionType[];
   onSelectHistoryPowers?: (powers: Power[]) => void;
@@ -204,6 +210,7 @@ export const HistoryLockBar: React.FC<{
   historyPhase,
   historySeason,
   historyIsAdmin = false,
+  historyIsHypothetical = false,
   historyPowers = [],
   historyActions = [],
   onSelectHistoryPowers,
@@ -214,6 +221,7 @@ export const HistoryLockBar: React.FC<{
     className={styles.historyLockBar}
     data-testid="history-lock-bar"
     data-admin-phase={historyIsAdmin ? 'true' : undefined}
+    data-hypothetical={historyIsHypothetical ? 'true' : undefined}
   >
     <div className={styles.historyLockMainRow}>
       <History
@@ -240,6 +248,7 @@ export const HistoryLockBar: React.FC<{
         historyPhase={historyPhase}
         historySeason={historySeason}
         historyIsAdmin={historyIsAdmin}
+        historyIsHypothetical={historyIsHypothetical}
         historyPowers={historyPowers}
         historyActions={historyActions}
         onSelectHistoryPowers={onSelectHistoryPowers}
@@ -247,6 +256,43 @@ export const HistoryLockBar: React.FC<{
       />
     )}
   </div>
+);
+
+/** Eye toggle button for entering/exiting Hypothetical Mode in multiplayer. */
+export const HypotheticalButton: React.FC<{
+  sandboxMode: boolean;
+  togglingSandbox: boolean;
+  compact: boolean;
+  onToggle: () => void;
+}> = ({ sandboxMode, togglingSandbox, compact, onToggle }) => (
+  <Button
+    variant="ghost"
+    data-testid="btn-toggle-sandbox"
+    data-compact={compact ? 'true' : undefined}
+    data-active={sandboxMode ? 'true' : undefined}
+    aria-pressed={sandboxMode}
+    aria-label={
+      sandboxMode ? 'Exit Hypothetical Mode' : 'Enter Hypothetical Mode'
+    }
+    title={
+      togglingSandbox
+        ? sandboxMode
+          ? 'Exiting Hypothetical Mode…'
+          : 'Entering Hypothetical Mode…'
+        : sandboxMode
+          ? 'Exit Hypothetical Mode (Discard Guesses)'
+          : 'Enter Hypothetical Mode'
+    }
+    className={styles.hypotheticalHeaderBtn}
+    disabled={togglingSandbox}
+    onClick={onToggle}
+  >
+    {togglingSandbox ? (
+      <Spinner size={compact ? 13 : 14} />
+    ) : (
+      <Eye size={compact ? 13 : 14} aria-hidden="true" />
+    )}
+  </Button>
 );
 
 interface PowerHeaderProps {
@@ -262,8 +308,9 @@ interface PowerHeaderProps {
   canSwitchPower?: boolean;
   powerSwitcherOpen?: boolean;
   onTogglePowerSwitcher?: () => void;
-  /** Optional Openings and Clear buttons rendered right-aligned in the power header row. */
+  /** Optional Openings, Hypothetical Mode, and Clear buttons rendered right-aligned in the power header row. */
   openingsButton?: React.ReactNode;
+  hypotheticalButton?: React.ReactNode;
   clearAllButton?: React.ReactNode;
   /** True while ClearAllButton is showing its full-width Clear All / Cancel confirmation. */
   isClearingAll?: boolean;
@@ -281,6 +328,7 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
   powerSwitcherOpen = false,
   onTogglePowerSwitcher,
   openingsButton,
+  hypotheticalButton,
   clearAllButton,
   isClearingAll = false,
 }) => {
@@ -352,6 +400,7 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
           {!isClearingAll && statusBadge}
           {clearAllButton}
           {!isClearingAll && openingsButton}
+          {!isClearingAll && hypotheticalButton}
         </div>
       </div>
     );
@@ -380,6 +429,7 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
         {!isClearingAll && statusBadge}
         {clearAllButton}
         {!isClearingAll && openingsButton}
+        {!isClearingAll && hypotheticalButton}
       </div>
     </div>
   );

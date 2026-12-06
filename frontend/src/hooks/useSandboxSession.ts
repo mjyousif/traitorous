@@ -1,4 +1,4 @@
-import { type Dispatch, type SetStateAction, useState } from 'react';
+import { type Dispatch, type SetStateAction, useRef, useState } from 'react';
 import { apiFetch, readErrorDetail } from '../lib/api';
 import type {
   AuthUser,
@@ -7,14 +7,14 @@ import type {
   PhaseTimer,
   Power,
 } from '../types/diplomacy';
-import {
-  readStoredSoloSandboxId,
-  writeStoredSoloSandboxId,
-} from '../utils/soloSandboxStorage';
+import { DEFAULT_GAME_ID } from '../utils/gameIds';
 import { turnLabel } from '../utils/timerHelpers';
+import type { ViewMode } from '../utils/viewMode';
 import type { AuthModalTab } from './useAuthSession';
 
 export interface SandboxSessionOptions {
+  viewMode?: ViewMode;
+  setViewMode?: Dispatch<SetStateAction<ViewMode>>;
   activeGameId: string;
   setActiveGameId: Dispatch<SetStateAction<string>>;
   setActiveGameSummary: Dispatch<SetStateAction<MultiplayerGameSummary | null>>;
@@ -41,6 +41,8 @@ export interface SandboxSessionOptions {
  * place after `useGameSync`'s effects.
  */
 export function useSandboxSession({
+  viewMode,
+  setViewMode,
   activeGameId,
   setActiveGameId,
   setActiveGameSummary,
@@ -69,6 +71,13 @@ export function useSandboxSession({
     useState<boolean>(false);
   const [saveSandboxModalOpen, setSaveSandboxModalOpen] =
     useState<boolean>(false);
+  const [saveSandboxFromLobby, setSaveSandboxFromLobby] =
+    useState<boolean>(false);
+  const [lastHypotheticalBranch, setLastHypotheticalBranch] = useState<{
+    gameId: string;
+    originTurn: string;
+  } | null>(null);
+  const sandboxBaseOrdersRef = useRef<string | null>(null);
   const [savingSandbox, setSavingSandbox] = useState<boolean>(false);
   const [togglingSandbox, setTogglingSandbox] = useState<boolean>(false);
 
@@ -93,16 +102,49 @@ export function useSandboxSession({
       );
       return;
     }
+    setSaveSandboxFromLobby(false);
     setSaveSandboxModalOpen(true);
   };
 
-  const handleSaveSandboxToAccount = async (customName: string) => {
+  const handleOpenNewSandboxModal = () => {
+    if (!authUser) {
+      openAuthPrompt(
+        'Sign in or create a free account to create a Saved Sandbox.',
+        'signup',
+      );
+      return;
+    }
+    setSaveSandboxFromLobby(true);
+    setSaveSandboxModalOpen(true);
+  };
+
+  const activeHypotheticalGameId =
+    !sandboxMode &&
+    !saveSandboxFromLobby &&
+    lastHypotheticalBranch &&
+    gameState &&
+    lastHypotheticalBranch.originTurn === turnLabel(gameState)
+      ? lastHypotheticalBranch.gameId
+      : null;
+  const canIncludeHypotheticalMoves = Boolean(activeHypotheticalGameId);
+
+  const handleSaveSandboxToAccount = async (
+    customName: string,
+    includeHypothetical = true,
+  ) => {
     if (!authUser) return;
     try {
       setSavingSandbox(true);
+      const sourceGameId = saveSandboxFromLobby
+        ? DEFAULT_GAME_ID
+        : sandboxMode && draftGameId
+          ? draftGameId
+          : includeHypothetical && activeHypotheticalGameId
+            ? activeHypotheticalGameId
+            : activeGameId;
       const res = await apiFetch('/games/save-sandbox', {
         method: 'POST',
-        query: { game_id: activeGameId },
+        query: { game_id: sourceGameId },
         json: {
           name: customName,
           user_id: authUser.id,
@@ -114,12 +156,17 @@ export function useSandboxSession({
         return;
       }
       const saved: MultiplayerGameSummary = await res.json();
-      if (saved.game_id === readStoredSoloSandboxId()) {
-        writeStoredSoloSandboxId(null);
+      if (saveSandboxFromLobby) {
+        setActiveGameId(saved.game_id);
+        setActiveGameSummary(saved);
+        setViewMode?.('sandbox');
+        await fetchGame(saved.game_id);
+      } else if (!sandboxMode && viewMode !== 'multiplayer') {
+        setActiveGameId(saved.game_id);
+        setActiveGameSummary(saved);
       }
-      setActiveGameId(saved.game_id);
-      setActiveGameSummary(saved);
       await fetchGamesList();
+      setSaveSandboxFromLobby(false);
       setSaveSandboxModalOpen(false);
       triggerToast(`Saved "${saved.name}" to your account!`);
     } catch (e: any) {
@@ -168,14 +215,14 @@ export function useSandboxSession({
         }
         const st: GameState = await res.json();
         setSandboxOriginTurn(turnLabel(gameState));
+        sandboxBaseOrdersRef.current = JSON.stringify(st.orders ?? {});
+        setLastHypotheticalBranch(null);
         setHypotheticalMatchTimer(gameState.timer ?? null);
         applyServerState(st);
         setSandboxGameId(st.game_id === activeGameId ? null : st.game_id);
         setSandboxMode(true);
         setShowSimulationOverlay(true);
-        triggerToast(
-          'Entered Hypothetical Mode: Plot hypothetical moves and step turns without changing the live game.',
-        );
+        triggerToast('Entered Hypothetical Mode');
       } else {
         const res = await apiFetch('/sandbox/exit', {
           method: 'POST',
@@ -193,6 +240,20 @@ export function useSandboxSession({
           // The private copy is gone, for example after a server restart: show the real match.
           await fetchGame(activeGameId);
         }
+        const hasHypotheticalEdits = Boolean(
+          sandboxGameId &&
+            !turnMovedOn &&
+            sandboxOriginTurn &&
+            (turnLabel(gameState) !== sandboxOriginTurn ||
+              JSON.stringify(gameState.orders ?? {}) !==
+                sandboxBaseOrdersRef.current),
+        );
+        setLastHypotheticalBranch(
+          hasHypotheticalEdits && sandboxGameId && sandboxOriginTurn
+            ? { gameId: sandboxGameId, originTurn: sandboxOriginTurn }
+            : null,
+        );
+        sandboxBaseOrdersRef.current = null;
         setSandboxGameId(null);
         setSandboxMode(false);
         setSandboxOriginTurn(null);
@@ -201,7 +262,7 @@ export function useSandboxSession({
         triggerToast(
           sandboxGameId && turnMovedOn
             ? 'The match moved on while in Hypothetical Mode, so the hypothetical branch was cleared.'
-            : 'Exited Hypothetical Mode — restored real board and orders.',
+            : 'Exited Hypothetical Mode. Your hypothetical scenarios will be deleted when this turn ends.',
         );
       }
     } catch (e) {
@@ -224,6 +285,7 @@ export function useSandboxSession({
       if (res.ok) {
         const st: GameState = await res.json();
         applyServerState(st);
+        setLastHypotheticalBranch(null);
         setSandboxGameId(null);
         setSandboxMode(false);
         setSandboxOriginTurn(null);
@@ -253,11 +315,13 @@ export function useSandboxSession({
     saveSandboxModalOpen,
     setSaveSandboxModalOpen,
     savingSandbox,
+    canIncludeHypotheticalMoves,
     togglingSandbox,
     draftGameId,
     matchTimer,
     requireRealBoard,
     handleOpenSaveSandboxModal,
+    handleOpenNewSandboxModal,
     handleSaveSandboxToAccount,
     handleClearForeignPreMoves,
     handleToggleSandboxMode,

@@ -28,7 +28,6 @@ export function CompactTopBar({
   turn,
   winner,
   onBackToLobby,
-  onEnterSoloSandbox,
   onSaveSandbox,
   onResetSandbox,
   onDeleteSandbox,
@@ -38,7 +37,6 @@ export function CompactTopBar({
   matchSummary,
   activeGameId,
   myGames,
-  onSwitchToSoloSandbox,
   onSelectGame,
   playerPower,
   onOpenDisplaySettings,
@@ -66,6 +64,7 @@ export function CompactTopBar({
   playtestReturnMapId,
   onReturnToStudio,
   turnClock,
+  sandboxMode = false,
   toolsOpen = false,
   onToggleTools,
   toolsToggleRef,
@@ -110,6 +109,7 @@ export function CompactTopBar({
             entries={historyEntries}
             viewIndex={historyViewIndex}
             locked={historyLocked}
+            sandboxMode={sandboxMode}
             onSelect={onSelectHistoryTurn}
             onStep={onStepHistoryTurn}
           />
@@ -192,7 +192,6 @@ export function CompactTopBar({
             viewMode={viewMode}
             matchSummary={matchSummary}
             playerPower={playerPower}
-            onEnterSoloSandbox={onEnterSoloSandbox}
             onSaveSandbox={onSaveSandbox}
             onResetSandbox={onResetSandbox}
             onDeleteSandbox={onDeleteSandbox}
@@ -221,7 +220,6 @@ export function CompactTopBar({
           onOpenStats={onOpenStats}
           onOpenProfile={onOpenProfile}
           onOpenDisplaySettings={onOpenDisplaySettings}
-          onSwitchToSoloSandbox={onSwitchToSoloSandbox}
           onSelectGame={onSelectGame}
           onOpenStudio={onOpenStudio}
         />

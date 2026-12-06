@@ -46,7 +46,6 @@ function renderRoute(opts: HarnessOptions = {}) {
     watchGame: vi.fn(),
     leaveToLobby: vi.fn(),
     openStudio: vi.fn(),
-    openSandbox: vi.fn(),
     triggerToast: vi.fn(),
   };
   const view = renderHook(
@@ -94,10 +93,6 @@ function renderRoute(opts: HarnessOptions = {}) {
           setStudioMapId(mapId);
           setViewMode('studio');
           return true;
-        },
-        openSandbox: () => {
-          calls.openSandbox();
-          setViewMode('sandbox');
         },
         triggerToast: calls.triggerToast,
       });
@@ -338,13 +333,12 @@ describe('useGameRoute after load', () => {
     expect(calls.watchGame).toHaveBeenCalledWith('mp_2');
   });
 
-  it('Back to ?view=sandbox opens the Solo Sandbox', async () => {
+  it('Back to ?view=sandbox returns to the lobby', async () => {
     const { result, calls } = renderRoute();
     await act(async () => {});
     await popTo('/?view=sandbox');
-    expect(calls.openSandbox).toHaveBeenCalledTimes(1);
-    expect(result.current.viewMode).toBe('sandbox');
-    expect(here()).toBe('/?view=sandbox');
+    expect(calls.leaveToLobby).toHaveBeenCalledTimes(1);
+    expect(result.current.viewMode).toBe('lobby');
   });
 
   it('redirects popstate to /studio back to / when Map Studio is disabled', async () => {

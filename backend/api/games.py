@@ -5,7 +5,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 
-from api.solo_sandbox_helpers import create_or_resume_solo_sandbox
+from api.solo_sandbox_helpers import collect_export_history, create_or_resume_solo_sandbox
 from domain.board import validate_power_id
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from domain.ids import DEFAULT_MAP_ID
@@ -29,7 +29,7 @@ from security.secrecy import (
 from storage import supabase
 from storage.lobby import public_summaries
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
-from storage.phases import set_loaded_phase_state
+from storage.phases import replace_all_phases, set_loaded_phase_state
 from storage.profiles import PROFILE_NAMES, ensure_profile_loaded, resolve_display_name
 from storage.store import (
     DEFAULT_GAME_ID,
@@ -349,9 +349,10 @@ async def save_sandbox_to_account(
     cloned_state = visible.model_copy(deep=True)
     cloned_state.game_id = new_gid
     cloned_state.timer = None
+    export_history = await collect_export_history(gid)
     GAMES[new_gid] = cloned_state
     SANDBOX_CHECKPOINTS[new_gid] = None
-    set_loaded_phase_state(new_gid, phase_count=0, history=[])
+    replace_all_phases(new_gid, export_history)
 
     summary = MultiplayerGameSummary(
         game_id=new_gid,

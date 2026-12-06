@@ -1,6 +1,6 @@
 import { VenetianMask } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { showsAbbreviations } from '../../../data/provinceAbbreviations';
 import { getPowerMeta } from '../../../map/mapPackStore';
 import type {
@@ -13,6 +13,7 @@ import { cx } from '../../../utils/cx';
 import { powerShortName } from '../../../utils/powerHelpers';
 import { sameTurn, splitProvinceRefs } from '../../../utils/pressHelpers';
 import { provinceName, turnMiddotLabel } from '../../../utils/turnFormat';
+import { Button } from '../../ui/Button';
 import { PowerFlag } from '../../ui/PowerFlag';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { Spinner } from '../../ui/Spinner';
@@ -111,7 +112,29 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
   suggestions,
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const messageRefs = useRef<Record<string, HTMLElement | null>>({});
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const lastId = messages.length ? messages[messages.length - 1].id : null;
+
+  const messagesById = useMemo(() => {
+    const map = new Map<string, PressMessage>();
+    for (const m of messages) map.set(m.id, m);
+    return map;
+  }, [messages]);
+
+  useEffect(() => {
+    if (!highlightedId) return;
+    const timer = setTimeout(() => setHighlightedId(null), 1600);
+    return () => clearTimeout(timer);
+  }, [highlightedId]);
+
+  const jumpToMessage = (targetId: string) => {
+    const el = messageRefs.current[targetId];
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    setHighlightedId(targetId);
+  };
 
   // Follow the conversation: a new message, or another channel, shows its newest line.
   useEffect(() => {
@@ -152,6 +175,16 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
           message.sender && !mine
             ? participants?.[message.sender]?.display_name
             : undefined;
+        const repliedTo = message.reply_to_id
+          ? messagesById.get(message.reply_to_id)
+          : undefined;
+        const replyLabel = repliedTo
+          ? repliedTo.sender === null
+            ? 'Counter-suggestion to anonymous orders'
+            : repliedTo.sender === viewer
+              ? 'Counter-suggestion to your orders'
+              : `Counter-suggestion to ${powerShortName(repliedTo.sender)}'s orders`
+          : 'Counter-suggestion';
         return (
           <div key={message.id} className={styles.messageWrap}>
             {(!previous || !sameTurn(previous, message)) && (
@@ -159,12 +192,39 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
                 <span>{turnMiddotLabel(message)}</span>
               </div>
             )}
+            {message.reply_to_id && (
+              <Button
+                variant="ghost"
+                className={styles.replyLink}
+                data-testid="press-reply-link"
+                onClick={() => {
+                  if (message.reply_to_id) jumpToMessage(message.reply_to_id);
+                }}
+              >
+                <span className={styles.replySpine} aria-hidden="true" />
+                {repliedTo?.sender && (
+                  <PowerFlag
+                    power={repliedTo.sender}
+                    width={13}
+                    height={9}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className={styles.replyLabel}>{replyLabel}</span>
+              </Button>
+            )}
             <article
+              ref={(el) => {
+                messageRefs.current[message.id] = el;
+              }}
               className={styles.message}
               data-testid="press-message"
               data-surface="telegram"
               data-mine={mine ? 'true' : undefined}
               data-anonymous={message.anonymous ? 'true' : undefined}
+              data-reply-highlight={
+                highlightedId === message.id ? 'true' : undefined
+              }
               style={color ? { borderLeftColor: color } : undefined}
             >
               <header className={styles.messageHeader}>

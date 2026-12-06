@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../lib/api';
 import type { Power, TurnHistoryEntry, TurnRecord } from '../types/diplomacy';
 import {
@@ -10,12 +10,20 @@ import {
 interface UseTurnHistoryOptions {
   /** The real game, never a private sandbox copy: the server keeps no shared history for those. */
   gameId: string;
+  /** Active private hypothetical branch id, when in Hypothetical Mode. */
+  sandboxGameId?: string | null;
   /** Changes whenever the live turn does, which is when a new phase joins the history. */
   liveTurnKey: string;
   /** For a private match this player is not seated in. */
   passcode: string | null;
   /** False in the lobby, where there is no game to look back on. */
   enabled: boolean;
+}
+
+interface CombinedHistoryItem {
+  entry: TurnHistoryEntry;
+  sourceGameId: string;
+  sourceIndex: number;
 }
 
 export interface TurnHistory {
@@ -57,11 +65,13 @@ async function fetchJson<T>(
  */
 export function useTurnHistory({
   gameId,
+  sandboxGameId = null,
   liveTurnKey,
   passcode,
   enabled,
 }: UseTurnHistoryOptions): TurnHistory {
-  const [entries, setEntries] = useState<TurnHistoryEntry[]>([]);
+  const [items, setItems] = useState<CombinedHistoryItem[]>([]);
+  const entries = useMemo(() => items.map((item) => item.entry), [items]);
   const [viewIndex, setViewIndex] = useState<number | null>(null);
   const [turn, setTurn] = useState<TurnRecord | null>(null);
   const [powers, setPowers] = useState<Power[]>([]);
@@ -107,7 +117,7 @@ export function useTurnHistory({
     setPowers([]);
     setActions([]);
     setTurn(null);
-    setEntries([]);
+    setItems([]);
     viewedRef.current = null;
     cache.current.clear();
   }, [gameId, enabled]);
@@ -115,16 +125,46 @@ export function useTurnHistory({
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    fetchJson<TurnHistoryEntry[]>('/history', gameId, passcode)
-      .then((list) => {
+    const realReq = fetchJson<TurnHistoryEntry[]>('/history', gameId, passcode);
+    const sandboxReq = sandboxGameId
+      ? fetchJson<TurnHistoryEntry[]>(
+          '/history',
+          sandboxGameId,
+          passcode,
+        ).catch(() => [] as TurnHistoryEntry[])
+      : Promise.resolve([] as TurnHistoryEntry[]);
+    Promise.all([realReq, sandboxReq])
+      .then(([realList, sandboxList]) => {
         if (cancelled) return;
         cache.current.clear();
-        setEntries(list);
+        const combined: CombinedHistoryItem[] = [
+          ...realList.map((e, i) => ({
+            entry: { ...e, index: i, hypothetical: false },
+            sourceGameId: gameId,
+            sourceIndex: e.index,
+          })),
+          ...(sandboxGameId
+            ? sandboxList.map((e, i) => ({
+                entry: {
+                  ...e,
+                  index: realList.length + i,
+                  hypothetical: true,
+                },
+                sourceGameId: sandboxGameId,
+                sourceIndex: e.index,
+              }))
+            : []),
+        ];
+        setItems(combined);
         // Keep looking at the same turn if it is still there (a rollback can move or drop it),
         // and go back to the live turn if it is gone.
         const viewed = viewedRef.current;
         if (viewed) {
-          const found = list.find((e) => sameTurn(e, viewed));
+          const found = combined.find(
+            ({ entry }) =>
+              sameTurn(entry, viewed) &&
+              Boolean(entry.hypothetical) === Boolean(viewed.hypothetical),
+          )?.entry;
           setViewIndex(found ? found.index : null);
           viewedRef.current = found ?? null;
           if (!found) {
@@ -140,7 +180,7 @@ export function useTurnHistory({
     return () => {
       cancelled = true;
     };
-  }, [enabled, gameId, liveTurnKey, passcode]);
+  }, [enabled, gameId, sandboxGameId, liveTurnKey, passcode]);
 
   useEffect(() => {
     if (viewIndex === null) {
@@ -152,11 +192,22 @@ export function useTurnHistory({
       setTurn(cached);
       return;
     }
+    const item = items[viewIndex];
+    if (!item) return;
     let cancelled = false;
-    fetchJson<TurnRecord>(`/history/${viewIndex}`, gameId, passcode)
+    fetchJson<TurnRecord>(
+      `/history/${item.sourceIndex}`,
+      item.sourceGameId,
+      passcode,
+    )
       .then((record) => {
-        cache.current.set(record.index, record);
-        if (!cancelled) setTurn(record);
+        const normalized: TurnRecord = {
+          ...record,
+          index: viewIndex,
+          hypothetical: item.entry.hypothetical,
+        };
+        cache.current.set(viewIndex, normalized);
+        if (!cancelled) setTurn(normalized);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -168,7 +219,7 @@ export function useTurnHistory({
     return () => {
       cancelled = true;
     };
-  }, [viewIndex, gameId, passcode, entries]);
+  }, [viewIndex, items, passcode]);
 
   const activeTurn =
     viewIndex === null ? null : (cache.current.get(viewIndex) ?? turn);

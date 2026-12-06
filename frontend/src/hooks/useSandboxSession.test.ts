@@ -8,10 +8,6 @@ import type {
   PhaseTimer,
 } from '../types/diplomacy';
 import {
-  readStoredSoloSandboxId,
-  writeStoredSoloSandboxId,
-} from '../utils/soloSandboxStorage';
-import {
   type SandboxSessionOptions,
   useSandboxSession,
 } from './useSandboxSession';
@@ -128,9 +124,7 @@ describe('useSandboxSession: Hypothetical Mode in a match', () => {
       showSimulationOverlay: true,
       draftGameId: 'sbx_9',
     });
-    expect(o.triggerToast).toHaveBeenCalledWith(
-      'Entered Hypothetical Mode: Plot hypothetical moves and step turns without changing the live game.',
-    );
+    expect(o.triggerToast).toHaveBeenCalledWith('Entered Hypothetical Mode');
   });
 
   it('captures sandboxOriginTurn from live gameState even if server returns a stepped branch', async () => {
@@ -241,7 +235,7 @@ describe('useSandboxSession: Hypothetical Mode in a match', () => {
       draftGameId: 'mp_1',
     });
     expect(o.triggerToast).toHaveBeenLastCalledWith(
-      'Exited Hypothetical Mode — restored real board and orders.',
+      'Exited Hypothetical Mode. Your hypothetical scenarios will be deleted when this turn ends.',
     );
   });
 
@@ -308,7 +302,7 @@ describe('useSandboxSession: Hypothetical Mode in a solo sandbox', () => {
     await act(() => result.current.handleToggleSandboxMode());
     expect(sent(1).url).toBe('/api/sandbox/exit?game_id=solo_1');
     expect(o.triggerToast).toHaveBeenLastCalledWith(
-      'Exited Hypothetical Mode — restored real board and orders.',
+      'Exited Hypothetical Mode. Your hypothetical scenarios will be deleted when this turn ends.',
     );
     await act(() => result.current.handleToggleSandboxMode());
     await act(() => result.current.handleToggleSandboxMode());
@@ -427,7 +421,6 @@ describe('useSandboxSession: saving a sandbox', () => {
   });
 
   it('saves the open game to the account and moves to the saved copy', async () => {
-    writeStoredSoloSandboxId('solo_1');
     let finish: (r: Response) => void = () => {};
     supabase.authedFetch.mockImplementationOnce(
       () =>
@@ -456,7 +449,6 @@ describe('useSandboxSession: saving a sandbox', () => {
         display_name: 'alice',
       },
     });
-    expect(readStoredSoloSandboxId()).toBeNull();
     expect(o.setActiveGameId).toHaveBeenCalledWith('solo_1');
     expect(o.setActiveGameSummary).toHaveBeenCalledWith(SAVED);
     expect(o.fetchGamesList).toHaveBeenCalledTimes(1);
@@ -465,14 +457,6 @@ describe('useSandboxSession: saving a sandbox', () => {
     expect(o.triggerToast).toHaveBeenCalledWith(
       'Saved "Lepanto" to your account!',
     );
-  });
-
-  it('keeps another draft remembered', async () => {
-    writeStoredSoloSandboxId('solo_other');
-    supabase.authedFetch.mockResolvedValueOnce(reply(200, SAVED));
-    const { result } = renderSandbox(makeOptions());
-    await act(() => result.current.handleSaveSandboxToAccount('Lepanto'));
-    expect(readStoredSoloSandboxId()).toBe('solo_other');
   });
 
   it('saves the open game, never a private copy', async () => {
@@ -511,5 +495,105 @@ describe('useSandboxSession: saving a sandbox', () => {
     expect(result.current.savingSandbox).toBe(false);
     expect(o.setActiveGameId).not.toHaveBeenCalled();
     spy.mockRestore();
+  });
+
+  it('creates a new Saved Sandbox from the lobby targeting proto_1901', async () => {
+    supabase.authedFetch.mockResolvedValueOnce(
+      reply(200, { game_id: 'saved_9', name: 'New Study', is_sandbox: true }),
+    );
+    const setViewMode = vi.fn();
+    const o = makeOptions({
+      viewMode: 'lobby',
+      setViewMode,
+      activeGameId: 'mp_1',
+    });
+    const { result } = renderSandbox(o);
+    act(() => result.current.handleOpenNewSandboxModal());
+    expect(result.current.saveSandboxModalOpen).toBe(true);
+    await act(() => result.current.handleSaveSandboxToAccount('New Study'));
+    expect(sent(0).url).toBe('/api/games/save-sandbox?game_id=proto_1901');
+    expect(setViewMode).toHaveBeenCalledWith('sandbox');
+    expect(o.fetchGame).toHaveBeenCalledWith('saved_9');
+  });
+
+  it('offers include-hypothetical option after exiting Hypothetical Mode with hypothetical moves on the same turn, but not in Hypothetical Mode or when no moves were made', async () => {
+    const enterState = state({
+      game_id: 'sbx_9',
+      season: 'Spring',
+      year: 1901,
+      orders: {
+        FRA_A_PAR: {
+          unit_id: 'FRA_A_PAR',
+          power: 'FRANCE',
+          order_type: 'HOLD',
+        } as unknown as GameState['orders'][string],
+      },
+    });
+    const modifiedState = state({
+      game_id: 'sbx_9',
+      season: 'Spring',
+      year: 1901,
+      orders: {
+        FRA_A_PAR: {
+          unit_id: 'FRA_A_PAR',
+          power: 'FRANCE',
+          order_type: 'MOVE',
+          target: 'BUR',
+        } as unknown as GameState['orders'][string],
+      },
+    });
+    supabase.authedFetch
+      .mockResolvedValueOnce(reply(200, enterState))
+      .mockResolvedValueOnce(
+        reply(200, state({ game_id: 'mp_1', season: 'Spring', year: 1901 })),
+      )
+      .mockResolvedValueOnce(reply(200, enterState))
+      .mockResolvedValueOnce(
+        reply(200, state({ game_id: 'mp_1', season: 'Spring', year: 1901 })),
+      )
+      .mockResolvedValueOnce(
+        reply(200, { game_id: 'saved_1', name: 'Real Only', is_sandbox: true }),
+      )
+      .mockResolvedValueOnce(
+        reply(200, { game_id: 'saved_2', name: 'With Hyp', is_sandbox: true }),
+      );
+    const initialOpts = makeOptions({
+      viewMode: 'multiplayer',
+      activeGameId: 'mp_1',
+    });
+    const { result, rerender } = renderHook(
+      (props: SandboxSessionOptions) => useSandboxSession(props),
+      { initialProps: initialOpts },
+    );
+
+    // Enter then exit without making any hypothetical moves -> checkbox stays hidden
+    await act(() => result.current.handleToggleSandboxMode());
+    rerender({ ...initialOpts, gameState: enterState });
+    expect(result.current.canIncludeHypotheticalMoves).toBe(false);
+    await act(() => result.current.handleToggleSandboxMode());
+    rerender(initialOpts);
+    expect(result.current.canIncludeHypotheticalMoves).toBe(false);
+
+    // Enter, make a hypothetical move, notice checkbox is hidden while still in Hypothetical Mode
+    await act(() => result.current.handleToggleSandboxMode());
+    rerender({ ...initialOpts, gameState: modifiedState });
+    expect(result.current.canIncludeHypotheticalMoves).toBe(false);
+
+    // Exit Hypothetical Mode -> checkbox is now offered on the same turn
+    await act(() => result.current.handleToggleSandboxMode());
+    rerender(initialOpts);
+    expect(result.current.canIncludeHypotheticalMoves).toBe(true);
+
+    // Save without hypothetical moves -> clones mp_1
+    await act(() =>
+      result.current.handleSaveSandboxToAccount('Real Only', false),
+    );
+    expect(sent(4).url).toBe('/api/games/save-sandbox?game_id=mp_1');
+
+    // Save with hypothetical moves -> clones sbx_9
+    await act(() =>
+      result.current.handleSaveSandboxToAccount('With Hyp', true),
+    );
+    expect(sent(5).url).toBe('/api/games/save-sandbox?game_id=sbx_9');
   });
 });

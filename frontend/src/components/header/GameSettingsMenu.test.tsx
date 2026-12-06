@@ -20,7 +20,6 @@ function renderGameSettings(overrides: Partial<GameSettingsMenuProps> = {}) {
     viewMode: 'multiplayer',
     matchSummary: MATCH,
     playerPower: 'FRANCE',
-    onEnterSoloSandbox: vi.fn(),
     isGameCreator: false,
     ...overrides,
   };
@@ -29,8 +28,8 @@ function renderGameSettings(overrides: Partial<GameSettingsMenuProps> = {}) {
 }
 
 describe('GameSettingsMenu', () => {
-  it('shows Game Settings header with country flag beside game name subtext and Open in Local Sandbox in multiplayer', async () => {
-    const { props } = renderGameSettings();
+  it('shows Game Settings header with country flag beside game name subtext and omits Open in Local Sandbox in multiplayer', async () => {
+    renderGameSettings();
     const trigger = screen.getByTestId('game-settings-trigger');
     expect(trigger).toHaveTextContent('');
     expect(trigger).toHaveAttribute('aria-label', 'Game Settings');
@@ -51,19 +50,25 @@ describe('GameSettingsMenu', () => {
       within(gameType).getByTestId('game-settings-type-crown'),
     ).toBeInTheDocument();
 
-    const soloBtn = screen.getByTestId('game-settings-solo-sandbox');
-    expect(soloBtn).not.toHaveAttribute('data-active');
-    expect(soloBtn).toHaveTextContent('Open in Local Sandbox');
+    expect(
+      screen.queryByTestId('game-settings-solo-sandbox'),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('game-settings-save-sandbox'),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('game-settings-reset-sandbox'),
     ).not.toBeInTheDocument();
+  });
 
-    await userEvent.click(soloBtn);
-    expect(props.onEnterSoloSandbox).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('game-settings-panel')).not.toBeInTheDocument();
+  it('shows Save as Sandbox in multiplayer when onSaveSandbox is provided', async () => {
+    const onSaveSandbox = vi.fn();
+    renderGameSettings({ onSaveSandbox });
+    await userEvent.click(screen.getByTestId('game-settings-trigger'));
+    const saveBtn = screen.getByTestId('game-settings-save-sandbox');
+    expect(saveBtn).toHaveTextContent('Save as Sandbox');
+    await userEvent.click(saveBtn);
+    expect(onSaveSandbox).toHaveBeenCalledTimes(1);
   });
 
   it('shows flask icon, Local sandbox type without game name, and omits Export to Solo Sandbox, Delete Sandbox, and Surrender in Local Sandbox mode', async () => {
@@ -272,9 +277,7 @@ describe('GameSettingsMenu', () => {
     );
 
     await userEvent.click(screen.getByTestId('game-settings-back'));
-    expect(
-      screen.getByTestId('game-settings-solo-sandbox'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('game-settings-copy-link')).toBeInTheDocument();
 
     await userEvent.click(screen.getByTestId('game-settings-admin-settings'));
     await userEvent.click(screen.getByTestId('btn-exit-admin-mode'));

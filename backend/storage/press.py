@@ -92,6 +92,8 @@ def _message_from_db_row(row: dict[str, Any]) -> PressMessage:
         else {}
     )
     public_number = int(meta.get("public_number") or 0)
+    raw_reply_to_id = meta.get("reply_to_id")
+    reply_to_id = str(raw_reply_to_id) if raw_reply_to_id else None
 
     return PressMessage(
         id=str(row["id"]),
@@ -107,6 +109,7 @@ def _message_from_db_row(row: dict[str, Any]) -> PressMessage:
         year=int(row["year"]),
         phase=str(row["phase"]),
         orders=orders,
+        reply_to_id=reply_to_id,
     )
 
 
@@ -280,6 +283,8 @@ async def save_press_to_db(
                 meta["numbers"] = {p: n for p, n in m.numbers.items()}
             if m.public_number > 0:
                 meta["public_number"] = m.public_number
+            if m.reply_to_id:
+                meta["reply_to_id"] = m.reply_to_id
             msg_rows.append(
                 {
                     "id": _canonical_uuid(m.id),

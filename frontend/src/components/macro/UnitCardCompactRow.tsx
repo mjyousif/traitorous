@@ -1,4 +1,4 @@
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, RotateCcw } from 'lucide-react';
 import type {
   Order,
   OrderType,
@@ -10,6 +10,7 @@ import type {
 import { cx } from '../../utils/cx';
 import type { UnitMark } from '../../utils/displayPrefs';
 import { provinceName, unitTypeName } from '../../utils/turnFormat';
+import { Button } from '../ui/Button';
 import { OrderParameterControls } from './OrderParameterControls';
 import { OrderTypeTabs } from './OrderTypeTabs';
 import { UnitIssueToggle } from './UnitIssueToggle';
@@ -43,6 +44,8 @@ export interface UnitCardCompactRowProps {
   handleOrderTypeChange: (unit: Unit, type: OrderType) => void;
   onUpdateOrder: (order: Order) => void;
   onHoverProvince: (prov: string | null) => void;
+  onRemove?: () => void;
+  removeLabel?: string;
 }
 
 /** A unit's one-line row: type icon, province, right-aligned order tabs, and subcontrols below when needed. */
@@ -72,6 +75,8 @@ export function UnitCardCompactRow({
   handleOrderTypeChange,
   onUpdateOrder,
   onHoverProvince: handleHoverOptionProvince,
+  onRemove,
+  removeLabel,
 }: UnitCardCompactRowProps) {
   const badgeColor = unit.is_dislodged
     ? '#ea580c'
@@ -173,6 +178,22 @@ export function UnitCardCompactRow({
             isOpen={isIssuesOpen}
             onToggle={onToggleIssues}
           />
+        )}
+        {onRemove && (
+          <Button
+            variant="ghost"
+            className={styles.unitRemoveBtn}
+            aria-label={
+              removeLabel ?? `Revert ${provinceName(provinces, unit.province)}`
+            }
+            title="Revert suggestion"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove();
+            }}
+          >
+            <RotateCcw size={13} />
+          </Button>
         )}
       </div>
       {hasSubcontrols && (

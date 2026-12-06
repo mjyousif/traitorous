@@ -57,6 +57,9 @@ export interface UnitMacroCardProps {
   onHighlightProvinces: (provs: string[]) => void;
   onUpdateOrder: (order: Order) => void;
   handleOrderTypeChange: (unit: Unit, type: OrderType) => void;
+  /** Optional remove action rendered inside the card header (used by suggestion drafts). */
+  onRemove?: () => void;
+  removeLabel?: string;
 }
 
 export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
@@ -91,6 +94,8 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
   onHighlightProvinces,
   onUpdateOrder,
   handleOrderTypeChange: changeOrderType,
+  onRemove,
+  removeLabel,
 }) => {
   // Picking an order type on a desktop card also picks the unit, never toggling it off.
   // On a phone sheet, order controls stay inside the open sheet instead of dropping to the docked bar.
@@ -211,6 +216,8 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
           handleOrderTypeChange={handleOrderTypeChange}
           onUpdateOrder={onUpdateOrder}
           onHoverProvince={handleHoverOptionProvince}
+          onRemove={onRemove}
+          removeLabel={removeLabel}
         />
       ) : (
         <UnitCardDetail
@@ -240,6 +247,8 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
           handleOrderTypeChange={handleOrderTypeChange}
           onUpdateOrder={onUpdateOrder}
           onHoverProvince={handleHoverOptionProvince}
+          onRemove={onRemove}
+          removeLabel={removeLabel}
         />
       )}
 

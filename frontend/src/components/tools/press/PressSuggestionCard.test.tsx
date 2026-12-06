@@ -62,24 +62,40 @@ const card = (extra: Partial<PressSuggestionCardProps> = {}) =>
 beforeEach(() => suggestionStore.reset());
 
 describe('PressSuggestionCard', () => {
-  it('lists the orders by power, the reader\'s own as "Your units"', () => {
+  it('shows a compact summary without listing individual orders', () => {
     card();
-    expect(screen.getByTestId('suggested-orders-GERMANY')).toHaveTextContent(
-      'Your units',
-    );
-    expect(screen.getByTestId('suggested-orders-GERMANY')).toHaveTextContent(
-      'A MUN ──► BUR',
-    );
-    expect(screen.getByTestId('suggested-orders-FRANCE')).toHaveTextContent(
-      'France',
-    );
+    const el = screen.getByTestId('press-suggestion');
+    expect(el).toHaveTextContent('France has sent you suggested orders.');
+    expect(screen.queryByTestId('suggested-orders')).toBeNull();
+    expect(screen.getByTestId('suggestion-show')).toHaveTextContent('View');
   });
 
-  it('shows the suggestion on the map, and hides it again', async () => {
+  it('shows "You sent suggested orders." for the sender', () => {
+    card({ viewer: 'FRANCE' });
+    expect(screen.getByTestId('press-suggestion')).toHaveTextContent(
+      'You sent suggested orders.',
+    );
+    expect(screen.getByTestId('suggestion-show')).toBeEnabled();
+  });
+
+  it('loads the suggestion as an editable draft for a seated player, and hides it again', async () => {
     const onShowMap = vi.fn();
     const { rerender } = card({ onShowMap });
     await userEvent.click(screen.getByTestId('suggestion-show'));
-    expect(suggestionStore.getState().viewing).toBe(MESSAGE);
+    expect(suggestionStore.getState().draft).toEqual({
+      members: ['FRANCE'],
+      turn: 'Spring 1901 Movement',
+      sourceMessageId: 'm1',
+      sourceSender: 'FRANCE',
+      initialOrders: {
+        GER_A_MUN: MESSAGE.orders[0],
+        FRA_A_PAR: MESSAGE.orders[1],
+      },
+      orders: {
+        GER_A_MUN: MESSAGE.orders[0],
+        FRA_A_PAR: MESSAGE.orders[1],
+      },
+    });
     expect(onShowMap).toHaveBeenCalled();
 
     rerender(
@@ -93,56 +109,28 @@ describe('PressSuggestionCard', () => {
         viewingId="m1"
       />,
     );
-    expect(screen.getByTestId('suggestion-show')).toHaveTextContent(
-      'Hide from map',
-    );
+    expect(screen.getByTestId('suggestion-show')).toHaveTextContent('Hide');
     await userEvent.click(screen.getByTestId('suggestion-show'));
-    expect(suggestionStore.getState().viewing).toBeNull();
+    expect(suggestionStore.getState().draft).toBeNull();
   });
 
-  it("takes only the orders for the reader's own units", async () => {
-    const adopter = vi.fn(async () => null);
-    suggestionStore.setAdopter(adopter);
-    card();
-    await userEvent.click(screen.getByTestId('suggestion-use'));
-    expect(adopter).toHaveBeenCalledWith([MESSAGE.orders[0]]);
+  it('uses read-only view mode for spectators', async () => {
+    card({ viewer: null });
+    await userEvent.click(screen.getByTestId('suggestion-show'));
+    expect(suggestionStore.getState().viewing).toBe(MESSAGE);
+    expect(suggestionStore.getState().draft).toBeNull();
   });
 
-  it('says why the orders could not be taken', async () => {
-    suggestionStore.setAdopter(async () => 'Too late: the game has moved on.');
-    card();
-    await userEvent.click(screen.getByTestId('suggestion-use'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Too late');
-  });
-
-  it('offers its sender nothing to take', () => {
-    card({ viewer: 'FRANCE' });
-    expect(screen.getByTestId('suggestion-show')).toBeEnabled();
-    expect(screen.queryByTestId('suggestion-use')).toBeNull();
-  });
-
-  it('cannot be used while the board shows something else', () => {
+  it('cannot be viewed while the board shows something else', () => {
     card({ boardFree: false });
     expect(screen.getByTestId('suggestion-show')).toBeDisabled();
-    expect(screen.getByTestId('suggestion-use')).toBeDisabled();
   });
 
-  it('keeps only its text once the turn has passed', () => {
+  it('hides the View button once the turn has passed', () => {
     card({ turn: 'Fall 1901 Movement' });
+    expect(screen.queryByTestId('suggestion-show')).toBeNull();
     expect(screen.getByTestId('suggestion-stale')).toHaveTextContent(
       'Spring 1901',
-    );
-    expect(screen.queryByTestId('suggestion-show')).toBeNull();
-    expect(screen.queryByTestId('suggestion-use')).toBeNull();
-    expect(screen.getAllByTestId('suggested-order')).toHaveLength(2);
-  });
-
-  it('lets a spectator (viewer null) preview the suggestion without Use these orders', () => {
-    card({ viewer: null });
-    expect(screen.getByTestId('suggestion-show')).toBeEnabled();
-    expect(screen.queryByTestId('suggestion-use')).toBeNull();
-    expect(screen.getByTestId('suggested-orders-GERMANY')).toHaveTextContent(
-      'Germany',
     );
   });
 });

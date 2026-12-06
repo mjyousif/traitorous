@@ -231,3 +231,40 @@ def test_saved_sandbox_keeps_its_own_board():
 
     assert _enter_sandbox(game_id)["game_id"] == game_id
     assert _exit_sandbox(game_id)["game_id"] == game_id
+
+
+def test_saving_and_exporting_private_sandbox_keeps_real_and_hypothetical_phases():
+    game_id = _seated_game()
+    # Advance the real match by 1 phase (Spring 1901 Movement -> Fall 1901 Movement)
+    assert (
+        client.post(f"/api/adjudicate?game_id={game_id}", headers=_auth_headers()).status_code
+        == 200
+    )
+
+    # Enter Hypothetical Mode as France and resolve 2 hypothetical phases
+    sandbox_id = _enter_sandbox(game_id, "FRANCE")["game_id"]
+    assert client.post(f"/api/adjudicate?game_id={sandbox_id}").status_code == 200
+    assert client.post(f"/api/adjudicate?game_id={sandbox_id}").status_code == 200
+
+    expected_phases = [
+        ("Spring", 1901, "Movement"),
+        ("Fall", 1901, "Movement"),
+        ("Spring", 1902, "Movement"),
+    ]
+
+    # Save to account from the private sandbox
+    save = client.post(
+        f"/api/games/save-sandbox?game_id={sandbox_id}",
+        json={"name": "Hypothetical Study", "user_id": "host", "email": "host@test.com"},
+    )
+    assert save.status_code == 200
+    saved_id = save.json()["game_id"]
+    saved_history = client.get(f"/api/history?game_id={saved_id}").json()
+    assert [(h["season"], h["year"], h["phase"]) for h in saved_history] == expected_phases
+
+    # Export to solo draft sandbox from the private sandbox
+    exported = client.post(f"/api/games/solo-sandbox?source_game_id={sandbox_id}")
+    assert exported.status_code == 200
+    exported_id = exported.json()["state"]["game_id"]
+    exported_history = client.get(f"/api/history?game_id={exported_id}").json()
+    assert [(h["season"], h["year"], h["phase"]) for h in exported_history] == expected_phases

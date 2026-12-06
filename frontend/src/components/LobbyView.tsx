@@ -32,7 +32,7 @@ interface LobbyViewProps {
   games: MultiplayerGameSummary[];
   loadingGames: boolean;
   onRefreshGames: () => void;
-  onEnterSandbox: () => void | Promise<void>;
+  onNewSandbox?: () => void;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onCreateGame: (
     name: string,
@@ -65,7 +65,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   games,
   loadingGames,
   onRefreshGames,
-  onEnterSandbox,
+  onNewSandbox,
   onOpenAuth,
   onCreateGame,
   onJoinOrEnterGame,
@@ -82,7 +82,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 }) => {
   // Host and Join with code open as dialogs from the action row; one at a time.
   const [openDialog, setOpenDialog] = useState<'host' | 'join' | null>(null);
-  const [launchingSandbox, setLaunchingSandbox] = useState(false);
   const [enteringGameId, setEnteringGameId] = useState<string | null>(null);
   const closeDialog = () => setOpenDialog(null);
   const host = useHostGameForm({
@@ -136,16 +135,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const heroGame = pickHeroGame(myGames, user);
   const otherGames = myGames.filter((g) => g !== heroGame);
 
-  const handleEnterSandboxClick = async () => {
-    if (launchingSandbox) return;
-    setLaunchingSandbox(true);
-    try {
-      await onEnterSandbox();
-    } finally {
-      setLaunchingSandbox(false);
-    }
-  };
-
   const handlePowerSlotClick = async (
     game: MultiplayerGameSummary,
     power: Power,
@@ -184,8 +173,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       ) : (
         <LobbyHero
           user={user}
-          enteringSandbox={launchingSandbox}
-          onEnterSandbox={handleEnterSandboxClick}
+          onNewSandbox={onNewSandbox}
           onOpenAuth={onOpenAuth}
         />
       )}
@@ -201,10 +189,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               user={user}
               games={otherGames}
               enteringGameId={enteringGameId}
-              enteringSandbox={launchingSandbox}
               onEnterGame={handlePowerSlotClick}
               onOpenSurrenderModal={onOpenSurrenderModal}
-              onEnterSandbox={handleEnterSandboxClick}
+              onNewSandbox={onNewSandbox}
             />
           ) : (
             <MyGamesSection user={user} onOpenAuth={onOpenAuth} />

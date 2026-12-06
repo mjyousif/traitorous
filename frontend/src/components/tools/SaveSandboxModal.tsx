@@ -11,7 +11,8 @@ export interface SaveSandboxModalProps {
   isOpen: boolean;
   defaultName: string;
   saving: boolean;
-  onSave: (name: string) => void;
+  hasHypotheticalMoves?: boolean;
+  onSave: (name: string, includeHypothetical?: boolean) => void;
   onCancel: () => void;
 }
 
@@ -19,15 +20,18 @@ export const SaveSandboxModal: React.FC<SaveSandboxModalProps> = ({
   isOpen,
   defaultName,
   saving,
+  hasHypotheticalMoves = false,
   onSave,
   onCancel,
 }) => {
   const [name, setName] = useState(defaultName);
+  const [includeHypothetical, setIncludeHypothetical] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
       setName(defaultName);
+      setIncludeHypothetical(true);
       inputRef.current?.select();
     }
   }, [isOpen, defaultName]);
@@ -38,7 +42,11 @@ export const SaveSandboxModal: React.FC<SaveSandboxModalProps> = ({
     e.preventDefault();
     const cleanName = name.trim();
     if (!cleanName || saving) return;
-    onSave(cleanName);
+    if (hasHypotheticalMoves) {
+      onSave(cleanName, includeHypothetical);
+    } else {
+      onSave(cleanName);
+    }
   };
 
   return (
@@ -95,6 +103,25 @@ export const SaveSandboxModal: React.FC<SaveSandboxModalProps> = ({
             />
           </div>
         </div>
+
+        {hasHypotheticalMoves && (
+          <div className={promptStyles.checkboxGroup}>
+            <label className={promptStyles.checkboxRow}>
+              <input
+                type="checkbox"
+                data-testid="checkbox-include-hypothetical"
+                checked={includeHypothetical}
+                onChange={(e) => setIncludeHypothetical(e.target.checked)}
+                disabled={saving}
+              />
+              <span>Include hypothetical moves</span>
+            </label>
+            <p className={promptStyles.checkboxHint}>
+              The saved sandbox won&apos;t differentiate between hypothetical
+              and actual turns.
+            </p>
+          </div>
+        )}
 
         <ModalFooter className={promptStyles.actions}>
           <Button
