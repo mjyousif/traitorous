@@ -19,7 +19,7 @@ Traitorous supports both **Solo Sandboxes** (freeform tactical boards, scenario 
 | Aspect | Solo / Saved Sandbox | Multiplayer Hypothetical Mode |
 | :--- | :--- | :--- |
 | **Game ID** | Own ID (e.g. `proto_1901`, draft `solo_<8-hex>`, or saved `saved_<8-hex>` / `solo_<8-hex>`) | Ephemeral `sbx_<8-hex>` in `PRIVATE_SANDBOXES` |
-| **Power switching** | Switch freely between all 7 Great Powers | Switch freely inside the private branch; locked on exit |
+| **Power switching** | No switching: the right sidebar lists all 7 Great Powers' units, and every power's pieces and build slots can be picked up on the map (`commandAllPowers`) | Every power's units in the private branch, from the sidebar and the map; locked on exit |
 | **Persisted to DB?** | Yes, if saved to an account (`POST /api/games/save-sandbox`) | Never persisted to Supabase; lives only in memory |
 | **Real match impact** | Standalone | Zero impact; live match continues independently (including clock & WS updates) |
 

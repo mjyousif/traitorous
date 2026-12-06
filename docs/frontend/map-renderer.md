@@ -270,7 +270,7 @@ The menus over the map (the selected unit's menu, the winter build menu, the coa
 
 The click state machine (`useMapInteraction`) holds the interaction mode (`MOVE`, `SUPPORT_PICK_UNIT`, `SUPPORT_PICK_TARGET`, `CONVOY_PICK_ARMY`, `CONVOY_PICK_TARGET`), the unit a support or convoy is for, the coast choice, and the unit and province click handlers; the menu buttons switch its mode. What is selected, whether the player may command it, and where it can go come from `useMapSelection`. Orders go through the shared order builders.
 
-A player can only control their own units, and other powers' units are marked `data-locked="true"`. Every control check goes through `canEditAnyPower`, which is true in the sandbox and for a host with Direct-Edit on (`directEditActive`). That also decides whose orders and diagnostics are drawn.
+A player can only control their own units, and other powers' units are marked `data-locked="true"`. Every control check goes through `canEditAnyPower`, which is true in Hypothetical Mode (`sandboxMode`), in a solo or saved sandbox (`commandAllPowers`, since its sidebar lists every power), and for a host with Direct-Edit on (`directEditActive`). That also decides whose orders and diagnostics are drawn.
 
 The map supports direct board-level order entry across all phases:
 
