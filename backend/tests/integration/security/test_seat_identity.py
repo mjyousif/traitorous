@@ -216,6 +216,16 @@ def test_responses_carry_csp_and_hsts():
     assert "max-age=" in res.headers["strict-transport-security"]
 
 
+def test_csp_takes_fonts_and_styles_from_this_server_only():
+    # Fonts are self-hosted (#592): a font CDN would receive every visitor's address.
+    directives = dict(
+        d.strip().split(" ", 1)
+        for d in client.get("/api/features").headers["content-security-policy"].split(";")
+    )
+    assert directives["font-src"] == "'self'"
+    assert directives["style-src"] == "'self' 'unsafe-inline'"
+
+
 def test_a_bad_token_is_refused_without_the_librarys_reason():
     from tests.integration.security.helpers import auth_headers
 

@@ -150,6 +150,11 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
           These providers process data for us under their own terms and security
           practices. Your data may be stored and processed outside your country.
         </p>
+        <p>
+          The site's pages, fonts included, are served from our own servers. We
+          load nothing from font, analytics or advertising services, so opening
+          a page sends your IP address to no one else.
+        </p>
 
         <h2>How long we keep it</h2>
         <ul>

@@ -10,6 +10,7 @@ The visual styling is defined in the `*.module.css` file beside each component (
 - [Theme Packages](#theme-packages)
 - [Great Power Color Palette](#great-power-color-palette)
 - [Typography & Hierarchy](#typography--hierarchy)
+- [Fonts](#fonts)
 - [Responsive & Layout Specifications](#responsive--layout-specifications)
 
 ---
@@ -105,7 +106,7 @@ flowchart LR
   T --> F["feature *.module.css<br/>layout, palette tokens"]
 ```
 
-- **A package is one file.** `styles/theme-<id>.css` sets tokens under `[data-theme='<id>']`, and `index.css` imports it into `base` after `theme-default.css`. To add a theme, add that file, its id to `THEMES` and its label to `THEME_LABELS` in `utils/displayPrefs.ts`, and any web font to `index.html`. No component changes.
+- **A package is one file.** `styles/theme-<id>.css` sets tokens under `[data-theme='<id>']`, and `index.css` imports it into `base` after `theme-default.css`. To add a theme, add that file, its id to `THEMES` and its label to `THEME_LABELS` in `utils/displayPrefs.ts`, and any web font to `styles/fonts.css` (an `@fontsource` package, never a font CDN: see [Fonts](#fonts)). No component changes.
 - **The palette.** `tokens.css` holds the Default palette under `:root, [data-theme='default']`. A theme package overrides the palette tokens it needs (Aero a light sky palette, 1901 dark umber and cream) and may set `--page-backdrop`, which `base.css` paints behind the app. Tokens built from the palette (`--gold-gradient`, `--gold-tint`) are declared on every `[data-theme]` scope, so they follow the scope's palette. Feature stylesheets name a colour by token, never by literal, wherever a token holds that exact value; `rgba()` of a token is written `color-mix(in srgb, var(--token) N%, transparent)`.
 - **The default sets every token.** `theme-default.css` matches `:root`, `[data-theme='default']` and `[data-surface]` (see Surfaces below), so another package overrides only what it changes. A token set to `initial` is unset, and the component then uses the CSS property's own default: inherited for fonts, letter spacing and `text-shadow`, none for shadows and filters.
 - **Scoped previews.** The selectors are plain `[data-theme]`, not `:root[data-theme]`, so any element can carry one. The theme picker draws each option's sample buttons inside its own `data-theme` span.
@@ -156,6 +157,30 @@ Each Great Power has an authentic historical color token used for province fills
 - **Monospace Code/Provinces**: "JetBrains Mono", Menlo, Monaco, Consolas, monospace (used for 3-letter province codes and symbolic order strings).
 - **Cartographic Overlines**: `uppercase`, letter spacing `0.08em`, font-weight `600` (used for section headers and pre-flight badges).
 - **Map Labels**: Libre Baskerville. The non-classic piece styles place land names at the placements in the map pack's `style.json`, at up to `16px` with a parchment halo (`.map-province-name`). In the Classic style, every land province uses one style, bold upright at `16px`; only Liverpool is smaller, at `12px` under its abbreviation. Sea names use italic capitals, sized to fit inside their zone clear of coastlines and dashed borders, and star markers show supply centers. The map-layout tests in `src/map/` enforce this.
+
+---
+
+## Fonts
+
+Every web font is served from the app's own origin, never from a font CDN: a CDN such as Google Fonts would receive each visitor's IP address before any consent (#592).
+
+```mermaid
+flowchart LR
+    Var["@fontsource-variable/* packages<br/>(variable woff2 + LICENSE)"] -->|"@font-face written in the file<br/>Latin + Latin Extended"| Fonts["styles/fonts.css"]
+    Static["@fontsource/* packages<br/>(static woff2 + LICENSE)"] -->|"@import"| Fonts
+    Fonts -->|"@import layer(base)"| Index["styles/index.css"]
+    Index -->|"vite build: hashed /assets/*.woff2"| Dist["dist/"]
+    Vite["vite.config.ts preloadFonts()"] -->|"&lt;link rel=preload&gt;<br/>Inter, Cinzel (Latin)"| Html["dist/index.html"]
+    Lock["package-lock.json"] -->|"check_licenses.py (OFL-1.1, Apache-2.0)"| CI["Dependency Licences job"]
+    Lock -->|"third-party-notices.mjs"| Notices["/third-party-notices/frontend.txt"]
+```
+
+- Inter, Cinzel, JetBrains Mono, Libre Baskerville and EB Garamond are variable fonts from `@fontsource-variable`: the same files Google Fonts serves, so one file holds every weight and text measures exactly as it did when the fonts came from Google (the Classic look's name placement relies on the widths in `data/mapTextMetrics.ts`). The static `@fontsource` instances are a few tenths of a percent wider, so don't swap them in. `styles/fonts.css` writes these `@font-face` rules itself, pointing at the packages' woff2 files, because the packages name the families `"Inter Variable"` and so on. IM Fell English SC and Special Elite are static, one weight each, and are imported from `@fontsource`.
+- Only the Latin and Latin Extended subsets ship; a character outside them (Cyrillic, Greek) falls back to the next font in the family's stack. Each face has `font-display: swap` and a `unicode-range`, so the browser downloads a file only when text on the page needs it.
+- The families are the ones a stylesheet or map pack names: Inter, Cinzel and JetBrains Mono (`tokens.css`), Libre Baskerville (the Classic map look's names), and EB Garamond, IM Fell English SC and Special Elite (the 1901 theme and its Lamplit look). A custom map pack that names another family gets the browser's fallback.
+- `preloadFonts()` in `vite.config.ts` adds a `preload` link for the default theme's two first-paint files (Inter for body text and Cinzel for the header's wordmark, Latin subset). The build fails if either file is missing, so renaming one means updating the pattern.
+- The CSP allows fonts and stylesheets from `'self'` only (`font-src 'self'`, `style-src 'self' 'unsafe-inline'`, `backend/main.py`).
+- To add a font: `npm install @fontsource-variable/<family>` (or `@fontsource/<family>` if Google has no variable version), add its Latin `@font-face` rules or imports to `styles/fonts.css`, credit it in `ATTRIBUTION.md`, and run `uv run python scripts/check_licenses.py check`. The licence check and the shipped third-party notices pick the package up from `package-lock.json`.
 
 ---
 
