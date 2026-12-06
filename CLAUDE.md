@@ -4,4 +4,4 @@
 
 @AGENTS.md
 
-Claude Code does not discover `.agents/skills/`. Use the skills table in `AGENTS.md` section 7 and read the matching `SKILL.md` yourself before starting that kind of work.
+Project skills live in `.agents/skills/`. The `SessionStart` hook in `.claude/settings.json` runs `scripts/link_skills.py`, which links `.claude/skills` to that folder so Claude Code loads them. If a skill from the table in `AGENTS.md` section 5.7 is missing from your skill list (the first session in a fresh checkout can start before the link exists), read its `SKILL.md` yourself.

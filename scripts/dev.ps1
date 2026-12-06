@@ -41,6 +41,9 @@ if (-not (Test-Path (Join-Path $FrontendDir "node_modules"))) {
     Pop-Location
 }
 
+# Claude Code reads project skills from .claude/skills; link it to .agents/skills.
+& $PythonCmd (Join-Path $PSScriptRoot "link_skills.py")
+
 if ($StopFull) {
     $PythonCmd = if (Test-Path $VenvPython) { $VenvPython } else { "python" }
     Push-Location $RepoRoot

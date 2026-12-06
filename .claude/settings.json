@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && for py in python3 python py; do \"$py\" -c '' 2>/dev/null && exec \"$py\" scripts/link_skills.py; done; true",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
