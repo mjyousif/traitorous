@@ -84,6 +84,7 @@ flowchart LR
 - The map pack store reads the device's saved theme when it starts, so the first load is already in the right look, and `useDisplayPrefs` hands it every later change (`setMapTheme`, beside writing `data-theme`). A theme change refetches only the maps whose look it changes.
 - `fetchMapPack(mapId, theme)` resolves the look (`resolveSkin`: the look whose `themes` hold the theme, else `defaultSkin`, else none), replaces the art slots it sets and lays its style patch over `style.json` (`src/map/mapSkins.ts`) before building the pack, so everything downstream (fills, borders, names, flags, the mini maps) reads the look through `useMapPack()` with no extra props. The loaded pack records the look it was built with in `activeSkin`.
 - Each theme's pack is cached separately (keyed by map id and theme), so switching back is instant.
+- In production the backend reads map packs from `public.map_packs`, which each deploy fills from `maps/` (`scripts/seed_maps.py`). The row keeps the looks in its `skins` and `default_skin` columns (`upsert_map_pack` writes them, `manifest_from_row` reads them back), and art under `art/skins/` is uploaded with the rest of the pack's art. A row saved before those columns existed reads as a map with no looks.
 - The backend checks every look when it reads a manifest (`domain/map_skins.py`, `check_skins`): a theme named by two looks, a patch key the style layer does not have, a power or province type the map does not define, or a value the style layer would refuse makes the manifest unreadable (`InvalidMapAssetError`).
 
 ---
@@ -91,6 +92,7 @@ flowchart LR
 ## Invariants
 
 - A look follows the player's theme, a display preference. It never enters `GameState`, orders, or any request to the backend other than fetching the map's files.
+- Every manifest field a look needs must reach `public.map_packs`: local dev, the tests and E2E read `maps/` straight from disk, so only the Supabase round trip (`test_supabase_map_store.py`, `test_postgrest_live_map_packs.py`) shows a field production drops.
 - A look changes art and style only, never placements, nodes, geometry or rules, so every look of a map shares one layout and one game.
 - A theme is only a request to a map: a map with no look for it shows its default look.
 - The Map Studio works on a map's own art and style. A Studio bundle carries no looks (`StudioMapBundle` drops them), so a copied pack never points at look art it does not have.

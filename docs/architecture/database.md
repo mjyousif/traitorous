@@ -60,6 +60,8 @@ erDiagram
         int4 sc_count
         jsonb art_manifest
         bool has_openings
+        jsonb skins
+        text default_skin
         jsonb nodes
         jsonb geometry
         jsonb style
