@@ -66,7 +66,7 @@ sequenceDiagram
 
 | Env Var | `GET /api/features` Field | Frontend Property (`FeatureFlags`) | Production Default | Local Dev Launcher Default | Gated Surface | Explicitly Not Gated |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `ENABLE_MAP_STUDIO` | `map_studio` | `mapStudio` | `false` | `true` (overridable via shell env) | `/studio` & `/studio/:mapId` routes, Lobby **Map Studio** button, Account menu **Map Creator Studio**, Sandbox **Back to Studio**, Host Game **Map Theater** selector, and all `/api/studio/maps/*` routes | Public `/api/maps/*` endpoints and bundled maps (including `europe_1901`) |
+| `ENABLE_MAP_STUDIO` (and, when hosted, a registered agent in `backend/copyright_agent.json`) | `map_studio` | `mapStudio` | `false` | `true` (overridable via shell env) | `/studio` & `/studio/:mapId` routes, Lobby **Map Studio** button, Account menu **Map Creator Studio**, Sandbox **Back to Studio**, Host Game **Map Theater** selector, and all `/api/studio/maps/*` routes | Public `/api/maps/*` endpoints and bundled maps (including `europe_1901`) |
 
 ---
 
@@ -82,7 +82,11 @@ sequenceDiagram
 
 ### Endpoint Exposure (`backend/api/features.py`)
 
-- `GET /api/features` returns `FeatureFlags` (`{"map_studio": bool}`) with `Cache-Control: no-store`.
+- `GET /api/features` returns `FeatureFlags` (`{"map_studio": bool, "copyright_agent": CopyrightAgent | null}`) with `Cache-Control: no-store`. `copyright_agent` is not a flag: it is the public DMCA agent the Terms of Service names, read from `backend/copyright_agent.json`.
+
+### Map Studio Needs a DMCA Agent When Hosted
+
+`is_map_studio_enabled()` returns `True` only when `ENABLE_MAP_STUDIO` is truthy **and** either the process is not hosted (`runtime_mode.is_hosted()`) or `get_copyright_agent()` finds a complete agent. Uploaded map art needs the §512 safe harbor, which needs a registered agent named on the site, so turning the env var on in production does nothing until the [Map Studio launch checklist](../features/terms-of-service.md#map-studio-launch-checklist) is done. The server logs one warning when the env var is on but the agent is missing.
 - Registered in [`backend/main.py`](../../backend/main.py) inside the `saved_sandbox_guard` HTTP router loop so it obeys the route-guard invariant enforced by `test_every_api_route_is_behind_the_saved_sandbox_guard` in [`backend/tests/integration/security/test_match_guards.py`](../../backend/tests/integration/security/test_match_guards.py) while remaining accessible to unauthenticated visitors.
 
 ### Pre-Validation Route Guard (`backend/api/studio.py`)
@@ -110,6 +114,9 @@ sequenceDiagram
 ---
 
 ## Operations Runbook: Toggling Feature Flags
+
+> [!IMPORTANT]
+> In production, `ENABLE_MAP_STUDIO=true` takes effect only once `backend/copyright_agent.json` names a registered DMCA agent. Work through the [Map Studio launch checklist](../features/terms-of-service.md#map-studio-launch-checklist) first.
 
 ### 1. Google Cloud Run (Instant, No Docker Rebuild)
 
