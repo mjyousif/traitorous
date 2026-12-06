@@ -179,7 +179,7 @@ Both the GitHub Actions deploy job (`.github/workflows/ci.yml`) and manual deplo
 | `CUSTOM_MAPS_DIR` | `backend/.local_maps/` | Where Studio drafts and published maps are kept when Supabase persistence is off. |
 | `MAP_CACHE_TTL_SECONDS` | `300.0` | How often (seconds) `SupabaseMapStore` re-reads a pack's `updated_at`. Layers and art stay in memory until it moves (see [Caching & Pack Versions](../architecture/map-agnostic-engine.md#caching--pack-versions)). Set `0` to disable caching. |
 | `MAP_ASSETS_BASE_URL` | unset | Optional public CDN/GCS base URL (`<base>/<map_id>/<asset_path>`) overriding Supabase Storage `/storage/v1/object/map-assets` fetches. |
-| `ENABLE_MAP_STUDIO` | `false` (`true` in local dev launchers) | Runtime feature flag enabling `/studio`, Studio UI entry points, and `/api/studio/maps/*` (exposed via `GET /api/features`; returns `404` on Studio routes when disabled). A hosted server also needs a registered DMCA agent in `backend/copyright_agent.json`. |
+| `ENABLE_MAP_STUDIO` | `false` (`true` in local dev launchers) | Runtime feature flag enabling `/studio`, Studio UI entry points, and `/api/studio/maps/*` (exposed via `GET /api/features`; returns `404` on Studio routes when disabled). A hosted server refuses art uploads (`403`) unless `backend/copyright_agent.json` names a registered DMCA agent. |
 
 ---
 
@@ -195,7 +195,7 @@ Backend tests already verify custom non-European maps end-to-end:
 ## 6. Interactive Map & Nation Creator Studio (`#482`)
 
 > [!NOTE]
-> The Studio UI and `/api/studio/maps/*` endpoints are gated behind `ENABLE_MAP_STUDIO` (default `false` in production, `true` in local dev launchers). Toggle it at runtime in Cloud Run (`gcloud run services update traitorous --update-env-vars ENABLE_MAP_STUDIO=true`), GitHub Actions (`vars.ENABLE_MAP_STUDIO`), or Terraform (`enable_map_studio = true`) with no container rebuild. In production it takes effect only once `backend/copyright_agent.json` names a registered DMCA agent: see the [Map Studio launch checklist](../features/terms-of-service.md#map-studio-launch-checklist). See [Runtime Feature Flags](../architecture/feature-flags.md).
+> The Studio UI and `/api/studio/maps/*` endpoints are gated behind `ENABLE_MAP_STUDIO` (default `false` in production, `true` in local dev launchers). Toggle it at runtime in Cloud Run (`gcloud run services update traitorous --update-env-vars ENABLE_MAP_STUDIO=true`), GitHub Actions (`vars.ENABLE_MAP_STUDIO`), or Terraform (`enable_map_studio = true`) with no container rebuild. In production, art, `defs.svg` and flag uploads (the flag designer included) stay off unless `backend/copyright_agent.json` names a registered DMCA agent: see [Art uploads and the DMCA agent](../features/terms-of-service.md#art-uploads-and-the-dmca-agent). See [Runtime Feature Flags](../architecture/feature-flags.md).
 
 The browser-based **Map & Nation Creator Studio** (`/studio` and `/studio/<map_id>`) allows creators to author, validate, playtest, and publish custom 4-layer Map Packs directly from the Lobby (`Map Studio`) or the top-bar account menu (`Map Creator Studio`):
 

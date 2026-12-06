@@ -23,7 +23,11 @@ describe('fetchFeatureFlags', () => {
       json: async () => ({ map_studio: true }),
     });
     const flags = await fetchFeatureFlags();
-    expect(flags).toEqual({ mapStudio: true, copyrightAgent: null });
+    expect(flags).toEqual({
+      mapStudio: true,
+      mapArtUploads: false,
+      copyrightAgent: null,
+    });
     expect(mockFetch).toHaveBeenCalledWith('/api/features', {
       cache: 'no-store',
     });
@@ -48,11 +52,13 @@ describe('fetchFeatureFlags', () => {
       ok: true,
       json: async () => ({
         map_studio: true,
+        map_art_uploads: true,
         copyright_agent: AGENT,
       }),
     });
     expect(await fetchFeatureFlags()).toEqual({
       mapStudio: true,
+      mapArtUploads: true,
       copyrightAgent: AGENT,
     });
 
