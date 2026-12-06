@@ -1,0 +1,74 @@
+/* Shared by the Statistics page's panels: headings, notes and ranked lists. */
+@layer components {
+  .heading {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+
+  .heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .note {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .ranked-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ranked-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 2px;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.45);
+    font-size: 0.8rem;
+    color: var(--text-primary);
+  }
+
+  .ranked-item:last-child {
+    border-bottom: none;
+  }
+
+  .ranked-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ranked-value {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-bright);
+  }
+
+  .ranked-meta {
+    display: block;
+    font-size: 0.66rem;
+    color: var(--text-muted);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .ranked-item {
+    padding: 7px 2px;
+  }
+}

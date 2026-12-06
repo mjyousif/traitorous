@@ -93,6 +93,13 @@ export function useSearchAndProfile({
     return true;
   };
 
+  const openStats = async (): Promise<boolean> => {
+    if (!(await confirmIfDirty('open the statistics'))) return false;
+    closeAdminTools();
+    setViewMode('stats');
+    return true;
+  };
+
   const openGameById = async (
     gameId: string,
     options?: { openStats?: boolean },
@@ -163,6 +170,7 @@ export function useSearchAndProfile({
     clearPendingHostDialog: () => setPendingHostDialog(false),
     openProfile,
     openSettings,
+    openStats,
     openGameById,
     handleSelectSearchGame,
     handleSelectSearchUser,

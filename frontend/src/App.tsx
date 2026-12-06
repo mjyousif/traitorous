@@ -256,6 +256,7 @@ export function App() {
     leaveToLobby: exits.handleBackToLobby,
     openProfile: searchProfile.openProfile,
     openSettings: searchProfile.openSettings,
+    openStats: searchProfile.openStats,
     openStudio: studioNav.openStudio,
     openSandbox: exits.guardedEnterSoloSandbox,
     featuresReady,
@@ -307,6 +308,7 @@ export function App() {
         authUser={authUser}
         openAuthPrompt={openAuthPrompt}
         onOpenAccount={() => void searchProfile.openSettings()}
+        onOpenStats={() => void searchProfile.openStats()}
         handleSignOut={exits.handleSignOut}
         handleBackToLobby={exits.handleBackToLobby}
         handleEnterSoloSandbox={exits.guardedEnterSoloSandbox}

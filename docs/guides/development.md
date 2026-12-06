@@ -315,6 +315,7 @@ python scripts/e2e_runner.py run retreats
 python scripts/e2e_runner.py run builds
 python scripts/e2e_runner.py run mobile
 python scripts/e2e_runner.py run search_and_profiles
+python scripts/e2e_runner.py run stats
 
 # Watch the browser interactively (headed mode):
 python scripts/e2e_runner.py run movement --headed

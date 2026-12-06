@@ -46,6 +46,8 @@ export interface TopHeaderProps {
   onSignIn: () => void;
   onSignOut: () => void;
   onOpenAccount?: () => void;
+  /** Opens the public Statistics page. */
+  onOpenStats?: () => void;
   /** Turn history controls unified with the top-bar turn chronicle. */
   historyEntries?: TurnHistoryEntry[];
   historyViewIndex?: number | null;
@@ -95,6 +97,7 @@ export function TopHeader({
   onSignIn,
   onSignOut,
   onOpenAccount,
+  onOpenStats,
   historyEntries,
   historyViewIndex,
   historyLocked = false,
@@ -210,6 +213,7 @@ export function TopHeader({
           onSignIn={onSignIn}
           onSignOut={onSignOut}
           onOpenAccount={onOpenAccount}
+          onOpenStats={onOpenStats}
           onOpenProfile={onOpenProfile}
           onOpenDisplaySettings={onOpenDisplaySettings}
           onSwitchToSoloSandbox={onSwitchToSoloSandbox}

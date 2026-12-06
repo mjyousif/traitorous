@@ -1,0 +1,11 @@
+@layer components {
+  .footnote {
+    font-size: 0.7rem;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .footnote {
+    font-size: 0.68rem;
+  }
+}

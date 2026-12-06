@@ -4,9 +4,11 @@ import uuid
 from datetime import datetime, timezone
 
 from domain.board import PowerId
+from domain.game_record import GameRecord
 from domain.game_state import GameState, MultiplayerGameSummary, TurnHistoryEntry
 from domain.press import PressMessage
 from domain.stats import CampaignStatsResponse
+from engine.global_stats import sum_records
 from fastapi.testclient import TestClient
 from main import app
 from storage.game_results import StoredLedger, result_payload
@@ -44,6 +46,7 @@ class FakeSupabase:
         self.results: dict[int, dict] = {}
         self.result_writes_fail = False
         self.record_result_calls = 0
+        self.global_sums_calls = 0
 
     def _require_reads(self):
         if self.reads_fail:
@@ -247,6 +250,16 @@ class FakeSupabase:
             winner=row["winner"],
             record_version=int(row["record_version"]),
             ledger=CampaignStatsResponse.model_validate(row["ledger"]),
+        )
+
+    async def global_sums(self, map_id, client=None):
+        """`global_game_stats`: the sums over every stored record on the map, detached ones too."""
+        self._require_reads()
+        self.global_sums_calls += 1
+        return sum_records(
+            GameRecord.model_validate(row)
+            for row in self.results.values()
+            if row["map_id"] == map_id
         )
 
     async def load_phase_entries(self, game_id, *, db_id=None, client=None):

@@ -1,0 +1,29 @@
+@layer components {
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .column-title {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gold-text);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .columns {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

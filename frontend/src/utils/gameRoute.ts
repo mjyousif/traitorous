@@ -2,13 +2,15 @@ import type { ViewMode } from './viewMode';
 
 /**
  * What the address bar asks for: a game by its link (`/game/<id>`), a user profile
- * (`/profile` or `/users/<username>`), account settings (`/settings`), the Solo Sandbox
+ * (`/profile` or `/users/<username>`), account settings (`/settings`), the public Statistics
+ * page (`/stats`), the Solo Sandbox
  * (`?view=sandbox` or `#sandbox`), or the lobby (anything else).
  */
 export type GameRoute =
   | { kind: 'game'; gameId: string }
   | { kind: 'profile'; username: string | null }
   | { kind: 'settings' }
+  | { kind: 'stats' }
   | { kind: 'studio'; mapId: string | null }
   | { kind: 'sandbox' }
   | { kind: 'lobby' };
@@ -17,6 +19,7 @@ const GAME_PATH = /^\/game\/([A-Za-z0-9_]+)\/?$/;
 const SELF_PROFILE_PATH = /^\/profile\/?$/;
 const USER_PROFILE_PATH = /^\/users\/([^/]+)\/?$/;
 const SETTINGS_PATH = /^\/settings\/?$/;
+const STATS_PATH = /^\/stats\/?$/;
 const STUDIO_PATH = /^\/studio(?:\/([a-z0-9_-]{1,64}))?\/?$/;
 
 /**
@@ -43,6 +46,9 @@ export function parseGameRoute(loc: {
   }
   if (SETTINGS_PATH.test(loc.pathname)) {
     return { kind: 'settings' };
+  }
+  if (STATS_PATH.test(loc.pathname)) {
+    return { kind: 'stats' };
   }
   const studioMatch = STUDIO_PATH.exec(loc.pathname);
   if (studioMatch) {
@@ -76,13 +82,14 @@ export function currentGameRoute(): GameRoute {
 
 /**
  * The screen the app opens on: `'profile'` for `/profile` or `/users/:username`, `'settings'`
- * for `/settings`, `'sandbox'` for `?view=sandbox` or `#sandbox`, else `'lobby'`. A game link
+ * for `/settings`, `'stats'` for `/stats`, `'sandbox'` for `?view=sandbox` or `#sandbox`, else `'lobby'`. A game link
  * also starts in the lobby, and `useGameRoute` opens the game from there.
  */
 export function initialViewMode(): ViewMode {
   const kind = currentGameRoute().kind;
   if (kind === 'profile') return 'profile';
   if (kind === 'settings') return 'settings';
+  if (kind === 'stats') return 'stats';
   if (kind === 'sandbox') return 'sandbox';
   return 'lobby';
 }
@@ -141,6 +148,9 @@ export function urlFor(
   }
   if (viewMode === 'settings') {
     return '/settings';
+  }
+  if (viewMode === 'stats') {
+    return '/stats';
   }
   if (viewMode === 'studio') {
     return studioPath(studioMapId);
