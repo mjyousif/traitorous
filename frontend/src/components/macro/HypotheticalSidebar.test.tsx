@@ -114,7 +114,7 @@ describe('HypotheticalSidebar via MacroSidebar', () => {
     expect(screen.getByTestId('suggested-orders-FRANCE')).toBeInTheDocument();
     expect(screen.getByTestId('suggested-orders-GERMANY')).toBeInTheDocument();
     expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(2);
-    expect(screen.queryByTestId('btn-clear-all-orders')).toBeNull();
+    expect(screen.queryByTestId('btn-clear-all')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Revert/ })).toBeNull();
 
     // Search bar lives inside the Filters section below Units.

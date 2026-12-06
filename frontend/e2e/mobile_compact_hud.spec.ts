@@ -61,7 +61,6 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(page.locator('[data-testid="macro-sheet-status-row"] [data-testid="btn-clear-all"]')).toHaveCount(1);
       await expect(page.locator('[data-testid="btn-finalize-orders"]')).toBeVisible();
       await expect(page.locator('[data-testid="btn-adjudicate-phase"]')).toBeVisible();
-      await expect(page.locator('[data-testid="macro-sheet-counts"]')).toHaveCount(0);
       await expect(page.locator('[data-testid="macro-list-header"]')).toHaveCount(0);
 
       const peekMetrics = await page.evaluate(() => {
@@ -138,7 +137,6 @@ test.describe('Scenario 06: Phone game screen', () => {
       const drawerLayer = page.locator('[data-testid="tools-drawer-layer"]');
       await expect(drawerLayer).toHaveAttribute('data-open', 'true');
       await expect(page.locator('[data-testid="tools-drawer"]')).toBeVisible();
-      await expect(page.locator('[data-testid="tools-drawer"] [data-testid="tools-zoom-toolbar"]')).toHaveCount(0);
       await expect(page.locator('[data-testid="tools-drawer"] [data-testid="turn-history"]')).toHaveCount(0);
       await expect(page.getByRole('group', { name: 'Map zoom' })).toHaveCount(1);
       await recorder.recordStep(page, '04_tools_drawer_open');
@@ -382,7 +380,6 @@ test.describe('Scenario 06: Phone game screen', () => {
       await recorder.recordStep(page, '01_history_dropdown_in_topbar');
       await optionZero.tap();
 
-      await expect(page.locator('[data-testid="turn-history-pill"]')).toHaveCount(0);
       await expect(
         page.locator('[data-testid="turn-chronicle-pill"]'),
       ).toHaveAttribute('data-viewing-past', 'true');

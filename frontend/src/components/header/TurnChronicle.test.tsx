@@ -37,8 +37,6 @@ describe('TurnChronicle', () => {
     expect(screen.getByTestId('turn-history-prev')).toBeDisabled();
     expect(screen.getByTestId('turn-history-next')).toBeDisabled();
     expect(screen.getByTestId('turn-history-select')).toBeDisabled();
-    expect(screen.queryByTestId('turn-history-filter-toggle')).toBeNull();
-    expect(screen.queryByTestId('turn-history-tray')).toBeNull();
   });
 
   it('steps turns, selects from IconSelectDropdown, and returns to live', async () => {

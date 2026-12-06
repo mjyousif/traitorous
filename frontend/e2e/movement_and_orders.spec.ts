@@ -36,8 +36,6 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
 
       const burTarget = page.locator('[data-testid="province-path"][data-province-id="BUR"]');
       await expect(burTarget).toHaveAttribute('data-reachable-color', 'green');
-      // The lit province is the whole target: no reticle is drawn on top of it.
-      await expect(page.locator('[data-testid="reachable-reticle"]')).toHaveCount(0);
       await clickProvince(page, 'BUR');
 
       // 4. Verify SVG move arrow is rendered pointing to BUR

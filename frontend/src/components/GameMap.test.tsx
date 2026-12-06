@@ -247,7 +247,6 @@ describe('GameMap unit menu', () => {
     );
     const stagedPill = screen.getByTestId('admin-staged-count');
     expect(stagedPill).toHaveTextContent('1 staged change');
-    expect(screen.queryByTestId('admin-staged-tooltip')).toBeNull();
     expect(screen.queryByTestId('admin-staged-drawer')).toBeNull();
 
     // Clicking the staged changes pill expands the staged changes drawer with an icon undo button per change
@@ -294,7 +293,6 @@ describe('GameMap unit menu', () => {
     expect(inspector).toBeInTheDocument();
     expect(inspector).toHaveTextContent('Paris');
     expect(screen.getByTestId('admin-inspector-owner-dot')).toBeInTheDocument();
-    expect(inspector).not.toHaveTextContent('(PAR)');
     expect(inspector).toHaveTextContent('Province Owner');
     expect(inspector).not.toHaveTextContent('Supply Center Owner');
     expect(inspector).toHaveTextContent('Unit Settings');
@@ -306,14 +304,9 @@ describe('GameMap unit menu', () => {
     expect(inspector).toHaveTextContent('Unit Type');
     expect(inspector).toHaveTextContent('Owner');
     expect(inspector).toHaveTextContent('Order');
-    expect(
-      screen.queryByText(/Direct-Edit changes are staged locally/i),
-    ).toBeNull();
     expect(screen.getByTestId('admin-inspector-divider')).toBeInTheDocument();
-    expect(screen.queryByTestId('admin-inspector-move-select')).toBeNull();
     const ownerSelect = screen.getByTestId('admin-inspector-ownership-select');
     expect(ownerSelect).toHaveTextContent('France');
-    expect(ownerSelect).not.toHaveTextContent('France (FRANCE)');
     expect(
       ownerSelect.querySelector('[data-testid="power-flag-france"]'),
     ).toBeInTheDocument();
@@ -409,7 +402,6 @@ describe('GameMap unit menu', () => {
 
     const burInspector = screen.getByTestId('admin-tile-inspector');
     expect(burInspector).toHaveTextContent('Spawn Unit');
-    expect(burInspector).not.toHaveTextContent('Spawn Unit on Tile');
     expect(burInspector).toHaveTextContent('Unit Type');
     expect(burInspector).toHaveTextContent('Owner');
     const spawnArmyBtn = screen.getByTestId('admin-inspector-spawn-army');

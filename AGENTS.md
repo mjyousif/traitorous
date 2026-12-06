@@ -436,6 +436,7 @@ Working rules for agents:
 - **Keep PRs single-topic** and say what you ran and what you could not run. Don't claim a check passed that you didn't run.
 - **Record invariants you discover.** If a bug taught you a rule that isn't obvious from the code, add one bold **Invariant** line to the right subsection of section 4.
 - **Grow the checks with the product.** If a change adds user-visible behavior no E2E scenario covers, add a scenario (or extend the closest one) in the same PR and register it by adding the two `// @scenario` and `// @description` header comments (the runner discovers specs in `frontend/e2e/`). The steps are in `verify-change` section 6. Add a new test for every bug you fix.
+- **Assert what the code does now.** When you remove a string, test id or element, delete the tests that check it is absent: they can never fail again. A negative assertion belongs only where the thing still exists in another state ("no Clear All in Hypothetical Mode", while it shows elsewhere), or where it guards a leak (a passcode, email, foreign order or anonymous author). Keep those even when the literal is test data.
 - **Keep skills current.** If you learn a rule the skills or invariants don't state, or find one that is wrong, update the matching skill or section 4 in the same PR and say so in the PR description.
 - **Never hardcode counts** (tests, endpoints, scenarios) in prose when a list will do. They go stale.
 - **Don't commit generated output**: `artifacts/`, `.pr_body.md`, `.venv`, `node_modules`, `dist`.
