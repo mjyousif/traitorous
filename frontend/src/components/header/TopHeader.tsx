@@ -1,4 +1,4 @@
-import { Crown, Map as MapIcon, Search } from 'lucide-react';
+import { Crown, Handshake, Map as MapIcon, Search } from 'lucide-react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type {
   AuthUser,
@@ -20,6 +20,8 @@ export interface TopHeaderProps {
   /** The turn on the board. Shown only away from the lobby. */
   turn: { season: string; year: number; phase: string };
   winner: Power | null;
+  /** The powers sharing an agreed draw; empty unless the game ended in one. */
+  drawPowers?: Power[];
   onBackToLobby: () => void;
   onSaveSandbox?: () => void;
   onResetSandbox?: (event?: React.MouseEvent) => void;
@@ -73,6 +75,7 @@ export function TopHeader({
   viewMode,
   turn,
   winner,
+  drawPowers = [],
   onBackToLobby,
   onSaveSandbox,
   onResetSandbox,
@@ -113,6 +116,7 @@ export function TopHeader({
   sandboxMode = false,
 }: TopHeaderProps) {
   const inGame = isBoardView(viewMode);
+  const gameOver = Boolean(winner) || drawPowers.length > 0;
 
   return (
     <header className={styles.imperialTopHeader}>
@@ -142,7 +146,23 @@ export function TopHeader({
             onStep={onStepHistoryTurn}
           />
 
-          {!winner && turnClock && <TopBarTurnClock {...turnClock} />}
+          {!gameOver && turnClock && <TopBarTurnClock {...turnClock} />}
+
+          {drawPowers.length > 0 && !winner && (
+            <div className={styles.headerCenterBadges}>
+              <button
+                type="button"
+                className={styles.gameOverPill}
+                data-testid="game-over-pill"
+                data-result="draw"
+                onClick={onOpenGameOverModal}
+                title={`Draw: ${drawPowers.map((p) => getPowerMeta(p).shortName).join(', ')} — View Campaign Conclusion Summary`}
+              >
+                <Handshake size={14} />
+                <span>DRAW</span>
+              </button>
+            </div>
+          )}
 
           {winner && (
             <div className={styles.headerCenterBadges}>
@@ -204,7 +224,7 @@ export function TopHeader({
             onToggleAdminOverride={onToggleAdminOverride}
             turnClockOpen={turnClockOpen}
             onResolveTurn={onResolveTurn}
-            gameOver={Boolean(winner)}
+            gameOver={gameOver}
             onExitAdmin={onExitAdmin}
           />
         )}

@@ -9,6 +9,7 @@ from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary
 from domain.press import PressMessage
 from domain.stats import CampaignStatsResponse
+from engine.game_over import is_game_over, result_key
 from engine.game_record import (
     build_game_record,
     compute_full_ledger,
@@ -39,8 +40,8 @@ def _player_names(game_id: str) -> dict[PowerId, str]:
 
 
 async def _press_for_ledger(game: GameState) -> list[PressMessage] | None:
-    """All of a game's press once it has a winner (it counts toward Silver Tongue), else None."""
-    if game.winner is None:
+    """All of a game's press once it is over (it counts toward Silver Tongue), else None."""
+    if not is_game_over(game):
         return None
     try:
         return await press_of(game.game_id, all_powers=get_topology(game.map_id).powers)
@@ -56,7 +57,7 @@ def _stats_cache_key(
     return (
         current_phase_count(game.game_id),
         game.board_revision,
-        game.winner,
+        result_key(game),
         tuple(sorted(player_names.items())),
         tuple(sorted(game.surrendered_powers)),
         len(press_messages) if press_messages is not None else None,
@@ -68,7 +69,7 @@ async def _anonymous_ledger(game: GameState) -> CampaignStatsResponse:
     is fresh; otherwise it is rebuilt, and the record re-stored."""
     gid = game.game_id
     summary = GAME_SUMMARIES.get(gid)
-    if game.winner is None or not is_stats_eligible(gid, summary):
+    if not is_game_over(game) or not is_stats_eligible(gid, summary):
         ledger, _ = compute_ledger_and_facts(await ensure_history_loaded(gid), game)
         return ledger
 
@@ -152,7 +153,7 @@ async def get_completed_game_stats(
     key: tuple[Any, ...] = (
         phase_count,
         game.board_revision,
-        game.winner,
+        result_key(game),
         tuple(sorted(game.surrendered_powers)),
     )
 

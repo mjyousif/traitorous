@@ -61,6 +61,15 @@
     flex-shrink: 0;
   }
 
+  /* A draw: one flag per power sharing it. */
+  .game-over-crest[data-count="many"] {
+    width: auto;
+    min-width: 56px;
+    gap: 4px;
+    padding: 0 8px;
+    flex-wrap: wrap;
+  }
+
   .game-over-title {
     margin: 0;
     font-family: var(--font-display);

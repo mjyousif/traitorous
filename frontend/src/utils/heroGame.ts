@@ -8,6 +8,7 @@ import type {
   MultiplayerGameSummary,
   Power,
 } from '../types/diplomacy';
+import { isGameOver } from './gameOver';
 import {
   getCompletedCampaignStatus,
   getMyParticipant,
@@ -41,7 +42,7 @@ export function gameUrgency(
   user: AuthUser | null,
 ): GameUrgency {
   if (game.is_sandbox) return 'sandbox';
-  if (game.status === 'completed' || game.winner) return 'finished';
+  if (game.status === 'completed' || isGameOver(game)) return 'finished';
   const power = myPowerIn(game, user);
   if (!power) return 'waiting';
   // A surrendered power is in civil disorder: there is nothing left for its player to order.

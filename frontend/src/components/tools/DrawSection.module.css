@@ -1,0 +1,87 @@
+@layer components {
+  .draw-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .draw-desc {
+    font-size: 0.68rem;
+    color: var(--text-subtle);
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .pending-pill {
+    font-size: 0.6rem;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: var(--amber-primary);
+    color: var(--surface-deep);
+  }
+
+  .member-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .member-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 6px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--text-subtle) 8%, transparent);
+    font-size: 0.72rem;
+    color: var(--text-subtle);
+  }
+
+  .member-row[data-accepted="true"] {
+    color: var(--text-primary);
+  }
+
+  .pick-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    cursor: pointer;
+  }
+
+  .member-name {
+    flex: 1;
+    font-weight: 600;
+  }
+
+  .member-centers {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.66rem;
+  }
+
+  .total {
+    margin: 0;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--amber-text);
+  }
+
+  .total[data-enough="true"] {
+    color: var(--success-text);
+  }
+
+  .actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .error {
+    margin: 0;
+    font-size: 0.66rem;
+    color: var(--danger-text);
+  }
+}

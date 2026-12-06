@@ -1,5 +1,11 @@
 import { getAllPowers } from '../map/mapPackStore';
-import type { Order, Power, TurnHistoryEntry } from '../types/diplomacy';
+import type {
+  GameState,
+  Order,
+  Power,
+  TurnHistoryEntry,
+  TurnRecord,
+} from '../types/diplomacy';
 
 export { sameTurn } from './turnFormat';
 
@@ -101,4 +107,24 @@ export function adjustmentOrdersFor(
       matchesHistoryPowers(o.power, powers) &&
       matchesHistoryActions(o.order_type, actions),
   );
+}
+
+/**
+ * The board the standings count: a past turn's as it began (an "Admin" snapshot's as its edit
+ * left it), else the live one.
+ */
+export function boardShown(
+  historyTurn: TurnRecord | null,
+  live: Pick<GameState, 'ownership' | 'units'>,
+): Pick<GameState, 'ownership' | 'units'> {
+  if (historyTurn?.phase === 'Admin') {
+    return {
+      ownership: historyTurn.resolution?.new_ownership ?? historyTurn.ownership,
+      units: historyTurn.resolution?.new_units ?? historyTurn.units,
+    };
+  }
+  return {
+    ownership: historyTurn?.ownership ?? live.ownership,
+    units: historyTurn?.units ?? live.units,
+  };
 }

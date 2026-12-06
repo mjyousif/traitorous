@@ -5,6 +5,7 @@ import type {
   PhaseTimer,
   Power,
 } from '../types/diplomacy';
+import { isGameOver } from '../utils/gameOver';
 import { getRequiredPowers } from '../utils/orderProgress';
 import { setupAudioUnlock } from '../utils/soundEffects';
 import {
@@ -46,7 +47,7 @@ export function computeTurnAttention({
     viewMode !== 'multiplayer' ||
     !lockedPower ||
     !gameState ||
-    gameState.winner
+    isGameOver(gameState)
   ) {
     return { needsMove: false, needsVote: false };
   }

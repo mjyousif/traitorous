@@ -6,6 +6,7 @@ from domain.game_record import PowerLine
 from domain.game_state import MultiplayerGameSummary
 from domain.ids import DEFAULT_GAME_ID
 from domain.profile import UserProfileResponse
+from engine.game_over import is_game_over
 from engine.game_record import is_stats_eligible, power_lines_from_ledger
 from engine.profile_service import aggregate_career_stats_and_history, build_shared_games
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -67,7 +68,7 @@ async def _career_lines(user_id: str) -> dict[str, dict[PowerId, PowerLine] | No
         if gid != DEFAULT_GAME_ID
         and not summary.is_sandbox
         and not summary.is_draft
-        and (summary.status == "completed" or summary.winner is not None)
+        and (summary.status == "completed" or is_game_over(summary))
         and any(p.user_id == user_id for p in summary.participants.values())
     }
     recorded = [gid for gid, summary in finished.items() if is_stats_eligible(gid, summary)]

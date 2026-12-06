@@ -107,6 +107,17 @@ export interface SimulationResult {
 
 export type TimerStage = 'voting' | 'running' | 'paused';
 
+/** A draw some powers offered each other for the turn being played (`backend/engine/draws.py`). */
+export interface DrawProposal {
+  proposer: Power;
+  /** Every power in the draw, the proposer included. */
+  powers: Power[];
+  accepted: Power[];
+  season: string;
+  year: number;
+  phase: string;
+}
+
 /** A vote on a phase's length: a number of minutes the vote offers ('15'), or 'pause'. */
 export type TimerChoice = `${number}` | 'pause';
 
@@ -189,6 +200,10 @@ export interface GameState {
   builds?: Record<Power, { count: number; homes: string[] }> | null;
   retreats?: Record<Power, Record<string, string[]>> | null;
   winner?: Power | null;
+  /** Set once a draw is agreed: the powers sharing it. The game is then over, like a win. */
+  draw_powers?: Power[];
+  /** The draw on the table, public to everyone in the match. */
+  draw_proposal?: DrawProposal | null;
   timer?: PhaseTimer | null;
   timer_settings?: TimerSettings;
   admin_log?: AdminActionLogEntry[];
@@ -256,6 +271,7 @@ export interface MultiplayerGameSummary {
   map_id?: string;
   status: 'waiting' | 'active' | 'completed' | string;
   winner?: Power | null;
+  draw_powers?: Power[];
   completed_at?: string | null;
   season: string;
   year: number;

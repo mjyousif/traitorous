@@ -9,6 +9,7 @@ import type {
   PowerStats,
   ProvinceInfo,
 } from '../types/diplomacy';
+import { isGameOver } from './gameOver';
 import { supplyCenterOwners } from './powerHelpers';
 
 export const GRACE_PERIOD_MS = 24 * 60 * 60 * 1000;
@@ -46,7 +47,7 @@ export function getCompletedCampaignStatus(
   user: AuthUser | null | undefined,
   nowMs: number = Date.now(),
 ): CompletedCampaignStatus {
-  const isCompleted = summary.status === 'completed' || Boolean(summary.winner);
+  const isCompleted = summary.status === 'completed' || isGameOver(summary);
   if (!isCompleted) {
     return { phase: 'active', hoursRemaining: 0 };
   }

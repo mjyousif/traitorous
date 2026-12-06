@@ -24,6 +24,7 @@ from domain.game_state import (
     TimerSettings,
     TimerStage,
 )
+from engine.game_over import is_game_over
 
 EXTENSION_MINUTES = 5
 # A new match's lengths, before the host changes any (TimerSettings holds the real ones).
@@ -61,7 +62,7 @@ def open_vote(players: list[PowerId], now: float, settings: TimerSettings) -> Ph
 def start_phase_clock(game: GameState, players: list[PowerId], now: float) -> None:
     """Set the clock for the phase the game has just entered."""
     settings = game.timer_settings
-    if game.winner or not players:
+    if is_game_over(game) or not players:
         game.timer = None
     elif game.phase == "Movement":
         game.timer = open_vote(players, now, settings)

@@ -14,6 +14,7 @@ from domain.requests import (
     TimerToggleRequest,
     TimerVoteRequest,
 )
+from engine.game_over import is_game_over
 from engine.order_utils import (
     everyone_is_ready,
     refresh_diagnostics_and_simulation,
@@ -223,7 +224,7 @@ async def start_timer(game_id: str, current_user: AuthUser | None = Depends(get_
     if game.timer:
         raise HTTPException(status_code=409, detail="The clock is already running.")
     players = timer_players(game)
-    if not players or game.winner:
+    if not players or is_game_over(game):
         raise HTTPException(
             status_code=409, detail="The clock can only start in a match being played."
         )
