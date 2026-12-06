@@ -6,6 +6,10 @@ import { apiUrl } from './api';
  * values are configured, and hosted Map Studio stays off until then.
  */
 export interface CopyrightAgent {
+  name: string;
+  /** Postal address, as registered. */
+  address: string;
+  phone: string;
   email: string;
   /** The Copyright Office's designation number, e.g. `DMCA-1234567`. */
   designation: string;
@@ -23,10 +27,18 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
 
 function readCopyrightAgent(raw: unknown): CopyrightAgent | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { email, designation } = raw as Record<string, unknown>;
-  if (typeof email !== 'string' || typeof designation !== 'string') return null;
-  if (!email.includes('@') || !/^DMCA-\d+$/.test(designation)) return null;
-  return { email, designation };
+  const record = raw as Record<string, unknown>;
+  const fields = ['name', 'address', 'phone', 'email', 'designation'] as const;
+  if (!fields.every((key) => typeof record[key] === 'string' && record[key])) {
+    return null;
+  }
+  const agent = Object.fromEntries(
+    fields.map((key) => [key, record[key]]),
+  ) as unknown as CopyrightAgent;
+  if (!agent.email.includes('@') || !/^DMCA-\d+$/.test(agent.designation)) {
+    return null;
+  }
+  return agent;
 }
 
 /** Fetches runtime feature flags from `/api/features`, failing closed on any error. */

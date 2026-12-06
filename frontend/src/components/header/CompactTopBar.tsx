@@ -83,6 +83,7 @@ export function CompactTopBar({
   const inSettings = viewMode === 'settings';
   const inStats = viewMode === 'stats';
   const inPrivacy = viewMode === 'privacy';
+  const inTerms = viewMode === 'terms';
   const inStudio = viewMode === 'studio';
 
   return (
@@ -148,7 +149,12 @@ export function CompactTopBar({
             </button>
           )}
         </>
-      ) : inProfile || inSettings || inStats || inPrivacy || inStudio ? (
+      ) : inProfile ||
+        inSettings ||
+        inStats ||
+        inPrivacy ||
+        inTerms ||
+        inStudio ? (
         <>
           <button
             type="button"
@@ -167,9 +173,11 @@ export function CompactTopBar({
                   ? 'Statistics'
                   : inPrivacy
                     ? 'Privacy Policy'
-                    : inStudio
-                      ? 'Map Studio'
-                      : 'Envoy Profile'}
+                    : inTerms
+                      ? 'Terms of Service'
+                      : inStudio
+                        ? 'Map Studio'
+                        : 'Envoy Profile'}
             </span>
           </div>
         </>

@@ -94,6 +94,13 @@
     margin-bottom: 6px;
   }
 
+  .body address {
+    margin: 0 0 10px;
+    padding-left: 12px;
+    border-left: 2px solid var(--border-slate);
+    font-style: normal;
+  }
+
   .body strong {
     color: var(--text-primary);
   }

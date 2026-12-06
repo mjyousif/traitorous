@@ -12,6 +12,7 @@ import { filterAndSortMyGames, pickHeroGame } from '../utils/heroGame';
 import { VersionBadge } from './header/VersionBadge';
 import styles from './LobbyView.module.css';
 import { PRIVACY_PATH } from './legal/PrivacyPolicyPage';
+import { TERMS_PATH } from './legal/TermsOfServicePage';
 import { CreateCampaignPanel } from './lobby/CreateCampaignPanel';
 import { FeaturedGameHero } from './lobby/FeaturedGameHero';
 import { GameBrowser } from './lobby/GameBrowser';
@@ -239,6 +240,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             data-testid="lobby-footer-privacy"
           >
             Privacy Policy
+          </a>
+          <a
+            href={TERMS_PATH}
+            className={styles.lobbyFooterLink}
+            data-testid="lobby-footer-terms"
+          >
+            Terms of Service
           </a>
           <VersionBadge />
         </div>

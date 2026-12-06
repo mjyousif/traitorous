@@ -4,6 +4,14 @@ import { DEFAULT_FEATURE_FLAGS, fetchFeatureFlags } from './featureFlags';
 const mockFetch = vi.fn();
 vi.stubGlobal('fetch', mockFetch);
 
+const AGENT = {
+  name: 'Copyright Agent',
+  address: 'PO Box 1, Springfield, IL 62701, USA',
+  phone: '+1 555 0100',
+  email: 'copyright@example.com',
+  designation: 'DMCA-1234567',
+};
+
 afterEach(() => {
   mockFetch.mockReset();
 });
@@ -40,25 +48,19 @@ describe('fetchFeatureFlags', () => {
       ok: true,
       json: async () => ({
         map_studio: true,
-        copyright_agent: {
-          email: 'copyright@example.com',
-          designation: 'DMCA-1234567',
-        },
+        copyright_agent: AGENT,
       }),
     });
     expect(await fetchFeatureFlags()).toEqual({
       mapStudio: true,
-      copyrightAgent: {
-        email: 'copyright@example.com',
-        designation: 'DMCA-1234567',
-      },
+      copyrightAgent: AGENT,
     });
 
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: async () => ({
         map_studio: false,
-        copyright_agent: { email: 'copyright@example.com', designation: 7 },
+        copyright_agent: { ...AGENT, phone: 7 },
       }),
     });
     expect(await fetchFeatureFlags()).toEqual(DEFAULT_FEATURE_FLAGS);
