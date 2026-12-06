@@ -235,7 +235,7 @@ export function AccountDropdownMenu({
                 </button>
               )}
 
-              {inGame && (
+              {onOpenDisplaySettings && (
                 <button
                   type="button"
                   data-testid="account-menu-display-settings"
