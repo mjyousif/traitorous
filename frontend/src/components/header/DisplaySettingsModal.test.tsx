@@ -124,9 +124,32 @@ describe('DisplaySettingsModal', () => {
     expect(props.onChange).toHaveBeenCalledWith({ standingsSort: 'default' });
 
     await userEvent.click(
-      screen.getByRole('checkbox', { name: /Turn & vote chime/i }),
+      screen.getByRole('checkbox', { name: /Sound effects/i }),
     );
     expect(props.onChange).toHaveBeenCalledWith({ soundNotifications: false });
+
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: /Anonymous message/i }),
+    );
+    expect(props.onChange).toHaveBeenCalledWith({
+      soundEvents: { ...DEFAULT_DISPLAY_PREFS.soundEvents, anon: false },
+    });
+
+    await userEvent.click(screen.getByRole('radio', { name: /^Always/ }));
+    expect(props.onChange).toHaveBeenCalledWith({ soundWhen: 'always' });
+  });
+
+  it('disables the per-event sound switches while sound is off (#552)', () => {
+    renderModal({
+      prefs: { ...DEFAULT_DISPLAY_PREFS, soundNotifications: false },
+    });
+    expect(
+      screen.getByRole('checkbox', { name: /Private message/i }),
+    ).toBeDisabled();
+    expect(screen.getByRole('radio', { name: /^Always/ })).toBeDisabled();
+    expect(
+      screen.getByRole('checkbox', { name: /Sound effects/i }),
+    ).toBeEnabled();
   });
 
   it('hides the order buttons choice unless Compact spacing is selected (#530)', () => {

@@ -6,7 +6,11 @@ import type {
   Power,
 } from '../types/diplomacy';
 import { getRequiredPowers } from '../utils/orderProgress';
-import { playAttentionChime, setupAudioUnlock } from '../utils/soundEffects';
+import { setupAudioUnlock } from '../utils/soundEffects';
+import {
+  playSoundNotification,
+  type SoundPrefs,
+} from '../utils/soundNotifications';
 import { turnLabel } from '../utils/timerHelpers';
 import { isBoardView, type ViewMode } from '../utils/viewMode';
 
@@ -107,7 +111,7 @@ export function formatDocumentTitle(
 }
 
 export interface UseTurnNotificationsOptions extends TurnAttentionInput {
-  soundEnabled: boolean;
+  soundPrefs: SoundPrefs;
 }
 
 interface PreviousSnapshot {
@@ -118,8 +122,10 @@ interface PreviousSnapshot {
 
 /**
  * Updates `document.title` when the player's attention is needed (orders or
- * timer vote) and plays a Web Audio chime when a new turn or vote begins while
- * the tab is in the background.
+ * timer vote) and plays a Web Audio chime when a new turn or vote begins in a
+ * match the player is seated in, as their sound settings allow. Every turn
+ * change chimes; the louder `move` chime marks one where their orders are due.
+ * Turns stepped through in a private sandbox (`sbx_`) never chime.
  */
 export function useTurnNotifications({
   viewMode,
@@ -128,7 +134,7 @@ export function useTurnNotifications({
   lockedPower,
   sandboxGameId,
   hypotheticalMatchTimer,
-  soundEnabled,
+  soundPrefs,
 }: UseTurnNotificationsOptions): void {
   const attention = computeTurnAttention({
     viewMode,
@@ -162,6 +168,11 @@ export function useTurnNotifications({
   }, []);
 
   const prevRef = useRef<PreviousSnapshot | null>(null);
+  // The real match's last turn, kept while the player is in Hypothetical Mode, so a turn that
+  // resolves meanwhile still chimes once they are back on the real board.
+  const realTurnRef = useRef<{ gameId: string; turnKey: string } | null>(null);
+  const soundPrefsRef = useRef(soundPrefs);
+  soundPrefsRef.current = soundPrefs;
 
   const effectiveTimer = sandboxGameId
     ? hypotheticalMatchTimer
@@ -180,6 +191,7 @@ export function useTurnNotifications({
       !lockedPower
     ) {
       prevRef.current = null;
+      realTurnRef.current = null;
       return;
     }
 
@@ -190,24 +202,28 @@ export function useTurnNotifications({
       timerStage: currentTimerStage,
     };
 
-    if (!prev || prev.gameId !== currentGameId) {
-      return;
+    // Turns the player steps through in Hypothetical Mode are their own doing.
+    const lastReal = realTurnRef.current;
+    let turnAdvanced = false;
+    if (!sandboxGameId) {
+      realTurnRef.current = { gameId: currentGameId, turnKey: currentTurnKey };
+      turnAdvanced =
+        lastReal?.gameId === currentGameId &&
+        lastReal.turnKey !== currentTurnKey;
     }
-
-    const turnAdvanced = prev.turnKey !== currentTurnKey;
     const voteOpened =
-      currentTimerStage === 'voting' && prev.timerStage !== 'voting';
+      prev?.gameId === currentGameId &&
+      currentTimerStage === 'voting' &&
+      prev.timerStage !== 'voting';
 
-    const shouldChimeForTurn = turnAdvanced && attention.needsMove;
-    const shouldChimeForVote = voteOpened && attention.needsVote;
-
-    if (
-      soundEnabled &&
-      typeof document !== 'undefined' &&
-      document.hidden &&
-      (shouldChimeForTurn || shouldChimeForVote)
-    ) {
-      void playAttentionChime(shouldChimeForTurn ? 'turn' : 'vote');
+    if (turnAdvanced) {
+      playSoundNotification(
+        attention.needsMove ? 'move' : 'turn',
+        soundPrefsRef.current,
+      );
+    }
+    if (voteOpened && attention.needsVote) {
+      playSoundNotification('vote', soundPrefsRef.current);
     }
   }, [
     viewMode,
@@ -215,7 +231,7 @@ export function useTurnNotifications({
     currentTurnKey,
     currentTimerStage,
     lockedPower,
-    soundEnabled,
+    sandboxGameId,
     attention.needsMove,
     attention.needsVote,
   ]);

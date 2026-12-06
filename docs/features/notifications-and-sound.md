@@ -1,12 +1,13 @@
-# Turn Notifications & Sound Effects
+# Notifications & Sound Effects
 
-Traitorous alerts seated multiplayer commanders when their attention is required—either because a new phase needs orders or because a phase-clock vote has opened—using dynamic browser tab titles and synthesized Web Audio chimes when the tab is in the background.
+Traitorous tells players what is happening in their match without them looking: the browser tab title shows when their orders or a clock vote are due, and a short synthesized chime plays for each kind of match event, each one different enough to tell apart by ear.
 
 ## Contents
 
 - [Attention Detection (`computeTurnAttention`)](#attention-detection-computeturnattention)
 - [Browser Tab Title Indicators](#browser-tab-title-indicators)
-- [Background-Tab Web Audio Chimes](#background-tab-web-audio-chimes)
+- [Sound Events](#sound-events)
+- [How a Sound Is Decided](#how-a-sound-is-decided)
 - [User Controls & Browser Autoplay Rules](#user-controls--browser-autoplay-rules)
 - [Invariants](#invariants)
 - [Related Docs](#related-docs)
@@ -35,40 +36,69 @@ In the lobby, in solo sandboxes, or once a game has a `winner`, both flags are `
 
 ---
 
-## Background-Tab Web Audio Chimes
+## Sound Events
 
-When a multiplayer match transitions into a new turn (`turnAdvanced && needsMove`) or opens a new phase-length vote (`voteOpened && needsVote`) **while `document.hidden` is `true`** and `soundNotifications` is enabled, `playAttentionChime()` ([`frontend/src/utils/soundEffects.ts`](../../frontend/src/utils/soundEffects.ts)) plays a synthesized two-tone Web Audio sine chime:
+Every chime is synthesized in [`frontend/src/utils/soundEffects.ts`](../../frontend/src/utils/soundEffects.ts) (`CHIMES`), quiet, and shorter than 400 ms. There are no audio files.
 
-- **Turn chime (`'turn'`)**: C5 → E5 (major third)
-- **Vote chime (`'vote'`)**: G4 → C5 (perfect fourth)
+| Event (setting) | Chime kind | When it plays | Sound |
+| :--- | :--- | :--- | :--- |
+| Private message (`dm`) | `dm` | A signed message arrives in a private thread the player is in | Two quick high taps (C6, C6) |
+| Public message (`public`) | `public` | A signed message arrives in the public box | One soft bell (A5) |
+| Anonymous message (`anon`) | `anon` | An unsigned message arrives, public or in a group thread | Low falling half step, triangle wave |
+| New turn (`turn`) | `move` | The phase resolves and the player's orders are due in the new one | Rising C major triad, the loudest chime |
+| New turn (`turn`) | `turn` | The phase resolves and the player owes nothing | Soft major third (C5 → E5) |
+| Clock vote (`vote`) | `vote` | A phase-length vote opens that the player takes part in | Perfect fourth (G4 → C5) |
+| Host action (`admin`) | `admin` | A new `admin_log` entry the player has not acknowledged (board edit, rollback, set-turn, clock override) | Falling fourth (D4 → A3), triangle wave |
 
-Tones are scheduled directly on `AudioContext.currentTime` with no external audio files and no `setTimeout` chains (which browsers throttle in background tabs).
+Where the triggers live:
+
+- **Turn and vote**: `useTurnNotifications`, in a match the player is seated in. It remembers the real match's last turn while the player is in Hypothetical Mode, so a turn that resolves meanwhile still chimes when they are put back on the real board.
+- **Press**: `usePressSounds` ([`hooks/useMatchSounds.ts`](../../frontend/src/hooks/useMatchSounds.ts)) listens to `pressStore.subscribeIncoming`, which reports each message added after the feed's first read, once, for the match and seat on screen only. `classifyPressSound` (in [`utils/soundNotifications.ts`](../../frontend/src/utils/soundNotifications.ts)) reads the viewer's copy: `sender` null or `anonymous` → `anon`, `recipients` non-empty → `dm`, otherwise `public`. The viewer's own message (only its author's copy names them) plays nothing.
+- **Host action**: `useAdminSounds` compares `getUnacknowledgedAdminEntries` with what it saw last for the same match. The server records the acting host as having acknowledged their own entry, so it never chimes them.
+
+All three are called from `useAppSync`.
+
+---
+
+## How a Sound Is Decided
 
 ```mermaid
 flowchart LR
-    WS["WebSocket game_update"] --> Hook["useTurnNotifications"]
-    Hook -->|"Always"| Title["Update document.title (● prefix if action needed)"]
-    Hook -->|"Transition + document.hidden + soundNotifications"| Chime["playAttentionChime('turn' | 'vote')"]
+    WS["game_update / press push"] --> Triggers["useTurnNotifications\nusePressSounds\nuseAdminSounds"]
+    Triggers --> Play["playSoundNotification(kind, prefs)"]
+    Play --> Allowed{"isSoundAllowed:\nmaster switch, event switch,\nsoundWhen vs document.hidden"}
+    Allowed -->|no| Silent["silence"]
+    Allowed -->|yes| Throttle{"per-kind cooldown\n(SOUND_COOLDOWN_MS)"}
+    Throttle -->|cooling down| Silent
+    Throttle -->|free| Chime["playAttentionChime(kind)"]
 ```
+
+- **Coalescing**: a batch of press plays each kind once (`pressSoundsFor`), and each kind then stays quiet for `SOUND_COOLDOWN_MS`, so a burst never stacks. Different kinds (a turn plus a host rollback) each play once.
+- **Sequencing**: `playAttentionChime` schedules notes on `AudioContext.currentTime`, never `setTimeout` (which browsers throttle in background tabs). A chime asked for while another is ringing starts once it ends, so two kinds never blur together.
 
 ---
 
 ## User Controls & Browser Autoplay Rules
 
-- **Sound toggle**: Players can enable or disable sound chimes in the Display Settings modal (`DisplaySettingsModal.tsx` / `DisplaySettingsMenu.tsx`, opened from the top-bar Account menu), persisted in `localStorage` via `displayPrefs.ts` (`soundNotifications`, default `true`).
-- **Autoplay unlock**: `setupAudioUnlock()` registers one-time `pointerdown` and `keydown` listeners to create/resume the shared `AudioContext` on the player's first interaction, so later background chimes are permitted by browser autoplay policies without requesting OS Notification permissions.
+- **Settings**: the Notifications group of Display Settings (`SoundSettingsSection.tsx`, inside `DisplaySettingsMenu.tsx`) has a master **Sound effects** switch, one switch per event, and **In a background tab** (default) or **Always**. They are display preferences (`soundNotifications`, `soundEvents`, `soundWhen` in `displayPrefs.ts`), saved on the device and to the account's `user_metadata`, and repaired by `sanitizeDisplayPrefs` one switch at a time. The per-event switches are disabled, but keep their values, while the master switch is off.
+- **Autoplay unlock**: `setupAudioUnlock()` registers one-time `pointerdown` and `keydown` listeners to create/resume the shared `AudioContext` on the player's first interaction. While audio is still locked, chimes are silently skipped.
 
 ---
 
 ## Invariants
 
-- **No chime on initial load or game switch**: `useTurnNotifications` compares against the previous snapshot for the same `gameId`, so opening a match or refreshing the page never triggers a spurious chime.
-- **No chime in active foreground tabs**: Audio chimes only fire when `document.hidden` is `true`.
+- **No chime on initial load or game switch**: each trigger compares against what it saw last for the same game, and the press store never reports the first read of a feed.
+- **The sound never leaks secrets**: a press sound is decided only from the copy the viewer was sent. An anonymous message always plays `anon`, never the `dm` or `public` chime, and a spectator only ever hears the public box.
+- **Your own actions never chime you**: neither your own press (signed or anonymous) nor your own host actions.
+- **No chime for turns you step through yourself**: solo sandboxes and Hypothetical Mode (`sbx_`) never play the turn chime.
+- **Client only**: sound settings are display preferences and never enter `GameState` or reach the backend.
 
 ---
 
 ## Related Docs
 
+- [Press & Diplomacy](press-and-diplomacy.md)
+- [Admin and creator controls](admin-and-creator-controls.md)
 - [Turn Clock](turn-clock.md)
 - [State Management & API Sync](../frontend/state-management.md)
 - [Dual Collapsible Sidebars & Top Bar](../frontend/sidebar-and-controls.md)

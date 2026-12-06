@@ -119,6 +119,7 @@ The client keeps press in a small store outside React (`frontend/src/lib/pressSt
 
 - **Cross-device sync**: For seated players, `GET /api/press` returns server-persisted `last_read` cursors, `usePressSync` flushes local advances via `POST /api/press/read`, and other open tabs/devices for the same seat receive live `press_read` WebSocket updates. `localStorage` remains as an instant/offline cache and for spectators.
 - Switching match or seat starts from empty (or that match/seat's saved marks).
+- **Sounds**: `pressStore.subscribeIncoming` reports each message added after the feed's first read, once, for the match and seat on screen. `usePressSounds` picks the chime from the viewer's own copy: unsigned (`sender` null) or `anonymous` plays `anon`, a message with `recipients` plays `dm`, anything else `public`. The player's own messages never chime, and a spectator only ever hears the public box they are sent. See [Notifications & Sound](notifications-and-sound.md).
 
 ## Invariants
 
@@ -127,6 +128,7 @@ The client keeps press in a small store outside React (`frontend/src/lib/pressSt
 - A client-supplied `power` only chooses among seats the caller holds.
 - Press and board persistence stay independent writes.
 - Suggestions never mutate real orders.
+- A press sound is decided only from the viewer's copy, so an anonymous message always plays the `anon` chime and the sound never hints at its author.
 
 ## Related docs
 

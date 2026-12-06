@@ -29,6 +29,8 @@ const FLAGS: DisplayPrefs = {
   cameraPosition: 'top-right',
   standingsSort: 'score',
   soundNotifications: true,
+  soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
+  soundWhen: 'background',
 };
 const SEATED: DisplayPrefs = {
   pieceStyle: 'seated',
@@ -39,6 +41,8 @@ const SEATED: DisplayPrefs = {
   cameraPosition: 'top-right',
   standingsSort: 'score',
   soundNotifications: true,
+  soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
+  soundWhen: 'background',
 };
 
 /** A promise the test settles by hand, to hold an account read open. */
@@ -92,6 +96,8 @@ describe('useDisplayPrefs for a guest', () => {
       cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
       standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
+      soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
+      soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
     });
   });
 

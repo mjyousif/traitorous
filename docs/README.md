@@ -41,7 +41,7 @@ docs/
 │   ├── campaign-stats-and-awards.md       # War Ledger metrics, SC timeline, diplomatic support matrix & awards
 │   ├── search-and-profiles.md             # Cmd+K global search, privacy rules, career stats & player profiles
 │   ├── game-stats.md                      # Public /stats page: country results, common moves, hot spots, alliances
-│   ├── notifications-and-sound.md         # Tab title attention indicators & background-tab Web Audio chimes
+│   ├── notifications-and-sound.md         # Tab title attention indicators & per-event match sounds
 │   └── territory-names.md                 # Full or abbreviated territory names on map, orders & press
 ├── backend/
 │   ├── README.md                          # Backend overview, FastAPI setup & test harness
@@ -91,7 +91,7 @@ docs/
 - [Campaign Statistics & War Ledger](features/campaign-stats-and-awards.md): On-demand War Ledger metrics, Supply Center timeline, diplomatic support matrix, and campaign awards.
 - [Global Statistics Page](features/game-stats.md): The public `/stats` page across every finished multiplayer match (country results, common moves, hot spots, alliances and rivalries, openings after 300 games), its 3-game privacy floor and its cache.
 - [Global Search & User Profiles](features/search-and-profiles.md): Unified `Cmd+K` search across Games and Users, privacy guarantees, career stats, and `/profile` / `/users/:username` pages.
-- [Turn Notifications & Sound Effects](features/notifications-and-sound.md): Dynamic browser tab title attention indicators and background-tab Web Audio chimes.
+- [Notifications & Sound Effects](features/notifications-and-sound.md): Tab title attention indicators and distinct chimes for press, turns, clock votes and host actions.
 - [Territory Names](features/territory-names.md): Per-player choice of full names or upper-case three-letter abbreviations across the map, order panel and press links.
 
 ## 3. Backend Engine (FastAPI & Python)

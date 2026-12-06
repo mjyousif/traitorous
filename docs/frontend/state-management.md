@@ -58,7 +58,7 @@ A suggestion is held the same way (`lib/suggestionStore.ts`): a draft being writ
 
 ## Display Preferences (`useDisplayPrefs`)
 
-`hooks/useDisplayPrefs.ts` holds each player's choice of piece style and marks, spacing, the compact order buttons (symbols or letters), territory names (full or abbreviated, see [Territory Names](../features/territory-names.md)) and the turn chime. It never touches game state or the FastAPI backend, because it only changes what that player sees.
+`hooks/useDisplayPrefs.ts` holds each player's choice of piece style and marks, spacing, the compact order buttons (symbols or letters), territory names (full or abbreviated, see [Territory Names](../features/territory-names.md)) and the match sounds: a master switch (`soundNotifications`), one switch per event (`soundEvents`: `dm`, `public`, `anon`, `turn`, `vote`, `admin`) and whether they play only in a background tab (`soundWhen`, see [Notifications & Sound](../features/notifications-and-sound.md)). It never touches game state or the FastAPI backend, because it only changes what that player sees.
 
 | Situation | What happens |
 | :--- | :--- |
@@ -72,7 +72,7 @@ A suggestion is held the same way (`lib/suggestionStore.ts`): a draft being writ
 
 Accounts store the value in Supabase `user_metadata.display_prefs`, next to `display_name`. It needs no table, migration or backend route. `fetchAccountDisplayPrefs` calls `supabase.auth.getUser()` rather than reading the cached session, so a choice made on another device appears on the next page load. Tabs already open pick up a change on their next load.
 
-Players can edit their own metadata, so everything read back goes through `sanitizeDisplayPrefs` before it reaches the map. Local demo accounts use a per-user `localStorage` key instead, so the same flow works without Supabase.
+Players can edit their own metadata, so everything read back goes through `sanitizeDisplayPrefs` before it reaches the map. It repairs each setting on its own, down to each sound switch, so one corrupted value never resets the rest; an old saved value with only `soundNotifications` keeps that choice as the master switch. Local demo accounts use a per-user `localStorage` key instead, so the same flow works without Supabase.
 
 ---
 

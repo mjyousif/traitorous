@@ -1,9 +1,11 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { AuthUser, Power, SimulationResult } from '../types/diplomacy';
+import type { SoundPrefs } from '../utils/soundNotifications';
 import type { ViewMode } from '../utils/viewMode';
 import { useGameOverModal } from './useGameOverModal';
 import type { useGameSession } from './useGameSession';
 import { useGameSync } from './useGameSync';
+import { useAdminSounds, usePressSounds } from './useMatchSounds';
 import { useSandboxExit } from './useSandboxExit';
 import type { useSandboxSession } from './useSandboxSession';
 import { useTurnNotifications } from './useTurnNotifications';
@@ -13,7 +15,7 @@ interface UseAppSyncOptions {
   session: ReturnType<typeof useGameSession>;
   sandbox: ReturnType<typeof useSandboxSession>;
   authUser: AuthUser | null;
-  soundEnabled: boolean;
+  soundPrefs: SoundPrefs;
   triggerToast: (msg: string) => void;
   setSelectedUnitId: Dispatch<SetStateAction<string | null>>;
   setSimulationResult: Dispatch<SetStateAction<SimulationResult | null>>;
@@ -21,7 +23,7 @@ interface UseAppSyncOptions {
 
 /**
  * What keeps the open board current and tells the player about it: the live socket, first load
- * and fallback poll (`useGameSync`), the turn alerts, the game-over modal, and the effect that closes a match's
+ * and fallback poll (`useGameSync`), the turn, press and host-action sounds, the game-over modal, and the effect that closes a match's
  * private sandbox whenever the board is left (`useSandboxExit`).
  */
 export function useAppSync({
@@ -29,7 +31,7 @@ export function useAppSync({
   session,
   sandbox,
   authUser,
-  soundEnabled,
+  soundPrefs,
   triggerToast,
   setSelectedUnitId,
   setSimulationResult,
@@ -67,7 +69,16 @@ export function useAppSync({
     lockedPower: session.lockedPower,
     sandboxGameId: sandbox.sandboxGameId,
     hypotheticalMatchTimer: sandbox.matchTimer,
-    soundEnabled,
+    soundPrefs,
+  });
+  usePressSounds(soundPrefs);
+  useAdminSounds({
+    viewMode,
+    gameState: session.gameState,
+    authUser,
+    lockedPower: session.lockedPower,
+    sandboxGameId: sandbox.sandboxGameId,
+    prefs: soundPrefs,
   });
 
   // Leaving the match board by any route closes its private sandbox.

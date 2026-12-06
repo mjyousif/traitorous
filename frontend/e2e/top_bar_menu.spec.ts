@@ -153,6 +153,25 @@ test.describe('Unified Top Bar Dropdowns', () => {
         .getByRole('radio', { name: 'Normal', exact: true })
         .click();
 
+      // Sound settings: a master switch, one switch per match event, and when they play (#552)
+      const soundMaster = displayModal.getByRole('checkbox', {
+        name: /Sound effects/,
+      });
+      const anonSwitch = displayModal.getByRole('checkbox', {
+        name: /Anonymous message/,
+      });
+      await soundMaster.scrollIntoViewIfNeeded();
+      await expect(soundMaster).toBeChecked();
+      await expect(anonSwitch).toBeEnabled();
+      await displayModal.getByRole('radio', { name: /^Always/ }).click();
+      await rec.recordStep(page, '02a_sound_settings');
+      await soundMaster.click();
+      await expect(anonSwitch).toBeDisabled();
+      await soundMaster.click();
+      await displayModal
+        .getByRole('radio', { name: /^In a background tab/ })
+        .click();
+
       // Territory names under Board Appearance: abbreviations relabel the map's land and sea names, full names restore them
       await displayModal.getByTestId('display-category-board').click();
       await displayModal.getByTestId('display-piece-style-select').click();

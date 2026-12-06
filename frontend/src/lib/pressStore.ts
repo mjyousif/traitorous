@@ -47,6 +47,13 @@ const EMPTY: PressState = {
 let state: PressState = EMPTY;
 const listeners = new Set<() => void>();
 
+/** Told about messages that arrive after the first read, with the seat they were read for. */
+export type IncomingPressListener = (
+  messages: PressMessage[],
+  power: Power | null,
+) => void;
+const incomingListeners = new Set<IncomingPressListener>();
+
 function set(next: PressState): void {
   state = next;
   for (const listener of listeners) listener();
@@ -84,6 +91,16 @@ export const pressStore = {
   },
   getState(): PressState {
     return state;
+  },
+  /**
+   * Hears each message added to a feed that has finished its first read, once: never the
+   * first read itself, a message already held, or press for a match or seat not on screen.
+   */
+  subscribeIncoming(listener: IncomingPressListener): () => void {
+    incomingListeners.add(listener);
+    return () => {
+      incomingListeners.delete(listener);
+    };
   },
 
   /**
@@ -151,8 +168,15 @@ export const pressStore = {
     messages: PressMessage[],
   ): void {
     if (!inScope(gameId, power)) return;
+    const wasReady = state.status === 'ready';
+    const held = new Set(state.messages.map((m) => m.id));
     const merged = mergeMessages(state.messages, messages);
-    if (merged !== state.messages) set({ ...state, messages: merged });
+    if (merged === state.messages) return;
+    set({ ...state, messages: merged });
+    if (!wasReady || incomingListeners.size === 0) return;
+    const fresh = messages.filter((m) => !held.has(m.id));
+    if (fresh.length === 0) return;
+    for (const listener of incomingListeners) listener(fresh, power);
   },
   setError(gameId: string, power: Power | null): void {
     if (inScope(gameId, power) && state.status === 'loading') {

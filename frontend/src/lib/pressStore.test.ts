@@ -84,3 +84,30 @@ describe('press read marks', () => {
     });
   });
 });
+
+describe('subscribeIncoming (#552)', () => {
+  it('reports only messages that arrive after the first read, once each', () => {
+    const heard: Array<[string[], Power | null]> = [];
+    const stop = pressStore.subscribeIncoming((messages, power) =>
+      heard.push([messages.map((m) => m.id), power]),
+    );
+    pressStore.open('g1', 'FRANCE');
+    // Pushed before the first read finished: the feed will bring it
+    pressStore.addMessages('g1', 'FRANCE', [msg(1, 'ENGLAND')]);
+    pressStore.setFeed('g1', {
+      power: 'FRANCE',
+      messages: [msg(1, 'ENGLAND'), msg(2, 'ITALY')],
+    });
+    expect(heard).toEqual([]);
+
+    pressStore.addMessages('g1', 'FRANCE', [msg(2, 'ITALY'), msg(3, 'ITALY')]);
+    // Another match or seat is dropped by the store
+    pressStore.addMessages('g2', 'FRANCE', [msg(4, 'ITALY')]);
+    pressStore.addMessages('g1', 'ENGLAND', [msg(5, 'ITALY')]);
+    expect(heard).toEqual([[['m3-3'], 'FRANCE']]);
+
+    stop();
+    pressStore.addMessages('g1', 'FRANCE', [msg(6, 'ITALY')]);
+    expect(heard).toHaveLength(1);
+  });
+});
