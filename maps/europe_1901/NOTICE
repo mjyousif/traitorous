@@ -1,0 +1,29 @@
+Europe 1901 (Classic) map pack
+==============================
+
+The province geometry and map art in this directory (geometry.json, art/background.svg,
+art/foreground.svg, and the Lamplit look in art/skins/lamplit/, which
+scripts/build_map_looks.py bakes from that art) are derived from the classical map of
+godip, by zond and the godip contributors:
+
+    https://github.com/zond/godip
+    https://github.com/zond/godip/blob/master/variants/classical/svg/map.svg
+
+godip is licensed under the GNU General Public License, version 3. These files are
+distributed under the same licence; its full text is in LICENSE beside this notice
+(https://www.gnu.org/licenses/gpl-3.0.html). The rest of Traitorous is licensed under the
+GNU Affero General Public License, version 3 (the repository's root LICENSE); section 13
+of each licence allows the two to be combined, and these files stay under GPL-3.0.
+
+Changes made in Traitorous:
+- Split the single SVG into the 4-layer map pack: province shapes in geometry.json, the
+  sea, coast and land art in art/background.svg, borders and coastline in
+  art/foreground.svg.
+- Restyled the art and moved province names, units and supply-centre stars into
+  style.json.
+- Edited borders, including the Finland / St. Petersburg border at Lake Ladoga.
+- Added the Lamplit look (art/skins/lamplit/), generated from this art.
+
+Not derived from godip: the national flags in art/flags/ (drawn for this project), the
+province graph in nodes.json (the published rules of the game), and openings.json (see
+ATTRIBUTION.md at the repository root for its sources).
