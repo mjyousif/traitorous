@@ -25,7 +25,6 @@ from engine.order_utils import (
     build_slot_province,
     fleet_coast,
     normalize_unit_order,
-    validate_order_references,
 )
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
@@ -34,6 +33,7 @@ from security.auth import AuthUser, get_current_user
 from security.passcode import client_address
 from security.press import can_read, feed_for, number_for, spectator_feed, view_of
 from security.secrecy import require_view_access, viewer_power_for
+from services.order_guards import validate_order_references
 from storage.press import add_press, next_press_seq, persist_press, press_of
 from storage.press_cursors import (
     advance_press_cursor,

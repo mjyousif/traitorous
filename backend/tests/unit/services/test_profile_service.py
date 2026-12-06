@@ -4,7 +4,7 @@ from domain.board import PowerId
 from domain.game_state import BoardPreview, GameParticipant, MultiplayerGameSummary
 from domain.stats import CampaignStatsResponse, PowerStats
 from engine.game_record import power_lines_from_ledger
-from engine.profile_service import aggregate_career_stats_and_history, build_shared_games
+from services.profile_service import aggregate_career_stats_and_history, build_shared_games
 
 
 def _completed_summary(

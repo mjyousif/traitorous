@@ -1,6 +1,6 @@
 """Draws: proposing, accepting and declining a draw shared by powers holding most centres.
 
-The rules are in `engine/draws.py`. The caller's power always comes from their own seat: the
+The rules are in `engine/draws.py` and the request guards in `services/draw_guards.py`. The caller's power always comes from their own seat: the
 `power` a request names only picks among the caller's seats (`caller_holds_seat`).
 """
 
@@ -12,14 +12,13 @@ from engine.draws import (
     conclude_draw,
     draw_problem,
     open_proposal,
-    require_draw_table,
-    require_drawable,
     withdraw_proposal,
 )
-from engine.turn_service import publish_game_state
 from fastapi import APIRouter, Depends, HTTPException, status
 from security.auth import AuthUser, get_current_user
 from security.secrecy import caller_holds_seat, sanitize_game_state_for_viewer, viewer_power_for
+from services.draw_guards import require_draw_table, require_drawable
+from services.turn_service import publish_game_state
 from storage.completed_stats import record_completion
 from storage.store import (
     adjudication_lock,

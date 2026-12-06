@@ -5,7 +5,7 @@ import asyncio
 import pytest
 from domain.game_state import PhaseTimer, TimerStage
 from engine.topology.provinces import PROVINCES
-from engine.turn_service import execute_adjudication
+from services.turn_service import execute_adjudication
 from storage.store import GAME_SUMMARIES, GAMES
 from tests.integration.api.helpers import _auth_headers, _new_game, _order_payload, client
 

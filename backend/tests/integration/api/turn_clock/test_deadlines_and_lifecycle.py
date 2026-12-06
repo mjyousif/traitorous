@@ -3,15 +3,15 @@
 import asyncio
 import time
 
-import engine.turn_service as turn_service
 import pytest
+import services.turn_service as turn_service
 import storage.store as store
 from domain.game_state import GameState, TimerStage
 from engine.phase_timer import (
     FIXED_PHASE_MINUTES,
     start_phase_clock,
 )
-from engine.turn_service import tick_timer
+from services.turn_service import tick_timer
 from storage.store import GAME_HISTORY, GAME_SUMMARIES, GAMES, PRIVATE_SANDBOXES
 from tests.integration.api.turn_clock.helpers import (
     host_headers,

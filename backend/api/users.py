@@ -8,9 +8,9 @@ from domain.ids import DEFAULT_GAME_ID
 from domain.profile import UserProfileResponse
 from engine.game_over import is_game_over
 from engine.game_record import is_stats_eligible, power_lines_from_ledger
-from engine.profile_service import aggregate_career_stats_and_history, build_shared_games
 from fastapi import APIRouter, Depends, HTTPException, Query
 from security.auth import AuthUser, get_current_user
+from services.profile_service import aggregate_career_stats_and_history, build_shared_games
 from storage import supabase
 from storage.completed_stats import get_completed_game_stats
 from storage.game_results import stored_power_lines
