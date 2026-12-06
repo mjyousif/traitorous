@@ -4,7 +4,7 @@ from domain.board import PowerId
 from domain.game_state import BoardPreview, GameParticipant, MultiplayerGameSummary
 from domain.stats import CampaignStatsResponse, PowerStats
 from engine.game_record import power_lines_from_ledger
-from engine.profile_service import aggregate_career_stats_and_history, build_shared_games
+from services.profile_service import aggregate_career_stats_and_history, build_shared_games
 
 
 def _completed_summary(
@@ -204,3 +204,31 @@ def test_build_shared_games_excludes_self_and_sorts_active_before_completed():
     assert shared[0].viewer_power == "FRANCE"
     assert shared[0].target_power == "ITALY"
     assert shared[1].outcome == "Solo"
+
+
+def test_a_shared_draw_counts_as_a_draw_for_its_members_only():
+    drawn = _completed_summary(
+        "mp_draw",
+        "Truce",
+        participants={
+            "FRANCE": ("u_target", False),
+            "ENGLAND": ("u_ally", False),
+            "TURKEY": ("u_loser", False),
+        },
+        ownership={"PAR": "FRANCE", "LON": "ENGLAND", "CON": "TURKEY"},
+    )
+    drawn.draw_powers = ["ENGLAND", "FRANCE"]
+    summaries = {"mp_draw": drawn}
+
+    stats, page = aggregate_career_stats_and_history("u_target", summaries, {})
+    assert (stats.games_played, stats.solos, stats.draws) == (1, 0, 1)
+    assert page.items[0].result == "Draw"
+
+    loser, loser_page = aggregate_career_stats_and_history("u_loser", summaries, {})
+    assert (loser.solos, loser.draws) == (0, 0)
+    assert loser_page.items[0].result == "Survived"
+
+    shared = build_shared_games("u_loser", "u_target", summaries)
+    assert shared[0].outcome == "Draw"
+    seen_by_ally = build_shared_games("u_ally", "u_loser", summaries)
+    assert seen_by_ally[0].outcome.startswith("Draw: ")

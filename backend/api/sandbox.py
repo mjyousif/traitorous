@@ -11,7 +11,6 @@ from engine.order_utils import (
     reset_foreign_orders,
 )
 from engine.topology.registry import get_topology
-from engine.turn_service import publish_game_state
 from fastapi import APIRouter, Depends, HTTPException, Query
 from scenarios.presets import SCENARIO_IDS, build_scenario
 from security.auth import AuthUser, get_current_user
@@ -26,6 +25,7 @@ from security.secrecy import (
     viewer_power_for,
     with_sanitized_admin_log,
 )
+from services.turn_service import publish_game_state
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
 from storage.phases import ensure_history_loaded, replace_all_phases, set_loaded_phase_state
 from storage.store import (

@@ -13,10 +13,8 @@ test.describe('Collapsible Sidebar Sections', () => {
       // 1. Seed fresh standard board with FRANCE active
       await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
 
-      // 2. Start at Lobby view and enter Solo Sandbox
-      await page.goto('/');
-      await page.waitForSelector('[data-testid="btn-enter-sandbox"]', { timeout: 15000 });
-      await page.locator('[data-testid="btn-enter-sandbox"]').click();
+      // 2. Open the shared board in the sandbox view
+      await page.goto('/?view=sandbox');
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
 
       // Ensure ToolsSidebar is loaded
@@ -29,7 +27,7 @@ test.describe('Collapsible Sidebar Sections', () => {
 
       await expect(legendToggle).toHaveCount(0);
       await expect(adminToggle).toHaveCount(0);
-      await expect(sidebar.getByText('Command Nation (Select)')).toBeVisible();
+      await expect(sidebar.getByText('Diplomatic Standing')).toBeVisible();
       await expect(page.locator('[data-testid="btn-toggle-sandbox"]')).toHaveCount(0);
 
       // 1. Initial State: Static sidebar sections rendered

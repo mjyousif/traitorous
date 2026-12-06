@@ -19,8 +19,8 @@ if str(BACKEND_DIR) not in sys.path:
 
 from domain.board import ProvinceType  # noqa: E402
 from domain.map_pack import GeometryLayer, MapManifest, NodeLayer, StyleLayer  # noqa: E402
-from engine.map_validator import validate_map_pack  # noqa: E402
 from pydantic import ValidationError  # noqa: E402
+from services.map_validator import validate_map_pack  # noqa: E402
 
 _CMD_RE = re.compile(r"([MmLlHhVvCcQqSsTtAaZz])|(-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)")
 _HINT_BY_CODE = {

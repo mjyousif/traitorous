@@ -8,6 +8,7 @@ import type {
   UnitMoveOptions,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
+import { ORDER_COLOR } from '../../utils/orderHelpers';
 import type { BoardUnitMark } from '../../utils/themePieces';
 import { provinceName, unitTypeName } from '../../utils/turnFormat';
 import { Button } from '../ui/Button';
@@ -79,9 +80,9 @@ export function UnitCardCompactRow({
   removeLabel,
 }: UnitCardCompactRowProps) {
   const badgeColor = unit.is_dislodged
-    ? '#ea580c'
+    ? ORDER_COLOR.retreat
     : isDisbanding
-      ? '#dc2626'
+      ? ORDER_COLOR.disband
       : powerColor;
 
   const hasSubcontrols =

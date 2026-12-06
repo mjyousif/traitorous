@@ -251,7 +251,7 @@ export function AdminTurnClockSidebar({
         peek={
           <div
             className={cx(macroStyles.macroSheetPeek, 'admin-sheet-peek')}
-            style={{ borderLeftColor: '#b91c1c' }}
+            style={{ borderLeftColor: 'var(--admin-panel-stripe)' }}
           >
             <div className={adminSidebarStyles.adminSidebarHeaderRow}>
               <div className={adminSidebarStyles.adminSidebarTitle}>
@@ -338,7 +338,7 @@ export function AdminTurnClockSidebar({
             macroStyles.activePowerBanner,
             adminSidebarStyles.adminSidebarBanner,
           )}
-          style={{ borderLeft: '4px solid #b91c1c' }}
+          style={{ borderLeft: '4px solid var(--admin-panel-stripe)' }}
         >
           <div className={adminSidebarStyles.adminSidebarHeaderRow}>
             <div className={adminSidebarStyles.adminSidebarTitle}>

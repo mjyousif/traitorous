@@ -10,7 +10,6 @@ from domain.board import validate_power_id
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from domain.ids import DEFAULT_MAP_ID
 from domain.requests import CreateGameRequest, GameBootstrapResponse, SaveSandboxRequest
-from engine import turn_service
 from engine.order_utils import (
     refresh_diagnostics_and_simulation,
 )
@@ -21,11 +20,14 @@ from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from security.passcode import client_address
 from security.secrecy import (
+    redact_private_summary,
     require_view_access,
+    resolve_seat_user,
     sanitize_game_state_for_viewer,
     sanitize_summary_for_viewer,
     viewer_power_for,
 )
+from services import turn_service
 from storage import supabase
 from storage.lobby import public_summaries
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
@@ -130,7 +132,7 @@ async def list_games():
     """Public matches only. Private campaigns and sandboxes are listed to their players by
     `GET /api/games/mine`."""
     await refresh_lobby_summaries()
-    return [sanitize_summary_for_viewer(s) for s in public_summaries()]
+    return [sanitize_summary_for_viewer(s, viewer_ids=()) for s in public_summaries()]
 
 
 async def refresh_lobby_summaries() -> None:
@@ -149,7 +151,12 @@ async def refresh_lobby_summaries() -> None:
     response_model=MultiplayerGameSummary,
     summary="Get Game Lobby Details",
 )
-async def get_game_details(game_id: str):
+async def get_game_details(
+    game_id: str,
+    request: Request,
+    x_passcode: str | None = Header(default=None),
+    current_user: AuthUser | None = Depends(get_current_user),
+):
     if supabase.is_persistence_enabled():
         known_at_read = game_id in GAME_SUMMARIES or game_id in GAMES
         unsaved_at_read = has_unsaved_work(game_id)
@@ -171,6 +178,13 @@ async def get_game_details(game_id: str):
     summary = GAME_SUMMARIES.get(game_id)
     if not summary:
         raise HTTPException(status_code=404, detail=f"Game lobby '{game_id}' not found.")
+    try:
+        require_view_access(game_id, current_user, x_passcode, client=client_address(request))
+    except HTTPException as ex:
+        if ex.status_code != 403 or not summary.has_passcode:
+            raise
+        # A link to a private match still needs to know it asks for a passcode, but nothing more.
+        return redact_private_summary(summary)
     return sanitize_summary_for_viewer(summary)
 
 
@@ -243,7 +257,7 @@ async def create_multiplayer_game(
     if has_pw:
         GAME_PASSCODES[gid] = clean_passcode
 
-    effective_user_id = current_user.user_id if current_user else req.user_id
+    effective_user_id = resolve_seat_user(current_user, req.user_id)
     await ensure_profile_loaded(effective_user_id)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
     participant = GameParticipant(
@@ -306,7 +320,9 @@ async def create_solo_sandbox(
 )
 async def save_sandbox_to_account(
     req: SaveSandboxRequest,
+    request: Request,
     game_id: str | None = Query(default=None),
+    x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     check_game_capacity()
@@ -314,7 +330,9 @@ async def save_sandbox_to_account(
     gid = source_game.game_id
     now_iso = datetime.now(timezone.utc).isoformat()
 
-    effective_user_id = current_user.user_id if current_user else req.user_id
+    effective_user_id = resolve_seat_user(current_user, req.user_id)
+    # A copy shows the board and its history, so it needs the same access as viewing the source.
+    require_view_access(gid, current_user, x_passcode, client=client_address(request))
     await ensure_profile_loaded(effective_user_id)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
 

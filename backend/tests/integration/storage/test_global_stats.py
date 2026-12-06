@@ -5,7 +5,7 @@ import asyncio
 
 import pytest
 from api.stats import GLOBAL_STATS_CACHE
-from engine.turn_service import execute_adjudication
+from services.turn_service import execute_adjudication
 from storage.game_results import DETACHED_RESULTS, RESULTS_BY_GAME
 from storage.store import GAMES
 from tests.integration.api.helpers import _put_game_one_center_from_a_solo

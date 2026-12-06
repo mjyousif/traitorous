@@ -20,6 +20,7 @@ import type {
   ProvinceInfo,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
+import { drawPowersOf, isGameOver } from '../../utils/gameOver';
 import {
   getMyParticipant,
   getSupplyCenterCounts,
@@ -38,6 +39,7 @@ import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Spinner } from '../ui/Spinner';
 import styles from './GameOverModal.module.css';
+import { gameOverCopy } from './gameOverCopy';
 
 export interface GameOverModalProps {
   isOpen: boolean;
@@ -68,50 +70,40 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 }) => {
   const { manifest } = useMapPack();
   const [activeTab, setActiveTab] = useState<WarLedgerTab>('overview');
-  const winner = gameState.winner;
+  const winner = gameState.winner ?? null;
+  const drawPowers = drawPowersOf(gameState);
+  const over = isGameOver(gameState);
   const { stats, loading } = useCampaignStats(
     gameState,
     provinces,
     summary,
-    isOpen && Boolean(winner),
+    isOpen && over,
     initialStats,
     passcode,
   );
 
-  if (!isOpen || !winner) return null;
+  if (!isOpen || !over) return null;
 
-  const winnerMeta = getPowerMeta(winner);
-  const winnerPowerName = winnerMeta.shortName;
   const standings = getSupplyCenterCounts(gameState, provinces);
-  const winnerScCount =
-    standings.find((s) => s.power === winner)?.count ?? manifest.victoryCenters;
-
   const myParticipant =
     viewMode === 'multiplayer' ? getMyParticipant(summary, authUser) : null;
   const viewerPower: Power | null = myParticipant?.power ?? null;
-  const displayName =
-    myParticipant?.display_name || authUser?.displayName || 'Envoy';
-
-  const isVictory = viewMode === 'multiplayer' && viewerPower === winner;
-  const isParticipantDefeat =
-    viewMode === 'multiplayer' &&
-    viewerPower !== null &&
-    viewerPower !== winner;
-
   const seasonYear = `${gameState.season} ${gameState.year}`;
-  const badgeText = isVictory
-    ? `HEGEMONY ACHIEVED · ${seasonYear.toUpperCase()}`
-    : `CAMPAIGN CONCLUDED · ${seasonYear.toUpperCase()}`;
-
-  const title = isVictory
-    ? 'Continental Hegemony Secured'
-    : isParticipantDefeat
-      ? `The Chancellery Recognizes ${winnerPowerName}`
-      : `${winnerPowerName} Claims Continental Hegemony`;
-
-  const inspectLabel = isParticipantDefeat
-    ? 'Review Final Map & History'
-    : 'Inspect Final Board';
+  const copy = gameOverCopy({
+    winner,
+    drawPowers,
+    viewerPower,
+    multiplayer: viewMode === 'multiplayer',
+    displayName:
+      myParticipant?.display_name || authUser?.displayName || 'Envoy',
+    seasonYear,
+    winnerCenters:
+      standings.find((s) => s.power === winner)?.count ??
+      manifest.victoryCenters,
+  });
+  const { isVictory, badgeText, title, inspectLabel } = copy;
+  const crestPowers = winner ? [winner] : drawPowers;
+  const crestMeta = getPowerMeta(crestPowers[0]);
 
   return (
     <Modal
@@ -124,6 +116,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       cardProps={{
         'data-testid': 'game-over-modal',
         'data-victory': String(isVictory),
+        'data-result': winner ? 'solo' : 'draw',
         role: 'dialog',
         'aria-modal': true,
         'aria-labelledby': 'game-over-modal-title',
@@ -131,7 +124,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     >
       <div className={styles.gameOverModalHeader}>
         <span className={styles.gameOverBadge}>
-          <Crown size={14} />
+          {winner ? <Crown size={14} /> : <Handshake size={14} />}
           <span>{badgeText}</span>
         </span>
         <ModalCloseButton
@@ -145,46 +138,27 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       <div className={styles.gameOverHero}>
         <div
           className={styles.gameOverCrest}
+          data-count={crestPowers.length > 1 ? 'many' : undefined}
           style={{
-            borderColor: winnerMeta.color,
-            backgroundColor: winnerMeta.lightBg,
+            borderColor: crestMeta.color,
+            backgroundColor: crestMeta.lightBg,
           }}
         >
-          <PowerFlag power={winner} width={38} height={26} />
+          {crestPowers.map((p) => (
+            <PowerFlag
+              key={p}
+              power={p}
+              width={crestPowers.length > 1 ? 24 : 38}
+              height={crestPowers.length > 1 ? 16 : 26}
+            />
+          ))}
         </div>
         <h2 id="game-over-modal-title" className={styles.gameOverTitle}>
           {title}
         </h2>
       </div>
 
-      <p className={styles.gameOverBody}>
-        {isVictory ? (
-          <>
-            Congratulations, Envoy <strong>{displayName}</strong>. Under the
-            banner of <strong>{winnerPowerName}</strong>, your General Staff has
-            secured <strong>{winnerScCount} supply centers</strong> and
-            established undisputed dominion across the European theatre. The
-            Chancellery records this campaign in your honor.
-          </>
-        ) : isParticipantDefeat && viewerPower ? (
-          <>
-            Envoy <strong>{displayName}</strong>, the instruments of peace have
-            been signed. <strong>{winnerPowerName}</strong> has secured{' '}
-            <strong>{winnerScCount} supply centers</strong>, bringing the{' '}
-            <strong>{seasonYear}</strong> campaign to a close. Though{' '}
-            <strong>{getPowerMeta(viewerPower).shortName}</strong> did not claim
-            continental hegemony, your dispatches and maneuvers are preserved in
-            the Chancellery archives.
-          </>
-        ) : (
-          <>
-            The campaign has concluded in <strong>{seasonYear}</strong>.{' '}
-            <strong>{winnerPowerName}</strong> has secured{' '}
-            <strong>{winnerScCount} supply centers</strong>, achieving the
-            majority threshold required for victory.
-          </>
-        )}
-      </p>
+      <p className={styles.gameOverBody}>{copy.body}</p>
 
       <CampaignAwardsRow awards={stats.awards} />
 

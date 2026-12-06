@@ -85,6 +85,10 @@ export interface HypotheticalSidebarProps {
   orderPending?: OrderPendingState;
   onOpenPress?: () => void;
   pressToggleRef?: React.Ref<HTMLButtonElement>;
+  /** Spring 1901 Openings button, built by MacroSidebar; absent off the first turn. */
+  openingsButton?: React.ReactNode;
+  /** The open openings list, shown in place of the unit cards. */
+  openingsList?: React.ReactNode;
 }
 
 const EMPTY_ORDERS: Order[] = [];
@@ -131,6 +135,8 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
   orderPending,
   onOpenPress,
   pressToggleRef,
+  openingsButton = null,
+  openingsList = null,
 }) => {
   const isSheet = variant === 'sheet';
   const panelScrollRef = usePanelCardScroll({
@@ -290,7 +296,9 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
       )}
       data-testid="hypothetical-units-list"
     >
-      {allGroups.length === 0 ? (
+      {openingsList ? (
+        openingsList
+      ) : allGroups.length === 0 ? (
         <p className={styles.emptyHint}>
           No units or build slots to order in this phase.
         </p>
@@ -377,6 +385,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
                 </span>
               </div>
               <div className={styles.sheetActions}>
+                {openingsButton}
                 {saveButton}
                 {exitButton}
                 {resolveButton}
@@ -439,8 +448,9 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
           >
             {modeWord} <strong>{turnTitle}</strong>
           </span>
-          {(saveButton || exitButton) && (
+          {(openingsButton || saveButton || exitButton) && (
             <div className={styles.headerActions}>
+              {openingsButton}
               {saveButton}
               {exitButton}
             </div>

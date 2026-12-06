@@ -6,7 +6,7 @@ import os
 import time
 from datetime import datetime, timezone
 
-import engine.turn_service as turn_service
+import services.turn_service as turn_service
 from domain.ids import DEFAULT_GAME_ID
 from engine.order_utils import turn_label
 from engine.phase_timer import has_expired

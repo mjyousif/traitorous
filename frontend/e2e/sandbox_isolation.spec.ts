@@ -1,25 +1,24 @@
 // @scenario sandbox
 // @order 2
-// @description Lobby launch, sign-up prompt on Host, Hypothetical Mode foreign pre-move isolation, and order retention check.
+// @description Lobby dialogs, sign-up prompts on Host and New sandbox, then a Saved Sandbox: every nation ordered from one list, and the orders kept when it is reopened from the lobby.
 import { expect, test } from '@playwright/test';
 import { ScenarioRecorder, seedScenario } from './helpers';
 
-test.describe('Scenario 02: Sandbox War Room Mode & Foreign Pre-Move Isolation', () => {
-  test('enters hypothetical mode, plots foreign moves, exits to discard foreign guesses while keeping own orders', async ({
+test.describe('Scenario 02: Saved Sandbox from the lobby', () => {
+  test('signs in from New sandbox, orders every nation from one list, and keeps the orders when reopened', async ({
     page,
   }) => {
     const recorder = new ScenarioRecorder('sandbox_isolation');
     recorder.attachListeners(page);
 
     try {
-      // 1. Seed fresh standard board with FRANCE active
+      // 1. Seed fresh standard board (a new sandbox copies the shared board)
       await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
 
       // 2. Start at Lobby view
       await page.goto('/');
-      await page.waitForSelector('[data-testid="btn-enter-sandbox"]', {
-        timeout: 15000,
-      });
+      const newSandboxBtn = page.locator('[data-testid="btn-new-sandbox"]');
+      await expect(newSandboxBtn).toBeVisible({ timeout: 15000 });
       await recorder.recordStep(page, '01_lobby_screen');
 
       // 2a. Host and Join with code open as dialogs from the lobby's action row
@@ -60,105 +59,19 @@ test.describe('Scenario 02: Sandbox War Room Mode & Foreign Pre-Move Isolation',
         .click();
       await expect(hostAuthModal).toHaveCount(0);
 
-      // 3. Launch Solo Sandbox
-      await page.locator('[data-testid="btn-enter-sandbox"]').click();
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
-      await recorder.recordStep(page, '02_solo_sandbox_board');
-
-      // 4. Order active power (FRANCE) Army in Paris -> Burgundy (BUR) BEFORE entering Hypothetical Mode
-      const parisCard = page.locator(
-        '[data-testid="unit-macro-card"][data-unit-id="FRA_A_PAR"]',
-      );
-      await expect(parisCard).toBeVisible();
-      await parisCard.locator('[data-testid="btn-order-type-MOVE"]').click();
-      const parisSelect = parisCard.locator(
-        '[data-testid="select-order-target"]',
-      );
-      await expect(parisSelect).toBeVisible();
-      await parisSelect.click();
-      await parisCard.getByRole('option', { name: 'Burgundy' }).click();
-
-      const parisArrow = page.locator(
-        '[data-testid="order-arrow"][data-order-unit="FRA_A_PAR"][data-order-target="BUR"]',
-      );
-      await expect(parisArrow).toBeVisible();
-      await recorder.recordStep(page, '03_france_paris_ordered_bur');
-
-      // 5. Switch to foreign power (ENGLAND) in ToolsSidebar and plot move F LON -> NTH
-      const englandCard = page.locator(
-        '[data-testid="power-standing-card"][data-power="ENGLAND"]',
-      );
-      await expect(englandCard).toBeVisible();
-      await englandCard.click();
-
-      const londonCard = page.locator(
-        '[data-testid="unit-macro-card"][data-unit-id="ENG_F_LON"]',
-      );
-      await expect(londonCard).toBeVisible();
-      await londonCard.locator('[data-testid="btn-order-type-MOVE"]').click();
-      const londonSelect = londonCard.locator(
-        '[data-testid="select-order-target"]',
-      );
-      await expect(londonSelect).toBeVisible();
-      await londonSelect.click();
-      await londonCard.getByRole('option', { name: 'North Sea' }).click();
-
-      const londonArrow = page.locator(
-        '[data-testid="order-arrow"][data-order-unit="ENG_F_LON"][data-order-target="NTH"]',
-      );
-      await expect(londonArrow).toBeVisible();
-      await recorder.recordStep(page, '05_england_hypothetical_move_plotted');
-
-      // 6. Switch back to FRANCE, test Diplomatic Standings move visibility toggle (Selected Nation vs All Moves)
-      const franceCard = page.locator(
-        '[data-testid="power-standing-card"][data-power="FRANCE"]',
-      );
-      await expect(franceCard).toBeVisible();
-      await franceCard.click();
-
-      const selectedMovesBtn = page.locator(
-        '[data-testid="standings-moves-selected"]',
-      );
-      const allMovesBtn = page.locator('[data-testid="standings-moves-all"]');
-      await expect(selectedMovesBtn).toBeVisible();
-      await selectedMovesBtn.click();
-      await expect(parisArrow).toBeVisible();
-      await expect(londonArrow).toHaveCount(0);
-
-      await allMovesBtn.click();
-      await expect(parisArrow).toBeVisible();
-      await expect(londonArrow).toBeVisible();
-
-      // 7. Leave Solo Sandbox back to Lobby, then re-launch Solo Sandbox and verify session persistence keeps FRA_A_PAR -> BUR
-      await page.locator('[data-testid="brand-block"]').click();
-      await page.waitForSelector('[data-testid="btn-enter-sandbox"]', {
-        timeout: 15000,
-      });
-      await page.locator('[data-testid="btn-enter-sandbox"]').click();
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
-      await expect(parisArrow).toBeVisible();
-
-      // 9. Attempt to save sandbox as guest from Game Settings -> opens AuthModal prompt
-      const gameSettingsTrigger = page.getByTestId('game-settings-trigger');
-      await gameSettingsTrigger.click();
-      const saveSandboxBtn = page.getByTestId('game-settings-save-sandbox');
-      await expect(saveSandboxBtn).toBeVisible();
-      await saveSandboxBtn.click();
-
+      // 3. New sandbox while signed out asks for an account too, on Create Account
+      await newSandboxBtn.click();
       const authModal = page.getByRole('dialog', {
         name: 'Diplomatic Credentials',
       });
       await expect(authModal).toBeVisible();
+      await expect(authModal).toContainText('Saved Sandbox');
       await expect(
         authModal.locator('[data-testid^="auth-tab-"][data-active="true"]'),
       ).toHaveText('Create Account');
-      await recorder.recordStep(page, '07_auth_modal_prompt_on_save');
+      await recorder.recordStep(page, '02_new_sandbox_prompts_signup');
 
-      // 10. Switch to Sign In and authenticate via dev credentials
+      // 4. Switch to Sign In and authenticate via dev credentials
       await authModal
         .getByRole('tab', { name: 'Sign In', exact: true })
         .click();
@@ -181,25 +94,75 @@ test.describe('Scenario 02: Sandbox War Room Mode & Foreign Pre-Move Isolation',
         // Onboarding username modal only opens when username setup is pending.
       }
 
-      // 11. Click Save Sandbox again as authenticated user -> opens SaveSandboxModal
-      await gameSettingsTrigger.click();
-      await saveSandboxBtn.click();
+      // 5. New sandbox again, signed in: name it, and it opens as a Saved Sandbox
+      await newSandboxBtn.click();
       const saveModal = page.locator('[data-testid="save-sandbox-modal"]');
       await expect(saveModal).toBeVisible();
-      await recorder.recordStep(page, '08_save_sandbox_modal_opened');
-
-      // 12. Enter custom sandbox name and submit
-      const nameInput = page.locator('[data-testid="input-sandbox-name"]');
-      await expect(nameInput).toBeVisible();
-      await nameInput.fill('Operation Charlemagne');
-      await recorder.recordStep(page, '09_custom_sandbox_name_entered');
-
-      const submitSaveBtn = page.locator(
-        '[data-testid="btn-confirm-save-sandbox"]',
-      );
-      await submitSaveBtn.click();
+      const sandboxName = `Operation Charlemagne ${Date.now().toString(36)}`;
+      await page
+        .locator('[data-testid="input-sandbox-name"]')
+        .fill(sandboxName);
+      await recorder.recordStep(page, '03_new_sandbox_named');
+      await page.locator('[data-testid="btn-confirm-save-sandbox"]').click();
       await expect(saveModal).toHaveCount(0);
-      await recorder.recordStep(page, '10_sandbox_promoted_and_saved');
+      await page.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
+      await expect(page.getByTestId('sandbox-header')).toContainText(
+        'Spring 1901 Movement',
+      );
+      await page.getByTestId('game-settings-trigger').click();
+      await expect(page.getByTestId('game-settings-type')).toHaveText(
+        'Saved sandbox',
+      );
+      await expect(page.getByTestId('game-settings-subtitle')).toHaveText(
+        sandboxName,
+      );
+      await page.getByTestId('game-settings-trigger').click();
+      await recorder.recordStep(page, '04_saved_sandbox_board');
+
+      // 6. One list holds every nation: order France's A PAR -> BUR and England's F LON -> NTH
+      const unitList = page.getByTestId('hypothetical-units-list');
+      const parisCard = unitList.locator(
+        '[data-testid="unit-macro-card"][data-unit-id="FRA_A_PAR"]',
+      );
+      await expect(parisCard).toBeVisible();
+      await parisCard.locator('[data-testid="btn-order-type-MOVE"]').click();
+      await parisCard.locator('[data-testid="select-order-target"]').click();
+      await parisCard.getByRole('option', { name: 'Burgundy' }).click();
+      const parisArrow = page.locator(
+        '[data-testid="order-arrow"][data-order-unit="FRA_A_PAR"][data-order-target="BUR"]',
+      );
+      await expect(parisArrow).toBeVisible();
+
+      const londonCard = unitList.locator(
+        '[data-testid="unit-macro-card"][data-unit-id="ENG_F_LON"]',
+      );
+      await londonCard.scrollIntoViewIfNeeded();
+      await londonCard.locator('[data-testid="btn-order-type-MOVE"]').click();
+      await londonCard.locator('[data-testid="select-order-target"]').click();
+      await londonCard.getByRole('option', { name: 'North Sea' }).click();
+      const londonArrow = page.locator(
+        '[data-testid="order-arrow"][data-order-unit="ENG_F_LON"][data-order-target="NTH"]',
+      );
+      await expect(londonArrow).toBeVisible();
+      await expect(parisArrow).toBeVisible();
+      await recorder.recordStep(page, '05_france_and_england_ordered');
+
+      // 7. Back to the lobby, then reopen the sandbox: both orders were saved with it
+      await page.locator('[data-testid="brand-block"]').click();
+      const sandboxCard = page
+        .locator('[data-testid="my-game-card"]')
+        .filter({ hasText: sandboxName });
+      await expect(sandboxCard).toBeVisible({ timeout: 15000 });
+      await recorder.recordStep(page, '06_sandbox_listed_in_lobby');
+      await sandboxCard.getByRole('button', { name: 'Open sandbox' }).click();
+      await page.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
+      await expect(parisArrow).toBeVisible();
+      await expect(londonArrow).toBeVisible();
+      await recorder.recordStep(page, '07_sandbox_reopened_orders_kept');
 
       recorder.finalize('PASSED');
     } catch (err) {
