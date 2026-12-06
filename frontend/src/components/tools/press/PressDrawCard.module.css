@@ -1,0 +1,100 @@
+@layer components {
+  /* Draw proposal notifications in press: compact blue-highlighted card under a message. */
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 4px;
+    padding: 7px 9px;
+    border: 1px solid color-mix(in srgb, var(--info-primary) 45%, transparent);
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--info-blue) 12%, var(--surface-panel));
+  }
+
+  .card-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-icon {
+    flex-shrink: 0;
+    color: var(--info-primary);
+  }
+
+  .card-icon[data-action="accept"] {
+    color: var(--success-primary);
+  }
+
+  .card-icon[data-action="decline"] {
+    color: var(--danger-text);
+  }
+
+  .card-summary {
+    flex: 1;
+    min-width: 0;
+    color: var(--text-primary);
+    font-size: 0.72rem;
+    font-weight: 400;
+    line-height: 1.35;
+  }
+
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding-left: 19px;
+  }
+
+  button.card-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 3px 10px;
+    border: 1px solid color-mix(in srgb, var(--info-primary) 45%, transparent);
+    border-radius: 5px;
+    background: var(--surface-panel);
+    color: var(--info-text);
+    font: inherit;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  button.card-btn:hover:not(:disabled) {
+    border-color: var(--info-primary);
+    color: var(--text-bright);
+  }
+
+  button.card-btn[data-accept="true"] {
+    border-color: var(--success-strong);
+    background: color-mix(
+      in srgb,
+      var(--success-strong) 25%,
+      var(--surface-panel)
+    );
+    color: var(--success-text);
+  }
+
+  button.card-btn[data-accept="true"]:hover:not(:disabled) {
+    border-color: var(--success-primary);
+    color: var(--text-bright);
+  }
+
+  button.card-btn[data-decline="true"] {
+    border-color: color-mix(in srgb, var(--danger-primary) 50%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--danger-primary) 12%,
+      var(--surface-panel)
+    );
+    color: var(--danger-text);
+  }
+
+  button.card-btn[data-decline="true"]:hover:not(:disabled) {
+    border-color: var(--danger-primary);
+    color: var(--text-bright);
+  }
+}

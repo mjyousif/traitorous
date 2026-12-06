@@ -61,6 +61,10 @@ class PressMessage(BaseModel):
     orders: list[Order] = Field(default_factory=list)
     # Optional ID of an earlier press message this suggestion replies to / counter-suggests.
     reply_to_id: str | None = None
+    # Powers included when this message announces a draw proposal.
+    draw_powers: list[PowerId] = Field(default_factory=list)
+    # Draw lifecycle action ("propose", "accept", or "decline") for draw press cards.
+    draw_action: str | None = None
 
     def readers(self, all_powers: Collection[PowerId]) -> set[PowerId]:
         """Who may read it."""
@@ -105,6 +109,8 @@ class PressMessageView(BaseModel):
     phase: str
     orders: list[Order] = Field(default_factory=list)
     reply_to_id: str | None = None
+    draw_powers: list[PowerId] = Field(default_factory=list)
+    draw_action: str | None = None
 
 
 class PressFeed(BaseModel):

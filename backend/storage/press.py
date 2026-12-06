@@ -94,6 +94,14 @@ def _message_from_db_row(row: dict[str, Any]) -> PressMessage:
     public_number = int(meta.get("public_number") or 0)
     raw_reply_to_id = meta.get("reply_to_id")
     reply_to_id = str(raw_reply_to_id) if raw_reply_to_id else None
+    raw_draw_powers = meta.get("draw_powers") or []
+    draw_powers = (
+        [validate_power_id(str(p)) for p in raw_draw_powers]
+        if isinstance(raw_draw_powers, list)
+        else []
+    )
+    raw_draw_action = meta.get("draw_action")
+    draw_action = str(raw_draw_action) if raw_draw_action else None
 
     return PressMessage(
         id=str(row["id"]),
@@ -110,6 +118,8 @@ def _message_from_db_row(row: dict[str, Any]) -> PressMessage:
         phase=str(row["phase"]),
         orders=orders,
         reply_to_id=reply_to_id,
+        draw_powers=draw_powers,
+        draw_action=draw_action,
     )
 
 
@@ -285,6 +295,10 @@ async def save_press_to_db(
                 meta["public_number"] = m.public_number
             if m.reply_to_id:
                 meta["reply_to_id"] = m.reply_to_id
+            if m.draw_powers:
+                meta["draw_powers"] = list(m.draw_powers)
+            if m.draw_action:
+                meta["draw_action"] = m.draw_action
             msg_rows.append(
                 {
                     "id": _canonical_uuid(m.id),

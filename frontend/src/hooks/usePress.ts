@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { apiFetch, readErrorDetail } from '../lib/api';
 import { type PressState, pressStore } from '../lib/pressStore';
+import { suggestionStore } from '../lib/suggestionStore';
 import type {
   Power,
   PressFeed,
@@ -16,6 +17,7 @@ import type {
   PressReadResponse,
 } from '../types/diplomacy';
 import { totalUnread } from '../utils/pressHelpers';
+import { finishedOrders } from './useSuggestion';
 
 /** How often the press is re-read while the game socket is down. */
 export const PRESS_POLL_MS = 15000;
@@ -96,6 +98,33 @@ export async function sendPress(
   const message: PressMessage = await res.json();
   pressStore.addMessages(gameId, request.power, [message]);
   return message;
+}
+
+/** Sends the currently staged move suggestion draft over press and clears it. */
+export async function sendSuggestionDraft(
+  gameId: string,
+  power: Power,
+): Promise<void> {
+  const currentDraft = suggestionStore.getState().draft;
+  if (!currentDraft) return;
+  const sendable = finishedOrders(currentDraft.orders);
+  if (
+    sendable.length === 0 ||
+    sendable.length < Object.keys(currentDraft.orders).length
+  ) {
+    return;
+  }
+  await sendPress(gameId, {
+    power,
+    recipients: currentDraft.members,
+    anonymous: Boolean(currentDraft.anonymous),
+    body: '',
+    orders: sendable,
+    ...(currentDraft.sourceMessageId
+      ? { reply_to_id: currentDraft.sourceMessageId }
+      : {}),
+  });
+  suggestionStore.clear();
 }
 
 export async function markPressRead(

@@ -32,13 +32,15 @@ describe('DrawSection: proposing', () => {
   it('enables the proposal only once the partners hold a majority', async () => {
     const onPropose = vi.fn();
     render(<DrawSection {...props({ onPropose })} />);
-    await userEvent.click(screen.getByTestId('draw-propose-btn'));
     const submit = screen.getByTestId('draw-submit-btn');
     expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute('data-variant', 'neutral');
+    expect(screen.queryByTestId('draw-cancel-btn')).toBeNull();
 
     await userEvent.click(screen.getByTestId('draw-partner-TURKEY'));
     expect(screen.getByTestId('draw-total')).toHaveTextContent('13 of 18');
     expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute('data-variant', 'neutral');
 
     await userEvent.click(screen.getByTestId('draw-partner-TURKEY'));
     await userEvent.click(screen.getByTestId('draw-partner-ENGLAND'));
@@ -46,13 +48,9 @@ describe('DrawSection: proposing', () => {
       'data-enough',
       'true',
     );
+    expect(submit).toHaveAttribute('data-variant', 'confirm');
     await userEvent.click(submit);
     expect(onPropose).toHaveBeenCalledWith(['ENGLAND']);
-  });
-
-  it('offers nothing to propose for a spectator', () => {
-    render(<DrawSection {...props({ seatPower: null, canPropose: false })} />);
-    expect(screen.queryByTestId('draw-propose-btn')).toBeNull();
   });
 });
 
@@ -71,7 +69,6 @@ describe('DrawSection: a proposal on the table', () => {
         })}
       />,
     );
-    expect(screen.getByTestId('draw-pending-pill')).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('draw-accept-btn'));
     expect(onAccept).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByTestId('draw-decline-btn'));
@@ -88,7 +85,7 @@ describe('DrawSection: a proposal on the table', () => {
     );
   });
 
-  it('shows a non-member the proposal without buttons', () => {
+  it('shows a non-member the proposal without accept/decline buttons', () => {
     render(
       <DrawSection
         {...props({

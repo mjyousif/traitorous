@@ -19,6 +19,11 @@ import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { Spinner } from '../../ui/Spinner';
 import styles from '../PressSection.module.css';
 import {
+  matchesActiveProposal,
+  PressDrawCard,
+  type PressDrawContext,
+} from './PressDrawCard';
+import {
   PressSuggestionCard,
   type PressSuggestionContext,
 } from './PressSuggestionCard';
@@ -40,6 +45,8 @@ export interface PressMessageListProps {
   listRef?: React.Ref<HTMLDivElement>;
   /** For the messages that suggest moves. */
   suggestions: PressSuggestionContext;
+  /** For messages announcing a draw proposal. */
+  draw?: PressDrawContext;
 }
 
 function timeOf(sentAt: string): string {
@@ -110,9 +117,25 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
   onProvincePicked,
   listRef,
   suggestions,
+  draw,
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const messageRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  const latestDrawMessageId = useMemo(() => {
+    if (!draw?.proposal) return null;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (
+        m.draw_powers &&
+        m.draw_powers.length > 0 &&
+        matchesActiveProposal(m, draw.proposal)
+      ) {
+        return m.id;
+      }
+    }
+    return null;
+  }, [messages, draw?.proposal]);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const lastId = messages.length ? messages[messages.length - 1].id : null;
 
@@ -178,13 +201,25 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
         const repliedTo = message.reply_to_id
           ? messagesById.get(message.reply_to_id)
           : undefined;
+        const isDrawReply = Boolean(
+          message.draw_action ||
+            (repliedTo?.draw_powers && repliedTo.draw_powers.length > 0),
+        );
         const replyLabel = repliedTo
-          ? repliedTo.sender === null
-            ? 'Counter-suggestion to anonymous orders'
-            : repliedTo.sender === viewer
-              ? 'Counter-suggestion to your orders'
-              : `Counter-suggestion to ${powerShortName(repliedTo.sender)}'s orders`
-          : 'Counter-suggestion';
+          ? isDrawReply
+            ? repliedTo.sender === null
+              ? 'Response to draw proposal'
+              : repliedTo.sender === viewer
+                ? 'Response to your draw proposal'
+                : `Response to ${powerShortName(repliedTo.sender)}'s draw proposal`
+            : repliedTo.sender === null
+              ? 'Counter-suggestion to anonymous orders'
+              : repliedTo.sender === viewer
+                ? 'Counter-suggestion to your orders'
+                : `Counter-suggestion to ${powerShortName(repliedTo.sender)}'s orders`
+          : isDrawReply
+            ? 'Response to draw proposal'
+            : 'Counter-suggestion';
         return (
           <div key={message.id} className={styles.messageWrap}>
             {(!previous || !sameTurn(previous, message)) && (
@@ -283,6 +318,15 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
                   message={message}
                   viewer={viewer}
                   provinces={provinces}
+                  onShowMap={onProvincePicked}
+                />
+              )}
+              {message.draw_powers && message.draw_powers.length > 0 && (
+                <PressDrawCard
+                  message={message}
+                  viewer={viewer}
+                  draw={draw}
+                  isLatestProposal={message.id === latestDrawMessageId}
                   onShowMap={onProvincePicked}
                 />
               )}

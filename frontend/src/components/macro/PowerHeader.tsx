@@ -1,4 +1,12 @@
-import { ChevronDown, Eye, Filter, Flag, History, X } from 'lucide-react';
+import {
+  ChevronDown,
+  Eye,
+  Filter,
+  Flag,
+  Handshake,
+  History,
+  X,
+} from 'lucide-react';
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power, ValidationIssue } from '../../types/diplomacy';
@@ -258,6 +266,26 @@ export const HistoryLockBar: React.FC<{
   </div>
 );
 
+/** Handshake icon button in the power header to propose a draw or inspect an active proposal. */
+export const DrawButton: React.FC<{
+  hasProposal: boolean;
+  compact: boolean;
+  onClick: () => void;
+}> = ({ hasProposal, compact, onClick }) => (
+  <Button
+    variant="ghost"
+    data-testid="draw-propose-btn"
+    data-compact={compact ? 'true' : undefined}
+    data-proposed={hasProposal ? 'true' : undefined}
+    aria-label={hasProposal ? 'View draw proposal' : 'Propose draw'}
+    title={hasProposal ? 'Draw proposed — click to respond' : 'Propose draw'}
+    className={styles.drawHeaderBtn}
+    onClick={onClick}
+  >
+    <Handshake size={compact ? 13 : 14} aria-hidden="true" />
+  </Button>
+);
+
 /** Eye toggle button for entering/exiting Hypothetical Mode in multiplayer. */
 export const HypotheticalButton: React.FC<{
   sandboxMode: boolean;
@@ -308,8 +336,9 @@ interface PowerHeaderProps {
   canSwitchPower?: boolean;
   powerSwitcherOpen?: boolean;
   onTogglePowerSwitcher?: () => void;
-  /** Optional Openings, Hypothetical Mode, and Clear buttons rendered right-aligned in the power header row. */
+  /** Optional Openings, Draw, Hypothetical Mode, and Clear buttons rendered right-aligned in the power header row. */
   openingsButton?: React.ReactNode;
+  drawButton?: React.ReactNode;
   hypotheticalButton?: React.ReactNode;
   clearAllButton?: React.ReactNode;
   /** True while ClearAllButton is showing its full-width Clear All / Cancel confirmation. */
@@ -328,6 +357,7 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
   powerSwitcherOpen = false,
   onTogglePowerSwitcher,
   openingsButton,
+  drawButton,
   hypotheticalButton,
   clearAllButton,
   isClearingAll = false,
@@ -400,6 +430,7 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
           {!isClearingAll && statusBadge}
           {clearAllButton}
           {!isClearingAll && openingsButton}
+          {!isClearingAll && drawButton}
           {!isClearingAll && hypotheticalButton}
         </div>
       </div>
@@ -429,6 +460,7 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
         {!isClearingAll && statusBadge}
         {clearAllButton}
         {!isClearingAll && openingsButton}
+        {!isClearingAll && drawButton}
         {!isClearingAll && hypotheticalButton}
       </div>
     </div>

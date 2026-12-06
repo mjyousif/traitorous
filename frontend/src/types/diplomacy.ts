@@ -401,6 +401,8 @@ export interface PressMessage {
   phase: string;
   orders: Order[];
   reply_to_id?: string | null;
+  draw_powers?: Power[];
+  draw_action?: 'propose' | 'accept' | 'decline' | null;
 }
 
 /** `GET /api/press`: what the player's power may read, oldest first. */

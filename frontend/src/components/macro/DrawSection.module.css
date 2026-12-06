@@ -1,0 +1,203 @@
+@layer components {
+  div.draw-header-bar {
+    border-bottom-color: color-mix(
+      in srgb,
+      var(--info-primary) 35%,
+      transparent
+    );
+    background: color-mix(in srgb, var(--info-blue) 12%, var(--surface-panel));
+  }
+
+  .draw-header-icon {
+    flex-shrink: 0;
+    color: var(--info-primary);
+  }
+
+  .draw-header-label {
+    flex: 1;
+    min-width: 0;
+    color: var(--text-bright);
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .draw-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .draw-header-desc {
+    margin: 0;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+
+  button.draw-exit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--info-primary);
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--info-blue) 45%, var(--surface-panel));
+    color: var(--text-bright);
+    cursor: pointer;
+    transition: var(--transition-fast);
+  }
+
+  button.draw-exit-btn:hover {
+    background: color-mix(in srgb, var(--info-blue) 65%, var(--surface-panel));
+    color: var(--color-white);
+  }
+
+  .draw-scroll-area {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 12px;
+  }
+
+  .draw-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .member-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .member-card {
+    padding: 9px 11px;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  .member-card[data-clickable="true"] {
+    cursor: pointer;
+  }
+
+  .member-card[data-static="true"]:hover {
+    border-color: var(--card-border);
+    background: var(--card-bg);
+  }
+
+  .member-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-primary);
+  }
+
+  button.pick-btn {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  button.pick-btn:hover {
+    background: transparent;
+  }
+
+  .member-name {
+    flex: 1;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-bright);
+  }
+
+  .member-centers {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .accepted-icon {
+    flex-shrink: 0;
+    color: var(--success-primary);
+  }
+
+  .waiting-icon {
+    flex-shrink: 0;
+    color: var(--amber-text);
+  }
+
+  .total {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--amber-text);
+  }
+
+  .total[data-enough="true"] {
+    color: var(--info-text);
+  }
+
+  .footer-btn-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .error {
+    margin: 0;
+    font-size: 0.68rem;
+    color: var(--danger-text);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .draw-sheet-peek {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 14px 10px;
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--info-primary) 35%, transparent);
+    background: color-mix(in srgb, var(--info-blue) 12%, var(--surface-panel));
+  }
+
+  :global([data-layout="compact"]) .draw-sheet-peek-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  :global([data-layout="compact"]) .draw-sheet-peek-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-bright);
+  }
+
+  :global([data-layout="compact"]) .draw-scroll-area {
+    flex: none;
+    overflow: visible;
+  }
+}
