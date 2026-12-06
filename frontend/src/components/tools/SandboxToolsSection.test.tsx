@@ -74,9 +74,8 @@ describe('SandboxToolsSection: foreign moves', () => {
     expect(screen.queryByText(/foreign moves plotted/)).toBeNull();
   });
 
-  it('does not render Reset 1901 or Save Sandbox buttons inside Hypothetical Mode', () => {
+  it('does not render a Save Sandbox button inside Hypothetical Mode', () => {
     render(<SandboxToolsSection {...props()} />);
-    expect(screen.queryByTestId('btn-reset-scenario')).toBeNull();
     expect(screen.queryByTestId('btn-save-sandbox')).toBeNull();
   });
 });

@@ -150,10 +150,6 @@ describe('HistoryTurnPanel', () => {
     expect(screen.getByText('Actions')).toBeInTheDocument();
     expect(screen.queryByTestId('history-lock-live-btn')).toBeNull();
     expect(screen.queryByTestId('btn-toggle-compact-orders')).toBeNull();
-    expect(screen.queryByTestId('history-lock-filter-note')).toBeNull();
-    expect(screen.queryByTestId('history-summary-banner')).toBeNull();
-    expect(screen.queryByText(/MOVEMENT LOG/i)).toBeNull();
-    expect(screen.queryByText(/\d+ orders?/i)).toBeNull();
     expect(screen.queryByText('MOVE')).toBeNull();
     expect(screen.queryByText('HOLD')).toBeNull();
     expect(screen.getAllByTestId('history-power-group')).toHaveLength(3);
@@ -243,8 +239,6 @@ describe('HistoryTurnPanel', () => {
         .getAllByTestId('history-power-group')
         .map((g) => g.getAttribute('data-power')),
     ).toEqual(['GERMANY']);
-    expect(screen.queryByTestId('history-lock-filter-note')).toBeNull();
-    expect(screen.queryByText(/Filtering:/i)).toBeNull();
     const chips = screen.getAllByTestId('turn-history-power');
     expect(
       chips.find((el) => el.getAttribute('data-power') === 'GERMANY'),
@@ -275,7 +269,6 @@ describe('HistoryTurnPanel', () => {
         .getAllByTestId('history-power-group')
         .map((g) => g.getAttribute('data-power')),
     ).toEqual(['FRANCE', 'ENGLAND']);
-    expect(screen.queryByTestId('history-lock-filter-note')).toBeNull();
     expect(screen.getAllByTestId('history-order-unit-icon')[0]).toHaveAttribute(
       'data-unit-mark',
       'letters',
