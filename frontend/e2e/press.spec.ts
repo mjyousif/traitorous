@@ -204,9 +204,9 @@ test.describe('Scenario: Press between three players', () => {
       const backchannel = alice.locator('[data-testid="press-channel-backchannel"]');
       await expect(backchannel.locator('[data-testid="press-unread"]')).toHaveText('1');
       await backchannel.click();
-      await expect(alice.locator('[data-testid="press-channel-caption"]')).toHaveText(
-        'Anonymous backchannel',
-      );
+      await expect(
+        alice.locator('[data-testid="press-channel-caption"]'),
+      ).toHaveCount(0);
       await expect(messages(alice)).toHaveCount(1);
       await expect(messages(alice).first().locator('[data-testid="press-author"]')).toHaveText(
         'Anonymous',

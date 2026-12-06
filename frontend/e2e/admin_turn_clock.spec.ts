@@ -93,7 +93,9 @@ async function openAs(
   const page = await context.newPage();
   await page.goto('/');
   const row = page
-    .locator('[data-testid="featured-game-hero"], [data-testid="my-game-row"]')
+    .locator(
+      '[data-testid="featured-game-hero"], [data-testid="my-game-card"], [data-testid="my-game-row"]',
+    )
     .filter({ hasText: matchName });
   await row.getByRole('button', { name: /^Resume as/ }).click();
   await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
@@ -138,8 +140,18 @@ test.describe('Scenario: Host overrides the turn clock', () => {
       await host.getByTestId('btn-admin-clock-running').click();
       await expect(status).toContainText('voting');
       await expect(
-        guest.getByTestId('phase-timer-widget').getByText('Vote: Phase Length'),
+        guest
+          .getByTestId('phase-timer-widget')
+          .getByText('Vote on how long this turn should last:'),
       ).toBeVisible();
+
+      const ensureClockPopoverOpen = async (page: Page) => {
+        const popover = page.getByTestId('top-bar-timer-popover');
+        if ((await popover.count()) === 0) {
+          await page.getByTestId('top-bar-timer-trigger').click();
+        }
+        await expect(popover).toBeVisible();
+      };
 
       // 3. End the vote with 90 minutes left, then add 5.
       await host.getByTestId('picker-admin-clock-time-left-amount').fill('90');
@@ -153,8 +165,11 @@ test.describe('Scenario: Host overrides the turn clock', () => {
       await expect(status).toContainText('1 h 30 min left');
       await host.getByTestId('btn-admin-clock-nudge-5').click();
       await expect(status).toContainText('1 h 35 min left');
-      await expect(guest.getByRole('timer')).toContainText(/^1:3[45]:/);
       await acknowledgeWarnings(guest);
+      await ensureClockPopoverOpen(guest);
+      await expect(guest.getByTestId('top-bar-timer-trigger')).toContainText(
+        /^1:3[45]:/,
+      );
       await rec.recordStep(host, 'host_set_time_and_nudged');
       await rec.recordStep(guest, 'guest_sees_long_clock');
 
@@ -166,10 +181,13 @@ test.describe('Scenario: Host overrides the turn clock', () => {
       await host.getByTestId('btn-admin-clock-set-left').click();
       await expect(status).toContainText('2 d left');
       await acknowledgeWarnings(guest);
+      await ensureClockPopoverOpen(guest);
       await expect(
         guest.getByTestId('phase-timer-widget').getByText(/Ends \w{3} /),
       ).toBeVisible();
-      await expect(guest.getByRole('timer')).toHaveText('2 d left');
+      await expect(guest.getByTestId('top-bar-timer-trigger')).toContainText(
+        /^(2d 0:00:|1d 23:59:)/,
+      );
       await rec.recordStep(host, 'host_time_left_picker');
       await rec.recordStep(guest, 'guest_sees_end_time_first');
 
@@ -177,6 +195,7 @@ test.describe('Scenario: Host overrides the turn clock', () => {
       await host.getByTestId('btn-admin-clock-paused').click();
       await expect(status).toContainText('Only you can resume');
       await acknowledgeWarnings(guest);
+      await ensureClockPopoverOpen(guest);
       await expect(guest.getByText('Paused by the Host')).toBeVisible();
       await expect(guest.getByTestId('btn-timer-ready')).toHaveCount(0);
       await rec.recordStep(host, 'host_paused_panel');
@@ -197,6 +216,7 @@ test.describe('Scenario: Host overrides the turn clock', () => {
       await host.getByTestId('btn-admin-clock-running').click();
       await expect(status).toContainText('voting');
       await acknowledgeWarnings(guest);
+      await ensureClockPopoverOpen(guest);
       const widget = guest.getByTestId('phase-timer-widget');
       await expect(
         widget.getByRole('button', { name: /10 min/ }),
@@ -213,6 +233,7 @@ test.describe('Scenario: Host overrides the turn clock', () => {
       await host.getByTestId('btn-confirm-modal-confirm').click();
       await expect(status).toContainText('untimed');
       await acknowledgeWarnings(guest);
+      await ensureClockPopoverOpen(guest);
       await expect(
         guest.getByText('Waiting for the host to start the clock.'),
       ).toBeVisible();
