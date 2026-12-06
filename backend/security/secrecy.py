@@ -9,6 +9,7 @@ from engine.order_utils import create_default_orders
 from engine.reachability import compute_unit_options
 from engine.topology.registry import get_topology
 from fastapi import Depends, HTTPException, Request, status
+from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from security.passcode import require_passcode
@@ -99,16 +100,18 @@ def verify_power_authorization(
     power: PowerId,
     current_user: AuthUser | None = None,
 ) -> None:
-    """Verify that the caller is authorized to command `power` in this match."""
+    """Verify that the caller is authorized to command `power` in this match.
+
+    Only the seat's holder may. The creator gets no override: an order written for another seat
+    would come back with that seat's hidden orders, and the host's tools for changing the board
+    (Edit Board, rollback, force-resolve) are logged admin actions instead.
+    """
     if not is_multiplayer_match(game_id):
         return
 
     summary = GAME_SUMMARIES.get(game_id)
     if not summary:
         raise _missing_summary_error(game_id)
-
-    if current_user and is_creator(summary, current_user.user_id):
-        return
 
     part = summary.participants.get(power)
     if not part:
@@ -125,11 +128,35 @@ def verify_power_authorization(
             detail=f"Authorization denied: You do not command {power} in this match.",
         )
 
-    if part.user_id and is_valid_uuid(part.user_id):
+    if not guest_seats_allowed() or (part.user_id and is_valid_uuid(part.user_id)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Authentication required: Provide a valid Bearer token to command {power}.",
         )
+
+
+def resolve_seat_user(current_user: AuthUser | None, claimed_user_id: str | None) -> str:
+    """The user id a seat (or a game or saved sandbox) is filed under for this caller.
+
+    A signed-in caller is always their token's id, whatever the body says. A caller with no
+    token may only name a seat id that is not an account id, and only where seats without an
+    account are allowed (`runtime_mode.guest_seats_allowed`: local development and tests).
+    Otherwise anyone could sit down, or skip a private match's passcode, as another player.
+    """
+    if current_user:
+        return current_user.user_id
+    if not guest_seats_allowed():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in to take a seat.",
+        )
+    claimed = (claimed_user_id or "guest").strip() or "guest"
+    if is_valid_uuid(claimed):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required to act for that account.",
+        )
+    return claimed
 
 
 def caller_holds_seat(
@@ -145,7 +172,7 @@ def caller_holds_seat(
         return False
     if current_user:
         return bool(part.user_id and part.user_id == current_user.user_id)
-    return not (part.user_id and is_valid_uuid(part.user_id))
+    return guest_seats_allowed() and not (part.user_id and is_valid_uuid(part.user_id))
 
 
 def viewer_power_for(
@@ -187,7 +214,7 @@ def require_seat_holder(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"You do not command {power} in this match.",
             )
-    elif is_valid_uuid(part.user_id):
+    elif not guest_seats_allowed() or is_valid_uuid(part.user_id):
         verb = action or f"act for {power}"
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -212,17 +239,34 @@ def require_own_seat(game_id: str, power: PowerId, current_user: AuthUser | None
 
 
 def sanitize_summary_for_viewer(
-    summary: MultiplayerGameSummary, keep_board: bool = False
+    summary: MultiplayerGameSummary,
+    keep_board: bool = False,
+    *,
+    viewer_ids: Collection[str] | None = None,
 ) -> MultiplayerGameSummary:
-    """Return a copy of `summary` with centralized public display names resolved.
+    """Return a copy of `summary` with public display names resolved and other accounts' ids removed.
+
+    A participant's `user_id` and the `creator_id` are account ids, and an account id is what a
+    caller would claim to act as someone else, so a summary keeps only the viewer's own
+    (`viewer_ids`; left out, the request being served, as bound by `bind_viewer`). Ids that are
+    not account ids (a seat without an account, `guest`) are kept. The lobby list and socket go
+    to everyone, so they pass `viewer_ids=()`.
 
     The board preview is dropped too unless `keep_board` is set, which only a player's own
-    games (`GET /api/games/mine`) do: the lobby list and socket go to everyone.
+    games (`GET /api/games/mine`) do.
     """
+    own = set(_VIEWER_ACK_IDS.get() if viewer_ids is None else viewer_ids)
+
+    def visible_id(user_id: str | None) -> str | None:
+        if user_id and is_valid_uuid(user_id) and user_id not in own:
+            return ""
+        return user_id
+
     sanitized_participants = {
         key: part.model_copy(
             update={
                 "display_name": resolve_participant_name(part),
+                "user_id": visible_id(part.user_id) or "",
             }
         )
         for key, part in summary.participants.items()
@@ -230,9 +274,31 @@ def sanitize_summary_for_viewer(
     return summary.model_copy(
         update={
             "created_by": resolve_host_name(summary),
+            "creator_id": visible_id(summary.creator_id),
             "participants": sanitized_participants,
             "board": summary.board if keep_board else None,
         }
+    )
+
+
+def redact_private_summary(summary: MultiplayerGameSummary) -> MultiplayerGameSummary:
+    """What a private match's summary shows to someone who has neither a seat nor its passcode.
+
+    Enough to ask for the passcode (it exists, it is not a sandbox, which map), and nothing about
+    who plays it, its name or its board.
+    """
+    return MultiplayerGameSummary(
+        game_id=summary.game_id,
+        name="Private campaign",
+        map_id=summary.map_id,
+        status=summary.status,
+        created_by="",
+        created_at=summary.created_at,
+        participants={},
+        finalized_powers=[],
+        is_sandbox=summary.is_sandbox,
+        is_private=summary.is_private,
+        has_passcode=summary.has_passcode,
     )
 
 

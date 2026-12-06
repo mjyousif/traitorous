@@ -1,4 +1,4 @@
--- Migration: 20261209000000_game_draw_powers.sql
+-- Migration: 20261210000000_game_draw_powers.sql
 -- Issue #526: a game can end in a draw.
 --
 -- Powers that together hold more than half of the supply centres may agree to share a draw.

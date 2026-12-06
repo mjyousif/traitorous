@@ -110,7 +110,9 @@ async def finalize_power_orders(
             finalized=False,
             requires_confirmation=True,
             issues=power_issues,
-            state=sanitize_game_state_for_viewer(game, req.power),
+            state=sanitize_game_state_for_viewer(
+                game, viewer_power_for(game.game_id, current_user, req.power)
+            ),
         )
 
     for ord_obj in game.orders.values():
@@ -130,7 +132,9 @@ async def finalize_power_orders(
         finalized=True,
         requires_confirmation=False,
         issues=power_issues,
-        state=sanitize_game_state_for_viewer(game, req.power),
+        state=sanitize_game_state_for_viewer(
+            game, viewer_power_for(game.game_id, current_user, req.power)
+        ),
     )
 
 
@@ -152,7 +156,9 @@ async def unfinalize_power_orders(
     if req.power in game.finalized_powers:
         game.finalized_powers.remove(req.power)
     await publish_game_state(game, lobby=True, bump_revision=True)
-    return sanitize_game_state_for_viewer(game, req.power)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, req.power)
+    )
 
 
 @router.post(
@@ -250,7 +256,9 @@ async def vote_on_timer(
     game.timer.votes[req.power] = req.choice
     settle_timer(game, timer_players(game), time.time())
     await publish_game_state(game, refresh=False)
-    return sanitize_game_state_for_viewer(game, req.power)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, req.power)
+    )
 
 
 @router.post(
@@ -272,7 +280,9 @@ async def request_timer_extension(
         requests.remove(req.power)
     settle_timer(game, timer_players(game), time.time())
     await publish_game_state(game, refresh=False)
-    return sanitize_game_state_for_viewer(game, req.power)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, req.power)
+    )
 
 
 @router.post(
@@ -298,4 +308,6 @@ async def ready_up_timer(
         ready.remove(req.power)
     settle_timer(game, timer_players(game), time.time())
     await publish_game_state(game, refresh=False)
-    return sanitize_game_state_for_viewer(game, req.power)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, req.power)
+    )

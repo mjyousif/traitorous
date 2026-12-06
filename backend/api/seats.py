@@ -29,6 +29,7 @@ from security.creator import is_creator
 from security.passcode import client_address, require_passcode
 from security.secrecy import (
     require_seat_holder,
+    resolve_seat_user,
     sanitize_game_state_for_viewer,
     sanitize_summary_for_viewer,
     viewer_power_for,
@@ -41,6 +42,7 @@ from storage.profiles import (
 from storage.store import (
     SANDBOX_CHECKPOINTS,
     delete_game_everywhere,
+    is_multiplayer_match,
     persist_game,
     resolve_game,
     resolve_game_with_summary,
@@ -73,7 +75,7 @@ async def join_multiplayer_game(
             detail=f"Power '{req.power}' does not exist on map '{game_state.map_id}'.",
         )
 
-    effective_user_id = current_user.user_id if current_user else req.user_id
+    effective_user_id = resolve_seat_user(current_user, req.user_id)
 
     if summary.has_passcode:
         is_already_participant = any(
@@ -145,13 +147,11 @@ async def leave_game(
     game_state, summary = await resolve_game_with_summary(game_id)
     topo = get_topology(game_state.map_id)
 
-    effective_user_id = current_user.user_id if current_user else req.user_id
     if current_user and req.user_id and req.user_id != current_user.user_id:
         raise HTTPException(
             status_code=403, detail="Cannot vacate a seat claimed by another player."
         )
-    if not current_user and is_valid_uuid(req.user_id):
-        raise HTTPException(status_code=401, detail="Authentication required to vacate this seat.")
+    effective_user_id = resolve_seat_user(current_user, req.user_id)
 
     if req.power:
         require_seat_holder(
@@ -275,6 +275,10 @@ async def surrender_power(
 
     p_val = req.power
     part = summary.participants.get(p_val)
+    if not part:
+        raise HTTPException(status_code=403, detail=f"Nobody holds {p_val}'s seat to surrender.")
+    if not current_user:
+        resolve_seat_user(None, req.user_id)
     require_seat_holder(
         summary,
         req.power,
@@ -335,6 +339,13 @@ async def set_active_power(
         raise HTTPException(
             status_code=422,
             detail=f"Power '{req.power}' does not exist on map '{game.map_id}'.",
+        )
+    # `active_power` is shared by everyone in the game, so on a live match only its players may
+    # move it (it never decides whose orders anyone sees).
+    if is_multiplayer_match(gid) and viewer_power_for(gid, current_user) is None:
+        raise HTTPException(
+            status_code=403 if current_user else 401,
+            detail="Only a player seated in this match may change its active power.",
         )
     game.active_power = req.power
     checkpoint = SANDBOX_CHECKPOINTS.get(gid)

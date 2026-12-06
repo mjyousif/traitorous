@@ -35,6 +35,19 @@ def test_valid_svg_png_and_webp_pass():
         b'<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)"><rect/></a></svg>',
         b'<svg xmlns="http://www.w3.org/2000/svg"><foreignObject/></svg>',
         b"<not_svg/>",
+        # Browsers drop tabs, newlines and leading spaces in a URL, so these still run script.
+        b'<svg xmlns="http://www.w3.org/2000/svg"><a href="java&#9;script:alert(1)"><rect/></a></svg>',
+        b'<svg xmlns="http://www.w3.org/2000/svg"><a href="java&#10;script:alert(1)"><rect/></a></svg>',
+        b'<svg xmlns="http://www.w3.org/2000/svg"><a href=" javascript:alert(1)"><rect/></a></svg>',
+        # Only references inside the SVG are allowed.
+        b'<svg xmlns="http://www.w3.org/2000/svg"><use href="data:image/svg+xml;base64,AA"/></svg>',
+        b'<svg xmlns="http://www.w3.org/2000/svg"><a href="/api/account"><rect/></a></svg>',
+        b'<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(https://evil.example/x)"/></svg>',
+        b'<svg xmlns="http://www.w3.org/2000/svg"><style>@import "https://evil.example/x.css";</style></svg>',
+        b'<svg xmlns="http://www.w3.org/2000/svg"><style>.a{background:url(//evil.example/x)}</style></svg>',
+        b'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:url(java&#9;script:x)"/></svg>',
+        b'<svg xmlns="http://www.w3.org/2000/svg"><animateMotion/></svg>',
+        b'<svg xmlns="http://www.w3.org/2000/svg"><animateTransform/></svg>',
     ],
 )
 def test_malicious_or_invalid_svg_rejected(bad_svg: bytes):
@@ -58,3 +71,22 @@ def test_magic_bytes_path_traversal_and_size_cap():
     oversize = base64.b64encode(b"x" * (MAX_MAP_ASSET_BYTES + 1)).decode("ascii")
     with pytest.raises(InvalidMapAssetError):
         decode_base64_asset(oversize)
+
+
+def test_local_references_still_pass():
+    svg = (
+        b'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+        b'<defs><linearGradient id="seaGrad"/></defs><rect fill="url(#seaGrad)" style="fill:url(&quot;#seaGrad&quot;)"/>'
+        b'<use href="#seaGrad"/><use xlink:href="#seaGrad"/><style>.a{fill:url(#seaGrad)}</style></svg>'
+    )
+    validate_art_bytes(svg, "image/svg+xml")
+
+
+def test_every_bundled_map_svg_passes():
+    from pathlib import Path
+
+    maps = Path(__file__).resolve().parents[4] / "maps"
+    svgs = list(maps.glob("*/art/**/*.svg"))
+    assert svgs
+    for path in svgs:
+        validate_art_bytes(path.read_bytes(), "image/svg+xml")
