@@ -1,0 +1,75 @@
+@layer components {
+  .danger-card {
+    padding: 20px 24px;
+    border-radius: var(--radius-xl);
+    background: var(--surface-panel);
+    border: 1px solid color-mix(in srgb, var(--danger-strong) 55%, transparent);
+  }
+
+  .header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .title {
+    margin: 0 0 4px;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: var(--danger-text);
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    max-width: 560px;
+  }
+
+  .confirm-panel {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-slate);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .consequences {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+  }
+
+  .confirm-word {
+    font-family: var(--font-mono, monospace);
+    color: var(--text-ivory);
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .danger-card {
+    padding: 16px;
+  }
+
+  :global([data-layout="compact"]) .actions {
+    justify-content: stretch;
+  }
+
+  :global([data-layout="compact"]) .actions > * {
+    flex: 1;
+  }
+}

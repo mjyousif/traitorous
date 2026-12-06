@@ -1,0 +1,76 @@
+# Account Deletion
+
+A signed-in player can delete their own account from **Account Settings** (#591). The account, its email, display name and portrait go at once, and nobody else's match, history or statistics changes. This page explains what happens to each thing that pointed at the account, the order the server does it in, and the rules that keep it safe.
+
+## Contents
+
+- [The player's side](#the-players-side)
+- [What happens to each record](#what-happens-to-each-record)
+- [Order of operations](#order-of-operations)
+- [Invariants](#invariants)
+- [Related docs](#related-docs)
+
+## The player's side
+
+The **Delete Account** card sits at the bottom of Account Settings (`components/auth/DeleteAccountSection.tsx`). Its button opens a panel that says what will happen to the player's games, and the final **Delete My Account** button only wakes up once they type `DELETE`. On success the browser:
+
+1. drops the Supabase session locally (`signOut({ scope: 'local' })`, since the token names an account that no longer exists),
+2. clears the account's browser storage (`clearAccountStorage`: the account's copy of display settings, `traitorous_display_prefs_<id>`, and the press read marks of its seats), leaving device settings such as sidebar widths alone,
+3. returns to the lobby in Guest Mode with the toast "Your account has been deleted." (`useBoardExits.handleAccountDeleted`).
+
+On failure the panel shows the server's message and nothing was changed, so the player can try again.
+
+## What happens to each record
+
+| Record | What happens | Done by |
+| :--- | :--- | :--- |
+| Supabase Auth user (email, OAuth identity, passkeys) | Deleted | `DELETE /auth/v1/admin/users/{id}` with the service role key |
+| `public.profiles` (display name, portrait) | Deleted | `on delete cascade` |
+| Seat in a match still being played | Removed; the power is put into civil disorder exactly as if the player left (holds, no builds, dropped from any draw proposal), and the match carries on or resolves if everyone left is ready. A match left with no players is deleted, as leaving does | `services.account_deletion` with `seat_vacancy.put_vacated_powers_into_civil_disorder` |
+| Seat in a finished game | Kept, so the game's history and every player's career stats stay whole. In memory its `user_id` becomes `DELETED_ACCOUNT_ID` (shown as "Former envoy"); in the database the row's `user_id` is set null and its `guest_id` is null, which is how the codec recognises it | `on delete set null` + `services.account_deletion` |
+| Matches the player hosted | `creator_id` / `host_user_id` cleared; the match has no host from then on | `on delete set null` + `services.account_deletion` |
+| Sandboxes the player saved or drafted | Deleted | `delete_game_everywhere` |
+| Admin log entries (`actor_id`, `acknowledged_by`) | The id is removed, from memory and from every stored `game_state` | `public.forget_account` + `services.account_deletion` |
+| Press | Untouched: messages name powers, never accounts, and anonymous authors stay hidden | — |
+| `public.game_results` (finished-game statistics) | Untouched: they hold no user ids | — |
+| `public.map_packs.author_id` | Set null | `on delete set null` |
+
+## Order of operations
+
+Nothing changes until both Supabase steps that can fail have succeeded, so a failure leaves the account and every game as they were.
+
+```mermaid
+sequenceDiagram
+    participant UI as Account Settings
+    participant API as DELETE /api/account
+    participant Svc as services.account_deletion
+    participant DB as Supabase
+    UI->>API: Bearer token (no body)
+    API->>Svc: delete_account(token user_id)
+    Svc->>DB: games with an active seat or hosted (load_account_game_ids)
+    DB-->>Svc: room codes (a failed read: 503, nothing changed)
+    Svc->>Svc: load each game into memory
+    Svc->>DB: rpc forget_account (failure: 503)
+    Svc->>Svc: refuse the account's tokens (DELETED_ACCOUNT_IDS)
+    Svc->>DB: Auth admin delete (failure: 502, tokens allowed again)
+    Note over DB: profiles cascade, seats and host set null
+    Svc->>Svc: per game: vacate live seats, keep finished seats, delete owned sandboxes
+    Svc->>DB: persist_game for each (memory stays authoritative)
+    Svc-->>UI: DeleteAccountResponse
+    UI->>UI: drop local session, clear account storage, back to lobby
+```
+
+## Invariants
+
+- **Invariant**: Who is deleted comes only from the verified token. `DELETE /api/account` takes no body, and a body naming another user is ignored, so one player can never delete another (`test_one_player_cannot_delete_another_account`).
+- **Invariant**: A failed read of the account's games raises `SupabaseUnavailable` and stops the delete (503). It is never taken for an account with no games, which would leave its live seats holding powers nobody can order.
+- **Invariant**: A deleted account's token stays validly signed until it expires, so `get_current_user` refuses an id in `DELETED_ACCOUNT_IDS` (401). The set lives in the one server process (see the single-instance invariant in `AGENTS.md`).
+- **Invariant**: `DELETED_ACCOUNT_ID` names no account. A seat with it can be held by nobody: `names_an_account` makes `resolve_seat_user`, `caller_holds_seat`, `require_seat_holder` and `verify_power_authorization` treat it like an account id, so a guest cannot claim it in local mode either, and a dev token whose `sub` is that id is refused.
+- **Invariant**: A seat row with both `user_id` and `guest_id` null is a deleted account's seat. `serialize_participant_for_rpc` writes `DELETED_ACCOUNT_ID` back that way, so `sync_game_participants` matches the existing row instead of replacing it.
+
+## Related docs
+
+- [Privacy Policy Page](privacy-policy.md)
+- [Terms of Service](terms-of-service.md)
+- [Identity and Auth](../architecture/identity-and-auth.md)
+- [API Reference: `DELETE /api/account`](../backend/api-reference.md#delete-apiaccount)

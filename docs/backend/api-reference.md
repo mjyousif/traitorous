@@ -90,6 +90,7 @@ flowchart LR
 | `POST` | `/api/games/{game_id}/acknowledge-game-over` | Stamp `game_over_seen_at` for the calling seated participant | *None* | `{ ok, game_over_seen_at, summary }` |
 | `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<uuid>`), or export `?source_game_id=` into a fresh draft | *None* | `MultiplayerGameSummary` |
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token) | `UpdateProfileRequest` | `UpdateProfileResponse` |
+| `DELETE` | `/api/account` | Delete the signed-in caller's account: live seats fall into civil disorder, finished seats stay under a deleted-account id, owned sandboxes are deleted (`401` without a token or for a deleted account, `503` when the account's games cannot be read, `502` when Supabase Auth refuses; nothing changes on an error) | — | `DeleteAccountResponse` |
 | `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
 | `GET` | `/api/search` | Unified global search (`q`, `type`, `limit`) across Games, Users, and extensible Maps with private-game filtering | Query: `q`, `type`, `limit` | `GlobalSearchResponse` |
 | `GET` | `/api/users/me/profile` | Signed-in caller's own profile with career stats and paginated historical games (`401` without a token; `shared_games` omitted) | Query: `page`, `page_size` | `UserProfileResponse` |
@@ -476,6 +477,28 @@ Sets or clears the signed-in caller's profile `avatar_url` using a bundled publi
 {
   "status": "ok",
   "avatar_url": "/portraits/pershing.jpg"
+}
+```
+
+### `DELETE /api/account`
+Deletes the signed-in caller's account ([Account Deletion](../features/account-deletion.md)). Requires a valid Bearer token (`401` otherwise). **Who is deleted comes only from the token**: the route takes no body, and anything sent is ignored, so a player cannot delete anyone else. A token whose account was already deleted gets `401` from then on, here and on every other route.
+
+The server first finds every game the account holds an active seat in or hosts (memory, then `game_participants` / `multiplayer_games` in Supabase) and loads each one; a failed read answers `503` with nothing changed. It then strips the id from stored admin logs (`rpc/forget_account`) and deletes the Supabase Auth user with the service role key (`502` with nothing changed if Auth refuses; an already deleted user counts as done). Only then, in memory and persisted through `persist_game`:
+
+- **Live match**: the caller's seats are removed and their powers put into civil disorder, as `POST /api/games/{game_id}/leave` does; the caller's private `sbx_` copies of those seats are evicted; the creator id is cleared; the match is broadcast through the usual per-viewer masking and resolves if everyone left is ready. A match left with no players is deleted.
+- **Finished game**: the seat stays, its `user_id` becoming `deleted-account` and its name "Former envoy", so the game's history and statistics are unchanged.
+- **Sandbox the caller owns**: deleted.
+- **Admin logs**: `actor_id` and `acknowledged_by` lose the caller's id.
+
+The database cascades the rest: `profiles` is deleted; seat rows, `host_user_id` and `map_packs.author_id` are set null. `game_results` holds no user ids and is untouched.
+
+#### Response (`DeleteAccountResponse`):
+```json
+{
+  "status": "deleted",
+  "vacated_games": 1,
+  "detached_games": 2,
+  "deleted_games": 1
 }
 ```
 

@@ -61,6 +61,14 @@ export function useBoardExits({
     }
     triggerToast('Signed out — now in Guest Mode.');
   };
+  /** After the account is deleted: sign out what is left and go back to the lobby. */
+  const handleAccountDeleted = async () => {
+    seats.clearPreviousGame();
+    await signOutUser();
+    setViewMode('lobby');
+    fetchGamesList();
+    triggerToast('Your account has been deleted.');
+  };
   const guardedResetSandbox = async (event?: React.MouseEvent) => {
     if (!(await confirmIfDirty('reset the sandbox'))) return;
     const ok = await confirm(
@@ -100,6 +108,7 @@ export function useBoardExits({
   return {
     handleBackToLobby,
     handleSignOut,
+    handleAccountDeleted,
     guardedResetSandbox,
     guardedDeleteSandbox,
     guardedSwitchToGame,
