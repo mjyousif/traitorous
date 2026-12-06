@@ -1,5 +1,6 @@
 import { Lightbulb } from 'lucide-react';
 import type React from 'react';
+import { useState } from 'react';
 import { suggestionStore } from '../../../lib/suggestionStore';
 import type {
   Power,
@@ -9,6 +10,7 @@ import type {
 } from '../../../types/diplomacy';
 import { powerShortName } from '../../../utils/powerHelpers';
 import { turnLabel } from '../../../utils/turnFormat';
+import { Button } from '../../ui/Button';
 import styles from './PressSuggestion.module.css';
 
 /** What the message list needs to draw and act on the move suggestions in it. */
@@ -61,6 +63,23 @@ export const PressSuggestionCard: React.FC<PressSuggestionCardProps> = ({
 }) => {
   const current = turnLabel(message) === turn;
   const shown = viewingId === message.id;
+  const myOrders =
+    viewer === null ? [] : message.orders.filter((o) => o.power === viewer);
+  const [adopting, setAdopting] = useState(false);
+  const [adoptError, setAdoptError] = useState<string | null>(null);
+
+  const handleUseOrders = async () => {
+    if (adopting || myOrders.length === 0) return;
+    setAdopting(true);
+    setAdoptError(null);
+    const problem = await suggestionStore.adopt(myOrders);
+    setAdopting(false);
+    if (problem) {
+      setAdoptError(problem);
+      return;
+    }
+    if (shown) suggestionStore.clear();
+  };
 
   return (
     <div className={styles.card} data-testid="press-suggestion">
@@ -69,9 +88,11 @@ export const PressSuggestionCard: React.FC<PressSuggestionCardProps> = ({
         <span className={styles.cardSummary}>
           {suggestionSummaryText(message, viewer)}
         </span>
-        {current && (
-          <button
-            type="button"
+      </div>
+      {current && (
+        <div className={styles.cardActions}>
+          <Button
+            variant="ghost"
             className={styles.cardBtn}
             data-testid="suggestion-show"
             aria-pressed={shown}
@@ -115,9 +136,31 @@ export const PressSuggestionCard: React.FC<PressSuggestionCardProps> = ({
             }}
           >
             {shown ? 'Hide' : 'View'}
-          </button>
-        )}
-      </div>
+          </Button>
+          {myOrders.length > 0 && (
+            <Button
+              variant="primary"
+              className={styles.cardBtn}
+              data-adopt="true"
+              data-testid="suggestion-use-orders"
+              disabled={!boardFree || adopting}
+              title={
+                boardFree
+                  ? 'Copy these orders to your units in the live game'
+                  : 'Return to the live board to use these orders'
+              }
+              onClick={handleUseOrders}
+            >
+              {adopting ? 'Using…' : 'Use orders'}
+            </Button>
+          )}
+        </div>
+      )}
+      {adoptError && (
+        <p className={styles.cardError} data-testid="suggestion-use-error">
+          {adoptError}
+        </p>
+      )}
       {!current && (
         <p className={styles.cardStale} data-testid="suggestion-stale">
           For {message.season} {message.year}, which has passed.

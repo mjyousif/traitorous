@@ -30,7 +30,7 @@ describe('ToolsSidebar panel', () => {
     expect(screen.getByText('CHANCELLERY TOOLS')).toBeInTheDocument();
     expect(screen.queryByTestId('tools-tabs')).toBeNull();
     expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
-    expect(screen.getByText('Command Nation (Select)')).toBeInTheDocument();
+    expect(screen.getByText('Diplomatic Standing')).toBeInTheDocument();
     expect(screen.queryByText('HYPOTHETICAL MODE & PRE-MOVES')).toBeNull();
 
     expect(screen.queryByText('MAP VIEW & CAMERA')).toBeNull();
@@ -86,8 +86,8 @@ describe('ToolsSidebar panel', () => {
     });
     render(<ToolsSidebar {...p} />);
     expect(screen.getByText('Diplomatic Standing')).toBeInTheDocument();
-    expect(screen.getByTestId('standings-moves-all')).toBeInTheDocument();
-    expect(screen.getByTestId('standings-moves-selected')).toBeInTheDocument();
+    expect(screen.queryByTestId('standings-moves-all')).toBeNull();
+    expect(screen.queryByTestId('standings-moves-selected')).toBeNull();
     expect(screen.getByTitle('Civil Disorder')).toBeInTheDocument();
     expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
     expect(screen.queryByText(/foreign moves plotted/)).toBeNull();
@@ -167,11 +167,6 @@ describe('ToolsSidebar wiring', () => {
         'onToggleCollapse',
         () => screen.getByTestId('tools-sidebar-collapse-btn'),
       ],
-      ['onSelectPower', () => screen.getAllByTestId('power-standing-card')[0]],
-      [
-        'onChangeShowAllMoves',
-        () => screen.getByTestId('standings-moves-selected'),
-      ],
     ];
     for (const [name, find] of buttons) {
       const s = spies();
@@ -244,7 +239,7 @@ describe('ToolsSidebar wiring', () => {
       />,
     );
     expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
-    expect(screen.getByTestId('standings-moves-all')).toBeInTheDocument();
+    expect(screen.queryByTestId('standings-moves-all')).toBeNull();
     expect(screen.queryByTestId('btn-reset-scenario')).toBeNull();
     expect(screen.queryByTestId('btn-save-sandbox')).toBeNull();
   });
@@ -328,7 +323,7 @@ describe('ToolsSidebar drawer', () => {
     expect(dialog).toHaveAttribute('data-drawer', 'true');
     expect(screen.queryByText('MAP VIEW & CAMERA')).toBeNull();
     expect(screen.queryByTestId('tools-sidebar-collapse-btn')).toBeNull();
-    expect(screen.getByText('Command Nation (Select)')).toBeInTheDocument();
+    expect(screen.getByText('Diplomatic Standing')).toBeInTheDocument();
     expect(screen.queryByText('TACTICAL MAP LEGEND')).toBeNull();
     expect(screen.queryByLabelText('Tools Sidebar Collapsed')).toBeNull();
   });

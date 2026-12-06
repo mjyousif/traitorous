@@ -36,7 +36,7 @@ export function useTurnClockProps({
   hypothetical,
   postTimerAction,
   onExpire,
-}: UseTurnClockPropsOptions): TopBarTurnClockProps {
+}: UseTurnClockPropsOptions): TopBarTurnClockProps | undefined {
   const consensusInfo = useMemo(() => {
     if (viewMode !== 'multiplayer' || !gameState) return undefined;
     const surrenderedPowers = gameState.surrendered_powers ?? [];
@@ -68,14 +68,13 @@ export function useTurnClockProps({
     isGameCreator,
   ]);
 
-  const inactiveReason =
-    viewMode !== 'multiplayer'
-      ? 'Turn clock is used in multiplayer matches.'
-      : gameState?.winner
-        ? 'Match concluded.'
-        : activeGameSummary?.status !== 'active'
-          ? 'Turn clock starts once the match is active.'
-          : undefined;
+  if (viewMode !== 'multiplayer') return undefined;
+
+  const inactiveReason = gameState?.winner
+    ? 'Match concluded.'
+    : activeGameSummary?.status !== 'active'
+      ? 'Turn clock starts once the match is active.'
+      : undefined;
 
   return {
     timer,

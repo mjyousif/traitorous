@@ -218,6 +218,27 @@
     font-size: 0.61rem;
   }
 
+  .history-lock-filter-section
+    button.history-lock-action-chip:hover:not(:disabled) {
+    border-color: var(--surface-hover);
+    background: var(--legacy-bg-1c222d);
+    color: var(--color-white);
+  }
+
+  .history-lock-filter-section
+    button.history-lock-action-chip[data-active="true"] {
+    background: var(--legacy-bg-2d3648);
+    border-color: var(--gold-bright);
+    color: var(--color-white);
+  }
+
+  .history-lock-filter-section
+    button.history-lock-action-chip[data-active="true"]:hover:not(:disabled) {
+    background: var(--legacy-bg-2d3648);
+    border-color: var(--gold-bright);
+    color: var(--color-white);
+  }
+
   button.history-lock-filter-clear-btn {
     display: inline-flex;
     align-items: center;

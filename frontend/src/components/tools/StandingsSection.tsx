@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Eye, Flag, Mail } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Flag, Mail } from 'lucide-react';
 import type React from 'react';
 import { useMemo } from 'react';
 import { usePressState } from '../../hooks/usePress';
@@ -9,7 +9,6 @@ import { buildChannels, threadKey } from '../../utils/pressHelpers';
 import { CollapsibleSection } from '../ui/CollapsibleSection';
 import { CountBadge } from '../ui/CountBadge';
 import { PowerFlag } from '../ui/PowerFlag';
-import { SegmentedControl } from '../ui/SegmentedControl';
 import styles from './StandingsSection.module.css';
 import type { ToolsSidebarProps } from './toolsSidebarProps';
 import { useStandingsSort } from './useStandingsSort';
@@ -40,7 +39,6 @@ export type StandingsSectionProps = Pick<
 
 export const StandingsSection: React.FC<StandingsSectionProps> = ({
   activePower,
-  onSelectPower,
   ownership,
   units,
   finalizedPowers,
@@ -49,8 +47,6 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
   issues,
   isMultiplayer = false,
   participants,
-  showAllMoves,
-  onChangeShowAllMoves,
   sandboxMode,
   viewingHistory = false,
   adminOverrideActive = false,
@@ -59,8 +55,6 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
   onPressPick,
 }) => {
   const { displayedPowers } = useStandingsSort(ownership, units, standingsSort);
-  const canSwitchPower =
-    (!isMultiplayer || Boolean(sandboxMode)) && !viewingHistory;
 
   // Press: each other country's row has a letter button that picks it as a recipient, with
   // the unread count of the player's one-to-one thread with that country.
@@ -80,44 +74,7 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
   }, [pressOn, pressPower, press.messages, press.lastRead]);
 
   return (
-    <CollapsibleSection
-      title={isMultiplayer ? 'Diplomatic Standing' : 'Command Nation (Select)'}
-      collapsible={false}
-    >
-      {/* Sandbox / Hypothetical move visibility toggle */}
-      {(!isMultiplayer || sandboxMode) &&
-        showAllMoves !== undefined &&
-        onChangeShowAllMoves && (
-          <div className={styles.powersFilterRow}>
-            <span className={styles.powersSortLabel}>Map Moves</span>
-            <SegmentedControl
-              value={showAllMoves ? 'all' : 'selected'}
-              onChange={(val) => onChangeShowAllMoves(val === 'all')}
-              ariaLabel="Map move visibility"
-              semantics="toggle"
-              tone="sky"
-              size="sm"
-              fullWidth
-              className={styles.powersFilterSegmented}
-              options={[
-                {
-                  value: 'all',
-                  label: 'All Moves',
-                  icon: <Eye size={10} />,
-                  title: 'Show planned orders for all 7 powers on the map',
-                  testId: 'standings-moves-all',
-                },
-                {
-                  value: 'selected',
-                  label: 'Selected Nation',
-                  title: "Show only the selected nation's orders on the map",
-                  testId: 'standings-moves-selected',
-                },
-              ]}
-            />
-          </div>
-        )}
-
+    <CollapsibleSection title="Diplomatic Standing" collapsible={false}>
       <div className={styles.powersStandingList}>
         {displayedPowers.map(
           ({ power: pwr, rank, scCount: scs, unitCount: un }) => {
@@ -139,34 +96,14 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
             return (
               <div
                 key={pwr}
-                role={canSwitchPower ? 'button' : undefined}
-                tabIndex={canSwitchPower ? 0 : undefined}
-                aria-pressed={canSwitchPower ? isSelected : undefined}
                 data-testid="power-standing-card"
                 data-power={pwr}
                 data-selected={isSelected ? 'true' : undefined}
-                data-clickable={canSwitchPower ? 'true' : undefined}
                 className={styles.powerStandingCard}
-                onClick={() => {
-                  if (canSwitchPower) onSelectPower(pwr);
-                }}
-                onKeyDown={
-                  canSwitchPower
-                    ? (e) => {
-                        if (e.target !== e.currentTarget) return;
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          onSelectPower(pwr);
-                        }
-                      }
-                    : undefined
-                }
                 title={
-                  viewingHistory
+                  viewingHistory || !isMultiplayer
                     ? `${meta.name}${playerName ? ` (${playerName})` : ''}`
-                    : canSwitchPower
-                      ? `Click to command ${meta.name}`
-                      : `${meta.name}${playerName ? ` (${playerName})` : ''}: ${isFinal ? 'Orders Finalized' : 'Drafting'}`
+                    : `${meta.name}${playerName ? ` (${playerName})` : ''}: ${isFinal ? 'Orders Finalized' : 'Drafting'}`
                 }
                 style={{
                   borderLeftColor: meta.color,
