@@ -85,4 +85,30 @@ describe('SaveSandboxModal', () => {
     expect(saveBtn).toHaveTextContent('Saving...');
     expect(saveBtn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
   });
+
+  it('shows Include hypothetical moves checkbox when hasHypotheticalMoves is true and forwards selection', async () => {
+    const user = userEvent.setup();
+    const handleSave = vi.fn();
+    render(
+      <SaveSandboxModal
+        isOpen={true}
+        defaultName="Study"
+        saving={false}
+        hasHypotheticalMoves={true}
+        onSave={handleSave}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    const checkbox = screen.getByTestId(
+      'checkbox-include-hypothetical',
+    ) as HTMLInputElement;
+    expect(checkbox).toBeChecked();
+
+    await user.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+
+    await user.click(screen.getByTestId('btn-confirm-save-sandbox'));
+    expect(handleSave).toHaveBeenCalledWith('Study', false);
+  });
 });

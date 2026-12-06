@@ -285,6 +285,30 @@
     border: 1px solid var(--legacy-border-e11d48-a50);
     color: var(--legacy-ink-fecdd3);
   }
+
+  button.unitRemoveBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: var(--transition-fast);
+  }
+
+  button.unitRemoveBtn:hover,
+  button.unitRemoveBtn:focus-visible {
+    background: var(--danger-tint);
+    border-color: color-mix(in srgb, var(--danger-primary) 35%, transparent);
+    color: var(--danger-text-soft);
+    outline: none;
+  }
 }
 
 @layer compact {
@@ -302,6 +326,11 @@
 
   :global([data-layout="compact"]) .unitCompactTargetPlaceholder {
     display: none;
+  }
+
+  :global([data-layout="compact"]) .unitRemoveBtn {
+    width: 32px;
+    height: 32px;
   }
 
   :global([data-layout="compact"])

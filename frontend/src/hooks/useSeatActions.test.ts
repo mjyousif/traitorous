@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SOLO_SANDBOX_STORAGE_KEY } from '../utils/soloSandboxStorage';
 import {
   broken,
   makeOptions,
@@ -23,139 +22,6 @@ beforeEach(() => {
   supabase.authedFetch.mockReset();
   localStorage.clear();
   vi.spyOn(console, 'error').mockImplementation(() => {});
-});
-
-describe('useSeatActions: the Solo Sandbox', () => {
-  const solo = { state: { game_id: 'solo_7' }, provinces: PROVINCES };
-
-  it('opens a new solo board and switches to it', async () => {
-    supabase.authedFetch.mockResolvedValue(
-      reply(200, { ...solo, summary: { is_draft: true } }),
-    );
-    const o = makeOptions({ lockedPower: 'FRANCE' });
-    const { result } = renderSeats(o);
-    await act(() => result.current.handleEnterSoloSandbox());
-    expect(o.confirm).not.toHaveBeenCalled();
-    expect(sent()).toEqual({
-      url: '/api/games/solo-sandbox',
-      method: 'POST',
-      body: undefined,
-    });
-    expect(o.boardRequestSeq.current).toBe(5);
-    expect(o.setActiveGameId).toHaveBeenCalledWith('solo_7');
-    expect(o.setActiveGameSummary).toHaveBeenCalledWith({ is_draft: true });
-    expect(o.applyServerState).toHaveBeenCalledWith(solo.state);
-    expect(o.setProvinces).toHaveBeenCalledWith(PROVINCES);
-    expect(o.setSelectedUnitId).toHaveBeenCalledWith(null);
-    expect(o.setLockedPower).toHaveBeenCalledWith(null);
-    expect(o.setSandboxMode).toHaveBeenCalledWith(false);
-    expect(o.setShowSimulationOverlay).toHaveBeenCalledWith(false);
-    expect(o.setViewMode).toHaveBeenCalledWith('sandbox');
-    expect(vi.mocked(o.setLoading).mock.calls).toEqual([[true], [false]]);
-    expect(localStorage.getItem(SOLO_SANDBOX_STORAGE_KEY)).toBe('solo_7');
-  });
-
-  it('resumes the remembered draft, and forgets nothing for a saved one', async () => {
-    localStorage.setItem(SOLO_SANDBOX_STORAGE_KEY, 'solo_3');
-    supabase.authedFetch.mockResolvedValue(
-      reply(200, { ...solo, summary: { is_draft: false } }),
-    );
-    const { result } = renderSeats(makeOptions());
-    await act(() => result.current.handleEnterSoloSandbox());
-    expect(sent().url).toBe('/api/games/solo-sandbox?resume_game_id=solo_3');
-    expect(localStorage.getItem(SOLO_SANDBOX_STORAGE_KEY)).toBe('solo_3');
-  });
-
-  it('asks before leaving a match, and stays on a No', async () => {
-    const o = makeOptions({
-      viewMode: 'multiplayer',
-      activeGameSummary: summary(),
-      confirm: vi.fn(async () => false),
-    });
-    const click = { shiftKey: true } as React.MouseEvent;
-    const { result } = renderSeats(o);
-    await act(() => result.current.handleEnterSoloSandbox(click));
-    expect(o.confirm).toHaveBeenCalledWith(
-      {
-        title: 'Open in Local Sandbox?',
-        message:
-          'Export the current state of "Friday Night" into your Solo Sandbox (overriding your previous draft sandbox). Your submitted match orders stay safe on the server.',
-        confirmLabel: 'Export & Switch',
-      },
-      click,
-    );
-    expect(supabase.authedFetch).not.toHaveBeenCalled();
-    expect(o.setLoading).not.toHaveBeenCalled();
-  });
-
-  it('exports the active board (including hypothetical branch & passcode) when leaving a board', async () => {
-    localStorage.setItem(SOLO_SANDBOX_STORAGE_KEY, 'solo_old');
-    supabase.authedFetch.mockResolvedValue(
-      reply(200, { ...solo, summary: { is_draft: true } }),
-    );
-    const setSandboxGameId = vi.fn();
-    const o = makeOptions({
-      viewMode: 'multiplayer',
-      activeGameId: 'mp_1',
-      draftGameId: 'sbx_9',
-      matchPasscodes: { mp_1: 'secret123' },
-      setSandboxGameId,
-    });
-    const { result } = renderSeats(o);
-    await act(() => result.current.handleEnterSoloSandbox());
-    const [url, init] = supabase.authedFetch.mock.calls[0];
-    expect(url).toBe(
-      '/api/games/solo-sandbox?resume_game_id=solo_old&source_game_id=sbx_9',
-    );
-    expect(init?.method).toBe('POST');
-    expect(init?.headers).toEqual({ 'X-Passcode': 'secret123' });
-    expect(setSandboxGameId).toHaveBeenCalledWith(null);
-    expect(o.triggerToast).toHaveBeenCalledWith(
-      'Current game state exported to a new Solo Sandbox.',
-    );
-  });
-
-  it('switches to solo sandbox without exporting or prompting when handleSwitchToSoloSandbox is called', async () => {
-    localStorage.setItem(SOLO_SANDBOX_STORAGE_KEY, 'solo_saved');
-    supabase.authedFetch.mockResolvedValue(
-      reply(200, { ...solo, summary: { is_draft: true } }),
-    );
-    const o = makeOptions({
-      viewMode: 'multiplayer',
-      activeGameId: 'mp_1',
-      activeGameSummary: summary(),
-    });
-    const { result } = renderSeats(o);
-    await act(() => result.current.handleSwitchToSoloSandbox());
-    expect(o.confirm).not.toHaveBeenCalled();
-    expect(sent().url).toBe(
-      '/api/games/solo-sandbox?resume_game_id=solo_saved',
-    );
-    expect(o.setViewMode).toHaveBeenCalledWith('sandbox');
-  });
-
-  it('does not pass source_game_id when launched from the lobby', async () => {
-    supabase.authedFetch.mockResolvedValue(
-      reply(200, { ...solo, summary: { is_draft: true } }),
-    );
-    const o = makeOptions({ viewMode: 'lobby', activeGameId: 'mp_1' });
-    const { result } = renderSeats(o);
-    await act(() => result.current.handleEnterSoloSandbox());
-    expect(sent().url).toBe('/api/games/solo-sandbox');
-    expect(o.triggerToast).not.toHaveBeenCalled();
-  });
-
-  it('says so when the board cannot be opened', async () => {
-    supabase.authedFetch.mockResolvedValue(reply(503, {}));
-    const o = makeOptions();
-    const { result } = renderSeats(o);
-    await act(() => result.current.handleEnterSoloSandbox());
-    expect(o.triggerToast).toHaveBeenCalledWith(
-      'Could not launch personal solo sandbox.',
-    );
-    expect(o.setViewMode).not.toHaveBeenCalled();
-    expect(vi.mocked(o.setLoading).mock.calls).toEqual([[true], [false]]);
-  });
 });
 
 describe('useSeatActions: creating and joining', () => {
@@ -331,20 +197,10 @@ describe('useSeatActions: creating and joining', () => {
     expect(o.setViewMode).not.toHaveBeenCalled();
   });
 
-  it('remembers the previous non-draft game when entering Solo Sandbox and returns to it', async () => {
-    supabase.authedFetch
-      .mockResolvedValueOnce(
-        reply(200, {
-          summary: summary({
-            game_id: 'sbx_draft_9',
-            is_sandbox: true,
-            is_draft: true,
-          }),
-          state: { ...STATE, game_id: 'sbx_draft_9' },
-          provinces: PROVINCES,
-        }),
-      )
-      .mockResolvedValueOnce(reply(200, { ...joined, summary: summary() }));
+  it('remembers the previous non-draft game and returns to it', async () => {
+    supabase.authedFetch.mockResolvedValueOnce(
+      reply(200, { ...joined, summary: summary() }),
+    );
     const o = makeOptions({
       viewMode: 'multiplayer',
       activeGameId: 'mp_1',
@@ -353,7 +209,7 @@ describe('useSeatActions: creating and joining', () => {
       matchPasscodes: { mp_1: 'secret' },
     });
     const { result } = renderSeats(o);
-    await act(() => result.current.handleSwitchToSoloSandbox());
+    act(() => result.current.rememberCurrentGame());
     expect(result.current.previousGame?.summary.game_id).toBe('mp_1');
     expect(result.current.previousGame?.power).toBe('ITALY');
 
@@ -388,7 +244,6 @@ describe('useSeatActions: creating and joining', () => {
       'sbx_saved_1',
     );
 
-    localStorage.setItem(SOLO_SANDBOX_STORAGE_KEY, 'solo_9');
     supabase.authedFetch.mockResolvedValue(reply(200, { status: 'deleted' }));
     const draftOpts = makeOptions({
       viewMode: 'sandbox',
@@ -407,7 +262,6 @@ describe('useSeatActions: creating and joining', () => {
       method: 'DELETE',
       body: undefined,
     });
-    expect(localStorage.getItem(SOLO_SANDBOX_STORAGE_KEY)).toBeNull();
     expect(draftOpts.setViewMode).toHaveBeenCalledWith('lobby');
     expect(draftOpts.triggerToast).toHaveBeenCalledWith(
       'Deleted local Solo Sandbox.',

@@ -128,7 +128,7 @@ export function AppContent({
         games={gamesList}
         loadingGames={loadingGames}
         onRefreshGames={fetchGamesList}
-        onEnterSandbox={exits.guardedEnterSoloSandbox}
+        onNewSandbox={sandbox.handleOpenNewSandboxModal}
         onOpenAuth={openAuthPrompt}
         onCreateGame={seats.handleCreateMultiplayerGame}
         onJoinOrEnterGame={seats.handleJoinOrEnterMultiplayerGame}

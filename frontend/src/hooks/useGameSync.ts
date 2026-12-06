@@ -16,7 +16,6 @@ import type {
   WebSocketLobbyUpdate,
 } from '../types/diplomacy';
 import { DEFAULT_GAME_ID } from '../utils/gameIds';
-import { readStoredSoloSandboxId } from '../utils/soloSandboxStorage';
 import { turnLabel } from '../utils/timerHelpers';
 import type { ViewMode } from '../utils/viewMode';
 import { useDiplomacyWebSocket } from './useDiplomacyWebSocket';
@@ -181,7 +180,7 @@ export function useGameSync({
 
   // The auth user is loaded and followed by useAuthSession.
   useEffect(() => {
-    fetchGame(readStoredSoloSandboxId() ?? DEFAULT_GAME_ID);
+    fetchGame(DEFAULT_GAME_ID);
     fetchGamesList();
   }, []);
 

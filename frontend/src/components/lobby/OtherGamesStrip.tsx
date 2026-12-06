@@ -29,10 +29,9 @@ export interface OtherGamesStripProps {
   games: MultiplayerGameSummary[];
   nowMs?: number;
   enteringGameId?: string | null;
-  enteringSandbox?: boolean;
   onEnterGame: (game: MultiplayerGameSummary, power: Power) => void;
   onOpenSurrenderModal: (game: MultiplayerGameSummary, power: Power) => void;
-  onEnterSandbox?: () => void;
+  onNewSandbox?: () => void;
 }
 
 const SCROLL_EDGE_TOLERANCE_PX = 2;
@@ -43,10 +42,9 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
   games,
   nowMs = Date.now(),
   enteringGameId = null,
-  enteringSandbox = false,
   onEnterGame,
   onOpenSurrenderModal,
-  onEnterSandbox,
+  onNewSandbox,
 }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -71,7 +69,7 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [updateScrollButtons, games.length, Boolean(onEnterSandbox)]);
+  }, [updateScrollButtons, games.length, Boolean(onNewSandbox)]);
 
   const scrollBelt = (direction: -1 | 1) => {
     const el = trackRef.current;
@@ -85,7 +83,7 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
     updateScrollButtons();
   };
 
-  if (games.length === 0 && !onEnterSandbox) return null;
+  if (games.length === 0 && !onNewSandbox) return null;
 
   const showBeltControls = canScrollLeft || canScrollRight;
 
@@ -216,22 +214,15 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
               </article>
             );
           })}
-          {onEnterSandbox && (
+          {onNewSandbox && (
             <button
               type="button"
               className={styles.sandboxOutline}
-              data-testid="open-local-sandbox-card"
-              disabled={enteringSandbox}
-              onClick={onEnterSandbox}
+              data-testid="open-new-sandbox-card"
+              onClick={onNewSandbox}
             >
-              {enteringSandbox ? (
-                <Spinner size={22} />
-              ) : (
-                <FlaskConical size={22} aria-hidden="true" />
-              )}
-              <span>
-                {enteringSandbox ? 'Opening sandbox...' : 'Open local sandbox'}
-              </span>
+              <FlaskConical size={22} aria-hidden="true" />
+              <span>New Sandbox</span>
             </button>
           )}
         </div>

@@ -27,10 +27,6 @@ import {
   type PendingOrder,
   rebasePendingOrders,
 } from '../utils/optimisticOrders';
-import {
-  readStoredSoloSandboxId,
-  writeStoredSoloSandboxId,
-} from '../utils/soloSandboxStorage';
 import { turnLabel } from '../utils/timerHelpers';
 import type { ViewMode } from '../utils/viewMode';
 
@@ -50,9 +46,7 @@ export function useGameSession({
   viewMode,
   setSimulationResult,
 }: GameSessionOptions) {
-  const [activeGameId, setActiveGameId] = useState<string>(
-    () => readStoredSoloSandboxId() ?? DEFAULT_GAME_ID,
-  );
+  const [activeGameId, setActiveGameId] = useState<string>(DEFAULT_GAME_ID);
   const [activeGameSummary, setActiveGameSummary] =
     useState<MultiplayerGameSummary | null>(null);
   const [lockedPower, setLockedPower] = useState<Power | null>(null);
@@ -254,11 +248,6 @@ export function useGameSession({
         passcode: matchPasscodes[gid],
       });
       if (!res.ok) {
-        if (gid !== DEFAULT_GAME_ID && gid === readStoredSoloSandboxId()) {
-          writeStoredSoloSandboxId(null);
-          setActiveGameId(DEFAULT_GAME_ID);
-          return fetchGame(DEFAULT_GAME_ID, targetPower);
-        }
         throw new Error(`Backend returned ${res.status}`);
       }
       const data = await res.json();

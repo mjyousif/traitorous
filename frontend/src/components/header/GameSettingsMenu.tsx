@@ -30,7 +30,6 @@ export interface GameSettingsMenuProps {
   viewMode: 'lobby' | 'sandbox' | 'multiplayer';
   matchSummary?: MultiplayerGameSummary | null;
   playerPower?: Power | null;
-  onEnterSoloSandbox: (event?: React.MouseEvent) => void;
   onSaveSandbox?: () => void;
   onResetSandbox?: (event?: React.MouseEvent) => void;
   onDeleteSandbox?: (event?: React.MouseEvent) => void;
@@ -58,7 +57,6 @@ export function GameSettingsMenu({
   viewMode,
   matchSummary = null,
   playerPower = null,
-  onEnterSoloSandbox,
   onSaveSandbox,
   onResetSandbox,
   onDeleteSandbox,
@@ -91,12 +89,14 @@ export function GameSettingsMenu({
     : isSandbox
       ? 'Saved sandbox'
       : 'Live game';
-  const saveSandboxLabel = isDraftSandbox
-    ? 'Save Sandbox'
-    : 'Save as New Sandbox';
+  const saveSandboxLabel =
+    viewMode === 'multiplayer'
+      ? 'Save as Sandbox'
+      : isDraftSandbox
+        ? 'Save Sandbox'
+        : 'Save as New Sandbox';
   const showPowerFlag =
     !isSandbox && viewMode === 'multiplayer' && Boolean(playerPower);
-  const showExportToSandbox = viewMode !== 'lobby' && !isSandbox;
   // The link holds only the game id; a private match asks whoever opens it for the passcode.
   const linkGameId =
     viewMode === 'multiplayer' &&
@@ -108,7 +108,7 @@ export function GameSettingsMenu({
   const linkCopied = copied === 'link';
   const linkCopyFailed = failed === 'link';
   const showAdmin = viewMode !== 'lobby' && isGameCreator;
-  const showSaveSandbox = isSandbox && Boolean(onSaveSandbox);
+  const showSaveSandbox = viewMode !== 'lobby' && Boolean(onSaveSandbox);
   const showResetSandbox = isSandbox && Boolean(onResetSandbox);
   const showDeleteSandbox =
     isSandbox && !isDraftSandbox && Boolean(onDeleteSandbox);
@@ -273,27 +273,6 @@ export function GameSettingsMenu({
                   </button>
                 )}
 
-                {showExportToSandbox && (
-                  <button
-                    type="button"
-                    data-testid="game-settings-solo-sandbox"
-                    className={cx(popoverStyles.menuItem, styles.gameMenuItem)}
-                    onClick={(event) => {
-                      closeMenu();
-                      onEnterSoloSandbox(event);
-                    }}
-                  >
-                    <FlaskConical
-                      size={15}
-                      className={cx(
-                        popoverStyles.menuItemIcon,
-                        styles.gameMenuItemIcon,
-                      )}
-                    />
-                    <span>Open in Local Sandbox</span>
-                  </button>
-                )}
-
                 {showAdmin && (
                   <button
                     type="button"
@@ -415,7 +394,7 @@ export function GameSettingsMenu({
 
                 {showSurrender && (
                   <>
-                    {(linkGameId || showExportToSandbox || showAdmin) && (
+                    {(linkGameId || showSaveSandbox || showAdmin) && (
                       <div
                         className={cx(
                           popoverStyles.divider,

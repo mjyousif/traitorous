@@ -25,6 +25,8 @@ export { powerCode };
 export interface PowerFilterChipsProps {
   /** Selected nation filters. Empty means every nation is shown. */
   powers: readonly Power[];
+  /** Powers to render as chips. Defaults to all powers in the active map. */
+  availablePowers?: readonly Power[];
   disabled: boolean;
   onSelectPowers: (powers: Power[]) => void;
   /** Whether to include the leading "All" reset chip. */
@@ -36,6 +38,7 @@ export interface PowerFilterChipsProps {
 /** Nation filter chips for narrowing a past turn's orders on the map and sidebar. */
 export const PowerFilterChips: React.FC<PowerFilterChipsProps> = ({
   powers,
+  availablePowers,
   disabled,
   onSelectPowers,
   showAllChip = true,
@@ -61,7 +64,7 @@ export const PowerFilterChips: React.FC<PowerFilterChipsProps> = ({
         All
       </button>
     )}
-    {getAllPowers().map((p) => {
+    {(availablePowers ?? getAllPowers()).map((p) => {
       const selected = powers.includes(p);
       return (
         <button

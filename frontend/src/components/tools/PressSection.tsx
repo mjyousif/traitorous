@@ -22,7 +22,6 @@ import { PressChannelTabs } from './press/PressChannelTabs';
 import { PressComposer } from './press/PressComposer';
 import { PressMessageList } from './press/PressMessageList';
 import { PressRecipientBar } from './press/PressRecipientBar';
-import { PressSuggestionDraft } from './press/PressSuggestionDraft';
 import { SpectatorPress } from './press/SpectatorPress';
 
 export interface PressSectionProps {
@@ -196,7 +195,8 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   // Switching countries or toggling the mask into an anonymous group thread discards it.
   const draftIsHere =
     draft !== null &&
-    Boolean(draft.anonymous) === sendAnonymous &&
+    (Boolean(draft.sourceMessageId) ||
+      Boolean(draft.anonymous) === sendAnonymous) &&
     (!sendAnonymous || recipients.length <= 1) &&
     draft.members.length === recipients.length &&
     draft.members.every((p) => recipients.includes(p));
@@ -231,6 +231,9 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
         body,
         // A plain message is sent exactly as before.
         ...(sendable.length > 0 ? { orders: sendable } : {}),
+        ...(draftIsHere && draft?.sourceMessageId
+          ? { reply_to_id: draft.sourceMessageId }
+          : {}),
       });
       if (draftIsHere) suggestionStore.clear();
       setText('');
@@ -287,7 +290,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
           unitsByProvince,
           turn,
           boardFree: suggestTurn !== null,
-          viewingId: viewing?.id ?? null,
+          viewingId: viewing?.id ?? draft?.sourceMessageId ?? null,
         }}
       />
       <PressComposer
@@ -308,16 +311,6 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
                 count: sendable.length,
                 incomplete: sendable.length < draftOrders.length,
                 onStart: startSuggestion,
-                attachment: (
-                  <PressSuggestionDraft
-                    orders={draftOrders}
-                    viewer={power}
-                    provinces={provinces}
-                    unitsByProvince={unitsByProvince}
-                    onRemove={suggestionStore.removeOrder}
-                    onDiscard={suggestionStore.clear}
-                  />
-                ),
               }
             : undefined
         }

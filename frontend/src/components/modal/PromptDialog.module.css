@@ -52,6 +52,37 @@
   button.enter-button {
     flex: 1;
   }
+
+  .checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: var(--text-primary);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .checkbox-row input {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--success-primary);
+    cursor: pointer;
+  }
+
+  .checkbox-hint {
+    margin: 0;
+    padding-left: 23px;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
 }
 
 @layer compact {

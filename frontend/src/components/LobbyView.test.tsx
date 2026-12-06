@@ -103,12 +103,7 @@ describe('LobbyView layout', () => {
       'mp_mine',
       'AUSTRIA',
     );
-    // The hero has the only game, so the strip still offers Open local sandbox.
-    const strip = screen.getByTestId('other-games-strip');
-    await user.click(
-      within(strip).getByRole('button', { name: 'Open local sandbox' }),
-    );
-    expect(props.onEnterSandbox).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('other-games-strip')).toBeNull();
   });
 
   it('shows a guest the lock box and no "my games" for them', () => {
@@ -123,10 +118,9 @@ describe('LobbyView layout', () => {
 });
 
 describe('LobbyView hero and refresh wiring', () => {
-  it('launches the sandbox, signs in, and refreshes', async () => {
+  it('signs in and refreshes', async () => {
     const { props, user } = setup({ user: null });
-    await user.click(screen.getByTestId('btn-enter-sandbox'));
-    expect(props.onEnterSandbox).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('btn-enter-sandbox')).toBeNull();
     await user.click(
       screen.getByRole('button', { name: /Sign In \/ Create Account/ }),
     );

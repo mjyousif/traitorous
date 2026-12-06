@@ -36,7 +36,6 @@ export function setup(over: Partial<Props> = {}) {
     games: [],
     loadingGames: false,
     onRefreshGames: vi.fn(),
-    onEnterSandbox: vi.fn(),
     onOpenAuth: vi.fn(),
     onWatchGame: vi.fn(async () => {}),
     onCreateGame: vi.fn(async () => {}),

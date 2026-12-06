@@ -59,6 +59,8 @@ class PressMessage(BaseModel):
     # for those of the recipient. Empty for a plain message. It is only what the sender attached:
     # it is never read from the game's orders and never written to them.
     orders: list[Order] = Field(default_factory=list)
+    # Optional ID of an earlier press message this suggestion replies to / counter-suggests.
+    reply_to_id: str | None = None
 
     def readers(self, all_powers: Collection[PowerId]) -> set[PowerId]:
         """Who may read it."""
@@ -102,6 +104,7 @@ class PressMessageView(BaseModel):
     year: int
     phase: str
     orders: list[Order] = Field(default_factory=list)
+    reply_to_id: str | None = None
 
 
 class PressFeed(BaseModel):
@@ -140,3 +143,5 @@ class PressPostRequest(BaseModel):
     body: str = Field(max_length=MAX_PRESS_BODY_LENGTH * 4)
     # Suggested orders, for public press, a signed private thread, or a one-to-one backchannel.
     orders: list[Order] = Field(default_factory=list)
+    # Optional ID of an earlier press message this suggestion was edited from.
+    reply_to_id: str | None = Field(default=None, max_length=128)

@@ -128,4 +128,84 @@ describe('TurnChronicle', () => {
     expect(screen.getByTestId('turn-history-prev')).toBeDisabled();
     expect(screen.getByTestId('turn-history-next')).toBeDisabled();
   });
+
+  it('marks the chronicle as hypothetical when sandboxMode is active', () => {
+    const { rerender } = renderChronicle({ sandboxMode: true });
+    expect(screen.getByTestId('turn-history')).toHaveAttribute(
+      'data-hypothetical',
+      'true',
+    );
+    rerender(
+      <TurnChronicle
+        turn={{ season: 'Spring', year: 1901, phase: 'Movement' }}
+        entries={ENTRIES}
+        sandboxMode={false}
+      />,
+    );
+    expect(screen.getByTestId('turn-history')).not.toHaveAttribute(
+      'data-hypothetical',
+    );
+  });
+
+  it('styles hypothetical turns green in the dropdown while keeping real turns normal', async () => {
+    const user = userEvent.setup();
+    const mixedEntries: TurnHistoryEntry[] = [
+      {
+        index: 0,
+        season: 'Spring',
+        year: 1901,
+        phase: 'Movement',
+        hypothetical: false,
+      },
+      {
+        index: 1,
+        season: 'Fall',
+        year: 1901,
+        phase: 'Movement',
+        hypothetical: true,
+      },
+    ];
+    const { rerender } = renderChronicle({
+      turn: { season: 'Winter', year: 1901, phase: 'Adjustments' },
+      entries: mixedEntries,
+      sandboxMode: true,
+    });
+
+    await user.click(screen.getByTestId('turn-history-select'));
+    const liveOpt = screen.getByTestId('turn-history-option-live');
+    const hypOpt = screen.getByTestId('turn-history-option-1');
+    const realOpt = screen.getByTestId('turn-history-option-0');
+
+    expect(screen.getByText('Hypothetical')).toBeInTheDocument();
+    expect(screen.getByText('Match History')).toBeInTheDocument();
+    expect(liveOpt.className).toContain('dropdownOptionHypothetical');
+    expect(hypOpt.className).toContain('dropdownOptionHypothetical');
+    expect(realOpt.className).not.toContain('dropdownOptionHypothetical');
+
+    // Viewing a hypothetical past turn keeps the trigger green; viewing a real past turn uses normal past styling.
+    rerender(
+      <TurnChronicle
+        turn={{ season: 'Winter', year: 1901, phase: 'Adjustments' }}
+        entries={mixedEntries}
+        viewIndex={1}
+        sandboxMode={true}
+      />,
+    );
+    expect(screen.getByTestId('turn-history')).toHaveAttribute(
+      'data-hypothetical',
+      'true',
+    );
+
+    rerender(
+      <TurnChronicle
+        turn={{ season: 'Winter', year: 1901, phase: 'Adjustments' }}
+        entries={mixedEntries}
+        viewIndex={0}
+        sandboxMode={true}
+      />,
+    );
+    expect(screen.getByTestId('turn-history')).not.toHaveAttribute(
+      'data-hypothetical',
+    );
+  });
 });

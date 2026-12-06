@@ -43,6 +43,7 @@ export interface MacroSheetProps {
   lockBar: React.ReactNode;
   clearAllButton: React.ReactNode;
   openingsButton?: React.ReactNode;
+  hypotheticalButton?: React.ReactNode;
   isClearingAll?: boolean;
   phaseContext: React.ReactNode;
   unitList: React.ReactNode;
@@ -85,6 +86,7 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
   lockBar,
   clearAllButton,
   openingsButton,
+  hypotheticalButton,
   isClearingAll = false,
   phaseContext,
   unitList,
@@ -140,6 +142,7 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
             onTogglePowerSwitcher={() => setSwitcherOpen((open) => !open)}
             clearAllButton={clearAllButton}
             openingsButton={openingsButton}
+            hypotheticalButton={hypotheticalButton}
             isClearingAll={isClearingAll}
           />
           {canSwitchPower && onSelectPower && switcherOpen && (

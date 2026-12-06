@@ -59,6 +59,7 @@ def view_of(message: PressMessage, viewer: PowerId) -> PressMessageView:
         year=message.year,
         phase=message.phase,
         orders=[order.model_copy() for order in message.orders],
+        reply_to_id=message.reply_to_id,
     )
 
 
@@ -89,6 +90,7 @@ def spectator_view(message: PressMessage) -> PressMessageView:
         year=message.year,
         phase=message.phase,
         orders=[order.model_copy() for order in message.orders],
+        reply_to_id=message.reply_to_id,
     )
 
 

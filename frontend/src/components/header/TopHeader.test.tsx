@@ -22,7 +22,6 @@ function renderHeader(overrides: Partial<TopHeaderProps> = {}) {
     turn: { season: 'Spring', year: 1901, phase: 'Movement' },
     winner: null,
     onBackToLobby: vi.fn(),
-    onEnterSoloSandbox: vi.fn(),
     matchSummary: null,
     playerPower: 'FRANCE',
     onOpenDisplaySettings: vi.fn(),
@@ -42,7 +41,7 @@ describe('TopHeader: brand and navigation', () => {
     expect(props.onBackToLobby).toHaveBeenCalledTimes(1);
   });
 
-  it('opens Open in Local Sandbox from Game Settings in multiplayer and omits it in Solo Sandbox', async () => {
+  it('omits Open in Local Sandbox in Game Settings', async () => {
     const { props, rerender } = renderHeader({
       viewMode: 'multiplayer',
       matchSummary: MATCH,
@@ -51,14 +50,11 @@ describe('TopHeader: brand and navigation', () => {
     const subtitle = screen.getByTestId('game-settings-subtitle');
     expect(subtitle).toHaveTextContent('Friday Night');
     expect(within(subtitle).getByTestId('power-flag-france')).toBeVisible();
-    const item = screen.getByTestId('game-settings-solo-sandbox');
-    expect(item).toHaveTextContent('Open in Local Sandbox');
-    expect(item).not.toHaveAttribute('data-active');
-    await userEvent.click(item);
-    expect(props.onEnterSoloSandbox).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByTestId('game-settings-solo-sandbox'),
+    ).not.toBeInTheDocument();
 
     rerender(<TopHeader {...props} viewMode="sandbox" matchSummary={null} />);
-    await userEvent.click(screen.getByTestId('game-settings-trigger'));
     expect(
       screen.queryByTestId('game-settings-subtitle'),
     ).not.toBeInTheDocument();

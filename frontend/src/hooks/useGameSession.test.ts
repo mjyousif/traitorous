@@ -16,7 +16,6 @@ import type {
   Order,
   SimulationResult,
 } from '../types/diplomacy';
-import { SOLO_SANDBOX_STORAGE_KEY } from '../utils/soloSandboxStorage';
 import {
   type GameSessionOptions,
   mergeGames,
@@ -111,11 +110,6 @@ describe('useGameSession: starting state', () => {
     expect(result.current.loadingGames).toBe(false);
     expect(result.current.loading).toBe(true);
     expect(result.current.errorMsg).toBeNull();
-  });
-
-  it('opens the solo sandbox this browser remembers', () => {
-    localStorage.setItem(SOLO_SANDBOX_STORAGE_KEY, 'solo_ab12');
-    expect(renderSession().result.current.activeGameId).toBe('solo_ab12');
   });
 });
 
@@ -395,27 +389,11 @@ describe('useGameSession: fetchGame', () => {
     expect(result.current.errorMsg).toBeNull();
   });
 
-  it('forgets a remembered solo sandbox the server no longer has, and opens proto_1901', async () => {
-    localStorage.setItem(SOLO_SANDBOX_STORAGE_KEY, 'solo_gone');
-    fetchMock
-      .mockResolvedValueOnce(reply(404, {}))
-      .mockResolvedValueOnce(reply(200, BOARD));
-    const { result } = renderSession();
-    await act(() => result.current.fetchGame('solo_gone', null));
-    expect(localStorage.getItem(SOLO_SANDBOX_STORAGE_KEY)).toBeNull();
-    expect(result.current.activeGameId).toBe('proto_1901');
-    expect(urlOf(1)).toBe('/api/game?game_id=proto_1901');
-    expect(result.current.gameState).toBe(BOARD.state);
-    expect(result.current.errorMsg).toBeNull();
-  });
-
-  it('reports a missing game that is not the remembered sandbox', async () => {
-    localStorage.setItem(SOLO_SANDBOX_STORAGE_KEY, 'solo_mine');
+  it('reports a missing game', async () => {
     fetchMock.mockResolvedValue(reply(404, {}));
     const { result } = renderSession();
     await act(() => result.current.fetchGame('solo_other'));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem(SOLO_SANDBOX_STORAGE_KEY)).toBe('solo_mine');
     expect(result.current.errorMsg).toBe('Backend returned 404');
   });
 });

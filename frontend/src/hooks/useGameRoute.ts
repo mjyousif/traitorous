@@ -38,8 +38,6 @@ export interface GameRouteOptions {
   openStats?: () => Promise<boolean> | void;
   /** Opens the Map Creator Studio. */
   openStudio?: (mapId?: string | null) => Promise<boolean> | void;
-  /** Opens the Solo Sandbox. */
-  openSandbox: () => Promise<void> | void;
   /** Whether runtime feature flags have finished loading from `/api/features`. */
   featuresReady?: boolean;
   /** Whether the Map & Nation Creator Studio feature flag is enabled. */
@@ -204,7 +202,7 @@ export function useGameRoute(options: GameRouteOptions) {
         return;
       }
       if (route.kind === 'sandbox') {
-        if (o.viewMode !== 'sandbox') await o.openSandbox();
+        await o.leaveToLobby();
         finish(seq, 'replace');
         return;
       }

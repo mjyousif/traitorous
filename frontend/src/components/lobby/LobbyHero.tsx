@@ -2,21 +2,18 @@ import { Compass, Crown, FlaskConical, LogIn, Sparkles } from 'lucide-react';
 import type React from 'react';
 import type { AuthUser } from '../../types/diplomacy';
 import { Button } from '../ui/Button';
-import { Spinner } from '../ui/Spinner';
 import styles from './LobbyHero.module.css';
 
 export interface LobbyHeroProps {
   user: AuthUser | null;
-  enteringSandbox?: boolean;
-  onEnterSandbox: () => void;
+  onNewSandbox?: () => void;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
 }
 
-/** The banner at the top of the lobby: the Solo Sandbox button and the two mode cards. */
+/** The banner at the top of the lobby: New Sandbox CTA, sign-in CTA for guests, and the two mode cards. */
 export const LobbyHero: React.FC<LobbyHeroProps> = ({
   user,
-  enteringSandbox = false,
-  onEnterSandbox,
+  onNewSandbox,
   onOpenAuth,
 }) => {
   return (
@@ -35,51 +32,42 @@ export const LobbyHero: React.FC<LobbyHeroProps> = ({
           {user ? (
             <>
               Welcome back, Envoy <strong>{user.displayName}</strong>. Command
-              your nation in power-locked multiplayer campaigns, or open the
-              solo sandbox to test multi-power maneuvers.
+              your nation in power-locked multiplayer campaigns, or create a
+              Saved Sandbox to test multi-power maneuvers.
             </>
           ) : (
             <>
-              Experiment freely with the full 7-power tactical engine in{' '}
-              <strong>Guest Solo Sandbox</strong>—or sign in to claim your own
-              nation, save scenarios, and wage multiplayer campaigns.
+              Sign in to claim your own nation, save tactical sandbox scenarios,
+              and wage multiplayer campaigns across Standard 1901 Europe.
             </>
           )}
         </p>
 
-        <div className={styles.lobbyHeroActions}>
-          <Button
-            variant="primary"
-            data-testid="btn-enter-sandbox"
-            className={styles.lobbyPrimaryCta}
-            disabled={enteringSandbox}
-            onClick={onEnterSandbox}
-          >
-            {enteringSandbox ? (
-              <Spinner size={18} />
-            ) : (
-              <FlaskConical size={18} />
+        {(onNewSandbox || !user) && (
+          <div className={styles.lobbyHeroActions}>
+            {onNewSandbox && (
+              <Button
+                variant="primary"
+                data-testid="btn-new-sandbox"
+                className={styles.lobbyPrimaryCta}
+                onClick={onNewSandbox}
+              >
+                <FlaskConical size={18} />
+                <span>New Sandbox</span>
+              </Button>
             )}
-            <span>
-              {enteringSandbox
-                ? 'Launching Solo Sandbox...'
-                : user
-                  ? 'Launch Solo Sandbox'
-                  : 'Launch Solo Sandbox (Guest)'}
-            </span>
-          </Button>
-
-          {!user && (
-            <Button
-              variant="secondary"
-              className={styles.lobbySecondaryCta}
-              onClick={() => onOpenAuth(undefined, 'signin')}
-            >
-              <LogIn size={17} />
-              <span>Sign In / Create Account for Multiplayer</span>
-            </Button>
-          )}
-        </div>
+            {!user && (
+              <Button
+                variant="secondary"
+                className={styles.lobbySecondaryCta}
+                onClick={() => onOpenAuth(undefined, 'signin')}
+              >
+                <LogIn size={17} />
+                <span>Sign In / Create Account for Multiplayer</span>
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Feature Comparison Card */}
@@ -87,7 +75,7 @@ export const LobbyHero: React.FC<LobbyHeroProps> = ({
         <div className={styles.modeCard}>
           <div className={styles.modeCardHeader}>
             <FlaskConical size={16} />
-            <span>Solo Sandbox (Guest or Practice)</span>
+            <span>Saved Sandboxes &amp; Hypothetical Mode</span>
           </div>
           <ul>
             <li>Switch freely between all 7 Great Powers</li>

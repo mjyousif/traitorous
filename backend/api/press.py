@@ -411,7 +411,17 @@ async def send_press(
         )
 
     _check_rate(gid, seat)
-    await _loaded_press(gid, topo.powers)
+    existing_messages = await _loaded_press(gid, topo.powers)
+    reply_to_id: str | None = None
+    if req.reply_to_id:
+        target = next((m for m in existing_messages if m.id == req.reply_to_id), None)
+        readers = [seat, *recipients] if recipients else list(topo.powers)
+        if target is None or not all(can_read(target, p) for p in readers):
+            raise HTTPException(
+                status_code=422,
+                detail="Referenced message was not found.",
+            )
+        reply_to_id = target.id
     # Checked after the last await, so the orders are for the turn the message is stamped with.
     orders = _suggested_orders(game, seat, recipients, req, topo)
     # No await between reading the next number and adding the message, so no two share one.
@@ -427,6 +437,7 @@ async def send_press(
         year=game.year,
         phase=game.phase,
         orders=orders,
+        reply_to_id=reply_to_id,
     )
     add_press(gid, message, all_powers=topo.powers)
 

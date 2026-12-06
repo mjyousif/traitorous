@@ -243,7 +243,7 @@ def test_turn_history_never_shows_the_current_turns_orders():
         assert stats["attack_matrix"]["FRANCE"]["GERMANY"] == 0
 
 
-def test_turn_history_of_a_private_sandbox_is_never_served():
+def test_turn_history_of_a_private_sandbox_is_owner_only():
     gid = secret_plan_match()
     sandbox_id = client.post(
         f"/api/sandbox/enter?game_id={gid}", json={"power": "FRANCE"}, headers=alice_headers()
@@ -251,15 +251,27 @@ def test_turn_history_of_a_private_sandbox_is_never_served():
     # Alice steps her private copy forward, so its history holds her live plan.
     client.post(f"/api/adjudicate?game_id={sandbox_id}", headers=alice_headers())
 
-    for headers in (bob_headers(), alice_headers(), {}):
-        assert client.get(f"/api/history?game_id={sandbox_id}", headers=headers).status_code == 404
+    for headers in (bob_headers(), {}):
+        assert client.get(f"/api/history?game_id={sandbox_id}", headers=headers).status_code == 403
         assert (
-            client.get(f"/api/history/0?game_id={sandbox_id}", headers=headers).status_code == 404
+            client.get(f"/api/history/0?game_id={sandbox_id}", headers=headers).status_code == 403
         )
         assert (
             client.get(f"/api/history/stats?game_id={sandbox_id}", headers=headers).status_code
             == 404
         )
+
+    assert (
+        len(client.get(f"/api/history?game_id={sandbox_id}", headers=alice_headers()).json()) == 1
+    )
+    assert (
+        client.get(f"/api/history/0?game_id={sandbox_id}", headers=alice_headers()).status_code
+        == 200
+    )
+    assert (
+        client.get(f"/api/history/stats?game_id={sandbox_id}", headers=alice_headers()).status_code
+        == 404
+    )
 
 
 def test_turn_history_of_a_private_match_needs_the_passcode():

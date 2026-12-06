@@ -25,7 +25,6 @@ import { useGameMap } from './map/hooks/useGameMap';
 import { BuildMenu } from './map/hud/BuildMenu';
 import { CoastPicker } from './map/hud/CoastPicker';
 import { MapCameraControls } from './map/hud/MapCameraControls';
-import { SimulationBanner } from './map/hud/SimulationBanner';
 import { UnitMenu } from './map/hud/UnitMenu';
 import { AdminOwnershipChangesLayer } from './map/layers/AdminOwnershipChangesLayer';
 import { BuildTokensLayer } from './map/layers/BuildTokensLayer';
@@ -151,7 +150,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       territoryPatterns,
       territoryPatternByProv,
       activePower,
-      sandboxMode,
+      sandboxMode: _sandboxMode,
       directEditActive,
       directEdit,
       phase,
@@ -159,12 +158,12 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       hoveredUnitId,
       highlightedProvinces,
       simulationResult,
-      showSimulationOverlay,
+      showSimulationOverlay: _showSimulationOverlay,
       onSelectUnit,
       onHoverUnit,
       onUpdateOrder,
-      onClearSimulationOverlay,
-      onAdjudicateTurn,
+      onClearSimulationOverlay: _onClearSimulationOverlay,
+      onAdjudicateTurn: _onAdjudicateTurn,
       overlay,
       pieceStyle,
       unitMark,
@@ -225,19 +224,6 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
             phone stacks them cleanly inside a single flex column so active overlays never collide. */}
         <div className={styles.mapTopOverlays} data-testid="map-top-overlays">
           {overlay}
-
-          {/* Live Hypothetical / Simulation Active Banner */}
-          {(showSimulationOverlay || sandboxMode) &&
-            simulationResult &&
-            !historyView && (
-              <SimulationBanner
-                compact={compact}
-                sandboxMode={sandboxMode}
-                showSimulationOverlay={showSimulationOverlay}
-                onAdjudicateTurn={onAdjudicateTurn}
-                onClearSimulationOverlay={onClearSimulationOverlay}
-              />
-            )}
         </div>
 
         {/* Coast Disambiguation Popup */}

@@ -396,6 +396,7 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
             <HistoryLockBar
               historyLabel={historyLabel}
               historyIsAdmin={historyIsAdmin}
+              historyIsHypothetical={Boolean(historyTurn.hypothetical)}
             />
             <HistoryPeekSelection
               selectedOrder={selectedOrder}
@@ -416,6 +417,7 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
             historyPhase={historyTurn.phase}
             historySeason={historyTurn.season}
             historyIsAdmin={historyIsAdmin}
+            historyIsHypothetical={Boolean(historyTurn.hypothetical)}
             historyPowers={historyPowers}
             historyActions={historyActions}
             onSelectHistoryPowers={(next) => onSelectHistoryPowers?.(next)}
@@ -467,6 +469,7 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
             historyPhase={historyTurn.phase}
             historySeason={historyTurn.season}
             historyIsAdmin={historyIsAdmin}
+            historyIsHypothetical={Boolean(historyTurn.hypothetical)}
             historyPowers={historyPowers}
             historyActions={historyActions}
             onSelectHistoryPowers={(next) => onSelectHistoryPowers?.(next)}

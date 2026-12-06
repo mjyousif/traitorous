@@ -132,6 +132,19 @@ async def clear_caller_draft_sandboxes(
         await delete_game_everywhere(old_gid)
 
 
+async def collect_export_history(source_game_id: str):
+    """Copy resolved history for export, combining real match + hypothetical branch phases."""
+    if source_game_id in PRIVATE_SANDBOXES:
+        match_id, _ = PRIVATE_SANDBOXES[source_game_id]
+        source_history = [
+            *(await ensure_history_loaded(match_id)),
+            *(await ensure_history_loaded(source_game_id)),
+        ]
+    else:
+        source_history = await ensure_history_loaded(source_game_id)
+    return [snap.model_copy(deep=True) for snap in source_history]
+
+
 async def export_game_to_solo_sandbox(
     source_game_id: str,
     resume_game_id: str | None,
@@ -155,10 +168,7 @@ async def export_game_to_solo_sandbox(
         visible = sanitize_game_state_for_viewer(source, viewer_power)
         export_power = viewer_power or source.active_power
 
-    source_history = (
-        [] if source.game_id in PRIVATE_SANDBOXES else await ensure_history_loaded(source.game_id)
-    )
-    export_history = [snap.model_copy(deep=True) for snap in source_history]
+    export_history = await collect_export_history(source.game_id)
     await clear_caller_draft_sandboxes(resume_game_id, current_user, sync_lobby)
 
     gid = f"solo_{uuid.uuid4().hex[:8]}"

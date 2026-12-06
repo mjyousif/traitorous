@@ -1,4 +1,4 @@
-import { MessagesSquare, Sliders, Trash2, X } from 'lucide-react';
+import { MessagesSquare, Sliders, X } from 'lucide-react';
 import type React from 'react';
 import { useRef } from 'react';
 import { useOverlayFocusEscape } from '../hooks/useOverlayFocusEscape';
@@ -41,8 +41,6 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
   togglingSandbox: _togglingSandbox = false,
   viewingHistory = false,
   onToggleSandboxMode: _onToggleSandboxMode,
-  onClearForeignPreMoves,
-  foreignModifiedOrdersCount,
   adminOverrideActive = false,
   variant = 'panel',
   open = false,
@@ -129,20 +127,6 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
           </div>
 
           <div className={cx(styles.toolsSidebarContent, scrollbarStyles.thin)}>
-            {sandboxMode && foreignModifiedOrdersCount > 0 && (
-              <div className={styles.toolsForeignSummary}>
-                <span>{foreignModifiedOrdersCount} foreign moves plotted</span>
-                <button
-                  type="button"
-                  className={styles.toolsBtnMini}
-                  onClick={onClearForeignPreMoves}
-                  title="Discard all foreign pre-moves"
-                >
-                  <Trash2 size={11} /> Clear
-                </button>
-              </div>
-            )}
-
             <StandingsSection
               activePower={activePower}
               onSelectPower={onSelectPower}

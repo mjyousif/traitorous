@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useDismissableLayer } from '../../hooks/useDismissableLayer';
 import { cx } from '../../utils/cx';
 import styles from './IconSelectDropdown.module.css';
@@ -25,6 +25,12 @@ export interface IconSelectOption<T extends string = string> {
   testId?: string;
   /** Optional optgroup heading used when `useNative` renders a native `<select>`. */
   group?: string;
+  /** Optional extra class name applied to this option button. */
+  className?: string;
+  /** Optional section header/divider rendered immediately before this option. */
+  sectionLabel?: string;
+  /** Optional class name for the section header/divider. */
+  sectionClassName?: string;
 }
 
 export interface IconSelectDropdownProps<T extends string = string> {
@@ -379,30 +385,37 @@ export function IconSelectDropdown<T extends string = string>({
             </button>
           )}
           {options.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              role="option"
-              aria-selected={value === opt.value}
-              data-testid={opt.testId}
-              data-selected={value === opt.value ? 'true' : undefined}
-              className={cx(
-                styles.iconSelectDropdownOption,
-                classNames?.option,
+            <Fragment key={opt.value}>
+              {opt.sectionLabel && (
+                <div role="separator" className={opt.sectionClassName}>
+                  {opt.sectionLabel}
+                </div>
               )}
-              onPointerEnter={(e) => {
-                if (e.pointerType !== 'touch') {
-                  onHoverOption?.(opt.value);
-                }
-              }}
-              onClick={() => {
-                onChange(opt.value);
-                setOpen(false);
-              }}
-            >
-              {opt.icon}
-              <span>{opt.content ?? opt.label}</span>
-            </button>
+              <button
+                type="button"
+                role="option"
+                aria-selected={value === opt.value}
+                data-testid={opt.testId}
+                data-selected={value === opt.value ? 'true' : undefined}
+                className={cx(
+                  styles.iconSelectDropdownOption,
+                  classNames?.option,
+                  opt.className,
+                )}
+                onPointerEnter={(e) => {
+                  if (e.pointerType !== 'touch') {
+                    onHoverOption?.(opt.value);
+                  }
+                }}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+              >
+                {opt.icon}
+                <span>{opt.content ?? opt.label}</span>
+              </button>
+            </Fragment>
           ))}
         </div>
       )}

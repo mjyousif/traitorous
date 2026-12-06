@@ -1,152 +1,121 @@
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getPowerMeta } from '../map/mapPackStore';
 
 import { cx } from '../utils/cx';
 import { isOpeningTurn } from '../utils/openings';
-import { getConsensusStatusInfo } from '../utils/orderHelpers';
-import {
-  computeOrderProgress,
-  getRequiredPowers,
-} from '../utils/orderProgress';
+import { computeOrderProgress } from '../utils/orderProgress';
 import { turnLabel } from '../utils/turnFormat';
 import styles from './MacroSidebar.module.css';
 import { AdminDirectEditSidebar } from './macro/AdminDirectEditSidebar';
 import { AdminTurnClockSidebar } from './macro/AdminTurnClockSidebar';
 import { CollapsedRail } from './macro/CollapsedRail';
 import { HistoryTurnPanel } from './macro/HistoryTurnPanel';
+import { HypotheticalSidebar } from './macro/HypotheticalSidebar';
+import { MacroLiveBody } from './macro/MacroLivePanel';
 import { MacroSheet } from './macro/MacroSheet';
 import type { MacroSidebarProps } from './macro/macroSidebarProps';
 import { OpeningsButton, OpeningsList } from './macro/OpeningsList';
 import { ClearAllButton, OrderFooter } from './macro/OrderFooter';
-import { PanelUnitScroll } from './macro/PanelUnitScroll';
-import { HistoryLockBar, PhaseContext, PowerHeader } from './macro/PowerHeader';
+import {
+  HistoryLockBar,
+  HypotheticalButton,
+  PhaseContext,
+  PowerHeader,
+} from './macro/PowerHeader';
 import { SpectatorBar } from './macro/SpectatorBar';
+import { SuggestionDraftSidebar } from './macro/SuggestionDraftSidebar';
 import { UnitOrderList } from './macro/UnitOrderList';
 import { useCompactOrders } from './macro/useCompactOrders';
 import { useOpeningsPanel } from './macro/useOpeningsPanel';
+import { useOrderConsensus } from './macro/useOrderConsensus';
 import { usePanelCardScroll } from './macro/usePanelCardScroll';
-import { SidebarBody } from './ui/SidebarBody';
 import chromeStyles from './ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from './ui/SidebarCornerToggle';
 
 export type { MacroSidebarProps } from './macro/macroSidebarProps';
 
-export const MacroSidebar: React.FC<MacroSidebarProps> = ({
-  provinces,
-  units,
-  orders,
-  ownership,
-  activePower,
-  finalizedPowers,
-  surrenderedPowers = [],
-  sandboxMode,
-  selectedUnitId,
-  hoveredUnitId,
-  issues,
-  simulationResult,
-  showSimulationOverlay,
-  phase = 'Movement',
-  season = 'Spring',
-  year = 0,
-  builds = null,
-  retreats = null,
-  unitOptions = null,
-  isMultiplayer = false,
-  isGameCreator = false,
-  gameOver = false,
-  onSelectPower,
-  onSelectUnit,
-  onHoverUnit,
-  onHighlightProvinces,
-  onUpdateOrder,
-  onClearAllOrders,
-  onFinalizeClick,
-  onUnfinalizeClick,
-  onAdjudicateTurn,
-  orderPending,
-  participants,
-  lobbyStatus,
-  collapsed = false,
-  onToggleCollapse,
-  cameraPosition = 'top-left',
-  variant = 'panel',
-  sheetSnap = 'peek',
-  onSheetSnapChange,
-  historyTurn = null,
-  historyPowers = [],
-  historyActions = [],
-  unitMark = 'icons',
-  uiSpacing,
-  onToggleUiSpacing,
-  selectedHistoryOrderId = null,
-  onSelectHistoryPowers,
-  onSelectHistoryActions,
-  onHoverHistoryOrder,
-  onTogglePinHistoryOrder,
-  historyLabel = null,
-  historyIsAdmin = false,
-  onReturnToLive,
-  directEditActive = false,
-  directEdit,
-  turnClockSettings,
-  onOpenPress,
-  pressToggleRef,
-  spectator,
-}) => {
+export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
+  const {
+    provinces,
+    units,
+    orders,
+    ownership,
+    activePower,
+    finalizedPowers,
+    surrenderedPowers = [],
+    sandboxMode,
+    togglingSandbox = false,
+    selectedUnitId,
+    hoveredUnitId,
+    issues,
+    simulationResult,
+    showSimulationOverlay,
+    phase = 'Movement',
+    season = 'Spring',
+    year = 0,
+    builds = null,
+    retreats = null,
+    unitOptions = null,
+    isMultiplayer = false,
+    isGameCreator = false,
+    gameOver = false,
+    onSelectPower,
+    onSelectUnit,
+    onHoverUnit,
+    onHighlightProvinces,
+    onUpdateOrder,
+    onClearAllOrders,
+    onFinalizeClick,
+    onUnfinalizeClick,
+    onAdjudicateTurn,
+    orderPending,
+    participants,
+    lobbyStatus,
+    collapsed = false,
+    onToggleCollapse,
+    cameraPosition = 'top-left',
+    variant = 'panel',
+    sheetSnap = 'peek',
+    onSheetSnapChange,
+    historyTurn = null,
+    unitMark = 'icons',
+    uiSpacing,
+    onToggleUiSpacing,
+    selectedHistoryOrderId = null,
+    onHoverHistoryOrder,
+    onTogglePinHistoryOrder,
+    historyLabel = null,
+    historyIsAdmin = false,
+    onReturnToLive,
+    directEditActive = false,
+    directEdit,
+    turnClockSettings,
+    suggestionDraft,
+    onOpenPress,
+    pressToggleRef,
+    spectator,
+  } = props;
   const powerMeta = getPowerMeta(activePower);
   const isFinalized = finalizedPowers.includes(activePower);
   const isSurrendered = surrenderedPowers.includes(activePower);
   const isAdjustmentPhase = phase === 'Adjustments' || season === 'Winter';
   const isRetreatPhase = phase === 'Retreats';
 
-  const requiredPowersInMatch = useMemo(
-    () =>
-      getRequiredPowers({
-        isMultiplayer,
-        participants,
-        surrenderedPowers,
-        isAdjustmentPhase,
-        isRetreatPhase,
-        builds,
-        retreats,
-        units,
-      }),
-    [
-      isMultiplayer,
-      participants,
-      surrenderedPowers,
-      isAdjustmentPhase,
-      isRetreatPhase,
-      builds,
-      retreats,
-      units,
-    ],
-  );
-
-  const consensusInfo = useMemo(
-    () =>
-      getConsensusStatusInfo({
-        isMultiplayer,
-        lobbyStatus,
-        participants,
-        surrenderedPowers,
-        requiredPowers: requiredPowersInMatch,
-        finalizedPowers,
-        isGameCreator,
-        gameOver,
-      }),
-    [
-      isMultiplayer,
-      lobbyStatus,
-      participants,
-      surrenderedPowers,
-      requiredPowersInMatch,
-      finalizedPowers,
-      isGameCreator,
-      gameOver,
-    ],
-  );
+  const consensusInfo = useOrderConsensus({
+    isMultiplayer,
+    lobbyStatus,
+    participants,
+    surrenderedPowers,
+    finalizedPowers,
+    isGameCreator,
+    gameOver,
+    isAdjustmentPhase,
+    isRetreatPhase,
+    builds,
+    retreats,
+    units,
+  });
 
   const computed = computeOrderProgress({
     units,
@@ -182,6 +151,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
       !isSurrendered &&
       !gameOver &&
       historyLabel === null &&
+      !suggestionDraft &&
       !directEditActive &&
       !turnClockSettings?.isOpen,
     power: activePower,
@@ -210,6 +180,15 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
   const openingsButton = openings.available ? (
     <OpeningsButton panel={openings} compact={compactOrders} />
   ) : null;
+  const hypotheticalButton =
+    isMultiplayer && props.onToggleSandboxMode && !spectator && !gameOver ? (
+      <HypotheticalButton
+        sandboxMode={sandboxMode}
+        togglingSandbox={togglingSandbox}
+        compact={compactOrders}
+        onToggle={props.onToggleSandboxMode}
+      />
+    ) : null;
 
   const phaseContext = (
     <PhaseContext
@@ -360,25 +339,59 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
   if (historyTurn) {
     return (
       <HistoryTurnPanel
+        {...props}
+        variant={variant}
+        historyTurn={historyTurn}
+        historyLabel={historyLabel ?? ''}
+        compactOrders={compactOrders}
+        onToggleCompactOrders={handleToggleCompactOrders}
+        selectedOrderId={selectedHistoryOrderId}
+        onHoverOrder={onHoverHistoryOrder}
+        onTogglePinOrder={onTogglePinHistoryOrder}
+      />
+    );
+  }
+
+  if (suggestionDraft) {
+    return (
+      <SuggestionDraftSidebar
         variant={variant}
         sheetSnap={sheetSnap}
         onSheetSnapChange={onSheetSnapChange}
         onToggleCollapse={onToggleCollapse}
         cameraPosition={cameraPosition}
-        historyTurn={historyTurn}
-        historyLabel={historyLabel ?? ''}
-        historyIsAdmin={historyIsAdmin}
-        historyPowers={historyPowers}
-        historyActions={historyActions}
-        unitMark={unitMark}
         provinces={provinces}
-        selectedOrderId={selectedHistoryOrderId}
+        units={units}
+        ownership={ownership}
+        builds={builds}
+        retreats={retreats}
+        unitOptions={unitOptions}
+        selectedUnitId={selectedUnitId}
+        hoveredUnitId={hoveredUnitId}
+        isAdjustmentPhase={isAdjustmentPhase}
+        isRetreatPhase={isRetreatPhase}
         compactOrders={compactOrders}
-        onToggleCompactOrders={handleToggleCompactOrders}
-        onSelectHistoryPowers={onSelectHistoryPowers}
-        onSelectHistoryActions={onSelectHistoryActions}
-        onHoverOrder={onHoverHistoryOrder}
-        onTogglePinOrder={onTogglePinHistoryOrder}
+        unitMark={unitMark}
+        onSelectUnit={onSelectUnit}
+        onHoverUnit={onHoverUnit}
+        onHighlightProvinces={onHighlightProvinces}
+        draft={suggestionDraft}
+        onOpenPress={onOpenPress}
+        pressToggleRef={pressToggleRef}
+      />
+    );
+  }
+
+  if (isMultiplayer && sandboxMode) {
+    return (
+      <HypotheticalSidebar
+        {...props}
+        variant={variant}
+        sheetSnap={sheetSnap}
+        isAdjustmentPhase={isAdjustmentPhase}
+        isRetreatPhase={isRetreatPhase}
+        compactOrders={compactOrders}
+        togglingSandbox={togglingSandbox}
       />
     );
   }
@@ -411,6 +424,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         lockBar={lockBar}
         clearAllButton={clearAllButton}
         openingsButton={openingsButton}
+        hypotheticalButton={hypotheticalButton}
         isClearingAll={isClearingAll}
         phaseContext={phaseContext}
         unitList={unitList}
@@ -448,14 +462,11 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
             onToggle={onToggleCollapse}
           />
         )}
-      <SidebarBody>
-        {lockBar}
-        {/* 1. ACTIVE POWER HEADER & TELEMETRY */}
-        <div
-          inert={locked || undefined}
-          className={styles.activePowerBanner}
-          data-testid="active-power-banner"
-        >
+      <MacroLiveBody
+        locked={locked}
+        spectating={Boolean(spectator)}
+        lockBar={lockBar}
+        powerHeader={
           <PowerHeader
             variant="panel"
             activePower={activePower}
@@ -465,32 +476,18 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
             locked={locked}
             clearAllButton={clearAllButton}
             openingsButton={openingsButton}
+            hypotheticalButton={hypotheticalButton}
             isClearingAll={isClearingAll}
           />
-
-          {phaseContext}
-        </div>
-
-        {/* 2. UNIT ORDERS LIST (BUILDS + FIELD UNITS) */}
-        <PanelUnitScroll
-          scrollRef={panelScrollRef}
-          inert={locked || isSurrendered}
-          onBackgroundClick={() => selectedUnitId && onSelectUnit(null)}
-        >
-          {unitList}
-        </PanelUnitScroll>
-
-        {/* 3. STICKY FOOTER: FINALIZE & ADJUDICATE (a spectator has nothing to finalize) */}
-        {!spectator && (
-          <div
-            className={styles.sidebarFooterActions}
-            data-testid="macro-footer-actions"
-            inert={locked || undefined}
-          >
-            {footerActions}
-          </div>
-        )}
-      </SidebarBody>
+        }
+        phaseContext={phaseContext}
+        panelScrollRef={panelScrollRef}
+        isSurrendered={isSurrendered}
+        selectedUnitId={selectedUnitId}
+        onSelectUnit={onSelectUnit}
+        unitList={unitList}
+        footerActions={footerActions}
+      />
     </aside>
   );
 };

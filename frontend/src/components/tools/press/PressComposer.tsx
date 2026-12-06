@@ -38,8 +38,6 @@ export interface PressComposerSuggest {
   incomplete: boolean;
   /** Starts one, or leads back to the map while one is being written. */
   onStart: () => void;
-  /** The draft's orders, drawn above the field. */
-  attachment?: React.ReactNode;
 }
 
 /**
@@ -81,7 +79,6 @@ export const PressComposer: React.FC<PressComposerProps> = ({
         if (canSend) onSend();
       }}
     >
-      {suggest?.active && suggest.attachment}
       <div className={styles.composerRow}>
         <textarea
           className={cx(styles.composerInput, scrollbarStyles.thin)}

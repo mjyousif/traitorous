@@ -1,9 +1,16 @@
-import { Anchor, CheckCircle2, PlusCircle, Swords } from 'lucide-react';
+import {
+  Anchor,
+  CheckCircle2,
+  PlusCircle,
+  RotateCcw,
+  Swords,
+} from 'lucide-react';
 import type React from 'react';
 import type { Order, Power, ProvinceInfo, Unit } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { formatOrderSummary } from '../../utils/orderHelpers';
 import { unitTypeName } from '../../utils/turnFormat';
+import { Button } from '../ui/Button';
 import tabStyles from './OrderTypeTabs.module.css';
 import styles from './UnitMacroCard.module.css';
 
@@ -20,6 +27,8 @@ export interface BuildSlotCardProps {
   onHoverUnit: (unitId: string | null) => void;
   onHighlightProvinces: (provinces: string[]) => void;
   onUpdateOrder: (order: Order) => void;
+  onRemove?: () => void;
+  removeLabel?: string;
 }
 
 export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
@@ -35,6 +44,8 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
   onHoverUnit,
   onHighlightProvinces,
   onUpdateOrder,
+  onRemove,
+  removeLabel,
 }) => {
   const bId = `BUILD_${activePower}_${homeProv}`;
   const isWaived = buildOrder?.order_type === 'WAIVE';
@@ -249,6 +260,20 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
           >
             {buildOrderButtons}
           </div>
+          {onRemove && (
+            <Button
+              variant="ghost"
+              className={styles.unitRemoveBtn}
+              aria-label={removeLabel ?? `Revert ${pInfo?.name || homeProv}`}
+              title="Revert suggestion"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemove();
+              }}
+            >
+              <RotateCcw size={13} />
+            </Button>
+          )}
         </div>
       ) : (
         <>
@@ -273,7 +298,7 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
                 </div>
               </div>
             </div>
-            <div>
+            <div className={styles.unitHeaderRight}>
               {isWaived ? (
                 <span className={cx(styles.unitMiniPill, styles.unconfirmed)}>
                   Waived
@@ -283,6 +308,22 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
                   <CheckCircle2 size={11} /> Build{' '}
                   {unitTypeName(buildOrder?.unit_type ?? 'A')}
                 </span>
+              )}
+              {onRemove && (
+                <Button
+                  variant="ghost"
+                  className={styles.unitRemoveBtn}
+                  aria-label={
+                    removeLabel ?? `Revert ${pInfo?.name || homeProv}`
+                  }
+                  title="Revert suggestion"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemove();
+                  }}
+                >
+                  <RotateCcw size={13} />
+                </Button>
               )}
             </div>
           </div>

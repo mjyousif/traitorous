@@ -18,7 +18,6 @@ function options(dirtyOk: boolean): BoardExitsOptions {
       rememberCurrentGame: vi.fn(),
       clearPreviousGame: vi.fn(),
       handleJoinOrEnterMultiplayerGame: vi.fn(async () => {}),
-      handleEnterSoloSandbox: vi.fn(),
       previousGame: null,
     } as unknown as BoardExitsOptions['seats'],
     confirmIfDirty: vi.fn(async () => dirtyOk),
@@ -56,8 +55,6 @@ describe('useBoardExits', () => {
     const { result } = renderHook(() => useBoardExits(opts));
     await expect(result.current.handleBackToLobby()).resolves.toBe(false);
     expect(opts.setViewMode).not.toHaveBeenCalled();
-    await result.current.guardedEnterSoloSandbox();
-    expect(opts.seats.handleEnterSoloSandbox).not.toHaveBeenCalled();
   });
 
   it('switches games into the seat the player holds', async () => {

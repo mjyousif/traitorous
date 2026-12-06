@@ -21,7 +21,6 @@ export interface TopHeaderProps {
   turn: { season: string; year: number; phase: string };
   winner: Power | null;
   onBackToLobby: () => void;
-  onEnterSoloSandbox: (event?: React.MouseEvent) => void;
   onSaveSandbox?: () => void;
   onResetSandbox?: (event?: React.MouseEvent) => void;
   onDeleteSandbox?: (event?: React.MouseEvent) => void;
@@ -32,7 +31,6 @@ export interface TopHeaderProps {
   matchSummary: MultiplayerGameSummary | null;
   activeGameId?: string;
   myGames?: MultiplayerGameSummary[];
-  onSwitchToSoloSandbox?: () => void;
   onSelectGame?: (game: MultiplayerGameSummary) => void;
   playerPower: Power;
   onOpenDisplaySettings?: () => void;
@@ -63,6 +61,7 @@ export interface TopHeaderProps {
   onReturnToStudio?: () => void;
   /** Live turn clock shown beside the season/year readout while on a board. */
   turnClock?: TopBarTurnClockProps;
+  sandboxMode?: boolean;
 }
 
 /**
@@ -75,7 +74,6 @@ export function TopHeader({
   turn,
   winner,
   onBackToLobby,
-  onEnterSoloSandbox,
   onSaveSandbox,
   onResetSandbox,
   onDeleteSandbox,
@@ -85,7 +83,6 @@ export function TopHeader({
   matchSummary,
   activeGameId,
   myGames,
-  onSwitchToSoloSandbox,
   onSelectGame,
   playerPower,
   onOpenDisplaySettings,
@@ -113,6 +110,7 @@ export function TopHeader({
   playtestReturnMapId,
   onReturnToStudio,
   turnClock,
+  sandboxMode = false,
 }: TopHeaderProps) {
   const inGame = isBoardView(viewMode);
 
@@ -139,6 +137,7 @@ export function TopHeader({
             entries={historyEntries}
             viewIndex={historyViewIndex}
             locked={historyLocked}
+            sandboxMode={sandboxMode}
             onSelect={onSelectHistoryTurn}
             onStep={onStepHistoryTurn}
           />
@@ -193,7 +192,6 @@ export function TopHeader({
             viewMode={viewMode}
             matchSummary={matchSummary}
             playerPower={playerPower}
-            onEnterSoloSandbox={onEnterSoloSandbox}
             onSaveSandbox={onSaveSandbox}
             onResetSandbox={onResetSandbox}
             onDeleteSandbox={onDeleteSandbox}
@@ -222,7 +220,6 @@ export function TopHeader({
           onOpenStats={onOpenStats}
           onOpenProfile={onOpenProfile}
           onOpenDisplaySettings={onOpenDisplaySettings}
-          onSwitchToSoloSandbox={onSwitchToSoloSandbox}
           onSelectGame={onSelectGame}
           onOpenStudio={onOpenStudio}
         />

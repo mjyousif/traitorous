@@ -45,6 +45,8 @@ export interface TurnChronicleProps {
   viewIndex?: number | null;
   /** Locks turn navigation (for example, while an admin mode is active). */
   locked?: boolean;
+  /** Tints the calendar dropdown green while Hypothetical Mode is active. */
+  sandboxMode?: boolean;
   onSelect?: (index: number | null) => void;
   onStep?: (delta: -1 | 1) => void;
 }
@@ -59,6 +61,7 @@ export const TurnChronicle: React.FC<TurnChronicleProps> = ({
   entries = [],
   viewIndex = null,
   locked = false,
+  sandboxMode = false,
   onSelect,
   onStep,
 }) => {
@@ -70,6 +73,8 @@ export const TurnChronicle: React.FC<TurnChronicleProps> = ({
     hasHistory && viewIndex !== null ? (entries[viewIndex] ?? null) : null;
   const viewingPast = viewedEntry !== null;
   const viewingAdmin = viewedEntry?.phase === 'Admin';
+  const isViewingHypothetical =
+    sandboxMode && (!viewingPast || Boolean(viewedEntry?.hypothetical));
 
   const liveLabel = turnLabel(turn);
   const renderTurnContent = (season: string, year: number, phase: string) => (
@@ -99,29 +104,46 @@ export const TurnChronicle: React.FC<TurnChronicleProps> = ({
     });
   }
 
-  const options = useMemo<IconSelectOption<string>[]>(
-    () => [
+  const options = useMemo<IconSelectOption<string>[]>(() => {
+    const reversedEntries = [...entries].reverse();
+    const hasMixedSections =
+      sandboxMode && reversedEntries.some((entry) => !entry.hypothetical);
+    const firstRealPos = hasMixedSections
+      ? reversedEntries.findIndex((entry) => !entry.hypothetical)
+      : -1;
+    return [
       {
         value: LIVE_VALUE,
         label: liveLabel,
         content: renderTurnContent(turn.season, turn.year, turn.phase),
         testId: 'turn-history-option-live',
+        className: sandboxMode ? styles.dropdownOptionHypothetical : undefined,
+        sectionLabel: hasMixedSections ? 'Hypothetical' : undefined,
+        sectionClassName: hasMixedSections
+          ? styles.dropdownSectionHypothetical
+          : undefined,
       },
-      ...[...entries].reverse().map((entry) => ({
+      ...reversedEntries.map((entry, pos) => ({
         value: String(entry.index),
         label: turnLabel(entry),
         content: renderTurnContent(entry.season, entry.year, entry.phase),
         testId: `turn-history-option-${entry.index}`,
+        className: entry.hypothetical
+          ? styles.dropdownOptionHypothetical
+          : undefined,
+        sectionLabel: pos === firstRealPos ? 'Match History' : undefined,
+        sectionClassName:
+          pos === firstRealPos ? styles.dropdownSectionHistory : undefined,
       })),
-    ],
-    [entries, liveLabel, turn.season, turn.year, turn.phase],
-  );
+    ];
+  }, [entries, liveLabel, sandboxMode, turn.season, turn.year, turn.phase]);
 
   return (
     <div
       className={styles.turnChronicleHistory}
       data-testid="turn-history"
       data-viewing-past={viewingPast ? 'true' : undefined}
+      data-hypothetical={isViewingHypothetical ? 'true' : undefined}
       data-turn-dir={turnTransition.dir ?? undefined}
     >
       <div

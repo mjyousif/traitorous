@@ -11,10 +11,6 @@ import type {
   ProvinceInfo,
 } from '../types/diplomacy';
 import { myPowerIn } from '../utils/heroGame';
-import {
-  readStoredSoloSandboxId,
-  writeStoredSoloSandboxId,
-} from '../utils/soloSandboxStorage';
 import { isBoardView, type ViewMode } from '../utils/viewMode';
 import { confirmAndDeleteLocalSandbox } from './seatActionHelpers';
 import type { AuthModalTab } from './useAuthSession';
@@ -72,7 +68,7 @@ export function useSeatActions({
   lockedPower,
   setLockedPower,
   setProvinces,
-  setLoading,
+  setLoading: _setLoading,
   boardRequestSeq,
   applyServerState,
   fetchGamesList,
@@ -124,75 +120,6 @@ export function useSeatActions({
   };
 
   const clearPreviousGame = () => setPreviousGame(null);
-
-  const openSoloSandbox = async (
-    exportSourceGameId?: string,
-    passcode?: string,
-  ) => {
-    rememberCurrentGame();
-    try {
-      setLoading(true);
-      const storedDraftId = readStoredSoloSandboxId();
-      const res = await apiFetch('/games/solo-sandbox', {
-        method: 'POST',
-        query: {
-          resume_game_id: storedDraftId,
-          source_game_id: exportSourceGameId,
-        },
-        passcode,
-      });
-      if (!res.ok) {
-        throw new Error(`Failed to create solo sandbox (${res.status})`);
-      }
-      const data = await res.json();
-      boardRequestSeq.current++;
-      if (data.summary?.is_draft) {
-        writeStoredSoloSandboxId(data.state.game_id);
-      }
-      setActiveGameId(data.state.game_id);
-      setActiveGameSummary(data.summary);
-      applyServerState(data.state);
-      setProvinces(data.provinces);
-      setSelectedUnitId(null);
-      setLockedPower(null);
-      setSandboxGameId?.(null);
-      setSandboxMode(false);
-      setShowSimulationOverlay(false);
-      setViewMode('sandbox');
-      if (exportSourceGameId) {
-        triggerToast('Current game state exported to a new Solo Sandbox.');
-      }
-    } catch (err: any) {
-      console.error(err);
-      triggerToast('Could not launch personal solo sandbox.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleEnterSoloSandbox = async (event?: React.MouseEvent) => {
-    const isExportingBoard = isBoardView(viewMode) && Boolean(activeGameId);
-    if (viewMode === 'multiplayer' && activeGameSummary) {
-      const confirmLeave = await confirm(
-        {
-          title: 'Open in Local Sandbox?',
-          message: `Export the current state of "${activeGameSummary.name}" into your Solo Sandbox (overriding your previous draft sandbox). Your submitted match orders stay safe on the server.`,
-          confirmLabel: 'Export & Switch',
-        },
-        event,
-      );
-      if (!confirmLeave) return;
-    }
-    await openSoloSandbox(
-      isExportingBoard ? (draftGameId ?? activeGameId) : undefined,
-      isExportingBoard ? matchPasscodes?.[activeGameId] : undefined,
-    );
-  };
-
-  /** Opens or resumes the personal Solo Sandbox without exporting/overwriting from the current match. */
-  const handleSwitchToSoloSandbox = async () => {
-    await openSoloSandbox();
-  };
 
   const handleCreateMultiplayerGame = async (
     name: string,
@@ -469,8 +396,6 @@ export function useSeatActions({
     previousGame,
     rememberCurrentGame,
     clearPreviousGame,
-    handleEnterSoloSandbox,
-    handleSwitchToSoloSandbox,
     handleReturnToPreviousGame,
     handleDeleteSandbox,
     handleCreateMultiplayerGame,
