@@ -164,3 +164,4 @@ Comprehensive technical architecture, API references, and guides are organized u
 
 - **License**: Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
 - **Attributions**: Complete game design, cartography, typography, and library notices are documented in [ATTRIBUTION.md](ATTRIBUTION.md).
+- **Third-party notices**: the licences of the bundled Python and npm packages are served by the app at `/third-party-notices/backend.txt` and `/third-party-notices/frontend.txt`, and CI checks them against an allowlist.

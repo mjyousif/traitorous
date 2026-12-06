@@ -9,6 +9,7 @@ This guide covers developer workflows, running the local development environment
 - [Individual Service Workflows](#individual-service-workflows)
 - [Code Quality, Linting & Formatting](#code-quality-linting--formatting)
 - [Running the Automated Test Suite](#running-the-automated-test-suite)
+- [Dependency Licence Check & Third-Party Notices](#dependency-licence-check--third-party-notices)
 - [Comparing Rendered Styles Between Two Builds](#comparing-rendered-styles-between-two-builds)
 - [LLM-Driven E2E Interactive Testing](#llm-driven-e2e-interactive-testing)
 - [Agent Skills (`.agents/skills/`)](#agent-skills-agentsskills)
@@ -299,6 +300,27 @@ npm run build
 
 ---
 
+## Dependency Licence Check & Third-Party Notices
+
+Traitorous is AGPL-3.0, so every dependency that ships with it must carry a licence we may ship. The `Dependency Licences` CI job runs `scripts/check_licenses.py`, which fails on a runtime dependency whose licence is not in the allowlist in [`scripts/license_policy.json`](../../scripts/license_policy.json), or whose licence it cannot read:
+
+- **Python**: the packages `uv export --no-dev` lists for `uv.lock`, read from the installed environment's metadata (`License-Expression`, then a short `License` field, then the licence classifiers). A package only installed on another platform (`uvloop` on Windows, `colorama` on Linux) is reported as skipped.
+- **npm**: the production packages in `frontend/package-lock.json` (those not marked `dev`), read from the lockfile's `license` field. Dev tools never reach the bundle and are not checked.
+
+An SPDX expression passes when it is satisfied by the allowlist: `MIT OR SSPL-1.0` passes, `MIT AND SSPL-1.0` does not. Run it before adding a dependency:
+```bash
+uv run python scripts/check_licenses.py check
+```
+
+When it fails, decide which case it is:
+- **The licence is fine to ship with AGPL-3.0** (a permissive licence, or a GPL-3.0-compatible copyleft one): add its SPDX id to `allowed`.
+- **The metadata is wrong or vague** (an unversioned "BSD License" classifier, a free-text `License` field): read the package's licence file and add an entry under `overrides.python` or `overrides.npm` with the real SPDX id and a `reason`.
+- **The licence is not compatible** (proprietary, SSPL, BUSL, Commons Clause, a non-commercial Creative Commons licence, GPL-2.0-only): don't take the dependency.
+
+The licence texts the permissive licences require travel with what we ship. `npm run build` ends with `frontend/scripts/third-party-notices.mjs`, which writes `dist/third-party-notices/frontend.txt` (every production npm package, its licence and its licence files), and the Docker image adds `static/third-party-notices/backend.txt` (`check_licenses.py notices`, run in the `--no-dev` runtime environment). The server serves both at `/third-party-notices/frontend.txt` and `/third-party-notices/backend.txt`. Map art, fonts and portraits are credited in [ATTRIBUTION.md](../../ATTRIBUTION.md).
+
+---
+
 ## Comparing Rendered Styles Between Two Builds
 
 `scripts/compare_styles.mjs` compares every element's box, scroll size, computed style and active `::before`/`::after`, plus forced `:hover`, `:active`, `:focus` and `:focus-visible`, between two built `frontend/dist` folders (for example `main` and your branch) at 1440x900 (mouse) and 390x844 (touch and mouse). Use it to prove a stylesheet refactor shows no visible change.
@@ -436,6 +458,7 @@ The `main` branch is protected with automated quality gates and configuration-as
 - **Required Status Checks**: Continuous integration checks must pass prior to merge:
   - `Backend Tests (Pytest)`
   - `Frontend Tests & Build Check`
+  - `Dependency Licences`
 - **Squash and Merge Enforced**: All PRs are squash-merged into clean, single-commit summaries using the PR title and description body. Merge commits and rebase merges are disabled.
 - **Automatic Branch Cleanup**: Head branches are automatically deleted upon PR merge (`delete_branch_on_merge: true`).
 

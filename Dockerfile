@@ -44,6 +44,11 @@ COPY maps/ ./maps
 # Copy compiled frontend static assets to ./static
 COPY --from=frontend-builder /app/frontend/dist ./static
 
+# The licences of the Python packages installed above, served next to the frontend's own
+# (/third-party-notices/backend.txt and frontend.txt, the latter written by `npm run build`).
+COPY scripts/check_licenses.py scripts/license_policy.json /tmp/licenses/
+RUN python /tmp/licenses/check_licenses.py notices --out ./static/third-party-notices/backend.txt     && rm -rf /tmp/licenses
+
 EXPOSE 8080
 
 CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT}"]

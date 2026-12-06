@@ -5,7 +5,7 @@ description: Use when committing, pushing, opening or updating a pull request fo
 
 # Open a PR
 
-`main` is protected: PRs only, 1 approval (dismissed by every new push), CI `Backend Tests (Pytest)` and `Frontend Tests & Build Check`, squash merge. The PR title and body become the commit on `main`, so write them well.
+`main` is protected: PRs only, 1 approval (dismissed by every new push), CI `Backend Tests (Pytest)`, `Frontend Tests & Build Check` and `Dependency Licences`, squash merge. The PR title and body become the commit on `main`, so write them well.
 
 ## Before pushing
 

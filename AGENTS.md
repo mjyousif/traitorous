@@ -457,7 +457,7 @@ Working rules for agents:
 ### 8. Pull Request & Branch Protection Governance
 - **Branch Protection on `main`**: Direct pushes to `main` are prohibited. All modifications must be submitted via pull request.
 - **Mandatory Review**: PRs require at least 1 approving code review before merging (`required_approving_review_count: 1`). Pushing new commits automatically dismisses previous reviews.
-- **CI Quality Gates**: PRs must pass `Backend Tests (Pytest)` and `Frontend Tests & Build Check` before they are eligible for merge.
+- **CI Quality Gates**: PRs must pass `Backend Tests (Pytest)`, `Frontend Tests & Build Check` and `Dependency Licences` before they are eligible for merge. A new runtime dependency must carry a licence on the allowlist in `scripts/license_policy.json` (run `uv run python scripts/check_licenses.py check`; see [Dependency Licence Check](docs/guides/development.md#dependency-licence-check--third-party-notices)).
 - **Squash & Merge & Auto-Delete**: Branches are squash-merged into `main` using PR titles and descriptions, and head branches are automatically deleted upon merge (`delete_branch_on_merge: true`).
 - **Mandatory After-Screenshots**: Every PR that changes user-visible behavior, tactical diagnostics, map rendering, layout, or modals must include after-screenshots (from `artifacts/e2e/<scenario>/` or targeted captures) in the PR description or task summary.
 - **PR Creation & Body Formatting Invariant (No Inline `--body`)**:
