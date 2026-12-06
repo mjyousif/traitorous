@@ -13,7 +13,8 @@ Each player picks how the app around the map looks: **Default** (today's dark sl
 
 ## User-facing behavior
 
-- The choice is **Theme** in Display Settings (Interface tab), with sample buttons drawn in each theme. It works the same on desktop and on a phone.
+- The choice is **Theme**, at the top of the Board Appearance tab of Display Settings, with sample buttons drawn in each theme. It works the same on desktop and on a phone.
+- The theme also picks how the map is drawn: the 1901 theme draws Europe in its Lamplit look, and Default and Frutiger Aero draw it in Classic (see [Map Looks](map-looks.md)).
 - It is saved like every other display preference: on the device at once, then to the account (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
 - A theme restyles the top bar, the sidebars and order panel, the map's zoom bar and floating controls, buttons, tabs, cards, fields, badges, dialogs, press and the toast. The map itself keeps the map pack's colours.
 - **1901** goes furthest: brass-plate, leather and sealing-wax buttons, letterpress order tabs, rubber-stamp status badges, dialogs as cream letters in sepia ink, and press messages and the toast as typewritten telegrams.

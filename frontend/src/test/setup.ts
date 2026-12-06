@@ -11,7 +11,7 @@ import { loadMapPackFromDisk } from './loadMapPackFromDisk';
 // Hydrate the active map pack synchronously from `maps/europe_1901/` for all unit/component tests,
 // in its Classic look (the pack's own art and style), so a change to the default look never
 // changes what the tests draw. A test of a look loads it itself.
-setLoadedMapPack(loadMapPackFromDisk('europe_1901', 'classic'));
+setLoadedMapPack(loadMapPackFromDisk('europe_1901', 'default'));
 
 // Vitest globals are off, so Testing Library can't register its own cleanup.
 afterEach(() => {

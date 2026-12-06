@@ -117,12 +117,10 @@ describe('DisplaySettingsModal', () => {
       cameraPosition: 'top-left',
     });
 
-    // The theme list has a Default too, so pick the standings one by its description.
     await userEvent.click(screen.getByRole('radio', { name: /canonical/i }));
     expect(props.onChange).toHaveBeenCalledWith({ standingsSort: 'default' });
-
-    await userEvent.click(screen.getByTestId('display-theme-1901'));
-    expect(props.onChange).toHaveBeenCalledWith({ theme: '1901' });
+    // The theme draws the map too, so it sits under Board Appearance
+    expect(screen.queryByTestId('display-theme-1901')).not.toBeInTheDocument();
 
     await userEvent.click(
       screen.getByRole('checkbox', { name: /Sound effects/i }),
@@ -181,12 +179,15 @@ describe('DisplaySettingsModal', () => {
     expect(props.onChange).toHaveBeenCalledWith({ orderButtons: 'letters' });
   });
 
-  it('updates Board Appearance preferences (piece style dropdown, unit marks dropdown, territory names)', async () => {
+  it('updates Board Appearance preferences (theme, piece style dropdown, unit marks dropdown, territory names)', async () => {
     const { props } = renderModal();
 
     await userEvent.click(
       screen.getByRole('tab', { name: 'Board Appearance' }),
     );
+
+    await userEvent.click(screen.getByTestId('display-theme-1901'));
+    expect(props.onChange).toHaveBeenCalledWith({ theme: '1901' });
 
     await userEvent.click(screen.getByTestId('display-piece-style-select'));
     await userEvent.click(screen.getByTestId('display-piece-style-classic'));

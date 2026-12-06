@@ -6,17 +6,21 @@ import type {
 } from '../types/mapPack';
 
 /**
- * The look a player sees on a map: the one they picked if the map has it, else the map's
- * default look, else null (the pack's own art and style). The backend's `find_skin` agrees.
+ * The look a map is drawn in for an interface theme: the look that names the theme, else the
+ * map's default look, else null (the pack's own art and style). The backend's `find_skin`
+ * agrees.
  */
 export function resolveSkin(
   manifest: MapManifest,
-  requested: string | null | undefined,
+  theme: string | null | undefined,
 ): MapSkin | null {
   const skins = manifest.skins ?? [];
-  const byId = (id: string | null | undefined) =>
-    id ? (skins.find((skin) => skin.id === id) ?? null) : null;
-  return byId(requested) ?? byId(manifest.defaultSkin);
+  const forTheme = theme
+    ? skins.find((skin) => skin.themes?.includes(theme))
+    : undefined;
+  return (
+    forTheme ?? skins.find((skin) => skin.id === manifest.defaultSkin) ?? null
+  );
 }
 
 /** The pack's art with each slot the look sets replaced; a slot it leaves out keeps the pack's. */

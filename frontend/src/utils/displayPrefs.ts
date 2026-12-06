@@ -7,8 +7,6 @@
  * `sanitizeDisplayPrefs` before it reaches the map.
  */
 
-import { type MapLookChoices, sanitizeMapLooks } from './mapLookPrefs';
-
 export const PIECE_STYLES = [
   'classic',
   'seated',
@@ -84,8 +82,6 @@ export interface DisplayPrefs {
   soundEvents: SoundEventPrefs;
   /** Play sounds always, or only while the tab is in the background. */
   soundWhen: SoundWhen;
-  /** The look picked for each map, by map id; a map left out shows its default look. */
-  mapLooks: MapLookChoices;
 }
 
 /** What a player sees until they choose. Star seat clears the most names without any action. */
@@ -108,7 +104,6 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
     admin: true,
   },
   soundWhen: 'always',
-  mapLooks: {},
 };
 
 export const THEME_LABELS: Record<
@@ -373,7 +368,6 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     soundWhen: isSoundWhen(candidate.soundWhen)
       ? candidate.soundWhen
       : DEFAULT_DISPLAY_PREFS.soundWhen,
-    mapLooks: sanitizeMapLooks(candidate.mapLooks),
   };
 }
 

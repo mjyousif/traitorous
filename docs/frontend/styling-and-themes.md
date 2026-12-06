@@ -75,7 +75,7 @@ The map's styles are split by owner, so no module names another module's hashed 
 
 ## Theme Packages
 
-A player picks a theme in Display Settings (Interface tab). The choice is `DisplayPrefs.theme`, and `useDisplayPrefs` writes it on `<html>` as `data-theme`, so portalled modals and toasts follow it. Themes cover the app around the map (#560). A theme reaches the app two ways: through the palette tokens in `tokens.css`, which every stylesheet reads, and through the component tokens of shared components. The palette alone only half-restyles a screen, because feature stylesheets still mix the tokens into their own looks. So the redesign moves everything with a visual identity onto shared components, one kind at a time (buttons first, then panels, fields, menus and badges), with the Default theme left pixel-identical at each step.
+A player picks a theme in Display Settings (Board Appearance tab, since it also picks the map's look; see [Map Looks](../features/map-looks.md)). The choice is `DisplayPrefs.theme`, and `useDisplayPrefs` writes it on `<html>` as `data-theme`, so portalled modals and toasts follow it. Themes cover the app around the map (#560). A theme reaches the app two ways: through the palette tokens in `tokens.css`, which every stylesheet reads, and through the component tokens of shared components. The palette alone only half-restyles a screen, because feature stylesheets still mix the tokens into their own looks. So the redesign moves everything with a visual identity onto shared components, one kind at a time (buttons first, then panels, fields, menus and badges), with the Default theme left pixel-identical at each step.
 
 ```mermaid
 flowchart LR

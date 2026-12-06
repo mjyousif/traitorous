@@ -55,6 +55,8 @@ export interface MapSkinStylePatch {
 export interface MapSkin {
   id: string;
   name: string;
+  /** Interface themes (`DisplayPrefs.theme`) that draw the map in this look. */
+  themes?: string[];
   art?: MapArtLayers;
   style?: MapSkinStylePatch;
 }
