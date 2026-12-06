@@ -110,6 +110,11 @@ export function useDisplayPrefs(user: AuthUser | null): UseDisplayPrefsResult {
     setMapLookChoices(prefs.mapLooks);
   }, [prefs.mapLooks]);
 
+  // The theme sits on <html> so portalled modals, toasts and the loading screen follow it.
+  useEffect(() => {
+    document.documentElement.dataset.theme = prefs.theme;
+  }, [prefs.theme]);
+
   const updatePrefs = useCallback(
     (change: Partial<DisplayPrefs>) => {
       editsRef.current += 1;

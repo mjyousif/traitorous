@@ -5,7 +5,7 @@
     display: grid;
     /* The map column is as wide as the map itself, so the board is never letterboxed. */
     grid-template-columns: minmax(0, 640px) minmax(300px, 1fr);
-    background: #1a1f29;
+    background: var(--legacy-bg-1a1f29);
     border: 1px solid var(--gold-primary);
     border-radius: 14px;
     /* The ⋯ menu opens upward inside the panel, so nothing needs to escape the card. */
@@ -16,7 +16,7 @@
     position: relative;
     aspect-ratio: 1524 / 1357;
     width: 100%;
-    background: #b9c3b4;
+    background: var(--legacy-bg-b9c3b4);
   }
 
   .no-board {
@@ -27,7 +27,7 @@
     margin: 0;
     padding: 6px 12px;
     border-radius: var(--radius-pill);
-    background: rgba(20, 23, 28, 0.82);
+    background: color-mix(in srgb, var(--surface-page) 82%, transparent);
     color: var(--text-primary);
     font-size: 0.78rem;
     white-space: nowrap;
@@ -39,7 +39,7 @@
     justify-content: center;
     gap: 10px;
     padding: 28px 30px;
-    border-left: 1px solid #313846;
+    border-left: 1px solid var(--legacy-border-313846);
   }
 
   .name {
@@ -51,7 +51,7 @@
     font-family: var(--font-display);
     font-size: 1.5rem;
     font-weight: 700;
-    color: #f7ebd2;
+    color: var(--legacy-ink-f7ebd2);
     line-height: 1.25;
   }
 
@@ -61,7 +61,7 @@
     gap: 4px;
     padding: 2px 8px;
     border-radius: var(--radius-pill);
-    border: 1px solid #e5b964;
+    border: 1px solid var(--gold-light);
     color: var(--gold-text);
     font-family: inherit;
     font-size: 0.7rem;
@@ -93,7 +93,7 @@
 
   button.enter:hover {
     border-color: var(--gold-text);
-    box-shadow: 0 0 14px rgba(229, 185, 100, 0.3);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--gold-light) 30%, transparent);
   }
 }
 
@@ -110,7 +110,7 @@
   :global([data-layout="compact"]) .panel {
     padding: 16px 14px;
     border-left: none;
-    border-top: 1px solid #313846;
+    border-top: 1px solid var(--legacy-border-313846);
   }
 
   :global([data-layout="compact"]) .name {
@@ -124,6 +124,6 @@
   /* The wide hover state, restated so the phone rule above does not drop it. */
   :global([data-layout="compact"]) button.enter:hover {
     border-color: var(--gold-text);
-    box-shadow: 0 0 14px rgba(229, 185, 100, 0.3);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--gold-light) 30%, transparent);
   }
 }

@@ -3,7 +3,7 @@
   .card {
     position: relative;
     max-width: 440px;
-    border-radius: var(--radius-xl);
+    border-radius: calc(var(--modal-radius) - 2px);
     box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
   }
 

@@ -21,6 +21,7 @@ const ALICE: AuthUser = {
   displayName: 'Alice',
 };
 const FLAGS: DisplayPrefs = {
+  theme: 'default',
   pieceStyle: 'flags',
   unitMark: 'nato',
   uiSpacing: 'normal',
@@ -34,6 +35,7 @@ const FLAGS: DisplayPrefs = {
   mapLooks: {},
 };
 const SEATED: DisplayPrefs = {
+  theme: 'default',
   pieceStyle: 'seated',
   unitMark: 'letters',
   uiSpacing: 'normal',
@@ -77,6 +79,13 @@ describe('useDisplayPrefs for a guest', () => {
     expect(result.current.saveState).toBe('device');
   });
 
+  it('writes the theme on <html> so portalled modals follow it', () => {
+    const { result } = renderHook(() => useDisplayPrefs(null));
+    expect(document.documentElement.dataset.theme).toBe('default');
+    act(() => result.current.updatePrefs({ theme: '1901' }));
+    expect(document.documentElement.dataset.theme).toBe('1901');
+  });
+
   it("starts on this device's saved choice", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
     const { result } = renderHook(() => useDisplayPrefs(null));
@@ -90,6 +99,7 @@ describe('useDisplayPrefs for a guest', () => {
     );
     const { result } = renderHook(() => useDisplayPrefs(null));
     expect(result.current.prefs).toEqual({
+      theme: DEFAULT_DISPLAY_PREFS.theme,
       pieceStyle: DEFAULT_DISPLAY_PREFS.pieceStyle,
       unitMark: 'nato',
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,

@@ -1,8 +1,11 @@
-/* App-wide design tokens: custom properties on :root, and the ones that only the phone layout
-   changes under [data-layout='compact']. Palette, fonts, z-index and layout-level sizes belong
+/* App-wide design tokens: custom properties on :root (the Default theme's palette, which a theme
+   package in theme-*.css overrides under [data-theme='<id>'] — the selector also matches
+   [data-theme='default'], so a Default preview inside another theme gets it back), and the ones
+   that only the phone layout changes under [data-layout='compact']. Palette, fonts, z-index and layout-level sizes belong
    here. A variable only one feature uses stays in that feature's own stylesheet. */
 
-:root {
+:root,
+[data-theme="default"] {
   /* The wide layout's two sidebars share one width, and both shrink to the same rail. They float
      over the map, so the workspace turns their widths into --map-inset-left/right for the map's
      overlays (`GameWorkspace.module.css`). */
@@ -26,8 +29,13 @@
   --text-muted: #94a3b8;
   --text-subtle: #8b99ad;
   --text-dim: #64748b;
+  --text-parchment: #f5e6c8;
 
   /* Surfaces & Borders */
+  --surface-hover: #2d3646;
+  --surface-active: #303847;
+  --border-subtle: #28303e;
+  --border-mid: #3c4454;
   --surface-page: #14171c;
   --surface-panel: #141820;
   --surface-deep: #131720;
@@ -44,8 +52,12 @@
   --gold-text: #fde68a;
   --gold-primary: #c8963e;
   --gold-dark: #9b6c1b;
-  --gold-gradient: linear-gradient(135deg, #c8963e 0%, #9b6c1b 100%);
-  --gold-tint: rgba(200, 150, 62, 0.18);
+  --gold-bright: #d4a349;
+  --gold-warm: #e0b25b;
+  --gold-light: #e5b964;
+  --gold-soft: #fcd34d;
+  --gold-metal: #d4af37;
+  --gold-deep: #785322;
 
   /* Semantic Status */
   --amber-text: #fbbf24;
@@ -53,19 +65,38 @@
   --amber-hover: #d97706;
   --amber-deep: #b45309;
   --amber-tint: rgba(245, 158, 11, 0.2);
+  --amber-darkest: #92400e;
+  --yellow-primary: #eab308;
 
   --danger-text-soft: #fecaca;
   --danger-text: #fca5a5;
   --danger-light: #f87171;
+  --danger-muted: #e05252;
   --danger-primary: #ef4444;
   --danger-strong: #dc2626;
+  --danger-dark: #b91c1c;
+  --danger-deep: #991b1b;
+  --danger-darkest: #7f1d1d;
   --danger-tint: rgba(239, 68, 68, 0.16);
 
+  --success-soft: #a7f3d0;
   --success-text: #6ee7b7;
   --success-primary: #34d399;
+  --success-strong: #10b981;
+  --success-green: #16a34a;
   --success-tint: rgba(16, 185, 129, 0.15);
 
+  --info-pale: #bfdbfe;
+  --info-text: #93c5fd;
+  --info-primary: #60a5fa;
   --info-sky: #38bdf8;
+  --info-sky-strong: #0ea5e9;
+  --info-blue: #3b82f6;
+  --info-blue-strong: #2563eb;
+  --info-strong: #0284c7;
+
+  --violet-text: #c4b5fd;
+  --violet-primary: #a78bfa;
 
   /* Z-index Layering */
   --z-map-timer: 10;
@@ -98,4 +129,17 @@
 
   --scrim-dark: rgba(0, 0, 0, 0.65);
   --shadow-popover: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+/* Tokens built from the palette. They are declared on every theme scope, so they are worked out
+   again from that scope's palette (a theme preview inside another theme included); a theme sets
+   only the base tokens. */
+:root,
+[data-theme] {
+  --gold-gradient: linear-gradient(
+    135deg,
+    var(--gold-primary) 0%,
+    var(--gold-dark) 100%
+  );
+  --gold-tint: color-mix(in srgb, var(--gold-primary) 18%, transparent);
 }

@@ -15,7 +15,7 @@
     padding: 0;
     border-radius: 7px;
     background: var(--surface-raised);
-    border: 1px solid #3f4859;
+    border: 1px solid var(--legacy-border-3f4859);
     color: var(--text-primary);
     font-family: inherit;
     cursor: pointer;
@@ -24,8 +24,8 @@
 
   .trigger:hover,
   .trigger[data-open="true"] {
-    background: #313949;
-    border-color: #e0b25b;
+    background: var(--legacy-bg-313949);
+    border-color: var(--gold-warm);
     color: var(--color-white);
   }
 
@@ -39,8 +39,8 @@
     overflow-y: auto;
     padding: 14px;
     border-radius: var(--radius-lg);
-    background: #1a1f28;
-    border: 1px solid #3f4859;
+    background: var(--legacy-bg-1a1f28);
+    border: 1px solid var(--legacy-border-3f4859);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
     color: var(--text-primary);
     transform-origin: top right;
@@ -97,7 +97,7 @@
   .divider {
     height: 1px;
     margin: 10px 0;
-    background: #2c3342;
+    background: var(--legacy-bg-2c3342);
   }
 
   .menu-list {
@@ -126,7 +126,7 @@
 
   .menu-item:hover {
     background: var(--surface-raised);
-    border-color: #353d4e;
+    border-color: var(--legacy-border-353d4e);
     color: var(--color-white);
   }
 

@@ -18,6 +18,9 @@ body,
   overflow: hidden;
   font-family: var(--font-sans);
   background-color: var(--surface-page);
+  /* A theme may lay a picture over the page colour (a sky, a paper grain). */
+  background-image: var(--page-backdrop, none);
+  background-attachment: fixed;
   color: var(--text-ivory);
   -webkit-font-smoothing: antialiased;
 }

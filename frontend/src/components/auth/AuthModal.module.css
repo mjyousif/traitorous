@@ -3,11 +3,11 @@
     max-width: 440px;
     max-height: 90vh;
     overflow-y: auto;
-    background: #1b202b;
-    border: 1px solid #434d63;
-    border-radius: 14px;
+    background: var(--legacy-bg-1b202b);
+    border: 1px solid var(--legacy-border-434d63);
+    border-radius: var(--modal-radius);
     padding: 24px;
-    color: #f3efe6;
+    color: var(--legacy-ink-f3efe6);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     /* @keyframes live in styles/base.css, so global() keeps their name. */
     /* biome-ignore lint/correctness/noUnknownFunction: global() is CSS Modules syntax */
@@ -31,18 +31,18 @@
     font-family: var(--font-display);
     font-size: 1.15rem;
     margin: 0;
-    color: #f7ebd2;
+    color: var(--legacy-ink-f7ebd2);
   }
 
   .auth-shield-icon {
-    color: #d4a349;
+    color: var(--gold-bright);
   }
 
   .auth-reason-banner {
     padding: 10px 12px;
     border-radius: var(--radius-md);
-    background: rgba(200, 150, 62, 0.15);
-    border: 1px solid rgba(200, 150, 62, 0.45);
+    background: color-mix(in srgb, var(--gold-primary) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gold-primary) 45%, transparent);
     color: var(--gold-text);
     font-size: 0.78rem;
     line-height: 1.45;
@@ -62,9 +62,9 @@
   }
 
   .status-pill[data-source="local"] {
-    background: rgba(59, 130, 246, 0.14);
-    color: #93c5fd;
-    border: 1px solid rgba(59, 130, 246, 0.35);
+    background: color-mix(in srgb, var(--info-blue) 14%, transparent);
+    color: var(--info-text);
+    border: 1px solid color-mix(in srgb, var(--info-blue) 35%, transparent);
   }
 
   button.passkey-btn {
@@ -113,9 +113,9 @@
   .auth-info-box {
     padding: 8px 11px;
     border-radius: 7px;
-    background: rgba(16, 185, 129, 0.16);
-    border: 1px solid #10b981;
-    color: #a7f3d0;
+    background: color-mix(in srgb, var(--success-strong) 16%, transparent);
+    border: 1px solid var(--success-strong);
+    color: var(--success-soft);
     font-size: 0.76rem;
   }
 
@@ -126,12 +126,12 @@
   .auth-footer-note {
     margin-top: 16px;
     padding-top: 12px;
-    border-top: 1px solid #2e3545;
+    border-top: 1px solid var(--legacy-border-2e3545);
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-size: 0.75rem;
-    color: #9ca3af;
+    color: var(--legacy-ink-9ca3af);
   }
 
   .auth-guest-link {

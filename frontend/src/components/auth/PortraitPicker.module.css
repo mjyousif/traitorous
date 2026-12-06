@@ -139,7 +139,7 @@
     height: 22px;
     border-radius: var(--radius-pill);
     background: var(--gold-primary);
-    color: #14171c;
+    color: var(--surface-page);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -174,10 +174,10 @@
   .error {
     padding: 8px 12px;
     border-radius: var(--radius-md);
-    background: rgba(239, 68, 68, 0.12);
-    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: color-mix(in srgb, var(--danger-primary) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--danger-primary) 35%, transparent);
     font-size: 0.82rem;
-    color: #fca5a5;
+    color: var(--danger-text);
   }
 
   .footer-credits {
@@ -185,7 +185,8 @@
     flex-direction: column;
     gap: 4px;
     padding-top: 8px;
-    border-top: 1px solid rgba(51, 65, 85, 0.6);
+    border-top: 1px solid
+      color-mix(in srgb, var(--border-slate) 60%, transparent);
   }
 
   .selected-attribution,

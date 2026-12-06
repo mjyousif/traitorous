@@ -3,7 +3,7 @@
     max-width: 560px;
     background: var(--surface-card-alt);
     border: 2px solid var(--danger-primary);
-    border-radius: 14px;
+    border-radius: var(--modal-radius);
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
     overflow: hidden;
     display: flex;
@@ -18,10 +18,10 @@
     padding: 18px 22px;
     background: linear-gradient(
       180deg,
-      rgba(239, 68, 68, 0.18) 0%,
-      rgba(28, 33, 43, 0) 100%
+      color-mix(in srgb, var(--danger-primary) 18%, transparent) 0%,
+      color-mix(in srgb, var(--surface-card-alt) 0%, transparent) 100%
     );
-    border-bottom: 1px solid #333b4d;
+    border-bottom: 1px solid var(--legacy-border-333b4d);
   }
 
   .surrender-header-title-group {
@@ -41,7 +41,7 @@
   }
 
   .surrender-hazard-badge[data-variant="flag"] {
-    background: rgba(239, 68, 68, 0.2);
+    background: color-mix(in srgb, var(--danger-primary) 20%, transparent);
     border: 1px solid var(--danger-primary);
     color: var(--danger-light);
   }
@@ -113,7 +113,7 @@
     gap: 12px;
     align-items: flex-start;
     padding: 10px 14px;
-    background: rgba(15, 23, 42, 0.5);
+    background: var(--legacy-bg-0f172a-a50);
     border: 1px solid var(--border-slate);
     border-radius: var(--radius-md);
   }
@@ -145,7 +145,7 @@
     gap: 12px;
     padding: 15px 22px;
     background: var(--surface-subtle);
-    border-top: 1px solid #2d3545;
+    border-top: 1px solid var(--legacy-border-2d3545);
   }
 
   .surrender-btn-group {

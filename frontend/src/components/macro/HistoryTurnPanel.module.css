@@ -25,7 +25,7 @@
   .history-section-divided {
     padding-top: 10px;
     margin-top: 2px;
-    border-top: 1px solid #2b3342;
+    border-top: 1px solid var(--legacy-border-2b3342);
   }
 
   .history-section-header-row {
@@ -46,8 +46,8 @@
 
   .history-power-group {
     flex-shrink: 0;
-    background: #1c212c;
-    border: 1px solid #2b3342;
+    background: var(--legacy-bg-1c212c);
+    border: 1px solid var(--legacy-border-2b3342);
     border-left: 3px solid var(--group-color, var(--border-slate));
     border-radius: var(--radius-md);
     overflow: hidden;
@@ -57,8 +57,9 @@
     display: flex;
     align-items: center;
     padding: 7px 10px;
-    background: rgba(15, 23, 42, 0.35);
-    border-bottom: 1px solid rgba(51, 65, 85, 0.45);
+    background: var(--legacy-bg-0f172a-a35);
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--border-slate) 45%, transparent);
   }
 
   .history-power-title {
@@ -81,7 +82,8 @@
     font: inherit;
     background: transparent;
     border: none;
-    border-bottom: 1px solid rgba(51, 65, 85, 0.35);
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--border-slate) 35%, transparent);
     padding: 7px 10px;
     display: flex;
     flex-direction: column;
@@ -95,12 +97,12 @@
   }
 
   .history-entry-row:hover {
-    background: rgba(250, 204, 21, 0.08);
+    background: var(--legacy-bg-facc15-a8);
   }
 
   .history-entry-row[data-selected="true"] {
-    background: rgba(250, 204, 21, 0.14);
-    box-shadow: inset 2px 0 0 #facc15;
+    background: var(--legacy-bg-facc15-a14);
+    box-shadow: inset 2px 0 0 var(--legacy-fx-facc15);
   }
 
   .history-entry-row:focus-visible {
@@ -154,13 +156,13 @@
   }
 
   .history-outcome-pill[data-tone="neutral"] {
-    background: rgba(148, 163, 184, 0.14);
+    background: color-mix(in srgb, var(--text-muted) 14%, transparent);
     color: var(--text-muted);
   }
 
   .history-outcome-pill[data-tone="admin"] {
-    background: rgba(239, 68, 68, 0.2);
-    color: #fca5a5;
+    background: color-mix(in srgb, var(--danger-primary) 20%, transparent);
+    color: var(--danger-text);
   }
 
   .history-entry-detail {
@@ -181,7 +183,8 @@
     font: inherit;
     background: transparent;
     border: none;
-    border-bottom: 1px solid rgba(51, 65, 85, 0.35);
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--border-slate) 35%, transparent);
     padding: 7px 10px;
     display: flex;
     align-items: center;
@@ -197,12 +200,12 @@
   }
 
   .history-ownership-row:hover {
-    background: rgba(250, 204, 21, 0.08);
+    background: var(--legacy-bg-facc15-a8);
   }
 
   .history-ownership-row[data-selected="true"] {
-    background: rgba(250, 204, 21, 0.14);
-    box-shadow: inset 2px 0 0 #facc15;
+    background: var(--legacy-bg-facc15-a14);
+    box-shadow: inset 2px 0 0 var(--legacy-fx-facc15);
   }
 
   .history-ownership-prov {
@@ -301,7 +304,7 @@
     padding: 16px 14px;
     border-radius: var(--radius-md);
     border: 1px dashed var(--border-slate);
-    background: rgba(28, 34, 44, 0.65);
+    background: color-mix(in srgb, var(--surface-card) 65%, transparent);
     text-align: center;
     display: flex;
     flex-direction: column;

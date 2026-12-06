@@ -4,7 +4,7 @@
     font-family: var(--font-display);
     font-size: 0.9rem;
     font-weight: 700;
-    color: #f8e7c0;
+    color: var(--legacy-ink-f8e7c0);
   }
 
   .display-settings-note {
@@ -35,7 +35,7 @@
     margin: 4px 0 0;
     padding: 0 0 0 14px;
     border: none;
-    border-left: 2px solid #353b47;
+    border-left: 2px solid var(--legacy-border-353b47);
     min-width: 0;
   }
 
@@ -70,8 +70,8 @@
     gap: 10px;
     padding: 6px;
     border-radius: var(--radius-md);
-    background: #232935;
-    border: 1px solid #353b47;
+    background: var(--legacy-bg-232935);
+    border: 1px solid var(--legacy-border-353b47);
     transition:
       border-color 0.15s ease,
       background 0.15s ease;
@@ -85,16 +85,16 @@
   }
 
   .display-option:hover .display-option-card {
-    background: #2a3140;
+    background: var(--legacy-bg-2a3140);
   }
 
   .display-option input:checked + .display-option-card {
-    border-color: #e0b25b;
-    background: #2f2c24;
+    border-color: var(--gold-warm);
+    background: var(--legacy-bg-2f2c24);
   }
 
   .display-option input:focus-visible + .display-option-card {
-    outline: 2px solid #e0b25b;
+    outline: 2px solid var(--gold-warm);
     outline-offset: 1px;
   }
 
@@ -114,12 +114,12 @@
     width: 36px;
     height: 36px;
     border-radius: var(--radius-sm);
-    background: #1b2029;
+    background: var(--legacy-bg-1b2029);
     color: var(--text-secondary);
   }
 
   .display-option input:checked + .display-option-card .display-option-icon {
-    color: #e0b25b;
+    color: var(--gold-warm);
   }
 
   .display-option-card[data-stacked="true"] .display-option-preview {
@@ -149,7 +149,7 @@
   .display-settings-status {
     margin: 0;
     font-size: 0.72rem;
-    color: #a7f3d0;
+    color: var(--success-soft);
   }
 
   .category-pane {
@@ -215,7 +215,7 @@
     width: 22px;
     height: 22px;
     border-radius: var(--radius-xs);
-    background: #1b2029;
+    background: var(--legacy-bg-1b2029);
     color: var(--text-secondary);
   }
 
@@ -246,8 +246,17 @@
     width: 15px;
     height: 15px;
     flex: none;
-    accent-color: #e0b25b;
+    accent-color: var(--gold-warm);
     cursor: pointer;
+  }
+
+  /* A theme option's sample buttons, drawn inside that theme's own data-theme scope. */
+  .theme-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 7px;
+    pointer-events: none;
   }
 }
 

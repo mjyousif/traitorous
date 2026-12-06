@@ -13,8 +13,8 @@
     height: 32px;
     padding: 0 10px;
     border-radius: 7px;
-    background: var(--surface-raised);
-    border: 1px solid #3f4859;
+    background: var(--topbar-button-bg);
+    border: 1px solid var(--topbar-button-border);
     color: var(--text-muted);
     font-family: inherit;
     font-size: 0.76rem;
@@ -26,20 +26,20 @@
 
   .trigger:hover,
   .trigger[data-open="true"] {
-    background: #313949;
-    border-color: #e0b25b;
-    color: var(--color-white);
+    background: var(--topbar-button-hover-bg);
+    border-color: var(--gold-warm);
+    color: var(--topbar-button-hover-ink);
   }
 
   .trigger[data-running="true"] {
-    border-color: #785322;
-    background: rgba(31, 18, 12, 0.94);
-    color: #f5e6c8;
+    border-color: var(--gold-deep);
+    background: var(--legacy-bg-1f120c-a94);
+    color: var(--text-parchment);
   }
 
   .trigger[data-running="true"]:hover,
   .trigger[data-running="true"][data-open="true"] {
-    border-color: #d4a349;
+    border-color: var(--gold-bright);
     color: var(--color-white);
   }
 
@@ -56,7 +56,7 @@
 
   .trigger[data-needs-ready="true"]:hover {
     border-color: var(--gold-text);
-    background: rgba(200, 150, 62, 0.28);
+    background: color-mix(in srgb, var(--gold-primary) 28%, transparent);
     color: var(--color-white);
   }
 
@@ -69,7 +69,7 @@
   .trigger[data-ready="true"]:hover,
   .trigger[data-ready="true"][data-open="true"] {
     border-color: var(--success-text);
-    background: rgba(16, 185, 129, 0.25);
+    background: color-mix(in srgb, var(--success-strong) 25%, transparent);
     color: var(--color-white);
   }
 

@@ -5,7 +5,7 @@
     z-index: var(--z-mobile-sheet);
     display: flex;
     flex-direction: column;
-    background: #141820;
+    background: var(--surface-panel);
     transform: translateY(100%);
     visibility: hidden;
     pointer-events: none;

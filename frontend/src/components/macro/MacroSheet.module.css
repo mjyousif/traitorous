@@ -49,8 +49,8 @@
     min-height: 40px;
     padding: 0 12px;
     border-radius: var(--radius-md);
-    border: 1px solid #3a475c;
-    background: #232a37;
+    border: 1px solid var(--legacy-border-3a475c);
+    background: var(--legacy-bg-232a37);
     color: var(--text-primary);
     font-size: 0.78rem;
     font-weight: 700;
@@ -59,7 +59,7 @@
   }
 
   :global([data-layout="compact"]) .mobile-press-btn:active {
-    background: #2e384a;
+    background: var(--legacy-bg-2e384a);
   }
 
   :global([data-layout="compact"]) .mobile-press-btn:focus-visible {

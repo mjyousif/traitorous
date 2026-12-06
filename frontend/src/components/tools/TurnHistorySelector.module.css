@@ -14,10 +14,10 @@
     min-width: 30px;
     height: 21px;
     padding: 0 5px;
-    border: 1px solid #2d3646;
+    border: 1px solid var(--surface-hover);
     border-bottom: 2px solid var(--chip-color);
     border-radius: var(--radius-xs);
-    background: #1c222d;
+    background: var(--legacy-bg-1c222d);
     color: var(--text-muted);
     font-family: var(--font-mono);
     font-size: 0.6rem;
@@ -43,7 +43,7 @@
   }
 
   .turn-history-chip[data-active="true"] {
-    background: #2d3648;
+    background: var(--legacy-bg-2d3648);
     border-color: var(--chip-color);
     color: var(--color-white);
   }
@@ -52,12 +52,12 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    border-bottom: 1px solid #2d3646;
+    border-bottom: 1px solid var(--surface-hover);
     font-family: inherit;
     min-width: 0;
   }
 
   .turn-history-action-chip[data-active="true"] {
-    border-color: #d4a349;
+    border-color: var(--gold-bright);
   }
 }

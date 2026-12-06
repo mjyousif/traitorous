@@ -1,0 +1,486 @@
+/* The theme bridge. Feature stylesheets that are not yet built from shared components still had
+   one-off colour literals. Each became a --legacy-<role>-<hex> token: the Default theme keeps the
+   exact literal, and every other theme points it at the Default palette token of the same role
+   (surface, border or ink) nearest to it, so the leftover shades follow that theme's palette
+   with no work from the theme author. Generated: rather than edit or add a --legacy-* token,
+   move the look onto a shared component with its own tokens and delete the legacy one. */
+
+:root,
+[data-theme="default"] {
+  --legacy-bg-05070a-a55: rgba(5, 7, 10, 0.55);
+  --legacy-bg-080a0f-a70: rgba(8, 10, 15, 0.7);
+  --legacy-bg-0a0d12-a78: rgba(10, 13, 18, 0.78);
+  --legacy-bg-0a0d12-a82: rgba(10, 13, 18, 0.82);
+  --legacy-bg-0f1218-a55: rgba(15, 18, 24, 0.55);
+  --legacy-bg-0f1218-a65: rgba(15, 18, 24, 0.65);
+  --legacy-bg-0f131a: #0f131a;
+  --legacy-bg-0f141e-a90: rgba(15, 20, 30, 0.9);
+  --legacy-bg-0f172a: #0f172a;
+  --legacy-bg-0f172a-a35: rgba(15, 23, 42, 0.35);
+  --legacy-bg-0f172a-a40: rgba(15, 23, 42, 0.4);
+  --legacy-bg-0f172a-a45: rgba(15, 23, 42, 0.45);
+  --legacy-bg-0f172a-a50: rgba(15, 23, 42, 0.5);
+  --legacy-bg-0f172a-a65: rgba(15, 23, 42, 0.65);
+  --legacy-bg-0f172a-a85: rgba(15, 23, 42, 0.85);
+  --legacy-bg-11151c: #11151c;
+  --legacy-bg-12151d: #12151d;
+  --legacy-bg-121c26: #121c26;
+  --legacy-bg-140b07-a94: rgba(20, 11, 7, 0.94);
+  --legacy-bg-140b07-a96: rgba(20, 11, 7, 0.96);
+  --legacy-bg-141821-a95: rgba(20, 24, 33, 0.95);
+  --legacy-bg-15803d: #15803d;
+  --legacy-bg-171b22: #171b22;
+  --legacy-bg-171b24: #171b24;
+  --legacy-bg-171c26-a65: rgba(23, 28, 38, 0.65);
+  --legacy-bg-181d26: #181d26;
+  --legacy-bg-181d28: #181d28;
+  --legacy-bg-191d25: #191d25;
+  --legacy-bg-1a0808-a98: rgba(26, 8, 8, 0.98);
+  --legacy-bg-1a1f28: #1a1f28;
+  --legacy-bg-1a1f29: #1a1f29;
+  --legacy-bg-1a202c: #1a202c;
+  --legacy-bg-1b1a16: #1b1a16;
+  --legacy-bg-1b2029: #1b2029;
+  --legacy-bg-1b202b: #1b202b;
+  --legacy-bg-1c212c: #1c212c;
+  --legacy-bg-1c222d: #1c222d;
+  --legacy-bg-1d222c: #1d222c;
+  --legacy-bg-1d4ed8: #1d4ed8;
+  --legacy-bg-1e2430: #1e2430;
+  --legacy-bg-1e2636: #1e2636;
+  --legacy-bg-1e293b: #1e293b;
+  --legacy-bg-1e293b-a70: rgba(30, 41, 59, 0.7);
+  --legacy-bg-1e293b-a85: rgba(30, 41, 59, 0.85);
+  --legacy-bg-1e3a5f: #1e3a5f;
+  --legacy-bg-1f120c-a94: rgba(31, 18, 12, 0.94);
+  --legacy-bg-1f242d: #1f242d;
+  --legacy-bg-1f2530: #1f2530;
+  --legacy-bg-212734: #212734;
+  --legacy-bg-212b3b: #212b3b;
+  --legacy-bg-222834: #222834;
+  --legacy-bg-22c55e: #22c55e;
+  --legacy-bg-232935: #232935;
+  --legacy-bg-232936: #232936;
+  --legacy-bg-232a37: #232a37;
+  --legacy-bg-232a3a: #232a3a;
+  --legacy-bg-241417: #241417;
+  --legacy-bg-242117: #242117;
+  --legacy-bg-242a36: #242a36;
+  --legacy-bg-252d3a: #252d3a;
+  --legacy-bg-262c38: #262c38;
+  --legacy-bg-262d3a: #262d3a;
+  --legacy-bg-262e3c: #262e3c;
+  --legacy-bg-262f3e: #262f3e;
+  --legacy-bg-263143: #263143;
+  --legacy-bg-282f3d: #282f3d;
+  --legacy-bg-283041: #283041;
+  --legacy-bg-293242: #293242;
+  --legacy-bg-2a3140: #2a3140;
+  --legacy-bg-2b3446: #2b3446;
+  --legacy-bg-2b3544: #2b3544;
+  --legacy-bg-2c3342: #2c3342;
+  --legacy-bg-2d0e0e-a96: rgba(45, 14, 14, 0.96);
+  --legacy-bg-2d181b: #2d181b;
+  --legacy-bg-2d3544: #2d3544;
+  --legacy-bg-2d3648: #2d3648;
+  --legacy-bg-2d3748: #2d3748;
+  --legacy-bg-2e384a: #2e384a;
+  --legacy-bg-2f2c24: #2f2c24;
+  --legacy-bg-2f3646: #2f3646;
+  --legacy-bg-313949: #313949;
+  --legacy-bg-333c4e: #333c4e;
+  --legacy-bg-4b5567: #4b5567;
+  --legacy-bg-6d28d9: #6d28d9;
+  --legacy-bg-78350f: #78350f;
+  --legacy-bg-8f6319: #8f6319;
+  --legacy-bg-b48223-a20: rgba(180, 130, 35, 0.2);
+  --legacy-bg-b48223-a32: rgba(180, 130, 35, 0.32);
+  --legacy-bg-b9c3b4: #b9c3b4;
+  --legacy-bg-e11d48-a18: rgba(225, 29, 72, 0.18);
+  --legacy-bg-ea580c-a15: rgba(234, 88, 12, 0.15);
+  --legacy-bg-facc15-a10: rgba(250, 204, 21, 0.1);
+  --legacy-bg-facc15-a14: rgba(250, 204, 21, 0.14);
+  --legacy-bg-facc15-a8: rgba(250, 204, 21, 0.08);
+  --legacy-border-1e4b66: #1e4b66;
+  --legacy-border-232936: #232936;
+  --legacy-border-262d3a: #262d3a;
+  --legacy-border-262e3d: #262e3d;
+  --legacy-border-27303e: #27303e;
+  --legacy-border-2b3242: #2b3242;
+  --legacy-border-2b3342: #2b3342;
+  --legacy-border-2c3342: #2c3342;
+  --legacy-border-2c3442: #2c3442;
+  --legacy-border-2d3545: #2d3545;
+  --legacy-border-2d3546: #2d3546;
+  --legacy-border-2e3545: #2e3545;
+  --legacy-border-2e3848: #2e3848;
+  --legacy-border-2f3746: #2f3746;
+  --legacy-border-303a4b: #303a4b;
+  --legacy-border-313846: #313846;
+  --legacy-border-315a9b: #315a9b;
+  --legacy-border-323946: #323946;
+  --legacy-border-323a49: #323a49;
+  --legacy-border-323b4b: #323b4b;
+  --legacy-border-333b4d: #333b4d;
+  --legacy-border-353b47: #353b47;
+  --legacy-border-353d4e: #353d4e;
+  --legacy-border-353e4f: #353e4f;
+  --legacy-border-353f52: #353f52;
+  --legacy-border-363e4d: #363e4d;
+  --legacy-border-363f52: #363f52;
+  --legacy-border-364152: #364152;
+  --legacy-border-374051: #374051;
+  --legacy-border-394253: #394253;
+  --legacy-border-394256: #394256;
+  --legacy-border-3a4352: #3a4352;
+  --legacy-border-3a475c: #3a475c;
+  --legacy-border-3b4354: #3b4354;
+  --legacy-border-3b4456: #3b4456;
+  --legacy-border-3f4859: #3f4859;
+  --legacy-border-434d63: #434d63;
+  --legacy-border-455066: #455066;
+  --legacy-border-4ade80: #4ade80;
+  --legacy-border-4b5568: #4b5568;
+  --legacy-border-4b586e: #4b586e;
+  --legacy-border-4b6ea8: #4b6ea8;
+  --legacy-border-5b4a1e: #5b4a1e;
+  --legacy-border-6b5426: #6b5426;
+  --legacy-border-7c5a16: #7c5a16;
+  --legacy-border-7dd3fc: #7dd3fc;
+  --legacy-border-8b6fc0: #8b6fc0;
+  --legacy-border-9a742c: #9a742c;
+  --legacy-border-e11d48-a50: rgba(225, 29, 72, 0.5);
+  --legacy-border-ea580c-a35: rgba(234, 88, 12, 0.35);
+  --legacy-border-facc15-a45: rgba(250, 204, 21, 0.45);
+  --legacy-fx-224444: #244;
+  --legacy-fx-facc15: #facc15;
+  --legacy-ink-111827: #111827;
+  --legacy-ink-1c0b06: #1c0b06;
+  --legacy-ink-4a3f33: #4a3f33;
+  --legacy-ink-4b586e: #4b586e;
+  --legacy-ink-5b6779: #5b6779;
+  --legacy-ink-7a756c: #7a756c;
+  --legacy-ink-9ca3af: #9ca3af;
+  --legacy-ink-b99345: #b99345;
+  --legacy-ink-bae6fd: #bae6fd;
+  --legacy-ink-d47979: #d47979;
+  --legacy-ink-d6c39a: #d6c39a;
+  --legacy-ink-d8c6a3: #d8c6a3;
+  --legacy-ink-d9a441: #d9a441;
+  --legacy-ink-dbeafe: #dbeafe;
+  --legacy-ink-e0f2fe: #e0f2fe;
+  --legacy-ink-e2d5b8: #e2d5b8;
+  --legacy-ink-f3efe6: #f3efe6;
+  --legacy-ink-f5e6b3: #f5e6b3;
+  --legacy-ink-f7ebd2: #f7ebd2;
+  --legacy-ink-f8e7c0: #f8e7c0;
+  --legacy-ink-fdba74: #fdba74;
+  --legacy-ink-fde047: #fde047;
+  --legacy-ink-fecdd3: #fecdd3;
+  --legacy-ink-fee2e2: #fee2e2;
+  --legacy-ink-fef08a: #fef08a;
+  --legacy-ink-fef3c7: #fef3c7;
+  --legacy-ink-fffbeb: #fffbeb;
+}
+
+[data-theme]:not([data-theme="default"]),
+[data-theme]:not([data-theme="default"]) [data-surface] {
+  --legacy-bg-05070a-a55: color-mix(
+    in srgb,
+    var(--surface-page) 55%,
+    transparent
+  );
+  --legacy-bg-080a0f-a70: color-mix(
+    in srgb,
+    var(--surface-page) 70%,
+    transparent
+  );
+  --legacy-bg-0a0d12-a78: color-mix(
+    in srgb,
+    var(--surface-page) 78%,
+    transparent
+  );
+  --legacy-bg-0a0d12-a82: color-mix(
+    in srgb,
+    var(--surface-page) 82%,
+    transparent
+  );
+  --legacy-bg-0f1218-a55: color-mix(
+    in srgb,
+    var(--surface-page) 55%,
+    transparent
+  );
+  --legacy-bg-0f1218-a65: color-mix(
+    in srgb,
+    var(--surface-page) 65%,
+    transparent
+  );
+  --legacy-bg-0f131a: var(--surface-page);
+  --legacy-bg-0f141e-a90: color-mix(
+    in srgb,
+    var(--surface-deep) 90%,
+    transparent
+  );
+  --legacy-bg-0f172a: var(--surface-deep);
+  --legacy-bg-0f172a-a35: color-mix(
+    in srgb,
+    var(--surface-deep) 35%,
+    transparent
+  );
+  --legacy-bg-0f172a-a40: color-mix(
+    in srgb,
+    var(--surface-deep) 40%,
+    transparent
+  );
+  --legacy-bg-0f172a-a45: color-mix(
+    in srgb,
+    var(--surface-deep) 45%,
+    transparent
+  );
+  --legacy-bg-0f172a-a50: color-mix(
+    in srgb,
+    var(--surface-deep) 50%,
+    transparent
+  );
+  --legacy-bg-0f172a-a65: color-mix(
+    in srgb,
+    var(--surface-deep) 65%,
+    transparent
+  );
+  --legacy-bg-0f172a-a85: color-mix(
+    in srgb,
+    var(--surface-deep) 85%,
+    transparent
+  );
+  --legacy-bg-11151c: var(--surface-panel);
+  --legacy-bg-12151d: var(--surface-deep);
+  --legacy-bg-121c26: var(--surface-subtle);
+  --legacy-bg-140b07-a94: color-mix(
+    in srgb,
+    var(--surface-page) 94%,
+    transparent
+  );
+  --legacy-bg-140b07-a96: color-mix(
+    in srgb,
+    var(--surface-page) 96%,
+    transparent
+  );
+  --legacy-bg-141821-a95: color-mix(
+    in srgb,
+    var(--surface-deep) 95%,
+    transparent
+  );
+  --legacy-bg-15803d: var(--success-green);
+  --legacy-bg-171b22: var(--surface-subtle);
+  --legacy-bg-171b24: var(--surface-subtle);
+  --legacy-bg-171c26-a65: color-mix(
+    in srgb,
+    var(--surface-subtle) 65%,
+    transparent
+  );
+  --legacy-bg-181d26: var(--surface-subtle);
+  --legacy-bg-181d28: var(--surface-card-alt);
+  --legacy-bg-191d25: var(--surface-subtle);
+  --legacy-bg-1a0808-a98: color-mix(
+    in srgb,
+    var(--surface-page) 98%,
+    transparent
+  );
+  --legacy-bg-1a1f28: var(--surface-card-alt);
+  --legacy-bg-1a1f29: var(--surface-card-alt);
+  --legacy-bg-1a202c: var(--surface-card-alt);
+  --legacy-bg-1b1a16: var(--surface-page);
+  --legacy-bg-1b2029: var(--surface-card-alt);
+  --legacy-bg-1b202b: var(--surface-card-alt);
+  --legacy-bg-1c212c: var(--surface-card-alt);
+  --legacy-bg-1c222d: var(--surface-card);
+  --legacy-bg-1d222c: var(--surface-card);
+  --legacy-bg-1d4ed8: var(--info-blue-strong);
+  --legacy-bg-1e2430: var(--surface-card);
+  --legacy-bg-1e2636: var(--surface-elevated);
+  --legacy-bg-1e293b: var(--surface-elevated);
+  --legacy-bg-1e293b-a70: color-mix(
+    in srgb,
+    var(--surface-elevated) 70%,
+    transparent
+  );
+  --legacy-bg-1e293b-a85: color-mix(
+    in srgb,
+    var(--surface-elevated) 85%,
+    transparent
+  );
+  --legacy-bg-1e3a5f: var(--border-slate);
+  --legacy-bg-1f120c-a94: color-mix(
+    in srgb,
+    var(--surface-page) 94%,
+    transparent
+  );
+  --legacy-bg-1f242d: var(--surface-card);
+  --legacy-bg-1f2530: var(--surface-card);
+  --legacy-bg-212734: var(--surface-elevated);
+  --legacy-bg-212b3b: var(--surface-elevated);
+  --legacy-bg-222834: var(--surface-elevated);
+  --legacy-bg-22c55e: var(--success-green);
+  --legacy-bg-232935: var(--surface-raised);
+  --legacy-bg-232936: var(--surface-elevated);
+  --legacy-bg-232a37: var(--surface-raised);
+  --legacy-bg-232a3a: var(--surface-elevated);
+  --legacy-bg-241417: var(--surface-page);
+  --legacy-bg-242117: var(--surface-page);
+  --legacy-bg-242a36: var(--surface-raised);
+  --legacy-bg-252d3a: var(--surface-raised);
+  --legacy-bg-262c38: var(--surface-raised);
+  --legacy-bg-262d3a: var(--surface-raised);
+  --legacy-bg-262e3c: var(--border-subtle);
+  --legacy-bg-262f3e: var(--border-subtle);
+  --legacy-bg-263143: var(--border-subtle);
+  --legacy-bg-282f3d: var(--border-subtle);
+  --legacy-bg-283041: var(--border-subtle);
+  --legacy-bg-293242: var(--border-subtle);
+  --legacy-bg-2a3140: var(--border-subtle);
+  --legacy-bg-2b3446: var(--surface-hover);
+  --legacy-bg-2b3544: var(--surface-hover);
+  --legacy-bg-2c3342: var(--surface-hover);
+  --legacy-bg-2d0e0e-a96: color-mix(
+    in srgb,
+    var(--surface-page) 96%,
+    transparent
+  );
+  --legacy-bg-2d181b: var(--surface-page);
+  --legacy-bg-2d3544: var(--surface-hover);
+  --legacy-bg-2d3648: var(--surface-hover);
+  --legacy-bg-2d3748: var(--surface-hover);
+  --legacy-bg-2e384a: var(--surface-hover);
+  --legacy-bg-2f2c24: var(--surface-card);
+  --legacy-bg-2f3646: var(--surface-hover);
+  --legacy-bg-313949: var(--surface-active);
+  --legacy-bg-333c4e: var(--surface-active);
+  --legacy-bg-4b5567: var(--border-slate-strong);
+  --legacy-bg-6d28d9: var(--info-blue-strong);
+  --legacy-bg-78350f: var(--amber-darkest);
+  --legacy-bg-8f6319: var(--gold-dark);
+  --legacy-bg-b48223-a20: color-mix(
+    in srgb,
+    var(--gold-primary) 20%,
+    transparent
+  );
+  --legacy-bg-b48223-a32: color-mix(
+    in srgb,
+    var(--gold-primary) 32%,
+    transparent
+  );
+  --legacy-bg-b9c3b4: var(--danger-text-soft);
+  --legacy-bg-e11d48-a18: color-mix(
+    in srgb,
+    var(--danger-primary) 18%,
+    transparent
+  );
+  --legacy-bg-ea580c-a15: color-mix(
+    in srgb,
+    var(--amber-hover) 15%,
+    transparent
+  );
+  --legacy-bg-facc15-a10: color-mix(
+    in srgb,
+    var(--amber-text) 10%,
+    transparent
+  );
+  --legacy-bg-facc15-a14: color-mix(
+    in srgb,
+    var(--amber-text) 14%,
+    transparent
+  );
+  --legacy-bg-facc15-a8: color-mix(in srgb, var(--amber-text) 8%, transparent);
+  --legacy-border-1e4b66: var(--border-slate);
+  --legacy-border-232936: var(--surface-elevated);
+  --legacy-border-262d3a: var(--surface-raised);
+  --legacy-border-262e3d: var(--border-subtle);
+  --legacy-border-27303e: var(--border-subtle);
+  --legacy-border-2b3242: var(--border-subtle);
+  --legacy-border-2b3342: var(--surface-hover);
+  --legacy-border-2c3342: var(--surface-hover);
+  --legacy-border-2c3442: var(--surface-hover);
+  --legacy-border-2d3545: var(--surface-hover);
+  --legacy-border-2d3546: var(--surface-hover);
+  --legacy-border-2e3545: var(--surface-hover);
+  --legacy-border-2e3848: var(--surface-hover);
+  --legacy-border-2f3746: var(--surface-active);
+  --legacy-border-303a4b: var(--surface-active);
+  --legacy-border-313846: var(--surface-active);
+  --legacy-border-315a9b: var(--info-strong);
+  --legacy-border-323946: var(--surface-active);
+  --legacy-border-323a49: var(--surface-active);
+  --legacy-border-323b4b: var(--surface-active);
+  --legacy-border-333b4d: var(--surface-active);
+  --legacy-border-353b47: var(--surface-active);
+  --legacy-border-353d4e: var(--surface-active);
+  --legacy-border-353e4f: var(--border-slate);
+  --legacy-border-353f52: var(--border-slate);
+  --legacy-border-363e4d: var(--surface-active);
+  --legacy-border-363f52: var(--border-slate);
+  --legacy-border-364152: var(--border-mid);
+  --legacy-border-374051: var(--border-mid);
+  --legacy-border-394253: var(--border-mid);
+  --legacy-border-394256: var(--border-slate);
+  --legacy-border-3a4352: var(--border-mid);
+  --legacy-border-3a475c: var(--border-slate);
+  --legacy-border-3b4354: var(--border-mid);
+  --legacy-border-3b4456: var(--border-mid);
+  --legacy-border-3f4859: var(--border-mid);
+  --legacy-border-434d63: var(--border-slate-strong);
+  --legacy-border-455066: var(--border-slate-strong);
+  --legacy-border-4ade80: var(--success-primary);
+  --legacy-border-4b5568: var(--border-slate-strong);
+  --legacy-border-4b586e: var(--border-slate-strong);
+  --legacy-border-4b6ea8: var(--info-strong);
+  --legacy-border-5b4a1e: var(--gold-deep);
+  --legacy-border-6b5426: var(--gold-deep);
+  --legacy-border-7c5a16: var(--gold-deep);
+  --legacy-border-7dd3fc: var(--info-text);
+  --legacy-border-8b6fc0: var(--violet-primary);
+  --legacy-border-9a742c: var(--gold-dark);
+  --legacy-border-e11d48-a50: color-mix(
+    in srgb,
+    var(--danger-primary) 50%,
+    transparent
+  );
+  --legacy-border-ea580c-a35: color-mix(
+    in srgb,
+    var(--amber-hover) 35%,
+    transparent
+  );
+  --legacy-border-facc15-a45: color-mix(
+    in srgb,
+    var(--amber-text) 45%,
+    transparent
+  );
+  --legacy-fx-224444: var(--surface-active);
+  --legacy-fx-facc15: var(--amber-text);
+  --legacy-ink-111827: var(--text-dim);
+  --legacy-ink-1c0b06: var(--gold-deep);
+  --legacy-ink-4a3f33: var(--gold-deep);
+  --legacy-ink-4b586e: var(--text-dim);
+  --legacy-ink-5b6779: var(--text-dim);
+  --legacy-ink-7a756c: var(--text-dim);
+  --legacy-ink-9ca3af: var(--text-muted);
+  --legacy-ink-b99345: var(--gold-primary);
+  --legacy-ink-bae6fd: var(--info-pale);
+  --legacy-ink-d47979: var(--danger-text);
+  --legacy-ink-d6c39a: var(--text-parchment);
+  --legacy-ink-d8c6a3: var(--text-parchment);
+  --legacy-ink-d9a441: var(--gold-bright);
+  --legacy-ink-dbeafe: var(--text-primary);
+  --legacy-ink-e0f2fe: var(--text-primary);
+  --legacy-ink-e2d5b8: var(--text-parchment);
+  --legacy-ink-f3efe6: var(--text-ivory);
+  --legacy-ink-f5e6b3: var(--text-parchment);
+  --legacy-ink-f7ebd2: var(--text-parchment);
+  --legacy-ink-f8e7c0: var(--text-parchment);
+  --legacy-ink-fdba74: var(--gold-light);
+  --legacy-ink-fde047: var(--gold-soft);
+  --legacy-ink-fecdd3: var(--danger-text-soft);
+  --legacy-ink-fee2e2: var(--text-ivory);
+  --legacy-ink-fef08a: var(--gold-text);
+  --legacy-ink-fef3c7: var(--text-parchment);
+  --legacy-ink-fffbeb: var(--text-ivory);
+}

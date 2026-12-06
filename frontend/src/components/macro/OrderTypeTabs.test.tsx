@@ -149,26 +149,28 @@ describe('OrderTypeTabs in a retreat phase', () => {
     expect(handleOrderTypeChange).toHaveBeenCalledWith(dislodged, 'DISBAND');
   });
 
-  it('colours the chosen button: orange for Retreat, red for Disband', () => {
+  it('marks Retreat as a warning choice and Disband as a danger one', () => {
+    // The theme colours a chosen tone (orange and red in Default); no colour is set inline.
     const r = retreat({
       validRetreats: [{ province: 'BUR', coasts: [] }],
       order: orderFor(dislodged, 'RETREAT', { target: 'BUR' }),
     });
-    expect(screen.getByTestId('btn-order-retreat')).toHaveStyle({
-      backgroundColor: '#ea580c',
-    });
-    expect(screen.getByTestId('btn-order-disband')).not.toHaveStyle({
-      backgroundColor: '#dc2626',
-    });
+    const retreatBtn = screen.getByTestId('btn-order-retreat');
+    expect(retreatBtn).toHaveAttribute('data-tone', 'warning');
+    expect(retreatBtn).toHaveAttribute('data-active', 'true');
+    expect(retreatBtn.getAttribute('style')).toBeNull();
+    expect(screen.getByTestId('btn-order-disband')).toHaveAttribute(
+      'data-tone',
+      'danger',
+    );
+    expect(screen.getByTestId('btn-order-disband')).not.toHaveAttribute(
+      'data-active',
+    );
     r.container.remove();
     const d = retreat({ order: orderFor(dislodged, 'DISBAND') });
-    expect(d.container.querySelector('[data-active="true"]')).toHaveStyle({
-      backgroundColor: '#dc2626',
-    });
-    expect(
-      (d.container.querySelector('[data-active="true"]') as HTMLElement).style
-        .borderColor,
-    ).toBe('rgb(252, 165, 165)');
+    const chosen = d.container.querySelector('[data-active="true"]');
+    expect(chosen).toHaveAttribute('data-testid', 'btn-order-disband');
+    expect(chosen).toHaveAttribute('data-tone', 'danger');
   });
 
   it("leaves Disband unpressed for the server's default disband (#257)", () => {
@@ -206,17 +208,14 @@ describe('OrderTypeTabs in winter', () => {
     expect(handleOrderTypeChange).toHaveBeenLastCalledWith(A_BRE, 'DISBAND');
   });
 
-  it('moves the active mark to Disband, in red, for a unit being disbanded', () => {
+  it('moves the active mark to Disband, a danger choice, for a unit being disbanded', () => {
     const { container } = winter({ buildCount: -1, isDisbanding: true });
     expect(container.querySelector('[data-active="true"]')).toHaveTextContent(
       'Disband Unit',
     );
-    expect(container.querySelector('[data-active="true"]')).toHaveStyle({
-      backgroundColor: '#dc2626',
-    });
-    expect(
-      (container.querySelector('[data-active="true"]') as HTMLElement).style
-        .borderColor,
-    ).toBe('rgb(252, 165, 165)');
+    expect(container.querySelector('[data-active="true"]')).toHaveAttribute(
+      'data-tone',
+      'danger',
+    );
   });
 });

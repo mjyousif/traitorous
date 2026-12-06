@@ -6,8 +6,8 @@
     margin-top: 8px;
     padding: 6px;
     border-radius: var(--radius-md);
-    background: #11151c;
-    border: 1px solid #2b3342;
+    background: var(--legacy-bg-11151c);
+    border: 1px solid var(--legacy-border-2b3342);
   }
 
   :global([data-layout="compact"]) .switcher-option {
@@ -21,8 +21,8 @@
     min-width: 0;
     padding: 4px 2px;
     border-radius: var(--radius-sm);
-    border: 1px solid #28303e;
-    background: #1c222d;
+    border: 1px solid var(--border-subtle);
+    background: var(--legacy-bg-1c222d);
     color: var(--text-muted);
     font-size: 0.62rem;
     font-weight: 700;

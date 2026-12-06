@@ -1,0 +1,33 @@
+/* Every colour and shape comes from the --card-* tokens a theme package sets (styles/theme-*.css). */
+@layer components {
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--card-radius);
+    transition: all 0.14s ease;
+  }
+
+  :where(.card) {
+    box-shadow: var(--card-shadow);
+  }
+
+  .card:hover,
+  .card[data-hovered="true"] {
+    border-color: var(--card-hover-border);
+    background: var(--card-hover-bg);
+  }
+
+  .card[data-selected="true"] {
+    border-color: var(--card-selected-border);
+    box-shadow: var(--card-selected-ring);
+  }
+
+  /* After hover and selection, so the stripe keeps its colour through both. */
+  .card[data-accent="warning"] {
+    border-left: 4px solid var(--card-accent-warning);
+  }
+
+  .card[data-accent="danger"] {
+    border-left: 4px solid var(--card-accent-danger);
+  }
+}

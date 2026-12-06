@@ -53,7 +53,8 @@ interface ModalProps {
 /**
  * The shell the app's dialogs share: a dimmed backdrop and a card in its middle. It owns what
  * they have in common, the dimming, the card's width and the phone rules (the card fits the
- * visible height); each dialog's own module styles what is inside.
+ * visible height); each dialog's own module styles what is inside. The card is a `letter`
+ * surface, so a theme can give a dialog a palette of its own (ink on paper, say).
  */
 export const Modal: React.FC<ModalProps> = ({
   scrim = 'standard',
@@ -96,6 +97,7 @@ export const Modal: React.FC<ModalProps> = ({
       <div
         className={cx(styles.card, cardClassName)}
         data-phone={phone}
+        data-surface="letter"
         onClick={isolateClicks ? (e) => e.stopPropagation() : undefined}
         {...cardProps}
       >

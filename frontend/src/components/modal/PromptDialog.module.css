@@ -2,9 +2,9 @@
   /* The dialogs of private campaigns and saved sandboxes (Modal supplies the shell). */
   .card {
     max-width: 480px;
-    background: #181d26;
+    background: var(--legacy-bg-181d26);
     border: 1px solid var(--gold-primary);
-    border-radius: var(--radius-xl);
+    border-radius: calc(var(--modal-radius) - 2px);
     padding: 24px;
     box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
   }

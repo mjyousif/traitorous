@@ -6,8 +6,8 @@
     margin-bottom: 14px;
     padding: 12px 14px;
     border-radius: 9px;
-    background: rgba(15, 18, 24, 0.55);
-    border: 1px solid #313846;
+    background: var(--legacy-bg-0f1218-a55);
+    border: 1px solid var(--legacy-border-313846);
   }
 
   .row {
@@ -39,7 +39,7 @@
 
   .segment {
     gap: 0;
-    border: 1px solid #3c4454;
+    border: 1px solid var(--border-mid);
     border-radius: var(--radius-sm);
     overflow: hidden;
   }
@@ -48,7 +48,7 @@
     padding: 5px 12px;
     background: var(--surface-raised);
     border: none;
-    border-right: 1px solid #3c4454;
+    border-right: 1px solid var(--border-mid);
     color: var(--text-secondary);
     font-size: 0.75rem;
     font-weight: 600;
@@ -60,7 +60,7 @@
   }
 
   .segment button[data-active="true"] {
-    background: rgba(200, 150, 62, 0.22);
+    background: color-mix(in srgb, var(--gold-primary) 22%, transparent);
     color: var(--gold-text);
   }
 
@@ -71,7 +71,7 @@
     padding: 3px 8px;
     border-radius: var(--radius-pill);
     background: var(--surface-raised);
-    border: 1px solid #3c4454;
+    border: 1px solid var(--border-mid);
     color: var(--text-muted);
     font-size: 0.7rem;
     font-weight: 700;
@@ -79,15 +79,15 @@
   }
 
   .chip[data-active="true"] {
-    background: #2f3646;
+    background: var(--legacy-bg-2f3646);
     color: var(--text-bright);
   }
 
   .field {
     padding: 5px 8px;
     border-radius: var(--radius-sm);
-    background: #171b24;
-    border: 1px solid #3c4454;
+    background: var(--legacy-bg-171b24);
+    border: 1px solid var(--border-mid);
     color: var(--text-primary);
     font-size: 0.75rem;
   }
@@ -118,7 +118,7 @@
     padding: 4px 9px;
     border-radius: var(--radius-sm);
     background: none;
-    border: 1px solid #3c4454;
+    border: 1px solid var(--border-mid);
     color: var(--text-secondary);
     font-size: 0.72rem;
     cursor: pointer;
@@ -144,7 +144,7 @@
     min-height: 40px;
     padding: 0 12px;
     border-radius: var(--radius-sm);
-    border: 1px solid #3c4454;
+    border: 1px solid var(--border-mid);
     background: var(--surface-raised);
     color: var(--text-primary);
     font-size: 0.8rem;
@@ -167,7 +167,7 @@
     min-height: 40px;
     padding: 0 12px;
     border-radius: var(--radius-sm);
-    border: 1px solid #3c4454;
+    border: 1px solid var(--border-mid);
     background: none;
     color: var(--text-secondary);
     font-size: 0.78rem;
@@ -183,7 +183,7 @@
     flex-direction: column;
     gap: 10px;
     padding-top: 8px;
-    border-top: 1px solid #262e3d;
+    border-top: 1px solid var(--legacy-border-262e3d);
   }
 
   :global([data-layout="compact"]) .segment button {

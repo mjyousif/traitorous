@@ -1,7 +1,7 @@
 @layer components {
   .sidebar-section {
     padding: 10px 14px;
-    border-bottom: 1px solid #232936;
+    border-bottom: 1px solid var(--legacy-border-232936);
   }
 
   .sidebar-section[data-open="false"] {
@@ -58,7 +58,7 @@
   }
 
   .sidebar-section-static-header .sidebar-section-icon {
-    color: #d4a349;
+    color: var(--gold-bright);
   }
 
   .sidebar-section-title-wrap {

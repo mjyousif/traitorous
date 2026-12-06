@@ -13,9 +13,11 @@
     gap: 8px;
     padding: 10px 16px;
     border-radius: var(--radius-md);
-    background: #1e293b;
+    background-color: var(--legacy-bg-1e293b);
+    /* A theme's paper (a telegram slip); none in the default theme. */
+    background-image: var(--toast-paper);
     border: 1px solid var(--gold-primary);
-    color: #fef08a;
+    color: var(--legacy-ink-fef08a);
     font-size: 0.8rem;
     font-weight: 600;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);

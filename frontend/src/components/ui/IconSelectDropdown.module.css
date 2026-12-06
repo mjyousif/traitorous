@@ -12,7 +12,7 @@
   .icon-select-native {
     width: 100%;
     border-radius: var(--radius-sm);
-    border: 1px solid #3b4456;
+    border: 1px solid var(--legacy-border-3b4456);
     background: var(--surface-deep);
     color: var(--text-bright);
     font-size: 0.76rem;
@@ -52,8 +52,8 @@
 
   .icon-select-dropdown-trigger:disabled,
   .icon-select-native:disabled {
-    background: #1a202c;
-    border-color: #2b3342;
+    background: var(--legacy-bg-1a202c);
+    border-color: var(--legacy-border-2b3342);
     color: var(--text-dim);
     opacity: 0.55;
     cursor: not-allowed;
@@ -89,7 +89,7 @@
     max-height: 260px;
     overflow-y: auto;
     border-radius: var(--radius-sm);
-    border: 1px solid #3b4456;
+    border: 1px solid var(--legacy-border-3b4456);
     background: var(--surface-deep);
     padding: 3px;
     display: flex;
@@ -116,13 +116,13 @@
 
   .icon-select-dropdown-option:hover,
   .icon-select-dropdown-option:focus-visible {
-    background: #1e2636;
+    background: var(--legacy-bg-1e2636);
     color: var(--text-bright);
     outline: none;
   }
 
   .icon-select-dropdown-option[data-selected="true"] {
-    background: rgba(185, 28, 28, 0.24);
+    background: color-mix(in srgb, var(--danger-dark) 24%, transparent);
     color: var(--danger-text-soft);
     font-weight: 700;
   }

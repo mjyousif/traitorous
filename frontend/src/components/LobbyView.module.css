@@ -5,7 +5,7 @@
     padding: 28px 36px 48px;
     background: radial-gradient(
       circle at 50% 0%,
-      #222834 0%,
+      var(--legacy-bg-222834) 0%,
       var(--surface-page) 70%
     );
   }
@@ -25,7 +25,8 @@
     max-width: 1280px;
     margin: 32px auto 0;
     padding-top: 16px;
-    border-top: 1px solid rgba(51, 65, 85, 0.5);
+    border-top: 1px solid
+      color-mix(in srgb, var(--border-slate) 50%, transparent);
     display: flex;
     align-items: center;
     justify-content: space-between;

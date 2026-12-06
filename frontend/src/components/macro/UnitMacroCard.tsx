@@ -14,6 +14,7 @@ import type {
 import { cx } from '../../utils/cx';
 import type { UnitMark } from '../../utils/displayPrefs';
 import { splitProvinceCode } from '../../utils/orderHelpers';
+import { Card } from '../ui/Card';
 import { UnitCardCompactRow } from './UnitCardCompactRow';
 import { UnitCardDetail } from './UnitCardDetail';
 import styles from './UnitMacroCard.module.css';
@@ -154,28 +155,22 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
   );
 
   return (
-    <div
+    <Card
       key={unit.id}
       ref={cardRef}
       className={cx(
         styles.unitMacroCard,
         isCompactRow && styles.unitMacroCardCompact,
-        isSelected && styles.selected,
-        isHovered && styles.hovered,
       )}
+      selected={isSelected}
+      hovered={isHovered}
+      accent={
+        unit.is_dislodged ? 'warning' : isDisbanding ? 'danger' : undefined
+      }
       data-testid="unit-macro-card"
       data-unit-id={unit.id}
       data-compact={isCompactRow ? 'true' : undefined}
-      data-selected={isSelected ? 'true' : undefined}
-      data-hovered={isHovered ? 'true' : undefined}
       data-status={hasError ? 'error' : hasWarn ? 'warning' : undefined}
-      style={
-        unit.is_dislodged
-          ? { borderLeft: '4px solid #ea580c' }
-          : isDisbanding
-            ? { borderLeft: '4px solid #dc2626' }
-            : undefined
-      }
       onClick={() => onSelectUnit(isSelected ? null : unit.id)}
       onPointerEnter={(e) => {
         if (e.pointerType === 'touch') return;
@@ -283,6 +278,6 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
           {simRes.reason}
         </div>
       )}
-    </div>
+    </Card>
   );
 };

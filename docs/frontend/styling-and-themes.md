@@ -6,6 +6,7 @@ The visual styling is defined in the `*.module.css` file beside each component (
 
 - [Stylesheet Layers](#stylesheet-layers)
 - [Component Stylesheets (CSS Modules)](#component-stylesheets-css-modules)
+- [Theme Packages](#theme-packages)
 - [Great Power Color Palette](#great-power-color-palette)
 - [Typography & Hierarchy](#typography--hierarchy)
 - [Responsive & Layout Specifications](#responsive--layout-specifications)
@@ -68,6 +69,47 @@ The map's styles are split by owner, so no module names another module's hashed 
 - `onBackdropClick` is a click on the dimmed area; `isolateClicks` (on by default when there is one) keeps clicks inside the card from reaching the page behind it.
 - `onEscape` wires a capture-phase `window` `keydown` (`Escape`) listener using a stack so only the topmost dismissible modal handles `Escape` and calls `stopPropagation()`. Modals omit `onEscape` while submitting/saving or when acknowledgement is mandatory (`AdminActionWarningModal`).
 - Each dialog's own module styles what is inside. The private-campaign and saved-sandbox dialogs (`SaveSandboxModal`, `PrivateCampaignCreatedModal`) share `modal/PromptDialog.module.css`.
+- The card is a `letter` surface (`data-surface="letter"`, see [Theme Packages](#theme-packages)), its corners follow `--modal-radius` (each dialog writes `var(--modal-radius)` or `calc(var(--modal-radius) - 2px)`), and `Modal.module.css` lays `--modal-paper` over the dialog's own colour.
+
+---
+
+## Theme Packages
+
+A player picks a theme in Display Settings (Interface tab). The choice is `DisplayPrefs.theme`, and `useDisplayPrefs` writes it on `<html>` as `data-theme`, so portalled modals and toasts follow it. Themes cover the app around the map (#560). A theme reaches the app two ways: through the palette tokens in `tokens.css`, which every stylesheet reads, and through the component tokens of shared components. The palette alone only half-restyles a screen, because feature stylesheets still mix the tokens into their own looks. So the redesign moves everything with a visual identity onto shared components, one kind at a time (buttons first, then panels, fields, menus and badges), with the Default theme left pixel-identical at each step.
+
+```mermaid
+flowchart LR
+  P["Display Settings → DisplayPrefs.theme"] --> H["&lt;html data-theme='1901'&gt;"]
+  H --> T["styles/theme-1901.css<br/>[data-theme='1901'] { palette, --button-* }"]
+  D["tokens.css + theme-default.css<br/>:root { every token }"] --> B
+  T --> B["Button.module.css<br/>reads only var(--button-*)"]
+  T --> F["feature *.module.css<br/>layout, palette tokens"]
+```
+
+- **A package is one file.** `styles/theme-<id>.css` sets tokens under `[data-theme='<id>']`, and `index.css` imports it into `base` after `theme-default.css`. To add a theme, add that file, its id to `THEMES` and its label to `THEME_LABELS` in `utils/displayPrefs.ts`, and any web font to `index.html`. No component changes.
+- **The palette.** `tokens.css` holds the Default palette under `:root, [data-theme='default']`. A theme package overrides the palette tokens it needs (Aero a light sky palette, 1901 dark umber and cream) and may set `--page-backdrop`, which `base.css` paints behind the app. Tokens built from the palette (`--gold-gradient`, `--gold-tint`) are declared on every `[data-theme]` scope, so they follow the scope's palette. Feature stylesheets name a colour by token, never by literal, wherever a token holds that exact value; `rgba()` of a token is written `color-mix(in srgb, var(--token) N%, transparent)`.
+- **The default sets every token.** `theme-default.css` matches `:root`, `[data-theme='default']` and `[data-surface]` (see Surfaces below), so another package overrides only what it changes. A token set to `initial` is unset, and the component then uses the CSS property's own default: inherited for fonts, letter spacing and `text-shadow`, none for shadows and filters.
+- **Scoped previews.** The selectors are plain `[data-theme]`, not `:root[data-theme]`, so any element can carry one. The theme picker draws each option's sample buttons inside its own `data-theme` span.
+- **How `Button` reads them.** Each variant copies `--button-<variant>-*` into private `--_*` slots, and a hover token a theme leaves out falls back to the resting one. Properties the default never set (`position`, `box-shadow`, `text-shadow`, `letter-spacing`, the `::before` decoration and the hover shadow or filter) are in `:where(.button)` rules with zero specificity, so a caller's `className` still wins over them. Shared tokens cover font, size, weight, padding, radius, the disabled and pressed state, and the `::before` decoration layer (a gloss strip in Frutiger Aero, stitching in 1901).
+- **Variants name a role, not a look.** `Button` has `primary`, `secondary`, `danger`, `danger-soft`, `ghost`, and for the turn footer `confirm` (Finalize), `caution` (Finalize with warnings), `confirmed` (Orders Finalized, often a disabled status, so its disabled opacity stays 1) and `neutral` (Resolve phase). A caller sets only layout and size (`button.x` selectors in its module, which outrank `.button` without depending on load order); every colour, border, shadow and font comes from the theme. A look the variants don't cover becomes a new variant with tokens in every package, never a caller override.
+- **The other primitives follow the same pattern.** Each reads only its own tokens, which `theme-default.css` sets to the exact values the app used before, and each leaves layout and size to the caller:
+  - `ToggleButton` (`--toggle-*`): one choice in a row of side-by-side choices, such as the unit card's Hold / Move / Support tabs. A `tone` of `warning` (Retreat) or `danger` (Disband) picks the chosen look's `--toggle-<tone>-*` set.
+  - `Card` (`--card-*`): a raised list item, such as a unit card, with `selected`, `hovered` and an `accent` stripe. `--card-well-*` and `--card-chip-bg` are for insets drawn inside one.
+  - `TextInput` (`--input-*`): a single-line text box, such as the unit search.
+  - Sidebar chrome (`--sidebar-*`, in `SidebarChrome.module.css` and the banner and footer bands of the order panel): background, edges, header, banner, footer, title ink and the small edge controls. `--sidebar-bg` must be one colour, because Default's `--hud-bg` mixes it with `color-mix()`.
+  - Map HUD (`--hud-*`): what floats over the map, such as the zoom bar (`MapCameraBar`), the sidebar corner toggle and the rail buttons. Background, border, shadow, ink, the hovered and pressed button, and the separators.
+  - Top bar (`--topbar-*`): the bar, its title, the turn arrows and phase picker (`--topbar-control-*`, `--topbar-step-*`), and the clock and search buttons (`--topbar-button-*`).
+  - `SegmentedControl` (`--segmented-*`): the track, the options, hover, and the chosen option for each tone (`gold`, `neutral`, `sky`).
+
+  - `StatusBadge` (`--badge-*`): the badge's shape, ink and border, the `urgent` (your move) and `done` (finished) colours, and font, text transform, transform, shadow and mask for a theme that wants more than a pill (1901's askew rubber stamp, its ink made uneven by a noise mask).
+  - Paper (`--modal-paper`, `--press-message-paper`, `--toast-paper`): a background image a theme lays over a dialog, a press message or the toast. `none` in Default.
+
+  Status colours that used to be inline styles (the orange Retreat and red Disband) are now tones, so a theme reaches them too.
+- **Surfaces.** An element marked `data-surface` may get a palette of its own: the `Modal` card is a `letter`, and press messages and the toast are `telegram`s. A theme writes `[data-theme='<id>'] [data-surface='letter'] { … }` with palette tokens (and plain properties such as `color`, `font-family` or `text-transform` for the surface itself), and every component inside follows, since they all read tokens. 1901 makes dialogs cream writing paper in sepia ink and telegrams typewritten capitals on a buff form. A token that refers to another (`--toggle-ink: var(--text-muted)`) is worked out where it is declared, so every package declares its tokens on surfaces too: `theme-default.css` on `[data-surface]`, a theme on `[data-theme='<id>'], [data-theme='<id>'] [data-surface]`. `styles/themeSurfaces.test.ts` fails when a package leaves that out. Default gives no surface a palette of its own.
+- **The theme bridge.** Feature stylesheets not yet built from shared components had one-off colours. Each became a `--legacy-<role>-<hex>` token in the generated `styles/theme-bridge.css`: Default keeps the exact literal, and every other theme points it at the nearest Default palette token of the same role (surface, border or ink), so the leftovers follow that theme's palette, surfaces included, with no work from the theme author. Don't add or edit a `--legacy-*` token: move the look onto a shared component with its own tokens and delete the legacy one.
+- **No colour literals.** `styles/themeLiterals.test.ts` fails on a colour literal in a component's `*.module.css` outside a custom property's value. Black and white are allowed, and the map's stylesheets (the board, its pieces, the studio and the mini map) are exempt, since they draw in the map pack's colours.
+- **The ratchet.** `components/ui/rawButtons.test.ts` holds each file to the count of hand-made `<button>` elements it had when the migration began (`rawButtons.baseline.json`): a file may lose them, never gain them. The primitives themselves (`components/ui/`) are not counted, since that is where raw elements belong. When you move one onto `Button`, lower the file's baseline entry (delete it at zero) in the same change, or the test fails.
+- **Shipped packages.** `default` (today's look), `aero` (muted glossy glass pills) and `1901` (a dark umber desk with engraved brass, oxblood sealing wax and gilt-tooled leather, rubber-stamp badges, dialogs as letters and press as telegrams, set in EB Garamond and IM Fell English SC, with Special Elite on telegrams).
 
 ---
 

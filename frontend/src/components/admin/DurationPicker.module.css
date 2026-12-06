@@ -32,8 +32,8 @@
     box-sizing: border-box;
     padding: 7px 10px;
     border-radius: var(--radius-md);
-    background: #12151d;
-    border: 1px solid #323b4b;
+    background: var(--legacy-bg-12151d);
+    border: 1px solid var(--legacy-border-323b4b);
     color: var(--text-bright);
     font-family: inherit;
     font-size: 0.78rem;

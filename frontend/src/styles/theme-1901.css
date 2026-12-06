@@ -1,0 +1,662 @@
+/* Theme package: 1901. Edwardian skeuomorphism: an engraved brass plate with two screws (primary),
+   gilt-tooled umber leather with stitching (secondary), oxblood sealing wax (danger), a red stamp on oxblood
+   card (danger-soft) and letterpress on umber board (ghost), set in engraved small capitals, on a
+   dark umber palette with cream ink, in EB Garamond with IM Fell English SC headings. Badges are
+   rubber stamps; dialogs (letter surfaces) are cream writing paper in sepia ink, and press
+   messages and the toast (telegram surfaces) are typed in Special Elite on a buff form.
+   Overrides the palette in tokens.css and the component tokens in theme-default.css. Its fonts
+   are loaded in index.html. */
+
+[data-theme="1901"],
+[data-theme="1901"] [data-surface] {
+  /* ---- Fonts ---- */
+  --font-sans:
+    "EB Garamond", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-display:
+    "IM Fell English SC", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+
+  /* ---- Palette: dark umber, cream ink, brass and oxblood ---- */
+  color-scheme: dark;
+  --text-ivory: #efe2c4;
+  --text-bright: #f6ead0;
+  --text-soft: #eadcbd;
+  --text-primary: #e6d6b4;
+  --text-secondary: #d2bf98;
+  --text-muted: #b39d76;
+  --text-subtle: #a28d68;
+  --text-dim: #8a7656;
+  --text-parchment: #f3e2b8;
+
+  --surface-page: #1f150d;
+  --surface-panel: #2a1d12;
+  --surface-deep: #1a110a;
+  --surface-subtle: #261a10;
+  --surface-card: #34251a;
+  --surface-card-alt: #302217;
+  --surface-elevated: #3d2c1e;
+  --surface-raised: #3a2a1c;
+  --surface-hover: #45331f;
+  --surface-active: #503b25;
+  --border-subtle: #3e2d1d;
+  --border-slate: #5c4429;
+  --border-slate-strong: #7a5c38;
+  --border-mid: #4d3923;
+  --scrollbar-thumb: #5c4429;
+
+  --gold-text: #e8c77a;
+  --gold-primary: #c9a04a;
+  --gold-dark: #9a7424;
+  --gold-bright: #dcb35c;
+  --gold-warm: #d4a752;
+  --gold-light: #e6c47a;
+  --gold-soft: #f0d48e;
+  --gold-metal: #c49a3e;
+  --gold-deep: #7a5a14;
+
+  --amber-text: #f0b45c;
+  --amber-primary: #d08a28;
+  --amber-hover: #b8741a;
+  --amber-deep: #8e4f05;
+  --amber-darkest: #6b3a02;
+  --amber-tint: rgba(208, 138, 40, 0.18);
+  --yellow-primary: #d4ad3a;
+
+  --danger-text-soft: #f3b8a8;
+  --danger-text: #e89280;
+  --danger-light: #d26a5c;
+  --danger-muted: #c45a4c;
+  --danger-primary: #b8413a;
+  --danger-strong: #a3302a;
+  --danger-dark: #7c1b17;
+  --danger-deep: #6a1712;
+  --danger-darkest: #4f0e0b;
+  --danger-tint: rgba(184, 65, 58, 0.2);
+
+  --success-soft: #b9dcb0;
+  --success-text: #9bcf9a;
+  --success-primary: #5e9c5e;
+  --success-strong: #4f8a52;
+  --success-green: #5b9a5c;
+  --success-tint: rgba(94, 156, 94, 0.18);
+
+  --info-pale: #c3d6ec;
+  --info-text: #9dbbdc;
+  --info-primary: #6b93c0;
+  --info-sky: #6b93c0;
+  --info-sky-strong: #8aaed4;
+  --info-blue: #5f88b8;
+  --info-blue-strong: #9dbbdc;
+  --info-strong: #c3d6ec;
+
+  --violet-text: #c9b1e6;
+  --violet-primary: #9a7cc4;
+
+  --shadow-popover: 0 8px 22px rgba(0, 0, 0, 0.55);
+  --page-backdrop:
+    radial-gradient(
+      ellipse at 50% 40%,
+      transparent 40%,
+      rgba(0, 0, 0, 0.35) 100%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 220, 160, 0.015) 0 2px,
+      transparent 2px 4px
+    ),
+    linear-gradient(180deg, #2a1d12 0%, #1a110a 100%);
+
+  /* ---- Button ---- */
+  --button-font:
+    "IM Fell English SC", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --button-letter-spacing: 0.06em;
+  --button-font-size: 0.98rem;
+  --button-font-size-sm: 0.84rem;
+  --button-weight: 400;
+  --button-weight-sm: 400;
+  --button-weight-strong: 400;
+  --button-padding: 8px 24px;
+  --button-padding-sm: 4px 18px;
+  --button-radius: 3px;
+  --button-radius-sm: 2px;
+  --button-disabled-opacity: 0.55;
+  --button-disabled-filter: grayscale(0.9) sepia(0.25);
+  --button-active-transform: translateY(1px);
+  /* The stitching line, inset from the edge. Only the variants that draw a decor show it. */
+  --button-decor-inset: 3px;
+  --button-decor-height: auto;
+  --button-decor-radius: 2px;
+
+  /* Brass plate: two screw heads, a polished sheen, and an engraved double rule (inset shadows). */
+  --button-primary-bg:
+    radial-gradient(
+      circle at 10px 50%,
+      #fff3c4 0,
+      #9a7322 2px,
+      #5e430d 3px,
+      transparent 3.5px
+    ),
+    radial-gradient(
+      circle at calc(100% - 10px) 50%,
+      #fff3c4 0,
+      #9a7322 2px,
+      #5e430d 3px,
+      transparent 3.5px
+    ),
+    linear-gradient(
+      100deg,
+      transparent 30%,
+      rgba(255, 250, 215, 0.55) 45%,
+      transparent 60%
+    ),
+    linear-gradient(180deg, #f3dc94 0%, #d9b45a 35%, #b98d32 70%, #d3ac55 100%);
+  --button-primary-border: #8a6417;
+  --button-primary-ink: #3a2606;
+  --button-primary-shadow:
+    inset 0 0 0 2px #e9cc7e, inset 0 0 0 3px #8a6417,
+    inset 0 2px 1px rgba(255, 255, 255, 0.6), 0 2px 0 #6e4e12,
+    0 4px 6px rgba(0, 0, 0, 0.45);
+  --button-primary-text-shadow:
+    0 1px 0 rgba(255, 240, 190, 0.75), 0 -1px 0 rgba(70, 45, 5, 0.35);
+  --button-primary-decor: initial;
+  --button-primary-decor-border: initial;
+  --button-primary-hover-bg: initial;
+  --button-primary-hover-border: initial;
+  --button-primary-hover-ink: initial;
+  --button-primary-hover-shadow: initial;
+  --button-primary-hover-filter: brightness(1.07);
+
+  /* Umber leather, gold lettering, dashed stitching. */
+  --button-secondary-bg:
+    radial-gradient(
+      circle at 30% 20%,
+      rgba(255, 230, 180, 0.1),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #5a3e24 0%, #3d2914 100%);
+  --button-secondary-border: #1a1008;
+  --button-secondary-ink: #f1d68c;
+  --button-secondary-shadow:
+    inset 0 1px 0 rgba(255, 230, 180, 0.16), 0 2px 0 #140c05,
+    0 4px 6px rgba(0, 0, 0, 0.5);
+  --button-secondary-text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  --button-secondary-decor: initial;
+  --button-secondary-decor-border: 1px dashed rgba(241, 214, 140, 0.45);
+  --button-secondary-hover-bg: initial;
+  --button-secondary-hover-border: initial;
+  --button-secondary-hover-ink: initial;
+  --button-secondary-hover-shadow: initial;
+  --button-secondary-hover-filter: brightness(1.18);
+
+  /* Oxblood sealing wax. */
+  --button-danger-bg:
+    radial-gradient(
+      ellipse at 35% 25%,
+      rgba(255, 190, 170, 0.45),
+      transparent 50%
+    ),
+    radial-gradient(ellipse at 70% 85%, rgba(40, 0, 0, 0.35), transparent 55%),
+    linear-gradient(180deg, #a3302a 0%, #7c1b17 100%);
+  --button-danger-border: #4f0e0b;
+  --button-danger-ink: #fbe9d0;
+  --button-danger-shadow:
+    inset 0 -3px 5px rgba(50, 0, 0, 0.45),
+    inset 0 2px 3px rgba(255, 200, 180, 0.35), 0 2px 0 #4f0e0b,
+    0 4px 6px rgba(0, 0, 0, 0.45);
+  --button-danger-text-shadow: 0 -1px 0 rgba(60, 0, 0, 0.7);
+  --button-danger-decor: initial;
+  --button-danger-decor-border: initial;
+  --button-danger-hover-bg: initial;
+  --button-danger-hover-border: initial;
+  --button-danger-hover-ink: initial;
+  --button-danger-hover-shadow: initial;
+  --button-danger-hover-filter: brightness(1.12);
+
+  /* Oxblood card with a red double-ruled stamp. */
+  --button-danger-soft-bg: linear-gradient(180deg, #4a2019 0%, #3a1712 100%);
+  --button-danger-soft-border: #a8392f;
+  --button-danger-soft-ink: #f3b8a8;
+  --button-danger-soft-shadow:
+    inset 0 0 0 2px #4a2019, inset 0 0 0 3px rgba(210, 106, 92, 0.5),
+    0 1px 2px rgba(0, 0, 0, 0.45);
+  --button-danger-soft-text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --button-danger-soft-decor: initial;
+  --button-danger-soft-decor-border: initial;
+  --button-danger-soft-hover-bg: linear-gradient(
+    180deg,
+    #5a271f 0%,
+    #461c16 100%
+  );
+  --button-danger-soft-hover-border: initial;
+  --button-danger-soft-hover-ink: initial;
+  --button-danger-soft-hover-shadow: initial;
+  --button-danger-soft-hover-filter: initial;
+
+  /* Letterpress on umber board, in a ruled frame. */
+  --button-ghost-bg: linear-gradient(180deg, #3d2c1e 0%, #302216 100%);
+  --button-ghost-border: #7a5c38;
+  --button-ghost-ink: #e6d6b4;
+  --button-ghost-shadow:
+    inset 0 1px 0 rgba(255, 230, 180, 0.08), 0 1px 2px rgba(0, 0, 0, 0.45);
+  --button-ghost-text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5);
+  --button-ghost-decor: initial;
+  --button-ghost-decor-border: initial;
+  --button-ghost-hover-bg: linear-gradient(180deg, #4a3624 0%, #3a2a1c 100%);
+  --button-ghost-hover-border: initial;
+  --button-ghost-hover-ink: initial;
+  --button-ghost-hover-shadow: initial;
+  --button-ghost-hover-filter: initial;
+
+  /* Finalize seals the orders with the brass plate; Resolve is the leather. */
+  --button-confirm-bg: var(--button-primary-bg);
+  --button-confirm-border: var(--button-primary-border);
+  --button-confirm-ink: var(--button-primary-ink);
+  --button-confirm-shadow: var(--button-primary-shadow);
+  --button-confirm-text-shadow: var(--button-primary-text-shadow);
+  --button-confirm-hover-filter: brightness(1.07);
+  --button-confirm-disabled-opacity: 0.55;
+
+  /* Amber sealing wax. */
+  --button-caution-bg:
+    radial-gradient(
+      ellipse at 35% 25%,
+      rgba(255, 220, 170, 0.45),
+      transparent 50%
+    ),
+    linear-gradient(180deg, #c27a12 0%, #8e4f05 100%);
+  --button-caution-border: #5e3302;
+  --button-caution-ink: #fdf0d8;
+  --button-caution-shadow:
+    inset 0 -3px 5px rgba(60, 25, 0, 0.4),
+    inset 0 2px 3px rgba(255, 220, 180, 0.35), 0 2px 0 #5e3302,
+    0 4px 6px rgba(0, 0, 0, 0.4);
+  --button-caution-text-shadow: 0 -1px 0 rgba(60, 25, 0, 0.7);
+  --button-caution-hover-filter: brightness(1.1);
+  --button-caution-disabled-opacity: 0.55;
+
+  /* Sealed: a green stamp on umber board. */
+  --button-confirmed-bg: linear-gradient(180deg, #2f3a24 0%, #26301d 100%);
+  --button-confirmed-border: #5e9c5e;
+  --button-confirmed-ink: #b9dcb0;
+  --button-confirmed-shadow:
+    inset 0 0 0 2px #2f3a24, inset 0 0 0 3px rgba(94, 156, 94, 0.5),
+    0 1px 2px rgba(0, 0, 0, 0.45);
+  --button-confirmed-text-shadow: initial;
+  --button-confirmed-hover-filter: brightness(1.08);
+  /* "Orders Finalized" is often a disabled status, so it must stay readable. */
+  --button-confirmed-disabled-opacity: 1;
+
+  --button-neutral-bg: var(--button-secondary-bg);
+  --button-neutral-border: var(--button-secondary-border);
+  --button-neutral-ink: var(--button-secondary-ink);
+  --button-neutral-shadow: var(--button-secondary-shadow);
+  --button-neutral-text-shadow: var(--button-secondary-text-shadow);
+  --button-neutral-decor-border: var(--button-secondary-decor-border);
+  --button-neutral-hover-bg: initial;
+  --button-neutral-hover-filter: brightness(1.15);
+  --button-neutral-disabled-opacity: 0.55;
+
+  /* ---- ToggleButton: letterpress tabs; the chosen one is a pressed brass slug ---- */
+  --toggle-font:
+    "IM Fell English SC", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --toggle-letter-spacing: 0.04em;
+  --toggle-weight: 400;
+  --toggle-radius: 2px;
+  --toggle-bg: #2c1f14;
+  --toggle-border: #5c4429;
+  --toggle-ink: var(--text-secondary);
+  --toggle-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.06);
+  --toggle-hover-bg: #45331f;
+  --toggle-hover-ink: var(--text-bright);
+  --toggle-on-bg: linear-gradient(
+    180deg,
+    #e7c978 0%,
+    #c9a24c 55%,
+    #b48b34 100%
+  );
+  --toggle-on-border: #7a5a14;
+  --toggle-on-ink: #2e1e04;
+  --toggle-on-shadow:
+    inset 0 1px 2px rgba(70, 45, 5, 0.35),
+    inset 0 -1px 0 rgba(255, 240, 190, 0.5);
+  --toggle-warning-on-bg: linear-gradient(180deg, #d9893a 0%, #a8650a 100%);
+  --toggle-warning-on-border: #6b3a02;
+  --toggle-warning-on-ink: #fff4dc;
+  --toggle-danger-on-bg: radial-gradient(
+    circle at 35% 30%,
+    #c4483f 0%,
+    #8f2420 60%,
+    #6a1712 100%
+  );
+  --toggle-danger-on-border: #4f0e0b;
+  --toggle-danger-on-ink: #fbe7d0;
+
+  /* ---- Card: a tooled leather panel ---- */
+  --card-bg: linear-gradient(180deg, #3a2a1c 0%, #302217 100%);
+  --card-border: #5c4429;
+  --card-radius: 3px;
+  --card-shadow:
+    inset 0 1px 0 rgba(255, 230, 180, 0.06), 0 2px 4px rgba(0, 0, 0, 0.35);
+  --card-hover-bg: linear-gradient(180deg, #45321f 0%, #3a2a1c 100%);
+  --card-hover-border: #8a6a40;
+  --card-selected-border: #c9a04a;
+  --card-selected-ring: 0 0 0 1px #c9a04a, 0 0 0 4px rgba(201, 160, 74, 0.2);
+  --card-accent-warning: #d08a28;
+  --card-accent-danger: #b8413a;
+  --card-well-bg: #261a10;
+  --card-well-border: #4a3622;
+  --card-chip-bg: #2a1d12;
+
+  /* ---- TextInput: an inset writing slot ---- */
+  --input-radius: 2px;
+  --input-bg: #1f150d;
+  --input-border: #5c4429;
+  --input-ink: var(--text-bright);
+  --input-placeholder: var(--text-dim);
+  --input-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  --input-focus-border: #c9a04a;
+  --input-focus-ring: 0 0 0 2px rgba(201, 160, 74, 0.3);
+
+  /* ---- Sidebar chrome: an umber desk edged in black leather ---- */
+  --sidebar-bg: #241910;
+  --sidebar-edge: #0f0904;
+  --sidebar-rail-bg: #1c130b;
+  --sidebar-header-bg: linear-gradient(180deg, #3a2a1c 0%, #2c1f14 100%);
+  --sidebar-header-edge: #5c4429;
+  --sidebar-banner-bg: linear-gradient(180deg, #33241a 0%, #2a1d12 100%);
+  --sidebar-banner-edge: #4d3923;
+  --sidebar-title: #f3e2b8;
+  --sidebar-footer-bg: linear-gradient(180deg, #2c1f14 0%, #21170e 100%);
+  --sidebar-footer-edge: #4d3923;
+  --sidebar-control-border: #6b5132;
+  --sidebar-control-hover-bg: #3d2c1e;
+  --hud-control-hover-bg: #3d2c1e;
+  --hud-control-hover-border: #c9a04a;
+
+  /* ---- Map HUD: an umber slip pinned over the map ---- */
+  --hud-bg: rgba(36, 25, 16, 0.94);
+  --hud-border: #5c4429;
+  --hud-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --hud-ink: var(--text-muted);
+  --hud-control-hover-ink: var(--text-bright);
+  --hud-control-active-bg: #503b25;
+  --hud-separator: #4d3923;
+
+  /* ---- Top bar: a dark leather band with brass-edged plates ---- */
+  --topbar-bg: linear-gradient(180deg, #3a2716 0%, #26190e 100%);
+  --topbar-edge: #0f0904;
+  --topbar-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  --topbar-title: #f3e2b8;
+  --topbar-control-bg: #2c1f14;
+  --topbar-control-border: #6b5132;
+  --topbar-control-ink: var(--text-primary);
+  --topbar-control-hover-bg: #3d2c1e;
+  --topbar-control-hover-border: #c9a04a;
+  --topbar-step-ink: var(--text-secondary);
+  --topbar-step-hover-bg: #45331f;
+  --topbar-step-hover-ink: var(--text-bright);
+  --topbar-phase-ink: var(--text-muted);
+  --topbar-button-bg: #2c1f14;
+  --topbar-button-border: #6b5132;
+  --topbar-button-hover-bg: #3d2c1e;
+  --topbar-button-hover-ink: var(--text-bright);
+
+  /* ---- SegmentedControl: the chosen option is a raised leather tab ---- */
+  --segmented-hover-bg: rgba(255, 230, 180, 0.06);
+  --segmented-on-bg: #45331f;
+  --segmented-on-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --segmented-sky-on-bg: #45331f;
+  --segmented-sky-on-ink: var(--info-sky-strong);
+  --segmented-sky-on-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+
+  /* ---- StatusBadge: a rubber stamp, slightly askew, with the ink uneven ---- */
+  --badge-radius: 3px;
+  --badge-weight: 400;
+  --badge-border-width: 2px;
+  --badge-bg: transparent;
+  --badge-border: var(--text-muted);
+  --badge-ink: var(--text-muted);
+  --badge-urgent-bg: rgba(196, 86, 74, 0.08);
+  --badge-urgent-border: #d26a5c;
+  --badge-urgent-ink: #e07a6a;
+  --badge-done-bg: transparent;
+  --badge-done-border: #8aaed4;
+  --badge-done-ink: #8aaed4;
+  --badge-font:
+    "IM Fell English SC", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --badge-text-transform: uppercase;
+  --badge-transform: rotate(-2.5deg);
+  --badge-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='36'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.5 0 0 0 2.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---- Letters: every dialog is a sheet of cream writing paper in sepia ink. The palette above is
+   swapped for an ink-on-paper one inside it, so every control in a dialog follows. ---- */
+[data-theme="1901"] [data-surface="letter"] {
+  color-scheme: light;
+  color: var(--text-ivory);
+  --text-ivory: #2b1d10;
+  --text-bright: #1f140a;
+  --text-soft: #281a0d;
+  --text-primary: #33230f;
+  --text-secondary: #47341d;
+  --text-muted: #65502f;
+  --text-subtle: #705a38;
+  --text-dim: #877152;
+  --text-parchment: #3a2606;
+
+  --gold-text: #6a4a10;
+  --gold-primary: #b8892e;
+  --gold-dark: #8a6417;
+  --gold-bright: #a27a2b;
+  --gold-warm: #b08636;
+  --gold-light: #c49c4e;
+  --gold-soft: #74500f;
+  --gold-metal: #ad862a;
+  --gold-deep: #5e430d;
+  --amber-text: #844600;
+  --amber-primary: #c27a12;
+  --amber-tint: rgba(194, 122, 18, 0.16);
+  --yellow-primary: #a88317;
+  --danger-text-soft: #641212;
+  --danger-text: #861b16;
+  --danger-light: #9e2c26;
+  --danger-primary: #a3302a;
+  --danger-tint: rgba(163, 48, 42, 0.13);
+  --success-soft: #1d4628;
+  --success-text: #275a33;
+  --success-primary: #3a7547;
+  --success-strong: #2e6a3e;
+  --success-tint: rgba(58, 117, 71, 0.15);
+  --info-pale: #1a3253;
+  --info-text: #22436b;
+  --info-primary: #2d5786;
+  --info-sky: #2d5786;
+  --info-sky-strong: #244a74;
+  --info-blue: #2d5786;
+  --violet-text: #472d6a;
+  --violet-primary: #66478c;
+  --surface-page: #ead9b3;
+  --surface-panel: #f1e4c4;
+  --surface-deep: #e6d3a9;
+  --surface-subtle: #eedfbb;
+  --surface-card: #f6ebcf;
+  --surface-card-alt: #f3e6c6;
+  --surface-elevated: #faf1d8;
+  --surface-raised: #f7edd2;
+  --surface-hover: #ecdcb6;
+  --surface-active: #e2cd9f;
+  --border-subtle: #d6c091;
+  --border-slate: #b09664;
+  --border-slate-strong: #8c7142;
+  --border-mid: #c1a674;
+  --shadow-popover: 0 8px 22px rgba(70, 45, 15, 0.3);
+
+  --modal-radius: 2px;
+  /* Foxing in two corners, a darker rim, faint laid lines, and the cream sheet. */
+  --modal-paper:
+    radial-gradient(circle at 10% 14%, rgba(150, 100, 40, 0.1), transparent 16%),
+    radial-gradient(
+      circle at 90% 86%,
+      rgba(150, 100, 40, 0.12),
+      transparent 20%
+    ),
+    radial-gradient(
+      ellipse at 50% 50%,
+      transparent 62%,
+      rgba(120, 82, 38, 0.2) 100%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(110, 75, 35, 0.035) 0 1px,
+      transparent 1px 4px
+    ),
+    linear-gradient(180deg, #f8eed3 0%, #ecdcb3 100%);
+
+  --toggle-bg: #f3e6c4;
+  --toggle-border: #b39a66;
+  --toggle-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.7);
+  --toggle-hover-bg: #faf0d4;
+  --card-bg: linear-gradient(180deg, #fbf3dc 0%, #f4e7c5 100%);
+  --card-border: #c2a771;
+  --card-shadow:
+    0 1px 0 rgba(255, 250, 230, 0.8) inset, 0 2px 4px rgba(70, 45, 15, 0.18);
+  --card-hover-bg: linear-gradient(180deg, #fff8e4 0%, #f7ecce 100%);
+  --card-hover-border: #9c7f48;
+  --card-selected-border: #7a5a14;
+  --card-selected-ring: 0 0 0 1px #7a5a14, 0 0 0 4px rgba(184, 137, 46, 0.25);
+  --card-well-bg: #efe0b9;
+  --card-well-border: #cdb47f;
+  --card-chip-bg: #ead9ad;
+  --input-bg: #fbf4de;
+  --input-border: #b39a66;
+  --input-shadow: inset 0 1px 2px rgba(70, 45, 15, 0.18);
+  --input-focus-border: #7a5a14;
+  --input-focus-ring: 0 0 0 2px rgba(184, 137, 46, 0.3);
+  --segmented-hover-bg: rgba(120, 82, 38, 0.08);
+  --segmented-on-bg: #faf1d8;
+  --segmented-on-shadow: 0 1px 2px rgba(70, 45, 15, 0.2);
+  --segmented-sky-on-bg: #faf1d8;
+  --segmented-sky-on-ink: var(--info-primary);
+  --segmented-sky-on-shadow: 0 1px 2px rgba(70, 45, 15, 0.25);
+
+  /* On paper, a secondary action is letterpress, a soft danger a red stamp on rose card, and a
+     confirmed one a green stamp. */
+  --button-ghost-bg: linear-gradient(180deg, #f3e6c3 0%, #e6d3a9 100%);
+  --button-ghost-border: #7a5a30;
+  --button-ghost-ink: #3d2a14;
+  --button-ghost-shadow:
+    inset 0 1px 2px rgba(90, 60, 25, 0.25), 0 1px 2px rgba(0, 0, 0, 0.25);
+  --button-ghost-text-shadow: 0 1px 0 rgba(255, 250, 235, 0.8);
+  --button-ghost-hover-bg: linear-gradient(180deg, #f8eed3 0%, #ecdcb6 100%);
+  --button-danger-soft-bg: linear-gradient(180deg, #f6dfd3 0%, #ecc9b9 100%);
+  --button-danger-soft-border: #a8392f;
+  --button-danger-soft-ink: #8f1d17;
+  --button-danger-soft-shadow:
+    inset 0 0 0 2px #f6dfd3, inset 0 0 0 3px rgba(168, 57, 47, 0.55),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+  --button-danger-soft-text-shadow: initial;
+  --button-danger-soft-hover-bg: linear-gradient(
+    180deg,
+    #f9e6dc 0%,
+    #f0d2c4 100%
+  );
+  --button-confirmed-bg: linear-gradient(180deg, #eef0d8 0%, #dfe3c2 100%);
+  --button-confirmed-border: #3a7547;
+  --button-confirmed-ink: #275a33;
+  --button-confirmed-shadow:
+    inset 0 0 0 2px #eef0d8, inset 0 0 0 3px rgba(58, 117, 71, 0.55),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+
+  --badge-urgent-border: #a3302a;
+  --badge-urgent-ink: #a3302a;
+  --badge-done-border: #2d5786;
+  --badge-done-ink: #2d5786;
+}
+
+/* ---- Telegrams: press messages and the toast are typed on a buff telegraph form ---- */
+[data-theme="1901"] [data-surface="telegram"] {
+  color-scheme: light;
+  color: var(--text-ivory);
+  --font-sans: "Special Elite", "Courier New", Courier, monospace;
+  font-family: var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  --text-ivory: #2b1d10;
+  --text-bright: #1f140a;
+  --text-soft: #281a0d;
+  --text-primary: #33230f;
+  --text-secondary: #47341d;
+  --text-muted: #65502f;
+  --text-subtle: #705a38;
+  --text-dim: #877152;
+  --text-parchment: #3a2606;
+
+  --gold-text: #6a4a10;
+  --gold-primary: #b8892e;
+  --gold-dark: #8a6417;
+  --gold-bright: #a27a2b;
+  --gold-warm: #b08636;
+  --gold-light: #c49c4e;
+  --gold-soft: #74500f;
+  --gold-metal: #ad862a;
+  --gold-deep: #5e430d;
+  --amber-text: #844600;
+  --amber-primary: #c27a12;
+  --amber-tint: rgba(194, 122, 18, 0.16);
+  --yellow-primary: #a88317;
+  --danger-text-soft: #641212;
+  --danger-text: #861b16;
+  --danger-light: #9e2c26;
+  --danger-primary: #a3302a;
+  --danger-tint: rgba(163, 48, 42, 0.13);
+  --success-soft: #1d4628;
+  --success-text: #275a33;
+  --success-primary: #3a7547;
+  --success-strong: #2e6a3e;
+  --success-tint: rgba(58, 117, 71, 0.15);
+  --info-pale: #1a3253;
+  --info-text: #22436b;
+  --info-primary: #2d5786;
+  --info-sky: #2d5786;
+  --info-sky-strong: #244a74;
+  --info-blue: #2d5786;
+  --violet-text: #472d6a;
+  --violet-primary: #66478c;
+  --surface-card: #efdfae;
+  --surface-card-alt: #e9d59e;
+  --surface-raised: #f3e6bd;
+  --surface-hover: #e6d29c;
+  --surface-panel: #efdfae;
+  --surface-elevated: #f3e6bd;
+  --surface-deep: #e2cc90;
+  --surface-subtle: #ead8a2;
+  --border-subtle: #c9ad6c;
+  --border-slate: #a88a4e;
+  --border-slate-strong: #8c7142;
+  --border-mid: #b89a5c;
+  /* A form ruled for the typed lines, under a strip of pasted tape. */
+  --press-message-paper:
+    linear-gradient(180deg, rgba(120, 82, 38, 0.18) 0 2px, transparent 2px),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 1.32em,
+      rgba(110, 75, 35, 0.1) 1.32em calc(1.32em + 1px)
+    ),
+    linear-gradient(180deg, #f3e6bd 0%, #e8d6a2 100%);
+  --toast-paper:
+    repeating-linear-gradient(
+      90deg,
+      rgba(110, 75, 35, 0.035) 0 1px,
+      transparent 1px 4px
+    ),
+    linear-gradient(180deg, #f3e6bd 0%, #e8d6a2 100%);
+}
+
+/* Form controls that set no font of their own follow the theme's. */
+[data-theme="1901"] :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+/* Browsers reset text-transform on buttons; inside a telegram they are typed in capitals too. */
+[data-theme="1901"] [data-surface="telegram"] button {
+  text-transform: inherit;
+}
