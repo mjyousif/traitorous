@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildLoadedMapPack } from '../map/buildMapLayout';
+import { applySkinArt, applySkinStyle, resolveSkin } from '../map/mapSkins';
 import type { Power } from '../types/diplomacy';
 import type {
   ArtLayerRef,
@@ -35,9 +36,13 @@ function loadDiskFlag(mapDir: string, ref: ArtLayerRef): LoadedFlagAsset {
   return { kind: 'svg', svg: readFileSync(join(mapDir, ref.asset), 'utf8') };
 }
 
-/** Synchronously load a map pack from `maps/<mapId>/` on disk for Vitest suites. */
+/**
+ * Synchronously load a map pack from `maps/<mapId>/` on disk for Vitest suites, in the look
+ * `skinId` names (else the map's default look), as the app's loader would.
+ */
 export function loadMapPackFromDisk(
   mapId: string = 'europe_1901',
+  skinId: string | null = null,
 ): LoadedMapPack {
   const mapDir = join(REPO_ROOT, 'maps', mapId);
   const manifest = readJson<MapManifest>(join(mapDir, 'manifest.json'));
@@ -45,15 +50,20 @@ export function loadMapPackFromDisk(
   const geometry = readJson<GeometryLayer>(
     join(mapDir, manifest.layers.geometry),
   );
-  const style = readJson<StyleLayer>(join(mapDir, manifest.layers.style));
+  const skin = resolveSkin(manifest, skinId);
+  const style = applySkinStyle(
+    readJson<StyleLayer>(join(mapDir, manifest.layers.style)),
+    skin,
+  );
+  const artRefs = applySkinArt(manifest.layers.art, skin);
   const openings = manifest.layers.openings
     ? readJson<OpeningsLayer>(join(mapDir, manifest.layers.openings))
     : { openings: [] };
 
   const art = {
-    defs: loadDiskArt(mapDir, manifest.layers.art.defs),
-    background: loadDiskArt(mapDir, manifest.layers.art.background),
-    foreground: loadDiskArt(mapDir, manifest.layers.art.foreground),
+    defs: loadDiskArt(mapDir, artRefs.defs),
+    background: loadDiskArt(mapDir, artRefs.background),
+    foreground: loadDiskArt(mapDir, artRefs.foreground),
   };
 
   const flags = Object.fromEntries(
@@ -65,13 +75,16 @@ export function loadMapPackFromDisk(
       ]),
   ) as Record<Power, LoadedFlagAsset>;
 
-  return buildLoadedMapPack({
-    manifest,
-    nodes,
-    geometry,
-    style,
-    art,
-    flags,
-    openings,
-  });
+  return {
+    ...buildLoadedMapPack({
+      manifest,
+      nodes,
+      geometry,
+      style,
+      art,
+      flags,
+      openings,
+    }),
+    activeSkin: skin?.id ?? null,
+  };
 }

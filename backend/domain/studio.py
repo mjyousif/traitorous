@@ -10,7 +10,7 @@ from domain.map_pack import (
     StyleLayer,
     _CamelModel,
 )
-from pydantic import Field
+from pydantic import Field, model_validator
 
 
 class MapPackMeta(_CamelModel):
@@ -42,6 +42,14 @@ class StudioMapBundle(_CamelModel):
     geometry: GeometryLayer
     style: StyleLayer
     openings: OpeningsLayer | None = None
+
+    @model_validator(mode="after")
+    def _drop_looks(self) -> "StudioMapBundle":
+        # The Studio edits a map's own art and style only. A copied pack's looks point at
+        # art the copy does not have, so a Studio map carries none.
+        if self.manifest.skins or self.manifest.default_skin:
+            self.manifest = self.manifest.model_copy(update={"skins": [], "default_skin": None})
+        return self
 
 
 class StudioMapDetailResponse(StudioMapBundle):

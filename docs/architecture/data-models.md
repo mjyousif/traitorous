@@ -327,7 +327,8 @@ interface GameParticipant {
 
 Map Pack files under `maps/<map_id>/` and `/api/maps/*` responses share camelCase JSON models validated on the backend via Pydantic (`_CamelModel`) and typed on the frontend:
 
-- **`MapManifest`**: `{ schemaVersion, id, version, name, viewBox: { x, y, width, height }, victoryCenters, startSeason, startYear, layers: { nodes, geometry, style, openings?, art: { defs?, background?, foreground? } } }`
+- **`MapManifest`**: `{ schemaVersion, id, version, name, viewBox: { x, y, width, height }, victoryCenters, startSeason, startYear, layers: { nodes, geometry, style, openings?, art: { defs?, background?, foreground? } }, skins?: MapSkinDef[], defaultSkin? }`
+- **`MapSkinDef`** (a map look, see [Map Looks](../features/map-looks.md)): `{ id, name, art?: { defs?, background?, foreground? }, style?: { theme?, typography?, powers? } }`; `style` is a partial patch over `style.json`. On the client a `LoadedMapPack` records the look it was built with in `activeSkin`, and `DisplayPrefs.mapLooks` (`{ [mapId]: lookId }`) holds the player's choice.
 - **`NodeLayer`**: `{ powers: PowerIdentity[], provinces: Record<string, ProvinceNodeDef>, startingUnits: StartingUnitDef[] }`
 - **`GeometryLayer`**: `{ provinces: Record<string, { path, hitPath?, coastPaths? }>, impassableShapes: ImpassableShapeDef[] }`
 - **`StyleLayer`**: `{ theme: MapThemeDef, typography: Record<ProvinceType, NameTypographyDef>, powers: Record<PowerId, PowerStyleDef>, provinces: Record<string, ProvinceStyleDef>, coastTags?: CoastTagDef[] }`

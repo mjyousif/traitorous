@@ -1,0 +1,128 @@
+"""Map looks (`MapSkinDef`): manifest checks and laying a look's style patch over a pack."""
+
+import json
+
+import pytest
+from domain.map_pack import MapManifest, MapSkinStylePatch, StyleLayer
+from domain.map_skins import apply_skin_style, check_skins, find_skin
+from domain.studio import StudioMapBundle
+from pydantic import ValidationError
+from storage.map_store import DEFAULT_MAP_ID, LocalFileMapStore
+
+
+@pytest.fixture(scope="module")
+def europe() -> tuple[MapManifest, StyleLayer]:
+    store = LocalFileMapStore()
+    manifest = store.get_manifest(DEFAULT_MAP_ID)
+    style = StyleLayer.model_validate_json(store.get_style_bytes(DEFAULT_MAP_ID))
+    return manifest, style
+
+
+def _manifest(**extra) -> MapManifest:
+    return MapManifest.model_validate(
+        {
+            "id": "mini",
+            "name": "Mini",
+            "viewBox": {"width": 10, "height": 10},
+            "layers": {"nodes": "n.json", "geometry": "g.json", "style": "s.json"},
+            **extra,
+        }
+    )
+
+
+def test_europe_ships_a_classic_look_as_its_default(europe):
+    manifest, style = europe
+    assert [skin.id for skin in manifest.skins] == ["classic"]
+    assert manifest.default_skin == "classic"
+    check_skins(manifest, style)
+
+
+def test_patch_overrides_only_the_keys_it_names(europe):
+    _, style = europe
+    patch = MapSkinStylePatch.model_validate(
+        {
+            "theme": {"seaFill": "#a7b7b9", "borderWidth": 0.8},
+            "typography": {"SEA": {"uppercase": False}},
+            "powers": {"FRANCE": {"fillColor": "#2f5a94"}},
+        }
+    )
+    merged = apply_skin_style(style, patch)
+    assert merged.theme.sea_fill == "#a7b7b9"
+    assert merged.theme.border_width == 0.8
+    assert merged.theme.parchment == style.theme.parchment
+    assert merged.typography["SEA"].uppercase is False
+    assert merged.typography["SEA"].font_style == style.typography["SEA"].font_style
+    assert merged.powers["FRANCE"].fill_color == "#2f5a94"
+    assert merged.powers["FRANCE"].color == style.powers["FRANCE"].color
+    assert merged.powers["ENGLAND"] == style.powers["ENGLAND"]
+    # Placements never change with the look
+    assert merged.provinces == style.provinces
+    assert merged.coast_tags == style.coast_tags
+
+
+@pytest.mark.parametrize(
+    "patch, message",
+    [
+        ({"theme": {"seaFil": "#fff"}}, "unknown theme keys: seaFil"),
+        ({"powers": {"FRANCE": {"fill": "#fff"}}}, "unknown powers.FRANCE keys: fill"),
+        ({"powers": {"ATHENS": {"color": "#fff"}}}, "not one of the map's powers"),
+        ({"typography": {"LAND": {"fontWeight": "heavy"}}}, "fontWeight"),
+    ],
+)
+def test_patch_rejects_what_the_style_layer_does_not_have(europe, patch, message):
+    _, style = europe
+    with pytest.raises(ValueError, match=message):
+        apply_skin_style(style, MapSkinStylePatch.model_validate(patch))
+
+
+def test_check_skins_names_the_broken_look(europe):
+    _, style = europe
+    manifest = _manifest(
+        skins=[
+            {"id": "ok", "name": "OK"},
+            {"id": "bad", "name": "Bad", "style": {"theme": {"nope": 1}}},
+        ]
+    )
+    with pytest.raises(ValueError, match="Map look 'bad'"):
+        check_skins(manifest, style)
+
+
+@pytest.mark.parametrize(
+    "extra, message",
+    [
+        ({"skins": [{"id": "a", "name": "A"}, {"id": "a", "name": "B"}]}, "unique"),
+        ({"skins": [{"id": "a", "name": "A"}], "defaultSkin": "b"}, "not one of the map's looks"),
+        ({"skins": [{"id": "Survey", "name": "Survey"}]}, "Invalid map look id"),
+        ({"skins": [{"id": "a", "name": ""}]}, "at least 1 character"),
+        ({"skins": [{"id": f"s{i}", "name": "S"} for i in range(9)]}, "at most 8 looks"),
+    ],
+)
+def test_manifest_rejects_bad_looks(extra, message):
+    with pytest.raises(ValidationError, match=message):
+        _manifest(**extra)
+
+
+def test_find_skin_falls_back_to_the_default_then_to_none():
+    with_default = _manifest(
+        skins=[{"id": "a", "name": "A"}, {"id": "b", "name": "B"}], defaultSkin="b"
+    )
+    assert find_skin(with_default, "a").id == "a"
+    assert find_skin(with_default, "missing").id == "b"
+    assert find_skin(with_default, None).id == "b"
+    assert find_skin(_manifest(skins=[{"id": "a", "name": "A"}]), "missing") is None
+    assert find_skin(_manifest(), None) is None
+
+
+def test_studio_bundles_carry_no_looks(europe):
+    manifest, style = europe
+    store = LocalFileMapStore()
+    bundle = StudioMapBundle(
+        manifest=manifest,
+        nodes=store.get_nodes(DEFAULT_MAP_ID),
+        geometry=json.loads(store.get_geometry_bytes(DEFAULT_MAP_ID)),
+        style=style,
+    )
+    assert bundle.manifest.skins == []
+    assert bundle.manifest.default_skin is None
+    # The store's cached manifest is not changed by that
+    assert store.get_manifest(DEFAULT_MAP_ID).skins

@@ -29,6 +29,7 @@ const FLAGS_AND_TANKS: DisplayPrefs = {
   soundNotifications: true,
   soundEvents: { ...DEFAULT_DISPLAY_PREFS.soundEvents, admin: false },
   soundWhen: 'always',
+  mapLooks: { europe_1901: 'survey' },
 };
 const CLASSIC_LETTERS: DisplayPrefs = {
   pieceStyle: 'classic',
@@ -41,6 +42,7 @@ const CLASSIC_LETTERS: DisplayPrefs = {
   soundNotifications: false,
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
   soundWhen: 'background',
+  mapLooks: {},
 };
 
 describe('sanitizeDisplayPrefs', () => {
@@ -66,6 +68,7 @@ describe('sanitizeDisplayPrefs', () => {
             soundNotifications: true,
             soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
             soundWhen: 'always',
+            mapLooks: {},
           });
         }
       }
@@ -92,6 +95,7 @@ describe('sanitizeDisplayPrefs', () => {
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
       soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
       soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
+      mapLooks: DEFAULT_DISPLAY_PREFS.mapLooks,
     });
     expect(sanitizeDisplayPrefs({ pieceStyle: 'flags' })).toEqual({
       pieceStyle: 'flags',
@@ -104,6 +108,7 @@ describe('sanitizeDisplayPrefs', () => {
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
       soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
       soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
+      mapLooks: DEFAULT_DISPLAY_PREFS.mapLooks,
     });
   });
 

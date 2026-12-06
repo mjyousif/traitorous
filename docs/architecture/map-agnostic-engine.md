@@ -61,7 +61,7 @@ All map data lives under `maps/<map_id>/` (with [`maps/europe_1901/`](../../maps
 
 | Layer / File | Contents | Storage Target (Phase 2) |
 | :--- | :--- | :--- |
-| **`manifest.json`** | `schemaVersion`, `id` (`"europe_1901"`), `viewBox`, `victoryCenters`, `startSeason`/`startYear`, and layer/art references | `map_packs` metadata columns |
+| **`manifest.json`** | `schemaVersion`, `id` (`"europe_1901"`), `viewBox`, `victoryCenters`, `startSeason`/`startYear`, layer/art references, and optional looks (`skins`, `defaultSkin`; see [Map Looks](../features/map-looks.md)) | `map_packs` metadata columns |
 | **Node Layer (`nodes.json`)** | Playable powers (`id`, `name`, `shortName`, `adjective`), provinces (`id`, `name`, `type`, `isSupplyCenter`, `homePower`, `coasts`, `armyAdj`, `fleetAdj`), and `startingUnits` | `map_packs.nodes` JSONB |
 | **SVG Border Layer (`geometry.json`)** | Per-province clickable border `path`, island `hitPath`, split `coastPaths`, and `impassableShapes` for lobby mini-maps | `map_packs.geometry` JSONB |
 | **Art Layer (`art/`, optional)** | Self-contained `background.svg`, `foreground.svg`, optional `defs.svg`, and flag SVGs (`art/flags/*.svg`); loader also supports `.png`/`.webp` raster URLs | Supabase Storage (`map-assets`) / `MAP_ASSETS_BASE_URL` |

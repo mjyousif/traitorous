@@ -1,7 +1,7 @@
 """Pydantic v2 schemas for the 4-layer Map Pack resource model."""
 
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from domain.board import PowerId, ProvinceType, UnitType
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -45,6 +45,41 @@ class MapLayerRefs(_CamelModel):
     art: MapArtLayers = Field(default_factory=MapArtLayers)
 
 
+_SKIN_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
+MAX_MAP_SKINS = 8
+
+
+class MapSkinStylePatch(_CamelModel):
+    """What a look changes in `style.json`: theme values, label styling and power colours.
+
+    Province placements and coast tags are never patched, so every look of a map keeps the
+    same layout. Each entry is merged over the pack's own `style.json` by
+    `domain.map_skins.apply_skin_style`, which also rejects keys the style layer does not have.
+    """
+
+    theme: dict[str, Any] = Field(default_factory=dict)
+    typography: dict[ProvinceType, dict[str, Any]] = Field(default_factory=dict)
+    powers: dict[PowerId, dict[str, Any]] = Field(default_factory=dict)
+
+
+class MapSkinDef(_CamelModel):
+    """One selectable look of a map: art slots that replace the pack's, plus a style patch.
+
+    An art slot the look leaves out keeps the pack's own art for that slot.
+    """
+
+    id: str
+    name: str = Field(min_length=1, max_length=40)
+    art: MapArtLayers = Field(default_factory=MapArtLayers)
+    style: MapSkinStylePatch = Field(default_factory=MapSkinStylePatch)
+
+    @model_validator(mode="after")
+    def _check_id(self) -> "MapSkinDef":
+        if not _SKIN_ID_PATTERN.match(self.id):
+            raise ValueError(f"Invalid map look id '{self.id}'.")
+        return self
+
+
 class MapManifest(_CamelModel):
     schema_version: int = 1
     id: str
@@ -55,6 +90,21 @@ class MapManifest(_CamelModel):
     start_season: str = "Spring"
     start_year: int = 1901
     layers: MapLayerRefs
+    # Looks a player can pick for this map (a display setting, never game state).
+    skins: list[MapSkinDef] = Field(default_factory=list)
+    # The look a player sees until they pick one; None means the pack's own art and style.
+    default_skin: str | None = None
+
+    @model_validator(mode="after")
+    def _check_skins(self) -> "MapManifest":
+        if len(self.skins) > MAX_MAP_SKINS:
+            raise ValueError(f"A map may have at most {MAX_MAP_SKINS} looks.")
+        ids = [skin.id for skin in self.skins]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Map look ids must be unique.")
+        if self.default_skin is not None and self.default_skin not in ids:
+            raise ValueError(f"Default look '{self.default_skin}' is not one of the map's looks.")
+        return self
 
 
 class PowerIdentity(_CamelModel):

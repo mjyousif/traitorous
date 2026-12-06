@@ -13,11 +13,23 @@ import type {
   StyleLayer,
 } from '../types/mapPack';
 import { buildLoadedMapPack } from './buildMapLayout';
+import { applySkinArt, applySkinStyle, resolveSkin } from './mapSkins';
 
 export const DEFAULT_MAP_ID = 'europe_1901';
 
+// Keyed by map id and the look asked for (`packKey`), so switching looks back is instant.
 const packCache = new Map<string, LoadedMapPack>();
 const inFlight = new Map<string, Promise<LoadedMapPack>>();
+
+function packKey(mapId: string, skinId: string | null | undefined): string {
+  return `${mapId}:${skinId ?? ''}`;
+}
+
+function deleteMapEntries<T>(cache: Map<string, T>, mapId: string): void {
+  for (const key of [...cache.keys()]) {
+    if (key.split(':')[0] === mapId) cache.delete(key);
+  }
+}
 
 /** Resolve a backend-relative or absolute resource URL against `API_BASE`. */
 function resolveResourceUrl(pathOrUrl: string): string {
@@ -102,13 +114,18 @@ async function loadFlagAsset(
   return (await loadArtAsset(mapId, ref)) as LoadedFlagAsset;
 }
 
-/** Load and cache a 4-layer Map Pack from `/api/maps/<mapId>`. */
+/**
+ * Load and cache a 4-layer Map Pack from `/api/maps/<mapId>`, in the look `skinId` names
+ * (falling back to the map's default look; see `resolveSkin`).
+ */
 export async function fetchMapPack(
   mapId: string = DEFAULT_MAP_ID,
+  skinId: string | null = null,
 ): Promise<LoadedMapPack> {
-  const cached = packCache.get(mapId);
+  const key = packKey(mapId, skinId);
+  const cached = packCache.get(key);
   if (cached) return cached;
-  const pending = inFlight.get(mapId);
+  const pending = inFlight.get(key);
   if (pending) return pending;
 
   const task = (async () => {
@@ -116,7 +133,10 @@ export async function fetchMapPack(
       `${API_BASE}/maps/${encodeURIComponent(mapId)}`,
     );
 
-    const [nodes, geometry, style, openings, defsArt, bgArt, fgArt] =
+    const skin = resolveSkin(manifest, skinId);
+    const art = applySkinArt(manifest.layers.art, skin);
+
+    const [nodes, geometry, baseStyle, openings, defsArt, bgArt, fgArt] =
       await Promise.all([
         fetchJson<NodeLayer>(resolveResourceUrl(manifest.layers.nodes)),
         fetchJson<GeometryLayer>(resolveResourceUrl(manifest.layers.geometry)),
@@ -126,10 +146,11 @@ export async function fetchMapPack(
               resolveResourceUrl(manifest.layers.openings),
             )
           : Promise.resolve<OpeningsLayer>({ openings: [] }),
-        loadArtAsset(mapId, manifest.layers.art.defs),
-        loadArtAsset(mapId, manifest.layers.art.background),
-        loadArtAsset(mapId, manifest.layers.art.foreground),
+        loadArtAsset(mapId, art.defs),
+        loadArtAsset(mapId, art.background),
+        loadArtAsset(mapId, art.foreground),
       ]);
+    const style = applySkinStyle(baseStyle, skin);
 
     const flagEntries = await Promise.all(
       nodes.powers.map(async (pwr) => {
@@ -144,33 +165,43 @@ export async function fetchMapPack(
       ),
     ) as Record<Power, LoadedFlagAsset>;
 
-    const pack = buildLoadedMapPack({
-      manifest,
-      nodes,
-      geometry,
-      style,
-      art: { defs: defsArt, background: bgArt, foreground: fgArt },
-      flags,
-      openings,
-    });
-    packCache.set(mapId, pack);
+    const pack: LoadedMapPack = {
+      ...buildLoadedMapPack({
+        manifest,
+        nodes,
+        geometry,
+        style,
+        art: { defs: defsArt, background: bgArt, foreground: fgArt },
+        flags,
+        openings,
+      }),
+      activeSkin: skin?.id ?? null,
+    };
+    packCache.set(key, pack);
     return pack;
   })();
 
-  inFlight.set(mapId, task);
+  inFlight.set(key, task);
   try {
     return await task;
   } finally {
-    inFlight.delete(mapId);
+    inFlight.delete(key);
   }
 }
 
-export function getCachedMapPack(mapId: string): LoadedMapPack | undefined {
-  return packCache.get(mapId);
+export function getCachedMapPack(
+  mapId: string,
+  skinId: string | null = null,
+): LoadedMapPack | undefined {
+  return packCache.get(packKey(mapId, skinId));
 }
 
-export function setCachedMapPack(pack: LoadedMapPack): void {
-  packCache.set(pack.manifest.id, pack);
+/** Caches a pack built elsewhere (tests, the Studio preview) as the one asked for with `skinId`. */
+export function setCachedMapPack(
+  pack: LoadedMapPack,
+  skinId: string | null = null,
+): void {
+  packCache.set(packKey(pack.manifest.id, skinId), pack);
 }
 
 /** Fetch summaries for all publicly available Map Packs from `/api/maps`. */
@@ -184,8 +215,8 @@ export function invalidateMapPackCache(mapId?: string): void {
     inFlight.clear();
     return;
   }
-  packCache.delete(mapId);
-  inFlight.delete(mapId);
+  deleteMapEntries(packCache, mapId);
+  deleteMapEntries(inFlight, mapId);
 }
 
 export function clearMapPackCache(): void {

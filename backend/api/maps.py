@@ -25,14 +25,21 @@ def _art_url(map_id: str, ref: ArtLayerRef | None) -> ArtLayerRef | None:
     return ref.model_copy(update={"asset": f"/api/maps/{map_id}/art/{rel}"})
 
 
+def _resolve_art_layers(map_id: str, art: MapArtLayers) -> MapArtLayers:
+    return MapArtLayers(
+        defs=_art_url(map_id, art.defs),
+        background=_art_url(map_id, art.background),
+        foreground=_art_url(map_id, art.foreground),
+    )
+
+
 def _resolve_manifest_urls(manifest: MapManifest) -> MapManifest:
     mid = manifest.id
-    art = manifest.layers.art
-    resolved_art = MapArtLayers(
-        defs=_art_url(mid, art.defs),
-        background=_art_url(mid, art.background),
-        foreground=_art_url(mid, art.foreground),
-    )
+    resolved_art = _resolve_art_layers(mid, manifest.layers.art)
+    resolved_skins = [
+        skin.model_copy(update={"art": _resolve_art_layers(mid, skin.art)})
+        for skin in manifest.skins
+    ]
     resolved_layers = MapLayerRefs(
         nodes=f"/api/maps/{mid}/nodes",
         geometry=f"/api/maps/{mid}/geometry",
@@ -40,7 +47,7 @@ def _resolve_manifest_urls(manifest: MapManifest) -> MapManifest:
         openings=f"/api/maps/{mid}/openings" if manifest.layers.openings else None,
         art=resolved_art,
     )
-    return manifest.model_copy(update={"layers": resolved_layers})
+    return manifest.model_copy(update={"layers": resolved_layers, "skins": resolved_skins})
 
 
 def _handle_store_error(ex: Exception) -> HTTPException:

@@ -27,5 +27,12 @@
         "asset": "art/foreground.svg"
       }
     }
-  }
+  },
+  "skins": [
+    {
+      "id": "classic",
+      "name": "Classic"
+    }
+  ],
+  "defaultSkin": "classic"
 }

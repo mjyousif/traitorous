@@ -97,3 +97,30 @@ def test_openings_fallback_when_map_has_no_openings(tmp_path: Path):
     )
     store = LocalFileMapStore(maps_dir=tmp_path)
     assert json.loads(store.get_openings_bytes("mini_map")) == {"openings": []}
+
+
+def _copy_europe_with_looks(tmp_path: Path, skins: list[dict]) -> LocalFileMapStore:
+    src = LocalFileMapStore()
+    map_dir = tmp_path / "looks_map"
+    map_dir.mkdir()
+    manifest = json.loads(src.get_manifest(DEFAULT_MAP_ID).model_dump_json(by_alias=True))
+    manifest.update({"id": "looks_map", "skins": skins, "defaultSkin": None})
+    (map_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (map_dir / "style.json").write_bytes(src.get_style_bytes(DEFAULT_MAP_ID))
+    return LocalFileMapStore(maps_dir=tmp_path)
+
+
+def test_manifest_with_a_look_that_fits_the_style_loads(tmp_path: Path):
+    store = _copy_europe_with_looks(
+        tmp_path, [{"id": "survey", "name": "Survey", "style": {"theme": {"seaFill": "#a7b7b9"}}}]
+    )
+    assert store.get_manifest("looks_map").skins[0].id == "survey"
+
+
+def test_manifest_with_a_broken_look_is_refused(tmp_path: Path):
+    store = _copy_europe_with_looks(
+        tmp_path,
+        [{"id": "survey", "name": "Survey", "style": {"powers": {"ATHENS": {"color": "#000"}}}}],
+    )
+    with pytest.raises(InvalidMapAssetError, match="Map look 'survey'"):
+        store.get_manifest("looks_map")
