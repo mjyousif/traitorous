@@ -1,4 +1,4 @@
-"""Bake the art of europe_1901's period looks (Survey, Lamplit) from the pack's classic art.
+"""Bake the art of europe_1901's period look (Lamplit, the 1901 theme's map) from the classic art.
 
     python scripts/build_map_looks.py
 
@@ -62,36 +62,22 @@ class Look:
     seed: int
 
 
+# Each look's paper and inks. Lamplit is the 1901 interface theme's map, so its colours are
+# that theme's palette (`frontend/src/styles/theme-1901.css`): umber paper, brass ink, cream.
 LOOKS = (
     Look(
-        id="survey",
-        sea="#a7b7b9",
-        land="#ddd6b6",
-        ring="#7f9497",
-        ink="#3a2716",
-        border_width=0.6,
-        border_opacity=0.75,
-        coast_width=1.3,
-        graticule="#5a4a36",
-        graticule_opacity=0.16,
-        grain_dark=(58, 39, 22),
-        grain_light=(250, 244, 226),
-        grain=0.7,
-        seed=1901,
-    ),
-    Look(
         id="lamplit",
-        sea="#17211f",
-        land="#3a2d21",
-        ring="#2c3d39",
-        ink="#c8a265",
+        sea="#1b1611",  # darker than the land, like the theme's desk (--surface-page)
+        land="#3a2a1c",  # --surface-raised
+        ring="#4d3923",  # --border-mid
+        ink="#c9a04a",  # --gold-primary
         border_width=0.6,
         border_opacity=0.8,
         coast_width=1.2,
-        graticule="#c8a265",
-        graticule_opacity=0.12,
-        grain_dark=(6, 5, 4),
-        grain_light=(239, 228, 200),
+        graticule="#9a7424",  # --gold-dark
+        graticule_opacity=0.14,
+        grain_dark=(26, 17, 10),  # --surface-deep
+        grain_light=(239, 226, 196),  # --text-ivory
         grain=0.7,
         seed=1902,
     ),

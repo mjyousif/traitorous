@@ -38,11 +38,11 @@ function loadDiskFlag(mapDir: string, ref: ArtLayerRef): LoadedFlagAsset {
 
 /**
  * Synchronously load a map pack from `maps/<mapId>/` on disk for Vitest suites, in the look
- * `skinId` names (else the map's default look), as the app's loader would.
+ * the interface `theme` draws it in (else the map's default look), as the app's loader would.
  */
 export function loadMapPackFromDisk(
   mapId: string = 'europe_1901',
-  skinId: string | null = null,
+  theme: string | null = null,
 ): LoadedMapPack {
   const mapDir = join(REPO_ROOT, 'maps', mapId);
   const manifest = readJson<MapManifest>(join(mapDir, 'manifest.json'));
@@ -50,7 +50,7 @@ export function loadMapPackFromDisk(
   const geometry = readJson<GeometryLayer>(
     join(mapDir, manifest.layers.geometry),
   );
-  const skin = resolveSkin(manifest, skinId);
+  const skin = resolveSkin(manifest, theme);
   const style = applySkinStyle(
     readJson<StyleLayer>(join(mapDir, manifest.layers.style)),
     skin,

@@ -3,7 +3,7 @@ import {
   fetchAccountDisplayPrefs,
   saveAccountDisplayPrefs,
 } from '../lib/supabase';
-import { setMapLookChoices } from '../map/mapPackStore';
+import { setMapTheme } from '../map/mapPackStore';
 import type { AuthUser } from '../types/diplomacy';
 import {
   DEFAULT_DISPLAY_PREFS,
@@ -105,14 +105,11 @@ export function useDisplayPrefs(user: AuthUser | null): UseDisplayPrefsResult {
     [],
   );
 
-  // The map store draws each map in the look picked for it
-  useEffect(() => {
-    setMapLookChoices(prefs.mapLooks);
-  }, [prefs.mapLooks]);
-
-  // The theme sits on <html> so portalled modals, toasts and the loading screen follow it.
+  // The theme sits on <html> so portalled modals, toasts and the loading screen follow it,
+  // and the map store draws each map in the look the theme asks for.
   useEffect(() => {
     document.documentElement.dataset.theme = prefs.theme;
+    setMapTheme(prefs.theme);
   }, [prefs.theme]);
 
   const updatePrefs = useCallback(

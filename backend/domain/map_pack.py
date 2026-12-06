@@ -49,6 +49,7 @@ class MapLayerRefs(_CamelModel):
 
 
 _SKIN_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
+_THEME_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 MAX_MAP_SKINS = 8
 
 
@@ -66,13 +67,16 @@ class MapSkinStylePatch(_CamelModel):
 
 
 class MapSkinDef(_CamelModel):
-    """One selectable look of a map: art slots that replace the pack's, plus a style patch.
+    """One look of a map: art slots that replace the pack's, plus a style patch.
 
-    An art slot the look leaves out keeps the pack's own art for that slot.
+    An art slot the look leaves out keeps the pack's own art for that slot. The map is drawn in
+    a look when the player's interface theme is one of its `themes`.
     """
 
     id: str
     name: str = Field(min_length=1, max_length=40)
+    # Interface themes (`DisplayPrefs.theme`, e.g. "1901") that draw this map in this look.
+    themes: list[str] = Field(default_factory=list, max_length=8)
     art: MapArtLayers = Field(default_factory=MapArtLayers)
     style: MapSkinStylePatch = Field(default_factory=MapSkinStylePatch)
 
@@ -80,6 +84,9 @@ class MapSkinDef(_CamelModel):
     def _check_id(self) -> "MapSkinDef":
         if not _SKIN_ID_PATTERN.match(self.id):
             raise ValueError(f"Invalid map look id '{self.id}'.")
+        for theme in self.themes:
+            if not _THEME_ID_PATTERN.match(theme):
+                raise ValueError(f"Map look '{self.id}' names an invalid theme '{theme}'.")
         return self
 
 
@@ -93,9 +100,9 @@ class MapManifest(_CamelModel):
     start_season: str = "Spring"
     start_year: int = 1901
     layers: MapLayerRefs
-    # Looks a player can pick for this map (a display setting, never game state).
+    # The map's looks, each drawn for the interface themes it names (never game state).
     skins: list[MapSkinDef] = Field(default_factory=list)
-    # The look a player sees until they pick one; None means the pack's own art and style.
+    # The look for a theme no look names; None means the pack's own art and style.
     default_skin: str | None = None
 
     @model_validator(mode="after")
@@ -107,6 +114,9 @@ class MapManifest(_CamelModel):
             raise ValueError("Map look ids must be unique.")
         if self.default_skin is not None and self.default_skin not in ids:
             raise ValueError(f"Default look '{self.default_skin}' is not one of the map's looks.")
+        themes = [theme for skin in self.skins for theme in skin.themes]
+        if len(set(themes)) != len(themes):
+            raise ValueError("Each theme may name only one of a map's looks.")
         return self
 
 

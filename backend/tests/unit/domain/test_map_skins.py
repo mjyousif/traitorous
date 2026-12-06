@@ -30,10 +30,13 @@ def _manifest(**extra) -> MapManifest:
     )
 
 
-def test_europe_ships_three_looks_with_survey_as_its_default(europe):
+def test_europe_draws_lamplit_for_the_1901_theme_and_classic_otherwise(europe):
     manifest, style = europe
-    assert [skin.id for skin in manifest.skins] == ["classic", "survey", "lamplit"]
-    assert manifest.default_skin == "survey"
+    assert [skin.id for skin in manifest.skins] == ["classic", "lamplit"]
+    assert manifest.default_skin == "classic"
+    assert find_skin(manifest, "1901").id == "lamplit"
+    assert find_skin(manifest, "default").id == "classic"
+    assert find_skin(manifest, "aero").id == "classic"
     check_skins(manifest, style)
 
 
@@ -117,6 +120,16 @@ def test_check_skins_names_the_broken_look(europe):
         ({"skins": [{"id": "Survey", "name": "Survey"}]}, "Invalid map look id"),
         ({"skins": [{"id": "a", "name": ""}]}, "at least 1 character"),
         ({"skins": [{"id": f"s{i}", "name": "S"} for i in range(9)]}, "at most 8 looks"),
+        ({"skins": [{"id": "a", "name": "A", "themes": ["Not A Theme"]}]}, "invalid theme"),
+        (
+            {
+                "skins": [
+                    {"id": "a", "name": "A", "themes": ["1901"]},
+                    {"id": "b", "name": "B", "themes": ["1901"]},
+                ]
+            },
+            "only one of a map's looks",
+        ),
     ],
 )
 def test_manifest_rejects_bad_looks(extra, message):
@@ -124,14 +137,15 @@ def test_manifest_rejects_bad_looks(extra, message):
         _manifest(**extra)
 
 
-def test_find_skin_falls_back_to_the_default_then_to_none():
+def test_find_skin_picks_the_themes_look_then_the_default_then_none():
     with_default = _manifest(
-        skins=[{"id": "a", "name": "A"}, {"id": "b", "name": "B"}], defaultSkin="b"
+        skins=[{"id": "a", "name": "A", "themes": ["1901"]}, {"id": "b", "name": "B"}],
+        defaultSkin="b",
     )
-    assert find_skin(with_default, "a").id == "a"
-    assert find_skin(with_default, "missing").id == "b"
+    assert find_skin(with_default, "1901").id == "a"
+    assert find_skin(with_default, "aero").id == "b"
     assert find_skin(with_default, None).id == "b"
-    assert find_skin(_manifest(skins=[{"id": "a", "name": "A"}]), "missing") is None
+    assert find_skin(_manifest(skins=[{"id": "a", "name": "A"}]), "default") is None
     assert find_skin(_manifest(), None) is None
 
 

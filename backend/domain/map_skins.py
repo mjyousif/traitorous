@@ -59,13 +59,16 @@ def apply_skin_style(style: StyleLayer, patch: MapSkinStylePatch) -> StyleLayer:
     return StyleLayer.model_validate(merged)
 
 
-def find_skin(manifest: MapManifest, skin_id: str | None) -> MapSkinDef | None:
-    """The look `skin_id` names, else the map's default look, else None (the pack's own art)."""
-    by_id = {skin.id: skin for skin in manifest.skins}
-    if skin_id and skin_id in by_id:
-        return by_id[skin_id]
+def find_skin(manifest: MapManifest, theme: str | None) -> MapSkinDef | None:
+    """The look that names `theme`, else the map's default look, else None (the pack's own art).
+
+    The frontend's `resolveSkin` (`frontend/src/map/mapSkins.ts`) picks the same way.
+    """
+    for skin in manifest.skins:
+        if theme and theme in skin.themes:
+            return skin
     if manifest.default_skin:
-        return by_id[manifest.default_skin]
+        return next(skin for skin in manifest.skins if skin.id == manifest.default_skin)
     return None
 
 

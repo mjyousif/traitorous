@@ -38,7 +38,6 @@ import {
   type IconSelectOption,
 } from '../ui/IconSelectDropdown';
 import styles from './DisplaySettings.module.css';
-import { MapLookSetting } from './MapLookSetting';
 import { SoundSettingsSection } from './SoundSettingsSection';
 import { ThemeSettingsSection } from './ThemeSettingsSection';
 
@@ -221,7 +220,7 @@ export function DisplaySettingsOptions({
 
     return (
       <div key="board" className={styles.categoryPane}>
-        <MapLookSetting prefs={prefs} onChange={onChange} />
+        <ThemeSettingsSection prefs={prefs} onChange={onChange} />
 
         <fieldset className={styles.displaySettingsGroup}>
           <legend>Piece style</legend>
@@ -300,8 +299,6 @@ export function DisplaySettingsOptions({
 
   return (
     <div key="interface" className={styles.categoryPane}>
-      <ThemeSettingsSection prefs={prefs} onChange={onChange} />
-
       <fieldset className={styles.displaySettingsGroup}>
         <legend>Spacing</legend>
         <div className={styles.nativeControlList}>
