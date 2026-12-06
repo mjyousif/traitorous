@@ -56,7 +56,7 @@
   }
 
   .unitProvTitle {
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     font-weight: 700;
     color: var(--text-bright);
     display: flex;
@@ -173,7 +173,7 @@
   .unitCompactProv {
     flex: 1 1 56px;
     min-width: 56px;
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     font-weight: 700;
     color: var(--text-bright);
     white-space: nowrap;
