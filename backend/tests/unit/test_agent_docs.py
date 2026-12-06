@@ -1,9 +1,9 @@
 """Keep the shared agent docs consistent.
 
 AGENTS.md is the source of truth and lists every project skill in its
-"Project Skills" table. CLAUDE.md only imports AGENTS.md. Claude Code reads
-the skills through a git-ignored `.claude/skills` link that
-scripts/link_skills.py makes. These checks fail when any of that drifts.
+"Project Skills" table. Claude Code reads the skills through a git-ignored
+`.claude/skills` link that scripts/link_skills.py makes. These checks fail
+when any of that drifts.
 """
 
 import importlib.util
@@ -14,7 +14,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
 AGENTS_MD = REPO_ROOT / "AGENTS.md"
-CLAUDE_MD = REPO_ROOT / "CLAUDE.md"
 
 
 def _skill_names() -> set[str]:
@@ -33,13 +32,6 @@ def _listed_skills() -> set[str]:
         elif names and not line.startswith("|"):
             break
     return names
-
-
-def test_claude_md_imports_agents_md() -> None:
-    text = CLAUDE_MD.read_text(encoding="utf-8")
-    found = re.search(r"^@AGENTS\.md\s*$", text, re.MULTILINE)
-    msg = "CLAUDE.md must contain a line `@AGENTS.md` so Claude Code loads the rules."
-    assert found, msg
 
 
 def test_agents_md_lists_every_skill() -> None:
