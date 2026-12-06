@@ -7,6 +7,11 @@ TEST_JWT_SECRET = "test-secret-at-least-32-chars-long-12345"
 @pytest.fixture(autouse=True)
 def configure_test_environment(monkeypatch):
     monkeypatch.setenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)
+    # Local mode (`runtime_mode`): most tests seat players without an account. Tests of what a
+    # hosted server allows clear it, or set K_SERVICE / ENVIRONMENT=production.
+    monkeypatch.setenv("ENVIRONMENT", "test")
+    for hosted in ("K_SERVICE", "K_REVISION"):
+        monkeypatch.delenv(hosted, raising=False)
 
 
 @pytest.fixture(autouse=True)

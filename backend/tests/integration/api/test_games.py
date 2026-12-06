@@ -76,10 +76,14 @@ def test_private_lobby_passcode_flow():
     assert "passcode" not in game_summary  # Passcode must never be exposed publicly
 
     # 2. Fetch specific game by ID via GET /api/games/{gid}
+    # Without the passcode, the summary says only that one is needed.
     get_res = client.get(f"/api/games/{gid}")
     assert get_res.status_code == 200
-    assert get_res.json()["name"] == "Secret Cabal 1901"
+    assert get_res.json()["name"] == "Private campaign"
+    assert get_res.json()["participants"] == {}
     assert get_res.json()["has_passcode"] is True
+    with_code = client.get(f"/api/games/{gid}", headers={"X-Passcode": "SecretPass123"})
+    assert with_code.json()["name"] == "Secret Cabal 1901"
 
     # 3. Join without passcode -> 403 Forbidden
     join_fail = client.post(
