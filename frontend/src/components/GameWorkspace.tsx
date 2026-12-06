@@ -12,6 +12,7 @@ import {
   DEFAULT_SIDEBAR_WIDTH,
   SIDEBAR_RAIL_WIDTH,
 } from '../utils/sidebarWidth';
+import { boardPieces } from '../utils/themePieces';
 import { turnLabel } from '../utils/timerHelpers';
 import { GameMap } from './GameMap';
 import styles from './GameWorkspace.module.css';
@@ -271,8 +272,7 @@ export function GameWorkspace({
       <GameMap
         compact={isCompact}
         onDockedBarChange={handleDockedBarChange}
-        pieceStyle={displayPrefs.pieceStyle}
-        unitMark={displayPrefs.unitMark}
+        {...boardPieces(displayPrefs)}
         cameraPosition={displayPrefs.cameraPosition}
         leftSidebarCollapsed={leftSidebarCollapsed}
         rightSidebarCollapsed={rightSidebarCollapsed}
@@ -352,7 +352,7 @@ export function GameWorkspace({
           historyTurn={historyTurn}
           historyPowers={turnHistory.powers}
           historyActions={turnHistory.actions}
-          unitMark={displayPrefs.unitMark}
+          unitMark={boardPieces(displayPrefs).unitMark}
           uiSpacing={displayPrefs.uiSpacing}
           onToggleUiSpacing={onToggleUiSpacing}
           selectedHistoryOrderId={pinnedHistoryFocus?.id ?? null}

@@ -10,13 +10,13 @@ import type {
   UnitMoveOptions,
   ValidationIssue,
 } from '../../types/diplomacy';
-import type { UnitMark } from '../../utils/displayPrefs';
 import {
   formatOrderSummary,
   getReachableDestinations,
   getValidRetreatDestinations,
   isOrderIncomplete,
 } from '../../utils/orderHelpers';
+import type { BoardUnitMark } from '../../utils/themePieces';
 import { PowerFlag } from '../ui/PowerFlag';
 import { BuildSlotCard } from './BuildSlotCard';
 import historyStyles from './HistoryTurnPanel.module.css';
@@ -40,7 +40,7 @@ export interface SuggestionDraftListProps {
   isAdjustmentPhase: boolean;
   isRetreatPhase: boolean;
   compactOrders: boolean;
-  unitMark: UnitMark;
+  unitMark: BoardUnitMark;
   isSheet: boolean;
   onSelectUnit: (unitId: string | null) => void;
   onHoverUnit: (unitId: string | null) => void;

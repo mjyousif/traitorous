@@ -55,7 +55,7 @@ maps/<map_id>/
 
 - **Map ID format**: `^[a-z0-9_-]{1,64}$` (enforced by `storage/map_store.py` and `public.multiplayer_games` / `public.map_packs` SQL `CHECK` constraints).
 - **Default pack**: [`maps/europe_1901/`](../../maps/europe_1901) (`DEFAULT_MAP_ID = "europe_1901"`) is the reference 7-power, 76-province pack.
-- **Licensing**: a pack whose geometry or art comes from elsewhere keeps that source's licence. Put its `LICENSE` and a `NOTICE` (source, licence, what was changed) in the pack's folder and credit it in [ATTRIBUTION.md](../../ATTRIBUTION.md). `europe_1901` is derived from godip's classical map and is GPL-3.0, so anything traced or generated from its art is GPL-3.0 too. These files sit beside the layers and are not served or seeded.
+- **Licensing**: a pack whose geometry or art comes from elsewhere keeps that source's licence. Put its `LICENSE` and a `NOTICE` (source, licence, what was changed) in the pack's folder and credit it in [ATTRIBUTION.md](../../ATTRIBUTION.md). `europe_1901` is derived from godip's classical map and is GPL-3.0. Building on it is fine, but the result is GPL-3.0 too and credits godip. These files sit beside the layers and are not served or seeded.
 
 ---
 

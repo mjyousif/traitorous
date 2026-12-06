@@ -5,16 +5,16 @@ import {
   isOrderIncomplete,
 } from '../../../../utils/orderHelpers';
 import {
+  getPieceStyleSpec,
   liftTransform,
   MapPiece,
   PieceHitArea,
-  PieceHoldOutline,
   PieceLift,
   type PieceLiftState,
-  PieceOutline,
   pieceCarriesStar,
   pieceRim,
 } from '../../../MapPiece';
+import { UNIT_MARKERS } from './markers';
 import styles from './UnitToken.module.css';
 import type { UnitLayerContext } from './unitLayerContext';
 
@@ -136,6 +136,16 @@ export function UnitToken({
     carriesStar,
   );
   const holdRing = isExplicitHold && !unit.is_dislodged;
+  // Each piece style marks state its own way: the themes' pieces have their own markers.
+  const markers = UNIT_MARKERS[getPieceStyleSpec(pieceStyle).markers];
+  const ringProps = {
+    frame,
+    unitType: unit.unit_type,
+    unitId: unit.id,
+    dislodged: Boolean(unit.is_dislodged),
+    disbanding: isDisbanding,
+    holdRing,
+  };
   const bannerY = steppedAside ? frame.steppedAsideBannerY : frame.bannerY;
 
   return (
@@ -165,78 +175,36 @@ export function UnitToken({
       {/* Rings that hug the piece grow with it, so a lifted piece never outgrows them */}
       {(unit.is_dislodged || isDisbanding || holdRing) && (
         <g transform={liftTransform(lift)}>
-          {unit.is_dislodged && (
-            <g data-testid="dislodged-unit-indicator" data-unit-id={unit.id}>
-              <PieceOutline
-                frame={frame}
-                unitType={unit.unit_type}
-                radius={24}
-                fill="rgba(234, 88, 12, 0.28)"
-                stroke="#ea580c"
-                strokeWidth="3"
-                strokeDasharray="5 3"
-              />
-            </g>
-          )}
-
-          {isDisbanding && (
-            <PieceOutline
-              frame={frame}
-              unitType={unit.unit_type}
-              radius={24}
-              fill="rgba(220, 38, 38, 0.28)"
-              stroke="#dc2626"
-              strokeWidth="3"
-              strokeDasharray="4 3"
-            />
-          )}
-
-          {/* Only a hold the player chose is ringed; an unordered unit shows nothing */}
-          {holdRing && (
-            <PieceHoldOutline
-              frame={frame}
-              unitType={unit.unit_type}
-              fill="none"
-              stroke="#eab308"
-              strokeWidth="2.8"
-              opacity={0.95}
-            />
-          )}
+          <markers.Rings {...ringProps} />
         </g>
       )}
 
       <PieceLift lift={lift}>
-        <MapPiece
-          style={pieceStyle}
-          mark={unitMark}
-          unitType={unit.unit_type}
-          color={meta.color}
-          rim={pieceRim({
-            dislodged: Boolean(unit.is_dislodged),
-            disbanding: isDisbanding,
-            lift,
-            own: unit.power === activePower,
-          })}
-          frame={frame}
-          flagDirection={flagDirection}
-          hasStar={Boolean(provinces[unit.province]?.is_supply_center)}
-          showStar={carriesStar}
-          starOwnerColor={getStarOwnerColor(unit.province)}
-        />
+        <g opacity={isDisbanding ? markers.disbandingOpacity : undefined}>
+          <MapPiece
+            style={pieceStyle}
+            mark={unitMark}
+            unitType={unit.unit_type}
+            color={meta.color}
+            rim={pieceRim({
+              dislodged: Boolean(unit.is_dislodged),
+              disbanding: isDisbanding,
+              lift,
+              own: unit.power === activePower,
+            })}
+            frame={frame}
+            flagDirection={flagDirection}
+            hasStar={Boolean(provinces[unit.province]?.is_supply_center)}
+            showStar={carriesStar}
+            starOwnerColor={getStarOwnerColor(unit.province)}
+          />
+        </g>
+        {markers.Over && <markers.Over {...ringProps} />}
       </PieceLift>
 
       {holdSupCount > 0 && (
         <g transform={`translate(${frame.badgeLeft.x}, ${frame.badgeLeft.y})`}>
-          <circle r="9" fill="#0f766e" stroke="#fef3c7" strokeWidth="1.5" />
-          <text
-            y="3.5"
-            textAnchor="middle"
-            fill="#fff"
-            fontSize="10"
-            fontWeight="800"
-          >
-            +{holdSupCount}
-          </text>
+          <markers.HoldBadge count={holdSupCount} />
         </g>
       )}
 
@@ -244,70 +212,20 @@ export function UnitToken({
         <g
           transform={`translate(${frame.badgeRight.x}, ${frame.badgeRight.y})`}
         >
-          <circle
-            r="10.5"
-            fill={topSeverity === 'error' ? '#dc2626' : '#f59e0b'}
-            stroke="#1e293b"
-            strokeWidth="1.8"
-          />
-          <text
-            y="4"
-            textAnchor="middle"
-            fill="#1e293b"
-            fontSize="13"
-            fontWeight="900"
-          >
-            !
-          </text>
+          <markers.IssueBadge severity={topSeverity} />
         </g>
       )}
 
       {(unit.is_dislodged || (simActive && simRes?.dislodged)) &&
         !isDisbanding && (
           <g transform={`translate(0, ${bannerY})`}>
-            <rect
-              x="-38"
-              y="-8"
-              width="76"
-              height="16"
-              rx="4"
-              fill="#ea580c"
-              stroke="#fff"
-              strokeWidth="1.2"
-            />
-            <text
-              y="3.5"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="8.5"
-              fontWeight="800"
-            >
-              DISLODGED!
-            </text>
+            <markers.Banner kind="dislodged" />
           </g>
         )}
 
       {isDisbanding && (
         <g transform={`translate(0, ${bannerY})`}>
-          <rect
-            x="-36"
-            y="-8"
-            width="72"
-            height="16"
-            rx="4"
-            fill="#dc2626"
-            stroke="#fff"
-            strokeWidth="1.2"
-          />
-          <text
-            y="3.5"
-            textAnchor="middle"
-            fill="#fff"
-            fontSize="8.5"
-            fontWeight="800"
-          >
-            ✕ DISBAND
-          </text>
+          <markers.Banner kind="disband" />
         </g>
       )}
     </g>

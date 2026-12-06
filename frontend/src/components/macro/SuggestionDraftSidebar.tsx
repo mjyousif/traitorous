@@ -10,10 +10,11 @@ import type {
   UnitMoveOptions,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import type { CameraPosition, UnitMark } from '../../utils/displayPrefs';
+import type { CameraPosition } from '../../utils/displayPrefs';
 import { buildDefaultOrderForType } from '../../utils/orderBuilders';
 import { isOrderIncomplete } from '../../utils/orderHelpers';
 import type { SheetSnap } from '../../utils/sheetHelpers';
+import type { BoardUnitMark } from '../../utils/themePieces';
 import macroStyles from '../MacroSidebar.module.css';
 import {
   PressUnreadBadge,
@@ -70,7 +71,7 @@ export interface SuggestionDraftSidebarProps {
   isAdjustmentPhase: boolean;
   isRetreatPhase: boolean;
   compactOrders?: boolean;
-  unitMark?: UnitMark;
+  unitMark?: BoardUnitMark;
   onSelectUnit: (unitId: string | null) => void;
   onHoverUnit: (unitId: string | null) => void;
   onHighlightProvinces: (provinces: string[]) => void;

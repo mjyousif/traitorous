@@ -4,7 +4,7 @@ import { showsAbbreviations } from '../../../data/provinceAbbreviations';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { ProvinceInfo } from '../../../types/diplomacy';
 import type { MapNamePlacement, NameTypography } from '../../../types/mapPack';
-import type { PieceStyle } from '../../../utils/displayPrefs';
+import type { BoardPieceStyle } from '../../../utils/themePieces';
 import { getPieceStyleSpec } from '../../MapPiece';
 import styles from './MapNamesLayer.module.css';
 
@@ -51,7 +51,7 @@ function nameLines(text: string, placement: MapNamePlacement): NameLine[] {
  * (NC/SC/EC) are the one shared decoration.
  */
 export const MapNamesLayer = memo<{
-  pieceStyle: PieceStyle;
+  pieceStyle: BoardPieceStyle;
   provinces: Record<string, ProvinceInfo>;
   occupied: string;
 }>(({ pieceStyle, provinces, occupied }) => {

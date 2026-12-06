@@ -12,8 +12,8 @@ import type {
   ValidationIssue,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import type { UnitMark } from '../../utils/displayPrefs';
 import { splitProvinceCode } from '../../utils/orderHelpers';
+import type { BoardUnitMark } from '../../utils/themePieces';
 import { Card } from '../ui/Card';
 import { UnitCardCompactRow } from './UnitCardCompactRow';
 import { UnitCardDetail } from './UnitCardDetail';
@@ -48,7 +48,7 @@ export interface UnitMacroCardProps {
   isAdjustmentPhase: boolean;
   buildCount: number;
   compact?: boolean;
-  unitMark?: UnitMark;
+  unitMark?: BoardUnitMark;
   useNativeSelect?: boolean;
   /** Desktop selects the unit when an order tab is picked; the phone sheet keeps the sheet open. */
   selectOnOrderTypeChange?: boolean;

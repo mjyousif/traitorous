@@ -1,0 +1,22 @@
+Ancient Greece (431 BCE) map pack
+=================================
+
+Built for Traitorous with the create-map skill (.agents/skills/create-map/) from these
+open datasets:
+
+- Natural Earth (https://www.naturalearthdata.com/, github.com/nvkelso/natural-earth-vector),
+  public domain: coastlines, islands and rivers (ne_10m_land, ne_10m_minor_islands,
+  ne_10m_rivers_lake_centerlines) and surrounding regional borders
+  (ne_10m_admin_1_states_provinces).
+
+- geoBoundaries (https://www.geoboundaries.org/), Greece ADM3 (GRC), licensed under
+  Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  Runfola, D. et al. (2020) geoBoundaries: A global database of political administrative
+  boundaries. PLoS ONE 15(4): e0231866.
+  Changes: the municipalities were grouped into Classical provinces, merged, simplified
+  and projected onto the map's 1400x1100 canvas (geometry.json).
+
+The art and flags (art/background.svg, art/foreground.svg, art/flags/) were generated in
+Python with Shapely from the data above, not traced or copied from any map image. They and
+the rest of the pack are licensed under the GNU Affero General Public License v3.0, like
+the rest of Traitorous (the repository's root LICENSE). See ATTRIBUTION.md at the root.
