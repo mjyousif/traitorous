@@ -8,6 +8,7 @@ from engine.adjudicator.resolver import (
     compute_current_builds,
     create_diplomacy_game,
 )
+from engine.game_over import is_game_over
 from engine.reachability import compute_unit_options
 from engine.topology.registry import get_topology
 from engine.validator.orchestrator import validate_orders
@@ -101,7 +102,7 @@ def create_default_orders(
 
 def refresh_diagnostics_and_simulation(game: GameState) -> None:
     """Re-run real-time tactical validation and non-destructive turn simulation."""
-    if game.winner:
+    if is_game_over(game):
         game.builds = None
         game.retreats = None
         game.issues = []

@@ -1130,3 +1130,35 @@ begin
   delete from public.multiplayer_games where room_code like 'mig_stats_game_%';
 end
 $$;
+
+-- 11. A map pack's looks (`skins`, `default_skin`) on public.map_packs; old rows read as none.
+\i supabase/migrations/20261209000000_map_packs_skins.sql
+\i supabase/migrations/20261209000000_map_packs_skins.sql
+
+do $$
+declare
+  stored_skins jsonb;
+  stored_default text;
+begin
+  delete from public.map_packs where id = 'mig_looks_map';
+
+  insert into public.map_packs (id, name, view_box, nodes, geometry, style)
+  values ('mig_looks_map', 'Looks Test Map', '{"x":0,"y":0,"width":100,"height":100}'::jsonb,
+          '{}'::jsonb, '{}'::jsonb, '{}'::jsonb)
+  returning skins, default_skin into stored_skins, stored_default;
+  if stored_skins <> '[]'::jsonb or stored_default is not null then
+    raise exception 'Expected a row without looks to hold skins [] and no default_skin';
+  end if;
+
+  update public.map_packs
+  set skins = '[{"id":"lamplit","name":"Lamplit","themes":["1901"]}]'::jsonb,
+      default_skin = 'classic'
+  where id = 'mig_looks_map'
+  returning skins, default_skin into stored_skins, stored_default;
+  if stored_skins -> 0 ->> 'id' <> 'lamplit' or stored_default <> 'classic' then
+    raise exception 'Expected map_packs to store a map''s looks';
+  end if;
+
+  delete from public.map_packs where id = 'mig_looks_map';
+end
+$$;

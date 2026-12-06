@@ -151,7 +151,11 @@ describe('useGameRoute on load', () => {
     plainFetch.mockReturnValueOnce(reply(200, summary()));
     const { result, calls } = renderRoute();
     await waitFor(() => expect(result.current.viewMode).toBe('multiplayer'));
-    expect(plainFetch).toHaveBeenCalledWith('/api/games/mp_1');
+    // Sent with the sign-in token, so the summary keeps the caller's own seat.
+    expect(plainFetch).toHaveBeenCalledWith(
+      '/api/games/mp_1',
+      expect.objectContaining({ headers: expect.any(Object) }),
+    );
     expect(calls.watchGame).toHaveBeenCalledWith('mp_1');
     expect(here()).toBe('/game/mp_1');
     expect(push).not.toHaveBeenCalled();

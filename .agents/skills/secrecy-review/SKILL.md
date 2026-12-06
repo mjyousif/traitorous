@@ -38,6 +38,9 @@ Hidden orders (fog of war) and seat ownership have broken repeatedly (PRs #90, #
 - [ ] `require_own_seat` (or the equivalent timer or admin check) runs before any mutation. Empty seats can only be ordered by the host.
 - [ ] Admin checks fail **closed**. If the game's summary is not loaded, load it first. A game in memory with no summary (`lacks_summary`) is refused by every check, never treated as open; only the default board and a private `sbx_` copy have none.
 - [ ] Identity comes only from the verified token (`get_current_user`). Never read `X-User-Id` / `X-User-Email` or a `user_id` / `email` / `power` in a body to decide who is calling or acknowledging.
+- [ ] A body `user_id` that names a seat goes through `resolve_seat_user` (token id when signed in; a non-account id only in local mode). The creator gets no override on another seat, and a response is masked by the caller's seat (`viewer_power_for`), not the power the request named.
+- [ ] A new summary response goes through `sanitize_summary_for_viewer`, which keeps only the viewer's own account ids; a one-for-everyone payload passes `viewer_ids=()`. A route that copies or reveals a private match checks `require_view_access`.
+- [ ] Local-only behaviour is gated by `runtime_mode`, never by reading `ENVIRONMENT` directly.
 - [ ] `GameState.active_power` is shared by all players. Never use it to identify a caller.
 - [ ] Sandbox write endpoints answer `409` on a live multiplayer match, and foreign hypothetical moves are never written into real state.
 - [ ] A saved sandbox is its owner's alone. New HTTP routes get this from `saved_sandbox_guard` (a router dependency in `main.py`) as long as they take the game as `game_id` in the path or query; a new socket or a differently named parameter needs its own check (`caller_owns_saved_sandbox`).

@@ -131,6 +131,21 @@ class AdminActionLogEntry(BaseModel):
     acknowledged_by: list[str] = Field(default_factory=list)
 
 
+class DrawProposal(BaseModel):
+    """A draw some powers have offered each other. Public: every player sees it.
+
+    It holds for the turn it was made in (`season`, `year`, `phase`) and lapses when that phase
+    resolves. When every power in `powers` has accepted, the game ends as a draw they share.
+    """
+
+    proposer: PowerId
+    powers: list[PowerId]  # Every power in the draw, the proposer included
+    accepted: list[PowerId] = Field(default_factory=list)
+    season: str
+    year: int
+    phase: str
+
+
 class GameState(BaseModel):
     game_id: str
     season: str  # "Spring", "Fall", or "Winter"
@@ -154,6 +169,9 @@ class GameState(BaseModel):
     builds: dict[str, Any] | None = None
     retreats: dict[str, Any] | None = None
     winner: PowerId | None = None  # Set once the game has been won; no further turns resolve
+    # Set once a draw is agreed: the powers that share it. Like `winner`, the game is then over.
+    draw_powers: list[PowerId] = Field(default_factory=list)
+    draw_proposal: DrawProposal | None = None
     timer: PhaseTimer | None = None  # None until the host starts the clock
     timer_settings: TimerSettings = Field(default_factory=TimerSettings)
     admin_log: list[AdminActionLogEntry] = Field(default_factory=list)
@@ -238,6 +256,7 @@ class MultiplayerGameSummary(BaseModel):
     map_id: str = DEFAULT_MAP_ID
     status: str = "waiting"  # "waiting" | "active" | "completed"
     winner: PowerId | None = None
+    draw_powers: list[PowerId] = Field(default_factory=list)
     completed_at: str | None = None
     season: str = "Spring"
     year: int = 1901

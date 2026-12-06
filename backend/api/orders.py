@@ -16,12 +16,15 @@ from security.auth import AuthUser, get_current_user
 from security.secrecy import (
     sanitize_game_state_for_viewer,
     verify_power_authorization,
+    viewer_power_for,
 )
 from services.order_guards import (
     reject_if_game_over,
     reject_if_surrendered,
     reject_stale_turn,
     validate_build_slot,
+    validate_order_lengths,
+    validate_order_phase,
     validate_order_references,
 )
 from services.turn_service import publish_game_state
@@ -31,6 +34,9 @@ from storage.store import (
 )
 
 router = APIRouter(tags=["Match & Tactical Operations"])
+
+# More than any power could own units and build slots on any map.
+MAX_BATCH_ORDERS = 200
 
 
 @router.post(
@@ -49,6 +55,7 @@ async def update_single_order(
     topo = get_topology(game.map_id)
     reject_if_game_over(game)
     reject_stale_turn(game, req.turn)
+    validate_order_lengths(req.order)
     validate_order_references(req.order, topology=topo)
     unit_map = {u.id: u for u in game.units}
     target_power = req.order.power
@@ -62,6 +69,7 @@ async def update_single_order(
             )
         target_power = slot_power
     verify_power_authorization(game.game_id, target_power, current_user)
+    validate_order_phase(req.order, game.phase)
     validate_build_slot(game, req.order)
     reject_if_surrendered(game, target_power)
 
@@ -134,7 +142,9 @@ async def update_single_order(
         game.active_power = req.active_power
 
     await publish_game_state(game, background_tasks=background_tasks, bump_revision=True)
-    return sanitize_game_state_for_viewer(game, target_power)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, target_power)
+    )
 
 
 @router.post(
@@ -162,7 +172,12 @@ async def update_batch_orders(
             status_code=422,
             detail=f"Each unit takes one order per batch; repeated: {', '.join(repeated)}.",
         )
+    if len(req.orders) > MAX_BATCH_ORDERS:
+        raise HTTPException(
+            status_code=422, detail=f"A batch takes at most {MAX_BATCH_ORDERS} orders."
+        )
     for o in req.orders:
+        validate_order_lengths(o)
         validate_order_references(o, topology=topo)
         if is_multiplayer_match(game.game_id):
             owner = (
@@ -173,6 +188,7 @@ async def update_batch_orders(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail=f"{o.unit_id} belongs to {owner}, not {req.power}.",
                 )
+        validate_order_phase(o, game.phase)
         validate_build_slot(game, o)
     for o in req.orders:
         if o.unit_id in unit_map:
@@ -193,7 +209,9 @@ async def update_batch_orders(
     await publish_game_state(
         game, lobby=True, background_tasks=background_tasks, bump_revision=True
     )
-    return sanitize_game_state_for_viewer(game, req.power)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, req.power)
+    )
 
 
 @router.post(
@@ -226,4 +244,6 @@ async def clear_all_power_orders(
     await publish_game_state(
         game, lobby=True, background_tasks=background_tasks, bump_revision=True
     )
-    return sanitize_game_state_for_viewer(game, req.power)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, req.power)
+    )

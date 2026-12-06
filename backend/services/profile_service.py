@@ -15,6 +15,7 @@ from domain.profile import (
     HistoricalGamesPage,
     SharedGameEntry,
 )
+from engine.game_over import is_game_over
 from engine.topology.registry import get_topology
 
 
@@ -55,13 +56,18 @@ def build_shared_games(
             continue
 
         outcome: str | None = None
-        if summary.status == "completed" or summary.winner is not None:
+        if summary.status == "completed" or is_game_over(summary):
             if summary.winner == target_part.power:
                 outcome = "Solo"
+            elif target_part.power in summary.draw_powers:
+                outcome = "Draw"
             elif target_part.surrendered:
                 outcome = "Surrendered"
             elif summary.winner is not None:
                 outcome = f"{get_topology(summary.map_id).power_name(summary.winner)} Solo"
+            elif summary.draw_powers:
+                topo = get_topology(summary.map_id)
+                outcome = "Draw: " + ", ".join(topo.power_name(p) for p in summary.draw_powers)
             else:
                 outcome = "Completed"
 
@@ -80,7 +86,7 @@ def build_shared_games(
             created_at=summary.created_at,
             completed_at=summary.completed_at,
         )
-        is_completed = summary.status == "completed" or summary.winner is not None
+        is_completed = summary.status == "completed" or is_game_over(summary)
         sort_ts = _when_ts(
             summary.completed_at if is_completed else (summary.last_moved_at or summary.created_at)
         )
@@ -126,7 +132,7 @@ def aggregate_career_stats_and_history(
     for gid, summary in summaries.items():
         if gid == DEFAULT_GAME_ID or summary.is_sandbox or summary.is_draft:
             continue
-        if summary.status != "completed" and summary.winner is None:
+        if summary.status != "completed" and not is_game_over(summary):
             continue
 
         target_part = next(
@@ -142,6 +148,8 @@ def aggregate_career_stats_and_history(
         if summary.winner == pwr:
             solos += 1
             power_wins[pwr] += 1
+        elif pwr in summary.draw_powers:
+            draws += 1
 
         game_lines = lines_by_game.get(gid)
         line = game_lines.get(pwr) if game_lines else None
@@ -160,6 +168,8 @@ def aggregate_career_stats_and_history(
         result: HistoricalGameResult
         if summary.winner == pwr:
             result = "Solo"
+        elif pwr in summary.draw_powers:
+            result = "Draw"
         elif final_scs == 0:
             result = "Eliminated"
         elif target_part.surrendered:

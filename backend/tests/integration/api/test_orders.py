@@ -421,3 +421,39 @@ def test_two_player_order_background_broadcast_preserves_fog_of_war():
         assert bob_push["type"] == "game_update"
         assert bob_push["state"]["orders"]["FRA_A_PAR"]["order_type"] == "HOLD"
         assert bob_push["state"]["orders"]["FRA_A_PAR"]["target"] is None
+
+
+@pytest.mark.usefixtures("forget_games_made_by_test")
+@pytest.mark.parametrize("order_type", ["BUILD", "RETREAT", "WAIVE", "DISBAND"])
+def test_an_order_type_the_phase_does_not_take_is_refused(order_type):
+    game_id = _new_game()
+    payload = _order_payload(
+        order_type=order_type, target="BUR" if order_type == "RETREAT" else None
+    )
+    res = client.post(f"/api/order?game_id={game_id}", json={"order": payload})
+    assert res.status_code == 422
+    assert GAMES[game_id].orders["FRA_A_PAR"].order_type == "HOLD"
+    batch = client.post(
+        f"/api/orders/batch?game_id={game_id}", json={"power": "FRANCE", "orders": [payload]}
+    )
+    assert batch.status_code == 422
+
+
+@pytest.mark.usefixtures("forget_games_made_by_test")
+def test_an_oversized_order_field_is_refused_without_being_echoed():
+    game_id = _new_game()
+    res = client.post(
+        f"/api/order?game_id={game_id}", json={"order": _order_payload(target="B" * 100_000)}
+    )
+    assert res.status_code == 422
+    assert len(res.text) < 500
+
+
+@pytest.mark.usefixtures("forget_games_made_by_test")
+def test_a_batch_has_a_size_limit():
+    game_id = _new_game()
+    orders = [_order_payload(order_type="HOLD", target=None)] * 201
+    res = client.post(
+        f"/api/orders/batch?game_id={game_id}", json={"power": "FRANCE", "orders": orders}
+    )
+    assert res.status_code == 422

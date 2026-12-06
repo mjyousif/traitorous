@@ -9,6 +9,7 @@ import httpx
 from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary, TimerStage
 from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
+from engine.game_over import is_game_over
 from storage.supabase_codec import (
     APP_TO_DB_STATUS as APP_TO_DB_STATUS,
 )
@@ -77,7 +78,7 @@ GAME_DB_IDS: dict[str, str] = {}
 # What the lobby reads for each game: metadata, virtual computed `has_passcode` & `board_preview`,
 # and active seats via embedded FK join (filtering out soft-left former players).
 LOBBY_COLUMNS = (
-    "id,room_code,name,game_type,status,map_id,scenario_id,winner,"
+    "id,room_code,name,game_type,status,map_id,scenario_id,winner,draw_powers,"
     "host_user_id,creator_guest_id,phase,season,year,"
     "current_phase_index,state_revision,"
     "deadline,created_at,completed_at,last_moved_at,has_passcode,board_preview,"
@@ -292,7 +293,7 @@ async def save_game_to_db(
         if clock is not None
         and clock.stage in (TimerStage.RUNNING, TimerStage.VOTING)
         and clock.deadline is not None
-        and not state.winner
+        and not is_game_over(state)
         and summary is not None
         and not summary.is_sandbox
         and summary.status == "active"
@@ -307,6 +308,7 @@ async def save_game_to_db(
         "map_id": state.map_id or DEFAULT_MAP_ID,
         "scenario_id": state.scenario_id or "standard_1901",
         "winner": state.winner if state.winner else None,
+        "draw_powers": list(state.draw_powers),
         "completed_at": summary.completed_at if summary else None,
         "last_moved_at": summary.last_moved_at if summary else None,
         "deadline": epoch_to_iso_timestamp(summary.deadline) if summary else None,

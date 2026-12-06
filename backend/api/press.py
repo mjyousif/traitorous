@@ -19,6 +19,7 @@ from domain.press import (
     normalize_channel_key,
 )
 from engine.adjudicator.resolver import compute_current_builds
+from engine.game_over import is_game_over
 from engine.order_utils import (
     build_slot_power,
     build_slot_province,
@@ -150,7 +151,7 @@ def _suggested_orders(
             status_code=422,
             detail="Orders can only be suggested in public press, a signed private message, or a one-to-one backchannel.",
         )
-    if game.winner is not None or game.phase not in PHASE_UNIT_ORDER_TYPES:
+    if is_game_over(game) or game.phase not in PHASE_UNIT_ORDER_TYPES:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Orders cannot be suggested in the current game state or phase.",

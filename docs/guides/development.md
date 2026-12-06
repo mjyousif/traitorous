@@ -104,6 +104,8 @@ When Supabase is not configured, the sign-in form creates a local demo account. 
 
 To test the signed-out experience (the guest sandbox, the sign-in prompts), start with `python scripts/quickstart.py --no-dev-login` (`.\scripts\dev.ps1 -NoDevLogin`), or set `VITE_DEV_LOGIN=0` when you start Vite by hand. Clear the site's `localStorage` once if a dev player is already saved. `scripts/e2e_runner.py` sets it for the Vite it starts, because the specs expect to begin signed out.
 
+**Local mode.** `ENVIRONMENT=development` (or `test`, which the test suite sets) is also what `backend/runtime_mode.py` calls local mode: only then may a caller with no token create, claim or command a seat, and the test seed endpoint open. On Cloud Run or under `ENVIRONMENT=production` none of these, nor dev tokens, nor `/docs`, turn on, whatever else is set; a process with no `ENVIRONMENT` at all is treated as production. See [Local mode and hosted](../architecture/identity-and-auth.md#local-mode-and-hosted).
+
 A value already in your shell wins. To try the production behaviour locally, run `ALLOW_INSECURE_DEV_AUTH=false python scripts/quickstart.py` (or `ENVIRONMENT=production python scripts/quickstart.py`), and a demo sign-in gets a `401`.
 
 ### Map Studio Feature Flag (`ENABLE_MAP_STUDIO`)

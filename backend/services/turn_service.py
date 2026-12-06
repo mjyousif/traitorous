@@ -170,6 +170,8 @@ async def _resolve_phase(game: GameState, admin_entry: AdminActionLogEntry | Non
     game.builds = result.builds
     game.retreats = result.retreats
     game.finalized_powers = []
+    # A draw is offered for the turn being played; the board it was weighed on has changed.
+    game.draw_proposal = None
     game.state_revision += 1
     game.board_revision += 1
     game.turn_history.insert(0, history_entry)

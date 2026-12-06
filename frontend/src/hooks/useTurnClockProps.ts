@@ -6,6 +6,7 @@ import type {
   PhaseTimer,
   Power,
 } from '../types/diplomacy';
+import { isGameOver } from '../utils/gameOver';
 import { getConsensusStatusInfo } from '../utils/orderHelpers';
 import { getRequiredPowers } from '../utils/orderProgress';
 import type { ViewMode } from '../utils/viewMode';
@@ -58,7 +59,7 @@ export function useTurnClockProps({
       requiredPowers,
       finalizedPowers: gameState.finalized_powers,
       isGameCreator,
-      gameOver: Boolean(gameState.winner),
+      gameOver: isGameOver(gameState),
     });
   }, [
     viewMode,
@@ -70,7 +71,7 @@ export function useTurnClockProps({
 
   if (viewMode !== 'multiplayer') return undefined;
 
-  const inactiveReason = gameState?.winner
+  const inactiveReason = isGameOver(gameState)
     ? 'Match concluded.'
     : activeGameSummary?.status !== 'active'
       ? 'Turn clock starts once the match is active.'
