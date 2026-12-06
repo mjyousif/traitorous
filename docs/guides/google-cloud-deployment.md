@@ -152,9 +152,8 @@ flowchart TD
     Ev["push / pull_request to main<br/>or workflow_dispatch"] --> Q["Code Quality & Linting<br/>Ruff · Biome · tsc"]
     Ev --> BT["Backend Tests (Pytest)"]
     Ev --> FT["Frontend Tests & Build Check<br/>Vitest · npm run build"]
-    Ev --> E2E["E2E Tests (Playwright)<br/>e2e_runner.py run --all"]
     Ev --> MT["Supabase Migration Tests<br/>apply twice · RLS checks · live PostgREST tests"]
-    Q & BT & FT & E2E & MT --> Gate{"push to main<br/>or workflow_dispatch?"}
+    Q & BT & FT & MT --> Gate{"push to main<br/>or workflow_dispatch?"}
     Gate -->|no: PR| Stop["done"]
     Gate -->|yes| Mig["Apply migrations<br/>(if DATABASE_URL)"]
     Mig --> Img["Buildx → Artifact Registry<br/>(gha layer cache)"]
@@ -165,7 +164,7 @@ flowchart TD
 ```
 
 ### Pipeline Execution Flow:
-1. **Quality Gates**: The quality-gate jobs run on every push and pull request: Code Quality & Linting (Ruff, Biome, `tsc`), Backend Tests (`pytest`, Python 3.11), Frontend Tests & Build Check (`vitest`, `npm run build`, Node.js 22), E2E Tests (Playwright: every scenario through `scripts/e2e_runner.py run --all` on bundled Chromium, uploading `artifacts/e2e/` on failure), and Supabase Migration Tests (every migration applied twice to a scratch Postgres to prove it is idempotent, trigger and RLS checks, then live FastAPI ↔ PostgREST ↔ Postgres tests). Each job has a `timeout-minutes` limit, so a hung test fails the run instead of holding it for six hours.
+1. **Quality Gates**: The quality-gate jobs run on every push and pull request: Code Quality & Linting (Ruff, Biome, `tsc`), Backend Tests (`pytest`, Python 3.11), Frontend Tests & Build Check (`vitest`, `npm run build`, Node.js 22), and Supabase Migration Tests (every migration applied twice to a scratch Postgres to prove it is idempotent, trigger and RLS checks, then live FastAPI ↔ PostgREST ↔ Postgres tests). Each job has a `timeout-minutes` limit, so a hung test fails the run instead of holding it for six hours. The E2E Tests (Playwright) job (`scripts/e2e_runner.py run --all` on bundled Chromium) is switched off with `if: false` until the scenarios are stable on CI runners, so it is not a gate for now.
 2. **Conditional Deployment**: The deploy job needs every quality gate and runs only on a push to `main` (or `master`) or a manual `workflow_dispatch`, never for a pull request.
 3. **Migrations**: When `DATABASE_URL` (or `SUPABASE_DB_URL`) is set, runs every migration with `psql -v ON_ERROR_STOP=1 --single-transaction`. A failing migration rolls back the whole run and stops the deploy. Without the secret the step is skipped.
 4. **Direct Docker Build & Artifact Registry**: Builds the multi-stage container, stamped with the full `github.sha` as `VITE_GIT_COMMIT` (a pushed commit, so the version badge's source link always resolves), directly on GitHub Actions runners with Docker Buildx and GitHub Actions layer caching (`type=gha`), pushing directly to GCP Artifact Registry without consuming Google Cloud Build minutes or Cloud Storage staging quotas.
