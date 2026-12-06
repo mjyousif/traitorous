@@ -14,7 +14,7 @@ interface SoundSettingsSectionProps {
 
 /**
  * The Notifications group of Display Settings: a master sound switch, one switch per match
- * event, and whether sounds play only in a background tab. The per-event switches keep their
+ * event, and whether sounds play always or only in a background tab. The per-event switches keep their
  * values while the master switch is off.
  */
 export function SoundSettingsSection({

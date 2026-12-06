@@ -152,6 +152,17 @@ describe('playSoundNotification', () => {
     expect(chimeSpy.mock.calls).toEqual([['public'], ['turn']]);
   });
 
+  it('plays in a visible tab with the default settings', () => {
+    setDocumentHidden(false);
+    const defaults: SoundPrefs = {
+      soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
+      soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
+      soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
+    };
+    expect(playSoundNotification('public', defaults)).toBe(true);
+    expect(chimeSpy).toHaveBeenCalledWith('public');
+  });
+
   it('stays silent in a visible tab unless set to always', () => {
     setDocumentHidden(false);
     expect(playSoundNotification('dm', PREFS)).toBe(false);

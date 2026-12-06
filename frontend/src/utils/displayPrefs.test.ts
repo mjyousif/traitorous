@@ -65,7 +65,7 @@ describe('sanitizeDisplayPrefs', () => {
             standingsSort: 'score',
             soundNotifications: true,
             soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
-            soundWhen: 'background',
+            soundWhen: 'always',
           });
         }
       }
@@ -118,7 +118,7 @@ describe('sanitizeDisplayPrefs', () => {
       ...DEFAULT_DISPLAY_PREFS.soundEvents,
       dm: false,
     });
-    expect(repaired.soundWhen).toBe('background');
+    expect(repaired.soundWhen).toBe('always');
     for (const junk of [null, 'all', [true, false], 3]) {
       expect(sanitizeDisplayPrefs({ soundEvents: junk }).soundEvents).toEqual(
         DEFAULT_DISPLAY_PREFS.soundEvents,

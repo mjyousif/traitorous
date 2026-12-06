@@ -135,8 +135,11 @@ describe('DisplaySettingsModal', () => {
       soundEvents: { ...DEFAULT_DISPLAY_PREFS.soundEvents, anon: false },
     });
 
-    await userEvent.click(screen.getByRole('radio', { name: /^Always/ }));
-    expect(props.onChange).toHaveBeenCalledWith({ soundWhen: 'always' });
+    expect(screen.getByRole('radio', { name: /^Always/ })).toBeChecked();
+    await userEvent.click(
+      screen.getByRole('radio', { name: /^Only in a background tab/ }),
+    );
+    expect(props.onChange).toHaveBeenCalledWith({ soundWhen: 'background' });
   });
 
   it('disables the per-event sound switches while sound is off (#552)', () => {
