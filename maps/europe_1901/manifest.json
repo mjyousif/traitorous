@@ -38,8 +38,8 @@
       "name": "Survey",
       "art": {
         "background": {
-          "kind": "svg",
-          "asset": "art/skins/survey/background.svg"
+          "kind": "image",
+          "asset": "art/skins/survey/paper.webp"
         },
         "overlay": {
           "kind": "image",
@@ -183,8 +183,8 @@
       "name": "Lamplit",
       "art": {
         "background": {
-          "kind": "svg",
-          "asset": "art/skins/lamplit/background.svg"
+          "kind": "image",
+          "asset": "art/skins/lamplit/paper.webp"
         },
         "overlay": {
           "kind": "image",
