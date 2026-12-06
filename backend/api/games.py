@@ -10,7 +10,6 @@ from domain.board import validate_power_id
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from domain.ids import DEFAULT_MAP_ID
 from domain.requests import CreateGameRequest, GameBootstrapResponse, SaveSandboxRequest
-from engine import turn_service
 from engine.order_utils import (
     refresh_diagnostics_and_simulation,
 )
@@ -26,6 +25,7 @@ from security.secrecy import (
     sanitize_summary_for_viewer,
     viewer_power_for,
 )
+from services import turn_service
 from storage import supabase
 from storage.lobby import public_summaries
 from storage.map_store import InvalidMapAssetError, MapNotFoundError

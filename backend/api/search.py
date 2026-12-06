@@ -2,9 +2,9 @@
 
 from domain.game_state import MultiplayerGameSummary
 from domain.search import GlobalSearchResponse, SearchType
-from engine.search_service import search_games, search_maps, search_users
 from fastapi import APIRouter, Depends, Query
 from security.auth import AuthUser, get_current_user
+from services.search_service import search_games, search_maps, search_users
 from storage import supabase
 from storage.profiles import (
     PROFILE_META,

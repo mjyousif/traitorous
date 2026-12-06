@@ -13,6 +13,7 @@ from domain.map_pack import OpeningsLayer
 from domain.orders import Order, OrderType
 from engine.adjudicator.translator import order_to_diplomacy_str
 from engine.topology.board import BoardTopology
+from storage import map_store
 
 _VIA_SUFFIX = " VIA"
 
@@ -52,10 +53,10 @@ def _hold(unit: Unit) -> Order:
 @lru_cache(maxsize=16)
 def _book(map_id: str) -> tuple[tuple[str, frozenset[str], str], ...]:
     """Every book opening on a map as `(power, orders, name)`; empty if the map has none."""
-    from storage.map_store import get_map_store
-
     try:
-        layer = OpeningsLayer.model_validate_json(get_map_store().get_openings_bytes(map_id))
+        layer = OpeningsLayer.model_validate_json(
+            map_store.get_map_store().get_openings_bytes(map_id)
+        )
     except Exception:  # noqa: BLE001 - a map without readable openings just has no book
         return ()
     return tuple((o.power, frozenset(o.orders), o.name) for o in layer.openings)

@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import engine.stats
 import storage.completed_stats
-from engine.turn_service import execute_adjudication
+from services.turn_service import execute_adjudication
 from storage.completed_stats import COMPLETED_STATS_CACHE
 from storage.game_results import RESULTS_BY_GAME
 from storage.store import GAME_SUMMARIES, GAMES

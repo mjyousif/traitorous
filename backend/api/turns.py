@@ -15,11 +15,7 @@ from domain.requests import (
     TimerVoteRequest,
 )
 from engine.order_utils import (
-    everyone_is_ready,
     refresh_diagnostics_and_simulation,
-    reject_if_game_over,
-    reject_if_surrendered,
-    reject_stale_turn,
     turn_label,
 )
 from engine.phase_timer import (
@@ -28,11 +24,6 @@ from engine.phase_timer import (
     vote_choices,
 )
 from engine.topology.registry import get_topology
-from engine.turn_service import (
-    execute_adjudication,
-    publish_game_state,
-    timer_players,
-)
 from engine.validator.orchestrator import validate_orders
 from fastapi import APIRouter, Depends, HTTPException, Query
 from security.auth import AuthUser, get_current_user
@@ -43,6 +34,17 @@ from security.secrecy import (
     verify_power_authorization,
     viewer_power_for,
     with_sanitized_admin_log,
+)
+from services.order_guards import (
+    reject_if_game_over,
+    reject_if_surrendered,
+    reject_stale_turn,
+)
+from services.readiness import everyone_is_ready
+from services.turn_service import (
+    execute_adjudication,
+    publish_game_state,
+    timer_players,
 )
 from storage.profiles import ensure_profile_loaded
 from storage.store import (
