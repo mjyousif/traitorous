@@ -7,7 +7,7 @@ The Diplomacy 1901 Tactical Engine maintains synchronized data contracts between
 - [Core Identifiers & Enumerations](#core-identifiers--enumerations)
 - [Primary Schemas](#primary-schemas)
 - [Lobby & Multiplayer Schemas](#lobby--multiplayer-schemas)
-- [Map Pack Schemas (`backend/domain/map_pack.py` & `frontend/src/types/mapPack.ts`)](#map-pack-schemas-backenddomainmap_packpy--frontendstypesmappackts)
+- [Map Pack Schemas (`backend/domain/map_pack.py` & `frontend/src/types/mapPack.ts`)](#map-pack-schemas-backenddomainmap_packpy--frontendsrctypesmappackts)
 - [Authentication & Identity Schemas](#authentication--identity-schemas)
 - [Administrator Schemas](#administrator-schemas)
 - [Real-Time WebSocket Synchronization Schemas](#real-time-websocket-synchronization-schemas)
@@ -222,6 +222,8 @@ interface MultiplayerGameSummary {
   name: string;
   map_id: string;              // Map Pack ID (defaults to 'europe_1901')
   status: 'waiting' | 'active' | 'completed' | string;
+  winner?: Power | null;
+  completed_at?: string | null;
   season: string;
   year: number;
   phase: string;
@@ -259,7 +261,7 @@ interface PreviewUnit {
 
 *Note on `last_moved_at`*: `execute_adjudication` sets it each time a phase resolves. It is saved inside the summary in `game_state`, so it needs no column.
 
-*Note on `created_by` and `PROFILE_NAMES`*: `created_by` is never persisted to Supabase (`_serialize_summary_for_db`) and never stores an email address. On read and viewer sanitization, `resolve_host_name` / `resolve_participant_name` (`backend/storage/profiles.py`) resolve registered UUID users strictly from `PROFILE_NAMES[user_id]` (`public.profiles`), defaulting to `"Envoy"` when missing (or `"Unknown host"` when no `creator_id` is recorded). Email local-parts are never extracted.
+*Note on `created_by` and `PROFILE_NAMES`*: `created_by` is never persisted to Supabase (`save_game_to_db` writes no such column) and never stores an email address. On read and viewer sanitization, `resolve_host_name` / `resolve_participant_name` (`backend/storage/profiles.py`) resolve registered UUID users strictly from `PROFILE_NAMES[user_id]` (`public.profiles`), defaulting to `"Envoy"` when missing (or `"Unknown host"` when no `creator_id` is recorded). Email local-parts are never extracted.
 
 ### `LobbyGameRow` and `LobbyBrowsePage`
 One public match in `GET /api/games/browse`, and a page of them. A row names players by display name only, never by email or user id.
@@ -343,9 +345,12 @@ Represents an authenticated Supabase user whose token signature has been cryptog
 ```typescript
 interface AuthUser {
   id: string;
+  user_id?: string;
   email: string | null; // null for a user with no email, never a placeholder
   displayName: string;
+  fullName?: string;
   isLocalDemo?: boolean;
+  needsUsernameSetup?: boolean; // no public username chosen yet
 }
 ```
 

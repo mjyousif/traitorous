@@ -55,7 +55,7 @@ HTTP Request (e.g. POST /api/order?game_id=...)
                │
                ├─► refresh_diagnostics_and_simulation(game)
                │     ├── 1. validator.validate_orders(...) -> list[ValidationIssue]
-               │     └── 2. adjudicator.adjudicate_turn(..., is_simulation=True) -> SimulationResult
+               │     └── 2. adjudicator.adjudicate_turn(...) preview -> SimulationResult
                │
                ├─► persist_game(game_id) -> backend/storage/supabase.py (Supabase PostgreSQL JSONB upsert)
                │

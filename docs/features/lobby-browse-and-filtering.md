@@ -18,7 +18,7 @@ The lobby lets players discover public matches, resume their own active campaign
 Two separate endpoints power the lobby ([`backend/api/lobby.py`](../../backend/api/lobby.py), [`backend/storage/lobby.py`](../../backend/storage/lobby.py)):
 
 - **Public browser (`GET /api/games/browse`)**: Returns paged, filtered `LobbyGameRow` entries for **public, non-sandbox, non-draft, non-completed** matches. No authentication is required to browse public listings.
-- **My Games (`GET /api/games/mine`)**: Requires authentication (`401` for guests) and returns every game where the signed-in user holds a seat or is the creator—including private campaigns, completed games, and saved sandboxes.
+- **My Games (`GET /api/games/mine`)**: Requires authentication (`401` for guests) and returns every game where the signed-in user holds a seat or is the creator—including private campaigns, completed games, and saved sandboxes—except finished games they chose to leave (their seat is stamped `hidden_at` and stays in their history).
 
 ```mermaid
 flowchart LR
@@ -55,7 +55,7 @@ The public browser supports server-side filtering and paging (`page_size` defaul
 
 Each `MultiplayerGameSummary` returned by `GET /api/games/mine` carries a compact `BoardPreview` (`board`: province ownership + non-dislodged units) maintained by `sync_summary()`. This lets `MiniMap.tsx` render an accurate map thumbnail in the Featured Hero and Other Games strip without fetching full `GameState` payloads (`LobbyGameRow` in the public browser omits `board`).
 
-Each public browser row shows its 7-power seat strip (`mine`, `free`, or `taken`), and expanding a joinable row opens claim buttons so a player can claim an open seat directly from the browser. Private campaigns are never listed here; players join them via the "Join with code" dialog and supply the room passcode (`403` on wrong passcode, with rate limiting on repeated guesses).
+Each public browser row shows a seat strip with one flag per power (`mine`, `free`, or `taken`), and expanding a joinable row opens claim buttons so a player can claim an open seat directly from the browser. Private campaigns are never listed here; players join them via the "Join with code" dialog and supply the room passcode (`403` on wrong passcode, with rate limiting on repeated guesses).
 
 ---
 

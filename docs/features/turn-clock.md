@@ -6,7 +6,7 @@ Multiplayer matches can run an optional shared phase clock (`GameState.timer`) w
 
 - [Clock Lifecycle & Stages](#clock-lifecycle--stages)
 - [Movement Voting, Fixed Phases & Extensions](#movement-voting-fixed-phases--extensions)
-- [How Deadlines Are Enforced Without a Background Timer](#how-deadlines-are-enforced-without-a-background-timer)
+- [How Deadlines Are Enforced Without an In-Process Timer](#how-deadlines-are-enforced-without-an-in-process-timer)
 - [Host Overrides](#host-overrides)
 - [UI Presentation (`PhaseTimerWidget`)](#ui-presentation-phasetimerwidget)
 - [Invariants](#invariants)

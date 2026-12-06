@@ -42,7 +42,7 @@ The flow:
                                      |
                                      v
 +-------------------------------------------------------------------------+
-|                  diplomacy.Game(map_name="standard")                    |
+|                  diplomacy.Game(map_name=topology.diplomacy_map_name)   |
 |  - Phase format: "S1901M", "S1901R", "F1901M", "F1901R", "W1901A"       |
 |  - Units and dislodged units populated                                  |
 |  - Supply center ownership mapped                                       |
@@ -129,29 +129,24 @@ The internal Pydantic `Order` model is serialized into standard DATC order notat
 | `RETREAT` | `origin: "LON", target: "WAL"` | `A LON R WAL` |
 | `DISBAND` | `origin: "PAR"` | `A PAR D` |
 | `BUILD` | `target: "BUD", unit_type: "A"` | `A BUD B` |
-| `WAIVE` | `target: "BUD"` | `A BUD WAIVE` |
+| `WAIVE` | `target: "BUD"` | `WAIVE` |
 
 ---
 
 ## 4. Simulation Preview vs. Commit Adjudication
 
-`resolver.adjudicate_turn()` operates in two modes:
+`resolver.adjudicate_turn()` is a pure function: it builds a temporary `diplomacy.Game` from the units, orders and ownership it is given, resolves one phase and returns a `SimulationResult`. It never touches `GameState`. What differs is who calls it and what they do with the result:
 
-1. **Simulation Mode (`is_simulation=True`)**:
-   - Clones current state into a temporary `diplomacy.Game` instance.
-   - Evaluates all orders and extracts tactical outcomes without advancing the live match state.
-   - Returns a `SimulationResult` containing:
+1. **Preview**: `refresh_diagnostics_and_simulation` (`engine/order_utils.py`) runs it after every order change and stores the result in `GameState.preview`, and `sanitize_game_state_for_viewer` rebuilds that preview per viewer from what they may see. The `SimulationResult` holds:
      - `resolutions`: Per-unit outcomes (`succeeded`, `bounced`, `cut`, `dislodged`, `dislodged_by`, `attack_strength`, `defense_strength`, `reason`).
        - In a movement phase, `reason` follows the engine's result codes. A void support or convoy says what the other unit did not do, a dislodgement is never hidden behind a cut, bounce or void, and a dislodged supporter, bounced mover or void order names the province the attack came from.
-     - `dislodged_units`: Units needing retreat orders.
-     - `clash_provinces`, `bounce_provinces`, `cut_provinces`.
-     - `next_phase`: Preview of what phase will follow.
+     - `summary`: Human-readable result lines.
+     - `new_units` and `new_ownership`: The board after the phase. Supply centers come from the engine (`game.get_centers()`), so they change hands only when the engine says so (after a Fall phase).
+     - `next_season`, `next_year`, `next_phase`: What phase will follow.
      - `builds` / `retreats`: Available build counts and retreat paths.
      - `winner`: The power these orders would make the winner, if any. Only a commit ends the game.
-2. **Commit Adjudication (`is_simulation=False`)**:
-   - Commits resolution permanently to authoritative `GameState`.
-   - Advances `season`, `year`, and `phase`.
-   - Updates `ownership` map during Fall movement resolution.
+2. **Commit**: `execute_adjudication` (`engine/turn_service.py`) runs it on the real orders and applies the result to the authoritative `GameState`:
+   - Advances `season`, `year`, and `phase`, and replaces `units` and `ownership`.
    - After every movement and retreat phase, gives each land province that is not a supply center to the power whose unit stands in it (`territory.py`, `claim_occupied_territory`). The diplomacy engine only ever receives supply centers (`supply_center_owners`).
    - Clears finalized order rosters and updates `turn_history`.
 
@@ -177,4 +172,4 @@ Before a commit, `execute_adjudication` saves a snapshot of the phase as it bega
 3. **Civil Disorder for Surrendered Powers**: Units belonging to surrendered powers hold passively, never provide support, build nothing, and auto-disband if dislodged or down in supply centers. Any retreat or build chosen before surrendering is dropped.
 4. **The Engine Owns the Board**: The engine silently drops orders it finds illegal, with no result code, and the unit holds. `adjudicate_turn` checks each order against `game.get_orders()`, so a dropped order is reported with `succeeded: false` and a "rejected" reason and is never applied. `test_final_positions_always_match_the_engine` compares final positions against the bare engine over random turns.
 5. **Incomplete Orders**: `order_to_diplomacy_str` returns `None` for a move with no target, or a support or convoy with no subject, because the engine raises on those. They follow the same rejected path, so drafting one cannot break a game.
-6. **Game End**: When a power reaches 18 supply centers the engine's phase becomes the bare word `COMPLETED`, which is not a real phase. `adjudicate_turn` sets `winner` and keeps `next_season`, `next_year` and `next_phase` on the deciding phase. Committing it sets `GameState.winner`, after which `POST /api/adjudicate` returns `409`. A rollback or scenario reset reopens the game.
+6. **Game End**: When a power reaches the map's `victoryCenters` (18 on the standard map) the engine's phase becomes the bare word `COMPLETED`, which is not a real phase. `adjudicate_turn` sets `winner` and keeps `next_season`, `next_year` and `next_phase` on the deciding phase. Committing it sets `GameState.winner`, after which `POST /api/adjudicate` returns `409`. A rollback or scenario reset reopens the game.

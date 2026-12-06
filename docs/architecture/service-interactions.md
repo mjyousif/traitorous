@@ -117,8 +117,8 @@ sequenceDiagram
     Note over PlayerA,WSMgr: Order Submission & Per-Viewer Sanitization
     PlayerA->>API: POST /api/order?game_id=match_id (Bearer JWT)
     API->>API: Verify caller holds France seat
-    API->>Engine: validate_orders() + adjudicate_turn(is_simulation=True)
-    API->>DB: persist_game() (JSONB upsert)
+    API->>Engine: validate_orders() + adjudicate_turn() preview
+    API->>DB: persist_game() (background)
     API-->>PlayerA: 200 OK (France sees own orders, foreign orders masked)
 
     API->>WSMgr: broadcast_game_update(game_id)
