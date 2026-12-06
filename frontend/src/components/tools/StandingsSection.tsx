@@ -1,11 +1,4 @@
-import {
-  AlertTriangle,
-  ArrowUpDown,
-  CheckCircle2,
-  Eye,
-  Flag,
-  Mail,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, Flag, Mail } from 'lucide-react';
 import type React from 'react';
 import { useMemo } from 'react';
 import { usePressState } from '../../hooks/usePress';
@@ -28,6 +21,7 @@ export type StandingsSectionProps = Pick<
   | 'ownership'
   | 'units'
   | 'finalizedPowers'
+  | 'readyPowers'
   | 'surrenderedPowers'
   | 'issues'
   | 'isMultiplayer'
@@ -38,6 +32,7 @@ export type StandingsSectionProps = Pick<
   | 'viewingHistory'
   | 'adminOverrideActive'
   | 'pressPower'
+  | 'standingsSort'
 > & {
   /** Phone drawer only: clicking a country envelope ensures it is selected and opens Press. */
   onPressPick?: () => void;
@@ -49,6 +44,7 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
   ownership,
   units,
   finalizedPowers,
+  readyPowers = [],
   surrenderedPowers = [],
   issues,
   isMultiplayer = false,
@@ -59,12 +55,10 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
   viewingHistory = false,
   adminOverrideActive = false,
   pressPower,
+  standingsSort = 'score',
   onPressPick,
 }) => {
-  const { sortMode, setSortMode, displayedPowers } = useStandingsSort(
-    ownership,
-    units,
-  );
+  const { displayedPowers } = useStandingsSort(ownership, units, standingsSort);
   const canSwitchPower =
     (!isMultiplayer || Boolean(sandboxMode)) && !viewingHistory;
 
@@ -87,37 +81,9 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
 
   return (
     <CollapsibleSection
-      title={isMultiplayer ? 'DIPLOMATIC STANDING' : 'COMMAND NATION (SELECT)'}
-      collapsible={true}
-      defaultOpen={true}
+      title={isMultiplayer ? 'Diplomatic Standing' : 'Command Nation (Select)'}
+      collapsible={false}
     >
-      {/* Standings sort toggle */}
-      <SegmentedControl
-        value={sortMode}
-        onChange={setSortMode}
-        ariaLabel="Sort standings"
-        semantics="toggle"
-        tone="sky"
-        size="sm"
-        fullWidth
-        className={styles.powersSortTrack}
-        options={[
-          {
-            value: 'score',
-            label: 'By Score',
-            icon: <ArrowUpDown size={10} />,
-            title: 'Sort by Victory Points (Supply Centers & Units)',
-            testId: 'standings-sort-score',
-          },
-          {
-            value: 'default',
-            label: 'Default',
-            title: 'Standard canonical power order',
-            testId: 'standings-sort-default',
-          },
-        ]}
-      />
-
       {/* Sandbox / Hypothetical move visibility toggle */}
       {(!isMultiplayer || sandboxMode) &&
         showAllMoves !== undefined &&
@@ -158,6 +124,7 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
             const meta = getPowerMeta(pwr);
             const isSelected = pwr === activePower;
             const isFinal = finalizedPowers.includes(pwr);
+            const isReady = readyPowers.includes(pwr);
             const isSurr = surrenderedPowers.includes(pwr);
             const canSeePowerIssues =
               isSelected || sandboxMode || adminOverrideActive;
@@ -221,10 +188,6 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
                   </span>
                   <div className={styles.powerCardInfo}>
                     <div className={styles.powerCardName}>
-                      <span
-                        className={styles.powerDot}
-                        style={{ backgroundColor: meta.color }}
-                      />
                       <strong>{meta.shortName}</strong>
                       {playerName && (
                         <span
@@ -242,14 +205,6 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
                       <span>{scs} SC</span>
                       <span className={styles.metricDot}>•</span>
                       <span>{un} Units</span>
-                      {isSelected && (
-                        <span
-                          className={styles.activeTag}
-                          data-testid="active-tag"
-                        >
-                          Active
-                        </span>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -263,11 +218,20 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
                     >
                       <Flag size={10} /> CD
                     </span>
-                  ) : isFinal ? (
+                  ) : isFinal || isReady ? (
                     <span
                       className={styles.miniStatusTag}
-                      data-status="finalized"
-                      title="Finalized"
+                      data-status={isFinal ? 'finalized' : 'ready'}
+                      data-testid={
+                        isReady ? 'standings-ready-check' : undefined
+                      }
+                      title={
+                        isFinal && isReady
+                          ? 'Finalized & Ready'
+                          : isReady
+                            ? 'Ready to resume'
+                            : 'Finalized'
+                      }
                     >
                       <CheckCircle2 size={11} />
                     </span>

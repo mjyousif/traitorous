@@ -493,7 +493,7 @@ describe('getConsensusStatusInfo', () => {
     });
 
     expect(info.isWaitingForPlayers).toBe(false);
-    expect(info.title).toBe('Resolution Progress: 1/2 Ready');
+    expect(info.title).toBe('Resolution Progress: 1/2 Finalized');
     expect(info.description).toContain('England');
   });
 

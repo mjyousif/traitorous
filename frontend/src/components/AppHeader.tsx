@@ -12,6 +12,7 @@ import { filterAndSortMyGames } from '../utils/heroGame';
 import type { ViewMode } from '../utils/viewMode';
 import styles from './AppHeader.module.css';
 import { CompactTopBar } from './header/CompactTopBar';
+import type { TopBarTurnClockProps } from './header/TopBarTurnClock';
 import { TopHeader, type TopHeaderProps } from './header/TopHeader';
 
 export interface AppHeaderProps {
@@ -61,6 +62,7 @@ export interface AppHeaderProps {
   onOpenStudio?: () => void;
   playtestReturnMapId?: string | null;
   onReturnToStudio?: () => void;
+  turnClock?: TopBarTurnClockProps;
 }
 
 /**
@@ -112,6 +114,7 @@ export function AppHeader({
   onOpenStudio,
   playtestReturnMapId,
   onReturnToStudio,
+  turnClock,
 }: AppHeaderProps) {
   const myGames = filterAndSortMyGames(games, authUser);
   const isLockedPowerSurrendered = Boolean(
@@ -167,6 +170,7 @@ export function AppHeader({
     onOpenStudio,
     playtestReturnMapId,
     onReturnToStudio,
+    turnClock,
   };
 
   return (

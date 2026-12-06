@@ -4,7 +4,7 @@ import type {
   Unit,
   ValidationIssue,
 } from '../../types/diplomacy';
-import type { CameraPosition } from '../../utils/displayPrefs';
+import type { CameraPosition, StandingsSort } from '../../utils/displayPrefs';
 import type { PressSectionProps } from './PressSection';
 
 export interface ToolsSidebarProps {
@@ -12,6 +12,8 @@ export interface ToolsSidebarProps {
   onToggleCollapse: () => void;
   /** Desktop zoom controls position; when 'top-left', the collapse toggle lives in MapCameraBar. */
   cameraPosition?: CameraPosition;
+  /** How Great Powers are ordered in the standings list (Display Settings preference). */
+  standingsSort?: StandingsSort;
   // Powers & Sovereignty
   activePower: Power;
   onSelectPower: (power: Power) => void;
@@ -19,6 +21,8 @@ export interface ToolsSidebarProps {
   ownership: Record<string, Power>;
   units: Unit[];
   finalizedPowers: Power[];
+  /** Powers readied up to resume a paused turn clock. */
+  readyPowers?: Power[];
   surrenderedPowers?: Power[];
   issues: ValidationIssue[];
   isMultiplayer?: boolean;

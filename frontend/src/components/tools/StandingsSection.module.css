@@ -1,8 +1,4 @@
 @layer components {
-  .powers-sort-track {
-    margin-bottom: 6px;
-  }
-
   .powers-filter-row {
     display: flex;
     align-items: center;
@@ -92,6 +88,7 @@
     justify-content: center;
     line-height: 1;
     flex-shrink: 0;
+    margin-right: 4px;
   }
 
   .power-card-info {
@@ -103,18 +100,12 @@
 
   .power-card-name {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
     font-size: 0.72rem;
     color: var(--text-primary);
     min-width: 0;
-  }
-
-  .power-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
   }
 
   .power-card-name strong {
@@ -126,25 +117,7 @@
     font-size: 0.62rem;
     color: var(--text-muted);
     font-weight: 500;
-    max-width: 68px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex-shrink: 1;
-  }
-
-  .active-tag {
-    font-size: 0.55rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 1px 4px;
-    line-height: 1.2;
-    border-radius: 3px;
-    background: #2563eb;
-    color: var(--color-white);
-    margin-left: 2px;
-    flex-shrink: 0;
+    overflow-wrap: anywhere;
   }
 
   .power-card-metrics {
@@ -224,7 +197,8 @@
     border-radius: var(--radius-xs);
   }
 
-  .mini-status-tag[data-status="finalized"] {
+  .mini-status-tag[data-status="finalized"],
+  .mini-status-tag[data-status="ready"] {
     background: rgba(16, 185, 129, 0.18);
     color: var(--success-primary);
   }

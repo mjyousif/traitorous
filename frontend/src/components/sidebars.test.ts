@@ -111,40 +111,35 @@ describe('ToolsSidebar', () => {
     expect(html).not.toContain('CHANCELLERY TOOLS');
   });
 
-  it('renders expanded tools layout with powers and sandbox (no zoom, legend, or subtitle)', () => {
+  it('renders expanded tools layout with tabs and standings (no zoom, legend, or subtitle)', () => {
     const html = renderToString(
       React.createElement(ToolsSidebar, baseToolsProps),
     );
     expect(html).toContain('CHANCELLERY TOOLS');
+    expect(html).not.toContain('data-testid="btn-toggle-sandbox"');
+    expect(html).not.toContain('data-testid="tools-tabs"');
     expect(html).not.toContain('Intel, Camera');
     expect(html).not.toContain('MAP VIEW &amp; CAMERA');
     expect(html).not.toContain('TACTICAL MAP LEGEND');
-    expect(html).toContain('COMMAND NATION (SELECT)');
+    expect(html).toContain('Command Nation (Select)');
     expect(html).toContain('France');
     expect(html).toContain('England');
     expect(html).toContain('Germany');
-    expect(html).toContain('HYPOTHETICAL MODE &amp; PRE-MOVES');
-    expect(html).toContain('Enter Hypothetical Mode');
+    expect(html).not.toContain('HYPOTHETICAL MODE &amp; PRE-MOVES');
     expect(html).not.toContain('CREATOR ADMIN TOOLS');
   });
 
-  it('renders sandbox as collapsible section with toggle buttons (admin tools moved to display settings)', () => {
+  it('omits the Hypothetical Mode eye button even when sandboxMode is active', () => {
     const html = renderToString(
       React.createElement(ToolsSidebar, {
         ...baseToolsProps,
         sandboxMode: true,
       }),
     );
-    // Sandbox collapsible section
-    expect(html).toContain('HYPOTHETICAL MODE &amp; PRE-MOVES');
-    expect(html).toContain('sandbox-live-pill');
-    expect(html).toContain('ACTIVE');
-    // Admin collapsible section is no longer in ToolsSidebar
+    expect(html).not.toContain('data-testid="btn-toggle-sandbox"');
     expect(html).not.toContain('CREATOR ADMIN TOOLS');
 
-    const buttons = html.match(/data-testid="sidebar-section-toggle"/g);
-    // Powers, Sandbox -> 2 collapsible sections
-    expect(buttons?.length).toBe(2);
+    expect(html).not.toContain('data-testid="sidebar-section-toggle"');
   });
 
   it('renders SVG flags and rank badges in diplomatic standings', () => {
@@ -155,13 +150,11 @@ describe('ToolsSidebar', () => {
     expect(html).toContain('data-testid="power-flag-france"');
     expect(html).toContain('data-testid="power-flag-england"');
     expect(html).toContain('data-testid="power-flag-russia"');
-    expect(html).toContain('data-testid="standings-sort-score"');
-    expect(html).toContain('data-testid="standings-sort-default"');
-    expect(html).toContain('By Score');
-    expect(html).toContain('Default');
+    expect(html).not.toContain('data-testid="standings-sort-score"');
+    expect(html).not.toContain('data-testid="standings-sort-default"');
   });
 
-  it('places active tag inside power-card-metrics to prevent status overflow', () => {
+  it('omits active-tag from power cards', () => {
     const html = renderToString(
       React.createElement(ToolsSidebar, {
         ...baseToolsProps,
@@ -169,10 +162,7 @@ describe('ToolsSidebar', () => {
       }),
     );
     expect(html).toContain('data-testid="power-card-metrics"');
-    expect(html).toContain('data-testid="active-tag"');
-    expect(html).toMatch(
-      /data-testid="power-card-metrics"[^>]*>.*?data-testid="active-tag"/,
-    );
+    expect(html).not.toContain('data-testid="active-tag"');
   });
 
   it('renders player names in diplomatic standings when participants are provided (issue 122)', () => {
@@ -215,8 +205,8 @@ describe('ToolsSidebar', () => {
     it('shows the full tools, even when the desktop rail was collapsed, but no zoom section', () => {
       const html = drawer({ open: true, collapsed: true });
       expect(html).toContain('data-testid="tools-drawer"');
-      expect(html).toContain('COMMAND NATION (SELECT)');
-      expect(html).toContain('Enter Hypothetical Mode');
+      expect(html).not.toContain('data-testid="btn-toggle-sandbox"');
+      expect(html).toContain('Command Nation (Select)');
       expect(html).not.toContain('TACTICAL MAP LEGEND');
       expect(html).not.toContain('data-testid="tools-sidebar-collapsed"');
       // The zoom buttons are on the map on a phone.
@@ -332,7 +322,7 @@ describe('MacroSidebar', () => {
       expect(body).not.toContain('data-testid="macro-sheet-utility-bar"');
     });
 
-    it('keeps the consensus card out of the multiplayer peek and shows a Press launcher instead', () => {
+    it('keeps the consensus card out of the multiplayer sheet and shows a Press launcher in the peek', () => {
       const html = sheet({
         isMultiplayer: true,
         lobbyStatus: 'active',
@@ -346,7 +336,7 @@ describe('MacroSidebar', () => {
       expect(peek).not.toContain('data-testid="sheet-power-switcher-trigger"');
       expect(peek).not.toContain('data-testid="mp-resolution-controls"');
       expect(peek).toContain('data-testid="mobile-press-toggle"');
-      expect(body).toContain('data-testid="mp-resolution-controls"');
+      expect(body).not.toContain('data-testid="mp-resolution-controls"');
     });
 
     it('keeps the unit cards in the body, and never shows a rail', () => {
@@ -474,46 +464,15 @@ describe('MacroSidebar', () => {
         }),
       );
 
-    it('does not promise to resolve before a second player joins', () => {
+    it('omits consensus card and solo Resolve button from the multiplayer footer', () => {
       const html = match({
         lobbyStatus: 'waiting',
         participants: { FRANCE: seat('FRANCE') },
         finalizedPowers: ['FRANCE'],
       });
-      expect(html).toContain('Waiting for Players');
+      expect(html).not.toContain('Waiting for Players');
+      expect(html).not.toContain('Resolution Progress:');
       expect(html).not.toContain('Resolving phase');
-    });
-
-    it('reports progress once two players are seated', () => {
-      const html = match({
-        units: [
-          ...mockUnits,
-          {
-            ...mockUnits[0],
-            id: 'GER_A_BER',
-            power: 'GERMANY',
-            province: 'BRE',
-          },
-        ],
-        participants: { FRANCE: seat('FRANCE'), GERMANY: seat('GERMANY') },
-        finalizedPowers: ['FRANCE'],
-      });
-      expect(html).toContain('Resolution Progress: 1/2 Ready');
-      expect(html).toContain('Waiting on: Germany');
-    });
-
-    it('does not wait for a power with no room to build', () => {
-      const html = match({
-        phase: 'Adjustments',
-        season: 'Winter',
-        builds: {
-          FRANCE: { count: 1, homes: [] },
-          GERMANY: { count: 1, homes: ['BRE'] },
-        } as unknown as MacroSidebarProps['builds'],
-        participants: { FRANCE: seat('FRANCE'), GERMANY: seat('GERMANY') },
-      });
-      expect(html).toContain('Resolution Progress: 0/1 Ready');
-      expect(html).toContain('Waiting on: Germany');
     });
   });
 

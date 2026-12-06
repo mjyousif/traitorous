@@ -1,0 +1,231 @@
+// @vitest-environment jsdom
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { PhaseTimer } from '../../types/diplomacy';
+import { TopBarTurnClock, type TopBarTurnClockProps } from './TopBarTurnClock';
+
+const runningTimer: PhaseTimer = {
+  stage: 'running',
+  deadline: 0,
+  minutes: 15,
+  players: ['FRANCE', 'ENGLAND'],
+  votes: {},
+  extend_requests: [],
+  ready_powers: [],
+  remaining_seconds: 845,
+  extensions_needed: 2,
+  vote_minutes: [15, 20, 30],
+  host_paused: false,
+};
+
+const pausedTimer: PhaseTimer = {
+  ...runningTimer,
+  stage: 'paused',
+  remaining_seconds: null,
+  ready_powers: ['FRANCE'],
+};
+
+const votingTimer: PhaseTimer = {
+  ...runningTimer,
+  stage: 'voting',
+  minutes: null,
+  remaining_seconds: 42,
+};
+
+const baseProps = (
+  extra: Partial<TopBarTurnClockProps> = {},
+): TopBarTurnClockProps => ({
+  timer: null,
+  seatPower: 'FRANCE',
+  isHost: true,
+  hypothetical: false,
+  onStart: vi.fn(),
+  onVote: vi.fn(),
+  onExtend: vi.fn(),
+  onReady: vi.fn(),
+  ...extra,
+});
+
+describe('TopBarTurnClock', () => {
+  it('readies up directly on click without opening the menu and swaps the clock icon for a checkmark when ready', async () => {
+    const onReady = vi.fn();
+    const { rerender } = render(
+      <TopBarTurnClock
+        {...baseProps({
+          timer: { ...pausedTimer, ready_powers: [] },
+          onReady,
+        })}
+      />,
+    );
+    const trigger = screen.getByTestId('top-bar-timer-trigger');
+    expect(trigger).toHaveTextContent('Ready Up');
+    expect(trigger).toHaveAttribute('data-needs-ready', 'true');
+    expect(trigger).not.toHaveAttribute('data-ready', 'true');
+    expect(trigger).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('top-bar-timer-clock')).toBeInTheDocument();
+    expect(screen.queryByTestId('top-bar-timer-check')).toBeNull();
+    expect(screen.queryByTestId('top-bar-timer-popover')).toBeNull();
+
+    await userEvent.click(trigger);
+    expect(onReady).toHaveBeenCalledExactlyOnceWith(true);
+    expect(screen.queryByTestId('top-bar-timer-popover')).toBeNull();
+
+    rerender(
+      <TopBarTurnClock {...baseProps({ timer: pausedTimer, onReady })} />,
+    );
+    expect(trigger).toHaveTextContent('Ready');
+    expect(trigger).toHaveAttribute('data-ready', 'true');
+    expect(trigger).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('top-bar-timer-check')).toBeInTheDocument();
+    expect(screen.queryByTestId('top-bar-timer-clock')).toBeNull();
+
+    await userEvent.click(trigger);
+    expect(onReady).toHaveBeenNthCalledWith(2, false);
+    expect(screen.queryByTestId('top-bar-timer-popover')).toBeNull();
+  });
+
+  it('automatically opens the popup on initial mount and on each new voting phase, and closes when voting ends', async () => {
+    const { rerender, unmount } = render(
+      <TopBarTurnClock
+        {...baseProps({ timer: { ...votingTimer, deadline: 100 } })}
+      />,
+    );
+    expect(screen.getByTestId('top-bar-timer-popover')).toHaveTextContent(
+      'Vote on how long this turn should last:',
+    );
+
+    // Dismissing keeps it closed during the same vote
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByTestId('top-bar-timer-popover')).toBeNull();
+
+    // A new turn's voting phase (new deadline) re-opens it automatically
+    rerender(
+      <TopBarTurnClock
+        {...baseProps({ timer: { ...votingTimer, deadline: 200 } })}
+      />,
+    );
+    expect(screen.getByTestId('top-bar-timer-popover')).toHaveTextContent(
+      'Vote on how long this turn should last:',
+    );
+
+    rerender(<TopBarTurnClock {...baseProps({ timer: runningTimer })} />);
+    expect(screen.queryByTestId('top-bar-timer-popover')).toBeNull();
+    unmount();
+
+    // Also opens when transitioning from paused into voting
+    const next = render(
+      <TopBarTurnClock {...baseProps({ timer: pausedTimer })} />,
+    );
+    expect(screen.queryByTestId('top-bar-timer-popover')).toBeNull();
+    next.rerender(
+      <TopBarTurnClock
+        {...baseProps({ timer: { ...votingTimer, deadline: 300 } })}
+      />,
+    );
+    expect(screen.getByTestId('top-bar-timer-trigger')).toHaveTextContent(
+      '0:42',
+    );
+    expect(screen.getByTestId('top-bar-timer-popover')).toHaveTextContent(
+      'Vote on how long this turn should last:',
+    );
+  });
+
+  it('shows the countdown timer on the trigger and expands to full controls on click', async () => {
+    render(
+      <TopBarTurnClock
+        {...baseProps({ timer: runningTimer, hypothetical: true })}
+      />,
+    );
+    const trigger = screen.getByTestId('top-bar-timer-trigger');
+    expect(trigger).toHaveTextContent('14:05');
+    expect(screen.getByTestId('top-bar-timer-dot')).toBeInTheDocument();
+
+    await userEvent.click(trigger);
+    const popover = screen.getByTestId('top-bar-timer-popover');
+    expect(popover).not.toHaveTextContent('Turn Clock');
+    expect(popover).toHaveTextContent('Need more time? Vote to add 5 minutes:');
+    expect(popover).toHaveTextContent('5 Minutes');
+    expect(popover).not.toHaveTextContent('14:05');
+
+    await userEvent.click(document.body);
+    expect(screen.queryByTestId('top-bar-timer-popover')).toBeNull();
+  });
+
+  it('marks low time (< 60s) red on both trigger and expanded menu and flashes at <= 10s', async () => {
+    const { rerender } = render(
+      <TopBarTurnClock
+        {...baseProps({ timer: { ...runningTimer, remaining_seconds: 45 } })}
+      />,
+    );
+    const trigger = screen.getByTestId('top-bar-timer-trigger');
+    expect(trigger).toHaveAttribute('data-low', 'true');
+    expect(trigger).not.toHaveAttribute('data-urgent', 'true');
+
+    await userEvent.click(trigger);
+    expect(screen.getByTestId('phase-timer-widget')).toHaveAttribute(
+      'data-low',
+      'true',
+    );
+
+    rerender(
+      <TopBarTurnClock
+        {...baseProps({ timer: { ...runningTimer, remaining_seconds: 8 } })}
+      />,
+    );
+    expect(trigger).toHaveAttribute('data-low', 'true');
+    expect(trigger).toHaveAttribute('data-urgent', 'true');
+  });
+
+  it('marks voting phase trigger red at <= 60s and flashes at <= 10s while keeping the voting window yellow', async () => {
+    const { rerender } = render(
+      <TopBarTurnClock
+        {...baseProps({ timer: { ...votingTimer, remaining_seconds: 65 } })}
+      />,
+    );
+    const trigger = screen.getByTestId('top-bar-timer-trigger');
+    expect(trigger).not.toHaveAttribute('data-low', 'true');
+    expect(screen.getByTestId('phase-timer-widget')).not.toHaveAttribute(
+      'data-low',
+      'true',
+    );
+
+    rerender(
+      <TopBarTurnClock
+        {...baseProps({ timer: { ...votingTimer, remaining_seconds: 60 } })}
+      />,
+    );
+    expect(trigger).toHaveAttribute('data-low', 'true');
+    expect(trigger).not.toHaveAttribute('data-urgent', 'true');
+    expect(screen.getByTestId('phase-timer-widget')).not.toHaveAttribute(
+      'data-low',
+      'true',
+    );
+
+    rerender(
+      <TopBarTurnClock
+        {...baseProps({ timer: { ...votingTimer, remaining_seconds: 10 } })}
+      />,
+    );
+    expect(trigger).toHaveAttribute('data-low', 'true');
+    expect(trigger).toHaveAttribute('data-urgent', 'true');
+  });
+
+  it('shows "Paused" on the trigger when inactiveReason is set', async () => {
+    render(
+      <TopBarTurnClock
+        {...baseProps({
+          timer: runningTimer,
+          inactiveReason: 'Turn clock starts once the match is active.',
+        })}
+      />,
+    );
+    const trigger = screen.getByTestId('top-bar-timer-trigger');
+    expect(trigger).toHaveTextContent('Paused');
+
+    await userEvent.click(trigger);
+    expect(screen.getByTestId('top-bar-timer-popover')).toHaveTextContent(
+      'Turn clock starts once the match is active.',
+    );
+  });
+});

@@ -7,6 +7,7 @@ import { BrandEmblem } from '../ui/BrandEmblem';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import styles from './CompactTopBar.module.css';
 import { GameSettingsMenu } from './GameSettingsMenu';
+import { TopBarTurnClock } from './TopBarTurnClock';
 import type { TopHeaderProps } from './TopHeader';
 import { TurnChronicle } from './TurnChronicle';
 
@@ -63,6 +64,7 @@ export function CompactTopBar({
   onOpenStudio,
   playtestReturnMapId,
   onReturnToStudio,
+  turnClock,
   toolsOpen = false,
   onToggleTools,
   toolsToggleRef,
@@ -109,6 +111,8 @@ export function CompactTopBar({
             onSelect={onSelectHistoryTurn}
             onStep={onStepHistoryTurn}
           />
+
+          {turnClock && <TopBarTurnClock {...turnClock} />}
 
           {winner && (
             <button

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import styles from './App.module.css';
 import { AppContent } from './components/AppContent';
 import { AppHeader } from './components/AppHeader';
@@ -30,6 +30,8 @@ import type { SimulationResult } from './types/diplomacy';
 import { resolvePlayerPower } from './utils/adminHelpers';
 import { toggledUiSpacing } from './utils/displayPrefs';
 import { initialViewMode } from './utils/gameRoute';
+import { getConsensusStatusInfo } from './utils/orderHelpers';
+import { getRequiredPowers } from './utils/orderProgress';
 import { turnLabel } from './utils/timerHelpers';
 import { isBoardView, type ViewMode } from './utils/viewMode';
 
@@ -280,6 +282,37 @@ export function App() {
     confirm,
   });
 
+  const turnClockConsensusInfo = useMemo(() => {
+    if (viewMode !== 'multiplayer' || !gameState) return undefined;
+    const surrenderedPowers = gameState.surrendered_powers ?? [];
+    const requiredPowers = getRequiredPowers({
+      isMultiplayer: true,
+      participants: activeGameSummary?.participants,
+      surrenderedPowers,
+      isAdjustmentPhase: gameState.phase === 'Adjustments',
+      isRetreatPhase: gameState.phase === 'Retreats',
+      builds: gameState.builds ?? null,
+      retreats: gameState.retreats ?? null,
+      units: gameState.units,
+    });
+    return getConsensusStatusInfo({
+      isMultiplayer: true,
+      lobbyStatus: activeGameSummary?.status,
+      participants: activeGameSummary?.participants,
+      surrenderedPowers,
+      requiredPowers,
+      finalizedPowers: gameState.finalized_powers,
+      isGameCreator,
+      gameOver: Boolean(gameState.winner),
+    });
+  }, [
+    viewMode,
+    gameState,
+    activeGameSummary?.participants,
+    activeGameSummary?.status,
+    isGameCreator,
+  ]);
+
   if ((loading && !gameState) || route.resolvingStudioRoute)
     return <LoadingScreen />;
   if (errorMsg || !gameState)
@@ -349,6 +382,38 @@ export function App() {
         onReturnToStudio={
           mapStudioEnabled ? studioNav.handleReturnToStudio : undefined
         }
+        turnClock={{
+          timer: sandbox.matchTimer,
+          seatPower: lockedPower,
+          isHost: isGameCreator,
+          hypothetical: !!sandbox.sandboxGameId,
+          consensusInfo: turnClockConsensusInfo,
+          inactiveReason:
+            viewMode !== 'multiplayer'
+              ? 'Turn clock is used in multiplayer matches.'
+              : gameState.winner
+                ? 'Match concluded.'
+                : activeGameSummary?.status !== 'active'
+                  ? 'Turn clock starts once the match is active.'
+                  : undefined,
+          onStart: () => matchActions.postTimerAction('start'),
+          onVote: (choice) =>
+            matchActions.postTimerAction('vote', {
+              power: lockedPower,
+              choice,
+            }),
+          onExtend: (active) =>
+            matchActions.postTimerAction('extend', {
+              power: lockedPower,
+              active,
+            }),
+          onReady: (active) =>
+            matchActions.postTimerAction('ready', {
+              power: lockedPower,
+              active,
+            }),
+          onExpire: handleTimerExpired,
+        }}
       />
 
       <AppContent

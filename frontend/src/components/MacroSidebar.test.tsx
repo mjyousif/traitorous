@@ -131,7 +131,7 @@ describe('MacroSidebar panel', () => {
     expect(props.onSelectUnit).toHaveBeenCalledWith(null);
   });
 
-  it('in multiplayer shows the consensus card from the powers it waits on', () => {
+  it('in multiplayer omits the consensus card from the right sidebar (moved to turn clock)', () => {
     const { container } = sidebar({
       isMultiplayer: true,
       participants: participantsFor(['FRANCE', 'ENGLAND']),
@@ -140,10 +140,10 @@ describe('MacroSidebar panel', () => {
     });
     expect(
       container.querySelector('[data-testid="consensus-title"]'),
-    ).toHaveTextContent('Resolution Progress: 1/2 Ready');
+    ).toBeNull();
     expect(
-      container.querySelector('[data-testid="mp-consensus-desc"]'),
-    ).toHaveTextContent('Waiting on: England');
+      container.querySelector('[data-testid="mp-resolution-controls"]'),
+    ).toBeNull();
   });
 
   it('puts the phase context in the banner during winter and retreats', () => {
@@ -198,64 +198,19 @@ describe('MacroSidebar panel', () => {
   });
 
   describe('the powers the match waits on', () => {
-    const consensus = (c: HTMLElement) =>
-      c.querySelector('[data-testid="consensus-title"]')?.textContent;
-
-    it('follows the participants as they change', () => {
-      // A stable list: an omitted prop is a new array on every render and would refresh the memo.
-      const props = {
-        ...baseProps(),
-        isMultiplayer: true,
-        lobbyStatus: 'active',
-        surrenderedPowers: [] as never[],
-      };
-      const { container, rerender } = render(
+    it('never renders consensus controls inside MacroSidebar', () => {
+      const { container } = render(
         <MacroSidebar
-          {...props}
+          {...baseProps()}
+          isMultiplayer
+          lobbyStatus="active"
+          surrenderedPowers={[]}
           participants={participantsFor(['FRANCE', 'ENGLAND'])}
         />,
       );
-      expect(consensus(container)).toBe('Resolution Progress: 0/2 Ready');
-      rerender(
-        <MacroSidebar
-          {...props}
-          participants={participantsFor(['FRANCE', 'ENGLAND', 'GERMANY'], {})}
-        />,
-      );
-      // Germany has a seat but no units, so the match still waits on two.
-      expect(consensus(container)).toBe('Resolution Progress: 0/2 Ready');
-      rerender(
-        <MacroSidebar
-          {...props}
-          participants={participantsFor(['FRANCE', 'ENGLAND'], {
-            surrendered: true,
-          })}
-        />,
-      );
-      expect(consensus(container)).toBe('Waiting for Players');
-    });
-
-    it('follows the retreat options as they change', () => {
-      const props = {
-        ...baseProps(),
-        isMultiplayer: true,
-        lobbyStatus: 'active',
-        phase: 'Retreats',
-        season: 'Fall',
-        participants: participantsFor(['FRANCE', 'ENGLAND']),
-        surrenderedPowers: [] as never[],
-      };
-      const { container, rerender } = render(
-        <MacroSidebar {...props} retreats={null} />,
-      );
-      expect(consensus(container)).toBe('Waiting for Players');
-      rerender(
-        <MacroSidebar
-          {...props}
-          retreats={{ ENGLAND: { 'A PIC': ['BUR'] } } as never}
-        />,
-      );
-      expect(consensus(container)).toBe('Resolution Progress: 0/1 Ready');
+      expect(
+        container.querySelector('[data-testid="mp-resolution-controls"]'),
+      ).toBeNull();
     });
   });
 
@@ -489,7 +444,7 @@ describe('MacroSidebar sheet', () => {
     ).toBeNull();
   });
 
-  it('moves the multiplayer consensus card to the sheet body and puts Press in the peek bar', () => {
+  it('puts Press in the multiplayer peek bar and omits the consensus card from the sheet', () => {
     const onOpenPress = vi.fn();
     const { container } = sheet({
       isMultiplayer: true,
@@ -506,13 +461,13 @@ describe('MacroSidebar sheet', () => {
     expect(
       peek.querySelector('[data-testid="mp-resolution-controls"]'),
     ).toBeNull();
+    expect(
+      body.querySelector('[data-testid="mp-resolution-controls"]'),
+    ).toBeNull();
     const pressBtn = screen.getByTestId('mobile-press-toggle');
     expect(peek).toContainElement(pressBtn);
     fireEvent.click(pressBtn);
     expect(onOpenPress).toHaveBeenCalledTimes(1);
-    expect(
-      body.querySelector('[data-testid="mp-resolution-controls"]'),
-    ).not.toBeNull();
   });
 
   it('offers 1-tap 7-power switcher in the peek in solo sandbox and hypothetical mode only', () => {

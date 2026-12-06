@@ -9,7 +9,7 @@ import { ClearAllButton, OrderFooter } from './OrderFooter';
 
 const CONSENSUS: ConsensusStatusInfo = {
   isWaitingForPlayers: false,
-  title: 'Resolution Progress: 1/2 Ready',
+  title: 'Resolution Progress: 1/2 Finalized',
   description: 'Waiting on: England',
 };
 
@@ -150,34 +150,11 @@ describe('OrderFooter', () => {
   });
 
   describe('multiplayer', () => {
-    it('shows the consensus card and no solo Resolve button', () => {
+    it('omits both the solo Resolve button and the consensus card (moved to turn clock)', () => {
       footer({ isMultiplayer: true });
       expect(screen.queryByTestId('btn-adjudicate-phase')).toBeNull();
-      expect(screen.getByTestId('consensus-title')).toHaveTextContent(
-        CONSENSUS.title,
-      );
-      expect(screen.getByTestId('mp-consensus-desc')).toHaveTextContent(
-        CONSENSUS.description,
-      );
-      expect(
-        screen.getByTestId('mp-consensus-status-card'),
-      ).not.toHaveAttribute('data-waiting');
-    });
-
-    it('tags the multiplayer resolution wrapper with data-testid', () => {
-      footer({ isMultiplayer: true });
-      expect(screen.getByTestId('mp-resolution-controls')).toBeInTheDocument();
-    });
-
-    it('marks the card as waiting when the match is waiting for players', () => {
-      footer({
-        isMultiplayer: true,
-        consensusInfo: { ...CONSENSUS, isWaitingForPlayers: true },
-      });
-      expect(screen.getByTestId('mp-consensus-status-card')).toHaveAttribute(
-        'data-waiting',
-        'true',
-      );
+      expect(screen.queryByTestId('mp-resolution-controls')).toBeNull();
+      expect(screen.queryByTestId('mp-consensus-status-card')).toBeNull();
     });
 
     it('does not render a host override button in the multiplayer footer', () => {

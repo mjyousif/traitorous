@@ -77,32 +77,45 @@ describe('StandingsSection: list', () => {
     expect(within(card('ENGLAND')).getByText('1 SC')).toBeInTheDocument();
   });
 
-  it('marks the active power', () => {
+  it('marks the active power without an Active badge', () => {
     render(<StandingsSection {...base({ activePower: 'ENGLAND' })} />);
     expect(card('ENGLAND')).toHaveAttribute('data-selected', 'true');
-    expect(within(card('ENGLAND')).getByText('Active')).toBeInTheDocument();
+    expect(screen.queryByTestId('active-tag')).toBeNull();
     expect(card('FRANCE')).not.toHaveAttribute('data-selected', 'true');
   });
 
-  it('swaps to the standard order and drops the ranks with the Default pill', async () => {
-    render(<StandingsSection {...base()} />);
-    const byScore = screen.getByTestId('standings-sort-score');
-    const byDefault = screen.getByTestId('standings-sort-default');
-    expect(byScore).toHaveAttribute('data-active', 'true');
-    await userEvent.click(byDefault);
-    expect(powersShown()[0]).toBe('FRANCE');
-    expect(screen.queryAllByTestId('power-rank')).toHaveLength(0);
-    expect(byDefault).toHaveAttribute('data-active', 'true');
-    expect(byScore).not.toHaveAttribute('data-active', 'true');
-    await userEvent.click(byScore);
+  it('uses standard order and drops the ranks when standingsSort is default', () => {
+    const { rerender } = render(
+      <StandingsSection {...base({ standingsSort: 'score' })} />,
+    );
     expect(powersShown()[0]).toBe('GERMANY');
     expect(screen.getAllByTestId('power-rank')).toHaveLength(7);
+
+    rerender(<StandingsSection {...base({ standingsSort: 'default' })} />);
+    expect(powersShown()[0]).toBe('FRANCE');
+    expect(screen.queryAllByTestId('power-rank')).toHaveLength(0);
+    expect(screen.queryByTestId('standings-sort-score')).toBeNull();
+    expect(screen.queryByTestId('standings-sort-default')).toBeNull();
   });
 
-  it('starts from the remembered sort', () => {
-    localStorage.setItem('sloplomacy_standings_sort', 'default');
-    render(<StandingsSection {...base()} />);
-    expect(powersShown()[0]).toBe('FRANCE');
+  it('shows a green checkmark on powers readied up to resume a paused clock', () => {
+    render(
+      <StandingsSection
+        {...base({
+          isMultiplayer: true,
+          readyPowers: ['ENGLAND'],
+          finalizedPowers: ['GERMANY'],
+        })}
+      />,
+    );
+    const englandCheck = within(card('ENGLAND')).getByTestId(
+      'standings-ready-check',
+    );
+    expect(englandCheck).toHaveAttribute('data-status', 'ready');
+    expect(englandCheck).toHaveAttribute('title', 'Ready to resume');
+    expect(
+      within(card('GERMANY')).queryByTestId('standings-ready-check'),
+    ).toBeNull();
   });
 });
 
@@ -110,7 +123,7 @@ describe('StandingsSection: choosing a power', () => {
   it('lets a solo player pick any power', async () => {
     const onSelectPower = vi.fn();
     render(<StandingsSection {...base({ onSelectPower })} />);
-    expect(screen.getByText('COMMAND NATION (SELECT)')).toBeInTheDocument();
+    expect(screen.getByText('Command Nation (Select)')).toBeInTheDocument();
     expect(card('GERMANY')).toHaveAttribute('data-clickable', 'true');
     expect(card('GERMANY')).toHaveAttribute(
       'title',
@@ -157,7 +170,7 @@ describe('StandingsSection: choosing a power', () => {
     render(
       <StandingsSection {...base({ onSelectPower, isMultiplayer: true })} />,
     );
-    expect(screen.getByText('DIPLOMATIC STANDING')).toBeInTheDocument();
+    expect(screen.getByText('Diplomatic Standing')).toBeInTheDocument();
     expect(card('GERMANY')).not.toHaveAttribute('data-clickable', 'true');
     expect(card('GERMANY')).not.toHaveAttribute('role');
     expect(card('GERMANY')).not.toHaveAttribute('tabindex');

@@ -11,6 +11,7 @@ import { BrandEmblem } from '../ui/BrandEmblem';
 import { Button } from '../ui/Button';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import { GameSettingsMenu } from './GameSettingsMenu';
+import { TopBarTurnClock, type TopBarTurnClockProps } from './TopBarTurnClock';
 import styles from './TopHeader.module.css';
 import { TurnChronicle } from './TurnChronicle';
 
@@ -58,6 +59,8 @@ export interface TopHeaderProps {
   onOpenStudio?: () => void;
   playtestReturnMapId?: string | null;
   onReturnToStudio?: () => void;
+  /** Live turn clock shown beside the season/year readout while on a board. */
+  turnClock?: TopBarTurnClockProps;
 }
 
 /**
@@ -106,6 +109,7 @@ export function TopHeader({
   onOpenStudio,
   playtestReturnMapId,
   onReturnToStudio,
+  turnClock,
 }: TopHeaderProps) {
   const inGame = isBoardView(viewMode);
 
@@ -135,6 +139,8 @@ export function TopHeader({
             onSelect={onSelectHistoryTurn}
             onStep={onStepHistoryTurn}
           />
+
+          {turnClock && <TopBarTurnClock {...turnClock} />}
 
           {winner && (
             <div className={styles.headerCenterBadges}>

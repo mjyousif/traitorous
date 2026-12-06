@@ -43,7 +43,7 @@ To prevent interface bloat and preserve a clean, focused tactical workspace, adh
 
 ![The display settings menu open over the map](images/display-settings-menu.jpg)
 
-`DisplaySettingsModal` renders a two-pane modal window (`DisplaySettingsModal.tsx` on desktop with a left category sidebar, collapsing to a horizontal category tab strip on phones) opened from `AccountDropdownMenu.tsx` whenever a board is open. The two categories are **Interface** (Spacing, Zoom controls, Notifications) and **Board Appearance** (Piece style, Army and fleet marks, Territory names). Each change applies live to the board behind the modal, and it closes via **Done**, **✕**, clicking the backdrop, or pressing `Escape`.
+`DisplaySettingsModal` renders a two-pane modal window (`DisplaySettingsModal.tsx` on desktop with a left category sidebar, collapsing to a horizontal category tab strip on phones) opened from `AccountDropdownMenu.tsx` whenever a board is open. The two categories are **Interface** (Spacing, Zoom controls, Standings order, Notifications) and **Board Appearance** (Piece style, Army and fleet marks, Territory names). Each change applies live to the board behind the modal, and it closes via **Done**, **✕**, clicking the backdrop, or pressing `Escape`.
 
 - **Spacing**: Compact or Normal UI spacing (tightens sidebar padding and switches order cards and past-turn rows to compact one-line rows).
 - **Order buttons** (under Compact, shown only while Compact is selected, since only Compact spacing has one-line order rows): Symbols (default: shield, arrow, crosshair, anchor; trash and arrow in retreats) or Letters (`H`, `M`, `S`, `C`, and `R`, `D` in retreats) on the one-line order rows of Compact spacing. Normal cards keep their icon and word either way. `GameWorkspace` hands the choice to `OrderTypeTabs` through `macro/orderButtonsContext.ts`, so the panel's layers in between take no prop; each button keeps its `aria-label` in both modes.
@@ -70,8 +70,8 @@ The previews render with the real `MapPiece`, so they always match the map. Thes
 On a wide screen the header is `TopHeader.tsx`. `AppHeader.tsx` picks it (or `CompactTopBar` on a phone) and hands both the same shared `TopHeaderProps` data and handlers, keeping no state of its own:
 
 - **Left**: the brand, which goes back to the lobby.
-- **Center**, only on a board: the unified fixed-width turn chronicle and history viewer (`TurnChronicle.tsx`), and the winner once there is one. The top bar shows no order errors or warnings: the order sidebar on the right already lists them on each unit card.
-  - The chronicle shows the `‹` and `›` step arrows beside the calendar phase `IconSelectDropdown` menu (chevron-free, e.g. `"Spring 1901 Movement"`). While viewing a past turn, a yellow revert-icon button appears beside the dropdown to jump straight back to live.
+- **Center**, only on a board: the unified fixed-width turn chronicle and history viewer (`TurnChronicle.tsx`), `TopBarTurnClock` (showing `"Paused"` or the live countdown timer next to the season/year and expanding into a dismissable `PhaseTimerWidget` popover on click), and the winner once there is one. The top bar shows no order errors or warnings: the order sidebar on the right already lists them on each unit card.
+  - The chronicle shows the `‹` and `›` step arrows beside the calendar phase `IconSelectDropdown` menu (chevron-free, e.g. `"Spring 1901 Movement"`). While viewing a past turn, a compact yellow revert-icon button sits inside the right edge of the dropdown box so no top-bar elements shift.
   - Before the first phase resolves, the history controls stay disabled. While viewing a past turn, `HistoryLockBar` inside `HistoryTurnPanel.tsx` provides multi-select `Nations` and `Actions` filter chips directly above the resolved order log; entering an admin mode (`Edit Board` or `Turn and Clock Settings`) returns to the live turn and locks the chronicle controls until admin mode exits.
 - **Right**: the icon-only top-bar menus:
   - **`Game Settings` (`GameSettingsMenu.tsx`, shown while on a board)**: renders an amber flask icon in Solo Sandbox mode (draft or saved) or a crown icon in a multiplayer game; opens with a `Game Settings` header, `[flag] game name` (for saved sandboxes and live games; omitted in Local Sandbox mode), and a type line showing `[flask] Local sandbox`, `[flask] Saved sandbox`, or `[crown] Live game`; holds `Copy game link` (multiplayer, for players and spectators: copies `/game/<id>`, never a passcode, and reads `Link copied` for a moment), `Open in Local Sandbox` (multiplayer only), `Administrator` (for the game creator, opening `AdminSettingsOptions` with a `Back` button), `Save Sandbox` / `Save as New Sandbox` (Solo Sandbox, opening `SaveSandboxModal`), `Reset Sandbox` (Solo Sandbox, resetting the board to Spring 1901), `Delete Sandbox` (saved sandboxes only), `Return to Previous Game` (Solo Sandbox, when entered after viewing a game), and `Surrender` (for an active non-surrendered multiplayer seat).
@@ -101,7 +101,7 @@ In the compact layout the game screen is the map, with everything else layered o
 
 ### Tools drawer (`ToolsSidebar variant="drawer"`) & Dedicated Press Sheet (`MobilePressSheet.tsx`)
 - ≡ in the top bar opens the Tools drawer over the game area, below the top bar, so ≡ can close it again. Tapping the backdrop or pressing Escape also closes it, and focus goes back to ≡.
-- It shows the same Standings and Sandbox sections as the desktop sidebar. In a match with Press, it shows a full-width `Open Press & Diplomacy` launcher button (and tapping any power's envelope in Standings opens Press directly to that thread) instead of cramming Press inside the 320px drawer.
+- It shows the same Standings section and header Hypothetical Mode toggle as the desktop sidebar. In a match with Press, it shows a full-width `Open Press & Diplomacy` launcher button (and tapping any power's envelope in Standings opens Press directly to that thread) instead of cramming Press inside the 320px drawer.
 - `MobilePressSheet.tsx` opens full-width and full-height (`dvh`-aware for on-screen keyboards) from either the sheet peek's `Press` button or the drawer, rendering `PressSection variant="sheet"` with inline `PressRecipientBar` chips (`[Public]` + each power with unread badges), horizontally scrolling channel tabs, expanded message history, and composer. Both overlays stay mounted while closed (`inert`) so animations and drafts persist.
 
 ### Docked unit bar and the map
@@ -115,31 +115,29 @@ In the compact layout the game screen is the map, with everything else layered o
 Turn history uses the same `TurnChronicle.tsx` control in `CompactTopBar` (with full-width dropdown items styled in `@layer compact`). The order sheet shows the `"Viewing …"` bar (`HistoryLockBar`) in the peek, `Nations` / `Actions` filters in the sheet body (`HistoryTurnPanel.tsx`), and nothing on the map can be picked up while viewing a past turn. Tapping any past-turn order or territorial change row inside the sheet pins it on the map and drops the sheet back to `peek`, showing a compact summary bar (`HistoryPeekSelection`) with a clear (`×`) button so players can inspect the highlighted move on the unobstructed map.
 
 ### Turn clock
-`PhaseTimerWidget` gets `compact`. It starts as a pill at the top of the map that says what the clock is doing ("14:05", "Vote · 0:42", "Paused · 1/3 ready", "Start the clock"). Tapping it opens the full widget, which has a button to fold it back. An amber dot on the pill means the real clock is running behind Hypothetical Mode.
+`TopBarTurnClock` sits to the right of `TurnChronicle`'s phase dropdown in both `TopHeader` and `CompactTopBar`, showing `"Paused"`, `"Ready Up"` / `"Ready"` (one-click ready toggle when player-paused, turning green with a checkmark when ready), or the live countdown timer until clicked, when it expands into a dismissable popover containing `PhaseTimerWidget` (auto-opening during the phase-length vote) along with multiplayer `Resolution Progress`. Readied-up powers also display a green checkmark on Diplomatic Standing. An amber dot on the trigger means the real clock is running behind Hypothetical Mode.
 
 ---
 
 ## Reusable Collapsible Section (`CollapsibleSection.tsx`)
 
-Every sidebar panel section shares one header and border style through `CollapsibleSection`. A section can fold shut (Standings, Press, Sandbox) or be static with the same header (Map View & Camera), and its toggle exposes `aria-expanded` and `aria-controls`. A header may carry a badge (zoom percentage, unit count, the `ACTIVE` pill) that stays visible while folded.
+Every sidebar panel section shares one header and border style through `CollapsibleSection`. A section can fold shut or be static with the same header (Standings and Press are non-collapsible), and its toggle exposes `aria-expanded` and `aria-controls`. A header may carry a badge (zoom percentage, unit count, the `ACTIVE` pill) that stays visible while folded.
 
 ---
 
 ## Left Sidebar: Chancellery Tools & Intel (`ToolsSidebar.tsx`)
 
-`ToolsSidebar` keeps the header (with the collapse button), the drawer's focus and Escape handling, and the history footer. Each section (standings, press, sandbox tools) is its own component under `components/tools/` and receives only the props it reads. Desktop zoom controls (`MapCameraBar.tsx`) hang off the left sidebar's upper-right edge, and phone zoom buttons (`MapZoomControls.tsx`) sit in the bottom-right corner; Administrator controls live in the top-bar Game Settings menu, not in this sidebar.
+`ToolsSidebar` keeps the header (with the collapse button and the `Eye` icon button `btn-toggle-sandbox` for Hypothetical Mode), and the drawer's focus and Escape handling. Each section (`StandingsSection` and `PressSection`) is its own component under `components/tools/` and receives only the props it reads; `PressSection` stretches to fill the remaining height at the bottom of the sidebar. Desktop zoom controls (`MapCameraBar.tsx`) hang off the left sidebar's upper-right edge, and phone zoom buttons (`MapZoomControls.tsx`) sit in the bottom-right corner; Administrator controls live in the top-bar Game Settings menu, not in this sidebar.
 
 ### 1. Great Powers Diplomatic Standing & Command Selector
 - Lists all 7 Great Powers (Austria-Hungary, England, France, Germany, Italy, Russia, Turkey) with their authentic World War I (1901–1918) SVG flags, toggleable sorting (`By Score` vs `Default`), dynamic numeric ranking (1–7), player names in multiplayer, national colors, controlled Supply Centers, and active field units.
-- **Toggleable Standings Sort**:
-  - Segmented toggle at the top of the standings list allows commanders to switch between:
-    - **By Score**: Dynamically sorted by victory points (Supply Centers descending, tiebreak by active unit count descending, then canonical order), with numeric ranks `1`–`7` on the left of each flag.
-    - **Default**: Standard canonical order (`ALL_POWERS`: France, England, Germany, Italy, Austria, Russia, Turkey) with flush flags.
-  - The commander's preference is preserved in browser storage.
+- **Standings order** (`DisplaySettingsModal` -> `Interface`):
+  - **By Score** (default): Dynamically sorted by victory points (Supply Centers descending, tiebreak by active unit count descending, then canonical order), with numeric ranks `1`–`7` on the left of each flag.
+  - **Default**: Standard canonical order (`ALL_POWERS`: France, England, Germany, Italy, Austria, Russia, Turkey) with flush flags.
 - **Toggleable Map Move Visibility (Sandbox / Hypothetical Mode)**:
   - Shown when on a sandbox board (`!isMultiplayer`) or in Multiplayer Hypothetical Mode (`sandboxMode === true`).
   - Segmented **`Map Moves`** control lets commanders toggle between **`All Moves`** (renders planned orders for all 7 Great Powers) and **`Selected Nation`** (renders only the currently active/commanded power's orders).
-- **Player Names**: in multiplayer each row shows the claimed commander's name, or `(Open)` if unclaimed. The `Active` badge sits on the metrics row so a long name never pushes the `Draft` / `Finalized` / `CD` tags out of the card.
+- **Player Names**: in multiplayer each row shows the claimed commander's full name without truncation, or `(Open)` if unclaimed.
 - **Flags**: each power is drawn with its 1901–1918 flag as an SVG (`PowerFlag`), never an emoji.
 - **Turn History Synchronization**: When viewing a past turn, the scoreboard shows that turn's Supply Center counts, unit counts and ranking (using post-edit ownership and units on `"Admin"` snapshots), disables hover/click power switching, and hides live-turn draft/finalized/surrender marks.
 - **Sandbox Mode & Multiplayer Hypothetical Mode**: Clicking any power switches active command to that nation (in Hypothetical Mode, changes go to the ephemeral `sbx_` branch and never touch your real seat).
@@ -214,9 +212,7 @@ Pieces must not be defined inside `MacroSidebar`: a component defined in a rende
 
 ### 4. Sticky Action Footer & Consensus Resolution
 - **"Finalize Orders" (`POST /api/finalize`)**: Submits orders. Opens `SanityCheckModal.tsx` if warnings or unconfirmed moves exist.
-- **Consensus Auto-Adjudication (Multiplayer)**: In multiplayer matches, turns advance automatically once all required active powers finalize their orders. A power with no decision to make, such as one owed builds with every home center occupied, is not waited for, and a retreat or adjustment phase no player is involved in passes by itself. Non-creator players see a real-time consensus status card rather than a manual button. Connected clients poll state in the background to seamlessly receive phase transitions:
-  - **Waiting Lobby Mode (< 2 Players)**: Multiplayer matches require a minimum of 2 players to auto-resolve turns. When a single player prepares and finalizes their orders, the status card clearly indicates `"Orders Locked • Waiting for Players (1/2 min)"` and explains that automatic resolution begins once opponents join.
-  - **Active Match Mode (>= 2 Players)**: Displays `"Resolution Progress: X/Y Ready"` and `"Waiting on: [Powers]"`, transitioning to `"Consensus Reached (Y/Y)"` when all required powers finalize.
+- **Consensus Auto-Adjudication (Multiplayer)**: In multiplayer matches, turns advance automatically once all required active powers finalize their orders. A power with no decision to make, such as one owed builds with every home center occupied, is not waited for, and a retreat or adjustment phase no player is involved in passes by itself. Non-creator players see the real-time consensus status (`Resolution Progress: X/Y Finalized`, `Waiting on: [Powers]`, or `Waiting for Players`) inside the expanded `TopBarTurnClock` / `PhaseTimerWidget` popover rather than in the order footer.
 - **"Adjudicate Turn & Advance" / "Step Turn Forward" (`POST /api/adjudicate`)**:
   - In Solo / Sandbox Mode: Commits moves and advances the season/phase.
   - In Hypothetical Mode (Solo or Multiplayer): Steps the ephemeral hypothetical branch forward (`draftGameId`) via **Step Turn Forward** so players can inspect multi-turn outcomes without mutating the real game.

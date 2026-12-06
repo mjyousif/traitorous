@@ -51,11 +51,14 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    color: var(--text-subtle);
-    font-size: 0.65rem;
+    color: var(--text-secondary);
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
+  }
+
+  .sidebar-section-static-header .sidebar-section-icon {
+    color: #d4a349;
   }
 
   .sidebar-section-title-wrap {
