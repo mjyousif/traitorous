@@ -131,16 +131,8 @@ async function main() {
                 ${MARK_PATHS}
               </svg>
             </div>
-            <div style="display:flex;flex-direction:column;gap:14px;">
-              <div style="font-size:18px;letter-spacing:0.22em;text-transform:uppercase;color:#d4a349;font-weight:600;">
-                Standard 1901 Europe
-              </div>
-              <div style="font-family:'Cinzel',serif;font-size:82px;font-weight:800;letter-spacing:0.08em;line-height:1;color:#f5e6c8;">
-                TRAITOROUS
-              </div>
-              <div style="font-size:26px;color:#94a3b8;font-weight:400;max-width:620px;line-height:1.35;">
-                Tactical Diplomacy war room for multiplayer campaigns and solo sandboxing.
-              </div>
+            <div style="font-family:'Cinzel',serif;font-size:88px;font-weight:800;letter-spacing:0.08em;line-height:1;color:#f5e6c8;">
+              TRAITOROUS
             </div>
           </div>
         </body>
