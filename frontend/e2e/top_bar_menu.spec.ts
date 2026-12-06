@@ -153,7 +153,8 @@ test.describe('Unified Top Bar Dropdowns', () => {
         .getByRole('radio', { name: 'Normal', exact: true })
         .click();
 
-      // Sound settings: a master switch, one switch per match event, and when they play (#552)
+      // Sound settings (Notifications tab): a master switch, one switch per match event, and when they play (#552)
+      await displayModal.getByTestId('display-category-notifications').click();
       const soundMaster = displayModal.getByRole('checkbox', {
         name: /Sound effects/,
       });

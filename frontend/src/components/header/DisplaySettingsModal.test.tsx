@@ -43,7 +43,7 @@ describe('DisplaySettingsModal', () => {
     expect(screen.getByText('Spacing')).toBeInTheDocument();
     expect(screen.getByText('Zoom controls')).toBeInTheDocument();
     expect(screen.getByText('Standings order')).toBeInTheDocument();
-    expect(screen.getByText('Notifications')).toBeInTheDocument();
+    expect(screen.queryByText('Sound effects')).not.toBeInTheDocument();
     expect(screen.queryByText('Piece style')).not.toBeInTheDocument();
 
     await userEvent.click(boardTab);
@@ -122,6 +122,8 @@ describe('DisplaySettingsModal', () => {
     // The theme draws the map too, so it sits under Board Appearance
     expect(screen.queryByTestId('display-theme-1901')).not.toBeInTheDocument();
 
+    // Sounds live on their own Notifications tab
+    await userEvent.click(screen.getByRole('tab', { name: 'Notifications' }));
     await userEvent.click(
       screen.getByRole('checkbox', { name: /Sound effects/i }),
     );
@@ -141,10 +143,11 @@ describe('DisplaySettingsModal', () => {
     expect(props.onChange).toHaveBeenCalledWith({ soundWhen: 'background' });
   });
 
-  it('disables the per-event sound switches while sound is off (#552)', () => {
+  it('disables the per-event sound switches while sound is off (#552)', async () => {
     renderModal({
       prefs: { ...DEFAULT_DISPLAY_PREFS, soundNotifications: false },
     });
+    await userEvent.click(screen.getByRole('tab', { name: 'Notifications' }));
     expect(
       screen.getByRole('checkbox', { name: /Private message/i }),
     ).toBeDisabled();
