@@ -15,6 +15,41 @@ from engine.topology.registry import get_topology
 from engine.validator.orchestrator import validate_orders
 from fastapi import HTTPException, status
 
+# Longest id an order may carry (unit ids, provinces, coasts). Real ones are a few characters;
+# the cap keeps a request from making the server store or echo back megabytes.
+MAX_ORDER_FIELD_LENGTH = 64
+
+# The order types each phase takes. An order of another type is a client mistake, refused with
+# 422, never stored (an illegal but well-formed order, like a move to a province out of reach, is
+# stored, reported as an issue and resolved as a hold, as the rulebook says).
+ORDER_TYPES_BY_PHASE: dict[str, frozenset[OrderType]] = {
+    "Movement": frozenset({OrderType.HOLD, OrderType.MOVE, OrderType.SUPPORT, OrderType.CONVOY}),
+    "Retreats": frozenset({OrderType.HOLD, OrderType.RETREAT, OrderType.DISBAND}),
+    "Adjustments": frozenset({OrderType.HOLD, OrderType.BUILD, OrderType.DISBAND, OrderType.WAIVE}),
+}
+
+
+def validate_order_lengths(order: Order) -> None:
+    """Refuse an order with a field longer than any real id, before anything echoes it back."""
+    for name in ("unit_id", "origin", "origin_coast", "target", "target_coast", "aux_unit_origin"):
+        value = getattr(order, name, None)
+        if isinstance(value, str) and len(value) > MAX_ORDER_FIELD_LENGTH:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Order field '{name}' is longer than {MAX_ORDER_FIELD_LENGTH} characters.",
+            )
+
+
+def validate_order_phase(order: Order, phase: str) -> None:
+    """Refuse an order whose type the current phase does not take (checked after authorization,
+    so a caller learns nothing about a seat that is not theirs)."""
+    allowed = ORDER_TYPES_BY_PHASE.get(phase)
+    if allowed is not None and order.order_type not in allowed:
+        raise HTTPException(
+            status_code=422,
+            detail=f"{order.order_type.value} orders are not taken in the {phase} phase.",
+        )
+
 
 def validate_order_references(order: Order, topology: BoardTopology | None = None) -> None:
     """Refuse orders naming provinces or coasts that do not exist."""

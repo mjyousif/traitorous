@@ -296,7 +296,8 @@ test.describe('Scenario: Spectate', () => {
       await expect(visitor.getByTestId('spectator-bar')).toBeVisible({
         timeout: 15000,
       });
-      expect(pathOf(visitor)).toBe(`/game/${secret}`);
+      // The address is written just after the board appears, so wait for it.
+      await expect.poll(() => pathOf(visitor)).toBe(`/game/${secret}`);
       expect(visitor.url()).not.toContain(PASSCODE);
 
       // 11. The host's own link takes them into their seat, with orders to give.
