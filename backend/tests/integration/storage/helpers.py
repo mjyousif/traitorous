@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timezone
 
 from domain.board import PowerId
-from domain.game_record import GameRecord
+from domain.game_record import GameRecord, PowerLine
 from domain.game_state import GameState, MultiplayerGameSummary, TurnHistoryEntry
 from domain.press import PressMessage
 from domain.stats import CampaignStatsResponse
@@ -47,6 +47,7 @@ class FakeSupabase:
         self.result_writes_fail = False
         self.record_result_calls = 0
         self.global_sums_calls = 0
+        self.power_lines_calls = 0
 
     def _require_reads(self):
         if self.reads_fail:
@@ -251,6 +252,19 @@ class FakeSupabase:
             record_version=int(row["record_version"]),
             ledger=CampaignStatsResponse.model_validate(row["ledger"]),
         )
+
+    async def load_power_lines(self, db_ids, client=None):
+        """`game_results?game_id=in.(...)` with its `game_power_results` embedded."""
+        self._require_reads()
+        self.power_lines_calls += 1
+        room_by_db_id = {db_id: room for room, db_id in self.db_ids.items()}
+        found = {}
+        for db_id in db_ids:
+            rows = self.results_for(room_by_db_id.get(db_id, ""))
+            if rows:
+                lines = [PowerLine.model_validate(p) for p in rows[0]["powers"]]
+                found[db_id] = {line.power: line for line in lines}
+        return found
 
     async def global_sums(self, map_id, client=None):
         """`global_game_stats`: the sums over every stored record on the map, detached ones too."""

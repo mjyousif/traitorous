@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from datetime import datetime, timezone
 
 from domain.board import PowerId
+from domain.game_record import PowerLine
 from domain.game_state import MultiplayerGameSummary
 from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
 from domain.profile import (
@@ -14,7 +15,6 @@ from domain.profile import (
     HistoricalGamesPage,
     SharedGameEntry,
 )
-from domain.stats import CampaignStatsResponse
 from engine.topology.registry import get_topology
 
 
@@ -99,14 +99,17 @@ def _fallback_sc_count(summary: MultiplayerGameSummary, power: PowerId) -> int:
 def aggregate_career_stats_and_history(
     target_id: str,
     summaries: Mapping[str, MultiplayerGameSummary],
-    stats_by_game: Mapping[str, CampaignStatsResponse | None],
+    lines_by_game: Mapping[str, Mapping[PowerId, PowerLine] | None],
     *,
     viewer_id: str | None = None,
     is_self: bool = False,
     page: int = 1,
     page_size: int = 10,
 ) -> tuple[CareerStats, HistoricalGamesPage]:
-    """Compute career stats across completed games and return privacy-filtered paginated history."""
+    """Compute career stats across completed games and return privacy-filtered paginated history.
+
+    `lines_by_game` holds each finished game's per-power lines (from its stored record); a game
+    missing from it counts as played, with its final centres read from the summary's board."""
     games_played = 0
     solos = 0
     draws = 0
@@ -140,14 +143,14 @@ def aggregate_career_stats_and_history(
             solos += 1
             power_wins[pwr] += 1
 
-        game_stats = stats_by_game.get(gid)
-        ps = game_stats.powers.get(pwr) if game_stats else None
-        if ps is not None:
-            final_scs = ps.current_scs
-            units_created += ps.units_built
-            units_destroyed += ps.units_destroyed
-            foreign_supports_given += ps.foreign_supports_given
-            foreign_supports_received += ps.foreign_supports_received
+        game_lines = lines_by_game.get(gid)
+        line = game_lines.get(pwr) if game_lines else None
+        if line is not None:
+            final_scs = line.final_scs
+            units_created += line.units_built
+            units_destroyed += line.units_destroyed
+            foreign_supports_given += line.supports_given
+            foreign_supports_received += line.supports_received
         else:
             final_scs = _fallback_sc_count(summary, pwr)
 

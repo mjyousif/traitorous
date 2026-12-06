@@ -482,6 +482,8 @@ Scoped global search across multiplayer games, registered/active player profiles
 ### `GET /api/users/me/profile` and `GET /api/users/{username}/profile`
 Returns a player's profile dossier (`UserProfileResponse`), including career statistics across completed campaigns (`games_played`, `solos`, `draws`, `win_rate`, `survived_games`, `survival_rate`, `units_created`, `units_destroyed`, `foreign_supports_given`, `foreign_supports_received`, `favorite_nation`), shared games with the viewer, and paginated `historical_games`.
 
+- **Career stats source**: read from the stored statistics records of the player's finished games in one batched query; a game with no record has its ledger rebuilt. `503` when the records cannot be read.
+
 - **Auth & Masking**:
   - `GET /api/users/me/profile` requires a valid Bearer token (`401` otherwise) and always sets `is_self: true` with `shared_games: []`.
   - `GET /api/users/{username}/profile` accepts an optional Bearer token and resolves `{username}` by slug/user ID or case-insensitive display name (`404` if not found).

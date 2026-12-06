@@ -16,6 +16,25 @@ RECORD_VERSION = 1
 PowerOutcome = Literal["solo", "survived", "eliminated", "surrendered"]
 
 
+class PowerLine(BaseModel):
+    """The part of a power's record a player's career stats read (`load_power_lines`)."""
+
+    power: PowerId
+    outcome: PowerOutcome
+    final_scs: int = 0
+    peak_scs: int = 0
+    scs_captured: int = 0
+    units_built: int = 0
+    units_destroyed: int = 0
+    enemies_dislodged: int = 0
+    supports_given: int = 0
+    supports_received: int = 0
+
+    @classmethod
+    def of(cls, record: "PowerRecord") -> "PowerLine":
+        return cls.model_validate(record.model_dump(include=set(cls.model_fields)))
+
+
 class PowerRecord(BaseModel):
     """How one power did in a finished game."""
 

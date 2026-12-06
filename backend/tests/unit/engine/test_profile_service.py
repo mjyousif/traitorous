@@ -3,6 +3,7 @@
 from domain.board import PowerId
 from domain.game_state import BoardPreview, GameParticipant, MultiplayerGameSummary
 from domain.stats import CampaignStatsResponse, PowerStats
+from engine.game_record import power_lines_from_ledger
 from engine.profile_service import aggregate_career_stats_and_history, build_shared_games
 
 
@@ -111,12 +112,17 @@ def test_aggregate_career_stats_and_private_history_filtering():
     }
 
     summaries = {"mp_win": s1, "mp_priv_surv": s2, "mp_elim": s3}
+    # The lines a stored record holds are the ones its ledger gives.
+    lines_by_game = {
+        gid: power_lines_from_ledger(stats, summaries[gid].winner)
+        for gid, stats in stats_by_game.items()
+    }
 
     # Stranger sees aggregated stats for all 3 games, but private game is omitted from history list.
     career, stranger_page = aggregate_career_stats_and_history(
         "u_target",
         summaries,
-        stats_by_game,
+        lines_by_game,
         viewer_id="u_stranger",
         is_self=False,
         page=1,
@@ -143,7 +149,7 @@ def test_aggregate_career_stats_and_private_history_filtering():
     _, self_page1 = aggregate_career_stats_and_history(
         "u_target",
         summaries,
-        stats_by_game,
+        lines_by_game,
         viewer_id="u_target",
         is_self=True,
         page=1,
@@ -152,7 +158,7 @@ def test_aggregate_career_stats_and_private_history_filtering():
     _, self_page2 = aggregate_career_stats_and_history(
         "u_target",
         summaries,
-        stats_by_game,
+        lines_by_game,
         viewer_id="u_target",
         is_self=True,
         page=2,
