@@ -32,6 +32,22 @@ All dashboards and log-based metrics are synchronized automatically on every pus
 
 ## 2. Why Zero-Dependency `stdout` JSON + Log-Based Metrics
 
+```mermaid
+flowchart LR
+    subgraph CR["Cloud Run container"]
+        MW["TelemetryMiddleware<br/>(/api/* only)"] -->|api_request| Emit["emit_telemetry<br/>one JSON line"]
+        Adj["adjudicate_turn"] -->|engine_adjudicate| Emit
+        Sto["storage/* Supabase calls<br/>record_supabase_query"] -->|supabase_query| Emit
+    end
+    Emit -->|stdout| Agent["Cloud Run logging agent<br/>(out of band, no CPU cost)"]
+    Agent --> CL["Cloud Logging<br/>jsonPayload.*"]
+    CL --> LBM["Log-based metrics<br/>terraform/monitoring.tf"]
+    LBM --> Dash["Dashboards<br/>terraform/dashboards.tf"]
+    Sync["sync_gcp_monitoring.py<br/>(CI deploy · deploy scripts)"] -.->|"create / update"| LBM
+    Sync -.-> Dash
+    CL --> CLI["gcloud logging read<br/>(section 5)"]
+```
+
 Cloud Run's built-in `run.googleapis.com/request_latencies` metric aggregates at the service/revision level and mixes `/api/*` calls with static asset downloads (`/assets/*`) and 3600 s WebSocket connections (`/ws/*`). Rather than adding OpenTelemetry or Cloud Monitoring SDKs, [`backend/telemetry.py`](../../backend/telemetry.py) emits single-line structured JSON directly to `stdout`:
 
 - **Compatible with `--cpu-throttling` (`cpu_idle = true`) and scale-to-zero (`min_instance_count = 0`)**: Cloud Run throttles container CPU immediately after a response completes. Background exporter threads (such as OpenTelemetry's periodic gRPC reader) stall or drop trailing metric batches when frozen; `stdout` JSON is collected out-of-band by Cloud Run's host logging agent with zero background threads or network calls.
@@ -63,8 +79,8 @@ Cloud Run's built-in `run.googleapis.com/request_latencies` metric aggregates at
    - `unit_count`, `order_count`: Integer counts for the resolved board
    - `latency_ms`: Pure DATC adjudication execution time in milliseconds
 
-3. **`supabase_query`** ([`backend/storage/supabase.py`](../../backend/storage/supabase.py) and [`backend/storage/press.py`](../../backend/storage/press.py)):
-   - `operation`: `"load_game"`, `"load_summaries"`, `"save_game"`, `"delete_game"`, `"load_profiles"`, `"upsert_profile"`, `"load_press"`, `"save_press"`
+3. **`supabase_query`** (every Supabase call in [`backend/storage/`](../../backend/storage/) through `record_supabase_query`: games, phases, press and read cursors, profiles, search, results, map assets):
+   - `operation`: one fixed name per storage call, for example `"load_game"`, `"load_summaries"`, `"save_game"`, `"delete_game"`, `"load_phase"`, `"load_press"`, `"save_press"`, `"load_press_cursors"`, `"upsert_profile"`, `"search_games"`, `"global_game_stats"`, `"map_assets_get"`. Grep `record_supabase_query` (and `_execute_write_op` in `storage/supabase.py`) for the current set; never build one from a game id.
    - `outcome`: `"ok"`, `"not_found"`, or `"error"`
    - `status_code`: Upstream HTTP status (`0` on transport/timeout exception)
    - `latency_ms`: PostgREST round-trip duration in milliseconds

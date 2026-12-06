@@ -24,43 +24,26 @@ Instead of relying on fragile ad-hoc combat heuristics, the adjudicator synchron
 | `resolver.py` | `create_diplomacy_game`, `compute_current_builds` and `adjudicate_turn`, which submits the orders, records which ones the engine kept, processes the phase, reads the units back and returns the next phase and ownership |
 | `translator.py` | `to_diplomacy_phase_code`, `parse_diplomacy_phase` and `order_to_diplomacy_str` |
 | `context.py` | `ResolutionContext`: what a phase reads back from the engine (results, surviving and dislodged units, kept orders) and the results it adds to (resolutions, summary lines, new units) |
+| `territory.py` | `supply_center_owners` (what the engine and every count of centers sees), `claim_occupied_territory` (non-center land taken by the last unit standing in it) and `displayed_owners` (what the board colours, including unclaimed home land) |
 | `movement.py`, `retreats.py`, `adjustments.py` | For each phase, the engine orders to submit (`build_*_orders`) and the readback into resolutions and units (`resolve_*`). Civil disorder deficit disbands are worded in `adjustments.py`; putting a power into civil disorder is `engine/order_utils.put_into_civil_disorder` |
 
 The flow:
 
-```
-+-------------------------------------------------------------------------+
-|                              GameState                                  |
-|  - season: "Spring" | "Fall" | "Winter"                                  |
-|  - year: 1901                                                           |
-|  - phase: "Movement" | "Retreats" | "Adjustments"                       |
-|  - units, orders, ownership, surrendered_powers                         |
-+------------------------------------+------------------------------------+
-                                     |
-                                     v
-                  to_diplomacy_phase_code() & create_diplomacy_game()
-                                     |
-                                     v
-+-------------------------------------------------------------------------+
-|                  diplomacy.Game(map_name=topology.diplomacy_map_name)   |
-|  - Phase format: "S1901M", "S1901R", "F1901M", "F1901R", "W1901A"       |
-|  - Units and dislodged units populated                                  |
-|  - Supply center ownership mapped                                       |
-|  - Civil disorder rules enforced for surrendered powers                 |
-+------------------------------------+------------------------------------+
-                                     |
-                                     v
-                         game.process() / game.step()
-                                     |
-                                     v
-+-------------------------------------------------------------------------+
-|                     State Extraction & Synchronization                  |
-|  - Extract unit movements, bounces, cuts, dislodgements                 |
-|  - Parse next phase code via parse_diplomacy_phase()                    |
-|  - Compute build/disband quotas via compute_current_builds()            |
-|  - Calculate valid retreat paths via game.get_retreat_options()         |
-|  - Generate OrderResolution records and SimulationResult                |
-+-------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    GS["GameState<br/>season · year · phase<br/>units · orders · ownership · surrendered_powers"]
+    GS -->|"to_diplomacy_phase_code()<br/>create_diplomacy_game()"| DG
+    DG["diplomacy.Game(map_name = topology.diplomacy_map_name)<br/>phase code S1901M / S1901R / F1901M / F1901R / W1901A<br/>set_units · set_centers (supply_center_owners only)"]
+    DG -->|"build_movement / retreat / adjustment_orders<br/>order_to_diplomacy_str → game.set_orders"| ORD["Orders submitted"]
+    ORD --> KEPT["game.get_orders(): which orders the engine kept<br/>(dropped ones become 'rejected', unit holds)"]
+    KEPT --> PROC["game.process()"]
+    PROC --> CTX["ResolutionContext<br/>results · surviving / dislodged units · kept orders"]
+    CTX -->|"resolve_movement / resolve_retreats / resolve_adjustments"| RES["OrderResolution per unit<br/>summary lines · new_units"]
+    PROC -->|"game.get_centers()"| OWN["new_ownership"]
+    PROC -->|"game.get_state(): phase, retreats<br/>parse_diplomacy_phase · compute_current_builds"| NEXT["next_season / year / phase<br/>builds · retreats · winner"]
+    RES --> SR["SimulationResult"]
+    OWN --> SR
+    NEXT --> SR
 ```
 
 ---
@@ -69,26 +52,27 @@ The flow:
 
 The engine manages standard Diplomacy phase progression:
 
+```mermaid
+stateDiagram-v2
+    direction LR
+    SM: Spring Movement (S‹Y›M)
+    SR: Spring Retreats (S‹Y›R)
+    FM: Fall Movement (F‹Y›M)
+    FR: Fall Retreats (F‹Y›R)
+    WA: Winter Adjustments (W‹Y›A)
+    [*] --> SM
+    SM --> SR: units dislodged
+    SM --> FM: no dislodgements
+    SR --> FM
+    FM --> FR: units dislodged
+    FM --> WA: no dislodgements
+    FR --> WA
+    WA --> SM: year + 1
+    FM --> [*]: a power reaches victoryCenters
+    FR --> [*]: a power reaches victoryCenters
 ```
-Spring Movement (S<Year>M)
-       │
-       ├─► Dislodgements exist? ──► Spring Retreats (S<Year>R)
-       │                                     │
-       └─────────────────────────────────────┴─► Fall Movement (F<Year>M)
-                                                       │
-       ┌───────────────────────────────────────────────┘
-       │
-       ├─► Dislodgements exist? ──► Fall Retreats (F<Year>R)
-       │                                     │
-       └─────────────────────────────────────┴─► Winter Adjustments (W<Year>A)
-                                                       │
-                                                 Recalculate SCs & Units
-                                                 (Builds / Disbands)
-                                                       │
-       ┌───────────────────────────────────────────────┘
-       ▼
-Spring Movement of Next Year (S<Year+1>M)
-```
+
+Supply centers change hands only after a Fall phase (Fall Movement, or Fall Retreats when there is one), which is also when a winner can be declared. A Winter Adjustments phase in which no power owes a build or disband is still a phase, but it plays out at once in a live match because nobody has a decision to make.
 
 ### 1. Movement Phase (`Movement`)
 - Units execute `HOLD`, `MOVE`, `SUPPORT`, or `CONVOY`.

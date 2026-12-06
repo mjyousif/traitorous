@@ -56,7 +56,7 @@ Players can switch between the live turn and any resolved turn via `TurnHistoryS
 ## Invariants
 
 - **Leaving never deletes a finished game**: once a match has a winner, leaving stamps `hidden_at` on the caller's seats instead of vacating them, and the board is not changed (no Civil Disorder, no turn-history line).
-- **Private sandboxes have no shared history**: `/api/history` and `/api/history/{index}` reject `sbx_*` private sandbox IDs with `404` so a player's live-turn private branch is never exposed through history endpoints.
+- **A private sandbox's history is its owner's alone**: `/api/history` and `/api/history/{index}` serve an `sbx_*` copy's stepped turns only to the player holding the seat it was copied from (`require_own_seat`, `403` for anyone else), so a player's live-turn private branch is never exposed to rivals. `/api/history/stats` answers `404` for one.
 - **Press is independent of history**: Chat messages live in normalized `press_*` tables (`GAME_PRESS`), never inside `game_phases` snapshots, so a rollback never erases diplomatic messages.
 
 ---
