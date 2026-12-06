@@ -95,6 +95,53 @@ jobs:
           npm test
           npm run build
 
+  e2e-tests:
+    name: E2E Tests (Playwright)
+    # Disabled in CI for now; run locally with scripts/e2e_runner.py.
+    if: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.11'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install backend dependencies
+        run: uv sync --locked
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Run Playwright E2E suite
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
+        run: uv run --locked python scripts/e2e_runner.py run --all
+
+      - name: Upload E2E artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: artifacts/e2e/
+          retention-days: 7
+
   test-migrations:
     name: Supabase Migration Tests
     runs-on: ubuntu-latest

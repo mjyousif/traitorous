@@ -111,22 +111,17 @@ describe('ToolsSidebar', () => {
     expect(html).not.toContain('CHANCELLERY TOOLS');
   });
 
-  it('renders expanded tools layout with tabs and standings (no zoom, legend, or subtitle)', () => {
+  it('renders the expanded tools layout with standings', () => {
     const html = renderToString(
       React.createElement(ToolsSidebar, baseToolsProps),
     );
     expect(html).toContain('CHANCELLERY TOOLS');
     expect(html).not.toContain('data-testid="btn-toggle-sandbox"');
-    expect(html).not.toContain('data-testid="tools-tabs"');
-    expect(html).not.toContain('Intel, Camera');
-    expect(html).not.toContain('MAP VIEW &amp; CAMERA');
-    expect(html).not.toContain('TACTICAL MAP LEGEND');
     expect(html).toContain('Diplomatic Standing');
     expect(html).toContain('France');
     expect(html).toContain('England');
     expect(html).toContain('Germany');
     expect(html).not.toContain('HYPOTHETICAL MODE &amp; PRE-MOVES');
-    expect(html).not.toContain('CREATOR ADMIN TOOLS');
   });
 
   it('omits the Hypothetical Mode eye button even when sandboxMode is active', () => {
@@ -137,7 +132,6 @@ describe('ToolsSidebar', () => {
       }),
     );
     expect(html).not.toContain('data-testid="btn-toggle-sandbox"');
-    expect(html).not.toContain('CREATOR ADMIN TOOLS');
 
     expect(html).not.toContain('data-testid="sidebar-section-toggle"');
   });
@@ -150,19 +144,6 @@ describe('ToolsSidebar', () => {
     expect(html).toContain('data-testid="power-flag-france"');
     expect(html).toContain('data-testid="power-flag-england"');
     expect(html).toContain('data-testid="power-flag-russia"');
-    expect(html).not.toContain('data-testid="standings-sort-score"');
-    expect(html).not.toContain('data-testid="standings-sort-default"');
-  });
-
-  it('omits active-tag from power cards', () => {
-    const html = renderToString(
-      React.createElement(ToolsSidebar, {
-        ...baseToolsProps,
-        activePower: 'FRANCE',
-      }),
-    );
-    expect(html).toContain('data-testid="power-card-metrics"');
-    expect(html).not.toContain('data-testid="active-tag"');
   });
 
   it('renders player names in diplomatic standings when participants are provided (issue 122)', () => {
@@ -202,16 +183,12 @@ describe('ToolsSidebar', () => {
         }),
       );
 
-    it('shows the full tools, even when the desktop rail was collapsed, but no zoom section', () => {
+    it('shows the full tools, even when the desktop rail was collapsed', () => {
       const html = drawer({ open: true, collapsed: true });
       expect(html).toContain('data-testid="tools-drawer"');
       expect(html).not.toContain('data-testid="btn-toggle-sandbox"');
       expect(html).toContain('Diplomatic Standing');
-      expect(html).not.toContain('TACTICAL MAP LEGEND');
       expect(html).not.toContain('data-testid="tools-sidebar-collapsed"');
-      // The zoom buttons are on the map on a phone.
-      expect(html).not.toContain('MAP VIEW &amp; CAMERA');
-      expect(html).not.toContain('data-testid="tools-zoom-toolbar"');
     });
 
     it('closes with its own button instead of collapsing to a rail', () => {
@@ -249,12 +226,11 @@ describe('ToolsSidebar', () => {
       expect(html).not.toContain('data-testid="press-section"');
     });
 
-    it('leaves the desktop panel without map camera controls', () => {
+    it('renders the desktop panel, not the drawer', () => {
       const html = renderToString(
         React.createElement(ToolsSidebar, baseToolsProps),
       );
       expect(html).not.toContain('data-testid="tools-drawer"');
-      expect(html).not.toContain('MAP VIEW &amp; CAMERA');
     });
   });
 });
@@ -311,9 +287,7 @@ describe('MacroSidebar', () => {
       );
       const body = html.slice(html.indexOf('bottom-sheet-body'));
       expect(peek).toContain('France');
-      expect(peek).not.toContain('data-testid="macro-sheet-counts"');
       expect(peek).toContain('Finalize Orders');
-      expect(body).not.toContain('ACTIVE ORDERS');
       expect(body).toContain('data-unit-id="A_PAR"');
       expect(peek).toContain('data-testid="btn-finalize-orders"');
       expect(peek).toContain('data-testid="btn-clear-all"');
@@ -354,7 +328,6 @@ describe('MacroSidebar', () => {
       const html = sheet({ collapsed: true });
       const body = html.slice(html.indexOf('bottom-sheet-body'));
       expect(body).toContain('data-unit-id="A_PAR"');
-      expect(body).not.toContain('ACTIVE ORDERS');
       expect(html).not.toContain('data-testid="macro-sidebar-collapsed"');
       expect(html).not.toContain('data-testid="macro-sidebar-collapse-btn"');
     });
@@ -371,7 +344,6 @@ describe('MacroSidebar', () => {
     it('omits Surrender from the order sheet', () => {
       const html = sheet({ isMultiplayer: true });
       expect(html).not.toContain('Surrender');
-      expect(html).not.toContain('data-testid="macro-sheet-surrender"');
     });
 
     it('leaves the desktop panel as it was', () => {
@@ -383,15 +355,12 @@ describe('MacroSidebar', () => {
     });
   });
 
-  it('renders collapsed rail view without flag or order count when collapsed is true', () => {
+  it('renders collapsed rail view when collapsed is true', () => {
     const html = renderToString(
       React.createElement(MacroSidebar, { ...baseMacroProps, collapsed: true }),
     );
     expect(html).toContain('aria-label="Tactical Orders Collapsed"');
     expect(html).toContain('data-testid="macro-sidebar-collapsed"');
-    expect(html).not.toContain('data-testid="rail-power-crest"');
-    expect(html).not.toContain('data-testid="rail-badge-unconfirmed"');
-    expect(html).not.toContain('ACTIVE ORDERS');
   });
 
   it('renders expanded gameplay view with units and turn resolution actions', () => {

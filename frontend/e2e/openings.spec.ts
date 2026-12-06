@@ -203,11 +203,13 @@ test.describe('Scenario: Spring 1901 openings', () => {
         'ger-blitz-danish',
       );
 
-      // 5. In Hypothetical Mode an opening goes to the private copy, never the real orders.
-      await alice.getByTestId('btn-toggle-sandbox').click();
-      await expect(alice.getByTestId('btn-toggle-sandbox')).toContainText(
-        /Exit Mode/i,
-      );
+      // 5. In Local Sandbox an opening goes to the sandbox copy, never the real orders.
+      await alice.getByTestId('game-settings-trigger').click();
+      await alice.getByTestId('game-settings-solo-sandbox').click();
+      await alice.getByRole('button', { name: 'Export & Switch' }).click();
+      await expect(
+        alice.getByTestId('game-settings-trigger'),
+      ).toHaveAttribute('data-solo-sandbox', 'true');
       await alice.getByTestId('btn-openings').click();
       const hypoList = alice.getByTestId('openings-list');
       await openingRow(hypoList, 'fra-burgundy').click();
@@ -217,7 +219,11 @@ test.describe('Scenario: Spring 1901 openings', () => {
       const realDuring = (await api(ALICE, `/api/game?game_id=${gameId}`))
         .state;
       expect(realDuring.orders.FRA_A_PAR.target).toBe('PIC');
-      await alice.getByTestId('btn-toggle-sandbox').click();
+      await alice.getByTestId('game-settings-trigger').click();
+      await alice.getByTestId('game-settings-return-previous').click();
+      await expect(
+        alice.getByTestId('game-settings-trigger'),
+      ).toHaveAttribute('data-solo-sandbox', 'false');
       await expect(arrow(alice, 'FRA_A_PAR', 'PIC')).toBeVisible();
 
       // 6. Once the first turn resolves, there are no openings.

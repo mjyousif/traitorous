@@ -241,18 +241,18 @@ test.describe('Scenario: Spectate', () => {
       await expect(linked.getByTestId('spectator-bar')).toBeVisible({
         timeout: 15000,
       });
-      expect(pathOf(linked)).toBe(`/game/${open}`);
+      await expect.poll(() => pathOf(linked)).toBe(`/game/${open}`);
       await linked.reload();
       await expect(linked.getByTestId('spectator-bar')).toBeVisible({
         timeout: 15000,
       });
-      expect(pathOf(linked)).toBe(`/game/${open}`);
+      await expect.poll(() => pathOf(linked)).toBe(`/game/${open}`);
       await recorder.recordStep(linked, '07_link_reload_keeps_game');
       await linked.goBack();
       await expect(linked.getByTestId('game-browser')).toBeVisible({
         timeout: 15000,
       });
-      expect(pathOf(linked)).toBe('/');
+      await expect.poll(() => pathOf(linked)).toBe('/');
       await linked.goForward();
       await expect(linked.getByTestId('spectator-bar')).toBeVisible({
         timeout: 15000,
@@ -279,7 +279,7 @@ test.describe('Scenario: Spectate', () => {
         timeout: 15000,
       });
       await expect(visitor.locator(secretArrow)).toHaveCount(0);
-      expect(pathOf(visitor)).toBe(`/game/${open}`);
+      await expect.poll(() => pathOf(visitor)).toBe(`/game/${open}`);
       await recorder.recordStep(visitor, '09_link_opens_watching');
 
       // 10. A private game's link asks for the passcode through Join with code, with the
@@ -289,14 +289,13 @@ test.describe('Scenario: Spectate', () => {
       await expect(asked).toBeVisible({ timeout: 15000 });
       await expect(asked.getByLabel('Game ID')).toHaveValue(secret);
       await expect(asked.getByLabel('Lobby Passcode')).toHaveValue('');
-      expect(pathOf(visitor)).toBe('/');
+      await expect.poll(() => pathOf(visitor)).toBe('/');
       await recorder.recordStep(visitor, '10_private_link_asks_passcode');
       await asked.getByLabel('Lobby Passcode').fill(PASSCODE);
       await asked.getByTestId('join-code-watch').click();
       await expect(visitor.getByTestId('spectator-bar')).toBeVisible({
         timeout: 15000,
       });
-      // The address is written just after the board appears, so wait for it.
       await expect.poll(() => pathOf(visitor)).toBe(`/game/${secret}`);
       expect(visitor.url()).not.toContain(PASSCODE);
 
@@ -309,7 +308,7 @@ test.describe('Scenario: Spectate', () => {
       });
       await expect(seated.getByTestId('spectator-bar')).toHaveCount(0);
       await expect(seated.locator(secretArrow)).toHaveCount(1);
-      expect(pathOf(seated)).toBe(`/game/${open}`);
+      await expect.poll(() => pathOf(seated)).toBe(`/game/${open}`);
       await recorder.recordStep(seated, '11_seated_link_resumes_seat');
 
       // 12. Hosting a private game shows its link beside the Game ID and passcode.
