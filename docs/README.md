@@ -35,6 +35,7 @@ docs/
 │   ├── turn-clock.md                      # Movement voting, fixed phases, extensions, pause & deadline enforcement
 │   ├── press-and-diplomacy.md             # Public/private threads, anonymous press, move suggestions & unread state
 │   ├── sandbox-and-hypothetical-mode.md   # Solo sandboxes, private sbx_* branches, checkpoints, AI & exports
+│   ├── openings.md                        # Spring 1901 book openings: list, map preview & Use these orders
 │   ├── admin-and-creator-controls.md      # Rollback, set-turn, atomic board-edit, audit log & authorization
 │   ├── spectating.md                      # Read-only match viewing, claim-seat transition & public press
 │   ├── game-over-and-history.md           # Victory, surrender, full-campaign history, past-turn view & ownership log
@@ -63,6 +64,23 @@ docs/
     ├── google-cloud-deployment.md         # GCP Cloud Run + Supabase serverless deployment & Terraform IaC
     ├── observability-and-dashboards.md    # Cloud Monitoring dashboards, telemetry schemas & triage playbook
     └── rulebook-reference.md              # Standard 1901 Diplomacy rules mapped to engine behavior
+```
+
+### Where to start
+
+```mermaid
+flowchart TD
+    Start{"What are you doing?"} -->|"Running or testing locally"| Dev["guides/development.md"]
+    Start -->|"Changing a game rule"| Rules["guides/rulebook-reference.md<br/>backend/adjudicator.md · backend/validator.md"]
+    Start -->|"Adding or changing an endpoint"| API["backend/api-reference.md<br/>architecture/secrecy-and-authorization.md"]
+    Start -->|"Touching saves or the database"| DB["architecture/consistency-and-persistence.md<br/>architecture/database.md"]
+    Start -->|"Changing the UI"| FE["frontend/README.md → sidebar-and-controls.md<br/>map-renderer.md · styling-and-themes.md"]
+    Start -->|"Changing client state or sync"| SM["frontend/state-management.md<br/>architecture/service-interactions.md"]
+    Start -->|"A user-facing feature"| Feat["features/*.md"]
+    Start -->|"A new map"| Maps["guides/custom-maps.md<br/>architecture/map-agnostic-engine.md"]
+    Start -->|"Deploying or reading production"| Ops["guides/google-cloud-deployment.md<br/>guides/observability-and-dashboards.md"]
+    API --> DM["architecture/data-models.md"]
+    SM --> DM
 ```
 
 ---
@@ -128,7 +146,7 @@ docs/
 
 | Layer | Technologies | Purpose |
 | :--- | :--- | :--- |
-| **Backend API** | Python 3.10+, FastAPI, Pydantic v2, `diplomacy`, Uvicorn | Authoritative state, validation engine, and DATC adjudicator |
+| **Backend API** | Python 3.11+, FastAPI, Pydantic v2, `diplomacy`, Uvicorn | Authoritative state, validation engine, and DATC adjudicator |
 | **Frontend UI** | React 19, TypeScript, Vite, Lucide React | Cartographic SVG map, reactive sidebars, press, and sanity checks |
 | **Auth & Database** | Supabase Auth, PostgreSQL (JSONB + RLS) | Multi-user JWT auth, profiles, durable game state, history, and press |
 | **Deployment & Ops** | Docker, Google Cloud Run (`max-instances=1`), Terraform, Cloud Monitoring | Scale-to-zero single-container hosting and log-based observability |

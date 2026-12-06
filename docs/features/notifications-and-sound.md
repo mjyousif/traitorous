@@ -64,11 +64,11 @@ All three are called from `useAppSync`.
 
 ```mermaid
 flowchart LR
-    WS["game_update / press push"] --> Triggers["useTurnNotifications\nusePressSounds\nuseAdminSounds"]
+    WS["game_update / press push"] --> Triggers["useTurnNotifications<br/>usePressSounds<br/>useAdminSounds"]
     Triggers --> Play["playSoundNotification(kind, prefs)"]
-    Play --> Allowed{"isSoundAllowed:\nmaster switch, event switch,\nsoundWhen vs document.hidden"}
+    Play --> Allowed{"isSoundAllowed:<br/>master switch, event switch,<br/>soundWhen vs document.hidden"}
     Allowed -->|no| Silent["silence"]
-    Allowed -->|yes| Throttle{"per-kind cooldown\n(SOUND_COOLDOWN_MS)"}
+    Allowed -->|yes| Throttle{"per-kind cooldown<br/>(SOUND_COOLDOWN_MS)"}
     Throttle -->|cooling down| Silent
     Throttle -->|free| Chime["playAttentionChime(kind)"]
 ```

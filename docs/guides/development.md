@@ -21,7 +21,7 @@ This guide covers developer workflows, running the local development environment
 ## Prerequisites
 
 - **Python**: Version 3.11 or newer, and [uv](https://docs.astral.sh/uv/) (it installs and locks the Python dependencies and can fetch Python itself).
-- **Node.js**: Version 18.0 or newer (with `npm`).
+- **Node.js**: Version 20.19 / 22.12 or newer (with `npm`); Vite 8 needs it. CI and the Docker image use Node 22.
 - **Docker Desktop / Docker Engine** *(optional — only needed for Tier 2 Full Offline Local)*.
 - **Git** (optional).
 
@@ -33,6 +33,20 @@ Traitorous supports two local development tiers:
 
 1. **Tier 1 — Quick Local (default, zero Docker)**: Starts immediately using in-memory game state, `backend/.local_maps/` on disk for Map Studio drafts, and `ALLOW_INSECURE_DEV_AUTH=true` local demo sign-in.
 2. **Tier 2 — Full Offline Local (`--full` / `-Full`, requires Docker)**: Boots a local Supabase stack (`supabase/config.toml` via Supabase CLI: Postgres 15, PostgREST, GoTrue Auth, Storage `map-assets`, Studio, and Mailpit), runs all migrations, seeds bundled maps and a test user, and wires both servers to real local persistence and JWT verification.
+
+```mermaid
+flowchart LR
+    L["dev.ps1 / dev.sh / quickstart.py"] --> T1{"--full / -Full?"}
+    T1 -->|no: Tier 1| B1["uvicorn :8000<br/>ALLOW_INSECURE_DEV_AUTH=true<br/>ENVIRONMENT=development"]
+    T1 -->|no: Tier 1| F1["vite :5173<br/>proxy /api, /ws → :8000"]
+    B1 --> Mem["In-memory GAMES<br/>+ backend/.local_maps/"]
+    T1 -->|yes: Tier 2| SB["local_supabase.py start<br/>(Supabase CLI in Docker)"]
+    SB --> PG["Postgres 15 · PostgREST · GoTrue<br/>Storage · Studio :54323 · Mailpit :54324"]
+    SB --> Seed["migrations + bundled maps<br/>+ dev@traitorous.local"]
+    SB --> B2["uvicorn :8000<br/>SUPABASE_URL / keys → local stack"]
+    SB --> F2["vite :5173<br/>VITE_SUPABASE_* → local stack"]
+    B2 --> PG
+```
 
 ### Tier 1: Quick Local (PowerShell / Bash / Python)
 
@@ -305,6 +319,17 @@ Traitorous includes an interactive end-to-end (E2E) testing framework designed f
 By default, `frontend/playwright.config.ts` uses system Google Chrome (`channel: 'chrome'`). If Google Chrome is not installed on your machine, you can override the browser channel with `PLAYWRIGHT_CHANNEL=none` (or `PLAYWRIGHT_CHANNEL=chromium`) after installing Playwright's Chromium binary (`npx playwright install chromium` in `frontend/`).
 
 ### Running Interactive Scenarios
+```mermaid
+flowchart LR
+    Run["e2e_runner.py run &lt;name&gt;"] --> Disc["Discover frontend/e2e/*.spec.ts<br/>by // @scenario, @alias, @order"]
+    Disc --> Up{"Servers on<br/>:8000 / :5173?"}
+    Up -->|no| Start["Start backend (dev auth)<br/>and Vite"]
+    Up -->|yes| PW
+    Start --> PW["npx playwright test &lt;spec&gt;"]
+    PW --> Rec["ScenarioRecorder<br/>recordStep → screenshots"]
+    Rec --> Out["artifacts/e2e/&lt;recorder name&gt;/<br/>*.png + summary.json"]
+```
+
 Use the cross-platform runner (`scripts/e2e_runner.py`), which auto-detects and launches the backend (with `ENVIRONMENT=development` and `ALLOW_INSECURE_DEV_AUTH=true`) and frontend dev servers if not already running:
 
 ```bash
@@ -313,13 +338,7 @@ python scripts/e2e_runner.py list
 
 # Run a specific scenario:
 python scripts/e2e_runner.py run movement
-python scripts/e2e_runner.py run sandbox
-python scripts/e2e_runner.py run blunder
-python scripts/e2e_runner.py run retreats
-python scripts/e2e_runner.py run builds
 python scripts/e2e_runner.py run mobile
-python scripts/e2e_runner.py run search_and_profiles
-python scripts/e2e_runner.py run stats
 
 # Watch the browser interactively (headed mode):
 python scripts/e2e_runner.py run movement --headed
@@ -343,26 +362,29 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | :--- | :--- | :--- |
 | `movement` | Map province moves, Support vectors, Hold toggles, turn advance, Admin rollback | `artifacts/e2e/movement_and_orders/` |
 | `sandbox` | Lobby launch, the sign-up prompt on hosting while signed out, Hypothetical Mode foreign pre-move isolation | `artifacts/e2e/sandbox_isolation/` |
-| `blunder` | Self-bounce detection, Sanity Check modal, override flow | `artifacts/e2e/blunder_sanity_modal/` |
+| `blunder` | Self-bounce detection, Sanity Check modal, override flow (alias: `blunder_sanity`) | `artifacts/e2e/blunder_sanity_modal/` |
 | `retreats` | Dislodged unit ring, valid retreat selection, Fall advance | `artifacts/e2e/retreats_dislodgement/` |
 | `builds` | Winter adjustments, Army/Fleet builds, bicoastal STP/NC Fleet build, deficit disband | `artifacts/e2e/winter_builds/` |
-| `mobile` | Phone (390x844, touch taps): full-width map, order sheet, ≡ tools drawer, docked unit bar, card-to-map selection, a move by tap, a winter build, a past turn from the drawer with its map pill | `artifacts/e2e/mobile_compact_hud/`, `artifacts/e2e/mobile_winter_build/`, `artifacts/e2e/mobile_turn_history/` |
+| `mobile` | Phone (390x844, touch taps): full-width map, order sheet, ≡ tools drawer, unified top bar, docked unit bar, card-to-map selection, a move by tap, a winter build, a past turn from the top bar, the lobby's Host and Join dialogs; plus a tablet-width workspace | `artifacts/e2e/mobile_compact_hud/`, `mobile_winter_build/`, `mobile_turn_history/`, `mobile_lobby_dialogs/`, `tablet_workspace/` |
 | `lobby_home` | Homepage for a player with games: the map hero of the game that needs them, the other-games strip, the ⋯ leave menu, the phone layout, and a second player who is sent no board and no private game | `artifacts/e2e/lobby_home/` |
 | `history` | Turn history: a resolved bounce shown with every nation's orders, nation chips, the read-only orders panel, back to live | `artifacts/e2e/turn_history/` |
 | `openings` | Spring 1901 book openings: the Openings button beside Clear All, the list in place of the unit cards with strengths, weaknesses and sources, a preview on the map, Use these orders filling in a seated player's orders (hidden from the other player) and, in Hypothetical Mode, only the private copy's; the button gone in Fall 1901; and the phone sheet | `artifacts/e2e/openings/`, `artifacts/e2e/openings_phone/` |
-| `press` | Press (chat) between three seated players in two browsers: public box, a private thread the third player is never served, anonymous messages in a group thread and the public box (never in a one-to-one thread), province links lighting the map, unread badges, and the phone drawer | `artifacts/e2e/press/`, `artifacts/e2e/press_phone/` |
+| `press` | Press (chat) between three seated players: public box, a private thread the third player is never served, one-way anonymous messages in the recipient's Backchannel inbox, anonymous messages in a group thread and the public box, province links lighting the map, unread badges, the phone drawer, the same seat on two devices, and a move suggestion drawn on the map and taken into the recipient's orders | `artifacts/e2e/press/`, `press_phone/`, `press_cross_device/`, `press_suggestion/` |
 | `lobby_browser` | Lobby game browser with two players (desktop 1440x900 and a phone guest at 390x844): open, full, country and turn filters, a private campaign never listed, opening a row and claiming a seat, the guest's seat strip turning taken live, the guest's claim asking to sign in, and Resume on the player's own game | `artifacts/e2e/lobby_browser/` |
 | `spectate` | Watching without a seat: a signed-out visitor watches a public game from the browser (no hidden orders, nothing to order, public press only), a private game through Join with code, and on a phone; game links: `/game/<id>` watched signed out, reload keeps the game and Back returns to the lobby, Copy game link, a private link opening Join with code with the Game ID filled in, a seated player's link resuming their seat, and the link in the private-campaign dialog | `artifacts/e2e/spectate/` |
 | `convoy_scenarios` | Authoritative convoy reachability: ocean-blue potential/chained vs solid-green active highlights, dead-end path filtering, broken chains, 4-ship Trans-Med convoy, and bicoastal landings | `artifacts/e2e/convoy_scenarios/` |
 | `admin_resolve_turn` | Admin Direct-Edit board changes (ownership, spawn, relocate, undo) with concurrent player orders and finalization, Fog-of-War & order preservation, force-resolve turn, and `AdminActionWarningModal` acknowledgement (aliases: `admin`, `admin_board_edit`) | `artifacts/e2e/admin_resolve_turn/` |
 | `search_and_profiles` | Global search (Ctrl+K, filter chips, a private game found by invite code) and the user profile pages (`/users/:username`, `/profile`) | `artifacts/e2e/search_and_profiles/` |
 | `map_studio` | Map & Nation Creator Studio (needs `ENABLE_MAP_STUDIO`): author a map, save a draft, run validation, playtest in a sandbox, publish, host a match on it; desktop and phone | `artifacts/e2e/map_studio/` |
-| `admin_turn_clock` | Host turn-clock overrides from Turn and Clock Settings: start, end the vote with a set time, nudge, pause and resume (what players see), new clock lengths, clock off; desktop and phone | `artifacts/e2e/admin_turn_clock/` |
+| `admin_turn_clock` | Host turn-clock overrides from Turn and Clock Settings: start, end the vote with a set time, nudge, pause and resume (what players see), new clock lengths, clock off; desktop and phone (aliases: `clock`, `timer`) | `artifacts/e2e/admin_turn_clock/` |
+| `stats` | The public Statistics page (`/stats`): three matches won through the API, then country results, common moves, hot spots, the alliances matrix and the locked openings panel, on desktop and phone | `artifacts/e2e/stats/` |
 | `game_over` | Game Over modal at 18+ supply centers, inspecting the final board, and reopening it from the top-bar winner pill | `artifacts/e2e/game_over/` |
 | `top_bar_menu` | Top-bar Game Settings (Solo Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out) | `artifacts/e2e/top_bar_menu/` |
 | `sidebar_reveal` | Opening each collapsed sidebar, paused partway through the width transition: the panel already has its final layout and is only partly revealed | `artifacts/e2e/sidebar_reveal/` |
-| `collapsible_sidebar` | Collapsible Sandbox and Creator Admin Tools sections in the tools sidebar | `artifacts/e2e/collapsible_sidebar/` |
+| `collapsible_sidebar` | The streamlined tools sidebar in a Solo Sandbox (Command Nation shown, no Hypothetical toggle or admin section) and the Administrator modes inside Game Settings | `artifacts/e2e/collapsible_sidebar/` |
 | `foreign_support` | Supporting a foreign unit shows an INFO diagnostic that leaks none of that power's orders | `artifacts/e2e/foreign_support_leak_fix/` |
+
+CI runs the whole suite (`e2e_runner.py run --all` with bundled Chromium) as the `E2E Tests (Playwright)` job and uploads `artifacts/e2e/` when it fails.
 
 Each scenario exports a `summary.json` containing the execution status (`PASSED`/`FAILED`), step-by-step screenshot paths, and any browser console or uncaught page runtime errors.
 

@@ -79,7 +79,9 @@ Public press (signed or anonymous), a signed private message, or a one-to-one an
 - Provinces and coasts must exist (same level of checking as `POST /api/order`); legality is *not* checked.
 - A suggestion is just data on the message. It never reads or writes the game's real orders.
 
-On the client, `useSuggestionBoard` swaps a suggestion onto the map the same way a past turn is shown, leaving the player's own orders untouched. The view ends automatically when the turn resolves, the game ends, or the board is needed for something else (Hypothetical Mode, Direct-Edit, a past turn). Units or build slots that have since moved or disappeared are dropped. Seated recipients can adopt the orders for their own units or build slots.
+On the client, `useSuggestionBoard` swaps a suggestion onto the map the same way a past turn is shown, leaving the player's own orders untouched. The view ends automatically when the turn resolves, the game ends, or the board is needed for something else (Hypothetical Mode, Direct-Edit, a past turn). Units or build slots that have since moved or disappeared are dropped. In the message list a suggestion is a compact card ("<Power> has sent you suggested orders.") with **View**, which loads it onto the map and into the right sidebar, and **Use orders** when it holds orders for the viewer's own units or build slots, which copies those into the player's real orders in one batch (nothing finalized).
+
+**Replies.** A recipient can edit a suggestion and send it back. The new message carries `reply_to_id`, the id of the one it answers, and the list draws a reply link that jumps to the original. The server accepts the link only when every reader of the new message can read the original (`422` otherwise), so a reply never reveals a message to someone who could not see it.
 
 ## Flow across the stack
 
@@ -89,7 +91,7 @@ sequenceDiagram
     participant API as POST /api/press
     participant Mem as In-memory press
     participant WS as Game sockets
-    participant DB as Supabase press column
+    participant DB as Supabase press tables
     UI->>API: power, recipients, anonymous, body, orders
     API->>API: check seat, rate limit, recipients, suggestion
     API->>Mem: number and add message (no await in between)

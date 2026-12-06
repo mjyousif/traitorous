@@ -4,6 +4,24 @@ This guide explains how **Traitorous** packages playable maps and nation rosters
 
 For the underlying architectural design and roadmap, see [Map- & Nation-Agnostic Engine Architecture](../architecture/map-agnostic-engine.md).
 
+```mermaid
+flowchart LR
+    subgraph Author
+        Hand["Hand-written JSON<br/>maps/&lt;map_id&gt;/"]
+        CLI["scripts/map_cli.py<br/>scaffold · build-borders · validate · render"]
+        Studio["Map Creator Studio<br/>/studio (ENABLE_MAP_STUDIO)"]
+    end
+    Hand --> Seed["scripts/seed_maps.py<br/>--dry-run validates"]
+    CLI --> Hand
+    Seed -->|"map_packs row + map-assets bucket"| Supa[("Supabase")]
+    Studio -->|"POST/PUT /api/studio/maps<br/>validate · publish"| Store
+    Supa --> Store["MapStore<br/>SupabaseMapStore (TTL cache)<br/>→ LocalFileMapStore fallback"]
+    Hand -->|"MAP_STORE_BACKEND=local / no Supabase"| Store
+    Store --> Topo["BoardTopology +<br/>diplomacy.Map (adjudication)"]
+    Store --> API["/api/maps/&lt;id&gt;/*<br/>ETag-cached layers and art"]
+    API --> Client["mapPackLoader.ts → MapPackProvider<br/>(look picked by theme)"]
+```
+
 ## Contents
 
 - [1. Map Pack Directory Layout](#1-map-pack-directory-layout)
@@ -140,7 +158,8 @@ This validates `manifest.json`, `nodes.json`, `geometry.json`, `style.json`, `op
 ```bash
 # Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in environment
 uv run python scripts/seed_maps.py                 # Seed all maps/ packs
-uv run python scripts/seed_maps.py --map my_pack   # Seed a specific map ID
+uv run python scripts/seed_maps.py --map my_pack   # Seed a specific map ID (repeatable)
+uv run python scripts/seed_maps.py --maps-dir path/to/maps   # Seed from another folder
 ```
 
 `scripts/seed_maps.py` is idempotent:
@@ -155,6 +174,7 @@ Both the GitHub Actions deploy job (`.github/workflows/ci.yml`) and manual deplo
 | :--- | :--- | :--- |
 | `MAP_STORE_BACKEND` | `auto` | Selects `MapStore` implementation: `local` forces `LocalFileMapStore`, `supabase` forces `SupabaseMapStore`, and `auto` uses `SupabaseMapStore(fallback=LocalFileMapStore)` when Supabase persistence is enabled. |
 | `MAPS_DIR` | repo `maps/` | Overrides the filesystem root scanned by `LocalFileMapStore`. |
+| `CUSTOM_MAPS_DIR` | `backend/.local_maps/` | Where Studio drafts and published maps are kept when Supabase persistence is off. |
 | `MAP_CACHE_TTL_SECONDS` | `300.0` | In-memory cache TTL (seconds) in `SupabaseMapStore` before re-querying PostgREST/Storage. Set `0` to disable TTL caching. |
 | `MAP_ASSETS_BASE_URL` | unset | Optional public CDN/GCS base URL (`<base>/<map_id>/<asset_path>`) overriding Supabase Storage `/storage/v1/object/map-assets` fetches. |
 | `ENABLE_MAP_STUDIO` | `false` (`true` in local dev launchers) | Runtime feature flag enabling `/studio`, Studio UI entry points, and `/api/studio/maps/*` (exposed via `GET /api/features`; returns `404` on Studio routes when disabled). |

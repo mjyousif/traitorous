@@ -19,16 +19,16 @@ backend/
 ├── main.py                  # FastAPI app instance, CORS/security headers, router inclusion
 ├── features.py              # Runtime feature flags read from env vars (fail-closed defaults)
 ├── telemetry.py             # Structured JSON telemetry emitter & /api/* endpoint timing middleware
-├── api/                     # Domain-partitioned FastAPI routers (account, features, games, lobby, maps, studio, seats, orders, turns, sandbox, admin, history, press, search, users, internal, websocket)
-├── domain/                  # Core Pydantic domain models & schemas (board, orders, issues, game state, map_pack, press, stats, request/WS DTOs)
-├── engine/                  # Pure rules & simulation (phase timer, campaign stats, order/default helpers); reads only domain and the map_store port
+├── api/                     # Domain-partitioned FastAPI routers (account, features, games, lobby, maps, studio, seats, draws, orders, turns, sandbox, admin*, history, press, stats, search, users, internal, websocket)
+├── domain/                  # Pydantic models (board, orders, issues, game state, map_pack, map_skins, studio, press, stats, global_stats, game_record, profile, search, request/WS DTOs)
+├── engine/                  # Pure rules & simulation (phase timer, campaign stats, game over and draws, order/default helpers); reads only domain and the map_store port
 │   ├── adjudicator/         # DATC turn adjudication over python 'diplomacy', one module per phase
 │   ├── validator/           # Pre-flight tactical blunder & legality checker (Movement, Retreats, Builds)
 │   ├── reachability/        # Authoritative move, convoy chain, and support options per unit
 │   └── topology/            # Per-map immutable BoardTopology, dynamic dpjudge .map compiler, and graph rules
-├── services/                # Orchestration over engine + storage + ws: turn lifecycle, readiness, order/turn request guards, search, profiles, map pack validation
-├── storage/                 # In-memory room store, MapStore (LocalFileMapStore / SupabaseMapStore), lobby queries, press store, and Supabase PostgREST persistence
-├── security/                # Supabase JWT verification, viewer secrecy masking, and press/seat authorization
+├── services/                # Orchestration over engine + storage + ws: turn lifecycle, readiness, order, turn and draw request guards, search, profiles, map pack validation
+├── storage/                 # In-memory room store, phase history, MapStore (local / Supabase), lobby queries, press and read cursors, game results, profiles, Supabase PostgREST persistence
+├── security/                # JWT verification, viewer secrecy masking, creator check, passcode limits, press authorization, map asset sanitizing
 ├── scenarios/               # Historical scenario presets & multiplayer lobby seeding
 ├── ws/                      # Thread-safe WebSocket connection tracking & broadcast dispatch
 ├── tests/                   # pytest suites, laid out as described in "Running Backend Tests"
@@ -46,24 +46,56 @@ Runtime packages are listed in the root `pyproject.toml` (`[project].dependencie
 
 ## Core Execution Flow
 
+Every mutating route follows the same shape: authorize, change the game in memory, then hand the game to `publish_game_state` (`services/turn_service.py`), which refreshes the derived fields, bumps `state_revision`, syncs the summary, and schedules the save and the broadcasts as `BackgroundTasks` so the response is not held up.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant G as saved_sandbox_guard<br/>(router dependency)
+    participant R as api/orders.py<br/>POST /api/order
+    participant S as storage.store<br/>GAMES[game_id]
+    participant T as publish_game_state
+    participant V as engine.validator
+    participant A as engine.adjudicator
+    participant DB as storage.supabase
+    participant WS as ws.connection_manager
+
+    C->>G: request (+ Bearer token, ?game_id)
+    G->>R: owner check passed
+    R->>S: resolve_game(game_id)
+    R->>R: verify_power_authorization (caller holds the seat)
+    R->>S: write the order into game.orders
+    R->>T: publish_game_state(game, bump_revision=True)
+    T->>T: state_revision += 1
+    T->>V: validate_orders → ValidationIssue[]
+    T->>A: adjudicate_turn (preview) → SimulationResult
+    T->>S: sync_summary(game_id)
+    T-->>DB: background: persist_game (write-through)
+    T-->>WS: background: broadcast_game_update<br/>(one masked state per viewing power)
+    R-->>C: sanitize_game_state_for_viewer(game, power)
 ```
-HTTP Request (e.g. POST /api/order?game_id=...)
-               │
-               ▼
-        FastAPI Router (main.py -> api/*.py)
-               │
-               ├─► Update in-memory GAMES[game_id].orders (backend/storage/store.py)
-               │
-               ├─► refresh_diagnostics_and_simulation(game)
-               │     ├── 1. validator.validate_orders(...) -> list[ValidationIssue]
-               │     └── 2. adjudicator.adjudicate_turn(...) preview -> SimulationResult
-               │
-               ├─► persist_game(game_id) -> backend/storage/supabase.py (Supabase PostgreSQL JSONB upsert)
-               │
-               ├─► ConnectionManager.broadcast_game(...) (WebSocket /ws/games/{id})
-               │
-               ▼
-     Return GameState / Response Model (JSON)
+
+Turn resolution (`POST /api/adjudicate`, a deadline, or everyone finalizing) goes through `execute_adjudication` instead; see [Adjudication Engine](adjudicator.md).
+
+```mermaid
+flowchart LR
+    main["main.py<br/>assembler"] --> api["api/*<br/>routers"]
+    api --> security["security/*<br/>auth · secrecy · passcode · press"]
+    api --> services["services/*<br/>turn_service · readiness · order/draw guards"]
+    api --> engine["engine/*<br/>adjudicator · validator · reachability · stats · draws"]
+    api --> storage["storage/*<br/>store · phases · press · supabase"]
+    services --> engine
+    services --> storage
+    services --> ws["ws/<br/>connection_manager"]
+    api --> ws
+    engine --> domain["domain/*<br/>Pydantic models"]
+    engine --> topology["engine/topology<br/>BoardTopology per map"]
+    topology -->|map_store port only| storage
+    storage --> domain
+    security --> domain
+    engine -.->|python 'diplomacy'| lib[("diplomacy.Game")]
+    storage -.->|PostgREST| supa[("Supabase Postgres")]
 ```
 
 ### In-Memory State & Supabase Persistence
@@ -71,23 +103,28 @@ HTTP Request (e.g. POST /api/order?game_id=...)
 The backend maintains active match sessions in scoped memory dictionaries acting as an L1 fast-access cache in `backend/storage/store.py`:
 - `GAMES: Dict[str, GameState]`: Live game states keyed by `game_id`.
 - `SANDBOX_CHECKPOINTS: Dict[str, Optional[GameState]]`: Checkpoints stored when entering Sandbox mode.
-- `GAME_HISTORY: Dict[str, List[GameState]]`: Historical snapshots preserved for creator rollback operations.
+- `GAME_HISTORY: Dict[str, List[GameState]]` (in `storage/phases.py`, re-exported by `store.py`): resolved phase snapshots, for the turn selector, stats and creator rollback. Loaded lazily from `public.game_phases` the first time a cold-started game's history is needed.
+- `SANDBOX_HISTORY_CHECKPOINTS`, `SANDBOX_BRANCHES`: a solo or saved sandbox's real history while Hypothetical Mode is on, and the hypothetical branch kept for re-entry on the same turn.
+- `PRIVATE_SANDBOX_TURNS: Dict[str, Tuple[str, int, str]]`: the live `(season, year, phase)` each private copy belongs to, so it is erased when the match moves on.
+- `GAME_PASSCODES: Dict[str, str]`: private match passcodes, never part of a summary.
+- `ADJUDICATION_LOCKS`: one lock per game so a phase resolves once.
 - `GAME_SUMMARIES: Dict[str, MultiplayerGameSummary]`: Room registry for match browser and lobby display.
 - `PRIVATE_SANDBOXES: Dict[str, Tuple[str, Power]]`: Private what-if copies of multiplayer matches, as sandbox id -> (match id, the player's power). The copies themselves live in `GAMES`.
 - `UNSAVED_GAMES: Set[str]`: Games whose newest state is not confirmed saved, so Supabase may have no row for them yet.
 - `SAVES_RUNNING: Dict[str, bool]`: Games with a save running, and whether that save must repeat because the game changed during it.
-- `HISTORY_UNSAVED: Set[str]`: Games whose rollback history differs from what is saved.
+- `HISTORY_UNSAVED: Set[str]` (`storage/phases.py`): Games with phase appends, updates or truncations not yet flushed to `public.game_phases`.
 - `GAME_PRESS: Dict[str, List[PressMessage]]`: Each match's press (chat), oldest first, kept outside `GameState` so it is never broadcast with the board, copied into a snapshot or sandbox, or undone by a rollback. `PRESS_UNSAVED` marks games whose press is not confirmed saved.
 
 When `SUPABASE_URL` and the service role key (`SUPABASE_SERVICE_ROLE_KEY`, or `SUPABASE_KEY` holding the service role key) are configured, the backend automatically operates a **read-through / write-through** persistence layer via [`backend/storage/supabase.py`](../../backend/storage/supabase.py):
-- On state mutation, the game state, summary, history, and passcodes are serialized to JSONB and persisted to Supabase's `public.multiplayer_games` table. Only one save runs per game, so an older write cannot land after a newer one, and a change made during a save is written when that save repeats.
+- On state mutation, the game state (JSONB `game_state`) and the summary's fields (normalized columns plus `public.game_participants` rows) and passcode are upserted into `public.multiplayer_games` (keyed by `room_code`), then the seats are synced to `public.game_participants` (`sync_participants_to_db`, an RPC). Only one save runs per game, so an older write cannot land after a newer one, and a change made during a save is written when that save repeats.
 - On container cold start (such as Google Cloud Run scale-to-zero wakeups), any request for a game absent from RAM is transparently fetched and restored from Supabase.
 - Memory is authoritative for a loaded game. `GET /api/games` uses Supabase only to pick up games this process has not loaded and to drop games deleted from Supabase, never to replace a loaded game.
 - A failed read raises `SupabaseUnavailable`, so it is never mistaken for a missing game. The lobby falls back to memory, and a game that cannot be loaded answers `503`, not `404`. A game is only treated as deleted when a read succeeded without it and it is not in `UNSAVED_GAMES`.
-- Rollback history is stored in the row's `history` column and only sent when it changes, which is when a turn resolves, rolls back or resets. Every other save leaves it out, so an order click writes about 26 KB rather than the whole history. Snapshots leave out previews and diagnostics, which rollback recomputes.
-- The lobby reads only `LOBBY_COLUMNS`, so a refresh downloads about 1 KB per game and no game states. If Supabase answers `400` to those columns, it falls back to whole rows.
+- Resolved phases live one row each in `public.game_phases` (`storage/phases.py`). A turn appends one row, an Admin edit upserts one, and a rollback deletes the trailing rows, so an order click writes no history at all. A cold-started game lists its turns from index-only metadata and fetches a snapshot only when it is opened. Snapshots leave out previews and diagnostics, which are recomputed.
+- The lobby reads only `LOBBY_COLUMNS` (metadata, participants, and the computed `has_passcode` and `board_preview`), so a refresh downloads no game states.
 - Each process keeps its own copy of a loaded game, so running several instances against one database lets them overwrite each other's turns. Every deploy path therefore sets a maximum of one instance.
-- Press is saved by `storage/press.py` in the row's own `press` column, with a write that touches nothing else, so a game save and a press save cannot overwrite each other. It is read the first time a game's press is asked for; a failed read raises `SupabaseUnavailable` (a `503`), because treating it as empty would let the next message overwrite the saved press. The oldest messages are dropped past `MAX_PRESS_MESSAGES`. If the column is missing (the migration has not run), press is kept in memory only and a warning is logged once.
+- Press is saved by `storage/press.py` in its own tables (`press_threads`, `press_thread_members`, `press_messages`), appending only the messages past the last saved `seq`, so a game save and a press save cannot overwrite each other. It is read the first time a game's press is asked for; a failed read raises `SupabaseUnavailable` (a `503`), because treating it as empty would let the next message be numbered over the saved press. Memory keeps at most `MAX_PRESS_MESSAGES` per game. Per-seat read marks are in `public.press_read_cursors` (`storage/press_cursors.py`).
+- A finished game's stats record goes to `public.game_results` / `public.game_power_results` (`storage/game_results.py`), flushed after the game row.
 - If credentials are not supplied (e.g. offline local development), the server gracefully falls back to ephemeral in-memory mode.
 - The anon key never enables persistence. RLS on `multiplayer_games` allows only `service_role`, so with the anon key every read would succeed with zero rows and the lobby would drop every saved game. `get_supabase_key` refuses a key that equals `VITE_SUPABASE_ANON_KEY` or `SUPABASE_ANON_KEY`, a `sb_publishable_` key, or a JWT whose `role` claim is not `service_role`, and logs an error once. A missing key with `SUPABASE_URL` set is logged the same way.
 
@@ -102,12 +139,11 @@ python scripts/quickstart.py --backend-only
 
 ### Manual Execution with Uvicorn
 Activate the virtual environment and start Uvicorn directly from the `backend/` directory:
+The virtual environment is `.venv/` at the repository root, made by `uv sync`. Run Uvicorn from `backend/` through it:
 ```bash
+uv sync
 cd backend
-source .venv/bin/activate       # macOS/Linux
-# or .venv\Scripts\Activate.ps1 # Windows PowerShell
-
-uvicorn main:app --reload --host 127.0.0.1 --port 8000
+uv run uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Unlike the launchers, this does not set `ALLOW_INSECURE_DEV_AUTH=true`, so a local demo sign-in gets a `401`. See [Local Demo Sign-In](../guides/development.md#local-demo-sign-in).
