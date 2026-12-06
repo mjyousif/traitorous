@@ -30,7 +30,7 @@ describe('theme pieces', () => {
     },
   );
 
-  it('uses no gradients or filters', () => {
+  it('uses no filters, and paints each piece with gradients it defines itself', () => {
     const svg = draw(
       <>
         {(['kriegsspiel', 'bubble'] as const).flatMap((style) =>
@@ -48,7 +48,25 @@ describe('theme pieces', () => {
         )}
       </>,
     );
-    expect(svg.innerHTML).not.toMatch(/url\(#|Gradient|<filter/);
+    expect(svg.querySelector('filter, [filter]')).toBeNull();
+    const ids = [...svg.querySelectorAll('linearGradient, radialGradient')].map(
+      (g) => g.id,
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+    const used = [...svg.innerHTML.matchAll(/url\(#([^)]+)\)/g)].map(
+      (m) => m[1],
+    );
+    expect(used.length).toBeGreaterThan(0);
+    for (const id of used) expect(ids).toContain(id);
+    for (const body of svg.querySelectorAll('[data-piece-body]')) {
+      const own = [
+        ...body.querySelectorAll('linearGradient, radialGradient'),
+      ].map((g) => g.id);
+      const refs = [...body.innerHTML.matchAll(/url\(#([^)]+)\)/g)].map(
+        (m) => m[1],
+      );
+      for (const id of refs) expect(own).toContain(id);
+    }
   });
 
   it('sparkles only on your own bubble', () => {

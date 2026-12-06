@@ -249,7 +249,7 @@ flowchart LR
 - **Frames.** A block's frame carries its `block` scale, so `PieceOutline` and `PieceHoldOutline` follow the block's own shape (a rectangle, or the fleet's bow, kept pointed). A bubble's frame is a circle like a token's.
 - **Markers.** `UnitToken` takes its rings, badges and banners from `UNIT_MARKERS[spec.markers]` (`map/layers/units/markers/`). `standard` is the map's own set. `inkBrass` (1901): a hold is a double gold frame, a dislodged block gets a broken hand-inked red frame and a crack, a disbanding one an X, their tag is a torn scorched paper slip, supports a brass coin, trouble a drop of red wax, a convoy a dotted ivory ring. `glass` (Aero): a hold is a ring of glass beads, a dislodged bubble an orange glass ring, a disbanding one pops (a dashed red ring, burst lines, the bubble faded), badges and banners are glossy, a convoy a ring of white beads.
 - **Arrows.** With both themes a support line leaves from the piece's edge, not its middle, and a move arrow starts just off it (`arrowScale`). Aero draws a move as a glass tube that starts at a glass bead on the bubble's edge, and a support as a chain of small bubbles, so nothing shows through the clear bubble.
-- Nothing in a theme piece uses a gradient or a filter: the wood's light is two flat bands and the bubble's film five flat arcs, so no shared `<defs>` are needed and zooming stays cheap.
+- The block's wood and the bubble's glass and rainbow film are gradients (`pieces/pieceGradients.tsx`). Each piece defines its own under an id from `useId`, never one shared from the map's `<defs>`: order-panel icons are separate SVGs, and a gradient defined in another SVG stops drawing when that SVG is hidden. Gradients cost nothing while zooming; theme pieces use no filters.
 
 ---
 
