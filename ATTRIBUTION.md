@@ -1,5 +1,18 @@
 # Attributions & Legal Notices
 
+Traitorous is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0), except where this file says otherwise.
+
+## Contents
+- [1. Game Design & Trademark Notices](#1-game-design--trademark-notices)
+- [2. Cartography & Map Packs](#2-cartography--map-packs)
+- [3. Typography & Fonts](#3-typography--fonts)
+- [4. Leader Portraits](#4-leader-portraits)
+- [5. Openings](#5-openings)
+- [6. Software Libraries & Adjudication Engine](#6-software-libraries--adjudication-engine)
+- [7. Vendored Agent Skills](#7-vendored-agent-skills)
+
+---
+
 ## 1. Game Design & Trademark Notices
 - **Original Game Concept**: The strategic game of *Diplomacy* was created by **Allan B. Calhamer** (1954, first published commercially in 1959).
 - **Trademark Notice**: *Diplomacy* is a registered trademark of **Hasbro, Inc.** All rights reserved.
@@ -7,22 +20,55 @@
 
 ---
 
-## 2. Cartography & Geometry
-- **Map Vector Data**: The vector European map geometry and boundary coordinates in `frontend/src/data/europeMapGeometry.ts` are derived from open-source community vector cartography representing the standard 1901 European theater (incorporating standard province topologies and coordinate definitions distributed under [Creative Commons Attribution-ShareAlike 3.0/4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
-- **Topological Adjacency**: Standard province adjacencies and coastal distinctions are based on the published public rules of standard 1901 gameplay.
+## 2. Cartography & Map Packs
+
+### Europe 1901 (`maps/europe_1901/`): GPL-3.0, from godip
+- **Source**: The province geometry (`geometry.json`) and map art (`art/background.svg`, `art/foreground.svg`) are derived from the classical map of [**godip**](https://github.com/zond/godip) by **zond and the godip contributors**: [`variants/classical/svg/map.svg`](https://github.com/zond/godip/blob/master/variants/classical/svg/map.svg).
+- **License**: godip is licensed under the [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) (GPL-3.0), and these files stay under GPL-3.0. Section 13 of the GPLv3 and the AGPLv3 lets them be combined with the AGPL-3.0 code of this project. The pack carries its own [`LICENSE`](maps/europe_1901/LICENSE) (the GPLv3 text) and [`NOTICE`](maps/europe_1901/NOTICE).
+- **Changes made here**: the single SVG was split into the 4-layer map pack (geometry, background art, foreground art, style), the art was restyled, province names, units and supply-centre stars were placed in `style.json`, borders were edited (including the Finland / St. Petersburg border at Lake Ladoga), and the **Lamplit** look (`art/skins/lamplit/`) is generated from this art by `scripts/build_map_looks.py`, so it is GPL-3.0 too.
+- **Not from godip**: the national flags in `art/flags/` (simple flag designs drawn for this project), the province graph in `nodes.json` (the published rules of the game) and the openings in `openings.json` (see [Openings](#5-openings)).
+
+### Ancient Greece 431 BCE (`maps/ancient_greece/`)
+Built for this project with the `create-map` skill from two open GIS datasets. The art is generated, and nothing is taken from godip. The pack has its own [`NOTICE`](maps/ancient_greece/NOTICE).
+- **[Natural Earth](https://www.naturalearthdata.com/)** ([`nvkelso/natural-earth-vector`](https://github.com/nvkelso/natural-earth-vector)), **public domain**: coastlines, islands and rivers (`ne_10m_land`, `ne_10m_minor_islands`, `ne_10m_rivers_lake_centerlines`) and the regional borders around Greece, such as Anatolia (`ne_10m_admin_1_states_provinces`).
+- **[geoBoundaries](https://www.geoboundaries.org/)** (`GRC` `ADM3`), **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**: Greece's municipalities, grouped into Classical provinces so that inland borders follow real ridges and watersheds. Source: Runfola, D. et al. (2020), *geoBoundaries: A global database of political administrative boundaries*, PLoS ONE 15(4): e0231866. The boundaries were merged, simplified and projected onto the map's canvas.
+- **Art and flags** (`art/background.svg`, `art/foreground.svg`, `art/flags/`): generated from scratch in Python with Shapely from the data above, not traced or copied from any map image. They are licensed under AGPL-3.0 like the rest of the project.
+
+### Province adjacency
+- Standard province adjacencies and coastal distinctions follow the published rules of the standard game.
 
 ---
 
 ## 3. Typography & Fonts
-- **Libre Baskerville**:
-  - Designed by Impallari Type (Pablo Impallari, Rodrigo Fuenzalida).
-  - Licensed under the [SIL Open Font License, Version 1.1](http://scripts.sil.org/OFL).
-- **Cinzel, Inter, JetBrains Mono, Playfair Display**:
-  - Provided via Google Fonts CDN under their respective open-source licenses (SIL OFL / Apache-2.0).
+All fonts are loaded from the Google Fonts CDN (`frontend/index.html`); none are bundled in this repository.
+
+| Font | Designer | License |
+| :--- | :--- | :--- |
+| Cinzel | Natanael Gama | [SIL Open Font License 1.1](https://openfontlicense.org) |
+| Courier Prime | Alan Dague-Greene (Quote-Unquote Apps) | SIL Open Font License 1.1 |
+| EB Garamond | Georg Duffner, Octavio Pardo | SIL Open Font License 1.1 |
+| IM Fell English SC | Igino Marini | SIL Open Font License 1.1 |
+| Inter | Rasmus Andersson | SIL Open Font License 1.1 |
+| JetBrains Mono | JetBrains | SIL Open Font License 1.1 |
+| Libre Baskerville | Impallari Type (Pablo Impallari, Rodrigo Fuenzalida) | SIL Open Font License 1.1 |
+| Playfair Display | Claus Eggers Sørensen | SIL Open Font License 1.1 |
+| Special Elite | Astigmatic | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 
 ---
 
-## 4. Software Libraries & Adjudication Engine
+## 4. Leader Portraits
+- The First World War leader portraits players can pick as an account picture (`frontend/public/portraits/`) are **public domain** photographs, except Ferdinand Foch's, which the Nationaal Archief released under **CC0**.
+- Each portrait's source page on Wikimedia Commons, author and license are listed in [`frontend/src/data/leaderPortraits.json`](frontend/src/data/leaderPortraits.json).
+
+---
+
+## 5. Openings
+- The Spring 1901 openings in `maps/europe_1901/openings.json` are gathered from the Opening Strategy section of the [UK Diplomacy Zine Archive](https://diplomacyzines.co.uk/?page_id=1771) and the [Library of Diplomacy Openings](https://diplom.org/Online/Openings/textversion/) (*The Diplomatic Pouch*). Opening names are the hobby's own, most from Richard Sharp's *Naming the Openings*.
+- The data takes facts and ideas from those sources, never their text: every strength, weakness and note is a short summary written for this app, and every opening links the articles it came from, as the archive asks. See [docs/features/openings.md](docs/features/openings.md).
+
+---
+
+## 6. Software Libraries & Adjudication Engine
 - **Diplomacy Engine (`diplomacy` package on PyPI)**:
   - Authored by Philip Paquette and contributors.
   - Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](https://www.gnu.org/licenses/agpl-3.0.html).
@@ -33,3 +79,8 @@
   - Licensed under the [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE).
 - **React & Vite**:
   - Licensed under the [MIT License](https://opensource.org/licenses/MIT).
+
+---
+
+## 7. Vendored Agent Skills
+- The `supabase` and `supabase-postgres-best-practices` skills in `.agents/skills/` are copied from [**supabase/agent-skills**](https://github.com/supabase/agent-skills) (recorded in `skills-lock.json`), Copyright (c) Supabase, under the [MIT License](https://github.com/supabase/agent-skills/blob/main/LICENSE). Each skill's folder carries a copy of that `LICENSE`.
