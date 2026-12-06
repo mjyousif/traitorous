@@ -103,7 +103,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     color: var(--text-primary);
     min-width: 0;
   }
