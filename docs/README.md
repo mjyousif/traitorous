@@ -43,7 +43,7 @@ docs/
 │   ├── search-and-profiles.md             # Cmd+K global search, privacy rules, career stats & player profiles
 │   ├── game-stats.md                      # Public /stats page: country results, common moves, hot spots, alliances
 │   ├── privacy-policy.md                  # Public /privacy page: what is stored, processors, retention & keeping it true
-│   ├── terms-of-service.md                # Public /terms page, DMCA takedowns, the Map Studio agent gate & launch checklist
+│   ├── terms-of-service.md                # Public /terms page, DMCA takedowns & why hosted Studio takes no art uploads
 │   ├── notifications-and-sound.md         # Tab title attention indicators & per-event match sounds
 │   ├── map-looks.md                       # Per-player choice among a map's looks (skins)
 │   ├── territory-names.md                 # Full or abbreviated territory names on map, orders & press
@@ -115,7 +115,7 @@ flowchart TD
 - [Campaign Statistics & War Ledger](features/campaign-stats-and-awards.md): On-demand War Ledger metrics, Supply Center timeline, diplomatic support matrix, and campaign awards.
 - [Global Statistics Page](features/game-stats.md): The public `/stats` page across every finished multiplayer match (country results, common moves, hot spots, alliances and rivalries, openings after 300 games), its 3-game privacy floor and its cache.
 - [Privacy Policy Page](features/privacy-policy.md): The public `/privacy` page, where it is linked (sign-in modal, account menu), what data it describes and the rule that it changes with what the app stores.
-- [Terms of Service & Copyright Takedowns](features/terms-of-service.md): The public `/terms` page (acceptable use, age, content licence, removal, disclaimers), the DMCA notice-and-takedown process, the registered-agent gate that keeps hosted Map Studio off, and the Map Studio launch checklist.
+- [Terms of Service & Copyright Takedowns](features/terms-of-service.md): The public `/terms` page (acceptable use, age, content licence, removal, disclaimers), the DMCA notice-and-takedown process, and why a hosted Map Studio refuses art uploads without a registered DMCA agent.
 - [Global Search & User Profiles](features/search-and-profiles.md): Unified `Cmd+K` search across Games and Users, privacy guarantees, career stats, and `/profile` / `/users/:username` pages.
 - [Notifications & Sound Effects](features/notifications-and-sound.md): Tab title attention indicators and distinct chimes for press, turns, clock votes and host actions.
 - [Territory Names](features/territory-names.md): Per-player choice of full names or upper-case three-letter abbreviations across the map, order panel and press links.

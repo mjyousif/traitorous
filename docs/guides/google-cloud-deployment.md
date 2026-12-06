@@ -212,7 +212,7 @@ The test suite (`backend/tests/`) is left out of the image by [`.dockerignore`](
 
 Experimental capabilities can be dark-launched behind runtime environment variables evaluated by [`backend/features.py`](../../backend/features.py) and exposed to the frontend via `GET /api/features` (`Cache-Control: no-store`). Because flags are read at runtime rather than baked into the Vite bundle (`VITE_*`), toggling a flag on Cloud Run requires no Docker image rebuild.
 
-- **`ENABLE_MAP_STUDIO`** *(default `false` in production; `true` in local dev launchers)*: Gates `/studio`, `/studio/:mapId`, Studio UI entry points, the Host Game **Map Theater** selector, and all `/api/studio/maps/*` routes (`404 Not Found` when disabled). Public `/api/maps/*` endpoints remain active for existing games. On Cloud Run it stays off until `backend/copyright_agent.json` names a registered DMCA agent: work through the [Map Studio launch checklist](../features/terms-of-service.md#map-studio-launch-checklist) first.
+- **`ENABLE_MAP_STUDIO`** *(default `false` in production; `true` in local dev launchers)*: Gates `/studio`, `/studio/:mapId`, Studio UI entry points, the Host Game **Map Theater** selector, and all `/api/studio/maps/*` routes (`404 Not Found` when disabled). Public `/api/maps/*` endpoints remain active for existing games. On Cloud Run, Studio's art uploads stay off unless `backend/copyright_agent.json` names a registered DMCA agent (see [Art uploads and the DMCA agent](../features/terms-of-service.md#art-uploads-and-the-dmca-agent)).
 - **Instant Cloud Run toggle**:
   ```bash
   gcloud run services update traitorous --region us-central1 --update-env-vars ENABLE_MAP_STUDIO=true

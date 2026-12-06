@@ -1,13 +1,13 @@
 # Terms of Service & Copyright Takedowns (`/terms`)
 
-The public Terms of Service page sets the rules for conduct and content: who may play, acceptable use, the licence players grant for what they post, our right to remove content and accounts, the disclaimers, the trademark notice, and how to report abuse. Its copyright section is the US DMCA notice-and-takedown process. Map Studio lets players upload art, so a hosted server keeps Studio off until a DMCA agent is registered and named on this page.
+The public Terms of Service page sets the rules for conduct and content: who may play, acceptable use, the licence players grant for what they post, our right to remove content and accounts, the disclaimers, the trademark notice, and how to report abuse. Its copyright section is the US DMCA notice-and-takedown process. The project has chosen not to register a DMCA agent, so a hosted Map Studio refuses art uploads: players can still build and publish maps, using native borders, colours and default flags.
 
 ## Contents
 
 - [Where it is reached](#where-it-is-reached)
 - [What the terms cover](#what-the-terms-cover)
-- [The DMCA agent and the Map Studio gate](#the-dmca-agent-and-the-map-studio-gate)
-- [Map Studio launch checklist](#map-studio-launch-checklist)
+- [Art uploads and the DMCA agent](#art-uploads-and-the-dmca-agent)
+- [If an agent is ever registered](#if-an-agent-is-ever-registered)
 - [Keeping it true](#keeping-it-true)
 
 ## Where it is reached
@@ -42,38 +42,35 @@ flowchart LR
 
 The text is a plain-language draft, not reviewed by a lawyer. The age clause, the content licence, the liability cap and governing law (the terms name none yet) are the parts to have reviewed first.
 
-## The DMCA agent and the Map Studio gate
+## Art uploads and the DMCA agent
 
-The §512(c) safe harbor for content users upload only applies once the service has registered a designated agent with the US Copyright Office and posts the agent's name, address, phone number and email on its site. Traitorous keeps the agent in [`backend/copyright_agent.json`](../../backend/copyright_agent.json), committed so the change is reviewed, and serves it publicly through `GET /api/features` as `copyright_agent`.
+The §512(c) safe harbor for content users upload applies only once the service has registered a designated agent with the US Copyright Office and posts the agent's name, address, phone number and email on its site. Without it, the project could be held liable for infringing images players upload. **The owner has decided not to register an agent**, so a hosted server takes no uploaded art. Uploaded images are where the risk is; everything else Studio makes (nodes, borders, style, nations, published maps) is generated from the editor and stays available behind `ENABLE_MAP_STUDIO` as before.
 
 ```mermaid
 flowchart TD
-    File["backend/copyright_agent.json<br/>name, address, phone, email, designation"] --> Agent["features.get_copyright_agent()<br/>None unless every field is filled in,<br/>email is an address, designation is DMCA-number"]
-    Env["ENABLE_MAP_STUDIO"] --> Gate["features.is_map_studio_enabled()"]
-    Agent --> Gate
-    Hosted["runtime_mode.is_hosted()"] --> Gate
-    Gate -->|"false"| Off["/api/studio/maps/* answer 404,<br/>Studio entry points hidden"]
+    File["backend/copyright_agent.json<br/>(all null: no agent)"] --> Agent["features.get_copyright_agent()"]
+    Studio["ENABLE_MAP_STUDIO"] --> Upload["features.is_map_art_upload_enabled()<br/>Studio on AND (not hosted OR agent)"]
+    Agent --> Upload
+    Hosted["runtime_mode.is_hosted()"] --> Upload
+    Upload -->|"false"| Refuse["POST /api/studio/maps/{id}/assets: 403<br/>Art, defs and flag upload controls hidden"]
     Agent --> Api["GET /api/features copyright_agent"]
-    Api --> Terms["Terms page: agent's details,<br/>or the legal contact until registered"]
+    Api --> Terms["Terms page: notices go to the legal contact"]
 ```
 
-- `is_map_studio_enabled()` is `ENABLE_MAP_STUDIO` **and** (not hosted **or** an agent is registered). On Cloud Run or under `ENVIRONMENT=production` with no agent, Studio stays off and the server logs one warning; a developer's machine needs no agent.
-- A half-filled file counts as no agent (fail closed). The frontend checks the shape again (`readCopyrightAgent` in `lib/featureFlags.ts`).
-- Until an agent is registered, the Terms page sends copyright notices to the legal contact address. Once registered, it shows the agent's details and designation number.
+- `GET /api/features` reports `map_art_uploads`. Studio hides the art layer, `defs.svg` and flag upload controls when it is `false`, and the flag designer too, because a designed flag is stored as an uploaded SVG. The server refuses the upload anyway (`403`), so the hidden controls are a convenience, not the guard.
+- A developer's machine is not hosted, so local Studio work, the `map_studio` E2E scenario and the tests keep uploads.
+- The copyright section still takes takedown notices, sent to the legal contact address. Removing infringing material when told about it is good practice even without the safe harbor.
 
-## Map Studio launch checklist
+## If an agent is ever registered
 
-Map Studio stays off in production until every box is ticked. Registration is a manual step for the project owner.
+Uploads turn on by themselves once the agent is in the file:
 
-- [ ] Register a designated agent at the US Copyright Office's DMCA Designated Agent Directory (`https://dmca.copyright.gov/`): create an account, file the designation for the service provider (the legal name of whoever runs Traitorous) with every name the service is known by (`Traitorous`, `traitoro.us`), and pay the fee (about US$6).
-- [ ] Use an email address that is monitored, and a postal address you are willing to publish (a PO box is acceptable).
-- [ ] Copy the agent's name, address, phone, email and the `DMCA-<number>` designation into `backend/copyright_agent.json` and merge it through a PR.
-- [ ] Set a reminder: the designation expires after three years and must be renewed, or the safe harbor lapses. Update the file if any detail changes.
-- [ ] Deploy, then check that `GET /api/features` returns `copyright_agent` and `/terms` shows the agent.
-- [ ] Set `ENABLE_MAP_STUDIO=true` (see the [Operations Runbook](../architecture/feature-flags.md#operations-runbook-toggling-feature-flags)) and check that `map_studio` is `true`.
-- [ ] Have a way to act on notices: remove the map or art, tell the uploader, and track repeat infringers. An admin role (#499) makes this an in-app action; until then it is done by hand in Supabase.
+1. Register at the US Copyright Office's DMCA Designated Agent Directory (`https://dmca.copyright.gov/`). It costs about US$6 and must be renewed every three years, or the safe harbor lapses.
+2. Copy the agent's name, address, phone, email and `DMCA-<number>` designation into `backend/copyright_agent.json` through a PR. A half-filled file counts as no agent.
+3. After deploying, check that `GET /api/features` returns `copyright_agent` and `map_art_uploads: true`, and that `/terms` shows the agent.
+4. Have a way to act on notices: remove the art, tell the uploader, and track repeat infringers (an admin role, #499, makes this an in-app action).
 
 ## Keeping it true
 
-- **Invariant**: Hosted Map Studio is off until `backend/copyright_agent.json` names a registered DMCA agent. Never bypass `is_map_studio_enabled()` with a separate `ENABLE_MAP_STUDIO` check.
+- **Invariant**: A hosted server stores no uploaded map art unless `backend/copyright_agent.json` names a registered DMCA agent. `is_map_art_upload_enabled()` is the one check, and any new endpoint that stores a user's file goes through it.
 - **Invariant**: A change to what players may post or upload, a new kind of user content, or a new way to remove content or accounts updates `TermsOfServicePage.tsx` (or `CopyrightSection.tsx`), its `TERMS_UPDATED` date and the table above in the same PR.
