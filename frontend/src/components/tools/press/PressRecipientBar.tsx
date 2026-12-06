@@ -2,13 +2,10 @@ import { Megaphone } from 'lucide-react';
 import type React from 'react';
 import { getAllPowers } from '../../../map/mapPackStore';
 import type { GameParticipant, Power } from '../../../types/diplomacy';
-import {
-  accessiblePowerColor,
-  powerCode,
-  powerShortName,
-} from '../../../utils/powerHelpers';
+import { cx } from '../../../utils/cx';
+import { powerShortName } from '../../../utils/powerHelpers';
 import { threadKey } from '../../../utils/pressHelpers';
-import { CountBadge } from '../../ui/CountBadge';
+import { CountBadge, countBadgeAnchor } from '../../ui/CountBadge';
 import { PowerFlag } from '../../ui/PowerFlag';
 import styles from './PressRecipientBar.module.css';
 
@@ -42,6 +39,7 @@ export const PressRecipientBar: React.FC<PressRecipientBarProps> = ({
       className={styles.recipientBar}
       role="group"
       aria-label="Recipients"
+      data-has-selection={!isPublic ? 'true' : undefined}
       data-testid="press-recipient-bar"
     >
       <span className={styles.recipientLabel}>To:</span>
@@ -71,29 +69,26 @@ export const PressRecipientBar: React.FC<PressRecipientBarProps> = ({
           <button
             key={power}
             type="button"
-            className={styles.recipientChip}
+            className={cx(styles.recipientFlagChip, countBadgeAnchor)}
             data-testid={`press-recipient-${power}`}
             data-active={picked ? 'true' : undefined}
             aria-pressed={picked}
             aria-label={unread ? `${label}, ${unread} unread` : label}
             title={label}
             disabled={vacant && !picked}
-            style={
-              picked ? { borderColor: accessiblePowerColor(power) } : undefined
-            }
             onClick={() => onTogglePower(power)}
           >
             <PowerFlag
               power={power}
-              width={16}
-              height={11}
+              width={18}
+              height={12}
               aria-hidden="true"
             />
-            <span>{powerCode(power)}</span>
             <CountBadge
               count={unread}
               max={9}
-              size="md"
+              placement="floating"
+              size="xs"
               testId="press-pick-unread"
             />
           </button>

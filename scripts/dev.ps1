@@ -33,12 +33,29 @@ if (Test-Path $VenvPython) {
     }
 }
 
-# Check frontend node_modules
-if (-not (Test-Path (Join-Path $FrontendDir "node_modules"))) {
-    Write-Host "Frontend node_modules not found. Running npm install..." -ForegroundColor Yellow
+# Check frontend node_modules (install if missing or stale relative to package.json / package-lock.json)
+$NodeModulesDir = Join-Path $FrontendDir "node_modules"
+$InstalledLock = Join-Path $NodeModulesDir ".package-lock.json"
+$NeedsFrontendInstall = -not (Test-Path $NodeModulesDir) -or -not (Test-Path $InstalledLock)
+if (-not $NeedsFrontendInstall) {
+    $InstalledTime = (Get-Item $InstalledLock).LastWriteTimeUtc
+    foreach ($Manifest in @("package.json", "package-lock.json")) {
+        $ManifestPath = Join-Path $FrontendDir $Manifest
+        if ((Test-Path $ManifestPath) -and ((Get-Item $ManifestPath).LastWriteTimeUtc -gt $InstalledTime)) {
+            $NeedsFrontendInstall = $true
+            break
+        }
+    }
+}
+if ($NeedsFrontendInstall) {
+    Write-Host "Frontend dependencies missing or out of date. Running npm install..." -ForegroundColor Yellow
     Push-Location $FrontendDir
-    npm install
-    Pop-Location
+    try {
+        npm install
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } finally {
+        Pop-Location
+    }
 }
 
 # Claude Code reads project skills from .claude/skills; link it to .agents/skills.

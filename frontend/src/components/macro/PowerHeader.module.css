@@ -197,16 +197,15 @@
 
   .history-lock-filter-section .history-lock-filter-chips {
     margin: 0;
-    gap: 3px;
+    gap: 4px;
     flex-wrap: wrap;
-    justify-content: flex-start;
   }
 
   .history-lock-filter-section .history-lock-filter-chip {
     flex: 0 0 auto;
-    min-width: 33px;
+    min-width: 0;
     height: 23px;
-    padding: 0 6px;
+    padding: 0 2px;
     font-size: 0.61rem;
   }
 
@@ -504,7 +503,12 @@
 
   :global([data-layout="compact"])
     .history-lock-filter-section
-    .history-lock-filter-chip,
+    .history-lock-filter-chip {
+    min-width: 28px;
+    height: 32px;
+    padding: 0 4px;
+  }
+
   :global([data-layout="compact"])
     .history-lock-filter-section
     .history-lock-action-chip {
