@@ -106,13 +106,13 @@ export function TopBarTurnClock(props: TopBarTurnClockProps) {
             aria-hidden="true"
             data-testid="top-bar-timer-check"
           />
-        ) : (
+        ) : !isPlayerPaused ? (
           <PocketWatchIcon
             size={13}
             aria-hidden="true"
             data-testid="top-bar-timer-clock"
           />
-        )}
+        ) : null}
         <span
           className={styles.label}
           data-running={isRunning ? 'true' : undefined}

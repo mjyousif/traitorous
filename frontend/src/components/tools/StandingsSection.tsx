@@ -245,23 +245,16 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
                       <AlertTriangle size={10} />
                     </span>
                   ) : null}
-                  {pressOn &&
-                    pressPower &&
-                    (pwr === pressPower ? (
-                      // Keeps the status marks of every row in one column.
-                      <span className={styles.pressPickSpacer} />
-                    ) : (
-                      <PressPickButton
-                        power={pwr}
-                        name={meta.shortName}
-                        picked={press.recipients.includes(pwr)}
-                        vacant={participants !== undefined && !occupant}
-                        unread={
-                          unreadByThread[threadKey([pressPower, pwr])] ?? 0
-                        }
-                        onPressPick={onPressPick}
-                      />
-                    ))}
+                  {pressOn && pressPower && pwr !== pressPower && (
+                    <PressPickButton
+                      power={pwr}
+                      name={meta.shortName}
+                      picked={press.recipients.includes(pwr)}
+                      vacant={participants !== undefined && !occupant}
+                      unread={unreadByThread[threadKey([pressPower, pwr])] ?? 0}
+                      onPressPick={onPressPick}
+                    />
+                  )}
                 </div>
               </div>
             );

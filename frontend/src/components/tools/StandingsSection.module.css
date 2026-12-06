@@ -141,8 +141,7 @@
     margin-left: 6px;
   }
 
-  .press-pick-btn,
-  .press-pick-spacer {
+  .press-pick-btn {
     width: 28px;
     height: 24px;
     flex-shrink: 0;
@@ -216,8 +215,7 @@
 
 @layer compact {
   /* A finger needs a bigger target than a pointer. */
-  :global([data-layout="compact"]) .press-pick-btn,
-  :global([data-layout="compact"]) .press-pick-spacer {
+  :global([data-layout="compact"]) .press-pick-btn {
     width: 40px;
     height: 34px;
   }

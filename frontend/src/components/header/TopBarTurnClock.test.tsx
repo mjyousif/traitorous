@@ -63,7 +63,7 @@ describe('TopBarTurnClock', () => {
     expect(trigger).toHaveAttribute('data-needs-ready', 'true');
     expect(trigger).not.toHaveAttribute('data-ready', 'true');
     expect(trigger).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByTestId('top-bar-timer-clock')).toBeInTheDocument();
+    expect(screen.queryByTestId('top-bar-timer-clock')).toBeNull();
     expect(screen.queryByTestId('top-bar-timer-check')).toBeNull();
     expect(screen.queryByTestId('top-bar-timer-popover')).toBeNull();
 
