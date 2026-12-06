@@ -179,7 +179,18 @@ test.describe('Unified Top Bar Dropdowns', () => {
       // Territory names under Board Appearance: abbreviations relabel the map's land and sea names, full names restore them
       await displayModal.getByTestId('display-category-board').click();
       await displayModal.getByTestId('display-piece-style-select').click();
+      // The preview card beside the dropdown shows the style under the pointer before it is chosen (#521)
+      const piecePreview = displayModal
+        .getByTestId('piece-preview-card')
+        .getByRole('img');
+      await displayModal.getByTestId('display-piece-style-nameplate').hover();
+      await expect(piecePreview).toHaveAttribute(
+        'data-piece-style',
+        'nameplate',
+      );
+      await rec.recordStep(page, '02a2_piece_style_preview');
       await displayModal.getByTestId('display-piece-style-flags').click();
+      await expect(piecePreview).toHaveAttribute('data-piece-style', 'flags');
       await expect(
         displayModal.getByText('Territory names', { exact: true }),
       ).toBeVisible();
