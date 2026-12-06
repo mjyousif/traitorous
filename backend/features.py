@@ -34,6 +34,7 @@ class FeatureFlags(BaseModel):
     """Public runtime feature flags returned by `GET /api/features`."""
 
     map_studio: bool = False
+    map_art_uploads: bool = False
     copyright_agent: CopyrightAgent | None = None
 
 
@@ -87,23 +88,29 @@ def get_copyright_agent() -> CopyrightAgent | None:
 
 
 def is_map_studio_enabled() -> bool:
-    """Whether the Map & Nation Creator Studio UI and `/api/studio/maps/*` API are enabled.
+    """Whether the Map & Nation Creator Studio UI and `/api/studio/maps/*` API are enabled."""
+    return parse_bool_env("ENABLE_MAP_STUDIO", default=False)
 
-    Studio lets players upload map art, and the §512 safe harbor for that content needs a
-    registered DMCA agent named in the Terms of Service. So a hosted deployment keeps Studio off,
-    whatever `ENABLE_MAP_STUDIO` says, until `copyright_agent.json` names the agent. A developer's
-    machine needs no agent.
+
+def is_map_art_upload_enabled() -> bool:
+    """Whether Studio may store art files (layers, `defs.svg`, flags) through
+    `POST /api/studio/maps/{map_id}/assets`.
+
+    Uploaded images are the content most likely to infringe someone's copyright, and the §512
+    safe harbor for them needs a DMCA agent registered with the US Copyright Office and named in
+    the Terms of Service. So a hosted server refuses art uploads until `copyright_agent.json` names
+    one; the rest of Studio (nodes, borders, style, nations, publishing) is unaffected. A
+    developer's machine needs no agent.
     """
     global _warned_missing_agent
-    if not parse_bool_env("ENABLE_MAP_STUDIO", default=False):
+    if not is_map_studio_enabled():
         return False
     if not is_hosted() or get_copyright_agent() is not None:
         return True
     if not _warned_missing_agent:
         _warned_missing_agent = True
-        logger.warning(
-            "ENABLE_MAP_STUDIO is set but Map Studio stays off: fill in backend/%s with the "
-            "DMCA agent registered with the US Copyright Office",
+        logger.info(
+            "Map Studio art uploads are off: no DMCA agent in backend/%s",
             COPYRIGHT_AGENT_PATH.name,
         )
     return False
@@ -113,5 +120,6 @@ def get_feature_flags() -> FeatureFlags:
     """Return the current public runtime feature flags."""
     return FeatureFlags(
         map_studio=is_map_studio_enabled(),
+        map_art_uploads=is_map_art_upload_enabled(),
         copyright_agent=get_copyright_agent(),
     )
