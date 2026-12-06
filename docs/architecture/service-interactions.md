@@ -224,7 +224,7 @@ flowchart TB
     Pop --> Kind{"parseGameRoute(location)"}
     Kind -->|"/"| Leave["handleBackToLobby: back to the lobby, seat kept"]
     Kind -->|"/game/id"| Open["Leave the current board through the lobby, then open the link as on load"]
-    Kind -->|"?view=sandbox"| Sandbox["Open the Solo Sandbox"]
+    Kind -->|"?view=sandbox"| Sandbox["Back to the lobby (the address opens the default board only on first load)"]
     Leave --> Settle["Write the address once the screen has settled"]
     Open --> Settle
     Sandbox --> Settle

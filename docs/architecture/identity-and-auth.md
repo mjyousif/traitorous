@@ -22,7 +22,7 @@ Authentication is optional on most routes. The `get_current_user` dependency ret
 
 | Tier | Token | How the backend treats it |
 | :--- | :--- | :--- |
-| **Guest** | none | Can play the Solo Sandbox and the shared default board, and watch matches. Only in local mode (see [Local mode and hosted](#local-mode-and-hosted)) may a guest hold a *guest seat* (a seat whose user id is not a Supabase UUID); a hosted server seats nobody without a token. Never commands a seat held by a registered user. |
+| **Guest** | none | Can open the shared default board (`/?view=sandbox`; nothing in the UI links to it) and watch matches. Making a sandbox needs an account. Only in local mode (see [Local mode and hosted](#local-mode-and-hosted)) may a guest hold a *guest seat* (a seat whose user id is not a Supabase UUID); a hosted server seats nobody without a token. Never commands a seat held by a registered user. |
 | **Signed in** | Supabase JWT | Holds seats strictly by `user_id` (UUID), can host matches, own saved sandboxes, and set a profile name. |
 | **Local demo / dev** | unsigned token, local only | A throwaway identity for running without Supabase; accepted only when the backend allows insecure dev auth. |
 
