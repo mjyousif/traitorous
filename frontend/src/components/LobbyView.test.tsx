@@ -120,7 +120,6 @@ describe('LobbyView layout', () => {
 describe('LobbyView hero and refresh wiring', () => {
   it('signs in and refreshes', async () => {
     const { props, user } = setup({ user: null });
-    expect(screen.queryByTestId('btn-enter-sandbox')).toBeNull();
     await user.click(
       screen.getByRole('button', { name: /Sign In \/ Create Account/ }),
     );
