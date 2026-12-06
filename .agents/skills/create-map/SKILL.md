@@ -12,6 +12,7 @@ Use `scripts/map_cli.py` to generate, validate, and visually inspect custom 4-la
 2. **Power IDs**: Must match `^[A-Z][A-Z0-9_]{1,31}$`, MUST NOT be 1 or 3 characters (e.g. use `UNITED_STATES`, never `USA`), and must never equal **any** province ID or full province `name` (`DUPLICATE_DATC_ALIAS` — e.g., name the Macedonian capital province `Pella`, not `Macedonia`).
 3. **Symmetric Adjacency & SC Rules**: `armyAdj` and `fleetAdj` must be mutual; `SEA` and `IMPASSABLE` provinces cannot hold supply centers or `armyAdj` links; `IMPASSABLE` connections use border-only visualization (`geometry` touch without `armyAdj`/`fleetAdj`).
 4. **Public-Domain Cartography**: For real-world theaters, source coastlines/islands/rivers from **Natural Earth** (`nvkelso/natural-earth-vector`, public domain) and **geoBoundaries** (`wmgeolab/geoBoundaries`, CC-BY 4.0) rather than tracing or scraping copyrighted maps.
+5. **Credit Your Sources**: CC BY data such as geoBoundaries needs attribution. Write a `NOTICE` in the pack folder naming each dataset, its licence and what you changed (see `maps/ancient_greece/NOTICE`), and add the pack to the cartography section of `ATTRIBUTION.md`. Never build art from `maps/europe_1901/` unless the new pack can be GPL-3.0, because that art is derived from godip.
 
 ## Recommended Workflow A: Real-World GIS Vector Cartography (Preferred for Historical Maps)
 For `europe_1901`-grade coastlines, mountain-ridge borders, islands, and rivers, build the pack with Python + Shapely (`uv run --with shapely python ...`):

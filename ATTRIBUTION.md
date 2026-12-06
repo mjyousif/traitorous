@@ -29,7 +29,10 @@ Traitorous is licensed under the [GNU Affero General Public License v3.0](LICENS
 - **Not from godip**: the national flags in `art/flags/` (simple flag designs drawn for this project), the province graph in `nodes.json` (the published rules of the game) and the openings in `openings.json` (see [Openings](#5-openings)).
 
 ### Ancient Greece 431 BCE (`maps/ancient_greece/`)
-- Original work, added in #507 alongside the project's own map tools (the Map Studio and `scripts/map_cli.py`), and licensed under AGPL-3.0 like the rest of the code. It has its own canvas (`1400×1100`) and coordinates and is not derived from godip or any other map file.
+Built for this project with the `create-map` skill from two open GIS datasets. The art is generated, and nothing is taken from godip. The pack has its own [`NOTICE`](maps/ancient_greece/NOTICE).
+- **[Natural Earth](https://www.naturalearthdata.com/)** ([`nvkelso/natural-earth-vector`](https://github.com/nvkelso/natural-earth-vector)), **public domain**: coastlines, islands and rivers (`ne_10m_land`, `ne_10m_minor_islands`, `ne_10m_rivers_lake_centerlines`) and the regional borders around Greece, such as Anatolia (`ne_10m_admin_1_states_provinces`).
+- **[geoBoundaries](https://www.geoboundaries.org/)** (`GRC` `ADM3`), **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**: Greece's municipalities, grouped into Classical provinces so that inland borders follow real ridges and watersheds. Source: Runfola, D. et al. (2020), *geoBoundaries: A global database of political administrative boundaries*, PLoS ONE 15(4): e0231866. The boundaries were merged, simplified and projected onto the map's canvas.
+- **Art and flags** (`art/background.svg`, `art/foreground.svg`, `art/flags/`): generated from scratch in Python with Shapely from the data above, not traced or copied from any map image. They are licensed under AGPL-3.0 like the rest of the project.
 
 ### Province adjacency
 - Standard province adjacencies and coastal distinctions follow the published rules of the standard game.
