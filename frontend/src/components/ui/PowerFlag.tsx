@@ -66,7 +66,11 @@ export const PowerFlag: React.FC<PowerFlagProps> = ({
         />
       ) : (
         <g>
-          <rect width="60" height="40" fill={meta?.color ?? '#64748b'} />
+          <rect
+            width="60"
+            height="40"
+            fill={meta?.color ?? 'var(--text-dim)'}
+          />
           <text
             x="30"
             y="26"

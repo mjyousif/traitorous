@@ -53,6 +53,11 @@
     overflow: hidden;
   }
 
+  /* The host's notes on a turn. */
+  .history-power-group[data-admin="true"] {
+    --group-color: var(--history-group-admin);
+  }
+
   .history-power-header {
     display: flex;
     align-items: center;
