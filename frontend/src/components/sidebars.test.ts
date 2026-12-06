@@ -121,7 +121,7 @@ describe('ToolsSidebar', () => {
     expect(html).not.toContain('Intel, Camera');
     expect(html).not.toContain('MAP VIEW &amp; CAMERA');
     expect(html).not.toContain('TACTICAL MAP LEGEND');
-    expect(html).toContain('Command Nation (Select)');
+    expect(html).toContain('Diplomatic Standing');
     expect(html).toContain('France');
     expect(html).toContain('England');
     expect(html).toContain('Germany');
@@ -206,7 +206,7 @@ describe('ToolsSidebar', () => {
       const html = drawer({ open: true, collapsed: true });
       expect(html).toContain('data-testid="tools-drawer"');
       expect(html).not.toContain('data-testid="btn-toggle-sandbox"');
-      expect(html).toContain('Command Nation (Select)');
+      expect(html).toContain('Diplomatic Standing');
       expect(html).not.toContain('TACTICAL MAP LEGEND');
       expect(html).not.toContain('data-testid="tools-sidebar-collapsed"');
       // The zoom buttons are on the map on a phone.
@@ -275,7 +275,7 @@ describe('MacroSidebar', () => {
     showSimulationOverlay: false,
     phase: 'Movement',
     season: 'Spring',
-    isMultiplayer: false,
+    isMultiplayer: true,
     isGameCreator: false,
     gameOver: false,
     onSelectPower: vi.fn(),
@@ -303,7 +303,7 @@ describe('MacroSidebar', () => {
         }),
       );
 
-    it('puts the slim power switcher trigger, Finalize and Resolve in the peek, and Clear All in the body', () => {
+    it('puts Finalize and Clear All in the multiplayer peek, and unit cards in the body', () => {
       const html = sheet({});
       const peek = html.slice(
         html.indexOf('bottom-sheet-peek'),
@@ -315,11 +315,22 @@ describe('MacroSidebar', () => {
       expect(peek).toContain('Finalize Orders');
       expect(body).not.toContain('ACTIVE ORDERS');
       expect(body).toContain('data-unit-id="A_PAR"');
-      expect(peek).toContain('data-testid="sheet-power-switcher-trigger"');
       expect(peek).toContain('data-testid="btn-finalize-orders"');
-      expect(peek).toContain('data-testid="btn-adjudicate-phase"');
       expect(peek).toContain('data-testid="btn-clear-all"');
       expect(body).not.toContain('data-testid="macro-sheet-utility-bar"');
+    });
+
+    it('renders Saved Sandbox as the HypotheticalSidebar sheet with Resolve Phase', () => {
+      const html = sheet({ isMultiplayer: false });
+      const peek = html.slice(
+        html.indexOf('bottom-sheet-peek'),
+        html.indexOf('bottom-sheet-body'),
+      );
+      const body = html.slice(html.indexOf('bottom-sheet-body'));
+      expect(peek).toContain('Testing');
+      expect(peek).toContain('data-testid="btn-adjudicate-phase"');
+      expect(peek).not.toContain('hypothetical-exit-btn');
+      expect(body).toContain('data-unit-id="A_PAR"');
     });
 
     it('keeps the consensus card out of the multiplayer sheet and shows a Press launcher in the peek', () => {
@@ -394,7 +405,19 @@ describe('MacroSidebar', () => {
     expect(html).toContain('Finalize');
     expect(html).toContain('France');
     expect(html).toContain('Orders');
+  });
+
+  it('renders Saved Sandbox with HypotheticalSidebar layout and Resolve Phase', () => {
+    const html = renderToString(
+      React.createElement(MacroSidebar, {
+        ...baseMacroProps,
+        isMultiplayer: false,
+      }),
+    );
+    expect(html).toContain('aria-label="Sandbox Orders"');
+    expect(html).toContain('data-testid="sandbox-header"');
     expect(html).toContain('Resolve Phase');
+    expect(html).not.toContain('hypothetical-exit-btn');
   });
 
   it('renders Winter Adjustment instructions and build targets', () => {

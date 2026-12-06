@@ -129,8 +129,50 @@ describe('PressSuggestionCard', () => {
   it('hides the View button once the turn has passed', () => {
     card({ turn: 'Fall 1901 Movement' });
     expect(screen.queryByTestId('suggestion-show')).toBeNull();
+    expect(screen.queryByTestId('suggestion-use-orders')).toBeNull();
     expect(screen.getByTestId('suggestion-stale')).toHaveTextContent(
       'Spring 1901',
     );
+  });
+
+  it('shows Use orders when the viewer has orders in the suggestion and adopts only their orders', async () => {
+    const adopt = vi.fn().mockResolvedValue(null);
+    suggestionStore.setAdopter(adopt);
+    suggestionStore.view(MESSAGE);
+    card({ viewer: 'GERMANY', viewingId: 'm1' });
+
+    await userEvent.click(screen.getByTestId('suggestion-use-orders'));
+    expect(adopt).toHaveBeenCalledWith([MESSAGE.orders[0]]);
+    expect(suggestionStore.getState().viewing).toBeNull();
+  });
+
+  it('shows an error when Use orders is rejected', async () => {
+    suggestionStore.setAdopter(
+      vi.fn().mockResolvedValue('Orders could not be applied.'),
+    );
+    card({ viewer: 'GERMANY' });
+
+    await userEvent.click(screen.getByTestId('suggestion-use-orders'));
+    expect(screen.getByTestId('suggestion-use-error')).toHaveTextContent(
+      'Orders could not be applied.',
+    );
+  });
+
+  it('hides Use orders for spectators or when no orders belong to the viewer', () => {
+    const { rerender } = card({ viewer: null });
+    expect(screen.queryByTestId('suggestion-use-orders')).toBeNull();
+
+    rerender(
+      <PressSuggestionCard
+        message={MESSAGE}
+        viewer="ITALY"
+        provinces={{} as Record<string, ProvinceInfo>}
+        unitsByProvince={{}}
+        turn="Spring 1901 Movement"
+        boardFree
+        viewingId={null}
+      />,
+    );
+    expect(screen.queryByTestId('suggestion-use-orders')).toBeNull();
   });
 });

@@ -17,6 +17,7 @@ const props = (over: Partial<MacroSidebarProps> = {}): MacroSidebarProps => ({
   ownership: FRENCH_OWNERSHIP,
   activePower: 'FRANCE',
   finalizedPowers: [],
+  isMultiplayer: true,
   sandboxMode: false,
   selectedUnitId: null,
   hoveredUnitId: null,

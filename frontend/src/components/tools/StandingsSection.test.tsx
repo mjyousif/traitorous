@@ -120,48 +120,15 @@ describe('StandingsSection: list', () => {
 });
 
 describe('StandingsSection: choosing a power', () => {
-  it('lets a solo player pick any power', async () => {
+  it('shows Diplomatic Standing and does not let a solo sandbox player pick a power', async () => {
     const onSelectPower = vi.fn();
     render(<StandingsSection {...base({ onSelectPower })} />);
-    expect(screen.getByText('Command Nation (Select)')).toBeInTheDocument();
-    expect(card('GERMANY')).toHaveAttribute('data-clickable', 'true');
-    expect(card('GERMANY')).toHaveAttribute(
-      'title',
-      'Click to command German Empire',
-    );
-    expect(card('GERMANY')).toHaveAttribute('role', 'button');
-    expect(card('GERMANY')).toHaveAttribute('tabindex', '0');
-    expect(card('GERMANY')).toHaveAttribute('aria-pressed', 'false');
-    expect(card('FRANCE')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Diplomatic Standing')).toBeInTheDocument();
+    expect(card('GERMANY')).not.toHaveAttribute('data-clickable');
+    expect(card('GERMANY')).not.toHaveAttribute('role');
+    expect(card('GERMANY')).not.toHaveAttribute('tabindex');
+    expect(card('GERMANY')).toHaveAttribute('title', 'German Empire');
     await userEvent.click(card('GERMANY'));
-    expect(onSelectPower).toHaveBeenCalledExactlyOnceWith('GERMANY');
-  });
-
-  it('supports Enter and Space keyboard selection without triggering on nested PressPickButton', async () => {
-    const onSelectPower = vi.fn();
-    pressStore.open('mp_1', 'FRANCE');
-    render(
-      <StandingsSection
-        {...base({
-          onSelectPower,
-          isMultiplayer: true,
-          sandboxMode: true,
-          pressPower: 'FRANCE',
-        })}
-      />,
-    );
-
-    const germany = card('GERMANY');
-    germany.focus();
-    await userEvent.keyboard('{Enter}');
-    await userEvent.keyboard(' ');
-    expect(onSelectPower).toHaveBeenNthCalledWith(1, 'GERMANY');
-    expect(onSelectPower).toHaveBeenNthCalledWith(2, 'GERMANY');
-
-    onSelectPower.mockClear();
-    const pressBtn = within(germany).getByTestId('press-recipient-GERMANY');
-    pressBtn.focus();
-    await userEvent.keyboard('{Enter}');
     expect(onSelectPower).not.toHaveBeenCalled();
   });
 
@@ -178,16 +145,16 @@ describe('StandingsSection: choosing a power', () => {
     expect(onSelectPower).not.toHaveBeenCalled();
   });
 
-  it('lets a player switch powers in multiplayer Hypothetical Mode', async () => {
+  it('does not let a player switch powers in multiplayer Hypothetical Mode', async () => {
     const onSelectPower = vi.fn();
     render(
       <StandingsSection
         {...base({ onSelectPower, isMultiplayer: true, sandboxMode: true })}
       />,
     );
-    expect(card('GERMANY')).toHaveAttribute('data-clickable', 'true');
+    expect(card('GERMANY')).not.toHaveAttribute('data-clickable');
     await userEvent.click(card('GERMANY'));
-    expect(onSelectPower).toHaveBeenCalledExactlyOnceWith('GERMANY');
+    expect(onSelectPower).not.toHaveBeenCalled();
   });
 
   it('disables hover and power switching on nation cards while viewing a past turn', async () => {
@@ -206,19 +173,15 @@ describe('StandingsSection: choosing a power', () => {
     expect(onSelectPower).not.toHaveBeenCalled();
   });
 
-  it('shows the Map Moves toggle in sandbox or hypothetical mode and hides it in live multiplayer', async () => {
+  it('does not render a Map Moves toggle in sandbox, hypothetical, or live multiplayer', () => {
     const onChangeShowAllMoves = vi.fn();
     const { rerender } = render(
       <StandingsSection
         {...base({ showAllMoves: true, onChangeShowAllMoves })}
       />,
     );
-    const allBtn = screen.getByTestId('standings-moves-all');
-    const selectedBtn = screen.getByTestId('standings-moves-selected');
-    expect(allBtn).toHaveAttribute('data-active', 'true');
-    expect(selectedBtn).not.toHaveAttribute('data-active', 'true');
-    await userEvent.click(selectedBtn);
-    expect(onChangeShowAllMoves).toHaveBeenCalledWith(false);
+    expect(screen.queryByTestId('standings-moves-all')).toBeNull();
+    expect(screen.queryByTestId('standings-moves-selected')).toBeNull();
 
     rerender(
       <StandingsSection
@@ -242,12 +205,8 @@ describe('StandingsSection: choosing a power', () => {
         })}
       />,
     );
-    expect(screen.getByTestId('standings-moves-selected')).toHaveAttribute(
-      'data-active',
-      'true',
-    );
-    await userEvent.click(screen.getByTestId('standings-moves-all'));
-    expect(onChangeShowAllMoves).toHaveBeenCalledWith(true);
+    expect(screen.queryByTestId('standings-moves-all')).toBeNull();
+    expect(screen.queryByTestId('standings-moves-selected')).toBeNull();
   });
 });
 

@@ -37,10 +37,18 @@
     line-height: 1.35;
   }
 
-  .card-btn {
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding-left: 19px;
+  }
+
+  button.card-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 4px;
     flex-shrink: 0;
     padding: 3px 10px;
     border: 1px solid var(--legacy-border-7c5a16);
@@ -53,18 +61,39 @@
     cursor: pointer;
   }
 
-  .card-btn:hover:not(:disabled) {
+  button.card-btn:hover:not(:disabled) {
     border-color: var(--amber-hover);
+    background: var(--surface-panel);
     color: var(--legacy-ink-fffbeb);
   }
 
-  .card-btn[aria-pressed="true"] {
+  button.card-btn[aria-pressed="true"] {
     background: color-mix(in srgb, var(--amber-deep) 35%, transparent);
   }
 
-  .card-btn:disabled {
+  button.card-btn[data-adopt="true"] {
+    border-color: var(--amber-deep);
+    background: var(--amber-deep);
+    color: var(--legacy-ink-fffbeb);
+  }
+
+  button.card-btn[data-adopt="true"]:hover:not(:disabled) {
+    border-color: var(--amber-hover);
+    background: var(--amber-hover);
+    color: var(--color-white);
+  }
+
+  button.card-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  .card-error {
+    margin: 0;
+    padding-left: 19px;
+    color: var(--danger-text);
+    font-size: 0.66rem;
+    line-height: 1.35;
   }
 
   /* The composer's button that starts a suggestion, beside the mask. */
@@ -106,7 +135,7 @@
 }
 
 @layer compact {
-  :global([data-layout="compact"]) .card-btn {
+  :global([data-layout="compact"]) button.card-btn {
     min-height: 36px;
     padding: 4px 12px;
     font-size: 0.74rem;

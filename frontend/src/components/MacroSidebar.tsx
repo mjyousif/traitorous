@@ -382,25 +382,24 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     );
   }
 
-  if (isMultiplayer && sandboxMode) {
-    return (
-      <HypotheticalSidebar
-        {...props}
-        variant={variant}
-        sheetSnap={sheetSnap}
-        isAdjustmentPhase={isAdjustmentPhase}
-        isRetreatPhase={isRetreatPhase}
-        compactOrders={compactOrders}
-        togglingSandbox={togglingSandbox}
-      />
-    );
-  }
+  const expandedHypothetical = !isMultiplayer || sandboxMode;
+  const hypotheticalNode = expandedHypothetical ? (
+    <HypotheticalSidebar
+      {...props}
+      variant={variant}
+      sheetSnap={sheetSnap}
+      isHypothetical={sandboxMode}
+      isAdjustmentPhase={isAdjustmentPhase}
+      isRetreatPhase={isRetreatPhase}
+      compactOrders={compactOrders}
+      togglingSandbox={togglingSandbox}
+    />
+  ) : null;
 
-  // Phone: slim pull-up sheet with 1-tap switcher, Finalize, and Resolve / Press in the peek;
-  // consensus details, Clear All, and unit cards inside the raised body.
+  if (hypotheticalNode && variant === 'sheet') return hypotheticalNode;
+
+  // Phone: slim pull-up sheet with Finalize in the peek and cards in the raised body.
   if (variant === 'sheet') {
-    const canSwitchPower =
-      (!isMultiplayer || sandboxMode) && !locked && Boolean(onSelectPower);
     return (
       <MacroSheet
         sheetSnap={sheetSnap}
@@ -428,7 +427,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         isClearingAll={isClearingAll}
         phaseContext={phaseContext}
         unitList={unitList}
-        canSwitchPower={canSwitchPower}
+        canSwitchPower={false}
         onSelectPower={onSelectPower}
         onSelectUnit={onSelectUnit}
         onHighlightProvinces={onHighlightProvinces}
@@ -449,9 +448,15 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       data-side="right"
       data-expanded="true"
       data-testid="macro-sidebar"
-      data-history-locked={locked ? 'true' : undefined}
-      data-spectating={spectator ? 'true' : undefined}
-      aria-label="Tactical Command & Orders"
+      data-history-locked={!expandedHypothetical && locked ? 'true' : undefined}
+      data-spectating={!expandedHypothetical && spectator ? 'true' : undefined}
+      aria-label={
+        expandedHypothetical
+          ? sandboxMode
+            ? 'Hypothetical Mode Orders'
+            : 'Sandbox Orders'
+          : 'Tactical Command & Orders'
+      }
     >
       {onToggleCollapse &&
         cameraPosition !== 'top-right' &&
@@ -462,32 +467,34 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
             onToggle={onToggleCollapse}
           />
         )}
-      <MacroLiveBody
-        locked={locked}
-        spectating={Boolean(spectator)}
-        lockBar={lockBar}
-        powerHeader={
-          <PowerHeader
-            variant="panel"
-            activePower={activePower}
-            progress={progress}
-            isSurrendered={isSurrendered}
-            isFinalized={isFinalized}
-            locked={locked}
-            clearAllButton={clearAllButton}
-            openingsButton={openingsButton}
-            hypotheticalButton={hypotheticalButton}
-            isClearingAll={isClearingAll}
-          />
-        }
-        phaseContext={phaseContext}
-        panelScrollRef={panelScrollRef}
-        isSurrendered={isSurrendered}
-        selectedUnitId={selectedUnitId}
-        onSelectUnit={onSelectUnit}
-        unitList={unitList}
-        footerActions={footerActions}
-      />
+      {hypotheticalNode ?? (
+        <MacroLiveBody
+          locked={locked}
+          spectating={Boolean(spectator)}
+          lockBar={lockBar}
+          powerHeader={
+            <PowerHeader
+              variant="panel"
+              activePower={activePower}
+              progress={progress}
+              isSurrendered={isSurrendered}
+              isFinalized={isFinalized}
+              locked={locked}
+              clearAllButton={clearAllButton}
+              openingsButton={openingsButton}
+              hypotheticalButton={hypotheticalButton}
+              isClearingAll={isClearingAll}
+            />
+          }
+          phaseContext={phaseContext}
+          panelScrollRef={panelScrollRef}
+          isSurrendered={isSurrendered}
+          selectedUnitId={selectedUnitId}
+          onSelectUnit={onSelectUnit}
+          unitList={unitList}
+          footerActions={footerActions}
+        />
+      )}
     </aside>
   );
 };

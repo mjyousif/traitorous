@@ -117,26 +117,31 @@ describe('HypotheticalSidebar via MacroSidebar', () => {
     expect(screen.queryByTestId('btn-clear-all-orders')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Revert/ })).toBeNull();
 
-    // Filter bar (search + All/Army/Fleet) lives inside the list above the first country, not inside the green header.
+    // Search bar lives inside the Filters section below Units.
     const header = screen.getByTestId('hypothetical-header');
-    const unitsList = screen.getByTestId('hypothetical-units-list');
-    const filterBar = screen.getByTestId('unit-filter-bar');
-    expect(header).not.toContainElement(filterBar);
-    expect(unitsList).toContainElement(filterBar);
+    expect(header).toContainElement(
+      screen.getByTestId('suggestion-search-input'),
+    );
 
     // Filter by search
-    fireEvent.change(screen.getByTestId('unit-search-input'), {
+    fireEvent.change(screen.getByTestId('suggestion-search-input'), {
       target: { value: 'Munich' },
     });
     expect(screen.queryByTestId('suggested-orders-FRANCE')).toBeNull();
     expect(screen.getByTestId('suggested-orders-GERMANY')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('unit-search-clear'));
+    fireEvent.click(screen.getByTestId('suggestion-search-clear'));
     expect(screen.getByTestId('suggested-orders-FRANCE')).toBeInTheDocument();
 
-    // Filter by unit type (Army / Fleet)
-    fireEvent.click(screen.getByTestId('unit-filter-fleet'));
+    // Filter by unit type (Army / Fleet; selecting both clears to neither highlighted)
+    expect(screen.queryByTestId('unit-filter-all')).toBeNull();
+    const fleetBtn = screen.getByTestId('unit-filter-fleet');
+    const armyBtn = screen.getByTestId('unit-filter-army');
+    fireEvent.click(fleetBtn);
+    expect(fleetBtn).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('hypothetical-filter-empty')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('unit-filter-all'));
+    fireEvent.click(armyBtn);
+    expect(fleetBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(armyBtn).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByTestId('suggested-orders-FRANCE')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('btn-adjudicate-phase'));

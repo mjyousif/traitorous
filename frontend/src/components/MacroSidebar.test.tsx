@@ -40,6 +40,7 @@ const baseProps = (): MacroSidebarProps => ({
   ownership: FRENCH_OWNERSHIP,
   activePower: 'FRANCE',
   finalizedPowers: [],
+  isMultiplayer: true,
   sandboxMode: false,
   selectedUnitId: null,
   hoveredUnitId: null,
@@ -56,11 +57,12 @@ const sidebar = (over: Partial<MacroSidebarProps> = {}) => {
 };
 
 /** A sidebar that collapses and expands itself, as the workspace's rail toggle does. */
-function Toggle() {
+function Toggle(over: Partial<MacroSidebarProps> = {}) {
   const [collapsed, setCollapsed] = useState(false);
   return (
     <MacroSidebar
       {...baseProps()}
+      {...over}
       collapsed={collapsed}
       cameraPosition="top-left"
       onToggleCollapse={() => setCollapsed((c) => !c)}
@@ -89,17 +91,25 @@ describe('MacroSidebar panel', () => {
     ).toBeNull();
     expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(3);
     expect(screen.getByTestId('btn-finalize-orders')).toBeInTheDocument();
-    expect(screen.getByTestId('btn-adjudicate-phase')).toBeInTheDocument();
   });
 
-  it('wires Clear All, Finalize and Resolve to their handlers', () => {
+  it('wires Clear All and Finalize to their handlers', () => {
     const { props } = sidebar();
     fireEvent.click(screen.getByTestId('btn-clear-all'));
     fireEvent.click(screen.getByTestId('btn-clear-all-confirm'));
     fireEvent.click(screen.getByTestId('btn-finalize-orders'));
-    fireEvent.click(screen.getByTestId('btn-adjudicate-phase'));
     expect(props.onClearAllOrders).toHaveBeenCalledTimes(1);
     expect(props.onFinalizeClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders HypotheticalSidebar in Saved Sandbox mode with Resolve Phase and no Save/Exit', () => {
+    const { props } = sidebar({ isMultiplayer: false });
+    expect(screen.getByTestId('sandbox-header')).toHaveTextContent(
+      'Testing Spring 1901 Movement',
+    );
+    expect(screen.queryByTestId('hypothetical-exit-btn')).toBeNull();
+    expect(screen.queryByTestId('btn-save-sandbox')).toBeNull();
+    fireEvent.click(screen.getByTestId('btn-adjudicate-phase'));
     expect(props.onAdjudicateTurn).toHaveBeenCalledTimes(1);
   });
 
@@ -193,9 +203,10 @@ describe('MacroSidebar panel', () => {
     ).toBeNull();
     off.unmount();
     expect(
-      sidebar({ simulationResult, sandboxMode: true }).container.querySelector(
-        '[data-testid="unit-sim-result-strip"]',
-      ),
+      sidebar({
+        simulationResult,
+        showSimulationOverlay: true,
+      }).container.querySelector('[data-testid="unit-sim-result-strip"]'),
     ).not.toBeNull();
   });
 
@@ -337,6 +348,17 @@ describe('MacroSidebar panel', () => {
       expect(container.querySelector('aside')).toBe(aside);
       expect(aside).toHaveAttribute('data-testid', 'macro-sidebar');
     });
+
+    it('keeps one <aside> in Saved Sandbox mode as it collapses and expands', () => {
+      const { container } = render(<Toggle isMultiplayer={false} />);
+      const aside = container.querySelector('aside');
+      fireEvent.click(screen.getByTestId('macro-sidebar-collapse-btn'));
+      expect(container.querySelector('aside')).toBe(aside);
+      expect(aside).toHaveAttribute('data-testid', 'macro-sidebar-collapsed');
+      fireEvent.click(screen.getByTestId('macro-sidebar-expand-btn'));
+      expect(container.querySelector('aside')).toBe(aside);
+      expect(aside).toHaveAttribute('data-testid', 'macro-sidebar');
+    });
   });
 });
 
@@ -434,7 +456,7 @@ describe('MacroSidebar sheet', () => {
     ) as HTMLElement;
     expect(
       Array.from(controls.children).map((c) => c.getAttribute('data-testid')),
-    ).toEqual(['btn-finalize-orders', 'btn-adjudicate-phase']);
+    ).toEqual(['btn-finalize-orders']);
     expect(peek.querySelector('[data-testid="btn-clear-all"]')).not.toBeNull();
     const body = container.querySelector(
       '[data-testid="macro-sheet-body"]',
@@ -477,51 +499,18 @@ describe('MacroSidebar sheet', () => {
     expect(onOpenPress).toHaveBeenCalledTimes(1);
   });
 
-  it('offers 1-tap 7-power switcher in the peek in solo sandbox and hypothetical mode only', () => {
-    const onSelectPower = vi.fn();
+  it('uses HypotheticalSidebar in Saved Sandbox and Hypothetical Mode on the phone sheet, and single-power sheet in live multiplayer', () => {
     const { rerender } = render(
       <MacroSidebar
         {...baseProps()}
         variant="sheet"
-        onSelectPower={onSelectPower}
-        finalizedPowers={['GERMANY']}
+        isMultiplayer={false}
+        sandboxMode={false}
       />,
     );
-    const trigger = screen.getByTestId('sheet-power-switcher-trigger');
-    fireEvent.click(trigger);
-    const popover = screen.getByTestId('sheet-power-switcher-popover');
     expect(
-      popover.querySelectorAll('[data-testid^="sheet-power-option-"]'),
-    ).toHaveLength(7);
-    expect(screen.getByTestId('sheet-power-option-FRANCE')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    fireEvent.click(screen.getByTestId('sheet-power-option-GERMANY'));
-    expect(onSelectPower).toHaveBeenCalledWith('GERMANY');
-    expect(
-      screen.queryByTestId('sheet-power-switcher-popover'),
+      screen.queryByTestId('sheet-power-switcher-trigger'),
     ).not.toBeInTheDocument();
-
-    // Open and close with Escape.
-    fireEvent.click(screen.getByTestId('sheet-power-switcher-trigger'));
-    fireEvent.keyDown(screen.getByTestId('sheet-power-switcher-popover'), {
-      key: 'Escape',
-    });
-    expect(
-      screen.queryByTestId('sheet-power-switcher-popover'),
-    ).not.toBeInTheDocument();
-
-    // Hypothetical mode in multiplayer repurposes the sheet into Hypothetical Mode (no power switcher needed)...
-    rerender(
-      <MacroSidebar
-        {...baseProps()}
-        variant="sheet"
-        isMultiplayer={true}
-        sandboxMode={true}
-        onSelectPower={onSelectPower}
-      />,
-    );
     expect(
       screen.getByText(
         (_, el) =>
@@ -529,23 +518,40 @@ describe('MacroSidebar sheet', () => {
           el.textContent === 'Testing Spring 1901 Movement',
       ),
     ).toBeInTheDocument();
+
+    // Hypothetical mode in multiplayer also renders HypotheticalSidebar.
+    rerender(
+      <MacroSidebar
+        {...baseProps()}
+        variant="sheet"
+        isMultiplayer={true}
+        sandboxMode={true}
+      />,
+    );
     expect(
       screen.queryByTestId('sheet-power-switcher-trigger'),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === 'SPAN' &&
+          el.textContent === 'Testing Spring 1901 Movement',
+      ),
+    ).toBeInTheDocument();
 
-    // ...whereas live non-hypothetical multiplayer hides it.
+    // Live multiplayer without sandboxMode renders the single-power sheet with no power switcher.
     rerender(
       <MacroSidebar
         {...baseProps()}
         variant="sheet"
         isMultiplayer={true}
         sandboxMode={false}
-        onSelectPower={onSelectPower}
       />,
     );
     expect(
       screen.queryByTestId('sheet-power-switcher-trigger'),
     ).not.toBeInTheDocument();
+    expect(screen.getByTestId('btn-finalize-orders')).toBeInTheDocument();
   });
 
   it('shows the lock bar in the peek and goes inert for a past turn (except Press)', () => {

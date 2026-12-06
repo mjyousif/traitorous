@@ -71,6 +71,5 @@
   "components/tools/press/PressChannelTabs.tsx": 1,
   "components/tools/press/PressComposer.tsx": 3,
   "components/tools/press/PressMessageList.tsx": 1,
-  "components/tools/press/PressRecipientBar.tsx": 2,
-  "components/tools/press/PressSuggestionCard.tsx": 1
+  "components/tools/press/PressRecipientBar.tsx": 2
 }
