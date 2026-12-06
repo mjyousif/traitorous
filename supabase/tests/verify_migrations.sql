@@ -1162,3 +1162,79 @@ begin
   delete from public.map_packs where id = 'mig_looks_map';
 end
 $$;
+
+-- 12. Deleting an account (#591): seats and hosted games survive with no account, profiles go,
+-- and `forget_account` strips the id from stored admin logs.
+\i supabase/migrations/20261211000000_account_deletion.sql
+\i supabase/migrations/20261211000000_account_deletion.sql
+
+do $$
+declare
+  gone uuid := 'aaaaaaaa-0591-4000-8000-000000000001';
+  kept uuid := 'aaaaaaaa-0591-4000-8000-000000000002';
+  gid uuid;
+  seat record;
+  log jsonb;
+begin
+  delete from public.multiplayer_games where room_code = 'mig_delete_acct';
+  delete from auth.users where id in (gone, kept);
+  insert into auth.users (id, email) values (gone, 'gone@example.com'), (kept, 'kept@example.com');
+
+  insert into public.multiplayer_games (
+    room_code, name, game_type, status, host_user_id, phase, season, year, game_state
+  )
+  values (
+    'mig_delete_acct', 'Deleted Account Test', 'PUBLIC', 'completed', gone,
+    'Movement', 'Spring', 1901,
+    jsonb_build_object('admin_log', jsonb_build_array(
+      jsonb_build_object('id', 'a', 'actor_id', gone::text, 'actor', '',
+                         'acknowledged_by', jsonb_build_array(gone::text, kept::text, 'FRANCE')),
+      jsonb_build_object('id', 'b', 'actor_id', kept::text,
+                         'acknowledged_by', jsonb_build_array(gone::text))
+    ))
+  )
+  returning id into gid;
+  insert into public.game_participants (game_id, power, user_id)
+  values (gid, 'FRANCE', gone), (gid, 'ENGLAND', kept);
+
+  perform public.forget_account(gone);
+  select game_state -> 'admin_log' into log from public.multiplayer_games where id = gid;
+  if log -> 0 -> 'actor_id' <> 'null'::jsonb
+     or log -> 0 -> 'acknowledged_by' <> jsonb_build_array(kept::text, 'FRANCE')
+     or log -> 1 ->> 'actor_id' <> kept::text
+     or log -> 1 -> 'acknowledged_by' <> '[]'::jsonb then
+    raise exception 'forget_account left the deleted account in the admin log: %', log;
+  end if;
+
+  delete from auth.users where id = gone;
+
+  if exists (select 1 from public.profiles where id = gone) then
+    raise exception 'Expected the deleted account''s profile to cascade away';
+  end if;
+  if (select host_user_id from public.multiplayer_games where id = gid) is not null then
+    raise exception 'Expected host_user_id to be set null when the host account is deleted';
+  end if;
+  select * into seat from public.game_participants where game_id = gid and power = 'FRANCE';
+  if seat is null or seat.user_id is not null or seat.guest_id is not null or seat.left_at is not null then
+    raise exception 'Expected the deleted account''s seat to stay with no user_id or guest_id';
+  end if;
+  if (select user_id from public.game_participants where game_id = gid and power = 'ENGLAND') <> kept then
+    raise exception 'Deleting one account changed another player''s seat';
+  end if;
+
+  -- The backend resends the seat with both ids null, which must leave it in place.
+  perform public.sync_game_participants(
+    gid,
+    jsonb_build_array(
+      jsonb_build_object('power', 'FRANCE', 'user_id', null, 'guest_id', null),
+      jsonb_build_object('power', 'ENGLAND', 'user_id', kept, 'guest_id', null)
+    )
+  );
+  if (select count(*) from public.game_participants where game_id = gid) <> 2 then
+    raise exception 'Resending a deleted account''s seat replaced its row';
+  end if;
+
+  delete from public.multiplayer_games where id = gid;
+  delete from auth.users where id = kept;
+end
+$$;

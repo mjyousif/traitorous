@@ -27,6 +27,7 @@ from security.secrecy import (
     viewer_power_for,
 )
 from services.readiness import everyone_is_ready
+from services.seat_vacancy import put_vacated_powers_into_civil_disorder
 from services.turn_service import (
     execute_adjudication,
     publish_game_state,
@@ -193,16 +194,7 @@ async def leave_game(
             status_code=400, detail="User is not an active participant in this game."
         )
 
-    for pwr in leaving_powers:
-        if pwr in game_state.finalized_powers:
-            game_state.finalized_powers.remove(pwr)
-
-        put_into_civil_disorder(game_state, pwr)
-        drop_draw_member(game_state, pwr)
-
-        game_state.turn_history.append(
-            f"The envoy of {pwr} has vacated their seat and left the campaign. Imperial units stand in Civil Disorder."
-        )
+    put_vacated_powers_into_civil_disorder(game_state, leaving_powers)
 
     if len(summary.participants) == 0:
         await delete_game_everywhere(game_id)

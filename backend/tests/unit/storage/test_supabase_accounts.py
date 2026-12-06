@@ -1,0 +1,118 @@
+"""Supabase calls behind account deletion (#591) and the deleted-account seat in the codec."""
+
+import asyncio
+import os
+from unittest.mock import AsyncMock, patch
+
+import httpx
+import pytest
+from domain.game_state import GameParticipant
+from domain.ids import DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
+from storage.supabase import (
+    SupabaseUnavailable,
+    build_summary_from_row,
+    delete_auth_user,
+    forget_account_in_db,
+    load_account_game_ids,
+    serialize_participant_for_rpc,
+)
+
+UID = "11111111-1111-1111-1111-111111111111"
+ENV = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "service_key"}
+
+
+def test_account_games_read_seats_and_hosted_games():
+    async def run():
+        mock = AsyncMock(spec=httpx.AsyncClient)
+        mock.get.side_effect = [
+            httpx.Response(200, json=[{"multiplayer_games": {"room_code": "mp_a"}}]),
+            httpx.Response(200, json=[{"room_code": "mp_b"}, {"room_code": "mp_a"}]),
+        ]
+        with patch.dict(os.environ, ENV):
+            assert await load_account_game_ids(UID, client=mock) == {"mp_a", "mp_b"}
+        urls = [call.args[0] for call in mock.get.call_args_list]
+        assert f"user_id=eq.{UID}" in urls[0] and "left_at=is.null" in urls[0]
+        assert f"host_user_id=eq.{UID}" in urls[1]
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "response",
+    [httpx.Response(503, text="down"), httpx.Response(200, json={"message": "?"})],
+)
+def test_a_failed_account_games_read_is_never_empty(response):
+    async def run():
+        mock = AsyncMock(spec=httpx.AsyncClient)
+        mock.get.return_value = response
+        with patch.dict(os.environ, ENV), pytest.raises(SupabaseUnavailable):
+            await load_account_game_ids(UID, client=mock)
+
+        unreachable = AsyncMock(spec=httpx.AsyncClient)
+        unreachable.get.side_effect = httpx.ConnectError("no route")
+        with patch.dict(os.environ, ENV), pytest.raises(SupabaseUnavailable):
+            await load_account_game_ids(UID, client=unreachable)
+
+    asyncio.run(run())
+
+
+def test_auth_user_is_deleted_with_the_service_role():
+    async def run():
+        mock = AsyncMock(spec=httpx.AsyncClient)
+        mock.delete.return_value = httpx.Response(200)
+        with patch.dict(os.environ, ENV):
+            assert await delete_auth_user(UID, client=mock) is True
+        call = mock.delete.call_args
+        assert call.args[0] == f"https://proj.supabase.co/auth/v1/admin/users/{UID}"
+        assert call.kwargs["headers"]["Authorization"] == "Bearer service_key"
+
+        mock.delete.return_value = httpx.Response(404)
+        with patch.dict(os.environ, ENV):
+            assert await delete_auth_user(UID, client=mock) is True
+        mock.delete.return_value = httpx.Response(500, text="boom")
+        with patch.dict(os.environ, ENV):
+            assert await delete_auth_user(UID, client=mock) is False
+
+    asyncio.run(run())
+
+
+def test_forget_account_calls_the_rpc():
+    async def run():
+        mock = AsyncMock(spec=httpx.AsyncClient)
+        mock.post.return_value = httpx.Response(204)
+        with patch.dict(os.environ, ENV):
+            assert await forget_account_in_db(UID, client=mock) is True
+        call = mock.post.call_args
+        assert call.args[0].endswith("/rest/v1/rpc/forget_account")
+        assert call.kwargs["json"] == {"p_user_id": UID}
+
+    asyncio.run(run())
+
+
+def test_deleted_account_seat_round_trips_with_no_ids():
+    seat = GameParticipant(
+        user_id=DELETED_ACCOUNT_ID,
+        display_name=DELETED_ACCOUNT_NAME,
+        power="FRANCE",
+        joined_at="2026-01-01T00:00:00Z",
+    )
+    payload = serialize_participant_for_rpc(seat, is_finalized=False)
+    assert payload["user_id"] is None
+    assert payload["guest_id"] is None
+    assert payload["guest_display_name"] is None
+
+    summary = build_summary_from_row(
+        {
+            "room_code": "mp_done",
+            "game_type": "PUBLIC",
+            "status": "completed",
+            "game_participants": [
+                {"power": "FRANCE", "user_id": None, "guest_id": None, "left_at": None},
+                {"power": "ENGLAND", "user_id": None, "guest_id": "guest_7", "left_at": None},
+            ],
+        }
+    )
+    assert summary is not None
+    assert summary.participants["FRANCE"].user_id == DELETED_ACCOUNT_ID
+    assert summary.participants["FRANCE"].display_name == DELETED_ACCOUNT_NAME
+    assert summary.participants["ENGLAND"].user_id == "guest_7"
