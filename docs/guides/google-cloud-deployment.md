@@ -17,6 +17,18 @@ This guide outlines how to deploy the **Traitorous** using **Google Cloud Platfo
 
 ## 1. Architectural Highlights & Zero-Cost Tier
 
+```mermaid
+flowchart LR
+    Browser["Browser<br/>React bundle + Supabase Auth JS"] -->|"HTTPS /api, WSS /ws<br/>(traitoro.us)"| CR["Cloud Run: traitorous<br/>one container, max 1 instance<br/>FastAPI + static ./static"]
+    Browser -->|sign-in| Auth["Supabase Auth"]
+    CR -->|"service_role key<br/>PostgREST"| DB[("Supabase Postgres<br/>games · phases · press · results · profiles")]
+    CR -->|map art| Bucket["Storage: map-assets"]
+    Cron["pg_cron + pg_net<br/>(only when a deadline is overdue)"] -->|"POST /api/internal/tick-deadlines<br/>Bearer INTERNAL_TICK_SECRET"| CR
+    DB --- Cron
+    CR -->|"stdout JSON"| Logs["Cloud Logging<br/>log-based metrics → dashboards"]
+    AR["Artifact Registry<br/>diplomacy-repo"] -->|image| CR
+```
+
 | Component | Service | Cost Profile & Configuration |
 | :--- | :--- | :--- |
 | **Compute Runtime** | **Google Cloud Run** | **Scale-to-zero ($0 idle cost)**. Uses Google Cloud Run's free tier (2M requests/month, 360,000 vCPU-seconds, 360,000 GiB-seconds). Configured with `--min-instances 0`, `--max-instances 1` (games live in one process), `--cpu-throttling` (CPU charged only during active request processing), and `--cpu-boost` (startup CPU boost to slash cold-start delays). Includes client-side background idle disconnection to prevent abandoned browser tabs from keeping instances awake. |
@@ -44,7 +56,7 @@ This guide outlines how to deploy the **Traitorous** using **Google Cloud Platfo
      ```
      Or paste each file into the Supabase **SQL Editor**, oldest first.
    - Every file is safe to run again, and every run applies all of them. No file grants the anon key access to `multiplayer_games`, even partway through a run.
-   - They provision `profiles`, `multiplayer_games`, `game_participants`, `game_phases`, `press_threads`, `press_thread_members`, and `press_messages`. On all game/participant/phase/press tables, select, insert, update and delete are all `TO service_role` only. The anon and authenticated keys read no rows, and the browser reads games through the backend.
+   - They provision `profiles`, `multiplayer_games`, `game_participants`, `game_phases`, `press_threads`, `press_thread_members`, `press_messages`, `press_read_cursors`, `game_results`, `game_power_results` and `map_packs`, plus the `map-assets` storage bucket and the deadline `pg_cron` job. On every game, participant, phase, press and results table, select, insert, update and delete are all `TO service_role` only. The anon and authenticated keys read no rows, and the browser reads games through the backend.
 4. (Optional) In **Authentication → Providers**, enable **Google** or **Discord** OAuth for 1-click login.
 
 ---
@@ -111,9 +123,26 @@ terraform apply -var="project_id=your-gcp-project-id"
 
 The repository features an automated GitHub Actions pipeline in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) that triggers on every push/merge to `main` (or `master`) and supports manual triggering via `workflow_dispatch`.
 
+```mermaid
+flowchart TD
+    Ev["push / pull_request to main<br/>or workflow_dispatch"] --> Q["Code Quality & Linting<br/>Ruff · Biome · tsc"]
+    Ev --> BT["Backend Tests (Pytest)"]
+    Ev --> FT["Frontend Tests & Build Check<br/>Vitest · npm run build"]
+    Ev --> E2E["E2E Tests (Playwright)<br/>e2e_runner.py run --all"]
+    Ev --> MT["Supabase Migration Tests<br/>apply twice · RLS checks · live PostgREST tests"]
+    Q & BT & FT & E2E & MT --> Gate{"push to main<br/>or workflow_dispatch?"}
+    Gate -->|no: PR| Stop["done"]
+    Gate -->|yes| Mig["Apply migrations<br/>(if DATABASE_URL)"]
+    Mig --> Img["Buildx → Artifact Registry<br/>(gha layer cache)"]
+    Img --> Maps["seed_maps.py<br/>(if Supabase keys)"]
+    Maps --> Dep["gcloud run deploy<br/>--max-instances 1 --update-env-vars"]
+    Dep --> Mon["sync_gcp_monitoring.py<br/>metrics + dashboards"]
+    Mon --> Sum["Job summary with live URL"]
+```
+
 ### Pipeline Execution Flow:
-1. **Quality Gates**: Runs backend unit tests (`pytest`, Python 3.11) and frontend tests & production build check (`vitest`, `npm run build`, Node.js 22). Each job has a `timeout-minutes` limit, so a hung test fails the run instead of holding it for six hours.
-2. **Conditional Deployment**: Only runs when commits hit `main` (not unmerged PRs) and both test suites succeed.
+1. **Quality Gates**: The quality-gate jobs run on every push and pull request: Code Quality & Linting (Ruff, Biome, `tsc`), Backend Tests (`pytest`, Python 3.11), Frontend Tests & Build Check (`vitest`, `npm run build`, Node.js 22), E2E Tests (Playwright: every scenario through `scripts/e2e_runner.py run --all` on bundled Chromium, uploading `artifacts/e2e/` on failure), and Supabase Migration Tests (every migration applied twice to a scratch Postgres to prove it is idempotent, trigger and RLS checks, then live FastAPI ↔ PostgREST ↔ Postgres tests). Each job has a `timeout-minutes` limit, so a hung test fails the run instead of holding it for six hours.
+2. **Conditional Deployment**: The deploy job needs every quality gate and runs only on a push to `main` (or `master`) or a manual `workflow_dispatch`, never for a pull request.
 3. **Migrations**: When `DATABASE_URL` (or `SUPABASE_DB_URL`) is set, runs every migration with `psql -v ON_ERROR_STOP=1 --single-transaction`. A failing migration rolls back the whole run and stops the deploy. Without the secret the step is skipped.
 4. **Direct Docker Build & Artifact Registry**: Builds the multi-stage container directly on GitHub Actions runners with Docker Buildx and GitHub Actions layer caching (`type=gha`), pushing directly to GCP Artifact Registry without consuming Google Cloud Build minutes or Cloud Storage staging quotas.
 5. **Map Pack Sync**: Whenever `VITE_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured, runs [`scripts/seed_maps.py`](../../scripts/seed_maps.py) to idempotently upsert repo-bundled Map Packs (`maps/europe_1901`) and art assets into `public.map_packs` and the `map-assets` bucket before deploying the revision (and likewise in [`scripts/deploy.ps1`](../../scripts/deploy.ps1) / [`scripts/deploy.sh`](../../scripts/deploy.sh)).
@@ -137,6 +166,7 @@ Add the following **Repository Secrets** under **Settings > Secrets and variable
 - `SUPABASE_SERVICE_ROLE_KEY`: *(Optional)* Supabase service role key. Without it game persistence stays off.
 - `DATABASE_URL` or `SUPABASE_DB_URL`: *(Optional)* Postgres connection string for running migrations. Use the IPv4 Connection Pooler URI (`aws-0-<region>.pooler.supabase.com:6543`), because GitHub Actions runners have no IPv6.
 - `SUPABASE_JWT_SECRET`: *(Optional)* Supabase JWT secret for cryptographic admin token authorization.
+- `INTERNAL_TICK_SECRET`: *(Optional)* Bearer token that `POST /api/internal/tick-deadlines` accepts. Store the same value in Supabase Vault as `internal_tick_secret` so the `pg_cron` job can resolve overdue turn clocks while no browser is connected (see [Runtime & Infrastructure](../architecture/runtime-and-infrastructure.md)). Without it the endpoint answers `503` and deadlines resolve only when someone opens the game.
 - `GCP_REGION`: *(Optional, defaults to `us-central1`)*
 
 Add the following optional **Repository Variables** under **Settings > Secrets and variables > Actions > Variables**:
@@ -177,7 +207,7 @@ Because Cloud Run's built-in `run.googleapis.com/request_latencies` metric aggre
 ### Structured Telemetry Events (`jsonPayload.event_type`)
 1. **`api_request`** (`TelemetryMiddleware` on `/api/*` routes): Records `route_key` (e.g. `POST /api/games/{game_id}/join`), parameterized `endpoint`, `method`, `status_code`, `status_class` (`2xx`/`4xx`/`5xx`), and `latency_ms`. Unmatched `/api/*` paths collapse to `/api/_unmatched` to avoid label cardinality explosion.
 2. **`engine_adjudicate`** (`adjudicate_turn` in [`backend/engine/adjudicator/resolver.py`](../../backend/engine/adjudicator/resolver.py)): Records `phase` (`Movement`, `Retreats`, `Adjustments`), `unit_count`, `order_count`, and `latency_ms`.
-3. **`supabase_query`** ([`backend/storage/supabase.py`](../../backend/storage/supabase.py) and [`backend/storage/press.py`](../../backend/storage/press.py)): Records `operation` (`load_game`, `save_game`, `load_summaries`, `delete_game`, `load_profiles`, `upsert_profile`, `load_press`, `save_press`), `outcome` (`ok`, `not_found`, `error`), `status_code`, and `latency_ms`.
+3. **`supabase_query`** (every Supabase call in [`backend/storage/`](../../backend/storage/), through `record_supabase_query`): Records `operation` (one fixed name per storage call, for example `load_game`, `save_game`, `load_summaries`, `delete_game`, `load_phase`, `load_press`, `save_press`, `upsert_profile`, `search_games`, `global_game_stats`), `outcome` (`ok`, `not_found`, `error`), `status_code`, and `latency_ms`.
 
 ### Provisioned Log-Based Metrics & Dashboards
 Both the automated CI/CD deploy job (`.github/workflows/ci.yml`), manual deploy scripts (`scripts/deploy.*` via [`scripts/sync_gcp_monitoring.py`](../../scripts/sync_gcp_monitoring.py)), and `terraform apply` keep these resources in sync automatically:
