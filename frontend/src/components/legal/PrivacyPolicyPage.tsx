@@ -62,8 +62,8 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
         <p>
           Traitorous keeps only what it needs to run your games. We show no ads,
           run no analytics or tracking scripts, and never sell or share your
-          data for marketing. You can play the Solo Sandbox as a guest without
-          an account.
+          data for marketing. You can watch public matches as a guest without an
+          account; playing a match or making a sandbox needs one.
         </p>
 
         <h2>What we collect</h2>
@@ -128,9 +128,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
         <h2>Storage in your browser</h2>
         <p>
           We use your browser's local storage to keep you signed in and to
-          remember your settings, such as your piece style, panel widths, which
-          messages you have read, and your current Solo Sandbox. We use no
-          advertising or tracking cookies.
+          remember your settings: your display preferences such as piece style,
+          your panel widths, whether order cards are compact, and which messages
+          you have read. We use no advertising or tracking cookies.
         </p>
 
         <h2>Who processes your data</h2>
