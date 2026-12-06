@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo, Unit } from '../../../types/diplomacy';
 import type { FlagDirection, MapLayout, Point } from '../../../types/mapPack';
-import type { PieceStyle } from '../../../utils/displayPrefs';
+import type { BoardPieceStyle } from '../../../utils/themePieces';
 import { provinceName } from '../../../utils/turnFormat';
 import {
   getPieceArrowScale,
@@ -15,7 +15,7 @@ import {
 export interface UsePieceGeometryOptions {
   units: Unit[];
   provinces: Record<string, ProvinceInfo>;
-  pieceStyle: PieceStyle;
+  pieceStyle: BoardPieceStyle;
   activePower: Power;
 }
 

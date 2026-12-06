@@ -13,6 +13,7 @@ The visual centerpiece of the application is `frontend/src/components/GameMap.ts
 - [Style Options for Map Looks](#style-options-for-map-looks)
 - [Mini Map (`components/lobby/MiniMap.tsx`)](#mini-map-componentslobbyminimaptsx)
 - [Piece Styles & Layouts](#piece-styles--layouts)
+- [Theme Pieces & Markers](#theme-pieces--markers)
 - [Hover](#hover)
 - [Map Overlay](#map-overlay)
 - [Past Turns (`historyView`)](#past-turns-historyview)
@@ -173,6 +174,33 @@ Marks show whether a piece is an army or a fleet: `icons` (crossed swords and a 
 ![Classic beside Star seat with every province occupied](images/display-settings-before-after.jpg)
 
 Because every style now binds onto the single canonical placement in `style.json` / `geometry.json` (`buildMapLayout.ts`), switching styles (and moving Clydeside's `unit` point ashore for `europe_1901`) no longer shifts province names or separate supply center stars.
+
+---
+
+## Theme Pieces & Markers
+
+The 1901 and Frutiger Aero themes bring pieces of their own, which the map draws whatever piece style and marks the player picked. Only the Default theme uses the player's choices, and Display Settings shows the theme's pieces in their place (see [Interface Themes](../features/themes.md)).
+
+| Theme | Piece (`BoardPieceStyle`) | Army | Fleet | Markers |
+| :--- | :--- | :--- | :--- | :--- |
+| 1901 | `kriegsspiel`: a painted wooden block (`BlockPiece`), square-ish for an army, bow-ended for a fleet | Field gun inked in ivory | Dreadnought inked in ivory | `inkBrass` |
+| Frutiger Aero | `bubble`: a clear soap bubble with a rainbow film (`BubblePiece`), the power's colour inside | Palm tree on its island | Bottlenose dolphin; the bubble trails two small bubbles | `glass` |
+
+```mermaid
+flowchart LR
+  P["DisplayPrefs<br/>theme, pieceStyle, unitMark"] --> B["boardPieces()<br/>utils/themePieces.ts"]
+  B -->|"pieceStyle, unitMark"| M["GameMap / MacroSidebar"]
+  M --> S["PIECE_STYLE_SPECS[style]<br/>.markers"]
+  S --> U["UnitToken → UNIT_MARKERS<br/>(rings, badges, banners)"]
+  S --> O["MoveArrow / SupportVector / ConvoyChain<br/>(themedArrows.tsx)"]
+  M --> F["MapPiece → BlockPiece / BubblePiece<br/>frame from getPieceFrame"]
+```
+
+- **Bodies.** `MapPiece` dispatches a theme piece to its body before anything else, so it never reaches the disc, flag or plate bodies. The marks live in `pieces/themeMarks.tsx`; `UnitMarkGlyph` can still draw them in white on any other body. Icons outside the map (`UnitTypeIcon`, the history list) draw the theme's piece through `UnitMarkPiece`.
+- **Frames.** A block's frame carries its `block` scale, so `PieceOutline` and `PieceHoldOutline` follow the block's own shape (a rectangle, or the fleet's bow, kept pointed). A bubble's frame is a circle like a token's.
+- **Markers.** `UnitToken` takes its rings, badges and banners from `UNIT_MARKERS[spec.markers]` (`map/layers/units/markers/`). `standard` is the map's own set. `inkBrass` (1901): a hold is a double gold frame, a dislodged block gets a broken hand-inked red frame and a crack, a disbanding one an X, their tag is a torn scorched paper slip, supports a brass coin, trouble a drop of red wax, a convoy a dotted ivory ring. `glass` (Aero): a hold is a ring of glass beads, a dislodged bubble an orange glass ring, a disbanding one pops (a dashed red ring, burst lines, the bubble faded), badges and banners are glossy, a convoy a ring of white beads.
+- **Arrows.** Every order line in a theme starts and stops at a piece's edge, never under a piece or an arrow: a move starts just off its piece (`arrowScale`), a support leaves from the supporter's edge and stops at the edge of the piece it holds or beside the move it backs (supports are drawn before moves), and a convoy breaks at the fleet. Aero draws a move as a glass tube from a glass bead on the bubble's edge, with a solid head drawn last so nothing shows through it; a support for a move nobody ordered is a faint dashed tube; supports and convoys are chains of small bubbles (sky blue for a convoy). 1901 keeps the Lamplit arrows and draws a convoy as a dotted ivory line, like the fleet's ring. Support counts use each set's hold badge, and Bounced and Cut use its `Tag` (a paper slip, a glossy pill).
+- The block's wood and the bubble's glass and rainbow film are gradients (`pieces/pieceGradients.tsx`). Each piece defines its own under an id from `useId`, never one shared from the map's `<defs>`: order-panel icons are separate SVGs, and a gradient defined in another SVG stops drawing when that SVG is hidden. Gradients cost nothing while zooming; theme pieces use no filters.
 
 ---
 

@@ -1,13 +1,13 @@
 import { memo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo } from '../../../types/diplomacy';
-import type { PieceStyle } from '../../../utils/displayPrefs';
+import type { BoardPieceStyle } from '../../../utils/themePieces';
 import { getPieceStyleSpec, SupplyStar } from '../../MapPiece';
 
 export const SupplyCentersLayer = memo<{
   provinces: Record<string, ProvinceInfo>;
   ownership: Record<string, Power>;
-  pieceStyle: PieceStyle;
+  pieceStyle: BoardPieceStyle;
   occupied: string;
 }>(({ provinces, ownership, pieceStyle, occupied }) => {
   const { allProvinceGeometries, layout, powerMeta } = useMapPack();

@@ -5,12 +5,15 @@ import {
   type PiecePill,
   type PieceUnitType,
 } from './pieceFrame';
+import { ARMY_BLOCK, FLEET_BLOCK } from './styles/BlockPiece';
 
 interface OutlinePaint {
   fill: string;
   stroke: string;
   strokeWidth: string | number;
   strokeDasharray?: string;
+  strokeOpacity?: string | number;
+  strokeLinecap?: 'butt' | 'round' | 'square';
   opacity?: string | number;
 }
 
@@ -41,6 +44,41 @@ function fleetPlateOutline(pill: PiecePill, pad: number): Pt[] {
     [corner, top],
     [-corner, top],
     [-tip, 0],
+  ];
+}
+
+/**
+ * A Kriegsspiel block at `scale`, grown by `pad`: an army's rectangle, or a fleet's block with
+ * its bow, every edge moved straight out so the bow stays pointed.
+ */
+function blockOutline(
+  scale: number,
+  pad: number,
+  unitType?: PieceUnitType,
+): Pt[] {
+  if (unitType !== 'F') {
+    const { x0, y0, x1, y1 } = ARMY_BLOCK;
+    return [
+      [x0 * scale - pad, y0 * scale - pad],
+      [x1 * scale + pad, y0 * scale - pad],
+      [x1 * scale + pad, y1 * scale + pad],
+      [x0 * scale - pad, y1 * scale + pad],
+    ];
+  }
+  const { x0, x1, y1, bowStart } = FLEET_BLOCK;
+  const hh = y1 * scale;
+  const point = (x1 - bowStart) * scale;
+  const slant = Math.hypot(point, hh);
+  const corner = bowStart * scale + (pad * (slant - point)) / hh;
+  const tip = x1 * scale + (pad * slant) / hh;
+  const top = hh + pad;
+  const stern = x0 * scale - pad;
+  return [
+    [stern, -top],
+    [corner, -top],
+    [tip, 0],
+    [corner, top],
+    [stern, top],
   ];
 }
 
@@ -100,6 +138,17 @@ export function PieceOutline({
       />
     );
   }
+  if (frame.block) {
+    return (
+      <polygon
+        points={toPoints(
+          blockOutline(frame.block, outlinePad(radius), unitType),
+        )}
+        strokeLinejoin="round"
+        {...paint}
+      />
+    );
+  }
   if (frame.box) {
     const pad = outlinePad(radius);
     const { x0, y0, x1, y1 } = frame.box;
@@ -135,13 +184,16 @@ const HOLD_RING = [
   [-16, -16],
 ];
 
-/** The eight-sided ring around a unit that is holding. */
+/**
+ * The eight-sided ring around a unit that is holding. A Kriegsspiel block's follows the
+ * block's own shape instead.
+ */
 export function PieceHoldOutline({
   frame,
   unitType,
   ...paint
 }: { frame: PieceFrame; unitType?: PieceUnitType } & OutlinePaint) {
-  if (frame.pill) {
+  if (frame.pill || frame.block) {
     return (
       <PieceOutline frame={frame} radius={22} unitType={unitType} {...paint} />
     );
