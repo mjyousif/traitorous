@@ -172,6 +172,29 @@ describe('TopHeader: the turn and the winner', () => {
     expect(screen.getByText('ENGLAND WINS')).toBeInTheDocument();
   });
 
+  it('replaces the turn clock with the winner pill when a game is won', () => {
+    renderHeader({
+      winner: 'TURKEY',
+      turnClock: {
+        timer: null,
+        seatPower: 'FRANCE',
+        isHost: false,
+        hypothetical: false,
+        onStart: vi.fn(),
+        onVote: vi.fn(),
+        onExtend: vi.fn(),
+        onReady: vi.fn(),
+      },
+    });
+    expect(screen.getByTestId('game-over-pill')).toHaveTextContent(
+      'TURKEY WINS',
+    );
+    expect(screen.queryByText('Paused')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('top-bar-timer-trigger'),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows no order-check pill: the order sidebar lists errors and warnings', () => {
     renderHeader({ winner: 'ENGLAND' });
     expect(screen.queryByTestId('header-error-pill')).not.toBeInTheDocument();

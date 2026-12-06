@@ -143,7 +143,7 @@ export function TopHeader({
             onStep={onStepHistoryTurn}
           />
 
-          {turnClock && <TopBarTurnClock {...turnClock} />}
+          {!winner && turnClock && <TopBarTurnClock {...turnClock} />}
 
           {winner && (
             <div className={styles.headerCenterBadges}>
