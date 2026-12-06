@@ -35,7 +35,7 @@ flowchart LR
 | Wrong-passcode counts | `security/passcode.py`, memory only | Counted by IP, never saved |
 | Finished-game statistics | `public.game_results` | No personal data, kept after the game is deleted |
 
-There is no in-app account deletion: the page sends deletion and access requests to the contact address (`PRIVACY_CONTACT_EMAIL` in `PrivacyPolicyPage.tsx`).
+There is no in-app account deletion yet (tracked in #591): the page sends deletion and access requests to `privacy@traitoro.us` (`PRIVACY_CONTACT_EMAIL` in `PrivacyPolicyPage.tsx`), which Porkbun forwards to the maintainer.
 
 ## Keeping it true
 

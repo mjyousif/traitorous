@@ -26,6 +26,15 @@ describe('PrivacyPolicyPage', () => {
     expect(screen.getByText('Google Cloud')).toBeInTheDocument();
   });
 
+  it('gives a working contact address', () => {
+    render(<PrivacyPolicyPage onBackToLobby={() => {}} />);
+    const links = screen.getAllByRole('link', { name: 'privacy@traitoro.us' });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', 'mailto:privacy@traitoro.us');
+    }
+  });
+
   it('goes back to the lobby', async () => {
     const onBackToLobby = vi.fn();
     render(<PrivacyPolicyPage onBackToLobby={onBackToLobby} />);

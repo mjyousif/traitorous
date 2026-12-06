@@ -9,7 +9,11 @@ import styles from './PrivacyPolicyPage.module.css';
 export const PRIVACY_POLICY_UPDATED = '6 December 2026';
 
 /** Where privacy questions and deletion requests go. */
-export const PRIVACY_CONTACT_EMAIL = '[contact email]';
+export const PRIVACY_CONTACT_EMAIL = 'privacy@traitoro.us';
+
+const ContactLink: React.FC = () => (
+  <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>{PRIVACY_CONTACT_EMAIL}</a>
+);
 
 /** The path the policy is served at, linked from sign-in and the account menu. */
 export const PRIVACY_PATH = '/privacy';
@@ -163,11 +167,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
         <p>
           You can change your display name, portrait and settings from your
           account at any time. To get a copy of your data, correct it, or delete
-          your account, email us at <strong>{PRIVACY_CONTACT_EMAIL}</strong>.
-          Depending on where you live (for example in the EU, the UK or
-          California), you may also have the right to object to or restrict how
-          we use your data, and to complain to your local data protection
-          authority.
+          your account, email us at <ContactLink />. Depending on where you live
+          (for example in the EU, the UK or California), you may also have the
+          right to object to or restrict how we use your data, and to complain
+          to your local data protection authority.
         </p>
 
         <h2>Children</h2>
@@ -185,8 +188,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
 
         <h2>Contact</h2>
         <p>
-          Questions about your privacy go to{' '}
-          <strong>{PRIVACY_CONTACT_EMAIL}</strong>.
+          Questions about your privacy go to <ContactLink />.
         </p>
       </article>
     </div>
