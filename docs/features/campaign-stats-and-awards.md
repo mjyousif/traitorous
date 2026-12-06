@@ -103,6 +103,7 @@ flowchart LR
 - **Freshness**: a stored ledger is served while its `(phase_count, winner, record_version)` matches the game; otherwise the game is recorded again. A game won before records existed is recorded the first time someone opens its ledger, or by `scripts/backfill_game_results.py`.
 - **Un-winning**: an admin rollback or `POST /api/scenario` removes the record; winning again writes a new one, so a game never counts twice.
 - **Deleting**: the record stays, detached from the game (`game_id` set to NULL), so finished games keep counting after they are gone.
+- The public [Statistics page](game-stats.md) adds up these records across every finished game (`global_game_stats`).
 - Profiles still compute a completed game's ledger themselves (`get_completed_game_stats`); reading the stored per-power rows is the next step of issue #492.
 
 ---

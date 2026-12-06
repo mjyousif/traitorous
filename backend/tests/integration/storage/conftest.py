@@ -70,6 +70,7 @@ def supabase():
         patch("storage.game_results.record_result_in_db", side_effect=db.record_result),
         patch("storage.game_results.delete_result_from_db", side_effect=db.delete_result),
         patch("storage.game_results.load_result_ledger", side_effect=db.load_result_ledger),
+        patch("storage.game_results.load_global_sums", side_effect=db.global_sums),
     ):
         yield db
     UNSAVED_GAMES.clear()

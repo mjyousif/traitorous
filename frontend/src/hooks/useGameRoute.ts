@@ -34,6 +34,8 @@ export interface GameRouteOptions {
   openProfile?: (username: string | null) => Promise<boolean> | void;
   /** Opens the Account Settings page. */
   openSettings?: () => Promise<boolean> | void;
+  /** Opens the public Statistics page. */
+  openStats?: () => Promise<boolean> | void;
   /** Opens the Map Creator Studio. */
   openStudio?: (mapId?: string | null) => Promise<boolean> | void;
   /** Opens the Solo Sandbox. */
@@ -185,6 +187,11 @@ export function useGameRoute(options: GameRouteOptions) {
         finish(seq, opened === false ? 'push' : 'replace');
         return;
       }
+      if (route.kind === 'stats') {
+        const opened = o.openStats ? await o.openStats() : true;
+        finish(seq, opened === false ? 'push' : 'replace');
+        return;
+      }
       if (route.kind === 'studio') {
         if (!o.mapStudioEnabled) {
           const left = o.viewMode === 'lobby' || (await o.leaveToLobby());
@@ -210,6 +217,7 @@ export function useGameRoute(options: GameRouteOptions) {
         o.viewMode !== 'lobby' &&
         o.viewMode !== 'profile' &&
         o.viewMode !== 'settings' &&
+        o.viewMode !== 'stats' &&
         !(await o.leaveToLobby())
       ) {
         finish(seq, 'push');

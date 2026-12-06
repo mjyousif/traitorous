@@ -12,6 +12,7 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 - [Detailed Specifications: Map Pack Resources](#detailed-specifications-map-pack-resources)
 - [Detailed Specifications: Lobby & Multiplayer Management](#detailed-specifications-lobby--multiplayer-management)
 - [Detailed Specifications: Search & User Profiles](#detailed-specifications-search--user-profiles)
+- [Detailed Specifications: Statistics](#detailed-specifications-statistics)
 - [Detailed Specifications: Match & Tactical Operations](#detailed-specifications-match--tactical-operations)
 - [Detailed Specifications: Administrator Controls](#detailed-specifications-administrator-controls)
 - [Detailed Specifications: Press](#detailed-specifications-press)
@@ -86,6 +87,11 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | `POST` | `/api/simulate` | Execute non-destructive tactical preview resolution using official DATC rules | *None* | `SimulationResult` |
 | `POST` | `/api/adjudicate` | Commit orders, resolve combat, advance season/phase (`?turn=` guards against a double resolve) | *None* | `GameState` |
 | `POST` | `/api/scenario` | Reset board and load predefined tactical scenario (host only on live match) | `ScenarioRequest` | `GameState` |
+
+### Statistics
+| Method | Endpoint | Description | Request Body | Response Model |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/stats/global` | Public numbers across every finished multiplayer match on a map (`map_id`, default `europe_1901`): country results, common moves, hot spots, alliances, and openings once 300 games are logged. No auth; names no game or player | *None* | `GlobalStatsResponse` |
 
 ### Turn History
 | Method | Endpoint | Description | Request Body | Response Model |
@@ -481,6 +487,20 @@ Returns a player's profile dossier (`UserProfileResponse`), including career sta
   - `GET /api/users/{username}/profile` accepts an optional Bearer token and resolves `{username}` by slug/user ID or case-insensitive display name (`404` if not found).
   - When `is_self: true` or unauthenticated, `shared_games` is empty `[]`.
   - `historical_games` excludes private campaigns unless `is_self: true` or the authenticated viewer also holds a seat in that campaign. Live unadjudicated orders and user emails are never exposed.
+
+---
+
+## Detailed Specifications: Statistics
+
+### `GET /api/stats/global`
+The public Statistics page ([Global Statistics](../features/game-stats.md)): numbers across every stored game record on one map.
+
+- **Query**: `map_id` *(string, `^[a-z0-9_-]{1,64}$`, default `europe_1901`)*; anything else is `422`.
+- **Auth**: none. A token is accepted and ignored.
+- **Response** (`GlobalStatsResponse`): `games`, `min_games` (3), `totals` (`null` until `min_games` games), `countries`, `common_moves` (top 5 per country and season, keyed by season initial), `hot_spots` (`bounces`, `captures`, `dislodgements`, top 10 each), `alliances` (`supports` and `attacks` pairs with `per_game`), `openings` (`null` until 300 games) and `openings_progress` (`games_logged`, `games_needed`).
+- **Privacy**: built only from anonymous stored records. Every row comes from at least 3 games, and the response carries no game ids, room codes, user ids or names.
+- **Caching**: `Cache-Control: public, max-age=60`. The server reuses a shaped page per map until `RESULTS_GENERATION` changes (a record written, removed or detached) or 10 minutes pass.
+- **Errors**: `503` when Supabase cannot be read and no page is cached; with one cached, the stale page is served instead.
 
 ---
 

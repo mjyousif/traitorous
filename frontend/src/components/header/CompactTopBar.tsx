@@ -52,6 +52,7 @@ export function CompactTopBar({
   onSignIn,
   onSignOut,
   onOpenAccount,
+  onOpenStats,
   historyEntries,
   historyViewIndex,
   historyLocked = false,
@@ -70,6 +71,7 @@ export function CompactTopBar({
   const inGame = isBoardView(viewMode);
   const inProfile = viewMode === 'profile';
   const inSettings = viewMode === 'settings';
+  const inStats = viewMode === 'stats';
   const inStudio = viewMode === 'studio';
 
   return (
@@ -123,7 +125,7 @@ export function CompactTopBar({
             </button>
           )}
         </>
-      ) : inProfile || inSettings || inStudio ? (
+      ) : inProfile || inSettings || inStats || inStudio ? (
         <>
           <button
             type="button"
@@ -138,9 +140,11 @@ export function CompactTopBar({
             <span className={styles.compactBrandTitle}>
               {inSettings
                 ? 'Account Settings'
-                : inStudio
-                  ? 'Map Studio'
-                  : 'Envoy Profile'}
+                : inStats
+                  ? 'Statistics'
+                  : inStudio
+                    ? 'Map Studio'
+                    : 'Envoy Profile'}
             </span>
           </div>
         </>
@@ -210,6 +214,7 @@ export function CompactTopBar({
           onSignIn={onSignIn}
           onSignOut={onSignOut}
           onOpenAccount={onOpenAccount}
+          onOpenStats={onOpenStats}
           onOpenProfile={onOpenProfile}
           onOpenDisplaySettings={onOpenDisplaySettings}
           onSwitchToSoloSandbox={onSwitchToSoloSandbox}

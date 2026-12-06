@@ -14,6 +14,7 @@ import type { ViewMode } from '../utils/viewMode';
 import { LoadingScreen } from './AppStatusScreens';
 import { AccountSettingsPage } from './auth/AccountSettingsPage';
 import { GameWorkspace } from './GameWorkspace';
+import { GlobalStatsView } from './globalStats/GlobalStatsView';
 import { LobbyView } from './LobbyView';
 import { UserProfilePage } from './profile/UserProfilePage';
 
@@ -165,6 +166,9 @@ export function AppContent({
         onHostNewGame={searchProfile.handleHostNewGameFromProfile}
       />
     );
+  }
+  if (viewMode === 'stats') {
+    return <GlobalStatsView onBackToLobby={exits.handleBackToLobby} />;
   }
   if (viewMode === 'settings') {
     return (

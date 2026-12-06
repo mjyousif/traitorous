@@ -1,0 +1,12 @@
+@layer components {
+  .win {
+    color: var(--gold-text);
+    font-weight: 700;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .win {
+    font-size: 0.74rem;
+  }
+}

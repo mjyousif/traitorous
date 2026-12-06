@@ -1001,3 +1001,132 @@ begin
   delete from public.game_results where id = v_second;
 end
 $$;
+
+-- 13. Verify global_game_stats sums stored records per map after double replay (#536).
+\i supabase/migrations/20261208000000_global_game_stats.sql
+\i supabase/migrations/20261208000000_global_game_stats.sql
+
+do $$
+declare
+  v_game uuid;
+  i integer;
+  powers jsonb;
+  result jsonb;
+  sums jsonb;
+  prow jsonb;
+begin
+  delete from public.game_results where map_id = 'mig_stats_map';
+  delete from public.multiplayer_games where room_code like 'mig_stats_game_%';
+
+  -- Two records on one map: France wins the first, England the second.
+  for i in 1..2 loop
+    insert into public.multiplayer_games (room_code, name, game_type, status, game_state)
+    values ('mig_stats_game_' || i, 'Stats Match', 'PUBLIC', 'completed', '{}'::jsonb)
+    returning id into v_game;
+
+    select jsonb_agg(jsonb_build_object(
+      'power', p,
+      'outcome', case
+        when (i = 1 and p = 'FRANCE') or (i = 2 and p = 'ENGLAND') then 'solo'
+        when p = 'AUSTRIA' then 'eliminated'
+        else 'survived' end,
+      'seated', true,
+      'final_scs', case when (i = 1 and p = 'FRANCE') or (i = 2 and p = 'ENGLAND') then 18 else 2 end,
+      'peak_scs', 5,
+      'scs_captured', 3,
+      'orders_total', 10,
+      'eliminated_year', case when p = 'AUSTRIA' then 1904 + i end,
+      'opening_orders', case when p = 'ENGLAND' then 'A LVP - YOR;F EDI - NWG;F LON - NTH' else '' end,
+      'move_counts', case when p = 'FRANCE' then jsonb_build_object('S|A PAR - BUR', i) else '{}'::jsonb end,
+      'support_to', case when p = 'FRANCE' then jsonb_build_object('ENGLAND', 2) else '{}'::jsonb end,
+      'attacks_on', case when p = 'FRANCE' then jsonb_build_object('GERMANY', 1) else '{}'::jsonb end
+    ))
+    into powers
+    from unnest(array['AUSTRIA', 'ENGLAND', 'FRANCE', 'GERMANY', 'ITALY', 'RUSSIA', 'TURKEY']) as p;
+
+    result := jsonb_build_object(
+      'room_code', 'mig_stats_game_' || i,
+      'map_id', 'mig_stats_map',
+      'outcome', 'solo',
+      'winner', case when i = 1 then 'FRANCE' else 'ENGLAND' end,
+      'seat_count', 7,
+      'phase_count', 20,
+      'movement_turns', 12,
+      'start_year', 1901,
+      'end_year', 1906 + i,
+      'end_season', 'Fall',
+      'completed_at', '2026-12-05T12:00:00+00:00',
+      'record_version', 1,
+      'province_stats', jsonb_build_object('BUR', jsonb_build_array(2, 1, i)),
+      'ledger', jsonb_build_object('game_id', 'mig_stats_game_' || i, 'powers', '{}'::jsonb)
+    );
+    perform public.record_game_result(v_game, result, powers);
+  end loop;
+
+  sums := public.global_game_stats('mig_stats_map');
+
+  if sums -> 'totals' <> jsonb_build_object(
+    'games', 2, 'phases', 40, 'movement_turns', 24, 'years', 13, 'orders', 140
+  ) then
+    raise exception 'Unexpected global_game_stats totals: %', sums -> 'totals';
+  end if;
+
+  select x into prow from jsonb_array_elements(sums -> 'powers') x where x ->> 'power' = 'FRANCE';
+  if (prow ->> 'games')::int <> 2 or (prow ->> 'solos')::int <> 1 or (prow ->> 'survived')::int <> 1
+     or (prow ->> 'final_scs')::int <> 20 or (prow ->> 'years')::int <> 13 then
+    raise exception 'Unexpected FRANCE sums: %', prow;
+  end if;
+  select x into prow from jsonb_array_elements(sums -> 'powers') x where x ->> 'power' = 'AUSTRIA';
+  if (prow ->> 'eliminated')::int <> 2 or (prow ->> 'eliminated_years')::int <> 3811
+     or (prow ->> 'eliminated_count')::int <> 2 then
+    raise exception 'Unexpected AUSTRIA sums: %', prow;
+  end if;
+
+  if sums -> 'openings' <> jsonb_build_array(jsonb_build_object(
+    'power', 'ENGLAND', 'orders', 'A LVP - YOR;F EDI - NWG;F LON - NTH',
+    'games', 2, 'solos', 1, 'final_scs', 20
+  )) then
+    raise exception 'Unexpected global_game_stats openings: %', sums -> 'openings';
+  end if;
+  if sums -> 'moves' <> jsonb_build_array(jsonb_build_object(
+    'power', 'FRANCE', 'move', 'S|A PAR - BUR', 'count', 3, 'games', 2
+  )) then
+    raise exception 'Unexpected global_game_stats moves: %', sums -> 'moves';
+  end if;
+  if sums -> 'provinces' <> jsonb_build_array(jsonb_build_object(
+    'province', 'BUR', 'bounces', 4, 'captures', 2, 'dislodgements', 3, 'games', 2
+  )) then
+    raise exception 'Unexpected global_game_stats provinces: %', sums -> 'provinces';
+  end if;
+  if sums -> 'supports' <> jsonb_build_array(jsonb_build_object(
+    'from_power', 'FRANCE', 'to_power', 'ENGLAND', 'count', 4, 'games', 2
+  )) or sums -> 'attacks' <> jsonb_build_array(jsonb_build_object(
+    'from_power', 'FRANCE', 'to_power', 'GERMANY', 'count', 2, 'games', 2
+  )) then
+    raise exception 'Unexpected global_game_stats pairs: % / %', sums -> 'supports', sums -> 'attacks';
+  end if;
+
+  -- Another map's records are not counted, and a map with none sums to zero.
+  if (public.global_game_stats('mig_no_such_map') -> 'totals' ->> 'games')::int <> 0
+     or public.global_game_stats('mig_no_such_map') -> 'powers' <> '[]'::jsonb then
+    raise exception 'Expected an empty map to sum to zero';
+  end if;
+
+  -- Only the service role may call it.
+  if has_function_privilege('authenticated', 'public.global_game_stats(text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.global_game_stats(text)', 'EXECUTE') then
+    raise exception 'Expected authenticated and anon to be denied global_game_stats';
+  end if;
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  set local role authenticated;
+  begin
+    perform public.global_game_stats('mig_stats_map');
+    raise exception 'Expected authenticated to be denied global_game_stats';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+
+  delete from public.game_results where map_id = 'mig_stats_map';
+  delete from public.multiplayer_games where room_code like 'mig_stats_game_%';
+end
+$$;

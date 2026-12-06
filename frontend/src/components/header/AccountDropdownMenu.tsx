@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  BarChart3,
   Check,
   ChevronDown,
   FlaskConical,
@@ -32,6 +33,8 @@ export interface AccountDropdownMenuProps {
   onSignIn: () => void;
   onSignOut: () => void;
   onOpenAccount?: () => void;
+  /** Opens the public Statistics page; shown to guests too. */
+  onOpenStats?: () => void;
   onOpenProfile?: () => void;
   onOpenDisplaySettings?: () => void;
   onSwitchToSoloSandbox?: () => void;
@@ -52,6 +55,7 @@ export function AccountDropdownMenu({
   onSignIn,
   onSignOut,
   onOpenAccount,
+  onOpenStats,
   onOpenProfile,
   onOpenDisplaySettings,
   onSwitchToSoloSandbox,
@@ -89,11 +93,13 @@ export function AccountDropdownMenu({
         ? 'Profile'
         : viewMode === 'settings'
           ? 'Settings'
-          : viewMode === 'studio'
-            ? 'Map Studio'
-            : isInSoloDraft
-              ? 'Solo Sandbox'
-              : (activeGameSummary?.name ?? 'Current Match');
+          : viewMode === 'stats'
+            ? 'Statistics'
+            : viewMode === 'studio'
+              ? 'Map Studio'
+              : isInSoloDraft
+                ? 'Solo Sandbox'
+                : (activeGameSummary?.name ?? 'Current Match');
 
   const triggerTitle = authUser ? authUser.displayName : 'Guest Mode';
   const trimmedFullName = authUser?.fullName?.trim() || '';
@@ -211,6 +217,21 @@ export function AccountDropdownMenu({
                 >
                   <UserCog size={15} className={popoverStyles.menuItemIcon} />
                   <span>Account Settings</span>
+                </button>
+              )}
+
+              {onOpenStats && (
+                <button
+                  type="button"
+                  data-testid="account-menu-stats"
+                  className={popoverStyles.menuItem}
+                  onClick={() => {
+                    closeMenu();
+                    onOpenStats();
+                  }}
+                >
+                  <BarChart3 size={15} className={popoverStyles.menuItemIcon} />
+                  <span>Statistics</span>
                 </button>
               )}
 

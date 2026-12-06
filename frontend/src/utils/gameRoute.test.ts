@@ -74,6 +74,12 @@ describe('parseGameRoute', () => {
     expect(parseGameRoute(at('/settings/'))).toEqual({ kind: 'settings' });
     expect(parseGameRoute(at('/settings/extra'))).toEqual({ kind: 'lobby' });
   });
+
+  it('reads /stats route', () => {
+    expect(parseGameRoute(at('/stats'))).toEqual({ kind: 'stats' });
+    expect(parseGameRoute(at('/stats/'))).toEqual({ kind: 'stats' });
+    expect(parseGameRoute(at('/stats/europe_1901'))).toEqual({ kind: 'lobby' });
+  });
 });
 
 describe('urlFor', () => {
@@ -86,6 +92,7 @@ describe('urlFor', () => {
       '/users/Von%20Moltke',
     );
     expect(urlFor('settings', 'mp_1', lobby)).toBe('/settings');
+    expect(urlFor('stats', 'mp_1', lobby)).toBe('/stats');
     expect(profilePath(null)).toBe('/profile');
     expect(profilePath('Talleyrand')).toBe('/users/Talleyrand');
   });

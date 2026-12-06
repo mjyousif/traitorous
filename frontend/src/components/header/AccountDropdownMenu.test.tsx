@@ -179,6 +179,25 @@ describe('AccountDropdownMenu: profile header and structure', () => {
     expect(props.onSignOut).not.toHaveBeenCalled();
   });
 
+  it('opens Statistics right under Account Settings, for guests too', async () => {
+    const onOpenStats = vi.fn();
+    renderMenu({ onOpenStats });
+    await userEvent.click(screen.getByTestId('account-menu-trigger'));
+    const settings = screen.getByTestId('account-menu-account-settings');
+    const stats = screen.getByTestId('account-menu-stats');
+    expect(stats).toHaveTextContent('Statistics');
+    expect(settings.nextElementSibling).toBe(stats);
+    await userEvent.click(stats);
+    expect(onOpenStats).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('account-menu-panel')).not.toBeInTheDocument();
+
+    const guestStats = vi.fn();
+    renderMenu({ authUser: null, onOpenStats: guestStats });
+    await userEvent.click(screen.getAllByTestId('account-menu-trigger')[1]);
+    await userEvent.click(screen.getByTestId('account-menu-stats'));
+    expect(guestStats).toHaveBeenCalledTimes(1);
+  });
+
   it('signs out from the bottom button and closes the menu', async () => {
     const { props } = renderMenu();
     await userEvent.click(screen.getByTestId('account-menu-trigger'));

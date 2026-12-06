@@ -12,6 +12,7 @@ The Diplomacy 1901 Tactical Engine maintains synchronized data contracts between
 - [Administrator Schemas](#administrator-schemas)
 - [Real-Time WebSocket Synchronization Schemas](#real-time-websocket-synchronization-schemas)
 - [Campaign Statistics & War Ledger Schemas (`backend/domain/stats.py`)](#campaign-statistics--war-ledger-schemas-backenddomainstatspy)
+- [Global Statistics Schemas (`backend/domain/global_stats.py`)](#global-statistics-schemas-backenddomainglobal_statspy)
 
 ---
 
@@ -435,3 +436,15 @@ Backend only (no TypeScript mirror): written to `public.game_results` / `public.
 - `PowerRecord`: one power's line `{ power, outcome ("solo" | "survived" | "eliminated" | "surrendered"), seated, final_scs, peak_scs, scs_captured, scs_lost, units_built, units_destroyed, enemies_dislodged, supports_given, supports_received, moves_succeeded, moves_bounced, orders_total, orders_explicit, eliminated_year, opening_orders, fall_orders, move_counts, support_to, attacks_on }`.
 - Neither holds a user id, email or display name, so a record can outlive its game.
 - `StoredLedger` (`backend/storage/game_results.py`): what `/api/history/stats` reads back `{ phase_count, winner, record_version, ledger }`; `is_fresh(phase_count, winner)` decides whether it still describes the game.
+
+## Global Statistics Schemas (`backend/domain/global_stats.py`)
+
+The public Statistics page ([Global Statistics](../features/game-stats.md)). Nothing in either holds a game id, room code, user id or name.
+
+- `GlobalSums` (backend only): what `global_game_stats(p_map_id)` returns and `engine.global_stats.sum_records` builds with persistence off. `{ totals: SumTotals, powers: PowerSums[], openings: OpeningSums[], moves: MoveSums[], provinces: ProvinceSums[], supports: PairSums[], attacks: PairSums[] }`, raw sums only, every grouped row with its `games` count. `SumTotals` is `{ games, phases, movement_turns, years, orders }` (`years` sums end year minus start year).
+- `GlobalStatsResponse` (TS: `types/globalStats.ts`): `{ map_id, games, min_games, totals: GlobalTotals | null, countries: CountryResultRow[], common_moves: PowerSeasonMoves[], hot_spots: HotSpots, alliances: Alliances, openings: OpeningRow[] | null, openings_progress: { games_logged, games_needed } }`. `totals` is `null` until `min_games` (3) games are logged, and `openings` until 300.
+- `CountryResultRow`: `{ power, games, win_rate, survival_rate, elimination_rate, surrender_rate, avg_final_scs, avg_peak_scs, avg_scs_captured, avg_game_years, avg_eliminated_year }`. Rates are 0..1; `survival_rate` counts the winner and every survivor.
+- `PowerSeasonMoves`: `{ power, season, moves: { order, count, games }[] }` with `season` the record's season initial (`S`, `F`).
+- `HotSpots`: `{ bounces, captures, dislodgements }`, each `{ province, count, games }[]`.
+- `Alliances`: `{ supports, attacks }`, each `{ from_power, to_power, count, games, per_game }[]`.
+- `OpeningRow`: `{ power, orders, names, games, play_rate, win_rate, avg_final_scs }`; `names` lists every book opening with those orders, empty when off-book.

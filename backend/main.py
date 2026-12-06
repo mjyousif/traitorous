@@ -31,6 +31,7 @@ from api import (
     sandbox,
     search,
     seats,
+    stats,
     studio,
     turns,
     users,
@@ -175,6 +176,7 @@ for http_router in (
     maps,
     press,
     search,
+    stats,
     studio,
     users,
 ):

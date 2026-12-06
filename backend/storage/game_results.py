@@ -18,6 +18,7 @@ from urllib.parse import quote
 import httpx
 from domain.board import PowerId
 from domain.game_record import RECORD_VERSION, GameRecord
+from domain.global_stats import GlobalSums
 from domain.stats import CampaignStatsResponse
 from engine.game_record import MATCH_PREFIX
 from storage import supabase
@@ -284,3 +285,28 @@ async def load_result_index(
         str(r["game_id"]): (int(r["phase_count"]), r.get("winner"), int(r["record_version"]))
         for r in resp.json()
     }
+
+
+def local_records() -> list[GameRecord]:
+    """Every record held in memory while persistence is off, deleted games' included."""
+    return [*RESULTS_BY_GAME.values(), *DETACHED_RESULTS]
+
+
+async def load_global_sums(map_id: str, client: httpx.AsyncClient | None = None) -> GlobalSums:
+    """The raw sums over every stored record on `map_id` (`global_game_stats`). Raises
+    `SupabaseUnavailable` when the database cannot say."""
+    url = f"{get_supabase_url()}/rest/v1/rpc/global_game_stats"
+    start, status_code = time.perf_counter(), 0
+    try:
+        resp = await _execute_http(
+            "post", url, get_headers(), json_payload={"p_map_id": map_id}, client=client
+        )
+        status_code = resp.status_code
+        if resp.status_code != 200:
+            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
+        sums = GlobalSums.model_validate(resp.json() or {})
+        record_supabase_query("global_game_stats", "ok", status_code, _elapsed_ms(start))
+        return sums
+    except Exception as ex:
+        record_supabase_query("global_game_stats", "error", status_code, _elapsed_ms(start))
+        raise SupabaseUnavailable(str(ex)) from ex

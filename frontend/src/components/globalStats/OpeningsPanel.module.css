@@ -1,0 +1,25 @@
+@layer components {
+  .locked {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    border: 1px dashed var(--border-slate);
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
+  .locked svg {
+    color: var(--gold-text);
+    flex-shrink: 0;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .locked {
+    font-size: 0.8rem;
+    align-items: flex-start;
+  }
+}
