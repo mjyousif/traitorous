@@ -261,6 +261,10 @@ This is the only response whose summaries carry `board` (a `BoardPreview`: provi
 ### 2. `GET /api/games/{game_id}`
 Returns details and participant metadata for a specific multiplayer match lobby. Answers `404` if the game was deleted from Supabase, and `503` if it is not in memory and Supabase cannot be read.
 
+- **Headers**: `Authorization: Bearer <token>` *(optional)*, `X-Passcode` *(optional)*.
+- **Private matches**: a caller who is neither seated nor gives the right passcode gets a redacted summary (`name` `"Private campaign"`, no `participants`, `creator_id` or board) that still says `has_passcode`, so a link can ask for it. A wrong passcode counts toward the lockout (`429`).
+- **Account ids**: a participant's `user_id` and the `creator_id` are `""` unless they are the caller's own. This holds for every summary the server sends.
+
 #### Response (`MultiplayerGameSummary`):
 ```json
 {
@@ -602,7 +606,18 @@ Returns `400` if the order names a province or coast that does not exist. A real
 
 An order on a build slot must fit the slot: `404` for a slot the phase does not have (a home centre that is occupied, not owned, or any slot outside Winter), and `422` for a `BUILD` whose `origin` is not the slot's own home centre (`BUILD_FRANCE_BRE` builds only in `BRE`). Otherwise the stored order and its resolution would be filed under different slots. `/api/orders/batch` also answers `422` when two orders name the same `unit_id`, so no order silently replaces another. A refused batch changes nothing.
 
-In multiplayer matches, callers must supply a valid `Authorization: Bearer <token>` matching the participant who claimed the Great Power (or game creator). Attempts by opponents or unauthenticated callers to issue orders for claimed powers return `403 Forbidden` or `401 Unauthorized`. An empty seat is in Civil Disorder, so only the host may order it. A surrendered power is in Civil Disorder too: `/api/order`, `/api/orders/batch`, `/api/orders/clear-all`, `/api/finalize` and `/api/unfinalize` answer `403` for it in a live match (a sandbox is unaffected), until a player claims the seat again. A build slot (`BUILD_<POWER>_<PROVINCE>`) belongs to the power it names, whatever the order's `power` says, and in `/api/orders/batch` every unit must belong to the batch's `power` (otherwise `403`). Like `/api/order`, a batch may carry `turn` (e.g. `"Spring 1901 Movement"`): if the game has moved on it answers `409` and changes nothing. The client sends it when a player takes the orders of a move suggestion from press. Returned `GameState` is sanitized for the commanding power to preserve Fog of War.
+In multiplayer matches, callers must supply a valid `Authorization: Bearer <token>` matching the participant who claimed the Great Power; the creator has no override. Attempts by opponents (the host included) or unauthenticated callers to issue orders for claimed powers return `403 Forbidden` or `401 Unauthorized`. An empty seat is in Civil Disorder, so nobody orders it (`403`). A surrendered power is in Civil Disorder too: `/api/order`, `/api/orders/batch`, `/api/orders/clear-all`, `/api/finalize` and `/api/unfinalize` answer `403` for it in a live match (a sandbox is unaffected), until a player claims the seat again. A build slot (`BUILD_<POWER>_<PROVINCE>`) belongs to the power it names, whatever the order's `power` says, and in `/api/orders/batch` every unit must belong to the batch's `power` (otherwise `403`). Like `/api/order`, a batch may carry `turn` (e.g. `"Spring 1901 Movement"`): if the game has moved on it answers `409` and changes nothing. The client sends it when a player takes the orders of a move suggestion from press. Returned `GameState` is sanitized for the caller's own seat to preserve Fog of War.
+
+The order contract, checked before anything is stored:
+
+| Refusal | Code |
+| :--- | :--- |
+| A field (`unit_id`, `origin`, `target`, coasts, `aux_unit_origin`) longer than 64 characters | `422` |
+| A province or coast that does not exist | `400` |
+| An `order_type` the phase does not take (Movement: `HOLD`, `MOVE`, `SUPPORT`, `CONVOY`; Retreats: `HOLD`, `RETREAT`, `DISBAND`; Adjustments: `HOLD`, `BUILD`, `DISBAND`, `WAIVE`), checked after authorization | `422` |
+| A batch of more than 200 orders | `422` |
+
+A well-formed order that the rules forbid (a move out of reach, an army to sea, a support of itself) is accepted, reported in `issues`, and resolved as a hold, as the rulebook says.
 
 ---
 
@@ -778,7 +793,7 @@ Computes and returns the Campaign Statistics & War Ledger (`CampaignStatsRespons
 Seed the game state for a specific test scenario (`standard_1901`, `tactical_blunders_demo`, `spring_retreats_demo`, `winter_adjustments_demo`). Designed for LLM-driven E2E tests and local developer verification without requiring admin credentials or full manual playthroughs.
 
 - **Seeded boards**: a `game_id` other than `proto_1901` that has no summary gets a throwaway draft sandbox summary (not persisted), so it is a sandbox and not a summary-less game that nobody may use.
-- **Security Gate**: Its own gate, separate from unsigned dev auth: only active when `ENVIRONMENT` is `development` or `test`, `ALLOW_INSECURE_DEV_AUTH=true` (not on Cloud Run), or `ENABLE_TEST_SEED_ENDPOINT=1`. Returns `403 Forbidden` in production or if called against a multiplayer match.
+- **Security Gate**: Its own gate, separate from unsigned dev auth: only active when `ENVIRONMENT` is `development` or `test`, or `ENABLE_TEST_SEED_ENDPOINT=1`, and never on Cloud Run or under `ENVIRONMENT=production` (`runtime_mode`), whatever else is set. Returns `403 Forbidden` there or if called against a multiplayer match. The body's `game_id` gets the saved-sandbox ownership check itself (`saved_sandbox_guard` reads only the path and query).
 
 **Request Schema (`SeedScenarioRequest`)**:
 ```json
