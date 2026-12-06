@@ -377,6 +377,9 @@ class SupabaseMapStore:
             "sc_count": sc_count,
             "art_manifest": manifest.layers.art.model_dump(by_alias=True, exclude_none=True),
             "has_openings": has_openings,
+            # The map's looks: production draws them from here, so the row must carry them.
+            "skins": [skin.model_dump(by_alias=True, exclude_none=True) for skin in manifest.skins],
+            "default_skin": manifest.default_skin,
             "nodes": nodes.model_dump(by_alias=True),
             "geometry": geometry.model_dump(by_alias=True, exclude_none=True),
             "style": style.model_dump(by_alias=True, exclude_none=True),

@@ -96,7 +96,7 @@ export const SupplyCenterTimelineChart: React.FC<
           width={plotWidth}
           height={plotHeight}
           rx={4}
-          fill="rgba(255, 255, 255, 0.03)"
+          fill="var(--chart-plot-bg)"
         />
 
         {gridValues.map((val) => {
@@ -110,9 +110,7 @@ export const SupplyCenterTimelineChart: React.FC<
                 x2={SVG_WIDTH - PAD_RIGHT}
                 y2={y}
                 stroke={
-                  isVictoryLine
-                    ? 'rgba(212, 175, 55, 0.55)'
-                    : 'rgba(148, 163, 184, 0.18)'
+                  isVictoryLine ? 'var(--chart-goal-line)' : 'var(--chart-grid)'
                 }
                 strokeDasharray={isVictoryLine ? '4 4' : undefined}
                 strokeWidth={1}
@@ -122,7 +120,11 @@ export const SupplyCenterTimelineChart: React.FC<
                 y={y + 3}
                 textAnchor="end"
                 fontSize={10}
-                fill={isVictoryLine ? '#fde68a' : '#94a3b8'}
+                fill={
+                  isVictoryLine
+                    ? 'var(--chart-goal-label)'
+                    : 'var(--chart-label)'
+                }
                 fontFamily="var(--font-mono)"
               >
                 {val}
@@ -142,7 +144,7 @@ export const SupplyCenterTimelineChart: React.FC<
               y={SVG_HEIGHT - 8}
               textAnchor="middle"
               fontSize={10}
-              fill="#94a3b8"
+              fill="var(--chart-label)"
             >
               {shortLabel(pt)}
             </text>
