@@ -28,6 +28,7 @@ export function applySkinArt(
   return {
     defs: skin.art.defs ?? base.defs,
     background: skin.art.background ?? base.background,
+    overlay: skin.art.overlay ?? base.overlay,
     foreground: skin.art.foreground ?? base.foreground,
   };
 }

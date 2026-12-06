@@ -1,5 +1,6 @@
 import type { Unit } from '../../../../types/diplomacy';
 import { computeArrow } from '../../utils/curveGeometry';
+import { useArrowStyle } from './arrowStyle';
 import type { OrderLayerContext } from './orderLayerContext';
 import { PieceRingAt } from './PieceRingAt';
 
@@ -42,6 +43,7 @@ export function SupportVector({
     sandboxMode,
     simulationResult,
   } = ctx;
+  const look = useArrowStyle();
   const isFocused = unit.id === selectedUnitId || unit.id === hoveredUnitId;
   const hasHistoryFocus = Boolean(
     historyView && (hoveredUnitId || selectedUnitId),
@@ -51,7 +53,7 @@ export function SupportVector({
   const isSupportHold = auxOrigin === target;
   const matchingMoveMid =
     !isSupportHold && hasVisibleMove ? moveMidpointsByOrigin[auxOrigin] : null;
-  const projectedWidth = isFocused && historyView ? 5 : 3.5;
+  const projectedWidth = (isFocused && historyView ? 5 : 3.5) * look.widthScale;
   const projectedHalo = isFocused && historyView ? '#fde047' : '#fef3c7';
   const projectedHaloExtra = isFocused && historyView ? 4 : 3;
   const projectedMove =
@@ -66,6 +68,9 @@ export function SupportVector({
           arrowScale,
         )
       : null;
+  const projectedPath = projectedMove
+    ? look.wobble(projectedMove.path, `${unit.id}:projected`)
+    : '';
   const targetPoint = isSupportHold
     ? getProvincePoint(target)
     : (matchingMoveMid ?? projectedMove?.mid ?? getProvincePoint(target));
@@ -84,10 +89,18 @@ export function SupportVector({
         ? '#f59e0b'
         : '#0d9488';
 
+  const supportPath = look.wobble(
+    `M ${supporterPt.x},${supporterPt.y} L ${targetPoint.x},${targetPoint.y}`,
+    unit.id,
+  );
+  const supportDash = look.supportDasharray ?? '8 5';
+  // A look may drop the pale halo; the yellow one that marks a focused past-turn order stays.
+  const showHalo = look.halo || (isFocused && historyView);
+
   return (
     <g
       pointerEvents="none"
-      opacity={isDimmed ? 0.22 : 1}
+      opacity={(isDimmed ? 0.22 : 1) * look.opacity}
       data-testid="order-arrow"
       data-order-unit={unit.id}
       data-order-type="SUPPORT"
@@ -95,29 +108,35 @@ export function SupportVector({
     >
       {projectedMove && drawProjectedMove && (
         <g data-testid="projected-support-move">
+          {showHalo && (
+            <>
+              <path
+                d={projectedPath}
+                fill="none"
+                stroke={projectedHalo}
+                strokeWidth={projectedWidth + projectedHaloExtra}
+                strokeOpacity="0.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <polygon
+                points={projectedMove.head}
+                fill={projectedHalo}
+                stroke={projectedHalo}
+                strokeWidth={projectedHaloExtra}
+                opacity="0.9"
+                strokeLinejoin="round"
+              />
+            </>
+          )}
           <path
-            d={projectedMove.path}
-            fill="none"
-            stroke={projectedHalo}
-            strokeWidth={projectedWidth + projectedHaloExtra}
-            strokeOpacity="0.9"
-            strokeLinecap="round"
-          />
-          <polygon
-            points={projectedMove.head}
-            fill={projectedHalo}
-            stroke={projectedHalo}
-            strokeWidth={projectedHaloExtra}
-            opacity="0.9"
-            strokeLinejoin="round"
-          />
-          <path
-            d={projectedMove.path}
+            d={projectedPath}
             fill="none"
             stroke={strokeColor}
             strokeWidth={projectedWidth}
-            strokeDasharray="6 5"
+            strokeDasharray={look.supportDasharray ?? '6 5'}
             strokeLinecap="round"
+            strokeLinejoin="round"
           />
           <polygon
             points={projectedMove.head}
@@ -126,24 +145,25 @@ export function SupportVector({
           />
         </g>
       )}
-      <line
-        x1={supporterPt.x}
-        y1={supporterPt.y}
-        x2={targetPoint.x}
-        y2={targetPoint.y}
-        stroke={isFocused && historyView ? '#fde047' : '#ffffff'}
-        strokeWidth={isFocused && historyView ? '9' : '6'}
-        strokeOpacity={isFocused && historyView ? '0.9' : '0.7'}
-        strokeDasharray="8 5"
-      />
-      <line
-        x1={supporterPt.x}
-        y1={supporterPt.y}
-        x2={targetPoint.x}
-        y2={targetPoint.y}
+      {showHalo && (
+        <path
+          d={supportPath}
+          fill="none"
+          stroke={isFocused && historyView ? '#fde047' : '#ffffff'}
+          strokeWidth={(isFocused && historyView ? 9 : 6) * look.widthScale}
+          strokeOpacity={isFocused && historyView ? '0.9' : '0.7'}
+          strokeDasharray={supportDash}
+          strokeLinejoin="round"
+        />
+      )}
+      <path
+        d={supportPath}
+        fill="none"
         stroke={strokeColor}
-        strokeWidth={isFocused && historyView ? '5' : '3.6'}
-        strokeDasharray="8 5"
+        strokeWidth={(isFocused && historyView ? 5 : 3.6) * look.widthScale}
+        strokeDasharray={supportDash}
+        strokeLinejoin="round"
+        data-testid="support-line"
       />
       {projectedMove && drawProjectedMove ? (
         <g transform={`translate(${targetPoint.x}, ${targetPoint.y})`}>

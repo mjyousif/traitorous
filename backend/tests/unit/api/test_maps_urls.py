@@ -24,6 +24,7 @@ def test_look_art_is_served_from_the_maps_art_route():
                     "art": {
                         "background": {"kind": "svg", "asset": "art/skins/survey/background.svg"},
                         "foreground": {"kind": "image", "asset": "https://cdn.example/fg.webp"},
+                        "overlay": {"kind": "image", "asset": "art/skins/survey/grain.webp"},
                     },
                 },
             ],
@@ -32,8 +33,9 @@ def test_look_art_is_served_from_the_maps_art_route():
     )
     resolved = _resolve_manifest_urls(manifest).model_dump(by_alias=True)
     classic, survey = resolved["skins"]
-    assert classic["art"] == {"defs": None, "background": None, "foreground": None}
+    assert classic["art"] == {"defs": None, "background": None, "overlay": None, "foreground": None}
     assert survey["art"]["background"]["asset"] == "/api/maps/mini/art/skins/survey/background.svg"
     assert survey["art"]["foreground"]["asset"] == "https://cdn.example/fg.webp"
+    assert survey["art"]["overlay"]["asset"] == "/api/maps/mini/art/skins/survey/grain.webp"
     assert resolved["defaultSkin"] == "survey"
     assert resolved["layers"]["art"]["background"]["asset"] == "/api/maps/mini/art/background.svg"

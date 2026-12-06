@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power } from '../../../types/diplomacy';
 import type { ProvinceGeometry } from '../../../types/mapPack';
+import { powerHatchId } from './PowerHatchPatternDefs';
 import styles from './ProvincePolygon.module.css';
 
 /** Thicker than the 3.5 of other reachable provinces, so an outline-only convoy still reads. */
@@ -106,6 +107,14 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
         fillOpacity = 0.32;
       }
     }
+    // Hatching sits over the owner's plain tint only, never over a highlight or a past-turn stripe.
+    const hatchId =
+      !isSea &&
+      owner &&
+      powerStyles[owner]?.pattern &&
+      fill === powerMeta[owner]?.fillColor
+        ? powerHatchId(owner)
+        : null;
 
     const allowedCoasts = allowedCoastsStr ? allowedCoastsStr.split(',') : [];
     const hasInteractiveStroke = isHighlighted || isReachable || hasWarning;
@@ -193,6 +202,15 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
             if (e.pointerType !== 'touch') onHoverProvince(null);
           }}
         />
+        {hatchId && (
+          <path
+            d={geom.path}
+            fill={`url(#${hatchId})`}
+            stroke="none"
+            pointerEvents="none"
+            data-testid="province-hatch"
+          />
+        )}
         {geom.hitPath && (
           <path
             d={geom.hitPath}

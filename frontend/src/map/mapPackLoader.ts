@@ -136,20 +136,27 @@ export async function fetchMapPack(
     const skin = resolveSkin(manifest, skinId);
     const art = applySkinArt(manifest.layers.art, skin);
 
-    const [nodes, geometry, baseStyle, openings, defsArt, bgArt, fgArt] =
-      await Promise.all([
-        fetchJson<NodeLayer>(resolveResourceUrl(manifest.layers.nodes)),
-        fetchJson<GeometryLayer>(resolveResourceUrl(manifest.layers.geometry)),
-        fetchJson<StyleLayer>(resolveResourceUrl(manifest.layers.style)),
-        manifest.layers.openings
-          ? fetchJson<OpeningsLayer>(
-              resolveResourceUrl(manifest.layers.openings),
-            )
-          : Promise.resolve<OpeningsLayer>({ openings: [] }),
-        loadArtAsset(mapId, art.defs),
-        loadArtAsset(mapId, art.background),
-        loadArtAsset(mapId, art.foreground),
-      ]);
+    const [
+      nodes,
+      geometry,
+      baseStyle,
+      openings,
+      defsArt,
+      bgArt,
+      overlayArt,
+      fgArt,
+    ] = await Promise.all([
+      fetchJson<NodeLayer>(resolveResourceUrl(manifest.layers.nodes)),
+      fetchJson<GeometryLayer>(resolveResourceUrl(manifest.layers.geometry)),
+      fetchJson<StyleLayer>(resolveResourceUrl(manifest.layers.style)),
+      manifest.layers.openings
+        ? fetchJson<OpeningsLayer>(resolveResourceUrl(manifest.layers.openings))
+        : Promise.resolve<OpeningsLayer>({ openings: [] }),
+      loadArtAsset(mapId, art.defs),
+      loadArtAsset(mapId, art.background),
+      loadArtAsset(mapId, art.overlay),
+      loadArtAsset(mapId, art.foreground),
+    ]);
     const style = applySkinStyle(baseStyle, skin);
 
     const flagEntries = await Promise.all(
@@ -171,7 +178,12 @@ export async function fetchMapPack(
         nodes,
         geometry,
         style,
-        art: { defs: defsArt, background: bgArt, foreground: fgArt },
+        art: {
+          defs: defsArt,
+          background: bgArt,
+          overlay: overlayArt,
+          foreground: fgArt,
+        },
         flags,
         openings,
       }),

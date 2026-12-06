@@ -5,6 +5,7 @@ import {
   computeArrow,
   resolveMoveTargetPoint,
 } from '../../utils/curveGeometry';
+import { useArrowStyle } from './arrowStyle';
 import type { OrderLayerContext } from './orderLayerContext';
 
 /**
@@ -40,6 +41,7 @@ export function MoveArrow({
     unitMark,
     provinces,
   } = ctx;
+  const look = useArrowStyle();
   const p1 = getUnitPoint(unit);
   const p2 = resolveMoveTargetPoint(
     unit.province,
@@ -62,7 +64,7 @@ export function MoveArrow({
   const simRes = simActive ? simulationResult?.resolutions[unit.id] : null;
 
   let strokeColor =
-    order.order_type === 'RETREAT' ? '#ea580c' : getPowerMeta(unit.power).color;
+    order.order_type === 'RETREAT' ? '#ea580c' : look.colorFor(unit.power);
   let dashArray: string | undefined =
     order.order_type === 'RETREAT'
       ? '8 4'
@@ -85,16 +87,15 @@ export function MoveArrow({
   }
 
   const strokeWidth =
-    4.5 +
-    supCount * 1.8 +
-    (isSelectedOrHovered ? (historyView ? 2.2 : 1.2) : 0);
-  const { path, head, mid } = computeArrow(
-    p1,
-    p2,
-    strokeWidth,
-    0.14,
-    arrowScale,
-  );
+    (4.5 +
+      supCount * 1.8 +
+      (isSelectedOrHovered ? (historyView ? 2.2 : 1.2) : 0)) *
+    look.widthScale;
+  const arrow = computeArrow(p1, p2, strokeWidth, 0.14, arrowScale);
+  const { head, mid } = arrow;
+  const path = look.wobble(arrow.path, unit.id);
+  // A look may drop the pale halo; the yellow one that marks a focused past-turn order stays.
+  const showHalo = look.halo || (isSelectedOrHovered && historyView);
   const haloColor = isSelectedOrHovered && historyView ? '#fde047' : '#fef3c7';
   const haloExtra = isSelectedOrHovered && historyView ? 6.5 : 3.5;
   const haloOpacity = isSelectedOrHovered && historyView ? '0.95' : '0.9';
@@ -104,28 +105,32 @@ export function MoveArrow({
   return (
     <g
       pointerEvents="none"
-      opacity={isDimmed ? 0.22 : 1}
+      opacity={(isDimmed ? 0.22 : 1) * look.opacity}
       data-testid="order-arrow"
       data-order-unit={unit.id}
       data-order-type={order.order_type}
       data-order-target={target || ''}
     >
-      <path
-        d={path}
-        fill="none"
-        stroke={haloColor}
-        strokeWidth={strokeWidth + haloExtra}
-        strokeOpacity={haloOpacity}
-        strokeLinecap="round"
-      />
-      <polygon
-        points={head}
-        fill={haloColor}
-        stroke={haloColor}
-        strokeWidth={haloExtra}
-        opacity={haloOpacity}
-        strokeLinejoin="round"
-      />
+      {showHalo && (
+        <>
+          <path
+            d={path}
+            fill="none"
+            stroke={haloColor}
+            strokeWidth={strokeWidth + haloExtra}
+            strokeOpacity={haloOpacity}
+            strokeLinecap="round"
+          />
+          <polygon
+            points={head}
+            fill={haloColor}
+            stroke={haloColor}
+            strokeWidth={haloExtra}
+            opacity={haloOpacity}
+            strokeLinejoin="round"
+          />
+        </>
+      )}
       <path
         d={path}
         fill="none"
@@ -133,6 +138,7 @@ export function MoveArrow({
         strokeWidth={strokeWidth}
         strokeDasharray={dashArray}
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
       <polygon points={head} fill={strokeColor} data-testid="order-arrowhead" />
 

@@ -321,10 +321,9 @@ describe('OrderArrowsLayer', () => {
       '7 5',
     );
     expect(shown.arrow(A_BUR).querySelector('text')).toHaveTextContent(/^CUT$/);
-    expect(shown.arrow(A_BUR).querySelectorAll('line')[1]).toHaveAttribute(
-      'stroke',
-      '#e11d48',
-    );
+    expect(
+      shown.arrow(A_BUR).querySelector('[data-testid="support-line"]'),
+    ).toHaveAttribute('stroke', '#e11d48');
   });
 
   it('rings the fleet on a convoy and runs the chain army → fleet → shore', () => {

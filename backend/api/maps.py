@@ -26,10 +26,9 @@ def _art_url(map_id: str, ref: ArtLayerRef | None) -> ArtLayerRef | None:
 
 
 def _resolve_art_layers(map_id: str, art: MapArtLayers) -> MapArtLayers:
+    # Every slot (defs, background, overlay, foreground), so a new slot is never served raw.
     return MapArtLayers(
-        defs=_art_url(map_id, art.defs),
-        background=_art_url(map_id, art.background),
-        foreground=_art_url(map_id, art.foreground),
+        **{slot: _art_url(map_id, getattr(art, slot)) for slot in MapArtLayers.model_fields}
     )
 
 
