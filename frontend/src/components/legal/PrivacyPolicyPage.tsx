@@ -1,9 +1,6 @@
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import type React from 'react';
-import { cx } from '../../utils/cx';
-import { Button } from '../ui/Button';
-import scrollbarStyles from '../ui/Scrollbars.module.css';
-import styles from './PrivacyPolicyPage.module.css';
+import { LegalPage } from './LegalPage';
 
 /** When the policy text last changed. Update it with every change to what the page says. */
 export const PRIVACY_POLICY_UPDATED = '6 December 2026';
@@ -30,34 +27,13 @@ export interface PrivacyPolicyPageProps {
 export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
   onBackToLobby,
 }) => (
-  <main
-    className={cx(styles.page, scrollbarStyles.thin)}
-    data-testid="privacy-policy-page"
+  <LegalPage
+    title="Privacy Policy"
+    updated={PRIVACY_POLICY_UPDATED}
+    icon={<ShieldCheck size={26} />}
+    testIdPrefix="privacy"
+    onBackToLobby={onBackToLobby}
   >
-    <div className={styles.inner}>
-      <div className={styles.topNavRow}>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onBackToLobby}
-          data-testid="privacy-back-lobby-btn"
-        >
-          <ArrowLeft size={14} />
-          <span>Back to Lobby</span>
-        </Button>
-      </div>
-
-      <header className={styles.headerCard}>
-        <ShieldCheck size={26} className={styles.goldAccent} aria-hidden />
-        <div className={styles.headerText}>
-          <h1 className={styles.title}>Privacy Policy</h1>
-          <p className={styles.subtitle}>
-            Last updated {PRIVACY_POLICY_UPDATED}
-          </p>
-        </div>
-      </header>
-
-      <article className={styles.body}>
         <h2>The short version</h2>
         <p>
           Traitorous keeps only what it needs to run your games. We show no ads,
@@ -195,7 +171,5 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
         <p>
           Questions about your privacy go to <ContactLink />.
         </p>
-      </article>
-    </div>
-  </main>
+  </LegalPage>
 );

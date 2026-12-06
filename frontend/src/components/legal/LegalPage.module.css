@@ -84,7 +84,8 @@
     margin: 0 0 10px;
   }
 
-  .body ul {
+  .body ul,
+  .body ol {
     margin: 0 0 10px;
     padding-left: 20px;
   }

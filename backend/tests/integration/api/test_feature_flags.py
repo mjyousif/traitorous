@@ -1,11 +1,34 @@
 """Integration tests for runtime feature flags (`GET /api/features` & `/api/studio/maps/*` gate)."""
 
+import json
+from pathlib import Path
+
+import features
 import pytest
 from fastapi.testclient import TestClient
 from main import app
 from tests.integration.security.helpers import alice_headers
 
 client = TestClient(app)
+
+
+_AGENT = {
+    "name": "Traitorous Copyright Agent",
+    "address": "PO Box 1, Springfield, IL 62701, USA",
+    "phone": "+1 555 0100",
+    "email": "copyright@example.com",
+    "designation": "DMCA-1234567",
+}
+
+
+@pytest.fixture(autouse=True)
+def agent_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    """Point the DMCA agent at a temp file, unregistered (all null) to start with."""
+    path = tmp_path / "copyright_agent.json"
+    path.write_text(json.dumps({key: None for key in _AGENT}), encoding="utf-8")
+    monkeypatch.setattr(features, "COPYRIGHT_AGENT_PATH", path)
+    return path
+
 
 _STUDIO_ENDPOINTS = [
     ("GET", "/api/studio/maps", None),
@@ -25,7 +48,7 @@ def test_features_defaults_to_disabled_and_is_uncached(monkeypatch: pytest.Monke
     monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
     res = client.get("/api/features")
     assert res.status_code == 200
-    assert res.json() == {"map_studio": False}
+    assert res.json() == {"map_studio": False, "copyright_agent": None}
     assert res.headers.get("cache-control") == "no-store"
 
 
@@ -45,7 +68,7 @@ def test_studio_endpoints_return_404_when_disabled(
 
     feat_res = client.get("/api/features")
     assert feat_res.status_code == 200
-    assert feat_res.json() == {"map_studio": False}
+    assert feat_res.json() == {"map_studio": False, "copyright_agent": None}
 
     req_kwargs: dict = {"headers": alice_headers()}
     if body is not None:
@@ -62,7 +85,7 @@ def test_studio_flag_truthy_values_enable_feature_and_routes(
 
     feat_res = client.get("/api/features")
     assert feat_res.status_code == 200
-    assert feat_res.json() == {"map_studio": True}
+    assert feat_res.json() == {"map_studio": True, "copyright_agent": None}
 
     studio_res = client.get("/api/studio/maps", headers=alice_headers())
     assert studio_res.status_code == 200
@@ -75,3 +98,64 @@ def test_public_maps_remain_available_when_studio_disabled(monkeypatch: pytest.M
     assert res.status_code == 200
     map_ids = {m["id"] for m in res.json()}
     assert {"europe_1901", "ancient_greece"}.issubset(map_ids)
+
+
+def _hosted(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("K_SERVICE", "traitorous")
+    monkeypatch.setenv("ENABLE_MAP_STUDIO", "true")
+
+
+def test_repo_agent_file_is_valid_json_with_every_field():
+    raw = json.loads(Path(features.__file__).with_name("copyright_agent.json").read_text("utf-8"))
+    assert set(_AGENT) <= set(raw)
+
+
+def test_hosted_studio_stays_off_without_a_dmca_agent(monkeypatch: pytest.MonkeyPatch):
+    _hosted(monkeypatch)
+    assert client.get("/api/features").json() == {"map_studio": False, "copyright_agent": None}
+    assert client.get("/api/studio/maps", headers=alice_headers()).status_code == 404
+
+
+def test_hosted_studio_stays_off_when_the_agent_file_is_missing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    _hosted(monkeypatch)
+    monkeypatch.setattr(features, "COPYRIGHT_AGENT_PATH", tmp_path / "missing.json")
+    assert client.get("/api/features").json()["map_studio"] is False
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"address": None},
+        {"phone": "   "},
+        {"email": "not-an-email"},
+        {"designation": "1234567"},
+        {"designation": "DMCA-12"},
+        {"name": 7},
+    ],
+)
+def test_hosted_studio_stays_off_with_an_incomplete_dmca_agent(
+    monkeypatch: pytest.MonkeyPatch, agent_file: Path, override: dict
+):
+    _hosted(monkeypatch)
+    agent_file.write_text(json.dumps({**_AGENT, **override}), encoding="utf-8")
+    assert client.get("/api/features").json() == {"map_studio": False, "copyright_agent": None}
+    assert client.get("/api/studio/maps", headers=alice_headers()).status_code == 404
+
+
+def test_hosted_studio_opens_once_the_dmca_agent_is_registered(
+    monkeypatch: pytest.MonkeyPatch, agent_file: Path
+):
+    _hosted(monkeypatch)
+    agent_file.write_text(
+        json.dumps({**_AGENT, "email": " copyright@example.com "}), encoding="utf-8"
+    )
+    assert client.get("/api/features").json() == {"map_studio": True, "copyright_agent": _AGENT}
+    assert client.get("/api/studio/maps", headers=alice_headers()).status_code == 200
+
+
+def test_dmca_agent_alone_does_not_enable_studio(monkeypatch: pytest.MonkeyPatch, agent_file: Path):
+    monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
+    agent_file.write_text(json.dumps(_AGENT), encoding="utf-8")
+    assert client.get("/api/features").json() == {"map_studio": False, "copyright_agent": _AGENT}
