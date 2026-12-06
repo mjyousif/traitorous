@@ -1,7 +1,10 @@
 import type React from 'react';
 import { getPowerMeta } from '../../../map/mapPackStore';
 import type { Order, Power, ProvinceInfo } from '../../../types/diplomacy';
-import type { PieceStyle, UnitMark } from '../../../utils/displayPrefs';
+import type {
+  BoardPieceStyle,
+  BoardUnitMark,
+} from '../../../utils/themePieces';
 import {
   MapPiece,
   type PieceFrame,
@@ -19,8 +22,8 @@ interface BuildTokensLayerProps {
   provinces: Record<string, ProvinceInfo>;
   selectedUnitId: string | null;
   hoveredUnitId: string | null;
-  pieceStyle: PieceStyle;
-  unitMark: UnitMark;
+  pieceStyle: BoardPieceStyle;
+  unitMark: BoardUnitMark;
   getProvincePoint: PieceGeometry['getProvincePoint'];
   describePiece: PieceGeometry['describePiece'];
   touchHitRadius: (pieceId: string, frame: PieceFrame) => number;

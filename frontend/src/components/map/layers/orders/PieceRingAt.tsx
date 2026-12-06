@@ -21,6 +21,7 @@ export function PieceRingAt({
   stroke,
   strokeWidth,
   strokeDasharray,
+  strokeLinecap,
 }: {
   ctx: OrderLayerContext;
   point: Point;
@@ -32,6 +33,7 @@ export function PieceRingAt({
   stroke: string;
   strokeWidth: string;
   strokeDasharray?: string;
+  strokeLinecap?: 'butt' | 'round' | 'square';
 }) {
   // The same frame the units layer draws the piece with, so a plate's ring is as wide as it.
   const { frame } = ctx.describePiece(
@@ -52,6 +54,7 @@ export function PieceRingAt({
         stroke={stroke}
         strokeWidth={strokeWidth}
         strokeDasharray={strokeDasharray}
+        strokeLinecap={strokeLinecap}
       />
     </g>
   );

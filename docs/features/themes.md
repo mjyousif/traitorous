@@ -15,6 +15,7 @@ Each player picks how the app around the map looks: **Default** (today's dark sl
 
 - The choice is **Theme**, at the top of the Board Appearance tab of Display Settings, with sample buttons drawn in each theme. It works the same on desktop and on a phone.
 - The theme also picks how the map is drawn: the 1901 theme draws Europe in its Lamplit look, and Default and Frutiger Aero draw it in Classic (see [Map Looks](map-looks.md)).
+- 1901 and Frutiger Aero also bring their own pieces: 1901 painted wooden Kriegsspiel blocks with a field gun or a dreadnought, Frutiger Aero clear soap bubbles with a palm tree or a dolphin inside. Their rings, badges, banners and arrows change to match (ink and brass, glass and glow). With those themes Display Settings shows the theme's pieces in place of the Piece style and Army and fleet marks choices, which apply only in the Default theme (see [Theme Pieces & Markers](../frontend/map-renderer.md#theme-pieces--markers)).
 - It is saved like every other display preference: on the device at once, then to the account (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
 - A theme restyles the top bar, the sidebars and order panel, the map's zoom bar and floating controls, buttons, tabs, cards, fields, badges, dialogs, press and the toast. The map itself keeps the map pack's colours.
 - **1901** goes furthest: brass-plate, leather and sealing-wax buttons, letterpress order tabs, rubber-stamp status badges, dialogs as cream letters in sepia ink, and press messages and the toast as typewritten telegrams.
@@ -42,6 +43,7 @@ flowchart LR
 
 - The Default theme looks the same as before themes existed. Every token's Default value is the exact value the app used, and changes are checked by comparing computed styles against `main`.
 - A theme never enters `GameState` or reaches the backend; it is a display preference like piece style.
+- A theme with pieces of its own always wins over the player's piece style and marks. The saved choices are kept, untouched, for when the player goes back to Default; only `boardPieces` (`utils/themePieces.ts`) decides what the board draws.
 - No component stylesheet holds a colour literal (`styles/themeLiterals.test.ts`), so nothing stays the same colour in every theme.
 - Every theme package declares its tokens on surfaces too (`styles/themeSurfaces.test.ts`), or Default's would win inside every dialog.
 

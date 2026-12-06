@@ -12,13 +12,10 @@ import type {
   ValidationIssue,
 } from '../types/diplomacy';
 import type { StagedChangeEntry } from '../utils/adminHelpers';
-import type {
-  CameraPosition,
-  PieceStyle,
-  UnitMark,
-} from '../utils/displayPrefs';
+import type { CameraPosition } from '../utils/displayPrefs';
 import type { HistoryActionType } from '../utils/historyHelpers';
 import { getActiveOrderButton } from '../utils/orderHelpers';
+import type { BoardPieceStyle, BoardUnitMark } from '../utils/themePieces';
 import styles from './GameMap.module.css';
 import { PieceLiftFilter } from './MapPiece';
 import { useGameMap } from './map/hooks/useGameMap';
@@ -108,8 +105,8 @@ export interface GameMapProps {
   onAdjudicateTurn: () => void;
   onZoomChange?: (zoomPercent: number) => void;
   /** This player's own display choice. It changes nothing for anyone else. */
-  pieceStyle: PieceStyle;
-  unitMark: UnitMark;
+  pieceStyle: BoardPieceStyle;
+  unitMark: BoardUnitMark;
   /** Where desktop map zoom controls sit, and sidebar states for rail merging. */
   cameraPosition?: CameraPosition;
   leftSidebarCollapsed?: boolean;

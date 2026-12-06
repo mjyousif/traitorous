@@ -1,7 +1,9 @@
 import type { Unit } from '../../../../types/diplomacy';
+import { getPieceStyleSpec } from '../../../MapPiece';
 import { useArrowStyle } from './arrowStyle';
 import type { OrderLayerContext } from './orderLayerContext';
 import { PieceRingAt } from './PieceRingAt';
+import { themedRingPaint } from './themedArrows';
 
 /** A fleet's convoy: a dashed line from the army through the fleet to the shore, and a ring on the fleet. */
 export function ConvoyChain({
@@ -24,7 +26,11 @@ export function ConvoyChain({
     selectedUnitId,
     hoveredUnitId,
     historyView = false,
+    pieceStyle,
   } = ctx;
+  // The 1901 theme rings a convoying block in dotted ivory, Aero a bubble in white beads.
+  const markers = getPieceStyleSpec(pieceStyle).markers;
+  const ringPaint = themedRingPaint(markers);
   const fleetPt = getUnitPoint(unit);
   const armyPt = getProvincePoint(auxOrigin);
   const destPt = getProvincePoint(target);
@@ -69,23 +75,52 @@ export function ConvoyChain({
         strokeDasharray={look.supportDasharray ?? '9 6'}
         strokeLinejoin="round"
       />
-      <PieceRingAt
-        ctx={ctx}
-        point={fleetPt}
-        province={unit.province}
-        coast={unit.coast}
-        unitType={unit.unit_type}
-        radius={26}
-        stroke={
-          isFocused && historyView
-            ? '#fde047'
-            : hasIssue
-              ? '#f59e0b'
-              : '#0284c7'
-        }
-        strokeWidth={isFocused && historyView ? '3.5' : '2.5'}
-        strokeDasharray="5 4"
-      />
+      {ringPaint && !(isFocused && historyView) && !hasIssue ? (
+        <>
+          {markers === 'glass' && (
+            <PieceRingAt
+              ctx={ctx}
+              point={fleetPt}
+              province={unit.province}
+              coast={unit.coast}
+              unitType={unit.unit_type}
+              radius={26}
+              stroke="#38bdf8"
+              strokeWidth="5.6"
+              {...ringPaint}
+            />
+          )}
+          <PieceRingAt
+            ctx={ctx}
+            point={fleetPt}
+            province={unit.province}
+            coast={unit.coast}
+            unitType={unit.unit_type}
+            radius={26}
+            stroke={markers === 'glass' ? '#ffffff' : '#efe2c4'}
+            strokeWidth={markers === 'glass' ? '3.8' : '3'}
+            {...ringPaint}
+          />
+        </>
+      ) : (
+        <PieceRingAt
+          ctx={ctx}
+          point={fleetPt}
+          province={unit.province}
+          coast={unit.coast}
+          unitType={unit.unit_type}
+          radius={26}
+          stroke={
+            isFocused && historyView
+              ? '#fde047'
+              : hasIssue
+                ? '#f59e0b'
+                : '#0284c7'
+          }
+          strokeWidth={isFocused && historyView ? '3.5' : '2.5'}
+          strokeDasharray="5 4"
+        />
+      )}
     </g>
   );
 }

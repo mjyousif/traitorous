@@ -9,6 +9,7 @@ import {
   DEFAULT_SIDEBAR_WIDTH,
   SIDEBAR_RAIL_WIDTH,
 } from '../utils/sidebarWidth';
+import { boardPieces } from '../utils/themePieces';
 import { turnLabel } from '../utils/timerHelpers';
 import { GameMap } from './GameMap';
 import styles from './GameWorkspace.module.css';
@@ -94,6 +95,8 @@ export function GameWorkspace({
   directEdit,
   turnClockSettings,
 }: GameWorkspaceProps) {
+  // A theme with pieces of its own (1901, Aero) draws them whatever style and marks are picked.
+  const pieces = boardPieces(displayPrefs);
   const viewingHistory = historyTurn !== null;
   const ignore = () => {};
   const workspaceRef = useRef<HTMLElement | null>(null);
@@ -266,8 +269,8 @@ export function GameWorkspace({
       <GameMap
         compact={isCompact}
         onDockedBarChange={handleDockedBarChange}
-        pieceStyle={displayPrefs.pieceStyle}
-        unitMark={displayPrefs.unitMark}
+        pieceStyle={pieces.pieceStyle}
+        unitMark={pieces.unitMark}
         cameraPosition={displayPrefs.cameraPosition}
         leftSidebarCollapsed={leftSidebarCollapsed}
         rightSidebarCollapsed={rightSidebarCollapsed}
@@ -346,7 +349,7 @@ export function GameWorkspace({
           historyTurn={historyTurn}
           historyPowers={turnHistory.powers}
           historyActions={turnHistory.actions}
-          unitMark={displayPrefs.unitMark}
+          unitMark={pieces.unitMark}
           uiSpacing={displayPrefs.uiSpacing}
           onToggleUiSpacing={onToggleUiSpacing}
           selectedHistoryOrderId={pinnedHistoryFocus?.id ?? null}

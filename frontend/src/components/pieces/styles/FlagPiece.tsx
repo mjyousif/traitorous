@@ -1,5 +1,5 @@
 import type { FlagDirection } from '../../../types/mapPack';
-import type { UnitMark } from '../../../utils/displayPrefs';
+import type { BoardUnitMark } from '../../../utils/themePieces';
 import { UnitMarkGlyph } from '../marks';
 import { FLAG_SCALE, type PieceUnitType } from '../pieceFrame';
 
@@ -16,7 +16,7 @@ export function FlagPiece({
   direction,
   hasStar,
 }: {
-  mark: UnitMark;
+  mark: BoardUnitMark;
   unitType: PieceUnitType;
   color: string;
   rim: string;

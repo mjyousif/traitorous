@@ -21,9 +21,9 @@ import type {
   ValidationIssue,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import type { UnitMark } from '../../utils/displayPrefs';
 import { buildDefaultOrderForType } from '../../utils/orderBuilders';
 import type { SheetSnap } from '../../utils/sheetHelpers';
+import type { BoardUnitMark } from '../../utils/themePieces';
 import { turnLabel } from '../../utils/timerHelpers';
 import macroStyles from '../MacroSidebar.module.css';
 import {
@@ -72,7 +72,7 @@ export interface HypotheticalSidebarProps {
   isHypothetical?: boolean;
   gameOver?: boolean;
   compactOrders?: boolean;
-  unitMark?: UnitMark;
+  unitMark?: BoardUnitMark;
   onSelectUnit: (unitId: string | null) => void;
   onHoverUnit: (unitId: string | null) => void;
   onHighlightProvinces: (provinces: string[]) => void;

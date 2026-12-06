@@ -1,8 +1,10 @@
 import type { Unit } from '../../../../types/diplomacy';
+import { getPieceStyleSpec } from '../../../MapPiece';
 import { computeArrow } from '../../utils/curveGeometry';
 import { useArrowStyle } from './arrowStyle';
 import type { OrderLayerContext } from './orderLayerContext';
 import { PieceRingAt } from './PieceRingAt';
+import { BubbleChain, edgeStart, themedRingPaint } from './themedArrows';
 
 /** A support line to the supported unit, or to the middle of the move it supports, with CUT when a simulation cuts it. */
 export function SupportVector({
@@ -42,7 +44,10 @@ export function SupportVector({
     showSimulationOverlay,
     sandboxMode,
     simulationResult,
+    pieceStyle,
   } = ctx;
+  const markers = getPieceStyleSpec(pieceStyle).markers;
+  const glass = markers === 'glass';
   const look = useArrowStyle();
   const isFocused = unit.id === selectedUnitId || unit.id === hoveredUnitId;
   const hasHistoryFocus = Boolean(
@@ -89,13 +94,19 @@ export function SupportVector({
         ? '#f59e0b'
         : '#0d9488';
 
+  // A theme's piece is left from its edge, so the line never runs across (or through) it.
+  const lineStart =
+    markers === 'standard'
+      ? supporterPt
+      : edgeStart(supporterPt, targetPoint, arrowScale);
   const supportPath = look.wobble(
-    `M ${supporterPt.x},${supporterPt.y} L ${targetPoint.x},${targetPoint.y}`,
+    `M ${lineStart.x},${lineStart.y} L ${targetPoint.x},${targetPoint.y}`,
     unit.id,
   );
   const supportDash = look.supportDasharray ?? '8 5';
   // A look may drop the pale halo; the yellow one that marks a focused past-turn order stays.
-  const showHalo = look.halo || (isFocused && historyView);
+  const showHalo = (look.halo && !glass) || (isFocused && historyView);
+  const ringPaint = themedRingPaint(markers);
 
   return (
     <g
@@ -156,15 +167,19 @@ export function SupportVector({
           strokeLinejoin="round"
         />
       )}
-      <path
-        d={supportPath}
-        fill="none"
-        stroke={strokeColor}
-        strokeWidth={(isFocused && historyView ? 5 : 3.6) * look.widthScale}
-        strokeDasharray={supportDash}
-        strokeLinejoin="round"
-        data-testid="support-line"
-      />
+      {glass ? (
+        <BubbleChain from={lineStart} to={targetPoint} color={strokeColor} />
+      ) : (
+        <path
+          d={supportPath}
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth={(isFocused && historyView ? 5 : 3.6) * look.widthScale}
+          strokeDasharray={supportDash}
+          strokeLinejoin="round"
+          data-testid="support-line"
+        />
+      )}
       {projectedMove && drawProjectedMove ? (
         <g transform={`translate(${targetPoint.x}, ${targetPoint.y})`}>
           <rect
@@ -198,7 +213,9 @@ export function SupportVector({
             unitType={supportedUnit?.unit_type}
             radius={24}
             stroke={strokeColor}
-            strokeWidth="2.8"
+            strokeWidth={ringPaint ? '3.4' : '2.8'}
+            strokeDasharray={ringPaint?.strokeDasharray}
+            strokeLinecap={ringPaint?.strokeLinecap}
           />
         ) : (
           <circle
