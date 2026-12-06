@@ -31,6 +31,7 @@ const FLAGS: DisplayPrefs = {
   soundNotifications: true,
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
   soundWhen: 'background',
+  mapLooks: {},
 };
 const SEATED: DisplayPrefs = {
   pieceStyle: 'seated',
@@ -43,6 +44,7 @@ const SEATED: DisplayPrefs = {
   soundNotifications: true,
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
   soundWhen: 'background',
+  mapLooks: {},
 };
 
 /** A promise the test settles by hand, to hold an account read open. */
@@ -98,6 +100,7 @@ describe('useDisplayPrefs for a guest', () => {
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
       soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
       soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
+      mapLooks: DEFAULT_DISPLAY_PREFS.mapLooks,
     });
   });
 

@@ -38,6 +38,7 @@ import {
   type IconSelectOption,
 } from '../ui/IconSelectDropdown';
 import styles from './DisplaySettings.module.css';
+import { MapLookSetting } from './MapLookSetting';
 import { SoundSettingsSection } from './SoundSettingsSection';
 
 const PREVIEW_COLOR = '#2f6e49';
@@ -219,6 +220,8 @@ export function DisplaySettingsOptions({
 
     return (
       <div key="board" className={styles.categoryPane}>
+        <MapLookSetting prefs={prefs} onChange={onChange} />
+
         <fieldset className={styles.displaySettingsGroup}>
           <legend>Piece style</legend>
           <div className={styles.dropdownField}>

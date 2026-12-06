@@ -39,6 +39,24 @@ export interface MapLayerRefs {
   art: MapArtLayers;
 }
 
+/**
+ * What a look changes in `style.json`. Each entry is laid over the pack's own value
+ * (`applySkinStyle`); province placements and coast tags never change with the look.
+ */
+export interface MapSkinStylePatch {
+  theme?: Partial<MapTheme>;
+  typography?: Partial<Record<ProvinceType, Partial<NameTypography>>>;
+  powers?: Partial<Record<Power, Partial<PowerStyle>>>;
+}
+
+/** One look a player can pick for a map: art slots that replace the pack's, and a style patch. */
+export interface MapSkin {
+  id: string;
+  name: string;
+  art?: MapArtLayers;
+  style?: MapSkinStylePatch;
+}
+
 export interface MapManifest {
   schemaVersion: number;
   id: string;
@@ -49,6 +67,10 @@ export interface MapManifest {
   startSeason: string;
   startYear: number;
   layers: MapLayerRefs;
+  /** The looks a player can pick for this map. */
+  skins?: MapSkin[];
+  /** The look a player sees until they pick one; absent means the pack's own art and style. */
+  defaultSkin?: string | null;
 }
 
 export interface PowerIdentity {
@@ -284,4 +306,6 @@ export interface LoadedMapPack {
   };
   flags: Record<Power, LoadedFlagAsset>;
   openings: Opening[];
+  /** The look this pack was loaded with (`MapSkin.id`), or null for the pack's own art and style. */
+  activeSkin?: string | null;
 }

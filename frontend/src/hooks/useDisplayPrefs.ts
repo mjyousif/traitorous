@@ -3,6 +3,7 @@ import {
   fetchAccountDisplayPrefs,
   saveAccountDisplayPrefs,
 } from '../lib/supabase';
+import { setMapLookChoices } from '../map/mapPackStore';
 import type { AuthUser } from '../types/diplomacy';
 import {
   DEFAULT_DISPLAY_PREFS,
@@ -103,6 +104,11 @@ export function useDisplayPrefs(user: AuthUser | null): UseDisplayPrefsResult {
     },
     [],
   );
+
+  // The map store draws each map in the look picked for it
+  useEffect(() => {
+    setMapLookChoices(prefs.mapLooks);
+  }, [prefs.mapLooks]);
 
   const updatePrefs = useCallback(
     (change: Partial<DisplayPrefs>) => {

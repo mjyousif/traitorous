@@ -11,6 +11,7 @@ from typing import Protocol
 
 from domain.ids import DEFAULT_MAP_ID as DEFAULT_MAP_ID
 from domain.map_pack import GeometryLayer, MapManifest, NodeLayer, OpeningsLayer, StyleLayer
+from domain.map_skins import check_skins
 from domain.studio import MapPackMeta, StudioMapSummary
 from storage.map_store_codec import summary_from_pack
 
@@ -224,6 +225,13 @@ class LocalFileMapStore:
         map_dir = self._map_dir(map_id)
         raw = (map_dir / "manifest.json").read_text(encoding="utf-8")
         manifest = MapManifest.model_validate_json(raw)
+        if manifest.skins:
+            style_file = self._read_layer_file(map_dir, manifest.layers.style)
+            style = StyleLayer.model_validate_json(style_file.read_text(encoding="utf-8"))
+            try:
+                check_skins(manifest, style)
+            except ValueError as ex:
+                raise InvalidMapAssetError(str(ex)) from ex
         self._manifest_cache[map_id] = manifest
         return manifest
 

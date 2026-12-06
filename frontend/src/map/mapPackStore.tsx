@@ -2,6 +2,8 @@ import type React from 'react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Power, PowerMeta } from '../types/diplomacy';
 import type { LoadedMapPack } from '../types/mapPack';
+import { readStoredDisplayPrefs } from '../utils/displayPrefs';
+import type { MapLookChoices } from '../utils/mapLookPrefs';
 import {
   DEFAULT_MAP_ID,
   fetchMapPack,
@@ -9,11 +11,19 @@ import {
   invalidateMapPackCache,
   setCachedMapPack,
 } from './mapPackLoader';
+import { resolveSkin } from './mapSkins';
 
 const packsById = new Map<string, LoadedMapPack>();
 let activeMapId: string = DEFAULT_MAP_ID;
 const listeners = new Set<() => void>();
 const pendingMapRequests = new Map<string, Promise<LoadedMapPack>>();
+
+// The look this player picked for each map (a display setting). Read from the device at
+// start so the first load is already in the right look; `setMapLookChoices` keeps it current.
+let lookChoices: MapLookChoices = readStoredDisplayPrefs()?.mapLooks ?? {};
+
+const requestedSkin = (mapId: string): string | null =>
+  lookChoices[mapId] ?? null;
 
 function emitChange(): void {
   for (const listener of listeners) {
@@ -38,7 +48,7 @@ export function getLoadedMapPack(mapId?: string): LoadedMapPack {
 
 export function setLoadedMapPack(pack: LoadedMapPack): void {
   packsById.set(pack.manifest.id, pack);
-  setCachedMapPack(pack);
+  setCachedMapPack(pack, requestedSkin(pack.manifest.id));
   activeMapId = pack.manifest.id;
   emitChange();
 }
@@ -48,6 +58,41 @@ export function clearLoadedMapPack(): void {
   pendingMapRequests.clear();
   activeMapId = DEFAULT_MAP_ID;
   emitChange();
+}
+
+export function getMapLookChoices(): MapLookChoices {
+  return lookChoices;
+}
+
+/**
+ * Applies the player's look choices. A loaded map whose look changes is fetched in the new
+ * look and swapped in once ready, so the board never goes blank; if that fetch fails the
+ * map stays in the look it had.
+ */
+export function setMapLookChoices(next: MapLookChoices): void {
+  const previous = lookChoices;
+  lookChoices = next;
+  for (const [mapId, pack] of packsById) {
+    if (pack.manifest.id !== mapId) continue;
+    const before = resolveSkin(pack.manifest, previous[mapId])?.id ?? null;
+    const after = resolveSkin(pack.manifest, next[mapId])?.id ?? null;
+    if (before === after) continue;
+    pendingMapRequests.delete(mapId);
+    fetchMapPack(mapId, requestedSkin(mapId))
+      .then((loaded) => {
+        // Only the latest choice lands, if the player clicked through several looks
+        if (
+          (loaded.activeSkin ?? null) !==
+          (resolveSkin(loaded.manifest, lookChoices[mapId])?.id ?? null)
+        )
+          return;
+        packsById.set(mapId, loaded);
+        emitChange();
+      })
+      .catch((err: unknown) => {
+        console.warn(`Could not load the chosen look for ${mapId}`, err);
+      });
+  }
 }
 
 export function invalidateMapPack(mapId?: string): void {
@@ -73,7 +118,8 @@ export function subscribeMapPack(listener: () => void): () => void {
 export async function ensureMapPackLoaded(
   mapId: string = DEFAULT_MAP_ID,
 ): Promise<LoadedMapPack> {
-  const existing = packsById.get(mapId) ?? getCachedMapPack(mapId);
+  const existing =
+    packsById.get(mapId) ?? getCachedMapPack(mapId, requestedSkin(mapId));
   if (existing) {
     if (!packsById.has(mapId)) {
       packsById.set(mapId, existing);
@@ -85,7 +131,7 @@ export async function ensureMapPackLoaded(
   const inflight = pendingMapRequests.get(mapId);
   if (inflight) return inflight;
 
-  const task = fetchMapPack(mapId)
+  const task = fetchMapPack(mapId, requestedSkin(mapId))
     .then((loaded) => {
       packsById.set(loaded.manifest.id, loaded);
       if (loaded.manifest.id !== mapId) {
@@ -137,8 +183,14 @@ export function useMapPackById(mapId?: string): LoadedMapPack | null {
   const targetId = mapId || activeMapId;
   const cached = useSyncExternalStore(
     subscribeMapPack,
-    () => packsById.get(targetId) ?? getCachedMapPack(targetId) ?? null,
-    () => packsById.get(targetId) ?? getCachedMapPack(targetId) ?? null,
+    () =>
+      packsById.get(targetId) ??
+      getCachedMapPack(targetId, requestedSkin(targetId)) ??
+      null,
+    () =>
+      packsById.get(targetId) ??
+      getCachedMapPack(targetId, requestedSkin(targetId)) ??
+      null,
   );
 
   useEffect(() => {
