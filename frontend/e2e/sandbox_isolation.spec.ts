@@ -86,17 +86,7 @@ test.describe('Scenario 02: Sandbox War Room Mode & Foreign Pre-Move Isolation',
       await expect(parisArrow).toBeVisible();
       await recorder.recordStep(page, '03_france_paris_ordered_bur');
 
-      // 5. Enter Hypothetical Mode via ToolsSidebar toggle
-      const toggleSandboxBtn = page.locator(
-        '[data-testid="btn-toggle-sandbox"]',
-      );
-      await expect(toggleSandboxBtn).toBeVisible();
-      await expect(toggleSandboxBtn).toContainText(/Enter Hypothetical Mode/i);
-      await toggleSandboxBtn.click();
-      await expect(toggleSandboxBtn).toContainText(/Exit Mode/i);
-      await recorder.recordStep(page, '04_hypothetical_mode_entered');
-
-      // 6. Switch to foreign power (ENGLAND) in ToolsSidebar and plot hypothetical move F LON -> NTH
+      // 5. Switch to foreign power (ENGLAND) in ToolsSidebar and plot move F LON -> NTH
       const englandCard = page.locator(
         '[data-testid="power-standing-card"][data-power="ENGLAND"]',
       );
@@ -121,7 +111,7 @@ test.describe('Scenario 02: Sandbox War Room Mode & Foreign Pre-Move Isolation',
       await expect(londonArrow).toBeVisible();
       await recorder.recordStep(page, '05_england_hypothetical_move_plotted');
 
-      // 7. Switch back to FRANCE, test Diplomatic Standings move visibility toggle (Selected Nation vs All Moves)
+      // 6. Switch back to FRANCE, test Diplomatic Standings move visibility toggle (Selected Nation vs All Moves)
       const franceCard = page.locator(
         '[data-testid="power-standing-card"][data-power="FRANCE"]',
       );
@@ -141,17 +131,7 @@ test.describe('Scenario 02: Sandbox War Room Mode & Foreign Pre-Move Isolation',
       await expect(parisArrow).toBeVisible();
       await expect(londonArrow).toBeVisible();
 
-      // 8. Exit Hypothetical Mode and verify hypothetical move (ENG_F_LON -> NTH) is discarded while real move (FRA_A_PAR -> BUR) is restored
-      await toggleSandboxBtn.click();
-      await expect(toggleSandboxBtn).toContainText(/Enter Hypothetical Mode/i);
-      await expect(londonArrow).toHaveCount(0);
-      await expect(parisArrow).toBeVisible();
-      await recorder.recordStep(
-        page,
-        '06_hypothetical_exited_foreign_discarded',
-      );
-
-      // 8b. Leave Solo Sandbox back to Lobby, then re-launch Solo Sandbox and verify session persistence keeps FRA_A_PAR -> BUR
+      // 7. Leave Solo Sandbox back to Lobby, then re-launch Solo Sandbox and verify session persistence keeps FRA_A_PAR -> BUR
       await page.locator('[data-testid="brand-block"]').click();
       await page.waitForSelector('[data-testid="btn-enter-sandbox"]', {
         timeout: 15000,

@@ -118,8 +118,8 @@ test.describe('Scenario: Admin Resolve Turn override', () => {
       rec.attachListeners(alice);
       rec.attachListeners(bob);
 
-      // 1. Multiplayer footer shows consensus card only (no inline host override button)
-      await expect(alice.getByTestId('mp-consensus-status-card')).toBeVisible();
+      // 1. Multiplayer footer shows finalize button only (no inline host override button)
+      await expect(alice.getByTestId('btn-finalize-orders')).toBeVisible();
       await expect(alice.getByTestId('btn-creator-override')).toHaveCount(0);
       await rec.recordStep(alice, 'multiplayer_footer_no_override');
 
