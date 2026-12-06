@@ -163,14 +163,17 @@ test.describe('Unified Top Bar Dropdowns', () => {
       await soundMaster.scrollIntoViewIfNeeded();
       await expect(soundMaster).toBeChecked();
       await expect(anonSwitch).toBeEnabled();
-      await displayModal.getByRole('radio', { name: /^Always/ }).click();
+      const alwaysRadio = displayModal.getByRole('radio', { name: /^Always/ });
+      await alwaysRadio.scrollIntoViewIfNeeded();
+      await expect(alwaysRadio).toBeChecked();
       await rec.recordStep(page, '02a_sound_settings');
       await soundMaster.click();
       await expect(anonSwitch).toBeDisabled();
       await soundMaster.click();
       await displayModal
-        .getByRole('radio', { name: /^In a background tab/ })
+        .getByRole('radio', { name: /^Only in a background tab/ })
         .click();
+      await displayModal.getByRole('radio', { name: /^Always/ }).click();
 
       // Territory names under Board Appearance: abbreviations relabel the map's land and sea names, full names restore them
       await displayModal.getByTestId('display-category-board').click();
@@ -211,10 +214,9 @@ test.describe('Unified Top Bar Dropdowns', () => {
       await expect(page.getByTestId('account-passkeys')).toHaveCount(0);
       await expect(page.getByTestId('portrait-picker')).toBeVisible();
       await page.getByTestId('portrait-option-pershing').click();
-      await expect(page.getByTestId('portrait-option-pershing')).toHaveAttribute(
-        'aria-checked',
-        'true',
-      );
+      await expect(
+        page.getByTestId('portrait-option-pershing'),
+      ).toHaveAttribute('aria-checked', 'true');
       await expect(page.getByTestId('settings-avatar-img')).toHaveAttribute(
         'src',
         '/portraits/pershing.jpg',

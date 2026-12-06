@@ -80,7 +80,7 @@ flowchart LR
 
 ## User Controls & Browser Autoplay Rules
 
-- **Settings**: the Notifications group of Display Settings (`SoundSettingsSection.tsx`, inside `DisplaySettingsMenu.tsx`) has a master **Sound effects** switch, one switch per event, and **In a background tab** (default) or **Always**. They are display preferences (`soundNotifications`, `soundEvents`, `soundWhen` in `displayPrefs.ts`), saved on the device and to the account's `user_metadata`, and repaired by `sanitizeDisplayPrefs` one switch at a time. The per-event switches are disabled, but keep their values, while the master switch is off.
+- **Settings**: the Notifications group of Display Settings (`SoundSettingsSection.tsx`, inside `DisplaySettingsMenu.tsx`) has a master **Sound effects** switch, one switch per event, and **Always** (the default: chimes play while the game is on screen too) or **Only in a background tab**. They are display preferences (`soundNotifications`, `soundEvents`, `soundWhen` in `displayPrefs.ts`), saved on the device and to the account's `user_metadata`, and repaired by `sanitizeDisplayPrefs` one switch at a time. The per-event switches are disabled, but keep their values, while the master switch is off.
 - **Autoplay unlock**: `setupAudioUnlock()` registers one-time `pointerdown` and `keydown` listeners to create/resume the shared `AudioContext` on the player's first interaction. While audio is still locked, chimes are silently skipped.
 
 ---

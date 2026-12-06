@@ -51,8 +51,8 @@ export const SOUND_EVENTS = [
 export type SoundEvent = (typeof SOUND_EVENTS)[number];
 export type SoundEventPrefs = Record<SoundEvent, boolean>;
 
-/** Whether sounds play only while the tab is in the background, or always. */
-export const SOUND_WHENS = ['background', 'always'] as const;
+/** Whether sounds play always (the default), or only while the tab is in the background. */
+export const SOUND_WHENS = ['always', 'background'] as const;
 export type SoundWhen = (typeof SOUND_WHENS)[number];
 
 export interface DisplayPrefs {
@@ -71,7 +71,7 @@ export interface DisplayPrefs {
   soundNotifications: boolean;
   /** Which match events play their sound. */
   soundEvents: SoundEventPrefs;
-  /** Play sounds only in a background tab, or also while the tab is on screen. */
+  /** Play sounds always, or only while the tab is in the background. */
   soundWhen: SoundWhen;
 }
 
@@ -93,7 +93,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
     vote: true,
     admin: true,
   },
-  soundWhen: 'background',
+  soundWhen: 'always',
 };
 
 export const SOUND_EVENT_LABELS: Record<
@@ -130,13 +130,13 @@ export const SOUND_WHEN_LABELS: Record<
   SoundWhen,
   { name: string; description: string }
 > = {
-  background: {
-    name: 'In a background tab',
-    description: 'Only when you are looking at another tab or window.',
-  },
   always: {
     name: 'Always',
-    description: 'Also while the game is on screen.',
+    description: 'While the game is on screen, too.',
+  },
+  background: {
+    name: 'Only in a background tab',
+    description: 'Only when you are looking at another tab or window.',
   },
 };
 
