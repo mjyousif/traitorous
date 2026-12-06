@@ -6,11 +6,7 @@ import { describe, expect, it } from 'vitest';
 const srcDir = dirname(fileURLToPath(import.meta.url));
 const MAX_LINES = 500;
 // Static data with no logic (AGENTS.md section 5.2).
-const ALLOWLIST = new Set([
-  'data/europeMapGeometry.ts',
-  'data/openings.ts',
-  'types/diplomacy.ts',
-]);
+const ALLOWLIST = new Set<string>();
 
 function isTestFile(relPath: string): boolean {
   return relPath.startsWith('test/') || /\.(test|testkit)\.tsx?$/.test(relPath);

@@ -1,21 +1,21 @@
-import { Crown } from 'lucide-react';
-import type { DisplayPrefsSaveState } from '../../hooks/useDisplayPrefs';
-import {
-  type AuthUser,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
-  type TurnHistoryEntry,
+import { Crown, Map as MapIcon, Search } from 'lucide-react';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type {
+  AuthUser,
+  MultiplayerGameSummary,
+  Power,
+  TurnHistoryEntry,
 } from '../../types/diplomacy';
-import type { DisplayPrefs } from '../../utils/displayPrefs';
+import { isBoardView, type ViewMode } from '../../utils/viewMode';
 import { BrandEmblem } from '../ui/BrandEmblem';
+import { Button } from '../ui/Button';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import { GameSettingsMenu } from './GameSettingsMenu';
 import styles from './TopHeader.module.css';
 import { TurnChronicle } from './TurnChronicle';
 
 export interface TopHeaderProps {
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   /** The turn on the board. Shown only away from the lobby. */
   turn: { season: string; year: number; phase: string };
   winner: Power | null;
@@ -34,9 +34,7 @@ export interface TopHeaderProps {
   onSwitchToSoloSandbox?: () => void;
   onSelectGame?: (game: MultiplayerGameSummary) => void;
   playerPower: Power;
-  displayPrefs: DisplayPrefs;
-  displayPrefsSaveState: DisplayPrefsSaveState;
-  onChangeDisplayPrefs: (change: Partial<DisplayPrefs>) => void;
+  onOpenDisplaySettings?: () => void;
   isGameCreator?: boolean;
   onOpenAdminTools?: () => void;
   adminOverrideActive?: boolean;
@@ -55,6 +53,11 @@ export interface TopHeaderProps {
   onSelectHistoryTurn?: (index: number | null) => void;
   onStepHistoryTurn?: (delta: -1 | 1) => void;
   onOpenGameOverModal?: () => void;
+  onOpenSearch?: () => void;
+  onOpenProfile?: () => void;
+  onOpenStudio?: () => void;
+  playtestReturnMapId?: string | null;
+  onReturnToStudio?: () => void;
 }
 
 /**
@@ -80,9 +83,7 @@ export function TopHeader({
   onSwitchToSoloSandbox,
   onSelectGame,
   playerPower,
-  displayPrefs,
-  displayPrefsSaveState,
-  onChangeDisplayPrefs,
+  onOpenDisplaySettings,
   isGameCreator = false,
   onOpenAdminTools,
   adminOverrideActive = false,
@@ -100,7 +101,14 @@ export function TopHeader({
   onSelectHistoryTurn,
   onStepHistoryTurn,
   onOpenGameOverModal,
+  onOpenSearch,
+  onOpenProfile,
+  onOpenStudio,
+  playtestReturnMapId,
+  onReturnToStudio,
 }: TopHeaderProps) {
+  const inGame = isBoardView(viewMode);
+
   return (
     <header className={styles.imperialTopHeader}>
       <div className={styles.brandAndNav}>
@@ -112,12 +120,12 @@ export function TopHeader({
           title="Return to Main Lobby"
         >
           <BrandEmblem />
-          <h1 className={styles.brandTitle}>TRAITOROUS 1901</h1>
+          <h1 className={styles.brandTitle}>TRAITOROUS</h1>
         </div>
       </div>
 
       {/* Center Board Readout (Only when viewing Map Board) */}
-      {viewMode !== 'lobby' && (
+      {inGame && (
         <div className={styles.headerCenterTelemetry}>
           <TurnChronicle
             turn={turn}
@@ -138,18 +146,40 @@ export function TopHeader({
                 title="View Campaign Conclusion Summary"
               >
                 <Crown size={14} />
-                <span>
-                  {POWER_METADATA[winner].shortName.toUpperCase()} WINS
-                </span>
+                <span>{getPowerMeta(winner).shortName.toUpperCase()} WINS</span>
               </button>
             </div>
           )}
         </div>
       )}
 
-      {/* Right Header Controls: Game Settings & Account Menu */}
+      {/* Right Header Controls: Search, Game Settings & Account Menu */}
       <div className={styles.headerRightActions}>
-        {viewMode !== 'lobby' && (
+        {viewMode === 'sandbox' && playtestReturnMapId && onReturnToStudio && (
+          <Button
+            size="sm"
+            variant="secondary"
+            data-testid="return-to-studio-btn"
+            onClick={onReturnToStudio}
+          >
+            <MapIcon size={14} />
+            <span>Back to Studio</span>
+          </Button>
+        )}
+        {onOpenSearch && (
+          <button
+            type="button"
+            data-testid="navbar-search-trigger"
+            className={styles.searchTrigger}
+            onClick={onOpenSearch}
+            aria-label="Search games and players"
+            title="Search games and players"
+          >
+            <Search size={14} aria-hidden="true" />
+            <span className={styles.searchTriggerLabel}>Search…</span>
+          </button>
+        )}
+        {inGame && (
           <GameSettingsMenu
             viewMode={viewMode}
             matchSummary={matchSummary}
@@ -180,11 +210,11 @@ export function TopHeader({
           onSignIn={onSignIn}
           onSignOut={onSignOut}
           onOpenAccount={onOpenAccount}
-          displayPrefs={displayPrefs}
-          displayPrefsSaveState={displayPrefsSaveState}
-          onChangeDisplayPrefs={onChangeDisplayPrefs}
+          onOpenProfile={onOpenProfile}
+          onOpenDisplaySettings={onOpenDisplaySettings}
           onSwitchToSoloSandbox={onSwitchToSoloSandbox}
           onSelectGame={onSelectGame}
+          onOpenStudio={onOpenStudio}
         />
       </div>
     </header>

@@ -10,7 +10,6 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
-from domain.board import Power
 from domain.press import PressMessage
 from engine.adjudicator.resolver import adjudicate_turn
 from fastapi.testclient import TestClient
@@ -140,7 +139,7 @@ def test_gcp_stdout_emission_controlled_by_env(
 
 
 def test_engine_adjudicate_emits_telemetry(caplog: pytest.LogCaptureFixture):
-    state = build_scenario("standard_1901", Power.FRANCE, "telemetry_test")
+    state = build_scenario("standard_1901", "FRANCE", "telemetry_test")
     with caplog.at_level(logging.INFO, logger="diplomacy.telemetry"):
         caplog.clear()
         adjudicate_turn(
@@ -165,7 +164,7 @@ def test_supabase_and_press_queries_emit_telemetry(caplog: pytest.LogCaptureFixt
     from storage.press import clear_press_tracking
     from storage.supabase import GAME_DB_IDS
 
-    game = build_scenario("standard_1901", Power.FRANCE, "tele_game_1")
+    game = build_scenario("standard_1901", "FRANCE", "tele_game_1")
     env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
     db_uuid = "11111111-1111-1111-1111-111111111111"
     thread_uuid = "22222222-2222-2222-2222-222222222222"
@@ -184,7 +183,7 @@ def test_supabase_and_press_queries_emit_telemetry(caplog: pytest.LogCaptureFixt
     press_msg_2 = PressMessage(
         id="p2",
         seq=2,
-        sender=Power.FRANCE,
+        sender="FRANCE",
         recipients=[],
         body="Deux",
         sent_at="2026-11-05T00:01:00Z",
@@ -195,7 +194,7 @@ def test_supabase_and_press_queries_emit_telemetry(caplog: pytest.LogCaptureFixt
     press_msg_3 = PressMessage(
         id="p3",
         seq=3,
-        sender=Power.FRANCE,
+        sender="FRANCE",
         recipients=[],
         body="Trois",
         sent_at="2026-11-05T00:02:00Z",

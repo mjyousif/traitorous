@@ -296,6 +296,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
               : (EMPTY_TEXT[active.key] ??
                 'No messages yet. Only the powers in this thread read it.')
         }
+        loading={press.status === 'loading'}
         onHighlightProvinces={onHighlightProvinces}
         onProvincePicked={onProvincePicked}
         suggestions={{

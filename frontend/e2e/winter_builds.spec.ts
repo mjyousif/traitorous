@@ -41,15 +41,19 @@ test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit
       await expect(page.locator('[data-testid="build-token"][data-home-province="BRE"]')).toBeVisible();
       await recorder.recordStep(page, '02_builds_placed_in_par_and_bre');
 
-      // 3b. Toggle Compact mode and verify build slots and retained units stay condensed
-      const compactToggle = page.locator('[data-testid="btn-toggle-compact-orders"]');
-      await expect(compactToggle).toBeVisible();
-      await compactToggle.click();
+      // 3b. Toggle Compact mode via Display Settings and verify build slots and retained units stay condensed
+      await page.getByTestId('account-menu-trigger').click();
+      await page.getByTestId('account-menu-display-settings').click();
+      await page.getByTestId('display-settings-modal').getByRole('radio', { name: 'Compact', exact: true }).click();
+      await page.getByTestId('display-settings-done').click();
       await expect(parBuildCard.locator('[data-testid="build-compact-row"]')).toBeVisible();
       await expect(breBuildCard.locator('[data-testid="build-compact-row"]')).toBeVisible();
       await expect(page.locator('[data-testid="unit-compact-row"]').first()).toBeVisible();
       await recorder.recordStep(page, '02b_winter_builds_compact');
-      await compactToggle.click();
+      await page.getByTestId('account-menu-trigger').click();
+      await page.getByTestId('account-menu-display-settings').click();
+      await page.getByTestId('display-settings-modal').getByRole('radio', { name: 'Normal', exact: true }).click();
+      await page.getByTestId('display-settings-done').click();
 
       // 4. Switch to RUSSIA and place a bicoastal Fleet build on St. Petersburg North Coast (STP/NC)
       const russiaCard = page.locator('[data-testid="power-standing-card"][data-power="RUSSIA"]');

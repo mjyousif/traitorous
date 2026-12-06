@@ -1,12 +1,12 @@
 @layer compact {
   /* Zoom buttons sit on the map, since a phone has no wheel and the tools rail is out of reach.
-     EuropeMap only renders them in the compact layout. Blurring what sits behind the map overlays
+     GameMap only renders them in the compact layout. Blurring what sits behind the map overlays
      repaints the board on every pan frame, which a phone can't afford, so they get a solid backing
      instead (see `FloatingMenu.module.css`). */
   :global([data-layout="compact"]) .map-zoom-controls {
     position: absolute;
     right: 10px;
-    /* EuropeMap sets --docked-bar-h while the docked unit bar is up, so the buttons ride above it. */
+    /* GameMap sets --docked-bar-h while the docked unit bar is up, so the buttons ride above it. */
     bottom: calc(10px + var(--docked-bar-h, 0px));
     z-index: var(--z-sidebar);
     display: flex;

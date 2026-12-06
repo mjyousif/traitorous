@@ -1,30 +1,16 @@
 """FastAPI router for turn history: every resolved phase of a game, with all orders and outcomes."""
 
-from domain.board import Power
 from domain.game_state import GameState, TurnHistoryEntry, TurnRecord
 from domain.stats import CampaignStatsResponse
 from engine.adjudicator.resolver import adjudicate_turn
-from engine.stats import compute_campaign_stats
+from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from security.auth import AuthUser, get_current_user
 from security.passcode import client_address
 from security.secrecy import require_view_access
-from storage.phases import (
-    STATS_CACHE,
-    ensure_history_loaded,
-    get_phase_snapshot,
-    list_phase_entries,
-)
-from storage.press import press_of
-from storage.profiles import resolve_participant_name
-from storage.store import (
-    GAME_PRESS,
-    GAME_SUMMARIES,
-    current_phase_count,
-    is_private_sandbox,
-    resolve_game,
-)
-from storage.supabase import SupabaseUnavailable
+from storage.completed_stats import campaign_stats
+from storage.phases import get_phase_snapshot, list_phase_entries
+from storage.store import is_private_sandbox, resolve_game
 
 router = APIRouter(tags=["Turn History"])
 
@@ -65,7 +51,10 @@ async def list_turn_history(
     "/api/history/stats",
     response_model=CampaignStatsResponse,
     summary="Get Campaign Statistics & War Ledger",
-    description="Per-power tactical, diplomatic, and logistics statistics derived strictly from resolved turns.",
+    description=(
+        "Per-power tactical, diplomatic, and logistics statistics derived strictly from resolved "
+        "turns. A won match's ledger is read from its stored stats record."
+    ),
 )
 async def get_campaign_stats(
     request: Request,
@@ -76,38 +65,7 @@ async def get_campaign_stats(
     game = await _resolve_accessible_game(
         game_id, current_user, x_passcode, client_address(request)
     )
-    summary = GAME_SUMMARIES.get(game.game_id)
-    player_names: dict[Power, str] = {}
-    if summary:
-        for part in summary.participants.values():
-            player_names[part.power] = resolve_participant_name(part)
-    press_messages = None
-    if game.winner is not None:
-        try:
-            press_messages = await press_of(game.game_id)
-        except SupabaseUnavailable:
-            press_messages = GAME_PRESS.get(game.game_id, [])
-
-    # Cache computed campaign stats in memory to avoid re-adjudicating long campaigns on repeat
-    # requests (see https://github.com/mjyousif/traitorous/issues/401).
-    cache_key = (
-        current_phase_count(game.game_id),
-        game.board_revision,
-        game.winner.value if game.winner else None,
-        tuple(sorted((p.value, name) for p, name in player_names.items())),
-        tuple(sorted(p.value for p in game.surrendered_powers)),
-        len(press_messages) if press_messages is not None else None,
-    )
-    cached = STATS_CACHE.get(game.game_id)
-    if cached is not None and cached[0] == cache_key:
-        return cached[1]
-
-    history = await ensure_history_loaded(game.game_id)
-    stats = compute_campaign_stats(
-        history, game, player_names=player_names, press_messages=press_messages
-    )
-    STATS_CACHE[game.game_id] = (cache_key, stats)
-    return stats
+    return await campaign_stats(game)
 
 
 @router.get(
@@ -141,6 +99,7 @@ async def get_turn_record(
             snap.year,
             snap.phase,
             retreats=snap.retreats,
+            topology=get_topology(snap.map_id),
         )
     return TurnRecord(
         index=index,

@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useRef } from 'react';
-import type { Point } from '../../../data/europeMapGeometry';
+import type { Point } from '../../../types/mapPack';
+
 import {
   clampCamera,
   getViewportFit,

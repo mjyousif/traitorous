@@ -15,6 +15,7 @@ from engine.order_utils import (
     validate_build_slot,
     validate_order_references,
 )
+from engine.topology.registry import get_topology
 from engine.turn_service import publish_game_state
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from security.auth import AuthUser, get_current_user
@@ -43,9 +44,10 @@ async def update_single_order(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
+    topo = get_topology(game.map_id)
     reject_if_game_over(game)
     reject_stale_turn(game, req.turn)
-    validate_order_references(req.order)
+    validate_order_references(req.order, topology=topo)
     unit_map = {u.id: u for u in game.units}
     target_power = req.order.power
     if req.order.unit_id in unit_map:
@@ -72,7 +74,7 @@ async def update_single_order(
             and updated_order.order_type == OrderType.DISBAND
             and game.builds
         ):
-            b_info = game.builds.get(unit.power.value, {})
+            b_info = game.builds.get(unit.power, {})
             max_disbands = abs(b_info.get("count", 0)) if b_info.get("count", 0) < 0 else 0
             if max_disbands > 0:
                 other_disbands = [
@@ -102,7 +104,7 @@ async def update_single_order(
             and updated_build.order_type == OrderType.BUILD
             and game.builds
         ):
-            p_name = updated_build.power.value
+            p_name = updated_build.power
             b_info = game.builds.get(p_name, {})
             homes = b_info.get("homes", [])
             max_builds = min(b_info.get("count", 0), len(homes))
@@ -146,6 +148,7 @@ async def update_batch_orders(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
+    topo = get_topology(game.map_id)
     reject_if_game_over(game)
     reject_stale_turn(game, req.turn)
     verify_power_authorization(game.game_id, req.power, current_user)
@@ -158,7 +161,7 @@ async def update_batch_orders(
             detail=f"Each unit takes one order per batch; repeated: {', '.join(repeated)}.",
         )
     for o in req.orders:
-        validate_order_references(o)
+        validate_order_references(o, topology=topo)
         if is_multiplayer_match(game.game_id):
             owner = (
                 unit_map[o.unit_id].power if o.unit_id in unit_map else build_slot_power(o.unit_id)
@@ -166,7 +169,7 @@ async def update_batch_orders(
             if owner is not None and owner != req.power:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"{o.unit_id} belongs to {owner.value}, not {req.power.value}.",
+                    detail=f"{o.unit_id} belongs to {owner}, not {req.power}.",
                 )
         validate_build_slot(game, o)
     for o in req.orders:

@@ -8,7 +8,10 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 ## Contents
 
 - [Endpoint Summary](#endpoint-summary)
+- [Detailed Specifications: Runtime Feature Flags](#detailed-specifications-runtime-feature-flags)
+- [Detailed Specifications: Map Pack Resources](#detailed-specifications-map-pack-resources)
 - [Detailed Specifications: Lobby & Multiplayer Management](#detailed-specifications-lobby--multiplayer-management)
+- [Detailed Specifications: Search & User Profiles](#detailed-specifications-search--user-profiles)
 - [Detailed Specifications: Match & Tactical Operations](#detailed-specifications-match--tactical-operations)
 - [Detailed Specifications: Administrator Controls](#detailed-specifications-administrator-controls)
 - [Detailed Specifications: Press](#detailed-specifications-press)
@@ -17,6 +20,38 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 ---
 
 ## Endpoint Summary
+
+### Runtime Feature Flags
+| Method | Endpoint | Description | Request Body | Response Model |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/features` | Return active runtime feature flags (`Cache-Control: no-store`; `ENABLE_MAP_STUDIO`, defaults `false`) | *None* | `FeatureFlags` |
+
+### Map Pack Resources
+| Method | Endpoint | Description | Request Body | Response Model |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/maps` | List available public 4-layer Map Pack manifests with resolved layer URLs | *None* | `List[MapManifest]` |
+| `GET` | `/api/maps/{map_id}` | Fetch one Map Pack's `manifest.json` with resolved layer & art URLs (drafts require author auth) | *None* | `MapManifest` |
+| `GET` | `/api/maps/{map_id}/nodes` | Fetch Layer 1 (`nodes.json`): powers, provinces, adjacencies, starting units | *None* | `NodeLayer` |
+| `GET` | `/api/maps/{map_id}/geometry` | Fetch Layer 2 (`geometry.json`): SVG province borders and impassable shapes | *None* | `GeometryLayer` |
+| `GET` | `/api/maps/{map_id}/style` | Fetch Layer 4 (`style.json`): placements, typography, theme, power styles, coast tags | *None* | `StyleLayer` |
+| `GET` | `/api/maps/{map_id}/openings` | Fetch optional map-specific opening lines (`{"openings": []}` when absent) | *None* | `OpeningsLayer` |
+| `GET` | `/api/maps/{map_id}/art/{asset_path}` | Fetch Layer 3 art/flag asset (`.svg`, `.png`, `.webp`) with `Cache-Control` | *None* | Binary/SVG asset |
+
+### Map Creator Studio (`/api/studio/maps/*`)
+> Requires `ENABLE_MAP_STUDIO=true` (returns `404 Not Found` when disabled).
+
+| Method | Endpoint | Description | Request Body | Response Model |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/studio/maps` | List the signed-in caller's custom drafts/published maps (`myMaps`) and cloneable public `templates` | *None* | `StudioMapListResponse` |
+| `GET` | `/api/studio/maps/{map_id}` | Fetch full 4-layer bundle + ownership metadata (private drafts require author auth) | *None* | `StudioMapDetailResponse` |
+| `POST` | `/api/studio/maps` | Create a new private custom Map Pack draft (`401` if guest, `409` on ID collision) | `StudioMapBundle` | `StudioMapDetailResponse` |
+| `PUT` | `/api/studio/maps/{map_id}` | Update an existing custom Map Pack (`403` on bundled or non-owner maps) | `StudioMapBundle` | `StudioMapDetailResponse` |
+| `POST` | `/api/studio/maps/validate` | Run full structural, adjacency, geometry, style, and DATC compilation validation | `StudioMapBundle` | `MapValidationReport` |
+| `POST` | `/api/studio/maps/{map_id}/assets` | Upload sanitized `.svg`/`.png`/`.webp` background, foreground, defs, or flag asset (5 MiB max; owner only) | `MapArtUploadRequest` | `MapArtUploadResponse` |
+| `POST` | `/api/studio/maps/{map_id}/publish` | Validate and publish a custom Map Pack to public Lobby listings (owner only; `422` if invalid) | *None* | `StudioPublishResponse` |
+| `POST` | `/api/studio/maps/{map_id}/unpublish` | Revert a published custom Map Pack to private draft (owner only) | *None* | `StudioPublishResponse` |
+| `DELETE` | `/api/studio/maps/{map_id}` | Delete a custom Map Pack (`403` on bundled or non-owner maps) | *None* | `{ status, id }` |
+| `POST` | `/api/studio/maps/{map_id}/playtest` | Validate and launch a fresh Solo Sandbox session on the custom Map Pack | *None* | `GameBootstrapResponse` |
 
 ### Lobby & Match Management
 | Method | Endpoint | Description | Request Body | Response Model |
@@ -28,11 +63,15 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | `POST` | `/api/games` | Create a new multiplayer room (public or private with passcode) | `CreateGameRequest` | `MultiplayerGameSummary` |
 | `DELETE` | `/api/games/{game_id}` | Delete a match lobby and remove its state from Supabase | *None* | `Dict[str, str]` |
 | `POST` | `/api/games/{game_id}/join` | Claim a sovereign Great Power seat (validating passcode if private) | `JoinGameRequest` | `GameBootstrapResponse` |
-| `POST` | `/api/games/{game_id}/leave` | Vacate claimed power in lobby or match, or delete sandbox | `LeaveGameRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/leave` | Vacate claimed power in lobby or match, hide a finished match from the caller, or delete sandbox | `LeaveGameRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder | `SurrenderRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/acknowledge-game-over` | Stamp `game_over_seen_at` for the calling seated participant | *None* | `{ ok, game_over_seen_at, summary }` |
 | `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<uuid>`), or export `?source_game_id=` into a fresh draft | *None* | `MultiplayerGameSummary` |
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token) | `UpdateProfileRequest` | `UpdateProfileResponse` |
+| `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
+| `GET` | `/api/search` | Unified global search (`q`, `type`, `limit`) across Games, Users, and extensible Maps with private-game filtering | Query: `q`, `type`, `limit` | `GlobalSearchResponse` |
+| `GET` | `/api/users/me/profile` | Signed-in caller's own profile with career stats and paginated historical games (`401` without a token; `shared_games` omitted) | Query: `page`, `page_size` | `UserProfileResponse` |
+| `GET` | `/api/users/{username}/profile` | Public or viewer-aware user profile with career stats, shared games (`!is_self`), and paginated historical games (`404` if missing) | Query: `page`, `page_size` | `UserProfileResponse` |
 
 ### Match & Tactical Operations
 | Method | Endpoint | Description | Request Body | Response Model |
@@ -52,7 +91,7 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/history` | List all resolved phases of the game, oldest first | *None* | `List[TurnHistoryEntry]` |
-| `GET` | `/api/history/stats` | Per-power tactical, diplomatic, and logistics War Ledger derived strictly from resolved history | *None* | `CampaignStatsResponse` |
+| `GET` | `/api/history/stats` | Per-power tactical, diplomatic, and logistics War Ledger derived strictly from resolved history (a won match's is read from its stored stats record) | *None* | `CampaignStatsResponse` |
 | `GET` | `/api/press` | The press (chat) the caller's seat may read, oldest first, plus that seat's per-channel `last_read` cursors (a spectator: the public box alone with `{}`); `?after=<seq>` for newer messages only | *None* | `PressFeed` |
 | `POST` | `/api/press` | Send press from the caller's seat to the public box or a private thread, signed or anonymous | `PressPostRequest` | `PressMessageView` |
 | `POST` | `/api/press/read` | Advance the caller's own per-channel read cursor monotonically and push `press_read` to the same seat's other sockets | `PressReadRequest` | `PressReadResponse` |
@@ -99,6 +138,35 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | :--- | :--- | :--- | :--- | :--- |
 | `WS` | `/ws/games/{game_id}` | Live room state sync (orders, finalization, adjudication, participants), new press, and same-seat `press_read` cursor sync | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketGameUpdate`, `WebSocketPressUpdate`, `WebSocketPressReadUpdate` |
 | `WS` | `/ws/lobby` | Live multiplayer game browser sync | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketLobbyUpdate` |
+
+---
+
+## Detailed Specifications: Runtime Feature Flags
+
+The `/api/features` router ([`backend/api/features.py`](../../backend/api/features.py)) exposes public runtime feature flags evaluated per request by [`backend/features.py`](../../backend/features.py).
+
+### `GET /api/features`
+- **Auth**: None required (safe public boolean flags; registered inside `saved_sandbox_guard` in `backend/main.py`).
+- **Headers**: Always sets `Cache-Control: no-store` so Cloud Run environment changes take effect immediately on browser reload.
+- **Response (`FeatureFlags`)**:
+  ```json
+  {
+    "map_studio": false
+  }
+  ```
+- **Evaluation semantics**: Reads `ENABLE_MAP_STUDIO` dynamically (`1`/`true`/`yes`/`on` → `true`; `0`/`false`/`no`/`off`, unset, empty, or unrecognized → `false`, failing closed). When `map_studio` is `false`, `_StudioFeatureRoute` in [`backend/api/studio.py`](../../backend/api/studio.py) short-circuits every `/api/studio/maps/*` route with `404 Not Found` prior to body parsing or authentication.
+
+See [Runtime Feature Flags](../architecture/feature-flags.md) for full lifecycle details.
+
+---
+
+## Detailed Specifications: Map Pack Resources
+
+The `/api/maps` router (`backend/api/maps.py`) serves standalone 4-layer Map Packs loaded through `storage.map_store.MapStore` (`SupabaseMapStore` backed by `public.map_packs` JSONB + `map-assets` Storage / `MAP_ASSETS_BASE_URL` with local disk fallback via `LocalFileMapStore`, controlled by `MAP_STORE_BACKEND`).
+
+- **`GET /api/maps` & `GET /api/maps/{map_id}`**: Returns `MapManifest` JSON with `layers.nodes`, `layers.geometry`, `layers.style`, optional `layers.openings`, and `layers.art.{defs,background,foreground}` resolved to HTTP paths under `/api/maps/{map_id}/...`.
+- **`GET /api/maps/{map_id}/{nodes|geometry|style|openings}`**: Returns the corresponding layer JSON with `ETag` (`If-None-Match` -> `304 Not Modified`) and `Cache-Control: public, max-age=3600` (also on `/api/maps/{map_id}`).
+- **`GET /api/maps/{map_id}/art/{asset_path}`**: Serves `.svg`, `.png`, and `.webp` assets from the pack's `art/` directory with strict path-traversal and MIME checks (`400` on invalid path/extension, `404` when missing).
 
 ---
 
@@ -250,6 +318,8 @@ Claims an open Great Power seat for a user. In the response, `state.active_power
 ### 6. `POST /api/games/{game_id}/leave`
 Vacates a claimed power seat in a lobby or active match, or deletes a saved sandbox if called by its owner.
 
+On a finished match (it has a winner) the seat is not vacated: each of the caller's seats (or the one named by `power`) is stamped `hidden_at`, which takes the match out of the caller's `GET /api/games/mine` and changes nothing else. The board is untouched, the match keeps counting in the player's profile history and career stats, and it is never deleted, even when every player has left. Leaving again answers `400`.
+
 #### Request (`LeaveGameRequest`):
 ```json
 {
@@ -348,6 +418,24 @@ Updates the signed-in caller's public `display_name` (2–24 characters, `@` rej
 }
 ```
 
+### `PUT /api/account/portrait`
+Sets or clears the signed-in caller's profile `avatar_url` using a bundled public-domain WWI leader portrait ID (`^[a-z0-9_]{1,40}$`, resolving to `/portraits/<portrait_id>.jpg`), or `null` to remove it. Requires a valid Bearer token (`401` otherwise; `422` on invalid `portrait_id`). Updates the in-memory `PROFILE_META` cache and persists `avatar_url` to `public.profiles` in Supabase.
+
+#### Request (`UpdatePortraitRequest`):
+```json
+{
+  "portrait_id": "pershing"
+}
+```
+
+#### Response (`UpdatePortraitResponse`):
+```json
+{
+  "status": "ok",
+  "avatar_url": "/portraits/pershing.jpg"
+}
+```
+
 ### Phase Clock: `POST /api/games/{game_id}/timer/...`
 
 The rules are in [the rulebook reference](../guides/rulebook-reference.md#9-turn-clock). The state is `GameState.timer`, which stays `null` until the host starts the clock, so matches without one are untimed.
@@ -368,6 +456,31 @@ Each answers `403` for a power that is not playing, and `409` if the clock is in
 - **`settings`** (`PUT`): Body `TimerSettings` `{ "vote_minutes": [10, 45], "fixed_phase_minutes": 5, "vote_window_seconds": 60 }`. `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `fixed_phase_minutes` 1 minute to 30 days, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
 
 While players are connected, the game WebSocket and `GET /api/game` evaluate deadlines immediately (with clients sending a WebSocket `refresh` on countdown expiry, or the fallback HTTP poll when there is no socket). When all players are offline, `POST /api/internal/tick-deadlines` (authenticated with a constant-time `Authorization: Bearer <INTERNAL_TICK_SECRET>` check; `503` if unconfigured, `401` if invalid) is invoked by Supabase `pg_cron` + `pg_net` only when `multiplayer_games.next_timer_at <= now()`. It resolves up to 25 overdue active matches and returns only aggregate counts (`checked`, `advanced`, `skipped`, `errors`)—never exposing room IDs, orders, or masked state.
+
+---
+
+## Detailed Specifications: Search & User Profiles
+
+### `GET /api/search`
+Scoped global search across multiplayer games, registered/active player profiles, and an extensible maps hook (`maps: []`).
+
+- **Query Parameters**:
+  - `q` *(string, max 100)*: Search term (whitespace-trimmed; empty returns empty lists).
+  - `type` *(`all | games | users | maps`, default `all`)*: Restricts which categories are queried and returned.
+  - `limit` *(int, `1..20`, default `5`)*: Maximum results per category.
+- **Auth & Privacy**:
+  - Optional Bearer token (`get_current_user`).
+  - **Private/Unlisted Games**: Private campaigns are omitted unless the authenticated caller is a participant or host, or the query matches the exact `game_id` (`room_code`). Passcodes, emails, and sandbox/draft rooms are never returned.
+  - **Ranking**: Exact matches rank ahead of prefix matches (`ILIKE 'q%'`), which rank ahead of substring and `pg_trgm` similarity matches. User hits include `shared_games_count` relative to the authenticated viewer and `is_self`.
+
+### `GET /api/users/me/profile` and `GET /api/users/{username}/profile`
+Returns a player's profile dossier (`UserProfileResponse`), including career statistics across completed campaigns (`games_played`, `solos`, `draws`, `win_rate`, `survived_games`, `survival_rate`, `units_created`, `units_destroyed`, `foreign_supports_given`, `foreign_supports_received`, `favorite_nation`), shared games with the viewer, and paginated `historical_games`.
+
+- **Auth & Masking**:
+  - `GET /api/users/me/profile` requires a valid Bearer token (`401` otherwise) and always sets `is_self: true` with `shared_games: []`.
+  - `GET /api/users/{username}/profile` accepts an optional Bearer token and resolves `{username}` by slug/user ID or case-insensitive display name (`404` if not found).
+  - When `is_self: true` or unauthenticated, `shared_games` is empty `[]`.
+  - `historical_games` excludes private campaigns unless `is_self: true` or the authenticated viewer also holds a seat in that campaign. Live unadjudicated orders and user emails are never exposed.
 
 ---
 
@@ -572,6 +685,7 @@ Computes and returns the Campaign Statistics & War Ledger (`CampaignStatsRespons
 
 - **Query Parameters**: `game_id` *(optional)*. Header `X-Passcode` and `Authorization: Bearer <token>` work identically to `GET /api/history`.
 - **Access & Secrecy**: Enforces `require_view_access` (private matches require passcode or seated membership; private sandboxes `sbx_...` return `404`; saved sandboxes are restricted to their owner via `saved_sandbox_guard`). **Never reads or exposes live unresolved turn orders** (`current_state.orders`, `preview`, `issues`, or `unit_options`).
+- **Finished matches**: once a multiplayer match is won, the ledger comes from its stored stats record (`public.game_results.ledger`, anonymous) instead of re-adjudicating every phase; player names and press counts are added per request after the access check. A record that no longer matches the game (`phase_count`, `winner`, `record_version`) is rebuilt and stored again, so this read may write. See [Campaign Statistics](../features/campaign-stats-and-awards.md#stored-record-of-a-finished-game).
 
 #### Response (`CampaignStatsResponse`):
 ```json
@@ -621,9 +735,20 @@ Computes and returns the Campaign Statistics & War Ledger (`CampaignStatsRespons
       "value": "5 dislodged",
       "count": 5
     }
+  ],
+  "openings": {
+    "ENGLAND": {
+      "orders": ["A LVP - YOR", "F EDI - NWG", "F LON - NTH"],
+      "names": ["Northern Opening, Yorkshire Variation"]
+    }
+  },
+  "hot_provinces": [
+    { "province": "GAL", "bounces": 4, "captures": 0, "dislodgements": 0 }
   ]
 }
 ```
+
+`openings` holds each power's first-turn orders and the book openings they follow (`names` empty = off-book, `orders` empty = no order given; the whole map empty when the history has no first turn). `hot_provinces` lists up to 8 provinces by bounced moves into them, supply-centre captures and dislodgements. Both come from the same single adjudication pass as the rest of the ledger.
 
 ---
 

@@ -1,6 +1,8 @@
-import { ArrowLeft, Crown, Menu } from 'lucide-react';
+import { ArrowLeft, Crown, Map as MapIcon, Menu, Search } from 'lucide-react';
 import type React from 'react';
-import { POWER_METADATA } from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import { isBoardView } from '../../utils/viewMode';
+
 import { BrandEmblem } from '../ui/BrandEmblem';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import styles from './CompactTopBar.module.css';
@@ -38,9 +40,7 @@ export function CompactTopBar({
   onSwitchToSoloSandbox,
   onSelectGame,
   playerPower,
-  displayPrefs,
-  displayPrefsSaveState,
-  onChangeDisplayPrefs,
+  onOpenDisplaySettings,
   isGameCreator = false,
   onOpenAdminTools,
   adminOverrideActive = false,
@@ -58,11 +58,19 @@ export function CompactTopBar({
   onSelectHistoryTurn,
   onStepHistoryTurn,
   onOpenGameOverModal,
+  onOpenSearch,
+  onOpenProfile,
+  onOpenStudio,
+  playtestReturnMapId,
+  onReturnToStudio,
   toolsOpen = false,
   onToggleTools,
   toolsToggleRef,
 }: CompactTopBarProps) {
-  const inGame = viewMode !== 'lobby';
+  const inGame = isBoardView(viewMode);
+  const inProfile = viewMode === 'profile';
+  const inSettings = viewMode === 'settings';
+  const inStudio = viewMode === 'studio';
 
   return (
     <header className={styles.compactTopBar} data-testid="compact-top-bar">
@@ -108,12 +116,33 @@ export function CompactTopBar({
               data-testid="game-over-pill"
               className={styles.compactWinnerBadge}
               onClick={onOpenGameOverModal}
-              aria-label={`${POWER_METADATA[winner].shortName} wins. View campaign summary.`}
-              title={`${POWER_METADATA[winner].shortName} wins — View Campaign Summary`}
+              aria-label={`${getPowerMeta(winner).shortName} wins. View campaign summary.`}
+              title={`${getPowerMeta(winner).shortName} wins — View Campaign Summary`}
             >
               <Crown size={15} />
             </button>
           )}
+        </>
+      ) : inProfile || inSettings || inStudio ? (
+        <>
+          <button
+            type="button"
+            data-testid="compact-back-lobby-btn"
+            className={styles.compactBarIconBtn}
+            onClick={onBackToLobby}
+            aria-label="Back to lobby"
+          >
+            <ArrowLeft size={20} />
+          </button>
+          <div className={styles.compactBrand} data-testid="compact-brand">
+            <span className={styles.compactBrandTitle}>
+              {inSettings
+                ? 'Account Settings'
+                : inStudio
+                  ? 'Map Studio'
+                  : 'Envoy Profile'}
+            </span>
+          </div>
         </>
       ) : (
         <div className={styles.compactBrand} data-testid="compact-brand">
@@ -127,6 +156,29 @@ export function CompactTopBar({
       )}
 
       <div className={styles.compactRightActions}>
+        {viewMode === 'sandbox' && playtestReturnMapId && onReturnToStudio && (
+          <button
+            type="button"
+            data-testid="return-to-studio-btn"
+            className={styles.compactWinnerBadge}
+            onClick={onReturnToStudio}
+            aria-label="Back to Map Studio"
+            title="Back to Map Studio"
+          >
+            <MapIcon size={15} />
+          </button>
+        )}
+        {onOpenSearch && (
+          <button
+            type="button"
+            data-testid="navbar-search-trigger"
+            className={styles.compactSearchBtn}
+            onClick={onOpenSearch}
+            aria-label="Search games and players"
+          >
+            <Search size={17} />
+          </button>
+        )}
         {inGame && (
           <GameSettingsMenu
             viewMode={viewMode}
@@ -158,11 +210,11 @@ export function CompactTopBar({
           onSignIn={onSignIn}
           onSignOut={onSignOut}
           onOpenAccount={onOpenAccount}
-          displayPrefs={displayPrefs}
-          displayPrefsSaveState={displayPrefsSaveState}
-          onChangeDisplayPrefs={onChangeDisplayPrefs}
+          onOpenProfile={onOpenProfile}
+          onOpenDisplaySettings={onOpenDisplaySettings}
           onSwitchToSoloSandbox={onSwitchToSoloSandbox}
           onSelectGame={onSelectGame}
+          onOpenStudio={onOpenStudio}
         />
       </div>
     </header>

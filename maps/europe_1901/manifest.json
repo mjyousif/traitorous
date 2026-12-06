@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "europe_1901",
+  "version": "1.0.0",
+  "name": "Europe 1901 (Classic)",
+  "viewBox": {
+    "x": 0,
+    "y": 0,
+    "width": 1524,
+    "height": 1357
+  },
+  "victoryCenters": 18,
+  "startSeason": "Spring",
+  "startYear": 1901,
+  "layers": {
+    "nodes": "nodes.json",
+    "geometry": "geometry.json",
+    "style": "style.json",
+    "openings": "openings.json",
+    "art": {
+      "background": {
+        "kind": "svg",
+        "asset": "art/background.svg"
+      },
+      "foreground": {
+        "kind": "svg",
+        "asset": "art/foreground.svg"
+      }
+    }
+  }
+}

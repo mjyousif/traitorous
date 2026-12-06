@@ -1,10 +1,18 @@
 import type React from 'react';
 import { useId } from 'react';
-import { IMPASSABLE_LAND } from './impassableShapes';
+import type { ImpassableShape } from '../../types/mapPack';
 import styles from './MiniMap.module.css';
 
-function Shapes({ fill, className }: { fill?: string; className?: string }) {
-  return IMPASSABLE_LAND.map((shape) => {
+function Shapes({
+  shapes,
+  fill,
+  className,
+}: {
+  shapes: readonly ImpassableShape[];
+  fill?: string;
+  className?: string;
+}) {
+  return shapes.map((shape) => {
     const common = {
       transform: shape.transform,
       className,
@@ -20,11 +28,14 @@ function Shapes({ fill, className }: { fill?: string; className?: string }) {
 }
 
 /**
- * Land nobody can enter (Iceland, Ireland, Switzerland, Cyprus and the small islands): a flat
+ * Land nobody can enter (e.g. Iceland, Ireland, Switzerland, Cyprus and small islands): a flat
  * colour of its own, so it never reads as neutral land a player could move into. With `striped`
  * the board's faint stripes go on top, as the board draws them.
  */
-export const ImpassableLand: React.FC<{ striped: boolean }> = ({ striped }) => {
+export const ImpassableLand: React.FC<{
+  shapes: readonly ImpassableShape[];
+  striped: boolean;
+}> = ({ shapes, striped }) => {
   const pattern = `mini-map-stripes-${useId().replace(/:/g, '')}`;
   return (
     <g data-testid="mini-map-impassable">
@@ -50,9 +61,10 @@ export const ImpassableLand: React.FC<{ striped: boolean }> = ({ striped }) => {
           </pattern>
         </defs>
       )}
-      <Shapes className={styles.impassable} />
+      <Shapes shapes={shapes} className={styles.impassable} />
       {striped && (
         <Shapes
+          shapes={shapes}
           className={styles.impassableStripes}
           fill={`url(#${pattern})`}
         />

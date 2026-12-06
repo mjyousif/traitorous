@@ -5,7 +5,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import (
     BoardPreview,
     GameState,
@@ -16,8 +16,15 @@ from domain.game_state import (
 from domain.ids import DEFAULT_GAME_ID
 from engine.adjudicator.territory import displayed_owners
 from engine.reachability import compute_unit_options
+from engine.topology.registry import get_topology
 from fastapi import HTTPException, status
 from storage import supabase
+from storage.game_results import (
+    flush_result_mutation,
+    forget_game_result,
+    has_pending_result,
+    mark_result_removed,
+)
 from storage.phases import (
     GAME_HISTORY as GAME_HISTORY,
 )
@@ -59,7 +66,7 @@ GAME_SUMMARIES: dict[str, MultiplayerGameSummary] = {}
 GAME_PASSCODES: dict[str, str] = {}
 UNSAVED_GAMES: set[str] = set()
 SAVES_RUNNING: dict[str, bool] = {}
-PRIVATE_SANDBOXES: dict[str, tuple[str, Power]] = {}
+PRIVATE_SANDBOXES: dict[str, tuple[str, PowerId]] = {}
 PRIVATE_SANDBOX_TURNS: dict[str, tuple[str, int, str]] = {}
 # Preserves a solo/saved sandbox's hypothetical branch for the current real turn across exit/re-enter.
 SANDBOX_BRANCHES: dict[str, tuple[tuple[str, int, str], GameState, list[GameState]]] = {}
@@ -74,8 +81,8 @@ def _participants_signature(
 ) -> tuple[Any, ...]:
     if summary is None:
         return ()
-    finalized = frozenset(p.value for p in state.finalized_powers)
-    surrendered = tuple(sorted(p.value for p in state.surrendered_powers))
+    finalized = frozenset(state.finalized_powers)
+    surrendered = tuple(sorted(state.surrendered_powers))
     seats = tuple(
         (
             pwr,
@@ -85,6 +92,7 @@ def _participants_signature(
             bool(part.surrendered),
             part.surrendered_at,
             part.game_over_seen_at,
+            part.hidden_at,
             pwr in finalized,
         )
         for pwr, part in sorted(summary.participants.items())
@@ -103,7 +111,7 @@ def init_default_game() -> None:
     if DEFAULT_GAME_ID not in GAMES:
         from scenarios.presets import build_scenario
 
-        GAMES[DEFAULT_GAME_ID] = build_scenario("standard_1901", Power.FRANCE, DEFAULT_GAME_ID)
+        GAMES[DEFAULT_GAME_ID] = build_scenario("standard_1901", "FRANCE", DEFAULT_GAME_ID)
 
 
 init_default_game()
@@ -155,12 +163,14 @@ def adjudication_lock(game_id: str) -> asyncio.Lock:
 
 
 def has_unsaved_work(game_id: str) -> bool:
-    """True while memory holds a change to the game, phases, press, or cursors that Supabase has not stored yet."""
+    """True while memory holds a change to the game, phases, press, cursors, or stats record that
+    Supabase has not stored yet."""
     return (
         game_id in UNSAVED_GAMES
         or game_id in PRESS_UNSAVED
         or has_unsaved_phases(game_id)
         or has_unsaved_press_cursors(game_id)
+        or has_pending_result(game_id)
     )
 
 
@@ -211,14 +221,16 @@ def clear_ephemeral_sandboxes_for(game_id: str) -> None:
 def sync_summary(game_id: str) -> None:
     if game_id in GAME_SUMMARIES and game_id in GAMES:
         st = GAMES[game_id]
+        topo = get_topology(st.map_id)
         summary = GAME_SUMMARIES[game_id]
+        summary.map_id = st.map_id
         summary.season = st.season
         summary.year = st.year
         summary.phase = st.phase
         summary.finalized_powers = list(st.finalized_powers)
         summary.surrendered_powers = list(st.surrendered_powers)
         summary.board = BoardPreview(
-            ownership=displayed_owners(st.ownership),
+            ownership=displayed_owners(st.ownership, topology=topo),
             units=[
                 PreviewUnit(
                     power=u.power, unit_type=u.unit_type, province=u.province, coast=u.coast
@@ -239,10 +251,12 @@ def sync_summary(game_id: str) -> None:
             summary.status = "active" if len(summary.participants) >= 2 else "waiting"
             summary.winner = None
             summary.completed_at = None
+            # Rollback, scenario reset: a game that is no longer won has no stats record.
+            mark_result_removed(game_id)
 
 
 async def persist_game(game_id: str) -> None:
-    """Persist the game row, seat changes, and any incremental phase mutations to Supabase."""
+    """Persist the game row, seat changes, incremental phase mutations, and the stats record."""
     if not supabase.is_persistence_enabled():
         return
     if game_id == DEFAULT_GAME_ID or game_id in PRIVATE_SANDBOXES:
@@ -282,10 +296,13 @@ async def persist_game(game_id: str) -> None:
             if saved and has_unsaved_phases(game_id):
                 phases_ok = await flush_phase_mutations(game_id)
                 saved = saved and phases_ok
+            if saved and has_pending_result(game_id):
+                # After the game row, so the record's foreign key finds it.
+                saved = await flush_result_mutation(game_id)
             repeat = SAVES_RUNNING[game_id]
     finally:
         SAVES_RUNNING.pop(game_id, None)
-    if saved and not has_unsaved_phases(game_id):
+    if saved and not has_unsaved_phases(game_id) and not has_pending_result(game_id):
         UNSAVED_GAMES.discard(game_id)
 
 
@@ -314,7 +331,12 @@ def cache_loaded_game(game_id: str, loaded: LoadedGame) -> GameState:
 
     # Options are never saved (see DERIVED_STATE_FIELDS), so rebuild them from the board.
     state.unit_options = compute_unit_options(
-        state.units, state.orders, state.phase, retreats=state.retreats, winner=state.winner
+        state.units,
+        state.orders,
+        state.phase,
+        retreats=state.retreats,
+        winner=state.winner,
+        topology=get_topology(state.map_id),
     )
     GAMES[game_id] = state
     if summary:
@@ -353,7 +375,16 @@ async def resolve_game_with_summary(
 
 
 async def delete_game_everywhere(game_id: str) -> None:
-    """Evict a game from memory and remove its persisted row from Supabase if enabled."""
+    """Evict a game from memory and remove its persisted row from Supabase if enabled.
+
+    A finished game's stats record outlives it (`on delete set null`). A record write or removal
+    still queued is sent first, so a won game is not lost from the statistics and an un-won one
+    does not stay in them.
+    """
+    if has_pending_result(game_id) and supabase.is_persistence_enabled():
+        if not await flush_result_mutation(game_id):
+            logger.warning("Could not save the stats record of '%s' before deleting it.", game_id)
+    forget_game_result(game_id)
     evict_game(game_id)
     if supabase.is_persistence_enabled():
         await supabase.delete_game_from_db(game_id)

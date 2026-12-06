@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
+
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Point } from '../../../data/europeMapGeometry';
 import { FRANCE_PROVINCES, orderFor, unitAt } from '../../../test/mapFixtures';
 import type {
   Order,
@@ -10,6 +10,7 @@ import type {
   Unit,
   ValidationIssue,
 } from '../../../types/diplomacy';
+import type { Point } from '../../../types/mapPack';
 import {
   DEFAULT_RIM,
   getPieceFrame,

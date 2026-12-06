@@ -1,9 +1,5 @@
-import {
-  ALL_POWERS,
-  type Order,
-  type Power,
-  type TurnHistoryEntry,
-} from '../types/diplomacy';
+import { getAllPowers } from '../map/mapPackStore';
+import type { Order, Power, TurnHistoryEntry } from '../types/diplomacy';
 
 export { sameTurn } from './turnFormat';
 
@@ -71,7 +67,7 @@ export function toggleHistoryPower(
   selectedPowers: readonly Power[],
   power: Power,
 ): Power[] {
-  return toggleFilterItem(selectedPowers, power, ALL_POWERS);
+  return toggleFilterItem(selectedPowers, power, getAllPowers());
 }
 
 /** Empty `selectedActions` means every movement action type is visible. */

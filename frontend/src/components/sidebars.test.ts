@@ -87,10 +87,6 @@ describe('ToolsSidebar', () => {
   const baseToolsProps: ToolsSidebarProps = {
     collapsed: false,
     onToggleCollapse: vi.fn(),
-    zoomPercent: 100,
-    onZoomIn: vi.fn(),
-    onZoomOut: vi.fn(),
-    onResetCamera: vi.fn(),
     activePower: 'FRANCE',
     onSelectPower: vi.fn(),
     ownership: mockOwnership,
@@ -112,19 +108,16 @@ describe('ToolsSidebar', () => {
     );
     expect(html).toContain('aria-label="Tools Sidebar Collapsed"');
     expect(html).toContain('tools-sidebar-collapsed');
-    expect(html).toContain('Zoom In');
-    expect(html).toContain('Zoom Out');
     expect(html).not.toContain('CHANCELLERY TOOLS');
   });
 
-  it('renders expanded tools layout with zoom, powers and sandbox (no legend or subtitle)', () => {
+  it('renders expanded tools layout with powers and sandbox (no zoom, legend, or subtitle)', () => {
     const html = renderToString(
       React.createElement(ToolsSidebar, baseToolsProps),
     );
     expect(html).toContain('CHANCELLERY TOOLS');
     expect(html).not.toContain('Intel, Camera');
-    expect(html).toContain('MAP VIEW &amp; CAMERA');
-    expect(html).toContain('100%');
+    expect(html).not.toContain('MAP VIEW &amp; CAMERA');
     expect(html).not.toContain('TACTICAL MAP LEGEND');
     expect(html).toContain('COMMAND NATION (SELECT)');
     expect(html).toContain('France');
@@ -266,12 +259,12 @@ describe('ToolsSidebar', () => {
       expect(html).not.toContain('data-testid="press-section"');
     });
 
-    it('leaves the desktop panel as it was', () => {
+    it('leaves the desktop panel without map camera controls', () => {
       const html = renderToString(
         React.createElement(ToolsSidebar, baseToolsProps),
       );
       expect(html).not.toContain('data-testid="tools-drawer"');
-      expect(html).toContain('MAP VIEW &amp; CAMERA');
+      expect(html).not.toContain('MAP VIEW &amp; CAMERA');
     });
   });
 });
@@ -329,14 +322,14 @@ describe('MacroSidebar', () => {
       const body = html.slice(html.indexOf('bottom-sheet-body'));
       expect(peek).toContain('France');
       expect(peek).not.toContain('data-testid="macro-sheet-counts"');
-      expect(peek).toContain('Finalize (1)');
-      expect(body.replace(/<!-- -->/g, '')).toContain('2 Units • 2 SCs');
+      expect(peek).toContain('Finalize Orders');
+      expect(body).not.toContain('ACTIVE ORDERS');
+      expect(body).toContain('data-unit-id="A_PAR"');
       expect(peek).toContain('data-testid="sheet-power-switcher-trigger"');
       expect(peek).toContain('data-testid="btn-finalize-orders"');
       expect(peek).toContain('data-testid="btn-adjudicate-phase"');
-      expect(peek).not.toContain('data-testid="btn-clear-all"');
-      expect(body).toContain('data-testid="macro-sheet-utility-bar"');
-      expect(body).toContain('data-testid="btn-clear-all"');
+      expect(peek).toContain('data-testid="btn-clear-all"');
+      expect(body).not.toContain('data-testid="macro-sheet-utility-bar"');
     });
 
     it('keeps the consensus card out of the multiplayer peek and shows a Press launcher instead', () => {
@@ -359,8 +352,8 @@ describe('MacroSidebar', () => {
     it('keeps the unit cards in the body, and never shows a rail', () => {
       const html = sheet({ collapsed: true });
       const body = html.slice(html.indexOf('bottom-sheet-body'));
-      expect(body).toContain('ACTIVE ORDERS');
       expect(body).toContain('data-unit-id="A_PAR"');
+      expect(body).not.toContain('ACTIVE ORDERS');
       expect(html).not.toContain('data-testid="macro-sidebar-collapsed"');
       expect(html).not.toContain('data-testid="macro-sidebar-collapse-btn"');
     });
@@ -389,13 +382,14 @@ describe('MacroSidebar', () => {
     });
   });
 
-  it('renders collapsed rail view when collapsed is true', () => {
+  it('renders collapsed rail view without flag or order count when collapsed is true', () => {
     const html = renderToString(
       React.createElement(MacroSidebar, { ...baseMacroProps, collapsed: true }),
     );
     expect(html).toContain('aria-label="Tactical Orders Collapsed"');
     expect(html).toContain('data-testid="macro-sidebar-collapsed"');
-    expect(html).toContain('data-testid="rail-power-crest"');
+    expect(html).not.toContain('data-testid="rail-power-crest"');
+    expect(html).not.toContain('data-testid="rail-badge-unconfirmed"');
     expect(html).not.toContain('ACTIVE ORDERS');
   });
 
@@ -405,7 +399,6 @@ describe('MacroSidebar', () => {
     );
     expect(html).toContain('aria-label="Tactical Command &amp; Orders"');
     expect(html).toContain('France');
-    expect(html).toContain('ACTIVE ORDERS');
     expect(html).toContain('Paris');
     expect(html).toContain('Brest');
     expect(html).toContain('Finalize');
@@ -552,7 +545,7 @@ describe('MacroSidebar', () => {
       }),
     );
     expect(macroHtml).not.toContain('Secret England North Sea order');
-    expect(macroHtml).toContain('Foreign Convoy Required');
+    expect(macroHtml).toContain('data-severity="info"');
     expect(macroHtml).not.toContain('has-warnings');
     expect(macroHtml).not.toContain('Finalize France (');
 
@@ -560,10 +553,6 @@ describe('MacroSidebar', () => {
       React.createElement(ToolsSidebar, {
         collapsed: false,
         onToggleCollapse: vi.fn(),
-        zoomPercent: 100,
-        onZoomIn: vi.fn(),
-        onZoomOut: vi.fn(),
-        onResetCamera: vi.fn(),
         activePower: 'FRANCE',
         onSelectPower: vi.fn(),
         ownership: mockOwnership,

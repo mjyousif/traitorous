@@ -3,7 +3,6 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
-import { DEFAULT_DISPLAY_PREFS } from '../../utils/displayPrefs';
 import {
   AccountDropdownMenu,
   type AccountDropdownMenuProps,
@@ -61,9 +60,8 @@ function renderMenu(overrides: Partial<AccountDropdownMenuProps> = {}) {
     onSignIn: vi.fn(),
     onSignOut: vi.fn(),
     onOpenAccount: vi.fn(),
-    displayPrefs: DEFAULT_DISPLAY_PREFS,
-    displayPrefsSaveState: 'device',
-    onChangeDisplayPrefs: vi.fn(),
+    onOpenProfile: vi.fn(),
+    onOpenDisplaySettings: vi.fn(),
     onSwitchToSoloSandbox: vi.fn(),
     onSelectGame: vi.fn(),
     ...overrides,
@@ -91,7 +89,7 @@ describe('AccountDropdownMenu: profile header and structure', () => {
       'alice@example.test',
     );
 
-    // Order of sections: Profile -> Display Settings -> Account Settings -> Switch Game -> Sign Out
+    // Order of sections: Profile -> My Profile -> Account Settings -> Display Settings -> Switch Game -> Sign Out
     const profile = screen.getByTestId('account-menu-profile');
     const displayBtn = screen.getByTestId('account-menu-display-settings');
     const accountSettingsBtn = screen.getByTestId(
@@ -99,22 +97,28 @@ describe('AccountDropdownMenu: profile header and structure', () => {
     );
     const changeGameBtn = screen.getByTestId('account-menu-change-game');
     const signOutBtn = screen.getByTestId('account-menu-signout');
+    const myProfileBtn = screen.getByTestId('account-menu-my-profile');
 
     expect(
       screen.queryByTestId('account-menu-edit-username'),
     ).not.toBeInTheDocument();
+    expect(myProfileBtn).toHaveTextContent('My Profile');
     expect(accountSettingsBtn).toHaveTextContent('Account Settings');
 
     expect(
-      profile.compareDocumentPosition(displayBtn) &
+      profile.compareDocumentPosition(myProfileBtn) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      displayBtn.compareDocumentPosition(accountSettingsBtn) &
+      myProfileBtn.compareDocumentPosition(accountSettingsBtn) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      accountSettingsBtn.compareDocumentPosition(changeGameBtn) &
+      accountSettingsBtn.compareDocumentPosition(displayBtn) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      displayBtn.compareDocumentPosition(changeGameBtn) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
@@ -182,32 +186,32 @@ describe('AccountDropdownMenu: profile header and structure', () => {
     expect(props.onSignOut).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('account-menu-panel')).not.toBeInTheDocument();
   });
+
+  it('opens My Profile when signed in and omits it for guests', async () => {
+    const { props, rerender } = renderMenu();
+    await userEvent.click(screen.getByTestId('account-menu-trigger'));
+    await userEvent.click(screen.getByTestId('account-menu-my-profile'));
+    expect(props.onOpenProfile).toHaveBeenCalledTimes(1);
+
+    rerender(<AccountDropdownMenu {...props} authUser={null} />);
+    await userEvent.click(screen.getByTestId('account-menu-trigger'));
+    expect(
+      screen.queryByTestId('account-menu-my-profile'),
+    ).not.toBeInTheDocument();
+  });
 });
 
-describe('AccountDropdownMenu: Display Settings subview', () => {
-  it('shows Display Settings only outside the lobby and opens existing options including Spacing', async () => {
+describe('AccountDropdownMenu: Display Settings action', () => {
+  it('shows Display Settings only outside the lobby and opens the modal on click', async () => {
     const { rerender, props } = renderMenu({ viewMode: 'sandbox' });
     await userEvent.click(screen.getByTestId('account-menu-trigger'));
     await userEvent.click(screen.getByTestId('account-menu-display-settings'));
 
-    expect(
-      screen.getByRole('heading', { name: 'Display settings' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Spacing')).toBeInTheDocument();
-    const compactRadio = screen.getByRole('radio', { name: 'Compact' });
-    const normalRadio = screen.getByRole('radio', { name: 'Normal' });
-    expect(normalRadio).toBeChecked();
-    expect(compactRadio).not.toBeChecked();
-
-    await userEvent.click(compactRadio);
-    expect(props.onChangeDisplayPrefs).toHaveBeenCalledWith({
-      uiSpacing: 'compact',
-    });
-
-    await userEvent.click(screen.getByTestId('account-menu-back'));
-    expect(screen.getByTestId('account-menu-profile')).toBeInTheDocument();
+    expect(props.onOpenDisplaySettings).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('account-menu-panel')).not.toBeInTheDocument();
 
     rerender(<AccountDropdownMenu {...props} viewMode="lobby" />);
+    await userEvent.click(screen.getByTestId('account-menu-trigger'));
     expect(
       screen.queryByTestId('account-menu-display-settings'),
     ).not.toBeInTheDocument();

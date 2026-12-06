@@ -213,7 +213,10 @@ describe('AdminTurnClockSidebar', () => {
   });
 
   it('renders the Turn & Clock Settings collapsed rail when collapsed', async () => {
-    const { props, user } = setup({}, { collapsed: true });
+    const { props, user } = setup(
+      {},
+      { collapsed: true, cameraPosition: 'top-left' },
+    );
     const expandBtn = screen.getByTestId('macro-sidebar-expand-btn');
     expect(expandBtn).toHaveAttribute(
       'title',

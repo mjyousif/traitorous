@@ -1,19 +1,23 @@
 @layer components {
-  /* Beside Clear All in the quick action row; shares its size, gold while the list is open. */
+  /* Right-aligned icon button in the power header row; gold while the list is open. */
   .openings-btn {
-    flex: 1;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    padding: 5px 8px;
+    padding: 0;
     border-radius: var(--radius-sm);
     border: 1px solid rgba(200, 150, 62, 0.45);
     background: rgba(200, 150, 62, 0.1);
     color: var(--gold-text);
-    font-size: 0.7rem;
-    font-weight: 600;
     cursor: pointer;
+  }
+
+  .openings-btn[data-compact="true"] {
+    width: 26px;
+    height: 26px;
   }
 
   .openings-btn:hover {

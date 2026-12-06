@@ -283,6 +283,33 @@ test.describe('Scenario: Lobby game browser', () => {
       ).toHaveCount(0);
       await scrollToTop(bob, 'browser-filters');
       await recorder.recordStep(bob, '09_desktop_resume_own_game');
+
+      // 10. Refreshing the lobby spins Refresh and shows the header loading spinner.
+      let releaseBrowse: (() => void) | null = null;
+      const browseHeld = new Promise<void>((resolve) => {
+        releaseBrowse = resolve;
+      });
+      await bob.route('**/api/games/browse**', async (route) => {
+        await browseHeld;
+        await route.continue();
+      });
+      await bob.getByTestId('game-browser-refresh').click();
+      await expect(bob.getByTestId('game-browser-spinner')).toBeVisible();
+      const refreshBtn = bob.getByTestId('game-browser-refresh');
+      await expect(refreshBtn).toBeDisabled();
+      const refreshIcon = refreshBtn.locator('[data-spinning="true"]');
+      await expect(refreshIcon).toBeVisible();
+      const animName = await refreshIcon.evaluate(
+        (el) => getComputedStyle(el).animationName,
+      );
+      expect(animName).toBe('spin');
+      await scrollToTop(bob, 'game-browser');
+      await recorder.recordStep(bob, '10_desktop_refresh_loading_spinner');
+      releaseBrowse?.();
+      await expect(bob.getByTestId('game-browser-spinner')).toBeHidden();
+      await expect(refreshBtn).toBeEnabled();
+      await bob.unroute('**/api/games/browse**');
+
       await row(bob, open)
         .getByRole('button', { name: /Resume/ })
         .click();

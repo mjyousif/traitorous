@@ -7,8 +7,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { Point } from '../../../data/europeMapGeometry';
+import { useMapPack } from '../../../map/mapPackStore';
 import type { Power } from '../../../types/diplomacy';
+import type { Point } from '../../../types/mapPack';
 import {
   type CameraBoundsOptions,
   type CameraState,
@@ -19,8 +20,6 @@ import {
   getViewportFit,
   getWideHomeCamera,
   keepPointInView,
-  MAP_CENTER_X,
-  MAP_CENTER_Y,
   WIDE_CAMERA_OPTIONS,
   zoomAtPoint,
 } from '../../../utils/mapCameraHelpers';
@@ -83,11 +82,20 @@ export function useMapCamera({
   });
   const pinchingRef = useRef(false);
   const rafIdRef = useRef<number | null>(null);
+  const { manifest, centerX, centerY } = useMapPack();
+  const viewBoxWidth = manifest.viewBox.width;
+  const viewBoxHeight = manifest.viewBox.height;
 
   // Read through refs so the wheel listener and the rAF callback always see the current values.
-  const cameraOptions = useMemo<CameraBoundsOptions | undefined>(
-    () => (compact ? { maxZoom: COMPACT_MAX_ZOOM } : WIDE_CAMERA_OPTIONS),
-    [compact],
+  const cameraOptions = useMemo<CameraBoundsOptions>(
+    () => ({
+      ...(compact ? { maxZoom: COMPACT_MAX_ZOOM } : WIDE_CAMERA_OPTIONS),
+      viewBoxWidth,
+      viewBoxHeight,
+      centerX,
+      centerY,
+    }),
+    [compact, viewBoxWidth, viewBoxHeight, centerX, centerY],
   );
   const cameraOptionsRef = useRef(cameraOptions);
   cameraOptionsRef.current = cameraOptions;
@@ -124,7 +132,8 @@ export function useMapCamera({
       const rect = svgRef.current?.getBoundingClientRect();
       if (!rect) return;
       setTouchPxPerUnit(
-        getViewportFit(rect.width, rect.height).scale * cameraRef.current.zoom,
+        getViewportFit(rect.width, rect.height, cameraOptionsRef.current)
+          .scale * cameraRef.current.zoom,
       );
     }, TOUCH_TARGET_SETTLE_MS);
   }, [svgRef]);
@@ -178,6 +187,7 @@ export function useMapCamera({
         { x: pt.x - (rect?.left ?? 0), y: pt.y - (rect?.top ?? 0) },
         W,
         H,
+        cameraOptionsRef.current,
       );
     },
     [svgRef],
@@ -226,8 +236,8 @@ export function useMapCamera({
                   (rect.width - insets.left - insets.right) / 2,
                 y: rect.top + rect.height / 2,
               }).x
-            : MAP_CENTER_X,
-        y: MAP_CENTER_Y,
+            : centerX,
+        y: centerY,
       };
       cameraRef.current = zoomAtPoint(
         cameraRef.current,
@@ -238,7 +248,7 @@ export function useMapCamera({
       syncCameraDOM();
       reportZoom();
     },
-    [svgRef, clientToViewBox, syncCameraDOM, reportZoom],
+    [svgRef, clientToViewBox, syncCameraDOM, reportZoom, centerX, centerY],
   );
 
   const stepZoom = useCallback(

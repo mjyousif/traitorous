@@ -7,7 +7,7 @@ from typing import Any
 from urllib.parse import quote
 
 import httpx
-from domain.board import Power
+from domain.board import PowerId, validate_power_id
 from storage import supabase
 from storage.press import _is_saved_game
 from storage.supabase import SupabaseUnavailable
@@ -16,11 +16,11 @@ from telemetry import record_supabase_query
 logger = logging.getLogger("diplomacy.server")
 
 # In-memory read cursors: game_id -> power -> channel_key -> last_read_seq
-GAME_PRESS_CURSORS: dict[str, dict[Power, dict[str, int]]] = {}
+GAME_PRESS_CURSORS: dict[str, dict[PowerId, dict[str, int]]] = {}
 PRESS_CURSORS_UNSAVED: set[str] = set()
 
 _CURSOR_SAVES_RUNNING: dict[str, bool] = {}
-_PERSISTED_CURSORS: dict[str, dict[tuple[Power, str], int]] = {}
+_PERSISTED_CURSORS: dict[str, dict[tuple[PowerId, str], int]] = {}
 
 
 def clear_press_cursors(game_id: str) -> None:
@@ -37,7 +37,7 @@ def has_unsaved_press_cursors(game_id: str) -> bool:
 
 async def load_press_cursors_from_db(
     game_id: str, client: httpx.AsyncClient | None = None
-) -> dict[Power, dict[str, int]]:
+) -> dict[PowerId, dict[str, int]]:
     """Load saved press read cursors for `game_id`. Raise SupabaseUnavailable on read failure."""
     db_id = await supabase.resolve_game_db_id(game_id, client=client)
     if not db_id:
@@ -68,11 +68,11 @@ async def load_press_cursors_from_db(
         record_supabase_query("load_press_cursors", "error", resp.status_code, elapsed_ms)
         raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
 
-    cursors: dict[Power, dict[str, int]] = {}
-    persisted: dict[tuple[Power, str], int] = {}
+    cursors: dict[PowerId, dict[str, int]] = {}
+    persisted: dict[tuple[PowerId, str], int] = {}
     for row in rows:
         try:
-            power = Power(row["power"])
+            power = validate_power_id(str(row["power"]))
             channel = str(row["channel_key"])
             seq = int(row["last_read_seq"])
             if not channel or seq < 0:
@@ -92,7 +92,7 @@ async def load_press_cursors_from_db(
 
 async def save_press_cursors_to_db(
     game_id: str,
-    cursors: dict[Power, dict[str, int]],
+    cursors: dict[PowerId, dict[str, int]],
     client: httpx.AsyncClient | None = None,
 ) -> bool:
     """Incrementally upsert advanced read cursors to `public.press_read_cursors`."""
@@ -106,7 +106,7 @@ async def save_press_cursors_to_db(
     persisted = _PERSISTED_CURSORS.get(game_id, {})
     now_iso = datetime.now(timezone.utc).isoformat()
     dirty_rows: list[dict[str, Any]] = []
-    dirty_pairs: list[tuple[Power, str, int]] = []
+    dirty_pairs: list[tuple[PowerId, str, int]] = []
     for power, channels in cursors.items():
         for channel, seq in channels.items():
             seq_int = int(seq)
@@ -114,7 +114,7 @@ async def save_press_cursors_to_db(
                 dirty_rows.append(
                     {
                         "game_id": db_id,
-                        "power": power.value,
+                        "power": power,
                         "channel_key": channel,
                         "last_read_seq": seq_int,
                         "updated_at": now_iso,
@@ -154,7 +154,7 @@ async def save_press_cursors_to_db(
         return False
 
 
-async def press_cursors_of(game_id: str) -> dict[Power, dict[str, int]]:
+async def press_cursors_of(game_id: str) -> dict[PowerId, dict[str, int]]:
     """Return the live read-cursor map for `game_id`, lazy-loading from Supabase on first read."""
     if game_id not in GAME_PRESS_CURSORS:
         loaded = await load_press_cursors_from_db(game_id) if _is_saved_game(game_id) else {}
@@ -166,12 +166,12 @@ async def press_cursors_of(game_id: str) -> dict[Power, dict[str, int]]:
     return GAME_PRESS_CURSORS[game_id]
 
 
-def cursors_for_power(game_id: str, power: Power) -> dict[str, int]:
+def cursors_for_power(game_id: str, power: PowerId) -> dict[str, int]:
     """Return a copy of `power`'s current per-channel read cursors for `game_id`."""
     return dict(GAME_PRESS_CURSORS.get(game_id, {}).get(power, {}))
 
 
-def advance_press_cursor(game_id: str, power: Power, channel: str, seq: int) -> bool:
+def advance_press_cursor(game_id: str, power: PowerId, channel: str, seq: int) -> bool:
     """Monotonically advance `power`'s read cursor for `channel` to `seq`. Returns True if advanced."""
     if seq <= 0:
         return False

@@ -17,7 +17,11 @@
 }
 
 @layer compact {
+  :global([data-layout="compact"]) .row {
+    flex-wrap: wrap;
+  }
+
   :global([data-layout="compact"]) button.action {
-    flex: 1;
+    flex: 1 1 auto;
   }
 }

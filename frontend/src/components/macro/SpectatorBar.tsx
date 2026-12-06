@@ -1,14 +1,13 @@
 import { Eye, LogOut, Plus } from 'lucide-react';
 import type React from 'react';
+import { useState } from 'react';
 import type { SpectatorControls } from '../../hooks/useSpectate';
-import {
-  ALL_POWERS,
-  type GameParticipant,
-  type Power,
-} from '../../types/diplomacy';
+import { getAllPowers } from '../../map/mapPackStore';
+import type { GameParticipant, Power } from '../../types/diplomacy';
 import { accessiblePowerColor, powerShortName } from '../../utils/powerHelpers';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
+import { Spinner } from '../ui/Spinner';
 import styles from './SpectatorBar.module.css';
 
 export interface SpectatorBarProps {
@@ -33,9 +32,19 @@ export const SpectatorBar: React.FC<SpectatorBarProps> = ({
   gameOver,
   onSelectPower,
 }) => {
+  const [claiming, setClaiming] = useState(false);
   const seatFree = !Object.values(participants ?? {}).some(
     (seat) => seat.power === activePower,
   );
+  const handleClaim = async () => {
+    if (claiming) return;
+    setClaiming(true);
+    try {
+      await controls.onClaimSeat(activePower);
+    } finally {
+      setClaiming(false);
+    }
+  };
   return (
     <div className={styles.bar} data-testid="spectator-bar">
       <div className={styles.mainRow}>
@@ -48,7 +57,7 @@ export const SpectatorBar: React.FC<SpectatorBarProps> = ({
       <div className={styles.controls}>
         <fieldset className={styles.powers}>
           <legend className={styles.legend}>Show units of</legend>
-          {ALL_POWERS.map((power) => (
+          {getAllPowers().map((power) => (
             <button
               key={power}
               type="button"
@@ -76,10 +85,15 @@ export const SpectatorBar: React.FC<SpectatorBarProps> = ({
               className={styles.action}
               data-claim="true"
               data-testid="spectator-claim"
-              onClick={() => controls.onClaimSeat(activePower)}
+              disabled={claiming}
+              onClick={() => void handleClaim()}
             >
-              <Plus size={12} />
-              <span>Claim {powerShortName(activePower)}</span>
+              {claiming ? <Spinner size={12} /> : <Plus size={12} />}
+              <span>
+                {claiming
+                  ? 'Claiming…'
+                  : `Claim ${powerShortName(activePower)}`}
+              </span>
             </Button>
           )}
           <Button

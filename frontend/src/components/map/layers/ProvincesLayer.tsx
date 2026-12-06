@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ALL_PROVINCE_GEOMETRIES } from '../../../data/europeMapGeometry';
+import { useMapPack } from '../../../map/mapPackStore';
 import type {
   Power,
   ProvinceInfo,
@@ -93,13 +93,15 @@ export function ProvincesLayer({
     ],
   );
 
+  const { allProvinceGeometries, art, style } = useMapPack();
+  const useNativeBorders = style.theme.renderNativeBorders ?? !art.foreground;
   const hasOwnershipData = Object.keys(ownership).length > 0;
 
   return (
     <g className={styles.interactiveProvincesLayer}>
-      {ALL_PROVINCE_GEOMETRIES.map((geom) => {
+      {allProvinceGeometries.map((geom) => {
         const pInfo = provinces[geom.id];
-        if (!pInfo || geom.id === 'SWI') return null;
+        if (!pInfo || pInfo.type === 'IMPASSABLE') return null;
 
         const isSea = pInfo.type === 'SEA';
         const owner =
@@ -173,6 +175,7 @@ export function ProvincesLayer({
             isMoveIncompatible={isMoveIncompatible}
             isMoveCompatible={isMoveCompatible}
             changePatternId={territoryPatternByProv?.[geom.id]}
+            useNativeBorders={useNativeBorders}
             onClickProvince={onClickProvince}
             onHoverProvince={onHoverProvince}
           />

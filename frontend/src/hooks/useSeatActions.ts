@@ -1,23 +1,23 @@
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import { apiFetch, readErrorDetail } from '../lib/api';
-import {
-  type AuthUser,
-  type GameState,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
+import { DEFAULT_MAP_ID } from '../map/mapPackLoader';
+import { getAllPowers, getPowerMeta } from '../map/mapPackStore';
+import type {
+  AuthUser,
+  GameState,
+  MultiplayerGameSummary,
+  Power,
+  ProvinceInfo,
 } from '../types/diplomacy';
 import { myPowerIn } from '../utils/heroGame';
 import {
   readStoredSoloSandboxId,
   writeStoredSoloSandboxId,
 } from '../utils/soloSandboxStorage';
+import { isBoardView, type ViewMode } from '../utils/viewMode';
 import { confirmAndDeleteLocalSandbox } from './seatActionHelpers';
 import type { AuthModalTab } from './useAuthSession';
-
-type ViewMode = 'lobby' | 'sandbox' | 'multiplayer';
 
 export interface SeatActionsOptions {
   viewMode: ViewMode;
@@ -107,7 +107,7 @@ export function useSeatActions({
     // A spectator holds no seat to come back to.
     const watching = viewMode === 'multiplayer' && !lockedPower;
     if (
-      viewMode !== 'lobby' &&
+      isBoardView(viewMode) &&
       !watching &&
       activeGameSummary &&
       !activeGameSummary.is_draft
@@ -115,7 +115,10 @@ export function useSeatActions({
       setPreviousGame({
         summary: activeGameSummary,
         power:
-          lockedPower ?? myPowerIn(activeGameSummary, authUser) ?? 'FRANCE',
+          lockedPower ??
+          myPowerIn(activeGameSummary, authUser) ??
+          getAllPowers(activeGameSummary.map_id)[0] ??
+          'FRANCE',
       });
     }
   };
@@ -168,7 +171,7 @@ export function useSeatActions({
   };
 
   const handleEnterSoloSandbox = async (event?: React.MouseEvent) => {
-    const isExportingBoard = viewMode !== 'lobby' && Boolean(activeGameId);
+    const isExportingBoard = isBoardView(viewMode) && Boolean(activeGameId);
     if (viewMode === 'multiplayer' && activeGameSummary) {
       const confirmLeave = await confirm(
         {
@@ -196,16 +199,19 @@ export function useSeatActions({
     power: Power,
     isPrivate?: boolean,
     passcode?: string,
+    mapId?: string,
   ): Promise<MultiplayerGameSummary | void> => {
     if (!authUser) {
       openAuthPrompt('Please sign in to create a multiplayer game.', 'signup');
       return;
     }
+    const targetMapId = mapId || DEFAULT_MAP_ID;
     try {
       const res = await apiFetch('/games', {
         method: 'POST',
         json: {
           name,
+          map_id: targetMapId,
           creator_power: power,
           user_id: authUser.id,
           display_name: authUser.displayName,
@@ -224,7 +230,7 @@ export function useSeatActions({
       if (!isPrivate || !passcode) {
         await handleJoinOrEnterMultiplayerGame(summary.game_id, power);
         triggerToast(
-          `Created "${summary.name}" — You are commanding ${POWER_METADATA[power].shortName}!`,
+          `Created "${summary.name}" — You are commanding ${getPowerMeta(power, targetMapId).shortName}!`,
         );
       }
       return summary;
@@ -240,7 +246,7 @@ export function useSeatActions({
   ) => {
     if (!authUser) {
       openAuthPrompt(
-        `Sign in to claim ${POWER_METADATA[power].shortName} and play multiplayer.`,
+        `Sign in to claim ${getPowerMeta(power).shortName} and play multiplayer.`,
         'signin',
       );
       return;
@@ -353,13 +359,13 @@ export function useSeatActions({
           setActiveGameSummary(null);
         }
         triggerToast(
-          `Surrendered command of ${POWER_METADATA[power].shortName} and left match.`,
+          `Surrendered command of ${getPowerMeta(power).shortName} and left match.`,
         );
       } else {
         applyServerState(data.state);
         if (data.summary) setActiveGameSummary(data.summary);
         triggerToast(
-          `Command of ${POWER_METADATA[power].shortName} surrendered. Units stand in Civil Disorder.`,
+          `Command of ${getPowerMeta(power).shortName} surrendered. Units stand in Civil Disorder.`,
         );
       }
       await fetchGamesList();
@@ -405,7 +411,7 @@ export function useSeatActions({
     if (viewMode === 'multiplayer' && lockedPower && !sandboxMode) {
       if (power !== lockedPower) {
         triggerToast(
-          `Country locked: You are playing as ${POWER_METADATA[lockedPower].shortName} in this multiplayer campaign.`,
+          `Country locked: You are playing as ${getPowerMeta(lockedPower).shortName} in this multiplayer campaign.`,
         );
       }
       return;
@@ -439,7 +445,10 @@ export function useSeatActions({
 
   const handleDeleteSandbox = async (event?: React.MouseEvent) => {
     if (activeGameSummary && !activeGameSummary.is_draft) {
-      handleOpenSurrenderModal(activeGameSummary, lockedPower ?? 'FRANCE');
+      handleOpenSurrenderModal(
+        activeGameSummary,
+        lockedPower ?? getAllPowers(activeGameSummary.map_id)[0] ?? 'FRANCE',
+      );
       return;
     }
     if (!requireRealBoard('delete this sandbox')) return;

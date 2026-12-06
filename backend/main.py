@@ -20,15 +20,20 @@ from api import (
     admin,
     admin_timer,
     admin_units,
+    features,
     games,
     history,
     internal,
     lobby,
+    maps,
     orders,
     press,
     sandbox,
+    search,
     seats,
+    studio,
     turns,
+    users,
     websocket,
 )
 from engine.order_utils import resolve_static_path
@@ -156,6 +161,7 @@ app.add_middleware(TelemetryMiddleware)
 # `lobby` comes before `games` so /api/games/browse and /mine are not read as a game id.
 for http_router in (
     account,
+    features,
     lobby,
     games,
     seats,
@@ -166,7 +172,11 @@ for http_router in (
     admin_timer,
     admin_units,
     history,
+    maps,
     press,
+    search,
+    studio,
+    users,
 ):
     app.include_router(http_router.router, dependencies=[Depends(saved_sandbox_guard)])
 app.include_router(internal.router)

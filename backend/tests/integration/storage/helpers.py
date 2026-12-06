@@ -3,11 +3,13 @@
 import uuid
 from datetime import datetime, timezone
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary, TurnHistoryEntry
 from domain.press import PressMessage
+from domain.stats import CampaignStatsResponse
 from fastapi.testclient import TestClient
 from main import app
+from storage.game_results import StoredLedger, result_payload
 from storage.phases import deserialize_phase_row, serialize_phase_snapshot
 from storage.press import thread_identity
 from storage.store import evict_game
@@ -31,13 +33,17 @@ class FakeSupabase:
         self.phases: dict[str, dict[int, dict]] = {}
         self.press_threads: dict[str, dict[str, dict]] = {}
         self.press: dict[str, list[dict]] = {}
-        self.press_cursors: dict[str, dict[Power, dict[str, int]]] = {}
+        self.press_cursors: dict[str, dict[PowerId, dict[str, int]]] = {}
         self.db_ids: dict[str, str] = {}
         self.reads_fail = False
         self.writes_fail = False
         self.saved_phase_batches: list[list[int]] = []
         self.deleted_phases_from: list[int] = []
         self.save_calls: list[dict] = []
+        # public.game_results by surrogate id; `game_id` is the room code, or None once deleted.
+        self.results: dict[int, dict] = {}
+        self.result_writes_fail = False
+        self.record_result_calls = 0
 
     def _require_reads(self):
         if self.reads_fail:
@@ -102,6 +108,7 @@ class FakeSupabase:
                         "surrendered": is_surr,
                         "surrendered_at": seat["surrendered_at"] or (now_iso if is_surr else None),
                         "game_over_seen_at": seat["game_over_seen_at"],
+                        "hidden_at": seat["hidden_at"],
                         "is_finalized": bool(seat["is_finalized"]),
                     }
                 )
@@ -109,6 +116,7 @@ class FakeSupabase:
                 active["surrendered"] = is_surr
                 active["surrendered_at"] = seat["surrendered_at"] or active["surrendered_at"]
                 active["game_over_seen_at"] = seat["game_over_seen_at"]
+                active["hidden_at"] = seat["hidden_at"]
                 active["is_finalized"] = bool(seat["is_finalized"])
                 active["guest_display_name"] = seat["guest_display_name"]
 
@@ -198,7 +206,48 @@ class FakeSupabase:
         self.press.pop(game_id, None)
         self.press_cursors.pop(game_id, None)
         self.db_ids.pop(game_id, None)
+        for row in self.results.values():
+            if row["game_id"] == game_id:
+                row["game_id"] = None  # on delete set null: the record outlives its game
         return True
+
+    def results_for(self, game_id: str) -> list[dict]:
+        return [row for row in self.results.values() if row["game_id"] == game_id]
+
+    async def record_result(self, game_id, record, *, db_id=None, client=None):
+        """`record_game_result`: delete the game's record, insert the new one, atomically."""
+        del db_id
+        self.record_result_calls += 1
+        if self.writes_fail or self.result_writes_fail or game_id not in self.rows:
+            return False
+        result, powers = result_payload(record)
+        for rid in [rid for rid, row in self.results.items() if row["game_id"] == game_id]:
+            del self.results[rid]
+        new_id = max(self.results, default=0) + 1
+        self.results[new_id] = {**result, "game_id": game_id, "powers": powers}
+        return True
+
+    async def delete_result(self, game_id, *, db_id=None, client=None):
+        del db_id
+        if self.writes_fail or self.result_writes_fail:
+            return False
+        for rid in [rid for rid, row in self.results.items() if row["game_id"] == game_id]:
+            del self.results[rid]
+        return True
+
+    async def load_result_ledger(self, game_id, *, db_id=None, client=None):
+        del db_id
+        self._require_reads()
+        rows = self.results_for(game_id)
+        if not rows:
+            return None
+        row = rows[0]
+        return StoredLedger(
+            phase_count=int(row["phase_count"]),
+            winner=row["winner"],
+            record_version=int(row["record_version"]),
+            ledger=CampaignStatsResponse.model_validate(row["ledger"]),
+        )
 
     async def load_phase_entries(self, game_id, *, db_id=None, client=None):
         del db_id
@@ -277,7 +326,7 @@ class FakeSupabase:
                     "id": str(uuid.uuid4()),
                     "thread_key": t_key,
                     "thread_type": t_type,
-                    "members": [p.value for p in members],
+                    "members": list(members),
                 }
             row = m.model_dump(mode="json")
             row["thread_id"] = threads[t_key]["id"]

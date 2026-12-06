@@ -1,10 +1,13 @@
 import type React from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { DEFAULT_MAP_ID, fetchMapManifests } from '../../../map/mapPackLoader';
+import { ensureMapPackLoaded, getAllPowers } from '../../../map/mapPackStore';
 import type {
   AuthUser,
   MultiplayerGameSummary,
   Power,
 } from '../../../types/diplomacy';
+import type { MapManifest } from '../../../types/mapPack';
 import { defaultCampaignName } from '../../../utils/campaignName';
 
 /** The Game ID and passcode a host is shown once after creating a private campaign. */
@@ -17,12 +20,16 @@ export interface CreatedPrivateCampaign {
 
 interface HostGameFormOptions {
   user: AuthUser | null;
+  isOpen?: boolean;
+  mapStudioEnabled?: boolean;
+  initialMapId?: string | null;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onCreateGame: (
     name: string,
     power: Power,
     isPrivate?: boolean,
     passcode?: string,
+    mapId?: string,
   ) => Promise<MultiplayerGameSummary | void>;
   /** The form is finished with: the game was created, or a guest was sent to sign up. */
   onDone: () => void;
@@ -31,19 +38,64 @@ interface HostGameFormOptions {
 /** The Host form's fields, its submit handler and the credentials of a new private campaign. */
 export function useHostGameForm({
   user,
+  isOpen = false,
+  mapStudioEnabled = false,
+  initialMapId = null,
   onOpenAuth,
   onCreateGame,
   onDone,
 }: HostGameFormOptions) {
   const [newGameName, setNewGameName] = useState('');
-  const [selectedCreatePower, setSelectedCreatePower] =
-    useState<Power>('FRANCE');
+  const [selectedMapId, setSelectedMapId] = useState<string>(DEFAULT_MAP_ID);
+  const [availableMaps, setAvailableMaps] = useState<MapManifest[]>([]);
+  const [selectedCreatePower, setSelectedCreatePower] = useState<Power>(
+    () => getAllPowers()[0] ?? 'FRANCE',
+  );
   const [isPrivate, setIsPrivate] = useState<boolean>(false);
   const [passcode, setPasscode] = useState<string>('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createdPrivate, setCreatedPrivate] =
     useState<CreatedPrivateCampaign | null>(null);
+
+  useEffect(() => {
+    if (!mapStudioEnabled) {
+      setSelectedMapId(DEFAULT_MAP_ID);
+      return;
+    }
+    if (initialMapId) {
+      setSelectedMapId(initialMapId);
+    }
+  }, [initialMapId, mapStudioEnabled]);
+
+  useEffect(() => {
+    if (!isOpen || !mapStudioEnabled) {
+      setAvailableMaps([]);
+      return;
+    }
+    let cancelled = false;
+    void fetchMapManifests()
+      .then((list) => {
+        if (!cancelled) setAvailableMaps(list);
+      })
+      .catch(() => {
+        // Ignore offline/test fetch failures; default map stays selected
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, mapStudioEnabled]);
+
+  const handleSelectMapId = (mapId: string) => {
+    setSelectedMapId(mapId);
+    void ensureMapPackLoaded(mapId)
+      .then((pack) => {
+        setSelectedCreatePower((prev) =>
+          pack.allPowers.includes(prev) ? prev : (pack.allPowers[0] ?? prev),
+        );
+      })
+      .catch(() => {});
+  };
 
   const handleCreateMatch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,12 +116,24 @@ export function useHostGameForm({
     setCreating(true);
     setCreateError(null);
     try {
-      const summary = await onCreateGame(
-        newGameName.trim() || defaultCampaignName(user.displayName),
-        selectedCreatePower,
-        isPrivate,
-        passcode.trim(),
-      );
+      const trimmedName =
+        newGameName.trim() || defaultCampaignName(user.displayName);
+      const trimmedPass = passcode.trim();
+      const summary =
+        selectedMapId && selectedMapId !== DEFAULT_MAP_ID
+          ? await onCreateGame(
+              trimmedName,
+              selectedCreatePower,
+              isPrivate,
+              trimmedPass,
+              selectedMapId,
+            )
+          : await onCreateGame(
+              trimmedName,
+              selectedCreatePower,
+              isPrivate,
+              trimmedPass,
+            );
 
       if (isPrivate && summary && passcode.trim()) {
         setCreatedPrivate({
@@ -95,6 +159,10 @@ export function useHostGameForm({
     panel: {
       newGameName,
       setNewGameName,
+      mapStudioEnabled,
+      selectedMapId,
+      setSelectedMapId: handleSelectMapId,
+      availableMaps,
       isPrivate,
       setIsPrivate,
       passcode,
@@ -105,6 +173,7 @@ export function useHostGameForm({
       creating,
       handleCreateMatch,
     },
+    selectMap: handleSelectMapId,
     createdPrivate,
     closeCreatedPrivate: () => setCreatedPrivate(null),
     clearError: () => setCreateError(null),

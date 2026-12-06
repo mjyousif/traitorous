@@ -1,10 +1,13 @@
 """Tests for account profile management (`PATCH /api/account/profile`) and profile hydration."""
 
+import asyncio
+from unittest.mock import AsyncMock
+
 import pytest
-from domain.board import Power
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from main import app
 from starlette.testclient import TestClient
+from storage.profiles import PROFILE_META
 from storage.store import GAME_SUMMARIES, PROFILE_NAMES, hydrate_summary_profiles
 
 from .helpers import _auth_headers
@@ -15,12 +18,16 @@ client = TestClient(app)
 @pytest.fixture
 def clean_profiles():
     before_profiles = dict(PROFILE_NAMES)
+    before_meta = dict(PROFILE_META)
     before_games = dict(GAME_SUMMARIES)
     PROFILE_NAMES.clear()
+    PROFILE_META.clear()
     GAME_SUMMARIES.clear()
     yield
     PROFILE_NAMES.clear()
     PROFILE_NAMES.update(before_profiles)
+    PROFILE_META.clear()
+    PROFILE_META.update(before_meta)
     GAME_SUMMARIES.clear()
     GAME_SUMMARIES.update(before_games)
 
@@ -108,13 +115,13 @@ def test_hydrate_summary_profiles_resolves_registered_names(clean_profiles):
             "ITALY": GameParticipant(
                 user_id="u1",
                 display_name="OldName",
-                power=Power.ITALY,
+                power="ITALY",
                 joined_at="2026-01-01T00:00:00Z",
             ),
             "AUSTRIA": GameParticipant(
                 user_id="guest_1",
                 display_name="GuestPlayer",
-                power=Power.AUSTRIA,
+                power="AUSTRIA",
                 joined_at="2026-01-01T00:00:00Z",
             ),
         },
@@ -131,13 +138,13 @@ def test_normalized_participant_rpc_and_summary_strip_uuid_display_name(clean_pr
     france_part = GameParticipant(
         user_id=uid,
         display_name="Talleyrand",
-        power=Power.FRANCE,
+        power="FRANCE",
         joined_at="2026-01-01T00:00:00Z",
     )
     italy_part = GameParticipant(
         user_id="guest",
         display_name="GuestPlayer",
-        power=Power.ITALY,
+        power="ITALY",
         joined_at="2026-01-01T00:00:00Z",
     )
 
@@ -213,7 +220,7 @@ def test_update_account_profile_does_not_overwrite_summary_created_by(monkeypatc
             "FRANCE": GameParticipant(
                 user_id=uid,
                 display_name="OldName",
-                power=Power.FRANCE,
+                power="FRANCE",
                 joined_at="2026-01-01T00:00:00Z",
             )
         },
@@ -247,7 +254,7 @@ def test_update_account_profile_skips_redundant_game_db_write_for_uuid(clean_pro
 
     uid = "55555555-5555-5555-5555-555555555555"
     gid = "g_uuid_no_rewrite"
-    GAMES[gid] = build_scenario("standard_1901", Power.FRANCE, gid)
+    GAMES[gid] = build_scenario("standard_1901", "FRANCE", gid)
     GAME_SUMMARIES[gid] = MultiplayerGameSummary(
         game_id=gid,
         name="UUID Rename Test",
@@ -258,7 +265,7 @@ def test_update_account_profile_skips_redundant_game_db_write_for_uuid(clean_pro
             "FRANCE": GameParticipant(
                 user_id=uid,
                 display_name="OldName",
-                power=Power.FRANCE,
+                power="FRANCE",
                 joined_at="2026-01-01T00:00:00Z",
             )
         },
@@ -281,3 +288,71 @@ def test_update_account_profile_skips_redundant_game_db_write_for_uuid(clean_pro
         app.dependency_overrides.pop(get_current_user, None)
         GAMES.pop(gid, None)
         GAME_SUMMARIES.pop(gid, None)
+
+
+def test_update_portrait_requires_auth(clean_profiles):
+    res = client.put("/api/account/portrait", json={"portrait_id": "pershing"})
+    assert res.status_code == 401
+
+
+def test_update_portrait_rejects_path_tricks(clean_profiles):
+    headers = _auth_headers(user_id="user_a", email="a@test.com")
+    for bad in ("../x", "a/b", "UPPER", "", "a.jpg", "x" * 41):
+        res = client.put("/api/account/portrait", headers=headers, json={"portrait_id": bad})
+        assert res.status_code == 422, bad
+
+
+def test_update_portrait_sets_and_clears(clean_profiles, monkeypatch):
+    saved: list[tuple[str, str | None]] = []
+
+    async def fake_update(user_id: str, avatar_url: str | None, client=None):
+        saved.append((user_id, avatar_url))
+        return True
+
+    monkeypatch.setattr("storage.supabase.update_profile_avatar", fake_update)
+    headers = _auth_headers(user_id="user_a", email="a@test.com")
+
+    res = client.put("/api/account/portrait", headers=headers, json={"portrait_id": "pershing"})
+    assert res.status_code == 200
+    assert res.json()["avatar_url"] == "/portraits/pershing.jpg"
+    assert PROFILE_META["user_a"]["avatar_url"] == "/portraits/pershing.jpg"
+
+    res = client.put("/api/account/portrait", headers=headers, json={"portrait_id": None})
+    assert res.json()["avatar_url"] is None
+    assert saved == [("user_a", "/portraits/pershing.jpg"), ("user_a", None)]
+
+
+def test_my_profile_returns_portrait_after_update(clean_profiles, monkeypatch):
+    monkeypatch.setattr("storage.supabase.update_profile_avatar", AsyncMock(return_value=True))
+    headers = _auth_headers(user_id="user_a", email="a@test.com")
+    PROFILE_NAMES["user_a"] = "General Pershing"
+
+    put_res = client.put("/api/account/portrait", headers=headers, json={"portrait_id": "pershing"})
+    assert put_res.status_code == 200
+
+    profile_res = client.get("/api/users/me/profile", headers=headers)
+    assert profile_res.status_code == 200
+    assert profile_res.json()["avatar_url"] == "/portraits/pershing.jpg"
+
+
+def test_ensure_profile_meta_loaded_hydrates_avatar_from_db(clean_profiles, monkeypatch):
+    from storage.profiles import ensure_profile_meta_loaded
+
+    uid = "11111111-1111-4111-8111-111111111111"
+    monkeypatch.setattr("storage.supabase.is_persistence_enabled", lambda: True)
+    monkeypatch.setattr(
+        "storage.supabase.load_profile_row_from_db",
+        AsyncMock(
+            return_value={
+                "id": uid,
+                "display_name": "Foch",
+                "avatar_url": "/portraits/foch.jpg",
+                "created_at": "2026-01-01T00:00:00Z",
+            }
+        ),
+    )
+
+    asyncio.run(ensure_profile_meta_loaded(uid))
+    assert PROFILE_META[uid]["avatar_url"] == "/portraits/foch.jpg"
+    assert PROFILE_META[uid]["created_at"] == "2026-01-01T00:00:00Z"
+    assert PROFILE_NAMES[uid] == "Foch"

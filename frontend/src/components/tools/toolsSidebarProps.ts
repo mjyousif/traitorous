@@ -4,16 +4,14 @@ import type {
   Unit,
   ValidationIssue,
 } from '../../types/diplomacy';
+import type { CameraPosition } from '../../utils/displayPrefs';
 import type { PressSectionProps } from './PressSection';
 
 export interface ToolsSidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
-  // Zoom & Camera
-  zoomPercent: number;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  onResetCamera: () => void;
+  /** Desktop zoom controls position; when 'top-left', the collapse toggle lives in MapCameraBar. */
+  cameraPosition?: CameraPosition;
   // Powers & Sovereignty
   activePower: Power;
   onSelectPower: (power: Power) => void;
@@ -30,6 +28,7 @@ export interface ToolsSidebarProps {
   onChangeShowAllMoves?: (showAll: boolean) => void;
   // Sandbox & Hypothetical Mode
   sandboxMode: boolean;
+  togglingSandbox?: boolean;
   viewingHistory?: boolean;
   /** Absent while watching without a seat: Hypothetical Mode needs a seat. */
   onToggleSandboxMode?: () => void;

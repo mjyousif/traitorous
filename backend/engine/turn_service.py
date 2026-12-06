@@ -4,7 +4,7 @@ import logging
 import time
 from datetime import datetime, timezone
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.game_state import AdminActionLogEntry, GameState, TimerStage
 from engine.adjudicator.resolver import adjudicate_turn
 from engine.adjudicator.territory import supply_center_owners
@@ -21,8 +21,10 @@ from engine.phase_timer import (
     settle_timer,
     start_phase_clock,
 )
+from engine.topology.registry import get_topology
 from fastapi import BackgroundTasks
 from storage import store
+from storage.completed_stats import record_completion
 from storage.phases import append_resolved_phase
 from storage.store import (
     GAME_SUMMARIES,
@@ -71,12 +73,15 @@ async def publish_game_state(
     return game
 
 
-def timer_players(game: GameState) -> list[Power]:
+def timer_players(game: GameState) -> list[PowerId]:
     """The powers that vote on and share the clock: everyone seated and still in the game."""
     summary = GAME_SUMMARIES.get(game.game_id)
     if not summary or summary.is_sandbox or summary.status != "active":
         return []
-    in_game = {u.power for u in game.units} | set(supply_center_owners(game.ownership).values())
+    topo = get_topology(game.map_id)
+    in_game = {u.power for u in game.units} | set(
+        supply_center_owners(game.ownership, topology=topo).values()
+    )
     return [
         part.power
         for part in summary.participants.values()
@@ -133,6 +138,7 @@ async def _resolve_phase(game: GameState, admin_entry: AdminActionLogEntry | Non
 
     append_resolved_phase(gid, game)
 
+    topo = get_topology(game.map_id)
     result = adjudicate_turn(
         game.units,
         game.orders,
@@ -141,6 +147,7 @@ async def _resolve_phase(game: GameState, admin_entry: AdminActionLogEntry | Non
         game.year,
         game.phase,
         retreats=game.retreats,
+        topology=topo,
     )
     prev_label = turn_label(game)
     next_season = result.next_season or ("Fall" if game.season == "Spring" else "Spring")
@@ -171,12 +178,14 @@ async def _resolve_phase(game: GameState, admin_entry: AdminActionLogEntry | Non
     if result.winner:
         game.winner = result.winner
         game.timer = None
-        game.turn_history.insert(0, f"{result.winner.value} has won the game in {prev_label}.")
+        game.turn_history.insert(0, f"{result.winner} has won the game in {prev_label}.")
         if summary := GAME_SUMMARIES.get(gid):
             summary.winner = result.winner
             summary.status = "completed"
             if not summary.completed_at:
                 summary.completed_at = datetime.now(timezone.utc).isoformat()
+        # Stored once, from the same pass that fills the War Ledger (best effort).
+        await record_completion(game)
     if game.timer:
         start_phase_clock(game, timer_players(game), time.time())
     if summary := GAME_SUMMARIES.get(gid):

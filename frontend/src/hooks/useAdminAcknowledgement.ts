@@ -4,10 +4,11 @@ import {
   acknowledgeAdminEntriesRequest,
   getUnacknowledgedAdminEntries,
 } from '../utils/adminHelpers';
+import type { ViewMode } from '../utils/viewMode';
 
 export interface UseAdminAcknowledgementParams {
   activeGameId: string;
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   lockedPower: Power | null;
   gameState: GameState | null;
   authUser: AuthUser | null;

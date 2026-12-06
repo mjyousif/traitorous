@@ -4,7 +4,6 @@ import asyncio
 import os
 from unittest.mock import patch
 
-from domain.board import Power
 from domain.game_state import MultiplayerGameSummary
 from fastapi.testclient import TestClient
 from main import app
@@ -32,7 +31,7 @@ def test_cold_start_container_recovery_integration():
     4. Client requests game: container 2 restores state from Supabase database.
     """
     gid = "cross_container_test_99"
-    saved_state = build_scenario("standard_1901", Power.GERMANY, gid)
+    saved_state = build_scenario("standard_1901", "GERMANY", gid)
     saved_summary = MultiplayerGameSummary(
         game_id=gid,
         name="Cross-Container Persistence Test",
@@ -86,7 +85,7 @@ def test_list_games_evicts_games_deleted_from_supabase():
         created_at="2026-11-05T00:00:00Z",
     )
     GAME_SUMMARIES[gid] = saved_summary
-    GAMES[gid] = build_scenario("standard_1901", Power.ENGLAND, gid)
+    GAMES[gid] = build_scenario("standard_1901", "ENGLAND", gid)
 
     async def mock_load_empty(client=None):
         return {}
@@ -118,7 +117,7 @@ def test_delete_game_api_endpoint():
         creator_id="guest",
         created_at="2026-11-05T00:00:00Z",
     )
-    GAMES[gid] = build_scenario("standard_1901", Power.TURKEY, gid)
+    GAMES[gid] = build_scenario("standard_1901", "TURKEY", gid)
 
     async def mock_delete(game_id, client=None):
         return True
@@ -140,7 +139,7 @@ def test_proto_1901_never_persisted_or_listed_in_lobbies():
 
     # 1. save_game_to_db rejects proto_1901
     async def run_save_test():
-        state = build_scenario("standard_1901", Power.FRANCE, "proto_1901")
+        state = build_scenario("standard_1901", "FRANCE", "proto_1901")
         with patch.dict(
             os.environ,
             {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"},

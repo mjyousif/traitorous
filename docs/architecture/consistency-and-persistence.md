@@ -9,6 +9,7 @@ Traitorous combines a sub-millisecond in-memory L1 store with write-through JSON
 - [Optimistic Concurrency (`state_revision` & `board_revision`)](#optimistic-concurrency-state_revision--board_revision)
 - [One Resolver per Turn](#one-resolver-per-turn)
 - [Atomic Admin Board Edits](#atomic-admin-board-edits)
+- [Finished-Game Stats Records](#finished-game-stats-records)
 - [Lobby Sync & Eviction](#lobby-sync--eviction)
 - [Failure Modes & Restart Behavior](#failure-modes--restart-behavior)
 - [Related Docs](#related-docs)
@@ -27,6 +28,7 @@ Not everything in process memory is saved to Supabase:
 | **Private match passcodes** | `GAME_PASSCODES[gid]` | Yes (`multiplayer_games.passcode`, virtual `has_passcode(g)`) | Never included in `MultiplayerGameSummary` or `GameState` responses. |
 | **Press messages (chat)** | `GAME_PRESS[gid]` | Yes (`press_threads`, `press_thread_members`, `press_messages`) | Stored in normalized tables and appended incrementally so board saves and rollbacks never touch press. |
 | **Press read cursors** | `GAME_PRESS_CURSORS[gid]` | Yes (`public.press_read_cursors`) | Per-seat, per-channel monotonic `last_read_seq` watermarks persisted independently of board and message writes. |
+| **Finished game's stats record** | `PENDING_RESULTS[gid]` (queued write), `RESULTS_BY_GAME[gid]` (persistence off) | Yes (`game_results`, `game_power_results`) | Written once when a match is won, removed when it loses its winner, and kept after the game is deleted. See [Finished-Game Stats Records](#finished-game-stats-records). |
 | **Profile display names** | `PROFILE_NAMES[uid]` | Yes (`public.profiles`) | Hydrated on startup and updated when users sign in or rename. |
 | **Default local game (`proto_1901`)** | `GAMES["proto_1901"]` | No | Ephemeral local/default sandbox; never written to Supabase. |
 | **Hypothetical branches (`sbx_*`, `SANDBOX_BRANCHES`)** | `PRIVATE_SANDBOXES`, `SANDBOX_CHECKPOINTS` | No | Ephemeral "what-if" branches; cleared when the real turn resolves or resets. |
@@ -40,7 +42,8 @@ Every authoritative mutation (order updates, seat changes, adjudication, timer c
 1. **Summary sync & seat diffing**: `sync_summary()` updates `GAME_SUMMARIES[gid]`, and `persist_game()` invokes `sync_game_participants` RPC only when active seats or finalization flags changed (keeping routine order clicks to a single PostgREST upsert).
 2. **Coalesced async writes (`SAVES_RUNNING` + `UNSAVED_GAMES`)**: If a Supabase save is already in flight for `game_id`, a second concurrent `persist_game()` call marks `SAVES_RUNNING[game_id] = True` and returns immediately. When the active save finishes, it loops and writes the latest snapshot, preventing overlapping out-of-order HTTP PostgREST upserts.
 3. **Incremental phase persistence**: Resolved phases and rollbacks are queued in `PENDING_PHASE_UPSERTS` / `PENDING_PHASE_TRUNCATE_FROM` (`backend/storage/phases.py`) and flushed incrementally to `public.game_phases` after the parent `multiplayer_games` row saves.
-4. **Separate incremental press persistence**: Press writes append only new messages (`seq > _PERSISTED_PRESS_SEQ`) via [`backend/storage/press.py`](../../backend/storage/press.py) and incremental read-cursor advances via [`backend/storage/press_cursors.py`](../../backend/storage/press_cursors.py) so chat traffic never contends with board saves.
+4. **Stats record after the phases**: A won match's record (or its removal) is queued in `PENDING_RESULTS` (`backend/storage/game_results.py`) and flushed by `flush_result_mutation` after the game row and phases, so its foreign key always finds the game. A failed flush keeps the game in `UNSAVED_GAMES`.
+5. **Separate incremental press persistence**: Press writes append only new messages (`seq > _PERSISTED_PRESS_SEQ`) via [`backend/storage/press.py`](../../backend/storage/press.py) and incremental read-cursor advances via [`backend/storage/press_cursors.py`](../../backend/storage/press_cursors.py) so chat traffic never contends with board saves.
 
 ```mermaid
 flowchart TD
@@ -106,12 +109,25 @@ Instead, the frontend stages edits locally and submits a single `POST /api/admin
 
 ---
 
+## Finished-Game Stats Records
+
+A won multiplayer match gets one anonymous statistics record (`GameRecord`, issue #492): what the global statistics add up and what the War Ledger is read from once a game is over. It is the only thing in the database that outlives its game.
+
+- **Written once, at completion.** `_resolve_phase` calls `record_completion` when a phase produces a winner. It builds the record with `build_game_record` in the same adjudication pass that fills the War Ledger, queues it with `mark_result`, and seeds `STATS_CACHE` with the named ledger, so the Game Over modal costs no second pass. It is best effort: a failure is logged and the next ledger read records the game.
+- **Removed whenever the winner is.** `sync_summary` moves a `completed` summary back to `active`/`waiting` when the board has no winner (admin rollback, `POST /api/scenario`, anything else), and calls `mark_result_removed`. A later win queues a fresh record; `record_game_result` deletes and inserts in one transaction, so a game never counts twice.
+- **Read back instead of re-adjudicated.** `GET /api/history/stats` serves `STATS_CACHE`, then the stored ledger for a won match (`stored_ledger`: the queued record, else the database row), adding player names and press counts on read. A stored ledger is used only while `(phase_count, winner, record_version)` matches the game; otherwise it is rebuilt from history, queued again and persisted. That also covers a game won before records existed and a board edit after the win.
+- **Outlives its game.** `delete_game_everywhere` first flushes a queued write (so a won game is not lost and an un-won one does not linger), then drops anything left queued and bumps `RESULTS_GENERATION`. In Postgres `game_results.game_id` is `ON DELETE SET NULL`; with persistence off the record moves to `DETACHED_RESULTS`. Eviction leaves records alone, and `has_unsaved_work` counts a queued record so a game is not evicted before it is written.
+- **Persistence off.** `RESULTS_BY_GAME` is the store and nothing is queued; the same hooks run, because `sync_summary` also runs on every game and lobby broadcast.
+- **Backfill.** `scripts/backfill_game_results.py` records every won match with no record or a stale one (other `record_version`, phase count or winner). It is idempotent.
+
+---
+
 ## Lobby Sync & Eviction
 
 `GET /api/games` refreshes the lobby from Supabase (`sync_lobby_with_db`). Memory stays authoritative for a loaded game; the refresh only decides which in-memory games Supabase no longer has.
 
 - **Only what was known at the start of the read can be called deleted.** A game created and saved while the read was in flight is missing from its rows through no fault of its own. The sync snapshots the known games before the read and never evicts one outside that snapshot.
-- **Unsaved work blocks eviction.** `has_unsaved_work(gid)` is true while the game (`UNSAVED_GAMES`), its phases (`HISTORY_UNSAVED`), its press (`PRESS_UNSAVED`), or its read cursors (`PRESS_CURSORS_UNSAVED`) have a change Supabase has not stored. The lobby sync, `GET /api/games/{id}` and the capacity sweep all skip such a game.
+- **Unsaved work blocks eviction.** `has_unsaved_work(gid)` is true while the game (`UNSAVED_GAMES`), its phases (`HISTORY_UNSAVED`), its press (`PRESS_UNSAVED`), its read cursors (`PRESS_CURSORS_UNSAVED`), or its stats record (`PENDING_RESULTS`) have a change Supabase has not stored. The lobby sync, `GET /api/games/{id}` and the capacity sweep all skip such a game.
 - **One read for many callers.** Requests arriving while a table read is in flight wait for that read instead of starting their own. A request after it finishes reads again, so nothing is served from an older answer.
 - **An unreadable stored summary is withheld, never replaced.** Game metadata and seats are normalized across `multiplayer_games` and `game_participants`, so `build_summary_from_row` returns `None` for a row missing a valid `game_type` or `status` (logged at `WARNING`). `load_game_from_db` then raises `SupabaseUnavailable` (`503`), and the lobby read maps the row to `None`: not listed, not loaded, and not taken for a deleted game, so a loaded game stays in memory.
 
@@ -120,7 +136,7 @@ Instead, the frontend stages edits locally and submits a single `POST /api/admin
 ## Failure Modes & Restart Behavior
 
 - **Supabase read failure (`503`)**: If a game is not in `GAMES` and Supabase is unreachable (or its stored summary is unreadable), `load_saved_game()` raises `503 Service Unavailable` rather than returning `404` so clients do not mistake a transient outage for a deleted game.
-- **Supabase write failure**: If `save_game_to_db()` fails, `game_id` remains in `UNSAVED_GAMES` (and `HISTORY_UNSAVED` if applicable). The next mutation retries, and the server's lifespan shutdown hook attempts a final flush of `UNSAVED_GAMES`.
+- **Supabase write failure**: If `save_game_to_db()` or the stats record write fails, `game_id` remains in `UNSAVED_GAMES` (and `HISTORY_UNSAVED` or `PENDING_RESULTS` if applicable). The next mutation retries, and the server's lifespan shutdown hook attempts a final flush of `UNSAVED_GAMES`.
 - **Single-instance guarantee**: Because `GAMES` is authoritative while a container is running, Cloud Run's `max_instance_count = 1` ensures two containers never diverge on `state_revision` or overwrite each other's rows.
 
 ---

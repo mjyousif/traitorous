@@ -1,7 +1,6 @@
 """The game and lobby sockets: connecting, and the broadcasts that follow orders and turns."""
 
 import pytest
-from domain.board import Power
 from main import app
 from scenarios.presets import build_scenario
 from starlette.testclient import TestClient
@@ -13,7 +12,7 @@ def test_ws_game_connect_and_ping():
     client = TestClient(app)
     # Start from Spring 1901 like the tests below. This one used to rely on earlier tests
     # leaving the shared board there.
-    GAMES["proto_1901"] = build_scenario("standard_1901", Power.FRANCE, "proto_1901")
+    GAMES["proto_1901"] = build_scenario("standard_1901", "FRANCE", "proto_1901")
     with client.websocket_connect("/ws/games/proto_1901") as ws:
         init_msg = receive_json(ws)
         assert init_msg["type"] == "game_update"
@@ -44,7 +43,7 @@ def test_ws_game_not_found_closes():
 def test_ws_live_order_sync_broadcast():
     client = TestClient(app)
     # Reset proto_1901 to clean state
-    GAMES["proto_1901"] = build_scenario("standard_1901", Power.FRANCE, "proto_1901")
+    GAMES["proto_1901"] = build_scenario("standard_1901", "FRANCE", "proto_1901")
 
     with client.websocket_connect("/ws/games/proto_1901") as ws1:
         _ = receive_json(ws1)  # Initial state
@@ -79,7 +78,7 @@ def test_ws_live_order_sync_broadcast():
 
 def test_ws_finalize_and_adjudicate_broadcast():
     client = TestClient(app)
-    GAMES["proto_1901"] = build_scenario("standard_1901", Power.FRANCE, "proto_1901")
+    GAMES["proto_1901"] = build_scenario("standard_1901", "FRANCE", "proto_1901")
 
     with client.websocket_connect("/ws/games/proto_1901") as ws:
         _ = receive_json(ws)  # Initial state
@@ -134,7 +133,7 @@ def test_ws_lobby_live_sync():
 
 def test_ws_unfinalize_and_scenario_reset_broadcast():
     client = TestClient(app)
-    GAMES["proto_1901"] = build_scenario("standard_1901", Power.FRANCE, "proto_1901")
+    GAMES["proto_1901"] = build_scenario("standard_1901", "FRANCE", "proto_1901")
 
     with client.websocket_connect("/ws/games/proto_1901") as ws:
         _ = receive_json(ws)  # Initial state

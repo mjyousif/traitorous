@@ -17,42 +17,29 @@ The backend service is located in the `backend/` directory. It is built with **F
 ```
 backend/
 ├── main.py                  # FastAPI app instance, CORS/security headers, router inclusion
+├── features.py              # Runtime feature flags read from env vars (fail-closed defaults)
 ├── telemetry.py             # Structured JSON telemetry emitter & /api/* endpoint timing middleware
-├── api/                     # Domain-partitioned FastAPI routers (account, games, lobby, seats, orders, turns, sandbox, admin, history, press, websocket)
-├── domain/                  # Core Pydantic domain models & schemas (board, orders, issues, game state, press, stats, request/WS DTOs)
+├── api/                     # Domain-partitioned FastAPI routers (account, features, games, lobby, maps, studio, seats, orders, turns, sandbox, admin, history, press, search, users, internal, websocket)
+├── domain/                  # Core Pydantic domain models & schemas (board, orders, issues, game state, map_pack, press, stats, request/WS DTOs)
 ├── engine/                  # Authoritative rules & simulation engine (turn lifecycle, phase timer, campaign stats, order/default helpers)
 │   ├── adjudicator/         # DATC turn adjudication over python 'diplomacy', one module per phase
 │   ├── validator/           # Pre-flight tactical blunder & legality checker (Movement, Retreats, Builds)
 │   ├── reachability/        # Authoritative move, convoy chain, and support options per unit
-│   └── topology/            # Europe 1901 province data, adjacencies, coasts, and graph reachability rules
-├── storage/                 # In-memory room store, public/personal lobby queries, press store, and Supabase PostgREST persistence
+│   └── topology/            # Per-map immutable BoardTopology, dynamic dpjudge .map compiler, and graph rules
+├── storage/                 # In-memory room store, MapStore (LocalFileMapStore / SupabaseMapStore), lobby queries, press store, and Supabase PostgREST persistence
 ├── security/                # Supabase JWT verification, viewer secrecy masking, and press/seat authorization
 ├── scenarios/               # Historical scenario presets & multiplayer lobby seeding
 ├── ws/                      # Thread-safe WebSocket connection tracking & broadcast dispatch
 ├── tests/                   # pytest suites, laid out as described in "Running Backend Tests"
 │   ├── unit/                # One module at a time, mirroring the packages (unit/engine/adjudicator/, ...)
 │   └── integration/         # The app through HTTP and the game socket (integration/api/, ...)
-├── requirements-runtime.txt # Python runtime dependency ranges (edited by hand)
-├── requirements-runtime.lock # Hash-pinned resolution of the above, what the Docker image installs
-├── requirements.txt         # Runtime dependencies plus test tools, for CI tests
-└── requirements-dev.txt     # Runtime + test + code quality tools (Ruff) for development
 ```
 
 ---
 
 ## Technical Dependencies
 
-Runtime packages are listed in `backend/requirements-runtime.txt`, each capped below its next major version:
-```txt
-fastapi>=0.163.0,<1.0
-uvicorn[standard]>=0.54.0,<1.0
-pydantic>=2.14.3,<3.0
-httpx>=0.28.1,<1.0
-diplomacy>=1.1.2,<2.0
-PyJWT>=2.15.1,<3.0
-cryptography>=50.0.2,<51.0
-```
-`backend/requirements.txt` includes that file and adds `pytest>=9.2.0,<10.0`. Install `requirements.txt` for development and tests. The Docker image installs `requirements-runtime.lock` instead, with `--require-hashes`; regenerate it after changing `requirements-runtime.txt` (see [Regenerating the lock](../guides/development.md#regenerating-the-python-lock)).
+Runtime packages are listed in the root `pyproject.toml` (`[project].dependencies`), each capped below its next major version; pytest and Ruff are in its `dev` dependency group. `uv.lock` pins everything with hashes. `uv sync` installs the lot for development and tests; the Docker image runs `uv sync --locked --no-dev` (see [Changing Python dependencies](../guides/development.md#changing-python-dependencies)).
 
 ---
 
@@ -138,7 +125,6 @@ Tests live in `backend/tests/` and follow the code they cover:
 - `tests/integration/` drives the FastAPI app through `TestClient` and the game socket. API flows go under `tests/integration/api/`, grouped by router or feature (the turn clock's are in `tests/integration/api/turn_clock/`).
 - Fixtures shared by a folder go in its `conftest.py`, plain helpers in a `helpers.py` next to the tests that use them. Every test folder is a package (`__init__.py`), because file names repeat across packages (`test_retreats.py` exists for both the adjudicator and the validator).
 - `tests/unit/test_migrations.py` guards `supabase/migrations/`: every file is named `<14-digit version>_<name>.sql` and no two share a version, because the Supabase CLI rejects a repeated version. A migration must stay safe to run twice, since CI applies them twice and the deploy re-runs every file each time. Never rename an applied migration to a version that moves it later in the order; pick one that keeps the order.
-- `tests/unit/test_requirements_lock.py` fails when `requirements-runtime.lock` lacks a package from `requirements-runtime.txt`, pins one outside its range, has an unhashed entry, or the Dockerfile stops installing it with `--require-hashes`. Fix it with `scripts/lock-requirements.sh`.
 - Every test file passes on its own (`python -m pytest backend/tests/path/to/test_file.py`), not only in the full run. A test that needs seeded lobbies or a fresh board sets them up itself.
 
 Run all tests from the repository root:

@@ -29,7 +29,6 @@ describe('AccountModal', () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     const onUpdated = vi.fn();
-    const onSignOut = vi.fn();
 
     mockedUpdate.mockResolvedValue({
       user: {
@@ -44,10 +43,8 @@ describe('AccountModal', () => {
       <AccountModal
         isOpen={true}
         user={baseUser}
-        onboarding={true}
         onClose={onClose}
         onUpdated={onUpdated}
-        onSignOut={onSignOut}
       />,
     );
 
@@ -66,35 +63,6 @@ describe('AccountModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('pre-fills existing username in account settings mode and supports sign out', async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    const onUpdated = vi.fn();
-    const onSignOut = vi.fn();
-
-    render(
-      <AccountModal
-        isOpen={true}
-        user={{
-          ...baseUser,
-          displayName: 'Metternich',
-          needsUsernameSetup: false,
-        }}
-        onboarding={false}
-        onClose={onClose}
-        onUpdated={onUpdated}
-        onSignOut={onSignOut}
-      />,
-    );
-
-    expect(screen.getByText('Account Settings')).toBeInTheDocument();
-    expect(screen.getByLabelText('Public Username')).toHaveValue('Metternich');
-
-    await user.click(screen.getByRole('button', { name: 'Sign Out' }));
-    expect(onClose).toHaveBeenCalled();
-    expect(onSignOut).toHaveBeenCalled();
-  });
-
   it('shows validation or server error without closing', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
@@ -108,10 +76,8 @@ describe('AccountModal', () => {
       <AccountModal
         isOpen={true}
         user={baseUser}
-        onboarding={true}
         onClose={onClose}
         onUpdated={vi.fn()}
-        onSignOut={vi.fn()}
       />,
     );
 
@@ -131,10 +97,8 @@ describe('AccountModal', () => {
       <AccountModal
         isOpen={true}
         user={baseUser}
-        onboarding={false}
         onClose={onClose}
         onUpdated={vi.fn()}
-        onSignOut={vi.fn()}
       />,
     );
     await user.keyboard('{Escape}');

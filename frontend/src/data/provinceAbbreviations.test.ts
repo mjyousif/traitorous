@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { getLoadedMapPack } from '../map/mapPackStore';
 import type { ProvinceInfo } from '../types/diplomacy';
-import { EUROPE_PROVINCE_GEOMETRY } from './europeMapGeometry';
 import {
   provinceAbbreviation,
   showsAbbreviations,
@@ -21,7 +21,7 @@ const info = (id: string, name: string): ProvinceInfo => ({
 
 describe('provinceAbbreviation', () => {
   it('is the existing province code in capitals', () => {
-    for (const code of Object.keys(EUROPE_PROVINCE_GEOMETRY)) {
+    for (const code of Object.keys(getLoadedMapPack().provinceGeometry)) {
       expect(provinceAbbreviation(code)).toBe(code);
       expect(code).toMatch(/^[A-Z]{3}$/);
     }

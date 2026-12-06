@@ -1,18 +1,23 @@
 """The pieces of the board: powers, provinces and units."""
 
+import re
 from enum import Enum
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
+
+_POWER_ID_PATTERN = re.compile(r"^[A-Z][A-Z0-9_]{1,31}$")
 
 
-class Power(str, Enum):
-    AUSTRIA = "AUSTRIA"
-    ENGLAND = "ENGLAND"
-    FRANCE = "FRANCE"
-    GERMANY = "GERMANY"
-    ITALY = "ITALY"
-    RUSSIA = "RUSSIA"
-    TURKEY = "TURKEY"
+def validate_power_id(value: str) -> str:
+    """Normalize and validate an open nation identifier."""
+    normalized = value.strip().upper()
+    if not _POWER_ID_PATTERN.match(normalized):
+        raise ValueError(f"Invalid power ID '{value}': must match ^[A-Z][A-Z0-9_]{{1,31}}$.")
+    return normalized
+
+
+PowerId = Annotated[str, AfterValidator(validate_power_id)]
 
 
 class UnitType(str, Enum):
@@ -32,7 +37,7 @@ class ProvinceInfo(BaseModel):
     name: str
     type: ProvinceType
     is_supply_center: bool = False
-    home_power: Power | None = None
+    home_power: PowerId | None = None
     coasts: list[str] = Field(default_factory=list)
     army_adj: list[str] = Field(default_factory=list)
     fleet_adj: dict[str, list[str]] = Field(
@@ -42,7 +47,7 @@ class ProvinceInfo(BaseModel):
 
 class Unit(BaseModel):
     id: str
-    power: Power
+    power: PowerId
     unit_type: UnitType
     province: str  # Base 3-letter code e.g. "STP", "LON"
     coast: str | None = None  # e.g. "NC", "SC", "EC"

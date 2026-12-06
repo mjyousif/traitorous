@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { buildLoadedMapPack } from '../../map/buildMapLayout';
+import { getLoadedMapPack, setLoadedMapPack } from '../../map/mapPackStore';
 import type { BoardPreview } from '../../types/diplomacy';
+import type { LoadedMapPack } from '../../types/mapPack';
 import { MiniMap } from './MiniMap';
 
 const BOARD: BoardPreview = {
@@ -135,5 +138,141 @@ describe('MiniMap', () => {
       />,
     );
     expect(screen.queryByTestId('mini-map-unit')).toBeNull();
+  });
+
+  describe('Multi-map MiniMap rendering', () => {
+    const europePack = getLoadedMapPack('europe_1901');
+
+    afterEach(() => {
+      setLoadedMapPack(europePack);
+    });
+
+    it('renders two different mapIds simultaneously and synthesizes impassables cleanly', () => {
+      const typo = {
+        fontStyle: 'normal' as const,
+        fontWeight: 600,
+        uppercase: false,
+        halo: false,
+      };
+      const altPack: LoadedMapPack = buildLoadedMapPack({
+        manifest: {
+          schemaVersion: 1,
+          id: 'alt_minimap',
+          version: '1.0.0',
+          name: 'Alt MiniMap',
+          viewBox: { x: 0, y: 0, width: 200, height: 200 },
+          victoryCenters: 2,
+          startSeason: 'Spring',
+          startYear: 800,
+          layers: { nodes: 'n', geometry: 'g', style: 's', art: {} },
+        },
+        nodes: {
+          powers: [
+            {
+              id: 'ATHENS',
+              name: 'Athens',
+              shortName: 'Athens',
+              adjective: 'Athenian',
+            },
+            {
+              id: 'SPARTA',
+              name: 'Sparta',
+              shortName: 'Sparta',
+              adjective: 'Spartan',
+            },
+          ],
+          provinces: {
+            ATH: {
+              id: 'ATH',
+              name: 'Attica',
+              type: 'LAND',
+              isSupplyCenter: true,
+              homePower: 'ATHENS',
+              coasts: [],
+              armyAdj: [],
+              fleetAdj: {},
+            },
+            OLY: {
+              id: 'OLY',
+              name: 'Olympus',
+              type: 'IMPASSABLE',
+              isSupplyCenter: false,
+              homePower: null,
+              coasts: [],
+              armyAdj: [],
+              fleetAdj: {},
+            },
+          },
+          startingUnits: [],
+        },
+        geometry: {
+          provinces: {
+            ATH: { path: 'M0,0 L40,0 L40,40 Z' },
+            OLY: { path: 'M60,0 L90,0 L90,40 Z' },
+          },
+          impassableShapes: [],
+        },
+        style: {
+          theme: {
+            parchment: '#f3ead8',
+            neutralFill: '#e0d6be',
+            neutralHoverFill: '#efe8d6',
+            seaFill: '#9cc4d9',
+            defaultFillOpacity: 0.5,
+            defaultHoverOpacity: 0.65,
+            defaultShiftOpacity: 0.55,
+          },
+          typography: { LAND: typo, COAST: typo, SEA: typo, IMPASSABLE: typo },
+          powers: {
+            ATHENS: {
+              color: '#2563eb',
+              fillColor: '#60a5fa',
+              borderColor: '#1d4ed8',
+              lightBg: '#dbeafe',
+            },
+            SPARTA: {
+              color: '#b91c1c',
+              fillColor: '#f87171',
+              borderColor: '#991b1b',
+              lightBg: '#fee2e2',
+            },
+          },
+          provinces: { ATH: { unit: [20, 20] } },
+          coastTags: [],
+        },
+        art: {},
+        flags: {},
+        openings: { openings: [] },
+      });
+
+      setLoadedMapPack(altPack);
+      setLoadedMapPack(europePack);
+
+      render(
+        <div>
+          <MiniMap mapId="europe_1901" board={BOARD} label="Europe Board" />
+          <MiniMap
+            mapId="alt_minimap"
+            board={{
+              ownership: { ATH: 'ATHENS' },
+              units: [
+                { power: 'UNKNOWN_PWR', unit_type: 'A', province: 'ATH' },
+              ],
+            }}
+            label="Alt Board"
+          />
+        </div>,
+      );
+
+      const europeSvg = screen.getByRole('img', { name: 'Europe Board' });
+      const altSvg = screen.getByRole('img', { name: 'Alt Board' });
+      expect(
+        europeSvg.querySelector('[data-province-id="PAR"]'),
+      ).not.toBeNull();
+      expect(altSvg.querySelector('[data-province-id="ATH"]')).not.toBeNull();
+      expect(altSvg.querySelector('[data-impassable-id="OLY"]')).not.toBeNull();
+      const unit = altSvg.querySelector('[data-testid="mini-map-unit"]');
+      expect(unit?.getAttribute('fill')).toBe('#64748b');
+    });
   });
 });

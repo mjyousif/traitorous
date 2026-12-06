@@ -1,10 +1,6 @@
 import type React from 'react';
-import {
-  type Order,
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
-} from '../../../types/diplomacy';
+import { getPowerMeta } from '../../../map/mapPackStore';
+import type { Order, Power, ProvinceInfo } from '../../../types/diplomacy';
 import type { PieceStyle, UnitMark } from '../../../utils/displayPrefs';
 import {
   MapPiece,
@@ -64,7 +60,7 @@ export function BuildTokensLayer({
         const uType = bOrder?.unit_type || 'A';
         const cst = uType === 'F' ? bOrder?.origin_coast : null;
         const pt = getProvincePoint(homeProv, cst);
-        const meta = POWER_METADATA[pwr];
+        const meta = getPowerMeta(pwr);
         const buildPiece = describePiece(homeProv, cst);
 
         return (

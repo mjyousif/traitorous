@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
+
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import {
-  ALL_POWERS,
-  type CampaignAward,
-  type CampaignStatsResponse,
-  type Power,
-  type PowerStats,
+import { getAllPowers } from '../../map/mapPackStore';
+import type {
+  CampaignAward,
+  CampaignStatsResponse,
+  Power,
+  PowerStats,
 } from '../../types/diplomacy';
 import { CampaignAwardsRow } from './CampaignAwardsRow';
 import { DiplomaticSupportMatrix } from './DiplomaticSupportMatrix';
+import { OpeningsHotSpots } from './OpeningsHotSpots';
 import { StatsOverviewTable } from './StatsOverviewTable';
 import { SupplyCenterTimelineChart } from './SupplyCenterTimelineChart';
 
@@ -54,13 +56,13 @@ function makeStats(): CampaignStatsResponse {
   const supportMatrix = {} as Record<Power, Record<Power, number>>;
   const attackMatrix = {} as Record<Power, Record<Power, number>>;
 
-  for (const p of ALL_POWERS) {
+  for (const p of getAllPowers()) {
     powers[p] = makePowerStats(p);
     supportMatrix[p] = Object.fromEntries(
-      ALL_POWERS.map((q) => [q, 0]),
+      getAllPowers().map((q) => [q, 0]),
     ) as Record<Power, number>;
     attackMatrix[p] = Object.fromEntries(
-      ALL_POWERS.map((q) => [q, 0]),
+      getAllPowers().map((q) => [q, 0]),
     ) as Record<Power, number>;
   }
 
@@ -255,5 +257,48 @@ describe('CampaignStats components', () => {
     expect(screen.getByTestId('matrix-cell-england-france')).toHaveTextContent(
       '0',
     );
+  });
+
+  it("shows each power's opening, marks off-book and unplayed turns, and lists hot provinces", () => {
+    render(
+      <OpeningsHotSpots
+        openings={{
+          ENGLAND: {
+            orders: ['A LVP - YOR', 'F EDI - NWG', 'F LON - NTH'],
+            names: ['Northern Opening, Yorkshire Variation'],
+          },
+          FRANCE: { orders: ['A MAR H', 'A PAR H', 'F BRE H'], names: [] },
+          ITALY: { orders: [], names: [] },
+        }}
+        hotProvinces={[
+          { province: 'GAL', bounces: 3, captures: 0, dislodgements: 1 },
+        ]}
+      />,
+    );
+
+    const england = screen.getByTestId('opening-row-england');
+    expect(
+      within(england).getByText('Northern Opening, Yorkshire Variation'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('opening-row-france')).getByText('Off-book'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('opening-row-italy')).getByText(
+        'No orders given',
+      ),
+    ).toBeInTheDocument();
+    const gal = screen.getByTestId('hot-province-gal');
+    expect(within(gal).getByText('3')).toBeInTheDocument();
+  });
+
+  it('explains a ledger with no first turn and no fought-over provinces', () => {
+    render(<OpeningsHotSpots />);
+    expect(
+      screen.getByText('No first-turn orders on record.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('No province has been fought over yet.'),
+    ).toBeInTheDocument();
   });
 });

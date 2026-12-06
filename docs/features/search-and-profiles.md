@@ -1,0 +1,67 @@
+# Global Search & User Profiles
+
+Traitorous provides a unified global search command palette (`Cmd+K` / `Ctrl+K` or navbar search trigger) for discovering **Games** and **Players** (with an extensible slot for custom **Maps**), paired with dedicated **User Profile** pages (`/profile` and `/users/:username`) displaying career statistics, shared matches, and paginated historical campaigns.
+
+## Contents
+
+- [1. Global Search (`Cmd+K` / Navbar)](#1-global-search-cmdk--navbar)
+- [2. Privacy & Visibility Rules](#2-privacy--visibility-rules)
+- [3. User Profile Page (`/profile` & `/users/:username`)](#3-user-profile-page-profile--usersusername)
+- [4. Architecture & Data Flow](#4-architecture--data-flow)
+
+---
+
+## 1. Global Search (`Cmd+K` / Navbar)
+
+- **Triggers**: Pressing `Cmd+K` (macOS) or `Ctrl+K` (Windows/Linux), or clicking the search trigger button in the desktop (`TopHeader`) or compact phone (`CompactTopBar`) navbar. Search is offered only off the board (the lobby, profiles, settings): in a game or sandbox the button is hidden and the shortcut does nothing. The button shows no shortcut hint.
+- **Scoped Filter Chips**: `[ All ]`, `[ Games ]`, and `[ Users ]` (plus an extensible `[ Maps ]` slot gated behind `ENABLE_MAPS_SEARCH` until custom map packs launch).
+- **Debounced Instant Results & Cancellation**: `useGlobalSearch` debounces queries by 250ms and cancels superseded in-flight requests with `AbortController`.
+- **Keyboard Navigation**: `ArrowUp` / `ArrowDown` step across grouped results, `Enter` opens the highlighted item, and `Escape` closes the dialog.
+- **Ranking**: Exact matches rank ahead of prefix matches (`ILIKE 'q%'`), which rank ahead of substring matches and trigram similarity (`pg_trgm`). User hits include a `shared_games_count` badge relative to the signed-in viewer.
+- **Contextual Actions**: Game cards surface `Open` (when the viewer holds a seat), `Join` (when public or invite-unlocked with open seats), or `Spectate` (when full or finished). User cards navigate to `/profile` when `is_self` is true, or `/users/:username` otherwise.
+
+---
+
+## 2. Privacy & Visibility Rules
+
+- **Private / Unlisted Campaigns**: A private game never appears in `GET /api/search` results unless the authenticated caller is a participant or host, or the caller enters the exact `game_id` / invite code (`mp_...`). Passcodes and emails are never returned.
+- **Sandboxes & Drafts**: Solo sandboxes (`solo_*`), saved sandboxes (`sbx_*`), and drafts are excluded from global search and profile aggregations.
+- **Historical Games Isolation**: Aggregate career counters (`games_played`, `win_rate`, etc.) count all completed multiplayer games a user participated in, while the `historical_games` list omits private games unless the viewer is viewing their own profile or also participated in that game.
+- **No Emails / PII**: Profile slugs, search hits, and profile payloads resolve exclusively through sanitized public display names (`public.profiles`).
+
+---
+
+## 3. User Profile Page (`/profile` & `/users/:username`)
+
+- **Self-Profile Navigation**: Signed-in users can open **My Profile** from `AccountDropdownMenu`, routing to `/profile`.
+- **Profile Header**: Shows avatar/monogram, display name, `@username` handle, join date, and a contextual CTA: **Edit Profile** (routes to `/settings`, `AccountSettingsPage.tsx`) when `is_self` is true, or **Invite to Game** (copying an invite link for an open room or hosting a new campaign) otherwise.
+- **Career Statistics Grid**: Aggregated across completed multiplayer campaigns using resolved turn history (`engine/profile_service.py` + `storage/completed_stats.py`):
+  - **Games Played** & **Win Rate** (Solos & Draws)
+  - **Survival Rate** (completed with $\ge 1$ supply center)
+  - **Favorite Nation** (most played Great Power)
+  - **Units Created**, **Units Destroyed**, **Foreign Supports Given**, and **Foreign Support Received**
+- **Game History Tabs**:
+  - **Historical Games**: Paginated list of completed campaigns showing nation played, final SC count, result (`Solo`, `Draw`, `Survived`, `Eliminated`, `Surrendered`), and a **Stats & Replay** action opening the match and its War Ledger.
+  - **Shared Games** *(omitted on self-profile)*: Lobby, active, and finished matches where both viewer and target user hold seats, showing each player's nation and outcome.
+
+---
+
+## 4. Architecture & Data Flow
+
+```mermaid
+flowchart LR
+    UI["SearchCommandModal / UserProfilePage"]
+    SearchAPI["GET /api/search"]
+    ProfileAPI["GET /api/users/me|username/profile"]
+    Engine["search_service.py / profile_service.py"]
+    Cache["GAME_SUMMARIES + PROFILE_NAMES + COMPLETED_STATS_CACHE"]
+    DB["Supabase Postgres (pg_trgm + composite indexes)"]
+
+    UI -->|"250ms debounce + AbortController"| SearchAPI
+    UI -->|"/profile or /users/:username"| ProfileAPI
+    SearchAPI --> Engine
+    ProfileAPI --> Engine
+    Engine --> Cache
+    SearchAPI -->|"trigram/exact lookup when DB enabled"| DB
+    ProfileAPI -->|"participant/profile hydration"| DB
+```

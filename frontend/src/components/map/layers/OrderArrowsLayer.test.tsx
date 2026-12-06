@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
+
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Point } from '../../../data/europeMapGeometry';
 import { FRANCE_PROVINCES, orderFor, unitAt } from '../../../test/mapFixtures';
 import type {
   Order,
@@ -10,9 +10,13 @@ import type {
   Unit,
   ValidationIssue,
 } from '../../../types/diplomacy';
+import type { Point } from '../../../types/mapPack';
 import { getPieceFrame } from '../../MapPiece';
-import { resolveMoveTargetPoint } from '../utils/curveGeometry';
-import { ArrowMarkerDefs } from './ArrowMarkerDefs';
+import {
+  computeArrow,
+  computeQuadraticCurve,
+  resolveMoveTargetPoint,
+} from '../utils/curveGeometry';
 import { OrderArrowsLayer } from './OrderArrowsLayer';
 import type { OrderLayerContext } from './orders/orderLayerContext';
 
@@ -158,7 +162,9 @@ describe('OrderArrowsLayer', () => {
     const line = retreat.arrow(out).querySelectorAll('path')[1];
     expect(line).toHaveAttribute('stroke', '#ea580c');
     expect(line).toHaveAttribute('stroke-dasharray', '8 4');
-    expect(line).toHaveAttribute('marker-end', 'url(#arrow-warning)');
+    expect(
+      retreat.arrow(out).querySelector('[data-testid="order-arrowhead"]'),
+    ).toHaveAttribute('fill', '#ea580c');
 
     const convoyed = draw([A_BRE], {
       [A_BRE.id]: moveOf(A_BRE, 'PIC', { via_convoy: true }),
@@ -169,6 +175,16 @@ describe('OrderArrowsLayer', () => {
     );
   });
 
+  it('fills every arrowhead with its shaft colour', () => {
+    const plain = draw([A_PAR], { [A_PAR.id]: moveOf(A_PAR, 'BUR') });
+    const shaft = plain.arrow(A_PAR).querySelectorAll('path')[1];
+    const head = plain
+      .arrow(A_PAR)
+      .querySelector('[data-testid="order-arrowhead"]');
+    expect(head).toHaveAttribute('fill', shaft.getAttribute('stroke')!);
+    expect(plain.arrow(A_PAR).querySelector('[marker-end]')).toBeNull();
+  });
+
   it('colours an arrow by its worst issue', () => {
     const problem = (severity: 'error' | 'warning') =>
       ({ severity }) as ValidationIssue;
@@ -176,10 +192,9 @@ describe('OrderArrowsLayer', () => {
     const error = draw([A_PAR], orders, {
       issuesByUnit: { [A_PAR.id]: [problem('warning'), problem('error')] },
     });
-    expect(error.arrow(A_PAR).querySelectorAll('path')[1]).toHaveAttribute(
-      'marker-end',
-      'url(#arrow-error)',
-    );
+    expect(
+      error.arrow(A_PAR).querySelector('[data-testid="order-arrowhead"]'),
+    ).toHaveAttribute('fill', '#dc2626');
     const warn = draw([A_PAR], orders, {
       issuesByUnit: { [A_PAR.id]: [problem('warning')] },
     });
@@ -294,10 +309,9 @@ describe('OrderArrowsLayer', () => {
       simulationResult: sim,
       showSimulationOverlay: true,
     });
-    expect(shown.arrow(A_PAR).querySelectorAll('path')[1]).toHaveAttribute(
-      'marker-end',
-      'url(#arrow-sim-ok)',
-    );
+    expect(
+      shown.arrow(A_PAR).querySelector('[data-testid="order-arrowhead"]'),
+    ).toHaveAttribute('fill', '#059669');
     expect(
       shown.arrow(A_PAR).querySelector('g[opacity="0.88"]'),
     ).not.toBeNull();
@@ -385,25 +399,39 @@ describe('OrderArrowsLayer', () => {
   });
 });
 
-describe('ArrowMarkerDefs', () => {
-  it('defines the arrowheads the arrows point to', () => {
-    const { container } = render(
-      <svg>
-        <defs>
-          <ArrowMarkerDefs />
-        </defs>
-      </svg>,
-    );
-    expect(
-      Array.from(container.querySelectorAll('marker')).map((m) => m.id),
-    ).toEqual([
-      'arrow-valid',
-      'arrow-warning',
-      'arrow-error',
-      'arrow-sim-ok',
-      'arrow-sim-bounce',
-      'arrow-support',
-    ]);
+describe('computeArrow', () => {
+  const points = (s: string) =>
+    s.split(' ').map((p) => p.split(',').map(Number) as [number, number]);
+  const pathEnd = (d: string) => points(d.split(' Q ')[1]).at(-1)!;
+
+  it('stops the shaft inside the head, with the tip ahead of it', () => {
+    const p1 = { x: 100, y: 100 };
+    const p2 = { x: 400, y: 100 };
+    const width = 4.5;
+    const { path, head, mid } = computeArrow(p1, p2, width);
+    const [tip, left, notch, right] = points(head);
+    const [ex, ey] = pathEnd(path);
+    const along = (x: number, y: number) =>
+      (x - ex) * (tip[0] - ex) + (y - ey) * (tip[1] - ey);
+    // The shaft's round cap ends before the tip.
+    expect(Math.hypot(tip[0] - ex, tip[1] - ey)).toBeGreaterThan(width / 2);
+    // The shaft ends between the notch and the tip...
+    expect(along(...notch)).toBeLessThan(0);
+    // ...where the head is wider than the shaft.
+    const headWidth = Math.hypot(left[0] - right[0], left[1] - right[1]);
+    expect(headWidth).toBeGreaterThan(width * 2);
+    // Badges keep sitting on the same midpoint as the plain curve.
+    expect(mid).toEqual(computeQuadraticCurve(p1, p2).mid);
+  });
+
+  it('scales the head with the stroke width', () => {
+    const p1 = { x: 100, y: 100 };
+    const p2 = { x: 400, y: 300 };
+    const size = (w: number) => {
+      const [tip, left] = points(computeArrow(p1, p2, w).head);
+      return Math.hypot(tip[0] - left[0], tip[1] - left[1]);
+    };
+    expect(size(9)).toBeCloseTo(size(4.5) * 2, 0);
   });
 });
 

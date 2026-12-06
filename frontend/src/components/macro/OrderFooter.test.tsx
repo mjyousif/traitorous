@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { POWER_METADATA } from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+
 import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
 import { ClearAllButton, OrderFooter } from './OrderFooter';
 
@@ -19,7 +21,7 @@ const footer = (over: Partial<Parameters<typeof OrderFooter>[0]> = {}) => {
   };
   const view = render(
     <OrderFooter
-      powerMeta={POWER_METADATA.FRANCE}
+      powerMeta={getPowerMeta('FRANCE')}
       isFinalized={false}
       blockingIssueCount={0}
       unconfirmedCount={0}
@@ -36,22 +38,46 @@ const footer = (over: Partial<Parameters<typeof OrderFooter>[0]> = {}) => {
 };
 
 describe('ClearAllButton', () => {
-  it('asks first, then clears all orders on Yes', () => {
+  it('asks first with Clear All / Cancel, then clears all orders', () => {
     const onClearAllOrders = vi.fn();
-    render(<ClearAllButton onClearAllOrders={onClearAllOrders} />);
+    const onConfirmingChange = vi.fn();
+    render(
+      <ClearAllButton
+        onClearAllOrders={onClearAllOrders}
+        onConfirmingChange={onConfirmingChange}
+      />,
+    );
     const btn = screen.getByTestId('btn-clear-all');
-    expect(btn).toHaveTextContent('Clear All Orders');
+    expect(btn).toHaveAccessibleName('Clear all orders');
+    expect(btn.textContent).toBe('');
     fireEvent.click(btn);
+    expect(onConfirmingChange).toHaveBeenCalledWith(true);
     expect(onClearAllOrders).not.toHaveBeenCalled();
     expect(screen.getByTestId('btn-clear-all-confirm')).toHaveTextContent(
-      'Yes',
+      'Clear All',
     );
     expect(screen.getByTestId('btn-clear-all-cancel')).toHaveTextContent(
       'Cancel',
     );
     fireEvent.click(screen.getByTestId('btn-clear-all-confirm'));
     expect(onClearAllOrders).toHaveBeenCalledTimes(1);
+    expect(onConfirmingChange).toHaveBeenLastCalledWith(false);
     expect(screen.getByTestId('btn-clear-all')).toBeInTheDocument();
+  });
+
+  it('sets data-compact in compact mode', () => {
+    render(<ClearAllButton onClearAllOrders={vi.fn()} compact={true} />);
+    const btn = screen.getByTestId('btn-clear-all');
+    expect(btn).toHaveAttribute('data-compact', 'true');
+    expect(btn).toHaveAccessibleName('Clear all orders');
+  });
+
+  it('shows a spinner and disables the button while clearing', () => {
+    render(<ClearAllButton onClearAllOrders={vi.fn()} clearing={true} />);
+    const btn = screen.getByTestId('btn-clear-all');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAccessibleName('Clearing orders');
+    expect(btn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
   });
 });
 
@@ -63,16 +89,16 @@ describe('OrderFooter', () => {
     }
   });
 
-  it('finalizes, naming the unconfirmed orders', () => {
+  it('finalizes without showing unconfirmed count', () => {
     const { onFinalizeClick } = footer({ unconfirmedCount: 2 });
     const btn = screen.getByTestId('btn-finalize-orders');
-    expect(btn).toHaveTextContent('Finalize France Orders (2 Unconfirmed)');
+    expect(btn).toHaveTextContent(/^Finalize France Orders$/);
     expect(btn).not.toHaveAttribute('data-warning');
     fireEvent.click(btn);
     expect(onFinalizeClick).toHaveBeenCalledTimes(1);
   });
 
-  it('names no unconfirmed orders when everything is confirmed', () => {
+  it('shows the same Finalize label when everything is confirmed', () => {
     footer({ unconfirmedCount: 0 });
     expect(screen.getByTestId('btn-finalize-orders')).toHaveTextContent(
       /^Finalize France Orders$/,
@@ -94,7 +120,7 @@ describe('OrderFooter', () => {
     const { onUnfinalizeClick } = footer({ isFinalized: true });
     expect(screen.queryByTestId('btn-finalize-orders')).toBeNull();
     const btn = screen.getByTestId('btn-unfinalize-orders');
-    expect(btn).toHaveTextContent('Orders Finalized — Click to Unlock');
+    expect(btn).toHaveTextContent('Orders Finalized');
     fireEvent.click(btn);
     expect(onUnfinalizeClick).toHaveBeenCalledTimes(1);
   });
@@ -159,6 +185,32 @@ describe('OrderFooter', () => {
       expect(
         container.querySelector('[data-testid="btn-creator-override"]'),
       ).toBeNull();
+    });
+  });
+
+  describe('pending loading indicators', () => {
+    it('shows a spinner and disables Finalize while finalizing', () => {
+      footer({ orderPending: { finalizing: true } });
+      const btn = screen.getByTestId('btn-finalize-orders');
+      expect(btn).toBeDisabled();
+      expect(btn).toHaveTextContent('Finalizing…');
+      expect(btn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
+    });
+
+    it('shows a spinner and disables Unlock while unfinalizing', () => {
+      footer({ isFinalized: true, orderPending: { finalizing: true } });
+      const btn = screen.getByTestId('btn-unfinalize-orders');
+      expect(btn).toBeDisabled();
+      expect(btn).toHaveTextContent('Unlocking…');
+      expect(btn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
+    });
+
+    it('shows a spinner and disables Resolve while adjudicating', () => {
+      footer({ orderPending: { adjudicating: true } });
+      const btn = screen.getByTestId('btn-adjudicate-phase');
+      expect(btn).toBeDisabled();
+      expect(btn).toHaveTextContent('Resolving Phase…');
+      expect(btn.querySelector('[data-spinner="true"]')).toBeInTheDocument();
     });
   });
 });

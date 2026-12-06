@@ -1,0 +1,71 @@
+@layer components {
+  .libraryBody {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px;
+    max-height: 75vh;
+    overflow-y: auto;
+  }
+
+  .sectionTitle {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gold-text);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-slate);
+  }
+
+  .cardTitle {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-bright);
+  }
+
+  .cardMeta {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: var(--surface-card);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-slate);
+  }
+
+  .badge[data-public="true"] {
+    background: var(--success-tint);
+    border-color: var(--success-primary);
+    color: var(--success-text);
+  }
+}
+
+@layer compact {
+  [data-layout="compact"] .grid {
+    grid-template-columns: 1fr;
+  }
+}

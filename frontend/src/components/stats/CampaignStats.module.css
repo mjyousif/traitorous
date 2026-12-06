@@ -332,6 +332,35 @@
     font-weight: 700;
   }
 
+  .split-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  .ledger-table[data-fit="true"] {
+    min-width: 0;
+  }
+
+  .ledger-table td[data-wrap="true"] {
+    white-space: normal;
+    text-align: left;
+    font-family: var(--font-sans);
+  }
+
+  .opening-name {
+    display: block;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .opening-name[data-book="false"] {
+    font-style: italic;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
   .logistics-strip {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
@@ -369,6 +398,11 @@
   :global([data-layout="compact"]) .awards-row {
     grid-template-columns: 1fr 1fr;
     gap: 6px;
+  }
+
+  :global([data-layout="compact"]) .split-panels {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
 
   :global([data-layout="compact"]) .section-card {

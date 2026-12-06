@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { getPowerMeta } from '../../map/mapPackStore';
 import {
   A_BRE,
   A_PAR,
@@ -13,7 +15,7 @@ import {
   progressFor,
 } from '../../test/macroFixtures';
 import { orderFor, unitAt } from '../../test/mapFixtures';
-import { POWER_METADATA, type SimulationResult } from '../../types/diplomacy';
+import type { SimulationResult } from '../../types/diplomacy';
 import { UnitOrderList } from './UnitOrderList';
 
 type Props = Parameters<typeof UnitOrderList>[0];
@@ -32,7 +34,7 @@ const list = (
   const view = render(
     <UnitOrderList
       activePower="FRANCE"
-      powerMeta={POWER_METADATA.FRANCE}
+      powerMeta={getPowerMeta('FRANCE')}
       progress={progressFor({ orders, ...progressOver })}
       provinces={MACRO_PROVINCES}
       units={ALL_UNITS}
@@ -68,45 +70,7 @@ describe('UnitOrderList', () => {
     ]);
     expect(
       container.querySelector('[data-testid="macro-list-header"]'),
-    ).toHaveTextContent('ACTIVE ORDERS');
-  });
-
-  it('shows the unit and center counts in the sticky header on both desktop and the phone sheet', () => {
-    const { container } = list();
-    const header = container.querySelector(
-      '[data-testid="macro-list-header"]',
-    ) as HTMLElement;
-    expect(header.dataset.sticky).toBe('true');
-    expect(within(header).getByTestId('macro-unit-counts')).toHaveTextContent(
-      '3 Units • 3 SCs',
-    );
-    const sheet = list({ isSheet: true }).container;
-    const sheetHeader = sheet.querySelector(
-      '[data-testid="macro-list-header"]',
-    ) as HTMLElement;
-    expect(sheetHeader.dataset.sticky).toBe('true');
-    expect(
-      within(sheetHeader).getByTestId('macro-unit-counts'),
-    ).toHaveTextContent('3 Units • 3 SCs');
-  });
-
-  it('adds the dislodged units to the count', () => {
-    const dislodged = unitAt('FRANCE', 'A', 'MAR', { is_dislodged: true });
-    list({}, { units: [A_PAR, dislodged], isRetreatPhase: true });
-    expect(screen.getAllByTestId('macro-unit-counts')[0]).toHaveTextContent(
-      '1 Units (+1 Dislodged) • 3 SCs',
-    );
-  });
-
-  it('words the hint for a finger on the phone sheet', () => {
-    expect(
-      list().container.querySelector('[data-testid="macro-hint"]'),
-    ).toHaveTextContent('Click card or map');
-    expect(
-      list({ isSheet: true }).container.querySelector(
-        '[data-testid="macro-hint"]',
-      ),
-    ).toHaveTextContent('Tap a card or the map');
+    ).toBeNull();
   });
 
   it('marks the selected and the hovered card', () => {
@@ -129,10 +93,16 @@ describe('UnitOrderList', () => {
     const [par, bre, eng] = cards(container);
     expect(par).toHaveAttribute('data-status', 'error');
     expect(
-      par.querySelectorAll('[data-testid="unit-diagnostic-alert"]'),
-    ).toHaveLength(1);
+      par.querySelector('[data-testid="btn-unit-warning-toggle"]'),
+    ).toHaveAttribute('data-severity', 'error');
     expect(bre).toHaveAttribute('data-status', 'warning');
+    expect(
+      bre.querySelector('[data-testid="btn-unit-warning-toggle"]'),
+    ).toHaveAttribute('data-severity', 'warning');
     expect(eng).not.toHaveAttribute('data-status');
+    expect(
+      eng.querySelector('[data-testid="btn-unit-warning-toggle"]'),
+    ).toBeNull();
   });
 
   it('holds back the warning for the selected unit until its order is finished or it is deselected', () => {
@@ -252,6 +222,7 @@ describe('UnitOrderList', () => {
       const headers = container.querySelectorAll(
         '[data-testid="macro-list-header"]',
       );
+      expect(headers).toHaveLength(1);
       expect(headers[0]).toHaveTextContent('HOME BUILDS (0/2 ASSIGNED)');
       expect(
         Array.from(
@@ -260,7 +231,6 @@ describe('UnitOrderList', () => {
           ),
         ).map((c) => c.dataset.homeProvince),
       ).toEqual(['MAR', 'BRE']);
-      expect(headers[1]).toHaveTextContent('ACTIVE ORDERS');
     });
 
     it('words the build hint for a finger on the phone sheet', () => {
@@ -290,9 +260,38 @@ describe('UnitOrderList', () => {
         { isAdjustmentPhase: true },
         { isAdjustmentPhase: true, builds: owed(-1, []) as never },
       );
+      const header = container.querySelector(
+        '[data-testid="macro-list-header"]',
+      ) as HTMLElement;
+      expect(header).toHaveTextContent('DISBAND UNITS (0/1 SELECTED)');
+      expect(header.dataset.sticky).toBe('true');
+      expect(within(header).getByTestId('macro-unit-counts')).toHaveTextContent(
+        '3 Units • 3 SCs',
+      );
+    });
+
+    it('adds dislodged units to the disband header count', () => {
+      const dislodged = unitAt('FRANCE', 'A', 'MAR', { is_dislodged: true });
+      list(
+        { isAdjustmentPhase: true },
+        {
+          units: [A_PAR, dislodged],
+          isAdjustmentPhase: true,
+          builds: owed(-1, []) as never,
+        },
+      );
+      expect(screen.getAllByTestId('macro-unit-counts')[0]).toHaveTextContent(
+        '1 Units (+1 Dislodged) • 3 SCs',
+      );
+    });
+
+    it('words the build hint for desktop', () => {
       expect(
-        container.querySelector('[data-testid="macro-list-header"]'),
-      ).toHaveTextContent('DISBAND UNITS (0/1 SELECTED)');
+        list(
+          { isAdjustmentPhase: true },
+          { isAdjustmentPhase: true, builds: owed(1, ['MAR']) as never },
+        ).container.querySelector('[data-testid="macro-hint"]'),
+      ).toHaveTextContent('Click card or map');
     });
 
     it('gives each card the keep and disband choice when units must go', () => {
@@ -312,19 +311,15 @@ describe('UnitOrderList', () => {
       expect(onSelectUnit).toHaveBeenCalledWith('BUILD_FRANCE_MAR');
     });
 
-    it('keeps the compact toggle and renders compact build and retained rows in winter', () => {
-      const onToggleCompactOrders = vi.fn();
+    it('renders compact build and retained rows in winter when compactOrders is true', () => {
       const { container } = list(
         {
           isAdjustmentPhase: true,
           compactOrders: true,
-          onToggleCompactOrders,
         },
         { isAdjustmentPhase: true, builds: owed(1, ['MAR']) as never },
       );
-      expect(screen.getByTestId('btn-toggle-compact-orders')).toHaveTextContent(
-        'Detailed',
-      );
+      expect(screen.queryByTestId('btn-toggle-compact-orders')).toBeNull();
       expect(screen.getByTestId('build-compact-row')).toBeInTheDocument();
       expect(screen.getByTestId('btn-build-army')).toHaveTextContent('+A');
       expect(screen.getByTestId('btn-build-waive')).toHaveTextContent('Waive');
@@ -334,18 +329,40 @@ describe('UnitOrderList', () => {
     });
   });
 
-  it('keeps the compact toggle in retreats', () => {
-    const onToggleCompactOrders = vi.fn();
+  it('does not render a compact toggle in retreats', () => {
     list(
       {
         isRetreatPhase: true,
         compactOrders: true,
-        onToggleCompactOrders,
       },
       { isRetreatPhase: true },
     );
-    expect(screen.getByTestId('btn-toggle-compact-orders')).toHaveTextContent(
-      'Detailed',
+    expect(screen.queryByTestId('btn-toggle-compact-orders')).toBeNull();
+  });
+
+  it('filters units by search query and army/fleet toggle', () => {
+    list();
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(3);
+
+    fireEvent.click(screen.getByTestId('unit-filter-fleet'));
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(1);
+    expect(screen.getByTestId('unit-prov-title')).toHaveTextContent(
+      'English Channel',
     );
+
+    fireEvent.click(screen.getByTestId('unit-filter-army'));
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(2);
+
+    const search = screen.getByTestId('unit-search-input');
+    fireEvent.change(search, { target: { value: 'par' } });
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(1);
+    expect(screen.getByTestId('unit-prov-title')).toHaveTextContent('Paris');
+
+    fireEvent.change(search, { target: { value: 'xyz' } });
+    expect(screen.queryAllByTestId('unit-macro-card')).toHaveLength(0);
+    expect(screen.getByTestId('unit-filter-empty')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('unit-filter-reset'));
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(3);
   });
 });

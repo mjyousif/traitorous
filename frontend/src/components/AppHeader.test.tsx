@@ -49,9 +49,7 @@ function props(over: Partial<AppHeaderProps> = {}): AppHeaderProps {
     activeGameId: 'mp_1',
     activeGameSummary: MATCH,
     playerPower: 'FRANCE',
-    displayPrefs: { pieceStyle: 'classic', unitMark: 'letters' } as any,
-    displayPrefsSaveState: 'device',
-    updateDisplayPrefs: vi.fn(),
+    onOpenDisplaySettings: vi.fn(),
     authUser: null,
     openAuthPrompt: vi.fn(),
     handleSignOut: vi.fn(),
@@ -88,7 +86,7 @@ describe('AppHeader: the top bar', () => {
     expect(h.onEnterSoloSandbox).toBe(p.handleEnterSoloSandbox);
     expect(h.activeGameId).toBe('mp_1');
     expect(h.myGames).toEqual([]);
-    expect(h.onChangeDisplayPrefs).toBe(p.updateDisplayPrefs);
+    expect(h.onOpenDisplaySettings).toBe(p.onOpenDisplaySettings);
     expect(h.onSignOut).toBe(p.handleSignOut);
     h.onSignIn();
     expect(p.openAuthPrompt).toHaveBeenCalledWith(undefined, 'signin');

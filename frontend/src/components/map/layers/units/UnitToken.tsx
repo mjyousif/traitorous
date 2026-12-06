@@ -1,8 +1,5 @@
-import {
-  type IssueSeverity,
-  POWER_METADATA,
-  type Unit,
-} from '../../../../types/diplomacy';
+import { getPowerMeta } from '../../../../map/mapPackStore';
+import type { IssueSeverity, Unit } from '../../../../types/diplomacy';
 import {
   isChosenDisband,
   isOrderIncomplete,
@@ -67,11 +64,11 @@ export function UnitToken({
       (pInfo?.is_supply_center && hasOwnershipData
         ? undefined
         : pInfo?.home_power);
-    return owner ? POWER_METADATA[owner].color : undefined;
+    return owner ? getPowerMeta(owner).color : undefined;
   };
 
   const pt = getUnitPoint(unit);
-  const meta = POWER_METADATA[unit.power];
+  const meta = getPowerMeta(unit.power);
   const order = orders[unit.id];
   const isControllable = canControl(unit);
   const isTargetableWhileSelected = Boolean(

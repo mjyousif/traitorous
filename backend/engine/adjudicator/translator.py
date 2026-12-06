@@ -2,7 +2,8 @@
 
 from domain.board import Unit
 from domain.orders import Order, OrderType
-from engine.topology.provinces import PROVINCES
+from engine.topology.board import BoardTopology
+from engine.topology.registry import get_topology
 
 
 def to_diplomacy_phase_code(season: str, year: int, phase: str) -> str:
@@ -14,24 +15,27 @@ def to_diplomacy_phase_code(season: str, year: int, phase: str) -> str:
         p_abbr = "A"
     else:
         p_abbr = "M"
-    return f"{s_abbr}{year}{p_abbr}"
+    return f"{s_abbr}{year:04d}{p_abbr}"
 
 
-def parse_diplomacy_phase(phase_str: str) -> tuple[str, int, str]:
-    # e.g. "SPRING 1901 MOVEMENT", "FALL 1901 MOVEMENT", "WINTER 1901 ADJUSTMENTS", "SPRING 1901 RETREATS"
+def parse_diplomacy_phase(phase_str: str, default_year: int = 1901) -> tuple[str, int, str]:
     parts = phase_str.strip().split()
     if len(parts) >= 3:
         season = parts[0].capitalize()
         try:
             year = int(parts[1])
         except ValueError:
-            year = 1901
+            year = default_year
         phase = parts[2].capitalize()
         return season, year, phase
-    return "Spring", 1901, "Movement"
+    return "Spring", default_year, "Movement"
 
 
-def order_to_diplomacy_str(order: Order, units_by_prov: dict[str, Unit]) -> str | None:
+def order_to_diplomacy_str(
+    order: Order,
+    units_by_prov: dict[str, Unit],
+    topology: BoardTopology | None = None,
+) -> str | None:
     """Translate an order for the engine, or return None if it is incomplete and cannot be."""
     u_type = order.unit_type.value if hasattr(order.unit_type, "value") else str(order.unit_type)
     orig = f"{order.origin}/{order.origin_coast}" if order.origin_coast else order.origin
@@ -57,8 +61,7 @@ def order_to_diplomacy_str(order: Order, units_by_prov: dict[str, Unit]) -> str 
         target_prov = order.target or aux_prov
         if target_prov == aux_prov:
             return f"{u_type} {orig} S {aux_type} {aux_orig}"
-        else:
-            return f"{u_type} {orig} S {aux_type} {aux_orig} - {target_prov}"
+        return f"{u_type} {orig} S {aux_type} {aux_orig} - {target_prov}"
     elif order.order_type == OrderType.CONVOY:
         if not order.aux_unit_origin or not order.target:
             return None
@@ -71,7 +74,8 @@ def order_to_diplomacy_str(order: Order, units_by_prov: dict[str, Unit]) -> str 
     elif order.order_type == OrderType.BUILD:
         if u_type == "A":
             return f"A {order.origin} B"
-        prov_info = PROVINCES.get(order.origin)
+        provinces = (topology or get_topology()).provinces
+        prov_info = provinces.get(order.origin)
         coast = order.origin_coast or order.target_coast
         if not coast and prov_info and prov_info.coasts:
             coast = prov_info.coasts[0]

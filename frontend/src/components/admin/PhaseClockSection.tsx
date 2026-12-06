@@ -13,6 +13,7 @@ import {
 import { useConfirm } from '../modal/ConfirmModal';
 import { Button } from '../ui/Button';
 import { SegmentedControl, type SegmentedOption } from '../ui/SegmentedControl';
+import { Spinner } from '../ui/Spinner';
 import { DurationPicker } from './DurationPicker';
 import { usePhaseClockAdmin } from './hooks/usePhaseClockAdmin';
 import styles from './PhaseClockSection.module.css';
@@ -66,12 +67,13 @@ export const PhaseClockSection: React.FC<PhaseClockSectionProps> = ({
 }) => {
   const timer = gameState.timer ?? null;
   const settings = gameState.timer_settings ?? DEFAULT_TIMER_SETTINGS;
-  const { busy, run, setDeadline, saveSettings } = usePhaseClockAdmin({
-    gameId,
-    onStateUpdated,
-    onToast,
-    onError,
-  });
+  const { busy, busyAction, run, setDeadline, saveSettings } =
+    usePhaseClockAdmin({
+      gameId,
+      onStateUpdated,
+      onToast,
+      onError,
+    });
   const { confirm, confirmModal } = useConfirm();
 
   // When this copy of the clock arrived, so its end time does not drift while the panel is open.
@@ -213,7 +215,10 @@ export const PhaseClockSection: React.FC<PhaseClockSectionProps> = ({
                 disabled={busy}
                 onClick={handleSetLeft}
               >
-                {setLabel}
+                {busyAction === 'set-left' && <Spinner size={14} />}
+                <span>
+                  {busyAction === 'set-left' ? 'Updating…' : setLabel}
+                </span>
               </Button>
             </div>
 
@@ -271,7 +276,10 @@ export const PhaseClockSection: React.FC<PhaseClockSectionProps> = ({
                 disabled={busy}
                 onClick={handleSetEnd}
               >
-                Set End Time
+                {busyAction === 'set-end' && <Spinner size={14} />}
+                <span>
+                  {busyAction === 'set-end' ? 'Updating…' : 'Set End Time'}
+                </span>
               </Button>
             </fieldset>
             {endsAt && (
@@ -337,8 +345,14 @@ export const PhaseClockSection: React.FC<PhaseClockSectionProps> = ({
             disabled={busy}
             onClick={handleSaveSettings}
           >
-            <Save size={14} />
-            <span>Save Lengths</span>
+            {busyAction === 'save-settings' ? (
+              <Spinner size={14} />
+            ) : (
+              <Save size={14} />
+            )}
+            <span>
+              {busyAction === 'save-settings' ? 'Saving…' : 'Save Lengths'}
+            </span>
           </Button>
         </div>
       </section>

@@ -55,7 +55,7 @@ flowchart LR
 
 ## User Controls & Browser Autoplay Rules
 
-- **Sound toggle**: Players can enable or disable sound chimes in the top bar's Display Settings menu (`DisplaySettingsMenu.tsx`), persisted in `localStorage` via `displayPrefs.ts` (`soundNotifications`, default `true`).
+- **Sound toggle**: Players can enable or disable sound chimes in the Display Settings modal (`DisplaySettingsModal.tsx` / `DisplaySettingsMenu.tsx`, opened from the top-bar Account menu), persisted in `localStorage` via `displayPrefs.ts` (`soundNotifications`, default `true`).
 - **Autoplay unlock**: `setupAudioUnlock()` registers one-time `pointerdown` and `keydown` listeners to create/resume the shared `AudioContext` on the player's first interaction, so later background chimes are permitted by browser autoplay policies without requesting OS Notification permissions.
 
 ---

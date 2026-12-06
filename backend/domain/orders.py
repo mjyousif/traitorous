@@ -3,7 +3,7 @@
 from enum import Enum
 from typing import Any
 
-from domain.board import Power, Unit, UnitType
+from domain.board import PowerId, Unit, UnitType
 from pydantic import BaseModel
 
 
@@ -20,7 +20,7 @@ class OrderType(str, Enum):
 
 class Order(BaseModel):
     unit_id: str
-    power: Power
+    power: PowerId
     unit_type: UnitType
     origin: str  # Base province e.g. "LON"
     origin_coast: str | None = None
@@ -53,10 +53,10 @@ class SimulationResult(BaseModel):
     resolutions: dict[str, OrderResolution]
     summary: list[str]
     new_units: list[Unit]
-    new_ownership: dict[str, Power]
+    new_ownership: dict[str, PowerId]
     next_season: str | None = None
     next_year: int | None = None
     next_phase: str | None = None
     builds: dict[str, Any] | None = None
     retreats: dict[str, Any] | None = None
-    winner: Power | None = None  # Set when these orders would end the game
+    winner: PowerId | None = None  # Set when these orders would end the game

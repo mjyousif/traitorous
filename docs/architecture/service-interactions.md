@@ -24,7 +24,7 @@ flowchart TB
         Hooks["App Hooks (useGameSession, useGameSync, useSeatActions, useMatchActions, useSandboxSession)"]
         WSClient["useDiplomacyWebSocket.ts"]
         PressStore["lib/pressStore.ts"]
-        UI["UI Components (LobbyView, GameWorkspace, EuropeMap, MacroSidebar, ToolsSidebar)"]
+        UI["UI Components (LobbyView, GameWorkspace, GameMap, MacroSidebar, ToolsSidebar)"]
     end
 
     subgraph Supabase["Supabase Cloud"]

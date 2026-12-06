@@ -1,12 +1,14 @@
 import { Eye, Trash2 } from 'lucide-react';
 import type React from 'react';
 import { CollapsibleSection } from '../ui/CollapsibleSection';
+import { Spinner } from '../ui/Spinner';
 import styles from './SandboxToolsSection.module.css';
 import type { ToolsSidebarProps } from './toolsSidebarProps';
 
 export type SandboxToolsSectionProps = Pick<
   ToolsSidebarProps,
   | 'sandboxMode'
+  | 'togglingSandbox'
   | 'onToggleSandboxMode'
   | 'onClearForeignPreMoves'
   | 'foreignModifiedOrdersCount'
@@ -14,6 +16,7 @@ export type SandboxToolsSectionProps = Pick<
 
 export const SandboxToolsSection: React.FC<SandboxToolsSectionProps> = ({
   sandboxMode,
+  togglingSandbox = false,
   onToggleSandboxMode,
   onClearForeignPreMoves,
   foreignModifiedOrdersCount,
@@ -39,13 +42,18 @@ export const SandboxToolsSection: React.FC<SandboxToolsSectionProps> = ({
         data-testid="btn-toggle-sandbox"
         data-active={sandboxMode ? 'true' : undefined}
         className={styles.toolsSandboxToggleBtn}
+        disabled={togglingSandbox}
         onClick={onToggleSandboxMode}
       >
-        <Eye size={14} />
+        {togglingSandbox ? <Spinner size={14} /> : <Eye size={14} />}
         <span>
-          {sandboxMode
-            ? 'Exit Mode (Discard Guesses)'
-            : 'Enter Hypothetical Mode'}
+          {togglingSandbox
+            ? sandboxMode
+              ? 'Exiting Hypothetical Mode…'
+              : 'Entering Hypothetical Mode…'
+            : sandboxMode
+              ? 'Exit Mode (Discard Guesses)'
+              : 'Enter Hypothetical Mode'}
         </span>
       </button>
 

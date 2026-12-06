@@ -7,19 +7,26 @@ import {
 } from 'react';
 import { apiFetch, readErrorDetail } from '../lib/api';
 import { suggestionStore } from '../lib/suggestionStore';
-import {
-  type FinalizeResponse,
-  type GameState,
-  type Order,
-  type PhaseTimer,
-  POWER_METADATA,
-  type Power,
-  type ValidationIssue,
+import { getPowerMeta } from '../map/mapPackStore';
+import type {
+  FinalizeResponse,
+  GameState,
+  Order,
+  PhaseTimer,
+  Power,
+  ValidationIssue,
 } from '../types/diplomacy';
 import { turnLabel } from '../utils/timerHelpers';
+import type { ViewMode } from '../utils/viewMode';
+
+export interface OrderPendingState {
+  clearing?: boolean;
+  finalizing?: boolean;
+  adjudicating?: boolean;
+}
 
 export interface MatchActionsOptions {
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   activeGameId: string;
   /** The seat this player holds in a multiplayer match. */
   lockedPower: Power | null;
@@ -74,6 +81,9 @@ export function useMatchActions({
   const [sanityModalIssues, setSanityModalIssues] = useState<ValidationIssue[]>(
     [],
   );
+  const [clearingOrders, setClearingOrders] = useState<boolean>(false);
+  const [finalizing, setFinalizing] = useState<boolean>(false);
+  const [adjudicating, setAdjudicating] = useState<boolean>(false);
 
   const handleUpdateOrder = async (order: Order) => {
     // In multiplayer mode without Sandbox Pre-Move active, only allow ordering own power's units
@@ -194,8 +204,11 @@ export function useMatchActions({
     return () => suggestionStore.setOpeningApplier(null);
   }, []);
 
+  const clearingRef = useRef(false);
   const handleClearAllOrders = async () => {
-    if (!gameState) return;
+    if (!gameState || clearingRef.current) return;
+    clearingRef.current = true;
+    setClearingOrders(true);
     try {
       const res = await apiFetch('/orders/clear-all', {
         method: 'POST',
@@ -208,7 +221,7 @@ export function useMatchActions({
         applyServerState(st);
         setSelectedUnitId(null);
         triggerToast(
-          `Cleared all orders for ${POWER_METADATA[playerPower].shortName}.`,
+          `Cleared all orders for ${getPowerMeta(playerPower).shortName}.`,
         );
       } else {
         triggerToast(
@@ -217,11 +230,18 @@ export function useMatchActions({
       }
     } catch (e) {
       console.error(e);
+    } finally {
+      clearingRef.current = false;
+      setClearingOrders(false);
     }
   };
 
+  const finalizingRef = useRef(false);
   const handleFinalizeClick = async (force = false) => {
-    if (!gameState || !requireRealBoard('finalize your real orders')) return;
+    if (!gameState || finalizingRef.current) return;
+    if (!requireRealBoard('finalize your real orders')) return;
+    finalizingRef.current = true;
+    setFinalizing(true);
     try {
       const res = await apiFetch('/finalize', {
         method: 'POST',
@@ -241,7 +261,7 @@ export function useMatchActions({
         } else {
           setSanityModalOpen(false);
           triggerToast(
-            `${POWER_METADATA[playerPower].name} orders locked & finalized!`,
+            `${getPowerMeta(playerPower).name} orders locked & finalized!`,
           );
           fetchGamesList();
         }
@@ -254,11 +274,17 @@ export function useMatchActions({
       }
     } catch (e) {
       console.error(e);
+    } finally {
+      finalizingRef.current = false;
+      setFinalizing(false);
     }
   };
 
   const handleUnfinalizeClick = async () => {
-    if (!gameState || !requireRealBoard('unlock your real orders')) return;
+    if (!gameState || finalizingRef.current) return;
+    if (!requireRealBoard('unlock your real orders')) return;
+    finalizingRef.current = true;
+    setFinalizing(true);
     try {
       const res = await apiFetch('/unfinalize', {
         method: 'POST',
@@ -273,6 +299,9 @@ export function useMatchActions({
       }
     } catch (e) {
       console.error(e);
+    } finally {
+      finalizingRef.current = false;
+      setFinalizing(false);
     }
   };
 
@@ -312,6 +341,7 @@ export function useMatchActions({
     if (!gameState || adjudicatingRef.current) return;
     if (!sandboxMode && !requireRealBoard('resolve the real turn')) return;
     adjudicatingRef.current = true;
+    setAdjudicating(true);
     try {
       const targetGameId = sandboxMode ? draftGameId : activeGameId;
       const res = await apiFetch('/adjudicate', {
@@ -327,7 +357,7 @@ export function useMatchActions({
         setSelectedUnitId(null);
         triggerToast(
           st.winner
-            ? `${POWER_METADATA[st.winner].name} has won the game!`
+            ? `${getPowerMeta(st.winner).name} has won the game!`
             : sandboxGameId
               ? `Hypothetical turn stepped to ${st.season} ${st.year} (${st.phase} Phase).`
               : `Turn resolved! Now in ${st.season} ${st.year} (${st.phase} Phase).`,
@@ -342,13 +372,21 @@ export function useMatchActions({
       console.error(e);
     } finally {
       adjudicatingRef.current = false;
+      setAdjudicating(false);
     }
+  };
+
+  const orderPending: OrderPendingState = {
+    clearing: clearingOrders,
+    finalizing,
+    adjudicating,
   };
 
   return {
     sanityModalOpen,
     setSanityModalOpen,
     sanityModalIssues,
+    orderPending,
     handleUpdateOrder,
     handleClearAllOrders,
     handleFinalizeClick,

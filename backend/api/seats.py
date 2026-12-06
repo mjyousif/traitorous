@@ -2,8 +2,8 @@
 
 from datetime import datetime, timezone
 
-from domain.board import Power
-from domain.game_state import GameParticipant, GameState
+from domain.board import PowerId
+from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
 from domain.requests import (
     GameBootstrapResponse,
     JoinGameRequest,
@@ -15,7 +15,7 @@ from engine.order_utils import (
     everyone_is_ready,
     put_into_civil_disorder,
 )
-from engine.topology.provinces import PROVINCES
+from engine.topology.registry import get_topology
 from engine.turn_service import (
     execute_adjudication,
     publish_game_state,
@@ -64,6 +64,12 @@ async def join_multiplayer_game(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game_state, summary = await resolve_game_with_summary(game_id)
+    topo = get_topology(game_state.map_id)
+    if req.power not in topo.power_set:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Power '{req.power}' does not exist on map '{game_state.map_id}'.",
+        )
 
     effective_user_id = current_user.user_id if current_user else req.user_id
 
@@ -74,11 +80,11 @@ async def join_multiplayer_game(
         if not is_already_participant:
             require_passcode(game_id, req.passcode, client_address(request))
 
-    existing = summary.participants.get(req.power.value)
+    existing = summary.participants.get(req.power)
     if existing and existing.user_id != effective_user_id:
         raise HTTPException(
             status_code=409,
-            detail=f"{req.power.value} is already claimed by {resolve_participant_name(existing)}.",
+            detail=f"{req.power} is already claimed by {resolve_participant_name(existing)}.",
         )
     require_seat_holder(
         summary,
@@ -89,13 +95,13 @@ async def join_multiplayer_game(
     )
 
     for p_key, part in list(summary.participants.items()):
-        if part.user_id == effective_user_id and p_key != req.power.value:
+        if part.user_id == effective_user_id and p_key != req.power:
             del summary.participants[p_key]
 
     now_iso = datetime.now(timezone.utc).isoformat()
     await ensure_profile_loaded(effective_user_id)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
-    summary.participants[req.power.value] = GameParticipant(
+    summary.participants[req.power] = GameParticipant(
         user_id=effective_user_id,
         display_name=display_name,
         power=req.power,
@@ -108,7 +114,7 @@ async def join_multiplayer_game(
     if req.power in game_state.surrendered_powers:
         game_state.surrendered_powers.remove(req.power)
         game_state.turn_history.append(
-            f"Envoy {display_name} has assumed sovereign command of {req.power.value} from Civil Disorder."
+            f"Envoy {display_name} has assumed sovereign command of {req.power} from Civil Disorder."
         )
 
     if summary.is_sandbox:
@@ -119,7 +125,7 @@ async def join_multiplayer_game(
             game_state.model_copy(update={"active_power": req.power}),
             req.power,
         ),
-        provinces=PROVINCES,
+        provinces=topo.provinces,
         summary=sanitize_summary_for_viewer(summary),
     )
 
@@ -135,6 +141,7 @@ async def leave_game(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game_state, summary = await resolve_game_with_summary(game_id)
+    topo = get_topology(game_state.map_id)
 
     effective_user_id = current_user.user_id if current_user else req.user_id
     if current_user and req.user_id and req.user_id != current_user.user_id:
@@ -145,13 +152,12 @@ async def leave_game(
         raise HTTPException(status_code=401, detail="Authentication required to vacate this seat.")
 
     if req.power:
-        p_val = req.power.value if hasattr(req.power, "value") else str(req.power)
         require_seat_holder(
             summary,
             req.power,
             current_user,
             guest_user_id=req.user_id,
-            action=f"vacate {p_val}",
+            action=f"vacate {req.power}",
         )
 
     if summary.is_sandbox:
@@ -160,18 +166,21 @@ async def leave_game(
             await broadcast_lobby_update()
             return GameBootstrapResponse(
                 state=game_state,
-                provinces=PROVINCES,
+                provinces=topo.provinces,
                 summary=None,
             )
 
-    leaving_powers: list[Power] = []
+    if game_state.winner or summary.status == "completed":
+        return await _hide_finished_game(game_state, summary, effective_user_id, req.power)
+
+    leaving_powers: list[PowerId] = []
     for p_key, part in list(summary.participants.items()):
         if part.user_id == effective_user_id and (req.power is None or part.power == req.power):
             leaving_powers.append(part.power)
             del summary.participants[p_key]
 
     if not leaving_powers and req.power:
-        p_val = req.power.value if hasattr(req.power, "value") else str(req.power)
+        p_val = req.power
         if (
             p_val in summary.participants
             and summary.participants[p_val].user_id == effective_user_id
@@ -190,9 +199,8 @@ async def leave_game(
 
         put_into_civil_disorder(game_state, pwr)
 
-        power_label = pwr.value if hasattr(pwr, "value") else str(pwr)
         game_state.turn_history.append(
-            f"The envoy of {power_label} has vacated their seat and left the campaign. Imperial units stand in Civil Disorder."
+            f"The envoy of {pwr} has vacated their seat and left the campaign. Imperial units stand in Civil Disorder."
         )
 
     if len(summary.participants) == 0:
@@ -200,7 +208,7 @@ async def leave_game(
         await broadcast_lobby_update()
         return GameBootstrapResponse(
             state=game_state,
-            provinces=PROVINCES,
+            provinces=topo.provinces,
             summary=None,
         )
 
@@ -213,7 +221,38 @@ async def leave_game(
         await execute_adjudication(game_state)
     return GameBootstrapResponse(
         state=sanitize_game_state_for_viewer(game_state),
-        provinces=PROVINCES,
+        provinces=topo.provinces,
+        summary=sanitize_summary_for_viewer(summary),
+    )
+
+
+async def _hide_finished_game(
+    game_state: GameState,
+    summary: MultiplayerGameSummary,
+    user_id: str,
+    power: PowerId | None,
+) -> GameBootstrapResponse:
+    """Leaving a finished game only takes it out of the player's own list (#527).
+
+    The seat stays, stamped `hidden_at`, so the game is never deleted when its last player
+    leaves, keeps counting in each player's history and career stats, and its board is untouched.
+    """
+    seats = [
+        part
+        for part in summary.participants.values()
+        if part.user_id == user_id and part.hidden_at is None and power in (None, part.power)
+    ]
+    if not seats:
+        raise HTTPException(
+            status_code=400, detail="User is not an active participant in this game."
+        )
+    now_iso = datetime.now(timezone.utc).isoformat()
+    for part in seats:
+        part.hidden_at = now_iso
+    await publish_game_state(game_state, refresh=False, lobby=True)
+    return GameBootstrapResponse(
+        state=sanitize_game_state_for_viewer(game_state),
+        provinces=get_topology(game_state.map_id).provinces,
         summary=sanitize_summary_for_viewer(summary),
     )
 
@@ -229,8 +268,9 @@ async def surrender_power(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game_state, summary = await resolve_game_with_summary(game_id)
+    topo = get_topology(game_state.map_id)
 
-    p_val = req.power.value if hasattr(req.power, "value") else str(req.power)
+    p_val = req.power
     part = summary.participants.get(p_val)
     require_seat_holder(
         summary,
@@ -269,7 +309,7 @@ async def surrender_power(
         await execute_adjudication(game_state)
     return GameBootstrapResponse(
         state=sanitize_game_state_for_viewer(game_state),
-        provinces=PROVINCES,
+        provinces=topo.provinces,
         summary=sanitize_summary_for_viewer(summary),
     )
 
@@ -286,6 +326,12 @@ async def set_active_power(
 ):
     game = await resolve_game(game_id)
     gid = game.game_id
+    topo = get_topology(game.map_id)
+    if req.power not in topo.power_set:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Power '{req.power}' does not exist on map '{game.map_id}'.",
+        )
     game.active_power = req.power
     checkpoint = SANDBOX_CHECKPOINTS.get(gid)
     if checkpoint is not None:

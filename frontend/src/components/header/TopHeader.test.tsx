@@ -3,7 +3,6 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
-import { DEFAULT_DISPLAY_PREFS } from '../../utils/displayPrefs';
 import { TopHeader, type TopHeaderProps } from './TopHeader';
 
 const ALICE: AuthUser = {
@@ -26,9 +25,7 @@ function renderHeader(overrides: Partial<TopHeaderProps> = {}) {
     onEnterSoloSandbox: vi.fn(),
     matchSummary: null,
     playerPower: 'FRANCE',
-    displayPrefs: DEFAULT_DISPLAY_PREFS,
-    displayPrefsSaveState: 'device',
-    onChangeDisplayPrefs: vi.fn(),
+    onOpenDisplaySettings: vi.fn(),
     authUser: null,
     onSignIn: vi.fn(),
     onSignOut: vi.fn(),
@@ -248,9 +245,7 @@ describe('TopHeader: Game Settings and Account dropdowns', () => {
     ).toBeInTheDocument();
 
     await userEvent.click(screen.getByTestId('account-menu-display-settings'));
-    expect(
-      screen.getByRole('heading', { name: 'Display settings' }),
-    ).toBeInTheDocument();
+    expect(props.onOpenDisplaySettings).toHaveBeenCalledTimes(1);
 
     rerender(<TopHeader {...props} viewMode="lobby" />);
     expect(
@@ -389,5 +384,22 @@ describe('TopHeader: Game Settings and Account dropdowns', () => {
     await userEvent.click(screen.getByTestId('game-settings-trigger'));
     await userEvent.click(screen.getByTestId('game-settings-surrender'));
     expect(onSurrenderClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the navbar search button when onOpenSearch is passed and hides board chrome on profile view', async () => {
+    const onOpenSearch = vi.fn();
+    renderHeader({
+      viewMode: 'profile',
+      onOpenSearch,
+      winner: 'FRANCE',
+    });
+    expect(screen.queryByTestId('turn-chronicle-pill')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('game-settings-trigger'),
+    ).not.toBeInTheDocument();
+    const trigger = screen.getByTestId('navbar-search-trigger');
+    expect(trigger).not.toHaveTextContent(/ctrl|⌘/i);
+    await userEvent.click(trigger);
+    expect(onOpenSearch).toHaveBeenCalledTimes(1);
   });
 });

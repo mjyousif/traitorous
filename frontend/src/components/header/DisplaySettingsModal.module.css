@@ -1,0 +1,198 @@
+@layer components {
+  .display-modal-card {
+    max-width: 720px;
+    height: min(540px, calc(100dvh - 48px));
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-card-alt);
+    border: 1px solid var(--border-slate-strong);
+    border-radius: 14px;
+    color: var(--text-soft);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    overflow: hidden;
+    /* @keyframes live in styles/base.css, so global() keeps their name. */
+    /* biome-ignore lint/correctness/noUnknownFunction: global() is CSS Modules syntax */
+    animation: 0.12s ease-out global(pop-in);
+  }
+
+  .display-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 22px 14px;
+    border-bottom: 1px solid var(--border-slate);
+    flex-shrink: 0;
+  }
+
+  .display-modal-title-group {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .display-modal-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-md);
+    background: var(--gold-tint);
+    border: 1px solid rgba(200, 150, 62, 0.45);
+    color: var(--gold-primary);
+    flex-shrink: 0;
+  }
+
+  .display-modal-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--text-ivory);
+    line-height: 1.25;
+  }
+
+  .display-modal-panes {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+
+  .display-modal-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 12px;
+    background: var(--surface-panel);
+    border-right: 1px solid var(--border-slate);
+  }
+
+  .display-category-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: var(--transition-fast);
+  }
+
+  .display-category-btn:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-bright);
+  }
+
+  .display-category-btn[aria-selected="true"] {
+    background: var(--gold-tint);
+    border-color: rgba(200, 150, 62, 0.48);
+    color: var(--gold-text);
+  }
+
+  .display-category-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--text-muted);
+  }
+
+  .display-category-btn[aria-selected="true"] .display-category-icon {
+    color: var(--gold-primary);
+  }
+
+  .display-modal-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .display-modal-body > fieldset {
+    margin-bottom: 0;
+  }
+
+  .display-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--border-slate);
+    background: var(--surface-panel);
+    flex-shrink: 0;
+  }
+
+  .display-modal-status {
+    margin: 0;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .display-modal-status[data-state="account"] {
+    color: var(--success-text);
+  }
+
+  .display-modal-status[data-state="failed"] {
+    color: var(--amber-text);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .display-modal-card {
+    height: auto;
+    border-radius: 12px;
+  }
+
+  :global([data-layout="compact"]) .display-modal-header {
+    padding: 14px 16px 12px;
+  }
+
+  :global([data-layout="compact"]) .display-modal-panes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  :global([data-layout="compact"]) .display-modal-sidebar {
+    flex-direction: row;
+    gap: 6px;
+    padding: 8px 12px;
+    border-right: none;
+    border-bottom: 1px solid var(--border-slate);
+  }
+
+  :global([data-layout="compact"]) .display-category-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+  }
+
+  :global([data-layout="compact"]) .display-modal-body {
+    padding: 14px 16px;
+    gap: 14px;
+  }
+
+  :global([data-layout="compact"]) .display-modal-footer {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  :global([data-layout="compact"]) .display-modal-status {
+    text-align: center;
+  }
+}

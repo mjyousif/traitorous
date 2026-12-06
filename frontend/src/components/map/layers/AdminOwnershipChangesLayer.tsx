@@ -1,8 +1,5 @@
-import {
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
-} from '../../../types/diplomacy';
+import { getPowerMeta } from '../../../map/mapPackStore';
+import type { Power, ProvinceInfo } from '../../../types/diplomacy';
 import { PieceOutline, SupplyStar } from '../../MapPiece';
 import type { PieceGeometry } from '../hooks/usePieceGeometry';
 
@@ -58,7 +55,7 @@ export function AdminOwnershipChangesLayer({
     >
       {changedProvs.map((prov) => {
         const newOwner = afterOwnership[prov] ?? null;
-        const meta = newOwner ? POWER_METADATA[newOwner] : null;
+        const meta = newOwner ? getPowerMeta(newOwner) : null;
         const accentColor = meta ? meta.color : '#64748b';
         const labelText = meta
           ? `OWNER: ${meta.shortName.toUpperCase()}`

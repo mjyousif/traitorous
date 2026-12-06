@@ -27,6 +27,7 @@ SUPABASE_ANON_KEY=""
 SUPABASE_SERVICE_ROLE_KEY=""
 SUPABASE_JWT_SECRET=""
 INTERNAL_TICK_SECRET=""
+ENABLE_MAP_STUDIO="${ENABLE_MAP_STUDIO:-}"
 
 if [ -f "frontend/.env" ]; then
   SUPABASE_URL=$(grep -E '^(VITE_)?SUPABASE_URL=' frontend/.env | head -n1 | cut -d '=' -f2- | tr -d ' "' || true)
@@ -34,6 +35,9 @@ if [ -f "frontend/.env" ]; then
   SUPABASE_SERVICE_ROLE_KEY=$(grep -E '^SUPABASE_SERVICE_ROLE_KEY=' frontend/.env | head -n1 | cut -d '=' -f2- | tr -d ' "' || true)
   SUPABASE_JWT_SECRET=$(grep -E '^SUPABASE_JWT_SECRET=' frontend/.env | head -n1 | cut -d '=' -f2- | tr -d ' "' || true)
   INTERNAL_TICK_SECRET=$(grep -E '^INTERNAL_TICK_SECRET=' frontend/.env | head -n1 | cut -d '=' -f2- | tr -d ' "' || true)
+  if [ -z "$ENABLE_MAP_STUDIO" ]; then
+    ENABLE_MAP_STUDIO=$(grep -E '^ENABLE_MAP_STUDIO=' frontend/.env | head -n1 | cut -d '=' -f2- | tr -d ' "' || true)
+  fi
 fi
 
 # The backend persists games only with the service role key. RLS gives the anon key zero rows,
@@ -57,6 +61,7 @@ add_env SUPABASE_KEY "$SUPABASE_SERVICE_ROLE_KEY"
 add_env SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_SERVICE_ROLE_KEY"
 add_env SUPABASE_JWT_SECRET "$SUPABASE_JWT_SECRET"
 add_env INTERNAL_TICK_SECRET "$INTERNAL_TICK_SECRET"
+add_env ENABLE_MAP_STUDIO "$ENABLE_MAP_STUDIO"
 ENV_FLAGS=()
 if [ -n "$ENV_VARS" ]; then
   ENV_FLAGS=(--update-env-vars "$ENV_VARS")
@@ -78,6 +83,19 @@ fi
 echo "--> Building container with Google Cloud Build..."
 SHORT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "dev")
 gcloud builds submit --config=cloudbuild.yaml --substitutions="_SUPABASE_URL=${SUPABASE_URL},_SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY},_SHORT_SHA=${SHORT_SHA},_IMAGE_TAG=${IMAGE_TAG},_REGION=${REGION}" --project "$PROJECT_ID" .
+
+echo "--> Syncing built-in Map Packs to Supabase..."
+if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+  if command -v uv >/dev/null 2>&1; then
+    SUPABASE_URL="$SUPABASE_URL" SUPABASE_SERVICE_ROLE_KEY="$SUPABASE_SERVICE_ROLE_KEY" uv run --no-dev python "$REPO_ROOT/scripts/seed_maps.py"
+  elif [ -x "$REPO_ROOT/.venv/bin/python" ]; then
+    SUPABASE_URL="$SUPABASE_URL" SUPABASE_SERVICE_ROLE_KEY="$SUPABASE_SERVICE_ROLE_KEY" "$REPO_ROOT/.venv/bin/python" "$REPO_ROOT/scripts/seed_maps.py"
+  else
+    SUPABASE_URL="$SUPABASE_URL" SUPABASE_SERVICE_ROLE_KEY="$SUPABASE_SERVICE_ROLE_KEY" python3 "$REPO_ROOT/scripts/seed_maps.py"
+  fi
+else
+  echo "[!] Notice: Supabase URL or service role key not provided; skipping Map Pack sync."
+fi
 
 # --max-instances 1 is required: games live in one process.
 # --timeout 3600 lets a WebSocket stay open for an hour instead of 5 minutes.

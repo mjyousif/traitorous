@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { OPENING_APPROACHES, OPENINGS } from '../data/openings';
-import { ALL_POWERS, type Power, type Unit } from '../types/diplomacy';
+import { getAllPowers, getLoadedMapPack } from '../map/mapPackStore';
+import type { Power, Unit } from '../types/diplomacy';
+import { OPENING_APPROACHES } from '../types/mapPack';
 import {
   isOpeningTurn,
   openingOrders,
@@ -65,14 +66,14 @@ describe('isOpeningTurn', () => {
 
 describe('openings data', () => {
   it('gives every power at least three openings', () => {
-    for (const power of ALL_POWERS) {
+    for (const power of getAllPowers()) {
       expect(openingsFor(power).length).toBeGreaterThanOrEqual(3);
     }
   });
 
   it('fits every opening to the starting position', () => {
     const units = startUnits();
-    for (const opening of OPENINGS) {
+    for (const opening of getLoadedMapPack().openings) {
       const orders = openingOrders(opening, units);
       expect(orders, opening.id).not.toBeNull();
       expect(orders?.every((o) => o.power === opening.power)).toBe(true);
@@ -82,8 +83,10 @@ describe('openings data', () => {
   });
 
   it('has unique ids, 2-3 strengths and weaknesses, and a source for each', () => {
-    expect(new Set(OPENINGS.map((o) => o.id)).size).toBe(OPENINGS.length);
-    for (const o of OPENINGS) {
+    expect(new Set(getLoadedMapPack().openings.map((o) => o.id)).size).toBe(
+      getLoadedMapPack().openings.length,
+    );
+    for (const o of getLoadedMapPack().openings) {
       expect(o.strengths.length, o.id).toBeGreaterThanOrEqual(2);
       expect(o.strengths.length, o.id).toBeLessThanOrEqual(3);
       expect(o.weaknesses.length, o.id).toBeGreaterThanOrEqual(2);
@@ -99,20 +102,22 @@ describe('openings data', () => {
 
   it('uses every approach tag at least three times', () => {
     for (const approach of OPENING_APPROACHES) {
-      const count = OPENINGS.filter((o) => o.approach === approach).length;
+      const count = getLoadedMapPack().openings.filter(
+        (o) => o.approach === approach,
+      ).length;
       expect(count, approach).toBeGreaterThanOrEqual(3);
     }
   });
 
   it('gives the openings of each power distinct names', () => {
-    for (const power of ALL_POWERS) {
+    for (const power of getAllPowers()) {
       const names = openingsFor(power).map((o) => o.name);
       expect(new Set(names).size, power).toBe(names.length);
     }
   });
 
   it('relates an opening only to other powers, each at most once', () => {
-    for (const o of OPENINGS) {
+    for (const o of getLoadedMapPack().openings) {
       const powers = o.relations.map((r) => r.power);
       expect(powers, o.id).not.toContain(o.power);
       expect(new Set(powers).size, o.id).toBe(powers.length);
@@ -175,7 +180,9 @@ describe('parseOpeningOrder', () => {
       u.id === 'ITA_A_VEN' ? { ...u, province: 'TYR' } : u,
     );
     expect(parseOpeningOrder('A VEN H', 'ITALY', moved)).toBeNull();
-    const lepanto = OPENINGS.find((o) => o.id === 'ita-lepanto');
+    const lepanto = getLoadedMapPack().openings.find(
+      (o) => o.id === 'ita-lepanto',
+    );
     expect(lepanto && openingOrders(lepanto, moved)).toBeNull();
   });
 });

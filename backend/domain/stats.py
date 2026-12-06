@@ -1,13 +1,13 @@
 """Campaign statistics and War Ledger domain models."""
 
-from domain.board import Power
+from domain.board import PowerId
 from pydantic import BaseModel, Field
 
 
 class PowerStats(BaseModel):
     """Aggregated tactical, diplomatic, and logistics statistics for a single Great Power."""
 
-    power: Power
+    power: PowerId
     player_name: str | None = None
     is_eliminated: bool = False
     is_surrendered: bool = False
@@ -41,7 +41,7 @@ class SCTimelinePoint(BaseModel):
     label: str
     season: str
     year: int
-    counts: dict[Power, int] = Field(default_factory=dict)
+    counts: dict[PowerId, int] = Field(default_factory=dict)
 
 
 class CampaignAward(BaseModel):
@@ -50,9 +50,29 @@ class CampaignAward(BaseModel):
     id: str
     title: str
     subtitle: str
-    power: Power
+    power: PowerId
     value: str
     count: int
+
+
+class OpeningPlayed(BaseModel):
+    """The orders a power gave on the first turn and the book openings they follow.
+
+    `names` is empty for an off-book turn; `orders` is empty when the power gave no order.
+    """
+
+    orders: list[str] = Field(default_factory=list)
+    names: list[str] = Field(default_factory=list)
+
+
+class ProvinceHeat(BaseModel):
+    """How fought-over one province was: bounced moves into it, supply-centre captures, and
+    units dislodged there."""
+
+    province: str
+    bounces: int = 0
+    captures: int = 0
+    dislodgements: int = 0
 
 
 class CampaignStatsResponse(BaseModel):
@@ -60,8 +80,10 @@ class CampaignStatsResponse(BaseModel):
 
     game_id: str
     turns_resolved: int = 0
-    powers: dict[Power, PowerStats] = Field(default_factory=dict)
+    powers: dict[PowerId, PowerStats] = Field(default_factory=dict)
     sc_timeline: list[SCTimelinePoint] = Field(default_factory=list)
-    support_matrix: dict[Power, dict[Power, int]] = Field(default_factory=dict)
-    attack_matrix: dict[Power, dict[Power, int]] = Field(default_factory=dict)
+    support_matrix: dict[PowerId, dict[PowerId, int]] = Field(default_factory=dict)
+    attack_matrix: dict[PowerId, dict[PowerId, int]] = Field(default_factory=dict)
     awards: list[CampaignAward] = Field(default_factory=list)
+    openings: dict[PowerId, OpeningPlayed] = Field(default_factory=dict)
+    hot_provinces: list[ProvinceHeat] = Field(default_factory=list)

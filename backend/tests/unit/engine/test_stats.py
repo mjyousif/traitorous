@@ -1,6 +1,6 @@
 """Unit tests for the pure War Ledger statistics engine (`engine/stats.py`)."""
 
-from domain.board import Power, Unit, UnitType
+from domain.board import PowerId, Unit, UnitType
 from domain.game_state import GameState
 from domain.orders import Order, OrderType
 from engine.adjudicator.resolver import adjudicate_turn
@@ -14,11 +14,11 @@ def _state(
     phase: str = "Movement",
     units: list[Unit] | None = None,
     orders: dict[str, Order] | None = None,
-    ownership: dict[str, Power] | None = None,
+    ownership: dict[str, PowerId] | None = None,
     builds: dict | None = None,
     retreats: dict | None = None,
-    surrendered_powers: list[Power] | None = None,
-    winner: Power | None = None,
+    surrendered_powers: list[PowerId] | None = None,
+    winner: PowerId | None = None,
 ) -> GameState:
     return GameState(
         game_id="test_stats",
@@ -38,27 +38,27 @@ def _state(
 def test_movement_moves_self_bounce_support_cut_and_foreign_support():
     units = [
         # France self-bounces in BUR
-        Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR"),
-        Unit(id="FRA_A_MAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="MAR"),
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="FRA_A_MAR", power="FRANCE", unit_type=UnitType.ARMY, province="MAR"),
         # England supports Germany's move MUN -> SIL
-        Unit(id="GER_A_MUN", power=Power.GERMANY, unit_type=UnitType.ARMY, province="MUN"),
-        Unit(id="ENG_A_PRU", power=Power.ENGLAND, unit_type=UnitType.ARMY, province="PRU"),
+        Unit(id="GER_A_MUN", power="GERMANY", unit_type=UnitType.ARMY, province="MUN"),
+        Unit(id="ENG_A_PRU", power="ENGLAND", unit_type=UnitType.ARMY, province="PRU"),
         # Austria cuts Italy's foreign support of Germany (BOH borders SIL and GAL)
-        Unit(id="ITA_A_BOH", power=Power.ITALY, unit_type=UnitType.ARMY, province="BOH"),
-        Unit(id="AUS_A_GAL", power=Power.AUSTRIA, unit_type=UnitType.ARMY, province="GAL"),
+        Unit(id="ITA_A_BOH", power="ITALY", unit_type=UnitType.ARMY, province="BOH"),
+        Unit(id="AUS_A_GAL", power="AUSTRIA", unit_type=UnitType.ARMY, province="GAL"),
     ]
     ownership = {
-        "PAR": Power.FRANCE,
-        "MAR": Power.FRANCE,
-        "MUN": Power.GERMANY,
-        "LON": Power.ENGLAND,
-        "ROM": Power.ITALY,
-        "TRI": Power.AUSTRIA,
+        "PAR": "FRANCE",
+        "MAR": "FRANCE",
+        "MUN": "GERMANY",
+        "LON": "ENGLAND",
+        "ROM": "ITALY",
+        "TRI": "AUSTRIA",
     }
     orders = {
         "FRA_A_PAR": Order(
             unit_id="FRA_A_PAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type=OrderType.MOVE,
@@ -67,7 +67,7 @@ def test_movement_moves_self_bounce_support_cut_and_foreign_support():
         ),
         "FRA_A_MAR": Order(
             unit_id="FRA_A_MAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="MAR",
             order_type=OrderType.MOVE,
@@ -76,7 +76,7 @@ def test_movement_moves_self_bounce_support_cut_and_foreign_support():
         ),
         "GER_A_MUN": Order(
             unit_id="GER_A_MUN",
-            power=Power.GERMANY,
+            power="GERMANY",
             unit_type=UnitType.ARMY,
             origin="MUN",
             order_type=OrderType.MOVE,
@@ -85,7 +85,7 @@ def test_movement_moves_self_bounce_support_cut_and_foreign_support():
         ),
         "ENG_A_PRU": Order(
             unit_id="ENG_A_PRU",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.ARMY,
             origin="PRU",
             order_type=OrderType.SUPPORT,
@@ -95,7 +95,7 @@ def test_movement_moves_self_bounce_support_cut_and_foreign_support():
         ),
         "ITA_A_BOH": Order(
             unit_id="ITA_A_BOH",
-            power=Power.ITALY,
+            power="ITALY",
             unit_type=UnitType.ARMY,
             origin="BOH",
             order_type=OrderType.SUPPORT,
@@ -105,7 +105,7 @@ def test_movement_moves_self_bounce_support_cut_and_foreign_support():
         ),
         "AUS_A_GAL": Order(
             unit_id="AUS_A_GAL",
-            power=Power.AUSTRIA,
+            power="AUSTRIA",
             unit_type=UnitType.ARMY,
             origin="GAL",
             order_type=OrderType.MOVE,
@@ -124,64 +124,64 @@ def test_movement_moves_self_bounce_support_cut_and_foreign_support():
         ownership=res.new_ownership,
     )
 
-    ledger = compute_campaign_stats([snap], current, player_names={Power.FRANCE: "Alice"})
+    ledger = compute_campaign_stats([snap], current, player_names={"FRANCE": "Alice"})
     assert ledger.turns_resolved == 1
 
-    fra = ledger.powers[Power.FRANCE]
+    fra = ledger.powers["FRANCE"]
     assert fra.player_name == "Alice"
     assert fra.moves_bounced == 2
     assert fra.moves_succeeded == 0
     assert fra.move_success_rate == 0.0
     assert fra.self_bounces == 1
 
-    eng = ledger.powers[Power.ENGLAND]
+    eng = ledger.powers["ENGLAND"]
     assert eng.foreign_supports_given == 1
     assert eng.foreign_supports_effective == 1
-    assert ledger.support_matrix[Power.ENGLAND][Power.GERMANY] == 1
+    assert ledger.support_matrix["ENGLAND"]["GERMANY"] == 1
 
-    ita = ledger.powers[Power.ITALY]
+    ita = ledger.powers["ITALY"]
     assert ita.foreign_supports_given == 1
     assert ita.foreign_supports_effective == 0
 
-    ger = ledger.powers[Power.GERMANY]
+    ger = ledger.powers["GERMANY"]
     assert ger.foreign_supports_received == 2
     assert ger.moves_succeeded == 1
     assert ger.move_success_rate == 100.0
 
-    aus = ledger.powers[Power.AUSTRIA]
+    aus = ledger.powers["AUSTRIA"]
     assert aus.supports_cut == 1
-    assert ledger.attack_matrix[Power.AUSTRIA][Power.ITALY] == 1
+    assert ledger.attack_matrix["AUSTRIA"]["ITALY"] == 1
 
 
 def test_foreign_convoy_dislodgement_and_retreat_lifecycle():
     # Movement: England convoys France A YOR -> NWY; Germany dislodges Austria A BOH (with retreat to GAL)
     # and France dislodges Italy A VEN (with zero retreat options -> immediate destruction).
     units = [
-        Unit(id="ENG_F_NTH", power=Power.ENGLAND, unit_type=UnitType.FLEET, province="NTH"),
-        Unit(id="FRA_A_YOR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="YOR"),
-        Unit(id="GER_A_MUN", power=Power.GERMANY, unit_type=UnitType.ARMY, province="MUN"),
-        Unit(id="GER_A_SIL", power=Power.GERMANY, unit_type=UnitType.ARMY, province="SIL"),
-        Unit(id="AUS_A_BOH", power=Power.AUSTRIA, unit_type=UnitType.ARMY, province="BOH"),
-        Unit(id="FRA_A_TYR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="TYR"),
-        Unit(id="FRA_A_PIE", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PIE"),
-        Unit(id="FRA_F_ADR", power=Power.FRANCE, unit_type=UnitType.FLEET, province="ADR"),
-        Unit(id="FRA_A_ROM", power=Power.FRANCE, unit_type=UnitType.ARMY, province="ROM"),
-        Unit(id="FRA_A_TRI", power=Power.FRANCE, unit_type=UnitType.ARMY, province="TRI"),
-        Unit(id="FRA_A_APU", power=Power.FRANCE, unit_type=UnitType.ARMY, province="APU"),
-        Unit(id="FRA_A_TUS", power=Power.FRANCE, unit_type=UnitType.ARMY, province="TUS"),
-        Unit(id="ITA_A_VEN", power=Power.ITALY, unit_type=UnitType.ARMY, province="VEN"),
+        Unit(id="ENG_F_NTH", power="ENGLAND", unit_type=UnitType.FLEET, province="NTH"),
+        Unit(id="FRA_A_YOR", power="FRANCE", unit_type=UnitType.ARMY, province="YOR"),
+        Unit(id="GER_A_MUN", power="GERMANY", unit_type=UnitType.ARMY, province="MUN"),
+        Unit(id="GER_A_SIL", power="GERMANY", unit_type=UnitType.ARMY, province="SIL"),
+        Unit(id="AUS_A_BOH", power="AUSTRIA", unit_type=UnitType.ARMY, province="BOH"),
+        Unit(id="FRA_A_TYR", power="FRANCE", unit_type=UnitType.ARMY, province="TYR"),
+        Unit(id="FRA_A_PIE", power="FRANCE", unit_type=UnitType.ARMY, province="PIE"),
+        Unit(id="FRA_F_ADR", power="FRANCE", unit_type=UnitType.FLEET, province="ADR"),
+        Unit(id="FRA_A_ROM", power="FRANCE", unit_type=UnitType.ARMY, province="ROM"),
+        Unit(id="FRA_A_TRI", power="FRANCE", unit_type=UnitType.ARMY, province="TRI"),
+        Unit(id="FRA_A_APU", power="FRANCE", unit_type=UnitType.ARMY, province="APU"),
+        Unit(id="FRA_A_TUS", power="FRANCE", unit_type=UnitType.ARMY, province="TUS"),
+        Unit(id="ITA_A_VEN", power="ITALY", unit_type=UnitType.ARMY, province="VEN"),
     ]
     ownership = {
-        "LON": Power.ENGLAND,
-        "PAR": Power.FRANCE,
-        "MUN": Power.GERMANY,
-        "VIE": Power.AUSTRIA,
-        "VEN": Power.ITALY,
+        "LON": "ENGLAND",
+        "PAR": "FRANCE",
+        "MUN": "GERMANY",
+        "VIE": "AUSTRIA",
+        "VEN": "ITALY",
     }
     move_orders = {
         "ENG_F_NTH": Order(
             unit_id="ENG_F_NTH",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="NTH",
             order_type=OrderType.CONVOY,
@@ -191,7 +191,7 @@ def test_foreign_convoy_dislodgement_and_retreat_lifecycle():
         ),
         "FRA_A_YOR": Order(
             unit_id="FRA_A_YOR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="YOR",
             order_type=OrderType.MOVE,
@@ -201,7 +201,7 @@ def test_foreign_convoy_dislodgement_and_retreat_lifecycle():
         ),
         "GER_A_MUN": Order(
             unit_id="GER_A_MUN",
-            power=Power.GERMANY,
+            power="GERMANY",
             unit_type=UnitType.ARMY,
             origin="MUN",
             order_type=OrderType.MOVE,
@@ -210,7 +210,7 @@ def test_foreign_convoy_dislodgement_and_retreat_lifecycle():
         ),
         "GER_A_SIL": Order(
             unit_id="GER_A_SIL",
-            power=Power.GERMANY,
+            power="GERMANY",
             unit_type=UnitType.ARMY,
             origin="SIL",
             order_type=OrderType.SUPPORT,
@@ -220,7 +220,7 @@ def test_foreign_convoy_dislodgement_and_retreat_lifecycle():
         ),
         "FRA_A_TYR": Order(
             unit_id="FRA_A_TYR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="TYR",
             order_type=OrderType.MOVE,
@@ -229,7 +229,7 @@ def test_foreign_convoy_dislodgement_and_retreat_lifecycle():
         ),
         "FRA_A_PIE": Order(
             unit_id="FRA_A_PIE",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PIE",
             order_type=OrderType.SUPPORT,
@@ -247,7 +247,7 @@ def test_foreign_convoy_dislodgement_and_retreat_lifecycle():
     retreat_orders = {
         "AUS_A_BOH": Order(
             unit_id="AUS_A_BOH",
-            power=Power.AUSTRIA,
+            power="AUSTRIA",
             unit_type=UnitType.ARMY,
             origin="BOH",
             order_type=OrderType.DISBAND,
@@ -282,38 +282,38 @@ def test_foreign_convoy_dislodgement_and_retreat_lifecycle():
 
     ledger = compute_campaign_stats([snap1, snap2], current)
     assert ledger.turns_resolved == 2
-    assert ledger.powers[Power.ENGLAND].convoys_executed == 1
-    assert ledger.powers[Power.ENGLAND].foreign_convoys == 1
-    assert ledger.powers[Power.FRANCE].foreign_convoys == 1
-    assert ledger.powers[Power.GERMANY].enemies_dislodged == 1
-    assert ledger.powers[Power.FRANCE].enemies_dislodged == 1
+    assert ledger.powers["ENGLAND"].convoys_executed == 1
+    assert ledger.powers["ENGLAND"].foreign_convoys == 1
+    assert ledger.powers["FRANCE"].foreign_convoys == 1
+    assert ledger.powers["GERMANY"].enemies_dislodged == 1
+    assert ledger.powers["FRANCE"].enemies_dislodged == 1
     # Italy VEN had all neighbors occupied/blocked -> destroyed immediately in Movement (0 disbanded)
-    assert ledger.powers[Power.ITALY].units_destroyed == 1
-    assert ledger.powers[Power.ITALY].units_disbanded == 0
+    assert ledger.powers["ITALY"].units_destroyed == 1
+    assert ledger.powers["ITALY"].units_disbanded == 0
     # Austria BOH dislodged and disbanded in Retreats (counted under units_destroyed, not units_disbanded)
-    assert ledger.powers[Power.AUSTRIA].units_destroyed == 1
-    assert ledger.powers[Power.AUSTRIA].units_disbanded == 0
+    assert ledger.powers["AUSTRIA"].units_destroyed == 1
+    assert ledger.powers["AUSTRIA"].units_disbanded == 0
 
 
 def test_winter_adjustments_builds_disbands_and_waives():
     units = [
-        Unit(id="FRA_A_BUR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="BUR"),
-        Unit(id="ITA_A_TYR", power=Power.ITALY, unit_type=UnitType.ARMY, province="TYR"),
-        Unit(id="ENG_F_EDI", power=Power.ENGLAND, unit_type=UnitType.FLEET, province="EDI"),
-        Unit(id="ENG_F_LVP", power=Power.ENGLAND, unit_type=UnitType.FLEET, province="LVP"),
+        Unit(id="FRA_A_BUR", power="FRANCE", unit_type=UnitType.ARMY, province="BUR"),
+        Unit(id="ITA_A_TYR", power="ITALY", unit_type=UnitType.ARMY, province="TYR"),
+        Unit(id="ENG_F_EDI", power="ENGLAND", unit_type=UnitType.FLEET, province="EDI"),
+        Unit(id="ENG_F_LVP", power="ENGLAND", unit_type=UnitType.FLEET, province="LVP"),
     ]
     ownership = {
-        "PAR": Power.FRANCE,
-        "BRE": Power.FRANCE,
-        "MAR": Power.FRANCE,
-        "NAP": Power.ITALY,
-        "ROM": Power.ITALY,
-        "LON": Power.ENGLAND,
+        "PAR": "FRANCE",
+        "BRE": "FRANCE",
+        "MAR": "FRANCE",
+        "NAP": "ITALY",
+        "ROM": "ITALY",
+        "LON": "ENGLAND",
     }
     orders = {
         "BUILD_FRANCE_PAR": Order(
             unit_id="BUILD_FRANCE_PAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type=OrderType.BUILD,
@@ -321,7 +321,7 @@ def test_winter_adjustments_builds_disbands_and_waives():
         ),
         "BUILD_FRANCE_BRE": Order(
             unit_id="BUILD_FRANCE_BRE",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="BRE",
             order_type=OrderType.WAIVE,
@@ -329,7 +329,7 @@ def test_winter_adjustments_builds_disbands_and_waives():
         ),
         "BUILD_ITALY_NAP": Order(
             unit_id="BUILD_ITALY_NAP",
-            power=Power.ITALY,
+            power="ITALY",
             unit_type=UnitType.FLEET,
             origin="NAP",
             order_type=OrderType.BUILD,
@@ -337,7 +337,7 @@ def test_winter_adjustments_builds_disbands_and_waives():
         ),
         "ENG_F_LVP": Order(
             unit_id="ENG_F_LVP",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="LVP",
             order_type=OrderType.DISBAND,
@@ -363,37 +363,37 @@ def test_winter_adjustments_builds_disbands_and_waives():
     )
 
     ledger = compute_campaign_stats([snap], current)
-    fra = ledger.powers[Power.FRANCE]
+    fra = ledger.powers["FRANCE"]
     assert fra.units_built == 1
     assert fra.armies_built == 1
     assert fra.fleets_built == 0
     assert fra.builds_waived == 1
 
-    ita = ledger.powers[Power.ITALY]
+    ita = ledger.powers["ITALY"]
     assert ita.units_built == 1
     assert ita.fleets_built == 1
     assert ita.armies_built == 0
 
-    eng = ledger.powers[Power.ENGLAND]
+    eng = ledger.powers["ENGLAND"]
     assert eng.units_disbanded == 1
 
 
 def test_sc_timeline_captures_losses_elimination_surrender_and_awards():
     # Fall 1901 Movement: France takes BEL (from Germany) and TUN (neutral).
     units = [
-        Unit(id="FRA_A_PIC", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PIC"),
-        Unit(id="FRA_F_ION", power=Power.FRANCE, unit_type=UnitType.FLEET, province="ION"),
-        Unit(id="ENG_F_NTH", power=Power.ENGLAND, unit_type=UnitType.FLEET, province="NTH"),
+        Unit(id="FRA_A_PIC", power="FRANCE", unit_type=UnitType.ARMY, province="PIC"),
+        Unit(id="FRA_F_ION", power="FRANCE", unit_type=UnitType.FLEET, province="ION"),
+        Unit(id="ENG_F_NTH", power="ENGLAND", unit_type=UnitType.FLEET, province="NTH"),
     ]
     ownership = {
-        "PAR": Power.FRANCE,
-        "BEL": Power.GERMANY,
-        "LON": Power.ENGLAND,
+        "PAR": "FRANCE",
+        "BEL": "GERMANY",
+        "LON": "ENGLAND",
     }
     orders = {
         "FRA_A_PIC": Order(
             unit_id="FRA_A_PIC",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PIC",
             order_type=OrderType.MOVE,
@@ -402,7 +402,7 @@ def test_sc_timeline_captures_losses_elimination_surrender_and_awards():
         ),
         "ENG_F_NTH": Order(
             unit_id="ENG_F_NTH",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="NTH",
             order_type=OrderType.SUPPORT,
@@ -412,7 +412,7 @@ def test_sc_timeline_captures_losses_elimination_surrender_and_awards():
         ),
         "FRA_F_ION": Order(
             unit_id="FRA_F_ION",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="ION",
             order_type=OrderType.MOVE,
@@ -430,45 +430,45 @@ def test_sc_timeline_captures_losses_elimination_surrender_and_awards():
         phase="Adjustments",
         units=res.new_units,
         ownership=res.new_ownership,
-        surrendered_powers=[Power.ITALY],
+        surrendered_powers=["ITALY"],
     )
 
     ledger = compute_campaign_stats([snap], current)
-    fra = ledger.powers[Power.FRANCE]
+    fra = ledger.powers["FRANCE"]
     assert fra.current_scs == 3
     assert fra.peak_scs == 3
     assert fra.scs_captured == 2
 
-    ger = ledger.powers[Power.GERMANY]
+    ger = ledger.powers["GERMANY"]
     assert ger.current_scs == 0
     assert ger.peak_scs == 1
     assert ger.scs_lost == 1
     assert ger.is_eliminated is True
 
-    ita = ledger.powers[Power.ITALY]
+    ita = ledger.powers["ITALY"]
     assert ita.is_surrendered is True
 
     assert len(ledger.sc_timeline) == 2
-    assert ledger.sc_timeline[0].counts[Power.FRANCE] == 1
-    assert ledger.sc_timeline[1].counts[Power.FRANCE] == 3
+    assert ledger.sc_timeline[0].counts["FRANCE"] == 1
+    assert ledger.sc_timeline[1].counts["FRANCE"] == 3
 
     award_ids = {a.id for a in ledger.awards}
     assert "kingmaker" in award_ids
     kingmaker = next(a for a in ledger.awards if a.id == "kingmaker")
-    assert kingmaker.power == Power.ENGLAND
+    assert kingmaker.power == "ENGLAND"
     assert kingmaker.count == 1
 
 
 def test_secrecy_invariant_ignores_live_unresolved_orders():
     units = [
-        Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR"),
-        Unit(id="GER_A_MUN", power=Power.GERMANY, unit_type=UnitType.ARMY, province="MUN"),
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="GER_A_MUN", power="GERMANY", unit_type=UnitType.ARMY, province="MUN"),
     ]
-    ownership = {"PAR": Power.FRANCE, "MUN": Power.GERMANY}
+    ownership = {"PAR": "FRANCE", "MUN": "GERMANY"}
     secret_live_orders = {
         "FRA_A_PAR": Order(
             unit_id="FRA_A_PAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type=OrderType.MOVE,
@@ -477,7 +477,7 @@ def test_secrecy_invariant_ignores_live_unresolved_orders():
         ),
         "GER_A_MUN": Order(
             unit_id="GER_A_MUN",
-            power=Power.GERMANY,
+            power="GERMANY",
             unit_type=UnitType.ARMY,
             origin="MUN",
             order_type=OrderType.SUPPORT,
@@ -490,11 +490,11 @@ def test_secrecy_invariant_ignores_live_unresolved_orders():
 
     ledger = compute_campaign_stats([], current)
     assert ledger.turns_resolved == 0
-    assert ledger.powers[Power.FRANCE].moves_succeeded == 0
-    assert ledger.powers[Power.FRANCE].moves_bounced == 0
-    assert ledger.powers[Power.GERMANY].foreign_supports_given == 0
-    assert ledger.support_matrix[Power.GERMANY][Power.FRANCE] == 0
-    assert ledger.attack_matrix[Power.FRANCE][Power.GERMANY] == 0
+    assert ledger.powers["FRANCE"].moves_succeeded == 0
+    assert ledger.powers["FRANCE"].moves_bounced == 0
+    assert ledger.powers["GERMANY"].foreign_supports_given == 0
+    assert ledger.support_matrix["GERMANY"]["FRANCE"] == 0
+    assert ledger.attack_matrix["FRANCE"]["GERMANY"] == 0
 
 
 def test_press_messages_award_counts_all_types_only_after_game_over():
@@ -504,7 +504,7 @@ def test_press_messages_award_counts_all_types_only_after_game_over():
         PressMessage(
             id="p1",
             seq=1,
-            sender=Power.FRANCE,
+            sender="FRANCE",
             anonymous=False,
             recipients=[],
             body="Public",
@@ -516,9 +516,9 @@ def test_press_messages_award_counts_all_types_only_after_game_over():
         PressMessage(
             id="p2",
             seq=2,
-            sender=Power.GERMANY,
+            sender="GERMANY",
             anonymous=False,
-            recipients=[Power.FRANCE],
+            recipients=["FRANCE"],
             body="Private",
             sent_at="2026-11-15T00:01:00+00:00",
             season="Spring",
@@ -528,7 +528,7 @@ def test_press_messages_award_counts_all_types_only_after_game_over():
         PressMessage(
             id="p3",
             seq=3,
-            sender=Power.GERMANY,
+            sender="GERMANY",
             anonymous=True,
             recipients=[],
             body="Anon public",
@@ -540,9 +540,9 @@ def test_press_messages_award_counts_all_types_only_after_game_over():
         PressMessage(
             id="p4",
             seq=4,
-            sender=Power.GERMANY,
+            sender="GERMANY",
             anonymous=True,
-            recipients=[Power.ENGLAND],
+            recipients=["ENGLAND"],
             body="Anon private",
             sent_at="2026-11-15T00:03:00+00:00",
             season="Spring",
@@ -553,17 +553,17 @@ def test_press_messages_award_counts_all_types_only_after_game_over():
 
     # Mid-game (winner is None): press counts stay 0 and award is omitted.
     midgame = compute_campaign_stats([], _state(), press_messages=messages)
-    assert midgame.powers[Power.FRANCE].press_messages_sent == 0
-    assert midgame.powers[Power.GERMANY].press_messages_sent == 0
+    assert midgame.powers["FRANCE"].press_messages_sent == 0
+    assert midgame.powers["GERMANY"].press_messages_sent == 0
     assert all(a.id != "silver_tongue" for a in midgame.awards)
 
     # Game over (winner is set): public + private + anonymous messages are all counted.
-    finished_state = _state().model_copy(update={"winner": Power.FRANCE})
+    finished_state = _state().model_copy(update={"winner": "FRANCE"})
     finished = compute_campaign_stats([], finished_state, press_messages=messages)
-    assert finished.powers[Power.FRANCE].press_messages_sent == 1
-    assert finished.powers[Power.GERMANY].press_messages_sent == 3
+    assert finished.powers["FRANCE"].press_messages_sent == 1
+    assert finished.powers["GERMANY"].press_messages_sent == 3
     award = next((a for a in finished.awards if a.id == "silver_tongue"), None)
     assert award is not None
-    assert award.power == Power.GERMANY
+    assert award.power == "GERMANY"
     assert award.count == 3
     assert award.value == "3 messages"

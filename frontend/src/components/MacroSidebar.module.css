@@ -14,12 +14,6 @@
     border-bottom: 1px solid #2f3746;
   }
 
-  .macro-quick-actions {
-    display: flex;
-    gap: 6px;
-    margin-top: 10px;
-  }
-
   .macro-units-scroll-area {
     flex: 1;
     overflow-y: auto;
@@ -49,13 +43,9 @@
     padding: 8px 12px;
   }
 
-  :global([data-spacing="compact"]) .macro-quick-actions {
-    margin-top: 6px;
-  }
-
   :global([data-spacing="compact"]) .macro-units-scroll-area {
     padding: 7px 10px;
-    gap: 3px;
+    gap: 6px;
   }
 
   :global([data-spacing="compact"]) .sidebar-footer-actions {
@@ -66,8 +56,7 @@
 
 @layer compact {
   :global([data-layout="compact"]) .macro-sheet-peek {
-    padding: 0 12px 10px 10px;
-    border-left: 4px solid transparent;
+    padding: 0 12px 10px 12px;
   }
 
   :global([data-layout="compact"]) .macro-sheet-body .macro-units-scroll-area {

@@ -26,22 +26,24 @@ frontend/
     ├── styles/                  # Cascade layers (index.css), tokens.css, base.css, cssGuard.test.ts, and layerOrder.test.ts
     ├── components/              # App & feature entrypoints (with co-located *.module.css & *.test.ts[x])
     │   ├── header/              # Desktop/compact top bars, display settings menu, turn chronicle, version badge
-    │   ├── ui/                  # Shared UI primitives (Button, IconSelectDropdown, PowerFlagDropdown, SegmentedControl, CountBadge, StatusBadge, BottomSheet, CollapsibleSection, BrandEmblem, PowerFlag, chrome/form/scrollbar styles)
+    │   ├── ui/                  # Shared UI primitives (Button, IconSelectDropdown, PowerFlagDropdown, SegmentedControl, CountBadge, StatusBadge, Spinner, BottomSheet, CollapsibleSection, BrandEmblem, PowerFlag, chrome/form/scrollbar styles)
     │   ├── map/                 # Interactive SVG board: hooks/, hud/, layers/ (orders/, units/), and curve geometry
     │   ├── tools/               # Left ToolsSidebar sections (incl. PressSection and press/), filter chips (TurnHistorySelector), SaveSandboxModal, and collapsed rail
     │   ├── macro/               # Right MacroSidebar order sheet, controls/, admin sidebars, build slots, and the spectator Watching bar
-    │   ├── lobby/               # Map hero and strip of the player's games (MiniMap), public game browser (filters, rows with Watch and Join, pager, useLobbyBrowse), Host/Join buttons and their form dialogs, power picker
+    │   ├── lobby/               # Map hero and strip of the player's games (MiniMap), public game browser (filters, rows with Watch and Join, pager, useLobbyBrowse), Host/Join/Map Studio buttons and their form dialogs (with custom map theater selector), power picker
+│   ├── studio/              # Interactive Map & Nation Creator Studio (MapStudioPage, StudioCanvas, StudioLibraryModal, hooks/, and 6 stage inspectors/)
     │   ├── admin/               # AdminSettingsMenu, TurnControlTab, and AdminActionWarningModal
-    │   ├── auth/                # Sign-in / sign-up modal and account settings modal
+    │   ├── auth/                # Sign-in / sign-up modal, account settings modal and its passkey section, passkey autofill hook
     │   ├── game/                # PhaseTimerWidget and match-lifecycle modals (surrender, game over, sanity check)
     │   ├── stats/               # Tabbed War Ledger & Campaign Statistics views (table, awards, SC timeline SVG, diplomatic matrix) embedded in GameOverModal
     │   ├── modal/               # Generic modal primitives (Modal, ConfirmModal, PromptDialog styles)
     │   └── pieces/              # Map piece geometry, outlines, marks, and styles/ (classic, seated, compact, flag, nameplate)
-    ├── data/                    # Static SVG map paths (europeMapGeometry), piece placements (mapLayouts), text metrics
+    ├── data/                    # Shared typography metrics (mapTextMetrics) and territory abbreviation helpers
     ├── hooks/                   # App state hooks (session, sync, sandbox, match/seat actions, auth, layout, history, display prefs)
-    ├── lib/                     # Shared API transport (api.ts), Supabase client singleton & auth helpers, and the press/suggestion stores
-    ├── test/                    # Vitest setup (jest-dom + cleanup) and shared map/macro/DOM fixtures
-    ├── types/                   # TypeScript contracts synchronized with backend/domain/*.py
+    ├── lib/                     # Shared API transport (api.ts, apiBase.ts), Supabase client singleton & auth helpers (passkeys in passkeys.ts), and the press/suggestion stores
+    ├── map/                     # 4-layer Map Pack loader, layout builder, React provider/store, and cartography/layout tests
+    ├── test/                    # Vitest setup (jest-dom + cleanup + map pack disk hydration) and shared map/macro/DOM fixtures
+    ├── types/                   # TypeScript contracts (diplomacy.ts, stats.ts, mapPack.ts) synchronized with backend/domain/*.py
     └── utils/                   # Pure helpers: order builders/reachability/progress, history, rankings, sheet math, cx()
 ```
 
@@ -55,7 +57,7 @@ App.tsx (Root View Container: 'lobby' | 'multiplayer' | 'sandbox')
 ├── LobbyView (viewMode === 'lobby')          ──► components/lobby/
 ├── GameWorkspace (multiplayer | sandbox)
 │   ├── ToolsSidebar                         ──► components/tools/
-│   ├── EuropeMap (SVG board + HUD)          ──► components/map/, components/pieces/, & components/game/PhaseTimerWidget
+│   ├── GameMap (SVG board + HUD)            ──► components/map/, components/pieces/, & components/game/PhaseTimerWidget
 │   └── MacroSidebar (order sheet & admin)   ──► components/macro/ & components/admin/
 └── AppModals (global modal coordinator)     ──► components/modal/, auth/, admin/, game/, tools/
 ```

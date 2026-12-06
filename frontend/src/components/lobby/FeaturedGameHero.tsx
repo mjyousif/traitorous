@@ -1,10 +1,10 @@
 import { Clock, Lock, Play } from 'lucide-react';
 import type React from 'react';
-import {
-  type AuthUser,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
+import { getPowerMeta } from '../../map/mapPackStore';
+import type {
+  AuthUser,
+  MultiplayerGameSummary,
+  Power,
 } from '../../types/diplomacy';
 import {
   deadlineLabel,
@@ -14,6 +14,7 @@ import {
 } from '../../utils/heroGame';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
+import { Spinner } from '../ui/Spinner';
 import { StatusBadge } from '../ui/StatusBadge';
 import styles from './FeaturedGameHero.module.css';
 import { GameActionsMenu } from './GameActionsMenu';
@@ -25,6 +26,7 @@ export interface FeaturedGameHeroProps {
   game: MultiplayerGameSummary;
   /** The time the deadline is counted from; passed in so tests can fix it. */
   nowMs?: number;
+  entering?: boolean;
   onEnterGame: (game: MultiplayerGameSummary, power: Power) => void;
   onOpenSurrenderModal: (game: MultiplayerGameSummary, power: Power) => void;
 }
@@ -37,15 +39,16 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
   user,
   game,
   nowMs = Date.now(),
+  entering = false,
   onEnterGame,
   onOpenSurrenderModal,
 }) => {
   const copy = describeMyGame(game, user, nowMs);
-  const meta = POWER_METADATA[copy.power];
+  const meta = getPowerMeta(copy.power, game.map_id);
   const live = copy.urgency === 'your-move' || copy.urgency === 'waiting';
   const due = live ? deadlineLabel(game.deadline, nowMs) : null;
   const centers = game.board
-    ? supplyCenterCount(game.board.ownership, copy.power)
+    ? supplyCenterCount(game.board.ownership, copy.power, game.map_id)
     : null;
 
   return (
@@ -57,6 +60,7 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
     >
       <div className={styles.mapPane}>
         <MiniMap
+          mapId={game.map_id}
           board={game.board}
           viewerPower={copy.power}
           stripedLand
@@ -83,7 +87,12 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
         </h2>
         <p className={styles.line}>{copy.turn}</p>
         <p className={styles.line} data-testid="hero-seat">
-          <PowerFlag power={copy.power} width={20} height={13} />
+          <PowerFlag
+            power={copy.power}
+            mapId={game.map_id}
+            width={20}
+            height={13}
+          />
           <span>
             {copy.urgency === 'finished' ? 'You were' : 'You are'}{' '}
             {meta.shortName}
@@ -108,10 +117,11 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
             variant="primary"
             className={styles.enter}
             data-testid="hero-enter-btn"
+            disabled={entering}
             onClick={() => onEnterGame(game, copy.power)}
           >
-            <Play size={15} />
-            <span>{copy.enterLabel}</span>
+            {entering ? <Spinner size={15} /> : <Play size={15} />}
+            <span>{entering ? 'Entering...' : copy.enterLabel}</span>
           </Button>
           <GameActionsMenu
             gameName={game.name}

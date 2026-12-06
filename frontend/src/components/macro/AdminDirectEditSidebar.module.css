@@ -94,6 +94,10 @@
 
   .admin-apply-btn {
     flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     padding: 5px 12px;
     margin-left: auto;
     border-radius: var(--radius-sm);

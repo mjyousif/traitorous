@@ -6,7 +6,6 @@ import time
 import engine.turn_service as turn_service
 import pytest
 import storage.store as store
-from domain.board import Power
 from domain.game_state import GameState, TimerStage
 from engine.phase_timer import (
     FIXED_PHASE_MINUTES,
@@ -121,7 +120,7 @@ def test_retreats_and_builds_get_a_fixed_clock_with_no_vote(client, phase):
     gid = make_match(client, powers=["FRANCE", "ENGLAND"])
     game = GAMES[gid]
     game.phase = phase
-    start_phase_clock(game, [Power.FRANCE, Power.ENGLAND], time.time())
+    start_phase_clock(game, ["FRANCE", "ENGLAND"], time.time())
 
     assert game.timer.stage == TimerStage.RUNNING
     assert game.timer.minutes == FIXED_PHASE_MINUTES == 5
@@ -147,7 +146,7 @@ def test_a_late_finalize_cannot_lock_the_next_phase(client):
         json={"power": "FRANCE", "force": True, "turn": turn_label(gid)},
     )
     assert current.status_code == 200
-    assert GAMES[gid].finalized_powers == [Power.FRANCE]
+    assert GAMES[gid].finalized_powers == ["FRANCE"]
 
 
 def test_a_late_order_cannot_land_on_the_next_phase(client):
@@ -235,7 +234,7 @@ def test_surrender_can_complete_a_vote(client):
     )
     assert res.status_code == 200
     assert GAMES[gid].timer.stage == TimerStage.RUNNING
-    assert Power.GERMANY not in GAMES[gid].timer.players
+    assert "GERMANY" not in GAMES[gid].timer.players
 
 
 def test_leaving_can_complete_a_ready_up_and_lowers_the_extension_bar(client):
@@ -281,8 +280,8 @@ def test_clock_stops_when_the_match_drops_to_one_player(client):
 def test_an_eliminated_player_is_not_waited_for(client):
     gid = make_match(client, powers=["FRANCE", "ENGLAND", "GERMANY"])
     game = GAMES[gid]
-    game.units = [u for u in game.units if u.power != Power.GERMANY]
-    game.ownership = {p: o for p, o in game.ownership.items() if o != Power.GERMANY}
+    game.units = [u for u in game.units if u.power != "GERMANY"]
+    game.ownership = {p: o for p, o in game.ownership.items() if o != "GERMANY"}
     timer = start_clock(client, gid)
     assert sorted(timer["players"]) == ["ENGLAND", "FRANCE"]
 
@@ -291,8 +290,8 @@ def test_winning_stops_the_clock(client):
     gid = make_match(client, powers=["FRANCE", "ENGLAND"])
     game = GAMES[gid]
     start_clock(client, gid)
-    game.winner = Power.FRANCE
-    start_phase_clock(game, [Power.FRANCE, Power.ENGLAND], time.time())
+    game.winner = "FRANCE"
+    start_phase_clock(game, ["FRANCE", "ENGLAND"], time.time())
     assert game.timer is None
 
 
@@ -305,7 +304,7 @@ def test_clock_survives_being_saved_and_loaded(client):
     restored = GameState.model_validate(game.model_dump(mode="json"))
     assert restored.timer.stage == TimerStage.VOTING
     assert restored.timer.deadline == game.timer.deadline
-    assert restored.timer.votes == {Power.FRANCE: "20"}
+    assert restored.timer.votes == {"FRANCE": "20"}
 
 
 def test_deadline_still_fires_on_a_game_reloaded_after_a_restart(client):

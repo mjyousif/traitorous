@@ -56,6 +56,7 @@ function Toggle() {
     <MacroSidebar
       {...baseProps()}
       collapsed={collapsed}
+      cameraPosition="top-left"
       onToggleCollapse={() => setCollapsed((c) => !c)}
     />
   );
@@ -78,7 +79,7 @@ describe('MacroSidebar panel', () => {
       aside
         .querySelector('[data-testid="active-power-banner"]')
         ?.getAttribute('style'),
-    ).toContain('border-left');
+    ).toBeNull();
     expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(3);
     expect(screen.getByTestId('btn-finalize-orders')).toBeInTheDocument();
     expect(screen.getByTestId('btn-adjudicate-phase')).toBeInTheDocument();
@@ -95,16 +96,18 @@ describe('MacroSidebar panel', () => {
     expect(props.onAdjudicateTurn).toHaveBeenCalledTimes(1);
   });
 
-  it('shows Unlock for a finalized power', () => {
+  it('shows Orders Finalized button without a Finalized header pill', () => {
     const { props } = sidebar({ finalizedPowers: ['FRANCE'] });
-    fireEvent.click(screen.getByTestId('btn-unfinalize-orders'));
+    const btn = screen.getByTestId('btn-unfinalize-orders');
+    expect(btn).toHaveTextContent('Orders Finalized');
+    fireEvent.click(btn);
     expect(props.onUnfinalizeClick).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Finalized')).toBeInTheDocument();
+    expect(screen.queryByTestId('status-badge')).toBeNull();
   });
 
-  it('counts the blocking issues in the status and on Finalize', () => {
+  it('counts the blocking issues on Finalize without showing an issues status pill', () => {
     sidebar({ issues: [issue(A_PAR, 'error'), issue(A_BRE, 'info')] });
-    expect(screen.getByText(/1 Issue/)).toBeInTheDocument();
+    expect(screen.queryByTestId('status-badge')).toBeNull();
     expect(screen.getByTestId('btn-finalize-orders')).toHaveTextContent(
       'Finalize France (1 Warning)',
     );
@@ -120,6 +123,12 @@ describe('MacroSidebar panel', () => {
     expect(
       mp.container.querySelector('[data-testid="btn-surrender-sidebar"]'),
     ).toBeNull();
+  });
+
+  it('deselects the selected unit when clicking empty space in the unit list', () => {
+    const { props } = sidebar({ selectedUnitId: A_PAR.id });
+    fireEvent.click(screen.getByTestId('macro-units-scroll-area'));
+    expect(props.onSelectUnit).toHaveBeenCalledWith(null);
   });
 
   it('in multiplayer shows the consensus card from the powers it waits on', () => {
@@ -330,16 +339,22 @@ describe('MacroSidebar panel', () => {
   });
 
   describe('collapsing', () => {
-    it('has a collapse button when it can collapse', () => {
+    it('has a collapse button when cameraPosition is top-left', () => {
       const onToggleCollapse = vi.fn();
-      sidebar({ onToggleCollapse });
+      sidebar({ onToggleCollapse, cameraPosition: 'top-left' });
       fireEvent.click(screen.getByTestId('macro-sidebar-collapse-btn'));
       expect(onToggleCollapse).toHaveBeenCalledTimes(1);
+    });
+
+    it('omits the corner collapse button when cameraPosition is top-right', () => {
+      sidebar({ onToggleCollapse: vi.fn(), cameraPosition: 'top-right' });
+      expect(screen.queryByTestId('macro-sidebar-collapse-btn')).toBeNull();
     });
 
     it('shows the rail when collapsed', () => {
       const { container } = sidebar({
         collapsed: true,
+        cameraPosition: 'top-left',
         onToggleCollapse: vi.fn(),
       });
       const aside = container.querySelector('aside') as HTMLElement;
@@ -401,6 +416,23 @@ describe('MacroSidebar Clear All confirmation', () => {
     expect(props.onClearAllOrders).not.toHaveBeenCalled();
   });
 
+  it('hides the power title and Openings while Clear All confirmation is open', () => {
+    sidebar({ season: 'Spring', year: 1901, phase: 'Movement' });
+    expect(screen.getByTestId('power-banner-title')).toBeInTheDocument();
+    expect(screen.getByTestId('btn-openings')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('btn-clear-all'));
+    expect(screen.queryByTestId('power-banner-title')).toBeNull();
+    expect(screen.queryByTestId('btn-openings')).toBeNull();
+    expect(screen.getByTestId('btn-clear-all-confirm')).toHaveTextContent(
+      'Clear All',
+    );
+
+    fireEvent.click(screen.getByTestId('btn-clear-all-cancel'));
+    expect(screen.getByTestId('power-banner-title')).toBeInTheDocument();
+    expect(screen.getByTestId('btn-openings')).toBeInTheDocument();
+  });
+
   it('does not carry an open question into the next phase', () => {
     const { props, rerender } = sidebar();
     fireEvent.click(screen.getByTestId('btn-clear-all'));
@@ -409,15 +441,15 @@ describe('MacroSidebar Clear All confirmation', () => {
     expect(screen.queryByTestId('clear-all-confirm')).toBeNull();
   });
 
-  it('moves Clear All into the sheet utility bar and keeps inline confirmation intact', () => {
+  it('renders Clear All in the sheet header row and keeps inline confirmation intact', () => {
     const { container } = sidebar({ variant: 'sheet', sheetSnap: 'half' });
     fireEvent.click(screen.getByTestId('btn-clear-all'));
-    const utilityBar = container.querySelector(
-      '[data-testid="macro-sheet-utility-bar"]',
+    const statusRow = container.querySelector(
+      '[data-testid="macro-sheet-status-row"]',
     ) as HTMLElement;
     expect(
-      Array.from(utilityBar.children).map((c) => c.getAttribute('data-testid')),
-    ).toEqual(['clear-all-confirm']);
+      statusRow.querySelector('[data-testid="clear-all-confirm"]'),
+    ).not.toBeNull();
   });
 });
 
@@ -427,7 +459,7 @@ describe('MacroSidebar sheet', () => {
   const sheet = (over: Partial<MacroSidebarProps> = {}) =>
     sidebar({ variant: 'sheet', ...over });
 
-  it('keeps the slim peek focused on primary actions and puts Clear All + cards in the body', () => {
+  it('keeps the slim peek focused on primary actions and puts cards in the body', () => {
     const { container } = sheet();
     const peek = container.querySelector(
       '[data-testid="macro-sheet-peek"]',
@@ -441,18 +473,17 @@ describe('MacroSidebar sheet', () => {
     expect(
       Array.from(controls.children).map((c) => c.getAttribute('data-testid')),
     ).toEqual(['btn-finalize-orders', 'btn-adjudicate-phase']);
-    expect(peek.querySelector('[data-testid="btn-clear-all"]')).toBeNull();
+    expect(peek.querySelector('[data-testid="btn-clear-all"]')).not.toBeNull();
     const body = container.querySelector(
       '[data-testid="macro-sheet-body"]',
     ) as HTMLElement;
     expect(
       body.querySelector('[data-testid="macro-sheet-utility-bar"]'),
-    ).not.toBeNull();
-    expect(body.querySelector('[data-testid="btn-clear-all"]')).not.toBeNull();
+    ).toBeNull();
     expect(
       body.querySelectorAll('[data-testid="unit-macro-card"]'),
     ).toHaveLength(3);
-    expect(body).toHaveTextContent('Tap a card or the map');
+    expect(body).not.toHaveTextContent('ACTIVE ORDERS');
     expect(
       container.querySelector('[data-testid="macro-sheet-surrender"]'),
     ).toBeNull();
@@ -630,6 +661,7 @@ describe('MacroSidebar sheet', () => {
     const onClose = vi.fn();
     sidebar({
       onToggleCollapse: vi.fn(),
+      cameraPosition: 'top-left',
       turnClockSettings: {
         isOpen: true,
         onClose,
@@ -761,6 +793,7 @@ describe('MacroSidebar sheet', () => {
     const onStateUpdated = vi.fn();
     sidebar({
       onToggleCollapse: vi.fn(),
+      cameraPosition: 'top-left',
       turnClockSettings: {
         isOpen: true,
         onClose: vi.fn(),
@@ -872,37 +905,40 @@ describe('MacroSidebar: auto-scroll and compact orders', () => {
     ).toBe(480 - 300 + 8);
   });
 
-  it('toggles between detailed and compact one-line order rows', () => {
-    window.localStorage.removeItem('sloplomacy_compact_orders');
+  it('renders detailed or compact one-line order rows based on uiSpacing', () => {
     const onUpdateOrder = vi.fn();
-    const { container } = sidebar({
-      orders: {
-        [A_PAR.id]: {
-          unit_id: A_PAR.id,
-          power: 'FRANCE',
-          unit_type: 'A',
-          origin: 'PAR',
-          order_type: 'MOVE',
-          target: 'PIC',
-          via_convoy: false,
-          is_explicit: true,
-        },
+    const orderMap = {
+      [A_PAR.id]: {
+        unit_id: A_PAR.id,
+        power: 'FRANCE',
+        unit_type: 'A' as const,
+        origin: 'PAR',
+        order_type: 'MOVE' as const,
+        target: 'PIC',
+        via_convoy: false,
+        is_explicit: true,
       },
+    };
+    const normalView = sidebar({
+      uiSpacing: 'normal',
+      orders: orderMap,
       onUpdateOrder,
     });
 
-    const toggle = screen.getByTestId('btn-toggle-compact-orders');
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByTestId('btn-toggle-compact-orders')).toBeNull();
     expect(
-      container.querySelector('[data-testid="unit-compact-row"]'),
+      normalView.container.querySelector('[data-testid="unit-compact-row"]'),
     ).toBeNull();
+    normalView.unmount();
 
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    const { container } = sidebar({
+      uiSpacing: 'compact',
+      orders: orderMap,
+      onUpdateOrder,
+    });
     expect(
       container.querySelectorAll('[data-testid="unit-compact-row"]'),
     ).toHaveLength(3);
-    expect(window.localStorage.getItem('sloplomacy_compact_orders')).toBe('1');
 
     const cards = container.querySelectorAll('[data-testid="unit-macro-card"]');
     const firstCard = cards[0] as HTMLElement;
@@ -929,13 +965,6 @@ describe('MacroSidebar: auto-scroll and compact orders', () => {
         target: 'BUR',
       }),
     );
-
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    expect(
-      container.querySelector('[data-testid="unit-compact-row"]'),
-    ).toBeNull();
-    window.localStorage.removeItem('sloplomacy_compact_orders');
   });
 });
 

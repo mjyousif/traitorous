@@ -2,12 +2,12 @@ import { VenetianMask } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { showsAbbreviations } from '../../../data/provinceAbbreviations';
-import {
-  type GameParticipant,
-  POWER_METADATA,
-  type Power,
-  type PressMessage,
-  type ProvinceInfo,
+import { getPowerMeta } from '../../../map/mapPackStore';
+import type {
+  GameParticipant,
+  Power,
+  PressMessage,
+  ProvinceInfo,
 } from '../../../types/diplomacy';
 import { cx } from '../../../utils/cx';
 import { powerShortName } from '../../../utils/powerHelpers';
@@ -15,6 +15,7 @@ import { sameTurn, splitProvinceRefs } from '../../../utils/pressHelpers';
 import { provinceName, turnMiddotLabel } from '../../../utils/turnFormat';
 import { PowerFlag } from '../../ui/PowerFlag';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
+import { Spinner } from '../../ui/Spinner';
 import styles from '../PressSection.module.css';
 import {
   PressSuggestionCard,
@@ -30,6 +31,8 @@ export interface PressMessageListProps {
   participants?: Record<string, GameParticipant>;
   /** Shown when the channel has no messages. */
   emptyText: string;
+  /** True while the initial press feed is loading. */
+  loading?: boolean;
   onHighlightProvinces: (ids: string[]) => void;
   /** A province link was tapped or clicked (the phone closes its drawer to show the map). */
   onProvincePicked?: () => void;
@@ -101,6 +104,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
   provinces,
   participants,
   emptyText,
+  loading = false,
   onHighlightProvinces,
   onProvincePicked,
   listRef,
@@ -127,13 +131,21 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
         else if (listRef) listRef.current = el;
       }}
     >
-      {messages.length === 0 && <p className={styles.emptyText}>{emptyText}</p>}
+      {messages.length === 0 && (
+        <p
+          className={styles.emptyText}
+          data-loading={loading ? 'true' : undefined}
+        >
+          {loading && <Spinner size={13} />}
+          <span>{emptyText}</span>
+        </p>
+      )}
       {messages.map((message, i) => {
         const previous = messages[i - 1];
         const mine = viewer !== null && message.sender === viewer;
         const hidden = message.sender === null;
         const color = message.sender
-          ? POWER_METADATA[message.sender]?.fillColor
+          ? getPowerMeta(message.sender)?.fillColor
           : undefined;
         // Only a signed message is named: a hidden author has no seat to look up.
         const playerName =

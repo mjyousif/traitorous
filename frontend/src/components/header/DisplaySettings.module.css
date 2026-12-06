@@ -139,6 +139,104 @@
     font-size: 0.72rem;
     color: #a7f3d0;
   }
+
+  .category-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .category-pane .display-settings-group {
+    margin-bottom: 0;
+  }
+
+  .category-pane .display-settings-group legend {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+    padding: 2px 0 4px;
+    margin-bottom: 8px;
+  }
+
+  .dropdown-field {
+    max-width: 280px;
+  }
+
+  .zoom-dropdown-wrap {
+    max-width: 240px;
+    margin-top: 6px;
+    padding-left: 24px;
+  }
+
+  .nested-options {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 2px 0 4px;
+    padding-left: 24px;
+  }
+
+  .nested-options-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+  }
+
+  .dropdown-preview-wrap {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .dropdown-preview-wrap .display-option-preview {
+    width: 44px;
+    height: 28px;
+    border-radius: 4px;
+  }
+
+  .compact-option-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-xs);
+    background: #1b2029;
+    color: var(--text-secondary);
+  }
+
+  .native-control-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .native-control-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 2px 0;
+    cursor: pointer;
+  }
+
+  .native-control-row[data-center="true"] {
+    align-items: center;
+  }
+
+  .native-control-row[data-center="true"] .native-control-input {
+    margin-top: 0;
+  }
+
+  .native-control-input {
+    margin: 2px 0 0;
+    width: 15px;
+    height: 15px;
+    flex: none;
+    accent-color: #e0b25b;
+    cursor: pointer;
+  }
 }
 
 @layer compact {
@@ -158,5 +256,20 @@
   /* "Abbreviations" is wider than half a phone menu, so the two choices stack. */
   :global([data-layout="compact"]) .display-mark-grid[data-columns="1"] {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  :global([data-layout="compact"]) .dropdown-field,
+  :global([data-layout="compact"]) .zoom-dropdown-wrap {
+    max-width: 100%;
+    padding-left: 0;
+  }
+
+  :global([data-layout="compact"]) .nested-options {
+    padding-left: 20px;
+  }
+
+  :global([data-layout="compact"]) .native-control-row {
+    min-height: 36px;
+    padding: 4px 0;
   }
 }

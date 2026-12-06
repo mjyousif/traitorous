@@ -1,6 +1,5 @@
 """Who a turn waits for: unclaimed powers, retreats, surrenders and players who leave."""
 
-from domain.board import Power
 from domain.orders import OrderType
 from engine.order_utils import (
     get_required_finalizing_powers,
@@ -133,7 +132,7 @@ def test_a_power_with_no_room_to_build_is_not_waited_for():
     }
     game.season, game.phase = "Winter", "Adjustments"
 
-    assert get_required_finalizing_powers(game, GAME_SUMMARIES[game_id]) == [Power.GERMANY]
+    assert get_required_finalizing_powers(game, GAME_SUMMARIES[game_id]) == ["GERMANY"]
 
 
 def test_retreat_consensus_is_read_from_dislodged_units():
@@ -143,4 +142,4 @@ def test_retreat_consensus_is_read_from_dislodged_units():
     next(u for u in game.units if u.id == "GER_A_BER").is_dislodged = True
     game.retreats = None
 
-    assert get_required_finalizing_powers(game, GAME_SUMMARIES[game_id]) == [Power.GERMANY]
+    assert get_required_finalizing_powers(game, GAME_SUMMARIES[game_id]) == ["GERMANY"]

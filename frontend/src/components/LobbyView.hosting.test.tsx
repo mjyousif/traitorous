@@ -236,6 +236,18 @@ describe('LobbyView hosting', () => {
       screen.getByRole('button', { name: /Create & Play as France/ }),
     ).toBeEnabled();
   });
+
+  it('hides the Map Theater selector and skips /api/maps when mapStudioEnabled is false', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    setup({ mapStudioEnabled: false });
+    openHost();
+    expect(screen.queryByTestId('host-map-select')).not.toBeInTheDocument();
+    const mapCalls = fetchSpy.mock.calls.filter(([url]) =>
+      String(url).includes('/api/maps'),
+    );
+    expect(mapCalls).toHaveLength(0);
+    fetchSpy.mockRestore();
+  });
 });
 
 describe('LobbyView joining with a code', () => {

@@ -1,4 +1,4 @@
-import type { Point } from '../../../../data/europeMapGeometry';
+import type { Point } from '../../../../types/mapPack';
 import {
   PieceOutline,
   type PieceUnitType,

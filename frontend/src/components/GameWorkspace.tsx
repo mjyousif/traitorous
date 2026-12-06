@@ -1,41 +1,22 @@
-import {
-  type Dispatch,
-  type RefObject,
-  type SetStateAction,
-  useState,
-} from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 import { usePressSync } from '../hooks/usePress';
 import { useSidebarSelection } from '../hooks/useSidebarSelection';
-import type { SpectatorControls } from '../hooks/useSpectate';
 import { useSuggestionBoard } from '../hooks/useSuggestion';
-import type { TurnHistory } from '../hooks/useTurnHistory';
 import { suggestionStore } from '../lib/suggestionStore';
-import type {
-  GameState,
-  MultiplayerGameSummary,
-  Order,
-  PhaseTimer,
-  Power,
-  ProvinceInfo,
-  SimulationResult,
-  TurnHistoryEntry,
-  TurnRecord,
-  ValidationIssue,
-} from '../types/diplomacy';
-import type { DisplayPrefs } from '../utils/displayPrefs';
+import type { Power, ValidationIssue } from '../types/diplomacy';
 import { supplyCenterOwners } from '../utils/powerHelpers';
-import type { SheetSnap } from '../utils/sheetHelpers';
-import { turnLabel } from '../utils/timerHelpers';
 import {
-  type DirectEditMapHandlers,
-  EuropeMap,
-  type EuropeMapHandle,
-} from './EuropeMap';
+  DEFAULT_SIDEBAR_WIDTH,
+  SIDEBAR_RAIL_WIDTH,
+} from '../utils/sidebarWidth';
+import { turnLabel } from '../utils/timerHelpers';
+import { GameMap } from './GameMap';
 import styles from './GameWorkspace.module.css';
 import { PhaseTimerWidget } from './game/PhaseTimerWidget';
+import type { GameWorkspaceProps } from './gameWorkspaceProps';
 import { MacroSidebar } from './MacroSidebar';
-import type { AdminTurnClockSettings } from './macro/AdminTurnClockSidebar';
 import type { HistoryHighlightFocus } from './macro/HistoryTurnPanel';
+import { OrderButtonsContext } from './macro/orderButtonsContext';
 import { SuggestionPill } from './map/hud/SuggestionPill';
 import { ToolsSidebar } from './ToolsSidebar';
 import type { PressSectionProps } from './tools/PressSection';
@@ -43,78 +24,14 @@ import {
   MobilePressSheet,
   useMobilePressSheet,
 } from './tools/press/MobilePressSheet';
+import { SidebarResizeHandle } from './ui/SidebarResizeHandle';
+
+export type { GameWorkspaceProps } from './gameWorkspaceProps';
 
 // Stable empties for a past turn, so memoized layers are not rebuilt every render.
 const NO_ISSUES: ValidationIssue[] = [];
 const NO_PROVINCES: string[] = [];
 const NO_POWERS: Power[] = [];
-
-export interface GameWorkspaceProps {
-  viewMode: 'sandbox' | 'multiplayer';
-  isCompact: boolean;
-  gameState: GameState;
-  provinces: Record<string, ProvinceInfo>;
-  activeGameSummary: MultiplayerGameSummary | null;
-  playerPower: Power;
-  /** The seat this player holds in a multiplayer match. */
-  lockedPower: Power | null;
-  /** From `useWorkspaceLayout`. */
-  leftSidebarCollapsed: boolean;
-  setLeftSidebarCollapsed: Dispatch<SetStateAction<boolean>>;
-  rightSidebarCollapsed: boolean;
-  setRightSidebarCollapsed: Dispatch<SetStateAction<boolean>>;
-  sheetSnap: SheetSnap;
-  setSheetSnap: Dispatch<SetStateAction<SheetSnap>>;
-  toolsDrawerOpen: boolean;
-  closeToolsDrawer: () => void;
-  handleDockedBarChange: (visible: boolean) => void;
-  /** The turn selector, and the past turn on the map (null for the live turn). */
-  turnHistory: TurnHistory;
-  historyTurn: TurnRecord | null;
-  viewedEntry: TurnHistoryEntry | null;
-  mapRef: RefObject<EuropeMapHandle | null>;
-  zoomPercent: number;
-  setZoomPercent: Dispatch<SetStateAction<number>>;
-  displayPrefs: DisplayPrefs;
-  onToggleUiSpacing?: () => void;
-  selectedUnitId: string | null;
-  setSelectedUnitId: Dispatch<SetStateAction<string | null>>;
-  hoveredUnitId: string | null;
-  setHoveredUnitId: Dispatch<SetStateAction<string | null>>;
-  highlightedProvinces: string[];
-  setHighlightedProvinces: Dispatch<SetStateAction<string[]>>;
-  simulationResult: SimulationResult | null;
-  /** From `useSandboxSession`. */
-  sandboxMode: boolean;
-  sandboxGameId: string | null;
-  showSimulationOverlay: boolean;
-  setShowSimulationOverlay: Dispatch<SetStateAction<boolean>>;
-  matchTimer: PhaseTimer | null;
-  handleToggleSandboxMode: () => void;
-  handleClearForeignPreMoves: () => void;
-  handleLoadScenario: (scenarioId: string) => void;
-  handleOpenSaveSandboxModal: () => void;
-  /** From `useMatchActions` and `useGameSync`. */
-  handleUpdateOrder: (order: Order) => void;
-  handleClearAllOrders: () => void;
-  handleFinalizeClick: (force?: boolean) => void;
-  handleUnfinalizeClick: () => void;
-  handleAdjudicateTurn: () => void;
-  postTimerAction: (
-    action: 'start' | 'vote' | 'extend' | 'ready',
-    body?: Record<string, unknown>,
-  ) => void;
-  handleTimerExpired: () => void;
-  /** From `useSpectate`: picks the power on screen (only locally while watching). */
-  handleSelectPower: (power: Power) => void;
-  /** Set while watching the match without a seat: nothing on the board can be ordered. */
-  spectator?: SpectatorControls;
-  /** The host's tools. */
-  isGameCreator: boolean;
-  directEditActive: boolean;
-  directEdit?: DirectEditMapHandlers;
-  turnClockSettings?: AdminTurnClockSettings;
-}
 
 /**
  * The game screen of a sandbox or a match: the tools sidebar (a drawer on a phone), the map
@@ -135,6 +52,10 @@ export function GameWorkspace({
   setLeftSidebarCollapsed,
   rightSidebarCollapsed,
   setRightSidebarCollapsed,
+  leftSidebarWidth = DEFAULT_SIDEBAR_WIDTH,
+  setLeftSidebarWidth,
+  rightSidebarWidth = DEFAULT_SIDEBAR_WIDTH,
+  setRightSidebarWidth,
   sheetSnap,
   setSheetSnap,
   toolsDrawerOpen,
@@ -143,9 +64,6 @@ export function GameWorkspace({
   turnHistory,
   historyTurn,
   viewedEntry,
-  mapRef,
-  zoomPercent,
-  setZoomPercent,
   displayPrefs,
   onToggleUiSpacing,
   selectedUnitId,
@@ -156,6 +74,7 @@ export function GameWorkspace({
   setHighlightedProvinces,
   simulationResult,
   sandboxMode,
+  togglingSandbox = false,
   sandboxGameId,
   showSimulationOverlay,
   setShowSimulationOverlay,
@@ -169,6 +88,7 @@ export function GameWorkspace({
   handleFinalizeClick,
   handleUnfinalizeClick,
   handleAdjudicateTurn,
+  orderPending,
   postTimerAction,
   handleTimerExpired,
   handleSelectPower,
@@ -180,6 +100,13 @@ export function GameWorkspace({
 }: GameWorkspaceProps) {
   const viewingHistory = historyTurn !== null;
   const ignore = () => {};
+  const workspaceRef = useRef<HTMLElement | null>(null);
+  const [resizingSidebars, setResizingSidebars] = useState(false);
+  const getWorkspaceWidth = () => workspaceRef.current?.clientWidth ?? 0;
+  const workspaceStyle = {
+    '--left-sidebar-width': `${leftSidebarWidth}px`,
+    '--right-sidebar-width': `${rightSidebarWidth}px`,
+  } as CSSProperties;
   const [showAllSandboxMoves, setShowAllSandboxMoves] = useState<boolean>(true);
   const [hoveredHistoryFocus, setHoveredHistoryFocus] =
     useState<HistoryHighlightFocus | null>(null);
@@ -267,22 +194,22 @@ export function GameWorkspace({
 
   return (
     <main
+      ref={workspaceRef}
       className={styles.warRoomWorkspace}
+      style={workspaceStyle}
       data-testid="game-workspace"
       data-left-collapsed={leftSidebarCollapsed ? 'true' : undefined}
       data-right-collapsed={rightSidebarCollapsed ? 'true' : undefined}
+      data-resizing={resizingSidebars ? 'true' : undefined}
     >
       {/* LEFT SIDEBAR: Tools, Legend, Zoom, Standing, Sandbox & Admin */}
       <ToolsSidebar
         collapsed={leftSidebarCollapsed}
         onToggleCollapse={() => setLeftSidebarCollapsed((prev) => !prev)}
+        cameraPosition={displayPrefs.cameraPosition}
         variant={isCompact ? 'drawer' : 'panel'}
         open={toolsDrawerOpen}
         onClose={closeToolsDrawer}
-        zoomPercent={zoomPercent}
-        onZoomIn={() => mapRef.current?.stepZoom(0.2)}
-        onZoomOut={() => mapRef.current?.stepZoom(-0.2)}
-        onResetCamera={() => mapRef.current?.resetCamera()}
         activePower={playerPower}
         onSelectPower={handleSelectPower}
         ownership={supplyCenterOwners(boardOwnership, provinces)}
@@ -299,6 +226,7 @@ export function GameWorkspace({
         showAllMoves={showAllSandboxMoves}
         onChangeShowAllMoves={setShowAllSandboxMoves}
         sandboxMode={sandboxMode}
+        togglingSandbox={togglingSandbox}
         viewingHistory={viewingHistory}
         onToggleSandboxMode={spectator ? undefined : handleToggleSandboxMode}
         onClearForeignPreMoves={handleClearForeignPreMoves}
@@ -318,13 +246,16 @@ export function GameWorkspace({
       />
 
       {/* CENTER: Europe Map */}
-      <EuropeMap
-        ref={mapRef}
-        onZoomChange={setZoomPercent}
+      <GameMap
         compact={isCompact}
         onDockedBarChange={handleDockedBarChange}
         pieceStyle={displayPrefs.pieceStyle}
         unitMark={displayPrefs.unitMark}
+        cameraPosition={displayPrefs.cameraPosition}
+        leftSidebarCollapsed={leftSidebarCollapsed}
+        rightSidebarCollapsed={rightSidebarCollapsed}
+        onToggleLeftSidebar={() => setLeftSidebarCollapsed((prev) => !prev)}
+        onToggleRightSidebar={() => setRightSidebarCollapsed((prev) => !prev)}
         provinces={provinces}
         units={historyTurn?.units ?? gameState.units}
         orders={historyTurn?.orders ?? suggestion?.orders ?? gameState.orders}
@@ -414,78 +345,108 @@ export function GameWorkspace({
       />
 
       {/* RIGHT SIDEBAR: Core Gameplay Orders & Unit Command */}
-      <MacroSidebar
-        collapsed={rightSidebarCollapsed}
-        onToggleCollapse={() => setRightSidebarCollapsed((prev) => !prev)}
-        variant={isCompact ? 'sheet' : 'panel'}
-        sheetSnap={sheetSnap}
-        onSheetSnapChange={setSheetSnap}
-        historyTurn={historyTurn}
-        historyPowers={turnHistory.powers}
-        historyActions={turnHistory.actions}
-        unitMark={displayPrefs.unitMark}
-        uiSpacing={displayPrefs.uiSpacing}
-        onToggleUiSpacing={onToggleUiSpacing}
-        selectedHistoryOrderId={pinnedHistoryFocus?.id ?? null}
-        onSelectHistoryPowers={turnHistory.setPowers}
-        onSelectHistoryActions={turnHistory.setActions}
-        onHoverHistoryOrder={setHoveredHistoryFocus}
-        onTogglePinHistoryOrder={(focus) =>
-          setPinnedHistoryFocus((prev) =>
-            prev?.id === focus.id ? null : focus,
-          )
-        }
-        historyLabel={
-          viewedEntry
-            ? turnLabel(viewedEntry)
-            : suggestion?.mode === 'opening'
-              ? null
-              : (suggestion?.label ?? null)
-        }
-        historyIsAdmin={viewedEntry?.phase === 'Admin'}
-        onReturnToLive={
-          viewedEntry ? turnHistory.goLive : suggestionStore.clear
-        }
-        provinces={provinces}
-        units={gameState.units}
-        orders={gameState.orders}
-        ownership={gameState.ownership}
-        activePower={playerPower}
-        finalizedPowers={gameState.finalized_powers}
-        surrenderedPowers={gameState.surrendered_powers}
-        sandboxMode={sandboxMode}
-        selectedUnitId={selectedUnitId}
-        hoveredUnitId={hoveredUnitId}
-        issues={gameState.issues}
-        simulationResult={simulationResult}
-        showSimulationOverlay={showSimulationOverlay}
-        phase={gameState.phase}
-        season={gameState.season}
-        year={gameState.year}
-        builds={gameState.builds}
-        retreats={gameState.retreats}
-        unitOptions={gameState.unit_options}
-        isMultiplayer={viewMode === 'multiplayer'}
-        isGameCreator={isGameCreator}
-        gameOver={gameOver}
-        directEditActive={directEditActive}
-        directEdit={directEdit}
-        turnClockSettings={turnClockSettings}
-        participants={activeGameSummary?.participants}
-        lobbyStatus={activeGameSummary?.status}
-        onSelectUnit={selectFromSidebar}
-        onSelectPower={handleSelectPower}
-        spectator={spectator}
-        onOpenPress={isCompact && pressProps ? openPressSheet : undefined}
-        pressToggleRef={pressToggleRef}
-        onHoverUnit={setHoveredUnitId}
-        onHighlightProvinces={setHighlightedProvinces}
-        onUpdateOrder={handleUpdateOrder}
-        onClearAllOrders={handleClearAllOrders}
-        onFinalizeClick={() => handleFinalizeClick(false)}
-        onUnfinalizeClick={handleUnfinalizeClick}
-        onAdjudicateTurn={handleAdjudicateTurn}
-      />
+      <OrderButtonsContext.Provider value={displayPrefs.orderButtons}>
+        <MacroSidebar
+          collapsed={rightSidebarCollapsed}
+          onToggleCollapse={() => setRightSidebarCollapsed((prev) => !prev)}
+          cameraPosition={displayPrefs.cameraPosition}
+          variant={isCompact ? 'sheet' : 'panel'}
+          sheetSnap={sheetSnap}
+          onSheetSnapChange={setSheetSnap}
+          historyTurn={historyTurn}
+          historyPowers={turnHistory.powers}
+          historyActions={turnHistory.actions}
+          unitMark={displayPrefs.unitMark}
+          uiSpacing={displayPrefs.uiSpacing}
+          onToggleUiSpacing={onToggleUiSpacing}
+          selectedHistoryOrderId={pinnedHistoryFocus?.id ?? null}
+          onSelectHistoryPowers={turnHistory.setPowers}
+          onSelectHistoryActions={turnHistory.setActions}
+          onHoverHistoryOrder={setHoveredHistoryFocus}
+          onTogglePinHistoryOrder={(focus) =>
+            setPinnedHistoryFocus((prev) =>
+              prev?.id === focus.id ? null : focus,
+            )
+          }
+          historyLabel={
+            viewedEntry
+              ? turnLabel(viewedEntry)
+              : suggestion?.mode === 'opening'
+                ? null
+                : (suggestion?.label ?? null)
+          }
+          historyIsAdmin={viewedEntry?.phase === 'Admin'}
+          onReturnToLive={
+            viewedEntry ? turnHistory.goLive : suggestionStore.clear
+          }
+          provinces={provinces}
+          units={gameState.units}
+          orders={gameState.orders}
+          ownership={gameState.ownership}
+          activePower={playerPower}
+          finalizedPowers={gameState.finalized_powers}
+          surrenderedPowers={gameState.surrendered_powers}
+          sandboxMode={sandboxMode}
+          selectedUnitId={selectedUnitId}
+          hoveredUnitId={hoveredUnitId}
+          issues={gameState.issues}
+          simulationResult={simulationResult}
+          showSimulationOverlay={showSimulationOverlay}
+          phase={gameState.phase}
+          season={gameState.season}
+          year={gameState.year}
+          builds={gameState.builds}
+          retreats={gameState.retreats}
+          unitOptions={gameState.unit_options}
+          isMultiplayer={viewMode === 'multiplayer'}
+          isGameCreator={isGameCreator}
+          gameOver={gameOver}
+          directEditActive={directEditActive}
+          directEdit={directEdit}
+          turnClockSettings={turnClockSettings}
+          participants={activeGameSummary?.participants}
+          lobbyStatus={activeGameSummary?.status}
+          onSelectUnit={selectFromSidebar}
+          onSelectPower={handleSelectPower}
+          spectator={spectator}
+          onOpenPress={isCompact && pressProps ? openPressSheet : undefined}
+          pressToggleRef={pressToggleRef}
+          onHoverUnit={setHoveredUnitId}
+          onHighlightProvinces={setHighlightedProvinces}
+          onUpdateOrder={handleUpdateOrder}
+          onClearAllOrders={handleClearAllOrders}
+          onFinalizeClick={() => handleFinalizeClick(false)}
+          onUnfinalizeClick={handleUnfinalizeClick}
+          onAdjudicateTurn={handleAdjudicateTurn}
+          orderPending={orderPending}
+        />
+      </OrderButtonsContext.Provider>
+
+      {!isCompact && !leftSidebarCollapsed && setLeftSidebarWidth && (
+        <SidebarResizeHandle
+          side="left"
+          width={leftSidebarWidth}
+          otherOccupiedWidth={
+            rightSidebarCollapsed ? SIDEBAR_RAIL_WIDTH : rightSidebarWidth
+          }
+          getWorkspaceWidth={getWorkspaceWidth}
+          onWidthChange={setLeftSidebarWidth}
+          onResizeStateChange={setResizingSidebars}
+        />
+      )}
+
+      {!isCompact && !rightSidebarCollapsed && setRightSidebarWidth && (
+        <SidebarResizeHandle
+          side="right"
+          width={rightSidebarWidth}
+          otherOccupiedWidth={
+            leftSidebarCollapsed ? SIDEBAR_RAIL_WIDTH : leftSidebarWidth
+          }
+          getWorkspaceWidth={getWorkspaceWidth}
+          onWidthChange={setRightSidebarWidth}
+          onResizeStateChange={setResizingSidebars}
+        />
+      )}
 
       {isCompact && pressProps && (
         <MobilePressSheet

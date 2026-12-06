@@ -3,12 +3,11 @@
 from collections import defaultdict
 from typing import Any
 
-from domain.board import Power, Unit
+from domain.board import PowerId, Unit
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
 from engine.topology.graph import split_province_code
-from engine.topology.provinces import PROVINCES
-from engine.validator.issues import IssueCollector, province_name
+from engine.validator.issues import IssueCollector
 
 
 def validate_retreats(
@@ -19,9 +18,10 @@ def validate_retreats(
     collector: IssueCollector,
 ) -> None:
     add_issue = collector.add
-    p_name = province_name
+    p_name = collector.province_name
+    provinces = collector.topology.provinces
 
-    retreats_by_power_and_dest: dict[Power, dict[str, list[Unit]]] = defaultdict(
+    retreats_by_power_and_dest: dict[PowerId, dict[str, list[Unit]]] = defaultdict(
         lambda: defaultdict(list)
     )
     for unit in units:
@@ -43,7 +43,7 @@ def validate_retreats(
             )
 
         if order.order_type == OrderType.RETREAT:
-            if not order.target or order.target not in PROVINCES:
+            if not order.target or order.target not in provinces:
                 add_issue(
                     IssueSeverity.ERROR,
                     IssueCode.ILLEGAL_MOVE,
@@ -58,7 +58,7 @@ def validate_retreats(
             if retreats:
                 u_loc = f"{unit.province}/{unit.coast}" if unit.coast else unit.province
                 u_key = f"{unit.unit_type.value} {u_loc}"
-                p_ret = retreats.get(unit.power.value, {})
+                p_ret = retreats.get(unit.power, {})
                 valid_locs = p_ret.get(
                     u_key, p_ret.get(f"{unit.unit_type.value} {unit.province}", [])
                 )

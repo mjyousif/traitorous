@@ -58,7 +58,7 @@ def vote(client, gid: str, power: str, choice: str):
 
 def run_vote(client, gid: str, choice: str = "15") -> None:
     for power in GAMES[gid].timer.players:
-        assert vote(client, gid, power.value, choice).status_code == 200
+        assert vote(client, gid, power, choice).status_code == 200
 
 
 def extend(client, gid: str, power: str, active: bool = True):

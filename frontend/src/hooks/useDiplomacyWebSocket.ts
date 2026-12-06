@@ -6,6 +6,7 @@ import type {
   WebSocketLobbyUpdate,
   WebSocketMessage,
 } from '../types/diplomacy';
+import type { ViewMode } from '../utils/viewMode';
 
 export function getWebSocketUrl(path: string): string {
   const protocol =
@@ -18,11 +19,15 @@ export function getWebSocketUrl(path: string): string {
 }
 
 export function resolveWebSocketPath(
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer',
+  viewMode: ViewMode,
   activeGameId: string | null,
   power?: string | null,
 ): string | null {
-  if (viewMode === 'lobby') {
+  if (
+    viewMode === 'lobby' ||
+    viewMode === 'profile' ||
+    viewMode === 'settings'
+  ) {
     return '/ws/lobby';
   }
   if (viewMode === 'sandbox') {
@@ -120,7 +125,7 @@ async function getSocketToken(): Promise<string | null> {
 
 interface UseDiplomacyWebSocketProps {
   activeGameId: string | null;
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   power?: string | null;
   passcode?: string | null;
   /** Changes when the player signs in or out, so the socket reconnects as them. */

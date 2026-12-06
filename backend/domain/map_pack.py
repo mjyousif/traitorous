@@ -1,0 +1,253 @@
+"""Pydantic v2 schemas for the 4-layer Map Pack resource model."""
+
+import re
+from typing import Literal
+
+from domain.board import PowerId, ProvinceType, UnitType
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic.alias_generators import to_camel
+
+_PROVINCE_ID_PATTERN = re.compile(r"^[A-Z0-9]{3}$")
+
+
+class _CamelModel(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+class MapViewBox(_CamelModel):
+    x: float = 0
+    y: float = 0
+    width: float
+    height: float
+
+
+class ArtLayerRef(_CamelModel):
+    kind: Literal["svg", "image"]
+    asset: str
+    offset_x: float = 0.0
+    offset_y: float = 0.0
+    scale: float = 1.0
+    opacity: float = 1.0
+    blend_mode: str | None = None
+
+
+class MapArtLayers(_CamelModel):
+    defs: ArtLayerRef | None = None
+    background: ArtLayerRef | None = None
+    foreground: ArtLayerRef | None = None
+
+
+class MapLayerRefs(_CamelModel):
+    nodes: str
+    geometry: str
+    style: str
+    openings: str | None = None
+    art: MapArtLayers = Field(default_factory=MapArtLayers)
+
+
+class MapManifest(_CamelModel):
+    schema_version: int = 1
+    id: str
+    version: str = "1.0.0"
+    name: str
+    view_box: MapViewBox
+    victory_centers: int = 18
+    start_season: str = "Spring"
+    start_year: int = 1901
+    layers: MapLayerRefs
+
+
+class PowerIdentity(_CamelModel):
+    id: PowerId
+    name: str
+    short_name: str
+    adjective: str
+
+
+class ProvinceNodeDef(_CamelModel):
+    id: str
+    name: str
+    type: ProvinceType
+    is_supply_center: bool = False
+    home_power: PowerId | None = None
+    coasts: list[str] = Field(default_factory=list)
+    army_adj: list[str] = Field(default_factory=list)
+    fleet_adj: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class StartingUnitDef(_CamelModel):
+    id: str
+    power: PowerId
+    unit_type: UnitType
+    province: str
+    coast: str | None = None
+
+
+class NodeLayer(_CamelModel):
+    powers: list[PowerIdentity]
+    provinces: dict[str, ProvinceNodeDef]
+    starting_units: list[StartingUnitDef]
+
+    @model_validator(mode="after")
+    def _validate_consistency(self) -> "NodeLayer":
+        if len(self.powers) < 2:
+            raise ValueError("NodeLayer must declare at least 2 powers.")
+        power_ids: set[str] = set()
+        for power in self.powers:
+            if power.id in power_ids:
+                raise ValueError(f"Duplicate power id '{power.id}' in NodeLayer.")
+            power_ids.add(power.id)
+
+        for key, prov in self.provinces.items():
+            if not _PROVINCE_ID_PATTERN.match(prov.id) or key != prov.id:
+                raise ValueError(
+                    f"Province '{key}' / '{prov.id}' must be a matching 3-char uppercase code."
+                )
+            if prov.home_power is not None and prov.home_power not in power_ids:
+                raise ValueError(
+                    f"Province '{prov.id}' homePower '{prov.home_power}' is not a declared power."
+                )
+
+        for unit in self.starting_units:
+            if unit.power not in power_ids:
+                raise ValueError(
+                    f"Starting unit '{unit.id}' power '{unit.power}' is not a declared power."
+                )
+            if unit.province not in self.provinces:
+                raise ValueError(
+                    f"Starting unit '{unit.id}' references unknown province '{unit.province}'."
+                )
+        return self
+
+
+class ProvinceBorderGeometry(_CamelModel):
+    path: str
+    hit_path: str | None = None
+    coast_paths: dict[str, str] | None = None
+
+
+class ImpassableShapeDef(_CamelModel):
+    id: str
+    kind: Literal["path", "polygon"]
+    geometry: str
+    transform: str | None = None
+
+
+class GeometryLayer(_CamelModel):
+    provinces: dict[str, ProvinceBorderGeometry]
+    impassable_shapes: list[ImpassableShapeDef] = Field(default_factory=list)
+
+
+class MapThemeDef(_CamelModel):
+    parchment: str = "#efd3b0"
+    neutral_fill: str = "#f4d7b5"
+    neutral_hover_fill: str = "#fffbeb"
+    sea_fill: str = "#9ec5d6"
+    void_fill: str | None = None
+    default_fill_opacity: float = 0.48
+    default_hover_opacity: float = 0.68
+    default_shift_opacity: float = 0.54
+    render_native_borders: bool | None = None
+    border_color: str = "#2f2a24"
+    border_width: float = 1.2
+    sea_border_color: str = "#4b6c80"
+    sea_border_width: float = 1.0
+    sea_border_dasharray: str = "5 4"
+    impassable_stripe_color: str = "#000000"
+    impassable_stripe_opacity: float = 0.14
+
+
+class NameTypographyDef(_CamelModel):
+    font_style: Literal["normal", "italic"]
+    font_weight: int
+    uppercase: bool
+    halo: bool
+    # One size and letter spacing for every abbreviation of this type, so short
+    # codes read alike even where the full names are set at different sizes.
+    abbreviation_size: float | None = None
+    abbreviation_spacing: float | None = None
+
+
+class PowerStyleDef(_CamelModel):
+    color: str
+    fill_color: str
+    border_color: str
+    light_bg: str
+    flag: ArtLayerRef | None = None
+    ui_color: str | None = None
+    fill_opacity: float | None = None
+    hover_opacity: float | None = None
+    shift_opacity: float | None = None
+
+
+class MapNameWrapDef(_CamelModel):
+    after: int
+    leading: float
+    size2: float | None = None
+    spacing2: float | None = None
+
+
+class MapNamePlacementDef(_CamelModel):
+    x: float
+    y: float
+    angle: float
+    size: float
+    spacing: float | None = None
+    wrap: MapNameWrapDef | None = None
+    # Map-unit shift [dx, dy] applied only to the abbreviation, for a code that
+    # sits better somewhere slightly different from the full name.
+    abbreviation_offset: tuple[float, float] | None = None
+    # Angle used in place of `angle` only for the abbreviation.
+    abbreviation_angle: float | None = None
+
+
+class ProvinceStyleDef(_CamelModel):
+    unit: tuple[float, float]
+    star: tuple[float, float] | None = None
+    dislodged: tuple[float, float] | None = None
+    coasts: dict[str, tuple[float, float]] | None = None
+    name: MapNamePlacementDef | None = None
+    short_name: str | None = None
+
+
+class CoastTagDef(_CamelModel):
+    id: str
+    text: str
+    svg: str
+
+
+class StyleLayer(_CamelModel):
+    theme: MapThemeDef
+    typography: dict[ProvinceType, NameTypographyDef]
+    powers: dict[PowerId, PowerStyleDef]
+    provinces: dict[str, ProvinceStyleDef]
+    coast_tags: list[CoastTagDef] = Field(default_factory=list)
+
+
+class OpeningSourceDef(_CamelModel):
+    title: str
+    author: str
+    url: str
+
+
+class OpeningRelationDef(_CamelModel):
+    kind: Literal["against", "with"]
+    power: PowerId
+
+
+class OpeningDef(_CamelModel):
+    id: str
+    power: PowerId
+    name: str
+    orders: list[str]
+    approach: Literal["standard", "defensive", "flexible", "aggressive", "gambit"]
+    relations: list[OpeningRelationDef] = Field(default_factory=list)
+    popularity: float | None = None
+    strengths: list[str] = Field(default_factory=list)
+    weaknesses: list[str] = Field(default_factory=list)
+    follow_up: str | None = None
+    sources: list[OpeningSourceDef] = Field(default_factory=list)
+
+
+class OpeningsLayer(_CamelModel):
+    openings: list[OpeningDef] = Field(default_factory=list)

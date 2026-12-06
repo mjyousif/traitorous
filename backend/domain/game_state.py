@@ -5,7 +5,8 @@ import time
 from enum import Enum
 from typing import Any
 
-from domain.board import Power, Unit, UnitType
+from domain.board import PowerId, Unit, UnitType
+from domain.ids import DEFAULT_MAP_ID
 from domain.issues import ValidationIssue
 from domain.orders import Order, SimulationResult
 from pydantic import BaseModel, Field, computed_field, model_validator
@@ -57,14 +58,14 @@ class PhaseTimer(BaseModel):
     stage: TimerStage
     deadline: float | None = None  # Unix time the vote or phase ends; None while paused
     minutes: int | None = None  # Length the running phase was given
-    players: list[Power] = Field(default_factory=list)  # Who votes, readies up and extends
-    votes: dict[Power, TimerChoice] = Field(default_factory=dict)
+    players: list[PowerId] = Field(default_factory=list)  # Who votes, readies up and extends
+    votes: dict[PowerId, TimerChoice] = Field(default_factory=dict)
     # The lengths this vote offers, copied from the match's settings when it opened.
     vote_minutes: list[int] = Field(default_factory=lambda: list(DEFAULT_VOTE_MINUTES))
     # Paused by the host: players cannot ready up out of it, only the host resumes.
     host_paused: bool = False
-    extend_requests: list[Power] = Field(default_factory=list)
-    ready_powers: list[Power] = Field(default_factory=list)
+    extend_requests: list[PowerId] = Field(default_factory=list)
+    ready_powers: list[PowerId] = Field(default_factory=list)
 
     @computed_field
     @property
@@ -135,13 +136,14 @@ class GameState(BaseModel):
     season: str  # "Spring", "Fall", or "Winter"
     year: int
     phase: str  # "Movement", "Retreats", "Adjustments", or "Admin" (in history snapshots)
+    map_id: str = DEFAULT_MAP_ID
     scenario_id: str = "standard_1901"
-    active_power: Power = Power.FRANCE
+    active_power: PowerId = "FRANCE"
     units: list[Unit]
     orders: dict[str, Order]  # key: unit_id or order_id
-    ownership: dict[str, Power]  # key: province_id -> Power
-    finalized_powers: list[Power] = Field(default_factory=list)
-    surrendered_powers: list[Power] = Field(default_factory=list)
+    ownership: dict[str, PowerId]  # key: province_id -> PowerId
+    finalized_powers: list[PowerId] = Field(default_factory=list)
+    surrendered_powers: list[PowerId] = Field(default_factory=list)
     issues: list[ValidationIssue] = Field(default_factory=list)
     # The phase being played, resolved from the orders as they stand (for a viewer: their own
     # orders, every other power holding). A guess at the result, never a resolved phase.
@@ -151,7 +153,7 @@ class GameState(BaseModel):
     turn_history: list[str] = Field(default_factory=list)
     builds: dict[str, Any] | None = None
     retreats: dict[str, Any] | None = None
-    winner: Power | None = None  # Set once the game has been won; no further turns resolve
+    winner: PowerId | None = None  # Set once the game has been won; no further turns resolve
     timer: PhaseTimer | None = None  # None until the host starts the clock
     timer_settings: TimerSettings = Field(default_factory=TimerSettings)
     admin_log: list[AdminActionLogEntry] = Field(default_factory=list)
@@ -192,7 +194,7 @@ class TurnRecord(TurnHistoryEntry):
 
     units: list[Unit]
     orders: dict[str, Order]
-    ownership: dict[str, Power]
+    ownership: dict[str, PowerId]
     builds: dict[str, Any] | None = None
     retreats: dict[str, Any] | None = None
     resolution: SimulationResult
@@ -201,15 +203,18 @@ class TurnRecord(TurnHistoryEntry):
 class GameParticipant(BaseModel):
     user_id: str
     display_name: str = "Envoy"
-    power: Power
+    power: PowerId
     joined_at: str
     surrendered: bool = False
     surrendered_at: str | None = None
     game_over_seen_at: str | None = None
+    # Set when the player leaves a finished game: it leaves their "My games" but the seat stays,
+    # so the game keeps counting in their history and career stats.
+    hidden_at: str | None = None
 
 
 class PreviewUnit(BaseModel):
-    power: Power
+    power: PowerId
     unit_type: UnitType
     province: str
     coast: str | None = None
@@ -223,15 +228,16 @@ class BoardPreview(BaseModel):
     nothing a player in the game cannot see.
     """
 
-    ownership: dict[str, Power] = Field(default_factory=dict)
+    ownership: dict[str, PowerId] = Field(default_factory=dict)
     units: list[PreviewUnit] = Field(default_factory=list)
 
 
 class MultiplayerGameSummary(BaseModel):
     game_id: str
     name: str
+    map_id: str = DEFAULT_MAP_ID
     status: str = "waiting"  # "waiting" | "active" | "completed"
-    winner: Power | None = None
+    winner: PowerId | None = None
     completed_at: str | None = None
     season: str = "Spring"
     year: int = 1901
@@ -242,8 +248,8 @@ class MultiplayerGameSummary(BaseModel):
     # When a phase last resolved. None until the first one does; the lobby then uses created_at.
     last_moved_at: str | None = None
     participants: dict[str, GameParticipant] = Field(default_factory=dict)
-    finalized_powers: list[Power] = Field(default_factory=list)
-    surrendered_powers: list[Power] = Field(default_factory=list)
+    finalized_powers: list[PowerId] = Field(default_factory=list)
+    surrendered_powers: list[PowerId] = Field(default_factory=list)
     is_sandbox: bool = False
     is_draft: bool = False
     is_private: bool = False

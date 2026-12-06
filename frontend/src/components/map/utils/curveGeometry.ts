@@ -1,4 +1,4 @@
-import type { Point } from '../../../data/europeMapGeometry';
+import type { Point } from '../../../types/mapPack';
 
 /** Override target point for very short hops where the standard unit center leaves the arrow hidden. */
 export function resolveMoveTargetPoint(
@@ -12,12 +12,19 @@ export function resolveMoveTargetPoint(
   return defaultPoint;
 }
 
-export function computeQuadraticCurve(
+interface CurvePoints {
+  start: Point;
+  control: Point;
+  end: Point;
+  mid: Point;
+}
+
+function quadraticCurvePoints(
   p1: Point,
   p2: Point,
-  curvature = 0.14,
-  insetScale = 1,
-): { path: string; mid: Point } {
+  curvature: number,
+  insetScale: number,
+): CurvePoints {
   const dx = p2.x - p1.x;
   const dy = p2.y - p1.y;
   const dist = Math.hypot(dx, dy) || 1;
@@ -40,9 +47,93 @@ export function computeQuadraticCurve(
   const qy = 0.25 * sy + 0.5 * cy + 0.25 * ey;
 
   return {
-    path: `M ${sx.toFixed(1)},${sy.toFixed(1)} Q ${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(
-      1,
-    )},${ey.toFixed(1)}`,
+    start: { x: sx, y: sy },
+    control: { x: cx, y: cy },
+    end: { x: ex, y: ey },
     mid: { x: qx, y: qy },
+  };
+}
+
+const fmt = (p: Point) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+
+function curvePath(start: Point, control: Point, end: Point): string {
+  return `M ${fmt(start)} Q ${fmt(control)} ${fmt(end)}`;
+}
+
+export function computeQuadraticCurve(
+  p1: Point,
+  p2: Point,
+  curvature = 0.14,
+  insetScale = 1,
+): { path: string; mid: Point } {
+  const { start, control, end, mid } = quadraticCurvePoints(
+    p1,
+    p2,
+    curvature,
+    insetScale,
+  );
+  return { path: curvePath(start, control, end), mid };
+}
+
+/** Arrowhead proportions, in multiples of the shaft's stroke width. */
+const HEAD_LENGTH = 5;
+const HEAD_HALF_WIDTH = 2.1;
+/** How far the notch in the head's back cuts in toward the tip. */
+const HEAD_NOTCH = 1.2;
+/** How far the tip reaches past the end of the plain curve. */
+const TIP_AHEAD = 1.1;
+/** How far back from the tip the shaft stops, so its round cap and halo stay inside the head. */
+const SHAFT_STOP = 2.2;
+
+/**
+ * A curved order arrow: the shaft and an arrowhead polygon sized to the shaft's stroke width.
+ * The shaft stops inside the head (where the head is still wider than the shaft and its halo),
+ * so no line sticks out past the head, and the head can be filled with the shaft's own colour.
+ * `mid` is the same as {@link computeQuadraticCurve}'s, so badges line up with move midpoints.
+ */
+export function computeArrow(
+  p1: Point,
+  p2: Point,
+  strokeWidth: number,
+  curvature = 0.14,
+  insetScale = 1,
+): { path: string; head: string; mid: Point } {
+  const { start, control, end, mid } = quadraticCurvePoints(
+    p1,
+    p2,
+    curvature,
+    insetScale,
+  );
+  let ux = end.x - control.x;
+  let uy = end.y - control.y;
+  let len = Math.hypot(ux, uy);
+  if (len < 1e-6) {
+    ux = end.x - start.x;
+    uy = end.y - start.y;
+    len = Math.hypot(ux, uy) || 1;
+  }
+  ux /= len;
+  uy /= len;
+  // Perpendicular to the direction of travel.
+  const nx = -uy;
+  const ny = ux;
+  const sw = strokeWidth;
+  const along = (from: Point, d: number): Point => ({
+    x: from.x + ux * d,
+    y: from.y + uy * d,
+  });
+
+  const tip = along(end, TIP_AHEAD * sw);
+  const shaftEnd = along(tip, -SHAFT_STOP * sw);
+  const back = along(tip, -HEAD_LENGTH * sw);
+  const notch = along(tip, -(HEAD_LENGTH - HEAD_NOTCH) * sw);
+  const halfWidth = HEAD_HALF_WIDTH * sw;
+  const left = { x: back.x + nx * halfWidth, y: back.y + ny * halfWidth };
+  const right = { x: back.x - nx * halfWidth, y: back.y - ny * halfWidth };
+
+  return {
+    path: curvePath(start, control, shaftEnd),
+    head: [tip, left, notch, right].map(fmt).join(' '),
+    mid,
   };
 }

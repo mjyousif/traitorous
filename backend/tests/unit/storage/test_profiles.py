@@ -3,7 +3,6 @@
 import asyncio
 from unittest.mock import AsyncMock, patch
 
-from domain.board import Power
 from domain.game_state import AdminActionLogEntry, GameParticipant, MultiplayerGameSummary
 from storage import profiles
 from storage.profiles import (
@@ -60,7 +59,7 @@ def test_resolve_participant_name():
         part = GameParticipant(
             user_id=uid,
             display_name="OldName",
-            power=Power.ITALY,
+            power="ITALY",
             joined_at="2026-01-01T00:00:00Z",
         )
         assert resolve_participant_name(part) == "Cavour"
@@ -92,7 +91,7 @@ def test_resolve_host_name_for_uuid_non_uuid_and_legacy():
                 "GERMANY": GameParticipant(
                     user_id="bot_bismarck",
                     display_name="Otto von B.",
-                    power=Power.GERMANY,
+                    power="GERMANY",
                     joined_at="2026-01-01T00:00:00Z",
                 )
             },

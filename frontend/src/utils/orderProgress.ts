@@ -1,3 +1,4 @@
+import { getAllPowers } from '../map/mapPackStore';
 import type {
   GameParticipant,
   Order,
@@ -148,15 +149,10 @@ export function computeOrderProgress({
   const myBlockingIssues = myIssues.filter((i) => i.severity !== 'info');
 
   // Supply center count per power
-  const scCountByPower: Record<Power, number> = {
-    AUSTRIA: 0,
-    ENGLAND: 0,
-    FRANCE: 0,
-    GERMANY: 0,
-    ITALY: 0,
-    RUSSIA: 0,
-    TURKEY: 0,
-  };
+  const scCountByPower: Record<Power, number> = {};
+  for (const pwr of getAllPowers()) {
+    scCountByPower[pwr] = 0;
+  }
   for (const [prov, pwr] of Object.entries(ownership)) {
     if (provinces[prov] && !provinces[prov].is_supply_center) continue;
     if (scCountByPower[pwr] !== undefined) scCountByPower[pwr]++;
@@ -166,7 +162,7 @@ export function computeOrderProgress({
   const buildCount =
     myBuildInfo !== undefined
       ? myBuildInfo.count
-      : scCountByPower[activePower] - myActiveFieldUnits.length;
+      : (scCountByPower[activePower] ?? 0) - myActiveFieldUnits.length;
   const buildHomes =
     myBuildInfo !== undefined
       ? myBuildInfo.homes

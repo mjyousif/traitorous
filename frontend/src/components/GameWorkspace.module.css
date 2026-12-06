@@ -5,8 +5,15 @@
     overflow: hidden;
     position: relative;
     /* The sidebars float over the map (#272), so the map's overlays keep clear of them by these. */
-    --map-inset-left: var(--sidebar-width);
-    --map-inset-right: var(--sidebar-width);
+    --left-sidebar-width: var(--sidebar-width);
+    --right-sidebar-width: var(--sidebar-width);
+    --map-inset-left: var(--left-sidebar-width);
+    --map-inset-right: var(--right-sidebar-width);
+  }
+
+  .war-room-workspace[data-resizing="true"] {
+    user-select: none;
+    cursor: col-resize;
   }
 
   .war-room-workspace[data-left-collapsed="true"] {

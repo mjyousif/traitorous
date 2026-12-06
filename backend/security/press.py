@@ -18,27 +18,29 @@ never the game-wide count, whose gaps would show how much private press the othe
 Press visibility, anonymity, and numbering never change when the game ends.
 """
 
-from domain.board import Power
+from domain.board import PowerId
 from domain.press import PressMessage, PressMessageView
 
 
-def can_read(message: PressMessage, viewer: Power) -> bool:
-    return viewer in message.readers()
+def can_read(message: PressMessage, viewer: PowerId) -> bool:
+    if not message.recipients:
+        return True
+    return viewer == message.sender or viewer in message.recipients
 
 
-def number_for(message: PressMessage, viewer: Power) -> int:
+def number_for(message: PressMessage, viewer: PowerId) -> int:
     """The `seq` `viewer` is sent for `message`: its place in their own feed."""
     return message.numbers.get(viewer, 0)
 
 
-def _thread_of(message: PressMessage) -> list[Power]:
+def _thread_of(message: PressMessage) -> list[PowerId]:
     """Every power in a message's thread, the sender included; empty for public press."""
     if not message.recipients:
         return []
-    return sorted({message.sender, *message.recipients}, key=lambda p: p.value)
+    return sorted({message.sender, *message.recipients})
 
 
-def view_of(message: PressMessage, viewer: Power) -> PressMessageView:
+def view_of(message: PressMessage, viewer: PowerId) -> PressMessageView:
     """The copy of `message` that `viewer` may be sent. Call `can_read` first."""
     author_shown = not message.anonymous or viewer == message.sender
     if not author_shown and len(message.recipients) >= 2:
@@ -60,7 +62,9 @@ def view_of(message: PressMessage, viewer: Power) -> PressMessageView:
     )
 
 
-def feed_for(messages: list[PressMessage], viewer: Power, after: int = 0) -> list[PressMessageView]:
+def feed_for(
+    messages: list[PressMessage], viewer: PowerId, after: int = 0
+) -> list[PressMessageView]:
     """Every message `viewer` may read numbered after `after` in their own feed, oldest first."""
     return [
         view_of(message, viewer)

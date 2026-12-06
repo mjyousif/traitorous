@@ -7,6 +7,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import type React from 'react';
+import { useMapPack } from '../../map/mapPackStore';
 import type { TurnHistoryEntry } from '../../types/diplomacy';
 import { turnLabel } from '../../utils/turnFormat';
 import { Button } from '../ui/Button';
@@ -14,6 +15,7 @@ import {
   IconSelectDropdown,
   type IconSelectOption,
 } from '../ui/IconSelectDropdown';
+import { Spinner } from '../ui/Spinner';
 import styles from './TurnControlTab.module.css';
 
 const SEASON_OPTIONS: IconSelectOption[] = [
@@ -54,6 +56,7 @@ export interface TurnControlTabProps {
   selectedSnapshotIndex?: number | null;
   onSelectSnapshotIndex?: (index: number) => void;
   loading: boolean;
+  loadingAction?: 'rollback' | 'set-turn' | null;
   handleRollback: (event: React.MouseEvent) => void | Promise<void>;
   selectedSeason: string;
   setSelectedSeason: (val: string) => void;
@@ -71,6 +74,7 @@ export const TurnControlTab: React.FC<TurnControlTabProps> = ({
   selectedSnapshotIndex = null,
   onSelectSnapshotIndex,
   loading,
+  loadingAction = null,
   handleRollback,
   selectedSeason,
   setSelectedSeason,
@@ -81,6 +85,9 @@ export const TurnControlTab: React.FC<TurnControlTabProps> = ({
   handleSetTurn,
   useNativeSelect = false,
 }) => {
+  const { manifest } = useMapPack();
+  const minYear = manifest.startYear;
+  const maxYear = Math.max(minYear + 50, 1950);
   const snapshotOptions: IconSelectOption[] = [...historyEntries]
     .reverse()
     .map((entry) => ({
@@ -137,8 +144,14 @@ export const TurnControlTab: React.FC<TurnControlTabProps> = ({
             }
             onClick={handleRollback}
           >
-            <RotateCcw size={15} />
-            <span>Revert</span>
+            {loadingAction === 'rollback' ? (
+              <Spinner size={15} />
+            ) : (
+              <RotateCcw size={15} />
+            )}
+            <span>
+              {loadingAction === 'rollback' ? 'Reverting…' : 'Revert'}
+            </span>
           </Button>
         </div>
       </div>
@@ -179,11 +192,11 @@ export const TurnControlTab: React.FC<TurnControlTabProps> = ({
                 type="number"
                 data-testid="input-admin-year"
                 className={styles.adminYearInput}
-                min={1901}
-                max={1950}
+                min={minYear}
+                max={maxYear}
                 value={selectedYear}
                 onChange={(e) =>
-                  setSelectedYear(parseInt(e.target.value, 10) || 1901)
+                  setSelectedYear(parseInt(e.target.value, 10) || minYear)
                 }
               />
               <div className={styles.adminYearStepperBtns}>
@@ -192,9 +205,11 @@ export const TurnControlTab: React.FC<TurnControlTabProps> = ({
                   data-testid="btn-admin-year-up"
                   className={styles.adminYearStepBtn}
                   aria-label="Increase year"
-                  disabled={selectedYear >= 1950}
+                  disabled={selectedYear >= maxYear}
                   onClick={() =>
-                    setSelectedYear(Math.min(1950, (selectedYear || 1901) + 1))
+                    setSelectedYear(
+                      Math.min(maxYear, (selectedYear || minYear) + 1),
+                    )
                   }
                 >
                   <ChevronUp size={11} />
@@ -204,9 +219,11 @@ export const TurnControlTab: React.FC<TurnControlTabProps> = ({
                   data-testid="btn-admin-year-down"
                   className={styles.adminYearStepBtn}
                   aria-label="Decrease year"
-                  disabled={selectedYear <= 1901}
+                  disabled={selectedYear <= minYear}
                   onClick={() =>
-                    setSelectedYear(Math.max(1901, (selectedYear || 1901) - 1))
+                    setSelectedYear(
+                      Math.max(minYear, (selectedYear || minYear) - 1),
+                    )
                   }
                 >
                   <ChevronDown size={11} />
@@ -240,8 +257,12 @@ export const TurnControlTab: React.FC<TurnControlTabProps> = ({
             disabled={loading}
             onClick={handleSetTurn}
           >
-            <Check size={14} />
-            <span>Apply</span>
+            {loadingAction === 'set-turn' ? (
+              <Spinner size={14} />
+            ) : (
+              <Check size={14} />
+            )}
+            <span>{loadingAction === 'set-turn' ? 'Applying…' : 'Apply'}</span>
           </Button>
         </div>
       </div>

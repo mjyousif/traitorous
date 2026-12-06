@@ -1,0 +1,183 @@
+// @vitest-environment jsdom
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_DISPLAY_PREFS } from '../../utils/displayPrefs';
+import {
+  DisplaySettingsModal,
+  type DisplaySettingsModalProps,
+} from './DisplaySettingsModal';
+
+function renderModal(overrides: Partial<DisplaySettingsModalProps> = {}) {
+  const props: DisplaySettingsModalProps = {
+    isOpen: true,
+    prefs: DEFAULT_DISPLAY_PREFS,
+    saveState: 'device',
+    onChange: vi.fn(),
+    onClose: vi.fn(),
+    ...overrides,
+  };
+  const view = render(<DisplaySettingsModal {...props} />);
+  return { ...view, props };
+}
+
+describe('DisplaySettingsModal', () => {
+  it('renders nothing when closed', () => {
+    renderModal({ isOpen: false });
+    expect(
+      screen.queryByTestId('display-settings-modal'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('defaults to Interface category and switches to Board Appearance', async () => {
+    renderModal({ saveState: 'account' });
+
+    expect(
+      screen.getByRole('dialog', { name: 'Display Settings' }),
+    ).toBeInTheDocument();
+    const interfaceTab = screen.getByRole('tab', { name: 'Interface' });
+    const boardTab = screen.getByRole('tab', { name: 'Board Appearance' });
+    expect(interfaceTab).toHaveAttribute('aria-selected', 'true');
+    expect(boardTab).toHaveAttribute('aria-selected', 'false');
+
+    expect(screen.getByText('Spacing')).toBeInTheDocument();
+    expect(screen.getByText('Zoom controls')).toBeInTheDocument();
+    expect(screen.getByText('Notifications')).toBeInTheDocument();
+    expect(screen.queryByText('Piece style')).not.toBeInTheDocument();
+
+    await userEvent.click(boardTab);
+    expect(boardTab).toHaveAttribute('aria-selected', 'true');
+    expect(interfaceTab).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByText('Piece style')).toBeInTheDocument();
+    expect(screen.getByText('Army and fleet marks')).toBeInTheDocument();
+    expect(screen.getByText('Territory names')).toBeInTheDocument();
+    expect(screen.queryByText('Spacing')).not.toBeInTheDocument();
+
+    // Selected dropdown values match defaults after switching tabs.
+    expect(screen.getByTestId('display-piece-style-select')).toHaveTextContent(
+      'Star seat',
+    );
+    expect(screen.getByTestId('display-unit-mark-select')).toHaveTextContent(
+      'Swords and ship',
+    );
+
+    await userEvent.click(interfaceTab);
+    expect(screen.getByRole('radio', { name: 'Normal' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Compact' })).not.toBeChecked();
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Saved to your account.',
+    );
+  });
+
+  it('updates Interface preferences (spacing order, zoom dropdown + toggle, sound)', async () => {
+    const { props, rerender } = renderModal();
+
+    const normalRadio = screen.getByRole('radio', { name: 'Normal' });
+    const compactRadio = screen.getByRole('radio', { name: 'Compact' });
+    expect(
+      normalRadio.compareDocumentPosition(compactRadio) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(normalRadio).toBeChecked();
+    expect(compactRadio).not.toBeChecked();
+
+    await userEvent.click(compactRadio);
+    expect(props.onChange).toHaveBeenCalledWith({ uiSpacing: 'compact' });
+
+    const showZoomCheckbox = screen.getByRole('checkbox', {
+      name: 'Show zoom controls',
+    });
+    expect(showZoomCheckbox).toBeChecked();
+    await userEvent.click(screen.getByTestId('display-camera-position-select'));
+    await userEvent.click(
+      screen.getByTestId('display-camera-position-bottom-right'),
+    );
+    expect(props.onChange).toHaveBeenCalledWith({
+      cameraPosition: 'bottom-right',
+    });
+
+    await userEvent.click(showZoomCheckbox);
+    expect(props.onChange).toHaveBeenCalledWith({ cameraPosition: 'hidden' });
+
+    rerender(
+      <DisplaySettingsModal
+        {...props}
+        prefs={{ ...DEFAULT_DISPLAY_PREFS, cameraPosition: 'hidden' }}
+      />,
+    );
+    expect(
+      screen.queryByTestId('display-camera-position-select'),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Show zoom controls' }),
+    );
+    expect(props.onChange).toHaveBeenCalledWith({
+      cameraPosition: 'top-left',
+    });
+
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: /Turn & vote chime/i }),
+    );
+    expect(props.onChange).toHaveBeenCalledWith({ soundNotifications: false });
+  });
+
+  it('hides the order buttons choice unless Compact spacing is selected (#530)', () => {
+    renderModal();
+    expect(
+      screen.queryByRole('radiogroup', { name: 'Compact order buttons' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('radio', { name: /^Letters/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('switches the compact order buttons between symbols and letters under Compact spacing (#514)', async () => {
+    const { props } = renderModal({
+      prefs: { ...DEFAULT_DISPLAY_PREFS, uiSpacing: 'compact' },
+    });
+    const group = screen.getByRole('radiogroup', {
+      name: 'Compact order buttons',
+    });
+    const symbols = within(group).getByRole('radio', { name: /^Symbols/ });
+    const letters = within(group).getByRole('radio', { name: /^Letters/ });
+    expect(symbols).toBeChecked();
+    expect(letters).not.toBeChecked();
+    await userEvent.click(letters);
+    expect(props.onChange).toHaveBeenCalledWith({ orderButtons: 'letters' });
+  });
+
+  it('updates Board Appearance preferences (piece style dropdown, unit marks dropdown, territory names)', async () => {
+    const { props } = renderModal();
+
+    await userEvent.click(
+      screen.getByRole('tab', { name: 'Board Appearance' }),
+    );
+
+    await userEvent.click(screen.getByTestId('display-piece-style-select'));
+    await userEvent.click(screen.getByTestId('display-piece-style-classic'));
+    expect(props.onChange).toHaveBeenCalledWith({ pieceStyle: 'classic' });
+
+    await userEvent.click(screen.getByTestId('display-unit-mark-select'));
+    await userEvent.click(screen.getByTestId('display-unit-mark-letters'));
+    expect(props.onChange).toHaveBeenCalledWith({ unitMark: 'letters' });
+
+    await userEvent.click(
+      screen.getByRole('radio', { name: /Abbreviations/i }),
+    );
+    expect(props.onChange).toHaveBeenCalledWith({
+      territoryNames: 'abbreviated',
+    });
+  });
+
+  it('closes via Done button, close button, backdrop click, and Escape', async () => {
+    const { props } = renderModal();
+
+    await userEvent.click(screen.getByTestId('display-settings-done'));
+    await userEvent.click(screen.getByTestId('display-settings-close'));
+    await userEvent.click(screen.getByTestId('display-settings-backdrop'));
+    await userEvent.keyboard('{Escape}');
+
+    expect(props.onClose).toHaveBeenCalledTimes(4);
+  });
+});

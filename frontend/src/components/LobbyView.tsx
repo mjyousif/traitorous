@@ -2,11 +2,11 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import type { PasscodeRequest } from '../hooks/useGameRoute';
-import {
-  type AuthUser,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
+import { getPowerMeta } from '../map/mapPackStore';
+import type {
+  AuthUser,
+  MultiplayerGameSummary,
+  Power,
 } from '../types/diplomacy';
 import { filterAndSortMyGames, pickHeroGame } from '../utils/heroGame';
 import { VersionBadge } from './header/VersionBadge';
@@ -32,13 +32,14 @@ interface LobbyViewProps {
   games: MultiplayerGameSummary[];
   loadingGames: boolean;
   onRefreshGames: () => void;
-  onEnterSandbox: () => void;
+  onEnterSandbox: () => void | Promise<void>;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onCreateGame: (
     name: string,
     power: Power,
     isPrivate?: boolean,
     passcode?: string,
+    mapId?: string,
   ) => Promise<MultiplayerGameSummary | void>;
   onJoinOrEnterGame: (
     gameId: string,
@@ -50,6 +51,12 @@ interface LobbyViewProps {
   /** A private match's link opened with no passcode: Join with code opens to ask for it. */
   passcodeRequest?: PasscodeRequest | null;
   onPasscodeRequestShown?: () => void;
+  openHostRequested?: boolean;
+  onHostRequestShown?: () => void;
+  onOpenStudio?: () => void;
+  mapStudioEnabled?: boolean;
+  pendingHostMapId?: string | null;
+  onHostMapRequestShown?: () => void;
   onOpenSurrenderModal: (game: MultiplayerGameSummary, power: Power) => void;
 }
 
@@ -65,13 +72,24 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onWatchGame,
   passcodeRequest = null,
   onPasscodeRequestShown,
+  openHostRequested = false,
+  onHostRequestShown,
+  onOpenStudio,
+  mapStudioEnabled = false,
+  pendingHostMapId = null,
+  onHostMapRequestShown,
   onOpenSurrenderModal,
 }) => {
   // Host and Join with code open as dialogs from the action row; one at a time.
   const [openDialog, setOpenDialog] = useState<'host' | 'join' | null>(null);
+  const [launchingSandbox, setLaunchingSandbox] = useState(false);
+  const [enteringGameId, setEnteringGameId] = useState<string | null>(null);
   const closeDialog = () => setOpenDialog(null);
   const host = useHostGameForm({
     user,
+    isOpen: openDialog === 'host',
+    mapStudioEnabled,
+    initialMapId: pendingHostMapId,
     onOpenAuth,
     onCreateGame,
     onDone: closeDialog,
@@ -97,11 +115,36 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     onPasscodeRequestShown?.();
   }, [passcodeRequest]);
 
+  useEffect(() => {
+    if (!openHostRequested) return;
+    host.clearError();
+    setOpenDialog('host');
+    onHostRequestShown?.();
+  }, [openHostRequested]);
+
+  useEffect(() => {
+    if (!pendingHostMapId || !mapStudioEnabled) return;
+    host.clearError();
+    host.selectMap(pendingHostMapId);
+    setOpenDialog('host');
+    onHostMapRequestShown?.();
+  }, [pendingHostMapId, mapStudioEnabled]);
+
   // The user's active games (including unwitnessed & <24h grace); public games are in the browser
   const myGames = filterAndSortMyGames(games, user);
   // The game that most needs the player takes the top of the page; the rest sit in the strip.
   const heroGame = pickHeroGame(myGames, user);
   const otherGames = myGames.filter((g) => g !== heroGame);
+
+  const handleEnterSandboxClick = async () => {
+    if (launchingSandbox) return;
+    setLaunchingSandbox(true);
+    try {
+      await onEnterSandbox();
+    } finally {
+      setLaunchingSandbox(false);
+    }
+  };
 
   const handlePowerSlotClick = async (
     game: MultiplayerGameSummary,
@@ -109,17 +152,22 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   ) => {
     if (!user) {
       onOpenAuth(
-        `Sign in or create an account to claim ${POWER_METADATA[power].shortName} in "${game.name}".`,
+        `Sign in or create an account to claim ${getPowerMeta(power).shortName} in "${game.name}".`,
         'signin',
       );
       return;
     }
 
     // Every game reaching here holds the player's seat, so no passcode is asked for.
+    setEnteringGameId(game.game_id);
     try {
       await onJoinOrEnterGame(game.game_id, power);
     } catch (err) {
       console.error(err);
+    } finally {
+      setEnteringGameId((current) =>
+        current === game.game_id ? null : current,
+      );
     }
   };
 
@@ -129,13 +177,15 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         <FeaturedGameHero
           user={user}
           game={heroGame}
+          entering={enteringGameId === heroGame.game_id}
           onEnterGame={handlePowerSlotClick}
           onOpenSurrenderModal={onOpenSurrenderModal}
         />
       ) : (
         <LobbyHero
           user={user}
-          onEnterSandbox={onEnterSandbox}
+          enteringSandbox={launchingSandbox}
+          onEnterSandbox={handleEnterSandboxClick}
           onOpenAuth={onOpenAuth}
         />
       )}
@@ -150,14 +200,17 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             <OtherGamesStrip
               user={user}
               games={otherGames}
+              enteringGameId={enteringGameId}
+              enteringSandbox={launchingSandbox}
               onEnterGame={handlePowerSlotClick}
               onOpenSurrenderModal={onOpenSurrenderModal}
-              onEnterSandbox={onEnterSandbox}
+              onEnterSandbox={handleEnterSandboxClick}
             />
           ) : (
             <MyGamesSection user={user} onOpenAuth={onOpenAuth} />
           )}
           <LobbyActionRow
+            onOpenStudio={onOpenStudio}
             onHostGame={() => {
               host.clearError();
               setOpenDialog('host');
@@ -184,9 +237,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       {/* FOOTER BAR */}
       <footer className={styles.lobbyFooterBar} data-testid="lobby-footer">
         <div className={styles.lobbyFooterCopy}>
-          <span className={styles.lobbyFooterTagline}>
-            Traitorous &bull; 1901 Tactical Engine
-          </span>
+          <span className={styles.lobbyFooterTagline}>Traitorous</span>
           <span className={styles.lobbyFooterDisclaimer}>
             Independent fan project. Not affiliated with Hasbro, Inc. or
             Renegade Game Studios.

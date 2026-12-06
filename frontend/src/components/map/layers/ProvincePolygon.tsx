@@ -1,6 +1,7 @@
 import { memo } from 'react';
-import type { ProvinceGeometry } from '../../../data/europeMapGeometry';
-import { POWER_METADATA, type Power } from '../../../types/diplomacy';
+import { useMapPack } from '../../../map/mapPackStore';
+import type { Power } from '../../../types/diplomacy';
+import type { ProvinceGeometry } from '../../../types/mapPack';
 import styles from './ProvincePolygon.module.css';
 
 /** Thicker than the 3.5 of other reachable provinces, so an outline-only convoy still reads. */
@@ -21,6 +22,7 @@ export interface ProvincePolygonProps {
   isMoveCompatible?: boolean;
   /** SVG <pattern> id for alternating pre/post ownership stripes on past turns. */
   changePatternId?: string;
+  useNativeBorders?: boolean;
   onClickProvince: (provId: string, explicitCoast?: string | null) => void;
   onHoverProvince: (provId: string | null) => void;
 }
@@ -40,9 +42,13 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
     isMoveIncompatible = false,
     isMoveCompatible = false,
     changePatternId,
+    useNativeBorders = false,
     onClickProvince,
     onHoverProvince,
   }) => {
+    const { art, powerMeta, powerStyles, style } = useMapPack();
+    const { theme } = style;
+    const hasBgArt = Boolean(art.background);
     let fill = 'transparent';
     let fillOpacity = 0;
 
@@ -65,18 +71,19 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
         fill = '#ffffff';
         fillOpacity = 0.22;
       } else {
-        fill = '#9ec5d6';
-        fillOpacity = 0.28;
+        fill = theme.seaFill;
+        fillOpacity = hasBgArt ? 0.28 : 1;
       }
     } else {
-      if (owner && POWER_METADATA[owner]) {
-        fill = POWER_METADATA[owner].fillColor;
-        const baseOpacity = owner === 'ENGLAND' ? 0.65 : 0.48;
-        const hoverOpacity = owner === 'ENGLAND' ? 0.8 : 0.68;
+      if (owner && powerMeta[owner]) {
+        fill = powerMeta[owner].fillColor;
+        const pStyle = powerStyles[owner];
+        const baseOpacity = pStyle?.fillOpacity ?? theme.defaultFillOpacity;
+        const hoverOpacity = pStyle?.hoverOpacity ?? theme.defaultHoverOpacity;
         fillOpacity = isHovered ? hoverOpacity : baseOpacity;
       } else {
-        fill = isHovered ? '#fffbeb' : '#f4d7b5';
-        fillOpacity = isHovered ? 0.55 : 0.15;
+        fill = isHovered ? theme.neutralHoverFill : theme.neutralFill;
+        fillOpacity = hasBgArt ? (isHovered ? 0.55 : 0.15) : 1;
       }
 
       if (isHighlighted) {
@@ -101,6 +108,7 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
     }
 
     const allowedCoasts = allowedCoastsStr ? allowedCoastsStr.split(',') : [];
+    const hasInteractiveStroke = isHighlighted || isReachable || hasWarning;
     const strokeColor = isHighlighted
       ? '#eab308'
       : isBlueReachable || isOutlineReachable
@@ -109,25 +117,55 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
           ? '#15803d'
           : hasWarning
             ? '#d97706'
-            : 'none';
+            : useNativeBorders
+              ? isSea
+                ? (theme.seaBorderColor ?? '#4b6c80')
+                : (theme.borderColor ?? '#2f2a24')
+              : 'none';
+    const strokeWidth =
+      isOutlineReachable && !isHighlighted
+        ? OUTLINE_STROKE_WIDTH
+        : hasInteractiveStroke
+          ? 3.5
+          : useNativeBorders
+            ? isSea
+              ? (theme.seaBorderWidth ?? 1.0)
+              : (theme.borderWidth ?? 1.2)
+            : 0;
+    const strokeDasharray =
+      isBlueReachable || isOutlineReachable
+        ? '6 3'
+        : !hasInteractiveStroke && useNativeBorders && isSea
+          ? (theme.seaBorderDasharray ?? '5 4')
+          : undefined;
+
+    const zeroArtBaseFill = !hasBgArt
+      ? isSea
+        ? theme.seaFill
+        : owner && powerMeta[owner]
+          ? '#ffffff'
+          : theme.neutralFill
+      : null;
 
     return (
       <g>
+        {zeroArtBaseFill && (
+          <path
+            d={geom.path}
+            fill={zeroArtBaseFill}
+            fillOpacity={1}
+            stroke="none"
+            pointerEvents="none"
+          />
+        )}
         <path
           d={geom.path}
           fill={fill}
           fillOpacity={fillOpacity}
           stroke={strokeColor}
-          strokeWidth={
-            isOutlineReachable && !isHighlighted
-              ? OUTLINE_STROKE_WIDTH
-              : isHighlighted || isReachable || hasWarning
-                ? 3.5
-                : 0
-          }
-          strokeDasharray={
-            isBlueReachable || isOutlineReachable ? '6 3' : undefined
-          }
+          strokeWidth={strokeWidth}
+          strokeDasharray={strokeDasharray}
+          data-native-border={useNativeBorders ? 'true' : undefined}
           className={styles.provinceInteractivePath}
           data-move={
             isMoveIncompatible

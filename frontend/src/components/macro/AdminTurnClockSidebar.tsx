@@ -1,4 +1,4 @@
-import { AlertTriangle, PanelRightClose, Wrench } from 'lucide-react';
+import { AlertTriangle, Wrench } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, readErrorDetail } from '../../lib/api';
@@ -10,6 +10,7 @@ import type {
   TurnHistoryEntry,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
+import type { CameraPosition } from '../../utils/displayPrefs';
 import type { OrderProgress } from '../../utils/orderProgress';
 import type { SheetSnap } from '../../utils/sheetHelpers';
 import { turnLabel } from '../../utils/turnFormat';
@@ -20,6 +21,7 @@ import { useConfirm } from '../modal/ConfirmModal';
 import { BottomSheet } from '../ui/BottomSheet';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import chromeStyles from '../ui/SidebarChrome.module.css';
+import { SidebarCornerToggle } from '../ui/SidebarCornerToggle';
 import adminSidebarStyles from './AdminSidebar.module.css';
 import styles from './AdminTurnClockSidebar.module.css';
 import { CollapsedRail } from './CollapsedRail';
@@ -42,6 +44,7 @@ export interface AdminTurnClockSidebarProps {
   onSheetSnapChange?: (snap: SheetSnap) => void;
   collapsed: boolean;
   onToggleCollapse?: () => void;
+  cameraPosition?: CameraPosition;
   activePower: Power;
   progress: OrderProgress;
   settings: AdminTurnClockSettings;
@@ -57,6 +60,7 @@ export function AdminTurnClockSidebar({
   onSheetSnapChange,
   collapsed,
   onToggleCollapse,
+  cameraPosition = 'top-left',
   activePower,
   progress,
   settings,
@@ -69,7 +73,10 @@ export function AdminTurnClockSidebar({
     number | null
   >(null);
   const [canRollback, setCanRollback] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loadingAction, setLoadingAction] = useState<
+    'rollback' | 'set-turn' | null
+  >(null);
+  const loading = loadingAction !== null;
   const [actionError, setActionError] = useState<string | null>(null);
   const { confirm, confirmModal } = useConfirm();
 
@@ -133,7 +140,7 @@ export function AdminTurnClockSidebar({
       event,
     );
     if (!ok) return;
-    setLoading(true);
+    setLoadingAction('rollback');
     setActionError(null);
     try {
       const res = await apiFetch('/admin/rollback', {
@@ -157,12 +164,12 @@ export function AdminTurnClockSidebar({
         e instanceof Error ? e.message : 'Network error executing rollback.',
       );
     } finally {
-      setLoading(false);
+      setLoadingAction(null);
     }
   };
 
   const handleSetTurn = async () => {
-    setLoading(true);
+    setLoadingAction('set-turn');
     setActionError(null);
     try {
       const res = await apiFetch('/admin/set-turn', {
@@ -188,7 +195,7 @@ export function AdminTurnClockSidebar({
         e instanceof Error ? e.message : 'Network error setting turn.',
       );
     } finally {
-      setLoading(false);
+      setLoadingAction(null);
     }
   };
 
@@ -209,6 +216,7 @@ export function AdminTurnClockSidebar({
         selectedSnapshotIndex={selectedSnapshotIndex}
         onSelectSnapshotIndex={setSelectedSnapshotIndex}
         loading={loading}
+        loadingAction={loadingAction}
         handleRollback={handleRollback}
         selectedSeason={selectedSeason}
         setSelectedSeason={setSelectedSeason}
@@ -278,10 +286,21 @@ export function AdminTurnClockSidebar({
         data-collapsed="true"
         aria-label="Turn and Clock Settings Collapsed"
       >
+        {onToggleCollapse &&
+          cameraPosition !== 'top-right' &&
+          cameraPosition !== 'bottom-right' && (
+            <SidebarCornerToggle
+              side="right"
+              collapsed={true}
+              onToggle={onToggleCollapse}
+              title="Expand Turn and Clock Settings"
+            />
+          )}
         <CollapsedRail
           activePower={activePower}
           progress={progress}
           onToggleCollapse={onToggleCollapse}
+          cameraPosition={cameraPosition}
           adminMode="turn-clock"
         />
       </aside>
@@ -301,6 +320,17 @@ export function AdminTurnClockSidebar({
       data-testid="macro-sidebar"
       aria-label="Turn and Clock Settings"
     >
+      {onToggleCollapse &&
+        cameraPosition !== 'top-right' &&
+        cameraPosition !== 'bottom-right' && (
+          <SidebarCornerToggle
+            side="right"
+            collapsed={false}
+            onToggle={onToggleCollapse}
+            title="Collapse Right Sidebar"
+            ariaLabel="Collapse Right Sidebar"
+          />
+        )}
       <div
         className={cx(
           macroStyles.activePowerBanner,
@@ -309,17 +339,6 @@ export function AdminTurnClockSidebar({
         style={{ borderLeft: '4px solid #b91c1c' }}
       >
         <div className={adminSidebarStyles.adminSidebarHeaderRow}>
-          {onToggleCollapse && (
-            <button
-              type="button"
-              className={chromeStyles.sidebarCollapseToggleBtn}
-              onClick={onToggleCollapse}
-              title="Collapse Right Sidebar"
-              aria-label="Collapse Right Sidebar"
-            >
-              <PanelRightClose size={15} />
-            </button>
-          )}
           <div className={adminSidebarStyles.adminSidebarTitle}>
             <Wrench size={16} className={adminSidebarStyles.adminSidebarIcon} />
             <h2 className={adminSidebarStyles.adminSidebarHeading}>

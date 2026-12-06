@@ -18,6 +18,16 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
       await recorder.recordStep(page, '01_initial_board_loaded');
 
+      // The map's top-left controls carry the sidebar's collapse button. Folded, they blend into
+      // the rail below them as one bar.
+      await page.locator('[data-testid="tools-sidebar-collapse-btn"]').click();
+      await expect(page.locator('[data-testid="tools-sidebar-collapsed"]')).toBeVisible();
+      await page.waitForTimeout(400);
+      await recorder.recordStep(page, '01b_sidebar_collapsed_blends_with_controls');
+      await page.locator('[data-testid="tools-sidebar-expand-btn"]').click();
+      await expect(page.locator('[data-testid="tools-sidebar"]')).toBeVisible();
+      await page.waitForTimeout(400);
+
       // 3. Select French Army in Paris on the map and click Burgundy, lit as a target, directly on the map
       const parisArmy = page.locator('[data-testid="unit-token"][data-unit-id="FRA_A_PAR"]');
       await expect(parisArmy).toBeVisible();
@@ -54,7 +64,7 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
       // Picking MOVE only opens the order: no destination is chosen for the player
       await expect(targetSelect).toHaveText(/Move to…/);
       await expect(orderArrow).toHaveCount(0);
-      await expect(parisCard.locator('[data-testid="unit-mini-pill"]')).toHaveText(/Incomplete/);
+      await expect(parisCard.locator('[data-testid="unit-mini-pill"]')).toHaveCount(0);
       await recorder.recordStep(page, '04b_move_opened_with_no_destination');
       // Hovering a destination in the menu previews it on the map before it is chosen
       await targetSelect.click();

@@ -1,0 +1,1290 @@
+{
+  "theme": {
+    "parchment": "#efd3b0",
+    "neutralFill": "#f4d7b5",
+    "neutralHoverFill": "#fffbeb",
+    "seaFill": "#9ec5d6",
+    "defaultFillOpacity": 0.48,
+    "defaultHoverOpacity": 0.68,
+    "defaultShiftOpacity": 0.54
+  },
+  "typography": {
+    "LAND": {
+      "fontStyle": "normal",
+      "fontWeight": 700,
+      "uppercase": false,
+      "halo": true
+    },
+    "COAST": {
+      "fontStyle": "normal",
+      "fontWeight": 700,
+      "uppercase": false,
+      "halo": true
+    },
+    "SEA": {
+      "fontStyle": "italic",
+      "fontWeight": 400,
+      "uppercase": true,
+      "halo": false,
+      "abbreviationSize": 12.8,
+      "abbreviationSpacing": 3
+    },
+    "IMPASSABLE": {
+      "fontStyle": "normal",
+      "fontWeight": 700,
+      "uppercase": false,
+      "halo": true
+    }
+  },
+  "powers": {
+    "FRANCE": {
+      "color": "#34789e",
+      "fillColor": "#6aa9c9",
+      "borderColor": "#215473",
+      "lightBg": "rgba(52, 120, 158, 0.16)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/france.svg"
+      }
+    },
+    "ENGLAND": {
+      "color": "#183668",
+      "fillColor": "#1e3e73",
+      "borderColor": "#0e2244",
+      "lightBg": "rgba(24, 54, 104, 0.18)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/england.svg"
+      },
+      "fillOpacity": 0.65,
+      "hoverOpacity": 0.8,
+      "shiftOpacity": 0.68
+    },
+    "GERMANY": {
+      "color": "#3d434d",
+      "fillColor": "#6f7785",
+      "borderColor": "#262a30",
+      "lightBg": "rgba(61, 67, 77, 0.18)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/germany.svg"
+      }
+    },
+    "ITALY": {
+      "color": "#2f6e49",
+      "fillColor": "#5da177",
+      "borderColor": "#1e4d31",
+      "lightBg": "rgba(47, 110, 73, 0.16)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/italy.svg"
+      }
+    },
+    "AUSTRIA": {
+      "color": "#9c3333",
+      "fillColor": "#c96565",
+      "borderColor": "#6e1f1f",
+      "lightBg": "rgba(156, 51, 51, 0.16)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/austria.svg"
+      }
+    },
+    "RUSSIA": {
+      "color": "#67387e",
+      "fillColor": "#754e85",
+      "borderColor": "#431d56",
+      "lightBg": "rgba(103, 56, 126, 0.16)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/russia.svg"
+      }
+    },
+    "TURKEY": {
+      "color": "#b88328",
+      "fillColor": "#d9aa55",
+      "borderColor": "#825a14",
+      "lightBg": "rgba(184, 131, 40, 0.16)",
+      "flag": {
+        "kind": "svg",
+        "asset": "art/flags/turkey.svg"
+      }
+    }
+  },
+  "provinces": {
+    "TUN": {
+      "unit": [
+        594.1,
+        1304.9
+      ],
+      "star": [
+        576.9,
+        1291.5
+      ],
+      "name": {
+        "x": 582,
+        "y": 1327,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "SEV": {
+      "unit": [
+        1206,
+        884.5
+      ],
+      "star": [
+        1214.2,
+        925.5
+      ],
+      "name": {
+        "x": 1410.9,
+        "y": 781.6,
+        "angle": -1,
+        "size": 16
+      }
+    },
+    "SER": {
+      "unit": [
+        915.4,
+        1072.3
+      ],
+      "star": [
+        899.7,
+        1055.5
+      ],
+      "name": {
+        "x": 901.5,
+        "y": 1037.5,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "VIE": {
+      "unit": [
+        805.6,
+        936.5
+      ],
+      "star": [
+        806,
+        902.7
+      ],
+      "name": {
+        "x": 801.6,
+        "y": 884.7,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "SWE": {
+      "unit": [
+        747.3,
+        493.9
+      ],
+      "star": [
+        755.2,
+        443.6
+      ],
+      "name": {
+        "x": 757.2,
+        "y": 463.6,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "POR": {
+      "unit": [
+        119,
+        1095
+      ],
+      "star": [
+        97.4,
+        1110
+      ],
+      "name": {
+        "x": 120.5,
+        "y": 1064.5,
+        "angle": -30,
+        "size": 16
+      }
+    },
+    "EDI": {
+      "unit": [
+        394.7,
+        503.3
+      ],
+      "star": [
+        396.1,
+        564.8
+      ],
+      "name": {
+        "x": 403,
+        "y": 524,
+        "angle": -43,
+        "size": 12
+      }
+    },
+    "ALB": {
+      "unit": [
+        878.1,
+        1149.9
+      ],
+      "name": {
+        "x": 884,
+        "y": 1121.5,
+        "angle": 60,
+        "size": 13,
+        "abbreviationOffset": [
+          -2.5,
+          -2.5
+        ]
+      }
+    },
+    "PIE": {
+      "unit": [
+        582.5,
+        958
+      ],
+      "name": {
+        "x": 586,
+        "y": 981,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "APU": {
+      "unit": [
+        742.8,
+        1108.4
+      ],
+      "name": {
+        "x": 778,
+        "y": 1134,
+        "angle": 30,
+        "size": 14
+      }
+    },
+    "PRU": {
+      "unit": [
+        770,
+        692
+      ],
+      "name": {
+        "x": 816,
+        "y": 685,
+        "angle": -18,
+        "size": 16
+      }
+    },
+    "PIC": {
+      "unit": [
+        461.7,
+        780.1
+      ],
+      "name": {
+        "x": 459.5,
+        "y": 803.5,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "SPA": {
+      "unit": [
+        246,
+        1065.8
+      ],
+      "star": [
+        246.5,
+        1108.4
+      ],
+      "coasts": {
+        "NC": [
+          226,
+          1008.7
+        ],
+        "SC": [
+          229,
+          1183.3
+        ]
+      },
+      "name": {
+        "x": 243,
+        "y": 1087,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "BRE": {
+      "unit": [
+        356.4,
+        866
+      ],
+      "star": [
+        319.1,
+        825.4
+      ],
+      "name": {
+        "x": 350,
+        "y": 835,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "FIN": {
+      "unit": [
+        939.1,
+        345.3
+      ],
+      "name": {
+        "x": 935,
+        "y": 317.5,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "ARM": {
+      "unit": [
+        1437,
+        1085.8
+      ],
+      "name": {
+        "x": 1437,
+        "y": 1111,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "ROM": {
+      "unit": [
+        686,
+        1073
+      ],
+      "star": [
+        683,
+        1112
+      ],
+      "name": {
+        "x": 692,
+        "y": 1100.5,
+        "angle": 20,
+        "size": 14
+      }
+    },
+    "LYO": {
+      "unit": [
+        490.7,
+        1126.2
+      ],
+      "name": {
+        "x": 479.75,
+        "y": 1103,
+        "angle": 0,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "Lyon"
+    },
+    "PAR": {
+      "unit": [
+        411.9,
+        890.2
+      ],
+      "star": [
+        429.5,
+        877.5
+      ],
+      "name": {
+        "x": 429.5,
+        "y": 859.5,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "WAL": {
+      "unit": [
+        352.3,
+        686.2
+      ],
+      "name": {
+        "x": 339,
+        "y": 727.5,
+        "angle": 0,
+        "size": 12
+      }
+    },
+    "NAF": {
+      "unit": [
+        208.1,
+        1314.3
+      ],
+      "name": {
+        "x": 300,
+        "y": 1318,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "SMY": {
+      "unit": [
+        1180.4,
+        1213.5
+      ],
+      "star": [
+        1161.1,
+        1242.6
+      ],
+      "name": {
+        "x": 1238.3,
+        "y": 1198.1,
+        "angle": -11,
+        "size": 16
+      }
+    },
+    "ENG": {
+      "unit": [
+        376.7,
+        761.6
+      ],
+      "name": {
+        "x": 305.56,
+        "y": 776.26,
+        "angle": -3,
+        "size": 10.8,
+        "spacing": 2.2,
+        "wrap": {
+          "after": 1,
+          "leading": 16.9,
+          "size2": 10.8,
+          "spacing2": 2.2
+        },
+        "abbreviationOffset": [
+          0,
+          -5
+        ]
+      },
+      "shortName": "Channel"
+    },
+    "MAO": {
+      "unit": [
+        110.3,
+        886
+      ],
+      "name": {
+        "x": 109.73,
+        "y": 857.26,
+        "angle": -4,
+        "size": 10.8,
+        "spacing": 2.2,
+        "wrap": {
+          "after": 1,
+          "leading": 14.1
+        }
+      },
+      "shortName": "Mid Atlantic"
+    },
+    "HOL": {
+      "unit": [
+        550,
+        699
+      ],
+      "star": [
+        524.8,
+        715.2
+      ],
+      "name": {
+        "x": 543.5,
+        "y": 725.5,
+        "angle": -25,
+        "size": 13
+      }
+    },
+    "LON": {
+      "unit": [
+        420,
+        735
+      ],
+      "star": [
+        400,
+        737
+      ],
+      "name": {
+        "x": 406.5,
+        "y": 717.5,
+        "angle": -20,
+        "size": 12
+      }
+    },
+    "UKR": {
+      "unit": [
+        1145.3,
+        803
+      ],
+      "name": {
+        "x": 1137.1,
+        "y": 777.5,
+        "angle": -19,
+        "size": 16
+      }
+    },
+    "WES": {
+      "unit": [
+        382.4,
+        1201.9
+      ],
+      "name": {
+        "x": 384.52,
+        "y": 1222.64,
+        "angle": -6,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "W. Med"
+    },
+    "MOS": {
+      "unit": [
+        1301.4,
+        522.5
+      ],
+      "star": [
+        1298.1,
+        475.4
+      ],
+      "name": {
+        "x": 1296.3,
+        "y": 493.4,
+        "angle": -3,
+        "size": 16
+      }
+    },
+    "NAP": {
+      "unit": [
+        778.1,
+        1176
+      ],
+      "star": [
+        787,
+        1196.6
+      ],
+      "name": {
+        "x": 749.5,
+        "y": 1142.5,
+        "angle": 30,
+        "size": 14
+      }
+    },
+    "GRE": {
+      "unit": [
+        940.1,
+        1208.6
+      ],
+      "star": [
+        948.3,
+        1250
+      ],
+      "name": {
+        "x": 926.9,
+        "y": 1173.6,
+        "angle": 33,
+        "size": 16
+      }
+    },
+    "SKA": {
+      "unit": [
+        663,
+        505.6
+      ],
+      "name": {
+        "x": 630.42,
+        "y": 533.2,
+        "angle": -13,
+        "size": 9.2,
+        "spacing": 1.5
+      },
+      "shortName": "Skagerrak"
+    },
+    "TYR": {
+      "unit": [
+        736,
+        905.5
+      ],
+      "name": {
+        "x": 689,
+        "y": 915.5,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "NAO": {
+      "unit": [
+        156.6,
+        466.9
+      ],
+      "name": {
+        "x": 158.59,
+        "y": 430.91,
+        "angle": -3,
+        "size": 10.8,
+        "spacing": 2.2,
+        "wrap": {
+          "after": 2,
+          "leading": 13.9
+        }
+      },
+      "shortName": "N. Atlantic"
+    },
+    "KIE": {
+      "unit": [
+        629.1,
+        692.4
+      ],
+      "star": [
+        622.4,
+        714
+      ],
+      "name": {
+        "x": 623.5,
+        "y": 734,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "MUN": {
+      "unit": [
+        646.9,
+        814.7
+      ],
+      "star": [
+        644.5,
+        841.2
+      ],
+      "name": {
+        "x": 645.3,
+        "y": 861.2,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "BLA": {
+      "unit": [
+        1224.2,
+        1019.2
+      ],
+      "name": {
+        "x": 1232.78,
+        "y": 997.51,
+        "angle": -8,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "Black Sea"
+    },
+    "WAR": {
+      "unit": [
+        897.1,
+        746.7
+      ],
+      "star": [
+        927.3,
+        743
+      ],
+      "name": {
+        "x": 928,
+        "y": 725,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "CLY": {
+      "unit": [
+        357.3,
+        552
+      ],
+      "name": {
+        "x": 365.5,
+        "y": 512.5,
+        "angle": -60,
+        "size": 12
+      }
+    },
+    "RUH": {
+      "unit": [
+        575.7,
+        783.5
+      ],
+      "name": {
+        "x": 579,
+        "y": 806,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "MAR": {
+      "unit": [
+        503.9,
+        1014.7
+      ],
+      "star": [
+        476.5,
+        1008
+      ],
+      "name": {
+        "x": 477,
+        "y": 990,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "TYS": {
+      "unit": [
+        683.9,
+        1204.4
+      ],
+      "name": {
+        "x": 677.15,
+        "y": 1184,
+        "angle": 0,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "Tyrrhenian"
+    },
+    "AEG": {
+      "unit": [
+        1024.2,
+        1269.9
+      ],
+      "name": {
+        "x": 1030.93,
+        "y": 1221.82,
+        "angle": 47,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "Aegean"
+    },
+    "RUM": {
+      "unit": [
+        1014.4,
+        1005.3
+      ],
+      "star": [
+        1050.2,
+        954
+      ],
+      "name": {
+        "x": 1016.7,
+        "y": 978.9,
+        "angle": -4,
+        "size": 16
+      }
+    },
+    "BUR": {
+      "unit": [
+        492.5,
+        887.1
+      ],
+      "name": {
+        "x": 491.5,
+        "y": 913.5,
+        "angle": -35,
+        "size": 16
+      }
+    },
+    "NWG": {
+      "unit": [
+        551.5,
+        242.7
+      ],
+      "name": {
+        "x": 563.32,
+        "y": 207.69,
+        "angle": -5,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "Norwegian"
+    },
+    "TUS": {
+      "unit": [
+        640,
+        1056
+      ],
+      "name": {
+        "x": 646.5,
+        "y": 1034.5,
+        "angle": 40,
+        "size": 14
+      }
+    },
+    "GAS": {
+      "unit": [
+        375.4,
+        945.1
+      ],
+      "name": {
+        "x": 375.5,
+        "y": 966.5,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "NWY": {
+      "unit": [
+        659,
+        385.5
+      ],
+      "star": [
+        652.3,
+        433
+      ],
+      "name": {
+        "x": 655,
+        "y": 411,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "NTH": {
+      "unit": [
+        497.2,
+        590.1
+      ],
+      "name": {
+        "x": 492.88,
+        "y": 562.83,
+        "angle": -9,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "North Sea"
+    },
+    "GAL": {
+      "unit": [
+        965.9,
+        835.1
+      ],
+      "name": {
+        "x": 918.5,
+        "y": 823,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "BUL": {
+      "unit": [
+        984,
+        1083.3
+      ],
+      "star": [
+        1006.9,
+        1078.7
+      ],
+      "coasts": {
+        "EC": [
+          1060,
+          1055
+        ],
+        "SC": [
+          1022,
+          1110
+        ]
+      },
+      "name": {
+        "x": 1007.5,
+        "y": 1056.6,
+        "angle": -1,
+        "size": 16
+      }
+    },
+    "VEN": {
+      "unit": [
+        656.8,
+        981
+      ],
+      "star": [
+        659,
+        1004
+      ],
+      "name": {
+        "x": 682,
+        "y": 1035.5,
+        "angle": 40,
+        "size": 14
+      }
+    },
+    "ADR": {
+      "unit": [
+        824.1,
+        1116
+      ],
+      "name": {
+        "x": 762.01,
+        "y": 1066.04,
+        "angle": 42,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "Adriatic"
+    },
+    "EAS": {
+      "unit": [
+        1198.7,
+        1295.7
+      ],
+      "name": {
+        "x": 1199.62,
+        "y": 1325.05,
+        "angle": 0,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "E. Med"
+    },
+    "ANK": {
+      "unit": [
+        1236.5,
+        1120.7
+      ],
+      "star": [
+        1265.4,
+        1102.6
+      ],
+      "name": {
+        "x": 1259.6,
+        "y": 1085.4,
+        "angle": -14,
+        "size": 16
+      }
+    },
+    "BUD": {
+      "unit": [
+        915.6,
+        954
+      ],
+      "star": [
+        917,
+        900.6
+      ],
+      "name": {
+        "x": 915.9,
+        "y": 920.6,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "TRI": {
+      "unit": [
+        805.5,
+        1036.5
+      ],
+      "star": [
+        762,
+        998
+      ],
+      "name": {
+        "x": 800,
+        "y": 1008.5,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "LVN": {
+      "unit": [
+        964.2,
+        536.4
+      ],
+      "name": {
+        "x": 963.4,
+        "y": 567.4,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "BAR": {
+      "unit": [
+        1017.7,
+        33.1
+      ],
+      "name": {
+        "x": 1010.39,
+        "y": 58.9,
+        "angle": 16,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "Barents"
+    },
+    "LVP": {
+      "unit": [
+        379,
+        608
+      ],
+      "star": [
+        393,
+        654
+      ],
+      "name": {
+        "x": 387,
+        "y": 637,
+        "angle": -65,
+        "size": 12
+      }
+    },
+    "BEL": {
+      "unit": [
+        534.5,
+        766
+      ],
+      "star": [
+        516,
+        760
+      ],
+      "name": {
+        "x": 511,
+        "y": 774.5,
+        "angle": 35,
+        "size": 13
+      }
+    },
+    "SYR": {
+      "unit": [
+        1428,
+        1246
+      ],
+      "name": {
+        "x": 1435,
+        "y": 1276,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "IRI": {
+      "unit": [
+        245.4,
+        726
+      ],
+      "name": {
+        "x": 245.44,
+        "y": 702.91,
+        "angle": -16,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "Irish Sea"
+    },
+    "BOT": {
+      "unit": [
+        834.1,
+        433.1
+      ],
+      "name": {
+        "x": 855.29,
+        "y": 476.19,
+        "angle": -4,
+        "size": 8.8,
+        "spacing": 1,
+        "wrap": {
+          "after": 2,
+          "leading": 14
+        }
+      },
+      "shortName": "Bothnia"
+    },
+    "HEL": {
+      "unit": [
+        571,
+        621.5
+      ],
+      "name": {
+        "x": 572.46,
+        "y": 648.83,
+        "angle": -8,
+        "size": 8.4,
+        "spacing": 1.5,
+        "wrap": {
+          "after": 1,
+          "leading": 13.5,
+          "size2": 7.39
+        }
+      },
+      "shortName": "Helgoland"
+    },
+    "YOR": {
+      "unit": [
+        421,
+        680
+      ],
+      "name": {
+        "x": 401.5,
+        "y": 672.5,
+        "angle": -45,
+        "size": 12
+      }
+    },
+    "BOH": {
+      "unit": [
+        748.8,
+        856.4
+      ],
+      "name": {
+        "x": 754.1,
+        "y": 831,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "ION": {
+      "unit": [
+        841.5,
+        1273.4
+      ],
+      "name": {
+        "x": 834.75,
+        "y": 1305.58,
+        "angle": -8,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "Ionian"
+    },
+    "STP": {
+      "unit": [
+        1132,
+        351.5
+      ],
+      "star": [
+        1144,
+        403
+      ],
+      "coasts": {
+        "NC": [
+          1161.1,
+          187.5
+        ],
+        "SC": [
+          1032.6,
+          462.2
+        ]
+      },
+      "name": {
+        "x": 1144,
+        "y": 381,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "DEN": {
+      "unit": [
+        670,
+        638
+      ],
+      "star": [
+        641.8,
+        580.4
+      ],
+      "name": {
+        "x": 661.2,
+        "y": 605.3,
+        "angle": 19,
+        "size": 16
+      }
+    },
+    "BER": {
+      "unit": [
+        686.7,
+        743.2
+      ],
+      "star": [
+        702.3,
+        700
+      ],
+      "name": {
+        "x": 700.5,
+        "y": 720,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "BAL": {
+      "unit": [
+        835.1,
+        620.8
+      ],
+      "name": {
+        "x": 794.49,
+        "y": 614.14,
+        "angle": -24,
+        "size": 10.8,
+        "spacing": 2.2
+      },
+      "shortName": "Baltic"
+    },
+    "SIL": {
+      "unit": [
+        794,
+        769
+      ],
+      "name": {
+        "x": 748,
+        "y": 769,
+        "angle": 0,
+        "size": 16
+      }
+    },
+    "CON": {
+      "unit": [
+        1077.5,
+        1108.5
+      ],
+      "star": [
+        1098.5,
+        1142.9
+      ],
+      "name": {
+        "x": 1128.5,
+        "y": 1140.5,
+        "angle": -35,
+        "size": 16,
+        "abbreviationAngle": -20
+      }
+    },
+    "SWI": {
+      "unit": [
+        585,
+        906
+      ]
+    }
+  },
+  "coastTags": [
+    {
+      "id": "SC",
+      "text": "SC",
+      "svg": "<text xmlns=\"http://www.w3.org/2000/svg\" transform=\"translate(-12.5 -2.5) rotate(-6)\" style=\"font-family:'Libre Baskerville', Georgia, serif;font-weight:700;font-style:normal;font-size:12px;display:inline;fill:#000000;fill-rule:evenodd;stroke:none;stroke-width:1\" font-size=\"12\" id=\"SC\" x=\"-79.781807\" y=\"127.71195\"><tspan id=\"tspan120\" y=\"1219.8241\" x=\"876.54443\">SC</tspan></text>"
+    },
+    {
+      "id": "EC",
+      "text": "EC",
+      "svg": "<text xmlns=\"http://www.w3.org/2000/svg\" style=\"font-family:'Libre Baskerville', Georgia, serif;font-weight:700;font-style:normal;font-size:12px;display:inline;fill:#000000;fill-rule:evenodd;stroke:none;stroke-width:1\" font-size=\"12\" transform=\"translate(-2.5 -1) rotate(-62)\" id=\"EC\" x=\"-1431.4299\" y=\"433.39386\"><tspan id=\"tspan123\" y=\"1435.1688\" x=\"-416.16891\">EC</tspan></text>"
+    },
+    {
+      "id": "text128",
+      "text": "SC",
+      "svg": "<text xmlns=\"http://www.w3.org/2000/svg\" style=\"font-family:'Libre Baskerville', Georgia, serif;font-weight:700;font-style:normal;font-size:12px;display:inline;fill:#000000;fill-rule:evenodd;stroke:none;stroke-width:1\" font-size=\"12\" id=\"text128\" x=\"45.865673\" y=\"28.157095\"><tspan id=\"tspan126\" y=\"462.26962\" x=\"997.19202\">SC</tspan></text>"
+    },
+    {
+      "id": "NC",
+      "text": "NC",
+      "svg": "<text xmlns=\"http://www.w3.org/2000/svg\" style=\"font-family:'Libre Baskerville', Georgia, serif;font-weight:700;font-style:normal;font-size:12px;display:inline;fill:#000000;fill-rule:evenodd;stroke:none;stroke-width:1\" font-size=\"12\" transform=\"rotate(-2)\" id=\"NC\" x=\"40.450436\" y=\"66.840134\"><tspan id=\"tspan130\" y=\"251.95259\" x=\"1113.7767\">NC</tspan></text>"
+    },
+    {
+      "id": "text135",
+      "text": "SC",
+      "svg": "<text xmlns=\"http://www.w3.org/2000/svg\" style=\"font-family:'Libre Baskerville', Georgia, serif;font-weight:700;font-style:normal;font-size:12px;display:inline;fill:#000000;fill-rule:evenodd;stroke:none;stroke-width:1\" font-size=\"12\" transform=\"rotate(10)\" id=\"text135\" x=\"250.51357\" y=\"-32.134262\"><tspan id=\"tspan133\" y=\"1151.2832\" x=\"418.8399\">SC</tspan></text>"
+    },
+    {
+      "id": "text139",
+      "text": "NC",
+      "svg": "<text xmlns=\"http://www.w3.org/2000/svg\" style=\"font-family:'Libre Baskerville', Georgia, serif;font-weight:700;font-style:normal;font-size:12px;display:inline;fill:#000000;fill-rule:evenodd;stroke:none;stroke-width:1\" font-size=\"12\" transform=\"rotate(21)\" id=\"text139\" x=\"381.36542\" y=\"-125.56636\"><tspan id=\"tspan137\" y=\"837.90442\" x=\"558.62531\">NC</tspan></text>"
+    }
+  ]
+}

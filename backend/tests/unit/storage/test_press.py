@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
-from domain.board import Power
+from domain.board import PowerId
 from domain.press import PressMessage
 from storage import press as press_storage
 from storage.press import (
@@ -26,8 +26,8 @@ DB_UUID = "dddddddd-dddd-dddd-dddd-dddddddddddd"
 def message(
     seq: int,
     *,
-    sender: Power = Power.FRANCE,
-    recipients: list[Power] | None = None,
+    sender: PowerId = "FRANCE",
+    recipients: list[PowerId] | None = None,
     anonymous: bool = False,
 ) -> PressMessage:
     return PressMessage(
@@ -47,16 +47,12 @@ def message(
 def _db_row(msg: PressMessage) -> dict:
     t_type = "public" if not msg.recipients else ("direct" if len(msg.recipients) == 1 else "group")
     members = (
-        []
-        if t_type == "public"
-        else [
-            {"power": p.value} for p in sorted({msg.sender, *msg.recipients}, key=lambda p: p.value)
-        ]
+        [] if t_type == "public" else [{"power": p} for p in sorted({msg.sender, *msg.recipients})]
     )
     return {
         "id": f"00000000-0000-0000-0000-00000000000{msg.seq}",
         "seq": msg.seq,
-        "sender_power": msg.sender.value,
+        "sender_power": msg.sender,
         "is_anonymous": msg.anonymous,
         "year": msg.year,
         "season": msg.season,
@@ -89,13 +85,13 @@ def test_load_reads_normalized_press_and_skips_broken_messages():
     try:
         rows = [
             _db_row(message(1)),
-            _db_row(message(2, recipients=[Power.ENGLAND], anonymous=True)),
+            _db_row(message(2, recipients=["ENGLAND"], anonymous=True)),
             {"body": "no sender"},
         ]
         client = client_answering("get", httpx.Response(200, json=rows))
         loaded = run(load_press_from_db("room_1", client=client))
         assert [m.seq for m in loaded] == [1, 2]
-        assert loaded[1].recipients == [Power.ENGLAND]
+        assert loaded[1].recipients == ["ENGLAND"]
         assert loaded[1].anonymous is True
         url = client.get.call_args.args[0]
         assert "/rest/v1/press_messages" in url
@@ -142,8 +138,8 @@ def test_save_incrementally_persists_threads_members_and_new_messages():
     GAME_DB_IDS["room_1"] = DB_UUID
     clear_press_tracking("room_1")
     try:
-        m1 = message(1, recipients=[Power.ENGLAND, Power.GERMANY], anonymous=True)
-        m2 = message(2, recipients=[Power.ENGLAND, Power.GERMANY])
+        m1 = message(1, recipients=["ENGLAND", "GERMANY"], anonymous=True)
+        m2 = message(2, recipients=["ENGLAND", "GERMANY"])
         thread_uuid = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
         client = client_answering(
             "post",

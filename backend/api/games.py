@@ -6,14 +6,15 @@ import uuid
 from datetime import datetime, timezone
 
 from api.solo_sandbox_helpers import create_or_resume_solo_sandbox
-from domain.board import Power
+from domain.board import validate_power_id
 from domain.game_state import GameParticipant, MultiplayerGameSummary
+from domain.ids import DEFAULT_MAP_ID
 from domain.requests import CreateGameRequest, GameBootstrapResponse, SaveSandboxRequest
 from engine import turn_service
 from engine.order_utils import (
     refresh_diagnostics_and_simulation,
 )
-from engine.topology.provinces import PROVINCES
+from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from scenarios.presets import build_scenario
 from security.auth import AuthUser, get_current_user
@@ -27,6 +28,7 @@ from security.secrecy import (
 )
 from storage import supabase
 from storage.lobby import public_summaries
+from storage.map_store import InvalidMapAssetError, MapNotFoundError
 from storage.phases import set_loaded_phase_state
 from storage.profiles import PROFILE_NAMES, ensure_profile_loaded, resolve_display_name
 from storage.store import (
@@ -215,9 +217,22 @@ async def create_multiplayer_game(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     check_game_capacity()
+    map_id = (req.map_id or DEFAULT_MAP_ID).strip()
+    try:
+        topo = get_topology(map_id)
+    except MapNotFoundError as ex:
+        raise HTTPException(status_code=404, detail=str(ex)) from ex
+    except InvalidMapAssetError as ex:
+        raise HTTPException(status_code=400, detail=str(ex)) from ex
+    if req.creator_power not in topo.power_set:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Power '{req.creator_power}' is not playable on map '{map_id}'.",
+        )
+
     gid = f"mp_{uuid.uuid4().hex[:6]}"
     now_iso = datetime.now(timezone.utc).isoformat()
-    game_state = build_scenario("standard_1901", req.creator_power, gid)
+    game_state = build_scenario("standard_1901", req.creator_power, gid, map_id=map_id)
     GAMES[gid] = game_state
     SANDBOX_CHECKPOINTS[gid] = None
     set_loaded_phase_state(gid, phase_count=0, history=[])
@@ -239,7 +254,8 @@ async def create_multiplayer_game(
     )
     summary = MultiplayerGameSummary(
         game_id=gid,
-        name=req.name.strip() or "1901 Diplomatic Theater",
+        name=req.name.strip() or f"{topo.manifest.name} Theater",
+        map_id=game_state.map_id,
         status="waiting",
         season=game_state.season,
         year=game_state.year,
@@ -247,7 +263,7 @@ async def create_multiplayer_game(
         created_by="",
         creator_id=effective_user_id,
         created_at=now_iso,
-        participants={req.creator_power.value: participant},
+        participants={req.creator_power: participant},
         finalized_powers=[],
         is_sandbox=False,
         is_private=is_priv,
@@ -268,12 +284,14 @@ async def create_solo_sandbox(
     request: Request,
     resume_game_id: str | None = Query(default=None),
     source_game_id: str | None = Query(default=None),
+    map_id: str | None = Query(default=None),
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     return await create_or_resume_solo_sandbox(
         resume_game_id=resume_game_id,
         source_game_id=source_game_id,
+        map_id=map_id,
         passcode=x_passcode,
         current_user=current_user,
         sync_lobby=sync_lobby_with_db,
@@ -312,7 +330,7 @@ async def save_sandbox_to_account(
         existing_summary.creator_id = effective_user_id
         existing_summary.created_by = ""
         existing_summary.participants = {
-            source_game.active_power.value: GameParticipant(
+            source_game.active_power: GameParticipant(
                 user_id=effective_user_id,
                 display_name=display_name,
                 power=source_game.active_power,
@@ -339,6 +357,7 @@ async def save_sandbox_to_account(
         game_id=new_gid,
         name=req.name.strip()
         or f"Saved Tactical Sandbox ({cloned_state.season} {cloned_state.year})",
+        map_id=cloned_state.map_id,
         status="active",
         season=cloned_state.season,
         year=cloned_state.year,
@@ -347,7 +366,7 @@ async def save_sandbox_to_account(
         creator_id=effective_user_id,
         created_at=now_iso,
         participants={
-            cloned_state.active_power.value: GameParticipant(
+            cloned_state.active_power: GameParticipant(
                 user_id=effective_user_id,
                 display_name=display_name,
                 power=cloned_state.active_power,
@@ -372,12 +391,24 @@ async def save_sandbox_to_account(
 async def get_game(
     request: Request,
     game_id: str | None = Query(default=None),
-    power: Power | None = Query(default=None),
+    power: str | None = Query(default=None),
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
     gid = game.game_id
+    topo = get_topology(game.map_id)
+    requested_power: str | None = None
+    if power is not None:
+        try:
+            requested_power = validate_power_id(power)
+        except ValueError as ex:
+            raise HTTPException(status_code=422, detail=str(ex)) from ex
+        if requested_power not in topo.power_set:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Power '{requested_power}' does not exist on map '{game.map_id}'.",
+            )
     # Before the clock is ticked, so a caller who may not see the match cannot resolve its turn.
     require_view_access(gid, current_user, x_passcode, client=client_address(request))
     await turn_service.tick_timer(game)
@@ -385,10 +416,10 @@ async def get_game(
     sync_summary(gid)
     summary = GAME_SUMMARIES.get(gid)
 
-    viewer_power = viewer_power_for(gid, current_user, power)
+    viewer_power = viewer_power_for(gid, current_user, requested_power)
 
     return GameBootstrapResponse(
         state=sanitize_game_state_for_viewer(game, viewer_power),
-        provinces=PROVINCES,
+        provinces=topo.provinces,
         summary=sanitize_summary_for_viewer(summary) if summary else None,
     )

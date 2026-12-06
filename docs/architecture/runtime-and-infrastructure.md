@@ -87,13 +87,14 @@ Cloud Run's request timeout is configured to `timeout = "3600s"` (60 minutes) in
 
 ## Deployment & Infrastructure Automation
 
-Infrastructure is provisioned declaratively in `terraform/` and deployed via `scripts/deploy.sh` / `scripts/deploy.ps1` or GitHub Actions. Every deploy target enforces `--max-instances 1` (or `max_instance_count = 1`) and routes structured JSON stdout logs into Cloud Logging log-based metrics and Cloud Monitoring dashboards.
+Infrastructure is provisioned declaratively in `terraform/` and deployed via `scripts/deploy.sh` / `scripts/deploy.ps1` or GitHub Actions. Every deploy target enforces `--max-instances 1` (or `max_instance_count = 1`) and routes structured JSON stdout logs into Cloud Logging log-based metrics and Cloud Monitoring dashboards. Experimental features such as the Map Creator Studio can be toggled at runtime on Cloud Run without rebuilding the container via `ENABLE_MAP_STUDIO` (see [Runtime Feature Flags](feature-flags.md)).
 
 ---
 
 ## Related Docs
 
 - [Consistency & Persistence](consistency-and-persistence.md)
+- [Runtime Feature Flags](feature-flags.md)
 - [Turn Clock Feature](../features/turn-clock.md)
 - [Google Cloud Serverless Deployment Blueprint](../guides/google-cloud-deployment.md)
 - [Observability & Dashboards](../guides/observability-and-dashboards.md)

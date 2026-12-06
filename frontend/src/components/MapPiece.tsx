@@ -1,5 +1,4 @@
-import type { Point } from '../data/europeMapGeometry';
-import type { FlagDirection } from '../data/mapLayouts';
+import type { FlagDirection, Point } from '../types/mapPack';
 import type { PieceStyle, UnitMark } from '../utils/displayPrefs';
 import { DEFAULT_RIM, HOVER_RIM, OWN_RIM, SupplyStar } from './pieces/marks';
 import type {

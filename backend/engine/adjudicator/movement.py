@@ -6,7 +6,6 @@ from domain.board import Unit, UnitType
 from domain.orders import Order, OrderResolution, OrderType
 from engine.adjudicator.context import ResolutionContext
 from engine.adjudicator.translator import order_to_diplomacy_str
-from engine.topology.provinces import PROVINCES
 
 
 def build_movement_orders(
@@ -25,8 +24,7 @@ def build_movement_orders(
         ):
             d_str = order_to_diplomacy_str(ord_obj, units_by_prov)
             if d_str:
-                p_name = u.power.value if hasattr(u.power, "value") else str(u.power)
-                power_orders.setdefault(p_name, []).append(d_str)
+                power_orders.setdefault(u.power, []).append(d_str)
     return power_orders
 
 
@@ -140,39 +138,39 @@ def resolve_movement(ctx: ResolutionContext) -> None:
             defense_strength = 1 + uncut_supports_for_hold.get(u.province, 0)
             reason = f"Illegal {otype.value} order rejected; unit held in {p_name_fn(u.province)}."
             summary.append(
-                f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} held: illegal {otype.value} order rejected."
+                f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} held: illegal {otype.value} order rejected."
             )
             if dislodged:
                 reason += " Dislodged by superior force."
                 summary.append(
-                    f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} dislodged."
+                    f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} dislodged."
                 )
         elif otype == OrderType.MOVE and target:
             attack_strength = 1 + uncut_supports_for_move.get((u.province, target), 0)
             if no_convoy:
                 reason = f"Convoy path missing or disrupted moving to {p_name_fn(target)}."
                 summary.append(
-                    f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} failed to move to {p_name_fn(target)} (no convoy)."
+                    f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} failed to move to {p_name_fn(target)} (no convoy)."
                 )
             elif bounced:
                 reason = f"Bounced attempting to move to {p_name_fn(target)} (strength {attack_strength})."
                 summary.append(
-                    f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} bounced moving to {p_name_fn(target)}."
+                    f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} bounced moving to {p_name_fn(target)}."
                 )
                 if dislodged:
                     reason += f" Dislodged{attacked_from}!"
                     summary.append(
-                        f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} was dislodged!"
+                        f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} was dislodged!"
                     )
             elif dislodged:
                 reason = f"Dislodged while attempting to move to {p_name_fn(target)}!"
                 summary.append(
-                    f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} was dislodged!"
+                    f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} was dislodged!"
                 )
             else:
                 reason = f"Advanced to {p_name_fn(target)} with strength {attack_strength}."
                 summary.append(
-                    f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} -> {p_name_fn(target)} succeeded."
+                    f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} -> {p_name_fn(target)} succeeded."
                 )
         elif otype == OrderType.SUPPORT:
             if voided:
@@ -180,17 +178,17 @@ def resolve_movement(ctx: ResolutionContext) -> None:
                 if dislodged:
                     reason += f" Dislodged{attacked_from}."
                     summary.append(
-                        f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} dislodged."
+                        f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} dislodged."
                     )
             elif dislodged:
                 reason = f"Dislodged{attacked_from}! Support broken."
                 summary.append(
-                    f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} dislodged."
+                    f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} dislodged."
                 )
             elif cut:
                 reason = "Support cut by enemy attack!"
                 summary.append(
-                    f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} support cut."
+                    f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} support cut."
                 )
             else:
                 reason = "Support held unbroken."
@@ -199,10 +197,10 @@ def resolve_movement(ctx: ResolutionContext) -> None:
                 reason = _void_reason(ctx, ord_obj)
                 if dislodged:
                     reason += f" Dislodged{attacked_from}."
-                    summary.append(f"[{u.power.value}] Fleet {p_name_fn(u.province)} dislodged.")
+                    summary.append(f"[{u.power}] Fleet {p_name_fn(u.province)} dislodged.")
             elif disrupted or dislodged:
                 reason = "Convoy disrupted by fleet dislodgement."
-                summary.append(f"[{u.power.value}] Fleet {p_name_fn(u.province)} convoy disrupted.")
+                summary.append(f"[{u.power}] Fleet {p_name_fn(u.province)} convoy disrupted.")
             else:
                 reason = "Convoy route maintained."
         elif otype == OrderType.HOLD:
@@ -210,7 +208,7 @@ def resolve_movement(ctx: ResolutionContext) -> None:
             if dislodged:
                 reason = f"Dislodged by superior force (defense {defense_strength})."
                 summary.append(
-                    f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} dislodged."
+                    f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} dislodged."
                 )
             else:
                 reason = f"Held position (defense strength {defense_strength})."
@@ -236,7 +234,7 @@ def resolve_movement(ctx: ResolutionContext) -> None:
             # Check if this dislodged unit has valid retreat options in the upcoming Retreats phase
             has_retreat = any(
                 ut == u.unit_type.value and bp == u.province
-                for ut, bp, _ in engine_dislodged_by_pwr.get(u.power.value, [])
+                for ut, bp, _ in engine_dislodged_by_pwr.get(u.power, [])
             )
             if has_retreat:
                 new_units.append(
@@ -253,20 +251,21 @@ def resolve_movement(ctx: ResolutionContext) -> None:
             else:
                 resolutions[u.id].reason += " (No valid retreat — unit destroyed!)"
                 summary.append(
-                    f"[{u.power.value}] {u.unit_type.value} {p_name_fn(u.province)} had no valid retreat and was destroyed."
+                    f"[{u.power}] {u.unit_type.value} {p_name_fn(u.province)} had no valid retreat and was destroyed."
                 )
             continue
 
         if ord_obj and ord_obj.order_type == OrderType.MOVE and succeeded and ord_obj.target:
             dest = ord_obj.target
             dest_coast = ord_obj.target_coast
+            provinces = ctx.active_topology.provinces
             if (
                 u.unit_type == UnitType.FLEET
-                and PROVINCES.get(dest)
-                and PROVINCES[dest].coasts
+                and provinces.get(dest)
+                and provinces[dest].coasts
                 and not dest_coast
             ):
-                for ut, bp, cst in engine_regular_by_pwr.get(u.power.value, []):
+                for ut, bp, cst in engine_regular_by_pwr.get(u.power, []):
                     if ut == u.unit_type.value and bp == dest and cst:
                         dest_coast = cst
                         break

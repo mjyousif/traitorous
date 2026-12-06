@@ -1,14 +1,14 @@
 from datetime import datetime, timezone
 
-from domain.board import Power, Unit, UnitType
+from domain.board import PowerId, Unit, UnitType
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID
+from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
 from domain.orders import Order, OrderType
 from engine.order_utils import (
     create_default_orders,
     refresh_diagnostics_and_simulation,
 )
-from engine.topology.provinces import get_initial_1901_units, get_initial_ownership
+from engine.topology.registry import get_topology
 from scenarios.dev_campaigns import (
     build_all_pieces_units,
     build_one_turn_from_win_history,
@@ -31,13 +31,65 @@ PHASES_BY_SEASON = {
 }
 
 
+def build_initial_game_state(
+    map_id: str = DEFAULT_MAP_ID,
+    active_power: PowerId | None = None,
+    game_id: str = DEFAULT_GAME_ID,
+    *,
+    scenario_id: str | None = None,
+) -> GameState:
+    """Construct a fresh Turn-1 GameState directly from a Map Pack's BoardTopology."""
+    topo = get_topology(map_id)
+    units = topo.initial_units()
+    ownership = topo.initial_ownership()
+    orders = create_default_orders(units)
+    resolved_power = active_power if active_power in topo.power_set else topo.powers[0]
+    resolved_scenario = scenario_id or (
+        "standard_1901" if map_id == DEFAULT_MAP_ID else f"{map_id}_start"
+    )
+    game = GameState(
+        game_id=game_id,
+        season=topo.start_season,
+        year=topo.start_year,
+        phase="Movement",
+        map_id=map_id,
+        scenario_id=resolved_scenario,
+        active_power=resolved_power,
+        units=units,
+        orders=orders,
+        ownership=ownership,
+        finalized_powers=[],
+        issues=[],
+        preview=None,
+        turn_history=[
+            f"Game initialized — {topo.start_season} {topo.start_year} Diplomatic & Movement Phase."
+        ],
+    )
+    refresh_diagnostics_and_simulation(game)
+    return game
+
+
 def build_scenario(
     scenario_id: str,
-    active_power: Power | None = None,
+    active_power: PowerId | None = None,
     game_id: str = DEFAULT_GAME_ID,
+    map_id: str = DEFAULT_MAP_ID,
 ) -> GameState:
-    units = get_initial_1901_units()
-    ownership = get_initial_ownership()
+    if (
+        map_id != DEFAULT_MAP_ID
+        or scenario_id == "standard_1901"
+        or scenario_id not in SCENARIO_IDS
+    ):
+        return build_initial_game_state(
+            map_id=map_id,
+            active_power=active_power,
+            game_id=game_id,
+            scenario_id=scenario_id if map_id == DEFAULT_MAP_ID else None,
+        )
+
+    topo = get_topology(DEFAULT_MAP_ID)
+    units = topo.initial_units()
+    ownership = topo.initial_ownership()
     orders = create_default_orders(units)
 
     season = "Spring"
@@ -46,12 +98,12 @@ def build_scenario(
     turn_hist = ["Game initialized — Spring 1901 Diplomatic & Movement Phase."]
     retreats_data = None
     builds_data = None
-    default_power = Power.FRANCE
+    default_power: PowerId = "FRANCE"
 
     if scenario_id == "tactical_blunders_demo":
         orders["FRA_A_PAR"] = Order(
             unit_id="FRA_A_PAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="PAR",
             order_type=OrderType.MOVE,
@@ -60,7 +112,7 @@ def build_scenario(
         )
         orders["FRA_A_MAR"] = Order(
             unit_id="FRA_A_MAR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             origin="MAR",
             order_type=OrderType.MOVE,
@@ -69,7 +121,7 @@ def build_scenario(
         )
         orders["FRA_F_BRE"] = Order(
             unit_id="FRA_F_BRE",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="BRE",
             order_type=OrderType.MOVE,
@@ -78,7 +130,7 @@ def build_scenario(
         )
         orders["ENG_F_LON"] = Order(
             unit_id="ENG_F_LON",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="LON",
             order_type=OrderType.MOVE,
@@ -87,7 +139,7 @@ def build_scenario(
         )
         orders["ENG_F_EDI"] = Order(
             unit_id="ENG_F_EDI",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.FLEET,
             origin="EDI",
             order_type=OrderType.SUPPORT,
@@ -97,7 +149,7 @@ def build_scenario(
         )
         orders["ENG_A_LVP"] = Order(
             unit_id="ENG_A_LVP",
-            power=Power.ENGLAND,
+            power="ENGLAND",
             unit_type=UnitType.ARMY,
             origin="LVP",
             order_type=OrderType.MOVE,
@@ -116,7 +168,7 @@ def build_scenario(
         units = [u for u in units if u.id != "GER_A_MUN"]
         dislodged_ger = Unit(
             id="GER_A_MUN",
-            power=Power.GERMANY,
+            power="GERMANY",
             unit_type=UnitType.ARMY,
             province="BUR",
             is_dislodged=True,
@@ -127,7 +179,7 @@ def build_scenario(
                 u.province = "BUR"
         orders = create_default_orders(units, phase)
         retreats_data = {"GERMANY": {"A BUR": ["RUH", "BEL", "MUN", "PIC", "GAS"]}}
-        default_power = Power.GERMANY
+        default_power = "GERMANY"
 
     elif scenario_id == "winter_adjustments_demo":
         season = "Winter"
@@ -137,11 +189,11 @@ def build_scenario(
             "Game initialized with Winter 1901 Adjustments demo.",
             "Winter 1901: France holds 5 Supply Centers with 3 units (+2 builds pending).",
         ]
-        ownership = get_initial_ownership()
-        ownership["SPA"] = Power.FRANCE
-        ownership["POR"] = Power.FRANCE
-        ownership["RUM"] = Power.RUSSIA
-        ownership["TRI"] = Power.ITALY
+        ownership = topo.initial_ownership()
+        ownership["SPA"] = "FRANCE"
+        ownership["POR"] = "FRANCE"
+        ownership["RUM"] = "RUSSIA"
+        ownership["TRI"] = "ITALY"
         for u in units:
             if u.id == "FRA_A_PAR":
                 u.province = "BUR"
@@ -155,7 +207,7 @@ def build_scenario(
             elif u.id == "AUS_F_TRI":
                 u.province = "ALB"
         orders = create_default_orders(units, phase)
-        default_power = Power.FRANCE
+        default_power = "FRANCE"
 
     elif scenario_id == "one_turn_from_win":
         return build_one_turn_from_win_scenario(active_power, game_id)
@@ -167,6 +219,7 @@ def build_scenario(
         season=season,
         year=year,
         phase=phase,
+        map_id=DEFAULT_MAP_ID,
         scenario_id=scenario_id,
         active_power=resolved_power,
         units=units,
@@ -195,6 +248,7 @@ __all__ = [
     "PHASES_BY_SEASON",
     "SCENARIO_IDS",
     "build_all_pieces_units",
+    "build_initial_game_state",
     "build_scenario",
     "build_scenario_history",
     "seed_dev_games",
@@ -213,10 +267,10 @@ def seed_initial_multiplayer_lobbies() -> None:
     now_iso = datetime.now(timezone.utc).isoformat()
 
     g1_id = "mp_concert_104"
-    g1_state = build_scenario("standard_1901", Power.FRANCE, g1_id)
+    g1_state = build_scenario("standard_1901", "FRANCE", g1_id)
     g1_state.orders["GER_A_BER"] = Order(
         unit_id="GER_A_BER",
-        power=Power.GERMANY,
+        power="GERMANY",
         unit_type=UnitType.ARMY,
         origin="BER",
         order_type=OrderType.MOVE,
@@ -225,7 +279,7 @@ def seed_initial_multiplayer_lobbies() -> None:
     )
     g1_state.orders["GER_F_KIE"] = Order(
         unit_id="GER_F_KIE",
-        power=Power.GERMANY,
+        power="GERMANY",
         unit_type=UnitType.FLEET,
         origin="KIE",
         order_type=OrderType.MOVE,
@@ -234,7 +288,7 @@ def seed_initial_multiplayer_lobbies() -> None:
     )
     g1_state.orders["GER_A_MUN"] = Order(
         unit_id="GER_A_MUN",
-        power=Power.GERMANY,
+        power="GERMANY",
         unit_type=UnitType.ARMY,
         origin="MUN",
         order_type=OrderType.MOVE,
@@ -249,6 +303,7 @@ def seed_initial_multiplayer_lobbies() -> None:
     GAME_SUMMARIES[g1_id] = MultiplayerGameSummary(
         game_id=g1_id,
         name="Concert of Europe — Match #104",
+        map_id=g1_state.map_id,
         status="active",
         season=g1_state.season,
         year=g1_state.year,
@@ -260,13 +315,13 @@ def seed_initial_multiplayer_lobbies() -> None:
             "GERMANY": GameParticipant(
                 user_id="bot_bismarck",
                 display_name="Otto von B.",
-                power=Power.GERMANY,
+                power="GERMANY",
                 joined_at=now_iso,
             ),
             "RUSSIA": GameParticipant(
                 user_id="bot_romanov",
                 display_name="Tsar Nicholas",
-                power=Power.RUSSIA,
+                power="RUSSIA",
                 joined_at=now_iso,
             ),
         },
@@ -275,13 +330,14 @@ def seed_initial_multiplayer_lobbies() -> None:
     )
 
     g2_id = "mp_med_crisis"
-    g2_state = build_scenario("standard_1901", Power.ENGLAND, g2_id)
+    g2_state = build_scenario("standard_1901", "ENGLAND", g2_id)
     GAMES[g2_id] = g2_state
     SANDBOX_CHECKPOINTS[g2_id] = None
     set_loaded_phase_state(g2_id, phase_count=0, history=[])
     GAME_SUMMARIES[g2_id] = MultiplayerGameSummary(
         game_id=g2_id,
         name="Mediterranean Crisis 1901",
+        map_id=g2_state.map_id,
         status="waiting",
         season=g2_state.season,
         year=g2_state.year,
@@ -293,7 +349,7 @@ def seed_initial_multiplayer_lobbies() -> None:
             "ITALY": GameParticipant(
                 user_id="bot_cavour",
                 display_name="Count Cavour",
-                power=Power.ITALY,
+                power="ITALY",
                 joined_at=now_iso,
             ),
         },

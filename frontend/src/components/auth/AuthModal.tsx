@@ -1,4 +1,5 @@
 import {
+  Fingerprint,
   KeyRound,
   LogIn,
   Mail,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
+import { passkeysSupported, signInWithPasskey } from '../../lib/passkeys';
 import {
   isSupabaseConfigured,
   sendMagicLink,
@@ -22,7 +24,9 @@ import { Modal, ModalCloseButton } from '../modal/Modal';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { Spinner } from '../ui/Spinner';
 import styles from './AuthModal.module.css';
+import { useConditionalPasskey } from './useConditionalPasskey';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -43,9 +47,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [busyAction, setBusyAction] = useState<
+    'passkey' | 'google' | 'discord' | 'submit' | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const submitting = busyAction !== null;
+  const passkeyBusy = busyAction === 'passkey';
+  const showPasskeys = passkeysSupported();
+
+  const finishPasskeySignIn = (user: AuthUser) => {
+    onSuccess(user, `Welcome back, ${user.displayName}!`);
+    onClose();
+  };
+
+  // Offer saved passkeys in the email field's autofill while signing in. Paused during the
+  // passkey button's own prompt, since the browser runs one WebAuthn request at a time.
+  const abortPasskeyAutofill = useConditionalPasskey(
+    showPasskeys && isOpen && tab !== 'signup' && !passkeyBusy,
+    { onSignedIn: finishPasskeySignIn, onError: setError },
+  );
 
   // The modal stays mounted while closed, so `useState(initialTab)` alone
   // would keep the first tab forever. Reset during render (not in an
@@ -74,7 +95,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     setError(null);
     setInfoMessage(null);
-    setSubmitting(true);
+    setBusyAction('submit');
 
     try {
       if (tab === 'signin') {
@@ -115,13 +136,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }
       }
     } finally {
-      setSubmitting(false);
+      setBusyAction(null);
+    }
+  };
+
+  const handlePasskey = async () => {
+    abortPasskeyAutofill();
+    setError(null);
+    setInfoMessage(null);
+    setBusyAction('passkey');
+    try {
+      const res = await signInWithPasskey();
+      if (res.user) {
+        finishPasskeySignIn(res.user);
+      } else if (!res.cancelled && res.error) {
+        setError(res.error);
+      }
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleOAuth = async (provider: 'google' | 'discord') => {
     setError(null);
-    setSubmitting(true);
+    setBusyAction(provider);
     try {
       const res = await signInWithOAuthProvider(provider);
       if (res.error) {
@@ -130,7 +168,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         onClose();
       }
     } finally {
-      setSubmitting(false);
+      setBusyAction(null);
     }
   };
 
@@ -162,18 +200,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className={styles.authReasonBanner}>{reasonBanner}</div>
       )}
 
-      <div className={styles.authProviderStatus}>
-        {isSupabaseConfigured ? (
-          <span className={styles.statusPill} data-source="live">
-            ● Connected to Supabase Auth
-          </span>
-        ) : (
+      {!isSupabaseConfigured && (
+        <div className={styles.authProviderStatus}>
           <span className={styles.statusPill} data-source="local">
             <Zap size={12} /> Local Dev Auth Mode (Add VITE_SUPABASE_URL in .env
             for cloud)
           </span>
-        )}
-      </div>
+        </div>
+      )}
+
+      {showPasskeys && (
+        <Button
+          variant="secondary"
+          fullWidth
+          className={styles.passkeyBtn}
+          onClick={handlePasskey}
+          disabled={submitting}
+          data-testid="auth-passkey-signin"
+        >
+          {busyAction === 'passkey' ? (
+            <Spinner size={15} className={styles.oauthIcon} />
+          ) : (
+            <Fingerprint size={15} className={styles.oauthIcon} />
+          )}
+          {busyAction === 'passkey'
+            ? 'Waiting for passkey…'
+            : 'Sign in with a passkey'}
+        </Button>
+      )}
 
       {/* One-Click OAuth Providers */}
       <div className={styles.authOauthGrid}>
@@ -183,8 +237,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           onClick={() => handleOAuth('google')}
           disabled={submitting}
         >
-          <span className={styles.oauthIcon}>G</span>
-          Continue with Google
+          {busyAction === 'google' ? (
+            <Spinner size={14} className={styles.oauthIcon} />
+          ) : (
+            <span className={styles.oauthIcon}>G</span>
+          )}
+          {busyAction === 'google' ? 'Connecting…' : 'Continue with Google'}
         </Button>
         <Button
           variant="secondary"
@@ -192,8 +250,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           onClick={() => handleOAuth('discord')}
           disabled={submitting}
         >
-          <span className={styles.oauthIcon}>◈</span>
-          Continue with Discord
+          {busyAction === 'discord' ? (
+            <Spinner size={14} className={styles.oauthIcon} />
+          ) : (
+            <span className={styles.oauthIcon}>◈</span>
+          )}
+          {busyAction === 'discord' ? 'Connecting…' : 'Continue with Discord'}
         </Button>
       </div>
 
@@ -306,7 +368,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           className={styles.authSubmitBtn}
           disabled={submitting}
         >
-          {submitting
+          {busyAction === 'submit' && <Spinner size={15} />}
+          {busyAction === 'submit'
             ? 'Authenticating...'
             : tab === 'signin'
               ? 'Sign In to Chancellery'

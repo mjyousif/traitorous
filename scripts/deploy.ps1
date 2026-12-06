@@ -16,7 +16,8 @@ param(
     [string]$SupabaseAnonKey = "",
     [string]$SupabaseServiceRoleKey = "",
     [string]$SupabaseJwtSecret = "",
-    [string]$InternalTickSecret = ""
+    [string]$InternalTickSecret = "",
+    [string]$EnableMapStudio = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -82,6 +83,11 @@ if (Test-Path $EnvFilePath) {
                 $InternalTickSecret = $matches[1].Trim('"'' ')
             }
         }
+        if ($line -match "^ENABLE_MAP_STUDIO\s*=\s*(.*)$") {
+            if (-not $EnableMapStudio) {
+                $EnableMapStudio = $matches[1].Trim('"'' ')
+            }
+        }
     }
 }
 
@@ -144,7 +150,37 @@ if (-not $buildSuccess) {
     exit 1
 }
 
-# 5. Deploy to Google Cloud Run (Scale-to-zero)
+# 5. Sync Built-In Map Packs (`maps/<map_id>/`) to Supabase
+Write-Host ""
+if ($SupabaseUrl -and $SupabaseServiceRoleKey) {
+    Write-Host "--> Syncing built-in Map Packs to Supabase..." -ForegroundColor Cyan
+    $prevSupaUrl = $env:SUPABASE_URL
+    $prevSupaKey = $env:SUPABASE_SERVICE_ROLE_KEY
+    try {
+        $env:SUPABASE_URL = $SupabaseUrl
+        $env:SUPABASE_SERVICE_ROLE_KEY = $SupabaseServiceRoleKey
+        $seedScript = Join-Path $RepoRoot "scripts\seed_maps.py"
+        $venvPython = Join-Path $RepoRoot ".venv\Scripts\python.exe"
+        if (Get-Command uv -ErrorAction SilentlyContinue) {
+            & uv run --no-dev python $seedScript
+        } elseif (Test-Path $venvPython) {
+            & $venvPython $seedScript
+        } else {
+            & python $seedScript
+        }
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "[!] Map Pack sync failed with exit code $LASTEXITCODE." -ForegroundColor Red
+            exit 1
+        }
+    } finally {
+        $env:SUPABASE_URL = $prevSupaUrl
+        $env:SUPABASE_SERVICE_ROLE_KEY = $prevSupaKey
+    }
+} else {
+    Write-Host "[!] Skipping Map Pack sync (SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not set)." -ForegroundColor Yellow
+}
+
+# 6. Deploy to Google Cloud Run (Scale-to-zero)
 Write-Host ""
 Write-Host "--> Deploying service to Google Cloud Run with Supabase Database Persistence..." -ForegroundColor Cyan
 
@@ -164,6 +200,7 @@ $envPairs = [ordered]@{
     SUPABASE_SERVICE_ROLE_KEY = $SupabaseServiceRoleKey
     SUPABASE_JWT_SECRET       = $SupabaseJwtSecret
     INTERNAL_TICK_SECRET      = $InternalTickSecret
+    ENABLE_MAP_STUDIO         = $EnableMapStudio
 }
 $envVars = ($envPairs.GetEnumerator() | Where-Object { $_.Value } | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ","
 
@@ -198,12 +235,12 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-# 6. Sync Cloud Logging metrics and Monitoring dashboards
+# 7. Sync Cloud Logging metrics and Monitoring dashboards
 Write-Host ""
 Write-Host "--> Syncing Cloud Logging metrics and Monitoring dashboards..." -ForegroundColor Cyan
 python (Join-Path $RepoRoot "scripts\sync_gcp_monitoring.py") --project $ProjectId --service $ServiceName
 
-# 7. Deployment Summary (default *.run.app URL is disabled)
+# 8. Deployment Summary (default *.run.app URL is disabled)
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Green
 Write-Host "  DEPLOYMENT SUCCESSFUL!                                  " -ForegroundColor Green

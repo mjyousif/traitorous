@@ -1,20 +1,13 @@
 import type React from 'react';
-import { memo } from 'react';
-import {
-  ALL_PROVINCE_GEOMETRIES,
-  MAP_VIEWBOX,
-} from '../../data/europeMapGeometry';
-import { getMapLayout, SEA_SHORT_NAMES } from '../../data/mapLayouts';
-import {
-  ALL_POWERS,
-  type BoardPreview,
-  POWER_METADATA,
-  type Power,
-} from '../../types/diplomacy';
+import { memo, useMemo } from 'react';
+import { useMapPack, useMapPackById } from '../../map/mapPackStore';
+import type { BoardPreview, Power } from '../../types/diplomacy';
 import { ImpassableLand } from './ImpassableLand';
 import styles from './MiniMap.module.css';
 
 export interface MiniMapProps {
+  /** Which Map Pack to render; defaults to the active workspace pack. */
+  mapId?: string;
   /** The board to draw. With none, the map shows the bare provinces. */
   board: BoardPreview | null | undefined;
   /** The viewer's power: their units get a ring so they stand out. */
@@ -30,13 +23,6 @@ export interface MiniMapProps {
   label: string;
 }
 
-const SEAS = ALL_PROVINCE_GEOMETRIES.filter((g) => g.id in SEA_SHORT_NAMES);
-// Switzerland is a province but impassable, so it is drawn with the other impassable land.
-const LAND = ALL_PROVINCE_GEOMETRIES.filter(
-  (g) => !(g.id in SEA_SHORT_NAMES) && g.id !== 'SWI',
-);
-// The compact layout keeps every unit inside its own province (classic puts Clyde's at sea).
-const LAYOUT = getMapLayout('compact');
 const UNIT_SIZE = 15;
 // The board's classic fleet pentagon (`DiscPiece`) at this map's unit size: a point on top,
 // shoulders and a flat base. Armies are circles, so the two read apart without a letter.
@@ -49,7 +35,6 @@ const FLEET_POINTS = [
 ]
   .map(([x, y]) => `${(x * UNIT_SIZE) / 17},${(y * UNIT_SIZE) / 17}`)
   .join(' ');
-const PARCHMENT = '#efd3b0';
 
 /** `amount` of one `#rrggbb` colour laid over another, as the board's tinted fills look. */
 function blend(over: string, under: string, amount: number): string {
@@ -61,14 +46,6 @@ function blend(over: string, under: string, amount: number): string {
   return `rgb(${mixed.join(', ')})`;
 }
 
-// Each power's colour washed over parchment, the way the board tints the land a power holds.
-const OWNER_FILL = Object.fromEntries(
-  ALL_POWERS.map((power) => [
-    power,
-    blend(POWER_METADATA[power].fillColor, PARCHMENT, 0.7),
-  ]),
-) as Record<Power, string>;
-
 /**
  * A small, static map of a game: each land province in its owner's colour, the seas outlined
  * and a circle (army) or pentagon (fleet) per unit. It is a picture, not the board: nothing on
@@ -76,32 +53,99 @@ const OWNER_FILL = Object.fromEntries(
  */
 export const MiniMap: React.FC<MiniMapProps> = memo(
   ({
+    mapId,
     board,
     viewerPower = null,
     showUnits = true,
     stripedLand = false,
     label,
   }) => {
+    const activePack = useMapPack();
+    const specificPack = useMapPackById(mapId);
+    const pack = specificPack ?? activePack;
+    const {
+      viewBoxString,
+      allProvinceGeometries,
+      nodes,
+      layout,
+      allPowers,
+      powerMeta,
+      impassableShapes,
+      style,
+    } = pack;
+    const parchment = style.theme.parchment;
+
+    const { seas, land, ownerFill, resolvedImpassables } = useMemo(() => {
+      const seaList = allProvinceGeometries.filter(
+        (g) => nodes.provinces[g.id]?.type === 'SEA',
+      );
+      const landList = allProvinceGeometries.filter((g) => {
+        const pType = nodes.provinces[g.id]?.type;
+        return pType !== 'SEA' && pType !== 'IMPASSABLE';
+      });
+      const fills = Object.fromEntries(
+        allPowers.map((power) => [
+          power,
+          blend(powerMeta[power]?.fillColor ?? '#94a3b8', parchment, 0.7),
+        ]),
+      ) as Record<Power, string>;
+      const impassables =
+        impassableShapes.length > 0
+          ? impassableShapes
+          : allProvinceGeometries
+              .filter((g) => nodes.provinces[g.id]?.type === 'IMPASSABLE')
+              .map((g) => ({
+                id: g.id,
+                kind: 'path' as const,
+                geometry: g.path,
+              }));
+      return {
+        seas: seaList,
+        land: landList,
+        ownerFill: fills,
+        resolvedImpassables: impassables,
+      };
+    }, [
+      allProvinceGeometries,
+      nodes.provinces,
+      allPowers,
+      powerMeta,
+      parchment,
+      impassableShapes,
+    ]);
+
+    if (mapId && !specificPack) {
+      return (
+        <svg
+          className={styles.miniMap}
+          role="img"
+          aria-label={label}
+          data-testid="mini-map-loading"
+        />
+      );
+    }
+
     const ownership = board?.ownership ?? {};
     return (
       <svg
         className={styles.miniMap}
-        viewBox={MAP_VIEWBOX}
+        viewBox={viewBoxString}
         role="img"
         aria-label={label}
         data-testid="mini-map"
         data-has-board={board ? 'true' : 'false'}
       >
-        {SEAS.map((geom) => (
+        {seas.map((geom) => (
           <path
             key={geom.id}
             d={geom.path}
+            fill={style.theme.seaFill}
             className={styles.sea}
             data-province-id={geom.id}
             data-sea="true"
           />
         ))}
-        {LAND.map((geom) => {
+        {land.map((geom) => {
           const owner = ownership[geom.id];
           return (
             <path
@@ -110,19 +154,19 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
               className={styles.province}
               data-province-id={geom.id}
               data-owner={owner}
-              fill={owner ? OWNER_FILL[owner] : PARCHMENT}
+              fill={owner ? (ownerFill[owner] ?? parchment) : parchment}
             />
           );
         })}
-        <ImpassableLand striped={stripedLand} />
+        <ImpassableLand shapes={resolvedImpassables} striped={stripedLand} />
         {showUnits &&
           board?.units.map((unit) => {
-            const at = LAYOUT[unit.province]?.unit;
+            const at = layout[unit.province]?.unit;
             if (!at) return null;
             const mine = unit.power === viewerPower;
             const shared = {
               className: styles.unit,
-              fill: POWER_METADATA[unit.power].color,
+              fill: powerMeta[unit.power]?.color ?? '#64748b',
               'data-testid': 'mini-map-unit',
               'data-power': unit.power,
               'data-mine': mine ? 'true' : undefined,

@@ -1,0 +1,46 @@
+@layer components {
+  .resize-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    cursor: col-resize;
+    z-index: var(--z-map-pill);
+    touch-action: none;
+    display: flex;
+    justify-content: center;
+    outline: none;
+  }
+
+  .resize-handle[data-side="left"] {
+    left: calc(var(--left-sidebar-width, var(--sidebar-width)) - 4px);
+  }
+
+  .resize-handle[data-side="right"] {
+    right: calc(var(--right-sidebar-width, var(--sidebar-width)) - 4px);
+  }
+
+  .resize-handle::after {
+    content: "";
+    width: 2px;
+    height: 100%;
+    background: transparent;
+    transition: background 0.12s ease;
+  }
+
+  .resize-handle:hover::after,
+  .resize-handle:focus-visible::after,
+  .resize-handle[data-active="true"]::after {
+    background: var(--gold-primary);
+  }
+
+  .resize-handle:focus-visible::after {
+    box-shadow: 0 0 0 1px var(--info-sky);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .resize-handle {
+    display: none;
+  }
+}

@@ -1,6 +1,7 @@
 import type React from 'react';
-import { useMemo } from 'react';
-import { POWER_METADATA } from '../types/diplomacy';
+import { useEffect, useMemo, useState } from 'react';
+import { getPowerMeta } from '../map/mapPackStore';
+
 import { cx } from '../utils/cx';
 import { isOpeningTurn } from '../utils/openings';
 import { getConsensusStatusInfo } from '../utils/orderHelpers';
@@ -26,6 +27,7 @@ import { useOpeningsPanel } from './macro/useOpeningsPanel';
 import { usePanelCardScroll } from './macro/usePanelCardScroll';
 import scrollbarStyles from './ui/Scrollbars.module.css';
 import chromeStyles from './ui/SidebarChrome.module.css';
+import { SidebarCornerToggle } from './ui/SidebarCornerToggle';
 
 export type { MacroSidebarProps } from './macro/macroSidebarProps';
 
@@ -61,10 +63,12 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
   onFinalizeClick,
   onUnfinalizeClick,
   onAdjudicateTurn,
+  orderPending,
   participants,
   lobbyStatus,
   collapsed = false,
   onToggleCollapse,
+  cameraPosition = 'top-left',
   variant = 'panel',
   sheetSnap = 'peek',
   onSheetSnapChange,
@@ -89,7 +93,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
   pressToggleRef,
   spectator,
 }) => {
-  const powerMeta = POWER_METADATA[activePower];
+  const powerMeta = getPowerMeta(activePower);
   const isFinalized = finalizedPowers.includes(activePower);
   const isSurrendered = surrenderedPowers.includes(activePower);
   const isAdjustmentPhase = phase === 'Adjustments' || season === 'Winter';
@@ -184,18 +188,27 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
     turn: turnLabel({ season, year, phase }),
   });
 
+  const [isClearingAll, setIsClearingAll] = useState(false);
+  useEffect(() => {
+    setIsClearingAll(false);
+  }, [season, phase]);
+
   // The pieces of the expanded panel. The desktop panel and the phone sheet arrange the same
   // pieces differently, so neither copies the other.
   const clearAllButton =
     isSurrendered || spectator ? null : (
-      <>
-        <ClearAllButton
-          key={season + phase}
-          onClearAllOrders={onClearAllOrders}
-        />
-        {openings.available && <OpeningsButton panel={openings} />}
-      </>
+      <ClearAllButton
+        key={season + phase}
+        compact={compactOrders}
+        clearing={orderPending?.clearing}
+        confirming={isClearingAll}
+        onClearAllOrders={onClearAllOrders}
+        onConfirmingChange={setIsClearingAll}
+      />
     );
+  const openingsButton = openings.available ? (
+    <OpeningsButton panel={openings} compact={compactOrders} />
+  ) : null;
 
   const phaseContext = (
     <PhaseContext
@@ -217,6 +230,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
       provinces={provinces}
       units={units}
       orders={orders}
+      ownership={ownership}
       retreats={retreats}
       unitOptions={unitOptions}
       selectedUnitId={selectedUnitId}
@@ -228,7 +242,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
       isSheet={isSheet}
       // A spectator gets the read-only rows: no order buttons that only look pressable.
       compactOrders={compactOrders || Boolean(spectator)}
-      onToggleCompactOrders={spectator ? undefined : handleToggleCompactOrders}
+      unitMark={unitMark}
       onSelectUnit={onSelectUnit}
       onHoverUnit={onHoverUnit}
       onHighlightProvinces={onHighlightProvinces}
@@ -249,6 +263,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
       isAdjustmentPhase={isAdjustmentPhase}
       isRetreatPhase={isRetreatPhase}
       consensusInfo={consensusInfo}
+      orderPending={orderPending}
       onFinalizeClick={onFinalizeClick}
       onUnfinalizeClick={onUnfinalizeClick}
       onAdjudicateTurn={onAdjudicateTurn}
@@ -284,6 +299,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         onSheetSnapChange={onSheetSnapChange}
         collapsed={collapsed}
         onToggleCollapse={onToggleCollapse}
+        cameraPosition={cameraPosition}
         provinces={provinces}
         orders={orders}
         ownership={ownership}
@@ -303,6 +319,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         onSheetSnapChange={onSheetSnapChange}
         collapsed={collapsed}
         onToggleCollapse={onToggleCollapse}
+        cameraPosition={cameraPosition}
         activePower={activePower}
         progress={progress}
         settings={turnClockSettings}
@@ -320,10 +337,20 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         data-testid="macro-sidebar-collapsed"
         aria-label="Tactical Orders Collapsed"
       >
+        {onToggleCollapse &&
+          cameraPosition !== 'top-right' &&
+          cameraPosition !== 'bottom-right' && (
+            <SidebarCornerToggle
+              side="right"
+              collapsed={true}
+              onToggle={onToggleCollapse}
+            />
+          )}
         <CollapsedRail
           activePower={activePower}
           progress={progress}
           onToggleCollapse={onToggleCollapse}
+          cameraPosition={cameraPosition}
         />
       </aside>
     );
@@ -336,6 +363,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         sheetSnap={sheetSnap}
         onSheetSnapChange={onSheetSnapChange}
         onToggleCollapse={onToggleCollapse}
+        cameraPosition={cameraPosition}
         historyTurn={historyTurn}
         historyLabel={historyLabel ?? ''}
         historyIsAdmin={historyIsAdmin}
@@ -381,14 +409,18 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         spectating={Boolean(spectator)}
         lockBar={lockBar}
         clearAllButton={clearAllButton}
+        openingsButton={openingsButton}
+        isClearingAll={isClearingAll}
         phaseContext={phaseContext}
         unitList={unitList}
         canSwitchPower={canSwitchPower}
         onSelectPower={onSelectPower}
+        onSelectUnit={onSelectUnit}
         onHighlightProvinces={onHighlightProvinces}
         onFinalizeClick={onFinalizeClick}
         onUnfinalizeClick={onUnfinalizeClick}
         onAdjudicateTurn={onAdjudicateTurn}
+        orderPending={orderPending}
         onOpenPress={onOpenPress}
         pressToggleRef={pressToggleRef}
       />
@@ -406,13 +438,21 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
       data-spectating={spectator ? 'true' : undefined}
       aria-label="Tactical Command & Orders"
     >
+      {onToggleCollapse &&
+        cameraPosition !== 'top-right' &&
+        cameraPosition !== 'bottom-right' && (
+          <SidebarCornerToggle
+            side="right"
+            collapsed={false}
+            onToggle={onToggleCollapse}
+          />
+        )}
       {lockBar}
       {/* 1. ACTIVE POWER HEADER & TELEMETRY */}
       <div
         inert={locked || undefined}
         className={styles.activePowerBanner}
         data-testid="active-power-banner"
-        style={{ borderLeft: `4px solid ${powerMeta.color}` }}
       >
         <PowerHeader
           variant="panel"
@@ -421,13 +461,10 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
           isSurrendered={isSurrendered}
           isFinalized={isFinalized}
           locked={locked}
-          onToggleCollapse={onToggleCollapse}
+          clearAllButton={clearAllButton}
+          openingsButton={openingsButton}
+          isClearingAll={isClearingAll}
         />
-
-        {/* Quick Command Bar */}
-        {clearAllButton && (
-          <div className={styles.macroQuickActions}>{clearAllButton}</div>
-        )}
 
         {phaseContext}
       </div>
@@ -438,6 +475,11 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = ({
         data-testid="macro-units-scroll-area"
         ref={panelScrollRef}
         inert={locked || isSurrendered || undefined}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && selectedUnitId) {
+            onSelectUnit(null);
+          }
+        }}
       >
         {unitList}
       </div>

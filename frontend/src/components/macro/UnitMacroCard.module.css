@@ -21,25 +21,26 @@
     box-shadow: 0 0 0 1px #eab308;
   }
 
-  .unitMacroCard.cardWarning {
-    border-left: 4px solid var(--amber-primary);
-  }
-
-  .unitMacroCard.cardError {
-    border-left: 4px solid var(--danger-primary);
-  }
-
   .unitCardHeader {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
     margin-bottom: 6px;
+  }
+
+  .unitHeaderRight {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .unitIdentity {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
   }
 
   .unitTypeBadge {
@@ -96,6 +97,7 @@
   .unitMiniPill.warning {
     background: var(--amber-tint);
     color: var(--amber-text);
+    padding: 4px;
   }
 
   .unitMiniPill.error {
@@ -103,7 +105,7 @@
     color: var(--danger-text);
   }
 
-  /* Visual Behavior Bar inside Card */
+  /* Visual Behavior Bar inside Card (below order controls) */
   .unitBehaviorVisualizer {
     display: flex;
     align-items: center;
@@ -111,7 +113,7 @@
     padding: 4px 8px;
     background: #191d25;
     border-radius: var(--radius-sm);
-    margin-bottom: 6px;
+    margin-top: 6px;
     border: 1px solid #2c3342;
     min-width: 0;
     overflow: hidden;
@@ -148,7 +150,7 @@
 
   /* Compact one-line order rows (#223) */
   .unitMacroCardCompact {
-    padding: 4px 7px;
+    padding: 2px 7px;
     border-radius: 7px;
   }
 
@@ -157,7 +159,7 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-    height: 30px;
+    height: 26px;
   }
 
   .unitTypeBadge.compact {
@@ -169,8 +171,8 @@
   }
 
   .unitCompactProv {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 1 56px;
+    min-width: 56px;
     font-size: 0.76rem;
     font-weight: 700;
     color: var(--text-bright);
@@ -182,31 +184,15 @@
   .unitCompactControls {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 5px;
-    flex-shrink: 0;
-  }
-
-  .unitCompactTargetPlaceholder {
-    flex: 0 0 104px;
-    width: 104px;
-  }
-
-  .unitCompactControls .unitCompactDropdown,
-  .unitCompactControls select.unitCompactNative {
-    flex: 0 0 104px;
-    width: 104px;
-  }
-
-  .unitCompactControls .unitCompactMenu {
-    left: auto;
-    right: 0;
-    min-width: 156px;
+    flex: 0 0 auto;
+    min-width: 0;
   }
 
   .unitCompactSubcontrols {
-    margin-top: 5px;
-    padding-top: 5px;
-    border-top: 1px solid #2c3342;
+    margin-top: 4px;
+    padding-bottom: 2px;
   }
 
   /* Diagnostic Alert inside Unit Card */
@@ -225,26 +211,6 @@
     background: rgba(245, 158, 11, 0.14);
     border: 1px solid rgba(245, 158, 11, 0.45);
     color: var(--gold-text);
-  }
-
-  /* A compact row with a warning glows like the warning box above (#271). */
-  .unitMacroCard[data-compact="true"][data-status="warning"] {
-    background: rgba(245, 158, 11, 0.14);
-    border-color: rgba(245, 158, 11, 0.45);
-    box-shadow: 0 0 8px rgba(245, 158, 11, 0.22);
-  }
-
-  .unitMacroCard[data-compact="true"][data-status="warning"]:hover,
-  .unitMacroCard[data-compact="true"][data-status="warning"].hovered {
-    background: var(--amber-tint);
-    border-color: rgba(245, 158, 11, 0.6);
-  }
-
-  .unitMacroCard[data-compact="true"][data-status="warning"].selected {
-    border-color: #eab308;
-    box-shadow:
-      0 0 0 1px #eab308,
-      0 0 8px rgba(245, 158, 11, 0.22);
   }
 
   .unitWarningToggle {
@@ -271,6 +237,30 @@
   .unitWarningToggle:focus-visible {
     outline: 2px solid var(--amber-text);
     outline-offset: 1px;
+  }
+
+  .unitWarningToggle[data-severity="error"] {
+    border-color: rgba(239, 68, 68, 0.5);
+    background: rgba(239, 68, 68, 0.14);
+    color: var(--danger-text);
+  }
+
+  .unitWarningToggle[data-severity="error"]:hover,
+  .unitWarningToggle[data-severity="error"][data-active="true"] {
+    background: rgba(239, 68, 68, 0.28);
+    color: var(--danger-text-soft);
+  }
+
+  .unitWarningToggle[data-severity="info"] {
+    border-color: rgba(59, 130, 246, 0.45);
+    background: rgba(59, 130, 246, 0.14);
+    color: #93c5fd;
+  }
+
+  .unitWarningToggle[data-severity="info"]:hover,
+  .unitWarningToggle[data-severity="info"][data-active="true"] {
+    background: rgba(59, 130, 246, 0.28);
+    color: #bfdbfe;
   }
 
   .unitDiagnosticAlert.info {

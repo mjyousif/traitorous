@@ -1,0 +1,287 @@
+import type { Power, PowerMeta, ProvinceType } from './diplomacy';
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface MapViewBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface ArtLayerAlignment {
+  offsetX?: number;
+  offsetY?: number;
+  scale?: number;
+  opacity?: number;
+  blendMode?: string | null;
+}
+
+export interface ArtLayerRef extends ArtLayerAlignment {
+  kind: 'svg' | 'image';
+  asset: string;
+}
+
+export interface MapArtLayers {
+  defs?: ArtLayerRef;
+  background?: ArtLayerRef;
+  foreground?: ArtLayerRef;
+}
+
+export interface MapLayerRefs {
+  nodes: string;
+  geometry: string;
+  style: string;
+  openings?: string;
+  art: MapArtLayers;
+}
+
+export interface MapManifest {
+  schemaVersion: number;
+  id: string;
+  version: string;
+  name: string;
+  viewBox: MapViewBox;
+  victoryCenters: number;
+  startSeason: string;
+  startYear: number;
+  layers: MapLayerRefs;
+}
+
+export interface PowerIdentity {
+  id: Power;
+  name: string;
+  shortName: string;
+  adjective: string;
+}
+
+export interface ProvinceNodeDef {
+  id: string;
+  name: string;
+  type: ProvinceType;
+  isSupplyCenter: boolean;
+  homePower: Power | null;
+  coasts: string[];
+  armyAdj: string[];
+  fleetAdj: Record<string, string[]>;
+}
+
+export interface StartingUnitDef {
+  id: string;
+  power: Power;
+  unitType: 'A' | 'F';
+  province: string;
+  coast: string | null;
+}
+
+export interface NodeLayer {
+  powers: PowerIdentity[];
+  provinces: Record<string, ProvinceNodeDef>;
+  startingUnits: StartingUnitDef[];
+}
+
+export interface ProvinceBorderGeometry {
+  path: string;
+  hitPath?: string;
+  coastPaths?: Record<string, string>;
+}
+
+export interface ImpassableShape {
+  id: string;
+  kind: 'path' | 'polygon';
+  geometry: string;
+  transform?: string;
+}
+
+export interface GeometryLayer {
+  provinces: Record<string, ProvinceBorderGeometry>;
+  impassableShapes: ImpassableShape[];
+}
+
+export interface MapTheme {
+  parchment: string;
+  neutralFill: string;
+  neutralHoverFill: string;
+  seaFill: string;
+  voidFill?: string;
+  defaultFillOpacity: number;
+  defaultHoverOpacity: number;
+  defaultShiftOpacity: number;
+  renderNativeBorders?: boolean;
+  borderColor?: string;
+  borderWidth?: number;
+  seaBorderColor?: string;
+  seaBorderWidth?: number;
+  seaBorderDasharray?: string;
+  impassableStripeColor?: string;
+  impassableStripeOpacity?: number;
+}
+
+export interface NameTypography {
+  fontStyle: 'normal' | 'italic';
+  fontWeight: number;
+  uppercase: boolean;
+  halo: boolean;
+  /** One size for every abbreviation of this type, whatever size its full name has. */
+  abbreviationSize?: number;
+  /** The letter spacing that goes with `abbreviationSize`. */
+  abbreviationSpacing?: number;
+}
+
+export interface PowerStyle {
+  color: string;
+  fillColor: string;
+  borderColor: string;
+  lightBg: string;
+  uiColor?: string;
+  flag?: ArtLayerRef;
+  fillOpacity?: number;
+  hoverOpacity?: number;
+  shiftOpacity?: number;
+}
+
+export interface MapNameWrap {
+  after: number;
+  leading: number;
+  size2?: number;
+  spacing2?: number;
+}
+
+export interface MapNamePlacement {
+  x: number;
+  y: number;
+  angle: number;
+  size: number;
+  spacing?: number;
+  wrap?: MapNameWrap;
+  /** Map-unit shift [dx, dy] applied only when the abbreviation is shown. */
+  abbreviationOffset?: [number, number];
+  /** Angle used in place of `angle` only when the abbreviation is shown. */
+  abbreviationAngle?: number;
+}
+
+export interface ProvinceStyle {
+  unit: [number, number];
+  star?: [number, number];
+  dislodged?: [number, number];
+  coasts?: Record<string, [number, number]>;
+  name?: MapNamePlacement;
+  shortName?: string;
+}
+
+export interface CoastTag {
+  id: string;
+  text: string;
+  svg: string;
+}
+
+export interface StyleLayer {
+  theme: MapTheme;
+  typography: Record<ProvinceType, NameTypography>;
+  powers: Record<Power, PowerStyle>;
+  provinces: Record<string, ProvinceStyle>;
+  coastTags: CoastTag[];
+}
+
+export interface OpeningSource {
+  title: string;
+  author: string;
+  url: string;
+}
+
+export type OpeningApproach =
+  | 'standard'
+  | 'defensive'
+  | 'flexible'
+  | 'aggressive'
+  | 'gambit';
+
+export const OPENING_APPROACHES: OpeningApproach[] = [
+  'standard',
+  'defensive',
+  'flexible',
+  'aggressive',
+  'gambit',
+];
+
+export interface OpeningRelation {
+  kind: 'against' | 'with';
+  power: Power;
+}
+
+export interface Opening {
+  id: string;
+  power: Power;
+  name: string;
+  orders: string[];
+  approach: OpeningApproach;
+  relations: OpeningRelation[];
+  popularity: number | null;
+  strengths: string[];
+  weaknesses: string[];
+  followUp?: string;
+  sources: OpeningSource[];
+}
+
+export interface OpeningsLayer {
+  openings: Opening[];
+}
+
+export interface ProvinceGeometry {
+  id: string;
+  path: string;
+  hitPath?: string;
+  unitPos: Point;
+  labelPos: Point;
+  scPos?: Point;
+  dislodgedPos?: Point;
+  coastPositions?: Record<string, Point>;
+  coastPaths?: Record<string, string>;
+}
+
+export type FlagDirection = 1 | -1;
+
+export interface ProvinceLayout {
+  unit: Point;
+  star?: Point;
+  dislodged?: Point;
+  name?: MapNamePlacement;
+  flagDirection: FlagDirection;
+}
+
+export type MapLayout = Record<string, ProvinceLayout>;
+
+export type LoadedArtAsset =
+  | { kind: 'svg'; svg: string; alignment?: ArtLayerAlignment }
+  | { kind: 'image'; url: string; alignment?: ArtLayerAlignment };
+
+export type LoadedFlagAsset = LoadedArtAsset;
+
+export interface LoadedMapPack {
+  manifest: MapManifest;
+  viewBoxString: string;
+  centerX: number;
+  centerY: number;
+  nodes: NodeLayer;
+  geometry: GeometryLayer;
+  style: StyleLayer;
+  allPowers: Power[];
+  powerMeta: Record<Power, PowerMeta>;
+  powerStyles: Record<Power, PowerStyle>;
+  provinceGeometry: Record<string, ProvinceGeometry>;
+  allProvinceGeometries: ProvinceGeometry[];
+  layout: MapLayout;
+  seaIds: Set<string>;
+  seaShortNames: Record<string, string>;
+  impassableShapes: ImpassableShape[];
+  art: {
+    defs?: LoadedArtAsset;
+    background?: LoadedArtAsset;
+    foreground?: LoadedArtAsset;
+  };
+  flags: Record<Power, LoadedFlagAsset>;
+  openings: Opening[];
+}

@@ -17,6 +17,7 @@ Traitorous preserves a rolling log of resolved phases (`GAME_HISTORY`), lets pla
 - **Solo victory (18+ SCs)**: After adjudication, if any Great Power owns 18 or more Supply Centers, `GameState.winner` is set, `GameState.timer` is cleared (`null`), `sync_summary()` marks the match `status = "completed"` with `completed_at`, and further order/finalization mutations are rejected (`409`).
 - **Surrender**: A player can surrender their seat via `POST /api/games/{game_id}/surrender` (with a confirmation modal). Surrendered powers are added to `surrendered_powers`, their orders default to Hold/Disband/Waive, and they no longer block turn finalization or phase-clock votes.
 - **Game Over modal**: When `gameState.winner` becomes set (or when a seated participant reopens a completed match they have not yet acknowledged via `game_over_seen_at`), `useGameOverModal` opens `GameOverModal`, displaying the victor, final SC standings, and the tabbed War Ledger fetched from `/api/history/stats`.
+- **Leaving a finished game**: `POST /api/games/{game_id}/leave` on a match with a winner only hides it from that player's "My games" (`GameParticipant.hidden_at`). The seat, the board, the turn history and the press stay, so the game still counts in every player's profile and is not deleted when its last player leaves. Only the host's `DELETE /api/games/{game_id}` removes a finished game, and its stats record outlives it (`game_results.game_id` is set to null).
 
 ---
 
@@ -46,7 +47,7 @@ sequenceDiagram
 
 Players can switch between the live turn and any resolved turn via `TurnHistorySelector` (and the header `TurnChronicle` / mobile peek):
 
-- **Read-only board & arrows**: Selecting a past turn renders that turn's units, ownership, and resolved order arrows (succeeded, bounced, cut, dislodged) on `EuropeMap`, locking live order controls in `MacroSidebar`.
+- **Read-only board & arrows**: Selecting a past turn renders that turn's units, ownership, and resolved order arrows (succeeded, bounced, cut, dislodged) on `GameMap`, locking live order controls in `MacroSidebar`.
 - **Ownership & territory changes**: `HistoryOwnershipSection` (using `historyOwnershipChanges.ts` and `historyTurnLog.ts`) compares `turn.ownership` against `turn.resolution.new_ownership` on the selected `TurnRecord` to list Supply Center captures/losses and territory shifts, as well as admin-applied ownership changes.
 - **Turn log**: Summarizes the phase's movements, retreats, builds, and disbands alongside any admin action log entries.
 
@@ -54,6 +55,7 @@ Players can switch between the live turn and any resolved turn via `TurnHistoryS
 
 ## Invariants
 
+- **Leaving never deletes a finished game**: once a match has a winner, leaving stamps `hidden_at` on the caller's seats instead of vacating them, and the board is not changed (no Civil Disorder, no turn-history line).
 - **Private sandboxes have no shared history**: `/api/history` and `/api/history/{index}` reject `sbx_*` private sandbox IDs with `404` so a player's live-turn private branch is never exposed through history endpoints.
 - **Press is independent of history**: Chat messages live in normalized `press_*` tables (`GAME_PRESS`), never inside `game_phases` snapshots, so a rollback never erases diplomatic messages.
 

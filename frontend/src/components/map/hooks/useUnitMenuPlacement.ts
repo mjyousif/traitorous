@@ -1,7 +1,8 @@
 import type React from 'react';
 import { useCallback, useEffect, useRef } from 'react';
-import type { Point } from '../../../data/europeMapGeometry';
+import { useMapPack } from '../../../map/mapPackStore';
 import type { Unit } from '../../../types/diplomacy';
+import type { Point } from '../../../types/mapPack';
 import type { CameraState } from '../../../utils/mapCameraHelpers';
 import { readMapInsets } from './mapInsets';
 import type { PendingCoastChoice } from './useMapInteraction';
@@ -107,21 +108,25 @@ export function useUnitMenuPlacement({
     menuDragOffsetRef.current = { x: 0, y: 0 };
   }
 
-  // Convert SVG (1524x1357) point to container screen coordinates using current cameraRef
+  const { manifest, centerX, centerY } = useMapPack();
+  const vbW = manifest.viewBox.width;
+  const vbH = manifest.viewBox.height;
+
+  // Convert SVG viewBox point to container screen coordinates using current cameraRef
   const svgPointToScreen = useCallback(
     (pt: Point, W: number, H: number): Point => {
       const { x: panX, y: panY, zoom: z } = cameraRef.current;
-      const svgX = 762 + (pt.x - 762) * z + panX;
-      const svgY = 678 + (pt.y - 678) * z + panY;
-      const scale = Math.min(W / 1524, H / 1357);
-      const offsetX = (W - 1524 * scale) / 2;
-      const offsetY = (H - 1357 * scale) / 2;
+      const svgX = centerX + (pt.x - centerX) * z + panX;
+      const svgY = centerY + (pt.y - centerY) * z + panY;
+      const scale = Math.min(W / vbW, H / vbH);
+      const offsetX = (W - vbW * scale) / 2;
+      const offsetY = (H - vbH * scale) / 2;
       return {
         x: offsetX + svgX * scale,
         y: offsetY + svgY * scale,
       };
     },
-    [cameraRef],
+    [cameraRef, centerX, centerY, vbW, vbH],
   );
 
   // Smart placement for the floating menu

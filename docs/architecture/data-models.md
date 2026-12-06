@@ -4,9 +4,10 @@ The Diplomacy 1901 Tactical Engine maintains synchronized data contracts between
 
 ## Contents
 
-- [Core Enumerations](#core-enumerations)
+- [Core Identifiers & Enumerations](#core-identifiers--enumerations)
 - [Primary Schemas](#primary-schemas)
 - [Lobby & Multiplayer Schemas](#lobby--multiplayer-schemas)
+- [Map Pack Schemas (`backend/domain/map_pack.py` & `frontend/src/types/mapPack.ts`)](#map-pack-schemas-backenddomainmap_packpy--frontendstypesmappackts)
 - [Authentication & Identity Schemas](#authentication--identity-schemas)
 - [Administrator Schemas](#administrator-schemas)
 - [Real-Time WebSocket Synchronization Schemas](#real-time-websocket-synchronization-schemas)
@@ -14,17 +15,11 @@ The Diplomacy 1901 Tactical Engine maintains synchronized data contracts between
 
 ---
 
-## Core Enumerations
+## Core Identifiers & Enumerations
 
-### `Power`
-Represents the seven Great Powers in standard 1901 Diplomacy:
-- `AUSTRIA`
-- `ENGLAND`
-- `FRANCE`
-- `GERMANY`
-- `ITALY`
-- `RUSSIA`
-- `TURKEY`
+### `PowerId` (TS: `Power` / `PowerId`)
+Open string nation identifier validated in `backend/domain/board.py` (`^[A-Z][A-Z0-9_]{1,31}$`) and aliased as `PowerId` / `Power` (`string`) in `frontend/src/types/diplomacy.ts`. Playable powers, display names, and palettes are declared per Map Pack in `nodes.json` and `style.json` rather than fixed to a closed enum. The default `europe_1901` pack defines the seven classic Great Powers:
+- `AUSTRIA`, `ENGLAND`, `FRANCE`, `GERMANY`, `ITALY`, `RUSSIA`, `TURKEY`
 
 ### `UnitType`
 - `A`: Army (moves strictly via adjacent land/coastal provinces or maritime convoy chains).
@@ -136,6 +131,7 @@ Complete server snapshot of a game session.
 | `year` | `number` | Game year (e.g., `1901`). |
 | `phase` | `string` | `'Movement'`, `'Retreats'`, or `'Adjustments'`. |
 | `scenario_id` | `string` | Scenario loaded (`'standard_1901'`, etc.). |
+| `map_id` | `string` | Map Pack ID (`DEFAULT_MAP_ID = 'europe_1901'`). Controls topology lookups, adjudication map compilation, and frontend renderer hydration. |
 | `active_power` | `Power` | Selected power in a sandbox game. A multiplayer game is shared by all its players, so this does not identify any of them: each client uses its own claimed seat. |
 | `units` | `Unit[]` | All military units on the board. |
 | `orders` | `Record<string, Order>` | Map of `unit_id` to `Order`. |
@@ -223,6 +219,7 @@ Summarizes an open lobby, active game, or saved sandbox in the match browser.
 interface MultiplayerGameSummary {
   game_id: string;
   name: string;
+  map_id: string;              // Map Pack ID (defaults to 'europe_1901')
   status: 'waiting' | 'active' | 'completed' | string;
   season: string;
   year: number;
@@ -255,7 +252,7 @@ interface PreviewUnit {
 }
 ```
 
-*Note on `board`*: `sync_summary` copies the board from the loaded `GameState` each time the summary is brought up to date, so the homepage can draw a small map of a player's own games without opening them. It holds ownership and unit positions only: no orders, retreats or builds. Its `ownership` is `displayed_owners(GameState.ownership)` (`engine/adjudicator/territory.py`): the game's ownership plus the home power of each land province that is not a supply center and that nobody has claimed yet, which is how the board colours them. It is for drawing only; count supply centers by filtering to supply centers. `sanitize_summary_for_viewer` drops it unless `keep_board=True`, which only `GET /api/games/mine` passes. A game saved before this field existed has `board: null` until it is next loaded.
+*Note on `board`*: `sync_summary` copies the board from the loaded `GameState` each time the summary is brought up to date, so the homepage can draw a small map of a player's own games without opening them. It holds ownership and unit positions only: no orders, retreats or builds. Its `ownership` is `displayed_owners(GameState.ownership, topology=...)` (`engine/adjudicator/territory.py`): the game's ownership plus the home power of each land province that is not a supply center and that nobody has claimed yet, which is how the board colours them. It is for drawing only; count supply centers by filtering to supply centers. `sanitize_summary_for_viewer` drops it unless `keep_board=True`, which only `GET /api/games/mine` passes. A game saved before this field existed has `board: null` until it is next loaded.
 
 *Note on `is_draft`*: Ephemeral personal solo sandbox sessions created via `POST /api/games/solo-sandbox` set `is_draft: true`. Draft sandboxes are hidden from public lobby listings and `/ws/lobby` WebSocket feeds to preserve player isolation, and can be promoted to permanent saved sandboxes (`is_draft: false`) via `POST /api/games/save-sandbox`.
 
@@ -270,6 +267,7 @@ One public match in `GET /api/games/browse`, and a page of them. A row names pla
 interface LobbyGameRow {
   game_id: string;
   name: string;
+  map_id: string;
   status: 'waiting' | 'active' | 'completed' | string;
   season: string;
   year: number;
@@ -301,11 +299,12 @@ interface GameParticipant {
   surrendered?: boolean;
   surrendered_at?: string | null;
   game_over_seen_at?: string | null;
+  hidden_at?: string | null; // set when the player leaves a finished game (#527)
 }
 ```
 
 ### Request Models:
-- `CreateGameRequest`: `{ name, creator_power, user_id, display_name?, is_private?, passcode? }`
+- `CreateGameRequest`: `{ name, creator_power, map_id?, user_id, display_name?, is_private?, passcode? }` (`map_id` defaults to `'europe_1901'`)
 - `JoinGameRequest`: `{ power, user_id, display_name?, passcode? }`
 - `LeaveGameRequest`: `{ user_id, power? }`
 - `SurrenderRequest`: `{ power, user_id, leave: boolean }`
@@ -316,8 +315,22 @@ interface GameParticipant {
 - `TimerToggleRequest`: `{ power, active?: boolean }`
 - `TimerDeadlineRequest`: exactly one of `{ seconds_left }`, `{ adjust_seconds }` or `{ deadline }` (host only)
 - `TimerSettings`: `{ vote_minutes, fixed_phase_minutes, vote_window_seconds }` (host only, `PUT /api/admin/timer/settings?game_id=`)
-- `ScenarioRequest`: `{ scenario_id, active_power? }`
-- `SeedScenarioRequest`: `{ scenario_id, game_id?, active_power? }`
+- `ScenarioRequest`: `{ scenario_id, active_power?, map_id? }`
+- `SeedScenarioRequest`: `{ scenario_id, game_id?, active_power?, map_id? }`
+
+---
+
+## Map Pack Schemas (`backend/domain/map_pack.py` & `frontend/src/types/mapPack.ts`)
+
+Map Pack files under `maps/<map_id>/` and `/api/maps/*` responses share camelCase JSON models validated on the backend via Pydantic (`_CamelModel`) and typed on the frontend:
+
+- **`MapManifest`**: `{ schemaVersion, id, version, name, viewBox: { x, y, width, height }, victoryCenters, startSeason, startYear, layers: { nodes, geometry, style, openings?, art: { defs?, background?, foreground? } } }`
+- **`NodeLayer`**: `{ powers: PowerIdentity[], provinces: Record<string, ProvinceNodeDef>, startingUnits: StartingUnitDef[] }`
+- **`GeometryLayer`**: `{ provinces: Record<string, { path, hitPath?, coastPaths? }>, impassableShapes: ImpassableShapeDef[] }`
+- **`StyleLayer`**: `{ theme: MapThemeDef, typography: Record<ProvinceType, NameTypographyDef>, powers: Record<PowerId, PowerStyleDef>, provinces: Record<string, ProvinceStyleDef>, coastTags?: CoastTagDef[] }`
+- **`OpeningsLayer`**: `{ openings: OpeningDef[] }`
+
+See [Authoring, Validating & Seeding Custom Map Packs](../guides/custom-maps.md) for field constraints and validation rules.
 
 ---
 
@@ -348,10 +361,19 @@ A player's own map display choice. It's frontend only, so it has no counterpart 
 ```typescript
 type PieceStyle = 'classic' | 'seated' | 'compact' | 'flags' | 'nameplate';
 type UnitMark = 'icons' | 'vehicles' | 'nato' | 'letters';
+type UiSpacing = 'compact' | 'normal';
+type TerritoryNames = 'full' | 'abbreviated';
+type OrderButtons = 'symbols' | 'letters';
+type CameraPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'hidden';
 
 interface DisplayPrefs {
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
+  uiSpacing: UiSpacing;
+  territoryNames: TerritoryNames;
+  orderButtons: OrderButtons; // compact order rows: icons or H/M/S/C letters
+  cameraPosition: CameraPosition;
+  soundNotifications: boolean;
 }
 ```
 
@@ -401,4 +423,15 @@ Returned by `GET /api/history/stats` and rendered inside `GameOverModal` (`compo
 - `PowerStats`: Per-power ledger (`power`, `player_name`, `is_eliminated`, `is_surrendered`, `current_scs`, `peak_scs`, `scs_captured`, `scs_lost`, `units_built`, `armies_built`, `fleets_built`, `units_disbanded`, `units_destroyed`, `enemies_dislodged`, `builds_waived`, `foreign_supports_given`, `foreign_supports_effective`, `foreign_supports_received`, `foreign_convoys`, `convoys_executed`, `supports_cut`, `moves_succeeded`, `moves_bounced`, `move_success_rate`, `self_bounces`, `press_messages_sent`).
 - `SCTimelinePoint`: Checkpoint `{ label, season, year, counts: Record<Power, number> }`.
 - `CampaignAward`: End-of-campaign superlative `{ id, title, subtitle, power, value, count }`.
-- `CampaignStatsResponse`: Top-level payload `{ game_id, turns_resolved, powers, sc_timeline, support_matrix, attack_matrix, awards }`.
+- `OpeningPlayed`: A power's first-turn orders and the book openings they follow `{ orders: string[], names: string[] }` (`names` empty = off-book; `orders` empty = no order given).
+- `ProvinceHeat`: How fought-over a province was `{ province, bounces, captures, dislodgements }`.
+- `CampaignStatsResponse`: Top-level payload `{ game_id, turns_resolved, powers, sc_timeline, support_matrix, attack_matrix, awards, openings, hot_provinces }`. `openings` (`Record<Power, OpeningPlayed>`) is empty when the history has no first turn; `hot_provinces` holds up to 8 rows. Both are optional in `types/stats.ts`, since the board-only placeholder shown while the ledger loads has neither.
+
+### Finished-game stats record (`backend/domain/game_record.py`)
+
+Backend only (no TypeScript mirror): written to `public.game_results` / `public.game_power_results` when a multiplayer match is won, and never sent to a client as is.
+
+- `GameRecord`: `{ record_version, room_code, map_id, is_private, outcome ("solo" | "draw"), winner, seat_count, phase_count, movement_turns, start_year, end_year, end_season, completed_at, province_stats, ledger, powers }`. `ledger` is the anonymous `CampaignStatsResponse` (no player names, no press counts); names and press are added when it is read. `province_stats` maps a province to `[bounces, captures, dislodgements]`. `RECORD_VERSION` goes up whenever what a record holds or how it is computed changes, so stale rows can be found and rebuilt.
+- `PowerRecord`: one power's line `{ power, outcome ("solo" | "survived" | "eliminated" | "surrendered"), seated, final_scs, peak_scs, scs_captured, scs_lost, units_built, units_destroyed, enemies_dislodged, supports_given, supports_received, moves_succeeded, moves_bounced, orders_total, orders_explicit, eliminated_year, opening_orders, fall_orders, move_counts, support_to, attacks_on }`.
+- Neither holds a user id, email or display name, so a record can outlive its game.
+- `StoredLedger` (`backend/storage/game_results.py`): what `/api/history/stats` reads back `{ phase_count, winner, record_version, ledger }`; `is_fresh(phase_count, winner)` decides whether it still describes the game.

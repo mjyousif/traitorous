@@ -1,11 +1,11 @@
 import { X } from 'lucide-react';
 import type React from 'react';
-import {
-  ALL_POWERS,
-  type Order,
-  type Power,
-  type ProvinceInfo,
-  type Unit,
+import { getAllPowers } from '../../../map/mapPackStore';
+import type {
+  Order,
+  Power,
+  ProvinceInfo,
+  Unit,
 } from '../../../types/diplomacy';
 import {
   formatOrderSummary,
@@ -33,8 +33,9 @@ export const SuggestedOrders: React.FC<SuggestedOrdersProps> = ({
   onRemove,
 }) => (
   <div className={styles.orderGroups} data-testid="suggested-orders">
-    {ALL_POWERS.filter((power) => orders.some((o) => o.power === power)).map(
-      (power) => (
+    {getAllPowers()
+      .filter((power) => orders.some((o) => o.power === power))
+      .map((power) => (
         <div
           key={power}
           className={styles.orderGroup}
@@ -84,7 +85,6 @@ export const SuggestedOrders: React.FC<SuggestedOrdersProps> = ({
               })}
           </ul>
         </div>
-      ),
-    )}
+      ))}
   </div>
 );

@@ -1,11 +1,8 @@
-import {
-  type Order,
-  POWER_METADATA,
-  type Unit,
-} from '../../../../types/diplomacy';
+import { getPowerMeta } from '../../../../map/mapPackStore';
+import type { Order, Unit } from '../../../../types/diplomacy';
 import { MapPiece, PieceOutline } from '../../../MapPiece';
 import {
-  computeQuadraticCurve,
+  computeArrow,
   resolveMoveTargetPoint,
 } from '../../utils/curveGeometry';
 import type { OrderLayerContext } from './orderLayerContext';
@@ -49,7 +46,6 @@ export function MoveArrow({
     target,
     getProvincePoint(target, order.target_coast),
   );
-  const { path, mid } = computeQuadraticCurve(p1, p2, 0.14, arrowScale);
 
   const unitIssues = issuesByUnit[unit.id] || [];
   const hasError = unitIssues.some((i) => i.severity === 'error');
@@ -66,13 +62,7 @@ export function MoveArrow({
   const simRes = simActive ? simulationResult?.resolutions[unit.id] : null;
 
   let strokeColor =
-    order.order_type === 'RETREAT'
-      ? '#ea580c'
-      : POWER_METADATA[unit.power].color;
-  let markerId =
-    order.order_type === 'RETREAT'
-      ? 'url(#arrow-warning)'
-      : 'url(#arrow-valid)';
+    order.order_type === 'RETREAT' ? '#ea580c' : getPowerMeta(unit.power).color;
   let dashArray: string | undefined =
     order.order_type === 'RETREAT'
       ? '8 4'
@@ -82,18 +72,14 @@ export function MoveArrow({
 
   if (hasError) {
     strokeColor = '#dc2626';
-    markerId = 'url(#arrow-error)';
     dashArray = '6 5';
   } else if (hasWarn) {
     strokeColor = '#d97706';
-    markerId = 'url(#arrow-warning)';
   } else if (simActive && simRes) {
     if (simRes.succeeded) {
       strokeColor = '#059669';
-      markerId = 'url(#arrow-sim-ok)';
     } else {
       strokeColor = '#e11d48';
-      markerId = 'url(#arrow-sim-bounce)';
       dashArray = '7 5';
     }
   }
@@ -102,7 +88,17 @@ export function MoveArrow({
     4.5 +
     supCount * 1.8 +
     (isSelectedOrHovered ? (historyView ? 2.2 : 1.2) : 0);
-  const meta = POWER_METADATA[unit.power];
+  const { path, head, mid } = computeArrow(
+    p1,
+    p2,
+    strokeWidth,
+    0.14,
+    arrowScale,
+  );
+  const haloColor = isSelectedOrHovered && historyView ? '#fde047' : '#fef3c7';
+  const haloExtra = isSelectedOrHovered && historyView ? 6.5 : 3.5;
+  const haloOpacity = isSelectedOrHovered && historyView ? '0.95' : '0.9';
+  const meta = getPowerMeta(unit.power);
   const ghostPiece = describePiece(target, order.target_coast);
 
   return (
@@ -117,12 +113,18 @@ export function MoveArrow({
       <path
         d={path}
         fill="none"
-        stroke={isSelectedOrHovered && historyView ? '#fde047' : '#fef3c7'}
-        strokeWidth={
-          strokeWidth + (isSelectedOrHovered && historyView ? 6.5 : 3.5)
-        }
-        strokeOpacity={isSelectedOrHovered && historyView ? '0.95' : '0.9'}
+        stroke={haloColor}
+        strokeWidth={strokeWidth + haloExtra}
+        strokeOpacity={haloOpacity}
         strokeLinecap="round"
+      />
+      <polygon
+        points={head}
+        fill={haloColor}
+        stroke={haloColor}
+        strokeWidth={haloExtra}
+        opacity={haloOpacity}
+        strokeLinejoin="round"
       />
       <path
         d={path}
@@ -131,8 +133,8 @@ export function MoveArrow({
         strokeWidth={strokeWidth}
         strokeDasharray={dashArray}
         strokeLinecap="round"
-        markerEnd={markerId}
       />
+      <polygon points={head} fill={strokeColor} data-testid="order-arrowhead" />
 
       {supCount > 0 && (
         <g transform={`translate(${mid.x}, ${mid.y})`}>

@@ -1,11 +1,7 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
-import {
-  ALL_POWERS,
-  POWER_METADATA,
-  type Power,
-  type SCTimelinePoint,
-} from '../../types/diplomacy';
+import { getPowerMeta, useMapPack } from '../../map/mapPackStore';
+import type { Power, SCTimelinePoint } from '../../types/diplomacy';
 import { PowerFlag } from '../ui/PowerFlag';
 import styles from './CampaignStats.module.css';
 
@@ -30,21 +26,23 @@ function shortLabel(pt: SCTimelinePoint): string {
 export const SupplyCenterTimelineChart: React.FC<
   SupplyCenterTimelineChartProps
 > = ({ timeline, winner }) => {
+  const { allPowers, manifest } = useMapPack();
+  const victoryCenters = manifest.victoryCenters || 18;
   const [focusedPower, setFocusedPower] = useState<Power | null>(null);
 
   const plotWidth = SVG_WIDTH - PAD_LEFT - PAD_RIGHT;
   const plotHeight = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
 
   const maxSc = useMemo(() => {
-    let highest = 18;
+    let highest = victoryCenters;
     for (const pt of timeline) {
-      for (const p of ALL_POWERS) {
+      for (const p of allPowers) {
         const val = pt.counts[p] ?? 0;
         if (val > highest) highest = val;
       }
     }
     return highest;
-  }, [timeline]);
+  }, [timeline, allPowers, victoryCenters]);
 
   const xForIndex = (idx: number) => {
     if (timeline.length <= 1) return PAD_LEFT + plotWidth / 2;
@@ -55,20 +53,24 @@ export const SupplyCenterTimelineChart: React.FC<
     PAD_TOP + plotHeight - (val / maxSc) * plotHeight;
 
   const gridValues = useMemo(() => {
-    const base = [0, 6, 12, 18];
-    if (maxSc > 18) base.push(maxSc);
+    const step1 = Math.max(1, Math.round(victoryCenters / 3));
+    const step2 = Math.max(step1 + 1, Math.round((victoryCenters * 2) / 3));
+    const base = Array.from(new Set([0, step1, step2, victoryCenters])).sort(
+      (a, b) => a - b,
+    );
+    if (maxSc > victoryCenters) base.push(maxSc);
     return base;
-  }, [maxSc]);
+  }, [maxSc, victoryCenters]);
 
   const labelStep = Math.max(1, Math.ceil(timeline.length / 8));
   const latestPoint = timeline[timeline.length - 1];
 
   const orderedPowers = useMemo(() => {
-    if (!latestPoint) return ALL_POWERS;
-    return [...ALL_POWERS].sort(
+    if (!latestPoint) return allPowers;
+    return [...allPowers].sort(
       (a, b) => (latestPoint.counts[b] ?? 0) - (latestPoint.counts[a] ?? 0),
     );
-  }, [latestPoint]);
+  }, [allPowers, latestPoint]);
 
   return (
     <div className={styles.sectionCard} data-testid="sc-timeline-chart">
@@ -99,7 +101,7 @@ export const SupplyCenterTimelineChart: React.FC<
 
         {gridValues.map((val) => {
           const y = yForValue(val);
-          const isVictoryLine = val === 18;
+          const isVictoryLine = val === victoryCenters;
           return (
             <g key={val}>
               <line
@@ -147,8 +149,8 @@ export const SupplyCenterTimelineChart: React.FC<
           );
         })}
 
-        {ALL_POWERS.map((power) => {
-          const meta = POWER_METADATA[power];
+        {allPowers.map((power) => {
+          const meta = getPowerMeta(power);
           const isSelected = focusedPower === power;
           const isMuted = focusedPower !== null && !isSelected;
           const points = timeline.map(
@@ -193,7 +195,7 @@ export const SupplyCenterTimelineChart: React.FC<
 
       <div className={styles.chartLegend}>
         {orderedPowers.map((power) => {
-          const meta = POWER_METADATA[power];
+          const meta = getPowerMeta(power);
           const currentCount = latestPoint?.counts[power] ?? 0;
           const isSelected = focusedPower === power;
           const isMuted = focusedPower !== null && !isSelected;

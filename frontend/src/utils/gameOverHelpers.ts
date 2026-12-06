@@ -1,13 +1,13 @@
-import {
-  ALL_POWERS,
-  type AuthUser,
-  type CampaignStatsResponse,
-  type GameParticipant,
-  type GameState,
-  type MultiplayerGameSummary,
-  type Power,
-  type PowerStats,
-  type ProvinceInfo,
+import { getAllPowers } from '../map/mapPackStore';
+import type {
+  AuthUser,
+  CampaignStatsResponse,
+  GameParticipant,
+  GameState,
+  MultiplayerGameSummary,
+  Power,
+  PowerStats,
+  ProvinceInfo,
 } from '../types/diplomacy';
 import { supplyCenterOwners } from './powerHelpers';
 
@@ -93,36 +93,29 @@ export function getSupplyCenterCounts(
   gameState: GameState,
   provinces: Record<string, ProvinceInfo>,
 ): PowerSupplyStanding[] {
-  const counts: Record<Power, number> = {
-    FRANCE: 0,
-    ENGLAND: 0,
-    GERMANY: 0,
-    ITALY: 0,
-    AUSTRIA: 0,
-    RUSSIA: 0,
-    TURKEY: 0,
-  };
+  const counts: Record<Power, number> = {};
+  for (const pwr of getAllPowers(gameState.map_id)) {
+    counts[pwr] = 0;
+  }
 
   const owners =
     Object.keys(provinces).length > 0
       ? supplyCenterOwners(gameState.ownership || {}, provinces)
       : gameState.ownership || {};
   for (const owner of Object.values(owners)) {
-    if (owner in counts) {
-      counts[owner] += 1;
-    }
+    counts[owner] = (counts[owner] ?? 0) + 1;
   }
 
-  return ALL_POWERS.map((power) => ({ power, count: counts[power] })).sort(
-    (a, b) => b.count - a.count,
-  );
+  return getAllPowers(gameState.map_id)
+    .map((power) => ({ power, count: counts[power] ?? 0 }))
+    .sort((a, b) => b.count - a.count);
 }
 
 function emptyMatrix(): Record<Power, Record<Power, number>> {
   const matrix = {} as Record<Power, Record<Power, number>>;
-  for (const row of ALL_POWERS) {
+  for (const row of getAllPowers()) {
     const inner = {} as Record<Power, number>;
-    for (const col of ALL_POWERS) {
+    for (const col of getAllPowers()) {
       inner[col] = 0;
     }
     matrix[row] = inner;
@@ -157,7 +150,7 @@ export function buildFallbackCampaignStats(
   }
 
   const powers = {} as Record<Power, PowerStats>;
-  for (const power of ALL_POWERS) {
+  for (const power of getAllPowers()) {
     const currentScs = scByPower[power] ?? 0;
     powers[power] = {
       power,

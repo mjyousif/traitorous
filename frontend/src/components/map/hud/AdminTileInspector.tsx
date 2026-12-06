@@ -10,14 +10,14 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import {
-  type Order,
-  type OrderType,
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
-  type Unit,
-  type UnitType,
+import { getPowerMeta } from '../../../map/mapPackStore';
+import type {
+  Order,
+  OrderType,
+  Power,
+  ProvinceInfo,
+  Unit,
+  UnitType,
 } from '../../../types/diplomacy';
 import {
   canPlaceUnitTypeInProvince,
@@ -195,7 +195,7 @@ export function AdminTileInspector({
               className={floatingStyles.tacticalPowerDot}
               data-testid="admin-inspector-owner-dot"
               style={{
-                backgroundColor: POWER_METADATA[owner].color,
+                backgroundColor: getPowerMeta(owner).color,
               }}
             />
           )}

@@ -8,6 +8,7 @@ import type {
 } from '../../types/diplomacy';
 import { isChosenDisband } from '../../utils/orderHelpers';
 import styles from './OrderTypeTabs.module.css';
+import { useOrderButtons } from './orderButtonsContext';
 
 interface OrderTypeTabsProps {
   unit: Unit;
@@ -21,6 +22,17 @@ interface OrderTypeTabsProps {
   compact?: boolean;
   handleOrderTypeChange: (unit: Unit, type: OrderType) => void;
 }
+
+const MOVEMENT_TYPES: readonly {
+  type: OrderType;
+  label: string;
+  Icon: typeof Shield;
+}[] = [
+  { type: 'HOLD', label: 'Hold', Icon: Shield },
+  { type: 'MOVE', label: 'Move', Icon: MoveRight },
+  { type: 'SUPPORT', label: 'Support', Icon: Crosshair },
+  { type: 'CONVOY', label: 'Convoy', Icon: Anchor },
+];
 
 /**
  * The row of order-type buttons on a unit card: Retreat or Disband for a dislodged unit, Keep or
@@ -39,6 +51,8 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
   compact = false,
   handleOrderTypeChange,
 }) => {
+  // The compact buttons show letters (H, M, S, C, R, D) when the player picks them in Display Settings
+  const letters = useOrderButtons() === 'letters';
   if (isRetreatPhase) {
     if (!unit.is_dislodged) return null;
     return (
@@ -53,6 +67,7 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
             data-testid="btn-order-retreat"
             data-compact={compact ? 'true' : undefined}
             aria-pressed={order?.order_type === 'RETREAT'}
+            aria-label="Retreat"
             data-active={order?.order_type === 'RETREAT' ? 'true' : undefined}
             title="Retreat"
             className={styles.orderTabBtn}
@@ -68,10 +83,14 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
             onClick={() => handleOrderTypeChange(unit, 'RETREAT')}
           >
             {compact ? (
-              'R'
+              letters ? (
+                'R'
+              ) : (
+                <MoveRight size={12} aria-hidden="true" />
+              )
             ) : (
               <>
-                <MoveRight size={11} /> RETREAT
+                <MoveRight size={11} /> Retreat
               </>
             )}
           </button>
@@ -81,6 +100,7 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
           data-testid="btn-order-disband"
           data-compact={compact ? 'true' : undefined}
           aria-pressed={isChosenDisband(order)}
+          aria-label="Disband"
           data-active={isChosenDisband(order) ? 'true' : undefined}
           title="Disband"
           className={styles.orderTabBtn}
@@ -96,10 +116,14 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
           onClick={() => handleOrderTypeChange(unit, 'DISBAND')}
         >
           {compact ? (
-            'D'
+            letters ? (
+              'D'
+            ) : (
+              <Trash2 size={12} aria-hidden="true" />
+            )
           ) : (
             <>
-              <Trash2 size={11} /> DISBAND
+              <Trash2 size={11} /> Disband
             </>
           )}
         </button>
@@ -130,7 +154,7 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
             'Keep'
           ) : (
             <>
-              <Shield size={11} /> KEEP UNIT
+              <Shield size={11} /> Keep Unit
             </>
           )}
         </button>
@@ -158,7 +182,7 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
             'Disband'
           ) : (
             <>
-              <Trash2 size={11} /> DISBAND UNIT
+              <Trash2 size={11} /> Disband Unit
             </>
           )}
         </button>
@@ -172,7 +196,7 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
       data-testid="order-type-tabs"
       data-compact={compact ? 'true' : undefined}
     >
-      {(['HOLD', 'MOVE', 'SUPPORT', 'CONVOY'] as OrderType[]).map((oType) => {
+      {MOVEMENT_TYPES.map(({ type: oType, label, Icon }) => {
         const convoyUnsupported =
           oType === 'CONVOY' &&
           (unit.unit_type !== 'F' || provinces[unit.province]?.type !== 'SEA');
@@ -180,7 +204,6 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
           return null;
         }
         const active = (order?.order_type || 'HOLD') === oType;
-        const shortLetter = oType[0];
         return (
           <button
             key={oType}
@@ -191,18 +214,20 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
             data-compact={compact ? 'true' : undefined}
             data-active={active ? 'true' : undefined}
             aria-pressed={active}
-            title={convoyUnsupported ? 'Only fleets at sea can convoy' : oType}
+            aria-label={label}
+            title={convoyUnsupported ? 'Only fleets at sea can convoy' : label}
             onClick={() => handleOrderTypeChange(unit, oType)}
           >
             {compact ? (
-              shortLetter
+              letters ? (
+                oType[0]
+              ) : (
+                <Icon size={12} aria-hidden="true" />
+              )
             ) : (
               <>
-                {oType === 'HOLD' && <Shield size={11} />}
-                {oType === 'MOVE' && <MoveRight size={11} />}
-                {oType === 'SUPPORT' && <Crosshair size={11} />}
-                {oType === 'CONVOY' && <Anchor size={11} />}
-                {oType}
+                <Icon size={11} aria-hidden="true" />
+                {label}
               </>
             )}
           </button>

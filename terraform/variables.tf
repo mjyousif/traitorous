@@ -72,3 +72,9 @@ variable "internal_tick_secret" {
   default     = ""
   sensitive   = true
 }
+
+variable "enable_map_studio" {
+  description = "Enable the Map & Nation Creator Studio UI and /api/studio/maps/* endpoints"
+  type        = bool
+  default     = false
+}

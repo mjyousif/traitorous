@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { A_BRE, F_ENG, MACRO_PROVINCES } from '../../test/macroFixtures';
 import { orderFor, unitAt } from '../../test/mapFixtures';
 import { OrderTypeTabs } from './OrderTypeTabs';
+import { OrderButtonsContext } from './orderButtonsContext';
 
 const tabs = (over: Partial<Parameters<typeof OrderTypeTabs>[0]> = {}) => {
   const handleOrderTypeChange = vi.fn();
@@ -30,28 +31,28 @@ const names = (c: HTMLElement) =>
 describe('OrderTypeTabs in a movement phase', () => {
   it('offers Hold, Move and Support to an army, with Hold active by default', () => {
     const { container } = tabs();
-    expect(names(container)).toEqual(['HOLD', 'MOVE', 'SUPPORT']);
+    expect(names(container)).toEqual(['Hold', 'Move', 'Support']);
     expect(container.querySelector('[data-active="true"]')).toHaveTextContent(
-      'HOLD',
+      'Hold',
     );
   });
 
   it('offers a convoy only to a fleet at sea', () => {
     expect(names(tabs({ unit: F_ENG }).container)).toEqual([
-      'HOLD',
-      'MOVE',
-      'SUPPORT',
-      'CONVOY',
+      'Hold',
+      'Move',
+      'Support',
+      'Convoy',
     ]);
     const coastal = unitAt('FRANCE', 'F', 'BRE');
-    expect(names(tabs({ unit: coastal }).container)).not.toContain('CONVOY');
+    expect(names(tabs({ unit: coastal }).container)).not.toContain('Convoy');
   });
 
   it("marks the unit's current order type active", () => {
     const { container } = tabs({ order: orderFor(A_BRE, 'SUPPORT') });
     expect(container.querySelectorAll('[data-active="true"]')).toHaveLength(1);
     expect(container.querySelector('[data-active="true"]')).toHaveTextContent(
-      'SUPPORT',
+      'Support',
     );
   });
 
@@ -61,6 +62,65 @@ describe('OrderTypeTabs in a movement phase', () => {
     expect(handleOrderTypeChange).toHaveBeenCalledWith(F_ENG, 'CONVOY');
     fireEvent.click(screen.getByTestId('btn-order-type-MOVE'));
     expect(handleOrderTypeChange).toHaveBeenLastCalledWith(F_ENG, 'MOVE');
+  });
+});
+
+describe('OrderTypeTabs compact buttons', () => {
+  const lettered = (over: Partial<Parameters<typeof OrderTypeTabs>[0]>) =>
+    render(
+      <OrderButtonsContext.Provider value="letters">
+        <OrderTypeTabs
+          unit={A_BRE}
+          order={undefined}
+          provinces={MACRO_PROVINCES}
+          validRetreats={[]}
+          isDisbanding={false}
+          isRetreatPhase={false}
+          isAdjustmentPhase={false}
+          buildCount={0}
+          compact
+          handleOrderTypeChange={vi.fn()}
+          {...over}
+        />
+      </OrderButtonsContext.Provider>,
+    ).container;
+
+  it('show symbols by default, named for screen readers', () => {
+    const { container } = tabs({ unit: F_ENG, compact: true });
+    expect(names(container)).toEqual(['', '', '', '']);
+    expect(container.querySelectorAll('button svg')).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'Support' })).toBeEnabled();
+  });
+
+  it('show H, M, S and C when the player picks letters (#514)', () => {
+    const container = lettered({ unit: F_ENG });
+    expect(names(container)).toEqual(['H', 'M', 'S', 'C']);
+    expect(container.querySelectorAll('button svg')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Convoy' })).toHaveTextContent(
+      'C',
+    );
+  });
+
+  it('keep the disabled C for an army, as the symbol row does', () => {
+    const c = screen.getByTestId.bind(screen);
+    lettered({});
+    expect(c('btn-order-type-CONVOY')).toBeDisabled();
+    expect(c('btn-order-type-CONVOY')).toHaveTextContent('C');
+  });
+
+  it('show R and D for a dislodged unit', () => {
+    const dislodged = unitAt('FRANCE', 'A', 'PAR', { is_dislodged: true });
+    const container = lettered({
+      unit: dislodged,
+      isRetreatPhase: true,
+      validRetreats: [{ province: 'BUR', coasts: [] }],
+    });
+    expect(names(container)).toEqual(['R', 'D']);
+  });
+
+  it('leave the full cards with their icon and word', () => {
+    const container = lettered({ compact: false });
+    expect(names(container)).toEqual(['Hold', 'Move', 'Support']);
   });
 });
 
@@ -77,14 +137,14 @@ describe('OrderTypeTabs in a retreat phase', () => {
     const { container, handleOrderTypeChange } = retreat({
       validRetreats: [{ province: 'BUR', coasts: [] }],
     });
-    expect(names(container)).toEqual(['RETREAT', 'DISBAND']);
+    expect(names(container)).toEqual(['Retreat', 'Disband']);
     fireEvent.click(screen.getByTestId('btn-order-retreat'));
     expect(handleOrderTypeChange).toHaveBeenCalledWith(dislodged, 'RETREAT');
   });
 
   it('offers only Disband when there is nowhere to retreat', () => {
     const { container, handleOrderTypeChange } = retreat();
-    expect(names(container)).toEqual(['DISBAND']);
+    expect(names(container)).toEqual(['Disband']);
     fireEvent.click(screen.getByTestId('btn-order-disband'));
     expect(handleOrderTypeChange).toHaveBeenCalledWith(dislodged, 'DISBAND');
   });
@@ -136,9 +196,9 @@ describe('OrderTypeTabs in winter', () => {
 
   it('offers Keep or Disband when units must go, and Keep is active', () => {
     const { container, handleOrderTypeChange } = winter({ buildCount: -1 });
-    expect(names(container)).toEqual(['KEEP UNIT', 'DISBAND UNIT']);
+    expect(names(container)).toEqual(['Keep Unit', 'Disband Unit']);
     expect(container.querySelector('[data-active="true"]')).toHaveTextContent(
-      'KEEP UNIT',
+      'Keep Unit',
     );
     fireEvent.click(screen.getByTestId('btn-adjustment-keep'));
     expect(handleOrderTypeChange).toHaveBeenCalledWith(A_BRE, 'HOLD');
@@ -149,7 +209,7 @@ describe('OrderTypeTabs in winter', () => {
   it('moves the active mark to Disband, in red, for a unit being disbanded', () => {
     const { container } = winter({ buildCount: -1, isDisbanding: true });
     expect(container.querySelector('[data-active="true"]')).toHaveTextContent(
-      'DISBAND UNIT',
+      'Disband Unit',
     );
     expect(container.querySelector('[data-active="true"]')).toHaveStyle({
       backgroundColor: '#dc2626',

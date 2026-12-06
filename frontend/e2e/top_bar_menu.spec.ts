@@ -131,30 +131,79 @@ test.describe('Unified Top Bar Dropdowns', () => {
 
       await rec.recordStep(page, '01_dropdown_main_profile');
 
-      // Display Settings subview (Spacing at top: Compact / Normal)
+      // Display Settings modal (opens from Account menu, closes dropdown)
       await page.getByTestId('account-menu-display-settings').click();
+      await expect(panel).toHaveCount(0);
+      const displayModal = page.getByTestId('display-settings-modal');
+      await expect(displayModal).toBeVisible();
       await expect(
-        panel.getByRole('heading', { name: 'Display settings' }),
+        displayModal.getByRole('heading', { name: 'Display Settings' }),
       ).toBeVisible();
-      await expect(panel.getByText('Spacing')).toBeVisible();
-      await panel.getByRole('radio', { name: 'Compact', exact: true }).click();
+      await expect(
+        displayModal.getByText('Spacing', { exact: true }),
+      ).toBeVisible();
+      await displayModal
+        .getByRole('radio', { name: 'Compact', exact: true })
+        .click();
       await expect(
         page.locator('[data-testid="unit-compact-row"]').first(),
       ).toBeVisible();
       await rec.recordStep(page, '02_display_settings_open');
-      await panel.getByRole('radio', { name: 'Normal', exact: true }).click();
+      await displayModal
+        .getByRole('radio', { name: 'Normal', exact: true })
+        .click();
 
-      // Territory names: abbreviations relabel the map's land and sea names, full names restore them
-      await expect(panel.getByText('Territory names')).toBeVisible();
-      await panel.getByRole('radio', { name: /Abbreviations/ }).click();
+      // Territory names under Board Appearance: abbreviations relabel the map's land and sea names, full names restore them
+      await displayModal.getByTestId('display-category-board').click();
+      await displayModal.getByTestId('display-piece-style-select').click();
+      await displayModal.getByTestId('display-piece-style-flags').click();
+      await expect(
+        displayModal.getByText('Territory names', { exact: true }),
+      ).toBeVisible();
+      await displayModal.getByRole('radio', { name: /Abbreviations/ }).click();
       const mapNames = page.locator('.authentic-names-layer');
       await expect(mapNames.getByText('MAO', { exact: true })).toBeVisible();
       await expect(mapNames.getByText('BUR', { exact: true })).toBeVisible();
-      await expect(mapNames.getByText('Burgundy', { exact: true })).toHaveCount(0);
+      await expect(mapNames.getByText('Burgundy', { exact: true })).toHaveCount(
+        0,
+      );
       await rec.recordStep(page, '02b_territory_names_abbreviated');
-      await panel.getByRole('radio', { name: /Full names/ }).click();
-      await expect(mapNames.getByText('Burgundy', { exact: true })).toBeVisible();
-      await page.getByTestId('account-menu-back').click();
+      await displayModal.getByRole('radio', { name: /Full names/ }).click();
+      await expect(
+        mapNames.getByText('Burgundy', { exact: true }),
+      ).toBeVisible();
+
+      await page.getByTestId('display-settings-done').click();
+      await expect(displayModal).toHaveCount(0);
+      await trigger.click();
+
+      // Account Settings page (/settings): username form, WWI leader portrait picker, and Sign Out.
+      // Passkeys need real Supabase, so local demo auth shows no passkey section.
+      await page.getByTestId('account-menu-account-settings').click();
+      await expect(page).toHaveURL(/\/settings$/);
+      const settingsPage = page.getByTestId('account-settings-page');
+      await expect(settingsPage).toBeVisible();
+      await expect(settingsPage.getByLabel('Public Username')).toHaveValue(
+        USER.displayName,
+      );
+      await expect(
+        settingsPage.getByRole('button', { name: 'Sign Out' }),
+      ).toBeVisible();
+      await expect(page.getByTestId('account-passkeys')).toHaveCount(0);
+      await expect(page.getByTestId('portrait-picker')).toBeVisible();
+      await page.getByTestId('portrait-option-pershing').click();
+      await expect(page.getByTestId('portrait-option-pershing')).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+      await expect(page.getByTestId('settings-avatar-img')).toHaveAttribute(
+        'src',
+        '/portraits/pershing.jpg',
+      );
+      await rec.recordStep(page, '02c_account_settings_open');
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp(`/game/${created.game_id}$`));
+      if (!(await panel.isVisible())) await trigger.click();
 
       // Switch Game list (with inline current game subtext)
       await expect(page.getByTestId('switch-game-current')).toHaveText(

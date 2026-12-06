@@ -1,12 +1,10 @@
 import { AlertTriangle, Eye, KeyRound } from 'lucide-react';
 import type React from 'react';
-import {
-  type AuthUser,
-  POWER_METADATA,
-  type Power,
-} from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { AuthUser, Power } from '../../types/diplomacy';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
+import { Spinner } from '../ui/Spinner';
 import styles from './LobbyFormCard.module.css';
 import { PowerPicker } from './PowerPicker';
 
@@ -19,6 +17,7 @@ export interface JoinWithCodeCardProps {
   joinCodePower: Power;
   setJoinCodePower: (val: Power) => void;
   joinCodeLoading: boolean;
+  joinCodeAction?: 'join' | 'watch' | null;
   joinCodeError: string | null;
   handleJoinCodeSubmit: (e: React.FormEvent) => void;
   /** Watches the match without claiming a seat (the nation picked is ignored). */
@@ -35,10 +34,13 @@ export const JoinWithCodeCard: React.FC<JoinWithCodeCardProps> = ({
   joinCodePower,
   setJoinCodePower,
   joinCodeLoading,
+  joinCodeAction = null,
   joinCodeError,
   handleJoinCodeSubmit,
   handleWatchClick,
 }) => {
+  const joining = joinCodeLoading && joinCodeAction !== 'watch';
+  const watching = joinCodeLoading && joinCodeAction === 'watch';
   return (
     <div
       className={styles.lobbyCreateCard}
@@ -95,12 +97,12 @@ export const JoinWithCodeCard: React.FC<JoinWithCodeCardProps> = ({
           className={styles.lobbyJoinSubmitBtn}
           disabled={joinCodeLoading || !joinCodeGameId.trim()}
         >
-          <KeyRound size={15} />
+          {joining ? <Spinner size={15} /> : <KeyRound size={15} />}
           <span>
-            {joinCodeLoading
+            {joining
               ? 'Verifying & Joining...'
               : user
-                ? `Unlock & Claim ${POWER_METADATA[joinCodePower].shortName}`
+                ? `Unlock & Claim ${getPowerMeta(joinCodePower).shortName}`
                 : 'Sign In to Join Campaign'}
           </span>
         </button>
@@ -110,8 +112,8 @@ export const JoinWithCodeCard: React.FC<JoinWithCodeCardProps> = ({
           disabled={joinCodeLoading || !joinCodeGameId.trim()}
           onClick={handleWatchClick}
         >
-          <Eye size={15} />
-          <span>Watch without a seat</span>
+          {watching ? <Spinner size={15} /> : <Eye size={15} />}
+          <span>{watching ? 'Opening...' : 'Watch without a seat'}</span>
         </Button>
       </form>
     </div>

@@ -36,14 +36,14 @@ The abbreviation is the territory's existing province code, in capitals: the sam
 
 `App.tsx` builds the table that is shown, `withTerritoryNames(provinces, displayPrefs.territoryNames)`. For full names it is the server's table itself; for abbreviations it is a copy with every `name` replaced, cached per table so memoised children keep the same object. That table goes to `GameWorkspace` and `AppModals`, so everything that reads names through `provinceName(provinces, code)` or `provinces[code].name` follows the choice with no extra props. Game logic (order building, hooks that talk to the server) keeps the server's table.
 
-Sea names take the same path as land names: `MapNamesLayer` draws every named province (land, coast and sea) from `provinces[code].name` at its placement in `CANONICAL_LAYOUT`, so abbreviations need no sea-specific code. A province type's typography (`NAME_TYPOGRAPHY` in `data/mapNameTypography.ts`) says how it is set: seas in italic capitals, land in bold. Impassable terrain is unnamed. Only the NC/SC/EC coast tags stay as shared SVG (`CANONICAL_COAST_TAGS_SVG`).
+Sea names take the same path as land names: `MapNamesLayer` draws every named province (land, coast and sea) from `provinces[code].name` at its placement in `CANONICAL_LAYOUT`, so abbreviations need no sea-specific code. A province type's typography (`style.typography` in the map pack's `style.json`) says how it is set: seas in italic capitals, land in bold. Every full sea name is set at one size (the Eastern Mediterranean's 10.8, both lines of a two-line name), except the narrow Helgoland Bight (8.4), Skagerrak (9.2) and Gulf of Bothnia (8.8). The sea typography also gives one `abbreviationSize` and `abbreviationSpacing`, and with abbreviations on every sea code is set at it. A code shares its full name's placement, but a placement may add an `abbreviationOffset` or `abbreviationAngle` to move or turn only the code (Albania's "ALB", Constantinople's "CON"). Impassable terrain is unnamed. Only the NC/SC/EC coast tags stay as shared SVG (`CANONICAL_COAST_TAGS_SVG`).
 
 ```mermaid
 flowchart LR
     Prefs["useDisplayPrefs<br/>territoryNames"] --> App["App.tsx<br/>withTerritoryNames()"]
     Server["provinces from server"] --> App
     App -->|"shown table"| WS["GameWorkspace / AppModals"]
-    WS --> Map["EuropeMap<br/>land and sea names, pills"]
+    WS --> Map["GameMap<br/>land and sea names, pills"]
     WS --> Orders["MacroSidebar<br/>cards, order text, menus"]
     WS --> Press["PressMessageList<br/>province links"]
 ```

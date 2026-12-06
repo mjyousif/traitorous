@@ -8,12 +8,12 @@ import type {
 import { getRequiredPowers } from '../utils/orderProgress';
 import { playAttentionChime, setupAudioUnlock } from '../utils/soundEffects';
 import { turnLabel } from '../utils/timerHelpers';
+import { isBoardView, type ViewMode } from '../utils/viewMode';
 
-export const DEFAULT_DOCUMENT_TITLE =
-  'Traitorous 1901 — Tactical Command & Pre-Move Atlas';
+export const DEFAULT_DOCUMENT_TITLE = 'Traitorous';
 
 export interface TurnAttentionInput {
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   gameState: GameState | null;
   activeGameSummary: MultiplayerGameSummary | null;
   lockedPower: Power | null;
@@ -85,11 +85,11 @@ export function computeTurnAttention({
 
 /** Builds the browser tab title reflecting the current board and attention state. */
 export function formatDocumentTitle(
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer',
+  viewMode: ViewMode,
   gameState: GameState | null,
   attention: TurnAttentionState,
 ): string {
-  if (viewMode === 'lobby' || !gameState) {
+  if (!isBoardView(viewMode) || !gameState) {
     return DEFAULT_DOCUMENT_TITLE;
   }
 

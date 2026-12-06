@@ -7,7 +7,7 @@ description: Use before declaring any code change done or opening a PR. Runs the
 
 Run from the repo root. Work out what you touched first (`git diff --stat origin/main`), then run only what applies, but never skip the docs step.
 
-In a fresh worktree run `npm ci` in `frontend/` (and `pip install -r backend/requirements.txt`) first, or the dev servers won't start.
+In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the dev servers won't start.
 
 ## 1. Pick the checks
 
@@ -16,7 +16,7 @@ In a fresh worktree run `npm ci` in `frontend/` (and `pip install -r backend/req
 | `backend/**` | `python -m pytest backend/ -v` (every `backend/tests/**/test_*.py` must pass, not just the file you edited), plus the matching E2E scenario if UI-visible behavior changed |
 | `backend/domain/*.py` or `frontend/src/types/diplomacy.ts` | Change **both** files together, then the backend and frontend checks |
 | `frontend/src/**` | `cd frontend; npm run lint; npx tsc --noEmit; npm test; npm run build` (run `npm run format` first after scripted/bulk edits, since Windows defaults to `CRLF`) |
-| `EuropeMap.tsx`, sidebars, modals, any `*.module.css`, `MapPiece.tsx`, phase-flow UI | The relevant E2E scenario (below) |
+| `GameMap.tsx`, sidebars, modals, any `*.module.css`, `MapPiece.tsx`, phase-flow UI | The relevant E2E scenario (below) |
 | `supabase/migrations/**` | Read the `supabase` and `supabase-postgres-best-practices` skills, then see "Migrations" |
 | `backend/telemetry.py`, `scripts/sync_gcp_monitoring.py`, `terraform/monitoring.tf`, `terraform/dashboards.tf` | Run `python -m pytest backend/tests/unit/test_telemetry.py -v` and `python scripts/sync_gcp_monitoring.py --project test --dry-run`, and keep `docs/guides/observability-and-dashboards.md` updated |
 | `scripts/`, `Dockerfile`, `terraform/`, `.github/` | Re-read the matching section of `docs/guides/google-cloud-deployment.md` and run the script's dry or help mode if it has one |
@@ -41,6 +41,7 @@ In a fresh worktree run `npm ci` in `frontend/` (and `pip install -r backend/req
 - homepage for a player with games: map hero, mini map, other-games strip, `board` on `/api/games/mine` → `lobby_home`
 - the lobby's public game browser, its filters, rows and seat claims, `/api/games/browse` → `lobby_browser`
 - unified top-bar dropdown, profile header, Display Settings, Administrator, Change Game, Sign Out → `top_bar_menu`
+- global search (`Ctrl+K` / navbar), user profiles (`/profile`, `/users/:username`), `/api/search`, `/api/users/*/profile` → `search_and_profiles`
 - admin Direct-Edit board changes, concurrent orders during board-edit, Resolve Turn, `AdminActionWarningModal` → `admin_resolve_turn` (aliases: `admin`, `admin_board_edit`)
 
 **Run only the scenarios that cover your change.** Backend changes count: E2E runs against the real backend, so run the matching scenario when you change API responses, adjudication, phase flow, sandbox, validator or auth behavior (for example adjudication or retreats -> `retreats`, `builds`, `movement`; validator -> `blunder`; sandbox endpoints -> `sandbox`). **Whenever you touch top-bar menus, sidebars, order controls, map HUD overlays, modals, or lobby layout, run both the matching desktop scenario and `mobile` (`390×844`), inspect screenshots from both, and verify that desktop and mobile UI remain in sync before opening or updating the PR.** Skip E2E only when nothing a user can see or click could change: docs, comments, refactors fully covered by tests, infra scripts, or internals such as persistence or security headers with no change to responses. Avoid `run --all` unless the change is broad (shared layout, App.tsx state flow, map rendering across phases), because it is slow and the screenshots cost tokens to read. Look only at the screenshots from the steps your change affects.

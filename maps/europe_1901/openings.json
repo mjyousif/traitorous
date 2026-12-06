@@ -1,0 +1,2042 @@
+{
+  "openings": [
+    {
+      "id": "eng-northern-yorkshire",
+      "power": "ENGLAND",
+      "name": "Northern Opening, Yorkshire Variation",
+      "orders": [
+        "F LON - NTH",
+        "F EDI - NWG",
+        "A LVP - YOR"
+      ],
+      "approach": "standard",
+      "relations": [],
+      "popularity": 39.1,
+      "strengths": [
+        "The only English start that guarantees a build: Norway falls with support whatever Russia does",
+        "The army in Yorkshire can still cover London if France slips into the Channel",
+        "Holds both northern seas and commits to no one, buying time to choose an ally"
+      ],
+      "weaknesses": [
+        "Passive: France gets the Channel and Mid-Atlantic for free, and England can stall at four or five centres",
+        "Settles nothing in Scandinavia; expect to bargain with Germany and Russia from 1902"
+      ],
+      "sources": [
+        {
+          "title": "English Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2136"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "An Introduction to English Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2165"
+        }
+      ]
+    },
+    {
+      "id": "eng-belgian-yorkshire",
+      "power": "ENGLAND",
+      "name": "Belgian Opening, Yorkshire Variation",
+      "orders": [
+        "F LON - ENG",
+        "F EDI - NTH",
+        "A LVP - YOR"
+      ],
+      "approach": "flexible",
+      "relations": [],
+      "popularity": 23.5,
+      "strengths": [
+        "Claims the Channel early, the key to any later move on France or the Mid-Atlantic",
+        "In the fall the two fleets can take Belgium together, or the North Sea fleet can take Norway alone",
+        "The army stays in Yorkshire, so no convoy threatens France: less hostile than it looks"
+      ],
+      "weaknesses": [
+        "Any fleet next to Brest makes France nervous, whatever you tell them",
+        "A bounce in the Channel is the worst case: London\u2019s fleet stays home and Norway goes unsupported"
+      ],
+      "sources": [
+        {
+          "title": "English Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2136"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        }
+      ]
+    },
+    {
+      "id": "eng-northern-edinburgh",
+      "power": "ENGLAND",
+      "name": "Northern Opening, Edinburgh Variation",
+      "orders": [
+        "F LON - NTH",
+        "F EDI - NWG",
+        "A LVP - EDI"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "RUSSIA"
+        }
+      ],
+      "popularity": 22.6,
+      "strengths": [
+        "Norway can be taken by an army through convoy, freeing the North Sea fleet for Belgium or Denmark",
+        "An army in Norway is the start of a real campaign against St Petersburg"
+      ],
+      "weaknesses": [
+        "Reads as the most anti-Russian English opening",
+        "London has no cover if France takes the Channel"
+      ],
+      "sources": [
+        {
+          "title": "English Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2136"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        }
+      ]
+    },
+    {
+      "id": "eng-french-attack",
+      "power": "ENGLAND",
+      "name": "French Attack",
+      "orders": [
+        "F LON - ENG",
+        "F EDI - NTH",
+        "A LVP - WAL"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "FRANCE"
+        }
+      ],
+      "popularity": 7,
+      "strengths": [
+        "England\u2019s most committed opening against France: a landing in Brest or Picardy is on in fall",
+        "Gets an army onto the continent early, which England has to do eventually to win"
+      ],
+      "weaknesses": [
+        "A guess: if France keeps Brest covered, the convoy fails and France builds another fleet",
+        "Needs Germany on side, or the North Sea is exposed once the fleet heads for Norway"
+      ],
+      "sources": [
+        {
+          "title": "England \u2013 A Personal View on Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2133"
+        },
+        {
+          "title": "English Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2136"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        }
+      ]
+    },
+    {
+      "id": "eng-splits",
+      "power": "ENGLAND",
+      "name": "The Splits, Edinburgh Variation",
+      "orders": [
+        "F EDI - NWG",
+        "F LON - ENG",
+        "A LVP - EDI"
+      ],
+      "approach": "flexible",
+      "relations": [],
+      "popularity": 1.3,
+      "strengths": [
+        "Guards against France in the Channel and keeps the northern approach in the Norwegian Sea",
+        "The army can still be convoyed to Norway"
+      ],
+      "weaknesses": [
+        "Leaves the North Sea, England\u2019s most important water, open to Germany",
+        "Spreads three units thin with no supported move anywhere"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        }
+      ]
+    },
+    {
+      "id": "fra-maginot",
+      "power": "FRANCE",
+      "name": "Maginot Opening",
+      "orders": [
+        "F BRE - MAO",
+        "A PAR - BUR",
+        "A MAR S A PAR - BUR"
+      ],
+      "approach": "defensive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "GERMANY"
+        }
+      ],
+      "popularity": 23.1,
+      "strengths": [
+        "Burgundy cannot be taken from you: Germany gets nowhere near Paris or Marseilles",
+        "From Burgundy, France leans on Munich and Belgium at the same time"
+      ],
+      "weaknesses": [
+        "Spain waits for the fall, and Marseilles empties just as Italy might arrive",
+        "Germany sees a supported move next to Munich as a declaration"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "The Iberian Gambit",
+          "author": "Chris Warren",
+          "url": "https://diplomacyzines.co.uk/?page_id=2154"
+        },
+        {
+          "title": "Burgundy, 1901",
+          "author": "Bruce Linsey",
+          "url": "https://diplomacyzines.co.uk/?page_id=2131"
+        }
+      ]
+    },
+    {
+      "id": "fra-burgundy",
+      "power": "FRANCE",
+      "name": "Burgundy Opening",
+      "orders": [
+        "F BRE - MAO",
+        "A PAR - BUR",
+        "A MAR - SPA"
+      ],
+      "approach": "standard",
+      "relations": [],
+      "popularity": 13.4,
+      "strengths": [
+        "Shuts the door on a German stab and still takes Spain in spring",
+        "Both Iberian centres are routine in the fall"
+      ],
+      "weaknesses": [
+        "If Germany also tries Burgundy, the bounce leaves Paris stuck and Burgundy contested again",
+        "Marseilles is empty if Italy goes to Piedmont"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "The Iberian Gambit",
+          "author": "Chris Warren",
+          "url": "https://diplomacyzines.co.uk/?page_id=2154"
+        },
+        {
+          "title": "Burgundy, 1901",
+          "author": "Bruce Linsey",
+          "url": "https://diplomacyzines.co.uk/?page_id=2131"
+        }
+      ]
+    },
+    {
+      "id": "fra-picardy",
+      "power": "FRANCE",
+      "name": "Picardy Opening",
+      "orders": [
+        "F BRE - MAO",
+        "A PAR - PIC",
+        "A MAR - SPA"
+      ],
+      "approach": "flexible",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "GERMANY"
+        }
+      ],
+      "popularity": 13.4,
+      "strengths": [
+        "A quiet offer to Germany: Burgundy stays empty, but Picardy keeps a say in Belgium",
+        "Both Iberian centres stay in reach",
+        "Fits a Franco-German alliance, which tends to hold up well once England is gone"
+      ],
+      "weaknesses": [
+        "Trusts Germany completely: Paris and Marseilles are empty and A MUN-BUR walks in",
+        "Often forces France to declare its hand over Belgium in the fall"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "The Iberian Gambit",
+          "author": "Chris Warren",
+          "url": "https://diplomacyzines.co.uk/?page_id=2154"
+        }
+      ]
+    },
+    {
+      "id": "fra-english-attack",
+      "power": "FRANCE",
+      "name": "English Attack",
+      "orders": [
+        "F BRE - ENG",
+        "A PAR - PIC",
+        "A MAR - SPA"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "ENGLAND"
+        }
+      ],
+      "popularity": 7.2,
+      "strengths": [
+        "Takes the Channel before England can and threatens a landing in London or Wales",
+        "Strongest when Germany is also moving against England"
+      ],
+      "weaknesses": [
+        "Telegraphs the attack; England will look for allies at once",
+        "The fleet is away from Iberia, so Portugal waits until 1902"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Sacrifice Openings in Diplomacy",
+          "author": "Nicky Palmer",
+          "url": "https://diplomacyzines.co.uk/?page_id=2217"
+        }
+      ]
+    },
+    {
+      "id": "fra-belgian-gambit",
+      "power": "FRANCE",
+      "name": "Belgian Gambit",
+      "orders": [
+        "F BRE - MAO",
+        "A PAR - PIC",
+        "A MAR - BUR"
+      ],
+      "approach": "gambit",
+      "relations": [],
+      "popularity": 5.9,
+      "strengths": [
+        "If Marseilles reaches Burgundy, two armies border Belgium and France is the favourite to take it",
+        "If Germany also moves to Burgundy, the bounce keeps its army in Munich, the usual point of an agreed stand-off"
+      ],
+      "weaknesses": [
+        "Risks ending 1901 with a single build for a contested prize",
+        "Paris and Marseilles are both empty, so an Italian army in Piedmont is a real problem"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "An Introduction to French Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2167"
+        }
+      ]
+    },
+    {
+      "id": "fra-gascony",
+      "power": "FRANCE",
+      "name": "Gascony Opening (Iberian Gambit)",
+      "orders": [
+        "F BRE - MAO",
+        "A PAR - GAS",
+        "A MAR - SPA"
+      ],
+      "approach": "flexible",
+      "relations": [],
+      "popularity": null,
+      "strengths": [
+        "Gascony touches all three home centres, so one army can cover whichever is threatened",
+        "The armies take Iberia, leaving the fleet free to turn on England or Italy in 1902",
+        "Threatens no one in spring and keeps every alliance open"
+      ],
+      "weaknesses": [
+        "Leaves Burgundy open, so it only works with a friendly Germany",
+        "Both armies spend 1902 in Iberia, a tempting moment for Germany"
+      ],
+      "followUp": "The Lisbon Leapfrog plays the same spring, then convoys A GAS to Portugal in the autumn.",
+      "sources": [
+        {
+          "title": "The Iberian Gambit",
+          "author": "Chris Warren",
+          "url": "https://diplomacyzines.co.uk/?page_id=2154"
+        },
+        {
+          "title": "The Iberian Indecision",
+          "author": "Gregory M. Ellis",
+          "url": "https://diplomacyzines.co.uk/?page_id=2157"
+        },
+        {
+          "title": "The Lisbon Leapfrog",
+          "author": "Mark Berch",
+          "url": "https://diplomacyzines.co.uk/?page_id=2199"
+        }
+      ]
+    },
+    {
+      "id": "fra-picardy-marseilles-holds",
+      "power": "FRANCE",
+      "name": "Picardy Opening, Marseilles Holds",
+      "orders": [
+        "F BRE - MAO",
+        "A PAR - PIC",
+        "A MAR H"
+      ],
+      "approach": "defensive",
+      "relations": [],
+      "popularity": 6.2,
+      "strengths": [
+        "Marseilles stays occupied, so an Italian army in Piedmont gets nothing",
+        "Picardy keeps a say in Belgium and can fall back to cover Paris or Brest"
+      ],
+      "weaknesses": [
+        "Only one Iberian centre is in reach this year, for the fleet",
+        "Burgundy is open to Germany and Paris is empty"
+      ],
+      "sources": [
+        {
+          "title": "Library of Diplomacy Openings: France",
+          "author": "The Diplomatic Pouch",
+          "url": "https://diplom.org/Online/Openings/textversion/France.html"
+        }
+      ]
+    },
+    {
+      "id": "ger-blitz-danish",
+      "power": "GERMANY",
+      "name": "Blitzkrieg Opening, Danish Variation",
+      "orders": [
+        "F KIE - DEN",
+        "A BER - KIE",
+        "A MUN - RUH"
+      ],
+      "approach": "standard",
+      "relations": [],
+      "popularity": 34.9,
+      "strengths": [
+        "Denmark and Holland are near-certain, and the Danish fleet decides whether Russia gets Sweden",
+        "Ruhr gives a voice in Belgium without threatening France"
+      ],
+      "weaknesses": [
+        "Munich is empty; a French army in Burgundy is one move from it",
+        "So standard that it gains nothing extra; the real decisions come in the fall"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Germany \u2013 A Personal View on Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2144"
+        },
+        {
+          "title": "An Introduction to German Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2170"
+        }
+      ]
+    },
+    {
+      "id": "ger-jutland",
+      "power": "GERMANY",
+      "name": "Jutland Gambit",
+      "orders": [
+        "F KIE - DEN",
+        "A BER - KIE",
+        "A MUN - RUH"
+      ],
+      "approach": "gambit",
+      "relations": [],
+      "popularity": null,
+      "strengths": [
+        "Looks entirely standard in spring, then turns north in the fall",
+        "Keeps England and Russia guessing which of them is the target, and can be sold to each as aimed at the other"
+      ],
+      "weaknesses": [
+        "Deliberately passes up a third build",
+        "Only safe while France is quiet: the west is lightly held"
+      ],
+      "followUp": "In the autumn: F DEN - SKA, A KIE - DEN, A RUH - HOL, then build F KIE.",
+      "sources": [
+        {
+          "title": "The Jutland Gambit",
+          "author": "Edi Birsan",
+          "url": "https://diplomacyzines.co.uk/?page_id=2188"
+        },
+        {
+          "title": "German Variations",
+          "author": "Geoff Challinger",
+          "url": "https://diplomacyzines.co.uk/?page_id=2142"
+        }
+      ]
+    },
+    {
+      "id": "ger-danish-burgundy",
+      "power": "GERMANY",
+      "name": "Burgundy Opening, Danish Variation",
+      "orders": [
+        "F KIE - DEN",
+        "A BER - KIE",
+        "A MUN - BUR"
+      ],
+      "approach": "standard",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "FRANCE"
+        }
+      ],
+      "popularity": 19.3,
+      "strengths": [
+        "Agreed with France, the bounce keeps Munich and Paris safe and builds trust between them",
+        "Denmark and Holland still fall in autumn, to the fleet and the Kiel army"
+      ],
+      "weaknesses": [
+        "France has to believe the move is only meant to bounce",
+        "After the bounce, the Munich army has no route to Belgium"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Germany \u2013 A Personal View on Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2144"
+        }
+      ]
+    },
+    {
+      "id": "ger-blitz-dutch",
+      "power": "GERMANY",
+      "name": "Blitzkrieg Opening, Dutch Variation",
+      "orders": [
+        "F KIE - HOL",
+        "A BER - KIE",
+        "A MUN - RUH"
+      ],
+      "approach": "aggressive",
+      "relations": [],
+      "popularity": 15,
+      "strengths": [
+        "The Dutch fleet supports Ruhr into Belgium: a serious try for three builds",
+        "Holland is secured in spring, leaving the fall free for Belgium and Denmark"
+      ],
+      "weaknesses": [
+        "England can bounce Denmark from the North Sea",
+        "Three builds in 1901 tends to unite England and France against Germany",
+        "No German unit near Sweden, so Russia takes it freely"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Germany \u2013 A Personal View on Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2144"
+        },
+        {
+          "title": "An Introduction to German Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2170"
+        }
+      ]
+    },
+    {
+      "id": "ger-burgundy",
+      "power": "GERMANY",
+      "name": "Burgundy Opening",
+      "orders": [
+        "F KIE - HOL",
+        "A BER - KIE",
+        "A MUN - BUR"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "FRANCE"
+        }
+      ],
+      "popularity": 7.7,
+      "strengths": [
+        "If it gets in, Burgundy is the keyhole into France: Paris, Marseilles and Belgium are all within reach",
+        "Holland and Burgundy together make Belgium hard to deny"
+      ],
+      "weaknesses": [
+        "Embarrassing if France bounces you, and it shows your hand early",
+        "Denmark is left to a fall move that England can block"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Germany \u2013 A Personal View on Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2144"
+        },
+        {
+          "title": "Safe Openings",
+          "author": "Dick Schultz",
+          "url": "https://diplomacyzines.co.uk/?page_id=2220"
+        }
+      ]
+    },
+    {
+      "id": "ger-tyrolian",
+      "power": "GERMANY",
+      "name": "Tyrolian Opening (Danish)",
+      "orders": [
+        "F KIE - DEN",
+        "A BER - KIE",
+        "A MUN - TYR"
+      ],
+      "approach": "defensive",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "AUSTRIA"
+        }
+      ],
+      "popularity": 4.8,
+      "strengths": [
+        "Shields Austria from an Italian strike through Tyrolia",
+        "A healthy Austria is Germany\u2019s best buffer against a growing Russia"
+      ],
+      "weaknesses": [
+        "Munich is empty, one step from a French army in Burgundy",
+        "Gives up any say in Belgium"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Germany \u2013 A Personal View on Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2144"
+        },
+        {
+          "title": "The Koniggratz Freakout",
+          "author": "Edi Birsan",
+          "url": "https://diplomacyzines.co.uk/?page_id=2191"
+        }
+      ]
+    },
+    {
+      "id": "ger-barbarossa",
+      "power": "GERMANY",
+      "name": "Barbarossa Attack",
+      "orders": [
+        "F KIE - DEN",
+        "A BER - PRU",
+        "A MUN - SIL"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "RUSSIA"
+        }
+      ],
+      "popularity": 0.6,
+      "strengths": [
+        "A supported attack on Warsaw before Russia is organised",
+        "Complete surprise: Russia rarely plans for it"
+      ],
+      "weaknesses": [
+        "Picks a fight on a slow front while the Low Countries go to others",
+        "Kiel, Berlin and Munich are all empty, and Holland is out of reach this year"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Germany \u2013 A Personal View on Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2144"
+        },
+        {
+          "title": "The German Attack",
+          "author": "John Dennett",
+          "url": "https://diplomacyzines.co.uk/?page_id=2139"
+        }
+      ]
+    },
+    {
+      "id": "ger-anschluss",
+      "power": "GERMANY",
+      "name": "Anschluss",
+      "orders": [
+        "F KIE - DEN",
+        "A BER - KIE",
+        "A MUN H"
+      ],
+      "approach": "defensive",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "AUSTRIA"
+        }
+      ],
+      "popularity": 7.5,
+      "strengths": [
+        "Keeps Austria alive: the Munich army is held back to help it against Italy or Russia",
+        "The fleet in Denmark can stand Russia out of Sweden, a threat that discourages a Russian move on Austria",
+        "Munich stays covered against any French move through Burgundy"
+      ],
+      "weaknesses": [
+        "No unit in Ruhr, so Germany has little say over Belgium",
+        "Only works if Italy and Russia believe the threats"
+      ],
+      "sources": [
+        {
+          "title": "Anschluss",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=1715"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Library of Diplomacy Openings: Germany",
+          "author": "The Diplomatic Pouch",
+          "url": "https://diplom.org/Online/Openings/textversion/Germany.html"
+        }
+      ]
+    },
+    {
+      "id": "ita-tyrolian-attack",
+      "power": "ITALY",
+      "name": "Tyrolian Attack",
+      "orders": [
+        "F NAP - ION",
+        "A VEN - TYR",
+        "A ROM - VEN"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "AUSTRIA"
+        }
+      ],
+      "popularity": 22.3,
+      "strengths": [
+        "Italy\u2019s most direct attack on Austria: a supported move on Trieste in the fall",
+        "Devastating alongside a Russian army in Galicia"
+      ],
+      "weaknesses": [
+        "An Austrian A VIE-TYR stops both Italian armies dead",
+        "Fighting Austria early tends to hand Greece to Turkey, which then builds a fleet"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Italy \u2013 A Personal View On Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2185"
+        },
+        {
+          "title": "An Introduction to Italian Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2173"
+        }
+      ]
+    },
+    {
+      "id": "ita-lepanto",
+      "power": "ITALY",
+      "name": "Lepanto Opening",
+      "orders": [
+        "F NAP - ION",
+        "A ROM - APU",
+        "A VEN H"
+      ],
+      "approach": "standard",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "AUSTRIA"
+        },
+        {
+          "kind": "against",
+          "power": "TURKEY"
+        }
+      ],
+      "popularity": 15.1,
+      "strengths": [
+        "The classic Austro-Italian plan against Turkey: Tunis now, an army behind Turkish lines in 1902",
+        "Calm in spring: Venice held and backed from Apulia, nobody threatened"
+      ],
+      "weaknesses": [
+        "Dead if Turkey opens F ANK-CON and reaches the Aegean first",
+        "France gets a free hand in the western Mediterranean while Italy is busy in the east"
+      ],
+      "followUp": "In the autumn: F ION convoys A APU to Tunis; build F NAP; then F ION - EAS, F NAP - ION.",
+      "sources": [
+        {
+          "title": "The Lepanto Opening",
+          "author": "Edi Birsan",
+          "url": "https://diplomacyzines.co.uk/?page_id=1734"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "An Introduction to Italian Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2173"
+        },
+        {
+          "title": "Italy \u2013 A Personal View On Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2185"
+        }
+      ]
+    },
+    {
+      "id": "ita-alpine-chicken",
+      "power": "ITALY",
+      "name": "Alpine Chicken",
+      "orders": [
+        "F NAP - ION",
+        "A VEN - PIE",
+        "A ROM - VEN"
+      ],
+      "approach": "flexible",
+      "relations": [],
+      "popularity": 11.6,
+      "strengths": [
+        "Piedmont points at France and Tyrolia at once, and neighbours can\u2019t tell which",
+        "Can be sold to France as a feint on Austria, and to Austria as a feint on France"
+      ],
+      "weaknesses": [
+        "As the name suggests, it threatens Austria without committing to the attack",
+        "Neither front feels real pressure in 1901: Trieste is two moves away and France can simply keep Marseilles occupied"
+      ],
+      "sources": [
+        {
+          "title": "Is The Alpine Chicken A Tasty Bird?",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2124"
+        },
+        {
+          "title": "Italy \u2013 A Personal View On Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2185"
+        }
+      ]
+    },
+    {
+      "id": "ita-key-lepanto",
+      "power": "ITALY",
+      "name": "Key Lepanto",
+      "orders": [
+        "F NAP - ION",
+        "A ROM - APU",
+        "A VEN - TRI"
+      ],
+      "approach": "gambit",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "AUSTRIA"
+        },
+        {
+          "kind": "against",
+          "power": "TURKEY"
+        }
+      ],
+      "popularity": 11.4,
+      "strengths": [
+        "Looks like a stab on Austria, which can mislead Turkey and Russia",
+        "The army in Trieste joins the Balkan push in the fall"
+      ],
+      "weaknesses": [
+        "Boom or bust: it only works if Austria trusts Italy with a home centre",
+        "Venice is empty while the army is away"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "An Introduction to Italian Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2173"
+        },
+        {
+          "title": "Playing the Key Lepanto (and living to tell the tale)",
+          "author": "Tony Swinnerton",
+          "url": "https://diplomacyzines.co.uk/?page_id=1765"
+        }
+      ]
+    },
+    {
+      "id": "ita-stab-lepanto",
+      "power": "ITALY",
+      "name": "Stab Lepanto",
+      "orders": [
+        "F NAP - ION",
+        "A VEN - TRI",
+        "A ROM - VEN"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "AUSTRIA"
+        }
+      ],
+      "popularity": 6.7,
+      "strengths": [
+        "Takes Trieste outright if Austria leaves it open",
+        "Venice stays covered behind the attack"
+      ],
+      "weaknesses": [
+        "Fails against most Austrian defences of Trieste",
+        "Makes Austria an enemy for the rest of the game"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Italy \u2013 A Personal View On Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2185"
+        }
+      ]
+    },
+    {
+      "id": "ita-french-attack",
+      "power": "ITALY",
+      "name": "French Attack",
+      "orders": [
+        "F NAP - TYS",
+        "A VEN - PIE",
+        "A ROM - VEN"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "FRANCE"
+        }
+      ],
+      "popularity": 2.9,
+      "strengths": [
+        "Sets up a supported attack on Marseilles in 1902",
+        "Pays off when England or Germany is pressing France from the north"
+      ],
+      "weaknesses": [
+        "Telegraphs the plan a year ahead, so France covers Marseilles",
+        "The Tyrrhenian fleet is no use against Austria or Turkey"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Is The Alpine Chicken A Tasty Bird?",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2124"
+        },
+        {
+          "title": "The Italian Attack Against France",
+          "author": "Michael Adams",
+          "url": "https://diplomacyzines.co.uk/?page_id=2182"
+        }
+      ]
+    },
+    {
+      "id": "ita-quiet-tyrrhenian",
+      "power": "ITALY",
+      "name": "Quiet Tyrrhenian",
+      "orders": [
+        "F NAP - TYS",
+        "A ROM H",
+        "A VEN H"
+      ],
+      "approach": "flexible",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "FRANCE"
+        }
+      ],
+      "popularity": null,
+      "strengths": [
+        "No army moves, so Austria sees nothing to fear",
+        "Sets up a surprise move on Marseilles in 1902"
+      ],
+      "weaknesses": [
+        "An alert France will read the Tyrrhenian fleet and cover Marseilles",
+        "No influence over Greece this year"
+      ],
+      "followUp": "In the autumn: F TYS convoys A ROM to Tunis; build F NAP; then A VEN - PIE, F TYS - LYO.",
+      "sources": [
+        {
+          "title": "The Italian Attack Against France",
+          "author": "Michael Adams",
+          "url": "https://diplomacyzines.co.uk/?page_id=2182"
+        }
+      ]
+    },
+    {
+      "id": "ita-anti-tunis",
+      "power": "ITALY",
+      "name": "Anti-Tunis Sacrifice",
+      "orders": [
+        "F NAP - ION",
+        "A VEN - TYR",
+        "A ROM - VEN"
+      ],
+      "approach": "gambit",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "AUSTRIA"
+        }
+      ],
+      "popularity": null,
+      "strengths": [
+        "Gives up Tunis to bring a third unit against Trieste in 1902",
+        "Others tend to underrate an Italy that skips the obvious build"
+      ],
+      "weaknesses": [
+        "No build in 1901",
+        "A gamble: if Austria guesses right, Italy is stuck on three centres"
+      ],
+      "followUp": "Same spring as the Tyrolian Attack; in the autumn F ION - ADR instead of taking Tunis.",
+      "sources": [
+        {
+          "title": "Sacrifice Openings in Diplomacy",
+          "author": "Nicky Palmer",
+          "url": "https://diplomacyzines.co.uk/?page_id=2217"
+        }
+      ]
+    },
+    {
+      "id": "ita-lepanto-tyrolian",
+      "power": "ITALY",
+      "name": "Lepanto, Tyrolian Variation",
+      "orders": [
+        "F NAP - ION",
+        "A ROM - APU",
+        "A VEN - TYR"
+      ],
+      "approach": "standard",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "AUSTRIA"
+        },
+        {
+          "kind": "against",
+          "power": "TURKEY"
+        }
+      ],
+      "popularity": 10.9,
+      "strengths": [
+        "The Lepanto convoy to Tunis goes ahead as usual",
+        "From Tyrolia the army can turn on Munich, or come home to cover Venice"
+      ],
+      "weaknesses": [
+        "Austria may read Tyrolia as a threat to Vienna and Trieste, souring the alliance the Lepanto depends on",
+        "Venice is empty until the army comes back"
+      ],
+      "sources": [
+        {
+          "title": "Library of Diplomacy Openings: Italy",
+          "author": "The Diplomatic Pouch",
+          "url": "https://diplom.org/Online/Openings/textversion/Italy.html"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Italy \u2013 A Personal View On Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2185"
+        }
+      ]
+    },
+    {
+      "id": "ita-lepanto-piedmont",
+      "power": "ITALY",
+      "name": "Lepanto, Piedmont Variation",
+      "orders": [
+        "F NAP - ION",
+        "A ROM - APU",
+        "A VEN - PIE"
+      ],
+      "approach": "flexible",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "AUSTRIA"
+        },
+        {
+          "kind": "against",
+          "power": "TURKEY"
+        }
+      ],
+      "popularity": 5.6,
+      "strengths": [
+        "Runs the Lepanto convoy to Tunis while Piedmont keeps an eye on France",
+        "From Piedmont the army can return to Venice or threaten Marseilles"
+      ],
+      "weaknesses": [
+        "Piedmont irritates France, and Venice is empty against Austria",
+        "Splits Italy\u2019s attention between east and west in the first year"
+      ],
+      "sources": [
+        {
+          "title": "Library of Diplomacy Openings: Italy",
+          "author": "The Diplomatic Pouch",
+          "url": "https://diplom.org/Online/Openings/textversion/Italy.html"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Italy \u2013 A Personal View On Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2185"
+        }
+      ]
+    },
+    {
+      "id": "ita-western-lepanto",
+      "power": "ITALY",
+      "name": "Western Lepanto",
+      "orders": [
+        "F NAP - TYS",
+        "A ROM - TUS",
+        "A VEN - PIE"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "FRANCE"
+        }
+      ],
+      "popularity": 5.3,
+      "strengths": [
+        "A Lepanto aimed west: Tunis by convoy from Tuscany, with an army already on the French border",
+        "Forces France to guess between keeping Spain and covering Marseilles",
+        "A fleet built in Rome can join the attack in 1902 through Tuscany"
+      ],
+      "weaknesses": [
+        "Openly anti-French from the first move",
+        "Nothing faces Austria or Turkey, and Venice and Rome are empty"
+      ],
+      "sources": [
+        {
+          "title": "Library of Diplomacy Openings: Italy",
+          "author": "The Diplomatic Pouch",
+          "url": "https://diplom.org/Online/Openings/textversion/Italy.html"
+        },
+        {
+          "title": "Italy \u2013 A Personal View On Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2185"
+        }
+      ]
+    },
+    {
+      "id": "aus-balkan-trieste",
+      "power": "AUSTRIA",
+      "name": "Balkan Gambit, Trieste Variation",
+      "orders": [
+        "F TRI - ALB",
+        "A BUD - SER",
+        "A VIE - TRI"
+      ],
+      "approach": "standard",
+      "relations": [],
+      "popularity": 31.9,
+      "strengths": [
+        "The standard Balkan grab: Serbia in spring, Greece in the fall",
+        "Covers Trieste against an Italian strike"
+      ],
+      "weaknesses": [
+        "Does nothing against an Italian move to Tyrolia, which then borders an empty Vienna",
+        "Galicia is open to Russia"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "An Introduction to Austrian Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2163"
+        },
+        {
+          "title": "The Hedgehog",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2147"
+        }
+      ]
+    },
+    {
+      "id": "aus-balkan-galician",
+      "power": "AUSTRIA",
+      "name": "Balkan Gambit, Galician Variation",
+      "orders": [
+        "F TRI - ALB",
+        "A BUD - SER",
+        "A VIE - GAL"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "RUSSIA"
+        }
+      ],
+      "popularity": 18.5,
+      "strengths": [
+        "Two Balkan builds while keeping Russia out of Galicia",
+        "A bounce in Galicia costs nothing"
+      ],
+      "weaknesses": [
+        "Trieste is open to Italy",
+        "Russia may read an army in Galicia as hostile"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "The Hedgehog",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2147"
+        }
+      ]
+    },
+    {
+      "id": "aus-balkan-budapest",
+      "power": "AUSTRIA",
+      "name": "Balkan Gambit, Budapest Variation",
+      "orders": [
+        "F TRI - ALB",
+        "A BUD - SER",
+        "A VIE - BUD"
+      ],
+      "approach": "standard",
+      "relations": [],
+      "popularity": 14.7,
+      "strengths": [
+        "Two builds and a quiet back line: Budapest backs up Serbia",
+        "Threatens no one"
+      ],
+      "weaknesses": [
+        "Only safe when Italy and Russia are both friendly",
+        "Trieste, Vienna and Galicia are all uncovered"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "An Introduction to Austrian Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2163"
+        }
+      ]
+    },
+    {
+      "id": "aus-balkan-tyrolian",
+      "power": "AUSTRIA",
+      "name": "Balkan Gambit, Tyrolian Variation",
+      "orders": [
+        "F TRI - ALB",
+        "A BUD - SER",
+        "A VIE - TYR"
+      ],
+      "approach": "defensive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "ITALY"
+        }
+      ],
+      "popularity": 5.5,
+      "strengths": [
+        "Stops the Tyrolian Attack dead if you guess right",
+        "Still takes Serbia and Greece"
+      ],
+      "weaknesses": [
+        "A guess: if Italy goes for Trieste instead, it walks in",
+        "Galicia is open to Russia"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "An Introduction to Austrian Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2163"
+        }
+      ]
+    },
+    {
+      "id": "aus-southern-hedgehog",
+      "power": "AUSTRIA",
+      "name": "Southern Hedgehog",
+      "orders": [
+        "F TRI - VEN",
+        "A BUD - SER",
+        "A VIE - GAL"
+      ],
+      "approach": "defensive",
+      "relations": [],
+      "popularity": 2.8,
+      "strengths": [
+        "Built for the worst case: blocks Italy at Venice and Russia in Galicia at once",
+        "Serbia is a guaranteed build whatever anyone does"
+      ],
+      "weaknesses": [
+        "Looks violent, and can provoke the attack it guards against",
+        "Gives up Greece for 1901"
+      ],
+      "sources": [
+        {
+          "title": "The Hedgehog",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2147"
+        },
+        {
+          "title": "The Hedgehog: An Asset or a Liability for Austria?",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2149"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        }
+      ]
+    },
+    {
+      "id": "aus-houseboat",
+      "power": "AUSTRIA",
+      "name": "Houseboat Southern Hedgehog",
+      "orders": [
+        "F TRI H",
+        "A BUD - SER",
+        "A VIE - GAL"
+      ],
+      "approach": "defensive",
+      "relations": [],
+      "popularity": 2.5,
+      "strengths": [
+        "Holds Trieste without moving on Italy",
+        "Blocks Galicia, and Serbia is certain"
+      ],
+      "weaknesses": [
+        "With the fleet at home, Greece is out of reach in 1901",
+        "Vienna is empty against a move through Tyrolia"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        }
+      ]
+    },
+    {
+      "id": "aus-hedgehog",
+      "power": "AUSTRIA",
+      "name": "Hedgehog",
+      "orders": [
+        "F TRI - VEN",
+        "A BUD - RUM",
+        "A VIE - GAL"
+      ],
+      "approach": "defensive",
+      "relations": [],
+      "popularity": 1.7,
+      "strengths": [
+        "Splits an Italian attack and blocks Russia in Galicia",
+        "The move on Rumania can stir up trouble between Russia and Turkey"
+      ],
+      "weaknesses": [
+        "If Rumania bounces and Turkey reaches Serbia, Austria builds nothing",
+        "Gives Greece away"
+      ],
+      "sources": [
+        {
+          "title": "The Hedgehog",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2147"
+        },
+        {
+          "title": "The Hedgehog: An Asset or a Liability for Austria?",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2149"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        }
+      ]
+    },
+    {
+      "id": "rus-southern-defence",
+      "power": "RUSSIA",
+      "name": "Southern Defence",
+      "orders": [
+        "F STP/SC - BOT",
+        "A WAR - GAL",
+        "A MOS - UKR",
+        "F SEV - BLA"
+      ],
+      "approach": "standard",
+      "relations": [],
+      "popularity": 22,
+      "strengths": [
+        "Covers both danger points, Galicia and the Black Sea",
+        "Ukraine backs a fall move on Rumania, while the northern fleet takes Sweden"
+      ],
+      "weaknesses": [
+        "Concedes Norway to England",
+        "Austria may take the move to Galicia badly"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Russia \u2013 A Personal View on Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2212"
+        }
+      ]
+    },
+    {
+      "id": "rus-austrian-attack",
+      "power": "RUSSIA",
+      "name": "Austrian Attack",
+      "orders": [
+        "F STP/SC - BOT",
+        "A WAR - GAL",
+        "A MOS - UKR",
+        "F SEV - RUM"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "AUSTRIA"
+        },
+        {
+          "kind": "with",
+          "power": "TURKEY"
+        }
+      ],
+      "popularity": 18,
+      "strengths": [
+        "Rumania in spring and pressure on Vienna and Budapest",
+        "The natural start of a Russo-Turkish alliance against Austria"
+      ],
+      "weaknesses": [
+        "Leaves the Black Sea empty, trusting Turkey not to enter it while Sevastopol is unguarded",
+        "If Austria holds firm, Rumania is the only southern gain"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Russia \u2013 A Personal View on Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2212"
+        },
+        {
+          "title": "The Bulgarian Gambit",
+          "author": "Doug Beyerlein",
+          "url": "https://diplomacyzines.co.uk/?page_id=2127"
+        }
+      ]
+    },
+    {
+      "id": "rus-turkish-attack",
+      "power": "RUSSIA",
+      "name": "Turkish Attack",
+      "orders": [
+        "F STP/SC - BOT",
+        "F SEV - BLA",
+        "A MOS - SEV",
+        "A WAR - UKR"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "TURKEY"
+        }
+      ],
+      "popularity": 9,
+      "strengths": [
+        "If the Black Sea falls, Rumania and Armenia are both under supported attack",
+        "Sevastopol stays covered"
+      ],
+      "weaknesses": [
+        "Only for when Turkey is weak and Austria is with you: a bounce leaves the south stalled",
+        "Galicia is open and Warsaw is empty"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Black Sea Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=1721"
+        }
+      ]
+    },
+    {
+      "id": "rus-octopus",
+      "power": "RUSSIA",
+      "name": "Octopus",
+      "orders": [
+        "F STP/SC - BOT",
+        "A MOS - STP",
+        "A WAR - GAL",
+        "F SEV - BLA"
+      ],
+      "approach": "flexible",
+      "relations": [],
+      "popularity": null,
+      "strengths": [
+        "Every unit heads for a gain, keeping all options open until allies are clear",
+        "Galicia wins Italy\u2019s trust and the Black Sea blunts a Turkish attack",
+        "The army in St Petersburg can reassure Germany while pressing Norway"
+      ],
+      "weaknesses": [
+        "Upsets England over Norway",
+        "Moscow is empty and the south is thin"
+      ],
+      "sources": [
+        {
+          "title": "The Octopus",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2207"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        }
+      ]
+    },
+    {
+      "id": "rus-rumanian",
+      "power": "RUSSIA",
+      "name": "Rumanian Opening",
+      "orders": [
+        "F STP/SC - BOT",
+        "F SEV - RUM",
+        "A MOS - SEV",
+        "A WAR - UKR"
+      ],
+      "approach": "standard",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "TURKEY"
+        }
+      ],
+      "popularity": 7.4,
+      "strengths": [
+        "Rumania in spring, backed by both armies",
+        "Leaving the Black Sea empty is a peace offering to Turkey"
+      ],
+      "weaknesses": [
+        "At most two builds: Rumania and Sweden",
+        "Galicia is open, and Moscow and Warsaw are empty"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "The Octopus",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2207"
+        }
+      ]
+    },
+    {
+      "id": "rus-northern-offensive",
+      "power": "RUSSIA",
+      "name": "Northern Offensive (Livonian System)",
+      "orders": [
+        "F STP/SC - BOT",
+        "A MOS - STP",
+        "A WAR - LVN"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "ENGLAND"
+        }
+      ],
+      "popularity": 6.3,
+      "strengths": [
+        "Commits to Scandinavia: four units there by 1902, with Norway in reach",
+        "The real prize is a later push into Germany from the north"
+      ],
+      "weaknesses": [
+        "Abandons the south: nothing covers Galicia or Ukraine",
+        "Needs Germany to let Russia into Sweden"
+      ],
+      "followUp": "In the autumn: A STP - FIN, F BOT convoys A LVN to Sweden; build F STP/NC. F SEV has no set order.",
+      "sources": [
+        {
+          "title": "Russia\u2019s Northern Offensive",
+          "author": "Rod Walker",
+          "url": "https://diplomacyzines.co.uk/?page_id=2214"
+        },
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        }
+      ]
+    },
+    {
+      "id": "rus-lapland-lurch",
+      "power": "RUSSIA",
+      "name": "Lapland Lurch",
+      "orders": [
+        "F STP/SC - FIN",
+        "A WAR - GAL",
+        "A MOS - UKR",
+        "F SEV - BLA"
+      ],
+      "approach": "flexible",
+      "relations": [],
+      "popularity": 2.4,
+      "strengths": [
+        "Finland guards both Finland and Sweden against an Anglo-German squeeze",
+        "Shows Germany you have no designs on the Baltic"
+      ],
+      "weaknesses": [
+        "Sweden is a single unsupported move that a German fleet in Denmark can bounce",
+        "Rarely worth it unless England and Germany are working together"
+      ],
+      "sources": [
+        {
+          "title": "The Lapland Lurch",
+          "author": "Mark Berch",
+          "url": "https://diplomacyzines.co.uk/?page_id=2196"
+        }
+      ]
+    },
+    {
+      "id": "rus-german-attack",
+      "power": "RUSSIA",
+      "name": "German Attack",
+      "orders": [
+        "F STP/SC - BOT",
+        "A WAR - SIL",
+        "A MOS - UKR",
+        "F SEV - BLA"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "GERMANY"
+        }
+      ],
+      "popularity": 2.1,
+      "strengths": [
+        "Silesia is a surprise, and pins German armies at home",
+        "Puts off the choice between Austria and Turkey"
+      ],
+      "weaknesses": [
+        "Takes a unit away from the fight for Rumania",
+        "Germany will likely deny Russia Sweden in return"
+      ],
+      "sources": [
+        {
+          "title": "The German Attack",
+          "author": "John Dennett",
+          "url": "https://diplomacyzines.co.uk/?page_id=2139"
+        }
+      ]
+    },
+    {
+      "id": "rus-squid",
+      "power": "RUSSIA",
+      "name": "Squid",
+      "orders": [
+        "F STP/SC - BOT",
+        "A MOS - STP",
+        "A WAR - UKR",
+        "F SEV - BLA"
+      ],
+      "approach": "flexible",
+      "relations": [],
+      "popularity": 8.2,
+      "strengths": [
+        "The Octopus with a lighter touch: Ukraine instead of Galicia avoids alarming Austria",
+        "Covers the Black Sea and pressures Norway at the same time"
+      ],
+      "weaknesses": [
+        "Moscow and Warsaw are both empty",
+        "England reads the army in St Petersburg as a threat to Norway"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Library of Diplomacy Openings: Russia",
+          "author": "The Diplomatic Pouch",
+          "url": "https://diplom.org/Online/Openings/textversion/Russia.html"
+        }
+      ]
+    },
+    {
+      "id": "rus-northern-ukraine",
+      "power": "RUSSIA",
+      "name": "Northern Opening, Ukraine Variation",
+      "orders": [
+        "F STP/SC - BOT",
+        "A MOS - STP",
+        "A WAR - UKR",
+        "F SEV - RUM"
+      ],
+      "approach": "flexible",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "TURKEY"
+        }
+      ],
+      "popularity": 5.8,
+      "strengths": [
+        "Rumania in spring with Ukraine behind it, and an army in the north for Norway or Sweden",
+        "Keeping out of the Black Sea, a peace offering to Turkey, frees Russia to look north"
+      ],
+      "weaknesses": [
+        "Sevastopol, Moscow and Warsaw are all empty",
+        "Depends on Turkey staying out of the Black Sea and Sevastopol"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Library of Diplomacy Openings: Russia",
+          "author": "The Diplomatic Pouch",
+          "url": "https://diplom.org/Online/Openings/textversion/Russia.html"
+        }
+      ]
+    },
+    {
+      "id": "tur-russian-attack",
+      "power": "TURKEY",
+      "name": "Russian Attack",
+      "orders": [
+        "F ANK - BLA",
+        "A CON - BUL",
+        "A SMY - ARM"
+      ],
+      "approach": "aggressive",
+      "relations": [
+        {
+          "kind": "against",
+          "power": "RUSSIA"
+        }
+      ],
+      "popularity": 32.1,
+      "strengths": [
+        "Turkey\u2019s most active line: pressure on Sevastopol from Armenia and the Black Sea",
+        "Armenia can cut Russian support even if the Black Sea bounces"
+      ],
+      "weaknesses": [
+        "Shows your hand at once",
+        "Gives Greece to Austria and leaves Constantinople and Smyrna empty"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "An Introduction to Turkish Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2179"
+        },
+        {
+          "title": "Black Sea Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=1721"
+        },
+        {
+          "title": "The Octopus",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2207"
+        }
+      ]
+    },
+    {
+      "id": "tur-western",
+      "power": "TURKEY",
+      "name": "Western Opening, Ankara Variation",
+      "orders": [
+        "F ANK - CON",
+        "A CON - BUL",
+        "A SMY - ANK"
+      ],
+      "approach": "standard",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "RUSSIA"
+        }
+      ],
+      "popularity": 31.8,
+      "strengths": [
+        "The Juggernaut start: Turkey stays out of the Black Sea and turns its fleet toward the Aegean",
+        "A SMY-ANK keeps Ankara covered if Russia\u2019s fleet comes into the Black Sea after all"
+      ],
+      "weaknesses": [
+        "Relies on Russia keeping its fleet out of the Black Sea, next to Ankara and Constantinople",
+        "Exposed to the Bulgarian Gambit, which can leave Turkey without a build"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "The Turkish Hedgehog",
+          "author": "Nicholas Whyte",
+          "url": "https://diplomacyzines.co.uk/?page_id=2224"
+        },
+        {
+          "title": "The Bulgarian Gambit",
+          "author": "Doug Beyerlein",
+          "url": "https://diplomacyzines.co.uk/?page_id=2127"
+        }
+      ]
+    },
+    {
+      "id": "tur-russian-defence",
+      "power": "TURKEY",
+      "name": "Russian Defence",
+      "orders": [
+        "F ANK - BLA",
+        "A CON - BUL",
+        "A SMY - CON"
+      ],
+      "approach": "standard",
+      "relations": [],
+      "popularity": 29.3,
+      "strengths": [
+        "Backs up Bulgaria for a second build in Greece or Rumania",
+        "Contests the Black Sea and keeps Russia guessing into the fall"
+      ],
+      "weaknesses": [
+        "Usually ends in a Black Sea bounce",
+        "Puts no pressure on Russia\u2019s centres"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "An Introduction to Turkish Opening Strategy",
+          "author": "Richard Hucknall",
+          "url": "https://diplomacyzines.co.uk/?page_id=2179"
+        },
+        {
+          "title": "Turkey \u2013 A Personal View on Opening Strategy",
+          "author": "Stephen Agar",
+          "url": "https://diplomacyzines.co.uk/?page_id=2222"
+        }
+      ]
+    },
+    {
+      "id": "tur-hedgehog",
+      "power": "TURKEY",
+      "name": "Turkish Hedgehog",
+      "orders": [
+        "F ANK - CON",
+        "A CON - BUL",
+        "A SMY - ARM"
+      ],
+      "approach": "defensive",
+      "relations": [],
+      "popularity": null,
+      "strengths": [
+        "Stays out of the Black Sea but takes Armenia, which a sensible Russia accepts as a fair exchange",
+        "Armenia and Constantinople both border Ankara, so it is covered if Russia\u2019s fleet comes into the Black Sea",
+        "The fleet heads for the Aegean"
+      ],
+      "weaknesses": [
+        "If Russia does enter the Black Sea, Turkey starts on the defensive",
+        "Smyrna is empty"
+      ],
+      "sources": [
+        {
+          "title": "The Turkish Hedgehog",
+          "author": "Nicholas Whyte",
+          "url": "https://diplomacyzines.co.uk/?page_id=2224"
+        }
+      ]
+    },
+    {
+      "id": "tur-western-smyrna",
+      "power": "TURKEY",
+      "name": "Western Opening, Smyrna Variation",
+      "orders": [
+        "F ANK - CON",
+        "A CON - BUL",
+        "A SMY H"
+      ],
+      "approach": "standard",
+      "relations": [
+        {
+          "kind": "with",
+          "power": "RUSSIA"
+        }
+      ],
+      "popularity": 24.1,
+      "strengths": [
+        "Stays out of the Black Sea and points the fleet at the Aegean for a push west",
+        "If Russia\u2019s fleet comes into the Black Sea anyway, a self-bounce on Ankara covers it and keeps it free for a fleet build"
+      ],
+      "weaknesses": [
+        "The army in Smyrna spends the spring doing nothing",
+        "Relies on Russia keeping its fleet out of the Black Sea, next to Ankara and Constantinople"
+      ],
+      "sources": [
+        {
+          "title": "Naming the Openings",
+          "author": "Richard Sharp",
+          "url": "https://diplomacyzines.co.uk/?page_id=2205"
+        },
+        {
+          "title": "Library of Diplomacy Openings: Turkey",
+          "author": "The Diplomatic Pouch",
+          "url": "https://diplom.org/Online/Openings/textversion/Turkey.html"
+        }
+      ]
+    }
+  ]
+}

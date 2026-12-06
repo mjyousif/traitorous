@@ -1,6 +1,7 @@
 import { MessagesSquare } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
+import type { OrderPendingState } from '../../hooks/useMatchActions';
 import type { Order, Power, PowerMeta, Unit } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
@@ -41,14 +42,18 @@ export interface MacroSheetProps {
   spectating?: boolean;
   lockBar: React.ReactNode;
   clearAllButton: React.ReactNode;
+  openingsButton?: React.ReactNode;
+  isClearingAll?: boolean;
   phaseContext: React.ReactNode;
   unitList: React.ReactNode;
   canSwitchPower: boolean;
   onSelectPower?: (power: Power) => void;
+  onSelectUnit?: (unitId: string | null) => void;
   onHighlightProvinces: (provinces: string[]) => void;
   onFinalizeClick: () => void;
   onUnfinalizeClick: () => void;
   onAdjudicateTurn: () => void;
+  orderPending?: OrderPendingState;
   onOpenPress?: () => void;
   pressToggleRef?: React.Ref<HTMLButtonElement>;
 }
@@ -79,14 +84,18 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
   spectating = false,
   lockBar,
   clearAllButton,
+  openingsButton,
+  isClearingAll = false,
   phaseContext,
   unitList,
   canSwitchPower,
   onSelectPower,
+  onSelectUnit,
   onHighlightProvinces,
   onFinalizeClick,
   onUnfinalizeClick,
   onAdjudicateTurn,
+  orderPending,
   onOpenPress,
   pressToggleRef,
 }) => {
@@ -117,7 +126,6 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
           data-testid="macro-sheet-peek"
           data-history-locked={locked ? 'true' : undefined}
           data-spectating={spectating ? 'true' : undefined}
-          style={{ borderLeftColor: powerMeta.color }}
         >
           {lockBar}
           <PowerHeader
@@ -130,6 +138,9 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
             canSwitchPower={canSwitchPower && Boolean(onSelectPower)}
             powerSwitcherOpen={switcherOpen}
             onTogglePowerSwitcher={() => setSwitcherOpen((open) => !open)}
+            clearAllButton={clearAllButton}
+            openingsButton={openingsButton}
+            isClearingAll={isClearingAll}
           />
           {canSwitchPower && onSelectPower && switcherOpen && (
             <SheetPowerSwitcher
@@ -162,6 +173,7 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
                   consensusInfo={consensusInfo}
                   showConsensusCard={false}
                   compactLabels={true}
+                  orderPending={orderPending}
                   onFinalizeClick={onFinalizeClick}
                   onUnfinalizeClick={onUnfinalizeClick}
                   onAdjudicateTurn={onAdjudicateTurn}
@@ -200,17 +212,14 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
             <MultiplayerConsensusCard consensusInfo={consensusInfo} />
           </div>
         )}
-        {clearAllButton && (
-          <div
-            className={styles.macroSheetUtilityBar}
-            data-testid="macro-sheet-utility-bar"
-          >
-            {clearAllButton}
-          </div>
-        )}
         <div
           className={cx(macroStyles.macroUnitsScrollArea, scrollbarStyles.thin)}
           data-testid="macro-units-scroll-area"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && selectedUnitId) {
+              onSelectUnit?.(null);
+            }
+          }}
         >
           {unitList}
         </div>

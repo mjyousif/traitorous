@@ -1,19 +1,7 @@
-import {
-  AlertTriangle,
-  ChevronDown,
-  Filter,
-  Flag,
-  History,
-  Lock,
-  PanelRightClose,
-  X,
-} from 'lucide-react';
+import { ChevronDown, Filter, Flag, History, X } from 'lucide-react';
 import type React from 'react';
-import {
-  POWER_METADATA,
-  type Power,
-  type ValidationIssue,
-} from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { Power, ValidationIssue } from '../../types/diplomacy';
 import {
   ALL_ADJUSTMENT_ACTIONS,
   ALL_HISTORY_ACTIONS,
@@ -25,17 +13,17 @@ import {
   PowerFilterChips,
 } from '../tools/TurnHistorySelector';
 import { PowerFlag } from '../ui/PowerFlag';
-import chromeStyles from '../ui/SidebarChrome.module.css';
 import styles from './PowerHeader.module.css';
 
-/** Civil Disorder, Finalized, the issue count or Drafting. */
+/** Civil Disorder status badge (hidden unless surrendered). */
 export const StatusBadge: React.FC<{
   isSurrendered: boolean;
-  isFinalized: boolean;
-  blockingIssues: ValidationIssue[];
-}> = ({ isSurrendered, isFinalized, blockingIssues }) => (
-  <div>
-    {isSurrendered ? (
+  isFinalized?: boolean;
+  blockingIssues?: ValidationIssue[];
+}> = ({ isSurrendered }) => {
+  if (!isSurrendered) return null;
+  return (
+    <div>
       <span
         className={styles.statusBadge}
         data-testid="status-badge"
@@ -43,34 +31,9 @@ export const StatusBadge: React.FC<{
       >
         <Flag size={11} /> Civil Disorder
       </span>
-    ) : isFinalized ? (
-      <span
-        className={styles.statusBadge}
-        data-testid="status-badge"
-        data-status="finalized"
-      >
-        <Lock size={11} /> Finalized
-      </span>
-    ) : blockingIssues.length > 0 ? (
-      <span
-        className={styles.statusBadge}
-        data-testid="status-badge"
-        data-status="has-warnings"
-      >
-        <AlertTriangle size={11} /> {blockingIssues.length} Issue
-        {blockingIssues.length > 1 ? 's' : ''}
-      </span>
-    ) : (
-      <span
-        className={styles.statusBadge}
-        data-testid="status-badge"
-        data-status="drafting"
-      >
-        Drafting
-      </span>
-    )}
-  </div>
-);
+    </div>
+  );
+};
 
 /** What the phase asks of this power: winter builds or disbands, or the retreat count. */
 export const PhaseContext: React.FC<{
@@ -236,7 +199,6 @@ export const HistoryLockBar: React.FC<{
   onSelectHistoryPowers?: (powers: Power[]) => void;
   onSelectHistoryActions?: (actions: HistoryActionType[]) => void;
   onReturnToLive?: () => void;
-  onToggleCollapse?: () => void;
 }> = ({
   historyLabel,
   historyPhase,
@@ -247,7 +209,6 @@ export const HistoryLockBar: React.FC<{
   onSelectHistoryPowers,
   onSelectHistoryActions,
   onReturnToLive,
-  onToggleCollapse,
 }) => (
   <div
     className={styles.historyLockBar}
@@ -255,17 +216,6 @@ export const HistoryLockBar: React.FC<{
     data-admin-phase={historyIsAdmin ? 'true' : undefined}
   >
     <div className={styles.historyLockMainRow}>
-      {onToggleCollapse && (
-        <button
-          type="button"
-          data-testid="macro-sidebar-collapse-btn"
-          className={chromeStyles.sidebarCollapseToggleBtn}
-          onClick={onToggleCollapse}
-          title="Collapse Turn Log"
-        >
-          <PanelRightClose size={15} />
-        </button>
-      )}
       <History
         size={13}
         className={styles.historyLockIcon}
@@ -308,11 +258,15 @@ interface PowerHeaderProps {
   isFinalized: boolean;
   /** The past-turn lock: the sheet's row goes inert with the rest of its peek. */
   locked: boolean;
-  onToggleCollapse?: () => void;
   /** Phone sheet only: true when tapping the power opens the 1-tap 7-power switcher. */
   canSwitchPower?: boolean;
   powerSwitcherOpen?: boolean;
   onTogglePowerSwitcher?: () => void;
+  /** Optional Openings and Clear buttons rendered right-aligned in the power header row. */
+  openingsButton?: React.ReactNode;
+  clearAllButton?: React.ReactNode;
+  /** True while ClearAllButton is showing its full-width Clear All / Cancel confirmation. */
+  isClearingAll?: boolean;
 }
 
 /** Which power the player commands and its status. */
@@ -323,12 +277,14 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
   isSurrendered,
   isFinalized,
   locked,
-  onToggleCollapse,
   canSwitchPower = false,
   powerSwitcherOpen = false,
   onTogglePowerSwitcher,
+  openingsButton,
+  clearAllButton,
+  isClearingAll = false,
 }) => {
-  const powerMeta = POWER_METADATA[activePower];
+  const powerMeta = getPowerMeta(activePower);
   const { myBlockingIssues } = progress;
   const statusBadge = (
     <StatusBadge
@@ -343,84 +299,88 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
       <div
         className={styles.macroSheetStatusRow}
         data-testid="macro-sheet-status-row"
+        data-clearing={isClearingAll ? 'true' : undefined}
         inert={locked || undefined}
       >
-        {canSwitchPower && onTogglePowerSwitcher ? (
-          <button
-            type="button"
-            className={styles.powerSwitcherTrigger}
-            data-testid="sheet-power-switcher-trigger"
-            aria-expanded={Boolean(powerSwitcherOpen)}
-            aria-haspopup="listbox"
-            aria-label={`Switch nation (current: ${powerMeta.shortName})`}
-            onClick={onTogglePowerSwitcher}
-          >
-            <span className={styles.powerCrestIcon}>
-              <PowerFlag power={activePower} width={22} height={15} />
-            </span>
-            <span className={styles.macroSheetPower}>
-              <span className={styles.powerSwitcherTitleRow}>
+        {!isClearingAll &&
+          (canSwitchPower && onTogglePowerSwitcher ? (
+            <button
+              type="button"
+              className={styles.powerSwitcherTrigger}
+              data-testid="sheet-power-switcher-trigger"
+              aria-expanded={Boolean(powerSwitcherOpen)}
+              aria-haspopup="listbox"
+              aria-label={`Switch nation (current: ${powerMeta.shortName})`}
+              onClick={onTogglePowerSwitcher}
+            >
+              <span className={styles.powerCrestIcon}>
+                <PowerFlag power={activePower} width={22} height={15} />
+              </span>
+              <span className={styles.macroSheetPower}>
+                <span className={styles.powerSwitcherTitleRow}>
+                  <span
+                    className={styles.powerNameText}
+                    data-testid="power-name-text"
+                  >
+                    {powerMeta.shortName}
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={styles.powerSwitcherChevron}
+                    data-open={powerSwitcherOpen ? 'true' : undefined}
+                    aria-hidden="true"
+                  />
+                </span>
+              </span>
+            </button>
+          ) : (
+            <>
+              <span className={styles.powerCrestIcon}>
+                <PowerFlag power={activePower} width={24} height={16} />
+              </span>
+              <div className={styles.macroSheetPower}>
                 <span
                   className={styles.powerNameText}
                   data-testid="power-name-text"
                 >
                   {powerMeta.shortName}
                 </span>
-                <ChevronDown
-                  size={14}
-                  className={styles.powerSwitcherChevron}
-                  data-open={powerSwitcherOpen ? 'true' : undefined}
-                  aria-hidden="true"
-                />
-              </span>
-            </span>
-          </button>
-        ) : (
-          <>
-            <span className={styles.powerCrestIcon}>
-              <PowerFlag power={activePower} width={24} height={16} />
-            </span>
-            <div className={styles.macroSheetPower}>
-              <span
-                className={styles.powerNameText}
-                data-testid="power-name-text"
-              >
-                {powerMeta.shortName}
-              </span>
-            </div>
-          </>
-        )}
-        {statusBadge}
+              </div>
+            </>
+          ))}
+        <div className={styles.powerBannerActionsRight}>
+          {!isClearingAll && statusBadge}
+          {clearAllButton}
+          {!isClearingAll && openingsButton}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={styles.powerBannerTop}>
-      {onToggleCollapse && (
-        <button
-          type="button"
-          data-testid="macro-sidebar-collapse-btn"
-          className={chromeStyles.sidebarCollapseToggleBtn}
-          onClick={onToggleCollapse}
-          title="Collapse Tactical Orders"
-        >
-          <PanelRightClose size={15} />
-        </button>
-      )}
-      <div className={styles.powerBannerMainCol}>
-        <div
-          className={styles.powerBannerTitle}
-          data-testid="power-banner-title"
-        >
-          <span className={styles.powerCrestIcon}>
-            <PowerFlag power={activePower} width={22} height={15} />
-          </span>
-          <span className={styles.powerNameText}>{powerMeta.name}</span>
+    <div
+      className={styles.powerBannerTop}
+      data-clearing={isClearingAll ? 'true' : undefined}
+    >
+      {!isClearingAll && (
+        <div className={styles.powerBannerMainCol}>
+          <div
+            className={styles.powerBannerTitle}
+            data-testid="power-banner-title"
+          >
+            <span className={styles.powerCrestIcon}>
+              <PowerFlag power={activePower} width={22} height={15} />
+            </span>
+            <span className={styles.powerNameText}>{powerMeta.shortName}</span>
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className={styles.powerBannerActionsRight}>{statusBadge}</div>
+      <div className={styles.powerBannerActionsRight}>
+        {!isClearingAll && statusBadge}
+        {clearAllButton}
+        {!isClearingAll && openingsButton}
+      </div>
     </div>
   );
 };

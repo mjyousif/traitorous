@@ -55,15 +55,14 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expectNoSidewaysScroll(page);
 
       // The order sheet starts lowered with a slim single-row primary peek (<= 135px), keeping
-      // Finalize and Resolve side-by-side while Clear All Orders sits inside the raised body.
+      // Finalize and Resolve side-by-side while Clear sits in the header row.
       expect(await sheetSnap(page)).toBe('peek');
-      await expect(page.locator('[data-testid="status-badge"]')).toContainText('1 Issue');
-      await expect(page.locator('[data-testid="btn-clear-all"]')).toHaveCount(1);
-      await expect(page.locator('[data-testid="macro-sheet-peek"] [data-testid="btn-clear-all"]')).toHaveCount(0);
+      await expect(page.locator('[data-testid="status-badge"]')).toHaveCount(0);
+      await expect(page.locator('[data-testid="macro-sheet-status-row"] [data-testid="btn-clear-all"]')).toHaveCount(1);
       await expect(page.locator('[data-testid="btn-finalize-orders"]')).toBeVisible();
       await expect(page.locator('[data-testid="btn-adjudicate-phase"]')).toBeVisible();
       await expect(page.locator('[data-testid="macro-sheet-counts"]')).toHaveCount(0);
-      await expect(page.locator('[data-testid="macro-list-header"] [data-testid="macro-unit-counts"]')).toContainText('3 Units • 3 SCs');
+      await expect(page.locator('[data-testid="macro-list-header"]')).toHaveCount(0);
 
       const peekMetrics = await page.evaluate(() => {
         const sheet = document.querySelector('[data-testid="macro-sidebar"]')!.getBoundingClientRect();
@@ -107,11 +106,11 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(page.locator('[data-testid="account-menu-panel"]')).toBeVisible();
       await expect(page.locator('[data-testid="account-menu-change-game"]')).toBeVisible();
       await page.locator('[data-testid="account-menu-display-settings"]').tap();
-      await expect(page.locator('[data-testid="account-menu-back"]')).toBeVisible();
-      await recorder.recordStep(page, '03_menu_display_settings');
-      await page.locator('[data-testid="account-menu-back"]').tap();
-      await accountTrigger.tap();
       await expect(page.locator('[data-testid="account-menu-panel"]')).toHaveCount(0);
+      await expect(page.locator('[data-testid="display-settings-modal"]')).toBeVisible();
+      await recorder.recordStep(page, '03_menu_display_settings');
+      await page.locator('[data-testid="display-settings-done"]').tap();
+      await expect(page.locator('[data-testid="display-settings-modal"]')).toHaveCount(0);
 
       const gameSettingsTrigger = page.locator('[data-testid="game-settings-trigger"]');
       await gameSettingsTrigger.tap();
@@ -154,11 +153,11 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(drawerLayer).not.toHaveAttribute('data-open', 'true');
       await expect(toolsToggle).toBeFocused();
 
-      // 5. Raise the sheet with its handle, confirm Clear All lives inside the body utility bar,
+      // 5. Raise the sheet with its handle, confirm Clear is visible in the header row,
       //    then pick Paris from its card.
       await page.locator('[data-testid="bottom-sheet-handle"]').tap();
       await expect.poll(() => sheetSnap(page)).toBe('half');
-      await expect(page.locator('[data-testid="macro-sheet-utility-bar"] [data-testid="btn-clear-all"]')).toBeVisible();
+      await expect(page.locator('[data-testid="macro-sheet-status-row"] [data-testid="btn-clear-all"]')).toBeVisible();
       await recorder.recordStep(page, '05_sheet_raised_to_half');
 
       // Tapping an order-type tab inside the raised sheet keeps the sheet open for inline editing
@@ -179,7 +178,7 @@ test.describe('Scenario 06: Phone game screen', () => {
       expect(brestSelectMetrics.bg).not.toBe('rgb(255, 255, 255)');
       expect(brestSelectMetrics.bg).not.toBe('rgba(0, 0, 0, 0)');
       await brestTarget.selectOption('PIC');
-      await expect(brestCard.locator('[data-testid="behavior-target-text"]')).toContainText('Picardy');
+      await expect(brestTarget).toHaveValue('PIC');
       await brestTarget.selectOption('MAO');
       expect(await sheetSnap(page)).toBe('half');
 
@@ -207,24 +206,23 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(picardy).toHaveAttribute('data-reachable-color', 'green');
       await clickProvince(page, 'PIC', { tap: true });
       await expect(dockedBar).toHaveCount(0);
-      // The order line, not the whole card: its Destination list always names Picardy.
+      // The order select now names Picardy.
       await expect(
-        parisCard.locator('[data-testid="behavior-target-text"]'),
-      ).toContainText('Picardy');
-      // No problems left: the sheet StatusBadge returns to Drafting.
-      await expect(page.locator('[data-testid="status-badge"]')).toContainText('Drafting');
+        parisCard.locator('[data-testid="select-order-target"]'),
+      ).toHaveValue('PIC');
+      // No problems left: the sheet StatusBadge hides while drafting.
+      await expect(page.locator('[data-testid="status-badge"]')).toHaveCount(0);
       await recorder.recordStep(page, '07_paris_to_picardy_by_tap');
 
       // 6b. Verify Compact spacing in Display Settings renders cleanly inside the raised sheet.
       await accountTrigger.tap();
       await page.locator('[data-testid="account-menu-display-settings"]').tap();
       const spacingFieldset = page
-        .locator('[data-testid="account-menu-panel"] fieldset')
+        .locator('[data-testid="display-settings-modal"] fieldset')
         .filter({ hasText: 'Spacing' });
       await spacingFieldset.locator('label', { hasText: 'Compact' }).tap();
-      await page.locator('[data-testid="account-menu-back"]').tap();
-      await accountTrigger.tap();
-      await expect(page.locator('[data-testid="account-menu-panel"]')).toHaveCount(0);
+      await page.locator('[data-testid="display-settings-done"]').tap();
+      await expect(page.locator('[data-testid="display-settings-modal"]')).toHaveCount(0);
 
       await page.locator('[data-testid="bottom-sheet-handle"]').tap();
       await expect.poll(() => sheetSnap(page)).toBe('half');
@@ -242,8 +240,7 @@ test.describe('Scenario 06: Phone game screen', () => {
       await accountTrigger.tap();
       await page.locator('[data-testid="account-menu-display-settings"]').tap();
       await spacingFieldset.locator('label', { hasText: 'Normal' }).tap();
-      await page.locator('[data-testid="account-menu-back"]').tap();
-      await accountTrigger.tap();
+      await page.locator('[data-testid="display-settings-done"]').tap();
 
       // 7. Back to the lobby: Guest Hero renders above the fold and above the public game browser.
       await page.locator('[data-testid="compact-back-lobby-btn"]').tap();

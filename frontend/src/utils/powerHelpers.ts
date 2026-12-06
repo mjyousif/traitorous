@@ -1,40 +1,42 @@
-import {
-  ALL_POWERS,
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
-} from '../types/diplomacy';
+import { getAllPowers, getPowerMeta } from '../map/mapPackStore';
+import type { Power, ProvinceInfo } from '../types/diplomacy';
 
 /** Human-readable short name for a power (e.g. `"France"`). */
-export function powerShortName(power: Power): string {
-  return POWER_METADATA[power]?.shortName ?? power;
+export function powerShortName(power: Power, mapId?: string): string {
+  return getPowerMeta(power, mapId)?.shortName ?? power;
 }
 
 /** Human-readable short name for a power, or `"Neutral"` when unowned. */
 export function powerShortNameOrNeutral(
   power: Power | null | undefined,
+  mapId?: string,
 ): string {
-  return power ? powerShortName(power) : 'Neutral';
+  return power ? powerShortName(power, mapId) : 'Neutral';
 }
 
 /** Comma-separated short names for a list of powers. */
-export function formatPowerList(powers: readonly Power[]): string {
-  return powers.map(powerShortName).join(', ');
+export function formatPowerList(
+  powers: readonly Power[],
+  mapId?: string,
+): string {
+  return powers.map((p) => powerShortName(p, mapId)).join(', ');
 }
 
 /** Three-letter uppercase power code (e.g. `"FRA"`, `"ENG"`). */
-export function powerCode(power: Power): string {
-  return powerShortName(power).slice(0, 3).toUpperCase();
+export function powerCode(power: Power, mapId?: string): string {
+  return powerShortName(power, mapId).slice(0, 3).toUpperCase();
 }
 
 /**
  * Lifts very dark map colors (England navy, Germany charcoal) so borders and accents
  * stay readable on dark UI panels.
  */
-export function accessiblePowerColor(power: Power): string {
+export function accessiblePowerColor(power: Power, mapId?: string): string {
+  const meta = getPowerMeta(power, mapId);
+  if (meta.uiColor) return meta.uiColor;
   if (power === 'ENGLAND') return '#4f7fd8';
   if (power === 'GERMANY') return '#8c96a6';
-  return POWER_METADATA[power].color;
+  return meta.color;
 }
 
 /**
@@ -67,12 +69,12 @@ export function rankPowers(
   scCountByPower: Record<Power, number>,
   unitCountByPower: Record<Power, number>,
 ): RankedPower[] {
-  const sorted = [...ALL_POWERS].sort((a, b) => {
+  const sorted = [...getAllPowers()].sort((a, b) => {
     const scDiff = (scCountByPower[b] || 0) - (scCountByPower[a] || 0);
     if (scDiff !== 0) return scDiff;
     const unitDiff = (unitCountByPower[b] || 0) - (unitCountByPower[a] || 0);
     if (unitDiff !== 0) return unitDiff;
-    return ALL_POWERS.indexOf(a) - ALL_POWERS.indexOf(b);
+    return getAllPowers().indexOf(a) - getAllPowers().indexOf(b);
   });
 
   const result: RankedPower[] = [];

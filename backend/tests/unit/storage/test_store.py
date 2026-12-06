@@ -4,7 +4,6 @@ import asyncio
 from unittest.mock import AsyncMock
 
 import pytest
-from domain.board import Power
 from domain.game_state import MultiplayerGameSummary
 from fastapi import HTTPException
 from scenarios.presets import build_scenario
@@ -20,7 +19,7 @@ from storage.store import (
 
 
 def test_is_private_sandbox_recognizes_prefix_and_registry(monkeypatch):
-    monkeypatch.setitem(PRIVATE_SANDBOXES, "custom_copy", ("mp_1", Power.FRANCE))
+    monkeypatch.setitem(PRIVATE_SANDBOXES, "custom_copy", ("mp_1", "FRANCE"))
     assert is_private_sandbox("sbx_12345678") is True
     assert is_private_sandbox("custom_copy") is True
     assert is_private_sandbox("mp_123456") is False
@@ -30,7 +29,7 @@ def test_is_private_sandbox_recognizes_prefix_and_registry(monkeypatch):
 
 def test_resolve_game_with_summary_returns_pair_or_404(monkeypatch):
     gid = "mp_store_helper"
-    game = build_scenario("standard_1901", Power.FRANCE, gid)
+    game = build_scenario("standard_1901", "FRANCE", gid)
     summary = MultiplayerGameSummary(
         game_id=gid,
         name="Helper Test",
@@ -51,7 +50,7 @@ def test_resolve_game_with_summary_returns_pair_or_404(monkeypatch):
 
 def test_delete_game_everywhere_evicts_memory_and_deletes_db(monkeypatch):
     gid = "mp_delete_everywhere"
-    monkeypatch.setitem(GAMES, gid, build_scenario("standard_1901", Power.FRANCE, gid))
+    monkeypatch.setitem(GAMES, gid, build_scenario("standard_1901", "FRANCE", gid))
     monkeypatch.setitem(
         GAME_SUMMARIES,
         gid,

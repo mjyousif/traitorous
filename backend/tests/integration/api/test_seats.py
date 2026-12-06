@@ -1,7 +1,6 @@
 """Seats: joining, re-entering, leaving and surrendering."""
 
 import pytest
-from domain.board import Power
 from fastapi.testclient import TestClient
 from main import app
 from scenarios.presets import seed_initial_multiplayer_lobbies
@@ -23,7 +22,7 @@ def test_joining_does_not_change_the_power_other_players_see():
 
     assert joined.status_code == 200
     assert joined.json()["state"]["active_power"] == "RUSSIA"
-    assert GAMES[game_id].active_power == Power.ENGLAND
+    assert GAMES[game_id].active_power == "ENGLAND"
     assert client.get(f"/api/game?game_id={game_id}").json()["state"]["active_power"] == "ENGLAND"
 
 
@@ -39,7 +38,7 @@ def test_reentering_a_saved_sandbox_still_switches_its_power():
         json={"power": "TURKEY", "user_id": "host", "email": "host@test.com"},
     )
 
-    assert GAMES[saved].active_power == Power.TURKEY
+    assert GAMES[saved].active_power == "TURKEY"
 
 
 @pytest.fixture(autouse=True)
@@ -232,7 +231,7 @@ def test_surrendered_power_cannot_submit_orders():
         f"/api/games/{gid}/surrender",
         json={"power": "GERMANY", "user_id": "bot_bismarck", "leave": False},
     )
-    unit = next(u for u in GAMES[gid].units if u.power == Power.GERMANY)
+    unit = next(u for u in GAMES[gid].units if u.power == "GERMANY")
     order = {
         "unit_id": unit.id,
         "power": "GERMANY",

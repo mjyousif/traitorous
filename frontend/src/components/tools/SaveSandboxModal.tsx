@@ -5,6 +5,7 @@ import { Modal, ModalCloseButton, ModalFooter } from '../modal/Modal';
 import promptStyles from '../modal/PromptDialog.module.css';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
+import { Spinner } from '../ui/Spinner';
 
 export interface SaveSandboxModalProps {
   isOpen: boolean;
@@ -103,7 +104,7 @@ export const SaveSandboxModal: React.FC<SaveSandboxModalProps> = ({
             data-testid="btn-confirm-save-sandbox"
             disabled={saving || !name.trim()}
           >
-            <Save size={14} />
+            {saving ? <Spinner size={14} /> : <Save size={14} />}
             <span>{saving ? 'Saving...' : 'Save Sandbox'}</span>
           </Button>
           <Button

@@ -1,7 +1,7 @@
 """Civil disorder: a surrendered or abandoned power's units hold, retreat nowhere and build nothing,
 and a power short of supply centers still loses units."""
 
-from domain.board import Power, Unit, UnitType
+from domain.board import PowerId, Unit, UnitType
 from domain.game_state import GameState
 from domain.orders import Order, OrderType
 from engine.adjudicator.resolver import adjudicate_turn
@@ -45,9 +45,9 @@ def test_every_unit_of_the_power_holds_and_other_powers_keep_their_orders():
         },
     )
 
-    put_into_civil_disorder(g, Power.FRANCE)
+    put_into_civil_disorder(g, "FRANCE")
 
-    french = [u for u in units if u.power == Power.FRANCE]
+    french = [u for u in units if u.power == "FRANCE"]
     for u in french:
         assert g.orders[u.id].order_type == OrderType.HOLD
         assert g.orders[u.id].is_explicit is False
@@ -59,16 +59,16 @@ def test_a_dislodged_unit_in_civil_disorder_disbands():
     units = [
         Unit(
             id="FRA_A_BUR",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.ARMY,
             province="BUR",
             is_dislodged=True,
         ),
-        Unit(id="GER_A_BUR", power=Power.GERMANY, unit_type=UnitType.ARMY, province="BUR"),
+        Unit(id="GER_A_BUR", power="GERMANY", unit_type=UnitType.ARMY, province="BUR"),
     ]
     retreat = Order(
         unit_id="FRA_A_BUR",
-        power=Power.FRANCE,
+        power="FRANCE",
         unit_type=UnitType.ARMY,
         origin="BUR",
         order_type=OrderType.RETREAT,
@@ -77,16 +77,16 @@ def test_a_dislodged_unit_in_civil_disorder_disbands():
     )
     g = game(phase="Retreats", units=units, orders={"FRA_A_BUR": retreat})
 
-    put_into_civil_disorder(g, Power.FRANCE)
+    put_into_civil_disorder(g, "FRANCE")
 
     assert g.orders["FRA_A_BUR"].order_type == OrderType.DISBAND
     assert g.orders["FRA_A_BUR"].target is None
 
 
 def test_builds_already_chosen_are_waived_and_other_powers_builds_stay():
-    def slot(power: Power, home: str) -> Order:
+    def slot(power: PowerId, home: str) -> Order:
         return Order(
-            unit_id=f"BUILD_{power.value}_{home}",
+            unit_id=f"BUILD_{power}_{home}",
             power=power,
             unit_type=UnitType.ARMY,
             origin=home,
@@ -96,11 +96,11 @@ def test_builds_already_chosen_are_waived_and_other_powers_builds_stay():
 
     g = game(phase="Adjustments", season="Winter", units=[])
     g.orders = {
-        "BUILD_FRANCE_PAR": slot(Power.FRANCE, "PAR"),
-        "BUILD_GERMANY_BER": slot(Power.GERMANY, "BER"),
+        "BUILD_FRANCE_PAR": slot("FRANCE", "PAR"),
+        "BUILD_GERMANY_BER": slot("GERMANY", "BER"),
     }
 
-    put_into_civil_disorder(g, Power.FRANCE)
+    put_into_civil_disorder(g, "FRANCE")
 
     assert g.orders["BUILD_FRANCE_PAR"].order_type == OrderType.WAIVE
     assert g.orders["BUILD_FRANCE_PAR"].is_explicit is False
@@ -111,13 +111,13 @@ def test_a_holding_power_in_disorder_gives_no_support():
     # France supports Germany into Belgium, so the English army there is dislodged. In civil
     # disorder France only holds, and the German attack bounces off Belgium.
     units = [
-        Unit(id="GER_A_RUH", power=Power.GERMANY, unit_type=UnitType.ARMY, province="RUH"),
-        Unit(id="ENG_A_BEL", power=Power.ENGLAND, unit_type=UnitType.ARMY, province="BEL"),
-        Unit(id="FRA_A_PIC", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PIC"),
+        Unit(id="GER_A_RUH", power="GERMANY", unit_type=UnitType.ARMY, province="RUH"),
+        Unit(id="ENG_A_BEL", power="ENGLAND", unit_type=UnitType.ARMY, province="BEL"),
+        Unit(id="FRA_A_PIC", power="FRANCE", unit_type=UnitType.ARMY, province="PIC"),
     ]
     support = Order(
         unit_id="FRA_A_PIC",
-        power=Power.FRANCE,
+        power="FRANCE",
         unit_type=UnitType.ARMY,
         origin="PIC",
         order_type=OrderType.SUPPORT,
@@ -130,7 +130,7 @@ def test_a_holding_power_in_disorder_gives_no_support():
     with_support = adjudicate_turn(g.units, g.orders, g.ownership)
     assert with_support.resolutions["GER_A_RUH"].succeeded
 
-    put_into_civil_disorder(g, Power.FRANCE)
+    put_into_civil_disorder(g, "FRANCE")
     without = adjudicate_turn(g.units, g.orders, g.ownership)
     assert not without.resolutions["GER_A_RUH"].succeeded
     assert any(u.id == "ENG_A_BEL" and u.province == "BEL" for u in without.new_units)
@@ -140,11 +140,11 @@ def test_a_power_short_of_centers_loses_units_without_ordering_disbands():
     # France keeps its three starting units but owns only Paris and Marseilles.
     ownership = get_initial_ownership()
     del ownership["BRE"]
-    units = [u for u in get_initial_1901_units() if u.power == Power.FRANCE]
+    units = [u for u in get_initial_1901_units() if u.power == "FRANCE"]
 
     result = adjudicate_turn(units, {}, ownership, "Winter", 1901, "Adjustments")
 
-    french_left = [u for u in result.new_units if u.power == Power.FRANCE]
+    french_left = [u for u in result.new_units if u.power == "FRANCE"]
     assert len(french_left) == 2
     disbanded = [r for r in result.resolutions.values() if r.order_type == OrderType.DISBAND]
     assert len(disbanded) == 1

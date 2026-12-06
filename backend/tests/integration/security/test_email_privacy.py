@@ -155,12 +155,11 @@ def test_emails_and_local_parts_are_never_exposed_in_lobby_game_admin_history_or
         _assert_no_email_leaks(game_payload, alice_email, bob_email)
 
         # Acknowledge game over returns sanitized summary without emails or board preview
-        from domain.board import Power
         from storage.store import GAME_SUMMARIES, GAMES
 
-        GAMES[gid].winner = Power.FRANCE
+        GAMES[gid].winner = "FRANCE"
         GAME_SUMMARIES[gid].status = "completed"
-        GAME_SUMMARIES[gid].winner = Power.FRANCE
+        GAME_SUMMARIES[gid].winner = "FRANCE"
         ack_res = client.post(f"/api/games/{gid}/acknowledge-game-over", headers=bob_hdrs)
         assert ack_res.status_code == 200
         _assert_no_email_leaks(ack_res.text, alice_email, bob_email)

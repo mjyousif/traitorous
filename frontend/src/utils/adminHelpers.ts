@@ -1,17 +1,17 @@
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import { apiFetch, readErrorDetail } from '../lib/api';
-import {
-  type AdminActionLogEntry,
-  ALL_POWERS,
-  type AuthUser,
-  type GameState,
-  type MultiplayerGameSummary,
-  type Order,
-  type Power,
-  type ProvinceInfo,
-  type ProvinceType,
-  type Unit,
-  type UnitType,
+import { getAllPowers } from '../map/mapPackStore';
+import type {
+  AdminActionLogEntry,
+  AuthUser,
+  GameState,
+  MultiplayerGameSummary,
+  Order,
+  Power,
+  ProvinceInfo,
+  ProvinceType,
+  Unit,
+  UnitType,
 } from '../types/diplomacy';
 import {
   isUnitUnchangedFromBase,
@@ -20,13 +20,14 @@ import {
 } from './adminStagedChanges';
 import { holdOrder } from './orderBuilders';
 import { sameTurn } from './turnFormat';
+import { isBoardView, type ViewMode } from './viewMode';
 
 /**
  * The power this browser is playing. In multiplayer that is the seat the player claimed:
  * the server's active_power is one field shared by everyone in the game, so it cannot say.
  */
 export function resolvePlayerPower(
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer',
+  viewMode: ViewMode,
   lockedPower: Power | null,
   serverActivePower: Power | undefined,
   sandboxMode: boolean = false,
@@ -39,7 +40,7 @@ export function resolvePlayerPower(
   if (viewMode === 'multiplayer' && !lockedPower && watchedPower) {
     return watchedPower;
   }
-  return serverActivePower ?? lockedPower ?? 'FRANCE';
+  return serverActivePower ?? lockedPower ?? getAllPowers()[0] ?? 'FRANCE';
 }
 
 /**
@@ -47,7 +48,7 @@ export function resolvePlayerPower(
  * a `power` to the server (a token-less `power` would claim a guest seat), and gives no orders.
  */
 export function isSpectating(
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer',
+  viewMode: ViewMode,
   lockedPower: Power | null,
   summary: MultiplayerGameSummary | null,
 ): boolean {
@@ -64,14 +65,15 @@ export function watchedPowerFor(
 ): Power {
   if (picked) return picked;
   return (
-    ALL_POWERS.find((p) => units?.some((u) => u.power === p)) ?? ALL_POWERS[0]
+    getAllPowers().find((p) => units?.some((u) => u.power === p)) ??
+    getAllPowers()[0]
   );
 }
 
 export function checkIsGameCreator(
   gameSummary: MultiplayerGameSummary | null,
   user: AuthUser | null,
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer',
+  viewMode: ViewMode,
 ): boolean {
   if (viewMode === 'sandbox') {
     return true;
@@ -182,9 +184,9 @@ export function getUnacknowledgedAdminEntries(
   adminLog: AdminActionLogEntry[] | undefined,
   authUser: AuthUser | null,
   lockedPower: Power | null,
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer',
+  viewMode: ViewMode,
 ): AdminActionLogEntry[] {
-  if (viewMode === 'lobby' || !adminLog || adminLog.length === 0) {
+  if (!isBoardView(viewMode) || !adminLog || adminLog.length === 0) {
     return [];
   }
   const viewerTokens = [
@@ -370,7 +372,7 @@ export function getRevertedOrderUnitId(changeId: string): string | null {
 
 export interface UseAdminDirectEditParams {
   activeGameId: string;
-  viewMode?: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode?: ViewMode;
   lockedPower?: Power | null;
   gameState: GameState | null;
   provinces: Record<string, ProvinceInfo>;

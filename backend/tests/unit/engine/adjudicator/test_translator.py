@@ -1,7 +1,7 @@
 """Translating orders and phase names to and from the `diplomacy` engine's strings."""
 
 import pytest
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.orders import Order, OrderType
 from engine.adjudicator.translator import (
     order_to_diplomacy_str,
@@ -13,7 +13,7 @@ from engine.adjudicator.translator import (
 def order(unit_type, origin, order_type, **fields) -> Order:
     return Order(
         unit_id=f"FRA_{unit_type.value}_{origin}",
-        power=Power.FRANCE,
+        power="FRANCE",
         unit_type=unit_type,
         origin=origin,
         order_type=order_type,
@@ -23,9 +23,9 @@ def order(unit_type, origin, order_type, **fields) -> Order:
 
 A, F = UnitType.ARMY, UnitType.FLEET
 BOARD = {
-    "PAR": Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=A, province="PAR"),
-    "BRE": Unit(id="FRA_F_BRE", power=Power.FRANCE, unit_type=F, province="BRE"),
-    "STP": Unit(id="RUS_F_STP", power=Power.RUSSIA, unit_type=F, province="STP", coast="SC"),
+    "PAR": Unit(id="FRA_A_PAR", power="FRANCE", unit_type=A, province="PAR"),
+    "BRE": Unit(id="FRA_F_BRE", power="FRANCE", unit_type=F, province="BRE"),
+    "STP": Unit(id="RUS_F_STP", power="RUSSIA", unit_type=F, province="STP", coast="SC"),
 }
 
 

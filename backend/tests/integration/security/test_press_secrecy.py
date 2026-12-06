@@ -4,7 +4,6 @@ Germany's private press."""
 
 import pytest
 from api.press import RATE_LIMIT_MESSAGES, _recent_posts
-from domain.board import Power
 from storage.store import GAME_PRESS, GAMES
 from tests.integration.security.helpers import (
     ALICE_ID,
@@ -252,7 +251,7 @@ def test_the_socket_delivers_press_only_to_players_who_may_read_it(match):
 def test_game_over_keeps_private_press_secret_and_anonymous_hidden(match):
     send(match, alice_headers(), "FRANCE", "Split Belgium?", ["GERMANY"])
     send(match, bob_headers(), "GERMANY", "Trust nobody", anonymous=True)
-    GAMES[match].winner = Power.FRANCE
+    GAMES[match].winner = "FRANCE"
 
     payload = feed(match, carol_headers(), "ENGLAND")
     assert "revealed" not in payload
@@ -371,7 +370,7 @@ def test_sandboxes_have_no_press(match):
 def test_a_spectator_never_reads_private_press_even_after_the_game(match):
     send(match, alice_headers(), "FRANCE", "Split Belgium?", ["GERMANY"])
     send(match, bob_headers(), "GERMANY", "Trust nobody", anonymous=True)
-    GAMES[match].winner = Power.FRANCE
+    GAMES[match].winner = "FRANCE"
 
     payload = client.get(f"/api/press?game_id={match}").json()
     assert "revealed" not in payload

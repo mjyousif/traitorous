@@ -20,6 +20,7 @@ erDiagram
     AUTH_USERS ||--o| PROFILES : "on_auth_user_created trigger"
     AUTH_USERS ||--o{ MULTIPLAYER_GAMES : "hosts (host_user_id)"
     AUTH_USERS ||--o{ GAME_PARTICIPANTS : "joins (user_id, nullable)"
+    AUTH_USERS ||--o{ MAP_PACKS : "authors (author_id, nullable)"
     MULTIPLAYER_GAMES ||--o{ GAME_PARTICIPANTS : "seats (game_id)"
     MULTIPLAYER_GAMES ||--o{ GAME_PHASES : "resolved phases (game_id)"
     MULTIPLAYER_GAMES ||--o{ PRESS_THREADS : "threads (game_id)"
@@ -27,6 +28,8 @@ erDiagram
     MULTIPLAYER_GAMES ||--o{ PRESS_READ_CURSORS : "read cursors (game_id)"
     PRESS_THREADS ||--o{ PRESS_THREAD_MEMBERS : "members (thread_id)"
     PRESS_THREADS ||--o{ PRESS_MESSAGES : "contains (thread_id, game_id)"
+    MULTIPLAYER_GAMES |o--o| GAME_RESULTS : "stats record (game_id, SET NULL on delete)"
+    GAME_RESULTS ||--|{ GAME_POWER_RESULTS : "one row per power (result_id)"
 
     AUTH_USERS {
         uuid id PK
@@ -42,6 +45,29 @@ erDiagram
         timestamptz updated_at
     }
 
+    MAP_PACKS {
+        text id PK "regex ^[a-z0-9_-]{1,64}$"
+        int4 schema_version
+        text version
+        text name
+        uuid author_id FK "nullable, references auth.users(id)"
+        bool is_public
+        jsonb view_box
+        int4 victory_centers
+        text start_season "Spring | Fall"
+        int4 start_year
+        int4 power_count
+        int4 sc_count
+        jsonb art_manifest
+        bool has_openings
+        jsonb nodes
+        jsonb geometry
+        jsonb style
+        jsonb openings
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
     MULTIPLAYER_GAMES {
         uuid id PK
         text room_code UK "App game_id (e.g. mp_..., solo_...)"
@@ -49,6 +75,7 @@ erDiagram
         text game_type "PUBLIC | PRIVATE | SANDBOX | DRAFT"
         text status "waiting, active, completed"
         text scenario_id
+        text map_id "default 'europe_1901', regex ^[a-z0-9_-]{1,64}$"
         text winner
         uuid host_user_id FK "references auth.users"
         text creator_guest_id "non-UUID guest creator when host_user_id is null"
@@ -80,6 +107,7 @@ erDiagram
         bool surrendered
         timestamptz surrendered_at
         timestamptz game_over_seen_at
+        timestamptz hidden_at "player left a finished game: off their My games, seat kept"
         bool is_finalized
     }
 
@@ -130,37 +158,78 @@ erDiagram
         int4 last_read_seq "monotonic high-water mark (>= 0)"
         timestamptz updated_at
     }
+
+    GAME_RESULTS {
+        int8 id PK "identity"
+        uuid game_id UK, FK "nullable: SET NULL when the game is deleted"
+        text room_code
+        text map_id
+        bool is_private
+        text outcome "solo | draw"
+        text winner
+        int2 seat_count
+        int4 phase_count
+        int4 movement_turns
+        int2 start_year
+        int2 end_year
+        text end_season
+        timestamptz completed_at
+        timestamptz recorded_at
+        int4 record_version
+        jsonb province_stats "province -> [bounces, captures, dislodgements]"
+        jsonb ledger "anonymous War Ledger (no names, no press)"
+    }
+
+    GAME_POWER_RESULTS {
+        int8 result_id PK, FK "references game_results(id), CASCADE"
+        text power PK
+        text outcome "solo | survived | eliminated | surrendered"
+        bool seated
+        int2 eliminated_year
+        int2 final_scs
+        int2 peak_scs
+        int4 scs_captured_and_lost "scs_captured, scs_lost"
+        int4 unit_and_order_counts "units_built, units_destroyed, enemies_dislodged, supports_given, supports_received, moves_succeeded, moves_bounced, orders_total, orders_explicit"
+        text opening_orders "sorted Spring orders joined with ';'"
+        text fall_orders
+        jsonb move_counts "explicit moves, e.g. S|A PAR - BUR -> 3"
+        jsonb support_to "power -> count"
+        jsonb attacks_on "power -> count"
+    }
 ```
 
 ### Key Schema Design Choices
 
-- **UUID Foreign Keys & Soft-Leave Seat History**: All child tables reference `multiplayer_games.id` (`uuid`) with `ON DELETE CASCADE`. `public.game_participants` uses a surrogate `id` PK plus a partial unique index `idx_game_participants_active_seat` on `(game_id, power) WHERE left_at IS NULL`. Leaving or surrendering-and-leaving stamps `left_at` and `left_phase_index` rather than deleting the row, preserving former-player tenure while freeing the seat for a replacement player.
+- **UUID Foreign Keys & Soft-Leave Seat History**: All child tables reference `multiplayer_games.id` (`uuid`) with `ON DELETE CASCADE`. `public.game_participants` uses a surrogate `id` PK plus a partial unique index `idx_game_participants_active_seat` on `(game_id, power) WHERE left_at IS NULL`. Leaving or surrendering-and-leaving stamps `left_at` and `left_phase_index` rather than deleting the row, preserving former-player tenure while freeing the seat for a replacement player. Leaving a game that already has a winner stamps `hidden_at` instead and keeps the seat active, so the game drops out of that player's "My games" but stays in their history and career stats, and a finished game is never deleted because its last player left.
 - **Zero-Byte Virtual Computed Columns**: `public.has_passcode(g)` and `public.board_preview(g)` are `IMMUTABLE` SQL functions exposed as computed PostgREST columns (`?select=...,has_passcode,board_preview`) and restricted to `service_role`. Lobby refreshes never transfer plaintext passcodes, live orders, or redundant JSONB copies.
 - **Per-Phase History (`public.game_phases`)**: Resolved phases (including `"Admin"` snapshots) are stored as append-only rows keyed by `(game_id, phase_index)` with no 30-phase cap. `snapshot` strips `unit_options`, `preview`, `issues`, `timer`, `finalized_powers`, `turn_history`, and `admin_log` to eliminate $O(N^2)$ cumulative log bloat.
 - **Normalized Press (`press_threads`, `press_thread_members`, `press_messages`, `press_read_cursors`)**: Each message appends one row in $O(1)$ under a deterministic `(game_id, thread_key)` thread, with a composite FK `(thread_id, game_id) -> press_threads(id, game_id)` preventing cross-game thread links. `press_read_cursors` stores one monotonic per-seat, per-channel high-water mark `(game_id, power, channel_key) -> last_read_seq` enforced by a `BEFORE UPDATE` trigger so unread counts sync across devices without per-message read rows.
 - **Authoritative Profiles & No-PII Constraints**: SQL `CHECK` constraints forbid `@` tokens in `creator_guest_id`, `guest_id`, and `guest_display_name`, and forbid storing `guest_display_name` on registered UUID seats. Registered display names live exclusively in `public.profiles` (`handle_new_user()` defaults invalid/email metadata to `'Envoy'`, enforced by `profiles_display_name_valid`).
 - **Optimistic Concurrency (`state_revision` & `board_revision`)**: `state_revision` increments on every authoritative state mutation; `board_revision` (inside `game_state`) increments on board/turn changes and is checked by `POST /api/admin/board-edit`.
 - **Canonical Columns Only**: Deprecated Phase 1 columns (`summary`, `history`, `press`, `is_sandbox`, `is_private`) and legacy wrapped `game_state.state` envelopes were removed in the Phase 2 contract migration (`20261129000000`).
+- **Search & Profile Indexes (`20261202000000`)**: `pg_trgm` powers GIN trigram indexes on `public.multiplayer_games(name)` (`idx_multiplayer_games_name_trgm`) and `public.profiles(display_name)` (`idx_profiles_display_name_trgm`), paired with `idx_profiles_display_name_lower` for case-insensitive profile lookups and `idx_game_participants_user_game` `(user_id, game_id) WHERE user_id IS NOT NULL` for fast shared/completed match discovery.
+- **Finished-Game Stats Records (`20261206000000`)**: `public.game_results` holds one row per won multiplayer match and `public.game_power_results` one row per power (issue #492). Unlike every other child table, `game_results.game_id` is `ON DELETE SET NULL`: a deleted game's numbers stay in the statistics, anonymised, and its power rows hang off the surrogate `id` (`ON DELETE CASCADE`). Neither table holds a user id, email or display name; `game_results_ledger_anonymous_check` refuses a stored ledger that names a player. The `record_game_result(p_game_id, p_result, p_powers)` RPC (`service_role` only) locks the game row, deletes its record and inserts the new one in one transaction, so re-recording a game never counts it twice; un-winning a game is a plain `DELETE game_results?game_id=eq.<uuid>`. Indexed by `(map_id, completed_at desc)` for the global aggregates.
+- **Map Packs & `map_id` (`20261202010000`)**: Adds `public.multiplayer_games.map_id` (default `'europe_1901'`, constrained by `multiplayer_games_map_id_check` to `^[a-z0-9_-]{1,64}$`, indexed via `idx_multiplayer_games_map_id`), creates `public.map_packs` storing the 4 JSONB layers + manifest metadata (`idx_map_packs_author_id`, partial `idx_map_packs_is_public`), and guards provisioning of the public-read / `service_role`-write `map-assets` Storage bucket (5 MiB limit; `.svg`, `.png`, `.webp` only).
 
 ---
 
 ## 2. Row-Level Security (RLS) & Trust Boundaries
 
-In Diplomacy, orders are **simultaneous and secret** until adjudication. Therefore, **the frontend never queries game, participant, phase, or press tables in Supabase directly**. All game reads and writes go through the FastAPI backend using `service_role`, which sanitizes responses per viewer.
+In Diplomacy, orders are **simultaneous and secret** until adjudication. Therefore, **the frontend never queries game, participant, phase, press, or map-pack tables in Supabase directly**. All game and map reads/writes go through the FastAPI backend using `service_role`, which sanitizes responses per viewer.
 
 ```mermaid
 flowchart LR
     Client["Browser Client (React)"]
     SupaAuth["Supabase Auth (anon key)"]
     FastAPI["FastAPI Backend (service_role key)"]
-    PG_Games["public.multiplayer_games / game_participants / game_phases / press_* (RLS: service_role only)"]
+    PG_Games["public.multiplayer_games / game_participants / game_phases / press_* / map_packs / game_results (RLS: service_role only)"]
     PG_Profiles["public.profiles (RLS: public select, owner update)"]
 
     Client -->|"Sign in, OAuth, Session JWT"| SupaAuth
     Client -->|"REST /api/* and WS /ws/* (Bearer JWT)"| FastAPI
     FastAPI -->|"PostgREST + service_role"| PG_Games
     FastAPI -->|"PostgREST + service_role"| PG_Profiles
-    Client -.->|"Blocked by RLS (no anon or auth access)"| PG_Games
+    Client -.->|"Blocked by grants & RLS (no anon or auth access)"| PG_Games
     SupaAuth -->|"on_auth_user_created"| PG_Profiles
 ```
 
@@ -172,4 +241,6 @@ flowchart LR
 | `public.game_participants` | **No access** (RLS blocks all SELECT/INSERT/UPDATE/DELETE) | Full read/write access |
 | `public.game_phases` | **No access** (RLS blocks all SELECT/INSERT/UPDATE/DELETE) | Full read/write access |
 | `public.press_threads`, `press_thread_members`, `press_messages`, `press_read_cursors` | **No access** (RLS blocks all SELECT/INSERT/UPDATE/DELETE) | Full read/write access |
+| `public.map_packs` | **No access** (table grants revoked + RLS `service_role` only) | Full read/write access |
+| `public.game_results`, `game_power_results` | **No access** (RLS `service_role` only; `record_game_result` revoked from `public`, `anon`, `authenticated`) | Full read/write access |
 | `public.profiles` | `SELECT` everyone; `UPDATE` own row (`(select auth.uid()) = id`) | Full read/write access |

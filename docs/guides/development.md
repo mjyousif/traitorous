@@ -5,7 +5,7 @@ This guide covers developer workflows, running the local development environment
 ## Contents
 
 - [Prerequisites](#prerequisites)
-- [Quickstart (Single Command)](#quickstart-single-command)
+- [Quickstart (Two-Tier Local Stack)](#quickstart-two-tier-local-stack)
 - [Individual Service Workflows](#individual-service-workflows)
 - [Code Quality, Linting & Formatting](#code-quality-linting--formatting)
 - [Running the Automated Test Suite](#running-the-automated-test-suite)
@@ -19,17 +19,23 @@ This guide covers developer workflows, running the local development environment
 
 ## Prerequisites
 
-- **Python**: Version 3.10 or newer (with `pip` and `venv`).
+- **Python**: Version 3.11 or newer, and [uv](https://docs.astral.sh/uv/) (it installs and locks the Python dependencies and can fetch Python itself).
 - **Node.js**: Version 18.0 or newer (with `npm`).
+- **Docker Desktop / Docker Engine** *(optional — only needed for Tier 2 Full Offline Local)*.
 - **Git** (optional).
 
 ---
 
-## Quickstart (Single Command)
+## Quickstart (Two-Tier Local Stack)
 
-Launch both the FastAPI backend (`:8000`) and the Vite React frontend (`:5173`) with a single command:
+Traitorous supports two local development tiers:
 
-### Windows (PowerShell)
+1. **Tier 1 — Quick Local (default, zero Docker)**: Starts immediately using in-memory game state, `backend/.local_maps/` on disk for Map Studio drafts, and `ALLOW_INSECURE_DEV_AUTH=true` local demo sign-in.
+2. **Tier 2 — Full Offline Local (`--full` / `-Full`, requires Docker)**: Boots a local Supabase stack (`supabase/config.toml` via Supabase CLI: Postgres 15, PostgREST, GoTrue Auth, Storage `map-assets`, Studio, and Mailpit), runs all migrations, seeds bundled maps and a test user, and wires both servers to real local persistence and JWT verification.
+
+### Tier 1: Quick Local (PowerShell / Bash / Python)
+
+#### Windows (PowerShell)
 ```powershell
 .\scripts\dev.ps1
 ```
@@ -38,17 +44,46 @@ Launch both the FastAPI backend (`:8000`) and the Vite React frontend (`:5173`) 
 > .\scripts\dev.ps1 -SeparateWindows
 > ```
 
-### macOS / Linux / WSL / Git Bash
+#### macOS / Linux / WSL / Git Bash
 ```bash
 ./scripts/dev.sh
 ```
 
-### Cross-Platform Python Runner
+#### Cross-Platform Python Runner
 ```bash
 python scripts/quickstart.py
 ```
 
+### Tier 2: Full Offline Local (Docker + Supabase)
+
+```powershell
+.\scripts\dev.ps1 -Full          # Boot local Supabase + Backend + Frontend
+.\scripts\dev.ps1 -ResetDb       # Wipe local DB, replay all migrations, re-seed, and launch
+.\scripts\dev.ps1 -StopFull      # Stop the local Supabase Docker containers
+```
+
+```bash
+./scripts/dev.sh --full          # Or: python scripts/quickstart.py --full
+./scripts/dev.sh --reset-db      # Or: python scripts/quickstart.py --reset-db
+./scripts/dev.sh --stop-full     # Or: python scripts/quickstart.py --stop-full
+```
+
+Also compatible with `-SeparateWindows -Full`. You can manage only the Supabase containers independently with `python scripts/local_supabase.py [start|reset|status|stop]`.
+
+When Full Local is running:
+- **App / Map Studio**: `http://localhost:5173` (`/studio`)
+- **Backend API**: `http://127.0.0.1:8000`
+- **Supabase Gateway**: `http://127.0.0.1:54321` (Postgres on `54322`)
+- **Supabase Studio**: `http://127.0.0.1:54323`
+- **Mailpit Email Inbox**: `http://127.0.0.1:54324`
+- **Pre-seeded Auth Account**: `dev@traitorous.local` / `traitorous1901`
+
+*(Pressing `Ctrl+C` stops Vite and Uvicorn while leaving the Supabase containers warm for fast restarts; run `--stop-full` / `-StopFull` to stop them.)*
+
 ### CLI Flags for `quickstart.py`
+- `python scripts/quickstart.py --full`: Boot and connect to local Supabase Docker stack (Tier 2 Full Local).
+- `python scripts/quickstart.py --reset-db`: Reset local Supabase database and replay migrations cleanly (implies `--full`).
+- `python scripts/quickstart.py --stop-full`: Stop local Supabase Docker containers and exit.
 - `python scripts/quickstart.py --no-open`: Run servers without launching the web browser.
 - `python scripts/quickstart.py --no-dev-login`: Start without the automatic local sign-in. See [Local Demo Sign-In](#local-demo-sign-in).
 - `python scripts/quickstart.py --backend-only`: Start only the FastAPI backend on port `8000`.
@@ -70,6 +105,16 @@ To test the signed-out experience (the guest sandbox, the sign-in prompts), star
 
 A value already in your shell wins. To try the production behaviour locally, run `ALLOW_INSECURE_DEV_AUTH=false python scripts/quickstart.py` (or `ENVIRONMENT=production python scripts/quickstart.py`), and a demo sign-in gets a `401`.
 
+### Map Studio Feature Flag (`ENABLE_MAP_STUDIO`)
+The Map & Nation Creator Studio (`/studio`, Lobby/Account menu entry points, and `/api/studio/maps/*`) is gated behind the runtime `ENABLE_MAP_STUDIO` environment variable:
+- **Production default (`false`)**: `GET /api/features` returns `{"map_studio": false}`, Studio entry points and `/studio` routes are hidden/redirected, and `/api/studio/maps/*` returns `404`.
+- **Local dev default (`true`)**: `scripts/quickstart.py`, `scripts/dev.ps1`, `scripts/dev.sh`, and `scripts/e2e_runner.py` default `ENABLE_MAP_STUDIO=true` unless already set in your shell.
+- **Testing the disabled state locally**:
+  ```powershell
+  $env:ENABLE_MAP_STUDIO = "false"; .\scripts\dev.ps1
+  ```
+- **Toggling in Cloud Run / Terraform / CI**: Update `ENABLE_MAP_STUDIO=true|false` directly on the Cloud Run service (no Docker rebuild required), set `vars.ENABLE_MAP_STUDIO` in GitHub Actions, or set `enable_map_studio = true` in `terraform/terraform.tfvars`. See [Runtime Feature Flags Architecture & Runbook](../architecture/feature-flags.md) for full details.
+
 > [!WARNING]
 > With this flag the backend trusts unsigned tokens, and it also reads other tokens without checking their signature if it has no Supabase keys, so anyone who can reach it can act as any player. It belongs on a local machine only. Never set `ALLOW_INSECURE_DEV_AUTH=true`, `ENVIRONMENT=development` or `ENVIRONMENT=test` in `scripts/deploy.*`, `terraform/`, the `Dockerfile` or CI. The deployed container runs Uvicorn directly, so it never gets the flag from these launchers, and a flag that did leak into Cloud Run would be ignored.
 
@@ -79,22 +124,12 @@ A value already in your shell wins. To try the production behaviour locally, run
 
 ### 1. Backend Service (`backend/`)
 ```bash
+# Create .venv and install the locked dependencies (runtime plus pytest and Ruff), from the repo root
+uv sync
+
+# Run dev server with auto-reload (no activation needed; `uv run` uses .venv)
 cd backend
-
-# Create virtual environment (first time)
-python -m venv .venv
-
-# Activate virtual environment
-# Windows:
-.venv\Scripts\Activate.ps1
-# macOS/Linux:
-source .venv/bin/activate
-
-# Install requirements (runtime packages plus pytest; install requirements-dev.txt for development linters)
-pip install -r requirements-dev.txt
-
-# Run dev server with auto-reload
-uvicorn main:app --reload --host 127.0.0.1 --port 8000
+uv run uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Starting Uvicorn by hand skips the launchers, so to use a [local demo sign-in](#local-demo-sign-in) set the flag yourself first:
@@ -105,13 +140,15 @@ export ENVIRONMENT=development ALLOW_INSECURE_DEV_AUTH=true      # macOS/Linux
 $env:ENVIRONMENT = "development"; $env:ALLOW_INSECURE_DEV_AUTH = "true"    # Windows PowerShell
 ```
 
-#### Regenerating the Python lock
-`backend/requirements-runtime.txt` holds the hand-edited version ranges. The Docker image installs `backend/requirements-runtime.lock` instead: every package and its dependencies pinned with hashes (`pip install --require-hashes`), so two builds of one commit install the same files. After changing a range, or to take newer releases, regenerate it on Python 3.11 (the image's version) with pip-tools installed:
+#### Changing Python dependencies
+Dependencies live in the root `pyproject.toml` (runtime ranges under `[project].dependencies`, pytest and Ruff in the `dev` group) and are pinned with hashes in `uv.lock`. The Docker image runs `uv sync --locked --no-dev`, so two builds of one commit install the same files and a stale lock fails the build.
 ```bash
-./scripts/lock-requirements.sh            # keep pins, add what changed
-./scripts/lock-requirements.sh --upgrade  # newest versions the ranges allow
+uv add <package>             # add a runtime dependency (cap it below its next major version)
+uv add --dev <package>       # add a dev tool
+uv lock --upgrade            # newest versions the ranges allow
+uv lock --upgrade-package X  # move one package
 ```
-The script refuses another Python version, because a lock made elsewhere can miss the dependencies only 3.11 pulls in. Commit the `.lock` with the change. `requirements.txt` and `requirements-dev.txt` (tests, linters) are not locked.
+Commit `pyproject.toml` and `uv.lock` together. The image is Python 3.11, so keep `requires-python` at `>=3.11`.
 
 ### 2. Frontend Application (`frontend/`)
 ```bash
@@ -137,6 +174,27 @@ To test cloud authentication locally rather than default local dev mode:
    VITE_SUPABASE_ANON_KEY=<your-anon-public-key>
    ```
 2. Restart the frontend dev server. The app will detect the credentials and switch to cloud Supabase authentication.
+
+**Passkeys locally.** The production project's passkey relying party is `traitoro.us`, so browsers refuse its passkeys on `localhost`. To try passkeys on the dev server, use a separate Supabase project with **Authentication → Passkeys** enabled, relying party ID `localhost` and allowed origin `http://localhost:5173`. In local demo mode the passkey UI is hidden. See [Passkeys](../architecture/identity-and-auth.md#passkeys).
+
+### 4. Map Pack Configuration & Seeding
+Map Packs live under `maps/<map_id>/` (defaulting to `maps/europe_1901/`) and can be served either from disk or from Supabase `public.map_packs` + `map-assets` Storage:
+- **Validate local Map Packs (`--dry-run`)**:
+  ```bash
+  uv run python scripts/seed_maps.py --dry-run
+  ```
+- **Seed/update Supabase Map Packs**:
+  ```bash
+  uv run python scripts/seed_maps.py
+  ```
+  *(Requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; automatically runs on deploy in CI/CD and `scripts/deploy.{ps1,sh}`.)*
+- **Backfill finished games' stats records** (issue #492; idempotent, also re-records rows with an older `record_version`):
+  ```bash
+  uv run python scripts/backfill_game_results.py --dry-run
+  uv run python scripts/backfill_game_results.py
+  ```
+  *(Requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` and the `20261206000000_game_results.sql` migration. Not run on deploy: games are recorded when they are won, and an older finished game is recorded the first time its War Ledger is opened.)*
+- **Runtime overrides**: `MAP_STORE_BACKEND` (`auto` default | `local` | `supabase`), `MAPS_DIR` (local folder override), `MAP_CACHE_TTL_SECONDS` (default `300.0`), and `MAP_ASSETS_BASE_URL` (CDN/GCS public asset root). See [Authoring, Validating & Seeding Custom Map Packs](custom-maps.md).
 
 ---
 
@@ -256,6 +314,7 @@ python scripts/e2e_runner.py run blunder
 python scripts/e2e_runner.py run retreats
 python scripts/e2e_runner.py run builds
 python scripts/e2e_runner.py run mobile
+python scripts/e2e_runner.py run search_and_profiles
 
 # Watch the browser interactively (headed mode):
 python scripts/e2e_runner.py run movement --headed

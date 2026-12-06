@@ -61,16 +61,17 @@
     font-weight: 600;
   }
 
-  .status-pill[data-source="live"] {
-    background: var(--success-tint);
-    color: var(--success-text);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-  }
-
   .status-pill[data-source="local"] {
     background: rgba(59, 130, 246, 0.14);
     color: #93c5fd;
     border: 1px solid rgba(59, 130, 246, 0.35);
+  }
+
+  button.passkey-btn {
+    margin-bottom: 8px;
+    padding: 9px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
   }
 
   .auth-oauth-grid {

@@ -9,11 +9,13 @@ import {
 } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import type { OpeningApproach, OpeningRelation } from '../../data/openings';
+import { useMapPack } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
+import type { OpeningApproach, OpeningRelation } from '../../types/mapPack';
 import { powerShortName } from '../../utils/powerHelpers';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
+import { Spinner } from '../ui/Spinner';
 import styles from './OpeningsList.module.css';
 import type { OpeningEntry, OpeningsPanel } from './useOpeningsPanel';
 
@@ -78,20 +80,30 @@ const orderText = (text: string) => text.replace(' - ', ' → ');
  * The order panel's Openings button. It sits beside Clear All, and swaps the unit cards for the
  * list of book openings while it is pressed.
  */
-export const OpeningsButton: React.FC<{ panel: OpeningsPanel }> = ({
-  panel,
-}) => (
-  <button
-    type="button"
-    className={styles.openingsBtn}
-    data-testid="btn-openings"
-    aria-pressed={panel.open}
-    title="Book openings for Spring 1901, from the UK Diplomacy Zine Archive"
-    onClick={panel.toggle}
-  >
-    <BookOpen size={12} aria-hidden="true" /> Openings
-  </button>
-);
+export const OpeningsButton: React.FC<{
+  panel: OpeningsPanel;
+  compact?: boolean;
+}> = ({ panel, compact = false }) => {
+  const { manifest } = useMapPack();
+  const title =
+    manifest.id === 'europe_1901'
+      ? 'Book openings for Spring 1901, from the UK Diplomacy Zine Archive'
+      : `Book openings for ${manifest.startSeason} ${manifest.startYear}`;
+  return (
+    <button
+      type="button"
+      className={styles.openingsBtn}
+      data-testid="btn-openings"
+      data-compact={compact ? 'true' : undefined}
+      aria-pressed={panel.open}
+      aria-label="Openings"
+      title={title}
+      onClick={panel.toggle}
+    >
+      <BookOpen size={compact ? 13 : 14} aria-hidden="true" />
+    </button>
+  );
+};
 
 const OpeningRow: React.FC<{
   entry: OpeningEntry;
@@ -217,7 +229,8 @@ const OpeningRow: React.FC<{
             onClick={use}
             title="Fill in these orders. Nothing is finalized."
           >
-            Use these orders
+            {busy && <Spinner size={13} />}
+            <span>{busy ? 'Applying…' : 'Use these orders'}</span>
           </Button>
           {error && (
             <p className={styles.error} role="alert">

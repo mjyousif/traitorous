@@ -1,14 +1,10 @@
 import { LayoutList, Rows3 } from 'lucide-react';
 import type React from 'react';
 import { useMemo } from 'react';
-import {
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
-  type TurnRecord,
-} from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { Power, ProvinceInfo, TurnRecord } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import type { UnitMark } from '../../utils/displayPrefs';
+import type { CameraPosition, UnitMark } from '../../utils/displayPrefs';
 import type { HistoryActionType } from '../../utils/historyHelpers';
 import {
   buildHistoryTurnLog,
@@ -24,6 +20,7 @@ import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import chromeStyles from '../ui/SidebarChrome.module.css';
+import { SidebarCornerToggle } from '../ui/SidebarCornerToggle';
 import { HistoryOwnershipSection } from './HistoryOwnershipSection';
 import {
   HistoryPeekSelection,
@@ -44,6 +41,7 @@ export interface HistoryTurnPanelProps {
   sheetSnap?: SheetSnap;
   onSheetSnapChange?: (snap: SheetSnap) => void;
   onToggleCollapse?: () => void;
+  cameraPosition?: CameraPosition;
   historyTurn: TurnRecord;
   historyLabel: string;
   historyIsAdmin?: boolean;
@@ -162,7 +160,7 @@ const HistoryOrdersContent: React.FC<{
             {log.ownershipChanges.length === 0 ? densityToggle : null}
           </div>
           {log.groups.map((group) => {
-            const meta = POWER_METADATA[group.power];
+            const meta = getPowerMeta(group.power);
             return (
               <section
                 key={group.power}
@@ -319,6 +317,7 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
   sheetSnap = 'peek',
   onSheetSnapChange,
   onToggleCollapse,
+  cameraPosition = 'top-left',
   historyTurn,
   historyLabel,
   historyIsAdmin = false,
@@ -447,6 +446,16 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
       data-history-view="true"
       aria-label="Past Turn Log"
     >
+      {onToggleCollapse &&
+        cameraPosition !== 'top-right' &&
+        cameraPosition !== 'bottom-right' && (
+          <SidebarCornerToggle
+            side="right"
+            collapsed={false}
+            onToggle={onToggleCollapse}
+            title="Collapse Turn Log"
+          />
+        )}
       <div
         className={cx(styles.historyScrollPanel, scrollbarStyles.thin)}
         data-testid="history-panel-scroll"
@@ -460,7 +469,6 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
           historyActions={historyActions}
           onSelectHistoryPowers={(next) => onSelectHistoryPowers?.(next)}
           onSelectHistoryActions={(next) => onSelectHistoryActions?.(next)}
-          onToggleCollapse={onToggleCollapse}
         />
 
         <div

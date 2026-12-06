@@ -1,16 +1,14 @@
 import { Flag, LogOut, ShieldAlert, Trash2, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import {
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
-} from '../../types/diplomacy';
+import { getPowerMeta } from '../../map/mapPackStore';
+import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { turnMiddotLabel } from '../../utils/turnFormat';
 import { Modal, ModalCloseButton, ModalFooter } from '../modal/Modal';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
+import { Spinner } from '../ui/Spinner';
 import styles from './SurrenderModal.module.css';
 
 interface SurrenderModalProps {
@@ -30,41 +28,44 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
   onSurrender,
   onLeave,
 }) => {
-  const [loading, setLoading] = useState(false);
+  const [busyAction, setBusyAction] = useState<
+    'leave' | 'spectate' | 'surrender-leave' | null
+  >(null);
+  const loading = busyAction !== null;
 
   if (!isOpen || !game || !power) return null;
 
-  const meta = POWER_METADATA[power];
+  const meta = getPowerMeta(power);
   const isSandbox = Boolean(game.is_sandbox);
   const isActiveMatch = game.status === 'active' && !isSandbox;
 
   const handleSurrenderAndLeave = async () => {
-    setLoading(true);
+    setBusyAction('surrender-leave');
     try {
       await onSurrender(game.game_id, power, true);
       onClose();
     } finally {
-      setLoading(false);
+      setBusyAction(null);
     }
   };
 
   const handleSurrenderSpectate = async () => {
-    setLoading(true);
+    setBusyAction('spectate');
     try {
       await onSurrender(game.game_id, power, false);
       onClose();
     } finally {
-      setLoading(false);
+      setBusyAction(null);
     }
   };
 
   const handleLeaveOnly = async () => {
-    setLoading(true);
+    setBusyAction('leave');
     try {
       await onLeave(game.game_id, power);
       onClose();
     } finally {
-      setLoading(false);
+      setBusyAction(null);
     }
   };
 
@@ -184,8 +185,14 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
 
         {isSandbox ? (
           <Button variant="danger" onClick={handleLeaveOnly} disabled={loading}>
-            <Trash2 size={15} />
-            <span>{loading ? 'Deleting...' : 'Delete Saved Study'}</span>
+            {busyAction === 'leave' ? (
+              <Spinner size={15} />
+            ) : (
+              <Trash2 size={15} />
+            )}
+            <span>
+              {busyAction === 'leave' ? 'Deleting...' : 'Delete Saved Study'}
+            </span>
           </Button>
         ) : isActiveMatch ? (
           <div className={styles.surrenderBtnGroup}>
@@ -195,9 +202,15 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
               disabled={loading}
               title="Concede command to Civil Disorder, but remain in the room as an observer"
             >
-              <Flag size={14} />
+              {busyAction === 'spectate' ? (
+                <Spinner size={14} />
+              ) : (
+                <Flag size={14} />
+              )}
               <span>
-                {loading ? 'Surrendering...' : 'Surrender (Spectate)'}
+                {busyAction === 'spectate'
+                  ? 'Surrendering...'
+                  : 'Surrender (Spectate)'}
               </span>
             </Button>
             <Button
@@ -206,16 +219,28 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
               disabled={loading}
               title="Surrender command to Civil Disorder and return to the main lobby"
             >
-              <LogOut size={15} />
+              {busyAction === 'surrender-leave' ? (
+                <Spinner size={15} />
+              ) : (
+                <LogOut size={15} />
+              )}
               <span>
-                {loading ? 'Processing...' : 'Surrender & Leave Game'}
+                {busyAction === 'surrender-leave'
+                  ? 'Processing...'
+                  : 'Surrender & Leave Game'}
               </span>
             </Button>
           </div>
         ) : (
           <Button variant="danger" onClick={handleLeaveOnly} disabled={loading}>
-            <LogOut size={15} />
-            <span>{loading ? 'Leaving...' : 'Vacate & Leave Lobby'}</span>
+            {busyAction === 'leave' ? (
+              <Spinner size={15} />
+            ) : (
+              <LogOut size={15} />
+            )}
+            <span>
+              {busyAction === 'leave' ? 'Leaving...' : 'Vacate & Leave Lobby'}
+            </span>
           </Button>
         )}
 

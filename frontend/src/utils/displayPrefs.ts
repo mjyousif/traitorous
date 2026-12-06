@@ -25,12 +25,28 @@ export type UiSpacing = (typeof UI_SPACINGS)[number];
 export const TERRITORY_NAMES = ['full', 'abbreviated'] as const;
 export type TerritoryNames = (typeof TERRITORY_NAMES)[number];
 
+export const ORDER_BUTTONS = ['symbols', 'letters'] as const;
+export type OrderButtons = (typeof ORDER_BUTTONS)[number];
+
+export const CAMERA_POSITIONS = [
+  'top-left',
+  'top-right',
+  'bottom-left',
+  'bottom-right',
+  'hidden',
+] as const;
+export type CameraPosition = (typeof CAMERA_POSITIONS)[number];
+
 export interface DisplayPrefs {
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
   uiSpacing: UiSpacing;
   /** Full territory names ("Budapest") or upper-case abbreviations ("BUD"). */
   territoryNames: TerritoryNames;
+  /** What the compact order buttons show: icons, or the letters H, M, S, C (R, D in retreats). */
+  orderButtons: OrderButtons;
+  /** Where desktop map zoom controls sit, or 'hidden' to hide them. */
+  cameraPosition: CameraPosition;
   soundNotifications: boolean;
 }
 
@@ -40,6 +56,8 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   unitMark: 'icons',
   uiSpacing: 'normal',
   territoryNames: 'full',
+  orderButtons: 'symbols',
+  cameraPosition: 'top-left',
   soundNotifications: true,
 };
 
@@ -104,6 +122,46 @@ export const TERRITORY_NAME_LABELS: Record<
   },
 };
 
+export const ORDER_BUTTON_LABELS: Record<
+  OrderButtons,
+  { name: string; description: string }
+> = {
+  symbols: {
+    name: 'Symbols',
+    description: 'A shield, arrow, crosshair and anchor.',
+  },
+  letters: {
+    name: 'Letters',
+    description: 'H, M, S and C for Hold, Move, Support and Convoy.',
+  },
+};
+
+export const CAMERA_POSITION_LABELS: Record<
+  CameraPosition,
+  { name: string; description: string }
+> = {
+  'top-left': {
+    name: 'Top left',
+    description: 'Floating in the upper-left corner.',
+  },
+  'top-right': {
+    name: 'Top right',
+    description: 'Floating in the upper-right corner.',
+  },
+  'bottom-left': {
+    name: 'Bottom left',
+    description: 'Floating in the lower-left corner.',
+  },
+  'bottom-right': {
+    name: 'Bottom right',
+    description: 'Floating in the lower-right corner.',
+  },
+  hidden: {
+    name: 'Hidden',
+    description: 'Hide the map zoom buttons.',
+  },
+};
+
 const STORAGE_KEY = 'diplomacy_1901_display_prefs';
 
 const isPieceStyle = (value: unknown): value is PieceStyle =>
@@ -117,6 +175,12 @@ const isUiSpacing = (value: unknown): value is UiSpacing =>
 
 const isTerritoryNames = (value: unknown): value is TerritoryNames =>
   TERRITORY_NAMES.includes(value as TerritoryNames);
+
+const isOrderButtons = (value: unknown): value is OrderButtons =>
+  ORDER_BUTTONS.includes(value as OrderButtons);
+
+const isCameraPosition = (value: unknown): value is CameraPosition =>
+  CAMERA_POSITIONS.includes(value as CameraPosition);
 
 /** Keeps each valid setting and falls back to the default for anything else. */
 /** The change that flips the screen between compact and normal spacing. */
@@ -141,6 +205,12 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     territoryNames: isTerritoryNames(candidate.territoryNames)
       ? candidate.territoryNames
       : DEFAULT_DISPLAY_PREFS.territoryNames,
+    orderButtons: isOrderButtons(candidate.orderButtons)
+      ? candidate.orderButtons
+      : DEFAULT_DISPLAY_PREFS.orderButtons,
+    cameraPosition: isCameraPosition(candidate.cameraPosition)
+      ? candidate.cameraPosition
+      : DEFAULT_DISPLAY_PREFS.cameraPosition,
     soundNotifications:
       typeof candidate.soundNotifications === 'boolean'
         ? candidate.soundNotifications

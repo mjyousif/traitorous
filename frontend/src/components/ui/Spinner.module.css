@@ -1,0 +1,8 @@
+@layer components {
+  .spinner {
+    flex-shrink: 0;
+    /* @keyframes live in styles/base.css, so global() keeps their name. */
+    /* biome-ignore lint/correctness/noUnknownFunction: global() is CSS Modules syntax */
+    animation: 0.9s linear infinite global(spin);
+  }
+}

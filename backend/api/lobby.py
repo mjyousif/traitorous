@@ -3,7 +3,7 @@
 from typing import Literal
 
 from api.games import refresh_lobby_summaries
-from domain.board import Power
+from domain.board import PowerId, validate_power_id
 from domain.game_state import MultiplayerGameSummary
 from domain.requests import LobbyBrowsePage
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -16,11 +16,11 @@ router = APIRouter(tags=["Lobby & Match Management"])
 MAX_PAGE_SIZE = 50
 
 
-def _parse_countries(raw: str | None) -> list[Power]:
+def _parse_countries(raw: str | None) -> list[PowerId]:
     if not raw:
         return []
     try:
-        return [Power(c.strip().upper()) for c in raw.split(",") if c.strip()]
+        return [validate_power_id(c) for c in raw.split(",") if c.strip()]
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=f"Unknown country in '{raw}'.") from exc
 
@@ -35,7 +35,7 @@ async def browse_games(
     countries: str | None = Query(None, description="Comma-separated powers that must be open"),
     turn_op: Literal["at", "before", "after"] | None = None,
     season: Literal["Spring", "Fall", "Winter"] | None = None,
-    year: int | None = Query(None, ge=1901, le=3000),
+    year: int | None = Query(None, ge=-5000, le=5000),
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=MAX_PAGE_SIZE),
 ):

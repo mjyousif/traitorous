@@ -1,5 +1,5 @@
 import type { Unit } from '../../../../types/diplomacy';
-import { computeQuadraticCurve } from '../../utils/curveGeometry';
+import { computeArrow } from '../../utils/curveGeometry';
 import type { OrderLayerContext } from './orderLayerContext';
 import { PieceRingAt } from './PieceRingAt';
 
@@ -51,13 +51,17 @@ export function SupportVector({
   const isSupportHold = auxOrigin === target;
   const matchingMoveMid =
     !isSupportHold && hasVisibleMove ? moveMidpointsByOrigin[auxOrigin] : null;
+  const projectedWidth = isFocused && historyView ? 5 : 3.5;
+  const projectedHalo = isFocused && historyView ? '#fde047' : '#fef3c7';
+  const projectedHaloExtra = isFocused && historyView ? 4 : 3;
   const projectedMove =
     !isSupportHold && !matchingMoveMid
-      ? computeQuadraticCurve(
+      ? computeArrow(
           supportedUnit
             ? getUnitPoint(supportedUnit)
             : getProvincePoint(auxOrigin),
           getProvincePoint(target),
+          projectedWidth,
           0.14,
           arrowScale,
         )
@@ -79,13 +83,6 @@ export function SupportVector({
       : hasWarn
         ? '#f59e0b'
         : '#0d9488';
-  const projectedMarkerId = hasError
-    ? 'url(#arrow-error)'
-    : simRes?.cut
-      ? 'url(#arrow-sim-bounce)'
-      : hasWarn
-        ? 'url(#arrow-warning)'
-        : 'url(#arrow-support)';
 
   return (
     <g
@@ -101,19 +98,31 @@ export function SupportVector({
           <path
             d={projectedMove.path}
             fill="none"
-            stroke={isFocused && historyView ? '#fde047' : '#fef3c7'}
-            strokeWidth={isFocused && historyView ? '9' : '6.5'}
+            stroke={projectedHalo}
+            strokeWidth={projectedWidth + projectedHaloExtra}
             strokeOpacity="0.9"
             strokeLinecap="round"
+          />
+          <polygon
+            points={projectedMove.head}
+            fill={projectedHalo}
+            stroke={projectedHalo}
+            strokeWidth={projectedHaloExtra}
+            opacity="0.9"
+            strokeLinejoin="round"
           />
           <path
             d={projectedMove.path}
             fill="none"
             stroke={strokeColor}
-            strokeWidth={isFocused && historyView ? '5' : '3.5'}
+            strokeWidth={projectedWidth}
             strokeDasharray="6 5"
             strokeLinecap="round"
-            markerEnd={projectedMarkerId}
+          />
+          <polygon
+            points={projectedMove.head}
+            fill={strokeColor}
+            data-testid="order-arrowhead"
           />
         </g>
       )}

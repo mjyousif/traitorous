@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { EUROPE_PROVINCE_GEOMETRY } from '../../../data/europeMapGeometry';
-import { getMapLayout } from '../../../data/mapLayouts';
+import { getLoadedMapPack } from '../../../map/mapPackStore';
 import { FRANCE_PROVINCES, unitAt } from '../../../test/mapFixtures';
 import type { ProvinceInfo, Unit } from '../../../types/diplomacy';
 import type { PieceStyle } from '../../../utils/displayPrefs';
@@ -48,22 +47,23 @@ describe('usePieceGeometry', () => {
   });
 
   it("puts a piece where the active style's layout says", () => {
+    const { layout, provinceGeometry } = getLoadedMapPack();
     for (const style of ['classic', 'seated', 'flags'] as const) {
       const g = geometry([], style);
-      const layout = getMapLayout(style);
       expect(g.getProvincePoint('PAR')).toEqual(
-        layout.PAR?.unit ?? EUROPE_PROVINCE_GEOMETRY.PAR.unitPos,
+        layout.PAR?.unit ?? provinceGeometry.PAR.unitPos,
       );
       expect(g.arrowScale).toBe(getPieceArrowScale(style));
     }
   });
 
   it("puts a fleet on its coast's own point, and an unknown province mid-map", () => {
+    const { provinceGeometry, centerX, centerY } = getLoadedMapPack();
     const g = geometry([]);
     expect(g.getProvincePoint('STP', 'NC')).toEqual(
-      EUROPE_PROVINCE_GEOMETRY.STP.coastPositions?.NC,
+      provinceGeometry.STP.coastPositions?.NC,
     );
-    expect(g.getProvincePoint('XYZ')).toEqual({ x: 760, y: 680 });
+    expect(g.getProvincePoint('XYZ')).toEqual({ x: centerX, y: centerY });
   });
 
   it('steps a dislodged unit aside, but only while another unit holds its province', () => {
@@ -81,11 +81,12 @@ describe('usePieceGeometry', () => {
   });
 
   it('names a Name as piece pill after its province and anchors it on the name, keeping split coasts on their coast', () => {
+    const { layout, provinceGeometry } = getLoadedMapPack();
     const g = geometry([], 'nameplate');
-    const parName = getMapLayout('nameplate').PAR.name!;
+    const parName = layout.PAR.name!;
     expect(g.getProvincePoint('PAR')).toEqual({ x: parName.x, y: parName.y });
     expect(g.getProvincePoint('STP', 'NC')).toEqual(
-      EUROPE_PROVINCE_GEOMETRY.STP.coastPositions?.NC,
+      provinceGeometry.STP.coastPositions?.NC,
     );
     expect(g.describePiece('PAR', null).frame.pill?.name).toBe('Paris');
     expect(g.describePiece('PAR', null).frame.pill?.hasStar).toBe(false);

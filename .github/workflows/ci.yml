@@ -19,22 +19,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
         with:
           python-version: '3.11'
-          cache: 'pip'
-          cache-dependency-path: backend/requirements*.txt
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
       - name: Install backend dev dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r backend/requirements-dev.txt
+        run: uv sync --locked
 
       - name: Backend Lint & Format Check (Ruff)
         run: |
-          ruff check backend/
-          ruff format --check backend/
+          uv run --locked ruff check backend/
+          uv run --locked ruff format --check backend/
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -63,19 +61,17 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
         with:
           python-version: '3.11'
-          cache: 'pip'
-          cache-dependency-path: backend/requirements*.txt
+          enable-cache: true
+          cache-dependency-glob: uv.lock
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: uv sync --locked
       - name: Run Pytest
         run: |
-          pytest -v
+          uv run --locked pytest -v
 
   frontend-tests:
     name: Frontend Tests & Build Check
@@ -149,21 +145,21 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d diplomacy_test -v ON_ERROR_STOP=1 --single-transaction -f supabase/tests/verify_migrations.sql
           psql -h 127.0.0.1 -U postgres -d diplomacy_test -v ON_ERROR_STOP=1 -c "NOTIFY pgrst, 'reload schema';"
 
-      - name: Set up Python for live PostgREST integration tests
-        uses: actions/setup-python@v5
+      - name: Set up uv for live PostgREST integration tests
+        uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.11"
-          cache: "pip"
-          cache-dependency-path: backend/requirements.txt
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
       - name: Install backend test dependencies
-        run: pip install -r backend/requirements.txt
+        run: uv sync --locked
 
       - name: Run live FastAPI <-> PostgREST <-> Postgres tests
         env:
           TEST_POSTGREST_URL: http://127.0.0.1:3000
           TEST_POSTGREST_JWT_SECRET: test-postgrest-jwt-secret-at-least-32-chars
-        run: pytest backend/tests/integration/storage/test_postgrest_live.py -v
+        run: uv run --locked pytest backend/tests/integration/storage/test_postgrest_live.py backend/tests/integration/storage/test_postgrest_live_results.py -v
 
   deploy:
     name: Deploy to Google Cloud Run
@@ -217,7 +213,7 @@ jobs:
         uses: google-github-actions/setup-gcloud@v3
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Ensure Artifact Registry Repository Exists
         env:
@@ -246,7 +242,7 @@ jobs:
           REGION: ${{ secrets.GCP_REGION || 'us-central1' }}
           SERVICE_NAME: ${{ secrets.GCP_SERVICE_NAME || 'traitorous' }}
           REPO_NAME: ${{ secrets.GCP_ARTIFACT_REPO || 'diplomacy-repo' }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: true
@@ -260,6 +256,25 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Set up uv for Map Pack Sync
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Sync Built-In Map Packs to Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not configured. Skipping Map Pack sync."
+            exit 0
+          fi
+          uv sync --locked --no-dev --no-install-project
+          uv run --locked --no-dev python scripts/seed_maps.py
+
       - name: Deploy to Google Cloud Run
         env:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
@@ -271,6 +286,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET }}
           INTERNAL_TICK_SECRET: ${{ secrets.INTERNAL_TICK_SECRET }}
+          ENABLE_MAP_STUDIO: ${{ vars.ENABLE_MAP_STUDIO }}
         run: |
           echo "Target Project: $PROJECT_ID"
           echo "Target Region : $REGION"
@@ -296,6 +312,7 @@ jobs:
           add_env SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_SERVICE_ROLE_KEY"
           add_env SUPABASE_JWT_SECRET "$SUPABASE_JWT_SECRET"
           add_env INTERNAL_TICK_SECRET "$INTERNAL_TICK_SECRET"
+          add_env ENABLE_MAP_STUDIO "$ENABLE_MAP_STUDIO"
           if [ -n "$SUPABASE_URL" ] && [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::warning::SUPABASE_SERVICE_ROLE_KEY is not set. Game persistence stays off unless the service already has it."
           fi

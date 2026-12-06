@@ -26,8 +26,8 @@ vi.mock('./ToolsSidebar', () => ({
     return <aside>{p.historyFooter}</aside>;
   },
 }));
-vi.mock('./EuropeMap', () => ({
-  EuropeMap: (p: any) => {
+vi.mock('./GameMap', () => ({
+  GameMap: (p: any) => {
     seen.map = p;
     return <section>{p.overlay}</section>;
   },
@@ -127,9 +127,6 @@ function props(over: Partial<GameWorkspaceProps> = {}): GameWorkspaceProps {
     turnHistory: history(),
     historyTurn: null,
     viewedEntry: null,
-    mapRef: { current: { stepZoom: vi.fn(), resetCamera: vi.fn() } as any },
-    zoomPercent: 120,
-    setZoomPercent: vi.fn(),
     displayPrefs: { pieceStyle: 'classic', unitMark: 'letters' } as any,
     selectedUnitId: 'F1',
     setSelectedUnitId: vi.fn(),
@@ -238,19 +235,6 @@ describe('GameWorkspace: the live turn', () => {
   it("counts other powers' changed orders: any move, or an explicit hold", () => {
     render(<GameWorkspace {...props()} />);
     expect(seen.tools.foreignModifiedOrdersCount).toBe(2);
-  });
-
-  it('wires the zoom buttons to the map camera', () => {
-    const p = props();
-    render(<GameWorkspace {...p} />);
-    seen.tools.onZoomIn();
-    seen.tools.onZoomOut();
-    seen.tools.onResetCamera();
-    const cam = p.mapRef.current as any;
-    expect(cam.stepZoom.mock.calls).toEqual([[0.2], [-0.2]]);
-    expect(cam.resetCamera).toHaveBeenCalledTimes(1);
-    expect(seen.tools.zoomPercent).toBe(120);
-    expect(seen.map.onZoomChange).toBe(p.setZoomPercent);
   });
 
   it('flips the rails and passes directEditActive down', () => {
@@ -434,7 +418,7 @@ describe('GameWorkspace: a past turn', () => {
     const p = props({ historyTurn: PAST });
     const { rerender } = render(<GameWorkspace {...p} />);
     const first = seen.map;
-    rerender(<GameWorkspace {...p} zoomPercent={130} />);
+    rerender(<GameWorkspace {...p} />);
     expect(seen.map.issues).toBe(first.issues);
     expect(seen.map.highlightedProvinces).toBe(first.highlightedProvinces);
   });

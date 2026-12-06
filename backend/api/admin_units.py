@@ -5,7 +5,7 @@ from api.admin_utils import (
     record_admin_history_and_log,
     resolve_admin_actor,
 )
-from domain.board import Power, ProvinceType, Unit, UnitType
+from domain.board import PowerId, ProvinceInfo, ProvinceType, Unit, UnitType
 from domain.game_state import GameState
 from domain.orders import Order, OrderType
 from domain.requests import AdminBatchBoardEditRequest
@@ -14,7 +14,7 @@ from engine.order_utils import (
     fleet_coast,
     refresh_diagnostics_and_simulation,
 )
-from engine.topology.provinces import PROVINCES
+from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, Query
 from security.auth import AuthUser, get_current_user
 from security.secrecy import (
@@ -33,11 +33,14 @@ router = APIRouter(tags=["Administrator & Creator Controls"])
 
 
 def _validate_and_normalize_unit(
-    unit_type: UnitType, province: str, coast: str | None
+    unit_type: UnitType,
+    province: str,
+    coast: str | None,
+    provinces: dict[str, ProvinceInfo],
 ) -> tuple[str, str | None]:
     """Validate unit placement against province terrain and return (prov_id, normalized_coast)."""
     prov_id = province.upper()
-    prov_info = PROVINCES.get(prov_id)
+    prov_info = provinces.get(prov_id)
     if not prov_info:
         raise HTTPException(status_code=400, detail=f"Province '{province}' does not exist.")
     if prov_info.type == ProvinceType.IMPASSABLE:
@@ -70,6 +73,8 @@ async def admin_batch_board_edit(
     gid = game_id or DEFAULT_GAME_ID
     game = await resolve_game(gid)
     verify_admin_access(gid, current_user)
+    topo = get_topology(game.map_id)
+    provinces = topo.provinces
 
     if (
         req.expected_revision != game.board_revision
@@ -82,24 +87,32 @@ async def admin_batch_board_edit(
             detail="Board state changed while editing. Please review the latest board state before applying changes.",
         )
 
-    # Validate ownership entries
-    validated_ownership: dict[str, Power] = {}
+    validated_ownership: dict[str, PowerId] = {}
     for raw_prov, pwr in req.ownership.items():
+        if pwr not in topo.power_set:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Power '{pwr}' does not exist on map '{game.map_id}'.",
+            )
         prov_id = raw_prov.upper()
-        if prov_id not in PROVINCES:
+        if prov_id not in provinces:
             raise HTTPException(status_code=400, detail=f"Province '{raw_prov}' does not exist.")
-        if PROVINCES[prov_id].type in (ProvinceType.SEA, ProvinceType.IMPASSABLE):
+        if provinces[prov_id].type in (ProvinceType.SEA, ProvinceType.IMPASSABLE):
             raise HTTPException(
                 status_code=400,
-                detail=f"Cannot set ownership for {PROVINCES[prov_id].name}.",
+                detail=f"Cannot set ownership for {provinces[prov_id].name}.",
             )
         validated_ownership[prov_id] = pwr
 
-    # Validate and normalize units (deduplicate by province for non-dislodged units, last wins)
     units_by_prov: dict[str, Unit] = {}
     dislodged_units: list[Unit] = []
     for u in req.units:
-        prov_id, coast = _validate_and_normalize_unit(u.unit_type, u.province, u.coast)
+        if u.power not in topo.power_set:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Power '{u.power}' does not exist on map '{game.map_id}'.",
+            )
+        prov_id, coast = _validate_and_normalize_unit(u.unit_type, u.province, u.coast, provinces)
         normalized = Unit(
             id=u.id,
             power=u.power,
@@ -118,7 +131,6 @@ async def admin_batch_board_edit(
     before_state = game.model_copy(deep=True)
     before_by_id = {u.id: u for u in before_state.units}
 
-    # Reconcile orders for the updated unit roster
     new_orders: dict[str, Order] = {}
     for u in validated_units:
         prev_unit = before_by_id.get(u.id)
@@ -162,7 +174,9 @@ async def admin_batch_board_edit(
             )
 
     if game.phase == "Adjustments":
-        builds_info = compute_current_builds(validated_units, validated_ownership, game.year)
+        builds_info = compute_current_builds(
+            validated_units, validated_ownership, game.year, topology=topo
+        )
         valid_build_slots = {
             f"BUILD_{p_name}_{h}"
             for p_name, b_info in builds_info.items()

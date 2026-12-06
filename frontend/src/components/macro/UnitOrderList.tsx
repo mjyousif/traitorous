@@ -1,5 +1,5 @@
-import { LayoutList, Rows3 } from 'lucide-react';
 import type React from 'react';
+import { useMemo, useState } from 'react';
 import type {
   Order,
   OrderType,
@@ -10,6 +10,7 @@ import type {
   Unit,
   UnitMoveOptions,
 } from '../../types/diplomacy';
+import type { UnitMark } from '../../utils/displayPrefs';
 import { buildDefaultOrderForType } from '../../utils/orderBuilders';
 import {
   formatOrderSummary,
@@ -18,7 +19,9 @@ import {
   isOrderIncomplete,
 } from '../../utils/orderHelpers';
 import type { OrderProgress } from '../../utils/orderProgress';
+import { provinceName, unitTypeName } from '../../utils/turnFormat';
 import { BuildSlotCard } from './BuildSlotCard';
+import { UnitListFilterBar, type UnitTypeFilter } from './UnitListFilterBar';
 import { UnitMacroCard } from './UnitMacroCard';
 import styles from './UnitOrderList.module.css';
 
@@ -29,6 +32,7 @@ interface UnitOrderListProps {
   provinces: Record<string, ProvinceInfo>;
   units: Unit[];
   orders: Record<string, Order>;
+  ownership?: Record<string, Power>;
   retreats: Record<Power, Record<string, string[]>> | null;
   unitOptions: Record<string, UnitMoveOptions> | null;
   selectedUnitId: string | null;
@@ -41,7 +45,7 @@ interface UnitOrderListProps {
   /** The phone sheet words its hints for a finger. */
   isSheet: boolean;
   compactOrders?: boolean;
-  onToggleCompactOrders?: () => void;
+  unitMark?: UnitMark;
   onSelectUnit: (unitId: string | null) => void;
   onHoverUnit: (unitId: string | null) => void;
   onHighlightProvinces: (provinces: string[]) => void;
@@ -59,6 +63,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
   provinces,
   units,
   orders,
+  ownership,
   retreats,
   unitOptions,
   selectedUnitId,
@@ -69,7 +74,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
   isRetreatPhase,
   isSheet,
   compactOrders = false,
-  onToggleCompactOrders,
+  unitMark = 'icons',
   onSelectUnit,
   onHoverUnit,
   onHighlightProvinces,
@@ -95,6 +100,29 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
       : ''
   } • ${scCountByPower[activePower]} SCs`;
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState<UnitTypeFilter>('ALL');
+
+  const filteredUnits = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return myUnits.filter((unit) => {
+      if (typeFilter !== 'ALL' && unit.unit_type !== typeFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const pName = provinceName(provinces, unit.province).toLowerCase();
+      const pCode = unit.province.toLowerCase();
+      const coast = unit.coast?.toLowerCase() ?? '';
+      const uType = unitTypeName(unit.unit_type).toLowerCase();
+      return (
+        pName.includes(q) ||
+        pCode.includes(q) ||
+        coast.includes(q) ||
+        uType.includes(q)
+      );
+    });
+  }, [myUnits, provinces, searchQuery, typeFilter]);
+
   const handleOrderTypeChange = (unit: Unit, newType: OrderType) => {
     const nextOrder = buildDefaultOrderForType({
       unit,
@@ -108,24 +136,6 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
 
   const showBuildsSection =
     isAdjustmentPhase && buildCount > 0 && buildHomes.length > 0;
-  const densityToggle =
-    !isSheet && onToggleCompactOrders ? (
-      <button
-        type="button"
-        data-testid="btn-toggle-compact-orders"
-        className={styles.macroDensityToggle}
-        aria-pressed={compactOrders}
-        onClick={onToggleCompactOrders}
-        title={
-          compactOrders
-            ? 'Switch to detailed order cards'
-            : 'Switch to compact one-line order rows'
-        }
-      >
-        {compactOrders ? <Rows3 size={12} /> : <LayoutList size={12} />}
-        <span>{compactOrders ? 'Detailed' : 'Compact'}</span>
-      </button>
-    ) : null;
   const hintLabel = (
     <span className={styles.macroHint} data-testid="macro-hint">
       {isSheet ? 'Tap a card or the map' : 'Click card or map'}
@@ -147,7 +157,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
             <span>
               HOME BUILDS ({assignedBuildsCount}/{maxAllowedBuilds} ASSIGNED)
             </span>
-            {densityToggle ?? hintLabel}
+            {hintLabel}
           </div>
           {buildHomes.map((homeProv) => {
             const bId = `BUILD_${activePower}_${homeProv}`;
@@ -172,23 +182,49 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
         </div>
       )}
 
-      <div
-        className={styles.macroListHeader}
-        data-testid="macro-list-header"
-        data-sticky="true"
-      >
-        <span>
-          {isAdjustmentPhase && buildCount < 0
-            ? `DISBAND UNITS (${assignedDisbandsCount}/${neededDisbands} SELECTED)`
-            : 'ACTIVE ORDERS'}
-        </span>
-        <span className={styles.macroCounts} data-testid="macro-unit-counts">
-          {countsText}
-        </span>
-        {!showBuildsSection && densityToggle ? densityToggle : hintLabel}
-      </div>
+      {isAdjustmentPhase && buildCount < 0 && (
+        <div
+          className={styles.macroListHeader}
+          data-testid="macro-list-header"
+          data-sticky="true"
+        >
+          <span>
+            {`DISBAND UNITS (${assignedDisbandsCount}/${neededDisbands} SELECTED)`}
+          </span>
+          <span className={styles.macroCounts} data-testid="macro-unit-counts">
+            {countsText}
+          </span>
+          {hintLabel}
+        </div>
+      )}
 
-      {myUnits.map((unit) => {
+      {myUnits.length > 0 && (
+        <UnitListFilterBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          typeFilter={typeFilter}
+          onTypeFilterChange={setTypeFilter}
+        />
+      )}
+
+      {myUnits.length > 0 && filteredUnits.length === 0 && (
+        <div className={styles.unitFilterEmpty} data-testid="unit-filter-empty">
+          <span>No units match your filter.</span>
+          <button
+            type="button"
+            className={styles.unitFilterResetBtn}
+            data-testid="unit-filter-reset"
+            onClick={() => {
+              setSearchQuery('');
+              setTypeFilter('ALL');
+            }}
+          >
+            Clear
+          </button>
+        </div>
+      )}
+
+      {filteredUnits.map((unit) => {
         const order = orders[unit.id];
         const isSelected = unit.id === selectedUnitId;
         // An order still being filled in raises no warning until the player moves off the unit.
@@ -220,6 +256,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
             units={units}
             unitsByProv={unitsByProv}
             orders={orders}
+            ownership={ownership}
             reachable={reachable}
             validRetreats={validRetreats}
             unitOptions={uOpts}
@@ -235,6 +272,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
             isAdjustmentPhase={isAdjustmentPhase}
             buildCount={buildCount}
             compact={compactOrders}
+            unitMark={unitMark}
             useNativeSelect={isSheet}
             selectOnOrderTypeChange={!isSheet}
             onSelectUnit={onSelectUnit}

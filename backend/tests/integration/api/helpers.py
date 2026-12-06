@@ -3,7 +3,7 @@
 import time
 
 import jwt
-from domain.board import Power, Unit, UnitType
+from domain.board import Unit, UnitType
 from domain.orders import Order, OrderType
 from engine.topology.provinces import PROVINCES
 from fastapi.testclient import TestClient
@@ -57,18 +57,18 @@ def _put_game_one_center_from_a_solo(game_id):
     centers = sorted(
         p.id for p in PROVINCES.values() if p.is_supply_center and p.id not in ("TUN", "PAR")
     )[:16]
-    game.ownership = {center: Power.FRANCE for center in centers}
-    game.ownership["PAR"] = Power.FRANCE
+    game.ownership = {center: "FRANCE" for center in centers}
+    game.ownership["PAR"] = "FRANCE"
     game.season, game.year, game.phase = "Fall", 1907, "Movement"
     game.units = [
-        Unit(id="FRA_F_ION", power=Power.FRANCE, unit_type=UnitType.FLEET, province="ION"),
-        Unit(id="FRA_A_PAR", power=Power.FRANCE, unit_type=UnitType.ARMY, province="PAR"),
-        Unit(id="TUR_A_SMY", power=Power.TURKEY, unit_type=UnitType.ARMY, province="SMY"),
+        Unit(id="FRA_F_ION", power="FRANCE", unit_type=UnitType.FLEET, province="ION"),
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="TUR_A_SMY", power="TURKEY", unit_type=UnitType.ARMY, province="SMY"),
     ]
     game.orders = {
         "FRA_F_ION": Order(
             unit_id="FRA_F_ION",
-            power=Power.FRANCE,
+            power="FRANCE",
             unit_type=UnitType.FLEET,
             origin="ION",
             order_type=OrderType.MOVE,

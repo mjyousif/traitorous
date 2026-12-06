@@ -4,18 +4,18 @@ from domain.board import ProvinceType, Unit, UnitType
 from domain.game_state import ConvoyReach
 from domain.orders import Order, OrderType
 from engine.reachability.sea_graph import (
-    COASTS_BY_SEA,
-    SEAS_BY_COAST,
     build_sea_path_checker,
     coasts_touching,
     connected_seas,
 )
-from engine.topology.provinces import PROVINCES
+from engine.topology.board import BoardTopology
+from engine.topology.registry import get_topology
 from engine.validator.convoys import has_active_convoy_chain
 
 
-def _is_coastal(province: str) -> bool:
-    return bool(PROVINCES.get(province)) and PROVINCES[province].type == ProvinceType.COAST
+def _is_coastal(province: str, topology: BoardTopology) -> bool:
+    prov = topology.provinces.get(province)
+    return bool(prov and prov.type == ProvinceType.COAST)
 
 
 def army_convoy_destinations(
@@ -23,18 +23,17 @@ def army_convoy_destinations(
     units: list[Unit],
     orders: dict[str, Order],
     sea_fleets: set[str],
+    topology: BoardTopology | None = None,
 ) -> tuple[list[str], list[str]]:
     """
     Return (active, potential) convoy destinations for a coastal army.
-
-    `active` lists coastal targets (including adjacent coasts, e.g. DATC swap via convoy) where
-    every fleet along some sea chain is ordered to convoy this army there. `potential` lists all
-    other coastal provinces reachable across stationed sea fleets.
     """
-    if army.unit_type != UnitType.ARMY or army.is_dislodged or not _is_coastal(army.province):
+    topo = topology or get_topology()
+    if army.unit_type != UnitType.ARMY or army.is_dislodged or not _is_coastal(army.province, topo):
         return [], []
 
-    reachable = coasts_touching(connected_seas(set(SEAS_BY_COAST[army.province]), sea_fleets))
+    starts = set(topo.seas_by_coast.get(army.province, frozenset()))
+    reachable = coasts_touching(connected_seas(starts, sea_fleets, topology=topo), topology=topo)
     reachable.discard(army.province)
 
     ordered_targets = {
@@ -50,7 +49,9 @@ def army_convoy_destinations(
         t
         for t in ordered_targets
         if t in reachable
-        and has_active_convoy_chain(army.province, t, units, orders, power=army.power)
+        and has_active_convoy_chain(
+            army.province, t, units, orders, power=army.power, topology=topo
+        )
     }
     potential = reachable - active
     return sorted(active), sorted(potential)
@@ -60,14 +61,13 @@ def own_fleet_convoy_destinations(
     army: Unit,
     units: list[Unit],
     sea_fleets: set[str],
+    topology: BoardTopology | None = None,
 ) -> list[str]:
     """
     Coastal provinces the army's own power could convoy it to with its own fleets alone.
-
-    A route that needs another power's fleet is left out: only that power can agree to it, so
-    the client draws those destinations as an outline instead of a filled highlight.
     """
-    if army.unit_type != UnitType.ARMY or army.is_dislodged or not _is_coastal(army.province):
+    topo = topology or get_topology()
+    if army.unit_type != UnitType.ARMY or army.is_dislodged or not _is_coastal(army.province, topo):
         return []
     own_seas = {
         u.province
@@ -77,7 +77,8 @@ def own_fleet_convoy_destinations(
         and u.power == army.power
         and u.province in sea_fleets
     }
-    reachable = coasts_touching(connected_seas(set(SEAS_BY_COAST[army.province]), own_seas))
+    starts = set(topo.seas_by_coast.get(army.province, frozenset()))
+    reachable = coasts_touching(connected_seas(starts, own_seas, topology=topo), topology=topo)
     reachable.discard(army.province)
     return sorted(reachable)
 
@@ -87,23 +88,20 @@ def fleet_convoy_options(
     units: list[Unit],
     orders: dict[str, Order],
     sea_fleets: set[str],
+    topology: BoardTopology | None = None,
 ) -> tuple[ConvoyReach | None, dict[str, ConvoyReach]]:
     """
     For a fleet in a sea zone, the coastal armies it can help carry and where to.
-
-    Only lists `(origin, target)` pairs with a simple path of stationed sea fleets passing
-    through `fleet.province` (never dead-end coasts that bypass this fleet). Only own-power
-    fleet orders ever promote a target to `direct`, so another power's convoy orders can never
-    leak into reachability even on an unmasked board.
     """
     if fleet.unit_type != UnitType.FLEET or fleet.is_dislodged or fleet.province not in sea_fleets:
         return None, {}
 
+    topo = topology or get_topology()
     own_sea = fleet.province
-    own_coasts = COASTS_BY_SEA.get(own_sea, frozenset())
-    component = connected_seas({own_sea}, sea_fleets)
-    component_coasts = coasts_touching(component)
-    can_reach_via = build_sea_path_checker(own_sea, sea_fleets)
+    own_coasts = topo.coasts_by_sea.get(own_sea, frozenset())
+    component = connected_seas({own_sea}, sea_fleets, topology=topo)
+    component_coasts = coasts_touching(component, topology=topo)
+    can_reach_via = build_sea_path_checker(own_sea, sea_fleets, topology=topo)
 
     other_power_convoys = {
         (o.aux_unit_origin, o.target)
@@ -125,7 +123,7 @@ def fleet_convoy_options(
     sorted_component_coasts = sorted(component_coasts)
     for army in armies:
         origin = army.province
-        if not _is_coastal(origin) or origin not in component_coasts:
+        if not _is_coastal(origin, topo) or origin not in component_coasts:
             continue
 
         direct_targets: list[str] = []
@@ -151,6 +149,7 @@ def fleet_convoy_options(
                     units,
                     {**orders, fleet.id: hypothetical},
                     power=fleet.power,
+                    topology=topo,
                 )
             else:
                 is_direct = origin_touches_own and candidate in own_coasts

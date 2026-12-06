@@ -264,20 +264,20 @@ def test_public_press_suggestions_allow_any_unit_and_reach_spectators(match):
 
 
 def test_retreats_phase_suggestions_cover_retreat_and_disband(match):
-    from domain.board import Power, Unit, UnitType
+    from domain.board import Unit, UnitType
 
     game = GAMES[match]
     game.phase = "Retreats"
     dislodged_ger = Unit(
         id="GER_A_BUR_DIS",
-        power=Power.GERMANY,
+        power="GERMANY",
         unit_type=UnitType.ARMY,
         province="BUR",
         is_dislodged=True,
     )
     dislodged_fra = Unit(
         id="FRA_A_PIC_DIS",
-        power=Power.FRANCE,
+        power="FRANCE",
         unit_type=UnitType.ARMY,
         province="PIC",
         is_dislodged=True,
@@ -333,14 +333,13 @@ def test_retreats_phase_suggestions_cover_retreat_and_disband(match):
 
 
 def test_adjustments_phase_suggestions_cover_build_waive_and_disband(match):
-    from domain.board import Power
     from engine.order_utils import refresh_diagnostics_and_simulation
 
     game = GAMES[match]
     # Remove France's Paris army so France has 1 build slot, and give England 1 extra SC Deficit.
     game.units = [u for u in game.units if u.id != "FRA_A_PAR"]
-    game.ownership["BEL"] = Power.FRANCE
-    game.ownership["LON"] = Power.GERMANY
+    game.ownership["BEL"] = "FRANCE"
+    game.ownership["LON"] = "GERMANY"
     game.season = "Winter"
     game.phase = "Adjustments"
     refresh_diagnostics_and_simulation(game)

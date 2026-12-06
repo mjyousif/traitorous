@@ -1,39 +1,40 @@
-import {
-  AlertCircle,
-  AlertTriangle,
-  Anchor,
-  CheckCircle2,
-  Swords,
-  Trash2,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Trash2 } from 'lucide-react';
 import type {
   Order,
   OrderType,
+  Power,
   ProvinceInfo,
   Unit,
   UnitMoveOptions,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import { isOrderIncomplete } from '../../utils/orderHelpers';
-import { provinceName } from '../../utils/turnFormat';
+import type { UnitMark } from '../../utils/displayPrefs';
+import { provinceName, unitTypeName } from '../../utils/turnFormat';
 import { OrderParameterControls } from './OrderParameterControls';
 import { OrderTypeTabs } from './OrderTypeTabs';
+import { UnitIssueToggle } from './UnitIssueToggle';
 import styles from './UnitMacroCard.module.css';
+import { UnitTypeIcon } from './UnitTypeIcon';
 
 export interface UnitCardDetailProps {
   unit: Unit;
   order: Order | undefined;
   powerColor: string;
+  unitMark?: UnitMark;
   provinces: Record<string, ProvinceInfo>;
   units: Unit[];
   unitsByProv: Record<string, Unit>;
   orders: Record<string, Order>;
+  ownership?: Record<string, Power>;
   reachable: { province: string; coasts: string[] }[];
   validRetreats: { province: string; coasts: string[] }[];
   unitOptions: UnitMoveOptions | null;
   summary: { verb: string; targetText: string; badgeColor: string };
   hasError: boolean;
   hasWarn: boolean;
+  hasIssuesToggle: boolean;
+  isIssuesOpen: boolean;
+  onToggleIssues: () => void;
   isDisbanding: boolean;
   isRetreatPhase: boolean;
   isAdjustmentPhase: boolean;
@@ -44,21 +45,26 @@ export interface UnitCardDetailProps {
   onHoverProvince: (prov: string | null) => void;
 }
 
-/** A unit's full card: identity and status pill, the behavior bar and the order controls. */
+/** A unit's full card: identity, order controls, and (when non-hold) the behavior bar. */
 export function UnitCardDetail({
   unit,
   order,
   powerColor,
+  unitMark = 'icons',
   provinces,
   units,
   unitsByProv,
   orders,
+  ownership,
   reachable,
   validRetreats,
   unitOptions,
-  summary,
+  summary: _summary,
   hasError,
   hasWarn,
+  hasIssuesToggle,
+  isIssuesOpen,
+  onToggleIssues,
   isDisbanding,
   isRetreatPhase,
   isAdjustmentPhase,
@@ -68,120 +74,69 @@ export function UnitCardDetail({
   onUpdateOrder,
   onHoverProvince: handleHoverOptionProvince,
 }: UnitCardDetailProps) {
+  const badgeColor = unit.is_dislodged
+    ? '#ea580c'
+    : isDisbanding
+      ? '#dc2626'
+      : powerColor;
+
+  const statusPill = unit.is_dislodged ? (
+    <span
+      className={cx(styles.unitMiniPill, styles.error)}
+      data-testid="unit-mini-pill"
+    >
+      <AlertTriangle size={11} /> Dislodged
+    </span>
+  ) : isDisbanding ? (
+    <span
+      className={cx(styles.unitMiniPill, styles.error)}
+      data-testid="unit-mini-pill"
+    >
+      <Trash2 size={11} /> Disbanding
+    </span>
+  ) : isAdjustmentPhase || (isRetreatPhase && !unit.is_dislodged) ? (
+    <span
+      className={cx(styles.unitMiniPill, styles.confirmed)}
+      data-testid="unit-mini-pill"
+    >
+      <CheckCircle2 size={11} /> Retained
+    </span>
+  ) : null;
+
   return (
     <>
       {/* Unit Card Header */}
       <div className={styles.unitCardHeader} data-testid="unit-card-header">
         <div className={styles.unitIdentity}>
-          <span
-            className={styles.unitTypeBadge}
-            data-testid="unit-type-badge"
-            data-unit-type={unit.unit_type === 'A' ? 'army' : 'fleet'}
-            style={{
-              backgroundColor: unit.is_dislodged
-                ? '#ea580c'
-                : isDisbanding
-                  ? '#dc2626'
-                  : powerColor,
-            }}
+          <UnitTypeIcon
+            unitType={unit.unit_type}
+            unitMark={unitMark}
+            color={badgeColor}
+            size={22}
+            title={`${unitTypeName(unit.unit_type)} in ${provinceName(provinces, unit.province)}`}
+          />
+          <div
+            className={styles.unitProvTitle}
+            data-testid="unit-prov-title"
+            title={`${provinceName(provinces, unit.province)} (${unit.province}${unit.coast ? `/${unit.coast}` : ''})`}
           >
-            {unit.unit_type === 'A' ? (
-              <Swords size={11} />
-            ) : (
-              <Anchor size={11} />
-            )}
-            {unit.unit_type}
-          </span>
-          <div>
-            <div className={styles.unitProvTitle} data-testid="unit-prov-title">
-              {provinceName(provinces, unit.province)}
-              <span className={styles.unitProvCode}>
-                {unit.province}
-                {unit.coast ? `/${unit.coast}` : ''}
-              </span>
-            </div>
+            {provinceName(provinces, unit.province)}
           </div>
         </div>
 
-        {/* An unfinished order outranks the server's error for it: it is not an order yet. */}
-        <div>
-          {unit.is_dislodged ? (
-            <span
-              className={cx(styles.unitMiniPill, styles.error)}
-              data-testid="unit-mini-pill"
-            >
-              <AlertTriangle size={11} /> Dislodged
-            </span>
-          ) : isDisbanding ? (
-            <span
-              className={cx(styles.unitMiniPill, styles.error)}
-              data-testid="unit-mini-pill"
-            >
-              <Trash2 size={11} /> Disbanding
-            </span>
-          ) : isOrderIncomplete(order) ? (
-            <span
-              className={cx(styles.unitMiniPill, styles.unconfirmed)}
-              data-testid="unit-mini-pill"
-            >
-              <AlertTriangle size={11} /> Incomplete
-            </span>
-          ) : hasError ? (
-            <span
-              className={cx(styles.unitMiniPill, styles.error)}
-              data-testid="unit-mini-pill"
-            >
-              <AlertCircle size={11} /> Illegal
-            </span>
-          ) : hasWarn ? (
-            <span
-              className={cx(styles.unitMiniPill, styles.warning)}
-              data-testid="unit-mini-pill"
-            >
-              <AlertTriangle size={11} /> Warning
-            </span>
-          ) : isAdjustmentPhase || (isRetreatPhase && !unit.is_dislodged) ? (
-            <span
-              className={cx(styles.unitMiniPill, styles.confirmed)}
-              data-testid="unit-mini-pill"
-            >
-              <CheckCircle2 size={11} /> Retained
-            </span>
-          ) : order?.is_explicit ? (
-            <span
-              className={cx(styles.unitMiniPill, styles.confirmed)}
-              data-testid="unit-mini-pill"
-            >
-              <CheckCircle2 size={11} /> Ready
-            </span>
-          ) : (
-            <span
-              className={cx(styles.unitMiniPill, styles.unconfirmed)}
-              data-testid="unit-mini-pill"
-            >
-              Hold
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Behavior Bar */}
-      <div className={styles.unitBehaviorVisualizer}>
-        <span
-          className={styles.behaviorVerbTag}
-          data-testid="behavior-verb-tag"
-          style={{ backgroundColor: summary.badgeColor }}
-        >
-          {isAdjustmentPhase && !isDisbanding ? 'RETAIN' : summary.verb}
-        </span>
-        <span
-          className={styles.behaviorTargetText}
-          data-testid="behavior-target-text"
-        >
-          {isAdjustmentPhase && !isDisbanding
-            ? `Retained in ${provinceName(provinces, unit.province)}`
-            : summary.targetText}
-        </span>
+        {(statusPill || hasIssuesToggle) && (
+          <div className={styles.unitHeaderRight}>
+            {statusPill}
+            {hasIssuesToggle && (
+              <UnitIssueToggle
+                hasError={hasError}
+                hasWarn={hasWarn}
+                isOpen={isIssuesOpen}
+                onToggle={onToggleIssues}
+              />
+            )}
+          </div>
+        )}
       </div>
 
       {/* Order Controls */}
@@ -209,11 +164,12 @@ export function UnitCardDetail({
             units={units}
             unitsByProv={unitsByProv}
             orders={orders}
+            ownership={ownership}
             reachable={reachable}
             validRetreats={validRetreats}
             unitOptions={unitOptions}
             isRetreatPhase={isRetreatPhase}
-            compact={true}
+            compact={false}
             useNativeSelect={useNativeSelect}
             onUpdateOrder={onUpdateOrder}
             onHoverProvince={handleHoverOptionProvince}

@@ -81,4 +81,23 @@
     gap: 4px;
     flex-shrink: 0;
   }
+
+  .compact-search-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 40px;
+    padding: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+    border: 1px solid #3f4859;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .compact-search-btn:active {
+    background: #313949;
+    border-color: var(--gold-primary);
+  }
 }

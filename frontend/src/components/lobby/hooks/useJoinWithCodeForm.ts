@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useState } from 'react';
+import { getAllPowers } from '../../../map/mapPackStore';
 import type { AuthUser, Power } from '../../../types/diplomacy';
 
 interface JoinWithCodeFormOptions {
@@ -26,8 +27,13 @@ export function useJoinWithCodeForm({
 }: JoinWithCodeFormOptions) {
   const [joinCodeGameId, setJoinCodeGameId] = useState('');
   const [joinCodePasscode, setJoinCodePasscode] = useState('');
-  const [joinCodePower, setJoinCodePower] = useState<Power>('ENGLAND');
-  const [joinCodeLoading, setJoinCodeLoading] = useState(false);
+  const [joinCodePower, setJoinCodePower] = useState<Power>(
+    () => getAllPowers()[1] ?? getAllPowers()[0] ?? 'ENGLAND',
+  );
+  const [joinCodeAction, setJoinCodeAction] = useState<'join' | 'watch' | null>(
+    null,
+  );
+  const joinCodeLoading = joinCodeAction !== null;
   const [joinCodeError, setJoinCodeError] = useState<string | null>(null);
 
   const handleJoinCodeSubmit = async (e: React.FormEvent) => {
@@ -41,7 +47,7 @@ export function useJoinWithCodeForm({
     const cleanId = joinCodeGameId.trim();
     if (!cleanId) return;
 
-    setJoinCodeLoading(true);
+    setJoinCodeAction('join');
     setJoinCodeError(null);
     try {
       await onJoinOrEnterGame(cleanId, joinCodePower, joinCodePasscode.trim());
@@ -54,7 +60,7 @@ export function useJoinWithCodeForm({
           'Could not join campaign. Please verify Game ID and passcode.',
       );
     } finally {
-      setJoinCodeLoading(false);
+      setJoinCodeAction(null);
     }
   };
 
@@ -62,7 +68,7 @@ export function useJoinWithCodeForm({
   const handleWatchClick = async () => {
     const cleanId = joinCodeGameId.trim();
     if (!cleanId) return;
-    setJoinCodeLoading(true);
+    setJoinCodeAction('watch');
     setJoinCodeError(null);
     try {
       await onWatchGame(cleanId, joinCodePasscode.trim());
@@ -72,7 +78,7 @@ export function useJoinWithCodeForm({
     } catch (err: any) {
       setJoinCodeError(err.message || 'Could not watch this campaign.');
     } finally {
-      setJoinCodeLoading(false);
+      setJoinCodeAction(null);
     }
   };
 
@@ -86,6 +92,7 @@ export function useJoinWithCodeForm({
       joinCodePower,
       setJoinCodePower,
       joinCodeLoading,
+      joinCodeAction,
       joinCodeError,
       handleJoinCodeSubmit,
       handleWatchClick,

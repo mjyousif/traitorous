@@ -3,6 +3,7 @@ import type React from 'react';
 import { useId } from 'react';
 import { cx } from '../../../utils/cx';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
+import { Spinner } from '../../ui/Spinner';
 import styles from '../PressSection.module.css';
 import suggestStyles from './PressSuggestion.module.css';
 
@@ -148,10 +149,10 @@ export const PressComposer: React.FC<PressComposerProps> = ({
           className={styles.sendBtn}
           data-testid="press-send"
           disabled={!canSend}
-          aria-label="Send message"
-          title="Send (Enter)"
+          aria-label={sending ? 'Sending message' : 'Send message'}
+          title={sending ? 'Sending…' : 'Send (Enter)'}
         >
-          <Send size={14} />
+          {sending ? <Spinner size={14} /> : <Send size={14} />}
         </button>
       </div>
       <p

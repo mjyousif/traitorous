@@ -1,11 +1,12 @@
-# Europe Map Renderer (`EuropeMap.tsx`)
+# Map Renderer (`GameMap.tsx`)
 
-The visual centerpiece of the application is `frontend/src/components/EuropeMap.tsx`. It is a fully vectorized, GPU-accelerated SVG cartographic map representing the European theatre in 1901.
+The visual centerpiece of the application is `frontend/src/components/GameMap.tsx` (renamed from `EuropeMap.tsx` in Phase 2 / [#481](https://github.com/mjyousif/traitorous/issues/481)). It is a map-agnostic, GPU-accelerated SVG cartographic renderer hydrated from the active 4-layer **Map Pack** resource (`maps/<map_id>/`, defaulting to `europe_1901`).
 
-`EuropeMap` only lays the map out. A single view model (`useEuropeMap`) applies the props' defaults and composes the map's concerns: piece geometry, camera and gestures, selection and the click state machine, the order overlay, build homes, phone tap targets and menu placement. The layers and menus below are driven by what it returns.
+`GameMap` only lays the map out. A single view model (`useGameMap`) applies the props' defaults and composes the map's concerns: piece geometry, camera and gestures, selection and the click state machine, the order overlay, build homes, phone tap targets and menu placement. The layers and menus below are driven by `useMapPack()` and what `useGameMap` returns. When a Map Pack omits custom `art.background`/`art.foreground` overlays (or sets `style.theme.renderNativeBorders`), the renderer automatically draws a solid `seaFill` backdrop (`StaticBackgroundLayer`), solid land/dashed sea borders (`ProvincePolygon`), and hatched `IMPASSABLE` terrain (`NativeImpassableLayer`).
 
 ## Contents
 
+- [Map Pack Resource Loading (`src/map/`)](#map-pack-resource-loading-srcmap)
 - [Geometry & Coordinate System](#geometry--coordinate-system)
 - [Pan & Zoom Engine](#pan--zoom-engine)
 - [SVG Rendering Layers](#svg-rendering-layers)
@@ -20,11 +21,30 @@ The visual centerpiece of the application is `frontend/src/components/EuropeMap.
 
 ---
 
+## Map Pack Resource Loading (`src/map/`)
+
+Map-specific data (nodes, SVG borders, artwork overlays, nation flags, layout coordinates, theme opacities, and openings) lives outside JS/Python source code in `maps/<map_id>/` (and `public.map_packs` / `map-assets` in Supabase) as a 4-layer Map Pack:
+
+- **`manifest.json`**: `viewBox`, `victoryCenters`, starting season/year, and layer references.
+- **Node Layer (`nodes.json`)**: Playable powers (`PowerIdentity`), provinces (`LAND`, `COAST`, `SEA`, `IMPASSABLE`), supply centers, adjacencies, and starting units.
+- **SVG Border Layer (`geometry.json`)**: Province hit/fill paths, split `coastPaths`, sea island `hitPath` overlays, and `impassableShapes`.
+- **Art Layer (`art/`, optional)**: Self-contained standalone `<svg viewBox="...">` files (`background.svg`, `foreground.svg`, optional `defs.svg`, and nation flags; loader also supports raster image URLs). When `art.background` / `art.foreground` are omitted (or `style.theme.renderNativeBorders` is true), `GameMap` automatically renders a solid `seaFill` backdrop (`StaticBackgroundLayer`), solid land / dashed sea borders (`ProvincePolygon`), and diagonal-striped `IMPASSABLE` terrain (`NativeImpassableLayer`).
+  - **Long outlines are drawn in pieces.** Browsers draw the map in tiles and stroke a path whole for every tile it touches, so one long outline (a coastline of thousands of segments) makes zooming and dragging slow, and slower the deeper the zoom. Before the game map draws `background` or `foreground` art, `splitLongStrokes` (`src/map/splitLongStrokes.ts`) turns each unfilled path of more than 80 segments into a `<g>` of 40-segment pieces carrying the path's attributes. The art files stay as authored, and every pack gets this. The pieces overlap by one segment, so every corner is drawn whole by one piece with the path's own join. A translucent stroke would be darker where they overlap, so the path's `stroke-opacity` or `opacity` moves to the group. CSS that makes such an outline translucent must do the same, with an opaque stroke plus `opacity` (as `StaticLayers.module.css` does for Europe's `#Shape`). Filled, dashed and marked paths, and paths with `S`, `T` or `A` commands, are left whole. The Map Studio canvas draws the art as authored.
+- **Style Layer (`style.json`)**: Per-province `unit`, `star`, `coasts`, and `name` placements, `shortName` overrides, `coastTags`, `typography`, board `theme`, and per-power colors/opacities.
+- **Openings (`openings.json`, optional)**: Map-specific opening lines read by `utils/openings.ts` (empty array when absent).
+
+`<MapPackProvider mapId="europe_1901">` (mounted in `main.tsx`) fetches `/api/maps/<map_id>` via `mapPackLoader.ts` into the multi-map store in `mapPackStore.tsx` before rendering `<App />`:
+- **`useActiveMapSync(viewMode, mapId)`**: Calls `activateMapPack(map_id)` when opening a game/sandbox and switches back to `DEFAULT_MAP_ID` in lobby/profile/settings views without unmounting `<App />`.
+- **`useMapPackById(mapId)`**: Hydrates additional maps independently via `ensureMapPackLoaded(mapId)` so Lobby `MiniMap` cards and `GameBrowserRow` seat strips render multiple maps simultaneously.
+- Vitest suites hydrate `europe_1901` synchronously from disk in `src/test/setup.ts`.
+
+---
+
 ## Geometry & Coordinate System
 
-- **ViewBox**: Defined in `frontend/src/data/europeMapGeometry.ts` (`MAP_VIEWBOX = "0 0 1524 1357"`).
-- **Provinces & Borders**: Exact SVG boundary paths for all 76 provinces (the 75 playable ones plus impassable Switzerland, including neutral territories and coastal divisions) extracted from authentic historical cartography (`AUTHENTIC_BACKGROUND_SVG` and `AUTHENTIC_FOREGROUND_SVG`).
-- **Centroids**: Pre-calculated `Point { x, y }` coordinates for each province and split coast (e.g. `STP_NC`, `STP_SC`), determining unit placement and vector arrow anchors.
+- **ViewBox**: Defined in `manifest.viewBox` (default `0 0 1524 1357` for `europe_1901`), exposed via `useMapPack().viewBoxString`.
+- **Provinces & Borders**: SVG boundary paths for all provinces (76 in `europe_1901`: 75 playable + impassable Switzerland, including neutral territories and coastal divisions) loaded from `geometry.json`, paired with `art/background.svg` and `art/foreground.svg` (or native border/impassable layers when custom art is absent).
+- **Anchors & Centroids**: Reconciled `unit`, `star`, `coasts`, and `name` placements loaded from `style.json`, determining unit placement, SC stars, labels, and vector arrow anchors.
 
 ---
 
@@ -39,7 +59,7 @@ The map features smooth multi-modal navigation without a camera library. The cam
 2. **Pinch zoom**: a second finger turns the gesture into a pinch. The board point under the fingers' midpoint follows them, and the zoom changes by how far they spread (`pinchStep`). Lifting one finger carries on as a pan.
 3. **Bounded Panning (`mapCameraHelpers.ts`)**: Prevents dragging or zooming the map endlessly off-screen into an empty void. Panning coordinates `(x, y)` are dynamically clamped to allowable zoom-dependent boundaries via `clampCamera`, keeping the map firmly in view while allowing full inspection of border territories and split coasts without dead-zone drag lag.
 4. **Wheel Zoom**: zooms about the cursor. The wheel, a pinch and the zoom buttons all go through `zoomAtPoint`, which keeps the board point under an anchor still. Its anchor is in viewBox units, and `elementPointToViewBox` allows for the letterbox that `preserveAspectRatio` leaves around the board. Zoom is clamped between `0.75x` and `3.0x` (`6.0x` on phones).
-5. **Imperative Handle (`EuropeMapHandle`)**: Exposes `stepZoom`, `resetCamera` and `getZoom` so the Left Tools Sidebar controls zoom and fit without SVG re-renders. `stepZoom` zooms about the middle of the view.
+5. **Imperative Handle (`GameMapHandle`)**: Exposes `stepZoom`, `resetCamera` and `getZoom` so the Left Tools Sidebar controls zoom and fit without SVG re-renders. `stepZoom` zooms about the middle of the view.
 6. **Zoom reports**: `onZoomChange` fires at most once per animation frame, and only when the rounded percentage changes. During a pinch it waits until the fingers lift, because each report re-renders App.
 
 ### Phone camera (`compact` prop)
@@ -53,7 +73,7 @@ App passes `compact` from `useCompactLayout()`. On a phone the map:
 - **Makes pieces finger-sized**: every piece gets a transparent hit circle at least 22px in radius on screen (`compactHitRadius`), capped at half the distance to the nearest other piece (`halfNearestDistances`) so neighbours keep their own targets. Classic and Name as piece get one too, which they don't need on desktop. It is resized once the zoom has been still for 150ms, not on every frame of a pinch.
 - **Says "Tap"** instead of "Click" in its hints.
 
-The wide layout keeps the `3.0x` ceiling, renders no zoom buttons, floats its popups and keeps the styles' own hit areas. Its start is described below.
+The wide layout keeps the `3.0x` ceiling, puts zoom and fit buttons in the Chancellery Tools header, floats its popups and keeps the styles' own hit areas. Its start is described below.
 
 ### Map under the sidebars
 
@@ -104,14 +124,16 @@ The map is rendered as a layered SVG pipeline decomposed into memoized subcompon
   │        `seated` and `nameplate`)
   │
   ├── 6. Order Vector Layer (layers/OrderArrowsLayer.tsx, one component per order in layers/orders/;
-  │      data from hooks/useOrderOverlay.ts, curves from curveGeometry.ts: computeQuadraticCurve):
+  │      data from hooks/useOrderOverlay.ts, curves from curveGeometry.ts: computeQuadraticCurve, computeArrow):
   │      - ConvoyChain: a dashed blue line army → fleet → shore, and a dashed ring on the fleet
   │      - SupportVector: a dashed teal line to the supported unit, or to the middle of the move it
   │        supports (`moveMidpointsByOrigin`, or a projected dashed move arrow with `+N` when the
   │        supported move isn't visible, such as for a foreign unit); a ring around a unit supported to hold
   │      - MoveArrow: a curved arrow in the power's colour (convoyed moves dashed), retreats orange
   │        and dashed, thicker and badged +N for each valid support, red or amber for issues
-  │      - Arrowheads in the SVG defs (layers/ArrowMarkerDefs.tsx)
+  │      - Each arrow draws its own arrowhead (computeArrow), filled with the shaft's colour and
+  │        haloed like it, sized to the stroke width; the shaft stops inside the head so no line
+  │        or halo sticks out past it
   │      - Holds have no arrow: the units layer rings a unit whose player chose Hold. A unit with
   │        no order yet (a default hold) is not marked; the order list shows what is left to order
   │
@@ -145,16 +167,16 @@ The map is rendered as a layered SVG pipeline decomposed into memoized subcompon
 
 ## Mini Map (`components/lobby/MiniMap.tsx`)
 
-The homepage draws a small, static picture of a game from the `board` on its summary (`ownership` and unit positions, sent only by `GET /api/games/mine`). It is not `EuropeMap`: nothing on it can be clicked, it has no camera, and it ignores the player's piece style and marks.
+The homepage draws a small, static picture of a game from the `board` on its summary (`ownership` and unit positions, sent only by `GET /api/games/mine`), hydrated per row/card by `useMapPackById(game.map_id)`. It is not `GameMap`: nothing on it can be clicked, it has no camera, and it ignores the player's piece style and marks.
 
-- It draws the sea provinces of `ALL_PROVINCE_GEOMETRIES` (the keys of `SEA_SHORT_NAMES`) first, in the board's sea wash with a border line, so the sea territories show. Land goes on top, each in parchment or in its owner's `fillColor` washed over parchment, the way the board tints the land a power holds. The server has already applied the board's home-territory rule to `board.ownership` (`displayed_owners`), so unclaimed home land that is not a supply center, such as Burgundy at the start, is coloured for its home power here just as `ProvincesLayer` colours it from `home_power`.
-- Land nobody can enter (Iceland, Ireland, Switzerland, Cyprus and the small islands) is not neutral land a player could move into, so it gets its own flat stone colour instead of parchment. None of it but Switzerland is a province, so `lobby/impassableShapes.ts` reads those shapes from the board's `AUTHENTIC_FOREGROUND_SVG` (the ones it fills with `impassableStripes`), and `ImpassableLand.tsx` draws them in place of the `SWI` province. The hero passes `stripedLand` to lay the board's faint stripes over them; thumbnails keep the flat colour, where stripes would only blur.
+- It draws the sea provinces (`type === 'SEA'`) first, in the board's sea wash with a border line, so the sea territories show. Land goes on top, each in `style.theme.parchment` or in its owner's `fillColor` washed over parchment, the way the board tints the land a power holds. The server has already applied the board's home-territory rule to `board.ownership` (`displayed_owners`), so unclaimed home land that is not a supply center, such as Burgundy at the start, is coloured for its home power here just as `ProvincesLayer` colours it from `home_power`.
+- Land nobody can enter (Iceland, Ireland, Switzerland, Cyprus and the small islands) is not neutral land a player could move into, so it gets its own flat stone colour instead of parchment. `geometry.json` stores those shapes in `impassableShapes`, and `ImpassableLand.tsx` draws them in place of impassable provinces (`type === 'IMPASSABLE'`). The hero passes `stripedLand` to lay the board's faint stripes over them; thumbnails keep the flat colour, where stripes would only blur.
 - Units are plain marks at the `compact` layout's unit points, which keep every unit inside its own province: a circle for an army and the classic token's pentagon for a fleet, in the power's colour, with no letter or icon. The viewer's own units get a gold ring. Borders are one screen pixel wide at any size (`vector-effect: non-scaling-stroke`), so the thumbnails show them too. Thumbnails pass `showUnits={false}`.
 - With no `board` (a game saved before the field existed and not loaded since) it draws the bare map, and the hero says the map appears once the game has been opened.
 
 ## Piece Styles & Layouts
 
-Each player chooses how pieces look from the display settings menu in the top bar. This changes only what that player sees, so `pieceStyle` and `unitMark` are plain props on `EuropeMap`, and neither touches game state or the server. See [State Management](state-management.md#display-preferences-usedisplayprefs).
+Each player chooses how pieces look from the display settings menu in the top bar. This changes only what that player sees, so `pieceStyle` and `unitMark` are plain props on `GameMap`, and neither touches game state or the server. See [State Management](state-management.md#display-preferences-usedisplayprefs).
 
 | Style | Token | Supply center star | Names |
 | :--- | :--- | :--- | :--- |
@@ -170,13 +192,13 @@ Marks show whether a piece is an army or a fleet: `icons` (crossed swords and a 
 
 ![The four army and fleet marks on Star seat pieces](images/display-settings-unit-marks.jpg)
 
-**Canonical Layout (`data/mapLayouts.ts`) & Style Specs (`components/pieces/pieceStyleSpec.ts`)**: All piece styles—including `classic`—share one canonical layout (`CANONICAL_LAYOUT`), which records only what differs from `EUROPE_PROVINCE_GEOMETRY` (a province with no `unit` keeps its `unitPos`, one with no `star` keeps its `scPos`). Tight provinces such as Liverpool can't hold a token and a name at full size, so their tokens move and their names shrink, with a floor of 12 units (11 for Edinburgh, Denmark and Liverpool). `computeFlagDirection` derives `1` or `-1` automatically from the canonical `name`, `unit`, and right board edge instead of maintaining a per-province flag table. Each style's differences—unit anchor (`unit` vs `name`), star anchor (`star` vs `unit`), `pieceCarriesStar`, disc/star/arrow scales, and whether occupied names are replaced—live declaratively in `PIECE_STYLE_SPECS`, keeping layout decoupled from piece rendering so custom maps only define one layout table. A test checks every canonical placement against the province outlines, so values can be edited by hand and the test reports any province that stops fitting. Every land, coast and sea province has a name placement (centre, angle, size, and for seas a letter spacing and an optional two-line `wrap`); impassable terrain has none. `MapNamesLayer` draws all of them the same way, and `NAME_TYPOGRAPHY` (`data/mapNameTypography.ts`) keys the typeface off the province type. A style whose pieces stand in for names (`nameplate`) hides an occupied land name but never a sea name, and seats a fleet on the sea's `unit` slot, not its name. Text widths come from measured Libre Baskerville Bold metrics, which also size the pills at render time.
+**Canonical Layout (`style.json` / `src/map/buildMapLayout.ts`) & Style Specs (`components/pieces/pieceStyleSpec.ts`)**: All piece styles—including `classic`—share one canonical layout built from the Map Pack's `style.json` and `geometry.json`. Tight provinces such as Liverpool can't hold a token and a name at full size, so their tokens move and their names shrink, with a floor of 12 units. The British provinces all share Yorkshire's 12, and every sea name but Helgoland Bight (8.4), Skagerrak (9.2) and the Gulf of Bothnia (8.8) shares the Eastern Mediterranean's 10.8. A name must sit inside its province, except Denmark's, which runs from Jutland across the islands. `computeFlagDirection` derives `1` or `-1` automatically from the canonical `name`, `unit`, and right board edge (`viewBox.width`) instead of maintaining a per-province flag table. Each style's differences—unit anchor (`unit` vs `name`), star anchor (`star` vs `unit`), `pieceCarriesStar`, disc/star/arrow scales, and whether occupied names are replaced—live declaratively in `PIECE_STYLE_SPECS`, keeping layout decoupled from piece rendering so custom maps only define one layout table. `src/map/mapLayoutFit.test.ts` checks every canonical placement against the province outlines, so values in `style.json` can be edited by hand and the test reports any province that stops fitting. Every land, coast and sea province has a name placement (centre, angle, size, and for seas a letter spacing and an optional two-line `wrap`); impassable terrain has none. `MapNamesLayer` draws all of them the same way, and `style.typography` keys the typeface off the province type. Its optional `abbreviationSize` / `abbreviationSpacing` set every abbreviation of that type at one size when abbreviations are on (seas use the North Sea's), in place of the placement's own size. A placement's optional `abbreviationOffset` ([dx, dy] in map units) and `abbreviationAngle` move or turn only the code, for one that sits better apart from the full name (Albania's, Constantinople's). A style whose pieces stand in for names (`nameplate`) hides an occupied land name but never a sea name, and seats a fleet on the sea's `unit` slot, not its name. Text widths come from measured Libre Baskerville Bold metrics, which also size the pills at render time.
 
 **Drawing.** `MapPiece` is the only place piece bodies are drawn: units, simulation ghosts, winter builds and the previews in the settings menu all use it, so every style looks the same everywhere. Each style supplies a frame that sets ring sizes, badge offsets, banner positions, the step-aside offset for a dislodged unit, and an invisible hit area that keeps small pieces as easy to click as the original token. Rings follow each piece's real shape: a circle around a token, a rounded box around a whole flag (pole, cloth and the star at its foot, the frame's `box`), and the plate's own outline around a name plate, pointed at both ends for a fleet (`PieceOutline` takes the unit type for that). The point lookups read the active layout, so arrows, support lines, convoy paths and the floating unit menu all follow the pieces.
 
 ![Classic beside Star seat with every province occupied](images/display-settings-before-after.jpg)
 
-Because every style now binds onto the single canonical layout, `EUROPE_PROVINCE_GEOMETRY.CLY.unitPos` (which lies in the North Atlantic) is overridden ashore in `CANONICAL_ROWS` for `classic` as well, and switching styles no longer shifts province names or separate supply center stars.
+Because every style now binds onto the single canonical placement in `style.json` / `geometry.json` (`buildMapLayout.ts`), switching styles (and moving Clydeside's `unit` point ashore for `europe_1901`) no longer shifts province names or separate supply center stars.
 
 ---
 
@@ -188,7 +210,7 @@ Hovering a province brightens a reachable one, and hovering a unit lifts it and 
 
 ## Map Overlay
 
-`EuropeMap` renders its `overlay` prop and `SimulationBanner` inside `.map-top-overlays` (`data-testid="map-top-overlays"`), outside the SVG, so panning and zooming do not move them and they do not trigger map gestures. On wide viewports `.map-top-overlays` uses `display: contents` so `PhaseTimerWidget`, `SimulationBanner`, and `SuggestionPill` keep their independent positions (`App.tsx` / `GameWorkspace.tsx` place `PhaseTimerWidget` at bottom-left, banners top-center). On compact phones `.map-top-overlays` becomes a flex column at the top of the map so multiple active overlays stack cleanly with 8px gaps without colliding. Toasts are centered at the bottom of the window to keep clear of it.
+`GameMap` renders its `overlay` prop and `SimulationBanner` inside `.map-top-overlays` (`data-testid="map-top-overlays"`), outside the SVG, so panning and zooming do not move them and they do not trigger map gestures. On wide viewports `.map-top-overlays` uses `display: contents` so `PhaseTimerWidget`, `SimulationBanner`, and `SuggestionPill` keep their independent positions (`App.tsx` / `GameWorkspace.tsx` place `PhaseTimerWidget` at bottom-left, banners top-center). On compact phones `.map-top-overlays` becomes a flex column at the top of the map so multiple active overlays stack cleanly with 8px gaps without colliding. Toasts are centered at the bottom of the window to keep clear of it.
 
 ---
 

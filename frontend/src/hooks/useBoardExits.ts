@@ -2,6 +2,7 @@ import type React from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import { signOutUser } from '../lib/supabase';
+import { getAllPowers } from '../map/mapPackStore';
 import type { AuthUser, MultiplayerGameSummary } from '../types/diplomacy';
 import { myPowerIn } from '../utils/heroGame';
 import type { ViewMode } from '../utils/viewMode';
@@ -51,17 +52,19 @@ export function useBoardExits({
     fetchGamesList();
     return true;
   };
-  /** Signs out, which also drops a multiplayer board to the lobby. */
+  /** Signs out, which also drops a multiplayer board or settings view to the lobby. */
   const handleSignOut = async () => {
     seats.clearPreviousGame();
     await signOutUser();
-    if (viewMode === 'multiplayer') setViewMode('lobby');
+    if (viewMode === 'multiplayer' || viewMode === 'settings') {
+      setViewMode('lobby');
+    }
     triggerToast('Signed out — now in Guest Mode.');
   };
   const guardedEnterSoloSandbox = async (event?: React.MouseEvent) => {
     if (!(await confirmIfDirty('open the Solo Sandbox'))) return;
     closeAdminTools();
-    seats.handleEnterSoloSandbox(event);
+    await seats.handleEnterSoloSandbox(event);
   };
   const guardedResetSandbox = async (event?: React.MouseEvent) => {
     if (!(await confirmIfDirty('reset the sandbox'))) return;
@@ -92,7 +95,8 @@ export function useBoardExits({
   const guardedSwitchToGame = async (game: MultiplayerGameSummary) => {
     if (!(await confirmIfDirty('switch games'))) return;
     closeAdminTools();
-    const power = myPowerIn(game, authUser) ?? 'FRANCE';
+    const power =
+      myPowerIn(game, authUser) ?? getAllPowers(game.map_id)[0] ?? 'FRANCE';
     await seats.handleJoinOrEnterMultiplayerGame(game.game_id, power);
   };
   const guardedReturnToPreviousGame = seats.previousGame

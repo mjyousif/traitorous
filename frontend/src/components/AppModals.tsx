@@ -1,21 +1,28 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
-import {
-  type AdminActionLogEntry,
-  type AuthUser,
-  type GameState,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
-  type ValidationIssue,
+import type { DisplayPrefsSaveState } from '../hooks/useDisplayPrefs';
+import { getPowerMeta } from '../map/mapPackStore';
+import type {
+  AdminActionLogEntry,
+  AuthUser,
+  GameState,
+  MultiplayerGameSummary,
+  Power,
+  ProvinceInfo,
+  SearchGameHit,
+  SearchUserHit,
+  ValidationIssue,
 } from '../types/diplomacy';
+import type { DisplayPrefs } from '../utils/displayPrefs';
+import { isBoardView, type ViewMode } from '../utils/viewMode';
 import { AdminActionWarningModal } from './admin/AdminActionWarningModal';
 import { AccountModal } from './auth/AccountModal';
 import { AuthModal } from './auth/AuthModal';
 import { GameOverModal } from './game/GameOverModal';
 import { SanityCheckModal } from './game/SanityCheckModal';
 import { SurrenderModal } from './game/SurrenderModal';
+import { DisplaySettingsModal } from './header/DisplaySettingsModal';
+import { SearchCommandModal } from './search/SearchCommandModal';
 import { SaveSandboxModal } from './tools/SaveSandboxModal';
 
 export interface AppModalsProps {
@@ -25,6 +32,7 @@ export interface AppModalsProps {
   sanityModalOpen: boolean;
   setSanityModalOpen: Dispatch<SetStateAction<boolean>>;
   sanityModalIssues: ValidationIssue[];
+  finalizingOrders?: boolean;
   handleFinalizeClick: (force?: boolean) => void;
   setSelectedUnitId: Dispatch<SetStateAction<string | null>>;
   setHighlightedProvinces: Dispatch<SetStateAction<string[]>>;
@@ -57,20 +65,30 @@ export interface AppModalsProps {
   authModalReason: string | null;
   accountModalOpen?: boolean;
   setAccountModalOpen?: Dispatch<SetStateAction<boolean>>;
-  accountModalOnboarding?: boolean;
-  handleSignOut?: () => void;
   fetchGamesList: () => Promise<void>;
   triggerToast: (msg: string) => void;
   /** From `useConfirm`. */
   confirmModal: ReactNode;
   /** Game Over Modal, from `useGameOverModal`. */
-  viewMode?: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode?: ViewMode;
   provinces?: Record<string, ProvinceInfo>;
   activeGameSummary?: MultiplayerGameSummary | null;
   gamePasscode?: string | null;
   gameOverModalOpen?: boolean;
   onCloseGameOverModal?: () => void;
   onReturnToLobby?: () => void;
+  /** Global Search command modal. */
+  searchModalOpen?: boolean;
+  onCloseSearchModal?: () => void;
+  onSelectSearchGame?: (hit: SearchGameHit) => void;
+  onSelectSearchUser?: (hit: SearchUserHit) => void;
+  onProfileUpdated?: () => void;
+  /** Display Settings modal. */
+  displaySettingsOpen?: boolean;
+  onCloseDisplaySettings?: () => void;
+  displayPrefs?: DisplayPrefs;
+  displayPrefsSaveState?: DisplayPrefsSaveState;
+  onChangeDisplayPrefs?: (change: Partial<DisplayPrefs>) => void;
 }
 
 /**
@@ -83,6 +101,7 @@ export function AppModals({
   sanityModalOpen,
   setSanityModalOpen,
   sanityModalIssues,
+  finalizingOrders = false,
   handleFinalizeClick,
   setSelectedUnitId,
   setHighlightedProvinces,
@@ -107,8 +126,6 @@ export function AppModals({
   authModalReason,
   accountModalOpen = false,
   setAccountModalOpen,
-  accountModalOnboarding = false,
-  handleSignOut,
   fetchGamesList,
   triggerToast,
   confirmModal,
@@ -119,6 +136,16 @@ export function AppModals({
   gameOverModalOpen = false,
   onCloseGameOverModal,
   onReturnToLobby,
+  searchModalOpen = false,
+  onCloseSearchModal,
+  onSelectSearchGame,
+  onSelectSearchUser,
+  onProfileUpdated,
+  displaySettingsOpen = false,
+  onCloseDisplaySettings,
+  displayPrefs,
+  displayPrefsSaveState = 'device',
+  onChangeDisplayPrefs,
 }: AppModalsProps) {
   return (
     <>
@@ -127,6 +154,7 @@ export function AppModals({
         isOpen={sanityModalOpen}
         power={playerPower}
         issues={sanityModalIssues}
+        finalizing={finalizingOrders}
         onClose={() => setSanityModalOpen(false)}
         onInspectIssue={(issue) => {
           setSanityModalOpen(false);
@@ -156,7 +184,7 @@ export function AppModals({
             ? `${authUser.displayName}'s ${
                 gameState?.season || 'Spring'
               } ${gameState?.year || 1901} Study (${
-                POWER_METADATA[playerPower].shortName
+                getPowerMeta(playerPower).shortName
               })`
             : 'Tactical Sandbox Study'
         }
@@ -203,15 +231,31 @@ export function AppModals({
       <AccountModal
         isOpen={accountModalOpen}
         user={authUser}
-        onboarding={accountModalOnboarding}
         onClose={() => setAccountModalOpen?.(false)}
         onUpdated={(u, msg) => {
           setAuthUser(u);
           if (msg) triggerToast(msg);
           fetchGamesList();
+          onProfileUpdated?.();
         }}
-        onSignOut={() => handleSignOut?.()}
       />
+      {onCloseSearchModal && onSelectSearchGame && onSelectSearchUser && (
+        <SearchCommandModal
+          isOpen={searchModalOpen}
+          onClose={onCloseSearchModal}
+          onSelectGame={onSelectSearchGame}
+          onSelectUser={onSelectSearchUser}
+        />
+      )}
+      {displayPrefs && onChangeDisplayPrefs && onCloseDisplaySettings && (
+        <DisplaySettingsModal
+          isOpen={displaySettingsOpen && isBoardView(viewMode)}
+          prefs={displayPrefs}
+          saveState={displayPrefsSaveState}
+          onChange={onChangeDisplayPrefs}
+          onClose={onCloseDisplaySettings}
+        />
+      )}
       {confirmModal}
     </>
   );

@@ -1,0 +1,136 @@
+@layer components {
+  .canvasStage {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    background: var(--surface-deep);
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .svgCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+
+  .svgCanvas[data-tool="add-land"],
+  .svgCanvas[data-tool="add-sea"],
+  .svgCanvas[data-tool="add-impassable"],
+  .svgCanvas[data-tool="brush"] {
+    cursor: crosshair;
+  }
+
+  .svgCanvas[data-tool="draw-edge"] {
+    cursor: cell;
+  }
+
+  .canvasHudTopLeft {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: var(--z-map-hud);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px;
+    border-radius: var(--radius-md);
+    background: rgba(19, 23, 32, 0.88);
+    border: 1px solid var(--border-slate);
+    backdrop-filter: blur(8px);
+  }
+
+  .layerToggleBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-slate);
+    background: var(--surface-elevated);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-fast);
+  }
+
+  .layerToggleBtn[data-active="true"] {
+    border-color: var(--gold-primary);
+    background: var(--gold-tint);
+    color: var(--gold-text);
+  }
+
+  .zoomControls {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    z-index: var(--z-map-hud);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-md);
+    background: rgba(19, 23, 32, 0.9);
+    border: 1px solid var(--border-slate);
+  }
+
+  .zoomBtn {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-xs);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .zoomBtn:hover {
+    background: var(--surface-elevated);
+    border-color: var(--border-slate);
+  }
+
+  .zoomReadout {
+    min-width: 44px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .crossingFlash {
+    animation: studioFlash 0.3s ease-in-out infinite alternate;
+  }
+
+  @keyframes studioFlash {
+    from {
+      stroke-opacity: 1;
+    }
+    to {
+      stroke-opacity: 0.35;
+    }
+  }
+}
+
+@layer compact {
+  [data-layout="compact"] .canvasHudTopLeft {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+  }
+
+  [data-layout="compact"] .zoomControls {
+    bottom: 10px;
+    left: 10px;
+  }
+
+  [data-layout="compact"] .zoomBtn {
+    width: 34px;
+    height: 34px;
+  }
+}

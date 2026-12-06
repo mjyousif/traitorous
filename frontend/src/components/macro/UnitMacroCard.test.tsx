@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { getPowerMeta } from '../../map/mapPackStore';
 import {
   A_BRE,
   A_PAR,
@@ -12,7 +14,7 @@ import {
   unitsByProvince,
 } from '../../test/macroFixtures';
 import { orderFor, unitAt } from '../../test/mapFixtures';
-import { POWER_METADATA } from '../../types/diplomacy';
+
 import { UnitMacroCard } from './UnitMacroCard';
 
 type Props = Parameters<typeof UnitMacroCard>[0];
@@ -28,7 +30,7 @@ const card = (over: Partial<Props> = {}) => {
   const props: Props = {
     unit: A_BRE,
     order: orderFor(A_BRE, 'HOLD', { is_explicit: false }),
-    powerMeta: POWER_METADATA.FRANCE,
+    powerMeta: getPowerMeta('FRANCE'),
     provinces: MACRO_PROVINCES,
     units: ALL_UNITS,
     unitsByProv: unitsByProvince(ALL_UNITS),
@@ -64,7 +66,7 @@ describe('UnitMacroCard header', () => {
     const { root } = card({ unit: fleet });
     expect(
       root.querySelector('[data-testid="unit-prov-title"]'),
-    ).toHaveTextContent('BrestBRE/NC');
+    ).toHaveTextContent('Brest');
     expect(
       root.querySelector('[data-testid="unit-type-badge"]'),
     ).toHaveAttribute('data-unit-type', 'fleet');
@@ -73,27 +75,27 @@ describe('UnitMacroCard header', () => {
     ).toHaveAttribute('data-unit-type', 'army');
   });
 
-  it('colours the badge by power, orange when dislodged, red when disbanding', () => {
+  it('colours the icon by power, orange when dislodged, red when disbanding, and respects unitMark', () => {
     const badge = (r: HTMLElement) =>
       r.querySelector('[data-testid="unit-type-badge"]') as HTMLElement;
-    expect(badge(card().root)).toHaveStyle({
-      backgroundColor: POWER_METADATA.FRANCE.color,
-    });
+    expect(badge(card().root)).toHaveAttribute('data-unit-mark', 'icons');
+    expect(badge(card({ unitMark: 'nato' }).root)).toHaveAttribute(
+      'data-unit-mark',
+      'nato',
+    );
     const dislodged = unitAt('FRANCE', 'A', 'BRE', { is_dislodged: true });
     const d = card({ unit: dislodged });
-    expect(badge(d.root)).toHaveStyle({ backgroundColor: '#ea580c' });
     expect(d.root).toHaveStyle({ borderLeft: '4px solid #ea580c' });
     const x = card({ isDisbanding: true });
-    expect(badge(x.root)).toHaveStyle({ backgroundColor: '#dc2626' });
     expect(x.root).toHaveStyle({ borderLeft: '4px solid #dc2626' });
   });
 
-  it.each<[string, Partial<Props>, string]>([
-    ['unordered', {}, 'Hold'],
+  it.each<[string, Partial<Props>, string | undefined]>([
+    ['unordered', {}, undefined],
     [
       'explicit',
       { order: orderFor(A_BRE, 'MOVE', { target: 'PAR' }) },
-      'Ready',
+      undefined,
     ],
     [
       'a move with no destination yet',
@@ -101,10 +103,10 @@ describe('UnitMacroCard header', () => {
         order: orderFor(A_BRE, 'MOVE', { target: null }),
         hasError: true,
       },
-      'Incomplete',
+      undefined,
     ],
-    ['warning', { hasWarn: true }, 'Warning'],
-    ['error', { hasError: true, hasWarn: true }, 'Illegal'],
+    ['warning', { hasWarn: true }, undefined],
+    ['error', { hasError: true, hasWarn: true }, undefined],
     ['disbanding', { isDisbanding: true, hasError: true }, 'Disbanding'],
     [
       'dislodged',
@@ -143,27 +145,19 @@ describe('UnitMacroCard header', () => {
     );
   });
 
-  it('shows the order summary, or Retain in winter', () => {
+  it('omits the bottom behavior bar', () => {
+    expect(
+      card().root.querySelector('[data-testid="behavior-verb-tag"]'),
+    ).toBeNull();
+
     const { root } = card({
+      order: orderFor(A_BRE, 'MOVE', { target: 'PAR' }),
       summary: { verb: 'MOVE', targetText: 'to Paris', badgeColor: '#123456' },
     });
-    expect(
-      root.querySelector('[data-testid="behavior-verb-tag"]'),
-    ).toHaveTextContent('MOVE');
+    expect(root.querySelector('[data-testid="behavior-verb-tag"]')).toBeNull();
     expect(
       root.querySelector('[data-testid="behavior-target-text"]'),
-    ).toHaveTextContent('to Paris');
-    const winter = card({ isAdjustmentPhase: true });
-    expect(
-      winter.root.querySelector('[data-testid="behavior-verb-tag"]'),
-    ).toHaveTextContent('RETAIN');
-    expect(
-      winter.root.querySelector('[data-testid="behavior-target-text"]'),
-    ).toHaveTextContent('Retained in Brest');
-    const disband = card({ isAdjustmentPhase: true, isDisbanding: true });
-    expect(
-      disband.root.querySelector('[data-testid="behavior-verb-tag"]'),
-    ).toHaveTextContent('HOLD');
+    ).toBeNull();
   });
 });
 
@@ -293,10 +287,16 @@ describe('UnitMacroCard order controls', () => {
 });
 
 describe('UnitMacroCard diagnostics and simulation', () => {
-  it('lists each issue, with an info icon only for information', () => {
+  it('hides issues by default and reveals them when clicking the upper-right icon', () => {
     const { root } = card({
+      hasError: true,
       unitIssues: [issue(A_PAR, 'error', 'e1'), issue(A_PAR, 'info', 'i1')],
     });
+    expect(
+      root.querySelectorAll('[data-testid="unit-diagnostic-alert"]'),
+    ).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId('btn-unit-warning-toggle'));
     const alerts = root.querySelectorAll(
       '[data-testid="unit-diagnostic-alert"]',
     );
@@ -381,6 +381,25 @@ describe('UnitMacroCard compact dropdown hover', () => {
     ]);
   });
 
+  it('clears card hover when pointer moves outside after a dropdown option click unmounts the menu', () => {
+    const { root, onHoverUnit, onHighlightProvinces } = card({
+      compact: true,
+      unitOptions: null,
+      order: orderFor(A_BRE, 'SUPPORT', {
+        target: 'PIC',
+        aux_unit_origin: 'PAR',
+      }),
+    });
+    fireEvent.pointerEnter(root, { pointerType: 'mouse' });
+    fireEvent.click(screen.getByTestId('select-support-unit'));
+    fireEvent.click(screen.getByRole('option', { name: /Paris/ }));
+
+    // Simulate Chromium skipping pointerLeave after the clicked menu unmounts.
+    fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
+    expect(onHoverUnit).toHaveBeenLastCalledWith(null);
+    expect(onHighlightProvinces).toHaveBeenLastCalledWith([]);
+  });
+
   it('uses native select elements when useNativeSelect is true (mobile sheet)', () => {
     const first = card({
       compact: true,
@@ -448,31 +467,35 @@ describe('UnitMacroCard compact warning toggle (#271)', () => {
     expect(onSelectUnit).not.toHaveBeenCalled();
   });
 
-  it('keeps info alerts shown while the warning is closed', () => {
+  it('keeps all alerts (including info) closed until toggled', () => {
     const { root } = warnRow({
       unitIssues: [issue(A_BRE, 'warning', 'w1'), issue(A_BRE, 'info', 'i1')],
     });
-    expect(alerts(root)).toHaveLength(1);
-    expect(alerts(root)[0]).toHaveAttribute('data-severity', 'info');
+    expect(alerts(root)).toHaveLength(0);
+    fireEvent.click(screen.getByTestId('btn-unit-warning-toggle'));
+    expect(alerts(root)).toHaveLength(2);
+    expect(alerts(root)[1]).toHaveAttribute('data-severity', 'info');
   });
 
-  it('leaves an error row and a detailed card always showing their alerts', () => {
+  it('uses the clickable icon toggle for error rows and detailed cards too', () => {
     const errorRow = card({
       compact: true,
       hasError: true,
       hasWarn: true,
       unitIssues: [issue(A_BRE, 'error', 'e1'), issue(A_BRE, 'warning', 'w1')],
     });
-    expect(
-      screen.queryByTestId('btn-unit-warning-toggle'),
-    ).not.toBeInTheDocument();
+    expect(alerts(errorRow.root)).toHaveLength(0);
+    const errToggle = screen.getByTestId('btn-unit-warning-toggle');
+    expect(errToggle).toHaveAttribute('data-severity', 'error');
+    fireEvent.click(errToggle);
     expect(alerts(errorRow.root)).toHaveLength(2);
     errorRow.unmount();
 
     const detailed = warnRow({ compact: false });
-    expect(
-      screen.queryByTestId('btn-unit-warning-toggle'),
-    ).not.toBeInTheDocument();
+    expect(alerts(detailed.root)).toHaveLength(0);
+    const detToggle = screen.getByTestId('btn-unit-warning-toggle');
+    expect(detToggle).toHaveAttribute('data-severity', 'warning');
+    fireEvent.click(detToggle);
     expect(alerts(detailed.root)).toHaveLength(1);
   });
 });
@@ -515,7 +538,7 @@ describe('UnitMacroCard compact mode in Adjustments and Retreats (#285)', () => 
     expect(screen.getByTestId('unit-mini-pill')).toHaveTextContent('Retained');
   });
 
-  it('renders compact R / D tabs and inline retreat select for dislodged units in Retreats', () => {
+  it('renders compact icon tabs and retreat select below for dislodged units in Retreats', () => {
     const dislodged = unitAt('FRANCE', 'A', 'BRE', { is_dislodged: true });
     const { root, onUpdateOrder } = card({
       unit: dislodged,
@@ -528,8 +551,14 @@ describe('UnitMacroCard compact mode in Adjustments and Retreats (#285)', () => 
       ],
     });
     expect(root).toHaveAttribute('data-compact', 'true');
-    expect(screen.getByTestId('btn-order-retreat')).toHaveTextContent('R');
-    expect(screen.getByTestId('btn-order-disband')).toHaveTextContent('D');
+    expect(screen.getByTestId('btn-order-retreat')).toHaveAttribute(
+      'aria-label',
+      'Retreat',
+    );
+    expect(screen.getByTestId('btn-order-disband')).toHaveAttribute(
+      'aria-label',
+      'Disband',
+    );
     const sel = screen.getByTestId('select-retreat-target');
     expect(sel).toHaveAttribute('data-compact', 'true');
     fireEvent.click(sel);

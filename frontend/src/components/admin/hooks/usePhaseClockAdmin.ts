@@ -4,6 +4,13 @@ import type { GameState, TimerSettings } from '../../../types/diplomacy';
 
 export type ClockAction = 'start' | 'pause' | 'resume' | 'stop';
 
+export type ClockBusyAction =
+  | 'state'
+  | 'set-left'
+  | 'nudge'
+  | 'set-end'
+  | 'save-settings';
+
 export type DeadlineChange =
   | { seconds_left: number }
   | { adjust_seconds: number }
@@ -25,15 +32,17 @@ export function usePhaseClockAdmin({
   onToast: (msg: string) => void;
   onError: (msg: string | null) => void;
 }) {
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<ClockBusyAction | null>(null);
+  const busy = busyAction !== null;
 
   const send = useCallback(
     async (
+      actionKey: ClockBusyAction,
       path: string,
       done: string,
       init: { method?: string; json?: unknown } = {},
     ): Promise<boolean> => {
-      setBusy(true);
+      setBusyAction(actionKey);
       onError(null);
       try {
         // Starting is the players' clock route; every other host action is an admin route.
@@ -65,7 +74,7 @@ export function usePhaseClockAdmin({
         );
         return false;
       } finally {
-        setBusy(false);
+        setBusyAction(null);
       }
     },
     [gameId, onStateUpdated, onToast, onError],
@@ -80,11 +89,19 @@ export function usePhaseClockAdmin({
 
   return {
     busy,
-    run: (action: ClockAction) => send(action, DONE[action]),
-    setDeadline: (change: DeadlineChange) =>
-      send('deadline', 'Turn clock updated.', { json: change }),
+    busyAction,
+    run: (action: ClockAction) => send('state', action, DONE[action]),
+    setDeadline: (change: DeadlineChange) => {
+      const key: ClockBusyAction =
+        'seconds_left' in change
+          ? 'set-left'
+          : 'deadline' in change
+            ? 'set-end'
+            : 'nudge';
+      return send(key, 'deadline', 'Turn clock updated.', { json: change });
+    },
     saveSettings: (settings: TimerSettings) =>
-      send('settings', 'Clock lengths saved.', {
+      send('save-settings', 'settings', 'Clock lengths saved.', {
         method: 'PUT',
         json: settings,
       }),

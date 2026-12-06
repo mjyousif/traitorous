@@ -25,6 +25,8 @@ const FLAGS: DisplayPrefs = {
   unitMark: 'nato',
   uiSpacing: 'normal',
   territoryNames: 'full',
+  orderButtons: 'symbols',
+  cameraPosition: 'top-right',
   soundNotifications: true,
 };
 const SEATED: DisplayPrefs = {
@@ -32,6 +34,8 @@ const SEATED: DisplayPrefs = {
   unitMark: 'letters',
   uiSpacing: 'normal',
   territoryNames: 'full',
+  orderButtons: 'symbols',
+  cameraPosition: 'top-right',
   soundNotifications: true,
 };
 
@@ -82,6 +86,8 @@ describe('useDisplayPrefs for a guest', () => {
       unitMark: 'nato',
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
+      orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
+      cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
     });
   });

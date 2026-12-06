@@ -1,0 +1,308 @@
+"""Integration tests for `/api/studio/maps/*` authoring, secrecy, playtest, and publishing."""
+
+import base64
+from pathlib import Path
+
+import pytest
+from domain.ids import DEFAULT_MAP_ID
+from engine.topology.registry import clear_topology_cache
+from fastapi.testclient import TestClient
+from main import app
+from storage import map_store as map_store_mod
+from storage.map_store import LocalFileMapStore
+from tests.integration.security.helpers import alice_headers, bob_headers
+
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def enable_map_studio_flag(monkeypatch: pytest.MonkeyPatch):
+    """Enable the Map & Nation Creator Studio feature flag for studio integration tests."""
+    monkeypatch.setenv("ENABLE_MAP_STUDIO", "true")
+
+
+def _sample_studio_bundle(map_id: str = "studio_aegean") -> dict:
+    return {
+        "manifest": {
+            "schemaVersion": 1,
+            "id": map_id,
+            "version": "1.0.0",
+            "name": "Studio Aegean",
+            "viewBox": {"x": 0, "y": 0, "width": 400, "height": 300},
+            "victoryCenters": 3,
+            "startSeason": "Spring",
+            "startYear": 431,
+            "layers": {
+                "nodes": "nodes.json",
+                "geometry": "geometry.json",
+                "style": "style.json",
+                "art": {},
+            },
+        },
+        "nodes": {
+            "powers": [
+                {
+                    "id": "ATHENS",
+                    "name": "Athens",
+                    "shortName": "Athens",
+                    "adjective": "Athenian",
+                },
+                {
+                    "id": "SPARTA",
+                    "name": "Sparta",
+                    "shortName": "Sparta",
+                    "adjective": "Spartan",
+                },
+            ],
+            "provinces": {
+                "ATH": {
+                    "id": "ATH",
+                    "name": "Attica",
+                    "type": "COAST",
+                    "isSupplyCenter": True,
+                    "homePower": "ATHENS",
+                    "coasts": [],
+                    "armyAdj": ["BOE"],
+                    "fleetAdj": {"": ["BOE", "AEG"]},
+                },
+                "BOE": {
+                    "id": "BOE",
+                    "name": "Boeotia",
+                    "type": "COAST",
+                    "isSupplyCenter": True,
+                    "homePower": None,
+                    "coasts": [],
+                    "armyAdj": ["ATH", "COR"],
+                    "fleetAdj": {"": ["ATH", "COR", "AEG"]},
+                },
+                "COR": {
+                    "id": "COR",
+                    "name": "Corinth",
+                    "type": "COAST",
+                    "isSupplyCenter": True,
+                    "homePower": "SPARTA",
+                    "coasts": [],
+                    "armyAdj": ["BOE"],
+                    "fleetAdj": {"": ["BOE", "AEG"]},
+                },
+                "AEG": {
+                    "id": "AEG",
+                    "name": "Aegean Sea",
+                    "type": "SEA",
+                    "isSupplyCenter": False,
+                    "homePower": None,
+                    "coasts": [],
+                    "armyAdj": [],
+                    "fleetAdj": {"": ["ATH", "BOE", "COR"]},
+                },
+            },
+            "startingUnits": [
+                {
+                    "id": "ATH_A_ATH",
+                    "power": "ATHENS",
+                    "unitType": "A",
+                    "province": "ATH",
+                    "coast": None,
+                },
+                {
+                    "id": "SPA_F_COR",
+                    "power": "SPARTA",
+                    "unitType": "F",
+                    "province": "COR",
+                    "coast": None,
+                },
+            ],
+        },
+        "geometry": {
+            "provinces": {
+                "ATH": {"path": "M0,0 L150,0 L150,150 L0,150 Z"},
+                "BOE": {"path": "M150,0 L280,0 L280,150 L150,150 Z"},
+                "COR": {"path": "M280,0 L400,0 L400,150 L280,150 Z"},
+                "AEG": {"path": "M0,150 L400,150 L400,300 L0,300 Z"},
+            },
+            "impassableShapes": [],
+        },
+        "style": {
+            "theme": {
+                "parchment": "#efd3b0",
+                "neutralFill": "#f4d7b5",
+                "neutralHoverFill": "#fffbeb",
+                "seaFill": "#9ec5d6",
+                "defaultFillOpacity": 0.5,
+                "defaultHoverOpacity": 0.7,
+                "defaultShiftOpacity": 0.55,
+                "renderNativeBorders": True,
+            },
+            "typography": {
+                t: {
+                    "fontStyle": "normal",
+                    "fontWeight": 700,
+                    "uppercase": False,
+                    "halo": True,
+                }
+                for t in ("LAND", "COAST", "SEA", "IMPASSABLE")
+            },
+            "powers": {
+                "ATHENS": {
+                    "color": "#2563eb",
+                    "fillColor": "#60a5fa",
+                    "borderColor": "#1d4ed8",
+                    "lightBg": "#dbeafe",
+                },
+                "SPARTA": {
+                    "color": "#dc2626",
+                    "fillColor": "#f87171",
+                    "borderColor": "#b91c1c",
+                    "lightBg": "#fee2e2",
+                },
+            },
+            "provinces": {
+                "ATH": {"unit": [75, 75], "star": [55, 55]},
+                "BOE": {"unit": [215, 75], "star": [195, 55]},
+                "COR": {"unit": [340, 75], "star": [320, 55]},
+                "AEG": {"unit": [200, 225]},
+            },
+            "coastTags": [],
+        },
+        "openings": {"openings": []},
+    }
+
+
+@pytest.fixture()
+def isolated_map_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    repo_maps = Path(__file__).resolve().parents[4] / "maps"
+    store = LocalFileMapStore(maps_dir=repo_maps, custom_dir=tmp_path / "custom_maps")
+    monkeypatch.setattr(map_store_mod, "get_map_store", lambda: store)
+    import api.maps as maps_api
+    import api.studio as studio_api
+
+    monkeypatch.setattr(maps_api, "get_map_store", lambda: store)
+    monkeypatch.setattr(studio_api, "get_map_store", lambda: store)
+    clear_topology_cache()
+    yield store
+    clear_topology_cache()
+
+
+def test_studio_two_user_lifecycle_playtest_and_multiplayer_host(
+    isolated_map_store, forget_games_made_by_test
+):
+    bundle = _sample_studio_bundle("studio_aegean")
+
+    # Guest cannot create a draft
+    assert client.post("/api/studio/maps", json=bundle).status_code == 401
+
+    # Alice creates a private draft
+    create_res = client.post("/api/studio/maps", json=bundle, headers=alice_headers())
+    assert create_res.status_code == 201
+    assert create_res.json()["meta"]["isPublic"] is False
+
+    # Draft is invisible in public /api/maps and inaccessible to Bob
+    assert not any(m["id"] == "studio_aegean" for m in client.get("/api/maps").json())
+    assert client.get("/api/maps/studio_aegean", headers=bob_headers()).status_code == 404
+    assert client.get("/api/studio/maps/studio_aegean", headers=bob_headers()).status_code == 404
+    assert (
+        client.put("/api/studio/maps/studio_aegean", json=bundle, headers=bob_headers()).status_code
+        == 403
+    )
+
+    # Bundled europe_1901 cannot be mutated
+    assert (
+        client.delete(f"/api/studio/maps/{DEFAULT_MAP_ID}", headers=alice_headers()).status_code
+        == 403
+    )
+
+    # Alice uploads a custom SVG flag and validates
+    svg_b64 = base64.b64encode(
+        b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#2563eb"/></svg>'
+    ).decode("ascii")
+    upload_res = client.post(
+        "/api/studio/maps/studio_aegean/assets",
+        json={
+            "assetPath": "flags/athens.svg",
+            "contentType": "image/svg+xml",
+            "contentBase64": svg_b64,
+        },
+        headers=alice_headers(),
+    )
+    assert upload_res.status_code == 200
+    assert upload_res.json()["url"] == "/api/maps/studio_aegean/art/flags/athens.svg"
+
+    bundle["style"]["powers"]["ATHENS"]["flag"] = {
+        "kind": "svg",
+        "asset": "art/flags/athens.svg",
+    }
+    assert (
+        client.put(
+            "/api/studio/maps/studio_aegean", json=bundle, headers=alice_headers()
+        ).status_code
+        == 200
+    )
+
+    val_res = client.post("/api/studio/maps/validate", json=bundle)
+    assert val_res.status_code == 200
+    assert val_res.json()["valid"] is True
+
+    # Playtest in Sandbox and adjudicate a real move on the custom draft
+    pt_res = client.post("/api/studio/maps/studio_aegean/playtest", headers=alice_headers())
+    assert pt_res.status_code == 200
+    pt_data = pt_res.json()
+    gid = pt_data["state"]["game_id"]
+    assert pt_data["state"]["map_id"] == "studio_aegean"
+    assert pt_data["state"]["year"] == 431
+
+    order_res = client.post(
+        "/api/order",
+        params={"game_id": gid},
+        json={
+            "order": {
+                "unit_id": "ATH_A_ATH",
+                "power": "ATHENS",
+                "unit_type": "A",
+                "origin": "ATH",
+                "order_type": "MOVE",
+                "target": "BOE",
+            }
+        },
+        headers=alice_headers(),
+    )
+    assert order_res.status_code == 200
+
+    adj_res = client.post(
+        "/api/adjudicate",
+        params={"game_id": gid},
+        headers=alice_headers(),
+    )
+    assert adj_res.status_code == 200
+    assert adj_res.json()["season"] == "Fall"
+    assert any(u["id"] == "ATH_A_ATH" and u["province"] == "BOE" for u in adj_res.json()["units"])
+
+    # Publish and host a multiplayer game on the published custom map
+    pub_res = client.post("/api/studio/maps/studio_aegean/publish", headers=alice_headers())
+    assert pub_res.status_code == 200
+    assert pub_res.json()["summary"]["isPublic"] is True
+    assert any(m["id"] == "studio_aegean" for m in client.get("/api/maps").json())
+
+    # Bob can now read the published map and join Alice's custom-map game
+    assert client.get("/api/maps/studio_aegean", headers=bob_headers()).status_code == 200
+    host_res = client.post(
+        "/api/games",
+        json={
+            "name": "Peloponnesian League",
+            "map_id": "studio_aegean",
+            "creator_power": "ATHENS",
+            "user_id": "alice",
+            "display_name": "Alice",
+        },
+        headers=alice_headers(),
+    )
+    assert host_res.status_code == 200
+    mp_gid = host_res.json()["game_id"]
+    assert host_res.json()["map_id"] == "studio_aegean"
+
+    join_res = client.post(
+        f"/api/games/{mp_gid}/join",
+        json={"power": "SPARTA", "user_id": "bob", "display_name": "Bob"},
+        headers=bob_headers(),
+    )
+    assert join_res.status_code == 200
+    assert join_res.json()["state"]["map_id"] == "studio_aegean"

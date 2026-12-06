@@ -2,7 +2,6 @@
 
 import pytest
 import storage.supabase as supabase
-from domain.board import Power
 from domain.game_state import GameState, MultiplayerGameSummary, TimerStage
 from storage.phases import GAME_HISTORY
 from storage.store import GAME_SUMMARIES, GAMES, evict_game
@@ -213,7 +212,7 @@ def test_cold_start_running_deadline_loads_resolves_persists_and_unloads(client,
     assert saved_calls[-1]["summary_deadline"] is None
     assert saved_calls[-1]["timer_deadline"] is not None
     assert saved_calls[-1]["phase_index"] == 1
-    assert any(u.province == "BUR" and u.power == Power.FRANCE for u in persisted_state.units)
+    assert any(u.province == "BUR" and u.power == "FRANCE" for u in persisted_state.units)
 
 
 def test_warm_tick_keeps_connected_game_loaded_and_broadcasts_ws(client):

@@ -114,7 +114,6 @@ def test_history_stats_aggregates_resolved_turns_and_ignores_live_orders():
 
 
 def test_history_stats_counts_press_only_after_game_over():
-    from domain.board import Power
     from domain.press import PressMessage
     from storage.press import add_press
 
@@ -124,7 +123,7 @@ def test_history_stats_counts_press_only_after_game_over():
         PressMessage(
             id="m1",
             seq=1,
-            sender=Power.FRANCE,
+            sender="FRANCE",
             anonymous=False,
             recipients=[],
             body="Public",
@@ -139,9 +138,9 @@ def test_history_stats_counts_press_only_after_game_over():
         PressMessage(
             id="m2",
             seq=2,
-            sender=Power.GERMANY,
+            sender="GERMANY",
             anonymous=True,
-            recipients=[Power.FRANCE],
+            recipients=["FRANCE"],
             body="Secret",
             sent_at="2026-11-15T00:01:00+00:00",
             season="Spring",
@@ -154,7 +153,7 @@ def test_history_stats_counts_press_only_after_game_over():
         PressMessage(
             id="m3",
             seq=3,
-            sender=Power.GERMANY,
+            sender="GERMANY",
             anonymous=False,
             recipients=[],
             body="Public 2",
@@ -172,7 +171,7 @@ def test_history_stats_counts_press_only_after_game_over():
     assert all(a["id"] != "silver_tongue" for a in mid["awards"])
 
     # After game over: all press (public + private + anonymous) is counted for Silver Tongue.
-    GAMES[game_id].winner = Power.FRANCE
+    GAMES[game_id].winner = "FRANCE"
     end = client.get(f"/api/history/stats?game_id={game_id}").json()
     assert end["powers"]["FRANCE"]["press_messages_sent"] == 1
     assert end["powers"]["GERMANY"]["press_messages_sent"] == 2
@@ -240,16 +239,15 @@ def test_history_and_stats_keep_full_35_turn_campaign_without_30_phase_cap():
 def test_history_stats_cache_hits_and_invalidates_on_turn_advance(monkeypatch):
     from unittest.mock import MagicMock
 
-    import api.history as history_api
-    from domain.board import Power
+    import storage.completed_stats as completed_stats
 
     game_id = _seated_game()
     _finalize(game_id, "FRANCE")
     _finalize(game_id, "GERMANY")
 
-    real_compute = history_api.compute_campaign_stats
+    real_compute = completed_stats.compute_ledger_and_facts
     spy = MagicMock(side_effect=real_compute)
-    monkeypatch.setattr(history_api, "compute_campaign_stats", spy)
+    monkeypatch.setattr(completed_stats, "compute_ledger_and_facts", spy)
 
     first = client.get(f"/api/history/stats?game_id={game_id}")
     second = client.get(f"/api/history/stats?game_id={game_id}")
@@ -266,7 +264,7 @@ def test_history_stats_cache_hits_and_invalidates_on_turn_advance(monkeypatch):
     assert third.json()["turns_resolved"] == 2
 
     # Game completion also invalidates so post-game press counts appear immediately.
-    GAMES[game_id].winner = Power.FRANCE
+    GAMES[game_id].winner = "FRANCE"
     fourth = client.get(f"/api/history/stats?game_id={game_id}")
     assert fourth.status_code == 200
     assert spy.call_count == 3

@@ -1,23 +1,34 @@
-import { BarChart3, Crown, Eye, Handshake, Home, Table, X } from 'lucide-react';
+import {
+  BarChart3,
+  Crown,
+  Eye,
+  Flame,
+  Handshake,
+  Home,
+  Table,
+  X,
+} from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import {
-  type AuthUser,
-  type CampaignStatsResponse,
-  type GameState,
-  type MultiplayerGameSummary,
-  POWER_METADATA,
-  type Power,
-  type ProvinceInfo,
+import { getPowerMeta, useMapPack } from '../../map/mapPackStore';
+import type {
+  AuthUser,
+  CampaignStatsResponse,
+  GameState,
+  MultiplayerGameSummary,
+  Power,
+  ProvinceInfo,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import {
   getMyParticipant,
   getSupplyCenterCounts,
 } from '../../utils/gameOverHelpers';
+import type { ViewMode } from '../../utils/viewMode';
 import { Modal, ModalCloseButton } from '../modal/Modal';
 import { CampaignAwardsRow } from '../stats/CampaignAwardsRow';
 import { DiplomaticSupportMatrix } from '../stats/DiplomaticSupportMatrix';
+import { OpeningsHotSpots } from '../stats/OpeningsHotSpots';
 import { StatsOverviewTable } from '../stats/StatsOverviewTable';
 import { SupplyCenterTimelineChart } from '../stats/SupplyCenterTimelineChart';
 import { useCampaignStats } from '../stats/useCampaignStats';
@@ -25,6 +36,7 @@ import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { Spinner } from '../ui/Spinner';
 import styles from './GameOverModal.module.css';
 
 export interface GameOverModalProps {
@@ -33,14 +45,14 @@ export interface GameOverModalProps {
   provinces: Record<string, ProvinceInfo>;
   summary: MultiplayerGameSummary | null;
   authUser: AuthUser | null;
-  viewMode: 'lobby' | 'sandbox' | 'multiplayer';
+  viewMode: ViewMode;
   onInspectBoard: () => void;
   onReturnToLobby: () => void;
   initialStats?: CampaignStatsResponse | null;
   passcode?: string | null;
 }
 
-type WarLedgerTab = 'overview' | 'timeline' | 'diplomacy';
+type WarLedgerTab = 'overview' | 'timeline' | 'diplomacy' | 'battlefield';
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   isOpen,
@@ -54,6 +66,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   initialStats = null,
   passcode = null,
 }) => {
+  const { manifest } = useMapPack();
   const [activeTab, setActiveTab] = useState<WarLedgerTab>('overview');
   const winner = gameState.winner;
   const { stats, loading } = useCampaignStats(
@@ -67,10 +80,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
   if (!isOpen || !winner) return null;
 
-  const winnerMeta = POWER_METADATA[winner];
+  const winnerMeta = getPowerMeta(winner);
   const winnerPowerName = winnerMeta.shortName;
   const standings = getSupplyCenterCounts(gameState, provinces);
-  const winnerScCount = standings.find((s) => s.power === winner)?.count ?? 18;
+  const winnerScCount =
+    standings.find((s) => s.power === winner)?.count ?? manifest.victoryCenters;
 
   const myParticipant =
     viewMode === 'multiplayer' ? getMyParticipant(summary, authUser) : null;
@@ -158,9 +172,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             been signed. <strong>{winnerPowerName}</strong> has secured{' '}
             <strong>{winnerScCount} supply centers</strong>, bringing the{' '}
             <strong>{seasonYear}</strong> campaign to a close. Though{' '}
-            <strong>{POWER_METADATA[viewerPower].shortName}</strong> did not
-            claim continental hegemony, your dispatches and maneuvers are
-            preserved in the Chancellery archives.
+            <strong>{getPowerMeta(viewerPower).shortName}</strong> did not claim
+            continental hegemony, your dispatches and maneuvers are preserved in
+            the Chancellery archives.
           </>
         ) : (
           <>
@@ -203,12 +217,23 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 icon: <Handshake size={14} aria-hidden="true" />,
                 testId: 'game-over-tab-diplomacy',
               },
+              {
+                value: 'battlefield',
+                label: 'Openings & Hot Spots',
+                icon: <Flame size={14} aria-hidden="true" />,
+                testId: 'game-over-tab-battlefield',
+              },
             ]}
           />
           <span className={styles.gameOverLedgerMeta}>
-            {loading
-              ? 'Compiling war ledger…'
-              : `${stats.turns_resolved} resolved ${stats.turns_resolved === 1 ? 'phase' : 'phases'}`}
+            {loading ? (
+              <>
+                <Spinner size={13} />
+                <span>Compiling war ledger…</span>
+              </>
+            ) : (
+              `${stats.turns_resolved} resolved ${stats.turns_resolved === 1 ? 'phase' : 'phases'}`
+            )}
           </span>
         </div>
 
@@ -227,6 +252,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               powers={stats.powers}
               supportMatrix={stats.support_matrix}
               attackMatrix={stats.attack_matrix}
+            />
+          )}
+          {activeTab === 'battlefield' && (
+            <OpeningsHotSpots
+              openings={stats.openings}
+              hotProvinces={stats.hot_provinces}
             />
           )}
         </div>

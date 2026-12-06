@@ -1,6 +1,7 @@
 import type React from 'react';
 import type {
   Order,
+  Power,
   ProvinceInfo,
   Unit,
   UnitMoveOptions,
@@ -12,6 +13,7 @@ import {
   type IconSelectDropdownClassNames,
   type IconSelectOption,
 } from '../../ui/IconSelectDropdown';
+import { PowerFlag } from '../../ui/PowerFlag';
 import { orderParamDropdownClassNames } from './orderParamDropdown';
 
 interface MoveControlsProps {
@@ -19,6 +21,7 @@ interface MoveControlsProps {
   /** The unit's MOVE (or HOLD in compact mode) order. */
   order: Order | undefined;
   provinces: Record<string, ProvinceInfo>;
+  ownership?: Record<string, Power>;
   reachable: { province: string; coasts: string[] }[];
   unitOptions?: UnitMoveOptions | null;
   compact?: boolean;
@@ -34,6 +37,7 @@ export const MoveControls: React.FC<MoveControlsProps> = ({
   unit,
   order,
   provinces,
+  ownership,
   reachable,
   unitOptions = null,
   compact = false,
@@ -121,12 +125,56 @@ export const MoveControls: React.FC<MoveControlsProps> = ({
     });
   };
 
+  const hasOwnershipData = Boolean(
+    ownership && Object.keys(ownership).length > 0,
+  );
+  const ownerFlag = (provId: string) => {
+    const pInfo = provinces[provId];
+    const owner =
+      ownership?.[provId] ||
+      (pInfo?.is_supply_center && hasOwnershipData
+        ? null
+        : pInfo?.home_power) ||
+      null;
+    if (owner) {
+      return <PowerFlag power={owner} width={14} height={10} />;
+    }
+    if (pInfo?.type !== 'SEA') {
+      return (
+        <svg
+          width={14}
+          height={10}
+          viewBox="0 0 14 10"
+          aria-hidden="true"
+          data-testid="unclaimed-flag-outline"
+          style={{ flexShrink: 0 }}
+        >
+          <rect
+            x="0.75"
+            y="0.75"
+            width="12.5"
+            height="8.5"
+            rx="1.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeDasharray="2 1.5"
+            opacity="0.55"
+          />
+        </svg>
+      );
+    }
+    return undefined;
+  };
+
   const options: IconSelectOption[] = [
     ...reachable.flatMap((r): IconSelectOption[] => {
+      const icon = ownerFlag(r.province);
       if (r.coasts.length > 0 && unit.unit_type === 'F') {
         return r.coasts.map((c) => ({
           value: `${r.province}/${c}`,
           label: `${provinceName(provinces, r.province)} (${c})`,
+          icon,
           group: 'Reachable Provinces',
         }));
       }
@@ -134,6 +182,7 @@ export const MoveControls: React.FC<MoveControlsProps> = ({
         {
           value: r.province,
           label: provinceName(provinces, r.province),
+          icon,
           group: 'Reachable Provinces',
         },
       ];
@@ -143,6 +192,7 @@ export const MoveControls: React.FC<MoveControlsProps> = ({
       return {
         value: `VIA:${pid}`,
         label: `${provinceName(provinces, pid)} (Convoy${isReady ? ' ✓' : ''})`,
+        icon: ownerFlag(pid),
         group: 'Coastal (via Convoy)',
       };
     }),
