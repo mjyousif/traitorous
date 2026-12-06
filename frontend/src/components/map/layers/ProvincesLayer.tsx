@@ -9,6 +9,7 @@ import type {
 } from '../../../types/diplomacy';
 import { canPlaceUnitTypeInProvince } from '../../../utils/adminHelpers';
 import type { MapInteractionMode } from '../hooks/useMapInteraction';
+import { PowerHatchPatternDefs } from './PowerHatchPatternDefs';
 import { ProvincePolygon } from './ProvincePolygon';
 import styles from './ProvincesLayer.module.css';
 import { getModeTargetHighlights } from './targetHighlight';
@@ -99,6 +100,7 @@ export function ProvincesLayer({
 
   return (
     <g className={styles.interactiveProvincesLayer}>
+      <PowerHatchPatternDefs />
       {allProvinceGeometries.map((geom) => {
         const pInfo = provinces[geom.id];
         if (!pInfo || pInfo.type === 'IMPASSABLE') return null;

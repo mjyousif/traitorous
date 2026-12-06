@@ -31,7 +31,7 @@ A look is an entry in the pack's `manifest.json` under `skins` (`MapSkinDef`):
 | :--- | :--- |
 | `id` | `^[a-z][a-z0-9_-]{0,31}$`, unique within the map. This is what a player's choice stores. |
 | `name` | What the Display Settings list shows (1 to 40 characters). |
-| `art` | Optional `defs`, `background` and `foreground` slots, each an `ArtLayerRef`. A slot the look sets replaces the pack's art for that slot; a slot it leaves out keeps the pack's. Look art lives under the pack's `art/` folder (for example `art/skins/survey/background.svg`) and is served by the same `/api/maps/{map_id}/art/...` route. |
+| `art` | Optional `defs`, `background`, `overlay` and `foreground` slots, each an `ArtLayerRef`. A slot the look sets replaces the pack's art for that slot; a slot it leaves out keeps the pack's. Look art lives under the pack's `art/` folder (for example `art/skins/survey/background.svg`) and is served by the same `/api/maps/{map_id}/art/...` route. |
 | `style` | Optional patch over `style.json`: `theme`, `typography` (per province type) and `powers` (per power). Each entry is merged key by key over the pack's value. Province placements (`provinces`) and `coastTags` cannot be patched, so every look shares one layout. |
 
 `defaultSkin` names the look players see until they pick one. Without it, the pack's own art and style are the default. A map has at most 8 looks.

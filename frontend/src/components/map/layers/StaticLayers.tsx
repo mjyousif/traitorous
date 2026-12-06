@@ -72,13 +72,30 @@ export const StaticBackgroundLayer = memo(() => {
   );
 });
 
+/**
+ * The pack's overlay texture (over the province fills, so it tints the owners' colours too),
+ * then its foreground borders and coastlines. Neither ever takes the pointer.
+ */
 export const StaticForegroundLayer = memo(() => {
   const { art, manifest } = useMapPack();
-  if (!art.foreground) return null;
+  if (!art.overlay && !art.foreground) return null;
   return (
-    <g className="authentic-foreground-layer" pointerEvents="none">
-      {renderArtContent(art.foreground, manifest.viewBox)}
-    </g>
+    <>
+      {art.overlay && (
+        <g
+          className="map-overlay-layer"
+          data-testid="map-overlay-layer"
+          pointerEvents="none"
+        >
+          {renderArtContent(art.overlay, manifest.viewBox)}
+        </g>
+      )}
+      {art.foreground && (
+        <g className="authentic-foreground-layer" pointerEvents="none">
+          {renderArtContent(art.foreground, manifest.viewBox)}
+        </g>
+      )}
+    </>
   );
 });
 

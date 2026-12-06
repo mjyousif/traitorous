@@ -78,6 +78,7 @@ export interface BuildMapPackInput {
   art: {
     defs?: LoadedArtAsset;
     background?: LoadedArtAsset;
+    overlay?: LoadedArtAsset;
     foreground?: LoadedArtAsset;
   };
   flags: Record<Power, LoadedFlagAsset>;

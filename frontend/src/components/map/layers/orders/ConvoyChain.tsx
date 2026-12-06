@@ -1,4 +1,5 @@
 import type { Unit } from '../../../../types/diplomacy';
+import { useArrowStyle } from './arrowStyle';
 import type { OrderLayerContext } from './orderLayerContext';
 import { PieceRingAt } from './PieceRingAt';
 
@@ -35,11 +36,16 @@ export function ConvoyChain({
     historyView && (hoveredUnitId || selectedUnitId),
   );
   const isDimmed = hasHistoryFocus && !isFocused;
+  const look = useArrowStyle();
+  const chainPath = look.wobble(
+    `M ${armyPt.x},${armyPt.y} L ${fleetPt.x},${fleetPt.y} L ${destPt.x},${destPt.y}`,
+    unit.id,
+  );
 
   return (
     <g
       pointerEvents="none"
-      opacity={isDimmed ? 0.22 : 1}
+      opacity={(isDimmed ? 0.22 : 1) * look.opacity}
       data-testid="order-arrow"
       data-order-unit={unit.id}
       data-order-type="CONVOY"
@@ -47,20 +53,21 @@ export function ConvoyChain({
     >
       {isFocused && historyView && (
         <path
-          d={`M ${armyPt.x},${armyPt.y} L ${fleetPt.x},${fleetPt.y} L ${destPt.x},${destPt.y}`}
+          d={chainPath}
           fill="none"
           stroke="#fde047"
-          strokeWidth="8.5"
+          strokeWidth={8.5 * look.widthScale}
           strokeOpacity="0.9"
           strokeLinecap="round"
         />
       )}
       <path
-        d={`M ${armyPt.x},${armyPt.y} L ${fleetPt.x},${fleetPt.y} L ${destPt.x},${destPt.y}`}
+        d={chainPath}
         fill="none"
         stroke={hasIssue ? '#f59e0b' : '#0284c7'}
-        strokeWidth={isFocused && historyView ? '5.2' : '4.2'}
-        strokeDasharray="9 6"
+        strokeWidth={(isFocused && historyView ? 5.2 : 4.2) * look.widthScale}
+        strokeDasharray={look.supportDasharray ?? '9 6'}
+        strokeLinejoin="round"
       />
       <PieceRingAt
         ctx={ctx}

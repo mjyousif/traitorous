@@ -63,6 +63,7 @@ export function loadMapPackFromDisk(
   const art = {
     defs: loadDiskArt(mapDir, artRefs.defs),
     background: loadDiskArt(mapDir, artRefs.background),
+    overlay: loadDiskArt(mapDir, artRefs.overlay),
     foreground: loadDiskArt(mapDir, artRefs.foreground),
   };
 
