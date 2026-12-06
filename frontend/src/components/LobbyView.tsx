@@ -11,6 +11,7 @@ import type {
 import { filterAndSortMyGames, pickHeroGame } from '../utils/heroGame';
 import { VersionBadge } from './header/VersionBadge';
 import styles from './LobbyView.module.css';
+import { PRIVACY_PATH } from './legal/PrivacyPolicyPage';
 import { CreateCampaignPanel } from './lobby/CreateCampaignPanel';
 import { FeaturedGameHero } from './lobby/FeaturedGameHero';
 import { GameBrowser } from './lobby/GameBrowser';
@@ -230,7 +231,16 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             Renegade Game Studios.
           </span>
         </div>
-        <VersionBadge />
+        <div className={styles.lobbyFooterLinks}>
+          <a
+            href={PRIVACY_PATH}
+            className={styles.lobbyFooterLink}
+            data-testid="lobby-footer-privacy"
+          >
+            Privacy Policy
+          </a>
+          <VersionBadge />
+        </div>
       </footer>
 
       {openDialog === 'host' && (

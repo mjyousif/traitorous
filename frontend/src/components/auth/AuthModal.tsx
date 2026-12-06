@@ -20,6 +20,7 @@ import {
   signUpWithEmailPassword,
 } from '../../lib/supabase';
 import type { AuthUser } from '../../types/diplomacy';
+import { PRIVACY_PATH } from '../legal/PrivacyPolicyPage';
 import { Modal, ModalCloseButton } from '../modal/Modal';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
@@ -389,6 +390,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           Continue in Guest Sandbox Mode →
         </button>
       </div>
+
+      <p className={styles.authPrivacyNote}>
+        How we handle your account and game data is set out in our{' '}
+        <a
+          href={PRIVACY_PATH}
+          target="_blank"
+          rel="noopener"
+          data-testid="auth-privacy-link"
+        >
+          Privacy Policy
+        </a>
+        .
+      </p>
     </Modal>
   );
 };

@@ -100,6 +100,13 @@ export function useSearchAndProfile({
     return true;
   };
 
+  const openPrivacy = async (): Promise<boolean> => {
+    if (!(await confirmIfDirty('open the privacy policy'))) return false;
+    closeAdminTools();
+    setViewMode('privacy');
+    return true;
+  };
+
   const openGameById = async (
     gameId: string,
     options?: { openStats?: boolean },
@@ -171,6 +178,7 @@ export function useSearchAndProfile({
     openProfile,
     openSettings,
     openStats,
+    openPrivacy,
     openGameById,
     handleSelectSearchGame,
     handleSelectSearchUser,

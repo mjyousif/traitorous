@@ -27,7 +27,8 @@ export function resolveWebSocketPath(
     viewMode === 'lobby' ||
     viewMode === 'profile' ||
     viewMode === 'settings' ||
-    viewMode === 'stats'
+    viewMode === 'stats' ||
+    viewMode === 'privacy'
   ) {
     return '/ws/lobby';
   }

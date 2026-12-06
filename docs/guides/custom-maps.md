@@ -15,10 +15,10 @@ flowchart LR
     CLI --> Hand
     Seed -->|"map_packs row + map-assets bucket"| Supa[("Supabase")]
     Studio -->|"POST/PUT /api/studio/maps<br/>validate · publish"| Store
-    Supa --> Store["MapStore<br/>SupabaseMapStore (TTL cache)<br/>→ LocalFileMapStore fallback"]
+    Supa --> Store["MapStore<br/>SupabaseMapStore (kept until the pack changes)<br/>→ LocalFileMapStore fallback"]
     Hand -->|"MAP_STORE_BACKEND=local / no Supabase"| Store
     Store --> Topo["BoardTopology +<br/>diplomacy.Map (adjudication)"]
-    Store --> API["/api/maps/&lt;id&gt;/*<br/>ETag-cached layers and art"]
+    Store --> API["/api/maps/&lt;id&gt;/*<br/>versioned (?v=) layers and art"]
     API --> Client["mapPackLoader.ts → MapPackProvider<br/>(look picked by theme)"]
 ```
 
@@ -175,7 +175,7 @@ Both the GitHub Actions deploy job (`.github/workflows/ci.yml`) and manual deplo
 | `MAP_STORE_BACKEND` | `auto` | Selects `MapStore` implementation: `local` forces `LocalFileMapStore`, `supabase` forces `SupabaseMapStore`, and `auto` uses `SupabaseMapStore(fallback=LocalFileMapStore)` when Supabase persistence is enabled. |
 | `MAPS_DIR` | repo `maps/` | Overrides the filesystem root scanned by `LocalFileMapStore`. |
 | `CUSTOM_MAPS_DIR` | `backend/.local_maps/` | Where Studio drafts and published maps are kept when Supabase persistence is off. |
-| `MAP_CACHE_TTL_SECONDS` | `300.0` | In-memory cache TTL (seconds) in `SupabaseMapStore` before re-querying PostgREST/Storage. Set `0` to disable TTL caching. |
+| `MAP_CACHE_TTL_SECONDS` | `300.0` | How often (seconds) `SupabaseMapStore` re-reads a pack's `updated_at`. Layers and art stay in memory until it moves (see [Caching & Pack Versions](../architecture/map-agnostic-engine.md#caching--pack-versions)). Set `0` to disable caching. |
 | `MAP_ASSETS_BASE_URL` | unset | Optional public CDN/GCS base URL (`<base>/<map_id>/<asset_path>`) overriding Supabase Storage `/storage/v1/object/map-assets` fetches. |
 | `ENABLE_MAP_STUDIO` | `false` (`true` in local dev launchers) | Runtime feature flag enabling `/studio`, Studio UI entry points, and `/api/studio/maps/*` (exposed via `GET /api/features`; returns `404` on Studio routes when disabled). |
 

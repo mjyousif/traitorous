@@ -1,7 +1,15 @@
-"""Read-only HTTP API serving 4-layer Map Pack resources (`/api/maps/*`)."""
+"""Read-only HTTP API serving 4-layer Map Pack resources (`/api/maps/*`).
+
+Caching (#586): the manifest is revalidated on every load (`no-cache` + `ETag`), and lists
+each layer and art URL with the pack's version as `?v=`. A request naming the current
+version may be cached for good; any other request revalidates. A changed pack so shows on
+the next page load, and an unchanged one costs the browser one small `304`. Drafts are never
+cached.
+"""
 
 import hashlib
 import json
+from collections.abc import Callable
 
 from domain.map_pack import ArtLayerRef, MapArtLayers, MapLayerRefs, MapManifest
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -10,11 +18,17 @@ from storage.map_store import InvalidMapAssetError, MapNotFoundError, MapStore, 
 
 router = APIRouter(prefix="/api/maps", tags=["maps"])
 
-_IMMUTABLE_CACHE_HEADERS = {"Cache-Control": "public, max-age=3600"}
+_IMMUTABLE_CACHE_HEADERS = {"Cache-Control": "public, max-age=31536000, immutable"}
+_REVALIDATE_CACHE_HEADERS = {"Cache-Control": "public, no-cache"}
 _PRIVATE_CACHE_HEADERS = {"Cache-Control": "private, no-store"}
+_JSON = "application/json"
 
 
-def _art_url(map_id: str, ref: ArtLayerRef | None) -> ArtLayerRef | None:
+def _versioned(url: str, version: str | None) -> str:
+    return f"{url}?v={version}" if version else url
+
+
+def _art_url(map_id: str, ref: ArtLayerRef | None, version: str | None) -> ArtLayerRef | None:
     if ref is None:
         return None
     if ref.asset.startswith(("http://", "https://")):
@@ -22,28 +36,34 @@ def _art_url(map_id: str, ref: ArtLayerRef | None) -> ArtLayerRef | None:
     rel = ref.asset.lstrip("/")
     if rel.startswith("art/"):
         rel = rel[4:]
-    return ref.model_copy(update={"asset": f"/api/maps/{map_id}/art/{rel}"})
+    return ref.model_copy(update={"asset": _versioned(f"/api/maps/{map_id}/art/{rel}", version)})
 
 
-def _resolve_art_layers(map_id: str, art: MapArtLayers) -> MapArtLayers:
+def _resolve_art_layers(map_id: str, art: MapArtLayers, version: str | None) -> MapArtLayers:
     # Every slot (defs, background, overlay, foreground), so a new slot is never served raw.
     return MapArtLayers(
-        **{slot: _art_url(map_id, getattr(art, slot)) for slot in MapArtLayers.model_fields}
+        **{
+            slot: _art_url(map_id, getattr(art, slot), version)
+            for slot in MapArtLayers.model_fields
+        }
     )
 
 
-def _resolve_manifest_urls(manifest: MapManifest) -> MapManifest:
+def _resolve_manifest_urls(manifest: MapManifest, version: str | None = None) -> MapManifest:
+    """Point the pack's layer and art paths at `/api/maps/*`, tagged `?v=<version>` if given."""
     mid = manifest.id
-    resolved_art = _resolve_art_layers(mid, manifest.layers.art)
+    resolved_art = _resolve_art_layers(mid, manifest.layers.art, version)
     resolved_skins = [
-        skin.model_copy(update={"art": _resolve_art_layers(mid, skin.art)})
+        skin.model_copy(update={"art": _resolve_art_layers(mid, skin.art, version)})
         for skin in manifest.skins
     ]
     resolved_layers = MapLayerRefs(
-        nodes=f"/api/maps/{mid}/nodes",
-        geometry=f"/api/maps/{mid}/geometry",
-        style=f"/api/maps/{mid}/style",
-        openings=f"/api/maps/{mid}/openings" if manifest.layers.openings else None,
+        nodes=_versioned(f"/api/maps/{mid}/nodes", version),
+        geometry=_versioned(f"/api/maps/{mid}/geometry", version),
+        style=_versioned(f"/api/maps/{mid}/style", version),
+        openings=_versioned(f"/api/maps/{mid}/openings", version)
+        if manifest.layers.openings
+        else None,
         art=resolved_art,
     )
     return manifest.model_copy(update={"layers": resolved_layers, "skins": resolved_skins})
@@ -69,18 +89,45 @@ def _require_map_read_access(store: MapStore, map_id: str, current_user: AuthUse
     return meta.is_public
 
 
+def _resource_cache_headers(request: Request, version: str, is_public: bool) -> dict[str, str]:
+    if not is_public:
+        return _PRIVATE_CACHE_HEADERS
+    if request.query_params.get("v") == version:
+        return _IMMUTABLE_CACHE_HEADERS
+    return _REVALIDATE_CACHE_HEADERS
+
+
 def _etag_response(
-    request: Request, payload: bytes, media_type: str, *, is_public: bool = True
+    request: Request, payload: bytes, media_type: str, cache_headers: dict[str, str]
 ) -> Response:
-    base_headers = _IMMUTABLE_CACHE_HEADERS if is_public else _PRIVATE_CACHE_HEADERS
     etag = f'"{hashlib.sha256(payload).hexdigest()[:24]}"'
-    headers = {**base_headers, "ETag": etag}
+    headers = {**cache_headers, "ETag": etag}
     inm = request.headers.get("if-none-match", "")
     if inm:
         candidates = {tag.strip() for tag in inm.split(",")}
         if etag in candidates or "*" in candidates:
             return Response(status_code=304, headers=headers)
     return Response(content=payload, media_type=media_type, headers=headers)
+
+
+def _serve_resource(
+    request: Request,
+    map_id: str,
+    is_public: bool,
+    read: Callable[[MapStore], tuple[bytes, str]],
+) -> Response:
+    store = get_map_store()
+    try:
+        payload, media_type = read(store)
+        version = store.get_pack_version(map_id)
+    except (MapNotFoundError, InvalidMapAssetError) as ex:
+        raise _handle_store_error(ex) from ex
+    headers = _resource_cache_headers(request, version, is_public)
+    return _etag_response(request, payload, media_type, headers)
+
+
+def _readable(map_id: str, current_user: AuthUser | None) -> bool:
+    return _require_map_read_access(get_map_store(), map_id, current_user)
 
 
 @router.get("")
@@ -99,13 +146,21 @@ def get_map_manifest(
     is_public = _require_map_read_access(store, map_id, current_user)
     try:
         manifest = store.get_manifest(map_id)
+        version = store.get_pack_version(map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
         raise _handle_store_error(ex) from ex
     payload = json.dumps(
-        _resolve_manifest_urls(manifest).model_dump(by_alias=True),
+        _resolve_manifest_urls(manifest, version).model_dump(by_alias=True),
         separators=(",", ":"),
     ).encode("utf-8")
-    return _etag_response(request, payload, "application/json", is_public=is_public)
+    # Never cached for good: it is how a browser learns that the pack's version moved.
+    headers = _REVALIDATE_CACHE_HEADERS if is_public else _PRIVATE_CACHE_HEADERS
+    return _etag_response(request, payload, _JSON, headers)
+
+
+def _nodes_payload(store: MapStore, map_id: str) -> tuple[bytes, str]:
+    nodes = store.get_nodes(map_id)
+    return json.dumps(nodes.model_dump(by_alias=True), separators=(",", ":")).encode("utf-8"), _JSON
 
 
 @router.get("/{map_id}/nodes")
@@ -114,14 +169,8 @@ def get_map_nodes(
     request: Request,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    store = get_map_store()
-    is_public = _require_map_read_access(store, map_id, current_user)
-    try:
-        nodes = store.get_nodes(map_id)
-    except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
-    payload = json.dumps(nodes.model_dump(by_alias=True), separators=(",", ":")).encode("utf-8")
-    return _etag_response(request, payload, "application/json", is_public=is_public)
+    is_public = _readable(map_id, current_user)
+    return _serve_resource(request, map_id, is_public, lambda s: _nodes_payload(s, map_id))
 
 
 @router.get("/{map_id}/geometry")
@@ -130,13 +179,10 @@ def get_map_geometry(
     request: Request,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    store = get_map_store()
-    is_public = _require_map_read_access(store, map_id, current_user)
-    try:
-        payload = store.get_geometry_bytes(map_id)
-    except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
-    return _etag_response(request, payload, "application/json", is_public=is_public)
+    is_public = _readable(map_id, current_user)
+    return _serve_resource(
+        request, map_id, is_public, lambda s: (s.get_geometry_bytes(map_id), _JSON)
+    )
 
 
 @router.get("/{map_id}/style")
@@ -145,13 +191,8 @@ def get_map_style(
     request: Request,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    store = get_map_store()
-    is_public = _require_map_read_access(store, map_id, current_user)
-    try:
-        payload = store.get_style_bytes(map_id)
-    except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
-    return _etag_response(request, payload, "application/json", is_public=is_public)
+    is_public = _readable(map_id, current_user)
+    return _serve_resource(request, map_id, is_public, lambda s: (s.get_style_bytes(map_id), _JSON))
 
 
 @router.get("/{map_id}/openings")
@@ -160,13 +201,10 @@ def get_map_openings(
     request: Request,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    store = get_map_store()
-    is_public = _require_map_read_access(store, map_id, current_user)
-    try:
-        payload = store.get_openings_bytes(map_id)
-    except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
-    return _etag_response(request, payload, "application/json", is_public=is_public)
+    is_public = _readable(map_id, current_user)
+    return _serve_resource(
+        request, map_id, is_public, lambda s: (s.get_openings_bytes(map_id), _JSON)
+    )
 
 
 @router.get("/{map_id}/art/{asset_path:path}")
@@ -178,7 +216,8 @@ def get_map_art(
     store = get_map_store()
     try:
         meta = store.get_pack_meta(map_id)
-        data, mime = store.get_art_asset(map_id, asset_path)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
         raise _handle_store_error(ex) from ex
-    return _etag_response(request, data, mime, is_public=meta.is_public)
+    return _serve_resource(
+        request, map_id, meta.is_public, lambda s: s.get_art_asset(map_id, asset_path)
+    )

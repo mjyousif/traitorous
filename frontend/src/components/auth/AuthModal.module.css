@@ -134,6 +134,17 @@
     color: var(--legacy-ink-9ca3af);
   }
 
+  .auth-privacy-note {
+    margin: 10px 0 0;
+    font-size: 0.72rem;
+    color: var(--legacy-ink-9ca3af);
+    text-align: center;
+  }
+
+  .auth-privacy-note a {
+    color: var(--gold-text);
+  }
+
   .auth-guest-link {
     background: transparent;
     border: none;

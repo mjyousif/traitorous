@@ -168,6 +168,87 @@ describe('fetchMapPack', () => {
     expect(fetchMock).toHaveBeenCalledTimes(callCount);
   });
 
+  it("tags flags and relative art with the pack's version from the manifest", async () => {
+    const v = 'abc123';
+    const manifest = {
+      schemaVersion: 1,
+      id: 'versioned',
+      version: '1.0.0',
+      name: 'Versioned',
+      viewBox: { x: 0, y: 0, width: 10, height: 10 },
+      victoryCenters: 1,
+      startSeason: 'Spring',
+      startYear: 1901,
+      layers: {
+        nodes: `/api/maps/versioned/nodes?v=${v}`,
+        geometry: `/api/maps/versioned/geometry?v=${v}`,
+        style: `/api/maps/versioned/style?v=${v}`,
+        art: {
+          background: {
+            kind: 'svg',
+            asset: `/api/maps/versioned/art/bg.svg?v=${v}`,
+          },
+          foreground: { kind: 'svg', asset: 'art/fg.svg' },
+        },
+      },
+    };
+    const nodes = {
+      powers: [
+        {
+          id: 'FRANCE',
+          name: 'France',
+          shortName: 'France',
+          adjective: 'French',
+        },
+      ],
+      provinces: {},
+      startingUnits: [],
+    };
+    const style = {
+      theme: {},
+      typography: {},
+      powers: {
+        FRANCE: {
+          color: '#000',
+          fillColor: '#000',
+          borderColor: '#000',
+          lightBg: '#000',
+          flag: { kind: 'svg', asset: 'art/flags/france.svg' },
+        },
+      },
+      provinces: {},
+      coastTags: [],
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), 'http://localhost');
+      const body: Record<string, unknown> = {
+        '/api/maps/versioned': manifest,
+        '/api/maps/versioned/nodes': nodes,
+        '/api/maps/versioned/geometry': { provinces: {}, impassableShapes: [] },
+        '/api/maps/versioned/style': style,
+      };
+      if (url.pathname in body) {
+        return new Response(JSON.stringify(body[url.pathname]), {
+          status: 200,
+        });
+      }
+      return new Response('<svg viewBox="0 0 1 1"></svg>', { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchMapPack('versioned');
+    const urls = fetchMock.mock.calls.map(([input]) => String(input));
+    expect(urls).toContainEqual(
+      expect.stringMatching(/\/art\/flags\/france\.svg\?v=abc123$/),
+    );
+    expect(urls).toContainEqual(
+      expect.stringMatching(/\/art\/fg\.svg\?v=abc123$/),
+    );
+    expect(urls).toContainEqual(
+      expect.stringMatching(/\/art\/bg\.svg\?v=abc123$/),
+    );
+  });
+
   it('propagates HTTP errors when loading fails', async () => {
     vi.stubGlobal(
       'fetch',
