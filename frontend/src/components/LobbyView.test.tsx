@@ -24,6 +24,13 @@ beforeEach(resetLobbyEnv);
 afterEach(() => vi.useRealTimers());
 
 describe('LobbyView layout', () => {
+  it('links the privacy policy from the footer', () => {
+    setup();
+    const link = screen.getByTestId('lobby-footer-privacy');
+    expect(link).toHaveTextContent('Privacy Policy');
+    expect(link).toHaveAttribute('href', '/privacy');
+  });
+
   it('stacks the hero, the empty my-games box, the action row, the lobbies and the footer', () => {
     const { view } = setup();
     const root = view.container.firstElementChild as HTMLElement;

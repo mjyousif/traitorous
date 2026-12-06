@@ -1,0 +1,44 @@
+# Privacy Policy Page (`/privacy`)
+
+A public page that tells players what Traitorous stores about them, why, who processes it, how long it is kept and how to ask for it to be deleted. Anyone can read it, signed in or not. The text is written from what the code actually does, so it has to change when the data the app collects changes.
+
+## Contents
+
+- [Where it is reached](#where-it-is-reached)
+- [What the policy describes](#what-the-policy-describes)
+- [Keeping it true](#keeping-it-true)
+
+## Where it is reached
+
+```mermaid
+flowchart LR
+    Footer["LobbyView footer"] -->|"Privacy Policy link, same tab"| Page["PrivacyPolicyPage (/privacy)"]
+    Auth["AuthModal (sign in / sign up)"] -->|"Privacy Policy link, new tab"| Page["PrivacyPolicyPage (/privacy)"]
+    Menu["AccountDropdownMenu"] -->|"Privacy Policy, new tab"| Page
+    Url["Address bar /privacy"] -->|"parseGameRoute: kind 'privacy'"| Page
+```
+
+- The lobby footer links it beside the build badge. Google's OAuth verification checks that the home page links the privacy policy, so this link must stay on the lobby. The lobby has nothing to lose, so it opens in the same tab.
+- The sign-in modal shows a note under the form linking the policy, so it is in front of everyone before they create an account (Google's OAuth consent screen also needs the URL).
+- The account menu has a **Privacy Policy** item for everyone, guests included.
+- The modal and menu links open `/privacy` in a new tab, so following one never drops a board or a sandbox. Loaded directly, `/privacy` opens `viewMode` `'privacy'` and Back/Forward return to it (`useGameRoute`, `openPrivacy` in `useSearchAndProfile`). It listens on the lobby socket like the other off-board pages.
+
+## What the policy describes
+
+| Data | Where it lives | What the page says |
+| :--- | :--- | :--- |
+| Email, OAuth name, passkey public key | Supabase Auth | Stored for the account; email never shown to others |
+| Display name, portrait, career stats | `public.profiles`, game records | Public, so players can see who they play |
+| Games, seats, orders, history | `multiplayer_games`, `game_participants`, `game_phases` | Orders hidden until their turn resolves, then public |
+| Press | `press_threads`, `press_messages` | Private threads only for their members; anonymous authors stored but never shown |
+| Display preferences | Supabase `user_metadata`, `localStorage` | Saved to follow the player between devices |
+| Request logs (IP, URL, user agent) | Cloud Run / Cloud Logging | Kept 30 days (Cloud Logging's default `_Default` bucket) |
+| Endpoint telemetry | `backend/telemetry.py` | Route template, status and latency only; no user, game or address |
+| Wrong-passcode counts | `security/passcode.py`, memory only | Counted by IP, never saved |
+| Finished-game statistics | `public.game_results` | No personal data, kept after the game is deleted |
+
+There is no in-app account deletion yet (tracked in #591): the page sends deletion and access requests to `privacy@traitoro.us` (`PRIVACY_CONTACT_EMAIL` in `PrivacyPolicyPage.tsx`), which Porkbun forwards to the maintainer.
+
+## Keeping it true
+
+- **Invariant**: a change that adds or removes stored personal data (a new account field, a new log line holding an id or address, a new analytics or third-party service, new browser storage, a different log retention) updates `PrivacyPolicyPage.tsx`, its `PRIVACY_POLICY_UPDATED` date and the table above in the same PR.

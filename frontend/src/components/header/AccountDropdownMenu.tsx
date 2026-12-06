@@ -7,6 +7,7 @@ import {
   LogIn,
   LogOut,
   Map as MapIcon,
+  ShieldCheck,
   SlidersHorizontal,
   UserCircle,
   UserCog,
@@ -18,6 +19,7 @@ import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { describeMyGame, myPowerIn } from '../../utils/heroGame';
 import { isBoardView, type ViewMode } from '../../utils/viewMode';
+import { PRIVACY_PATH } from '../legal/PrivacyPolicyPage';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
@@ -89,9 +91,11 @@ export function AccountDropdownMenu({
           ? 'Settings'
           : viewMode === 'stats'
             ? 'Statistics'
-            : viewMode === 'studio'
-              ? 'Map Studio'
-              : (activeGameSummary?.name ?? 'Current Match');
+            : viewMode === 'privacy'
+              ? 'Privacy Policy'
+              : viewMode === 'studio'
+                ? 'Map Studio'
+                : (activeGameSummary?.name ?? 'Current Match');
 
   const triggerTitle = authUser ? authUser.displayName : 'Guest Mode';
   const trimmedFullName = authUser?.fullName?.trim() || '';
@@ -226,6 +230,18 @@ export function AccountDropdownMenu({
                   <span>Statistics</span>
                 </button>
               )}
+
+              <a
+                href={PRIVACY_PATH}
+                target="_blank"
+                rel="noopener"
+                data-testid="account-menu-privacy"
+                className={cx(popoverStyles.menuItem, styles.menuLink)}
+                onClick={closeMenu}
+              >
+                <ShieldCheck size={15} className={popoverStyles.menuItemIcon} />
+                <span>Privacy Policy</span>
+              </a>
 
               {onOpenDisplaySettings && (
                 <button

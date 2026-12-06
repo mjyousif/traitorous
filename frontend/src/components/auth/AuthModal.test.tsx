@@ -59,6 +59,13 @@ describe('AuthModal', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('links the privacy policy in a new tab', () => {
+    render(renderModal(true, 'signup'));
+    const link = screen.getByTestId('auth-privacy-link');
+    expect(link).toHaveAttribute('href', '/privacy');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
   it('opens on the tab it is given', () => {
     render(renderModal(true, 'signup'));
     expect(activeTab()).toBe('Create Account');
