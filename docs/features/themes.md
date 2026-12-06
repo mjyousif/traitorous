@@ -1,0 +1,52 @@
+# Interface Themes
+
+Each player picks how the app around the map looks: **Default** (today's dark slate), **Frutiger Aero** (glossy sky-blue glass) or **1901** (a dark umber Edwardian desk). A theme changes only what that player sees, and adding one is a stylesheet, not a code change.
+
+## Contents
+
+- [User-facing behavior](#user-facing-behavior)
+- [How a theme reaches the screen](#how-a-theme-reaches-the-screen)
+- [Invariants](#invariants)
+- [Related docs](#related-docs)
+
+---
+
+## User-facing behavior
+
+- The choice is **Theme** in Display Settings (Interface tab), with sample buttons drawn in each theme. It works the same on desktop and on a phone.
+- It is saved like every other display preference: on the device at once, then to the account (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
+- A theme restyles the top bar, the sidebars and order panel, the map's zoom bar and floating controls, buttons, tabs, cards, fields, badges, dialogs, press and the toast. The map itself keeps the map pack's colours.
+- **1901** goes furthest: brass-plate, leather and sealing-wax buttons, letterpress order tabs, rubber-stamp status badges, dialogs as cream letters in sepia ink, and press messages and the toast as typewritten telegrams.
+
+---
+
+## How a theme reaches the screen
+
+```mermaid
+flowchart LR
+  P["Display Settings → DisplayPrefs.theme"] --> H["&lt;html data-theme&gt;"]
+  H --> T["styles/theme-&lt;id&gt;.css<br/>palette + component tokens"]
+  T --> C["shared components<br/>(Button, ToggleButton, Card, TextInput,<br/>StatusBadge, Modal, sidebar, HUD, top bar)"]
+  T --> S["surfaces: a dialog (letter),<br/>a press message or the toast (telegram)<br/>may get a palette of their own"]
+  T --> L["theme-bridge.css<br/>leftover one-off shades follow the palette"]
+```
+
+- A theme package is one file, `frontend/src/styles/theme-<id>.css`. It sets the palette and the tokens each shared component reads. Everything a component draws (colour, border, shadow, font, decoration) comes from those tokens; a caller sets only layout.
+- A surface (`data-surface="letter"` on every dialog, `"telegram"` on press messages and the toast) may get a palette of its own, and every control inside follows.
+- The mechanics, the token families and the tests that hold them are in [Styling & Themes](../frontend/styling-and-themes.md#theme-packages).
+
+---
+
+## Invariants
+
+- The Default theme looks the same as before themes existed. Every token's Default value is the exact value the app used, and changes are checked by comparing computed styles against `main`.
+- A theme never enters `GameState` or reaches the backend; it is a display preference like piece style.
+- No component stylesheet holds a colour literal (`styles/themeLiterals.test.ts`), so nothing stays the same colour in every theme.
+- Every theme package declares its tokens on surfaces too (`styles/themeSurfaces.test.ts`), or Default's would win inside every dialog.
+
+---
+
+## Related docs
+
+- [Styling & Themes](../frontend/styling-and-themes.md#theme-packages)
+- [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)

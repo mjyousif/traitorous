@@ -7,7 +7,15 @@ export type ButtonVariant =
   | 'secondary'
   | 'danger'
   | 'danger-soft'
-  | 'ghost';
+  | 'ghost'
+  /** Commit a decision: Finalize orders. */
+  | 'confirm'
+  /** Commit despite warnings: Finalize with blocking issues. */
+  | 'caution'
+  /** A decision already committed, which a click takes back: Orders Finalized. */
+  | 'confirmed'
+  /** A quiet action that is neither primary nor secondary: Resolve phase. */
+  | 'neutral';
 
 export type ButtonSize = 'md' | 'sm';
 
@@ -19,8 +27,10 @@ export interface ButtonProps extends React.ComponentPropsWithRef<'button'> {
 
 /**
  * Shared action button primitive covering the app's primary (brass CTA), secondary (slate),
- * danger (solid crimson), danger-soft (translucent crimson), and ghost (sky-hover outline)
- * archetypes, with consistent desktop and 44px compact touch sizing.
+ * danger (solid crimson), danger-soft (translucent crimson), ghost (sky-hover outline), confirm
+ * (emerald commit), caution (amber commit), confirmed (soft emerald) and neutral (quiet slate)
+ * archetypes, with consistent desktop and 44px compact touch sizing. Every look comes from the
+ * active theme's `--button-*` tokens, so callers set layout and size only.
  */
 export const Button: React.FC<ButtonProps> = ({
   variant = 'secondary',

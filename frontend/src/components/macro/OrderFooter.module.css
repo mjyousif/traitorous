@@ -8,8 +8,8 @@
     justify-content: center;
     padding: 0;
     border-radius: var(--radius-sm);
-    border: 1px solid #394253;
-    background: #282f3d;
+    border: 1px solid var(--legacy-border-394253);
+    background: var(--legacy-bg-282f3d);
     color: var(--text-secondary);
     font-size: 0.72rem;
     font-weight: 600;
@@ -22,18 +22,18 @@
   }
 
   .quick-action-btn:hover {
-    background: #333c4e;
+    background: var(--legacy-bg-333c4e);
     color: var(--color-white);
   }
 
   .clear-all-btn {
-    border-color: rgba(239, 68, 68, 0.45);
+    border-color: color-mix(in srgb, var(--danger-primary) 45%, transparent);
     color: var(--danger-text);
-    background: rgba(239, 68, 68, 0.1);
+    background: color-mix(in srgb, var(--danger-primary) 10%, transparent);
   }
 
   .clear-all-btn:hover {
-    background: rgba(239, 68, 68, 0.25);
+    background: color-mix(in srgb, var(--danger-primary) 25%, transparent);
     border-color: var(--danger-primary);
     color: var(--color-white);
   }
@@ -69,16 +69,16 @@
   .mp-consensus-status-card {
     padding: 9px 12px;
     border-radius: 7px;
-    background: rgba(30, 41, 59, 0.7);
-    border: 1px solid rgba(100, 116, 139, 0.35);
+    background: var(--legacy-bg-1e293b-a70);
+    border: 1px solid color-mix(in srgb, var(--text-dim) 35%, transparent);
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
 
   .mp-consensus-status-card[data-waiting="true"] {
-    border-color: rgba(56, 189, 248, 0.4);
-    background: rgba(15, 23, 42, 0.85);
+    border-color: color-mix(in srgb, var(--info-sky) 40%, transparent);
+    background: var(--legacy-bg-0f172a-a85);
   }
 
   .mp-consensus-header {
@@ -102,76 +102,28 @@
     line-height: 1.35;
   }
 
-  .finalize-primary-btn {
+  /* The turn buttons are Buttons (confirm, caution, confirmed, neutral), which bring their look
+     from the theme. Only their place and size in the footer are set here: `button.x` outranks
+     Button's own `.button` rules without relying on which module loads first. */
+  button.finalize-btn,
+  button.unfinalize-btn {
     flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     gap: 8px;
     padding: 11px 14px;
-    border-radius: var(--radius-md);
-    border: 1px solid #10b981;
-    background: linear-gradient(180deg, #059669 0%, #047857 100%);
-    color: var(--color-white);
+  }
+
+  button.finalize-btn {
     font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
   }
 
-  .finalize-primary-btn:hover {
-    filter: brightness(1.08);
-  }
-
-  .finalize-primary-btn[data-warning="true"] {
-    background: linear-gradient(
-      180deg,
-      var(--amber-hover) 0%,
-      var(--amber-deep) 100%
-    );
-    border-color: var(--amber-text);
-    box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
-  }
-
-  .unfinalize-btn {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 11px 14px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--success-primary);
-    background: var(--success-tint);
-    color: var(--success-text);
+  button.unfinalize-btn {
     font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
   }
 
-  .adjudicate-turn-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  button.adjudicate-turn-btn {
     gap: 6px;
     padding: 11px 14px;
-    border-radius: var(--radius-md);
-    border: 1px solid #525d73;
-    background: #28303e;
-    color: var(--text-soft);
     font-size: 0.78rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .adjudicate-turn-btn:hover {
-    background: #354052;
-  }
-
-  .adjudicate-turn-btn:disabled {
-    background: #28303e;
-    opacity: 0.55;
-    cursor: not-allowed;
   }
 }
 

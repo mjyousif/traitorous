@@ -5,9 +5,9 @@
     gap: 8px;
     flex-shrink: 0;
     padding: 10px;
-    border-bottom: 1px solid #1e4b66;
-    background: #121c26;
-    color: #bae6fd;
+    border-bottom: 1px solid var(--legacy-border-1e4b66);
+    background: var(--legacy-bg-121c26);
+    color: var(--legacy-ink-bae6fd);
     font-size: 0.72rem;
   }
 
@@ -26,12 +26,12 @@
   .label {
     flex: 1;
     min-width: 0;
-    color: #cbd5e1;
+    color: var(--text-secondary);
     line-height: 1.35;
   }
 
   .label strong {
-    color: #e0f2fe;
+    color: var(--legacy-ink-e0f2fe);
   }
 
   .controls {

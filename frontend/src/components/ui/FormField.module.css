@@ -17,7 +17,7 @@
   .field input {
     padding: 9px 12px;
     border-radius: 7px;
-    border: 1px solid #3b4456;
+    border: 1px solid var(--legacy-border-3b4456);
     background: var(--surface-deep);
     color: var(--text-bright);
     font-size: 0.84rem;
@@ -29,7 +29,8 @@
   .field input:focus {
     outline: none;
     border-color: var(--gold-primary);
-    box-shadow: 0 0 0 3px rgba(200, 150, 62, 0.2);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--gold-primary) 20%, transparent);
   }
 
   .field input:disabled {
@@ -43,7 +44,7 @@
     gap: 8px;
     padding: 8px 12px;
     border-radius: var(--radius-sm);
-    background: rgba(220, 38, 38, 0.15);
+    background: color-mix(in srgb, var(--danger-strong) 15%, transparent);
     border: 1px solid var(--danger-strong);
     color: var(--danger-text);
     font-size: 0.78rem;
@@ -69,8 +70,8 @@
     box-sizing: border-box;
     padding: 11px 14px 11px 38px;
     border-radius: var(--radius-md);
-    border: 1px solid #3b4456;
-    background: #0f131a;
+    border: 1px solid var(--legacy-border-3b4456);
+    background: var(--legacy-bg-0f131a);
     color: var(--text-bright);
     font-size: 0.9rem;
     transition:
@@ -81,7 +82,8 @@
   .field .input-with-icon input:focus {
     outline: none;
     border-color: var(--gold-primary);
-    box-shadow: 0 0 0 3px rgba(200, 150, 62, 0.2);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--gold-primary) 20%, transparent);
   }
 
   .field .input-with-icon input:disabled {

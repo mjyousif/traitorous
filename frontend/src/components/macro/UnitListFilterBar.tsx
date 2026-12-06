@@ -1,6 +1,7 @@
 import { Search, X } from 'lucide-react';
 import type React from 'react';
 import { SegmentedControl, type SegmentedOption } from '../ui/SegmentedControl';
+import { TextInput } from '../ui/TextInput';
 import styles from './UnitOrderList.module.css';
 
 export type UnitTypeFilter = 'ALL' | 'A' | 'F';
@@ -28,8 +29,7 @@ export const UnitListFilterBar: React.FC<UnitListFilterBarProps> = ({
   <div className={styles.unitFilterBar} data-testid="unit-filter-bar">
     <div className={styles.unitSearchWrap}>
       <Search size={13} className={styles.unitSearchIcon} aria-hidden="true" />
-      <input
-        type="text"
+      <TextInput
         className={styles.unitSearchInput}
         data-testid="unit-search-input"
         placeholder="Search units…"

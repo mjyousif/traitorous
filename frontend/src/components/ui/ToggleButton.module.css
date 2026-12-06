@@ -1,0 +1,64 @@
+/* Every colour, font and shape comes from the --toggle-* tokens a theme package sets
+   (styles/theme-*.css). A tone swaps the chosen look's tokens into the private --_on-* slots. */
+@layer components {
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: var(--toggle-radius);
+    border: 1px solid var(--toggle-border);
+    background: var(--toggle-bg);
+    color: var(--toggle-ink);
+    /* An unset (initial) font token leaves the font inherited. */
+    font-family: var(--toggle-font);
+    font-weight: var(--toggle-weight);
+    cursor: pointer;
+    white-space: nowrap;
+    --_on-bg: var(--toggle-on-bg);
+    --_on-border: var(--toggle-on-border);
+    --_on-ink: var(--toggle-on-ink);
+    --_on-shadow: var(--toggle-on-shadow);
+  }
+
+  /* Properties the default theme never set stay at zero specificity, so a caller's className
+     still wins over them. */
+  :where(.toggle) {
+    box-shadow: var(--toggle-shadow);
+    text-shadow: var(--toggle-text-shadow);
+    letter-spacing: var(--toggle-letter-spacing);
+  }
+
+  .toggle:hover {
+    background: var(--toggle-hover-bg);
+    color: var(--toggle-hover-ink);
+  }
+
+  .toggle[data-active="true"] {
+    background: var(--_on-bg);
+    border-color: var(--_on-border);
+    color: var(--_on-ink);
+  }
+
+  :where(.toggle[data-active="true"]) {
+    box-shadow: var(--_on-shadow);
+  }
+
+  .toggle[data-tone="warning"] {
+    --_on-bg: var(--toggle-warning-on-bg);
+    --_on-border: var(--toggle-warning-on-border);
+    --_on-ink: var(--toggle-warning-on-ink);
+    --_on-shadow: var(--toggle-warning-on-shadow, var(--toggle-on-shadow));
+  }
+
+  .toggle[data-tone="danger"] {
+    --_on-bg: var(--toggle-danger-on-bg);
+    --_on-border: var(--toggle-danger-on-border);
+    --_on-ink: var(--toggle-danger-on-ink);
+    --_on-shadow: var(--toggle-danger-on-shadow, var(--toggle-on-shadow));
+  }
+
+  .toggle:disabled {
+    cursor: not-allowed;
+  }
+}

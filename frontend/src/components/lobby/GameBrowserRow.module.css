@@ -1,8 +1,8 @@
 @layer components {
   .row {
     border-radius: 9px;
-    background: #212734;
-    border: 1px solid #374051;
+    background: var(--legacy-bg-212734);
+    border: 1px solid var(--legacy-border-374051);
   }
 
   .row[data-expanded="true"] {
@@ -108,11 +108,11 @@
   }
 
   button.button[data-variant="join"]:hover:not(:disabled) {
-    background: #303847;
+    background: var(--surface-active);
   }
 
   button.button[data-variant="join"]:disabled {
-    border-color: #3c4454;
+    border-color: var(--border-mid);
     color: var(--text-dim);
     cursor: not-allowed;
   }
@@ -132,7 +132,8 @@
     padding: 9px;
     border-radius: var(--radius-md);
     background: var(--surface-elevated);
-    border: 1px solid color-mix(in srgb, var(--seat-color) 70%, #353e4f);
+    border: 1px solid
+      color-mix(in srgb, var(--seat-color) 70%, var(--legacy-border-353e4f));
     color: var(--text-primary);
     text-align: left;
     cursor: pointer;
@@ -140,12 +141,12 @@
   }
 
   .claim:hover:not(:disabled) {
-    background: #283041;
+    background: var(--legacy-bg-283041);
     transform: translateY(-1px);
   }
 
   .claim[data-seat="taken"] {
-    background: #1b202b;
+    background: var(--legacy-bg-1b202b);
     border-color: rgba(255, 255, 255, 0.08);
     cursor: not-allowed;
     opacity: 0.7;
@@ -163,7 +164,7 @@
   }
 
   .claim[data-seat="taken"] .claim-name {
-    color: #7a756c;
+    color: var(--legacy-ink-7a756c);
   }
 
   .claim-status {

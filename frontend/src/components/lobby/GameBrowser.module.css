@@ -6,7 +6,7 @@
     padding: 5px 11px;
     border-radius: 7px;
     background: var(--surface-raised);
-    border: 1px solid #3c4454;
+    border: 1px solid var(--border-mid);
     color: var(--text-secondary);
     font-size: 0.75rem;
     font-weight: 600;
@@ -14,7 +14,7 @@
   }
 
   .refresh:hover:not(:disabled) {
-    background: #303847;
+    background: var(--surface-active);
   }
 
   .refresh:disabled {

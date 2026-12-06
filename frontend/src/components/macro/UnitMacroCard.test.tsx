@@ -85,9 +85,10 @@ describe('UnitMacroCard header', () => {
     );
     const dislodged = unitAt('FRANCE', 'A', 'BRE', { is_dislodged: true });
     const d = card({ unit: dislodged });
-    expect(d.root).toHaveStyle({ borderLeft: '4px solid #ea580c' });
+    // The theme draws the stripe (orange and red in Default) from the card's accent.
+    expect(d.root).toHaveAttribute('data-accent', 'warning');
     const x = card({ isDisbanding: true });
-    expect(x.root).toHaveStyle({ borderLeft: '4px solid #dc2626' });
+    expect(x.root).toHaveAttribute('data-accent', 'danger');
   });
 
   it.each<[string, Partial<Props>, string | undefined]>([

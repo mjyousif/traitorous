@@ -6,7 +6,7 @@
     flex-direction: column;
     background: var(--surface-card-alt);
     border: 1px solid var(--border-slate-strong);
-    border-radius: 14px;
+    border-radius: var(--modal-radius);
     color: var(--text-soft);
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
     overflow: hidden;
@@ -40,7 +40,7 @@
     height: 34px;
     border-radius: var(--radius-md);
     background: var(--gold-tint);
-    border: 1px solid rgba(200, 150, 62, 0.45);
+    border: 1px solid color-mix(in srgb, var(--gold-primary) 45%, transparent);
     color: var(--gold-primary);
     flex-shrink: 0;
   }
@@ -95,7 +95,7 @@
 
   .display-category-btn[aria-selected="true"] {
     background: var(--gold-tint);
-    border-color: rgba(200, 150, 62, 0.48);
+    border-color: color-mix(in srgb, var(--gold-primary) 48%, transparent);
     color: var(--gold-text);
   }
 

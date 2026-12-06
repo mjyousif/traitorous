@@ -12,14 +12,14 @@
     height: 36px;
     border-radius: var(--radius-md);
     background: var(--surface-raised);
-    border: 1px solid #3c4454;
+    border: 1px solid var(--border-mid);
     color: var(--text-secondary);
     cursor: pointer;
   }
 
   .trigger:hover,
   .trigger[aria-expanded="true"] {
-    background: #303847;
+    background: var(--surface-active);
     color: var(--text-bright);
   }
 
@@ -31,8 +31,8 @@
     min-width: 190px;
     padding: 5px;
     border-radius: 9px;
-    background: #181d26;
-    border: 1px solid #3c4454;
+    background: var(--legacy-bg-181d26);
+    border: 1px solid var(--border-mid);
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
     transform-origin: bottom right;
     animation: gameActionsMenuEnter 0.13s cubic-bezier(0.16, 1, 0.3, 1);
@@ -72,7 +72,7 @@
   }
 
   .item:hover {
-    background: rgba(248, 113, 113, 0.12);
+    background: color-mix(in srgb, var(--danger-light) 12%, transparent);
   }
 }
 
@@ -85,7 +85,7 @@
   /* The wide hover states, restated so the phone rules above do not drop them. */
   :global([data-layout="compact"]) .trigger:hover,
   :global([data-layout="compact"]) .trigger[aria-expanded="true"] {
-    background: #303847;
+    background: var(--surface-active);
     color: var(--text-bright);
   }
 

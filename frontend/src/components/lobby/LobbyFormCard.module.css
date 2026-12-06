@@ -1,7 +1,7 @@
 @layer components {
   .lobby-create-card {
-    background: #1a1f29;
-    border: 1px solid #363f52;
+    background: var(--legacy-bg-1a1f29);
+    border: 1px solid var(--legacy-border-363f52);
     border-radius: var(--radius-xl);
     padding: 20px 22px;
   }
@@ -21,7 +21,7 @@
   }
 
   .lobby-create-desc {
-    color: #9ca3af;
+    color: var(--legacy-ink-9ca3af);
     font-size: 0.8rem;
     line-height: 1.5;
     margin: 0 0 16px;
@@ -46,7 +46,7 @@
     gap: 6px;
     padding: 8px 10px;
     border-radius: 7px;
-    border: 1px solid #353e4f;
+    border: 1px solid var(--legacy-border-353e4f);
     background: var(--surface-deep);
     color: var(--text-muted);
     font-size: 0.78rem;
@@ -56,7 +56,7 @@
   }
 
   .privacy-toggle-btn[data-active="true"] {
-    background: #1e293b;
+    background: var(--legacy-bg-1e293b);
     border-color: var(--gold-text);
     color: var(--gold-text);
   }
@@ -74,9 +74,13 @@
     gap: 8px;
     padding: 11px 16px;
     border-radius: var(--radius-md);
-    background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+    background: linear-gradient(
+      135deg,
+      var(--legacy-bg-1e3a5f) 0%,
+      var(--legacy-bg-0f172a) 100%
+    );
     border: 1px solid var(--info-sky);
-    color: #e0f2fe;
+    color: var(--legacy-ink-e0f2fe);
     font-size: 0.82rem;
     font-weight: 800;
     cursor: pointer;
@@ -84,8 +88,8 @@
   }
 
   .lobby-join-submit-btn:hover:not(:disabled) {
-    border-color: #7dd3fc;
-    box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    border-color: var(--legacy-border-7dd3fc);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--info-sky) 25%, transparent);
   }
 
   .lobby-join-submit-btn:disabled {

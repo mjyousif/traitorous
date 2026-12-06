@@ -11,7 +11,7 @@
     gap: 7px;
     padding: 8px 10px;
     border-radius: 7px;
-    border: 1px solid #353e4f;
+    border: 1px solid var(--legacy-border-353e4f);
     background: var(--surface-elevated);
     color: var(--text-primary);
     font-size: 0.78rem;
@@ -20,7 +20,7 @@
   }
 
   /* The chosen country: its own tint (set inline) under light text, ringed in gold. The tint is
-     a dark wash over the dark card, so dark text on it could not be read (#244). */
+     a dark wash over the dark card, so dark text on it could not be read (var(--legacy-fx-224444)). */
   .create-power-option[data-selected="true"] {
     color: var(--text-bright);
     border-color: var(--gold-text);

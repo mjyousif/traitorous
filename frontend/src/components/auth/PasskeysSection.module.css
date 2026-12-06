@@ -5,7 +5,7 @@
     gap: 8px;
     margin-top: 16px;
     padding-top: 14px;
-    border-top: 1px solid #2e3545;
+    border-top: 1px solid var(--legacy-border-2e3545);
   }
 
   .passkeys-title {
@@ -52,8 +52,8 @@
     gap: 8px;
     padding: 6px 8px;
     border-radius: var(--radius-md);
-    background: rgba(15, 23, 42, 0.5);
-    border: 1px solid #2e3545;
+    background: var(--legacy-bg-0f172a-a50);
+    border: 1px solid var(--legacy-border-2e3545);
   }
 
   .passkey-icon {
@@ -94,7 +94,7 @@
     min-width: 0;
     padding: 6px 10px;
     border-radius: 7px;
-    border: 1px solid #3b4456;
+    border: 1px solid var(--legacy-border-3b4456);
     background: var(--surface-deep);
     color: var(--text-bright);
     font-size: 0.8rem;

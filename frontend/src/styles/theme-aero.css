@@ -1,0 +1,418 @@
+/* Theme package: Frutiger Aero. A light sky-glass palette with navy ink and aqua accents, set in
+   Segoe UI; buttons are muted glossy glass pills with a thin white gloss strip across the top.
+   Overrides the palette in tokens.css and the button tokens in theme-default.css. */
+
+[data-theme="aero"],
+[data-theme="aero"] [data-surface] {
+  /* ---- Fonts ---- */
+  --font-sans: "Segoe UI", Frutiger, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI", Frutiger, "Helvetica Neue", Arial, sans-serif;
+
+  /* ---- Palette: pale sky glass, navy ink, aqua accents ---- */
+  color-scheme: light;
+  --text-ivory: #17283a;
+  --text-bright: #0e1c2b;
+  --text-soft: #142538;
+  --text-primary: #1b2d41;
+  --text-secondary: #2f455b;
+  --text-muted: #4a6075;
+  --text-subtle: #566c80;
+  --text-dim: #6f8395;
+  --text-parchment: #0d2a46;
+
+  --surface-page: #d6e7f1;
+  --surface-panel: #e9f3f9;
+  --surface-deep: #dfecf4;
+  --surface-subtle: #e4eff6;
+  --surface-card: #f5fafd;
+  --surface-card-alt: #f0f7fb;
+  --surface-elevated: #ffffff;
+  --surface-raised: #fafdff;
+  --surface-hover: #d9e9f3;
+  --surface-active: #c8dfed;
+  --border-subtle: #c5d8e4;
+  --border-slate: #a6bfd0;
+  --border-slate-strong: #85a2b7;
+  --border-mid: #b2c9d8;
+  --scrollbar-thumb: #a6bfd0;
+
+  --gold-text: #0a5f97;
+  --gold-primary: #2a9fd6;
+  --gold-dark: #1270ad;
+  --gold-bright: #1f8cc6;
+  --gold-warm: #2f9bd3;
+  --gold-light: #5bb8e4;
+  --gold-soft: #0b6aa3;
+  --gold-metal: #2a9fd6;
+  --gold-deep: #0d4f7c;
+
+  --amber-text: #8a5100;
+  --amber-primary: #e08a00;
+  --amber-hover: #c26f00;
+  --amber-deep: #a35400;
+  --amber-darkest: #7a3d00;
+  --amber-tint: rgba(224, 138, 0, 0.16);
+  --yellow-primary: #c99400;
+
+  --danger-text-soft: #861b1b;
+  --danger-text: #a8231b;
+  --danger-light: #c9302c;
+  --danger-muted: #c43c3c;
+  --danger-primary: #d62f2f;
+  --danger-strong: #c22424;
+  --danger-dark: #a81d1d;
+  --danger-deep: #8f1919;
+  --danger-darkest: #721414;
+  --danger-tint: rgba(214, 47, 47, 0.12);
+
+  --success-soft: #0b5537;
+  --success-text: #0d7048;
+  --success-primary: #14945c;
+  --success-strong: #0f8a5f;
+  --success-green: #157a3c;
+  --success-tint: rgba(20, 148, 92, 0.14);
+
+  --info-pale: #0b4675;
+  --info-text: #1a5ba0;
+  --info-primary: #2675cc;
+  --info-sky: #0279b8;
+  --info-sky-strong: #03679c;
+  --info-blue: #2563eb;
+  --info-blue-strong: #1d4ed8;
+  --info-strong: #075985;
+
+  --violet-text: #563aa8;
+  --violet-primary: #7556d0;
+
+  --shadow-popover: 0 8px 22px rgba(20, 60, 95, 0.22);
+  --page-backdrop:
+    radial-gradient(
+      ellipse at 18% 0%,
+      rgba(255, 255, 255, 0.7) 0%,
+      transparent 45%
+    ),
+    linear-gradient(180deg, #a9cfe6 0%, #cfe4f0 55%, #dcebd2 100%);
+
+  /* ---- Button ---- */
+  --button-font: "Segoe UI", Frutiger, var(--font-sans);
+  --button-font-size: 0.84rem;
+  --button-font-size-sm: 0.76rem;
+  --button-weight: 700;
+  --button-weight-sm: 600;
+  --button-weight-strong: 700;
+  --button-padding: 9px 20px;
+  --button-padding-sm: 5px 14px;
+  --button-radius: var(--radius-pill);
+  --button-radius-sm: var(--radius-pill);
+  --button-disabled-opacity: 0.6;
+  --button-disabled-filter: grayscale(1);
+  --button-active-transform: translateY(1px);
+  --button-decor-inset: 2px 10px auto 10px;
+  --button-decor-height: 40%;
+  --button-decor-radius: var(--radius-pill);
+
+  --button-primary-bg: linear-gradient(
+    180deg,
+    #ecd08a 0%,
+    #d4a84a 50%,
+    #c09235 51%,
+    #d4a84a 100%
+  );
+  --button-primary-border: #8a6518;
+  --button-primary-ink: #2a1c03;
+  --button-primary-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.45);
+  --button-primary-text-shadow: 0 1px 0 rgba(255, 234, 184, 0.6);
+  --button-primary-decor: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.4),
+    rgba(255, 255, 255, 0)
+  );
+  --button-primary-decor-border: initial;
+  --button-primary-hover-bg: initial;
+  --button-primary-hover-border: #8a6518;
+  --button-primary-hover-ink: initial;
+  --button-primary-hover-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 12px rgba(236, 208, 138, 0.45);
+  --button-primary-hover-filter: brightness(1.08);
+
+  --button-secondary-bg: linear-gradient(
+    180deg,
+    #6f8597 0%,
+    #4a6073 50%,
+    #3a4e60 51%,
+    #4a6073 100%
+  );
+  --button-secondary-border: #2a3a49;
+  --button-secondary-ink: #ffffff;
+  --button-secondary-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 3px rgba(0, 0, 0, 0.45);
+  --button-secondary-text-shadow: 0 1px 1px rgba(10, 20, 30, 0.6);
+  --button-secondary-decor: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.32),
+    rgba(255, 255, 255, 0)
+  );
+  --button-secondary-decor-border: initial;
+  --button-secondary-hover-bg: initial;
+  --button-secondary-hover-border: #2a3a49;
+  --button-secondary-hover-ink: initial;
+  --button-secondary-hover-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 12px rgba(160, 190, 215, 0.35);
+  --button-secondary-hover-filter: brightness(1.12);
+
+  --button-danger-bg: linear-gradient(
+    180deg,
+    #c9776f 0%,
+    #a8433a 50%,
+    #92352d 51%,
+    #a8433a 100%
+  );
+  --button-danger-border: #6a231d;
+  --button-danger-ink: #ffffff;
+  --button-danger-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 3px rgba(0, 0, 0, 0.45);
+  --button-danger-text-shadow: 0 1px 1px rgba(60, 10, 5, 0.6);
+  --button-danger-decor: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.32),
+    rgba(255, 255, 255, 0)
+  );
+  --button-danger-decor-border: initial;
+  --button-danger-hover-bg: initial;
+  --button-danger-hover-border: #6a231d;
+  --button-danger-hover-ink: initial;
+  --button-danger-hover-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 12px rgba(201, 119, 111, 0.45);
+  --button-danger-hover-filter: brightness(1.1);
+
+  --button-danger-soft-bg: linear-gradient(
+    180deg,
+    #fff5f4 0%,
+    #f3d6d2 50%,
+    #ebc5c0 51%,
+    #f0d0cc 100%
+  );
+  --button-danger-soft-border: #c08a84;
+  --button-danger-soft-ink: #6b1f18;
+  --button-danger-soft-shadow:
+    inset 0 1px 0 #ffffff, 0 1px 3px rgba(0, 0, 0, 0.35);
+  --button-danger-soft-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  --button-danger-soft-decor: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.7),
+    rgba(255, 255, 255, 0)
+  );
+  --button-danger-soft-decor-border: initial;
+  --button-danger-soft-hover-bg: initial;
+  --button-danger-soft-hover-border: #a8655e;
+  --button-danger-soft-hover-ink: initial;
+  --button-danger-soft-hover-shadow: initial;
+  --button-danger-soft-hover-filter: brightness(1.04);
+
+  /* Frosted glass. Opaque enough to keep dark text readable on the dark app. */
+  --button-ghost-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(232, 240, 246, 0.85) 50%,
+    rgba(214, 226, 236, 0.82) 51%,
+    rgba(228, 237, 244, 0.88) 100%
+  );
+  --button-ghost-border: rgba(255, 255, 255, 0.95);
+  --button-ghost-ink: #172a3b;
+  --button-ghost-shadow: inset 0 1px 0 #ffffff, 0 1px 3px rgba(0, 0, 0, 0.35);
+  --button-ghost-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  --button-ghost-decor: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.8),
+    rgba(255, 255, 255, 0)
+  );
+  --button-ghost-decor-border: initial;
+  --button-ghost-hover-bg: initial;
+  --button-ghost-hover-border: #ffffff;
+  --button-ghost-hover-ink: initial;
+  --button-ghost-hover-shadow:
+    inset 0 1px 0 #ffffff, 0 0 12px rgba(255, 255, 255, 0.45);
+  --button-ghost-hover-filter: brightness(1.05);
+
+  --button-confirm-bg: linear-gradient(
+    180deg,
+    #8fdcae 0%,
+    #3fae74 50%,
+    #2e9561 51%,
+    #3fae74 100%
+  );
+  --button-confirm-border: #1f6e45;
+  --button-confirm-ink: #ffffff;
+  --button-confirm-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 3px rgba(20, 60, 40, 0.4);
+  --button-confirm-text-shadow: 0 1px 1px rgba(10, 50, 30, 0.6);
+  --button-confirm-decor: var(--button-secondary-decor);
+  --button-confirm-hover-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 12px rgba(63, 174, 116, 0.45);
+  --button-confirm-hover-filter: brightness(1.08);
+  --button-confirm-disabled-opacity: 0.6;
+
+  --button-caution-bg: linear-gradient(
+    180deg,
+    #ffd88f 0%,
+    #f0a63a 50%,
+    #de8f1f 51%,
+    #f0a63a 100%
+  );
+  --button-caution-border: #a3610b;
+  --button-caution-ink: #3d2300;
+  --button-caution-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 3px rgba(80, 45, 0, 0.4);
+  --button-caution-text-shadow: 0 1px 0 rgba(255, 230, 180, 0.6);
+  --button-caution-decor: var(--button-primary-decor);
+  --button-caution-hover-filter: brightness(1.08);
+  --button-caution-disabled-opacity: 0.6;
+
+  --button-confirmed-bg: linear-gradient(
+    180deg,
+    rgba(240, 255, 246, 0.95) 0%,
+    rgba(206, 238, 219, 0.9) 50%,
+    rgba(186, 228, 203, 0.9) 51%,
+    rgba(214, 242, 225, 0.92) 100%
+  );
+  --button-confirmed-border: #4fa77a;
+  --button-confirmed-ink: #0d5a37;
+  --button-confirmed-shadow:
+    inset 0 1px 0 #ffffff, 0 1px 3px rgba(20, 60, 40, 0.25);
+  --button-confirmed-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  --button-confirmed-decor: var(--button-ghost-decor);
+  --button-confirmed-hover-filter: brightness(1.04);
+  /* "Orders Finalized" is often a disabled status, so it must stay readable. */
+  --button-confirmed-disabled-opacity: 1;
+
+  --button-neutral-bg: var(--button-secondary-bg);
+  --button-neutral-border: var(--button-secondary-border);
+  --button-neutral-ink: var(--button-secondary-ink);
+  --button-neutral-shadow: var(--button-secondary-shadow);
+  --button-neutral-text-shadow: var(--button-secondary-text-shadow);
+  --button-neutral-decor: var(--button-secondary-decor);
+  --button-neutral-hover-bg: initial;
+  --button-neutral-hover-shadow: var(--button-secondary-hover-shadow);
+  --button-neutral-hover-filter: brightness(1.12);
+  --button-neutral-disabled-opacity: 0.6;
+
+  /* ---- ToggleButton: frosted glass chips; the chosen one fills with aqua glass ---- */
+  --toggle-weight: 600;
+  --toggle-radius: 7px;
+  --toggle-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(232, 243, 250, 0.9) 100%
+  );
+  --toggle-border: #b4cbda;
+  --toggle-ink: var(--text-muted);
+  --toggle-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(20, 60, 95, 0.12);
+  --toggle-hover-bg: linear-gradient(180deg, #ffffff 0%, #dcedf7 100%);
+  --toggle-hover-ink: var(--text-primary);
+  --toggle-on-bg: linear-gradient(
+    180deg,
+    #7fcdf0 0%,
+    #2a9fd6 55%,
+    #1f8cc6 100%
+  );
+  --toggle-on-border: #1270ad;
+  --toggle-on-ink: #ffffff;
+  --toggle-on-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 3px rgba(18, 112, 173, 0.35);
+  --toggle-warning-on-bg: linear-gradient(180deg, #ffc067 0%, #e08a00 100%);
+  --toggle-warning-on-border: #a35400;
+  --toggle-warning-on-ink: #ffffff;
+  --toggle-danger-on-bg: linear-gradient(180deg, #f07a72 0%, #c22424 100%);
+  --toggle-danger-on-border: #8f1919;
+  --toggle-danger-on-ink: #ffffff;
+
+  /* ---- Card: a white glass pane ---- */
+  --card-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(240, 247, 251, 0.88) 100%
+  );
+  --card-border: #c2d6e3;
+  --card-radius: 12px;
+  --card-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(20, 60, 95, 0.1);
+  --card-hover-bg: linear-gradient(180deg, #ffffff 0%, #eaf5fb 100%);
+  --card-hover-border: #8fb6cf;
+  --card-selected-border: var(--gold-primary);
+  --card-selected-ring:
+    0 0 0 2px rgba(42, 159, 214, 0.35), 0 2px 8px rgba(20, 60, 95, 0.15);
+  --card-accent-warning: #e08a00;
+  --card-accent-danger: #c22424;
+  --card-well-bg: #eef6fb;
+  --card-well-border: #cfe0ea;
+  --card-chip-bg: #e3eff7;
+
+  /* ---- TextInput: an inset white field ---- */
+  --input-radius: var(--radius-pill);
+  --input-bg: #ffffff;
+  --input-border: #a9c3d4;
+  --input-ink: var(--text-bright);
+  --input-placeholder: var(--text-dim);
+  --input-shadow: inset 0 1px 2px rgba(20, 60, 95, 0.12);
+  --input-focus-border: var(--gold-primary);
+  --input-focus-ring: 0 0 0 3px rgba(42, 159, 214, 0.25);
+
+  /* ---- Sidebar chrome: pale frosted panes ---- */
+  --sidebar-bg: rgba(233, 243, 249, 0.94);
+  --sidebar-edge: #b7cedd;
+  --sidebar-rail-bg: rgba(223, 236, 244, 0.94);
+  --sidebar-header-bg: linear-gradient(180deg, #ffffff 0%, #e6f1f8 100%);
+  --sidebar-header-edge: #c5d8e4;
+  --sidebar-banner-bg: linear-gradient(180deg, #f7fbfe 0%, #e3eff7 100%);
+  --sidebar-banner-edge: #c5d8e4;
+  --sidebar-title: #0e2a44;
+  --sidebar-footer-bg: linear-gradient(180deg, #e3eff7 0%, #d4e6f1 100%);
+  --sidebar-footer-edge: #b7cedd;
+  --sidebar-control-border: #a9c3d4;
+  --sidebar-control-hover-bg: #ffffff;
+  --hud-control-hover-bg: #ffffff;
+  --hud-control-hover-border: #8fb6cf;
+
+  /* ---- Map HUD: frosted white glass over the map ---- */
+  --hud-bg: rgba(255, 255, 255, 0.82);
+  --hud-border: #b4cbda;
+  --hud-shadow: 0 6px 18px rgba(20, 60, 95, 0.18);
+  --hud-ink: var(--text-muted);
+  --hud-control-hover-ink: var(--text-bright);
+  --hud-control-active-bg: #d4e8f4;
+  --hud-separator: #cfe0ea;
+
+  /* ---- Top bar: a glossy sky-glass band ---- */
+  --topbar-bg:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, transparent 50%),
+    linear-gradient(180deg, #e9f4fb 0%, #c4dfef 100%);
+  --topbar-edge: #9dbcd0;
+  --topbar-shadow: 0 2px 10px rgba(20, 60, 95, 0.18);
+  --topbar-title: #0e2a44;
+  --topbar-control-bg: linear-gradient(180deg, #ffffff 0%, #e8f2f8 100%);
+  --topbar-control-border: #b4cbda;
+  --topbar-control-ink: var(--text-primary);
+  --topbar-control-hover-bg: #ffffff;
+  --topbar-control-hover-border: #8fb6cf;
+  --topbar-step-ink: var(--text-muted);
+  --topbar-step-hover-bg: #ffffff;
+  --topbar-step-hover-ink: var(--text-bright);
+  --topbar-phase-ink: var(--text-muted);
+  --topbar-button-bg: linear-gradient(180deg, #ffffff 0%, #e8f2f8 100%);
+  --topbar-button-border: #b4cbda;
+  --topbar-button-hover-bg: #ffffff;
+  --topbar-button-hover-ink: var(--text-bright);
+
+  /* ---- SegmentedControl: the chosen option is a raised white chip ---- */
+  --segmented-hover-bg: rgba(42, 159, 214, 0.08);
+  --segmented-on-bg: #ffffff;
+  --segmented-on-shadow: 0 1px 2px rgba(20, 60, 95, 0.15);
+  --segmented-sky-on-bg: #ffffff;
+  --segmented-sky-on-ink: var(--info-sky);
+  --segmented-sky-on-shadow: 0 1px 3px rgba(20, 60, 95, 0.2);
+}
+
+/* Form controls that set no font of their own follow the theme's. */
+[data-theme="aero"] :is(button, input, select, textarea) {
+  font-family: inherit;
+}

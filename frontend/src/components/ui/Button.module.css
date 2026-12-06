@@ -1,21 +1,67 @@
+/* Every colour, font and shape comes from the --button-* tokens a theme package sets
+   (styles/theme-*.css), so a theme restyles the button without touching this file. Each variant
+   copies its tokens into the private --_* slots the rules below read. A hover token a theme leaves
+   out falls back to the resting one, and a variant's disabled opacity to the shared one. */
 @layer components {
   .button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    padding: 9px 16px;
-    border-radius: var(--radius-md);
-    border: 1px solid transparent;
-    font-family: inherit;
-    font-size: 0.82rem;
-    font-weight: 700;
+    padding: var(--button-padding);
+    border-radius: var(--button-radius);
+    border: 1px solid var(--_border);
+    background: var(--_bg);
+    color: var(--_ink);
+    /* An unset (initial) font token leaves the font inherited, as it always was. */
+    font-family: var(--button-font);
+    font-size: var(--button-font-size);
+    font-weight: var(--button-weight);
     cursor: pointer;
     transition: var(--transition-base);
   }
 
+  /* Properties the default theme never set stay at zero specificity, so a caller's className
+     still wins over them. */
+  :where(.button) {
+    position: relative;
+    isolation: isolate;
+    box-shadow: var(--_shadow);
+    text-shadow: var(--_text-shadow);
+    letter-spacing: var(--button-letter-spacing);
+  }
+
+  /* A decoration layer behind the label: a gloss strip, stitching, and so on. */
+  :where(.button)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--button-decor-inset);
+    height: var(--button-decor-height);
+    border-radius: var(--button-decor-radius);
+    background: var(--_decor);
+    border: var(--_decor-border);
+    pointer-events: none;
+  }
+
+  .button:hover:not(:disabled) {
+    background: var(--_hover-bg);
+    border-color: var(--_hover-border);
+    color: var(--_hover-ink);
+  }
+
+  :where(.button:hover:not(:disabled)) {
+    box-shadow: var(--_hover-shadow);
+    filter: var(--_hover-filter);
+  }
+
+  :where(.button:active:not(:disabled)) {
+    transform: var(--button-active-transform);
+  }
+
   .button:disabled {
-    opacity: 0.5;
+    opacity: var(--_disabled-opacity);
+    filter: var(--button-disabled-filter);
     cursor: not-allowed;
   }
 
@@ -25,70 +71,252 @@
 
   .button[data-size="sm"] {
     gap: 5px;
-    padding: 5px 10px;
-    border-radius: var(--radius-sm);
-    font-size: 0.74rem;
-    font-weight: 600;
+    padding: var(--button-padding-sm);
+    border-radius: var(--button-radius-sm);
+    font-size: var(--button-font-size-sm);
+    font-weight: var(--button-weight-sm);
+  }
+
+  .button[data-variant="primary"],
+  .button[data-variant="danger"] {
+    font-weight: var(--button-weight-strong);
   }
 
   .button[data-variant="primary"] {
-    background: var(--gold-gradient);
-    border-color: #e5b964;
-    color: var(--surface-page);
-    font-weight: 800;
-  }
-
-  .button[data-variant="primary"]:hover:not(:disabled) {
-    filter: brightness(1.08);
-    border-color: var(--gold-text);
+    --_bg: var(--button-primary-bg);
+    --_border: var(--button-primary-border);
+    --_ink: var(--button-primary-ink);
+    --_shadow: var(--button-primary-shadow);
+    --_text-shadow: var(--button-primary-text-shadow);
+    --_decor: var(--button-primary-decor);
+    --_decor-border: var(--button-primary-decor-border);
+    --_hover-bg: var(--button-primary-hover-bg, var(--button-primary-bg));
+    --_hover-border: var(
+      --button-primary-hover-border,
+      var(--button-primary-border)
+    );
+    --_hover-ink: var(--button-primary-hover-ink, var(--button-primary-ink));
+    --_hover-shadow: var(
+      --button-primary-hover-shadow,
+      var(--button-primary-shadow)
+    );
+    --_hover-filter: var(--button-primary-hover-filter);
+    --_disabled-opacity: var(
+      --button-primary-disabled-opacity,
+      var(--button-disabled-opacity)
+    );
   }
 
   .button[data-variant="secondary"] {
-    background: var(--surface-elevated);
-    border-color: #434e63;
-    color: var(--text-soft);
-  }
-
-  .button[data-variant="secondary"]:hover:not(:disabled) {
-    background: #2e3748;
-    border-color: var(--border-slate-strong);
-    color: var(--color-white);
+    --_bg: var(--button-secondary-bg);
+    --_border: var(--button-secondary-border);
+    --_ink: var(--button-secondary-ink);
+    --_shadow: var(--button-secondary-shadow);
+    --_text-shadow: var(--button-secondary-text-shadow);
+    --_decor: var(--button-secondary-decor);
+    --_decor-border: var(--button-secondary-decor-border);
+    --_hover-bg: var(--button-secondary-hover-bg, var(--button-secondary-bg));
+    --_hover-border: var(
+      --button-secondary-hover-border,
+      var(--button-secondary-border)
+    );
+    --_hover-ink: var(
+      --button-secondary-hover-ink,
+      var(--button-secondary-ink)
+    );
+    --_hover-shadow: var(
+      --button-secondary-hover-shadow,
+      var(--button-secondary-shadow)
+    );
+    --_hover-filter: var(--button-secondary-hover-filter);
+    --_disabled-opacity: var(
+      --button-secondary-disabled-opacity,
+      var(--button-disabled-opacity)
+    );
   }
 
   .button[data-variant="danger"] {
-    background: linear-gradient(180deg, var(--danger-strong) 0%, #991b1b 100%);
-    border-color: var(--danger-primary);
-    color: var(--color-white);
-    font-weight: 800;
-  }
-
-  .button[data-variant="danger"]:hover:not(:disabled) {
-    background: linear-gradient(180deg, var(--danger-primary) 0%, #b91c1c 100%);
-    border-color: var(--danger-light);
-    box-shadow: 0 4px 14px rgba(220, 38, 38, 0.4);
+    --_bg: var(--button-danger-bg);
+    --_border: var(--button-danger-border);
+    --_ink: var(--button-danger-ink);
+    --_shadow: var(--button-danger-shadow);
+    --_text-shadow: var(--button-danger-text-shadow);
+    --_decor: var(--button-danger-decor);
+    --_decor-border: var(--button-danger-decor-border);
+    --_hover-bg: var(--button-danger-hover-bg, var(--button-danger-bg));
+    --_hover-border: var(
+      --button-danger-hover-border,
+      var(--button-danger-border)
+    );
+    --_hover-ink: var(--button-danger-hover-ink, var(--button-danger-ink));
+    --_hover-shadow: var(
+      --button-danger-hover-shadow,
+      var(--button-danger-shadow)
+    );
+    --_hover-filter: var(--button-danger-hover-filter);
+    --_disabled-opacity: var(
+      --button-danger-disabled-opacity,
+      var(--button-disabled-opacity)
+    );
   }
 
   .button[data-variant="danger-soft"] {
-    background: rgba(239, 68, 68, 0.12);
-    border-color: rgba(239, 68, 68, 0.4);
-    color: var(--danger-text);
-  }
-
-  .button[data-variant="danger-soft"]:hover:not(:disabled) {
-    background: rgba(239, 68, 68, 0.22);
-    border-color: rgba(248, 113, 113, 0.6);
-    color: var(--danger-text-soft);
+    --_bg: var(--button-danger-soft-bg);
+    --_border: var(--button-danger-soft-border);
+    --_ink: var(--button-danger-soft-ink);
+    --_shadow: var(--button-danger-soft-shadow);
+    --_text-shadow: var(--button-danger-soft-text-shadow);
+    --_decor: var(--button-danger-soft-decor);
+    --_decor-border: var(--button-danger-soft-decor-border);
+    --_hover-bg: var(
+      --button-danger-soft-hover-bg,
+      var(--button-danger-soft-bg)
+    );
+    --_hover-border: var(
+      --button-danger-soft-hover-border,
+      var(--button-danger-soft-border)
+    );
+    --_hover-ink: var(
+      --button-danger-soft-hover-ink,
+      var(--button-danger-soft-ink)
+    );
+    --_hover-shadow: var(
+      --button-danger-soft-hover-shadow,
+      var(--button-danger-soft-shadow)
+    );
+    --_hover-filter: var(--button-danger-soft-hover-filter);
+    --_disabled-opacity: var(
+      --button-danger-soft-disabled-opacity,
+      var(--button-disabled-opacity)
+    );
   }
 
   .button[data-variant="ghost"] {
-    background: transparent;
-    border-color: var(--border-slate-strong);
-    color: var(--text-secondary);
+    --_bg: var(--button-ghost-bg);
+    --_border: var(--button-ghost-border);
+    --_ink: var(--button-ghost-ink);
+    --_shadow: var(--button-ghost-shadow);
+    --_text-shadow: var(--button-ghost-text-shadow);
+    --_decor: var(--button-ghost-decor);
+    --_decor-border: var(--button-ghost-decor-border);
+    --_hover-bg: var(--button-ghost-hover-bg, var(--button-ghost-bg));
+    --_hover-border: var(
+      --button-ghost-hover-border,
+      var(--button-ghost-border)
+    );
+    --_hover-ink: var(--button-ghost-hover-ink, var(--button-ghost-ink));
+    --_hover-shadow: var(
+      --button-ghost-hover-shadow,
+      var(--button-ghost-shadow)
+    );
+    --_hover-filter: var(--button-ghost-hover-filter);
+    --_disabled-opacity: var(
+      --button-ghost-disabled-opacity,
+      var(--button-disabled-opacity)
+    );
   }
 
-  .button[data-variant="ghost"]:hover:not(:disabled) {
-    border-color: var(--info-sky);
-    color: #e0f2fe;
+  .button[data-variant="confirm"] {
+    --_bg: var(--button-confirm-bg);
+    --_border: var(--button-confirm-border);
+    --_ink: var(--button-confirm-ink);
+    --_shadow: var(--button-confirm-shadow);
+    --_text-shadow: var(--button-confirm-text-shadow);
+    --_decor: var(--button-confirm-decor);
+    --_decor-border: var(--button-confirm-decor-border);
+    --_hover-bg: var(--button-confirm-hover-bg, var(--button-confirm-bg));
+    --_hover-border: var(
+      --button-confirm-hover-border,
+      var(--button-confirm-border)
+    );
+    --_hover-ink: var(--button-confirm-hover-ink, var(--button-confirm-ink));
+    --_hover-shadow: var(
+      --button-confirm-hover-shadow,
+      var(--button-confirm-shadow)
+    );
+    --_hover-filter: var(--button-confirm-hover-filter);
+    --_disabled-opacity: var(
+      --button-confirm-disabled-opacity,
+      var(--button-disabled-opacity)
+    );
+  }
+
+  .button[data-variant="caution"] {
+    --_bg: var(--button-caution-bg);
+    --_border: var(--button-caution-border);
+    --_ink: var(--button-caution-ink);
+    --_shadow: var(--button-caution-shadow);
+    --_text-shadow: var(--button-caution-text-shadow);
+    --_decor: var(--button-caution-decor);
+    --_decor-border: var(--button-caution-decor-border);
+    --_hover-bg: var(--button-caution-hover-bg, var(--button-caution-bg));
+    --_hover-border: var(
+      --button-caution-hover-border,
+      var(--button-caution-border)
+    );
+    --_hover-ink: var(--button-caution-hover-ink, var(--button-caution-ink));
+    --_hover-shadow: var(
+      --button-caution-hover-shadow,
+      var(--button-caution-shadow)
+    );
+    --_hover-filter: var(--button-caution-hover-filter);
+    --_disabled-opacity: var(
+      --button-caution-disabled-opacity,
+      var(--button-disabled-opacity)
+    );
+  }
+
+  .button[data-variant="confirmed"] {
+    --_bg: var(--button-confirmed-bg);
+    --_border: var(--button-confirmed-border);
+    --_ink: var(--button-confirmed-ink);
+    --_shadow: var(--button-confirmed-shadow);
+    --_text-shadow: var(--button-confirmed-text-shadow);
+    --_decor: var(--button-confirmed-decor);
+    --_decor-border: var(--button-confirmed-decor-border);
+    --_hover-bg: var(--button-confirmed-hover-bg, var(--button-confirmed-bg));
+    --_hover-border: var(
+      --button-confirmed-hover-border,
+      var(--button-confirmed-border)
+    );
+    --_hover-ink: var(
+      --button-confirmed-hover-ink,
+      var(--button-confirmed-ink)
+    );
+    --_hover-shadow: var(
+      --button-confirmed-hover-shadow,
+      var(--button-confirmed-shadow)
+    );
+    --_hover-filter: var(--button-confirmed-hover-filter);
+    --_disabled-opacity: var(
+      --button-confirmed-disabled-opacity,
+      var(--button-disabled-opacity)
+    );
+  }
+
+  .button[data-variant="neutral"] {
+    --_bg: var(--button-neutral-bg);
+    --_border: var(--button-neutral-border);
+    --_ink: var(--button-neutral-ink);
+    --_shadow: var(--button-neutral-shadow);
+    --_text-shadow: var(--button-neutral-text-shadow);
+    --_decor: var(--button-neutral-decor);
+    --_decor-border: var(--button-neutral-decor-border);
+    --_hover-bg: var(--button-neutral-hover-bg, var(--button-neutral-bg));
+    --_hover-border: var(
+      --button-neutral-hover-border,
+      var(--button-neutral-border)
+    );
+    --_hover-ink: var(--button-neutral-hover-ink, var(--button-neutral-ink));
+    --_hover-shadow: var(
+      --button-neutral-hover-shadow,
+      var(--button-neutral-shadow)
+    );
+    --_hover-filter: var(--button-neutral-hover-filter);
+    --_disabled-opacity: var(
+      --button-neutral-disabled-opacity,
+      var(--button-disabled-opacity)
+    );
   }
 }
 

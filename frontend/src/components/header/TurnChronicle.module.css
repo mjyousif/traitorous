@@ -19,24 +19,24 @@
     padding: 0;
     border: 1px solid var(--amber-deep);
     border-radius: 5px;
-    background: #78350f;
+    background: var(--legacy-bg-78350f);
     color: var(--gold-text);
     cursor: pointer;
     transition: background 0.12s ease;
   }
 
   .turn-chronicle-live-btn:hover {
-    background: #92400e;
+    background: var(--amber-darkest);
   }
 
   .turn-chronicle-live-btn[data-admin-phase="true"] {
-    border-color: #dc2626;
-    background: #7f1d1d;
-    color: #fecaca;
+    border-color: var(--danger-strong);
+    background: var(--danger-darkest);
+    color: var(--danger-text-soft);
   }
 
   .turn-chronicle-live-btn[data-admin-phase="true"]:hover {
-    background: #991b1b;
+    background: var(--danger-deep);
   }
 
   .turn-chronicle-live-btn:focus-visible {
@@ -61,16 +61,16 @@
     width: 24px;
     height: 34px;
     padding: 0;
-    border: 1px solid #2d3646;
+    border: 1px solid var(--topbar-control-border);
     border-radius: 7px;
-    background: #1c222d;
-    color: var(--text-secondary);
+    background: var(--topbar-control-bg);
+    color: var(--topbar-step-ink);
     cursor: pointer;
   }
 
   .turn-chronicle-pill .chronicle-step:hover:not(:disabled) {
-    background: #2d3648;
-    color: var(--color-white);
+    background: var(--topbar-step-hover-bg);
+    color: var(--topbar-step-hover-ink);
   }
 
   .turn-chronicle-pill .chronicle-step:disabled {
@@ -94,10 +94,10 @@
     gap: 7px;
     height: 34px;
     padding: 0 10px;
-    border: 1px solid #2d3646;
+    border: 1px solid var(--topbar-control-border);
     border-radius: 7px;
-    background: #1c222d;
-    color: var(--text-primary);
+    background: var(--topbar-control-bg);
+    color: var(--topbar-control-ink);
     font-size: 0.84rem;
     font-weight: 600;
     text-align: center;
@@ -112,49 +112,49 @@
   }
 
   .turn-chronicle-history .turn-cal-icon {
-    color: #d4a349;
+    color: var(--gold-bright);
   }
 
   .turn-chronicle-pill[data-viewing-past="true"] .dropdown-trigger {
-    background: #1b1a16;
-    border-color: #6b5426;
+    background: var(--legacy-bg-1b1a16);
+    border-color: var(--legacy-border-6b5426);
     color: var(--gold-text);
     padding-right: 34px;
   }
 
   .turn-chronicle-history .dropdown-trigger:hover:not(:disabled) {
-    background: #232b39;
-    border-color: var(--border-slate-strong);
+    background: var(--topbar-control-hover-bg);
+    border-color: var(--topbar-control-hover-border);
   }
 
   .turn-chronicle-pill[data-viewing-past="true"]
     .dropdown-trigger:hover:not(:disabled) {
-    background: #242117;
-    border-color: #9a742c;
+    background: var(--legacy-bg-242117);
+    border-color: var(--legacy-border-9a742c);
   }
 
   .turn-chronicle-pill[data-viewing-past="true"][data-admin-phase="true"]
     .dropdown-trigger {
-    background: #241417;
-    border-color: #991b1b;
-    color: #fecaca;
+    background: var(--legacy-bg-241417);
+    border-color: var(--danger-deep);
+    color: var(--danger-text-soft);
   }
 
   .turn-chronicle-pill[data-viewing-past="true"][data-admin-phase="true"]
     .dropdown-trigger:hover:not(:disabled) {
-    background: #2d181b;
-    border-color: #dc2626;
+    background: var(--legacy-bg-2d181b);
+    border-color: var(--danger-strong);
   }
 
   .turn-chronicle-pill[data-viewing-past="true"][data-admin-phase="true"]
     .turn-cal-icon {
-    color: #f87171;
+    color: var(--danger-light);
   }
 
   .turn-chronicle-history .dropdown-trigger:disabled {
-    background: #1c222d;
-    border-color: #2d3646;
-    color: var(--text-secondary);
+    background: var(--topbar-control-bg);
+    border-color: var(--topbar-control-border);
+    color: var(--topbar-step-ink);
     opacity: 0.85;
     cursor: default;
   }
@@ -175,23 +175,23 @@
 
   .turn-chronicle-history .turn-phase-label {
     margin-left: 3px;
-    color: #93a0b4;
+    color: var(--topbar-phase-ink);
     font-weight: 500;
   }
 
   .turn-chronicle-pill[data-viewing-past="true"] .turn-phase-label {
-    color: #b99345;
+    color: var(--legacy-ink-b99345);
   }
 
   .turn-chronicle-pill[data-viewing-past="true"][data-admin-phase="true"]
     .turn-phase-label {
-    color: #d47979;
+    color: var(--legacy-ink-d47979);
   }
 
   .turn-chronicle-history
     .dropdown-option[aria-selected="true"]
     .turn-phase-label {
-    color: #b99345;
+    color: var(--legacy-ink-b99345);
   }
 
   .turn-chronicle-history[data-turn-dir="back"] .dropdown-value-text {
@@ -233,7 +233,7 @@
 
   .turn-chronicle-history .dropdown-menu {
     background: var(--surface-panel);
-    border-color: #2d3646;
+    border-color: var(--surface-hover);
   }
 
   .turn-chronicle-history .dropdown-option {

@@ -3,11 +3,16 @@
     width: 36px;
     height: 36px;
     border-radius: var(--radius-md);
-    background: linear-gradient(135deg, var(--gold-primary) 0%, #8f6319 100%);
+    background: linear-gradient(
+      135deg,
+      var(--gold-primary) 0%,
+      var(--legacy-bg-8f6319) 100%
+    );
     color: var(--surface-page);
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 8px rgba(200, 150, 62, 0.35);
+    box-shadow: 0 2px 8px
+      color-mix(in srgb, var(--gold-primary) 35%, transparent);
   }
 }

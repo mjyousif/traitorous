@@ -1,24 +1,10 @@
 @layer components {
+  /* The card is a Card, which brings its look from the theme; only its layout is set here. */
   .unitMacroCard {
-    background: #232934;
-    border: 1px solid #353e4f;
-    border-radius: 9px;
     padding: 9px 11px;
     cursor: pointer;
-    transition: all 0.14s ease;
     min-width: 0;
     flex-shrink: 0;
-  }
-
-  .unitMacroCard:hover,
-  .unitMacroCard.hovered {
-    border-color: var(--text-dim);
-    background: #272e3b;
-  }
-
-  .unitMacroCard.selected {
-    border-color: #eab308;
-    box-shadow: 0 0 0 1px #eab308;
   }
 
   .unitCardHeader {
@@ -69,7 +55,7 @@
     font-size: 0.72rem;
     font-weight: 600;
     color: var(--text-muted);
-    background: #1a1e26;
+    background: var(--card-chip-bg);
     padding: 1px 5px;
     border-radius: var(--radius-xs);
   }
@@ -85,12 +71,12 @@
   }
 
   .unitMiniPill.confirmed {
-    background: rgba(16, 185, 129, 0.16);
+    background: color-mix(in srgb, var(--success-strong) 16%, transparent);
     color: var(--success-text);
   }
 
   .unitMiniPill.unconfirmed {
-    background: rgba(148, 163, 184, 0.15);
+    background: color-mix(in srgb, var(--text-muted) 15%, transparent);
     color: var(--text-muted);
   }
 
@@ -101,7 +87,7 @@
   }
 
   .unitMiniPill.error {
-    background: rgba(239, 68, 68, 0.22);
+    background: color-mix(in srgb, var(--danger-primary) 22%, transparent);
     color: var(--danger-text);
   }
 
@@ -111,10 +97,10 @@
     align-items: center;
     gap: 6px;
     padding: 4px 8px;
-    background: #191d25;
+    background: var(--card-well-bg);
     border-radius: var(--radius-sm);
     margin-top: 6px;
-    border: 1px solid #2c3342;
+    border: 1px solid var(--card-well-border);
     min-width: 0;
     overflow: hidden;
   }
@@ -149,9 +135,10 @@
   }
 
   /* Compact one-line order rows (#223) */
-  .unitMacroCardCompact {
+  /* `div.x` outranks Card's `.card`; the radius follows the theme's card radius. */
+  div.unitMacroCardCompact {
     padding: 2px 7px;
-    border-radius: 7px;
+    border-radius: calc(var(--card-radius) - 2px);
   }
 
   .unitCompactRow {
@@ -208,8 +195,8 @@
   }
 
   .unitDiagnosticAlert.warning {
-    background: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: color-mix(in srgb, var(--amber-primary) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--amber-primary) 45%, transparent);
     color: var(--gold-text);
   }
 
@@ -222,15 +209,15 @@
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-xs);
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid color-mix(in srgb, var(--amber-primary) 45%, transparent);
+    background: color-mix(in srgb, var(--amber-primary) 12%, transparent);
     color: var(--amber-text);
     cursor: pointer;
   }
 
   .unitWarningToggle:hover,
   .unitWarningToggle[data-active="true"] {
-    background: rgba(245, 158, 11, 0.28);
+    background: color-mix(in srgb, var(--amber-primary) 28%, transparent);
     color: var(--gold-text);
   }
 
@@ -240,38 +227,38 @@
   }
 
   .unitWarningToggle[data-severity="error"] {
-    border-color: rgba(239, 68, 68, 0.5);
-    background: rgba(239, 68, 68, 0.14);
+    border-color: color-mix(in srgb, var(--danger-primary) 50%, transparent);
+    background: color-mix(in srgb, var(--danger-primary) 14%, transparent);
     color: var(--danger-text);
   }
 
   .unitWarningToggle[data-severity="error"]:hover,
   .unitWarningToggle[data-severity="error"][data-active="true"] {
-    background: rgba(239, 68, 68, 0.28);
+    background: color-mix(in srgb, var(--danger-primary) 28%, transparent);
     color: var(--danger-text-soft);
   }
 
   .unitWarningToggle[data-severity="info"] {
-    border-color: rgba(59, 130, 246, 0.45);
-    background: rgba(59, 130, 246, 0.14);
-    color: #93c5fd;
+    border-color: color-mix(in srgb, var(--info-blue) 45%, transparent);
+    background: color-mix(in srgb, var(--info-blue) 14%, transparent);
+    color: var(--info-text);
   }
 
   .unitWarningToggle[data-severity="info"]:hover,
   .unitWarningToggle[data-severity="info"][data-active="true"] {
-    background: rgba(59, 130, 246, 0.28);
-    color: #bfdbfe;
+    background: color-mix(in srgb, var(--info-blue) 28%, transparent);
+    color: var(--info-pale);
   }
 
   .unitDiagnosticAlert.info {
-    background: rgba(59, 130, 246, 0.14);
-    border: 1px solid rgba(59, 130, 246, 0.45);
-    color: #bfdbfe;
+    background: color-mix(in srgb, var(--info-blue) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--info-blue) 45%, transparent);
+    color: var(--info-pale);
   }
 
   .unitDiagnosticAlert.error {
     background: var(--danger-tint);
-    border: 1px solid rgba(239, 68, 68, 0.5);
+    border: 1px solid color-mix(in srgb, var(--danger-primary) 50%, transparent);
     color: var(--danger-text-soft);
   }
 
@@ -288,15 +275,15 @@
   }
 
   .unitSimResultStrip.simOk {
-    background: rgba(16, 185, 129, 0.16);
-    border: 1px solid rgba(16, 185, 129, 0.45);
-    color: #a7f3d0;
+    background: color-mix(in srgb, var(--success-strong) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--success-strong) 45%, transparent);
+    color: var(--success-soft);
   }
 
   .unitSimResultStrip.simFail {
-    background: rgba(225, 29, 72, 0.18);
-    border: 1px solid rgba(225, 29, 72, 0.5);
-    color: #fecdd3;
+    background: var(--legacy-bg-e11d48-a18);
+    border: 1px solid var(--legacy-border-e11d48-a50);
+    color: var(--legacy-ink-fecdd3);
   }
 }
 

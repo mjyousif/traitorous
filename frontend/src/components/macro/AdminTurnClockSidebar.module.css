@@ -10,7 +10,7 @@
     margin: 0 0 10px;
     padding: 8px 14px;
     border-radius: var(--radius-md);
-    background: rgba(239, 68, 68, 0.15);
+    background: color-mix(in srgb, var(--danger-primary) 15%, transparent);
     border: 1px solid var(--danger-primary);
     color: var(--danger-text);
     font-size: 0.78rem;

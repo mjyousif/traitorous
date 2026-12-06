@@ -12,65 +12,44 @@
     flex-shrink: 0;
   }
 
-  .order-tab-btn {
+  /* The tabs are ToggleButtons, which bring their look from the theme. Only their place and size
+     are set here: `button.x` outranks ToggleButton's own `.toggle` rules. */
+  button.order-tab-btn {
     flex: 1;
     min-width: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
     padding: 5px 6px;
-    border-radius: 5px;
-    border: 1px solid #353f52;
-    background: #1d222c;
-    color: var(--text-muted);
     font-size: 0.68rem;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
   }
 
-  .order-tab-btn[data-compact="true"] {
+  button.order-tab-btn[data-compact="true"] {
     flex: 0 0 22px;
     width: 22px;
     height: 22px;
     padding: 0;
     font-size: 0.66rem;
-    border-radius: var(--radius-xs);
+    border-radius: calc(var(--toggle-radius) - 1px);
   }
 
-  .order-tab-btn[data-compact="true"][data-compact-label="true"] {
+  button.order-tab-btn[data-compact="true"][data-compact-label="true"] {
     flex: 0 0 auto;
     width: auto;
     padding: 0 6px;
     gap: 3px;
   }
 
-  .order-tab-btn[data-compact="true"]:disabled {
+  button.order-tab-btn[data-compact="true"]:disabled {
     opacity: 0.3;
-    cursor: not-allowed;
-  }
-
-  .order-tab-btn:hover {
-    color: var(--text-primary);
-    background: #282f3d;
-  }
-
-  .order-tab-btn[data-active="true"] {
-    background: var(--border-slate);
-    border-color: var(--text-muted);
-    color: var(--color-white);
   }
 }
 
 @layer compact {
-  :global([data-layout="compact"]) .order-tab-btn {
+  :global([data-layout="compact"]) button.order-tab-btn {
     min-height: 40px;
     padding: 6px 8px;
     font-size: 0.76rem;
   }
 
-  :global([data-layout="compact"]) .order-tab-btn[data-compact="true"] {
+  :global([data-layout="compact"]) button.order-tab-btn[data-compact="true"] {
     flex: 0 0 36px;
     width: 36px;
     min-height: 36px;
@@ -80,7 +59,7 @@
   }
 
   :global([data-layout="compact"])
-    .order-tab-btn[data-compact="true"][data-compact-label="true"] {
+    button.order-tab-btn[data-compact="true"][data-compact-label="true"] {
     flex: 0 0 auto;
     width: auto;
     min-height: 36px;

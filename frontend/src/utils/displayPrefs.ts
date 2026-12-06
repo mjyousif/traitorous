@@ -41,6 +41,13 @@ export const CAMERA_POSITIONS = [
 ] as const;
 export type CameraPosition = (typeof CAMERA_POSITIONS)[number];
 
+/**
+ * Theme packages. Each is one stylesheet in `styles/` (`theme-<id>.css`) that sets the design
+ * tokens under `[data-theme='<id>']`; the app writes the choice on `<html>`.
+ */
+export const THEMES = ['default', 'aero', '1901'] as const;
+export type Theme = (typeof THEMES)[number];
+
 /** The match events that can play a sound, each with its own switch. */
 export const SOUND_EVENTS = [
   'dm',
@@ -58,6 +65,8 @@ export const SOUND_WHENS = ['always', 'background'] as const;
 export type SoundWhen = (typeof SOUND_WHENS)[number];
 
 export interface DisplayPrefs {
+  /** The theme package that styles the app around the map. */
+  theme: Theme;
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
   uiSpacing: UiSpacing;
@@ -81,6 +90,7 @@ export interface DisplayPrefs {
 
 /** What a player sees until they choose. Star seat clears the most names without any action. */
 export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
+  theme: 'default',
   pieceStyle: 'seated',
   unitMark: 'icons',
   uiSpacing: 'normal',
@@ -99,6 +109,25 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   },
   soundWhen: 'always',
   mapLooks: {},
+};
+
+export const THEME_LABELS: Record<
+  Theme,
+  { name: string; description: string }
+> = {
+  default: {
+    name: 'Default',
+    description: 'Dark slate with brass accents.',
+  },
+  aero: {
+    name: 'Frutiger Aero',
+    description: 'Glossy glass pills with a soft highlight.',
+  },
+  '1901': {
+    name: '1901',
+    description:
+      'Dark umber, engraved brass, sealing wax, letters and telegrams.',
+  },
 };
 
 export const SOUND_EVENT_LABELS: Record<
@@ -262,6 +291,9 @@ export const CAMERA_POSITION_LABELS: Record<
 
 const STORAGE_KEY = 'diplomacy_1901_display_prefs';
 
+const isTheme = (value: unknown): value is Theme =>
+  THEMES.includes(value as Theme);
+
 const isPieceStyle = (value: unknown): value is PieceStyle =>
   PIECE_STYLES.includes(value as PieceStyle);
 
@@ -309,6 +341,9 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     Record<keyof DisplayPrefs, unknown>
   >;
   return {
+    theme: isTheme(candidate.theme)
+      ? candidate.theme
+      : DEFAULT_DISPLAY_PREFS.theme,
     pieceStyle: isPieceStyle(candidate.pieceStyle)
       ? candidate.pieceStyle
       : DEFAULT_DISPLAY_PREFS.pieceStyle,

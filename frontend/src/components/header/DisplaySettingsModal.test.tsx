@@ -117,11 +117,12 @@ describe('DisplaySettingsModal', () => {
       cameraPosition: 'top-left',
     });
 
-    await userEvent.click(screen.getByRole('radio', { name: /Default/i }));
+    // The theme list has a Default too, so pick the standings one by its description.
+    await userEvent.click(screen.getByRole('radio', { name: /canonical/i }));
     expect(props.onChange).toHaveBeenCalledWith({ standingsSort: 'default' });
 
-    await userEvent.click(screen.getByRole('radio', { name: /Default/i }));
-    expect(props.onChange).toHaveBeenCalledWith({ standingsSort: 'default' });
+    await userEvent.click(screen.getByTestId('display-theme-1901'));
+    expect(props.onChange).toHaveBeenCalledWith({ theme: '1901' });
 
     await userEvent.click(
       screen.getByRole('checkbox', { name: /Sound effects/i }),

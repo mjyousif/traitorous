@@ -3,8 +3,8 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: rgba(15, 23, 42, 0.65);
-    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: var(--legacy-bg-0f172a-a65);
+    border: 1px solid color-mix(in srgb, var(--text-muted) 22%, transparent);
     border-radius: var(--radius-pill);
     padding: 2px 8px;
     font-family: var(--font-mono);
@@ -14,8 +14,8 @@
   }
 
   .version-badge-container:hover {
-    border-color: rgba(148, 163, 184, 0.45);
-    background: rgba(30, 41, 59, 0.85);
+    border-color: color-mix(in srgb, var(--text-muted) 45%, transparent);
+    background: var(--legacy-bg-1e293b-a85);
   }
 
   .version-badge-copy-btn {

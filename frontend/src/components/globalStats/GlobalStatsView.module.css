@@ -5,7 +5,7 @@
     padding: 24px 32px 48px;
     background: radial-gradient(
       circle at 50% 0%,
-      #222834 0%,
+      var(--legacy-bg-222834) 0%,
       var(--surface-page) 70%
     );
   }
@@ -33,8 +33,8 @@
     border: 1px solid var(--border-slate);
     background: linear-gradient(
       180deg,
-      rgba(34, 40, 54, 0.92) 0%,
-      rgba(22, 26, 34, 0.96) 100%
+      color-mix(in srgb, var(--surface-elevated) 92%, transparent) 0%,
+      color-mix(in srgb, var(--surface-subtle) 96%, transparent) 100%
     );
   }
 

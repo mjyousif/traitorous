@@ -9,9 +9,9 @@
     gap: 2px;
     padding: 2px;
     box-sizing: border-box;
-    background: rgba(23, 27, 34, 0.92);
+    background: var(--hud-bg);
     backdrop-filter: blur(8px);
-    border: 1px solid var(--border-slate);
+    border: 1px solid var(--hud-border);
     user-select: none;
   }
 
@@ -19,7 +19,7 @@
     top: 8px;
     left: calc(8px + var(--map-inset-left, 0px));
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-popover);
+    box-shadow: var(--hud-shadow);
     transition: left 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
@@ -27,7 +27,7 @@
     top: 8px;
     right: calc(8px + var(--map-inset-right, 0px));
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-popover);
+    box-shadow: var(--hud-shadow);
     transition: right 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
@@ -35,7 +35,7 @@
     bottom: 8px;
     left: calc(8px + var(--map-inset-left, 0px));
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-popover);
+    box-shadow: var(--hud-shadow);
     transition: left 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
@@ -43,7 +43,7 @@
     bottom: 8px;
     right: calc(8px + var(--map-inset-right, 0px));
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-popover);
+    box-shadow: var(--hud-shadow);
     transition: right 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
@@ -98,19 +98,19 @@
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--text-subtle);
+    color: var(--hud-ink);
     cursor: pointer;
     transition: var(--transition-fast);
   }
 
   .camera-btn:hover {
-    background: #232b38;
-    color: var(--text-soft);
-    border-color: #3b4759;
+    background: var(--hud-control-hover-bg);
+    color: var(--hud-control-hover-ink);
+    border-color: var(--hud-control-hover-border);
   }
 
   .camera-btn:active {
-    background: var(--border-slate);
+    background: var(--hud-control-active-bg);
   }
 
   .camera-btn:focus-visible {
@@ -121,7 +121,7 @@
   .separator {
     width: 18px;
     height: 1px;
-    background: #262e3c;
+    background: var(--hud-separator);
     margin: 2px 0;
     flex-shrink: 0;
   }

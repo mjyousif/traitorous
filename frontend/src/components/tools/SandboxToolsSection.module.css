@@ -8,7 +8,7 @@
     padding: 7px 10px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--info-sky);
-    background: rgba(14, 165, 233, 0.12);
+    background: color-mix(in srgb, var(--info-sky-strong) 12%, transparent);
     color: var(--info-sky);
     font-size: 0.74rem;
     font-weight: 700;
@@ -17,14 +17,15 @@
   }
 
   .tools-sandbox-toggle-btn:hover {
-    background: rgba(14, 165, 233, 0.22);
+    background: color-mix(in srgb, var(--info-sky-strong) 22%, transparent);
   }
 
   .tools-sandbox-toggle-btn[data-active="true"] {
-    background: #0284c7;
+    background: var(--info-strong);
     border-color: var(--info-sky);
     color: var(--color-white);
-    box-shadow: 0 0 12px rgba(14, 165, 233, 0.45);
+    box-shadow: 0 0 12px
+      color-mix(in srgb, var(--info-sky-strong) 45%, transparent);
   }
 
   .sandbox-live-pill {
@@ -32,7 +33,7 @@
     font-weight: 800;
     padding: 1px 5px;
     border-radius: 3px;
-    background: #0284c7;
+    background: var(--info-strong);
     color: var(--color-white);
     /* @keyframes live in styles/base.css, so global() keeps their name. */
     /* biome-ignore lint/correctness/noUnknownFunction: global() is CSS Modules syntax */
@@ -51,8 +52,8 @@
     align-items: center;
     justify-content: space-between;
     padding: 5px 8px;
-    background: rgba(245, 158, 11, 0.12);
-    border: 1px solid rgba(245, 158, 11, 0.3);
+    background: color-mix(in srgb, var(--amber-primary) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--amber-primary) 30%, transparent);
     border-radius: 5px;
     font-size: 0.67rem;
     color: var(--amber-text);
