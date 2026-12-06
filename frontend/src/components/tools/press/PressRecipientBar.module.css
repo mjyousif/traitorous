@@ -47,8 +47,61 @@
     cursor: not-allowed;
   }
 
-  .recipient-chip:focus-visible {
+  .recipient-chip:focus-visible,
+  .recipient-flag-chip:focus-visible {
     outline: 2px solid var(--info-sky);
     outline-offset: 1px;
+  }
+
+  .recipient-flag-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    min-height: 34px;
+    padding: 0 3px;
+    border: none;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    cursor: pointer;
+    transition:
+      opacity 0.12s ease,
+      filter 0.12s ease;
+  }
+
+  .recipient-flag-chip > svg {
+    outline: 1px solid var(--surface-hover);
+    outline-offset: 1px;
+    transition: outline-color 0.12s ease;
+  }
+
+  .recipient-flag-chip:hover:not(:disabled) > svg {
+    outline-color: var(--text-muted);
+  }
+
+  .recipient-bar[data-has-selection="true"]
+    .recipient-flag-chip:not([data-active="true"]) {
+    opacity: 0.35;
+    filter: grayscale(0.4);
+  }
+
+  .recipient-bar[data-has-selection="true"]
+    .recipient-flag-chip:not([data-active="true"]):hover:not(:disabled) {
+    opacity: 0.85;
+    filter: none;
+  }
+
+  .recipient-flag-chip[data-active="true"] {
+    opacity: 1;
+  }
+
+  .recipient-flag-chip[data-active="true"] > svg {
+    outline-color: var(--color-white);
+  }
+
+  .recipient-flag-chip:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
   }
 }

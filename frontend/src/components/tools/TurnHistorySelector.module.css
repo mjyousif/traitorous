@@ -8,8 +8,16 @@
     border: none;
   }
 
+  .turn-history-powers[data-spread="true"] {
+    justify-content: space-between;
+    padding-right: 8px;
+  }
+
   .turn-history-chip {
     --chip-color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex: 1 0 auto;
     min-width: 30px;
     height: 21px;
@@ -46,6 +54,49 @@
     background: var(--legacy-bg-2d3648);
     border-color: var(--chip-color);
     color: var(--color-white);
+  }
+
+  .turn-history-flag-chip {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 0 2px;
+    border: none;
+    background: transparent;
+    transition:
+      opacity 0.12s ease,
+      filter 0.12s ease;
+  }
+
+  .turn-history-flag-chip > svg {
+    outline: 1px solid var(--surface-hover);
+    outline-offset: 1px;
+    transition: outline-color 0.12s ease;
+  }
+
+  .turn-history-flag-chip:hover:not(:disabled) > svg {
+    outline-color: var(--text-muted);
+  }
+
+  .turn-history-powers[data-has-selection="true"]
+    .turn-history-flag-chip:not([data-active="true"]) {
+    opacity: 0.35;
+    filter: grayscale(0.4);
+  }
+
+  .turn-history-powers[data-has-selection="true"]
+    .turn-history-flag-chip:not([data-active="true"]):hover:not(:disabled) {
+    opacity: 0.85;
+    filter: none;
+  }
+
+  .turn-history-flag-chip[data-active="true"] {
+    background: transparent;
+    border: none;
+    opacity: 1;
+  }
+
+  .turn-history-flag-chip[data-active="true"] > svg {
+    outline-color: var(--color-white);
   }
 
   .turn-history-action-chip {
