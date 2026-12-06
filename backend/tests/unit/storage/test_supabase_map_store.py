@@ -9,10 +9,13 @@ import httpx
 import pytest
 from domain.board import ProvinceType, UnitType
 from domain.map_pack import (
+    ArtLayerRef,
     GeometryLayer,
     MapArtLayers,
     MapLayerRefs,
     MapManifest,
+    MapSkinDef,
+    MapSkinStylePatch,
     MapThemeDef,
     MapViewBox,
     NameTypographyDef,
@@ -25,7 +28,9 @@ from domain.map_pack import (
     StartingUnitDef,
     StyleLayer,
 )
+from domain.map_skins import find_skin
 from storage.map_store import InvalidMapAssetError, LocalFileMapStore, MapNotFoundError
+from storage.map_store_codec import MANIFEST_SELECT, manifest_from_row
 from storage.supabase_map_store import SupabaseMapStore
 
 ENV = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
@@ -220,3 +225,54 @@ def test_upsert_map_pack_sets_updated_at_and_merge_duplicates():
     assert payload["id"] == "mini_sea"
     assert isinstance(payload["updated_at"], str)
     assert "T" in payload["updated_at"]
+
+
+def test_a_maps_looks_survive_the_round_trip_through_map_packs():
+    """Production reads map packs from `public.map_packs`, so a look the row drops is never drawn."""
+    manifest, nodes, geometry, style, openings = _sample_layers()
+    manifest = manifest.model_copy(
+        update={
+            "skins": [
+                MapSkinDef(id="classic", name="Classic"),
+                MapSkinDef(
+                    id="lamplit",
+                    name="Lamplit",
+                    themes=["1901"],
+                    art=MapArtLayers(
+                        background=ArtLayerRef(kind="image", asset="art/skins/lamplit/paper.webp")
+                    ),
+                    style=MapSkinStylePatch(theme={"seaFill": "#1b1611"}),
+                ),
+            ],
+            "default_skin": "classic",
+        }
+    )
+    client = MagicMock(spec=httpx.Client)
+    client.post.return_value = httpx.Response(201)
+    store = SupabaseMapStore(client=client, ttl_seconds=60.0)
+    with patch.dict(os.environ, ENV):
+        store.upsert_map_pack(manifest, nodes, geometry, style, openings)
+    row = client.post.call_args.kwargs["json"]
+
+    # The manifest read selects the look columns and rebuilds the same looks from them.
+    selected = set(MANIFEST_SELECT.split(","))
+    assert {"skins", "default_skin"} <= selected
+    read_back = manifest_from_row({k: v for k, v in row.items() if k in selected})
+    assert read_back.skins == manifest.skins
+    assert read_back.default_skin == "classic"
+    assert find_skin(read_back, "1901").id == "lamplit"
+
+
+def test_a_row_saved_before_looks_existed_reads_as_a_map_without_looks():
+    manifest, *_ = _sample_layers()
+    row = {
+        "id": "mini_sea",
+        "name": "Mini Sea",
+        "view_box": manifest.view_box.model_dump(by_alias=True),
+        "art_manifest": {},
+        "skins": None,
+        "default_skin": None,
+    }
+    read_back = manifest_from_row(row)
+    assert read_back.skins == []
+    assert read_back.default_skin is None
