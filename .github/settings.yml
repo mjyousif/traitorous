@@ -37,6 +37,7 @@ branches:
         contexts:
           - "Backend Tests (Pytest)"
           - "Frontend Tests & Build Check"
+          - "Dependency Licences"
       enforce_admins: false
       required_conversation_resolution: true
       restrictions: null

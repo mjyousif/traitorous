@@ -76,6 +76,7 @@ All fonts are loaded from the Google Fonts CDN (`frontend/index.html`); none are
   - Licensed under the [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE).
 - **React & Vite**:
   - Licensed under the [MIT License](https://opensource.org/licenses/MIT).
+- **Every other shipped library**: the full list of runtime Python and npm packages, each with its licence and licence files, is generated at build time and served by the app at `/third-party-notices/backend.txt` and `/third-party-notices/frontend.txt`. CI fails on a runtime dependency whose licence is not on the allowlist in [`scripts/license_policy.json`](scripts/license_policy.json) (see [Dependency Licence Check](docs/guides/development.md#dependency-licence-check--third-party-notices)).
 
 ---
 

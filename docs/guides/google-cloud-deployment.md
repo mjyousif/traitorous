@@ -177,8 +177,8 @@ Add the following optional **Repository Variables** under **Settings > Secrets a
 ## 6. Single-Container Multi-Stage Dockerfile
 
 The root [`Dockerfile`](../../Dockerfile) uses a multi-stage build:
-1. **Stage 1 (Frontend Builder)**: Node.js 22 builds the React 19 application via `npm run build`, baking in Supabase environment arguments (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
-2. **Stage 2 (FastAPI Runner)**: Python 3.11-slim installs the runtime dependencies from `uv.lock` with `uv sync --locked --no-dev` (no test tools), copies the backend packages (`main.py`, `api/`, `engine/`, `storage/`, `security/`, etc.), mounts the compiled React bundle into `./static`, and launches Uvicorn on `${PORT}`.
+1. **Stage 1 (Frontend Builder)**: Node.js 22 builds the React 19 application via `npm run build`, baking in Supabase environment arguments (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). The build also writes the npm packages' licence notices to `dist/third-party-notices/frontend.txt`.
+2. **Stage 2 (FastAPI Runner)**: Python 3.11-slim installs the runtime dependencies from `uv.lock` with `uv sync --locked --no-dev` (no test tools), copies the backend packages (`main.py`, `api/`, `engine/`, `storage/`, `security/`, etc.), mounts the compiled React bundle into `./static`, writes the installed Python packages' licence notices to `static/third-party-notices/backend.txt` (`scripts/check_licenses.py notices`), and launches Uvicorn on `${PORT}`. See [Dependency Licence Check & Third-Party Notices](development.md#dependency-licence-check--third-party-notices).
 
 The test suite (`backend/tests/`) is left out of the image by [`.dockerignore`](../../.dockerignore).
 
