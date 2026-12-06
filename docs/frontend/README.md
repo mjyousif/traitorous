@@ -72,7 +72,7 @@ flowchart TD
     Header --> HdrParts["TurnChronicle · TopBarTurnClock<br/>GameSettingsMenu · AccountDropdownMenu"]
 ```
 
-The address bar and `viewMode` move together through `hooks/useGameRoute.ts`: `/` (lobby), `/game/<mp_id>`, `/profile`, `/users/<username>`, `/settings`, `/stats`, `/studio[/<mapId>]`, and `?view=sandbox` / `#sandbox` for the Solo Sandbox.
+The address bar and `viewMode` move together through `hooks/useGameRoute.ts`: `/` (lobby), `/game/<mp_id>`, `/profile`, `/users/<username>`, `/settings`, `/stats`, `/privacy`, `/studio[/<mapId>]`, and `?view=sandbox` / `#sandbox` for the Solo Sandbox.
 
 `viewMode` and the open game are kept in the address bar by `hooks/useGameRoute.ts`: a multiplayer match is at `/game/<id>` and the lobby at `/`, so a game can be linked, a reload stays in it and Back returns to the lobby. See [Game Links & Routing](state-management.md#game-links--routing-usegameroute).
 

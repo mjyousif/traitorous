@@ -5,6 +5,7 @@ export type ViewMode =
   | 'profile'
   | 'settings'
   | 'stats'
+  | 'privacy'
   | 'studio';
 
 /** True when the player is looking at a game board (Solo Sandbox or Multiplayer). */

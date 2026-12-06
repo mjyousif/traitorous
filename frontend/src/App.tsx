@@ -263,6 +263,7 @@ export function App() {
     openProfile: searchProfile.openProfile,
     openSettings: searchProfile.openSettings,
     openStats: searchProfile.openStats,
+    openPrivacy: searchProfile.openPrivacy,
     openStudio: studioNav.openStudio,
     featuresReady,
     mapStudioEnabled,
