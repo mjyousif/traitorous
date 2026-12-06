@@ -13,7 +13,7 @@ from domain.studio import MapPackMeta, StudioMapSummary
 
 MANIFEST_SELECT = (
     "id,schema_version,version,name,view_box,victory_centers,"
-    "start_season,start_year,art_manifest,has_openings"
+    "start_season,start_year,art_manifest,has_openings,skins,default_skin"
 )
 
 STUDIO_SUMMARY_SELECT = (
@@ -43,6 +43,9 @@ def manifest_from_row(row: dict[str, Any]) -> MapManifest:
         start_season=str(row.get("start_season") or "Spring"),
         start_year=int(row.get("start_year") or 1901),
         layers=layers,
+        # A row saved before the look columns existed reads as a map with no looks.
+        skins=row.get("skins") or [],
+        default_skin=row.get("default_skin"),
     )
 
 

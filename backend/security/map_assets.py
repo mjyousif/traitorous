@@ -25,15 +25,37 @@ _FORBIDDEN_SVG_TAGS = frozenset(
         "audio",
         "video",
         "animate",
+        "animatemotion",
+        "animatetransform",
+        "animatecolor",
         "set",
+        "handler",
+        "listener",
     }
 )
-
 _DANGEROUS_XML_DECL_RE = re.compile(r"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
-_EXTERNAL_OR_SCRIPT_URL_RE = re.compile(
-    r"^\s*(?:javascript:|vbscript:|data:text/html|https?:|//)",
-    re.IGNORECASE,
-)
+# Browsers drop ASCII tabs and newlines anywhere in a URL, and leading or trailing control
+# characters and spaces, so `java&#9;script:` still runs. Values are compared with them removed.
+_URL_IGNORED_CHARS_RE = re.compile(r"[\x00-\x20\x7f]")
+# Map art is drawn inline in the page, so a link or reference may only point inside the SVG
+# (`#id`). An allowlist, because every list of bad schemes has had a way around it.
+_LOCAL_REF_RE = re.compile(r"^#[A-Za-z_][\w.\-:]*$")
+_CSS_URL_RE = re.compile(r"url\(\s*(['\"]?)(.*?)\1\s*\)", re.IGNORECASE | re.DOTALL)
+_CSS_FORBIDDEN_RE = re.compile(r"@import|expression\s*\(|javascript:|behavior\s*:", re.IGNORECASE)
+
+
+def _is_local_ref(value: str) -> bool:
+    return bool(_LOCAL_REF_RE.match(_URL_IGNORED_CHARS_RE.sub("", value)))
+
+
+def _check_css(css: str, where: str) -> None:
+    """Refuse CSS that imports or references anything outside the SVG, or runs script."""
+    squashed = _URL_IGNORED_CHARS_RE.sub("", css)
+    if _CSS_FORBIDDEN_RE.search(squashed) or "\\" in css:
+        raise InvalidMapAssetError(f"SVG {where} contains forbidden CSS.")
+    for _quote, target in _CSS_URL_RE.findall(css):
+        if not _is_local_ref(target):
+            raise InvalidMapAssetError(f"SVG {where} may only reference '#id' URLs.")
 
 
 def sanitize_art_asset_path(asset_path: str, content_type: str) -> tuple[str, str]:
@@ -88,21 +110,21 @@ def _validate_svg_element_tree(root: ET.Element) -> None:
         tag_name = _local_tag(elem.tag)
         if tag_name in _FORBIDDEN_SVG_TAGS:
             raise InvalidMapAssetError(f"SVG contains forbidden element '<{tag_name}>'.")
+        if tag_name == "style":
+            _check_css("".join(elem.itertext()), "<style>")
         for attr_name, attr_val in elem.attrib.items():
             attr_local = _local_tag(attr_name)
             if attr_local.startswith("on"):
                 raise InvalidMapAssetError(
                     f"SVG contains forbidden event handler attribute '{attr_local}'."
                 )
-            if attr_local in ("href", "src") and _EXTERNAL_OR_SCRIPT_URL_RE.match(attr_val):
-                raise InvalidMapAssetError(
-                    f"SVG attribute '{attr_local}' cannot reference external or script URLs."
-                )
-            if attr_local == "style" and "url(" in attr_val.lower():
-                if re.search(r"url\(\s*['\"]?\s*(?:https?:|//|javascript:)", attr_val, re.I):
+            if attr_local in ("href", "src", "action", "formaction"):
+                if not _is_local_ref(attr_val):
                     raise InvalidMapAssetError(
-                        "SVG style cannot reference external or script URLs."
+                        f"SVG attribute '{attr_local}' may only point inside the SVG ('#id')."
                     )
+            elif "url(" in attr_val.lower() or attr_local == "style":
+                _check_css(attr_val, f"attribute '{attr_local}'")
 
 
 def validate_svg_document(svg_bytes: bytes) -> None:

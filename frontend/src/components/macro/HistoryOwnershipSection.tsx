@@ -63,7 +63,10 @@ export const HistoryOwnershipSection: React.FC<
         data-compact={compact ? 'true' : undefined}
         style={
           {
-            '--group-color': phaseKind === 'Admin' ? '#dc2626' : '#c8963e',
+            '--group-color':
+              phaseKind === 'Admin'
+                ? 'var(--history-group-admin)'
+                : 'var(--history-group-phase)',
           } as React.CSSProperties
         }
       >

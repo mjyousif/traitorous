@@ -129,7 +129,7 @@ The internal Pydantic `Order` model is serialized into standard DATC order notat
      - `next_season`, `next_year`, `next_phase`: What phase will follow.
      - `builds` / `retreats`: Available build counts and retreat paths.
      - `winner`: The power these orders would make the winner, if any. Only a commit ends the game.
-2. **Commit**: `execute_adjudication` (`engine/turn_service.py`) runs it on the real orders and applies the result to the authoritative `GameState`:
+2. **Commit**: `execute_adjudication` (`services/turn_service.py`) runs it on the real orders and applies the result to the authoritative `GameState`:
    - Advances `season`, `year`, and `phase`, and replaces `units` and `ownership`.
    - After every movement and retreat phase, gives each land province that is not a supply center to the power whose unit stands in it (`territory.py`, `claim_occupied_territory`). The diplomacy engine only ever receives supply centers (`supply_center_owners`).
    - Clears finalized order rosters and updates `turn_history`.

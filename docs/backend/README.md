@@ -19,13 +19,14 @@ backend/
 ├── main.py                  # FastAPI app instance, CORS/security headers, router inclusion
 ├── features.py              # Runtime feature flags read from env vars (fail-closed defaults)
 ├── telemetry.py             # Structured JSON telemetry emitter & /api/* endpoint timing middleware
-├── api/                     # Domain-partitioned FastAPI routers (account, features, games, lobby, maps, studio, seats, orders, turns, sandbox, admin*, history, press, stats, search, users, internal, websocket)
+├── api/                     # Domain-partitioned FastAPI routers (account, features, games, lobby, maps, studio, seats, draws, orders, turns, sandbox, admin*, history, press, stats, search, users, internal, websocket)
 ├── domain/                  # Pydantic models (board, orders, issues, game state, map_pack, map_skins, studio, press, stats, global_stats, game_record, profile, search, request/WS DTOs)
-├── engine/                  # Rules engine: turn lifecycle, phase timer, campaign & global stats, game records, openings index, map validation, search & profile services
+├── engine/                  # Pure rules & simulation (phase timer, campaign stats, game over and draws, order/default helpers); reads only domain and the map_store port
 │   ├── adjudicator/         # DATC turn adjudication over python 'diplomacy', one module per phase
 │   ├── validator/           # Pre-flight tactical blunder & legality checker (Movement, Retreats, Builds)
 │   ├── reachability/        # Authoritative move, convoy chain, and support options per unit
 │   └── topology/            # Per-map immutable BoardTopology, dynamic dpjudge .map compiler, and graph rules
+├── services/                # Orchestration over engine + storage + ws: turn lifecycle, readiness, order, turn and draw request guards, search, profiles, map pack validation
 ├── storage/                 # In-memory room store, phase history, MapStore (local / Supabase), lobby queries, press and read cursors, game results, profiles, Supabase PostgREST persistence
 ├── security/                # JWT verification, viewer secrecy masking, creator check, passcode limits, press authorization, map asset sanitizing
 ├── scenarios/               # Historical scenario presets & multiplayer lobby seeding
@@ -45,7 +46,7 @@ Runtime packages are listed in the root `pyproject.toml` (`[project].dependencie
 
 ## Core Execution Flow
 
-Every mutating route follows the same shape: authorize, change the game in memory, then hand the game to `publish_game_state` (`engine/turn_service.py`), which refreshes the derived fields, bumps `state_revision`, syncs the summary, and schedules the save and the broadcasts as `BackgroundTasks` so the response is not held up.
+Every mutating route follows the same shape: authorize, change the game in memory, then hand the game to `publish_game_state` (`services/turn_service.py`), which refreshes the derived fields, bumps `state_revision`, syncs the summary, and schedules the save and the broadcasts as `BackgroundTasks` so the response is not held up.
 
 ```mermaid
 sequenceDiagram
@@ -81,12 +82,16 @@ Turn resolution (`POST /api/adjudicate`, a deadline, or everyone finalizing) goe
 flowchart LR
     main["main.py<br/>assembler"] --> api["api/*<br/>routers"]
     api --> security["security/*<br/>auth · secrecy · passcode · press"]
-    api --> engine["engine/*<br/>turn_service · adjudicator · validator · reachability · stats"]
+    api --> services["services/*<br/>turn_service · readiness · order/draw guards"]
+    api --> engine["engine/*<br/>adjudicator · validator · reachability · stats · draws"]
     api --> storage["storage/*<br/>store · phases · press · supabase"]
-    api --> ws["ws/<br/>connection_manager"]
+    services --> engine
+    services --> storage
+    services --> ws["ws/<br/>connection_manager"]
+    api --> ws
     engine --> domain["domain/*<br/>Pydantic models"]
     engine --> topology["engine/topology<br/>BoardTopology per map"]
-    topology --> storage
+    topology -->|map_store port only| storage
     storage --> domain
     security --> domain
     engine -.->|python 'diplomacy'| lib[("diplomacy.Game")]
@@ -144,7 +149,7 @@ uv run uvicorn main:app --reload --host 127.0.0.1 --port 8000
 Unlike the launchers, this does not set `ALLOW_INSECURE_DEV_AUTH=true`, so a local demo sign-in gets a `401`. See [Local Demo Sign-In](../guides/development.md#local-demo-sign-in).
 
 ### Interactive OpenAPI Documentation
-Once running, OpenAPI documentation is automatically served by Swagger UI at:
+Once running locally, OpenAPI documentation is automatically served by Swagger UI at (a hosted server, on Cloud Run or under `ENVIRONMENT=production`, does not serve `/docs`, `/redoc` or `/openapi.json`):
 - [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 - [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
 
@@ -156,6 +161,7 @@ Tests live in `backend/tests/` and follow the code they cover:
 - `tests/unit/` tests one module directly and mirrors its package: `tests/unit/engine/adjudicator/test_movement.py` covers `engine/adjudicator/movement.py`, and `tests/unit/engine/test_phase_timer.py` covers `engine/phase_timer.py`.
 - `tests/integration/` drives the FastAPI app through `TestClient` and the game socket. API flows go under `tests/integration/api/`, grouped by router or feature (the turn clock's are in `tests/integration/api/turn_clock/`).
 - Fixtures shared by a folder go in its `conftest.py`, plain helpers in a `helpers.py` next to the tests that use them. Every test folder is a package (`__init__.py`), because file names repeat across packages (`test_retreats.py` exists for both the adjudicator and the validator).
+- `tests/unit/test_layering.py` guards which way packages import (`domain` <- `engine` <- `storage` / `security` / `ws` / `scenarios` <- `services` <- `api`), counting imports inside functions. `engine/` may reach outside `domain/` only through `storage.map_store`; a helper that reads the store or raises `HTTPException` goes in `services/`.
 - `tests/unit/test_migrations.py` guards `supabase/migrations/`: every file is named `<14-digit version>_<name>.sql` and no two share a version, because the Supabase CLI rejects a repeated version. A migration must stay safe to run twice, since CI applies them twice and the deploy re-runs every file each time. Never rename an applied migration to a version that moves it later in the order; pick one that keeps the order.
 - Every test file passes on its own (`python -m pytest backend/tests/path/to/test_file.py`), not only in the full run. A test that needs seeded lobbies or a fresh board sets them up itself.
 

@@ -16,9 +16,7 @@ from api.admin_utils import create_admin_log_entry, resolve_admin_actor
 from domain.game_state import MAX_CLOCK_MINUTES, GameState, TimerSettings, TimerStage
 from domain.ids import DEFAULT_GAME_ID
 from domain.requests import TimerDeadlineRequest
-from engine.order_utils import reject_if_game_over
 from engine.phase_timer import host_pause, host_resume, host_set_deadline
-from engine.turn_service import publish_game_state, timer_players
 from fastapi import APIRouter, Depends, HTTPException, Query
 from security.auth import AuthUser, get_current_user
 from security.secrecy import (
@@ -27,6 +25,8 @@ from security.secrecy import (
     viewer_ack_ids,
     viewer_power_for,
 )
+from services.order_guards import reject_if_game_over
+from services.turn_service import publish_game_state, timer_players
 from storage.profiles import ensure_profile_loaded
 from storage.store import GAME_SUMMARIES, resolve_game
 

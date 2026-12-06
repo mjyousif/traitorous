@@ -19,7 +19,7 @@ from domain.map_pack import (
     StartingUnitDef,
     StyleLayer,
 )
-from engine.map_validator import validate_map_pack
+from services.map_validator import validate_map_pack
 
 
 def _valid_pack() -> tuple[MapManifest, NodeLayer, GeometryLayer, StyleLayer]:

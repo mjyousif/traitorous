@@ -224,12 +224,14 @@ Complete server snapshot of a game session.
 | `turn_history` | `string[]` | Historical log of turn outcomes. |
 | `builds` | `Record<string, Any>?`| Build quotas and available home SCs during Winter Adjustments. |
 | `retreats` | `Record<string, Any>?`| Valid retreat provinces per dislodged unit during Retreats. |
-| `timer` | `PhaseTimer?` | The match clock. `null` until the host starts it, in sandboxes, and once a power has won. |
+| `timer` | `PhaseTimer?` | The match clock. `null` until the host starts it, in sandboxes, and once the game is over (a win or an agreed draw). |
 | `timer_settings` | `TimerSettings` | The match's clock lengths, set by the host: `vote_minutes` (1 to 3 distinct, default `[15, 20, 30]`), `fixed_phase_minutes` (Retreats/Adjustments, default 5) and `vote_window_seconds` (default 60). They apply from the next vote or phase and survive a rollback. |
 | `winner` | `Power?` | Set once a power has won. The clock stays on the deciding phase and no further turns resolve. |
 | `admin_log` | `AdminActionLogEntry[]` | Host actions players must acknowledge (see [Administrator Schemas](#administrator-schemas)). Sent through `sanitize_admin_log`, which strips other players' ids from `acknowledged_by` and clears `actor_id`. |
 | `state_revision` | `number` | Bumped on every authoritative change; the client ignores a response older than what it has (`isStaleServerState`). See [Optimistic Concurrency](consistency-and-persistence.md#optimistic-concurrency-state_revision--board_revision). |
 | `board_revision` | `number` | Bumped only when the board or turn changes (adjudication, board edit, set-turn, rollback, scenario load). `POST /api/admin/board-edit` sends it back as `expected_revision`. |
+| `draw_powers` | `Power[]` | Set once a draw is agreed: the powers sharing it (`winner` stays `null`). Like a win, the game is then over (`is_game_over`). Empty otherwise. |
+| `draw_proposal` | `DrawProposal?` | The draw on the table: `{ proposer, powers, accepted, season, year, phase }`. Public. It holds for the turn it names and is cleared when that phase resolves, a member declines, leaves or surrenders, or the draw is agreed. |
 | `unit_options` | `Record<string, UnitMoveOptions>` | Server-computed move, convoy and support options per unit ID (`direct_moves`, `active_convoys`, `potential_convoys`, `own_fleet_convoys`, `convoyable_armies`, `convoy_targets`, `valid_supports`). Rebuilt on every refresh, on load, and from masked orders in `sanitize_game_state_for_viewer`; excluded from Supabase persistence (`DERIVED_STATE_FIELDS`). |
 
 ### 5a. `SimulationResult` and `UnitMoveOptions`
@@ -336,6 +338,7 @@ interface MultiplayerGameSummary {
   map_id: string;              // Map Pack ID (defaults to 'europe_1901')
   status: 'waiting' | 'active' | 'completed' | string;
   winner?: Power | null;
+  draw_powers?: Power[];       // The powers sharing an agreed draw (column multiplayer_games.draw_powers)
   completed_at?: string | null;
   season: string;
   year: number;
@@ -426,6 +429,8 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 - `JoinGameRequest`: `{ power, user_id, display_name?, passcode? }`
 - `LeaveGameRequest`: `{ user_id, power? }`
 - `SurrenderRequest`: `{ power, user_id, leave: boolean }`
+- `DrawProposeRequest`: `{ power, powers }` (the caller's seat and the other powers sharing the draw)
+- `DrawResponseRequest`: `{ power }` (accept or decline for the caller's seat)
 - `SaveSandboxRequest`: `{ name, user_id, display_name? }`
 - `SingleOrderUpdateRequest`: `{ order, active_power?, turn? }`
 - `FinalizeRequest`: `{ power, force?, turn? }`
@@ -464,7 +469,7 @@ Used by `/api/studio/maps/*` ([API reference](../backend/api-reference.md#map-cr
 
 - **`StudioMapBundle`**: all four layers in one body `{ manifest, nodes, geometry, style, openings? }`. A bundle carries no `skins`. **`StudioMapDetailResponse`** adds `meta: MapPackMeta` (`{ authorId, isPublic, isBundled, updatedAt }`).
 - **`StudioMapSummary`**: one row of the Studio list `{ id, name, version, authorId, isPublic, isBundled, powerCount, scCount, provinceCount, victoryCenters, startSeason, startYear, updatedAt }`; **`StudioMapListResponse`** is `{ myMaps, templates }`.
-- **`MapValidationReport`** (`engine/map_validator.py`): `{ valid, errors, warnings, stats }`, each issue a **`MapValidationIssue`** `{ code, severity, message, provinceId?, powerId? }` and `stats` a **`MapValidationStats`** (province counts by type, supply centers, powers, units, victory centers). **`StudioPublishResponse`** is `{ summary, report }`.
+- **`MapValidationReport`** (`services/map_validator.py`): `{ valid, errors, warnings, stats }`, each issue a **`MapValidationIssue`** `{ code, severity, message, provinceId?, powerId? }` and `stats` a **`MapValidationStats`** (province counts by type, supply centers, powers, units, victory centers). **`StudioPublishResponse`** is `{ summary, report }`.
 - **`MapArtUploadRequest`**: `{ assetPath, contentType ("image/svg+xml" | "image/png" | "image/webp"), contentBase64 }`, answered by **`MapArtUploadResponse`** `{ assetPath, url, kind }`.
 
 See [Authoring, Validating & Seeding Custom Map Packs](../guides/custom-maps.md) for field constraints and validation rules.

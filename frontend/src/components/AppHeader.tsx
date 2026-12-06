@@ -8,6 +8,7 @@ import type {
   Power,
   TurnHistoryEntry,
 } from '../types/diplomacy';
+import { drawPowersOf } from '../utils/gameOver';
 import { filterAndSortMyGames } from '../utils/heroGame';
 import type { ViewMode } from '../utils/viewMode';
 import styles from './AppHeader.module.css';
@@ -133,6 +134,7 @@ export function AppHeader({
     viewMode,
     turn: gameState,
     winner: gameState.winner ?? null,
+    drawPowers: drawPowersOf(gameState),
     onBackToLobby: handleBackToLobby,
     onSaveSandbox,
     onResetSandbox,

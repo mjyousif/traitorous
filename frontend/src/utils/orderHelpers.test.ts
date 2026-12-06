@@ -251,7 +251,7 @@ describe('formatOrderSummary', () => {
     const summary = formatOrderSummary(order, mockProvinces, unitsByProv);
     expect(summary.verb).toBe('HOLD');
     expect(summary.targetText).toContain('Defending Paris');
-    expect(summary.badgeColor).toBe('#64748b');
+    expect(summary.badgeColor).toBe('var(--order-hold)');
   });
 
   it('says an unfinished MOVE, SUPPORT or CONVOY is waiting for a choice, not a real order', () => {

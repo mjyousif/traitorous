@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { apiUrl } from '../lib/api';
+import { apiFetch } from '../lib/api';
 import type {
   AuthUser,
   MultiplayerGameSummary,
@@ -108,7 +108,7 @@ export function useSearchAndProfile({
     closeAdminTools();
     let summary: MultiplayerGameSummary;
     try {
-      const res = await fetch(apiUrl(`/games/${encodeURIComponent(gameId)}`));
+      const res = await apiFetch(`/games/${encodeURIComponent(gameId)}`);
       if (!res.ok) {
         triggerToast('Could not open this campaign.');
         return;

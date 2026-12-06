@@ -67,7 +67,11 @@ def build_game_update_payload(
     rendered_summary = (
         summary_json
         if use_summary_json
-        else (sanitize_summary_for_viewer(summary).model_dump(mode="json") if summary else None)
+        else (
+            sanitize_summary_for_viewer(summary, viewer_ids=viewer_ids).model_dump(mode="json")
+            if summary
+            else None
+        )
     )
     return {
         "type": "game_update",
@@ -85,7 +89,8 @@ def build_lobby_update_payload() -> dict:
         "type": "lobby_update",
         # One payload goes to every socket, so it holds public matches only.
         "games": [
-            sanitize_summary_for_viewer(s).model_dump(mode="json") for s in public_summaries()
+            sanitize_summary_for_viewer(s, viewer_ids=()).model_dump(mode="json")
+            for s in public_summaries()
         ],
     }
 
@@ -151,8 +156,12 @@ class ConnectionManager:
 
         # Masking a state runs the adjudicator, so it is built once per viewing power (there are
         # at most eight, though many sockets may share one), not once per socket.
+        # Built for nobody in particular: it names no account. A signed-in socket gets its own
+        # copy below, which keeps that player's own ids.
         summary_json = (
-            sanitize_summary_for_viewer(summary).model_dump(mode="json") if summary else None
+            sanitize_summary_for_viewer(summary, viewer_ids=()).model_dump(mode="json")
+            if summary
+            else None
         )
         payload_by_power: dict[PowerId | None, dict] = {}
         payload_by_viewer: dict[tuple[PowerId | None, tuple[str, ...]], dict] = {}
@@ -171,18 +180,24 @@ class ConnectionManager:
             payload = payload_by_power[ws_power]
             # Only the admin log differs between sockets of one power: it keeps the viewer's own
             # acknowledgement tokens. Players with an account are the only ones with any.
+            # The admin log and the summary differ between sockets of one power: each keeps the
+            # viewer's own ids. Players with an account are the only ones with any.
             viewer_ids = self.socket_viewers.get(ws, ())
-            if viewer_ids and state.admin_log:
+            if viewer_ids:
                 key = (ws_power, viewer_ids)
                 if key not in payload_by_viewer:
-                    log = sanitize_admin_log(state, viewer_ids)
-                    payload_by_viewer[key] = {
-                        **payload,
-                        "state": {
+                    viewer_payload = {**payload}
+                    if state.admin_log:
+                        log = sanitize_admin_log(state, viewer_ids)
+                        viewer_payload["state"] = {
                             **payload["state"],
                             "admin_log": [entry.model_dump(mode="json") for entry in log],
-                        },
-                    }
+                        }
+                    if summary:
+                        viewer_payload["summary"] = sanitize_summary_for_viewer(
+                            summary, viewer_ids=viewer_ids
+                        ).model_dump(mode="json")
+                    payload_by_viewer[key] = viewer_payload
                 payload = payload_by_viewer[key]
             sends.append((ws, payload))
 
