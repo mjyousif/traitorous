@@ -107,6 +107,7 @@ erDiagram
         bool surrendered
         timestamptz surrendered_at
         timestamptz game_over_seen_at
+        timestamptz hidden_at "player left a finished game: off their My games, seat kept"
         bool is_finalized
     }
 
@@ -199,7 +200,7 @@ erDiagram
 
 ### Key Schema Design Choices
 
-- **UUID Foreign Keys & Soft-Leave Seat History**: All child tables reference `multiplayer_games.id` (`uuid`) with `ON DELETE CASCADE`. `public.game_participants` uses a surrogate `id` PK plus a partial unique index `idx_game_participants_active_seat` on `(game_id, power) WHERE left_at IS NULL`. Leaving or surrendering-and-leaving stamps `left_at` and `left_phase_index` rather than deleting the row, preserving former-player tenure while freeing the seat for a replacement player.
+- **UUID Foreign Keys & Soft-Leave Seat History**: All child tables reference `multiplayer_games.id` (`uuid`) with `ON DELETE CASCADE`. `public.game_participants` uses a surrogate `id` PK plus a partial unique index `idx_game_participants_active_seat` on `(game_id, power) WHERE left_at IS NULL`. Leaving or surrendering-and-leaving stamps `left_at` and `left_phase_index` rather than deleting the row, preserving former-player tenure while freeing the seat for a replacement player. Leaving a game that already has a winner stamps `hidden_at` instead and keeps the seat active, so the game drops out of that player's "My games" but stays in their history and career stats, and a finished game is never deleted because its last player left.
 - **Zero-Byte Virtual Computed Columns**: `public.has_passcode(g)` and `public.board_preview(g)` are `IMMUTABLE` SQL functions exposed as computed PostgREST columns (`?select=...,has_passcode,board_preview`) and restricted to `service_role`. Lobby refreshes never transfer plaintext passcodes, live orders, or redundant JSONB copies.
 - **Per-Phase History (`public.game_phases`)**: Resolved phases (including `"Admin"` snapshots) are stored as append-only rows keyed by `(game_id, phase_index)` with no 30-phase cap. `snapshot` strips `unit_options`, `preview`, `issues`, `timer`, `finalized_powers`, `turn_history`, and `admin_log` to eliminate $O(N^2)$ cumulative log bloat.
 - **Normalized Press (`press_threads`, `press_thread_members`, `press_messages`, `press_read_cursors`)**: Each message appends one row in $O(1)$ under a deterministic `(game_id, thread_key)` thread, with a composite FK `(thread_id, game_id) -> press_threads(id, game_id)` preventing cross-game thread links. `press_read_cursors` stores one monotonic per-seat, per-channel high-water mark `(game_id, power, channel_key) -> last_read_seq` enforced by a `BEFORE UPDATE` trigger so unread counts sync across devices without per-message read rows.

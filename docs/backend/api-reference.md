@@ -63,7 +63,7 @@ All operational endpoints accept an optional query parameter `?game_id=<id>`. Wh
 | `POST` | `/api/games` | Create a new multiplayer room (public or private with passcode) | `CreateGameRequest` | `MultiplayerGameSummary` |
 | `DELETE` | `/api/games/{game_id}` | Delete a match lobby and remove its state from Supabase | *None* | `Dict[str, str]` |
 | `POST` | `/api/games/{game_id}/join` | Claim a sovereign Great Power seat (validating passcode if private) | `JoinGameRequest` | `GameBootstrapResponse` |
-| `POST` | `/api/games/{game_id}/leave` | Vacate claimed power in lobby or match, or delete sandbox | `LeaveGameRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/leave` | Vacate claimed power in lobby or match, hide a finished match from the caller, or delete sandbox | `LeaveGameRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder | `SurrenderRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/acknowledge-game-over` | Stamp `game_over_seen_at` for the calling seated participant | *None* | `{ ok, game_over_seen_at, summary }` |
 | `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<uuid>`), or export `?source_game_id=` into a fresh draft | *None* | `MultiplayerGameSummary` |
@@ -317,6 +317,8 @@ Claims an open Great Power seat for a user. In the response, `state.active_power
 
 ### 6. `POST /api/games/{game_id}/leave`
 Vacates a claimed power seat in a lobby or active match, or deletes a saved sandbox if called by its owner.
+
+On a finished match (it has a winner) the seat is not vacated: each of the caller's seats (or the one named by `power`) is stamped `hidden_at`, which takes the match out of the caller's `GET /api/games/mine` and changes nothing else. The board is untouched, the match keeps counting in the player's profile history and career stats, and it is never deleted, even when every player has left. Leaving again answers `400`.
 
 #### Request (`LeaveGameRequest`):
 ```json

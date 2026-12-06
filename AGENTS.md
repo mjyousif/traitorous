@@ -1,6 +1,6 @@
 # AGENTS.md — Agent & Contributor Operational Guide
 
-Welcome to **Traitorous (1901 Tactical Engine & Multiplayer Chancellery)**. This document serves as the primary operational blueprint, architectural reference, and coding standard for AI coding agents and human contributors working within this repository.
+Welcome to **Traitorous**. This document serves as the primary operational blueprint, architectural reference, and coding standard for AI coding agents and human contributors working within this repository.
 
 ---
 
@@ -279,6 +279,7 @@ The game cycles through three standard phases per year:
 - **Invariant**: User identity and display names resolve strictly by UUID (`public.profiles` / `PROFILE_NAMES`), never by email or `email.split("@")[0]`. Never store emails, `created_by`, UUID participant `display_name`, or UUID `admin_log.actor` in persisted game JSON (`_serialize_summary_for_db`, `_serialize_state_for_db`). Every public name lookup goes through `storage.profiles` (`resolve_display_name`, `resolve_participant_name`, `resolve_host_name`, `resolve_actor_name`), defaulting missing profiles to `"Envoy"` and rejecting `@` in usernames at signup, profile update, and DB trigger.
 - **Invariant**: Games live in one process, so the service runs a single instance (`--max-instances 1`, also set in `scripts/deploy.*` and Terraform). A second instance would overwrite resolved turns, and players on it would not see each other's updates.
 - **Invariant**: A finished game's stats record (`storage/game_results.py`, `public.game_results`) is written once at completion (`record_completion` in `_resolve_phase`) and removed whenever its winner is removed (`sync_summary` calls `mark_result_removed` for a rollback, a scenario reset or anything else that un-wins a game), so a game never counts twice. It holds no user ids or names and outlives its game (`game_id ... on delete set null`). `persist_game` flushes it after the game row, and `has_unsaved_work` counts a queued one.
+- **Invariant**: Leaving a finished game (it has a winner) never vacates a seat or deletes the game. `leave_game` stamps the caller's seats `hidden_at`, which only takes the game out of their `GET /api/games/mine` (`storage.lobby.summaries_for_user`); the seat keeps it in their history and career stats, and the board is left as it ended.
 - A live match resolves by itself once everyone it is waiting for has finalized (`everyone_is_ready`). This is checked after a turn resolves and after a player leaves or surrenders. A retreat or adjustment phase no player is involved in plays out at once, but a movement phase always waits, so a match with nobody left playing never runs on.
 
 ### 4. Sandbox ("War Room") Mode Isolation

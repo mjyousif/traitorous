@@ -10,8 +10,7 @@ import { playAttentionChime, setupAudioUnlock } from '../utils/soundEffects';
 import { turnLabel } from '../utils/timerHelpers';
 import { isBoardView, type ViewMode } from '../utils/viewMode';
 
-export const DEFAULT_DOCUMENT_TITLE =
-  'Traitorous 1901 — Tactical Command & Pre-Move Atlas';
+export const DEFAULT_DOCUMENT_TITLE = 'Traitorous';
 
 export interface TurnAttentionInput {
   viewMode: ViewMode;

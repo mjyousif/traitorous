@@ -245,6 +245,7 @@ export interface GameParticipant {
   surrendered?: boolean;
   surrendered_at?: string | null;
   game_over_seen_at?: string | null;
+  hidden_at?: string | null;
 }
 
 export interface MultiplayerGameSummary {
