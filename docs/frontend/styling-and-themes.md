@@ -76,14 +76,14 @@ The map's styles are split by owner, so no module names another module's hashed 
 
 ## Brand Mark & Favicon Assets
 
-The in-app brand crest (`BrandEmblem` + `BrandMark` in `frontend/src/components/ui/`) and browser/social icons share the same `64×64` 1900s field-gun silhouette:
+The in-app brand crest (`BrandEmblem` + `BrandMark` in `frontend/src/components/ui/`), the Apple touch icon and the social card share a flat `64×64` 1900s field-gun silhouette (`MARK_PATHS` in the generator script). The browser tab icon is a more detailed drawing of the same gun:
 
-- `frontend/public/favicon.svg` — transparent `currentColor` vector icon with `prefers-color-scheme` dark (`#d4a349`) and light (`#9b6c1b`) variants.
-- `frontend/public/favicon.ico` — 16×16 and 32×32 PNG-in-ICO fallback.
+- `frontend/public/favicon.svg` — the tab icon: a shaded black-iron field gun on wooden wheels, with a dark outline so it reads on both light and dark tab bars. It is hand-edited, not generated.
+- `frontend/public/favicon.ico` — 16×16 and 32×32 PNG-in-ICO fallback, rendered from `favicon.svg`.
 - `frontend/public/apple-touch-icon.png` — 180×180 gold badge on `--surface-page` (`#14171c`).
 - `frontend/public/og-image.png` — 1200×630 OpenGraph / Twitter preview card with the badge and `TRAITOROUS` Cinzel wordmark.
 
-To regenerate `favicon.ico`, `apple-touch-icon.png`, and `og-image.png` after editing the mark:
+To regenerate `favicon.ico`, `apple-touch-icon.png`, and `og-image.png` after editing `favicon.svg` or the mark:
 
 ```bash
 cd frontend

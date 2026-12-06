@@ -84,11 +84,14 @@ async function main() {
   try {
     const page = await browser.newPage({ deviceScaleFactor: 1 });
 
+    // The tab icon is the detailed field gun in favicon.svg, so the .ico is
+    // rendered from that file rather than from the flat MARK_PATHS crest.
+    const faviconSrc = `data:image/svg+xml;base64,${fs
+      .readFileSync(path.join(publicDir, 'favicon.svg'))
+      .toString('base64')}`;
     const faviconHtml = (size) => `<!doctype html>
-      <html><body style="margin:0;background:transparent;display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;">
-        <svg viewBox="0 0 64 64" width="${size}" height="${size}" style="color:#d4a349;">
-          ${MARK_PATHS}
-        </svg>
+      <html><body style="margin:0;background:transparent;width:${size}px;height:${size}px;">
+        <img src="${faviconSrc}" width="${size}" height="${size}" style="display:block;" />
       </body></html>`;
 
     const png16 = await renderPng(page, 16, 16, faviconHtml(16), {
