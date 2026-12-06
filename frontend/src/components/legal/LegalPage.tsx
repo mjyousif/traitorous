@@ -11,8 +11,10 @@ export interface LegalPageProps {
   /** When the text last changed, shown under the heading. */
   updated: string;
   icon: React.ReactNode;
-  /** Prefix for the page's test ids: `<prefix>-page`, `<prefix>-back-lobby-btn`. */
-  testIdPrefix: string;
+  /** Test id of the page's `<main>`. */
+  pageTestId: string;
+  /** Test id of the Back to Lobby button. */
+  backTestId: string;
   onBackToLobby: () => void;
   children: React.ReactNode;
 }
@@ -26,13 +28,14 @@ export const LegalPage: React.FC<LegalPageProps> = ({
   title,
   updated,
   icon,
-  testIdPrefix,
+  pageTestId,
+  backTestId,
   onBackToLobby,
   children,
 }) => (
   <main
     className={cx(styles.page, scrollbarStyles.thin)}
-    data-testid={`${testIdPrefix}-page`}
+    data-testid={pageTestId}
   >
     <div className={styles.inner}>
       <div className={styles.topNavRow}>
@@ -40,7 +43,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({
           variant="ghost"
           size="sm"
           onClick={onBackToLobby}
-          data-testid={`${testIdPrefix}-back-lobby-btn`}
+          data-testid={backTestId}
         >
           <ArrowLeft size={14} />
           <span>Back to Lobby</span>

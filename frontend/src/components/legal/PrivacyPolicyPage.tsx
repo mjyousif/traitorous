@@ -30,7 +30,8 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
     title="Privacy Policy"
     updated={PRIVACY_POLICY_UPDATED}
     icon={<ShieldCheck size={26} />}
-    testIdPrefix="privacy"
+    pageTestId="privacy-policy-page"
+    backTestId="privacy-back-lobby-btn"
     onBackToLobby={onBackToLobby}
   >
     <h2>The short version</h2>

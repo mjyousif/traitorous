@@ -31,7 +31,8 @@ export const TermsOfServicePage: React.FC<TermsOfServicePageProps> = ({
     title="Terms of Service"
     updated={TERMS_UPDATED}
     icon={<ScrollText size={26} />}
-    testIdPrefix="terms"
+    pageTestId="terms-page"
+    backTestId="terms-back-lobby-btn"
     onBackToLobby={onBackToLobby}
   >
     <h2>The short version</h2>
