@@ -120,7 +120,8 @@ export const THEME_LABELS: Record<
   },
   '1901': {
     name: '1901',
-    description: 'Dark umber, engraved brass, sealing wax, letters and telegrams.',
+    description:
+      'Dark umber, engraved brass, sealing wax, letters and telegrams.',
   },
 };
 
