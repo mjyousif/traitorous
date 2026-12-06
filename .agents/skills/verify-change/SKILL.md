@@ -90,6 +90,8 @@ Verification only stays useful if it grows with the product. When your change ad
 2. Start the file with two header comments: `// @scenario <short name>` and `// @description <one line>`. That is the whole registration. `scripts/e2e_runner.py` discovers specs in `frontend/e2e/`, so `list`, `run <name>` and `run --all` pick it up. Check that `python scripts/e2e_runner.py list` shows it and that it passes.
 3. Add it to the scenario mapping in section 2 above and to `docs/guides/development.md`. Don't hardcode a scenario list in `AGENTS.md`; point to `list`.
 
+When a change removes a string, test id or element, delete the assertions that it is absent (`queryByText(...)).toBeNull()`, `not.toContain(...)`, Playwright `toHaveCount(0)`) instead of leaving them behind: once nothing in the source can produce it they always pass. Search the tests for the removed literal. Keep a negative check only when the thing still appears in another state, or when it guards a secret (passcodes, emails, foreign orders, anonymous authors).
+
 Don't add a scenario for something an existing one already walks through. Extend that scenario instead. If a change makes a scenario obsolete or wrong, fix or remove it and update the same lists.
 
 If you hit a recurring mistake or a rule that these skills don't cover (a new invariant, a path that leaked, a check that was missing), add it to the matching skill or the AGENTS.md invariants in the same PR, and mention it in the PR description. Keep additions short, and delete advice that has gone stale.

@@ -102,16 +102,6 @@ describe('TopHeader: brand and navigation', () => {
     expect(screen.getByTestId('game-settings-trigger')).toBeInTheDocument();
   });
 
-  it('never renders a separate active-match pill next to the brand', () => {
-    const { rerender, props } = renderHeader({
-      viewMode: 'multiplayer',
-      matchSummary: MATCH,
-    });
-    expect(screen.queryByTestId('nav-match-pill')).not.toBeInTheDocument();
-    rerender(<TopHeader {...props} viewMode="sandbox" matchSummary={null} />);
-    expect(screen.queryByTestId('nav-match-pill')).not.toBeInTheDocument();
-  });
-
   it('wires Save Sandbox, Reset Sandbox, Delete Sandbox, and Return to Previous Game in Solo Sandbox through Game Settings', async () => {
     const onSaveSandbox = vi.fn();
     const onResetSandbox = vi.fn();
@@ -193,8 +183,6 @@ describe('TopHeader: the turn and the winner', () => {
 
   it('shows no order-check pill: the order sidebar lists errors and warnings', () => {
     renderHeader({ winner: 'ENGLAND' });
-    expect(screen.queryByTestId('header-error-pill')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('header-warning-pill')).not.toBeInTheDocument();
     expect(screen.queryByText(/Error/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Warning/)).not.toBeInTheDocument();
   });
@@ -236,12 +224,6 @@ describe('TopHeader: the turn and the winner', () => {
 });
 
 describe('TopHeader: Game Settings and Account dropdowns', () => {
-  it('omits any Live Sync indicator', () => {
-    renderHeader();
-    expect(screen.queryByText('Live Sync')).not.toBeInTheDocument();
-    expect(screen.queryByText('Connecting...')).not.toBeInTheDocument();
-  });
-
   it('places Game Settings to the left of the Account dropdown', () => {
     renderHeader();
     const gameBtn = screen.getByTestId('game-settings-trigger');

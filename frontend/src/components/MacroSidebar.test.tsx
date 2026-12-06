@@ -137,9 +137,7 @@ describe('MacroSidebar panel', () => {
 
   it('does not render Surrender inside the right order sidebar', () => {
     const mp = sidebar({ isMultiplayer: true });
-    expect(
-      mp.container.querySelector('[data-testid="btn-surrender-sidebar"]'),
-    ).toBeNull();
+    expect(mp.container).not.toHaveTextContent('Surrender');
   });
 
   it('deselects the selected unit when clicking empty space in the unit list', () => {
@@ -467,10 +465,6 @@ describe('MacroSidebar sheet', () => {
     expect(
       body.querySelectorAll('[data-testid="unit-macro-card"]'),
     ).toHaveLength(3);
-    expect(body).not.toHaveTextContent('ACTIVE ORDERS');
-    expect(
-      container.querySelector('[data-testid="macro-sheet-surrender"]'),
-    ).toBeNull();
   });
 
   it('puts Press in the multiplayer peek bar and omits the consensus card from the sheet', () => {
@@ -674,8 +668,6 @@ describe('MacroSidebar sheet', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Adjust Game Clock & Season')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
-    expect(screen.queryByText('Hard Reset Scenario')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('btn-admin-close')).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Collapse Right Sidebar' }),
     ).toBeInTheDocument();
@@ -706,7 +698,6 @@ describe('MacroSidebar sheet', () => {
     expect(
       screen.queryByTestId('admin-turn-clock-actions-row'),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText(/\d+\s+snapshot/i)).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Use this if a player forgot to enter orders/),
     ).not.toBeInTheDocument();

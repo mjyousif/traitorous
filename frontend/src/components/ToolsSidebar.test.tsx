@@ -25,22 +25,17 @@ const props = (extra: Partial<ToolsSidebarProps> = {}): ToolsSidebarProps => ({
 });
 
 describe('ToolsSidebar panel', () => {
-  it('renders the Chancellery Tools header without tabs or hypothetical toggle', () => {
+  it('renders the Chancellery Tools header without the hypothetical toggle', () => {
     render(<ToolsSidebar {...props()} />);
     expect(screen.getByText('CHANCELLERY TOOLS')).toBeInTheDocument();
-    expect(screen.queryByTestId('tools-tabs')).toBeNull();
     expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
     expect(screen.getByText('Diplomatic Standing')).toBeInTheDocument();
     expect(screen.queryByText('HYPOTHETICAL MODE & PRE-MOVES')).toBeNull();
 
-    expect(screen.queryByText('MAP VIEW & CAMERA')).toBeNull();
     expect(screen.queryByTestId('tools-drawer')).toBeNull();
     expect(
       screen.getByLabelText('Chancellery Tools & Intel'),
     ).not.toHaveAttribute('role');
-    expect(screen.queryByText('CREATOR ADMIN TOOLS')).toBeNull();
-    expect(screen.queryByText('TACTICAL MAP LEGEND')).toBeNull();
-    expect(screen.queryByText('Intel, Camera & War Room')).toBeNull();
   });
 
   it('collapses with its header button and keeps one <aside> across collapse and expand', async () => {
@@ -71,7 +66,6 @@ describe('ToolsSidebar panel', () => {
 
   it('does not render any creator admin section in the left sidebar', () => {
     render(<ToolsSidebar {...props({ adminOverrideActive: true })} />);
-    expect(screen.queryByText('CREATOR ADMIN TOOLS')).toBeNull();
     expect(screen.queryByTestId('btn-open-admin-console')).toBeNull();
   });
 
@@ -86,12 +80,9 @@ describe('ToolsSidebar panel', () => {
     });
     render(<ToolsSidebar {...p} />);
     expect(screen.getByText('Diplomatic Standing')).toBeInTheDocument();
-    expect(screen.queryByTestId('standings-moves-all')).toBeNull();
-    expect(screen.queryByTestId('standings-moves-selected')).toBeNull();
     expect(screen.getByTitle('Civil Disorder')).toBeInTheDocument();
     expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
     expect(screen.queryByText(/foreign moves plotted/)).toBeNull();
-    expect(screen.queryByText('Plan All 7')).toBeNull();
   });
 
   it('passes the direct-edit override down', () => {
@@ -220,15 +211,13 @@ describe('ToolsSidebar wiring', () => {
     );
   });
 
-  it('does not render the hypothetical eye button in the left sidebar and omits Reset 1901 / Save Sandbox buttons', () => {
+  it('does not render the hypothetical eye button or Save Sandbox in the left sidebar', () => {
     const { rerender } = render(
       <ToolsSidebar
         {...props({ isMultiplayer: true, onToggleSandboxMode: vi.fn() })}
       />,
     );
     expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
-    expect(screen.queryByTestId('standings-moves-all')).toBeNull();
-    expect(screen.queryByTestId('btn-reset-scenario')).toBeNull();
     expect(screen.queryByTestId('btn-save-sandbox')).toBeNull();
     rerender(
       <ToolsSidebar
@@ -239,8 +228,6 @@ describe('ToolsSidebar wiring', () => {
       />,
     );
     expect(screen.queryByTestId('btn-toggle-sandbox')).toBeNull();
-    expect(screen.queryByTestId('standings-moves-all')).toBeNull();
-    expect(screen.queryByTestId('btn-reset-scenario')).toBeNull();
     expect(screen.queryByTestId('btn-save-sandbox')).toBeNull();
   });
 
@@ -315,16 +302,14 @@ describe('ToolsSidebar drawer', () => {
   const drawer = (extra: Partial<ToolsSidebarProps> = {}) =>
     props({ variant: 'drawer', open: true, onClose: vi.fn(), ...extra });
 
-  it('is a modal dialog with no zoom section, and never folds to the rail', () => {
+  it('is a modal dialog that never folds to the rail', () => {
     render(<ToolsSidebar {...drawer({ collapsed: true })} />);
     const dialog = screen.getByTestId('tools-drawer');
     expect(dialog).toHaveAttribute('role', 'dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveAttribute('data-drawer', 'true');
-    expect(screen.queryByText('MAP VIEW & CAMERA')).toBeNull();
     expect(screen.queryByTestId('tools-sidebar-collapse-btn')).toBeNull();
     expect(screen.getByText('Diplomatic Standing')).toBeInTheDocument();
-    expect(screen.queryByText('TACTICAL MAP LEGEND')).toBeNull();
     expect(screen.queryByLabelText('Tools Sidebar Collapsed')).toBeNull();
   });
 

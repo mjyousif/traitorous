@@ -77,10 +77,9 @@ describe('StandingsSection: list', () => {
     expect(within(card('ENGLAND')).getByText('1 SC')).toBeInTheDocument();
   });
 
-  it('marks the active power without an Active badge', () => {
+  it('marks the active power as selected', () => {
     render(<StandingsSection {...base({ activePower: 'ENGLAND' })} />);
     expect(card('ENGLAND')).toHaveAttribute('data-selected', 'true');
-    expect(screen.queryByTestId('active-tag')).toBeNull();
     expect(card('FRANCE')).not.toHaveAttribute('data-selected', 'true');
   });
 
@@ -94,8 +93,6 @@ describe('StandingsSection: list', () => {
     rerender(<StandingsSection {...base({ standingsSort: 'default' })} />);
     expect(powersShown()[0]).toBe('FRANCE');
     expect(screen.queryAllByTestId('power-rank')).toHaveLength(0);
-    expect(screen.queryByTestId('standings-sort-score')).toBeNull();
-    expect(screen.queryByTestId('standings-sort-default')).toBeNull();
   });
 
   it('shows a green checkmark on powers readied up to resume a paused clock', () => {
@@ -171,42 +168,6 @@ describe('StandingsSection: choosing a power', () => {
     expect(card('GERMANY')).toHaveAttribute('title', 'German Empire');
     await userEvent.click(card('GERMANY'));
     expect(onSelectPower).not.toHaveBeenCalled();
-  });
-
-  it('does not render a Map Moves toggle in sandbox, hypothetical, or live multiplayer', () => {
-    const onChangeShowAllMoves = vi.fn();
-    const { rerender } = render(
-      <StandingsSection
-        {...base({ showAllMoves: true, onChangeShowAllMoves })}
-      />,
-    );
-    expect(screen.queryByTestId('standings-moves-all')).toBeNull();
-    expect(screen.queryByTestId('standings-moves-selected')).toBeNull();
-
-    rerender(
-      <StandingsSection
-        {...base({
-          isMultiplayer: true,
-          sandboxMode: false,
-          showAllMoves: true,
-          onChangeShowAllMoves,
-        })}
-      />,
-    );
-    expect(screen.queryByTestId('standings-moves-all')).toBeNull();
-
-    rerender(
-      <StandingsSection
-        {...base({
-          isMultiplayer: true,
-          sandboxMode: true,
-          showAllMoves: false,
-          onChangeShowAllMoves,
-        })}
-      />,
-    );
-    expect(screen.queryByTestId('standings-moves-all')).toBeNull();
-    expect(screen.queryByTestId('standings-moves-selected')).toBeNull();
   });
 });
 

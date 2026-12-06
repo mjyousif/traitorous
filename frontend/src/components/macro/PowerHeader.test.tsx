@@ -132,7 +132,6 @@ describe('HistoryLockBar', () => {
       />,
     );
     expect(screen.queryByTestId('history-lock-live-btn')).toBeNull();
-    expect(screen.queryByTestId('history-lock-filter-note')).toBeNull();
     expect(screen.getByTestId('history-lock-filter-header')).toHaveTextContent(
       'Filters',
     );
