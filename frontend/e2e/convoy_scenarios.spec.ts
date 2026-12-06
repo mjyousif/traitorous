@@ -317,6 +317,11 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       );
       await expect(picCard).toBeVisible();
       // Picardy card shows ONLY its own 1 info note — never F ENG's note and never England's North Sea note!
+      const picInfoToggle = picCard.locator(
+        '[data-testid="btn-unit-warning-toggle"][data-severity="info"]',
+      );
+      await expect(picInfoToggle).toBeVisible();
+      await picInfoToggle.click();
       await expect(
         picCard.locator('[data-testid="unit-diagnostic-alert"]'),
       ).toHaveCount(1);
