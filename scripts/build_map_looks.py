@@ -4,26 +4,29 @@
 
 Writes `maps/europe_1901/art/skins/<look>/` for each look:
 
-- `background.svg`: the look's paper (sea and land), coast rings in the sea, a graticule and an
-  inked coastline.
-- `foreground.svg`: the classic borders re-inked in the look's colour and width.
+- `paper.webp`: the look's paper as one image: sea, coast rings, land and a graticule.
+- `foreground.svg`: the coastline and the classic borders, re-inked in the look's colour and width.
 - `grain.webp`: the paper grain and wear, drawn over the province fills (the `overlay` slot).
 
 Every line is "hand drawn" here, once: each point of the classic art is pushed by a smooth
 displacement field of `WOBBLE` map units. The field depends only on the point's position, so a
 border and the coastline it ends on move together and still meet. Nothing is filtered at run
-time (no SVG filters), so the looks cost the map no more than the classic art does.
+time (no SVG filters), and whatever never changes is one image, because Firefox redraws
+every vector on the map for each frame of a zoom or drag.
 
 The looks' colours for fills, names and arrows live in `maps/europe_1901/manifest.json`; this
-script only makes the art. It needs numpy and Pillow (not backend requirements: they are only
-needed to rebuild the art). The output is deterministic, so a rebuild with no change to this
+script only makes the art. It needs numpy, Pillow and `rsvg-convert` (librsvg), which the app
+does not: they are only needed to rebuild the art. The output is deterministic, so a rebuild with no change to this
 file or the classic art changes no file.
 """
 
 from __future__ import annotations
 
+import io
 import math
 import re
+import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -37,6 +40,8 @@ WIDTH, HEIGHT = 1524, 1357
 
 # Largest shift of a hand-drawn line, in map units.
 WOBBLE = 0.8
+# The paper image's size, in pixels per map unit.
+PAPER_SCALE = 2
 
 
 @dataclass(frozen=True)
@@ -247,7 +252,13 @@ def classic_element(svg: str, element_id: str) -> str:
     return d.group(1)
 
 
-def background_svg(look: Look, coast: str, land: str) -> str:
+def paper_svg(look: Look, coast: str, land: str) -> str:
+    """Everything under the province fills that never changes: sea, coast rings, land, graticule.
+
+    It is drawn once, here, into `paper.webp`: as vectors, the wide ring strokes cost Firefox's
+    rasterizer more than all the borders together on every zoom and drag. The coastline stays a
+    vector (in the foreground), so the land's edge is still crisp when zoomed in.
+    """
     coast_cmds = parse_path(coast)
     land_cmds = parse_path(land)
     rings = []
@@ -265,10 +276,44 @@ def background_svg(look: Look, coast: str, land: str) -> str:
         f'<g id="look-coast-rings">{"".join(rings)}</g>\n'
         f'<path id="look-land" d="{write_path(land_cmds)}" style="fill:{look.land}"/>\n'
         f"{graticule(look)}\n"
-        f'<path id="look-coastline" d="{write_path(coast_cmds)}" style="fill:none;'
-        f"stroke:{look.ink};stroke-width:{look.coast_width};stroke-linejoin:round;"
-        f'stroke-linecap:round" opacity="0.85"/>\n'
         "</svg>\n"
+    )
+
+
+def paper_webp(svg: str, out: Path) -> None:
+    """The paper at `PAPER_SCALE` times the map's size, so the rings stay sharp when zoomed."""
+    rsvg = shutil.which("rsvg-convert")
+    if rsvg is None:
+        raise SystemExit("rsvg-convert (librsvg) is needed to draw the paper")
+    # The input is this script's own SVG, not anything a user sent.
+    png = subprocess.run(  # noqa: S603
+        [rsvg, "--zoom", str(PAPER_SCALE), "--format", "png"],
+        input=svg.encode(),
+        capture_output=True,
+        check=True,
+    ).stdout
+    Image.open(io.BytesIO(png)).convert("RGB").save(out, "WEBP", quality=82, method=6)
+
+
+def blend(ink: str, paper: str, alpha: float) -> str:
+    """`ink` laid over `paper` at `alpha`, as one opaque colour.
+
+    The map draws long outlines in overlapping pieces (`splitLongStrokes`), so a translucent
+    stroke would need a group of its own, which costs a layer on every frame. An opaque stroke in
+    the blended colour looks the same on the paper.
+    """
+    a = [int(ink[i : i + 2], 16) for i in (1, 3, 5)]
+    b = [int(paper[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(
+        f"{round(x * alpha + y * (1 - alpha)):02x}" for x, y in zip(a, b, strict=True)
+    )
+
+
+def coastline_path(look: Look, coast: str) -> str:
+    return (
+        f'<path id="look-coastline" d="{write_path(parse_path(coast))}" style="fill:none;'
+        f"stroke:{blend(look.ink, look.land, 0.85)};stroke-width:{look.coast_width};"
+        'stroke-linejoin:round;stroke-linecap:round"/>'
     )
 
 
@@ -295,17 +340,25 @@ def graticule(look: Look) -> str:
     )
 
 
-def foreground_svg(look: Look, classic: str) -> str:
-    """The classic borders, wobbled and re-inked; fills keep their meaning in the look's paper."""
+def foreground_svg(look: Look, classic: str, coast: str) -> str:
+    """The coastline and the classic borders, wobbled and re-inked; fills take the look's paper."""
     svg = re.sub(r'\bd="([^"]*)"', lambda m: f'd="{write_path(parse_path(m.group(1)))}"', classic)
     svg = re.sub(r'\bpoints="([^"]*)"', lambda m: f'points="{wobble_points(m.group(1))}"', svg)
     svg = svg.replace("stroke:#000000", f"stroke:{look.ink}")
     svg = svg.replace('stroke="#000000"', f'stroke="{look.ink}"')
     svg = re.sub(
         r"stroke-width:1(?=[;\"])",
-        f"stroke-width:{look.border_width};stroke-opacity:{look.border_opacity}",
+        f"stroke-width:{look.border_width}",
         svg,
     )
+    svg = svg.replace(
+        f"stroke:{look.ink}", f"stroke:{blend(look.ink, look.land, look.border_opacity)}"
+    )
+    svg = svg.replace(
+        f'stroke="{look.ink}"', f'stroke="{blend(look.ink, look.land, look.border_opacity)}"'
+    )
+    # The coastline goes first, under the borders that end on it.
+    svg = svg.replace("</defs>", "</defs>\n  " + coastline_path(look, coast), 1)
     # Land the classic art paints over the background (islands, coast patches) takes the paper.
     return svg.replace("fill:#f4d7b5", f"fill:{look.land}")
 
@@ -364,8 +417,9 @@ def main() -> None:
     for look in LOOKS:
         out = ART / "skins" / look.id
         out.mkdir(parents=True, exist_ok=True)
-        (out / "background.svg").write_text(background_svg(look, coast, land))
-        (out / "foreground.svg").write_text(foreground_svg(look, foreground))
+        (out / "background.svg").unlink(missing_ok=True)
+        paper_webp(paper_svg(look, coast, land), out / "paper.webp")
+        (out / "foreground.svg").write_text(foreground_svg(look, foreground, coast))
         grain_webp(look, out / "grain.webp")
         sizes = ", ".join(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(out.iterdir()))
         print(f"{look.id}: {sizes}")
