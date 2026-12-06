@@ -140,6 +140,7 @@ export ENVIRONMENT=development ALLOW_INSECURE_DEV_AUTH=true      # macOS/Linux
 ```powershell
 $env:ENVIRONMENT = "development"; $env:ALLOW_INSECURE_DEV_AUTH = "true"    # Windows PowerShell
 ```
+With `ENVIRONMENT=development` the server seeds the dev games on startup; set `SEED_DEV_GAMES=0` to start with only the default board.
 
 #### Changing Python dependencies
 Dependencies live in the root `pyproject.toml` (runtime ranges under `[project].dependencies`, pytest and Ruff in the `dev` group) and are pinned with hashes in `uv.lock`. The Docker image runs `uv sync --locked --no-dev`, so two builds of one commit install the same files and a stale lock fails the build.
@@ -195,7 +196,7 @@ Map Packs live under `maps/<map_id>/` (defaulting to `maps/europe_1901/`) and ca
   uv run python scripts/backfill_game_results.py
   ```
   *(Requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` and the `20261206000000_game_results.sql` migration. Not run on deploy: games are recorded when they are won, and an older finished game is recorded the first time its War Ledger is opened.)*
-- **Runtime overrides**: `MAP_STORE_BACKEND` (`auto` default | `local` | `supabase`), `MAPS_DIR` (local folder override), `MAP_CACHE_TTL_SECONDS` (default `300.0`), and `MAP_ASSETS_BASE_URL` (CDN/GCS public asset root). See [Authoring, Validating & Seeding Custom Map Packs](custom-maps.md).
+- **Runtime overrides**: `MAP_STORE_BACKEND` (`auto` default | `local` | `supabase`), `MAPS_DIR` (local folder override), `CUSTOM_MAPS_DIR` (where Studio-published maps are saved without Supabase, default `backend/.local_maps/`), `MAP_CACHE_TTL_SECONDS` (default `300.0`), and `MAP_ASSETS_BASE_URL` (CDN/GCS public asset root). See [Authoring, Validating & Seeding Custom Map Packs](custom-maps.md).
 
 ---
 
@@ -352,6 +353,13 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | `spectate` | Watching without a seat: a signed-out visitor watches a public game from the browser (no hidden orders, nothing to order, public press only), a private game through Join with code, and on a phone; game links: `/game/<id>` watched signed out, reload keeps the game and Back returns to the lobby, Copy game link, a private link opening Join with code with the Game ID filled in, a seated player's link resuming their seat, and the link in the private-campaign dialog | `artifacts/e2e/spectate/` |
 | `convoy_scenarios` | Authoritative convoy reachability: ocean-blue potential/chained vs solid-green active highlights, dead-end path filtering, broken chains, 4-ship Trans-Med convoy, and bicoastal landings | `artifacts/e2e/convoy_scenarios/` |
 | `admin_resolve_turn` | Admin Direct-Edit board changes (ownership, spawn, relocate, undo) with concurrent player orders and finalization, Fog-of-War & order preservation, force-resolve turn, and `AdminActionWarningModal` acknowledgement (aliases: `admin`, `admin_board_edit`) | `artifacts/e2e/admin_resolve_turn/` |
+| `search_and_profiles` | Global search (Ctrl+K, filter chips, a private game found by invite code) and the user profile pages (`/users/:username`, `/profile`) | `artifacts/e2e/search_and_profiles/` |
+| `map_studio` | Map & Nation Creator Studio (needs `ENABLE_MAP_STUDIO`): author a map, save a draft, run validation, playtest in a sandbox, publish, host a match on it; desktop and phone | `artifacts/e2e/map_studio/` |
+| `admin_turn_clock` | Host turn-clock overrides from Turn and Clock Settings: start, end the vote with a set time, nudge, pause and resume (what players see), new clock lengths, clock off; desktop and phone | `artifacts/e2e/admin_turn_clock/` |
+| `game_over` | Game Over modal at 18+ supply centers, inspecting the final board, and reopening it from the top-bar winner pill | `artifacts/e2e/game_over/` |
+| `top_bar_menu` | Top-bar Game Settings (Solo Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out) | `artifacts/e2e/top_bar_menu/` |
+| `collapsible_sidebar` | Collapsible Sandbox and Creator Admin Tools sections in the tools sidebar | `artifacts/e2e/collapsible_sidebar/` |
+| `foreign_support` | Supporting a foreign unit shows an INFO diagnostic that leaks none of that power's orders | `artifacts/e2e/foreign_support_leak_fix/` |
 
 Each scenario exports a `summary.json` containing the execution status (`PASSED`/`FAILED`), step-by-step screenshot paths, and any browser console or uncaught page runtime errors.
 

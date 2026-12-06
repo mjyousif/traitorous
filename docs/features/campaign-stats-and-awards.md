@@ -113,7 +113,7 @@ flowchart LR
 - **Resolved turns only**: Stats never read unrevealed live-turn `orders` from `GameState`, so inspecting `/api/history/stats` mid-match cannot leak another player's current-turn plans. Similarly, `press_messages_sent` and the `silver_tongue` award are only populated once `game.winner` is set, so mid-match stats calls never leak private or anonymous press volume.
 - **One adjudication per phase**: anything else derived from history (openings, province heat, a finished game's statistics record) is a `PhaseCollector` on the War Ledger pass, never a second replay.
 - **Records are anonymous**: a stored record never holds a user id, email or player name (`game_results_ledger_anonymous_check` refuses a ledger that names one). Names and press counts are added per request, after the view-access check.
-- **View access**: `_resolve_accessible_history()` enforces `require_view_access` (including passcode checks on private matches) and rejects ephemeral `sbx_*` private sandboxes (`404`).
+- **View access**: `_resolve_accessible_game()` (`api/history.py`) enforces `require_view_access` (including passcode checks on private matches) and rejects ephemeral `sbx_*` private sandboxes (`404`).
 
 ---
 
