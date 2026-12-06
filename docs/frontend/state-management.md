@@ -131,7 +131,7 @@ App.applyServerState(st)
 There is no router library: the address bar is kept by `hooks/useGameRoute.ts` (the request flow and Back/Forward are drawn in [Service Interactions § E](../architecture/service-interactions.md#e-game-links--spa-routing-gameid)), and the pure pieces (`parseGameRoute`, `isLinkableGameId`, `urlFor`, `gameLink`) are in `utils/gameRoute.ts`.
 
 - **Addresses.** A multiplayer match is at `/game/<id>` and everything else is `/`. Only `mp_` ids are linkable: a `solo_`, `saved_` or `sbx_` sandbox belongs to one player (`saved_sandbox_guard`), and `proto_1901` has no lobby summary to open it by, so a link to any of them opens the lobby. `?view=sandbox` and `#sandbox` still open the Solo Sandbox (`initialViewMode`), and a sandbox opened that way keeps its address; any other sandbox is at `/`, so a reload opens the lobby as it always has.
-- **Opening a link** (on load, once `authReady`, and on Forward/Back to a game) reads `GET /api/games/{id}`:
+- **Opening a link** (on load, once `authReady`, and on Forward/Back to a game) reads `GET /api/games/{id}` through `apiFetch`, so the player's token goes with it: a summary keeps only the caller's own account id, and a private match the caller cannot view comes back redacted (no players, `has_passcode` set):
   - a player who holds a seat there (`myPowerIn`) is taken into it through `handleJoinOrEnterMultiplayerGame`;
   - otherwise, a private match (`has_passcode`) whose passcode was not typed this visit opens the lobby's **Join with code** dialog with the Game ID filled in (`passcodeRequest`, which `LobbyView` turns into `join.prefill(id)` and the open dialog);
   - otherwise the match is watched (`watchGame`);
@@ -147,26 +147,26 @@ There is no router library: the address bar is kept by `hooks/useGameRoute.ts` (
 
 ## Hypothetical Mode & State Isolation
 
-When a user enables **Hypothetical Mode** (`Eye` icon in tools sidebar):
+When a user enables **Hypothetical Mode** (the `Eye` button `btn-toggle-sandbox` in the order panel's header, to the right of Openings):
 
 1. **Entering Hypothetical Mode (`handleToggleSandboxMode`)**:
    - Captures `sandboxOriginTurn` from the live board's `turnLabel(gameState)` before applying the sandbox state.
    - Dispatches `POST /api/sandbox/enter?game_id={activeGameId}`.
    - In a multiplayer match the backend returns (or resumes, if on the same live turn) an ephemeral private copy (`sbx_`) stored in `sandboxGameId`. Elsewhere it checkpoints the real board (`SANDBOX_CHECKPOINTS[game_id]`) and resumes any same-turn `SANDBOX_BRANCHES[game_id]`.
-   - The UI displays an indicator banner: `"HYPOTHETICAL PLANNING & OUTCOME PREVIEW"`.
+   - The right sidebar becomes `HypotheticalSidebar` and the top bar's `TurnChronicle` turns green.
 2. **Multi-Power Operations, Move Visibility & Stepping Turns**:
-   - Clicking any nation in Diplomatic Standings switches active command (`handleSelectPower` posts to `draftGameId`, allowed in multiplayer when `sandboxMode` is true via `resolvePlayerPower(..., sandboxMode)`).
-   - `GameWorkspace` holds `showAllSandboxMoves` (`All Moves` vs `Selected Nation` in `StandingsSection`) so commanders can view all 7 powers' orders or focus on `activePower`.
-   - `Step Turn Forward` (`handleAdjudicateTurn`) adjudicates `draftGameId` when `sandboxMode` is true, advancing the ephemeral branch across turns without touching the live match.
+   - `HypotheticalSidebar` lists every power's units in one list, grouped by nation, so there is no power to switch to: an order for any unit posts to `draftGameId` (allowed in multiplayer when `sandboxMode` is true via `resolvePlayerPower(..., sandboxMode)`). The same sidebar is used on every solo and saved sandbox board.
+   - The map draws every power's orders (`showAllMoves` in `GameWorkspace` is on for any sandbox board and in Hypothetical Mode).
+   - `Resolve Phase` (`handleAdjudicateTurn`) adjudicates `draftGameId` when `sandboxMode` is true, advancing the ephemeral branch across turns without touching the live match. The stepped turns join the turn selector (`useTurnHistory` reads `/api/history` for both the real match and `sandboxGameId`, and lists the hypothetical ones under a green "Hypothetical" divider above "Match History").
    - The outcome overlay is on while in Hypothetical Mode, so the map shows how all hypothetical forces interact.
 3. **Exiting Hypothetical Mode & Live Turn Advancement**:
    - Dispatches `POST /api/sandbox/exit?game_id={draftGameId}`.
    - The backend restores the real match or pre-sandbox checkpoint and real orders without mutating real game state (never carrying hypothetical orders back to the live match).
    - The ephemeral branch (`sbx_` or `SANDBOX_BRANCHES`) persists across exit/re-enter for the duration of the live turn and is erased when the real turn ends (resolution, admin rollback/set-turn/board-edit, scenario load/seed).
    - While `sandboxGameId` is set, if `useGameSync` receives a WebSocket update or poll response whose `turnLabel` differs from `sandboxOriginTurn`, it automatically exits Hypothetical Mode, clears `sandboxGameId` / `sandboxOriginTurn`, applies the live board, and notifies the player with a toast.
-4. **Clearing Foreign Orders**:
-   - Dispatches `POST /api/sandbox/clear-foreign?game_id={draftGameId}`.
-   - Cleans all hypothetical enemy orders while remaining in Hypothetical Mode.
+4. **Saving the branch**: the sidebar's Save icon opens `SaveSandboxModal`, and `POST /api/games/save-sandbox?game_id={sbx_id}` keeps the board with the real match's history followed by the hypothetical phases.
+
+`useSandboxSession` still has `handleClearForeignPreMoves` (`POST /api/sandbox/clear-foreign`), but no control calls it since the Hypothetical tools left the left sidebar.
 
 While `sandboxGameId` is set, the board shows the ephemeral private copy and is kept apart from the real match:
 

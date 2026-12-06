@@ -1,4 +1,3 @@
-from pathlib import Path
 from typing import Any
 
 from domain.board import PowerId, ProvinceInfo, Unit, UnitType, validate_power_id
@@ -9,31 +8,10 @@ from engine.adjudicator.resolver import (
     compute_current_builds,
     create_diplomacy_game,
 )
+from engine.game_over import is_game_over
 from engine.reachability import compute_unit_options
-from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
 from engine.validator.orchestrator import validate_orders
-from fastapi import HTTPException, status
-
-
-def validate_order_references(order: Order, topology: BoardTopology | None = None) -> None:
-    """Refuse orders naming provinces or coasts that do not exist."""
-    provinces = (topology or get_topology()).provinces
-    named_provinces = [order.target, order.aux_unit_origin]
-    if order.unit_id.startswith("BUILD_"):
-        named_provinces.append(order.origin)
-    for code in named_provinces:
-        if code and code not in provinces:
-            raise HTTPException(status_code=400, detail=f"Unknown province '{code}'.")
-
-    # Builds carry their coast on the unit being built, not on a target.
-    if order.target_coast and order.order_type != OrderType.BUILD:
-        target_coasts = provinces[order.target].coasts if order.target else []
-        if order.target_coast not in target_coasts:
-            raise HTTPException(
-                status_code=400,
-                detail=f"'{order.target}' has no coast '{order.target_coast}'.",
-            )
 
 
 def normalize_unit_order(order: Order, unit: Unit) -> Order:
@@ -54,18 +32,6 @@ def fleet_coast(unit_type: UnitType, province: ProvinceInfo, requested: str | No
     if unit_type != UnitType.FLEET or not province.coasts:
         return None
     return requested if requested in province.coasts else province.coasts[0]
-
-
-def resolve_static_path(static_root: str, requested: str) -> str | None:
-    """Return the file `requested` names inside static_root, or None if it is missing or outside it."""
-    root = Path(static_root).resolve()
-    try:
-        candidate = (root / requested).resolve()
-        if candidate.is_relative_to(root) and candidate.is_file():
-            return str(candidate)
-    except (OSError, ValueError):
-        pass
-    return None
 
 
 def default_build_slot(power: PowerId, home: str) -> Order:
@@ -136,7 +102,7 @@ def create_default_orders(
 
 def refresh_diagnostics_and_simulation(game: GameState) -> None:
     """Re-run real-time tactical validation and non-destructive turn simulation."""
-    if game.winner:
+    if is_game_over(game):
         game.builds = None
         game.retreats = None
         game.issues = []
@@ -217,13 +183,11 @@ def reset_foreign_orders(game: GameState, power: PowerId) -> None:
             game.orders[u_id] = default_order
 
 
-def get_required_finalizing_powers(game: GameState, summary: Any | None = None) -> list[PowerId]:
-    """Determine which powers must finalize before auto-adjudication occurs in multiplayer."""
-    if summary is None:
-        from storage.store import GAME_SUMMARIES
+def get_required_finalizing_powers(game: GameState, summary: Any | None) -> list[PowerId]:
+    """Determine which powers must finalize before auto-adjudication occurs in multiplayer.
 
-        summary = GAME_SUMMARIES.get(game.game_id)
-
+    `summary` is the game's `MultiplayerGameSummary` (or None), passed in so the rules never read
+    the store; `services.readiness.everyone_is_ready` looks it up."""
     if not summary or getattr(summary, "is_sandbox", False):
         return []
 
@@ -265,19 +229,6 @@ def get_required_finalizing_powers(game: GameState, summary: Any | None = None) 
     return claimed_powers
 
 
-def everyone_is_ready(game: GameState) -> bool:
-    """True when a live multiplayer match has nobody left to wait for."""
-    from storage.store import GAME_SUMMARIES
-
-    summary = GAME_SUMMARIES.get(game.game_id)
-    if not summary or summary.is_sandbox or summary.status != "active" or game.winner:
-        return False
-    required = get_required_finalizing_powers(game, summary)
-    if required:
-        return all(p in game.finalized_powers for p in required)
-    return game.phase != "Movement"
-
-
 def build_slot_province(slot_id: str) -> str | None:
     """The home centre a build slot (`BUILD_<POWER>_<PROVINCE>`) is for."""
     if not slot_id.startswith("BUILD_"):
@@ -287,24 +238,6 @@ def build_slot_province(slot_id: str) -> str | None:
         return None
     _, prov = rest.rsplit("_", 1)
     return prov or None
-
-
-def validate_build_slot(game: GameState, order: Order) -> None:
-    """Refuse an order on a build slot this phase does not have, or one naming a different home
-    centre than its slot. Otherwise the order and its resolution are filed under two slots."""
-    if not order.unit_id.startswith("BUILD_"):
-        return
-    if order.unit_id not in game.orders:
-        raise HTTPException(
-            status_code=404, detail=f"There is no build slot {order.unit_id} this phase."
-        )
-    home = build_slot_province(order.unit_id)
-    if order.origin != home and (order.order_type == OrderType.BUILD or order.origin):
-        raise HTTPException(
-            status_code=422,
-            detail=f"{order.unit_id} is the slot for {home}; it cannot build in "
-            f"{order.origin or 'no province'}.",
-        )
 
 
 def build_slot_power(slot_id: str) -> PowerId | None:
@@ -324,32 +257,3 @@ def build_slot_power(slot_id: str) -> PowerId | None:
 def turn_label(game: GameState) -> str:
     """Human-readable label for a game's current turn (e.g. 'Spring 1901 Movement')."""
     return f"{game.season} {game.year} {game.phase}"
-
-
-def reject_stale_turn(game: GameState, turn: str | None) -> None:
-    """Refuse a request made for a turn that has since resolved."""
-    current = turn_label(game)
-    if turn and turn != current:
-        raise HTTPException(
-            status_code=409, detail=f"Too late: the game has moved on to {current}."
-        )
-
-
-def reject_if_game_over(game: GameState) -> None:
-    """Refuse order or finalization mutations once the campaign has concluded."""
-    if game.winner:
-        raise HTTPException(
-            status_code=409,
-            detail=f"Game over: {game.winner} has already won.",
-        )
-
-
-def reject_if_surrendered(game: GameState, power: PowerId) -> None:
-    """A surrendered power is in Civil Disorder, so a live match takes no orders for it."""
-    from storage.store import is_multiplayer_match
-
-    if power in game.surrendered_powers and is_multiplayer_match(game.game_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"{power} has surrendered and is in Civil Disorder.",
-        )

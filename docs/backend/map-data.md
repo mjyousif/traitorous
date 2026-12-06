@@ -2,6 +2,17 @@
 
 The spatial topology of each board lives in its Map Pack's Node Layer (`nodes.json`, accessed via `storage.map_store.get_map_store()`). Each map builds an immutable per-map `BoardTopology` (`backend/engine/topology/{board,registry}.py`) and registers an in-memory `diplomacy.Map` (`diplomacy_map.py`) keyed cleanly by `map_id` + `version`, while `provinces.py` delegates `DEFAULT_MAP_ID = "europe_1901"` for legacy callers and `graph.py` accepts optional `topology: BoardTopology`. Together they establish a symmetric, bidirectional graph for land and maritime movement, supply center ownership, and dual-coast mechanics.
 
+```mermaid
+flowchart LR
+    Pack["maps/&lt;map_id&gt;/<br/>manifest.json · nodes.json"] -->|"storage.map_store<br/>(local files or Supabase map_packs)"| Reg["registry.get_topology(map_id)<br/>cache key (map_id, manifest.version)"]
+    Reg --> BT["BoardTopology (board.py)<br/>provinces · powers · supply_centers<br/>seas_by_coast · coasts_by_sea · sea_neighbors"]
+    Reg -->|"register_diplomacy_map()"| DM["diplomacy.Map in MAP_CACHE<br/>key traitorous:&lt;id&gt;:&lt;sha256[:12]&gt;"]
+    BT --> Graph["graph.py<br/>can_unit_move_directly · can_unit_support_province<br/>can_army_be_convoyed_theoretically"]
+    BT --> Reach["engine/reachability<br/>compute_unit_options → UnitMoveOptions"]
+    BT --> Val["engine/validator"]
+    DM --> Adj["engine/adjudicator<br/>diplomacy.Game(map_name=diplomacy_map_name)"]
+```
+
 Below are the topology statistics for the default `europe_1901` pack:
 
 ## Contents
@@ -12,6 +23,7 @@ Below are the topology statistics for the default `europe_1901` pack:
 - [Dynamic `diplomacy.Map` Compiler (`diplomacy_map.py`)](#dynamic-diplomacymap-compiler-diplomacy_mappy)
 - [Adjacency Representation](#adjacency-representation)
 - [Helper Functions (`graph.py`)](#helper-functions-graphpy)
+- [Unit Reachability (`engine/reachability/`)](#unit-reachability-enginereachability)
 
 ---
 
@@ -108,3 +120,33 @@ Returns `True` if both origin and target are coastal provinces, the destination 
 
 ### `can_unit_support_province(unit_type, origin, origin_coast, target_province, topology=None) -> (bool, str)`
 Returns `True` if the unit can legally attack `target_province`. (Note: In standard Diplomacy rules, a fleet can support an action into a coastal province via any of its coasts, even if the fleet could only enter one specific coast).
+
+---
+
+## Unit Reachability (`engine/reachability/`)
+
+The server works out what every unit may do, so the client never computes legality itself. `compute_unit_options(units, orders, phase, retreats, winner, topology)` is pure: callers pass the orders the viewer may see. `refresh_diagnostics_and_simulation` stores the result in `GameState.unit_options`, and `sanitize_game_state_for_viewer` rebuilds it from the masked orders so an "active convoy" never reveals a rival fleet's hidden convoy order. It is never saved (`DERIVED_STATE_FIELDS`), and is recomputed when a game is loaded.
+
+```mermaid
+flowchart TD
+    Start["compute_unit_options"] --> Ph{phase / winner}
+    Ph -->|"Adjustments, or a winner"| Empty["{} (builds come from GameState.builds)"]
+    Ph -->|Retreats| Ret["dislodged units only:<br/>direct_moves = retreat_codes (the adjudicator's retreats)"]
+    Ph -->|Movement| Each["for each unit on the board"]
+    Each --> Dir["moves.direct_move_codes<br/>army_adj / fleet_adj, coast-qualified"]
+    Each --> Typ{unit type}
+    Typ -->|Army| AC["convoys.army_convoy_destinations<br/>active (fleets ordered to convoy it) · potential (any stationed fleets)"]
+    AC --> Own["own_fleet_convoy_destinations ∩ potential"]
+    Typ -->|Fleet| FC["convoys.fleet_convoy_options<br/>convoyable_armies · convoy_targets"]
+    Dir --> Sup["supports.valid_supports<br/>every other unit it can support to hold or into a province it reaches"]
+    AC --> Sup
+    FC --> Sup
+    Sup --> Out["UnitMoveOptions per unit id"]
+```
+
+| Module | Holds |
+| :--- | :--- |
+| `moves.py` | `direct_move_codes` (adjacent provinces, with `/NC`, `/SC`, `/EC` for fleets) and `retreat_codes` |
+| `convoys.py` | Army destinations through active and potential convoy chains, the subset the army's own fleets can carry, and a fleet's convoy options |
+| `sea_graph.py` | Sea-zone connectivity: stationed sea fleets, connected seas, coasts each sea touches, and `has_sea_path_through` (whether a chain through a given fleet joins two coasts, using a two-disjoint-paths check so the path is simple) |
+| `supports.py` | `valid_supports`: for each other unit, whether this unit can support it to hold and which of its moves it can support |

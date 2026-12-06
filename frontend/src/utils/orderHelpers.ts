@@ -127,6 +127,20 @@ export function isChosenDisband(order: Order | undefined): boolean {
   return order?.order_type === 'DISBAND' && order.is_explicit;
 }
 
+/**
+ * The colour of each kind of order, as theme tokens (`--order-*` in `styles/theme-default.css`),
+ * so a theme package restyles the order cards without a code change.
+ */
+export const ORDER_COLOR = {
+  hold: 'var(--order-hold)',
+  move: 'var(--order-move)',
+  support: 'var(--order-support)',
+  convoy: 'var(--order-convoy)',
+  build: 'var(--order-build)',
+  retreat: 'var(--order-retreat)',
+  disband: 'var(--order-disband)',
+} as const;
+
 export function formatOrderSummary(
   order: Order | undefined,
   provinces: Record<string, ProvinceInfo>,
@@ -141,7 +155,7 @@ export function formatOrderSummary(
     return {
       verb: 'HOLD',
       targetText: `Defending ${provinceName(provinces, order?.origin)}`,
-      badgeColor: '#64748b',
+      badgeColor: ORDER_COLOR.hold,
       fullSymbolic: `${order?.unit_type || 'A'} ${order?.origin || ''} HOLD`,
     };
   }
@@ -152,7 +166,7 @@ export function formatOrderSummary(
     return {
       verb: 'MOVE',
       targetText: 'Choose a destination',
-      badgeColor: '#2563eb',
+      badgeColor: ORDER_COLOR.move,
       fullSymbolic: `${order.unit_type} ${order.origin} ──► ?`,
     };
   }
@@ -160,7 +174,7 @@ export function formatOrderSummary(
     return {
       verb: 'SUPPORT',
       targetText: 'Choose a unit to support',
-      badgeColor: '#0d9488',
+      badgeColor: ORDER_COLOR.support,
       fullSymbolic: `${order.unit_type} ${order.origin} S ?`,
     };
   }
@@ -168,7 +182,7 @@ export function formatOrderSummary(
     return {
       verb: 'SUPPORT',
       targetText: `Supports ${provinceName(provinces, order.aux_unit_origin)} → choose where`,
-      badgeColor: '#0d9488',
+      badgeColor: ORDER_COLOR.support,
       fullSymbolic: `${order.unit_type} ${order.origin} S ${order.aux_unit_origin} ──► ?`,
     };
   }
@@ -176,7 +190,7 @@ export function formatOrderSummary(
     return {
       verb: 'CONVOY',
       targetText: 'Choose an army to convoy',
-      badgeColor: '#7c3aed',
+      badgeColor: ORDER_COLOR.convoy,
       fullSymbolic: `F ${order.origin} C ?`,
     };
   }
@@ -184,7 +198,7 @@ export function formatOrderSummary(
     return {
       verb: 'CONVOY',
       targetText: `Convoys A ${provinceName(provinces, order.aux_unit_origin)} → choose where`,
-      badgeColor: '#7c3aed',
+      badgeColor: ORDER_COLOR.convoy,
       fullSymbolic: `F ${order.origin} C A ${order.aux_unit_origin} ──► ?`,
     };
   }
@@ -195,7 +209,7 @@ export function formatOrderSummary(
     return {
       verb: 'MOVE',
       targetText: `→ ${provinceName(provinces, order.target)}${coastSuffix}${convoySuffix}`,
-      badgeColor: '#2563eb',
+      badgeColor: ORDER_COLOR.move,
       fullSymbolic: `${order.unit_type} ${order.origin} ──► ${order.target || '?'}${coastSuffix}`,
     };
   }
@@ -210,14 +224,14 @@ export function formatOrderSummary(
       return {
         verb: 'SUPPORT HOLD',
         targetText: `Supports ${uType} ${provinceName(provinces, order.aux_unit_origin)} (Hold)`,
-        badgeColor: '#0d9488',
+        badgeColor: ORDER_COLOR.support,
         fullSymbolic: `${order.unit_type} ${order.origin} S ${uType} ${order.aux_unit_origin} H`,
       };
     }
     return {
       verb: 'SUPPORT MOVE',
       targetText: `Supports ${uType} ${provinceName(provinces, order.aux_unit_origin)} → ${provinceName(provinces, order.target)}`,
-      badgeColor: '#0d9488',
+      badgeColor: ORDER_COLOR.support,
       fullSymbolic: `${order.unit_type} ${order.origin} S ${uType} ${order.aux_unit_origin} ──► ${order.target}`,
     };
   }
@@ -226,7 +240,7 @@ export function formatOrderSummary(
     return {
       verb: 'CONVOY',
       targetText: `Convoys A ${provinceName(provinces, order.aux_unit_origin)} → ${provinceName(provinces, order.target)}`,
-      badgeColor: '#7c3aed',
+      badgeColor: ORDER_COLOR.convoy,
       fullSymbolic: `F ${order.origin} C A ${order.aux_unit_origin} ──► ${order.target}`,
     };
   }
@@ -237,7 +251,7 @@ export function formatOrderSummary(
     return {
       verb: 'BUILD',
       targetText: `Build ${unitTypeName(order.unit_type)} in ${provinceName(provinces, order.origin)}${coastSuffix}`,
-      badgeColor: '#16a34a',
+      badgeColor: ORDER_COLOR.build,
       fullSymbolic: `+ ${order.unit_type} ${order.origin}${coastSuffix} BUILD`,
     };
   }
@@ -247,7 +261,7 @@ export function formatOrderSummary(
     return {
       verb: 'NO ORDER',
       targetText: 'Disbands unless it retreats',
-      badgeColor: '#ea580c',
+      badgeColor: ORDER_COLOR.retreat,
       fullSymbolic: `${order.unit_type} ${order.origin} (dislodged, unordered)`,
     };
   }
@@ -256,7 +270,7 @@ export function formatOrderSummary(
     return {
       verb: 'DISBAND',
       targetText: `Disband ${unitTypeName(order.unit_type)} in ${provinceName(provinces, order.origin)}`,
-      badgeColor: '#dc2626',
+      badgeColor: ORDER_COLOR.disband,
       fullSymbolic: `- ${order.unit_type} ${order.origin} DISBAND`,
     };
   }
@@ -265,7 +279,7 @@ export function formatOrderSummary(
     return {
       verb: 'WAIVE',
       targetText: `Waive build in ${provinceName(provinces, order.origin)}`,
-      badgeColor: '#64748b',
+      badgeColor: ORDER_COLOR.hold,
       fullSymbolic: `WAIVE ${order.origin}`,
     };
   }
@@ -275,7 +289,7 @@ export function formatOrderSummary(
     return {
       verb: 'RETREAT',
       targetText: `Retreat → ${provinceName(provinces, order.target)}${coastSuffix}`,
-      badgeColor: '#ea580c',
+      badgeColor: ORDER_COLOR.retreat,
       fullSymbolic: `RETREAT ${order.unit_type} ${order.origin} ──► ${order.target}${coastSuffix}`,
     };
   }
@@ -283,7 +297,7 @@ export function formatOrderSummary(
   return {
     verb: 'HOLD',
     targetText: 'Holding',
-    badgeColor: '#64748b',
+    badgeColor: ORDER_COLOR.hold,
     fullSymbolic: 'HOLD',
   };
 }

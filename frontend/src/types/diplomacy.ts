@@ -1,3 +1,6 @@
+import type { DrawProposal } from './draws';
+
+export type { DrawProposal };
 /** Open power identifier hydrated dynamically from the active Map Pack (e.g. `'FRANCE'`, `'ATHENS'`). */
 export type PowerId = string;
 
@@ -189,6 +192,10 @@ export interface GameState {
   builds?: Record<Power, { count: number; homes: string[] }> | null;
   retreats?: Record<Power, Record<string, string[]>> | null;
   winner?: Power | null;
+  /** Set once a draw is agreed: the powers sharing it. The game is then over, like a win. */
+  draw_powers?: Power[];
+  /** The draw on the table, public to everyone in the match. */
+  draw_proposal?: DrawProposal | null;
   timer?: PhaseTimer | null;
   timer_settings?: TimerSettings;
   admin_log?: AdminActionLogEntry[];
@@ -256,6 +263,7 @@ export interface MultiplayerGameSummary {
   map_id?: string;
   status: 'waiting' | 'active' | 'completed' | string;
   winner?: Power | null;
+  draw_powers?: Power[];
   completed_at?: string | null;
   season: string;
   year: number;

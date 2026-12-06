@@ -1,9 +1,7 @@
 """Serving the built frontend: path safety, gzip and cache headers."""
 
 import pytest
-from engine.order_utils import (
-    resolve_static_path,
-)
+from api.static_paths import resolve_static_path
 from fastapi.testclient import TestClient
 from main import app
 

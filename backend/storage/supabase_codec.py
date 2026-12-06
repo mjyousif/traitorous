@@ -242,6 +242,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
         board = build_board_preview_from_raw(row.get("board_preview"), map_id=map_id)
         raw_winner = row.get("winner")
         parsed_winner = validate_power_id(str(raw_winner)) if raw_winner else None
+        draw_powers = [validate_power_id(str(p)) for p in (row.get("draw_powers") or [])]
         creator_id = (
             str(row["host_user_id"])
             if row.get("host_user_id")
@@ -258,6 +259,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             map_id=map_id,
             status=to_app_status(raw_status),
             winner=parsed_winner,
+            draw_powers=draw_powers,
             completed_at=row.get("completed_at"),
             season=row.get("season", "Spring"),
             year=int(row.get("year", 1901)),

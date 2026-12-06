@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 from engine.order_utils import turn_label
-from engine.turn_service import execute_adjudication
+from services.turn_service import execute_adjudication
 from storage.store import ADJUDICATION_LOCKS, GAME_HISTORY, GAMES
 from tests.integration.api.helpers import _dislodge_russia_in_silesia, _seated_game
 

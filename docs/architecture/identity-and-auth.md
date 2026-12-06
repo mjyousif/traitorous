@@ -6,6 +6,7 @@ This document explains who a caller is to the Traitorous backend: how Supabase J
 
 - [Identity tiers](#identity-tiers)
 - [Token verification](#token-verification)
+- [Local mode and hosted](#local-mode-and-hosted)
 - [Local demo and dev sign-in](#local-demo-and-dev-sign-in)
 - [Passkeys](#passkeys)
 - [Profiles and display names](#profiles-and-display-names)
@@ -21,7 +22,7 @@ Authentication is optional on most routes. The `get_current_user` dependency ret
 
 | Tier | Token | How the backend treats it |
 | :--- | :--- | :--- |
-| **Guest** | none | Can play the sandbox and may hold a *guest seat* (a seat whose user id is not a Supabase UUID). Cannot command a seat held by a registered user. |
+| **Guest** | none | Can play the Solo Sandbox and the shared default board, and watch matches. Only in local mode (see [Local mode and hosted](#local-mode-and-hosted)) may a guest hold a *guest seat* (a seat whose user id is not a Supabase UUID); a hosted server seats nobody without a token. Never commands a seat held by a registered user. |
 | **Signed in** | Supabase JWT | Holds seats strictly by `user_id` (UUID), can host matches, own saved sandboxes, and set a profile name. |
 | **Local demo / dev** | unsigned token, local only | A throwaway identity for running without Supabase; accepted only when the backend allows insecure dev auth. |
 
@@ -51,11 +52,24 @@ flowchart TD
 - Any other algorithm is rejected. A token needs a `sub`; an `aud` other than `authenticated` is rejected; expired or otherwise invalid tokens give 401.
 - If no key, secret or Supabase URL is configured at all, a production server answers 500 ("authentication provider is not configured") rather than trusting anything.
 
-**Identity comes only from the token.** No route reads an `X-User-Id` or `X-User-Email` header, and request bodies carry no `user_id` / `email` for admin actions. (A guest's `user_id` on create and join names the seat they claim, not who is calling.)
+**Identity comes only from the token.** No route reads an `X-User-Id` or `X-User-Email` header, and request bodies carry no `user_id` / `email` for admin actions. A `user_id` in a create, join, leave, surrender or save-sandbox body is read only through `resolve_seat_user`: a signed-in caller is their token's id whatever the body says, and a caller with no token may name a guest seat id only in local mode, and never an account (UUID) id (401), so nobody can sit down, or skip a private match's passcode, as another player.
+
+A rejected token answers a generic `Invalid authentication token.`; the library's reason is logged, not returned.
 
 **Insecure dev fallback.** All unverified paths go through one helper, `decode_unverified_dev_token`, which requires an `exp` claim and refuses an expired one (401), so a demo token that leaks stops working and none lives forever. The unverified paths (an `alg: none` token, or a signed token with no matching key configured) are only taken when `ALLOW_INSECURE_DEV_AUTH=true`; `ENVIRONMENT=development` or `test` alone does not enable them. Even with the flag they stay off on Cloud Run (`K_SERVICE` or `K_REVISION` set) and under `ENVIRONMENT=production`, and the refusal is logged once at `ERROR`. Otherwise `alg: none` is rejected with 401. Treat this switch as a deployment-safety boundary: it must never be on in production.
 
 The game WebSocket verifies the same token through the same function, but receives it in a first `auth` message rather than a header (see [the handshake](secrecy-and-authorization.md#websocket-handshake-and-broadcast)).
+
+## Local mode and hosted
+
+`backend/runtime_mode.py` is the one place that decides whether the server runs on a developer's machine. Local mode is opt-in (`ENVIRONMENT=development` or `test`; the launchers, the E2E runner and the test suite set it), and a process with neither is treated as production. Hosted always wins: on Cloud Run (`K_SERVICE` / `K_REVISION`) or under `ENVIRONMENT=production`, nothing local turns on, whatever else is set. These ask it:
+
+| Local-only | Gate |
+| :--- | :--- |
+| Unsigned dev tokens | `ALLOW_INSECURE_DEV_AUTH=true` and not hosted |
+| `POST /api/test/seed` | local mode or `ENABLE_TEST_SEED_ENDPOINT=1`, and not hosted |
+| Guest seats (create, claim or command a seat without a token) | local mode (`guest_seats_allowed`) |
+| `/docs`, `/redoc`, `/openapi.json` | not hosted |
 
 ## Local demo and dev sign-in
 
@@ -85,13 +99,14 @@ Changing a name through the account profile endpoint (`PATCH /api/account/profil
 
 A seat is a participant entry (`user_id`, `display_name`, `power`) keyed by power in the match summary.
 
-- **Claiming** uses the token's `user_id` when present; without one, the request's `user_id` is used, which is what makes a *guest seat*. A caller cannot take two seats in the same match.
-- **Holding** is judged by `caller_holds_seat`: exact `user_id` match (never email). A registered (UUID) seat can only be commanded with a valid token; a guest seat is open to token-less callers.
+- **Claiming** uses the token's `user_id` when present (`resolve_seat_user`); without one, and only in local mode, the request's `user_id` is used, which is what makes a *guest seat*. A token-less request naming an account (UUID) id is refused with 401. A caller cannot take two seats in the same match.
+- **Holding** is judged by `caller_holds_seat`: exact `user_id` match (never email). A registered (UUID) seat can only be commanded with a valid token; a guest seat is open to token-less callers in local mode, and to nobody on a hosted server.
+- **Surrendering** needs a claimed seat that the caller holds (403 for an empty seat).
 - **Leaving** checks the caller against the seat's holder (403 for someone else's seat, 401 for a UUID seat with no token). A sandbox's creator leaving closes the sandbox.
 
 ## Creator and admin
 
-There is no separate admin role in a match: the **creator** is the admin. A caller is the creator when the summary's `creator_id` equals their `user_id` (UUID). Every route asks `security.creator.is_creator`, so the rule is written once; a missing value never matches another missing one. The default demo game and sandboxes are not restricted by `verify_admin_access` (and `DELETE /api/games/{game_id}` also skips the creator check for guest-created matches whose `creator_id` is `guest`). Admin routes (turn controls, rollback, board edits, clock) all call `verify_admin_access`, and the creator may also order for any seat. Admin actions store `actor_id` (UUID) in the game's admin log and resolve `actor` dynamically from `PROFILE_NAMES` (defaulting to `"Envoy"`) before leaving the server.
+There is no separate admin role in a match: the **creator** is the admin. A caller is the creator when the summary's `creator_id` equals their `user_id` (UUID). Every route asks `security.creator.is_creator`, so the rule is written once; a missing value never matches another missing one. The default demo game and sandboxes are not restricted by `verify_admin_access` (and `DELETE /api/games/{game_id}` also skips the creator check for guest-created matches whose `creator_id` is `guest`). Admin routes (turn controls, rollback, board edits, clock) all call `verify_admin_access`. The creator has no override on seats: only a seat's holder orders, clears or finalizes for it, and the host changes the board through the logged admin tools instead. Admin actions store `actor_id` (UUID) in the game's admin log and resolve `actor` dynamically from `PROFILE_NAMES` (defaulting to `"Envoy"`) before leaving the server.
 
 ## Private match passcodes
 

@@ -16,6 +16,23 @@ The validator is **phase-aware**, adjusting its checks dynamically for **Movemen
 | `diagnostics.py` | Movement, across units: self-bounces, bounces off your own units, direct swaps |
 | `convoys.py` | `has_active_convoy_chain`, whether ordered fleets connect an army's origin to its target |
 
+```mermaid
+flowchart TD
+    In["validate_orders(units, orders, phase, builds, retreats,<br/>target_power, include_unassigned_warnings, topology)"] --> C["IssueCollector(target_power)"]
+    C --> P{phase}
+    P -- Retreats --> R["retreats.validate_retreats<br/>destinations · two retreats into one province · unassigned"]
+    P -- Adjustments --> A["adjustments.validate_adjustments<br/>build homes · quotas · unused builds · disbands owed"]
+    P -- Movement --> L["legality.check_unit_orders<br/>per unit: destinations · coasts · supports · convoys · unconfirmed"]
+    L --> D["diagnostics.check_friendly_bounces<br/>across units: self-bounces · own occupied · swaps"]
+    L -.uses.-> CV["convoys.has_active_convoy_chain"]
+    R --> Out["ValidationIssue[] (target_power's only)"]
+    A --> Out
+    D --> Out
+    Out --> Where{"called from"}
+    Where -->|"every order change"| Refresh["refresh_diagnostics_and_simulation → GameState.issues"]
+    Where -->|"POST /api/finalize"| Fin["gatekeeper (section 3)"]
+```
+
 ## Contents
 
 - [1. Diagnostic Issue Codes & Severities](#1-diagnostic-issue-codes--severities)
@@ -76,20 +93,24 @@ power_issues = validate_orders(
     phase=game.phase,
     builds=game.builds,
     retreats=game.retreats,
+    topology=get_topology(game.map_id),
 )
 
-if power_issues and not req.force:
+blocking_issues = [i for i in power_issues if i.severity != IssueSeverity.INFO]
+if blocking_issues and not req.force:
+    refresh_diagnostics_and_simulation(game)
     return FinalizeResponse(
         finalized=False,
         requires_confirmation=True,
         issues=power_issues,
-        state=game,
+        state=sanitize_game_state_for_viewer(game, req.power),
     )
 ```
 
-1. If any issues exist (including `UNASSIGNED_UNIT` or tactical warnings), finalization is paused.
+1. If any error or warning exists (including `UNASSIGNED_UNIT`), finalization is paused. `info` notes (foreign support and convoy reminders) never block.
 2. The UI intercepts `requires_confirmation: true` and opens **`SanityCheckModal.tsx`**.
 3. The user can either:
    - Click **"Go Back & Revise Orders"** to modify orders.
    - Click **"Fix Order"** on an issue card to jump directly to the unit.
-   - Click **"Finalize Anyway (Override)"**, which resubmits `POST /api/finalize` with `force: true`.
+   - Click **"Yes, I'm Sure — Finalize Anyway"**, which resubmits `POST /api/finalize` with `force: true`.
+4. On a successful finalize every order of the power is marked `is_explicit`, so the defaults it accepted count as chosen.

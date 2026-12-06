@@ -107,9 +107,17 @@ def test_turn_preview_is_built_only_from_what_the_viewer_may_see():
 
 def test_set_power_does_not_return_hidden_orders():
     gid = secret_plan_match()
-    res = client.post(f"/api/power?game_id={gid}", json={"power": "FRANCE"})
+    res = client.post(f"/api/power?game_id={gid}", json={"power": "FRANCE"}, headers=bob_headers())
     assert res.status_code == 200
     assert_plan_hidden(res.json())
+
+
+def test_only_a_seated_player_moves_a_live_matchs_active_power():
+    gid = secret_plan_match()
+    before = GAMES[gid].active_power
+    res = client.post(f"/api/power?game_id={gid}", json={"power": "TURKEY"})
+    assert res.status_code == 401
+    assert GAMES[gid].active_power == before
 
 
 def test_saving_a_live_match_copies_only_what_the_caller_sees():
