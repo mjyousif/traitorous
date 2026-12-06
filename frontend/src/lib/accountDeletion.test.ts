@@ -2,12 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccountStorage, deleteOwnAccount } from './accountDeletion';
 
-const signOut = vi.fn(async (_opts?: unknown) => ({ error: null }));
+const forgetLocalSession = vi.fn(async () => {});
 const authedFetch = vi.fn();
 
 vi.mock('./supabase', () => ({
   authedFetch: (...args: unknown[]) => authedFetch(...args),
-  supabase: { auth: { signOut: (opts?: unknown) => signOut(opts) } },
+  forgetLocalSession: () => forgetLocalSession(),
 }));
 
 describe('account deletion', () => {
@@ -56,7 +56,7 @@ describe('account deletion', () => {
     expect(url).toMatch(/\/api\/account$/);
     expect(init.method).toBe('DELETE');
     expect(init.body).toBeUndefined();
-    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(forgetLocalSession).toHaveBeenCalled();
     expect(localStorage.getItem('traitorous_display_prefs_user-1')).toBeNull();
   });
 
@@ -70,7 +70,7 @@ describe('account deletion', () => {
 
     expect(result).toBeNull();
     expect(error).toBe('Try again.');
-    expect(signOut).not.toHaveBeenCalled();
+    expect(forgetLocalSession).not.toHaveBeenCalled();
     expect(localStorage.getItem('traitorous_display_prefs_user-1')).toBe('{}');
   });
 });

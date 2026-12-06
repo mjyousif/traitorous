@@ -1,5 +1,5 @@
 import { apiUrl, readErrorDetail } from './api';
-import { authedFetch, supabase } from './supabase';
+import { authedFetch, forgetLocalSession } from './supabase';
 
 /** What `DELETE /api/account` answers (`DeleteAccountResponse` in `backend/domain/requests.py`). */
 export interface DeleteAccountResponse {
@@ -51,10 +51,8 @@ export async function deleteOwnAccount(
       };
     }
     const result = (await res.json()) as DeleteAccountResponse;
+    await forgetLocalSession();
     clearAccountStorage(userId);
-    if (supabase) {
-      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
-    }
     return { result, error: null };
   } catch (err) {
     return {

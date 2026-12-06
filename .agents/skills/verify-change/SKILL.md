@@ -41,6 +41,7 @@ In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the de
 - Spring 1901 openings (`data/openings.ts`, `macro/OpeningsList.tsx`, the opening preview in `suggestionStore`) → `openings`
 - homepage for a player with games: map hero, mini map, other-games strip, `board` on `/api/games/mine` → `lobby_home`
 - the lobby's public game browser, its filters, rows and seat claims, `/api/games/browse` → `lobby_browser`
+- Account Settings' Delete Account card, `DELETE /api/account`, account deletion's effect on a rival's live match → `account_deletion` (desktop and phone)
 - unified top-bar dropdown, profile header, Display Settings, Administrator, Change Game, Sign Out → `top_bar_menu`
 - global search (`Ctrl+K` / navbar), user profiles (`/profile`, `/users/:username`), `/api/search`, `/api/users/*/profile` → `search_and_profiles`
 - the public Statistics page (`/stats`, `components/globalStats/`, `GET /api/stats/global`, the account menu's Statistics item) → `stats` (it wins three matches, then checks desktop and phone)

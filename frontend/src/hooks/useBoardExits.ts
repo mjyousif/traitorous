@@ -66,7 +66,6 @@ export function useBoardExits({
     seats.clearPreviousGame();
     await signOutUser();
     setViewMode('lobby');
-    fetchGamesList();
     triggerToast('Your account has been deleted.');
   };
   const guardedResetSandbox = async (event?: React.MouseEvent) => {

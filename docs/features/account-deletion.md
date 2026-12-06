@@ -14,7 +14,7 @@ A signed-in player can delete their own account from **Account Settings** (#591)
 
 The **Delete Account** card sits at the bottom of Account Settings (`components/auth/DeleteAccountSection.tsx`). Its button opens a panel that says what will happen to the player's games, and the final **Delete My Account** button only wakes up once they type `DELETE`. On success the browser:
 
-1. drops the Supabase session locally (`signOut({ scope: 'local' })`, since the token names an account that no longer exists),
+1. drops the session locally (`forgetLocalSession`: Supabase `signOut({ scope: 'local' })` and the local demo user, since the token names an account that no longer exists),
 2. clears the account's browser storage (`clearAccountStorage`: the account's copy of display settings, `traitorous_display_prefs_<id>`, and the press read marks of its seats), leaving device settings such as sidebar widths alone,
 3. returns to the lobby in Guest Mode with the toast "Your account has been deleted." (`useBoardExits.handleAccountDeleted`).
 
