@@ -4,11 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { BrandEmblem } from './BrandEmblem';
 
 describe('BrandEmblem', () => {
-  it('is a div with a 22px compass by default', () => {
+  it('is a div with a 22px brand mark by default', () => {
     const { container } = render(<BrandEmblem />);
     const badge = container.firstElementChild as HTMLElement;
     expect(badge.tagName).toBe('DIV');
-    expect(badge.querySelector('svg')).toHaveAttribute('width', '22');
+    const svg = badge.querySelector('svg');
+    expect(svg).toHaveAttribute('width', '22');
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('can be a span with a smaller icon and the caller’s own class', () => {

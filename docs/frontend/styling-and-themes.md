@@ -6,6 +6,7 @@ The visual styling is defined in the `*.module.css` file beside each component (
 
 - [Stylesheet Layers](#stylesheet-layers)
 - [Component Stylesheets (CSS Modules)](#component-stylesheets-css-modules)
+- [Brand Mark & Favicon Assets](#brand-mark--favicon-assets)
 - [Theme Packages](#theme-packages)
 - [Great Power Color Palette](#great-power-color-palette)
 - [Typography & Hierarchy](#typography--hierarchy)
@@ -40,7 +41,7 @@ A component's styles live in a `Foo.module.css` beside `Foo.tsx`, throughout `sr
 - **Names.** Write kebab-case classes in the CSS and read them as camelCase: `.sanity-modal-card` is `styles.sanityModalCard` (`css.modules.localsConvention: 'camelCaseOnly'` in `vite.config.ts`). Join several with `cx()` from `utils/cx.ts`.
 - **State.** A state or variant is a `data-*` attribute the module styles with `[data-active='true']`, `[data-status='errors']`, `[data-variant='primary']`, not a modifier class. Tests assert the attribute (`toHaveAttribute('data-active', 'true')`), and find elements by role, text or `data-testid`, never by class: a module class name is hashed.
 - **A module owns its classes.** To style another component from outside, pass a `className` (or `classNames`) prop (`BrandEmblem` takes the phone bar's smaller size that way, `PowerFilterChips` takes `className`/`chipClassName`, and `IconSelectDropdown` takes `classNames` so `TurnChronicle` can style its trigger and menu) or put the rule in that component's module. Two modules never rely on the order they load in: a rule that must beat another module's rule uses a more specific selector (`button.admin-mode-card` over `.display-option-card`, `button.enter` over `Button.module.css`) or sits in the same file after it.
-- **Shared pieces.** `Button` (`components/ui/Button.tsx` + `Button.module.css`) provides `primary`, `secondary`, `danger`, `danger-soft`, and `ghost` action buttons with 44px compact targets; `SegmentedControl` (`components/ui/SegmentedControl.tsx` + `SegmentedControl.module.css`) provides `toggle` (`aria-pressed`) and `tabs` (`role="tablist"`) pill tracks across `gold`, `sky`, and `neutral` tones; `CountBadge` (`components/ui/CountBadge.tsx` + `CountBadge.module.css`) and `StatusBadge` (`components/ui/StatusBadge.tsx` + `StatusBadge.module.css`) share the amber unread pills and campaign urgency badges; `Spinner` (`components/ui/Spinner.tsx` + `Spinner.module.css`) provides the shared spinning `Loader2` indicator (and `spinIconClass` for spinning icons via `@keyframes spin` in `styles/base.css`); `IconSelectDropdown` (`components/ui/IconSelectDropdown.tsx` + `IconSelectDropdown.module.css`) and `PowerFlagDropdown` (`components/ui/PowerFlagDropdown.tsx`) handle custom icon dropdowns and native `<select>` fallback (`useNative`); `Scrollbars.module.css` provides `.thin` dark scrollbars (`scrollbarStyles.thin`); `FormField.module.css` holds `.field`, `.errorAlert`, and `.inputWithIcon` / `.inputIcon` shared by the lobby forms, `SaveSandboxModal`, `AuthModal`, and `AccountModal`; `HeaderPopover.module.css` holds the top-bar trigger, panel geometry, animations, menu list, divider, item and back button shared by `AccountDropdownMenu` and `GameSettingsMenu`; `DisplaySettings.module.css` holds the option cards that `DisplaySettingsOptions` and `AdminSettingsOptions` share; `BrandEmblem` the gold compass badge; `LobbySection.module.css` and `LobbyFormCard.module.css` the section and card frames shared by the lobby panels.
+- **Shared pieces.** `Button` (`components/ui/Button.tsx` + `Button.module.css`) provides `primary`, `secondary`, `danger`, `danger-soft`, and `ghost` action buttons with 44px compact targets; `SegmentedControl` (`components/ui/SegmentedControl.tsx` + `SegmentedControl.module.css`) provides `toggle` (`aria-pressed`) and `tabs` (`role="tablist"`) pill tracks across `gold`, `sky`, and `neutral` tones; `CountBadge` (`components/ui/CountBadge.tsx` + `CountBadge.module.css`) and `StatusBadge` (`components/ui/StatusBadge.tsx` + `StatusBadge.module.css`) share the amber unread pills and campaign urgency badges; `Spinner` (`components/ui/Spinner.tsx` + `Spinner.module.css`) provides the shared spinning `Loader2` indicator (and `spinIconClass` for spinning icons via `@keyframes spin` in `styles/base.css`); `IconSelectDropdown` (`components/ui/IconSelectDropdown.tsx` + `IconSelectDropdown.module.css`) and `PowerFlagDropdown` (`components/ui/PowerFlagDropdown.tsx`) handle custom icon dropdowns and native `<select>` fallback (`useNative`); `Scrollbars.module.css` provides `.thin` dark scrollbars (`scrollbarStyles.thin`); `FormField.module.css` holds `.field`, `.errorAlert`, and `.inputWithIcon` / `.inputIcon` shared by the lobby forms, `SaveSandboxModal`, `AuthModal`, and `AccountModal`; `HeaderPopover.module.css` holds the top-bar trigger, panel geometry, animations, menu list, divider, item and back button shared by `AccountDropdownMenu` and `GameSettingsMenu`; `DisplaySettings.module.css` holds the option cards that `DisplaySettingsOptions` and `AdminSettingsOptions` share; `BrandEmblem` the gold field-gun badge (`BrandMark`); `LobbySection.module.css` and `LobbyFormCard.module.css` the section and card frames shared by the lobby panels.
 
 ### The Map
 
@@ -70,6 +71,24 @@ The map's styles are split by owner, so no module names another module's hashed 
 - `onEscape` wires a capture-phase `window` `keydown` (`Escape`) listener using a stack so only the topmost dismissible modal handles `Escape` and calls `stopPropagation()`. Modals omit `onEscape` while submitting/saving or when acknowledgement is mandatory (`AdminActionWarningModal`).
 - Each dialog's own module styles what is inside. The private-campaign and saved-sandbox dialogs (`SaveSandboxModal`, `PrivateCampaignCreatedModal`) share `modal/PromptDialog.module.css`.
 - The card is a `letter` surface (`data-surface="letter"`, see [Theme Packages](#theme-packages)), its corners follow `--modal-radius` (each dialog writes `var(--modal-radius)` or `calc(var(--modal-radius) - 2px)`), and `Modal.module.css` lays `--modal-paper` over the dialog's own colour.
+
+---
+
+## Brand Mark & Favicon Assets
+
+The in-app brand crest (`BrandEmblem` + `BrandMark` in `frontend/src/components/ui/`) and browser/social icons share the same `64×64` 1900s field-gun silhouette:
+
+- `frontend/public/favicon.svg` — transparent `currentColor` vector icon with `prefers-color-scheme` dark (`#d4a349`) and light (`#9b6c1b`) variants.
+- `frontend/public/favicon.ico` — 16×16 and 32×32 PNG-in-ICO fallback.
+- `frontend/public/apple-touch-icon.png` — 180×180 gold badge on `--surface-page` (`#14171c`).
+- `frontend/public/og-image.png` — 1200×630 OpenGraph / Twitter preview card with the badge and `TRAITOROUS` Cinzel wordmark.
+
+To regenerate `favicon.ico`, `apple-touch-icon.png`, and `og-image.png` after editing the mark:
+
+```bash
+cd frontend
+node scripts/generate-brand-assets.mjs
+```
 
 ---
 
