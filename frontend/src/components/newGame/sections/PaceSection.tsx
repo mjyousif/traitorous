@@ -114,8 +114,6 @@ export const PaceSection: React.FC<PaceSectionProps> = ({
           options={MODE_CHOICES}
           onChange={(mode) => onPaceChange({ ...pace, mode })}
           ariaLabel="Clock"
-          tone="neutral"
-          size="sm"
           testId="new-game-pace-mode"
         />
       </SectionField>
