@@ -1,5 +1,5 @@
 // @scenario stats
-// @description The public Statistics page (/stats): three multiplayer matches are won through the API, then Statistics is opened from the account menu and checked on desktop (country results, common moves, hot spots, the alliances/rivalries matrix, openings locked until 300 games) and on the phone layout.
+// @description The public Statistics page (/stats): three multiplayer matches are won through the API, then Statistics is opened from the account menu and checked on desktop (country results, common moves, hot spots, the hot spots heatmap with each measure, the alliances/rivalries matrix, openings locked until 300 games) and on the phone layout.
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
@@ -162,6 +162,25 @@ test.describe('Scenario: Public Statistics page', () => {
       // 2. Hot spots and the alliances matrix, switched to rivalries.
       await page.getByTestId('global-stats-hot-spots').scrollIntoViewIfNeeded();
       await recorder.recordStep(page, '02_desktop_moves_and_hot_spots');
+
+      // 2b. The heatmap: each match ended with France taking Tunis, so Tunis is the hottest
+      // capture, and every measure can be shown.
+      const heatmap = page.getByTestId('province-heatmap');
+      await expect(heatmap).toBeVisible();
+      for (const measure of ['dislodgements', 'bounces', 'captures']) {
+        await page.getByTestId(`heatmap-measure-${measure}`).click();
+        await expect(
+          page.getByTestId(`heatmap-measure-${measure}`),
+        ).toHaveAttribute('aria-pressed', 'true');
+      }
+      const tunis = heatmap.locator('[data-province-id="TUN"]');
+      await expect(tunis).toHaveCSS('fill', /.+/);
+      await tunis.hover();
+      await expect(page.getByTestId('heatmap-readout')).toContainText(
+        /Tunis: [\d.]+ per game \(\d+ captures over \d+ games\)/,
+      );
+      await heatmap.scrollIntoViewIfNeeded();
+      await recorder.recordStep(page, '02b_desktop_heatmap_captures');
       await page.getByTestId('global-matrix-attacks').click();
       await page.getByTestId('global-stats-openings').scrollIntoViewIfNeeded();
       await expect(page.getByTestId('global-openings-locked')).toContainText(
@@ -190,6 +209,14 @@ test.describe('Scenario: Public Statistics page', () => {
         .getByTestId('global-stats-hot-spots')
         .scrollIntoViewIfNeeded();
       await recorder.recordStep(phone, '05_phone_hot_spots');
+      // Tapping a province reads it out on the phone too.
+      await phone.getByTestId('heatmap-measure-captures').tap();
+      await phone
+        .getByTestId('province-heatmap')
+        .locator('[data-province-id="TUN"]')
+        .tap();
+      await expect(phone.getByTestId('heatmap-readout')).toContainText('Tunis');
+      await recorder.recordStep(phone, '05b_phone_heatmap_tap');
       await phone
         .getByTestId('global-stats-alliances')
         .scrollIntoViewIfNeeded();

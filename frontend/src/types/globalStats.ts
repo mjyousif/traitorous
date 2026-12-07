@@ -54,6 +54,15 @@ export interface HotSpots {
   dislodgements: ProvinceRow[];
 }
 
+/** One province's totals for the heatmap, over the games it saw any of them. */
+export interface ProvinceHeat {
+  province: string;
+  bounces: number;
+  captures: number;
+  dislodgements: number;
+  games: number;
+}
+
 export interface PairRow {
   from_power: Power;
   to_power: Power;
@@ -93,6 +102,8 @@ export interface GlobalStatsResponse {
   countries: CountryResultRow[];
   common_moves: PowerSeasonMoves[];
   hot_spots: HotSpots;
+  /** Every province with at least `min_games` games behind it, for the map view. */
+  heatmap: ProvinceHeat[];
   alliances: Alliances;
   /** Null until `openings_progress.games_needed` games are logged. */
   openings: OpeningRow[] | null;

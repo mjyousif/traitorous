@@ -1,12 +1,21 @@
 import type React from 'react';
 import { useOptionalMapPack } from '../../map/mapPackStore';
-import type { HotSpots, ProvinceRow } from '../../types/globalStats';
+import type {
+  HotSpots,
+  ProvinceHeat,
+  ProvinceRow,
+} from '../../types/globalStats';
 import ledger from '../stats/CampaignStats.module.css';
 import panel from './GlobalStatsPanels.module.css';
 import styles from './HotSpotsPanel.module.css';
+import { ProvinceHeatmap } from './ProvinceHeatmap';
 
 export interface HotSpotsPanelProps {
   hotSpots: HotSpots;
+  heatmap: ProvinceHeat[];
+  games: number;
+  minGames: number;
+  mapId?: string;
 }
 
 const LISTS: { key: keyof HotSpots; title: string; hint: string }[] = [
@@ -23,8 +32,17 @@ const LISTS: { key: keyof HotSpots; title: string; hint: string }[] = [
   },
 ];
 
-/** The provinces fought over most: bounces, captured supply centres and dislodgements. */
-export const HotSpotsPanel: React.FC<HotSpotsPanelProps> = ({ hotSpots }) => {
+/**
+ * The provinces fought over most: bounces, captured supply centres and dislodgements, on the
+ * map and as ranked lists.
+ */
+export const HotSpotsPanel: React.FC<HotSpotsPanelProps> = ({
+  hotSpots,
+  heatmap,
+  games,
+  minGames,
+  mapId,
+}) => {
   const pack = useOptionalMapPack();
   const name = (row: ProvinceRow) =>
     pack?.nodes.provinces[row.province]?.name ?? row.province;
@@ -38,6 +56,14 @@ export const HotSpotsPanel: React.FC<HotSpotsPanelProps> = ({ hotSpots }) => {
       <h2 id="global-stats-hot-spots-heading" className={panel.heading}>
         Hot Spots
       </h2>
+      {heatmap.length > 0 && (
+        <ProvinceHeatmap
+          heatmap={heatmap}
+          games={games}
+          minGames={minGames}
+          mapId={mapId}
+        />
+      )}
       <div className={styles.columns}>
         {LISTS.map(({ key, title, hint }) => (
           <div
