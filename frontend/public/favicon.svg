@@ -1,22 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <style>
-    .mark { color: #d4a349; }
-    @media (prefers-color-scheme: light) {
-      .mark { color: #9b6c1b; }
-    }
-  </style>
-  <g class="mark">
-    <circle cx="27" cy="41" r="14" fill="none" stroke="currentColor" stroke-width="4" />
-    <circle cx="27" cy="41" r="3.5" fill="currentColor" />
-    <path
-      d="M27 27v28M13 41h28M17.1 31.1l19.8 19.8M36.9 31.1L17.1 50.9"
-      stroke="currentColor"
-      stroke-width="2.1"
-      stroke-linecap="round"
-    />
-    <path d="M18 41L5 52.5V55h6l11-9.5z" fill="currentColor" />
-    <path d="M31.5 16.5l5 1-2.5 22h-4.5z" fill="currentColor" />
-    <path d="M20.5 29.5L57 15.5l2 5.2L22.5 34.5z" fill="currentColor" />
-    <path d="M34 30.5l17-6.5 1.2 3-17 6.5z" fill="currentColor" />
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs>
+<linearGradient id="cyl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38383c"/><stop offset=".28" stop-color="#6c6c70"/><stop offset=".6" stop-color="#38383c"/><stop offset="1" stop-color="#141416"/></linearGradient>
+<linearGradient id="plate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38383c"/><stop offset="1" stop-color="#141416"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8a06a"/><stop offset=".5" stop-color="#8a6236"/><stop offset="1" stop-color="#4a3218"/></linearGradient>
+<filter id="ol" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.1" result="d"/><feFlood flood-color="#000"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="tx"><feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves="3" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.22  0 0 0 0 0.1  0 0 0 1.8 -1.05"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><ellipse cx="27" cy="60.6" rx="26" ry="2.2" fill="#000" opacity=".28"/>
+<g filter="url(#ol)" stroke-linecap="round" stroke-linejoin="round">
+<path d="M30 38 L35 43 L7 53.5 L3.5 53.5 L2.5 50.5 Z" fill="url(#plate)"/>
+<rect x="1.5" y="49.5" width="4" height="5.5" rx="1" fill="#141416"/>
+<circle cx="39" cy="37" r="13.5" fill="none" stroke="#4a3218" stroke-width="2.4"/>
+<path d="M41.90 37.77L51.56 40.34M41.13 39.12L48.21 46.18M39.78 39.90L42.39 49.55M38.23 39.90L35.66 49.56M36.88 39.13L29.82 46.21M36.10 37.78L26.45 40.39M36.10 36.23L26.44 33.66M36.87 34.88L29.79 27.82M38.22 34.10L35.61 24.45M39.77 34.10L42.34 24.44M41.12 34.87L48.18 27.79M41.90 36.22L51.55 33.61" stroke="#4a3218" stroke-width="1.1"/>
+<path d="M23 13 L28 11.5 L28 9.5 L33 8.5 L33 10.4 L39 9 L39 34 L23 34 Z" fill="url(#plate)"/>
+<g transform="rotate(-4 30 42)">
+ <rect x="23" y="28.2" width="31" height="5.4" rx="2.2" fill="url(#cyl)"/>
+ <path d="M21 23.2 L58 22.6 L58 27.6 L21 28.6 Z" fill="url(#cyl)"/>
+ <rect x="56.5" y="21.6" width="6" height="7" rx="1.4" fill="url(#cyl)"/>
+ <rect x="15" y="22" width="8" height="9.5" rx="1.6" fill="url(#cyl)"/>
+</g>
+<circle cx="30" cy="42" r="17" fill="none" stroke="url(#rim)" stroke-width="3.6"/>
+<path d="M34.00 42.00L45.60 42.00M33.46 44.00L43.51 49.80M32.00 45.46L37.80 55.51M30.00 46.00L30.00 57.60M28.00 45.46L22.20 55.51M26.54 44.00L16.49 49.80M26.00 42.00L14.40 42.00M26.54 40.00L16.49 34.20M28.00 38.54L22.20 28.49M30.00 38.00L30.00 26.40M32.00 38.54L37.80 28.49M33.46 40.00L43.51 34.20" stroke="#8a6236" stroke-width="1.5"/>
+<circle cx="30" cy="42" r="4.4" fill="#8a6236"/>
+<path d="M24 15 L38 12" stroke="#6c6c70" stroke-width=".8" opacity=".5"/>
+<path d="M31 11 V21" stroke="#141416" stroke-width=".7" opacity=".7"/>
+<g transform="rotate(-4 30 42)"><path d="M17 24.5 H22" stroke="#6c6c70" stroke-width=".9" opacity=".7"/><path d="M57 22.8 H62" stroke="#6c6c70" stroke-width=".8" opacity=".7"/><circle cx="26" cy="30.9" r=".9" fill="#141416"/><circle cx="50" cy="30.9" r=".9" fill="#141416"/></g>
+<circle cx="30" cy="42" r="2" fill="#6c6c70"/><circle cx="29.4" cy="41.4" r=".7" fill="#fff" opacity=".35"/>
+<path d="M18.5 30 A16 16 0 0 1 30 25.2" stroke="#fff" stroke-width=".9" fill="none" opacity=".22"/>
+<g filter="url(#tx)" opacity="0.85">
+<path d="M30 38 L35 43 L7 53.5 L3.5 53.5 L2.5 50.5 Z" fill="#000"/>
+<rect x="1.5" y="49.5" width="4" height="5.5" rx="1" fill="#000"/>
+<circle cx="39" cy="37" r="13.5" fill="none" stroke="#000" stroke-width="2.4"/>
+<path d="M41.90 37.77L51.56 40.34M41.13 39.12L48.21 46.18M39.78 39.90L42.39 49.55M38.23 39.90L35.66 49.56M36.88 39.13L29.82 46.21M36.10 37.78L26.45 40.39M36.10 36.23L26.44 33.66M36.87 34.88L29.79 27.82M38.22 34.10L35.61 24.45M39.77 34.10L42.34 24.44M41.12 34.87L48.18 27.79M41.90 36.22L51.55 33.61" stroke="#000" stroke-width="1.1"/>
+<path d="M23 13 L28 11.5 L28 9.5 L33 8.5 L33 10.4 L39 9 L39 34 L23 34 Z" fill="#000"/>
+<g transform="rotate(-4 30 42)">
+ <rect x="23" y="28.2" width="31" height="5.4" rx="2.2" fill="#000"/>
+ <path d="M21 23.2 L58 22.6 L58 27.6 L21 28.6 Z" fill="#000"/>
+ <rect x="56.5" y="21.6" width="6" height="7" rx="1.4" fill="#000"/>
+ <rect x="15" y="22" width="8" height="9.5" rx="1.6" fill="#000"/>
+</g>
+<circle cx="30" cy="42" r="17" fill="none" stroke="#000" stroke-width="3.6"/>
+<path d="M34.00 42.00L45.60 42.00M33.46 44.00L43.51 49.80M32.00 45.46L37.80 55.51M30.00 46.00L30.00 57.60M28.00 45.46L22.20 55.51M26.54 44.00L16.49 49.80M26.00 42.00L14.40 42.00M26.54 40.00L16.49 34.20M28.00 38.54L22.20 28.49M30.00 38.00L30.00 26.40M32.00 38.54L37.80 28.49M33.46 40.00L43.51 34.20" stroke="#000" stroke-width="1.5"/>
+<circle cx="30" cy="42" r="4.4" fill="#000"/></g></g></svg>

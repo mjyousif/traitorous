@@ -26,20 +26,14 @@ function fontFace(pkg, family) {
   return `@font-face{font-family:'${family}';font-weight:100 900;src:url(data:font/woff2;base64,${data}) format('woff2');}`;
 }
 
-const MARK_PATHS = `
-  <circle cx="27" cy="41" r="14" fill="none" stroke="currentColor" stroke-width="4" />
-  <circle cx="27" cy="41" r="3.5" fill="currentColor" />
-  <path
-    d="M27 27v28M13 41h28M17.1 31.1l19.8 19.8M36.9 31.1L17.1 50.9"
-    stroke="currentColor"
-    stroke-width="2.1"
-    stroke-linecap="round"
-  />
-  <path d="M18 41L5 52.5V55h6l11-9.5z" fill="currentColor" />
-  <path d="M31.5 16.5l5 1-2.5 22h-4.5z" fill="currentColor" />
-  <path d="M20.5 29.5L57 15.5l2 5.2L22.5 34.5z" fill="currentColor" />
-  <path d="M34 30.5l17-6.5 1.2 3-17 6.5z" fill="currentColor" />
-`;
+/** The logo, public/favicon.svg, as a data URL. Every asset below is drawn from it. */
+const LOGO_SRC = `data:image/svg+xml;base64,${fs
+  .readFileSync(path.join(publicDir, 'favicon.svg'))
+  .toString('base64')}`;
+
+/** An <img> of the logo at the given size. */
+const logoImg = (size) =>
+  `<img src="${LOGO_SRC}" width="${size}" height="${size}" alt="" style="display:block;" />`;
 
 /** Pack PNG buffers into a multi-size .ico file (PNG-encoded entries). */
 function buildIco(entries) {
@@ -95,10 +89,8 @@ async function main() {
     const page = await browser.newPage({ deviceScaleFactor: 1 });
 
     const faviconHtml = (size) => `<!doctype html>
-      <html><body style="margin:0;background:transparent;display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;">
-        <svg viewBox="0 0 64 64" width="${size}" height="${size}" style="color:#d4a349;">
-          ${MARK_PATHS}
-        </svg>
+      <html><body style="margin:0;background:transparent;width:${size}px;height:${size}px;">
+        ${logoImg(size)}
       </body></html>`;
 
     const png16 = await renderPng(page, 16, 16, faviconHtml(16), {
@@ -118,9 +110,7 @@ async function main() {
     const appleTouchHtml = `<!doctype html>
       <html><body style="margin:0;width:180px;height:180px;background:#14171c;display:flex;align-items:center;justify-content:center;">
         <div style="width:124px;height:124px;border-radius:28px;background:linear-gradient(135deg,#c8963e 0%,#8f6319 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(200,150,62,0.32);">
-          <svg viewBox="0 0 64 64" width="84" height="84" style="color:#14171c;">
-            ${MARK_PATHS}
-          </svg>
+          ${logoImg(96)}
         </div>
       </body></html>`;
     const applePng = await renderPng(page, 180, 180, appleTouchHtml);
@@ -135,9 +125,7 @@ async function main() {
           <div style="position:absolute;inset:24px;border:1px solid rgba(200,150,62,0.28);border-radius:16px;pointer-events:none;"></div>
           <div style="display:flex;align-items:center;gap:48px;padding:0 72px;">
             <div style="width:184px;height:184px;border-radius:36px;background:linear-gradient(135deg,#c8963e 0%,#8f6319 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 40px rgba(200,150,62,0.35);flex-shrink:0;">
-              <svg viewBox="0 0 64 64" width="124" height="124" style="color:#14171c;">
-                ${MARK_PATHS}
-              </svg>
+              ${logoImg(142)}
             </div>
             <div style="font-family:'Cinzel',serif;font-size:88px;font-weight:800;letter-spacing:0.08em;line-height:1;color:#f5e6c8;">
               TRAITOROUS

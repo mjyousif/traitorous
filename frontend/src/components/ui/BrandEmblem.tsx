@@ -15,7 +15,7 @@ interface BrandEmblemProps {
 /** The gold field-gun badge on the top bar and the phone top bar's brand. */
 export const BrandEmblem: React.FC<BrandEmblemProps> = ({
   className,
-  iconSize = 22,
+  iconSize = 30,
   as: Tag = 'div',
 }) => (
   <Tag className={cx(styles.brandEmblem, className)}>

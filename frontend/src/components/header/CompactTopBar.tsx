@@ -189,7 +189,7 @@ export function CompactTopBar({
         <div className={styles.compactBrand} data-testid="compact-brand">
           <BrandEmblem
             as="span"
-            iconSize={18}
+            iconSize={26}
             className={styles.compactBrandEmblem}
           />
           <span className={styles.compactBrandTitle}>Traitorous</span>
