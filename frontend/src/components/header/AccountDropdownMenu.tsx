@@ -19,9 +19,12 @@ import { useDismissableLayer } from '../../hooks/useDismissableLayer';
 import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { describeMyGame, myPowerIn } from '../../utils/heroGame';
-import { isBoardView, type ViewMode } from '../../utils/viewMode';
-import { PRIVACY_PATH } from '../legal/PrivacyPolicyPage';
-import { TERMS_PATH } from '../legal/TermsOfServicePage';
+import {
+  isBoardView,
+  PRIVACY_PATH,
+  TERMS_PATH,
+  type ViewMode,
+} from '../../utils/viewMode';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';

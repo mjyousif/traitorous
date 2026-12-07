@@ -333,7 +333,7 @@ Creates a new multiplayer game room (public or private) and automatically assign
 }
 ```
 
-`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary.
+`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country, or fewer than two countries left to play.
 
 The match is created with status `pregame`: it waits in its [waiting room](../features/new-game.md#waiting-room) until the host calls `POST /api/games/{game_id}/start`. Until then every turn action on it answers `409` (orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode, scenario loads and press).
 
@@ -411,10 +411,10 @@ Stamps `participants[power].game_over_seen_at` (ISO-8601 UTC) for the calling se
 ---
 
 ### 7c. `POST /api/games/{game_id}/draw/propose`, `/draw/accept`, `/draw/decline`
-Coalition draws (see [Game Over & Turn History](../features/game-over-and-history.md#draws)). The caller's power always comes from their own seat: `power` only picks among the caller's seats (`caller_holds_seat`, `403` otherwise).
+Unanimous draws (see [Game Over & Turn History](../features/game-over-and-history.md#draws)). The caller's power always comes from their own seat: `power` only picks among the caller's seats (`caller_holds_seat`, `403` otherwise).
 
-- **Propose** (`DrawProposeRequest`: `{ "power": "FRANCE", "powers": ["ENGLAND"] }`): the members are `power` plus `powers`. `422` unless there are at least two, each is seated and not surrendered, and together they hold more than half of the map's supply centres. `409` if a draw is already proposed, the game is over, or the match is not a live multiplayer match (sandboxes, drafts, waiting lobbies). The response's `draw_proposal` is `{ proposer, powers, accepted: [proposer], season, year, phase }`.
-- **Accept** (`DrawResponseRequest`: `{ "power": "ENGLAND" }`): `409` if no draw is proposed for the current turn, `403` if `power` is not a member. When every member has accepted, the majority and seats are checked again (`409`, and the proposal withdrawn, if either no longer holds) and the game ends: `draw_powers` is set, the clock and proposal cleared, the summary marked `completed`, the result recorded and the state broadcast.
+- **Propose** (`DrawProposeRequest`: `{ "power": "FRANCE" }`): the members are every power still in the game (`remaining_powers`: seated, not surrendered, holding a supply centre or a unit), in map order. `powers` is optional; a client that names the others must name all of them. `422` if there are fewer than two powers still in the game, if `powers` leaves a remaining power out, or if it names (or the caller is) a power no longer in the game. `409` if a draw is already proposed, the game is over, or the match is not a live multiplayer match (sandboxes, drafts, waiting lobbies). The response's `draw_proposal` is `{ proposer, powers, accepted: [proposer], season, year, phase }`.
+- **Accept** (`DrawResponseRequest`: `{ "power": "ENGLAND" }`): `409` if no draw is proposed for the current turn, `403` if `power` is not a member. When every member has accepted, the members are checked again against the powers still in the game (`409`, and the proposal withdrawn, if they differ, for instance because a new player took a seat) and the game ends: `draw_powers` is set, the clock and proposal cleared, the summary marked `completed`, the result recorded and the state broadcast.
 - **Decline** (`DrawResponseRequest`): any member, the proposer included, withdraws the proposal.
 - A proposal also lapses when its phase resolves or a member leaves or surrenders. Every change is broadcast to the match like any other state change, through `sanitize_game_state_for_viewer`; the proposal itself is public.
 
@@ -599,7 +599,7 @@ The public Statistics page ([Global Statistics](../features/game-stats.md)): num
 
 - **Query**: `map_id` *(string, `^[a-z0-9_-]{1,64}$`, default `europe_1901`)*; anything else is `422`.
 - **Auth**: none. A token is accepted and ignored.
-- **Response** (`GlobalStatsResponse`): `games`, `min_games` (3), `totals` (`null` until `min_games` games), `countries`, `common_moves` (top 5 per country and season, keyed by season initial), `hot_spots` (`bounces`, `captures`, `dislodgements`, top 10 each), `alliances` (`supports` and `attacks` pairs with `per_game`), `openings` (`null` until 300 games) and `openings_progress` (`games_logged`, `games_needed`).
+- **Response** (`GlobalStatsResponse`): `games`, `min_games` (3), `totals` (`null` until `min_games` games), `countries`, `common_moves` (top 5 per country and season, keyed by season initial), `hot_spots` (`bounces`, `captures`, `dislodgements`, top 10 each), `heatmap` (every province with at least 3 games behind it, with all three counts and its `games`), `alliances` (`supports` and `attacks` pairs with `per_game`), `openings` (`null` until 300 games) and `openings_progress` (`games_logged`, `games_needed`).
 - **Privacy**: built only from anonymous stored records. Every row comes from at least 3 games, and the response carries no game ids, room codes, user ids or names.
 - **Caching**: `Cache-Control: public, max-age=60`. The server reuses a shaped page per map until `RESULTS_GENERATION` changes (a record written, removed or detached) or 10 minutes pass.
 - **Errors**: `503` when Supabase cannot be read and no page is cached; with one cached, the stale page is served instead.

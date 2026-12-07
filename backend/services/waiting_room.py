@@ -35,7 +35,7 @@ def start_problem(summary: MultiplayerGameSummary) -> str | None:
     if seated < 2:
         return "A game needs at least two players to start."
     if summary.rules.start_unlock == StartUnlock.FULL:
-        total = len(get_topology(summary.map_id).powers)
+        total = len(summary.rules.powers_in_play(get_topology(summary.map_id).powers))
         if seated < total:
             return f"This game starts once every country has a player ({seated} of {total})."
     return None

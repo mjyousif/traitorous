@@ -669,7 +669,7 @@ describe('MacroSidebar sheet', () => {
     expect(onSheetSnapChange).toHaveBeenCalledWith('half');
   });
 
-  it('repurposes the right sidebar into Turn and Clock Settings when opened', () => {
+  it('repurposes the right sidebar into Turn and Clock Settings when opened', async () => {
     const onClose = vi.fn();
     sidebar({
       onToggleCollapse: vi.fn(),
@@ -700,7 +700,7 @@ describe('MacroSidebar sheet', () => {
         onToast: vi.fn(),
       },
     });
-    expect(screen.getByTestId('admin-tools-modal')).toBeInTheDocument();
+    expect(await screen.findByTestId('admin-tools-modal')).toBeInTheDocument();
     expect(screen.getByText('Turn and Clock Settings')).toBeInTheDocument();
     expect(
       screen.queryByText('Spring 1901 — Movement'),
@@ -830,7 +830,9 @@ describe('MacroSidebar sheet', () => {
       },
     });
 
-    const snapshotSelect = screen.getByTestId('select-admin-rollback-snapshot');
+    const snapshotSelect = await screen.findByTestId(
+      'select-admin-rollback-snapshot',
+    );
     await waitFor(() => {
       expect(snapshotSelect).toBeEnabled();
       expect(snapshotSelect).toHaveTextContent('Fall 1901 Movement');
@@ -978,7 +980,7 @@ describe('MacroSidebar: auto-scroll and compact orders', () => {
 });
 
 describe('MacroSidebar phone direct-edit sheet', () => {
-  it('drops the phone sheet to peek when relocatingUnitId becomes active', () => {
+  it('drops the phone sheet to peek when relocatingUnitId becomes active', async () => {
     const onSheetSnapChange = vi.fn();
     const directEditBase = {
       inspectedProvince: 'BRE',
@@ -1002,6 +1004,7 @@ describe('MacroSidebar phone direct-edit sheet', () => {
         directEdit={directEditBase}
       />,
     );
+    await screen.findByTestId('admin-tile-inspector');
     expect(onSheetSnapChange).not.toHaveBeenCalled();
 
     rerender(
@@ -1014,7 +1017,7 @@ describe('MacroSidebar phone direct-edit sheet', () => {
         directEdit={{ ...directEditBase, relocatingUnitId: A_BRE.id }}
       />,
     );
-    expect(onSheetSnapChange).toHaveBeenCalledWith('peek');
+    await waitFor(() => expect(onSheetSnapChange).toHaveBeenCalledWith('peek'));
   });
 });
 
@@ -1025,8 +1028,7 @@ describe('MacroSidebar draw panel', () => {
     seatPower: 'FRANCE' as const,
     proposal: null,
     centers: { FRANCE: 6, ENGLAND: 12 },
-    majority: 18,
-    eligiblePowers: ['FRANCE', 'ENGLAND'],
+    remainingPowers: ['FRANCE', 'ENGLAND'],
     canPropose: true,
     onPropose: vi.fn(),
     onAccept: vi.fn(),
@@ -1044,8 +1046,8 @@ describe('MacroSidebar draw panel', () => {
     expect(screen.getByTestId('draw-header')).toBeInTheDocument();
     expect(screen.getByTestId('draw-section')).toBeInTheDocument();
     expect(screen.queryByTestId('unit-macro-card')).toBeNull();
-    expect(screen.getByTestId('draw-total')).toHaveTextContent(
-      '6 of 18 centers',
+    expect(screen.getByTestId('draw-description')).toHaveTextContent(
+      'every power still in the game',
     );
 
     fireEvent.click(screen.getByTestId('draw-exit-btn'));

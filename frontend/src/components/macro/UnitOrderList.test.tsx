@@ -321,8 +321,12 @@ describe('UnitOrderList', () => {
       );
       expect(screen.queryByTestId('btn-toggle-compact-orders')).toBeNull();
       expect(screen.getByTestId('build-compact-row')).toBeInTheDocument();
-      expect(screen.getByTestId('btn-build-army')).toHaveTextContent('+A');
-      expect(screen.getByTestId('btn-build-waive')).toHaveTextContent('Waive');
+      expect(screen.getByTestId('btn-build-army')).toHaveAccessibleName(
+        'Build Army',
+      );
+      expect(screen.getByTestId('btn-build-waive')).toHaveAccessibleName(
+        'Waive build',
+      );
       expect(
         container.querySelectorAll('[data-testid="unit-compact-row"]'),
       ).toHaveLength(3);

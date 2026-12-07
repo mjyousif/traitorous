@@ -1,5 +1,5 @@
 // @scenario draw
-// @description Coalition draw: France and Germany, holding a majority of supply centres between them, propose and accept a shared draw from the tools pane (desktop and the phone drawer); England sees the proposal read-only, and the game ends with the Draw modal and the DRAW top-bar pill.
+// @description Unanimous draw: France proposes a draw from the right sidebar, which lists every power still in the game; England sees who still has to answer, Germany accepts on a phone, and the game ends with the Draw modal and the DRAW top-bar pill only once England accepts too.
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
@@ -51,10 +51,7 @@ async function api(player: Player, path: string, body?: object) {
   return res.json();
 }
 
-/**
- * A match hosted by Alice (France) with Bob (Germany) and Carol (England), where France and
- * Germany hold nine supply centres each: 18 of 34, just over half.
- */
+/** A match hosted by Alice (France) with Bob (Germany) and Carol (England). */
 async function createMatch(name: string): Promise<string> {
   const created = await api(ALICE, '/api/games', {
     name,
@@ -74,28 +71,6 @@ async function createMatch(name: string): Promise<string> {
   }
   // A new match waits in its waiting room until the host starts it.
   await api(ALICE, `/api/games/${gameId}/start`, {});
-
-  const { state, provinces } = await api(ALICE, `/api/game?game_id=${gameId}`);
-  const ownership: Record<string, string> = { ...state.ownership };
-  const neutral = Object.keys(provinces)
-    .filter((id) => provinces[id].is_supply_center && !ownership[id])
-    .sort();
-  // Three home centres each, plus six neutral centres each.
-  neutral.slice(0, 6).forEach((id) => {
-    ownership[id] = 'FRANCE';
-  });
-  neutral.slice(6, 12).forEach((id) => {
-    ownership[id] = 'GERMANY';
-  });
-  await api(ALICE, `/api/admin/board-edit?game_id=${gameId}`, {
-    expected_revision: state.board_revision ?? state.state_revision,
-    expected_season: state.season,
-    expected_year: state.year,
-    expected_phase: state.phase,
-    units: state.units,
-    ownership,
-    summary_lines: ['Set up a coalition majority for the draw scenario.'],
-  });
   return gameId;
 }
 
@@ -140,8 +115,8 @@ async function openAs(
   return page;
 }
 
-test.describe('Scenario: Coalition draw', () => {
-  test('two powers holding a majority propose and accept a shared draw', async ({
+test.describe('Scenario: Unanimous draw', () => {
+  test('a draw ends the game only once every remaining power accepts', async ({
     browser,
   }) => {
     const recorder = new ScenarioRecorder('draw');
@@ -151,66 +126,83 @@ test.describe('Scenario: Coalition draw', () => {
       const alice = await openAs(browser, ALICE, matchName);
       recorder.attachListeners(alice);
 
-      // 1. France picks Germany: 9 + 9 = 18 centres, enough for a draw.
-      const section = alice.locator('[data-testid="draw-section"]');
-      await section.scrollIntoViewIfNeeded();
+      // 1. France opens the draw panel: every seated power has to agree.
       await alice.locator('[data-testid="draw-propose-btn"]').click();
-      const submit = alice.locator('[data-testid="draw-submit-btn"]');
-      await expect(submit).toBeDisabled();
-      await alice.locator('[data-testid="draw-partner-GERMANY"]').check();
-      await expect(alice.locator('[data-testid="draw-total"]')).toHaveText(
-        '18 of 18 centres',
-      );
-      await expect(submit).toBeEnabled();
-      await recorder.recordStep(alice, '01_france_picks_partner');
-      await submit.click();
+      const section = alice.locator('[data-testid="draw-section"]');
+      for (const power of ['FRANCE', 'GERMANY', 'ENGLAND']) {
+        await expect(
+          section.locator(`[data-testid="draw-member-${power}"]`),
+        ).toBeVisible();
+      }
       await expect(
-        alice.locator('[data-testid="draw-pending-pill"]'),
-      ).toBeVisible();
+        alice.locator('[data-testid="draw-description"]'),
+      ).toContainText('every power still in the game');
+      await recorder.recordStep(alice, '01_france_sees_every_power');
+      await alice.locator('[data-testid="draw-submit-btn"]').click();
       await expect(
         alice.locator('[data-testid="draw-decline-btn"]'),
       ).toHaveText('Withdraw');
+      await expect(alice.locator('[data-testid="draw-waiting"]')).toHaveText(
+        /Waiting on .+ and .+/,
+      );
       await recorder.recordStep(alice, '02_draw_proposed');
 
-      // 2. England sees the proposal but cannot answer it.
-      const carol = await openAs(browser, CAROL, matchName);
-      recorder.attachListeners(carol);
-      const carolSection = carol.locator('[data-testid="draw-section"]');
-      await carolSection.scrollIntoViewIfNeeded();
-      await expect(carolSection).toContainText('proposes a draw');
-      await expect(
-        carol.locator('[data-testid="draw-accept-btn"]'),
-      ).toHaveCount(0);
-      await recorder.recordStep(carol, '03_england_sees_proposal');
-
-      // 3. Germany, on a phone, accepts from the tools drawer and the game ends.
+      // 2. Germany, on a phone, accepts. The game goes on: England has not answered.
       const bob = await openAs(browser, BOB, matchName, true);
       recorder.attachListeners(bob);
-      await bob.locator('[data-testid="compact-tools-toggle"]').click();
-      const accept = bob.locator('[data-testid="draw-accept-btn"]');
-      await accept.scrollIntoViewIfNeeded();
-      await recorder.recordStep(bob, '04_germany_phone_drawer');
-      await accept.click();
+      await expect(
+        bob.locator('[data-testid="draw-propose-btn"]'),
+      ).toHaveAttribute('data-proposed', 'true');
+      await bob.locator('[data-testid="draw-propose-btn"]').click();
+      // Raise the sheet to its full height so the footer's buttons are on screen.
+      const handle = bob.getByTestId('bottom-sheet-handle');
+      for (let i = 0; i < 2; i += 1) {
+        const snap = await bob
+          .locator('[data-snap]')
+          .first()
+          .getAttribute('data-snap');
+        if (snap === 'full') break;
+        await handle.tap();
+        await bob.waitForTimeout(400);
+      }
+      const bobAccept = bob.locator('[data-testid="draw-accept-btn"]');
+      await expect(bobAccept).toBeVisible();
+      await recorder.recordStep(bob, '03_germany_phone_proposal');
+      await bobAccept.click();
+      await expect(bobAccept).toHaveCount(0);
+      await expect(bob.locator('[data-testid="game-over-modal"]')).toHaveCount(
+        0,
+      );
 
-      const bobModal = bob.locator('[data-testid="game-over-modal"]');
-      await expect(bobModal).toBeVisible({ timeout: 10000 });
-      await expect(bobModal).toHaveAttribute('data-result', 'draw');
-      await expect(bobModal).toContainText('A Shared Peace Is Signed');
-      await recorder.recordStep(bob, '05_germany_draw_modal_phone');
+      // 3. England sees who still has to answer and accepts: the game ends in a draw.
+      const carol = await openAs(browser, CAROL, matchName);
+      recorder.attachListeners(carol);
+      await expect(
+        carol.locator('[data-testid="draw-propose-btn"]'),
+      ).toHaveAttribute('data-proposed', 'true');
+      await carol.locator('[data-testid="draw-propose-btn"]').click();
+      await expect(carol.locator('[data-testid="draw-waiting"]')).toHaveText(
+        /^Waiting on [^,]+$/,
+      );
+      await expect(
+        carol.locator('[data-testid="draw-member-ENGLAND"]'),
+      ).not.toHaveAttribute('data-accepted', 'true');
+      await recorder.recordStep(carol, '04_england_last_to_answer');
+      await carol.locator('[data-testid="draw-accept-btn"]').click();
 
-      // 4. France gets the same modal; England is told it was left out.
-      const aliceModal = alice.locator('[data-testid="game-over-modal"]');
-      await expect(aliceModal).toBeVisible({ timeout: 10000 });
-      await expect(aliceModal).toHaveAttribute('data-victory', 'true');
-      await recorder.recordStep(alice, '06_france_draw_modal');
+      for (const [page, step] of [
+        [carol, '05_england_draw_modal'],
+        [bob, '06_germany_draw_modal_phone'],
+        [alice, '07_france_draw_modal'],
+      ] as const) {
+        const modal = page.locator('[data-testid="game-over-modal"]');
+        await expect(modal).toBeVisible({ timeout: 10000 });
+        await expect(modal).toHaveAttribute('data-result', 'draw');
+        await expect(modal).toContainText('A Shared Peace Is Signed');
+        await recorder.recordStep(page, step);
+      }
 
-      const carolModal = carol.locator('[data-testid="game-over-modal"]');
-      await expect(carolModal).toBeVisible({ timeout: 10000 });
-      await expect(carolModal).toHaveAttribute('data-victory', 'false');
-      await expect(carolModal).toContainText('was not party to the truce');
-      await recorder.recordStep(carol, '07_england_draw_modal');
-
-      // 5. Closing the modal leaves the DRAW pill in the top bar.
+      // 4. Closing the modal leaves the DRAW pill in the top bar.
       await alice.locator('[data-testid="game-over-inspect-btn"]').click();
       const pill = alice.locator('[data-testid="game-over-pill"]');
       await expect(pill).toHaveText('DRAW');

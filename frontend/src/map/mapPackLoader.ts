@@ -69,6 +69,15 @@ function resolveArtUrl(
   return resolveResourceUrl(`/api/maps/${mapId}/art/${rel}${query}`);
 }
 
+type PackFetch = (url: string, init?: RequestInit) => Promise<Response>;
+
+let packFetch: PackFetch = (url, init) => fetch(url, init);
+
+/** Registers the authenticated `fetch` wrapper used for non-default map packs. */
+export function setPackFetch(fn: PackFetch): void {
+  packFetch = fn;
+}
+
 async function fetchPackResource(
   url: string,
   mapId: string,
@@ -77,8 +86,7 @@ async function fetchPackResource(
   if (mapId === DEFAULT_MAP_ID) {
     return fetch(url, { credentials: 'same-origin' });
   }
-  const { authedFetch } = await import('../lib/supabase');
-  return authedFetch(url);
+  return packFetch(url);
 }
 
 async function fetchJson<T>(url: string, mapId: string = ''): Promise<T> {

@@ -6,6 +6,7 @@ import { sanitizeGameRules } from '../../gameOptions/registry';
 import { DEFAULT_MAP_ID } from '../../map/mapPackLoader';
 import { useMapPackById } from '../../map/mapPackStore';
 import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
+import { powersInPlay } from '../../utils/powersInPlay';
 import { startingBoard } from '../../utils/startingBoard';
 import { startProblem } from '../../utils/waitingRoom';
 import { MiniMap } from '../lobby/MiniMap';
@@ -34,11 +35,14 @@ export const StartPanel: React.FC<StartPanelProps> = ({
 }) => {
   const mapId = summary.map_id ?? DEFAULT_MAP_ID;
   const pack = useMapPackById(mapId);
+  const inactive = summary.rules?.inactive_powers;
   const board = useMemo(
-    () => (pack ? startingBoard(pack.nodes) : null),
-    [pack],
+    () => (pack ? startingBoard(pack.nodes, inactive) : null),
+    [pack, inactive],
   );
-  const countries = pack?.allPowers.length ?? 7;
+  const countries = pack
+    ? powersInPlay(pack.allPowers, inactive).length
+    : 7 - (inactive?.length ?? 0);
   const seated = Object.keys(summary.participants).length;
   const problem = startProblem(summary, countries);
   const context = useMemo(

@@ -341,6 +341,7 @@ type StartUnlock = 'two_players' | 'full';
 interface GameRules {
   start_unlock: StartUnlock; // when the host's Start unlocks in the waiting room: two seated players, or every country seated
   press: PressRule;          // full: public box and private threads; public: the public box only; none: no press until the game is over
+  inactive_powers: Power[];  // countries left out: no units, neutral home centres, no seat (#551); [] plays every country
 }
 ```
 
@@ -456,7 +457,7 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 - `JoinGameRequest`: `{ power, user_id, display_name?, passcode? }`
 - `LeaveGameRequest`: `{ user_id, power? }`
 - `SurrenderRequest`: `{ power, user_id, leave: boolean }`
-- `DrawProposeRequest`: `{ power, powers }` (the caller's seat and the other powers sharing the draw)
+- `DrawProposeRequest`: `{ power, powers? }` (the caller's seat; the draw is shared by every power still in the game, and `powers`, if sent, must name all the others)
 - `DrawResponseRequest`: `{ power }` (accept or decline for the caller's seat)
 - `SaveSandboxRequest`: `{ name, user_id, display_name? }`
 - `NewSandboxRequest`: `{ name?, display_name? }` (the lobby's New Sandbox; the owner is the token's user)
@@ -648,9 +649,10 @@ Backend only (no TypeScript mirror): written to `public.game_results` / `public.
 The public Statistics page ([Global Statistics](../features/game-stats.md)). Nothing in either holds a game id, room code, user id or name.
 
 - `GlobalSums` (backend only): what `global_game_stats(p_map_id)` returns and `engine.global_stats.sum_records` builds with persistence off. `{ totals: SumTotals, powers: PowerSums[], openings: OpeningSums[], moves: MoveSums[], provinces: ProvinceSums[], supports: PairSums[], attacks: PairSums[] }`, raw sums only, every grouped row with its `games` count. `SumTotals` is `{ games, phases, movement_turns, years, orders }` (`years` sums end year minus start year).
-- `GlobalStatsResponse` (TS: `types/globalStats.ts`): `{ map_id, games, min_games, totals: GlobalTotals | null, countries: CountryResultRow[], common_moves: PowerSeasonMoves[], hot_spots: HotSpots, alliances: Alliances, openings: OpeningRow[] | null, openings_progress: OpeningsProgress }`, with `OpeningsProgress` `{ games_logged, games_needed }`. `totals` is `null` until `min_games` (3) games are logged, and `openings` until 300.
+- `GlobalStatsResponse` (TS: `types/globalStats.ts`): `{ map_id, games, min_games, totals: GlobalTotals | null, countries: CountryResultRow[], common_moves: PowerSeasonMoves[], hot_spots: HotSpots, heatmap: ProvinceHeat[], alliances: Alliances, openings: OpeningRow[] | null, openings_progress: OpeningsProgress }`, with `OpeningsProgress` `{ games_logged, games_needed }`. `totals` is `null` until `min_games` (3) games are logged, and `openings` until 300.
 - `CountryResultRow`: `{ power, games, win_rate, survival_rate, elimination_rate, surrender_rate, avg_final_scs, avg_peak_scs, avg_scs_captured, avg_game_years, avg_eliminated_year }`. Rates are 0..1; `survival_rate` counts the winner and every survivor.
 - `PowerSeasonMoves`: `{ power, season, moves: { order, count, games }[] }` with `season` the record's season initial (`S`, `F`).
 - `HotSpots`: `{ bounces, captures, dislodgements }`, each `{ province, count, games }[]`.
+- `ProvinceHeat`: `{ province, bounces, captures, dislodgements, games }`, one per province with at least `min_games` games behind it; `games` counts the games that saw any of the three there.
 - `Alliances`: `{ supports, attacks }`, each `{ from_power, to_power, count, games, per_game }[]`.
 - `OpeningRow`: `{ power, orders, names, games, play_rate, win_rate, avg_final_scs }`; `names` lists every book opening with those orders, empty when off-book.

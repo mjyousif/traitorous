@@ -115,14 +115,14 @@
             }
           },
           "ENGLAND": {
-            "fillColor": "#6f8fcf",
+            "fillColor": "#6c7fd0",
             "arrowColor": "#a9b4ca",
             "pattern": {
               "kind": "hatch",
               "angle": 45,
               "spacing": 6,
               "width": 0.8,
-              "color": "#6f8fcf",
+              "color": "#6c7fd0",
               "opacity": 0.55
             },
             "fillOpacity": 0.34,

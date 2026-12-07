@@ -14,6 +14,11 @@ export type StartUnlock = 'two_players' | 'full';
 export interface GameRules {
   press: PressRule;
   start_unlock: StartUnlock;
+  /**
+   * Countries left out of the match (#551): no units, neutral home centres, no seat. Empty plays
+   * every country. Lists of countries in a match go through `usePowersInPlay` / `powersInPlay`.
+   */
+  inactive_powers: Power[];
 }
 
 /** `POST /api/games` (`CreateGameRequest` in `backend/domain/requests.py`). */

@@ -97,7 +97,7 @@ Nothing is ordered on a player's behalf:
 - A build that was not ordered is waived.
 - A power that does not choose its required disbands has them chosen by the engine.
 
-Empty seats and surrendered powers follow the same rules, so they never build and their dislodged units always disband. Finalizing warns about a unit that would disband or a build that would be lost.
+Empty seats and surrendered powers follow the same rules, so they never build and their dislodged units always disband. A country the host left out of the match is different: it starts with no units at all, and its home centres are neutral supply centres anyone may take (see [Countries in play](../features/new-game.md#countries-in-play)). Finalizing warns about a unit that would disband or a build that would be lost.
 
 ### 9. Turn Clock
 This is a house rule for live multiplayer matches. Nothing is timed until the host starts the clock, which opens the first vote.
@@ -139,4 +139,4 @@ The game ends as soon as one power controls 18 of the 34 supply centers. This is
 
 ### Draws
 
-Instead of playing on to a solo, two or more powers that together control more than half of the supply centers (18 of 34) may agree to a draw. One of them proposes it, naming the others; it is public. If every power named accepts before the phase resolves, the game ends as a draw shared by them, and every other power loses. One refusal ends the proposal. This is a coalition draw, not the "draw including all survivors" rule: powers outside the coalition have no say. A draw may be proposed in any phase of a live match.
+Instead of playing on to a solo, the powers still in the game may agree to a draw. A draw is unanimous: any player still in the game may propose it, it is shared by every power still in the game, and it ends the game only once every one of them has accepted before the phase resolves. Any one refusal ends the proposal. A power that has surrendered, been eliminated (no supply centers and no units) or has no player has no vote and loses. Supply centers do not matter: this is the "draw including all survivors" rule, so no group of players can hand a draw to a power about to win without its agreement. A draw may be proposed in any phase of a live match.

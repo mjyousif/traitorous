@@ -134,10 +134,11 @@ class SurrenderRequest(BaseModel):
 
 
 class DrawProposeRequest(BaseModel):
-    """Propose a draw: `power` is the caller's own seat, `powers` the others who would share it."""
+    """Propose a draw: `power` is the caller's own seat. A draw is shared by every power still in
+    the game, which the server works out; `powers` may name the others, but must name them all."""
 
     power: PowerId
-    powers: list[PowerId] = Field(max_length=64)
+    powers: list[PowerId] = Field(default_factory=list, max_length=64)
 
 
 class DrawResponseRequest(BaseModel):

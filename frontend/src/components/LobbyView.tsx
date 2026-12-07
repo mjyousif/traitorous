@@ -8,10 +8,9 @@ import type {
   Power,
 } from '../types/diplomacy';
 import { filterAndSortMyGames, pickHeroGame } from '../utils/heroGame';
+import { PRIVACY_PATH, TERMS_PATH } from '../utils/viewMode';
 import { VersionBadge } from './header/VersionBadge';
 import styles from './LobbyView.module.css';
-import { PRIVACY_PATH } from './legal/PrivacyPolicyPage';
-import { TERMS_PATH } from './legal/TermsOfServicePage';
 import { FeaturedGameHero } from './lobby/FeaturedGameHero';
 import { GameBrowser } from './lobby/GameBrowser';
 import { useJoinWithCodeForm } from './lobby/hooks/useJoinWithCodeForm';

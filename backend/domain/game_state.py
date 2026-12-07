@@ -133,7 +133,7 @@ class AdminActionLogEntry(BaseModel):
 
 
 class DrawProposal(BaseModel):
-    """A draw some powers have offered each other. Public: every player sees it.
+    """A draw offered to every power still in the game. Public: every player sees it.
 
     It holds for the turn it was made in (`season`, `year`, `phase`) and lapses when that phase
     resolves. When every power in `powers` has accepted, the game ends as a draw they share.

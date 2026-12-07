@@ -74,6 +74,11 @@ async def join_multiplayer_game(
             status_code=422,
             detail=f"Power '{req.power}' does not exist on map '{game_state.map_id}'.",
         )
+    if req.power in game_state.rules.inactive_powers:
+        raise HTTPException(
+            status_code=409,
+            detail=f"{req.power} sits out this match, so its seat cannot be taken.",
+        )
 
     effective_user_id = resolve_seat_user(current_user, req.user_id)
 

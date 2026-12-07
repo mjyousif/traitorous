@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   AuthUser,
@@ -73,23 +73,42 @@ beforeEach(() => {
 });
 
 describe('AppModals', () => {
-  it('renders every modal in order, then the confirm prompt', () => {
-    const { container } = render(<AppModals {...props()} />);
+  it('renders only open modals in order, then the confirm prompt', async () => {
+    const { container } = render(
+      <AppModals
+        {...props({ saveSandboxModalOpen: true, authModalOpen: true })}
+      />,
+    );
+    await waitFor(() => {
+      const order = [...container.children].map(
+        (el) => el.getAttribute('data-modal') ?? el.textContent,
+      );
+      expect(order).toEqual([
+        'sanity',
+        'surrender',
+        'save',
+        'auth',
+        'confirm here',
+      ]);
+    });
+  });
+
+  it('does not mount closed modals', () => {
+    const { container } = render(
+      <AppModals
+        {...props({ sanityModalOpen: false, surrenderModalOpen: false })}
+      />,
+    );
     const order = [...container.children].map(
       (el) => el.getAttribute('data-modal') ?? el.textContent,
     );
-    expect(order).toEqual([
-      'sanity',
-      'surrender',
-      'save',
-      'auth',
-      'confirm here',
-    ]);
+    expect(order).toEqual(['confirm here']);
   });
 
-  it('wires the Sanity Check modal', () => {
+  it('wires the Sanity Check modal', async () => {
     const p = props({ sanityModalIssues: [{} as ValidationIssue] });
     render(<AppModals {...p} />);
+    await waitFor(() => expect(seen.sanity).toBeDefined());
     const s = seen.sanity;
     expect(s.isOpen).toBe(true);
     expect(s.power).toBe('FRANCE');
@@ -100,9 +119,10 @@ describe('AppModals', () => {
     expect(p.handleFinalizeClick).toHaveBeenCalledWith(true);
   });
 
-  it('inspecting an issue closes the check, selects its unit and lights its provinces', () => {
+  it('inspecting an issue closes the check, selects its unit and lights its provinces', async () => {
     const p = props();
     render(<AppModals {...p} />);
+    await waitFor(() => expect(seen.sanity).toBeDefined());
     seen.sanity.onInspectIssue({ unit_ids: ['U1', 'U2'], provinces: ['BUR'] });
     expect(p.setSanityModalOpen).toHaveBeenCalledWith(false);
     expect(p.setSelectedUnitId).toHaveBeenCalledWith('U1');
@@ -113,9 +133,10 @@ describe('AppModals', () => {
     expect(p.setHighlightedProvinces).toHaveBeenLastCalledWith([]);
   });
 
-  it('wires the Surrender & Leave modal', () => {
+  it('wires the Surrender & Leave modal', async () => {
     const p = props();
     render(<AppModals {...p} />);
+    await waitFor(() => expect(seen.surrender).toBeDefined());
     const s = seen.surrender;
     expect(s.isOpen).toBe(true);
     expect(s.game).toBe(GAME);
@@ -126,28 +147,36 @@ describe('AppModals', () => {
     expect(p.setSurrenderModalOpen).toHaveBeenCalledWith(false);
   });
 
-  it('names a saved sandbox after the player, the turn and their power', () => {
-    const p = props();
+  it('names a saved sandbox after the player, the turn and their power', async () => {
+    const p = props({ saveSandboxModalOpen: true });
     render(<AppModals {...p} />);
+    await waitFor(() => expect(seen.save).toBeDefined());
     const s = seen.save;
-    expect(s.isOpen).toBe(false);
+    expect(s.isOpen).toBe(true);
     expect(s.defaultName).toBe("Ada's Fall 1903 Study (France)");
     expect(s.saving).toBe(true);
     expect(s.onSave).toBe(p.handleSaveSandboxToAccount);
     s.onCancel();
     expect(p.setSaveSandboxModalOpen).toHaveBeenCalledWith(false);
-    render(<AppModals {...props({ authUser: null })} />);
+    render(
+      <AppModals {...props({ saveSandboxModalOpen: true, authUser: null })} />,
+    );
     expect(seen.save.defaultName).toBe('Tactical Sandbox Study');
     const blank = { season: '', year: 0 } as unknown as GameState;
-    render(<AppModals {...props({ gameState: blank })} />);
+    render(
+      <AppModals
+        {...props({ saveSandboxModalOpen: true, gameState: blank })}
+      />,
+    );
     expect(seen.save.defaultName).toBe("Ada's Spring 1901 Study (France)");
   });
 
-  it('wires the sign-in modal', () => {
-    const p = props();
+  it('wires the sign-in modal', async () => {
+    const p = props({ authModalOpen: true });
     render(<AppModals {...p} />);
+    await waitFor(() => expect(seen.auth).toBeDefined());
     const a = seen.auth;
-    expect(a.isOpen).toBe(false);
+    expect(a.isOpen).toBe(true);
     expect(a.initialTab).toBe('signup');
     expect(a.reasonBanner).toBe('Why');
     a.onClose();

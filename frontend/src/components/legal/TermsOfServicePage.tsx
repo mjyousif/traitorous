@@ -1,16 +1,16 @@
 import { ScrollText } from 'lucide-react';
 import type React from 'react';
 import type { CopyrightAgent } from '../../lib/featureFlags';
+import { PRIVACY_PATH } from '../../utils/viewMode';
 import { CopyrightSection } from './CopyrightSection';
 import { LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
-import { PRIVACY_PATH } from './PrivacyPolicyPage';
 
 /** When the terms last changed. Update it with every change to what the page says. */
 export const TERMS_UPDATED = '6 December 2026';
 
 /** The path the terms are served at, linked from the lobby footer, sign-in and the account menu. */
-export const TERMS_PATH = '/terms';
+export { TERMS_PATH } from '../../utils/viewMode';
 
 export interface TermsOfServicePageProps {
   onBackToLobby: () => void;

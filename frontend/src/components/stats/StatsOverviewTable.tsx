@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
-import { getAllPowers, getPowerMeta } from '../../map/mapPackStore';
+import { usePowersInPlay } from '../../hooks/usePowersInPlay';
+import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power, PowerStats } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { PowerFlag } from '../ui/PowerFlag';
@@ -59,10 +60,9 @@ export const StatsOverviewTable: React.FC<StatsOverviewTableProps> = ({
     }
   };
 
+  const inPlay = usePowersInPlay();
   const rows = useMemo(() => {
-    const list = getAllPowers()
-      .map((p) => powers[p])
-      .filter(Boolean);
+    const list = inPlay.map((p) => powers[p]).filter(Boolean);
     return [...list].sort((a, b) => {
       if (sortKey === 'power') {
         const cmp = getPowerMeta(a.power).shortName.localeCompare(

@@ -1,8 +1,8 @@
 import { Eye, LogOut, Plus } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
+import { usePowersInPlay } from '../../hooks/usePowersInPlay';
 import type { SpectatorControls } from '../../hooks/useSpectate';
-import { getAllPowers } from '../../map/mapPackStore';
 import type { GameParticipant, Power } from '../../types/diplomacy';
 import { accessiblePowerColor, powerShortName } from '../../utils/powerHelpers';
 import { Button } from '../ui/Button';
@@ -32,6 +32,7 @@ export const SpectatorBar: React.FC<SpectatorBarProps> = ({
   gameOver,
   onSelectPower,
 }) => {
+  const powers = usePowersInPlay();
   const [claiming, setClaiming] = useState(false);
   const seatFree = !Object.values(participants ?? {}).some(
     (seat) => seat.power === activePower,
@@ -57,7 +58,7 @@ export const SpectatorBar: React.FC<SpectatorBarProps> = ({
       <div className={styles.controls}>
         <fieldset className={styles.powers}>
           <legend className={styles.legend}>Show units of</legend>
-          {getAllPowers().map((power) => (
+          {powers.map((power) => (
             <button
               key={power}
               type="button"

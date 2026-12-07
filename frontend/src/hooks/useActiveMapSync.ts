@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { DEFAULT_MAP_ID } from '../map/mapPackLoader';
+import { authedFetch } from '../lib/supabase';
+import { DEFAULT_MAP_ID, setPackFetch } from '../map/mapPackLoader';
 import { activateMapPack } from '../map/mapPackStore';
 import type { ViewMode } from '../utils/viewMode';
 
@@ -22,6 +23,7 @@ export function useActiveMapSync(
       : DEFAULT_MAP_ID;
 
   useEffect(() => {
+    setPackFetch(authedFetch);
     if (skip) return;
     let cancelled = false;
     void activateMapPack(targetMapId).catch(() => {
