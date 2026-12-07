@@ -389,8 +389,8 @@ def test_save_writes_the_rules_column():
             await save_game_to_db("rules_save", game, client=mock_client)
         payload = mock_client.post.call_args.kwargs["json"]
 
-        assert payload["rules"] == {"press": "none"}
-        assert payload["game_state"]["rules"] == {"press": "none"}
+        assert payload["rules"] == {"press": "none", "inactive_powers": []}
+        assert payload["game_state"]["rules"] == {"press": "none", "inactive_powers": []}
 
     asyncio.run(run_test())
 

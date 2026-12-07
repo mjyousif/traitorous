@@ -338,7 +338,8 @@ The game options a host picks on the new game page (`backend/domain/game_rules.p
 type PressRule = 'full' | 'public' | 'none';
 
 interface GameRules {
-  press: PressRule;   // full: public box and private threads; public: the public box only; none: no press until the game is over
+  press: PressRule;          // full: public box and private threads; public: the public box only; none: no press until the game is over
+  inactive_powers: Power[];  // countries left out: no units, neutral home centres, no seat (#551); [] plays every country
 }
 ```
 

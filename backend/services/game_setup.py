@@ -38,10 +38,48 @@ def check_new_game(req: CreateGameRequest, topo: BoardTopology) -> None:
         )
     if req.is_private and not (req.passcode or "").strip():
         raise HTTPException(status_code=422, detail="A private game needs a passcode.")
+    _check_inactive_powers(req, topo)
+
+
+def _check_inactive_powers(req: CreateGameRequest, topo: BoardTopology) -> None:
+    """Countries left out must be on the map, once each, not the host's, and leave two to play."""
+    inactive = req.rules.inactive_powers
+    if unknown := [p for p in inactive if p not in topo.power_set]:
+        raise HTTPException(
+            status_code=422,
+            detail=f"{', '.join(unknown)} cannot sit out: not a country on map '{topo.map_id}'.",
+        )
+    if len(set(inactive)) != len(inactive):
+        raise HTTPException(status_code=422, detail="A country is left out more than once.")
+    if req.creator_power in inactive:
+        raise HTTPException(
+            status_code=422, detail=f"{req.creator_power} is your country, so it must play."
+        )
+    if len(req.rules.powers_in_play(topo.powers)) < 2:
+        raise HTTPException(status_code=422, detail="At least two countries must play.")
 
 
 def new_game_state(req: CreateGameRequest, game_id: str, topo: BoardTopology) -> GameState:
     """The starting board of a new match, with the host's rules recorded on it."""
     state = build_scenario("standard_1901", req.creator_power, game_id, map_id=topo.map_id)
     state.rules = req.rules.model_copy(deep=True)
+    leave_out_inactive_powers(state)
     return state
+
+
+def leave_out_inactive_powers(state: GameState) -> None:
+    """Clear the board of the countries this match leaves out (`GameRules.inactive_powers`).
+
+    Their units and orders go, and their centres become neutral, so they are eliminated from the
+    first turn and anyone may take their centres. Called on a new match and whenever a match's
+    board is rebuilt from a scenario, since the rules outlive the board.
+    """
+    left_out = set(state.rules.inactive_powers)
+    if not left_out:
+        return
+    state.units = [u for u in state.units if u.power not in left_out]
+    kept = {u.id for u in state.units}
+    state.orders = {uid: o for uid, o in state.orders.items() if uid in kept}
+    state.ownership = {prov: p for prov, p in state.ownership.items() if p not in left_out}
+    if state.active_power in left_out:
+        state.active_power = next(p for p in get_topology(state.map_id).powers if p not in left_out)

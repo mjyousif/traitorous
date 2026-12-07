@@ -97,7 +97,7 @@ Nothing is ordered on a player's behalf:
 - A build that was not ordered is waived.
 - A power that does not choose its required disbands has them chosen by the engine.
 
-Empty seats and surrendered powers follow the same rules, so they never build and their dislodged units always disband. Finalizing warns about a unit that would disband or a build that would be lost.
+Empty seats and surrendered powers follow the same rules, so they never build and their dislodged units always disband. A country the host left out of the match is different: it starts with no units at all, and its home centres are neutral supply centres anyone may take (see [Countries in play](../features/new-game.md#countries-in-play)). Finalizing warns about a unit that would disband or a build that would be lost.
 
 ### 9. Turn Clock
 This is a house rule for live multiplayer matches. Nothing is timed until the host starts the clock, which opens the first vote.

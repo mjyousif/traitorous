@@ -11,6 +11,7 @@ import type {
 } from '../types/diplomacy';
 import { isGameOver } from './gameOver';
 import { supplyCenterOwners } from './powerHelpers';
+import { powersInPlay } from './powersInPlay';
 
 export const GRACE_PERIOD_MS = 24 * 60 * 60 * 1000;
 
@@ -107,7 +108,11 @@ export function getSupplyCenterCounts(
     counts[owner] = (counts[owner] ?? 0) + 1;
   }
 
-  return getAllPowers(gameState.map_id)
+  // Countries that sat the match out never had a centre, so they are not standings.
+  return powersInPlay(
+    getAllPowers(gameState.map_id),
+    gameState.rules?.inactive_powers,
+  )
     .map((power) => ({ power, count: counts[power] ?? 0 }))
     .sort((a, b) => b.count - a.count);
 }

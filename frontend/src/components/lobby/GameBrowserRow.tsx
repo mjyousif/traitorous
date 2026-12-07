@@ -60,7 +60,10 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
 }) => {
   const activePack = useOptionalMapPack();
   const rowPack = useMapPackById(row.map_id) ?? activePack;
-  const rowPowers = rowPack?.allPowers ?? getAllPowers(row.map_id);
+  // Only the countries this match plays with have seats; the server leaves the rest off both lists.
+  const rowPowers = (rowPack?.allPowers ?? getAllPowers(row.map_id)).filter(
+    (p) => row.claimed_powers.includes(p) || row.open_powers.includes(p),
+  );
   const joinable = isRowJoinable(row);
   const showSeats = expanded && !myPower && joinable;
   const resuming = Boolean(

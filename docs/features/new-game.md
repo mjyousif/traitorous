@@ -8,6 +8,7 @@ Hosting a match happens on its own page at `/new` (issue #292). The page puts th
 - [Ways in](#ways-in)
 - [Flow across the stack](#flow-across-the-stack)
 - [Game options](#game-options)
+- [Countries in play](#countries-in-play)
 - [Press rules](#press-rules)
 - [Remembered settings and drafts](#remembered-settings-and-drafts)
 - [Adding an option](#adding-an-option)
@@ -17,7 +18,7 @@ Hosting a match happens on its own page at `/new` (issue #292). The page puts th
 ## Purpose and user-facing behavior
 
 - **Basics**: the game's name (a suggested name for a signed-in host, with a button for another), the map (only when Map Studio is on and there is more than one map), and **Who can join**: *Public* (listed in the lobby) or *Private* (a passcode, shared with the game's link).
-- **Players and countries**: the country the host plays. Every other country is left for players to claim.
+- **Players and countries**: the country the host plays, and **Countries in play**: a flag toggle per country, all on by default, the host's own locked on. A country switched off sits the match out (see [Countries in play](#countries-in-play)). Every other country in play is left for players to claim.
 - **Variants** (a lighter card): one control per game option, drawn from the options registry. Leaving them alone gives a classic game.
 - **Little explanation on the page.** A field is its label and its choices; what a choice means is in its tooltip (and a rule chip's), not in a line under it.
 - **The preview** (right column on a wide screen, sticky): the map's starting board with the host's own units in the gold rim, **At a glance** (map, who can join, the host's country, and a chip per rule that differs from classic), and **Create game**. A problem that stops the game being created (a private game with no passcode) shows under the button, which stays disabled.
@@ -58,7 +59,7 @@ sequenceDiagram
     S-->>P: public: open board / private: link and passcode
 ```
 
-`check_new_game` refuses a request the map cannot hold (`422`): a country not on the map, or a private game without a passcode. The name is at most 80 characters and the passcode 64. `new_game_state` builds the starting board and copies the rules onto `GameState.rules`; the summary carries a copy too, so lobby rows can show the rules without the board.
+`check_new_game` refuses a request the map cannot hold (`422`): a country not on the map, a private game without a passcode, or countries left out that the map does not have, that repeat, that include the host's own, or that leave fewer than two to play. The name is at most 80 characters and the passcode 64. `new_game_state` builds the starting board and copies the rules onto `GameState.rules`; the summary carries a copy too, so lobby rows can show the rules without the board.
 
 ## Game options
 
@@ -66,6 +67,7 @@ sequenceDiagram
 
 | Option | Field | Values | Default |
 | :--- | :--- | :--- | :--- |
+| Countries in play | `inactive_powers` | the map's countries left out | `[]` (every country plays) |
 | Press | `press` | `full`, `public`, `none` | `full` |
 
 **Where the rules live.** `GameState.rules` holds them for the whole game. They are saved in the game's JSON and in the `multiplayer_games.rules` column (a JSON object, `{}` for a game from before the column), which the lobby reads. A rollback and a scenario reset keep the current rules, since they are match settings, not turn state.
@@ -80,6 +82,17 @@ sequenceDiagram
 - `isAvailable` (optional): whether the option applies to the chosen map.
 
 `RulesSummary` draws the chips, or *Classic rules* when there are none.
+
+## Countries in play
+
+A host may leave countries out (`GameRules.inactive_powers`, #551). This is not an empty seat. A country nobody has claimed yet keeps its units in Civil Disorder. A country left out has none:
+
+- `new_game_state` (`services/game_setup.leave_out_inactive_powers`) removes its units and orders and drops its centres from `ownership`, so its home centres start as neutral stars anyone may take. A scenario reset does the same again, since the rules outlive the board.
+- Its seat cannot be taken: `join` answers `409`. The lobby (`storage/lobby.open_powers`, `to_row`) and search count only countries in play, as open or claimed seats and in `max_players`.
+- Nothing waits on it. Readiness waits only on claimed seats whose power has units, orders or adjustments, and a country left out has none of these. Press refuses a recipient nobody holds.
+- Victory still needs the map's usual number of centres.
+
+On the client, every list of a match's countries goes through one helper: `usePowersInPlay()` (`hooks/usePowersInPlay.ts`, fed by `InactivePowersContext` that `App` provides from the open game's rules), or the pure `powersInPlay` in `utils/powersInPlay.ts`. The standings, press recipients, spectator bar, phone power switcher, Hypothetical Mode, turn history filters and the War Ledger all use it. The new game page's preview drops the countries left out (`startingBoard(nodes, inactive)`), At a glance shows a chip ("5 countries"), and picking a left-out country as your own brings it back into play.
 
 ## Press rules
 
@@ -113,6 +126,8 @@ The next visit to `/new` starts from the last settings, with a new suggested nam
 No migration is needed: the `rules` column stores the whole object.
 
 ## Invariants
+
+- **A country left out has no seat, units or centres, and is listed nowhere.** The server refuses its seat and leaves it out of every seat count. The client draws a match's countries only through `usePowersInPlay` / `powersInPlay`, never the map's full power list.
 
 - **Invariant**: Every `GameRules` default is how games played before that option existed, so a game saved before an option loads unchanged.
 - **Invariant**: Rules are fixed when the game is created. Nothing edits them afterwards; a rollback or a scenario reset carries them over unchanged.

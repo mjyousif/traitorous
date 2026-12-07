@@ -5,6 +5,8 @@ import type { GameRules, Power } from '../types/diplomacy';
 export interface GameOptionContext {
   mapId: string;
   powers: readonly Power[];
+  /** The host's own country on the new game page, which always plays. */
+  hostPower?: Power;
 }
 
 /** One of a match's rules as a summary shows it, e.g. "Public press only". */
