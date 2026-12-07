@@ -150,7 +150,6 @@
     align-items: center;
     justify-content: center;
     background: var(--hud-bg);
-    backdrop-filter: blur(8px);
     border: 1px solid var(--hud-border);
     border-radius: var(--radius-md);
     box-shadow: var(--hud-shadow);
@@ -189,7 +188,6 @@
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: transparent;
-    backdrop-filter: none;
     color: var(--text-subtle);
     box-shadow: none;
   }

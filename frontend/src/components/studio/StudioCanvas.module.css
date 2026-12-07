@@ -40,7 +40,6 @@
     border-radius: var(--radius-md);
     background: rgba(19, 23, 32, 0.88);
     border: 1px solid var(--border-slate);
-    backdrop-filter: blur(8px);
   }
 
   .layerToggleBtn {

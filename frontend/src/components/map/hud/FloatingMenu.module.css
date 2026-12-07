@@ -4,7 +4,6 @@
     z-index: var(--z-map-hud);
     width: 248px;
     background: rgba(18, 22, 29, 0.96);
-    backdrop-filter: blur(10px);
     border: 1.5px solid #eab308;
     border-radius: var(--radius-lg);
     padding: 8px 10px;
@@ -138,8 +137,6 @@
     transform: none;
     animation: none;
     padding: 10px 12px;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   :global([data-layout="compact"]) .docked-bar .floating-drag-grip {
@@ -173,10 +170,5 @@
 
   :global([data-layout="compact"]) .docked-bar .floating-menu-hint {
     font-size: 0.85rem;
-  }
-
-  :global([data-layout="compact"]) .unit-floating-menu {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }

@@ -60,18 +60,29 @@ The map's styles are split by owner, so no module names another module's hashed 
 
 - **Shell and screens.** `src/App.module.css` holds the app shell, the loading and error screens and the phone-wide rule that gives inputs, selects and textareas `16px` text (so iOS does not zoom in on focus).
 - **Sidebar parts.** `components/ui/SidebarChrome.module.css` holds what the sidebars, mobile sheets/drawers, and collapsed rails share: the floating `<aside>` shell (`sidebarShell` with `data-side="left" | "right"`, `data-expanded`, `data-collapsed`), the dark panel header (`panelHeader`, `panelHeaderTitle`, `panelHeaderIcon`, `panelCloseBtn`), the collapse toggle (`sidebarCollapseToggleBtn`), and the rail button, divider, spacer and expand chevron. `CollapsibleSection.module.css` holds the section (its state is `data-open`, and its toggle has `data-testid="sidebar-section-toggle"`), `VersionBadge.module.css` the build badge, and `MacroSidebar.module.css` the footer that holds Finalize and Resolve.
-- **The guard.** `styles/cssGuard.test.ts` (run by `npm test`) fails when a `.css` file under `src/` is neither in `styles/` nor a `*.module.css`, when a `*.module.css` has a rule outside an `@layer components` or `@layer compact` block, when a `*.module.css` writes `:global(.<class>)` for a class not defined in `styles/*.css`, when a `*.module.css` declares a width `@media` query or a raw numeric `z-index >= 10` without `var(--z-...)`, or when a `styles/` sheet other than `index.css` is not imported into `base` with `layer(base)` in `index.css`. Unlayered rules beat every layer, so each of those would break the cascade order.
+- **The guard.** `styles/cssGuard.test.ts` (run by `npm test`) fails when a `.css` file under `src/` is neither in `styles/` nor a `*.module.css`, when a `*.module.css` has a rule outside an `@layer components` or `@layer compact` block, when a `*.module.css` writes `:global(.<class>)` for a class not defined in `styles/*.css`, when a `*.module.css` declares a width `@media` query or a raw numeric `z-index >= 10` without `var(--z-...)`, when any stylesheet uses `backdrop-filter` (see [No backdrop blur](#no-backdrop-blur)), or when a `styles/` sheet other than `index.css` is not imported into `base` with `layer(base)` in `index.css`. Unlayered rules beat every layer, so each of those would break the cascade order.
 
 ### Modals
 
 `components/modal/Modal.tsx` is the shell every dialog uses: `Modal` (the dimmed backdrop and the card), `ModalCloseButton` and `ModalFooter`.
 
 - `scrim` picks how the backdrop dims the page: `standard`, `raised` (the game-over notice), `emphatic` (surrender) or `blocking` (`ConfirmModal`, above every other modal).
+- No scrim blurs what is behind it: see [No backdrop blur](#no-backdrop-blur).
 - On a phone the card fits the visible height (`max-height: calc(100dvh - 24px)`) and scrolls (`phone` says what the card does: `scroll` by default, `fit` for a card whose body scrolls on its own like the sanity check, `none` for leaving the card alone; `GameOverModal` uses `phone="scroll"` with its own `@layer compact` tab/button rules), footers stack into full-width 44px buttons with the main action on top, and close buttons are 44px square. These rules are in `Modal.module.css`, not repeated per dialog.
 - `onBackdropClick` is a click on the dimmed area; `isolateClicks` (on by default when there is one) keeps clicks inside the card from reaching the page behind it.
 - `onEscape` wires a capture-phase `window` `keydown` (`Escape`) listener using a stack so only the topmost dismissible modal handles `Escape` and calls `stopPropagation()`. Modals omit `onEscape` while submitting/saving or when acknowledgement is mandatory (`AdminActionWarningModal`).
 - Each dialog's own module styles what is inside. The private-campaign and saved-sandbox dialogs (`SaveSandboxModal`, `PrivateCampaignCreatedModal`) share `modal/PromptDialog.module.css`.
 - The card is a `letter` surface (`data-surface="letter"`, see [Theme Packages](#theme-packages)), its corners follow `--modal-radius` (each dialog writes `var(--modal-radius)` or `calc(var(--modal-radius) - 2px)`), and `Modal.module.css` lays `--modal-paper` over the dialog's own colour.
+
+### No backdrop blur
+
+No stylesheet uses `backdrop-filter`. A browser drawing without a GPU (Firefox with hardware acceleration off, for one) redraws every blurred box on the CPU, from whatever lies behind it. Measured in Firefox 161 with acceleration off at 1440×900:
+
+| | With the blurs | Without |
+| :--- | :--- | :--- |
+| Open Display Settings | 144–152 ms, then a 127–218 ms freeze in 3 runs of 4 | 45–53 ms, no freeze |
+
+A dialog was still slow to open after its own scrim stopped blurring, because the map's blurred overlays (the rail buttons, the camera bar, the unit popup) sat under it and were redrawn too. Dim with a dark, mostly opaque background instead: the scrims are 70–82% opaque and the map overlays 82–96%, so the blur barely showed. `styles/cssGuard.test.ts` fails on any `backdrop-filter`.
 
 ---
 
@@ -204,8 +215,8 @@ The app has two layouts. `useCompactLayout()` (`hooks/useCompactLayout.ts`) deci
     - **Top map overlay stack (`.map-top-overlays`)**: the map's own overlays (today the `SuggestionPill` shown while a move suggestion or opening is previewed) stack in one flex column at the top of the map, so they never overlap. The turn clock lives in the top bar.
     - **Toasts**: drop from under the top bar at full width, and taps pass through them, so they never cover Finalize.
     - **No scrolling**: `.war-room-workspace` (`GameWorkspace.module.css`) uses `overflow: clip`, because the lowered sheet runs off the bottom of the screen and `overflow: hidden` would still let focus or script scroll the whole game screen up.
-  - **Touch map**: 44px zoom buttons sit in the map's bottom-right corner (`MapZoomControls.module.css`) and ride above the docked unit bar (`--docked-bar-h`). The unit popup drops `backdrop-filter` so panning stays smooth. See [Phone camera](map-renderer.md#phone-camera-compact-prop).
+  - **Touch map**: 44px zoom buttons sit in the map's bottom-right corner (`MapZoomControls.module.css`) and ride above the docked unit bar (`--docked-bar-h`). The unit popup is opaque, with no blur behind it, so panning stays smooth. See [Phone camera](map-renderer.md#phone-camera-compact-prop).
 - **`.compact-only`**: hidden in the wide layout and shown in the compact one. It carries text that a desktop tooltip already gives, such as what the two surrender buttons do.
 - **Touch screens**: `@media (hover: none)` hides the ConfirmModal's Shift tip, because Shift needs a keyboard.
 - **Header Bar (wide)**: fixed height `60px` with nation crests, season pill, and sandbox toggle.
-- **Interactive Modals**: centered backdrop overlay with blur (`backdrop-filter: blur(6px)`, none for the confirmation) and subtle elevation shadows; see [Modals](#modals).
+- **Interactive Modals**: centered dark backdrop overlay (no `backdrop-filter`) and subtle elevation shadows; see [Modals](#modals).
