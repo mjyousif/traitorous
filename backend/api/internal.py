@@ -7,7 +7,6 @@ import time
 from datetime import datetime, timezone
 
 import services.turn_service as turn_service
-from domain.ids import DEFAULT_GAME_ID
 from engine.order_utils import turn_label
 from engine.phase_timer import has_expired
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -55,7 +54,7 @@ def _require_internal_tick_auth(authorization: str | None = Header(default=None)
 def _in_memory_overdue_game_ids(now: float) -> list[str]:
     overdue: list[str] = []
     for gid, game in list(GAMES.items()):
-        if gid == DEFAULT_GAME_ID or is_private_sandbox(gid):
+        if is_private_sandbox(gid):
             continue
         summary = GAME_SUMMARIES.get(gid)
         if not summary or summary.is_sandbox or summary.status != "active":

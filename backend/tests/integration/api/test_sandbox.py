@@ -223,10 +223,7 @@ def test_sandbox_writes_are_refused_on_a_live_match(path):
 
 
 def test_saved_sandbox_keeps_its_own_board():
-    save = client.post(
-        "/api/games/save-sandbox",
-        json={"name": "Study", "user_id": "host", "email": "host@test.com"},
-    )
+    save = client.post("/api/games/new-sandbox", json={"name": "Study"}, headers=_auth_headers())
     game_id = save.json()["game_id"]
 
     assert _enter_sandbox(game_id)["game_id"] == game_id

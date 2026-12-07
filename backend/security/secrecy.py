@@ -20,7 +20,6 @@ from storage.profiles import (
     resolve_participant_name,
 )
 from storage.store import (
-    DEFAULT_GAME_ID,
     GAME_SUMMARIES,
     GAMES,
     PRIVATE_SANDBOXES,
@@ -78,10 +77,7 @@ def verify_admin_access(
     user: AuthUser | None = None,
 ) -> None:
     """Verify that the caller has game creator / administrator permissions for this game."""
-    gid = game_id or DEFAULT_GAME_ID
-    if gid == DEFAULT_GAME_ID:
-        return
-
+    gid = game_id
     summary = GAME_SUMMARIES.get(gid)
     if not summary and gid not in GAMES:
         raise HTTPException(

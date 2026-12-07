@@ -87,7 +87,7 @@ class ScenarioRequest(BaseModel):
 
 class SeedScenarioRequest(BaseModel):
     scenario_id: str
-    game_id: str | None = None
+    game_id: str
     active_power: PowerId | None = None
     map_id: str | None = None
 

@@ -330,7 +330,7 @@ def _suggested_orders(
 )
 async def read_press(
     request: Request,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     power: str | None = Query(default=None),
     after: int = Query(default=0, ge=0),
     x_passcode: str | None = Header(default=None),
@@ -382,7 +382,7 @@ async def read_press(
 )
 async def mark_press_read(
     req: PressReadRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game, seat = await _press_seat(game_id, req.power, current_user)
@@ -421,7 +421,7 @@ async def mark_press_read(
 )
 async def send_press(
     req: PressPostRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game, seat = await _press_seat(game_id, req.power, current_user)

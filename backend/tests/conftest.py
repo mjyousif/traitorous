@@ -41,3 +41,23 @@ def forget_games_made_by_test():
     yield
     for game_id in set(GAMES) - before:
         evict_game(game_id)
+
+
+@pytest.fixture
+def sandbox_id():
+    """A throwaway sandbox on a fresh standard board (France to play), seeded the way the E2E
+    scenarios seed theirs. It has no owner, so any caller may drive it."""
+    import uuid
+
+    from fastapi.testclient import TestClient
+    from main import app
+    from storage.store import evict_game
+
+    gid = f"test_sbx_{uuid.uuid4().hex[:8]}"
+    res = TestClient(app).post(
+        "/api/test/seed",
+        json={"scenario_id": "standard_1901", "game_id": gid, "active_power": "FRANCE"},
+    )
+    assert res.status_code == 200, res.text
+    yield gid
+    evict_game(gid)

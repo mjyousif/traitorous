@@ -43,7 +43,7 @@ async def _resolve_accessible_game(
 )
 async def list_turn_history(
     request: Request,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
@@ -68,7 +68,7 @@ async def list_turn_history(
 )
 async def get_campaign_stats(
     request: Request,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
@@ -90,7 +90,7 @@ async def get_campaign_stats(
 async def get_turn_record(
     index: int,
     request: Request,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):

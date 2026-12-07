@@ -234,15 +234,6 @@ def seed_api(base_url: str, game_id: str, preset: str, state: GameState) -> None
                 )
 
         if preset == "one_turn_from_win":
-            if game_id != "proto_1901":
-                proto_resp = client.post(
-                    f"{base}/api/test/seed",
-                    json={"scenario_id": "one_turn_from_win", "game_id": "proto_1901"},
-                )
-                if proto_resp.status_code != 200:
-                    raise RuntimeError(
-                        f"POST /api/test/seed proto_1901 failed ({proto_resp.status_code}): {proto_resp.text}"
-                    )
             mp_gid = _seed_one_turn_from_win_lobby(client, base, state)
             print(
                 f"[api] Seeded public lobby '{mp_gid}' ('Final Push to 18 SCs (1 Turn from Victory)' — claim FRANCE & Finalize to win)"
@@ -374,7 +365,7 @@ def main() -> int:
     parser.add_argument(
         "--game-id",
         default=None,
-        help="Target game_id / room_code (defaults to 'local_all_pieces', 'proto_1901' for one_turn_from_win, or 'local_<preset>').",
+        help="Target game_id / room_code (defaults to 'local_all_pieces', or 'local_<preset>').",
     )
     parser.add_argument(
         "--target",
@@ -402,8 +393,6 @@ def main() -> int:
     if args.game_id is None:
         if args.preset == "all_pieces":
             args.game_id = "local_all_pieces"
-        elif args.preset == "one_turn_from_win":
-            args.game_id = "proto_1901"
         else:
             args.game_id = f"local_{args.preset}"
 

@@ -101,7 +101,7 @@ async def close_private_sandbox(sandbox: GameState) -> GameState:
 )
 async def enter_sandbox_mode(
     req: SetPowerRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     check_game_capacity()
@@ -140,7 +140,7 @@ async def enter_sandbox_mode(
 )
 async def exit_sandbox_mode(
     req: SetPowerRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
@@ -189,7 +189,7 @@ async def exit_sandbox_mode(
 )
 async def clear_foreign_pre_moves(
     req: SetPowerRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
@@ -208,7 +208,7 @@ async def clear_foreign_pre_moves(
 )
 async def load_scenario(
     req: ScenarioRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     current = await resolve_game(game_id)

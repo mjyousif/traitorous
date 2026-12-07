@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 from domain.board import PowerId
 from domain.game_record import GameRecord, PowerLine, PowerOutcome, PowerRecord
 from domain.game_state import GameState, MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID
 from domain.press import PressMessage
 from domain.stats import CampaignStatsResponse, PowerStats
 from engine.game_over import is_game_over
@@ -19,8 +18,8 @@ BOT_USER_PREFIX = "bot_"
 
 def is_stats_eligible(game_id: str, summary: MultiplayerGameSummary | None) -> bool:
     """Whether a game counts toward the global statistics: a finished (won or drawn) multiplayer match played by
-    people. Sandboxes, drafts, the shared default board, dev seeds and bot games never do."""
-    if summary is None or game_id == DEFAULT_GAME_ID or not game_id.startswith(MATCH_PREFIX):
+    people. Sandboxes, drafts, dev seeds and bot games never do."""
+    if summary is None or not game_id.startswith(MATCH_PREFIX):
         return False
     if summary.is_sandbox or summary.is_draft or not is_game_over(summary):
         return False

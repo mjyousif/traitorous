@@ -13,7 +13,6 @@ from domain.game_state import (
     PreviewUnit,
     TimerStage,
 )
-from domain.ids import DEFAULT_GAME_ID
 from engine.adjudicator.territory import displayed_owners
 from engine.game_over import is_game_over
 from engine.reachability import compute_unit_options
@@ -59,7 +58,7 @@ logger = logging.getLogger("diplomacy.server")
 MAX_ACTIVE_GAMES = 250
 
 GAMES: dict[str, GameState] = {}
-SANDBOX_CHECKPOINTS: dict[str, GameState | None] = {DEFAULT_GAME_ID: None}
+SANDBOX_CHECKPOINTS: dict[str, GameState | None] = {}
 # The history a solo sandbox started from. Leaving the sandbox puts it back, so turns played
 # hypothetically never show up as real ones or become a rollback target.
 SANDBOX_HISTORY_CHECKPOINTS: dict[str, list[GameState]] = {}
@@ -108,29 +107,14 @@ def hydrate_summary_profiles(summary: MultiplayerGameSummary) -> MultiplayerGame
     return summary
 
 
-def init_default_game() -> None:
-    if DEFAULT_GAME_ID not in GAMES:
-        from scenarios.presets import build_scenario
-
-        GAMES[DEFAULT_GAME_ID] = build_scenario("standard_1901", "FRANCE", DEFAULT_GAME_ID)
-
-
-init_default_game()
-
-
 def lacks_summary(game_id: str) -> bool:
     """True for a game held in memory with no summary, which nothing is supposed to produce.
 
-    The shared default board and a member's private sandbox copy have none by design. Any other
+    A member's private sandbox copy has none by design. Any other
     game without one has no seats, owner or passcode on record, so every check treats it as a
     live match nobody may enter or administer, never as an open one.
     """
-    return (
-        game_id in GAMES
-        and game_id not in GAME_SUMMARIES
-        and game_id != DEFAULT_GAME_ID
-        and game_id not in PRIVATE_SANDBOXES
-    )
+    return game_id in GAMES and game_id not in GAME_SUMMARIES and game_id not in PRIVATE_SANDBOXES
 
 
 def is_private_sandbox(game_id: str | None) -> bool:
@@ -189,15 +173,13 @@ def _drop_game_runtime_caches(game_id: str) -> None:
 
 def unload_game_state(game_id: str) -> None:
     """Drop heavy per-game state after an offline tick while keeping its lobby summary."""
-    if game_id == DEFAULT_GAME_ID or has_unsaved_work(game_id):
+    if has_unsaved_work(game_id):
         return
     _drop_game_runtime_caches(game_id)
 
 
 def evict_game(game_id: str) -> None:
     """Forget everything held in memory for a game, including any private sandboxes of it."""
-    if game_id == DEFAULT_GAME_ID:
-        return
     _drop_game_runtime_caches(game_id)
     GAME_SUMMARIES.pop(game_id, None)
     GAME_DB_IDS.pop(game_id, None)
@@ -263,7 +245,7 @@ async def persist_game(game_id: str) -> None:
     """Persist the game row, seat changes, incremental phase mutations, and the stats record."""
     if not supabase.is_persistence_enabled():
         return
-    if game_id == DEFAULT_GAME_ID or game_id in PRIVATE_SANDBOXES:
+    if game_id in PRIVATE_SANDBOXES:
         return
     if game_id not in GAMES:
         return
@@ -354,21 +336,20 @@ def cache_loaded_game(game_id: str, loaded: LoadedGame) -> GameState:
     return state
 
 
-async def resolve_game(game_id: str | None = None) -> GameState:
-    gid = game_id or DEFAULT_GAME_ID
-    if gid in GAMES:
-        return GAMES[gid]
+async def resolve_game(game_id: str) -> GameState:
+    if game_id in GAMES:
+        return GAMES[game_id]
 
     if supabase.is_persistence_enabled():
-        loaded = await load_saved_game(gid)
+        loaded = await load_saved_game(game_id)
         if loaded is not None:
-            return cache_loaded_game(gid, loaded)
+            return cache_loaded_game(game_id, loaded)
 
-    raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
+    raise HTTPException(status_code=404, detail=f"Game '{game_id}' not found.")
 
 
 async def resolve_game_with_summary(
-    game_id: str | None = None,
+    game_id: str,
 ) -> tuple[GameState, MultiplayerGameSummary]:
     """Resolve a game and its lobby summary, raising 404 if either is missing."""
     game = await resolve_game(game_id)

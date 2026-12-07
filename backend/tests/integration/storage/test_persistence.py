@@ -238,8 +238,3 @@ def test_private_sandbox_is_never_saved_or_listed(supabase):
     assert sandbox_id not in [g["game_id"] for g in client.get("/api/games").json()]
     # Lobby syncing leaves it alone: it has no row and that does not mean it was deleted.
     assert sandbox_id in GAMES
-
-
-def test_shared_default_board_survives_lookup_of_a_missing_row(supabase):
-    assert client.get("/api/games/proto_1901").status_code == 404
-    assert client.get("/api/game?game_id=proto_1901").status_code == 200

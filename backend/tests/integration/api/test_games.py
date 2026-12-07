@@ -2,12 +2,11 @@
 
 from fastapi.testclient import TestClient
 from main import app
-from storage.store import GAMES
 
 client = TestClient(app)
 
 
-def test_api_404_error_handling():
+def test_api_404_error_handling(sandbox_id):
     """Verify that invalid game IDs or unknown unit IDs return 404 status codes."""
     # Unknown game lookup
     res_get = client.get("/api/game?game_id=ghost_game_9999")
@@ -28,7 +27,7 @@ def test_api_404_error_handling():
 
     # Unknown unit order in valid default game
     res_order = client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "NON_EXISTENT_UNIT",
@@ -42,14 +41,6 @@ def test_api_404_error_handling():
         },
     )
     assert res_order.status_code == 404
-
-
-def test_shared_default_board_cannot_be_deleted():
-    res = client.delete("/api/games/proto_1901")
-
-    assert res.status_code == 403
-    assert "proto_1901" in GAMES
-    assert client.get("/api/game?game_id=proto_1901").status_code == 200
 
 
 def test_private_lobby_passcode_flow():
