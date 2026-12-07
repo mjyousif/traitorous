@@ -124,8 +124,9 @@ const MOVEMENT_TURN = {
 } as unknown as TurnRecord;
 
 describe('HistoryTurnPanel', () => {
-  it('renders unified Viewing header, Filter by nation bar, and order cards without Back to live, verb badges, or counts', () => {
+  it('renders unified Viewing header, Filter by nation bar, Back to live exit button, and order cards', () => {
     const onToggleCollapse = vi.fn();
+    const onReturnToLive = vi.fn();
     const { container } = render(
       <HistoryTurnPanel
         variant="panel"
@@ -134,6 +135,7 @@ describe('HistoryTurnPanel', () => {
         historyPowers={[]}
         provinces={PROVINCES}
         onToggleCollapse={onToggleCollapse}
+        onReturnToLive={onReturnToLive}
         cameraPosition="top-left"
       />,
     );
@@ -146,9 +148,18 @@ describe('HistoryTurnPanel', () => {
     expect(screen.getByTestId('history-lock-filter-header')).toHaveTextContent(
       'Filters',
     );
+    expect(screen.getByTestId('history-search-input')).toBeInTheDocument();
     expect(screen.getByText('Nations')).toBeInTheDocument();
     expect(screen.getByText('Actions')).toBeInTheDocument();
-    expect(screen.queryByTestId('history-lock-live-btn')).toBeNull();
+    fireEvent.click(screen.getByTestId('history-lock-live-btn'));
+    expect(onReturnToLive).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByTestId('history-search-input'), {
+      target: { value: 'Munich' },
+    });
+    expect(screen.getAllByTestId('history-order-item')).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('history-search-clear'));
+    expect(screen.getAllByTestId('history-order-item')).toHaveLength(3);
     expect(screen.queryByTestId('btn-toggle-compact-orders')).toBeNull();
     expect(screen.queryByText('MOVE')).toBeNull();
     expect(screen.queryByText('HOLD')).toBeNull();
@@ -458,7 +469,8 @@ describe('HistoryTurnPanel', () => {
 
     expect(screen.queryByTestId('btn-toggle-compact-orders')).toBeNull();
     expect(screen.getAllByTestId('history-order-item')).toHaveLength(1);
-    expect(screen.getByText('Defending London')).toBeInTheDocument();
+    expect(screen.getByText('London')).toBeInTheDocument();
+    expect(screen.queryByText('Defending London')).toBeNull();
 
     rerender(
       <HistoryTurnPanel

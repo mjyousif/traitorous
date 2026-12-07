@@ -283,10 +283,12 @@ function addAdjustmentEntries(
       unitType: unit.unit_type,
       locationLabel: formatLocationLabel(unit.province, unit.coast, provinces),
       verb: 'DISBAND',
-      detail: `Disbanded ${unitWord} in ${provinceName(provinces, unit.province)}`,
+      detail:
+        !wasExplicit && res?.reason
+          ? res.reason
+          : `Disbanded ${unitWord} in ${provinceName(provinces, unit.province)}`,
       outcomeLabel: wasExplicit ? 'Disbanded' : 'Auto-disband',
       outcomeTone: 'danger',
-      reason: !wasExplicit ? res?.reason : undefined,
       highlightUnitId: unit.id,
       highlightProvinces: collectProvinces(unit.province),
     });

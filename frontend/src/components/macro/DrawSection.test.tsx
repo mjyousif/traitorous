@@ -35,6 +35,7 @@ describe('DrawSection: proposing', () => {
     const submit = screen.getByTestId('draw-submit-btn');
     expect(submit).toBeDisabled();
     expect(submit).toHaveAttribute('data-variant', 'neutral');
+    expect(submit.querySelector('svg')).not.toBeNull();
     expect(screen.queryByTestId('draw-cancel-btn')).toBeNull();
 
     await userEvent.click(screen.getByTestId('draw-partner-TURKEY'));

@@ -23,6 +23,14 @@
 
   :global([data-layout="compact"])
     .macro-sheet-controls
+    > [data-testid="btn-clear-all-confirm"] {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 0.78rem;
+  }
+
+  :global([data-layout="compact"])
+    .macro-sheet-controls
     > [data-testid="btn-finalize-orders"],
   :global([data-layout="compact"])
     .macro-sheet-controls
@@ -65,6 +73,13 @@
   :global([data-layout="compact"]) .mobile-press-btn:focus-visible {
     outline: 2px solid var(--info-sky);
     outline-offset: 1px;
+  }
+
+  :global([data-layout="compact"]) .mobile-press-btn:disabled {
+    opacity: 0.4;
+    filter: grayscale(0.5);
+    pointer-events: none;
+    cursor: default;
   }
 
   :global([data-layout="compact"]) .macro-sheet-consensus-wrap {

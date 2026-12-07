@@ -45,6 +45,7 @@ interface UnitOrderListProps {
   /** The phone sheet words its hints for a finger. */
   isSheet: boolean;
   compactOrders?: boolean;
+  hideFilterBar?: boolean;
   unitMark?: BoardUnitMark;
   onSelectUnit: (unitId: string | null) => void;
   onHoverUnit: (unitId: string | null) => void;
@@ -74,6 +75,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
   isRetreatPhase,
   isSheet,
   compactOrders = false,
+  hideFilterBar = false,
   unitMark = 'icons',
   onSelectUnit,
   onHoverUnit,
@@ -198,7 +200,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
         </div>
       )}
 
-      {myUnits.length > 0 && (
+      {myUnits.length > 0 && !hideFilterBar && (
         <UnitListFilterBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}

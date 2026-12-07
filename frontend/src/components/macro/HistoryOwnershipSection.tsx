@@ -1,12 +1,16 @@
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
+import { cx } from '../../utils/cx';
 import type { HistoryOwnershipChange } from '../../utils/historyOwnershipChanges';
 import type { HistoryPhaseKind } from '../../utils/historyTurnLog';
 import { powerShortNameOrNeutral } from '../../utils/powerHelpers';
 import { SupplyStar } from '../MapPiece';
+import { Card } from '../ui/Card';
+import { CollapsibleSection } from '../ui/CollapsibleSection';
 import type { HistoryHighlightFocus } from './HistoryTurnPanel';
 import styles from './HistoryTurnPanel.module.css';
+import unitMacroCardStyles from './UnitMacroCard.module.css';
 
 const OwnerTag: React.FC<{ power: Power | null }> = ({ power }) => (
   <span className={styles.historyOwnerTag}>
@@ -49,87 +53,96 @@ export const HistoryOwnershipSection: React.FC<
   if (ownershipChanges.length === 0) return null;
 
   return (
-    <div
-      className={styles.historySection}
-      data-testid="history-ownership-section"
-    >
-      <div className={styles.historySectionHeaderRow}>
-        <div className={styles.historySectionHeader}>Territorial Changes</div>
-        {densityToggle}
-      </div>
-      <section
-        className={styles.historyPowerGroup}
-        data-testid="history-ownership-group"
-        data-compact={compact ? 'true' : undefined}
-        style={
-          {
-            '--group-color':
-              phaseKind === 'Admin'
-                ? 'var(--history-group-admin)'
-                : 'var(--history-group-phase)',
-          } as React.CSSProperties
-        }
+    <div data-testid="history-ownership-section">
+      <CollapsibleSection
+        title="Territorial Changes"
+        badge={densityToggle}
+        collapsible={false}
+        className={styles.historyCollapsibleSection}
+        headerClassName={styles.historySectionHeader}
       >
-        <div className={styles.historyEntries}>
-          {ownershipChanges.map((change) => {
-            const focusId = `own_${change.province}`;
-            const focus: HistoryHighlightFocus = {
-              id: focusId,
-              unitId: null,
-              provinces: [change.province],
-            };
-            const isSelected = selectedOrderId === focusId;
-            return (
-              <button
-                key={change.province}
-                type="button"
-                className={styles.historyOwnershipRow}
-                data-testid="history-ownership-item"
-                data-province={change.province}
-                data-selected={isSelected ? 'true' : undefined}
-                data-compact={compact ? 'true' : undefined}
-                aria-pressed={isSelected}
-                onPointerEnter={(e) => {
-                  if (e.pointerType !== 'touch') onHoverOrder?.(focus);
-                }}
-                onPointerLeave={(e) => {
-                  if (e.pointerType !== 'touch') onHoverOrder?.(null);
-                }}
-                onClick={() => onTogglePinOrder?.(focus)}
-              >
-                <span className={styles.historyOwnershipProv}>
-                  <span>{change.provinceName}</span>
-                  {change.isSupplyCenter && (
-                    <svg
-                      className={styles.historyOwnershipStar}
-                      width={16}
-                      height={16}
-                      viewBox="-11 -11 22 22"
-                      role="img"
-                      aria-label="Supply Center"
-                      data-testid="history-ownership-sc"
-                    >
-                      <title>Supply Center</title>
-                      <SupplyStar
-                        ownerColor={
-                          change.nextPower
-                            ? getPowerMeta(change.nextPower).color
-                            : undefined
-                        }
-                      />
-                    </svg>
+        <section
+          className={styles.historyPowerGroup}
+          data-testid="history-ownership-group"
+          data-compact={compact ? 'true' : undefined}
+          style={
+            {
+              '--group-color':
+                phaseKind === 'Admin'
+                  ? 'var(--history-group-admin)'
+                  : 'var(--history-group-phase)',
+            } as React.CSSProperties
+          }
+        >
+          <div className={styles.historyEntries}>
+            {ownershipChanges.map((change) => {
+              const focusId = `own_${change.province}`;
+              const focus: HistoryHighlightFocus = {
+                id: focusId,
+                unitId: null,
+                provinces: [change.province],
+              };
+              const isSelected = selectedOrderId === focusId;
+              return (
+                <Card
+                  key={change.province}
+                  selected={isSelected}
+                  className={cx(
+                    unitMacroCardStyles.unitMacroCard,
+                    compact && unitMacroCardStyles.unitMacroCardCompact,
                   )}
-                </span>
-                <span className={styles.historyOwnershipTransfer}>
-                  <OwnerTag power={change.prevPower} />
-                  {' → '}
-                  <OwnerTag power={change.nextPower} />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+                >
+                  <button
+                    type="button"
+                    className={styles.historyOwnershipBtn}
+                    data-testid="history-ownership-item"
+                    data-province={change.province}
+                    data-selected={isSelected ? 'true' : undefined}
+                    data-compact={compact ? 'true' : undefined}
+                    aria-pressed={isSelected}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType !== 'touch') onHoverOrder?.(focus);
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType !== 'touch') onHoverOrder?.(null);
+                    }}
+                    onClick={() => onTogglePinOrder?.(focus)}
+                  >
+                    <span className={styles.historyOwnershipProv}>
+                      {change.isSupplyCenter && (
+                        <svg
+                          className={styles.historyOwnershipStar}
+                          width={compact ? 18 : 19}
+                          height={compact ? 18 : 19}
+                          viewBox="-11 -11 22 22"
+                          role="img"
+                          aria-label="Supply Center"
+                          data-testid="history-ownership-sc"
+                        >
+                          <title>Supply Center</title>
+                          <SupplyStar
+                            ownerColor={
+                              change.nextPower
+                                ? getPowerMeta(change.nextPower).color
+                                : undefined
+                            }
+                          />
+                        </svg>
+                      )}
+                      <span>{change.provinceName}</span>
+                    </span>
+                    <span className={styles.historyOwnershipTransfer}>
+                      <OwnerTag power={change.prevPower} />
+                      {' → '}
+                      <OwnerTag power={change.nextPower} />
+                    </span>
+                  </button>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+      </CollapsibleSection>
     </div>
   );
 };

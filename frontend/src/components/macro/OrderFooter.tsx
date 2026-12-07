@@ -29,12 +29,14 @@ export const ClearAllButton: React.FC<{
   clearing?: boolean;
   confirming?: boolean;
   onConfirmingChange?: (confirming: boolean) => void;
+  buttonRef?: React.Ref<HTMLButtonElement>;
 }> = ({
   onClearAllOrders,
   compact = false,
   clearing = false,
   confirming: controlledConfirming,
   onConfirmingChange,
+  buttonRef,
 }) => {
   const [internalConfirming, setInternalConfirming] = useState(false);
   const confirming = controlledConfirming ?? internalConfirming;
@@ -59,7 +61,11 @@ export const ClearAllButton: React.FC<{
   if (!confirming) {
     return (
       <button
-        ref={clearRef}
+        ref={(el) => {
+          clearRef.current = el;
+          if (typeof buttonRef === 'function') buttonRef(el);
+          else if (buttonRef) buttonRef.current = el;
+        }}
         type="button"
         className={cx(styles.quickActionBtn, styles.clearAllBtn)}
         data-testid="btn-clear-all"

@@ -1,14 +1,13 @@
 import { LayoutList, Rows3 } from 'lucide-react';
 import type React from 'react';
-import { useMemo } from 'react';
-import { getPowerMeta } from '../../map/mapPackStore';
+import { useMemo, useState } from 'react';
 import type { Power, ProvinceInfo, TurnRecord } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { CameraPosition } from '../../utils/displayPrefs';
 import type { HistoryActionType } from '../../utils/historyHelpers';
+import { availableHistoryFilters } from '../../utils/historyTurnFilters';
 import {
   buildHistoryTurnLog,
-  type HistoryOrderEntry,
   type HistoryPhaseKind,
   type HistoryTurnLog,
 } from '../../utils/historyTurnLog';
@@ -17,7 +16,7 @@ import type { BoardUnitMark } from '../../utils/themePieces';
 import macroStyles from '../MacroSidebar.module.css';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
-import { PowerFlag } from '../ui/PowerFlag';
+import { CollapsibleSection } from '../ui/CollapsibleSection';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SidebarBody } from '../ui/SidebarBody';
 import chromeStyles from '../ui/SidebarChrome.module.css';
@@ -27,10 +26,10 @@ import {
   HistoryPeekSelection,
   resolvePinnedHistorySelection,
 } from './HistoryPeekSelection';
+import { HistoryPowerGroup } from './HistoryPowerGroup';
 import styles from './HistoryTurnPanel.module.css';
 import { HistoryFilterSection, HistoryLockBar } from './PowerHeader';
 import unitOrderListStyles from './UnitOrderList.module.css';
-import { UnitMarkPiece, unitMarkViewBox } from './UnitTypeIcon';
 
 export interface HistoryHighlightFocus {
   id: string;
@@ -56,8 +55,10 @@ export interface HistoryTurnPanelProps {
   onToggleCompactOrders?: () => void;
   onSelectHistoryPowers?: (powers: Power[]) => void;
   onSelectHistoryActions?: (actions: HistoryActionType[]) => void;
+  onClearSearch?: () => void;
   onHoverOrder?: (focus: HistoryHighlightFocus | null) => void;
   onTogglePinOrder?: (focus: HistoryHighlightFocus) => void;
+  onReturnToLive?: () => void;
 }
 
 function emptyLabel(phaseKind: HistoryPhaseKind, filtered: boolean): string {
@@ -84,11 +85,6 @@ function ordersSectionHeading(phaseKind: HistoryPhaseKind): string {
 // Compact mode toggle will move into Display Settings in a separate branch.
 const SHOW_COMPACT_TOGGLE = false;
 
-function compactOrderDetail(entry: HistoryOrderEntry): string | null {
-  if (entry.verb === 'HOLD') return null;
-  return entry.detail;
-}
-
 const HistoryOrdersContent: React.FC<{
   log: HistoryTurnLog;
   filtered: boolean;
@@ -98,8 +94,10 @@ const HistoryOrdersContent: React.FC<{
   densityToggle: React.ReactNode;
   onSelectHistoryPowers?: (powers: Power[]) => void;
   onSelectHistoryActions?: (actions: HistoryActionType[]) => void;
+  onClearSearch?: () => void;
   onHoverOrder?: (focus: HistoryHighlightFocus | null) => void;
   onTogglePinOrder?: (focus: HistoryHighlightFocus) => void;
+  onReturnToLive?: () => void;
 }> = ({
   log,
   filtered,
@@ -109,6 +107,7 @@ const HistoryOrdersContent: React.FC<{
   densityToggle,
   onSelectHistoryPowers,
   onSelectHistoryActions,
+  onClearSearch,
   onHoverOrder,
   onTogglePinOrder,
 }) => {
@@ -116,20 +115,24 @@ const HistoryOrdersContent: React.FC<{
     return (
       <div className={styles.historyEmptyState} data-testid="history-empty">
         <span>{emptyLabel(log.phaseKind, filtered)}</span>
-        {filtered && (onSelectHistoryPowers || onSelectHistoryActions) && (
-          <Button
-            variant="secondary"
-            size="sm"
-            className={styles.historyFilterClear}
-            data-testid="history-empty-clear-filter"
-            onClick={() => {
-              onSelectHistoryPowers?.([]);
-              onSelectHistoryActions?.([]);
-            }}
-          >
-            Show all
-          </Button>
-        )}
+        {filtered &&
+          (onSelectHistoryPowers ||
+            onSelectHistoryActions ||
+            onClearSearch) && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className={styles.historyFilterClear}
+              data-testid="history-empty-clear-filter"
+              onClick={() => {
+                onSelectHistoryPowers?.([]);
+                onSelectHistoryActions?.([]);
+                onClearSearch?.();
+              }}
+            >
+              Show all
+            </Button>
+          )}
       </div>
     );
   }
@@ -146,141 +149,49 @@ const HistoryOrdersContent: React.FC<{
         onTogglePinOrder={onTogglePinOrder}
       />
 
-      {log.groups.length > 0 && (
-        <div
-          className={cx(
-            styles.historySection,
-            log.ownershipChanges.length > 0 && styles.historySectionDivided,
-          )}
-          data-testid="history-orders-section"
-        >
-          <div className={styles.historySectionHeaderRow}>
-            <div className={styles.historySectionHeader}>
-              {ordersSectionHeading(log.phaseKind)}
-            </div>
-            {log.ownershipChanges.length === 0 ? densityToggle : null}
-          </div>
-          {log.groups.map((group) => {
-            const meta = getPowerMeta(group.power);
+      {log.groups.length > 0 &&
+        (() => {
+          const groupsContent = log.groups.map((group) => (
+            <HistoryPowerGroup
+              key={group.power}
+              group={group}
+              unitMark={unitMark}
+              selectedOrderId={selectedOrderId}
+              compact={compact}
+              onHoverOrder={onHoverOrder}
+              onTogglePinOrder={onTogglePinOrder}
+            />
+          ));
+
+          if (log.ownershipChanges.length > 0) {
             return (
-              <section
-                key={group.power}
-                className={styles.historyPowerGroup}
-                data-testid="history-power-group"
-                data-power={group.power}
-                data-compact={compact ? 'true' : undefined}
-                style={{ '--group-color': meta.color } as React.CSSProperties}
-              >
-                <header className={styles.historyPowerHeader}>
-                  <div className={styles.historyPowerTitle}>
-                    <PowerFlag power={group.power} width={18} height={12} />
-                    <span>{meta.shortName}</span>
-                  </div>
-                </header>
-                <div className={styles.historyEntries}>
-                  {group.entries.map((entry) => {
-                    const focus: HistoryHighlightFocus = {
-                      id: entry.id,
-                      unitId: entry.highlightUnitId,
-                      provinces: entry.highlightProvinces,
-                    };
-                    const isSelected = selectedOrderId === entry.id;
-                    const compactDetail = compactOrderDetail(entry);
-                    const unitIconSize = compact ? 16 : 20;
-                    const unitIcon = entry.unitType ? (
-                      <svg
-                        className={styles.historyUnitMarkIcon}
-                        width={unitIconSize}
-                        height={unitIconSize}
-                        viewBox={unitMarkViewBox(unitMark)}
-                        aria-hidden="true"
-                        data-testid="history-order-unit-icon"
-                        data-unit-type={entry.unitType}
-                        data-unit-mark={unitMark}
-                      >
-                        <UnitMarkPiece
-                          unitType={entry.unitType}
-                          mark={unitMark}
-                          color={meta.color}
-                        />
-                      </svg>
-                    ) : null;
-                    return (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        className={styles.historyEntryRow}
-                        data-testid="history-order-item"
-                        data-order-id={entry.id}
-                        data-selected={isSelected ? 'true' : undefined}
-                        data-compact={compact ? 'true' : undefined}
-                        aria-pressed={isSelected}
-                        title={
-                          compact
-                            ? `${entry.locationLabel}: ${entry.detail}${entry.reason ? ` — ${entry.reason}` : ''}`
-                            : undefined
-                        }
-                        onPointerEnter={(e) => {
-                          if (e.pointerType !== 'touch') onHoverOrder?.(focus);
-                        }}
-                        onPointerLeave={(e) => {
-                          if (e.pointerType !== 'touch') onHoverOrder?.(null);
-                        }}
-                        onClick={() => onTogglePinOrder?.(focus)}
-                      >
-                        {compact ? (
-                          <div className={styles.historyCompactRow}>
-                            <span className={styles.historyCompactLead}>
-                              {unitIcon}
-                              <span className={styles.historyCompactLoc}>
-                                {entry.locationLabel}
-                              </span>
-                              {compactDetail && (
-                                <span className={styles.historyCompactDetail}>
-                                  {compactDetail}
-                                </span>
-                              )}
-                            </span>
-                            <span
-                              className={styles.historyOutcomePill}
-                              data-tone={entry.outcomeTone}
-                            >
-                              {entry.outcomeLabel}
-                            </span>
-                          </div>
-                        ) : (
-                          <>
-                            <div className={styles.historyEntryTop}>
-                              <span className={styles.historyEntryUnit}>
-                                {unitIcon}
-                                <span>{entry.locationLabel}</span>
-                              </span>
-                              <span
-                                className={styles.historyOutcomePill}
-                                data-tone={entry.outcomeTone}
-                              >
-                                {entry.outcomeLabel}
-                              </span>
-                            </div>
-                            <div className={styles.historyEntryDetail}>
-                              {entry.detail}
-                            </div>
-                            {entry.reason && (
-                              <div className={styles.historyEntryReason}>
-                                {entry.reason}
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+              <div data-testid="history-orders-section">
+                <CollapsibleSection
+                  title={ordersSectionHeading(log.phaseKind)}
+                  collapsible={false}
+                  className={styles.historyCollapsibleSection}
+                  headerClassName={styles.historySectionHeader}
+                  contentClassName={styles.historySection}
+                >
+                  {groupsContent}
+                </CollapsibleSection>
+              </div>
             );
-          })}
-        </div>
-      )}
+          }
+
+          return (
+            <div
+              className={cx(
+                styles.historySection,
+                styles.historySectionUnheaded,
+              )}
+              data-testid="history-orders-section"
+            >
+              {densityToggle}
+              {groupsContent}
+            </div>
+          );
+        })()}
 
       {log.adminNotes.length > 0 && (
         <section
@@ -331,10 +242,16 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
   onSelectHistoryActions,
   onHoverOrder,
   onTogglePinOrder,
+  onReturnToLive,
 }) => {
   const isSheet = variant === 'sheet';
   const compact = !isSheet && compactOrders;
-  const log = useMemo(
+  const [searchQuery, setSearchQuery] = useState('');
+  const availableFilters = useMemo(
+    () => availableHistoryFilters(historyTurn, provinces),
+    [historyTurn, provinces],
+  );
+  const rawLog = useMemo(
     () =>
       buildHistoryTurnLog(
         historyTurn,
@@ -344,8 +261,33 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
       ),
     [historyTurn, provinces, historyPowers, historyActions],
   );
+  const trimmedSearch = searchQuery.trim().toLowerCase();
+  const log = useMemo<HistoryTurnLog>(() => {
+    if (!trimmedSearch) return rawLog;
+    const groups = rawLog.groups
+      .map((g) => ({
+        ...g,
+        entries: g.entries.filter(
+          (entry) =>
+            entry.locationLabel.toLowerCase().includes(trimmedSearch) ||
+            entry.detail.toLowerCase().includes(trimmedSearch) ||
+            entry.highlightProvinces.some((p) =>
+              p.toLowerCase().includes(trimmedSearch),
+            ),
+        ),
+      }))
+      .filter((g) => g.entries.length > 0);
+    const groupCount = groups.reduce((sum, g) => sum + g.entries.length, 0);
+    return {
+      ...rawLog,
+      groups,
+      totalCount:
+        groupCount + rawLog.ownershipChanges.length + rawLog.adminNotes.length,
+    };
+  }, [rawLog, trimmedSearch]);
   const filtered =
     historyPowers.length > 0 ||
+    trimmedSearch.length > 0 ||
     ((log.phaseKind === 'Movement' || log.phaseKind === 'Adjustments') &&
       historyActions.length > 0);
   const densityToggle =
@@ -395,6 +337,7 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
               historyLabel={historyLabel}
               historyIsAdmin={historyIsAdmin}
               historyIsHypothetical={Boolean(historyTurn.hypothetical)}
+              onReturnToLive={onReturnToLive}
             />
             <HistoryPeekSelection
               selectedOrder={selectedOrder}
@@ -418,6 +361,10 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
             historyIsHypothetical={Boolean(historyTurn.hypothetical)}
             historyPowers={historyPowers}
             historyActions={historyActions}
+            availableHistoryPowers={availableFilters.powers}
+            availableHistoryActions={availableFilters.actions}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
             onSelectHistoryPowers={(next) => onSelectHistoryPowers?.(next)}
             onSelectHistoryActions={(next) => onSelectHistoryActions?.(next)}
           />
@@ -430,6 +377,7 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
             densityToggle={null}
             onSelectHistoryPowers={onSelectHistoryPowers}
             onSelectHistoryActions={onSelectHistoryActions}
+            onClearSearch={() => setSearchQuery('')}
             onHoverOrder={onHoverOrder}
             onTogglePinOrder={handleSheetTogglePin}
           />
@@ -470,8 +418,13 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
             historyIsHypothetical={Boolean(historyTurn.hypothetical)}
             historyPowers={historyPowers}
             historyActions={historyActions}
+            availableHistoryPowers={availableFilters.powers}
+            availableHistoryActions={availableFilters.actions}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
             onSelectHistoryPowers={(next) => onSelectHistoryPowers?.(next)}
             onSelectHistoryActions={(next) => onSelectHistoryActions?.(next)}
+            onReturnToLive={onReturnToLive}
           />
 
           <div
@@ -487,6 +440,7 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
               densityToggle={densityToggle}
               onSelectHistoryPowers={onSelectHistoryPowers}
               onSelectHistoryActions={onSelectHistoryActions}
+              onClearSearch={() => setSearchQuery('')}
               onHoverOrder={onHoverOrder}
               onTogglePinOrder={onTogglePinOrder}
             />

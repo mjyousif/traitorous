@@ -17,7 +17,7 @@
     flex: 1;
     min-width: 0;
     color: var(--text-bright);
-    font-weight: 700;
+    font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -192,7 +192,7 @@
     align-items: center;
     gap: 7px;
     font-size: 0.82rem;
-    font-weight: 700;
+    font-weight: 500;
     color: var(--text-bright);
   }
 

@@ -19,6 +19,8 @@ export interface CollapsibleSectionProps {
   onToggle?: (isOpen: boolean) => void;
   /** Optional additional CSS class for the section container */
   className?: string;
+  /** Optional additional CSS class for the section header */
+  headerClassName?: string;
   /** Optional additional CSS class for the collapsible content body */
   contentClassName?: string;
   /** Optional icon displayed before the title */
@@ -35,6 +37,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   isOpen: controlledIsOpen,
   onToggle,
   className = '',
+  headerClassName = '',
   contentClassName = '',
   icon,
   children,
@@ -59,7 +62,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
       className={cx(styles.sidebarSection, className)}
       data-open={open ? 'true' : 'false'}
     >
-      <div className={styles.sidebarSectionHeader}>
+      <div className={cx(styles.sidebarSectionHeader, headerClassName)}>
         {collapsible ? (
           <button
             type="button"

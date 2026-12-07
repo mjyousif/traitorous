@@ -37,6 +37,7 @@ import { SidebarBody } from '../ui/SidebarBody';
 import { Spinner } from '../ui/Spinner';
 import styles from './HypotheticalSidebar.module.css';
 import macroSheetStyles from './MacroSheet.module.css';
+import orderFooterStyles from './OrderFooter.module.css';
 import powerHeaderStyles from './PowerHeader.module.css';
 import {
   SuggestionDraftFilters,
@@ -268,17 +269,17 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
     <Button
       variant="confirm"
       className={cx(
-        styles.resolveBtn,
-        !isHypothetical && styles.sandboxResolveBtn,
+        orderFooterStyles.finalizeBtn,
+        isSheet && styles.sheetResolveBtn,
       )}
       data-testid="btn-adjudicate-phase"
       disabled={gameOver || adjudicating}
       onClick={onAdjudicateTurn}
     >
       {adjudicating ? (
-        <Spinner size={12} />
+        <Spinner size={15} />
       ) : (
-        <Play size={12} aria-hidden="true" />
+        <Play size={15} aria-hidden="true" />
       )}
       <span>
         {adjudicating ? 'Resolving…' : gameOver ? 'Game Over' : 'Resolve Phase'}
@@ -288,11 +289,10 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
 
   const bodyContent = (
     <div
-      ref={isSheet ? undefined : panelScrollRef}
       className={cx(
-        macroStyles.macroUnitsScrollArea,
-        scrollbarStyles.thin,
         styles.hypotheticalScrollArea,
+        isSheet && macroStyles.macroUnitsScrollArea,
+        isSheet && scrollbarStyles.thin,
       )}
       data-testid="hypothetical-units-list"
     >
@@ -426,40 +426,47 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
   return (
     <SidebarBody>
       <div
-        className={cx(
-          powerHeaderStyles.historyLockBar,
-          isHypothetical ? styles.hypotheticalBar : styles.sandboxBar,
-        )}
-        data-testid={isHypothetical ? 'hypothetical-header' : 'sandbox-header'}
-        data-hypothetical={isHypothetical ? 'true' : undefined}
+        ref={panelScrollRef}
+        className={cx(styles.hypotheticalScrollPanel, scrollbarStyles.thin)}
       >
-        <div className={powerHeaderStyles.historyLockMainRow}>
-          <ModeIcon
-            size={13}
-            className={
-              isHypothetical ? styles.hypotheticalIcon : styles.sandboxIcon
-            }
-            aria-hidden="true"
-          />
-          <span
-            className={
-              isHypothetical ? styles.hypotheticalLabel : styles.sandboxLabel
-            }
-          >
-            {modeWord} <strong>{turnTitle}</strong>
-          </span>
-          {(openingsButton || saveButton || exitButton) && (
-            <div className={styles.headerActions}>
-              {openingsButton}
-              {saveButton}
-              {exitButton}
-            </div>
+        <div
+          className={cx(
+            powerHeaderStyles.historyLockBar,
+            isHypothetical ? styles.hypotheticalBar : styles.sandboxBar,
           )}
+          data-testid={
+            isHypothetical ? 'hypothetical-header' : 'sandbox-header'
+          }
+          data-hypothetical={isHypothetical ? 'true' : undefined}
+        >
+          <div className={powerHeaderStyles.historyLockMainRow}>
+            <ModeIcon
+              size={13}
+              className={
+                isHypothetical ? styles.hypotheticalIcon : styles.sandboxIcon
+              }
+              aria-hidden="true"
+            />
+            <span
+              className={
+                isHypothetical ? styles.hypotheticalLabel : styles.sandboxLabel
+              }
+            >
+              {modeWord} <strong>{turnTitle}</strong>
+            </span>
+            {(openingsButton || saveButton || exitButton) && (
+              <div className={styles.headerActions}>
+                {openingsButton}
+                {saveButton}
+                {exitButton}
+              </div>
+            )}
+          </div>
+          {filterSection}
         </div>
-        {filterSection}
+        {bodyContent}
       </div>
-      {bodyContent}
-      <div className={styles.footerRow}>{resolveButton}</div>
+      <div className={macroStyles.sidebarFooterActions}>{resolveButton}</div>
     </SidebarBody>
   );
 };
