@@ -1,6 +1,13 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { AuthUser } from '../types/diplomacy';
+import { getLocalKnownName, rememberLocalEmail } from './accountEmail';
 import { apiUrl, readErrorDetail } from './api';
+import {
+  type AuthListener,
+  getLocalStoredUser,
+  setLocalStoredUser,
+  subscribeLocalAuth,
+} from './localAuthStorage';
 
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
@@ -13,37 +20,6 @@ export const isSupabaseConfigured =
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey)
   : null;
-
-const LOCAL_AUTH_STORAGE_KEY = 'traitorous_local_auth_user';
-type AuthListener = (user: AuthUser | null) => void;
-const localListeners = new Set<AuthListener>();
-
-function notifyLocalListeners(user: AuthUser | null) {
-  localListeners.forEach((cb) => cb(user));
-}
-
-function getLocalStoredUser(): AuthUser | null {
-  try {
-    const raw = localStorage.getItem(LOCAL_AUTH_STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as AuthUser;
-  } catch {
-    return null;
-  }
-}
-
-function setLocalStoredUser(user: AuthUser | null) {
-  try {
-    if (user) {
-      localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(LOCAL_AUTH_STORAGE_KEY);
-    }
-  } catch {
-    // ignore storage errors
-  }
-  notifyLocalListeners(user);
-}
 
 export function mapSupabaseUser(sbUser: any): AuthUser {
   const email: string | null = sbUser.email || null;
@@ -170,10 +146,7 @@ export function subscribeToAuthChanges(callback: AuthListener): () => void {
     return () => data.subscription.unsubscribe();
   }
 
-  localListeners.add(callback);
-  return () => {
-    localListeners.delete(callback);
-  };
+  return subscribeLocalAuth(callback);
 }
 
 export async function signInWithEmailPassword(
@@ -199,14 +172,16 @@ export async function signInWithEmailPassword(
   }
 
   // Local dev mode fallback when Supabase .env credentials are not configured yet
+  const savedName = getLocalKnownName(cleanEmail);
   const demoUser: AuthUser = {
     id: `local_${cleanEmail.replace(/[^a-z0-9]/g, '_')}`,
     email: cleanEmail,
-    displayName: 'Envoy',
+    displayName: savedName || 'Envoy',
     isLocalDemo: true,
-    needsUsernameSetup: true,
+    needsUsernameSetup: !savedName,
   };
   setLocalStoredUser(demoUser);
+  rememberLocalEmail(cleanEmail, savedName || undefined, 'email');
   return { user: demoUser, error: null };
 }
 
@@ -273,11 +248,33 @@ export async function signUpWithEmailPassword(
     needsUsernameSetup: !cleanName,
   };
   setLocalStoredUser(demoUser);
+  rememberLocalEmail(cleanEmail, cleanName || 'Envoy', 'email');
   return { user: demoUser, error: null };
+}
+
+export function completeLocalMagicLink(email: string): {
+  error: string | null;
+  sent: boolean;
+} {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { error: 'Please enter a valid email address.', sent: false };
+  }
+  const savedName = getLocalKnownName(cleanEmail);
+  const demoUser: AuthUser = {
+    id: `local_${cleanEmail.replace(/[^a-z0-9]/g, '_')}`,
+    email: cleanEmail,
+    displayName: savedName || 'Envoy',
+    isLocalDemo: true,
+    needsUsernameSetup: !savedName,
+  };
+  setLocalStoredUser(demoUser);
+  return { error: null, sent: true };
 }
 
 export async function sendMagicLink(
   email: string,
+  options?: { deferLocalSignIn?: boolean },
 ): Promise<{ error: string | null; sent: boolean }> {
   const cleanEmail = email.trim().toLowerCase();
   if (!cleanEmail || !cleanEmail.includes('@')) {
@@ -295,16 +292,10 @@ export async function sendMagicLink(
     return { error: null, sent: true };
   }
 
-  // Local dev fallback: immediately sign in
-  const demoUser: AuthUser = {
-    id: `local_${cleanEmail.replace(/[^a-z0-9]/g, '_')}`,
-    email: cleanEmail,
-    displayName: 'Envoy',
-    isLocalDemo: true,
-    needsUsernameSetup: true,
-  };
-  setLocalStoredUser(demoUser);
-  return { error: null, sent: true };
+  if (options?.deferLocalSignIn) {
+    return { error: null, sent: true };
+  }
+  return completeLocalMagicLink(cleanEmail);
 }
 
 export async function signInWithOAuthProvider(
@@ -322,14 +313,16 @@ export async function signInWithOAuthProvider(
 
   // Local dev fallback
   const email = `commander.${provider}@diplomacy.local`;
+  const savedName = getLocalKnownName(email);
   const demoUser: AuthUser = {
     id: `local_oauth_${provider}`,
     email,
-    displayName: 'Envoy',
+    displayName: savedName || 'Envoy',
     isLocalDemo: true,
-    needsUsernameSetup: true,
+    needsUsernameSetup: !savedName,
   };
   setLocalStoredUser(demoUser);
+  rememberLocalEmail(email, savedName || 'Envoy', provider);
   return { error: null };
 }
 
@@ -462,6 +455,9 @@ export async function updateAccountDisplayName(
     }
   } else {
     setLocalStoredUser(updatedUser);
+    if (updatedUser.email) {
+      rememberLocalEmail(updatedUser.email, clean);
+    }
   }
 
   try {

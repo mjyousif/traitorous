@@ -268,3 +268,22 @@ class DeleteAccountResponse(BaseModel):
     vacated_games: int = 0
     detached_games: int = 0
     deleted_games: int = 0
+
+
+class MagicLinkRequest(BaseModel):
+    identifier: str
+    redirect_to: str | None = None
+
+
+class MagicLinkResponse(BaseModel):
+    sent: bool = True
+
+
+class LoginRequest(BaseModel):
+    identifier: str
+    password: str
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    refresh_token: str

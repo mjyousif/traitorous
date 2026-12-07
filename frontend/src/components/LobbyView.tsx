@@ -17,6 +17,7 @@ import { VersionBadge } from './header/VersionBadge';
 import styles from './LobbyView.module.css';
 import { FeaturedGameHero } from './lobby/FeaturedGameHero';
 import { GameBrowser } from './lobby/GameBrowser';
+import { GuestLanding } from './lobby/GuestLanding';
 import { useJoinWithCodeForm } from './lobby/hooks/useJoinWithCodeForm';
 import { JoinWithCodeCard } from './lobby/JoinWithCodeCard';
 import { LobbyActionRow } from './lobby/LobbyActionRow';
@@ -32,6 +33,8 @@ interface LobbyViewProps {
   onRefreshGames: () => void;
   onNewSandbox?: () => void;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
+  onAuthSuccess?: (user: AuthUser, message?: string) => void;
+  onSkipUsernameSetup?: () => void;
   /** Opens the new game page. */
   onHostGame: () => void;
   onJoinOrEnterGame: (
@@ -55,6 +58,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onRefreshGames,
   onNewSandbox,
   onOpenAuth,
+  onAuthSuccess,
+  onSkipUsernameSetup,
   onHostGame,
   onJoinOrEnterGame,
   onWatchGame,
@@ -117,61 +122,76 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   return (
     <div className={styles.lobbyContainer}>
-      {user && heroGame ? (
-        <FeaturedGameHero
-          user={user}
-          game={heroGame}
-          entering={enteringGameId === heroGame.game_id}
-          onEnterGame={handlePowerSlotClick}
-          onOpenSurrenderModal={onOpenSurrenderModal}
+      {!user || user.needsUsernameSetup ? (
+        <GuestLanding
+          pendingUser={user?.needsUsernameSetup ? user : null}
+          onSkipUsernameSetup={onSkipUsernameSetup}
+          loadingGames={loadingGames}
+          onRefreshGames={onRefreshGames}
+          onOpenAuth={onOpenAuth}
+          onAuthSuccess={onAuthSuccess}
+          onJoinOrEnterGame={onJoinOrEnterGame}
+          onWatchGame={onWatchGame}
         />
       ) : (
-        <LobbyHero
-          user={user}
-          onNewSandbox={onNewSandbox}
-          onOpenAuth={onOpenAuth}
-        />
-      )}
-
-      <div className={styles.lobbyMainGrid} data-testid="lobby-main-grid">
-        {/* The player's other games, the Host and Join buttons, then the public game browser */}
-        <div
-          className={styles.lobbyGamesColumn}
-          data-testid="lobby-games-column"
-        >
-          {user && myGames.length > 0 ? (
-            <OtherGamesStrip
+        <>
+          {heroGame ? (
+            <FeaturedGameHero
               user={user}
-              games={otherGames}
-              enteringGameId={enteringGameId}
+              game={heroGame}
+              entering={enteringGameId === heroGame.game_id}
               onEnterGame={handlePowerSlotClick}
               onOpenSurrenderModal={onOpenSurrenderModal}
-              onNewSandbox={onNewSandbox}
             />
           ) : (
-            <MyGamesSection user={user} onOpenAuth={onOpenAuth} />
+            <LobbyHero
+              user={user}
+              onNewSandbox={onNewSandbox}
+              onOpenAuth={onOpenAuth}
+            />
           )}
-          <LobbyActionRow
-            onOpenStudio={onOpenStudio}
-            onHostGame={onHostGame}
-            onJoinWithCode={() => {
-              join.clearError();
-              setJoinOpen(true);
-            }}
-          />
 
-          <GameBrowser
-            user={user}
-            myGames={myGames}
-            refreshSignal={games}
-            loadingGames={loadingGames}
-            onRefreshGames={onRefreshGames}
-            onOpenAuth={onOpenAuth}
-            onJoinOrEnterGame={onJoinOrEnterGame}
-            onWatchGame={onWatchGame}
-          />
-        </div>
-      </div>
+          <div className={styles.lobbyMainGrid} data-testid="lobby-main-grid">
+            {/* The player's other games, the Host and Join buttons, then the public game browser */}
+            <div
+              className={styles.lobbyGamesColumn}
+              data-testid="lobby-games-column"
+            >
+              {myGames.length > 0 ? (
+                <OtherGamesStrip
+                  user={user}
+                  games={otherGames}
+                  enteringGameId={enteringGameId}
+                  onEnterGame={handlePowerSlotClick}
+                  onOpenSurrenderModal={onOpenSurrenderModal}
+                  onNewSandbox={onNewSandbox}
+                />
+              ) : (
+                <MyGamesSection user={user} onOpenAuth={onOpenAuth} />
+              )}
+              <LobbyActionRow
+                onOpenStudio={onOpenStudio}
+                onHostGame={onHostGame}
+                onJoinWithCode={() => {
+                  join.clearError();
+                  setJoinOpen(true);
+                }}
+              />
+
+              <GameBrowser
+                user={user}
+                myGames={myGames}
+                refreshSignal={games}
+                loadingGames={loadingGames}
+                onRefreshGames={onRefreshGames}
+                onOpenAuth={onOpenAuth}
+                onJoinOrEnterGame={onJoinOrEnterGame}
+                onWatchGame={onWatchGame}
+              />
+            </div>
+          </div>
+        </>
+      )}
 
       {/* FOOTER BAR */}
       <footer className={styles.lobbyFooterBar} data-testid="lobby-footer">

@@ -27,11 +27,6 @@ const AdminActionWarningModal = lazy(() =>
     default: m.AdminActionWarningModal,
   })),
 );
-const AccountModal = lazy(() =>
-  import('./auth/AccountModal').then((m) => ({
-    default: m.AccountModal,
-  })),
-);
 const AuthModal = lazy(() =>
   import('./auth/AuthModal').then((m) => ({
     default: m.AuthModal,
@@ -110,8 +105,6 @@ export interface AppModalsProps {
   setAuthModalOpen: Dispatch<SetStateAction<boolean>>;
   authModalTab: AuthModalTab;
   authModalReason: string | null;
-  accountModalOpen?: boolean;
-  setAccountModalOpen?: Dispatch<SetStateAction<boolean>>;
   fetchGamesList: () => Promise<void>;
   triggerToast: (msg: string) => void;
   /** From `useConfirm`. */
@@ -129,7 +122,6 @@ export interface AppModalsProps {
   onCloseSearchModal?: () => void;
   onSelectSearchGame?: (hit: SearchGameHit) => void;
   onSelectSearchUser?: (hit: SearchUserHit) => void;
-  onProfileUpdated?: () => void;
   /** Display Settings modal. */
   displaySettingsOpen?: boolean;
   onCloseDisplaySettings?: () => void;
@@ -172,8 +164,6 @@ export function AppModals({
   setAuthModalOpen,
   authModalTab,
   authModalReason,
-  accountModalOpen = false,
-  setAccountModalOpen,
   fetchGamesList,
   triggerToast,
   confirmModal,
@@ -188,7 +178,6 @@ export function AppModals({
   onCloseSearchModal,
   onSelectSearchGame,
   onSelectSearchUser,
-  onProfileUpdated,
   displaySettingsOpen = false,
   onCloseDisplaySettings,
   displayPrefs,
@@ -289,19 +278,6 @@ export function AppModals({
               passcode={gamePasscode}
             />
           )}
-        {accountModalOpen && (
-          <AccountModal
-            isOpen={accountModalOpen}
-            user={authUser}
-            onClose={() => setAccountModalOpen?.(false)}
-            onUpdated={(u, msg) => {
-              setAuthUser(u);
-              if (msg) triggerToast(msg);
-              fetchGamesList();
-              onProfileUpdated?.();
-            }}
-          />
-        )}
         {searchModalOpen &&
           onCloseSearchModal &&
           onSelectSearchGame &&
