@@ -26,7 +26,7 @@ import { SearchCommandModal } from './search/SearchCommandModal';
 import { SaveSandboxModal } from './tools/SaveSandboxModal';
 
 export interface AppModalsProps {
-  gameState: GameState;
+  gameState: GameState | null;
   playerPower: Power;
   /** The Sanity Check modal, from `useMatchActions`. */
   sanityModalOpen: boolean;
@@ -221,7 +221,7 @@ export function AppModals({
           fetchGamesList();
         }}
       />
-      {onCloseGameOverModal && onReturnToLobby && (
+      {gameState && onCloseGameOverModal && onReturnToLobby && (
         <GameOverModal
           isOpen={gameOverModalOpen}
           gameState={gameState}

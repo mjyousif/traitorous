@@ -46,6 +46,8 @@ class MapLayerRefs(_CamelModel):
     style: str
     openings: str | None = None
     art: MapArtLayers = Field(default_factory=MapArtLayers)
+    # Resolved power flag refs so clients can fetch flags in parallel with layers (#598).
+    flags: dict[str, ArtLayerRef] = Field(default_factory=dict)
 
 
 _SKIN_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")

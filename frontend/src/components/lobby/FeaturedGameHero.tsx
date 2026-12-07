@@ -1,6 +1,10 @@
 import { Clock, Lock, Play } from 'lucide-react';
 import type React from 'react';
-import { getPowerMeta } from '../../map/mapPackStore';
+import {
+  getPowerMeta,
+  useMapPackById,
+  useOptionalMapPack,
+} from '../../map/mapPackStore';
 import type {
   AuthUser,
   MultiplayerGameSummary,
@@ -43,13 +47,17 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
   onEnterGame,
   onOpenSurrenderModal,
 }) => {
+  const activePack = useOptionalMapPack();
+  const specificPack = useMapPackById(game.map_id);
+  const packLoaded = Boolean(specificPack ?? activePack);
   const copy = describeMyGame(game, user, nowMs);
   const meta = getPowerMeta(copy.power, game.map_id);
   const live = copy.urgency === 'your-move' || copy.urgency === 'waiting';
   const due = live ? deadlineLabel(game.deadline, nowMs) : null;
-  const centers = game.board
-    ? supplyCenterCount(game.board.ownership, copy.power, game.map_id)
-    : null;
+  const centers =
+    game.board && packLoaded
+      ? supplyCenterCount(game.board.ownership, copy.power, game.map_id)
+      : null;
 
   return (
     <section

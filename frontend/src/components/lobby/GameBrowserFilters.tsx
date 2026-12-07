@@ -1,7 +1,7 @@
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import { useMapPack } from '../../map/mapPackStore';
+import { getAllPowers, useOptionalMapPack } from '../../map/mapPackStore';
 
 import {
   activeFilterCount,
@@ -40,7 +40,8 @@ export const GameBrowserFilters: React.FC<GameBrowserFiltersProps> = ({
   filters,
   onChange,
 }) => {
-  const { allPowers } = useMapPack();
+  const pack = useOptionalMapPack();
+  const allPowers = pack?.allPowers ?? getAllPowers();
   const set = (patch: Partial<BrowseFilters>) =>
     onChange({ ...filters, ...patch });
 

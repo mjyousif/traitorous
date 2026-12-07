@@ -1,5 +1,6 @@
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import { apiFetch, readErrorDetail } from '../lib/api';
+import { preloadStudio } from '../lib/studioPreload';
 import { activateMapPack, invalidateMapPack } from '../map/mapPackStore';
 import type {
   GameState,
@@ -61,6 +62,7 @@ export function useStudioNavigation({
   const openStudio = async (mapId: string | null = null): Promise<boolean> => {
     if (!enabled) return false;
     if (!(await confirmIfDirty('open the Map Creator Studio'))) return false;
+    preloadStudio();
     closeAdminTools();
     setPlaytestReturnMapId(null);
     setStudioMapId(mapId);

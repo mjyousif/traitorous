@@ -1,9 +1,10 @@
 import { ChevronDown, ChevronUp, Eye, Lock, Play, Plus } from 'lucide-react';
 import type React from 'react';
 import {
+  getAllPowers,
   getPowerMeta,
-  useMapPack,
   useMapPackById,
+  useOptionalMapPack,
 } from '../../map/mapPackStore';
 import type { LobbyGameRow, Power } from '../../types/diplomacy';
 import {
@@ -57,8 +58,9 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
   onWatch,
   now,
 }) => {
-  const activePack = useMapPack();
+  const activePack = useOptionalMapPack();
   const rowPack = useMapPackById(row.map_id) ?? activePack;
+  const rowPowers = rowPack?.allPowers ?? getAllPowers(row.map_id);
   const joinable = isRowJoinable(row);
   const showSeats = expanded && !myPower && joinable;
   const resuming = Boolean(
@@ -85,7 +87,7 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
           {shortTurn(row.season, row.year, row.phase)}
         </span>
         <ul className={styles.seats} aria-label="Seats">
-          {rowPack.allPowers.map((power) => {
+          {rowPowers.map((power) => {
             const state = seatState(row, power, myPower);
             const meta = getPowerMeta(power, row.map_id);
             const label = `${meta.shortName}: ${SEAT_WORD[state]}`;
@@ -170,7 +172,7 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
 
       {showSeats && (
         <div className={styles.claimGrid} data-testid="browser-row-claims">
-          {rowPack.allPowers.map((power) => {
+          {rowPowers.map((power) => {
             const meta = getPowerMeta(power, row.map_id);
             const free = row.open_powers.includes(power);
             const busy = joiningKey === `${row.game_id}_${power}`;

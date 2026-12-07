@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import { getPowerMeta, useMapPack } from '../../map/mapPackStore';
+import { getPowerMeta, useOptionalMapPack } from '../../map/mapPackStore';
 import type {
   AuthUser,
   CampaignStatsResponse,
@@ -68,7 +68,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   initialStats = null,
   passcode = null,
 }) => {
-  const { manifest } = useMapPack();
+  const pack = useOptionalMapPack();
   const [activeTab, setActiveTab] = useState<WarLedgerTab>('overview');
   const winner = gameState.winner ?? null;
   const drawPowers = drawPowersOf(gameState);
@@ -99,7 +99,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     seasonYear,
     winnerCenters:
       standings.find((s) => s.power === winner)?.count ??
-      manifest.victoryCenters,
+      pack?.manifest.victoryCenters ??
+      18,
   });
   const { isVictory, badgeText, title, inspectLabel } = copy;
   const crestPowers = winner ? [winner] : drawPowers;

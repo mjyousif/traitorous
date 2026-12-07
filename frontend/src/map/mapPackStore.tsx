@@ -32,9 +32,96 @@ export function getActiveMapId(): string {
   return activeMapId;
 }
 
-export function getLoadedMapPack(mapId?: string): LoadedMapPack {
+const DEFAULT_POWERS: Power[] = [
+  'FRANCE',
+  'ENGLAND',
+  'GERMANY',
+  'ITALY',
+  'AUSTRIA',
+  'RUSSIA',
+  'TURKEY',
+];
+
+const DEFAULT_POWER_META: Record<string, PowerMeta> = {
+  FRANCE: {
+    id: 'FRANCE',
+    name: 'French Republic',
+    shortName: 'France',
+    adjective: 'French',
+    color: '#34789e',
+    fillColor: '#6aa9c9',
+    borderColor: '#215473',
+    lightBg: 'rgba(52, 120, 158, 0.16)',
+  },
+  ENGLAND: {
+    id: 'ENGLAND',
+    name: 'United Kingdom',
+    shortName: 'England',
+    adjective: 'British',
+    color: '#183668',
+    fillColor: '#1e3e73',
+    borderColor: '#0e2244',
+    lightBg: 'rgba(24, 54, 104, 0.18)',
+  },
+  GERMANY: {
+    id: 'GERMANY',
+    name: 'German Empire',
+    shortName: 'Germany',
+    adjective: 'German',
+    color: '#3d434d',
+    fillColor: '#6f7785',
+    borderColor: '#262a30',
+    lightBg: 'rgba(61, 67, 77, 0.18)',
+  },
+  ITALY: {
+    id: 'ITALY',
+    name: 'Kingdom of Italy',
+    shortName: 'Italy',
+    adjective: 'Italian',
+    color: '#2f6e49',
+    fillColor: '#5da177',
+    borderColor: '#1e4d31',
+    lightBg: 'rgba(47, 110, 73, 0.16)',
+  },
+  AUSTRIA: {
+    id: 'AUSTRIA',
+    name: 'Austria-Hungary',
+    shortName: 'Austria',
+    adjective: 'Austro-Hungarian',
+    color: '#9c3333',
+    fillColor: '#c96565',
+    borderColor: '#6e1f1f',
+    lightBg: 'rgba(156, 51, 51, 0.16)',
+  },
+  RUSSIA: {
+    id: 'RUSSIA',
+    name: 'Russian Empire',
+    shortName: 'Russia',
+    adjective: 'Russian',
+    color: '#6b3fa0',
+    fillColor: '#9b72cf',
+    borderColor: '#482373',
+    lightBg: 'rgba(107, 63, 160, 0.16)',
+  },
+  TURKEY: {
+    id: 'TURKEY',
+    name: 'Ottoman Empire',
+    shortName: 'Turkey',
+    adjective: 'Ottoman',
+    color: '#c9a635',
+    fillColor: '#e8d074',
+    borderColor: '#8c721c',
+    lightBg: 'rgba(201, 166, 53, 0.16)',
+  },
+};
+
+export function findLoadedMapPack(mapId?: string): LoadedMapPack | null {
   const targetId = mapId ?? activeMapId;
-  const pack = packsById.get(targetId) ?? packsById.get(activeMapId);
+  return packsById.get(targetId) ?? packsById.get(activeMapId) ?? null;
+}
+
+export function getLoadedMapPack(mapId?: string): LoadedMapPack {
+  const pack = findLoadedMapPack(mapId);
   if (!pack) {
     throw new Error(
       'Map pack is not loaded yet. Wrap the app in <MapPackProvider> or hydrate it in test setup.',
@@ -160,12 +247,16 @@ export async function activateMapPack(
   return loaded;
 }
 
-export function useMapPack(): LoadedMapPack {
-  const pack = useSyncExternalStore(
+export function useOptionalMapPack(): LoadedMapPack | null {
+  return useSyncExternalStore(
     subscribeMapPack,
     () => packsById.get(activeMapId) ?? null,
     () => packsById.get(activeMapId) ?? null,
   );
+}
+
+export function useMapPack(): LoadedMapPack {
+  const pack = useOptionalMapPack();
   if (!pack) {
     throw new Error(
       'Map pack is not loaded yet. Wrap the app in <MapPackProvider> or hydrate it in test setup.',
@@ -200,12 +291,14 @@ export function useMapPackById(mapId?: string): LoadedMapPack | null {
 }
 
 export function getAllPowers(mapId?: string): Power[] {
-  return getLoadedMapPack(mapId).allPowers;
+  return findLoadedMapPack(mapId)?.allPowers ?? DEFAULT_POWERS;
 }
 
 export function getPowerMeta(power: Power, mapId?: string): PowerMeta {
-  const meta = getLoadedMapPack(mapId).powerMeta[power];
+  const meta = findLoadedMapPack(mapId)?.powerMeta[power];
   if (meta) return meta;
+  const fallback = DEFAULT_POWER_META[power];
+  if (fallback) return fallback;
   return {
     id: power,
     name: power,
@@ -263,7 +356,8 @@ export const MapPackProvider: React.FC<MapPackProviderProps> = ({
       <div
         role="alert"
         style={{
-          minHeight: '100vh',
+          flex: 1,
+          minHeight: 0,
           display: 'grid',
           placeItems: 'center',
           padding: 24,

@@ -39,6 +39,7 @@ export interface MapLayerRefs {
   style: string;
   openings?: string;
   art: MapArtLayers;
+  flags?: Record<string, ArtLayerRef>;
 }
 
 /**

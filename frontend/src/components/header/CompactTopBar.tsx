@@ -116,15 +116,17 @@ export function CompactTopBar({
             </button>
           )}
 
-          <TurnChronicle
-            turn={turn}
-            entries={historyEntries}
-            viewIndex={historyViewIndex}
-            locked={historyLocked}
-            sandboxMode={sandboxMode}
-            onSelect={onSelectHistoryTurn}
-            onStep={onStepHistoryTurn}
-          />
+          {turn && (
+            <TurnChronicle
+              turn={turn}
+              entries={historyEntries}
+              viewIndex={historyViewIndex}
+              locked={historyLocked}
+              sandboxMode={sandboxMode}
+              onSelect={onSelectHistoryTurn}
+              onStep={onStepHistoryTurn}
+            />
+          )}
 
           {!gameOver && turnClock && <TopBarTurnClock {...turnClock} />}
 

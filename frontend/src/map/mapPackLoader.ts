@@ -68,21 +68,28 @@ function resolveArtUrl(
   return resolveResourceUrl(`/api/maps/${mapId}/art/${rel}${query}`);
 }
 
-async function fetchWithOptionalAuth(url: string): Promise<Response> {
+async function fetchPackResource(
+  url: string,
+  mapId: string,
+): Promise<Response> {
+  // Public default pack needs no auth header; skipping it lets `<link rel="preload">` hit.
+  if (mapId === DEFAULT_MAP_ID) {
+    return fetch(url, { credentials: 'same-origin' });
+  }
   const { authedFetch } = await import('../lib/supabase');
   return authedFetch(url);
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetchWithOptionalAuth(url);
+async function fetchJson<T>(url: string, mapId: string = ''): Promise<T> {
+  const res = await fetchPackResource(url, mapId);
   if (!res.ok) {
     throw new Error(`Failed to fetch map resource (${res.status}): ${url}`);
   }
   return (await res.json()) as T;
 }
 
-async function fetchText(url: string): Promise<string> {
-  const res = await fetchWithOptionalAuth(url);
+async function fetchText(url: string, mapId: string = ''): Promise<string> {
+  const res = await fetchPackResource(url, mapId);
   if (!res.ok) {
     throw new Error(`Failed to fetch map asset (${res.status}): ${url}`);
   }
@@ -122,7 +129,7 @@ async function loadArtAsset(
       ? { kind: 'image', url, alignment }
       : { kind: 'image', url };
   }
-  const svg = await fetchText(url);
+  const svg = await fetchText(url, mapId);
   return alignment ? { kind: 'svg', svg, alignment } : { kind: 'svg', svg };
 }
 
@@ -151,11 +158,15 @@ export async function fetchMapPack(
   const task = (async () => {
     const manifest = await fetchJson<MapManifest>(
       `${API_BASE}/maps/${encodeURIComponent(mapId)}`,
+      mapId,
     );
 
     const version = packVersion(manifest);
     const skin = resolveSkin(manifest, theme);
     const art = applySkinArt(manifest.layers.art, skin);
+    const manifestFlags = manifest.layers.flags;
+    const hasManifestFlags =
+      manifestFlags != null && Object.keys(manifestFlags).length > 0;
 
     const [
       nodes,
@@ -166,30 +177,49 @@ export async function fetchMapPack(
       bgArt,
       overlayArt,
       fgArt,
+      preloadedFlagEntries,
     ] = await Promise.all([
-      fetchJson<NodeLayer>(resolveResourceUrl(manifest.layers.nodes)),
-      fetchJson<GeometryLayer>(resolveResourceUrl(manifest.layers.geometry)),
-      fetchJson<StyleLayer>(resolveResourceUrl(manifest.layers.style)),
+      fetchJson<NodeLayer>(resolveResourceUrl(manifest.layers.nodes), mapId),
+      fetchJson<GeometryLayer>(
+        resolveResourceUrl(manifest.layers.geometry),
+        mapId,
+      ),
+      fetchJson<StyleLayer>(resolveResourceUrl(manifest.layers.style), mapId),
       manifest.layers.openings
-        ? fetchJson<OpeningsLayer>(resolveResourceUrl(manifest.layers.openings))
+        ? fetchJson<OpeningsLayer>(
+            resolveResourceUrl(manifest.layers.openings),
+            mapId,
+          )
         : Promise.resolve<OpeningsLayer>({ openings: [] }),
       loadArtAsset(mapId, art.defs, version),
       loadArtAsset(mapId, art.background, version),
       loadArtAsset(mapId, art.overlay, version),
       loadArtAsset(mapId, art.foreground, version),
+      hasManifestFlags
+        ? Promise.all(
+            Object.entries(manifestFlags).map(async ([pwr, ref]) => {
+              return [
+                pwr as Power,
+                await loadFlagAsset(mapId, ref, version),
+              ] as const;
+            }),
+          )
+        : Promise.resolve(null),
     ]);
     const style = applySkinStyle(baseStyle, skin);
 
-    const flagEntries = await Promise.all(
-      nodes.powers.map(async (pwr) => {
-        const pStyle = style.powers[pwr.id];
-        if (!pStyle?.flag) return null;
-        return [
-          pwr.id,
-          await loadFlagAsset(mapId, pStyle.flag, version),
-        ] as const;
-      }),
-    );
+    const flagEntries =
+      preloadedFlagEntries ??
+      (await Promise.all(
+        nodes.powers.map(async (pwr) => {
+          const pStyle = style.powers[pwr.id];
+          if (!pStyle?.flag) return null;
+          return [
+            pwr.id,
+            await loadFlagAsset(mapId, pStyle.flag, version),
+          ] as const;
+        }),
+      ));
     const flags = Object.fromEntries(
       flagEntries.filter(
         (entry): entry is readonly [Power, LoadedFlagAsset] => entry !== null,
