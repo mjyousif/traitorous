@@ -190,13 +190,14 @@ export function useGameSync({
       gamesFetchedRef.current = true;
       fetchGamesList();
     }
-    if (
-      isBoardView(viewMode) &&
-      route.kind !== 'game' &&
-      !defaultBoardFetchedRef.current
-    ) {
+    if (isBoardView(viewMode) && !defaultBoardFetchedRef.current) {
       defaultBoardFetchedRef.current = true;
-      fetchGame(DEFAULT_GAME_ID);
+      // Only when the board on show is the default one. Create and Join load their match
+      // themselves and show it before the address reads /game/<id>; loading proto_1901 then
+      // would replace that match's board with the shared one.
+      if (route.kind !== 'game' && activeGameId === DEFAULT_GAME_ID) {
+        fetchGame(DEFAULT_GAME_ID);
+      }
     }
   }, [viewMode]);
 

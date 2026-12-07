@@ -312,12 +312,38 @@ describe('useGameSync: lobby updates', () => {
 
 describe('useGameSync: the first load', () => {
   it('loads proto_1901 and the lobby list once', () => {
-    const { rerender } = renderSync();
-    rerender({ ...opts, activeGameId: 'mp_2' });
-    rerender({ ...opts, viewMode: 'lobby' });
-    expect(opts.fetchGame).toHaveBeenCalledTimes(1);
-    expect(opts.fetchGame).toHaveBeenCalledWith('proto_1901');
-    expect(opts.fetchGamesList).toHaveBeenCalledTimes(1);
+    const start = makeOptions({ activeGameId: 'proto_1901' });
+    const { rerender } = renderSync(start);
+    rerender({ ...start, activeGameId: 'mp_2' });
+    rerender({ ...start, viewMode: 'lobby' });
+    expect(start.fetchGame).toHaveBeenCalledTimes(1);
+    expect(start.fetchGame).toHaveBeenCalledWith('proto_1901');
+    expect(start.fetchGamesList).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads proto_1901 when the lobby opens the default board', () => {
+    const lobby = makeOptions({
+      viewMode: 'lobby',
+      activeGameId: 'proto_1901',
+    });
+    const { rerender } = renderSync(lobby);
+    expect(lobby.fetchGame).not.toHaveBeenCalled();
+    rerender({ ...lobby, viewMode: 'sandbox' });
+    expect(lobby.fetchGame).toHaveBeenCalledWith('proto_1901');
+  });
+
+  it('leaves a match opened from the lobby or the new game page alone', () => {
+    // Create (or Join) loads the match itself, then shows the board before the address
+    // reads /game/<id>. Loading proto_1901 there replaced the new match's board (#633).
+    const lobby = makeOptions({
+      viewMode: 'lobby',
+      activeGameId: 'proto_1901',
+    });
+    const { rerender } = renderSync(lobby);
+    rerender({ ...lobby, viewMode: 'multiplayer', activeGameId: 'mp_1' });
+    rerender({ ...lobby, viewMode: 'lobby', activeGameId: 'mp_1' });
+    rerender({ ...lobby, viewMode: 'multiplayer', activeGameId: 'mp_1' });
+    expect(lobby.fetchGame).not.toHaveBeenCalled();
   });
 });
 
