@@ -95,9 +95,11 @@ export function useNewGameDraft({
       ? powers[0]
       : draft.power;
 
+  // In a draw the host has no country until Start, so none is locked in play.
+  const draws = draft.rules.assignment === 'random';
   const context: GameOptionContext = useMemo(
-    () => ({ mapId, powers, hostPower: power }),
-    [mapId, powers, power],
+    () => ({ mapId, powers, hostPower: draws ? undefined : power }),
+    [mapId, powers, power, draws],
   );
   // Countries left out on another map (before the map changed) are not this map's to leave out.
   const rules = useMemo(

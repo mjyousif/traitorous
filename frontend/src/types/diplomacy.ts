@@ -8,6 +8,7 @@ import type {
 } from './newGame';
 
 export type { LobbyBrowsePage, LobbyGameRow, MatchStatus } from './lobby';
+export type { Assignment } from './newGame';
 export type {
   CreateGameRequest,
   DrawProposal,

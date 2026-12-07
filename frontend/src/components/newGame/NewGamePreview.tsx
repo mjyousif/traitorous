@@ -1,6 +1,7 @@
 import { AlertTriangle, PlusCircle } from 'lucide-react';
 import type React from 'react';
 import { useMemo } from 'react';
+import { drawsCountries } from '../../gameOptions/options/assignment';
 import { RulesSummary } from '../../gameOptions/RulesSummary';
 import type { GameOptionContext } from '../../gameOptions/types';
 import { useMapPackById } from '../../map/mapPackStore';
@@ -46,6 +47,8 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
     [pack, draft.rules.inactive_powers],
   );
   const meta = pack?.powerMeta[draft.power];
+  // In a draw the host's country is unknown until Start.
+  const draws = drawsCountries(draft.rules);
   const blocked = Boolean(user && problem);
 
   return (
@@ -64,7 +67,7 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
           <MiniMap
             mapId={draft.mapId}
             board={board}
-            viewerPower={draft.power}
+            viewerPower={draws ? undefined : draft.power}
             label="Starting board"
           />
         </div>
@@ -84,15 +87,19 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
           </div>
           <div className={styles.glanceRow}>
             <dt>You play</dt>
-            <dd className={styles.power}>
-              <PowerFlag
-                power={draft.power}
-                mapId={draft.mapId}
-                width={20}
-                height={14}
-              />
-              <span>{meta?.shortName ?? draft.power}</span>
-            </dd>
+            {draws ? (
+              <dd>Drawn at Start</dd>
+            ) : (
+              <dd className={styles.power}>
+                <PowerFlag
+                  power={draft.power}
+                  mapId={draft.mapId}
+                  width={20}
+                  height={14}
+                />
+                <span>{meta?.shortName ?? draft.power}</span>
+              </dd>
+            )}
           </div>
           <div className={styles.glanceRow}>
             <dt>Rules</dt>

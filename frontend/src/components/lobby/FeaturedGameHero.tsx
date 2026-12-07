@@ -70,7 +70,7 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
         <MiniMap
           mapId={game.map_id}
           board={game.board}
-          viewerPower={copy.power}
+          viewerPower={copy.pool ? null : copy.power}
           stripedLand
           label={`Board of ${game.name}`}
         />
@@ -94,20 +94,26 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
           )}
         </h2>
         <p className={styles.line}>{copy.turn}</p>
-        <p className={styles.line} data-testid="hero-seat">
-          <PowerFlag
-            power={copy.power}
-            mapId={game.map_id}
-            width={20}
-            height={13}
-          />
-          <span>
-            {copy.urgency === 'finished' ? 'You were' : 'You are'}{' '}
-            {meta.shortName}
-            {centers !== null &&
-              ` · ${centers} ${centers === 1 ? 'center' : 'centers'}`}
-          </span>
-        </p>
+        {copy.pool ? (
+          <p className={styles.line} data-testid="hero-seat">
+            <span>Signed up · countries are drawn at Start</span>
+          </p>
+        ) : (
+          <p className={styles.line} data-testid="hero-seat">
+            <PowerFlag
+              power={copy.power}
+              mapId={game.map_id}
+              width={20}
+              height={13}
+            />
+            <span>
+              {copy.urgency === 'finished' ? 'You were' : 'You are'}{' '}
+              {meta.shortName}
+              {centers !== null &&
+                ` · ${centers} ${centers === 1 ? 'center' : 'centers'}`}
+            </span>
+          </p>
+        )}
         {live && (
           <p className={styles.line} data-testid="hero-progress">
             {due && (

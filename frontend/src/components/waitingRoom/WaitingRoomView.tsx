@@ -8,11 +8,13 @@ import type {
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { myPowerIn } from '../../utils/heroGame';
+import { drawPending } from '../../utils/waitingRoom';
 import page from '../newGame/NewGamePage.module.css';
 import { NewGameSection } from '../newGame/sections/NewGameSection';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { InviteCard } from './InviteCard';
+import { PoolList } from './PoolList';
 import { SeatList } from './SeatList';
 import { StartPanel } from './StartPanel';
 import { WaitingRoomChat } from './WaitingRoomChat';
@@ -43,6 +45,9 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
   const mySeat = myPowerIn(summary, user);
   const isHost = Boolean(mySeat && mySeat === summary.host_power);
   const pending = actions.pending;
+  // In a draw, players sign up to a pool and Start deals the countries out (#318).
+  const draws = drawPending(summary);
+  const Seats = draws ? PoolList : SeatList;
 
   return (
     <main
@@ -67,19 +72,23 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
           </h1>
           <p className={page.lead}>
             {isHost
-              ? 'Invite your players, then start the game.'
-              : 'The game starts when the host is ready.'}
+              ? draws
+                ? 'Invite your players. Once the pool is full, start the game to draw the countries.'
+                : 'Invite your players, then start the game.'
+              : draws
+                ? 'Countries are drawn at random when the host starts the game.'
+                : 'The game starts when the host is ready.'}
           </p>
         </header>
 
         <div className={page.columns}>
           <div className={page.form}>
             <NewGameSection
-              title="Players"
+              title={draws ? 'Pool' : 'Players'}
               icon={<Users size={18} />}
               testId="waiting-room-players"
             >
-              <SeatList
+              <Seats
                 summary={summary}
                 mySeat={mySeat}
                 isHost={isHost}
@@ -114,6 +123,7 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
                 power={mySeat}
                 participants={summary.participants}
                 noPress={summary.rules?.press === 'none'}
+                drawnSeats={summary.rules?.assignment === 'random'}
               />
             )}
           </StartPanel>

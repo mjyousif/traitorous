@@ -11,6 +11,7 @@ Hosting a match happens on its own page at `/new` (issue #292). A new match then
 - [Waiting room chat](#waiting-room-chat)
 - [Game options](#game-options)
 - [Countries in play](#countries-in-play)
+- [Random draw](#random-draw)
 - [Press rules](#press-rules)
 - [Remembered settings and drafts](#remembered-settings-and-drafts)
 - [Adding an option](#adding-an-option)
@@ -110,6 +111,7 @@ The waiting room's chat (`WaitingRoomChat`, under Start) is the match's public p
 
 | Option | Field | Values | Default |
 | :--- | :--- | :--- | :--- |
+| Countries | `assignment` | `choose`, `random` | `choose` (each player picks a country) |
 | Countries in play | `inactive_powers` | the map's countries left out | `[]` (every country plays) |
 | Start | `start_unlock` | `two_players`, `full` | `two_players` |
 | Press | `press` | `full`, `public`, `none` | `full` |
@@ -123,7 +125,8 @@ The waiting room's chat (`WaitingRoomChat`, under Start) is the match's public p
 - `Control`: the input, given the value, the whole rules and the map (`GameOptionContext`). Each choice carries its explanation as a tooltip; the page draws no help text under an option,
 - `summarize`: a chip for At a glance and lobby rows, `null` when the value is the default,
 - `validate` (optional): a reason the draft cannot be created yet,
-- `isAvailable` (optional): whether the option applies to the chosen map.
+- `isAvailable` (optional): whether the option applies to the chosen map,
+- `isMoot` (optional): whether another rule makes this one moot, so the page hides its control (a draw hides the Start choice).
 
 `RulesSummary` draws the chips, or *Classic rules* when there are none.
 
@@ -137,6 +140,30 @@ A host may leave countries out (`GameRules.inactive_powers`, #551). This is not 
 - Victory still needs the map's usual number of centres.
 
 On the client, every list of a match's countries goes through one helper: `usePowersInPlay()` (`hooks/usePowersInPlay.ts`, fed by `InactivePowersContext` that `App` provides from the open game's rules), or the pure `powersInPlay` in `utils/powersInPlay.ts`. The standings, press recipients, spectator bar, phone power switcher, Hypothetical Mode, turn history filters and the War Ledger all use it. The new game page's preview drops the countries left out (`startingBoard(nodes, inactive)`), At a glance shows a chip ("5 countries"), and picking a left-out country as your own brings it back into play.
+
+## Random draw
+
+A host may have the countries drawn at random (`GameRules.assignment` `random`, #318). On the page, *Countries: Random draw* replaces *Your country* and hides the Start choice, since a draw always waits for a full pool: the request carries no `creator_power` and `start_unlock` `full`, and `check_new_game` enforces both whatever a client sends.
+
+```mermaid
+sequenceDiagram
+    participant P as Player
+    participant S as Server
+    participant H as Host
+    P->>S: POST /join (no country)
+    S->>S: pool_place: the first free seat
+    S-->>P: summary (a place in the pool)
+    H->>S: POST /start (pool full)
+    S->>S: draw_countries: SystemRandom shuffle
+    S-->>P: game_update: the drawn seat
+    P->>P: board opens on it, "You drew France"
+```
+
+- **A sign-up is a seat.** Before Start a player in the pool holds a seat the server picks (`services/waiting_room.pool_place`): the one they hold, else the first free country in play. A named `power` is ignored, so nobody picks a country and nobody moves around the pool. Holding a seat keeps leaving, the host's Remove, the host passing on, the chat and the lobby's counts working as in any waiting room. The client never shows that seat as a country: `PoolList` lists the players in sign-up order with the open places, and the board preview marks no piece as theirs.
+- **Start.** `start_problem` asks for a full pool (*The draw needs a full pool (n of N signed up).*). Start then deals the countries in play out among the pool with `secrets.SystemRandom().shuffle` (`draw_countries`), before the status turns `active`. Each player keeps their `joined_at`. On the client `useWaitingRoom` moves the player to their drawn seat (`lockedPower`) and shows *You drew France.* as the board opens.
+- **The chat.** A waiting-room message names its sender's seat and `seat_since`. In a drawn game the seat was only a place in the pool, so the client names the author by whoever still has that `joined_at`, whatever seat they hold now, by player alone with no country (`pressAuthor(..., drawnSeats)`). Saved press is never rewritten.
+- **The lobby.** A browse row of a pool (`LobbyGameRow.draw_pending`) shows *n of N signed up* and a Sign up button that joins at once. The country filter skips it, since none of its seats is a country yet. The player's own cards say *Signed up* instead of a country.
+- **After Start** a game is like any other: a seat left later is claimed by country.
 
 ## Press rules
 
@@ -171,6 +198,7 @@ No migration is needed: the `rules` column stores the whole object.
 
 ## Invariants
 
+- **Invariant**: In a draw the countries are dealt only by the server, at Start, with `secrets.SystemRandom`. A request never picks a place in the pool, and no client shows a pool's seat as a country before the draw.
 - **A country left out has no seat, units or centres, and is listed nowhere.** The server refuses its seat and leaves it out of every seat count. The client draws a match's countries only through `usePowersInPlay` / `powersInPlay`, never the map's full power list.
 
 - **Invariant**: Every `GameRules` default is how games played before that option existed, so a game saved before an option loads unchanged.

@@ -55,7 +55,8 @@ def _response(
     summary="Start Game",
     description=(
         "The host opens the board for everyone. Refused with 409 until the game's start rule "
-        "is met (`GameRules.start_unlock`: two players, or every country taken). The waiting "
+        "is met (`GameRules.start_unlock`: two players, or every country taken; a full pool in a "
+        "game whose countries are drawn, which Start then deals out at random). The waiting "
         "room's chat becomes the game's public press; under the `none` press rule it is deleted "
         "(503 if the saved chat cannot be deleted)."
     ),
@@ -79,6 +80,8 @@ async def start_game(
         if not waiting_room.in_waiting_room(summary):
             raise HTTPException(status_code=409, detail="This game has already started.")
 
+    if waiting_room.draw_pending(summary):
+        waiting_room.draw_countries(summary)
     summary.status = "active"
     summary.lobby_removals.clear()
     refresh_timer(game)

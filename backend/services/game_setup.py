@@ -5,11 +5,15 @@ Creating a match is two steps, each the one place an option hooks in:
 - `check_new_game` refuses a request that does not fit its map, with the 4xx a host would see.
 - `new_game_state` builds the starting board and records the rules on it.
 
+A random draw (`GameRules.assignment`) seats the host in the pool here and is drawn at Start
+(`services/waiting_room.py`).
+
 An option that changes the starting board (countries left out, a Setup turn) adds its work to
 `new_game_state`; one that only limits what players may do later (press rules) needs nothing here
 beyond being recorded, and is enforced where that action is taken.
 """
 
+from domain.game_rules import StartUnlock
 from domain.game_state import GameState
 from domain.requests import CreateGameRequest
 from engine.topology.board import BoardTopology
@@ -30,7 +34,18 @@ def topology_for_new_game(map_id: str) -> BoardTopology:
 
 
 def check_new_game(req: CreateGameRequest, topo: BoardTopology) -> None:
-    """Refuse a request whose choices the map cannot hold."""
+    """Refuse a request whose choices the map cannot hold.
+
+    In a game whose countries are drawn (`GameRules.assignment`) the host picks no country: the
+    host takes the pool's first place (`creator_power`, a placeholder until the draw) and Start
+    waits for a full pool (`start_unlock` is set to `full`).
+    """
+    if req.rules.draws_countries():
+        _check_inactive_powers(req, topo)
+        req.creator_power = req.rules.powers_in_play(topo.powers)[0]
+        req.rules.start_unlock = StartUnlock.FULL
+    elif req.creator_power is None:
+        raise HTTPException(status_code=422, detail="Pick your country.")
     if req.creator_power not in topo.power_set:
         raise HTTPException(
             status_code=422,
@@ -51,7 +66,7 @@ def _check_inactive_powers(req: CreateGameRequest, topo: BoardTopology) -> None:
         )
     if len(set(inactive)) != len(inactive):
         raise HTTPException(status_code=422, detail="A country is left out more than once.")
-    if req.creator_power in inactive:
+    if req.creator_power in inactive and not req.rules.draws_countries():
         raise HTTPException(
             status_code=422, detail=f"{req.creator_power} is your country, so it must play."
         )

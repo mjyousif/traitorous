@@ -90,6 +90,7 @@ describe('NewGamePage', () => {
         press: 'public',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
   });
@@ -171,6 +172,24 @@ describe('NewGamePage', () => {
     expect(draftSent(props).rules.start_unlock).toBe('full');
   });
 
+  it('draws the countries at random, with no country or start rule to pick', async () => {
+    const { props, user } = setup();
+    const players = screen.getByTestId('new-game-players');
+    await user.click(
+      within(players).getByRole('button', { name: 'Random draw' }),
+    );
+    expect(screen.queryByRole('group', { name: 'Country' })).toBeNull();
+    expect(
+      within(players).queryByRole('button', {
+        name: 'Once every seat is filled',
+      }),
+    ).toBeNull();
+    expect(within(glance()).getByText('Drawn at Start')).toBeVisible();
+    expect(within(glance()).getByText('Random draw')).toBeVisible();
+    await user.click(createButton());
+    expect(draftSent(props).rules.assignment).toBe('random');
+  });
+
   it("shows the server's reason when the game cannot be created, and its own words if none", async () => {
     const onCreateGame = vi
       .fn()
@@ -236,6 +255,7 @@ describe('NewGamePage', () => {
         press: 'none',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
     expect(sessionStorage.getItem(NEW_GAME_DRAFT_KEY)).toBeNull();

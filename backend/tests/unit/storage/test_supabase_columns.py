@@ -389,7 +389,12 @@ def test_save_writes_the_rules_column():
             await save_game_to_db("rules_save", game, client=mock_client)
         payload = mock_client.post.call_args.kwargs["json"]
 
-        rules = {"press": "none", "start_unlock": "two_players", "inactive_powers": []}
+        rules = {
+            "press": "none",
+            "start_unlock": "two_players",
+            "inactive_powers": [],
+            "assignment": "choose",
+        }
         assert payload["rules"] == rules
         assert payload["game_state"]["rules"] == rules
 

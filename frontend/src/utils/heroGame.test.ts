@@ -194,6 +194,7 @@ describe('describeMyGame', () => {
       status: 'Ready to start',
       enterLabel: 'Open waiting room',
       leaveLabel: 'Leave',
+      pool: false,
     });
     expect(describeMyGame(room('ITALY'), ME).status).toBe('Not started');
     const alone = room('FRANCE', {
@@ -216,6 +217,7 @@ describe('describeMyGame', () => {
       turn: 'Fall 1902 · Retreats',
       enterLabel: 'Resume as France',
       leaveLabel: 'Surrender & Leave',
+      pool: false,
     });
   });
 

@@ -8,7 +8,7 @@ import { useMapPackById } from '../../map/mapPackStore';
 import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
 import { powersInPlay } from '../../utils/powersInPlay';
 import { startingBoard } from '../../utils/startingBoard';
-import { startProblem } from '../../utils/waitingRoom';
+import { drawPending, startProblem } from '../../utils/waitingRoom';
 import { MiniMap } from '../lobby/MiniMap';
 import preview from '../newGame/NewGamePreview.module.css';
 import { Button } from '../ui/Button';
@@ -50,6 +50,8 @@ export const StartPanel: React.FC<StartPanelProps> = ({
     : 7 - (inactive?.length ?? 0);
   const seated = Object.keys(summary.participants).length;
   const problem = startProblem(summary, countries);
+  // A pool's place is not a country yet, so no piece on the board is the viewer's.
+  const draws = drawPending(summary);
   const context = useMemo(
     () => ({ mapId, powers: pack?.allPowers ?? [] }),
     [mapId, pack],
@@ -71,7 +73,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
           <MiniMap
             mapId={mapId}
             board={board}
-            viewerPower={mySeat}
+            viewerPower={draws ? null : mySeat}
             label="Starting board"
           />
         </div>
@@ -95,6 +97,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
             <dt>Players</dt>
             <dd data-testid="waiting-room-count">
               {seated} of {countries}
+              {draws && ' signed up'}
             </dd>
           </div>
           <div className={preview.glanceRow}>

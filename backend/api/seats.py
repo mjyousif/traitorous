@@ -69,6 +69,14 @@ async def join_multiplayer_game(
 ):
     game_state, summary = await resolve_game_with_summary(game_id)
     topo = get_topology(game_state.map_id)
+    effective_user_id = resolve_seat_user(current_user, req.user_id)
+    if waiting_room.draw_pending(summary):
+        # Countries are drawn at Start: a player signs up to the pool, which picks the seat.
+        req.power = waiting_room.pool_place(summary, effective_user_id)
+        if req.power is None:
+            raise HTTPException(status_code=409, detail="The pool is full.")
+    if req.power is None:
+        raise HTTPException(status_code=422, detail="Pick a country to join as.")
     if req.power not in topo.power_set:
         raise HTTPException(
             status_code=422,
@@ -79,8 +87,6 @@ async def join_multiplayer_game(
             status_code=409,
             detail=f"{req.power} sits out this match, so its seat cannot be taken.",
         )
-
-    effective_user_id = resolve_seat_user(current_user, req.user_id)
 
     if summary.has_passcode:
         is_already_participant = any(

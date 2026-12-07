@@ -91,7 +91,8 @@ MAX_PASSCODE_LENGTH = 64
 
 class CreateGameRequest(BaseModel):
     name: str = Field(max_length=MAX_GAME_NAME_LENGTH)
-    creator_power: PowerId
+    # The host's country. Required unless the countries are drawn (`GameRules.assignment`).
+    creator_power: PowerId | None = None
     map_id: str = DEFAULT_MAP_ID
     user_id: str = "guest"
     display_name: str | None = None
@@ -102,7 +103,9 @@ class CreateGameRequest(BaseModel):
 
 
 class JoinGameRequest(BaseModel):
-    power: PowerId
+    # The seat to claim. Left out (or ignored) to sign up to a game whose countries are drawn at
+    # Start, which picks the seat itself.
+    power: PowerId | None = None
     user_id: str = "guest"
     display_name: str | None = None
     passcode: str | None = None
@@ -218,6 +221,9 @@ class LobbyGameRow(BaseModel):
     last_moved_at: str
     claimed_powers: list[PowerId]
     open_powers: list[PowerId]
+    # A waiting room whose countries are drawn at Start: its seats are a pool's places, not
+    # countries, so a row shows how full the pool is and the country filter skips it.
+    draw_pending: bool = False
 
 
 class LobbyBrowsePage(BaseModel):

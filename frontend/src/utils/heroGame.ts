@@ -14,8 +14,9 @@ import {
   getMyParticipant,
   isVisibleInMyActiveCampaigns,
 } from './gameOverHelpers';
+import { powersInPlay } from './powersInPlay';
 import { turnMiddotLabel } from './turnFormat';
-import { startProblem } from './waitingRoom';
+import { drawPending, startProblem } from './waitingRoom';
 
 /**
  * What one of a player's own games wants from them, most pressing first: orders to give,
@@ -174,13 +175,19 @@ export interface MyGameCopy {
   enterLabel: string;
   /** The entry in the ⋯ menu: "Surrender & Leave", "Leave" or "Delete". */
   leaveLabel: string;
+  /** Signed up to a draw's pool (#318): `power` is only a place in it, so no country is shown. */
+  pool: boolean;
 }
 
 /** A waiting room's pill: whether its host can start it now, or that it has not started. */
 function waitingRoomStatus(game: MultiplayerGameSummary, power: Power): string {
   const ready =
     game.host_power === power &&
-    startProblem(game, getAllPowers(game.map_id).length) === null;
+    startProblem(
+      game,
+      powersInPlay(getAllPowers(game.map_id), game.rules?.inactive_powers)
+        .length,
+    ) === null;
   return ready ? 'Ready to start' : 'Not started';
 }
 
@@ -222,6 +229,7 @@ export function describeMyGame(
           : pregame
             ? 'Open waiting room'
             : `Resume as ${name}`,
+    pool: drawPending(game),
     leaveLabel: game.is_sandbox
       ? 'Delete'
       : game.status === 'active'

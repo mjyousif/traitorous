@@ -82,7 +82,12 @@ describe('WaitingRoomView', () => {
   it('waits on the full table when the host chose it', () => {
     setup({
       summary: room({
-        rules: { press: 'full', start_unlock: 'full', inactive_powers: [] },
+        rules: {
+          press: 'full',
+          start_unlock: 'full',
+          inactive_powers: [],
+          assignment: 'choose',
+        },
         participants: {
           FRANCE: seat('FRANCE', ME.id, 'Ada'),
           RUSSIA: seat('RUSSIA', '', 'Metternich'),
@@ -148,5 +153,38 @@ describe('WaitingRoomView', () => {
       }),
     });
     expect(screen.queryByTestId('waiting-room-chat')).not.toBeInTheDocument();
+  });
+
+  it('shows a draw as a pool: names in sign-up order, open places and Sign up', async () => {
+    const pool = (over: Partial<MultiplayerGameSummary>) =>
+      room({
+        rules: {
+          press: 'full',
+          start_unlock: 'full',
+          inactive_powers: ['AUSTRIA', 'ITALY', 'RUSSIA', 'TURKEY'],
+          assignment: 'random',
+        },
+        participants: {
+          FRANCE: { ...seat('FRANCE', 'host', 'Talleyrand'), joined_at: '1' },
+          ENGLAND: { ...seat('ENGLAND', 'b', 'Metternich'), joined_at: '2' },
+        },
+        ...over,
+      });
+    const { props, user } = setup({ summary: pool({}) });
+    const players = screen.getAllByTestId('waiting-room-pool-player');
+    expect(players.map((p) => p.textContent)).toEqual([
+      expect.stringContaining('Talleyrand'),
+      expect.stringContaining('Metternich'),
+    ]);
+    // A place in the pool is not a country: no flag or country name is shown.
+    expect(screen.getByTestId('waiting-room-pool')).not.toHaveTextContent(
+      'France',
+    );
+    expect(screen.getAllByTestId('waiting-room-pool-open')).toHaveLength(1);
+    await user.click(screen.getByTestId('waiting-room-sign-up'));
+    expect(props.onClaim).toHaveBeenCalledWith('GERMANY');
+    expect(screen.getByTestId('waiting-room-count')).toHaveTextContent(
+      '2 of 3 signed up',
+    );
   });
 });

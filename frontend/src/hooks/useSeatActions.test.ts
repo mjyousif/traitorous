@@ -34,7 +34,12 @@ describe('useSeatActions: creating and joining', () => {
     isPrivate: false,
     passcode: '',
     power: 'FRANCE',
-    rules: { press: 'full', start_unlock: 'two_players', inactive_powers: [] },
+    rules: {
+      press: 'full',
+      start_unlock: 'two_players',
+      inactive_powers: [],
+      assignment: 'choose',
+    },
     ...over,
   });
 
@@ -66,6 +71,7 @@ describe('useSeatActions: creating and joining', () => {
             press: 'none',
             start_unlock: 'two_players',
             inactive_powers: [],
+            assignment: 'choose',
           },
         }),
       );
@@ -88,6 +94,7 @@ describe('useSeatActions: creating and joining', () => {
         press: 'none',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
     expect(sent(1).url).toBe('/api/games/mp_9/join');

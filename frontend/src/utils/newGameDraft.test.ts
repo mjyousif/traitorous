@@ -26,6 +26,7 @@ describe('a new game draft', () => {
         press: 'full',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
   });
@@ -74,6 +75,7 @@ describe('a new game draft', () => {
         press: 'full',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
     const priv = {
@@ -85,6 +87,7 @@ describe('a new game draft', () => {
         press: 'none' as const,
         start_unlock: 'two_players' as const,
         inactive_powers: [],
+        assignment: 'choose' as const,
       },
     };
     expect(createGameBody(priv, USER, 'unused')).toMatchObject({
@@ -95,6 +98,7 @@ describe('a new game draft', () => {
         press: 'none',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
   });
@@ -109,6 +113,7 @@ describe('a new game draft', () => {
           press: 'public',
           start_unlock: 'two_players',
           inactive_powers: [],
+          assignment: 'choose',
         },
         name: 'not remembered',
         passcode: 'never',
@@ -121,6 +126,7 @@ describe('a new game draft', () => {
         press: 'public',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
     expect(
@@ -135,6 +141,7 @@ describe('a new game draft', () => {
         press: 'full',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
     expect(sanitizeRememberedSettings(null)).toEqual({});
@@ -149,5 +156,22 @@ describe('a new game draft', () => {
     expect(stored.name).toHaveLength(MAX_GAME_NAME_LENGTH);
     expect(stored.power).toBe('ITALY');
     expect(stored).not.toHaveProperty('passcode');
+  });
+
+  it('sends no country for a draw, which always waits for a full pool', () => {
+    const draft = defaultDraft(POWERS);
+    const body = createGameBody(
+      {
+        ...draft,
+        rules: { ...draft.rules, assignment: 'random' },
+      },
+      USER,
+      'unused',
+    );
+    expect(body).not.toHaveProperty('creator_power');
+    expect(body.rules).toMatchObject({
+      assignment: 'random',
+      start_unlock: 'full',
+    });
   });
 });
