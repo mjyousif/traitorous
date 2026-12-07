@@ -331,7 +331,7 @@ Creates a new multiplayer game room (public or private) and automatically assign
 }
 ```
 
-`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary.
+`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country, or fewer than two countries left to play.
 
 | Status | When |
 | :--- | :--- |

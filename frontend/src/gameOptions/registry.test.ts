@@ -35,7 +35,10 @@ describe('the game options registry', () => {
   });
 
   it("defaults to a classic game, the backend's GameRules()", () => {
-    expect(defaultGameRules()).toEqual({ press: 'full' } satisfies GameRules);
+    expect(defaultGameRules()).toEqual({
+      press: 'full',
+      inactive_powers: [],
+    } satisfies GameRules);
   });
 
   it('puts press among the variants', () => {
@@ -48,10 +51,10 @@ describe('the game options registry', () => {
   });
 
   it('summarises a rule that differs from a classic game', () => {
-    expect(ruleChips({ press: 'public' }, EUROPE)).toEqual([
-      expect.objectContaining({ key: 'press', label: 'Public press only' }),
-    ]);
-    expect(ruleChips({ press: 'none' }, EUROPE)).toEqual([
+    expect(ruleChips({ press: 'public', inactive_powers: [] }, EUROPE)).toEqual(
+      [expect.objectContaining({ key: 'press', label: 'Public press only' })],
+    );
+    expect(ruleChips({ press: 'none', inactive_powers: [] }, EUROPE)).toEqual([
       expect.objectContaining({ key: 'press', label: 'No press' }),
     ]);
   });
@@ -59,10 +62,11 @@ describe('the game options registry', () => {
   it('keeps only values an option takes from stored rules, and drops unknown keys', () => {
     expect(sanitizeGameRules({ press: 'none', invented: true })).toEqual({
       press: 'none',
+      inactive_powers: [],
     });
-    expect(sanitizeGameRules({ press: 'shouting' })).toEqual(
-      defaultGameRules(),
-    );
+    expect(
+      sanitizeGameRules({ press: 'shouting', inactive_powers: [] }),
+    ).toEqual(defaultGameRules());
     for (const junk of [null, undefined, 'full', 7, ['none']]) {
       expect(sanitizeGameRules(junk)).toEqual(defaultGameRules());
     }

@@ -25,6 +25,7 @@ from security.secrecy import (
     viewer_power_for,
     with_sanitized_admin_log,
 )
+from services.game_setup import leave_out_inactive_powers
 from services.turn_service import publish_game_state
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
 from storage.phases import ensure_history_loaded, replace_all_phases, set_loaded_phase_state
@@ -237,6 +238,7 @@ async def load_scenario(
     new_game = build_scenario(req.scenario_id, power, gid, map_id=target_map_id)
     # The rules were fixed when the match was created; a new board does not change them.
     new_game.rules = current.rules.model_copy(deep=True)
+    leave_out_inactive_powers(new_game)
     new_game.state_revision = current.state_revision + 1
     new_game.board_revision = current.board_revision + 1
     GAMES[gid] = new_game

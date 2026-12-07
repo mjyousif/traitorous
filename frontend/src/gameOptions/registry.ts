@@ -1,4 +1,5 @@
 import type { GameRules } from '../types/diplomacy';
+import { countriesOption } from './options/countries';
 import { pressOption } from './options/press';
 import type {
   GameOptionContext,
@@ -13,6 +14,7 @@ import type {
  * enforcement on the server, and an entry here. The order here is the order on the page.
  */
 export const GAME_OPTIONS: GameOptionRegistry = {
+  inactive_powers: countriesOption,
   press: pressOption,
 };
 
