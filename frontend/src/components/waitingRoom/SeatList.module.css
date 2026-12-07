@@ -17,6 +17,11 @@
     border-radius: var(--radius-md);
   }
 
+  /* A pool's place (#318): its number in place of a country. */
+  .row[data-variant="pool"] {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+  }
+
   .row + .row {
     border-top: 1px solid var(--border-slate);
   }
@@ -99,5 +104,15 @@
 
   :global([data-layout="compact"]) .action {
     grid-area: action;
+  }
+
+  /* A pool's place stays on one line: its number, the player and the button. */
+  :global([data-layout="compact"]) .row[data-variant="pool"] {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-areas: "country player action";
+  }
+
+  :global([data-layout="compact"]) .row[data-variant="pool"] .player {
+    padding-left: 0;
   }
 }

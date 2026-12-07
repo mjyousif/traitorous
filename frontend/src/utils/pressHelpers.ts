@@ -142,13 +142,34 @@ export function sameDivider(a: PressMessage, b: PressMessage): boolean {
  * Who wrote a signed message, as `viewer` sees it. Seats change hands in the waiting room, so a
  * message from there names its author only while the seat's holder is the one who wrote it
  * (`seat_since`); otherwise it came from a former player.
+ *
+ * In a game whose countries are drawn (`drawnSeats`, #318) a waiting-room message was sent from a
+ * place in the pool, not a country, and the draw moves everyone to another seat. Its author is
+ * whoever still has that sign-up (`joined_at`), whatever seat they hold now, and it is named by
+ * player alone (`nameOnly`): the country it was sent from meant nothing.
  */
 export function pressAuthor(
   message: PressMessage,
   viewer: Power | null,
   participants: Record<string, GameParticipant> | undefined,
-): { mine: boolean; playerName?: string } {
+  drawnSeats = false,
+): { mine: boolean; playerName?: string; nameOnly?: boolean } {
   if (!message.sender) return { mine: false };
+  if (drawnSeats && message.waiting_room) {
+    const since = message.seat_since;
+    const author = Object.values(participants ?? {}).find(
+      (p) => p.joined_at === since,
+    );
+    const mine =
+      viewer !== null &&
+      author !== undefined &&
+      participants?.[viewer]?.joined_at === since;
+    return {
+      mine,
+      playerName: mine ? undefined : (author?.display_name ?? 'former player'),
+      nameOnly: true,
+    };
+  }
   const holder = participants?.[message.sender];
   const sameHolder =
     !message.waiting_room ||

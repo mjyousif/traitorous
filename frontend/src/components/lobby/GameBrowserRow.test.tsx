@@ -132,4 +132,28 @@ describe('GameBrowserRow watch', () => {
     await userEvent.click(screen.getByTestId('browser-row-watch'));
     expect(onWatch).toHaveBeenCalled();
   });
+
+  it('shows the pool of a draw and signs up without opening the seats', async () => {
+    const row = {
+      ...browseRow(),
+      status: 'pregame' as const,
+      draw_pending: true,
+      claimed_powers: ['FRANCE', 'ENGLAND'] as Power[],
+      open_powers: [
+        'GERMANY',
+        'ITALY',
+        'AUSTRIA',
+        'RUSSIA',
+        'TURKEY',
+      ] as Power[],
+    };
+    const props = renderRow({ row });
+    expect(screen.getByTestId('browser-row-pool')).toHaveTextContent(
+      '2 of 7 signed up',
+    );
+    expect(screen.queryByRole('list', { name: 'Seats' })).toBeNull();
+    await userEvent.click(screen.getByTestId('browser-row-sign-up'));
+    expect(props.onClaim).toHaveBeenCalledWith('GERMANY');
+    expect(props.onToggle).not.toHaveBeenCalled();
+  });
 });

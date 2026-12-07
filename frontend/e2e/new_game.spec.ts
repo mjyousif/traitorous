@@ -1,5 +1,5 @@
 // @scenario new_game
-// @description The new game page at /new and its waiting room: the essentials, the starting-board preview and At a glance, countries left out of play, a press rule, creating the game into the waiting room (only the countries in play), a second player joining live, the seated players' chat and its carry-over into press, the host's Start, remembered settings and Reset, and the phone layout with the preview first.
+// @description The new game page at /new and its waiting room: the essentials, the starting-board preview and At a glance, countries left out of play, a press rule, the pace (live vote lengths, and a long-term clock that runs from Start with +1 Day and Pause), a random draw (the pool, Start dealing the countries out and the note of what each player drew), creating the game into the waiting room (only the countries in play), a second player joining live, the seated players' chat and its carry-over into press, the host's Start, remembered settings and Reset, and the phone layout with the preview first.
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 import { api, type Player, signInAs } from './match';
@@ -103,6 +103,31 @@ test.describe('Scenario: New game page', () => {
       await page.getByTestId('country-in-play-ITALY').scrollIntoViewIfNeeded();
       await recorder.recordStep(page, '02b_countries_in_play');
 
+      // 2c. The pace: long-term by default. Live takes exactly three vote lengths.
+      await expect(page.getByTestId('new-game-glance-pace')).toContainText(
+        'Long-term',
+      );
+      await page.getByTestId('pace-live').click();
+      await expect(page.getByTestId('new-game-glance-pace')).toContainText(
+        'Live',
+      );
+      await expect(page.getByTestId('pace-vote-45')).toBeDisabled();
+      await page.getByTestId('pace-vote-15').click();
+      await expect(page.getByTestId('new-game-create')).toBeDisabled();
+      await page.getByTestId('pace-vote-45').click();
+      await expect(page.getByTestId('new-game-glance-pace')).toContainText(
+        '20 min, 30 min, 45 min',
+      );
+      await page.getByTestId('new-game-pace').scrollIntoViewIfNeeded();
+      await recorder.recordStep(page, '02c_pace_live');
+      // This game is long-term, its orders running two days.
+      await page.getByTestId('pace-long').click();
+      await page.getByTestId('pace-long-orders').selectOption('2');
+      await expect(page.getByTestId('new-game-glance-pace')).toContainText(
+        'Orders 2 days, Retreats 1 day, Builds 1 day',
+      );
+      await recorder.recordStep(page, '02d_pace_long_term');
+
       // 3. A private game waits for its passcode.
       await page.getByRole('button', { name: 'Private', exact: true }).click();
       await expect(page.getByTestId('new-game-create')).toBeDisabled();
@@ -138,6 +163,13 @@ test.describe('Scenario: New game page', () => {
         'ITALY',
       ]);
       expect(loaded.summary.name).toBe(gameName);
+      // The pace is set, but no clock runs before Start.
+      expect(loaded.state.timer_settings.mode).toBe('long');
+      expect(loaded.state.timer_settings.movement_minutes).toBe(2 * 24 * 60);
+      expect(loaded.state.timer).toBeNull();
+      await expect(page.getByTestId('waiting-room-pace')).toContainText(
+        'Long-term',
+      );
       // The waiting room offers only the countries in play.
       await expect(room.getByTestId('waiting-room-seat-ITALY')).toHaveCount(0);
       await expect(room.getByTestId('waiting-room-seat-GERMANY')).toHaveCount(
@@ -220,6 +252,20 @@ test.describe('Scenario: New game page', () => {
       ).toBeVisible();
       await recorder.recordStep(page, '06_started_board_public_press');
 
+      // 6b. The long-term clock started with the game: two days, no vote, and the players
+      //     can ask for another day or a pause.
+      expect(started.state.timer.stage).toBe('running');
+      expect(started.state.timer.minutes).toBe(2 * 24 * 60);
+      await page.getByTestId('top-bar-timer-trigger').click();
+      await expect(page.getByTestId('btn-timer-extend')).toContainText(
+        '1 Day (0/2)',
+      );
+      await page.getByTestId('btn-timer-pause').click();
+      await expect(page.getByTestId('btn-timer-pause')).toContainText(
+        'Pause (1/2)',
+      );
+      await recorder.recordStep(page, '06b_long_term_clock');
+
       // 7. The next game starts from these settings, with a new name; Reset forgets them.
       await page.goto('/new');
       await expect(
@@ -230,6 +276,7 @@ test.describe('Scenario: New game page', () => {
         'false',
       );
       await pressed(page, 'Public only');
+      await expect(page.getByTestId('pace-long-orders')).toHaveValue('2');
       await expect(page.getByLabel('Game name')).not.toHaveValue(gameName);
       await recorder.recordStep(page, '07_remembered_settings');
       await page.getByTestId('new-game-reset').click();
@@ -241,10 +288,80 @@ test.describe('Scenario: New game page', () => {
         'true',
       );
       await pressed(page, 'Full press');
+      await expect(page.getByTestId('pace-long-orders')).toHaveValue('3');
       await expect(page.getByTestId('new-game-glance')).toContainText(
         'Classic rules',
       );
       await recorder.recordStep(page, '08_reset_to_defaults');
+
+      // 8b. A random draw: no country to pick, and Start waits for a full pool. Five countries
+      //     sit out, so two players fill it.
+      await page.getByTestId('assignment-random').click();
+      await expect(countryPicker(page)).toHaveCount(0);
+      await expect(page.getByTestId('start-unlock')).toHaveCount(0);
+      for (const out of ['ITALY', 'GERMANY', 'AUSTRIA', 'RUSSIA', 'TURKEY']) {
+        await page.getByTestId(`country-in-play-${out}`).click();
+      }
+      const drawGlance = page.getByTestId('new-game-glance');
+      await expect(drawGlance).toContainText('Drawn at Start');
+      await expect(drawGlance).toContainText('Random draw');
+      await page.getByLabel('Game name').fill(`Lottery ${stamp}`);
+      await page.getByTestId('assignment').scrollIntoViewIfNeeded();
+      await recorder.recordStep(page, '08b_random_draw_page');
+
+      await page.getByTestId('new-game-create').click();
+      await page.waitForURL(/\/game\/mp_/, { timeout: 15000 });
+      const pool = page.getByTestId('waiting-room-pool');
+      await expect(pool).toBeVisible({ timeout: 15000 });
+      const drawId = new URL(page.url()).pathname.split('/').pop()!;
+      await expect(pool.getByTestId('waiting-room-pool-player')).toHaveCount(1);
+      await expect(pool.getByTestId('waiting-room-pool-open')).toHaveCount(1);
+      await expect(page.getByTestId('waiting-room-start-problem')).toHaveText(
+        'The draw needs a full pool (1 of 2 signed up).',
+      );
+      // The rival signs up without naming a country, and says hello from the pool.
+      await api(RIVAL, `/api/games/${drawId}/join`, {
+        display_name: RIVAL.name,
+      });
+      await expect(pool.getByTestId('waiting-room-pool-player')).toHaveCount(2);
+      const rivalPlace = (await api(RIVAL, `/api/game?game_id=${drawId}`))
+        .summary.participants;
+      const placeOf = (id: string) =>
+        Object.keys(rivalPlace).find((p) => rivalPlace[p].user_id === id);
+      await api(RIVAL, `/api/press?game_id=${drawId}`, {
+        power: placeOf(RIVAL.id) ?? 'ENGLAND',
+        body: 'May the draw be kind.',
+      });
+      const poolChat = page.getByTestId('waiting-room-chat');
+      await expect(poolChat.getByTestId('press-author')).toHaveText(
+        'Metternich',
+      );
+      await expect(page.getByTestId('waiting-room-start')).toBeEnabled();
+      await recorder.recordStep(page, '08c_random_draw_pool_full');
+
+      // 8d. Start deals the two countries out; the board opens on the host's with a note.
+      await page.getByTestId('waiting-room-start').click();
+      await page.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
+      const drawn = await api(HOST, `/api/game?game_id=${drawId}`);
+      expect(Object.keys(drawn.summary.participants).sort()).toEqual([
+        'ENGLAND',
+        'FRANCE',
+      ]);
+      const hostDrew = Object.keys(drawn.summary.participants).find(
+        (p) => drawn.summary.participants[p].user_id === HOST.id,
+      )!;
+      const drewName = hostDrew === 'FRANCE' ? 'France' : 'England';
+      await expect(page.getByTestId('toast-banner')).toContainText(
+        `You drew ${drewName}.`,
+      );
+      // The pool's message is still signed by its player, with no country.
+      const drawPress = page.locator('[data-testid="press-message"]:visible');
+      await expect(drawPress.getByTestId('press-author')).toHaveText(
+        'Metternich',
+      );
+      await recorder.recordStep(page, '08d_random_draw_started');
 
       // 8. On a phone the starting board leads the page and Create stays in reach.
       const phone = await hostPage(browser, true);
@@ -273,6 +390,9 @@ test.describe('Scenario: New game page', () => {
       expect(layout.createBottom).toBeLessThanOrEqual(layout.innerHeight);
       expect(layout.sideways).toBe(false);
       await recorder.recordStep(phone, '09_phone_preview_first');
+      await phone.getByTestId('pace-live').click();
+      await phone.getByTestId('new-game-pace').scrollIntoViewIfNeeded();
+      await recorder.recordStep(phone, '09b_phone_pace_live');
       await phone.getByTestId('new-game-variants').scrollIntoViewIfNeeded();
       await expect(phone.getByTestId('new-game-create')).toBeInViewport();
       await recorder.recordStep(phone, '10_phone_variants_create_bar');

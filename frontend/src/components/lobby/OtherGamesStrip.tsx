@@ -154,7 +154,7 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
                     <MiniMap
                       mapId={game.map_id}
                       board={game.board}
-                      viewerPower={copy.power}
+                      viewerPower={copy.pool ? null : copy.power}
                       showUnits={false}
                       label={`Board of ${game.name}`}
                     />
@@ -172,12 +172,14 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
                     {game.name}
                   </h3>
                   <p className={styles.meta}>
-                    <PowerFlag
-                      power={copy.power}
-                      mapId={game.map_id}
-                      width={18}
-                      height={12}
-                    />
+                    {!copy.pool && (
+                      <PowerFlag
+                        power={copy.power}
+                        mapId={game.map_id}
+                        width={18}
+                        height={12}
+                      />
+                    )}
                     <span>{copy.turn}</span>
                   </p>
                   {due && (

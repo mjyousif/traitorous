@@ -40,6 +40,7 @@ export function buildPressSectionProps(
     provinces: input.provinces,
     units: gameState.units,
     participants: input.summary?.participants,
+    drawnSeats: gameState.rules?.assignment === 'random',
     turn,
     // Orders can be suggested, shown and taken while the live turn is on the board.
     suggestTurn: !gameOver && input.liveBoard ? turn : null,

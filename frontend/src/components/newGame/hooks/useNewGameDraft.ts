@@ -10,6 +10,7 @@ import type {
 } from '../../../types/diplomacy';
 import type { MapManifest } from '../../../types/mapPack';
 import { defaultCampaignName } from '../../../utils/campaignName';
+import type { PaceDraft } from '../../../utils/gamePace';
 import {
   defaultDraft,
   draftProblem,
@@ -95,9 +96,11 @@ export function useNewGameDraft({
       ? powers[0]
       : draft.power;
 
+  // In a draw the host has no country until Start, so none is locked in play.
+  const draws = draft.rules.assignment === 'random';
   const context: GameOptionContext = useMemo(
-    () => ({ mapId, powers, hostPower: power }),
-    [mapId, powers, power],
+    () => ({ mapId, powers, hostPower: draws ? undefined : power }),
+    [mapId, powers, power, draws],
   );
   // Countries left out on another map (before the map changed) are not this map's to leave out.
   const rules = useMemo(
@@ -166,6 +169,7 @@ export function useNewGameDraft({
     setMapId: (id: string) => update({ mapId: id }),
     setPrivate: (isPrivate: boolean) => update({ isPrivate }),
     setPasscode: (passcode: string) => update({ passcode }),
+    setPace: (pace: PaceDraft) => update({ pace }),
     // The host's own country always plays, so picking one left out brings it back in.
     setPower: (p: Power) => {
       setError(null);

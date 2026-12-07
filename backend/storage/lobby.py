@@ -77,6 +77,8 @@ def to_row(summary: MultiplayerGameSummary) -> LobbyGameRow:
         last_moved_at=summary.last_moved_at or summary.created_at,
         claimed_powers=[p for p in in_play if p not in open_set],
         open_powers=open_seats,
+        # Inline, not `services.waiting_room.draw_pending`: storage does not import services.
+        draw_pending=summary.status == "pregame" and summary.rules.draws_countries(),
     )
 
 
@@ -126,7 +128,10 @@ def browse(
     elif seats == "full":
         rows = [r for r in rows if not r.open_powers]
     if countries:
-        rows = [r for r in rows if all(c in r.open_powers for c in countries)]
+        # A pool's seats are not countries yet, so no country is open to pick in it.
+        rows = [
+            r for r in rows if not r.draw_pending and all(c in r.open_powers for c in countries)
+        ]
     if turn_op and year is not None:
         rows = [r for r in rows if _matches_turn(r, turn_op, season, year)]
 

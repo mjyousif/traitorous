@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AuthUser } from '../types/diplomacy';
+import { defaultPace } from './gamePace';
 import {
   createGameBody,
   defaultDraft,
@@ -22,10 +23,12 @@ describe('a new game draft', () => {
       isPrivate: false,
       passcode: '',
       power: 'FRANCE',
+      pace: defaultPace(),
       rules: {
         press: 'full',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
   });
@@ -58,6 +61,13 @@ describe('a new game draft', () => {
     expect(draftProblem({ ...ok, power: 'TURKEY' }, CONTEXT)).toBe(
       'Pick a country to play.',
     );
+    const live = { ...ok.pace, mode: 'live' as const };
+    expect(
+      draftProblem(
+        { ...ok, pace: { ...live, live: { ...live.live, votes: [10, 20] } } },
+        CONTEXT,
+      ),
+    ).toBe('Pick 3 vote lengths for a live game.');
   });
 
   it('builds the create request, naming a nameless game and sending a passcode only when private', () => {
@@ -70,10 +80,19 @@ describe('a new game draft', () => {
       display_name: 'Ada',
       is_private: false,
       passcode: null,
+      clock: {
+        mode: 'long',
+        vote_minutes: [15, 20, 30],
+        movement_minutes: 3 * 1440,
+        retreat_minutes: 1440,
+        adjustment_minutes: 1440,
+        vote_window_seconds: 60,
+      },
       rules: {
         press: 'full',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
     const priv = {
@@ -85,6 +104,7 @@ describe('a new game draft', () => {
         press: 'none' as const,
         start_unlock: 'two_players' as const,
         inactive_powers: [],
+        assignment: 'choose' as const,
       },
     };
     expect(createGameBody(priv, USER, 'unused')).toMatchObject({
@@ -95,6 +115,7 @@ describe('a new game draft', () => {
         press: 'none',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
   });
@@ -109,6 +130,7 @@ describe('a new game draft', () => {
           press: 'public',
           start_unlock: 'two_players',
           inactive_powers: [],
+          assignment: 'choose',
         },
         name: 'not remembered',
         passcode: 'never',
@@ -117,10 +139,12 @@ describe('a new game draft', () => {
       mapId: 'europe_1901',
       isPrivate: true,
       power: 'ITALY',
+      pace: defaultPace(),
       rules: {
         press: 'public',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
     expect(
@@ -129,12 +153,15 @@ describe('a new game draft', () => {
         isPrivate: 'yes',
         power: '<script>',
         rules: 'all',
+        pace: { mode: 'weekly' },
       }),
     ).toEqual({
+      pace: defaultPace(),
       rules: {
         press: 'full',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
       },
     });
     expect(sanitizeRememberedSettings(null)).toEqual({});
@@ -149,5 +176,22 @@ describe('a new game draft', () => {
     expect(stored.name).toHaveLength(MAX_GAME_NAME_LENGTH);
     expect(stored.power).toBe('ITALY');
     expect(stored).not.toHaveProperty('passcode');
+  });
+
+  it('sends no country for a draw, which always waits for a full pool', () => {
+    const draft = defaultDraft(POWERS);
+    const body = createGameBody(
+      {
+        ...draft,
+        rules: { ...draft.rules, assignment: 'random' },
+      },
+      USER,
+      'unused',
+    );
+    expect(body).not.toHaveProperty('creator_power');
+    expect(body.rules).toMatchObject({
+      assignment: 'random',
+      start_unlock: 'full',
+    });
   });
 });

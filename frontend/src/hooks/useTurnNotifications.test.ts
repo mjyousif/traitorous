@@ -86,6 +86,8 @@ function makeVotingTimer(
     players: ['FRANCE', 'ENGLAND'],
     votes,
     extend_requests: [],
+    pause_requests: [],
+    seconds_left: null,
     ready_powers: [],
     remaining_seconds: 45,
     extensions_needed: 1,

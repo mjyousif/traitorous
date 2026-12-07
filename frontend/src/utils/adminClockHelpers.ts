@@ -3,8 +3,11 @@ import { formatMinutes } from './timerHelpers';
 
 /** A new match's clock lengths, before the host changes any. Mirrors `TimerSettings` defaults. */
 export const DEFAULT_TIMER_SETTINGS: TimerSettings = {
+  mode: 'live',
   vote_minutes: [15, 20, 30],
-  fixed_phase_minutes: 5,
+  movement_minutes: 3 * 24 * 60,
+  retreat_minutes: 5,
+  adjustment_minutes: 5,
   vote_window_seconds: 60,
 };
 
@@ -59,32 +62,62 @@ export function toLocalInputValue(at: Date): string {
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}`;
 }
 
+/** The host's Clock Lengths form, as `ClockLengthsSection` holds it. */
+export interface ClockLengthsForm {
+  /** Live or long-term; a match with no clock is set as live, which is how its clock would run. */
+  mode: 'live' | 'long';
+  voteMinutes: (number | null)[];
+  /** Orders, in a long-term game. */
+  movementMinutes: number | null;
+  retreatMinutes: number | null;
+  adjustmentMinutes: number | null;
+  voteWindowSeconds: string;
+}
+
 /**
  * Reads the host's lengths form. Vote options turned Off are dropped. Returns an error message
- * instead when the lengths would be refused.
+ * instead when the lengths would be refused. A long-term game has no vote, so its vote lengths
+ * and window are only checked in a live one (a bad set is replaced by the defaults).
  */
-export function parseTimerSettings(form: {
-  voteMinutes: (number | null)[];
-  fixedPhaseMinutes: number | null;
-  voteWindowSeconds: string;
-}): TimerSettings | string {
+export function parseTimerSettings(
+  form: ClockLengthsForm,
+): TimerSettings | string {
   const inRange = (m: number | null) =>
     m !== null && Number.isInteger(m) && m >= 1 && m <= MAX_CLOCK_MINUTES;
-  const vote = form.voteMinutes.filter((m): m is number => m !== null);
-  if (vote.length === 0) return 'Give the vote at least one length.';
-  if (!vote.every(inRange))
-    return 'Each vote length must be 1 minute to 30 days.';
-  if (new Set(vote).size !== vote.length)
-    return 'Vote lengths must all be different.';
-  if (!inRange(form.fixedPhaseMinutes))
-    return 'Retreats and Adjustments need 1 minute to 30 days.';
+  const live = form.mode === 'live';
+  let vote = form.voteMinutes.filter((m): m is number => m !== null);
+  const voteOk =
+    vote.length > 0 &&
+    vote.every(inRange) &&
+    new Set(vote).size === vote.length;
+  if (live) {
+    if (vote.length === 0) return 'Give the vote at least one length.';
+    if (!vote.every(inRange))
+      return 'Each vote length must be 1 minute to 30 days.';
+    if (!voteOk) return 'Vote lengths must all be different.';
+  } else if (!voteOk) {
+    vote = DEFAULT_TIMER_SETTINGS.vote_minutes;
+  }
+  if (!live && !inRange(form.movementMinutes))
+    return 'Orders need 1 minute to 30 days.';
+  if (!inRange(form.retreatMinutes))
+    return 'Retreats need 1 minute to 30 days.';
+  if (!inRange(form.adjustmentMinutes))
+    return 'Builds need 1 minute to 30 days.';
   const raw = form.voteWindowSeconds.trim();
-  const window = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
-  if (!(window >= 15 && window <= 3600))
-    return 'A vote must last 15 to 3600 seconds.';
+  let window = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+  if (!(window >= 15 && window <= 3600)) {
+    if (live) return 'A vote must last 15 to 3600 seconds.';
+    window = DEFAULT_TIMER_SETTINGS.vote_window_seconds;
+  }
   return {
+    mode: form.mode,
     vote_minutes: [...vote].sort((a, b) => a - b),
-    fixed_phase_minutes: form.fixedPhaseMinutes as number,
+    movement_minutes: inRange(form.movementMinutes)
+      ? (form.movementMinutes as number)
+      : DEFAULT_TIMER_SETTINGS.movement_minutes,
+    retreat_minutes: form.retreatMinutes as number,
+    adjustment_minutes: form.adjustmentMinutes as number,
     vote_window_seconds: window,
   };
 }

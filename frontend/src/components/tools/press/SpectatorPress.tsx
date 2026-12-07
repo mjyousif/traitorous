@@ -20,6 +20,7 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
   provinces,
   units,
   participants,
+  drawnSeats,
   turn,
   suggestTurn,
   onHighlightProvinces,
@@ -79,6 +80,7 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
         viewer={null}
         provinces={provinces}
         participants={participants}
+        drawnSeats={drawnSeats}
         emptyText={
           press.status === 'loading'
             ? 'Reading the dispatches…'

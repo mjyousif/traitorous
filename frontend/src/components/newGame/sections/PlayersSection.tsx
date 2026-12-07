@@ -1,5 +1,6 @@
 import { Users } from 'lucide-react';
 import type React from 'react';
+import { drawsCountries } from '../../../gameOptions/options/assignment';
 import type { Power } from '../../../types/diplomacy';
 import { PowerPicker } from '../../lobby/PowerPicker';
 import { NewGameSection, SectionField } from './NewGameSection';
@@ -11,7 +12,10 @@ export interface PlayersSectionProps
   onPowerChange: (power: Power) => void;
 }
 
-/** Who plays: the country the host takes, which countries play at all, and when Start opens. */
+/**
+ * Who plays: whether countries are picked or drawn, the country the host takes (none in a draw),
+ * which countries play at all, and when Start opens.
+ */
 export const PlayersSection: React.FC<PlayersSectionProps> = ({
   power,
   onPowerChange,
@@ -22,13 +26,16 @@ export const PlayersSection: React.FC<PlayersSectionProps> = ({
     icon={<Users size={18} />}
     testId="new-game-players"
   >
-    <SectionField label="Your country">
-      <PowerPicker
-        selected={power}
-        onSelect={onPowerChange}
-        mapId={options.context.mapId}
-      />
-    </SectionField>
-    <OptionFields section="players" {...options} />
+    <OptionFields section="players" only={['assignment']} {...options} />
+    {!drawsCountries(options.rules) && (
+      <SectionField label="Your country">
+        <PowerPicker
+          selected={power}
+          onSelect={onPowerChange}
+          mapId={options.context.mapId}
+        />
+      </SectionField>
+    )}
+    <OptionFields section="players" except={['assignment']} {...options} />
   </NewGameSection>
 );

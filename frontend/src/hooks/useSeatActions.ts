@@ -13,6 +13,7 @@ import { defaultCampaignName } from '../utils/campaignName';
 import { myPowerIn } from '../utils/heroGame';
 import { createGameBody, type NewGameDraft } from '../utils/newGameDraft';
 import { isBoardView, type ViewMode } from '../utils/viewMode';
+import { drawPending } from '../utils/waitingRoom';
 import { confirmAndDeleteLocalSandbox } from './seatActionHelpers';
 import type { AuthModalTab } from './useAuthSession';
 
@@ -166,7 +167,9 @@ export function useSeatActions({
   ) => {
     if (!authUser) {
       openAuthPrompt(
-        `Sign in to claim ${getPowerMeta(power).shortName} and play multiplayer.`,
+        activeGameSummary?.game_id === gameId && drawPending(activeGameSummary)
+          ? 'Sign in to sign up for this game.'
+          : `Sign in to claim ${getPowerMeta(power).shortName} and play multiplayer.`,
         'signin',
       );
       return;
@@ -215,7 +218,10 @@ export function useSeatActions({
         setLockedPower(null);
         setViewMode('sandbox');
       } else {
-        setLockedPower(power);
+        // The seat the server gave: in a draw's pool it picks the place itself (#318).
+        setLockedPower(
+          (data.summary && myPowerIn(data.summary, authUser)) ?? power,
+        );
         setViewMode('multiplayer');
       }
       if (!data.summary?.is_draft) {

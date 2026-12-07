@@ -65,7 +65,11 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
     (p) => row.claimed_powers.includes(p) || row.open_powers.includes(p),
   );
   const joinable = isRowJoinable(row);
-  const showSeats = expanded && !myPower && joinable;
+  // A draw's pool (#318): its seats are not countries yet, so a newcomer signs up to the pool
+  // (the server picks the place) instead of opening the seats.
+  const pool = Boolean(row.draw_pending);
+  const showSeats = expanded && !myPower && joinable && !pool;
+  const signingUp = pool && joiningKey?.startsWith(`${row.game_id}_`);
   const resuming = Boolean(
     myPower && joiningKey === `${row.game_id}_${myPower}`,
   );
@@ -99,35 +103,45 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
             {shortTurn(row.season, row.year, row.phase)}
           </span>
         )}
-        <ul className={styles.seats} aria-label="Seats">
-          {rowPowers.map((power) => {
-            const state = seatState(row, power, myPower);
-            const meta = getPowerMeta(power, row.map_id);
-            const label = `${meta.shortName}: ${SEAT_WORD[state]}`;
-            return (
-              <li
-                key={power}
-                className={styles.seat}
-                data-seat={state}
-                data-testid={`seat-${power}`}
-                title={label}
-                aria-label={label}
-                style={
-                  {
-                    '--seat-color': meta.color,
-                  } as React.CSSProperties
-                }
-              >
-                <PowerFlag
-                  power={power}
-                  mapId={row.map_id}
-                  width={18}
-                  height={12}
-                />
-              </li>
-            );
-          })}
-        </ul>
+        {pool ? (
+          <span
+            className={styles.turn}
+            title="Countries are drawn at random when the host starts the game"
+            data-testid="browser-row-pool"
+          >
+            {row.claimed_powers.length} of {rowPowers.length} signed up
+          </span>
+        ) : (
+          <ul className={styles.seats} aria-label="Seats">
+            {rowPowers.map((power) => {
+              const state = seatState(row, power, myPower);
+              const meta = getPowerMeta(power, row.map_id);
+              const label = `${meta.shortName}: ${SEAT_WORD[state]}`;
+              return (
+                <li
+                  key={power}
+                  className={styles.seat}
+                  data-seat={state}
+                  data-testid={`seat-${power}`}
+                  title={label}
+                  aria-label={label}
+                  style={
+                    {
+                      '--seat-color': meta.color,
+                    } as React.CSSProperties
+                  }
+                >
+                  <PowerFlag
+                    power={power}
+                    mapId={row.map_id}
+                    width={18}
+                    height={12}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <span className={styles.action}>
           {myPower ? (
             <Button
@@ -160,18 +174,26 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
                 type="button"
                 className={styles.button}
                 data-variant="join"
-                aria-expanded={joinable ? showSeats : undefined}
-                disabled={!joinable}
-                onClick={onToggle}
+                aria-expanded={joinable && !pool ? showSeats : undefined}
+                disabled={!joinable || signingUp}
+                onClick={
+                  pool ? () => onClaim(row.open_powers[0] as Power) : onToggle
+                }
+                data-testid={pool ? 'browser-row-sign-up' : undefined}
               >
                 <span>
                   {joinable
-                    ? 'Join'
+                    ? pool
+                      ? signingUp
+                        ? 'Entering...'
+                        : 'Sign up'
+                      : 'Join'
                     : row.status === 'completed'
                       ? 'Finished'
                       : 'Full'}
                 </span>
                 {joinable &&
+                  !pool &&
                   (showSeats ? (
                     <ChevronUp size={13} />
                   ) : (

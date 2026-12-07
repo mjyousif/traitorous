@@ -4,6 +4,7 @@ import {
 } from '../../components/ui/SegmentedControl';
 import type { GameRules, StartUnlock } from '../../types/diplomacy';
 import type { GameOptionControlProps, GameOptionDef } from '../types';
+import { drawsCountries } from './assignment';
 import styles from './OptionControl.module.css';
 
 const LABELS: Record<StartUnlock, string> = {
@@ -38,8 +39,6 @@ function StartUnlockControl({
         options={CHOICES}
         onChange={onChange}
         ariaLabel="Start"
-        tone="neutral"
-        size="sm"
         testId="start-unlock"
       />
     </div>
@@ -58,8 +57,10 @@ export const startUnlockOption: GameOptionDef<'start_unlock'> = {
   defaultValue: 'two_players',
   isValue: isStartUnlock,
   Control: StartUnlockControl,
+  // A draw always waits for a full pool, which its own chip says.
+  isMoot: drawsCountries,
   summarize: (rules: GameRules) =>
-    rules.start_unlock === 'two_players'
+    rules.start_unlock === 'two_players' || drawsCountries(rules)
       ? null
       : {
           key: 'start_unlock',

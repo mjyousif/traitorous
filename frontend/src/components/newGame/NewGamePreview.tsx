@@ -1,10 +1,12 @@
 import { AlertTriangle, PlusCircle } from 'lucide-react';
 import type React from 'react';
 import { useMemo } from 'react';
+import { drawsCountries } from '../../gameOptions/options/assignment';
 import { RulesSummary } from '../../gameOptions/RulesSummary';
 import type { GameOptionContext } from '../../gameOptions/types';
 import { useMapPackById } from '../../map/mapPackStore';
 import type { AuthUser } from '../../types/diplomacy';
+import { describePace, paceSettings } from '../../utils/gamePace';
 import type { NewGameDraft } from '../../utils/newGameDraft';
 import { startingBoard } from '../../utils/startingBoard';
 import { MiniMap } from '../lobby/MiniMap';
@@ -46,6 +48,9 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
     [pack, draft.rules.inactive_powers],
   );
   const meta = pack?.powerMeta[draft.power];
+  // In a draw the host's country is unknown until Start.
+  const draws = drawsCountries(draft.rules);
+  const pace = describePace(paceSettings(draft.pace));
   const blocked = Boolean(user && problem);
 
   return (
@@ -64,7 +69,7 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
           <MiniMap
             mapId={draft.mapId}
             board={board}
-            viewerPower={draft.power}
+            viewerPower={draws ? undefined : draft.power}
             label="Starting board"
           />
         </div>
@@ -83,16 +88,27 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
             <dd>{draft.isPrivate ? 'Private, with a passcode' : 'Public'}</dd>
           </div>
           <div className={styles.glanceRow}>
-            <dt>You play</dt>
-            <dd className={styles.power}>
-              <PowerFlag
-                power={draft.power}
-                mapId={draft.mapId}
-                width={20}
-                height={14}
-              />
-              <span>{meta?.shortName ?? draft.power}</span>
+            <dt>Pace</dt>
+            <dd data-testid="new-game-glance-pace">
+              <span>{pace.label}</span>
+              <span className={styles.paceDetail}>{pace.detail}</span>
             </dd>
+          </div>
+          <div className={styles.glanceRow}>
+            <dt>You play</dt>
+            {draws ? (
+              <dd>Drawn at Start</dd>
+            ) : (
+              <dd className={styles.power}>
+                <PowerFlag
+                  power={draft.power}
+                  mapId={draft.mapId}
+                  width={20}
+                  height={14}
+                />
+                <span>{meta?.shortName ?? draft.power}</span>
+              </dd>
+            )}
           </div>
           <div className={styles.glanceRow}>
             <dt>Rules</dt>

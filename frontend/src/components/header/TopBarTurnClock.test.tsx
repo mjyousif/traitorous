@@ -12,6 +12,8 @@ const runningTimer: PhaseTimer = {
   players: ['FRANCE', 'ENGLAND'],
   votes: {},
   extend_requests: [],
+  pause_requests: [],
+  seconds_left: null,
   ready_powers: [],
   remaining_seconds: 845,
   extensions_needed: 2,
@@ -227,5 +229,47 @@ describe('TopBarTurnClock', () => {
     expect(screen.getByTestId('top-bar-timer-popover')).toHaveTextContent(
       'Turn clock starts once the match is active.',
     );
+  });
+
+  it('offers a long-term game another day and a pause instead of five minutes', async () => {
+    const onExtend = vi.fn();
+    const onPause = vi.fn();
+    render(
+      <TopBarTurnClock
+        {...baseProps({
+          timer: {
+            ...runningTimer,
+            remaining_seconds: 2 * 86400,
+            pause_requests: ['ENGLAND'],
+          },
+          clockMode: 'long',
+          onExtend,
+          onPause,
+        })}
+      />,
+    );
+    await userEvent.click(screen.getByTestId('top-bar-timer-trigger'));
+    expect(screen.getByTestId('btn-timer-extend')).toHaveTextContent(
+      '1 Day (0/2)',
+    );
+    const pause = screen.getByTestId('btn-timer-pause');
+    expect(pause).toHaveTextContent('Pause (1/2)');
+    await userEvent.click(pause);
+    expect(onPause).toHaveBeenCalledWith(true);
+    await userEvent.click(screen.getByTestId('btn-timer-extend'));
+    expect(onExtend).toHaveBeenCalledWith(true);
+  });
+
+  it('offers a live game no pause request while its clock runs', async () => {
+    render(
+      <TopBarTurnClock
+        {...baseProps({ timer: runningTimer, onPause: vi.fn() })}
+      />,
+    );
+    await userEvent.click(screen.getByTestId('top-bar-timer-trigger'));
+    expect(screen.getByTestId('btn-timer-extend')).toHaveTextContent(
+      '5 Minutes',
+    );
+    expect(screen.queryByTestId('btn-timer-pause')).toBeNull();
   });
 });

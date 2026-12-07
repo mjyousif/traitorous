@@ -73,7 +73,7 @@ export interface GameWorkspaceProps {
   handleAdjudicateTurn: () => void;
   orderPending?: OrderPendingState;
   postTimerAction: (
-    action: 'start' | 'vote' | 'extend' | 'ready',
+    action: 'start' | 'vote' | 'extend' | 'pause' | 'ready',
     body?: Record<string, unknown>,
   ) => void;
   handleTimerExpired: () => void;

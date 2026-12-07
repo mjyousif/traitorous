@@ -11,6 +11,13 @@ import type {
   GameRules,
   Power,
 } from '../types/diplomacy';
+import {
+  defaultPace,
+  type PaceDraft,
+  paceProblem,
+  paceSettings,
+  sanitizePace,
+} from './gamePace';
 
 /** The longest name and passcode the server takes (`domain/requests.py`). */
 export const MAX_GAME_NAME_LENGTH = 80;
@@ -24,6 +31,8 @@ export interface NewGameDraft {
   passcode: string;
   /** The country the host plays. */
   power: Power;
+  /** How fast the match plays: the clock it starts with at Start. */
+  pace: PaceDraft;
   rules: GameRules;
 }
 
@@ -46,6 +55,7 @@ export function defaultDraft(
     isPrivate: false,
     passcode: '',
     power: powers[0] ?? 'FRANCE',
+    pace: defaultPace(),
     rules: defaultGameRules(),
   };
 }
@@ -65,6 +75,7 @@ export function sanitizeRememberedSettings(
   if (!isRecord(raw)) return {};
   const out: Partial<RememberedGameSettings> = {
     rules: sanitizeGameRules(raw.rules),
+    pace: sanitizePace(raw.pace),
   };
   if (typeof raw.mapId === 'string' && /^[a-z0-9_-]{1,64}$/.test(raw.mapId)) {
     out.mapId = raw.mapId;
@@ -163,10 +174,14 @@ export function draftProblem(
   if (draft.passcode.trim().length > MAX_PASSCODE_LENGTH) {
     return `A passcode can be at most ${MAX_PASSCODE_LENGTH} characters.`;
   }
-  if (context.powers.length > 0 && !context.powers.includes(draft.power)) {
+  if (
+    draft.rules.assignment !== 'random' &&
+    context.powers.length > 0 &&
+    !context.powers.includes(draft.power)
+  ) {
     return 'Pick a country to play.';
   }
-  return rulesProblem(draft.rules, context);
+  return paceProblem(draft.pace) ?? rulesProblem(draft.rules, context);
 }
 
 /** The body of `POST /api/games` for a draft (`CreateGameRequest`). */
@@ -176,14 +191,17 @@ export function createGameBody(
   fallbackName: string,
 ): CreateGameRequest {
   const passcode = draft.isPrivate ? draft.passcode.trim() : '';
+  // In a draw the host picks no country, and Start always waits for a full pool.
+  const draws = draft.rules.assignment === 'random';
   return {
     name: draft.name.trim() || fallbackName,
     map_id: draft.mapId || DEFAULT_MAP_ID,
-    creator_power: draft.power,
+    ...(draws ? {} : { creator_power: draft.power }),
     user_id: user.id,
     display_name: user.displayName,
     is_private: draft.isPrivate,
     passcode: passcode || null,
-    rules: draft.rules,
+    clock: paceSettings(draft.pace),
+    rules: draws ? { ...draft.rules, start_unlock: 'full' } : draft.rules,
   };
 }

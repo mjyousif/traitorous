@@ -1,6 +1,7 @@
 import { Dices, Globe, Lock, ScrollText } from 'lucide-react';
 import type React from 'react';
 import { useId } from 'react';
+import optionStyles from '../../../gameOptions/options/OptionControl.module.css';
 import type { MapManifest } from '../../../types/mapPack';
 import {
   MAX_GAME_NAME_LENGTH,
@@ -113,15 +114,15 @@ export const BasicsSection: React.FC<BasicsSectionProps> = ({
       )}
 
       <SectionField label="Who can join" labelId={accessLabelId}>
-        <SegmentedControl<Access>
-          value={isPrivate ? 'private' : 'public'}
-          options={ACCESS_CHOICES}
-          onChange={(access) => onPrivateChange(access === 'private')}
-          ariaLabel="Who can join"
-          tone="neutral"
-          size="sm"
-          testId="new-game-access"
-        />
+        <div className={optionStyles.control}>
+          <SegmentedControl<Access>
+            value={isPrivate ? 'private' : 'public'}
+            options={ACCESS_CHOICES}
+            onChange={(access) => onPrivateChange(access === 'private')}
+            ariaLabel="Who can join"
+            testId="new-game-access"
+          />
+        </div>
       </SectionField>
 
       {isPrivate && (
