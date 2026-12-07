@@ -252,7 +252,7 @@ See the [Observability, Cloud Monitoring Dashboards & Telemetry Maintenance Guid
 
 The site is `https://traitoro.us`. What crawlers read is static and ships with the build from `frontend/public/`, which the SPA route in `backend/main.py` serves before falling back to `index.html`:
 
-- `robots.txt` allows everything except per-player pages (`/game/`, `/new`, `/studio`) and names the sitemap. It must leave `/api/` open: Google renders the app, and the page draws nothing without its API calls.
+- `robots.txt` allows everything except per-player pages (`/game/`, `/new`) and names the sitemap. It never names a page behind a feature flag (the Map Studio, `ENABLE_MAP_STUDIO`): the file is public, so listing one would advertise it. Without the flag, `/studio` shows nothing of the Studio. It must leave `/api/` open: Google renders the app, and the page draws nothing without its API calls.
 - `sitemap.xml` lists the public pages (`/`, `/stats`, `/privacy`, `/terms`). A new public page goes in it; `src/utils/crawlerFiles.test.ts` checks each entry is a real route that `robots.txt` allows.
 - `index.html` carries the description, link-preview tags with full image URLs, and a `<noscript>` intro with the non-affiliation line. It has no canonical link, because every path serves the same file and a fixed canonical would fold the other pages into `/`.
 

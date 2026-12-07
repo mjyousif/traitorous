@@ -41,6 +41,11 @@ describe('crawler files', () => {
     }
   });
 
+  it('never names the Map Studio, which is still behind a feature flag', () => {
+    expect(robots.toLowerCase()).not.toContain('/studio');
+    expect(sitemap.toLowerCase()).not.toContain('/studio');
+  });
+
   it('lists no page that belongs to one player', () => {
     for (const path of sitemapPaths) {
       const { kind } = parseGameRoute({ pathname: path, search: '', hash: '' });

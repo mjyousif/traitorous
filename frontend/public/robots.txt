@@ -1,8 +1,8 @@
 # Crawlers may read the public pages and the /api/ calls the app makes to draw them.
-# Game links, the new game page and the Map Studio belong to signed-in players.
+# Game links and the new game page belong to signed-in players.
+# Features behind a flag (the Map Studio) are left out on purpose, so this public file never names them.
 User-agent: *
 Disallow: /game/
 Disallow: /new
-Disallow: /studio
 
 Sitemap: https://traitoro.us/sitemap.xml
