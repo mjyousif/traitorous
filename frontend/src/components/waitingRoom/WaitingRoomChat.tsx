@@ -1,4 +1,3 @@
-import { MessagesSquare } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { sendPress, usePressState, usePressSync } from '../../hooks/usePress';
@@ -102,7 +101,6 @@ export const WaitingRoomChat: React.FC<WaitingRoomChatProps> = ({
       data-testid="waiting-room-chat"
     >
       <h2 className={styles.title}>
-        <MessagesSquare size={16} aria-hidden="true" />
         <span>Chat</span>
       </h2>
       <PressMessageList

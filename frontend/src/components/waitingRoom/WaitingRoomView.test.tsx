@@ -22,6 +22,8 @@ const room = (over: Partial<MultiplayerGameSummary> = {}) =>
     created_by: 'Talleyrand',
     participants: { FRANCE: seat('FRANCE', ME.id, 'Ada') },
     host_power: 'FRANCE',
+    // The server keeps `creator_id` only in the host's own copy.
+    creator_id: ME.id,
     ...over,
   });
 
@@ -128,6 +130,8 @@ describe('WaitingRoomView', () => {
           FRANCE: seat('FRANCE', '', 'Talleyrand'),
           GERMANY: seat('GERMANY', ME.id, 'Ada'),
         },
+        // Another player's copy names no host account.
+        creator_id: null,
       }),
     });
     expect(screen.queryByTestId('waiting-room-start')).not.toBeInTheDocument();
@@ -207,5 +211,27 @@ describe('WaitingRoomView', () => {
     expect(screen.getByTestId('waiting-room-count')).toHaveTextContent(
       '2 of 3 signed up',
     );
+  });
+
+  it('lets a host with no seat yet pick a country and start the game', async () => {
+    const { props, user } = setup({
+      summary: room({
+        participants: {
+          ITALY: seat('ITALY', 'u2', 'Bea'),
+          GERMANY: seat('GERMANY', 'u3', 'Cy'),
+        },
+        host_power: null,
+      }),
+    });
+    expect(
+      screen.getByText(
+        'Pick your country, invite your players, then start the game.',
+      ),
+    ).toBeVisible();
+    expect(startButton()).toBeEnabled();
+    // Nobody to chat as yet.
+    expect(screen.queryByTestId('waiting-room-chat')).toBeNull();
+    await user.click(screen.getByTestId('waiting-room-claim-FRANCE'));
+    expect(props.onClaim).toHaveBeenCalledWith('FRANCE');
   });
 });

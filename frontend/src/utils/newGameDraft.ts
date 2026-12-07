@@ -9,7 +9,6 @@ import type {
   AuthUser,
   CreateGameRequest,
   GameRules,
-  Power,
 } from '../types/diplomacy';
 import {
   defaultPace,
@@ -29,8 +28,6 @@ export interface NewGameDraft {
   mapId: string;
   isPrivate: boolean;
   passcode: string;
-  /** The country the host plays. */
-  power: Power;
   /** How fast the match plays: the clock it starts with at Start. */
   pace: PaceDraft;
   rules: GameRules;
@@ -44,17 +41,16 @@ export const LAST_GAME_SETTINGS_KEY = 'traitorous_last_game_settings';
 /** `sessionStorage`: a draft in progress, kept across a sign-in that reloads the page. */
 export const NEW_GAME_DRAFT_KEY = 'traitorous_new_game_draft';
 
-/** A fresh draft: a classic public game on `mapId`, as the first of its powers. */
-export function defaultDraft(
-  powers: readonly Power[],
-  mapId: string = DEFAULT_MAP_ID,
-): NewGameDraft {
+/**
+ * A fresh draft: a classic public game on `mapId`. The host picks no country here: they claim
+ * one in the waiting room, like everyone else.
+ */
+export function defaultDraft(mapId: string = DEFAULT_MAP_ID): NewGameDraft {
   return {
     name: '',
     mapId,
     isPrivate: false,
     passcode: '',
-    power: powers[0] ?? 'FRANCE',
     pace: defaultPace(),
     rules: defaultGameRules(),
   };
@@ -66,7 +62,7 @@ function isRecord(raw: unknown): raw is Record<string, unknown> {
 
 /**
  * Settings read back from storage, which a player can edit: only well-formed fields are kept,
- * and the rules go through `sanitizeGameRules`. Whether the map and power still exist is checked
+ * and the rules go through `sanitizeGameRules`. Whether the map still exists is checked
  * once the page knows the maps (`useNewGameDraft`).
  */
 export function sanitizeRememberedSettings(
@@ -81,9 +77,6 @@ export function sanitizeRememberedSettings(
     out.mapId = raw.mapId;
   }
   if (typeof raw.isPrivate === 'boolean') out.isPrivate = raw.isPrivate;
-  if (typeof raw.power === 'string' && /^[A-Z_]{1,32}$/.test(raw.power)) {
-    out.power = raw.power as Power;
-  }
   return out;
 }
 
@@ -125,17 +118,14 @@ const session = () =>
   typeof window === 'undefined' ? undefined : window.sessionStorage;
 
 /** Where the page starts: a draft in progress, else the last game's settings, else defaults. */
-export function initialDraft(
-  powers: readonly Power[],
-  requestedMapId: string | null,
-): NewGameDraft {
+export function initialDraft(requestedMapId: string | null): NewGameDraft {
   const remembered = sanitizeRememberedSettings(
     readStored(local(), LAST_GAME_SETTINGS_KEY),
   );
   const inProgress = sanitizeStoredDraft(
     readStored(session(), NEW_GAME_DRAFT_KEY),
   );
-  const draft = { ...defaultDraft(powers), ...remembered, ...inProgress };
+  const draft = { ...defaultDraft(), ...remembered, ...inProgress };
   return requestedMapId ? { ...draft, mapId: requestedMapId } : draft;
 }
 
@@ -174,13 +164,6 @@ export function draftProblem(
   if (draft.passcode.trim().length > MAX_PASSCODE_LENGTH) {
     return `A passcode can be at most ${MAX_PASSCODE_LENGTH} characters.`;
   }
-  if (
-    draft.rules.assignment !== 'random' &&
-    context.powers.length > 0 &&
-    !context.powers.includes(draft.power)
-  ) {
-    return 'Pick a country to play.';
-  }
   return paceProblem(draft.pace) ?? rulesProblem(draft.rules, context);
 }
 
@@ -191,12 +174,11 @@ export function createGameBody(
   fallbackName: string,
 ): CreateGameRequest {
   const passcode = draft.isPrivate ? draft.passcode.trim() : '';
-  // In a draw the host picks no country, and Start always waits for a full pool.
+  // Start always waits for a full pool in a draw.
   const draws = draft.rules.assignment === 'random';
   return {
     name: draft.name.trim() || fallbackName,
     map_id: draft.mapId || DEFAULT_MAP_ID,
-    ...(draws ? {} : { creator_power: draft.power }),
     user_id: user.id,
     display_name: user.displayName,
     is_private: draft.isPrivate,

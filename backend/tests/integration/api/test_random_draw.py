@@ -44,6 +44,7 @@ def seat_of(gid: str, user_id: str) -> str | None:
 
 def full_pool() -> str:
     gid = new_draw()
+    assert sign_up(gid, ALICE_ID).status_code == 200
     assert sign_up(gid, BOB_ID).status_code == 200
     assert sign_up(gid, CAROL_ID).status_code == 200
     return gid
@@ -55,17 +56,15 @@ def test_the_host_picks_no_country_and_start_waits_for_a_full_pool():
     assert rules.assignment == "random"
     # A draw always needs a full pool, whatever the request said.
     assert rules.start_unlock == "full"
-    # The host holds a place in the pool, not the country they named.
+    # The host signs up like everyone else: the country they named gives them no seat.
+    assert GAME_SUMMARIES[gid].participants == {}
+    assert sign_up(gid, ALICE_ID).status_code == 200
     assert seat_of(gid, ALICE_ID) == IN_PLAY[0]
-
-
-def test_a_game_where_players_choose_still_needs_the_hosts_country():
-    res = client.post("/api/games", json={"name": "No country"}, headers=headers(ALICE_ID))
-    assert res.status_code == 422
 
 
 def test_signing_up_takes_a_place_the_server_picks():
     gid = new_draw()
+    assert sign_up(gid, ALICE_ID).status_code == 200
     # A named country is ignored: the pool picks the place.
     assert sign_up(gid, BOB_ID, power="GERMANY").status_code == 200
     bob = seat_of(gid, BOB_ID)
@@ -86,6 +85,7 @@ def test_a_full_pool_takes_nobody_else():
 
 def test_start_is_refused_until_the_pool_is_full():
     gid = new_draw()
+    assert sign_up(gid, ALICE_ID).status_code == 200
     assert sign_up(gid, BOB_ID).status_code == 200
     res = start(gid)
     assert res.status_code == 409
@@ -126,6 +126,7 @@ def test_start_deals_every_country_in_play_out_at_random(monkeypatch):
 
 def test_the_lobby_shows_a_pool_and_no_country_in_it():
     gid = new_draw()
+    assert sign_up(gid, ALICE_ID).status_code == 200
     row = next(r for r in client.get("/api/games/browse").json()["games"] if r["game_id"] == gid)
     assert row["draw_pending"] is True
     assert len(row["open_powers"]) == 2

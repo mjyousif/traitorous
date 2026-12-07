@@ -89,7 +89,7 @@ async def join_multiplayer_game(
         )
 
     if summary.has_passcode:
-        is_already_participant = any(
+        is_already_participant = is_creator(summary, effective_user_id) or any(
             p.user_id == effective_user_id for p in summary.participants.values()
         )
         if not is_already_participant:
@@ -219,7 +219,10 @@ async def leave_game(
     if not pregame:
         put_vacated_powers_into_civil_disorder(game_state, leaving_powers)
 
-    if len(summary.participants) == 0:
+    # A host may wait in the waiting room without a seat, so a player leaving it empty leaves the
+    # game to its host; it goes only when the host is the one who leaves.
+    leaver_is_host = is_creator(summary, effective_user_id)
+    if len(summary.participants) == 0 and (leaver_is_host or not pregame):
         await delete_game_everywhere(game_id)
         await broadcast_lobby_update()
         return GameBootstrapResponse(
@@ -228,7 +231,7 @@ async def leave_game(
             summary=None,
         )
 
-    if pregame:
+    if pregame and leaver_is_host:
         waiting_room.pass_host_on(summary)
     if len(summary.participants) < 2 and summary.status == "active":
         summary.status = "waiting"

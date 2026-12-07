@@ -154,7 +154,9 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
                     <MiniMap
                       mapId={game.map_id}
                       board={game.board}
-                      viewerPower={copy.pool ? null : copy.power}
+                      viewerPower={
+                        copy.pool || copy.seatless ? null : copy.power
+                      }
                       showUnits={false}
                       label={`Board of ${game.name}`}
                     />
@@ -172,7 +174,7 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
                     {game.name}
                   </h3>
                   <p className={styles.meta}>
-                    {!copy.pool && (
+                    {!copy.pool && !copy.seatless && (
                       <PowerFlag
                         power={copy.power}
                         mapId={game.map_id}
@@ -207,11 +209,13 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
                         : copy.enterLabel}
                     </span>
                   </Button>
-                  <GameActionsMenu
-                    gameName={game.name}
-                    leaveLabel={copy.leaveLabel}
-                    onLeave={() => onOpenSurrenderModal(game, copy.power)}
-                  />
+                  {!copy.seatless && (
+                    <GameActionsMenu
+                      gameName={game.name}
+                      leaveLabel={copy.leaveLabel}
+                      onLeave={() => onOpenSurrenderModal(game, copy.power)}
+                    />
+                  )}
                 </div>
               </article>
             );

@@ -35,9 +35,9 @@ test.describe('Scenario 02: Saved Sandbox from the lobby', () => {
       await expect(page).toHaveURL(/\/new$/);
       const newGame = page.getByTestId('new-game-page');
       await expect(newGame).toBeVisible();
-      await newGame.getByRole('button', { name: 'Germany' }).click();
+      await newGame.getByRole('button', { name: 'No press' }).click();
       await expect(
-        newGame.getByRole('button', { name: 'Germany' }),
+        newGame.getByRole('button', { name: 'No press' }),
       ).toHaveAttribute('aria-pressed', 'true');
       await recorder.recordStep(page, '01a_new_game_page');
 
@@ -61,7 +61,7 @@ test.describe('Scenario 02: Saved Sandbox from the lobby', () => {
         .click();
       await expect(hostAuthModal).toHaveCount(0);
       await expect(
-        newGame.getByRole('button', { name: 'Germany' }),
+        newGame.getByRole('button', { name: 'No press' }),
       ).toHaveAttribute('aria-pressed', 'true');
       await page.getByTestId('new-game-back').click();
       await expect(newSandboxBtn).toBeVisible();

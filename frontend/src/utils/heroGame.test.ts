@@ -4,6 +4,7 @@ import type { MultiplayerGameSummary } from '../types/diplomacy';
 import {
   deadlineLabel,
   describeMyGame,
+  filterAndSortMyGames,
   finalizedLabel,
   gameUrgency,
   myPowerIn,
@@ -187,20 +188,41 @@ describe('finalizedLabel', () => {
 
 describe('describeMyGame', () => {
   it('words a game still in its waiting room', () => {
-    const room = (host: string, over: Partial<MultiplayerGameSummary> = {}) =>
-      mine({ status: 'pregame', host_power: host, ...over });
-    expect(gameUrgency(room('FRANCE'), ME)).toBe('waiting');
-    expect(describeMyGame(room('FRANCE'), ME)).toMatchObject({
+    const room = (over: Partial<MultiplayerGameSummary> = {}) =>
+      mine({ status: 'pregame', ...over });
+    // Its host (the summary keeps `creator_id` only for them) can start it.
+    const hosted = room({ creator_id: ME.id });
+    expect(gameUrgency(hosted, ME)).toBe('waiting');
+    expect(describeMyGame(hosted, ME)).toMatchObject({
       status: 'Ready to start',
       enterLabel: 'Open waiting room',
       leaveLabel: 'Leave',
       pool: false,
+      seatless: false,
     });
-    expect(describeMyGame(room('ITALY'), ME).status).toBe('Not started');
-    const alone = room('FRANCE', {
+    expect(describeMyGame(room(), ME).status).toBe('Not started');
+    const alone = room({
+      creator_id: ME.id,
       participants: { FRANCE: seat('FRANCE', 'me') },
     });
     expect(describeMyGame(alone, ME).status).toBe('Not started');
+  });
+
+  it('lists a waiting room its host has no seat in yet, with no country shown', () => {
+    const waiting = mine({
+      status: 'pregame',
+      creator_id: ME.id,
+      participants: { ITALY: seat('ITALY', 'u2') },
+    });
+    expect(filterAndSortMyGames([waiting], ME)).toEqual([waiting]);
+    expect(describeMyGame(waiting, ME)).toMatchObject({
+      seatless: true,
+      enterLabel: 'Open waiting room',
+    });
+    // Someone else's waiting room is not theirs.
+    expect(
+      filterAndSortMyGames([{ ...waiting, creator_id: null }], ME),
+    ).toEqual([]);
   });
 
   it('words a game that is waiting on you', () => {
@@ -218,6 +240,7 @@ describe('describeMyGame', () => {
       enterLabel: 'Resume as France',
       leaveLabel: 'Surrender & Leave',
       pool: false,
+      seatless: false,
     });
   });
 

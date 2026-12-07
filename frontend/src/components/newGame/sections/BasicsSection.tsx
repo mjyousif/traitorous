@@ -1,4 +1,4 @@
-import { Dices, Globe, Lock, ScrollText } from 'lucide-react';
+import { Dices, Globe, Lock } from 'lucide-react';
 import type React from 'react';
 import { useId } from 'react';
 import optionStyles from '../../../gameOptions/options/OptionControl.module.css';
@@ -65,11 +65,7 @@ export const BasicsSection: React.FC<BasicsSectionProps> = ({
   const passcodeId = useId();
   const accessLabelId = useId();
   return (
-    <NewGameSection
-      title="Basics"
-      icon={<ScrollText size={18} />}
-      testId="new-game-basics"
-    >
+    <NewGameSection title="Basics" testId="new-game-basics">
       <SectionField label="Game name" htmlFor={nameId}>
         <div className={styles.nameRow}>
           <TextInput

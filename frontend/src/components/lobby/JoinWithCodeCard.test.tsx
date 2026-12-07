@@ -71,7 +71,9 @@ describe('JoinWithCodeCard', () => {
       'placeholder',
       'Enter lobby passcode',
     );
-    const marked = document.querySelectorAll('[data-selected="true"]');
+    const marked = screen
+      .getByRole('group', { name: 'Country' })
+      .querySelectorAll('[aria-pressed="true"]');
     expect(marked).toHaveLength(1);
     expect(marked[0]).toHaveTextContent('Italy');
   });

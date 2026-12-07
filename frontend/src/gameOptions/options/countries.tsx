@@ -1,6 +1,5 @@
-import { Lock } from 'lucide-react';
 import { PowerFlag } from '../../components/ui/PowerFlag';
-import { ToggleButton } from '../../components/ui/ToggleButton';
+import { SegmentedToggles } from '../../components/ui/SegmentedToggles';
 import type { GameRules, Power } from '../../types/diplomacy';
 import { formatPowerList, powerShortName } from '../../utils/powerHelpers';
 import type {
@@ -8,7 +7,6 @@ import type {
   GameOptionControlProps,
   GameOptionDef,
 } from '../types';
-import styles from './CountriesControl.module.css';
 
 const SIT_OUT_DETAIL =
   'start with no units, their home centres are neutral, and nobody can take their seat.';
@@ -31,45 +29,33 @@ function CountriesControl({
         : context.powers.filter((p) => out.has(p) || p === power),
     );
   return (
-    <div
-      className={styles.countries}
-      role="group"
-      aria-label="Countries in play"
-      data-testid="countries-in-play"
-    >
-      {context.powers.map((power) => {
-        const isHost = power === context.hostPower;
-        const inPlay = isHost || !out.has(power);
+    <SegmentedToggles<Power>
+      ariaLabel="Countries in play"
+      testId="countries-in-play"
+      values={context.powers.filter((p) => !out.has(p))}
+      onToggle={toggle}
+      options={context.powers.map((power) => {
+        const inPlay = !out.has(power);
         const name = powerShortName(power, context.mapId);
-        return (
-          <ToggleButton
-            key={power}
-            active={inPlay}
-            disabled={isHost}
-            className={styles.country}
-            data-testid={`country-in-play-${power}`}
-            data-power={power}
-            title={
-              isHost
-                ? `${name} is your country, so it plays`
-                : inPlay
-                  ? `${name} plays. Click to leave it out.`
-                  : `${name} sits out. Click to bring it in.`
-            }
-            onClick={() => toggle(power)}
-          >
+        return {
+          value: power,
+          testId: `country-in-play-${power}`,
+          data: { 'data-power': power },
+          title: inPlay
+            ? `${name} plays. Click to leave it out.`
+            : `${name} sits out. Click to bring it in.`,
+          icon: (
             <PowerFlag
               power={power}
               mapId={context.mapId}
               width={16}
               height={11}
             />
-            <span>{name}</span>
-            {isHost && <Lock size={10} aria-label="Your country" />}
-          </ToggleButton>
-        );
+          ),
+          label: name,
+        };
       })}
-    </div>
+    />
   );
 }
 
@@ -101,9 +87,6 @@ export const countriesOption: GameOptionDef<'inactive_powers'> = {
   },
   validate: (rules, context) => {
     const out = leftOut(rules, context);
-    if (context.hostPower && out.includes(context.hostPower)) {
-      return 'Your own country must play.';
-    }
     if (context.powers.length > 0 && context.powers.length - out.length < 2) {
       return 'At least two countries must play.';
     }

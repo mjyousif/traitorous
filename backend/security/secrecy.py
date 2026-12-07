@@ -56,11 +56,21 @@ def require_view_access(
         raise _missing_summary_error(game_id)
     if not (summary and summary.has_passcode and is_multiplayer_match(game_id)):
         return
-    if current_user and any(
-        p.user_id == current_user.user_id for p in summary.participants.values()
-    ):
+    if seated_or_host(summary, current_user):
         return
     require_passcode(game_id, passcode, client)
+
+
+def seated_or_host(summary: MultiplayerGameSummary | None, user: AuthUser | None) -> bool:
+    """Whether a private match needs no passcode from this caller: they hold a seat or host it.
+
+    A host may wait in the waiting room without a seat, and still sees their own game.
+    """
+    if not (summary and user):
+        return False
+    return is_creator(summary, user.user_id) or any(
+        p.user_id == user.user_id for p in summary.participants.values()
+    )
 
 
 def verify_admin_access(
