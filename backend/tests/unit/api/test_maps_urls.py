@@ -63,6 +63,5 @@ def test_resolve_manifest_urls_includes_versioned_flags():
         by_alias=True
     )
     assert (
-        resolved["layers"]["flags"]["FRANCE"]["asset"]
-        == "/api/maps/mini/art/flags/france.svg?v=v1"
+        resolved["layers"]["flags"]["FRANCE"]["asset"] == "/api/maps/mini/art/flags/france.svg?v=v1"
     )
