@@ -1,7 +1,7 @@
 import type { Unit } from '../../../../types/diplomacy';
 import { getPieceStyleSpec } from '../../../MapPiece';
 import { computeArrow } from '../../utils/curveGeometry';
-import { useArrowStyle } from './arrowStyle';
+import { FAILED_OPACITY, useArrowStyle } from './arrowStyle';
 import type { OrderLayerContext } from './orderLayerContext';
 import { PieceRingAt } from './PieceRingAt';
 import {
@@ -95,6 +95,11 @@ export function SupportVector({
   const hasWarn = unitIssues.some((i) => i.severity === 'warning');
   const simActive = showSimulationOverlay || sandboxMode;
   const simRes = simActive ? simulationResult?.resolutions[unit.id] : null;
+  // On a past turn CUT is drawn over the pieces by OrderOutcomeLabelsLayer.
+  const showCutTag = simActive && Boolean(simRes?.cut) && !historyView;
+  const isFadedFailure = Boolean(
+    historyView && simRes && !simRes.succeeded && !isFocused,
+  );
 
   const strokeColor = hasError
     ? '#dc2626'
@@ -137,7 +142,9 @@ export function SupportVector({
   return (
     <g
       pointerEvents="none"
-      opacity={(isDimmed ? 0.22 : 1) * look.opacity}
+      opacity={
+        (isDimmed ? 0.22 : isFadedFailure ? FAILED_OPACITY : 1) * look.opacity
+      }
       data-testid="order-arrow"
       data-order-unit={unit.id}
       data-order-type="SUPPORT"
@@ -274,7 +281,7 @@ export function SupportVector({
           )
         ))
       )}
-      {simActive && simRes?.cut && markers !== 'standard' && (
+      {showCutTag && markers !== 'standard' && (
         <g
           transform={`translate(${(lineStart.x + lineEnd.x) / 2}, ${
             (lineStart.y + lineEnd.y) / 2
@@ -283,7 +290,7 @@ export function SupportVector({
           <ThemedTag markers={markers} text="Cut" />
         </g>
       )}
-      {simActive && simRes?.cut && markers === 'standard' && (
+      {showCutTag && markers === 'standard' && (
         <g
           transform={`translate(${(supporterPt.x + targetPoint.x) / 2}, ${
             (supporterPt.y + targetPoint.y) / 2

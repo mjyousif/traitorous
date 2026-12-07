@@ -446,9 +446,9 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(liveBtn).toBeVisible();
       await expect(
         page.locator(
-          '[data-testid="order-arrow"][data-order-unit="GER_A_MUN"]',
+          '[data-testid="outcome-label"][data-label-key="move:GER_A_MUN"]',
         ),
-      ).toContainText('BOUNCED');
+      ).toHaveText('✕ 1 vs 1');
       await expect(
         page.locator('[data-testid="history-lock-bar"]'),
       ).toBeVisible();

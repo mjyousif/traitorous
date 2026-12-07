@@ -28,10 +28,12 @@ export {
   PieceHoldOutline,
   PieceOutline,
 } from './pieces/PieceOutlines';
+export { pieceFootprint } from './pieces/pieceFootprint';
 export {
   getPieceArrowScale,
   getPieceFrame,
   makePiecePill,
+  type PieceBox,
   type PieceFrame,
   type PiecePill,
   type PieceUnitType,

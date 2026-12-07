@@ -67,9 +67,19 @@ test.describe('Scenario 07: Turn history', () => {
         '[data-testid="order-arrow"][data-order-unit="ENG_F_LON"][data-order-target="NTH"]',
       );
       await expect(germanMove).toBeVisible();
-      await expect(germanMove).toContainText('BOUNCED');
       await expect(englishMove).toBeVisible();
-      await expect(englishMove).not.toContainText('BOUNCED');
+      // The bounce is labelled over the pieces with both sides' strength, and its failed arrow fades.
+      const germanBounce = page.locator(
+        '[data-testid="outcome-label"][data-label-key="move:GER_A_MUN"]',
+      );
+      await expect(germanBounce).toHaveText('✕ 1 vs 1');
+      await expect(germanMove).toHaveAttribute('opacity', '0.45');
+      await expect(
+        page.locator(
+          '[data-testid="outcome-label"][data-label-key="move:ENG_F_LON"]',
+        ),
+      ).toHaveCount(0);
+      await expect(englishMove).toHaveAttribute('opacity', '1');
       // The board is the one the turn began with: Paris has not moved yet.
       await expect(
         page.locator(
