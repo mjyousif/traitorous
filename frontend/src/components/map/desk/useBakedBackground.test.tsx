@@ -2,7 +2,10 @@
 import { render } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type BackgroundPainter, useBakedBackground } from './useBakedBackground';
+import {
+  type BackgroundPainter,
+  useBakedBackground,
+} from './useBakedBackground';
 
 function Baked({ paint }: { paint: BackgroundPainter }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -39,8 +42,8 @@ describe('useBakedBackground', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
       ctx as never,
     );
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
-      (done) => done(new Blob(['x'])),
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) =>
+      done(new Blob(['x'])),
     );
     vi.stubGlobal('URL', {
       ...URL,
