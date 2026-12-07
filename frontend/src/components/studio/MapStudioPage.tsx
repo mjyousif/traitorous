@@ -38,6 +38,8 @@ export interface MapStudioPageProps {
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onPlaytestMap: (mapId: string) => Promise<void>;
   onHostWithMap: (mapId: string) => void;
+  /** Whether art uploads are allowed (off when hosted with no DMCA agent). */
+  artUploadsEnabled?: boolean;
   triggerToast: (msg: string) => void;
 }
 
@@ -56,6 +58,7 @@ export function MapStudioPage({
   onOpenAuth,
   onPlaytestMap,
   onHostWithMap,
+  artUploadsEnabled = false,
   triggerToast,
 }: MapStudioPageProps) {
   const [workspaceMode, setWorkspaceMode] =
@@ -360,6 +363,7 @@ export function MapStudioPage({
                   <ArtInspector
                     draft={doc.draft}
                     onCommitDraft={doc.commitDraft}
+                    uploadsEnabled={artUploadsEnabled}
                     onUploadArtFile={async (assetPath, file) => {
                       if (!isSignedIn) {
                         onOpenAuth('Sign in to upload map artwork.', 'signin');
@@ -382,6 +386,7 @@ export function MapStudioPage({
                     liveMapPack={doc.liveMapPack}
                     clientReport={doc.clientReport}
                     onCommitDraft={doc.commitDraft}
+                    uploadsEnabled={artUploadsEnabled}
                     onUploadArtFile={async (assetPath, fileOrSvg) => {
                       if (!isSignedIn) {
                         onOpenAuth('Sign in to upload custom flags.', 'signin');
