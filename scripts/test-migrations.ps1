@@ -34,8 +34,8 @@ $postgres   = Join-Path $pgBin "postgres.exe"
 $pgIsReady  = Join-Path $pgBin "pg_isready.exe"
 $psql       = Join-Path $pgBin "psql.exe"
 
-$dataDir = Join-Path $env:TEMP ("sloplomacy_pg_test_" + [guid]::NewGuid().ToString("N"))
-$logFile = Join-Path $env:TEMP ("sloplomacy_pg_test_" + [guid]::NewGuid().ToString("N") + ".log")
+$dataDir = Join-Path $env:TEMP ("traitorous_pg_test_" + [guid]::NewGuid().ToString("N"))
+$logFile = Join-Path $env:TEMP ("traitorous_pg_test_" + [guid]::NewGuid().ToString("N") + ".log")
 $pgProc = $null
 
 function Invoke-Psql {

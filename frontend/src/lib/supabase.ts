@@ -14,7 +14,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey)
   : null;
 
-const LOCAL_AUTH_STORAGE_KEY = 'diplomacy_1901_local_auth_user';
+const LOCAL_AUTH_STORAGE_KEY = 'traitorous_local_auth_user';
 type AuthListener = (user: AuthUser | null) => void;
 const localListeners = new Set<AuthListener>();
 
@@ -341,7 +341,7 @@ export async function signOutUser(): Promise<void> {
 }
 
 const DISPLAY_PREFS_METADATA_KEY = 'display_prefs';
-const LOCAL_ACCOUNT_PREFS_PREFIX = 'diplomacy_1901_display_prefs_';
+const LOCAL_ACCOUNT_PREFS_PREFIX = 'traitorous_display_prefs_';
 
 export interface AccountPrefsRead {
   /** The raw saved value, or null if this account has never saved one. */

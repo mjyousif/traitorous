@@ -78,7 +78,7 @@ async function openLobby(
   if (player) {
     await context.addInitScript((user) => {
       localStorage.setItem(
-        'diplomacy_1901_local_auth_user',
+        'traitorous_local_auth_user',
         JSON.stringify({
           id: user.id,
           email: user.email,

@@ -101,7 +101,7 @@ def validate_datc_naming(nodes: NodeLayer, errors: list[MapValidationIssue]) -> 
                     code="RESERVED_POWER_ID",
                     severity="error",
                     message=(
-                        f"Power ID '{pwr.id}' collides with a reserved Diplomacy .map directive or keyword."
+                        f"Power ID '{pwr.id}' collides with a reserved .map directive or keyword."
                     ),
                     power_id=pwr.id,
                 )

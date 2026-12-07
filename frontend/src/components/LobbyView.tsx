@@ -227,8 +227,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         <div className={styles.lobbyFooterCopy}>
           <span className={styles.lobbyFooterTagline}>Traitorous</span>
           <span className={styles.lobbyFooterDisclaimer}>
-            Independent fan project. Not affiliated with Hasbro, Inc. or
-            Renegade Game Studios.
+            Independent fan project. Diplomacy is a registered trademark of
+            Hasbro, Inc. Not affiliated with Hasbro, Inc. or Renegade Game
+            Studios.
           </span>
         </div>
         <div className={styles.lobbyFooterLinks}>

@@ -88,7 +88,7 @@ async function openAs(
   );
   await context.addInitScript((user) => {
     localStorage.setItem(
-      'diplomacy_1901_local_auth_user',
+      'traitorous_local_auth_user',
       JSON.stringify({
         id: user.id,
         email: user.email,
@@ -426,6 +426,8 @@ test.describe('Scenario: Press between three players', () => {
       await pressBtn.tap();
       const pressSheet = alice.locator('[data-testid="mobile-press-sheet"]');
       await expect(pressSheet).toHaveAttribute('data-open', 'true');
+      // The sheet is titled Press: "Diplomacy" never labels anything of ours (#596).
+      await expect(pressSheet.getByRole('heading', { name: 'PRESS', exact: true })).toBeVisible();
       await expect(messages(alice)).toHaveCount(1);
       await expect(pressBtn.locator('[data-testid="press-unread-badge"]')).toHaveCount(0);
       const sheetBox = await pressSheet.boundingBox();
