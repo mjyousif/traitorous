@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isPreSplitAsset,
+  markPreSplitAsset,
   parsePath,
   SEGMENTS_PER_PIECE,
   SPLIT_MIN_SEGMENTS,
@@ -102,5 +104,13 @@ describe('splitLongStrokes', () => {
       const tag = `<path ${extra} d="${long}" />`;
       expect(splitLongStrokes(tag)).toBe(tag);
     }
+  });
+
+  it('tracks pre-split art assets without mutating their object shape', () => {
+    const asset = { kind: 'svg' as const, svg: '<svg/>' };
+    expect(isPreSplitAsset(asset)).toBe(false);
+    markPreSplitAsset(asset);
+    expect(isPreSplitAsset(asset)).toBe(true);
+    expect(Object.keys(asset)).toEqual(['kind', 'svg']);
   });
 });

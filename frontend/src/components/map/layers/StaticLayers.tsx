@@ -1,7 +1,10 @@
 import type React from 'react';
 import { memo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
-import { splitLongStrokes } from '../../../map/splitLongStrokes';
+import {
+  isPreSplitAsset,
+  splitLongStrokes,
+} from '../../../map/splitLongStrokes';
 import type { LoadedArtAsset, MapViewBox } from '../../../types/mapPack';
 import styles from './StaticLayers.module.css';
 
@@ -22,7 +25,13 @@ function renderArtContent(
       />
     ) : (
       // Long outlines are drawn in short pieces, so zooming and dragging stay quick.
-      <g dangerouslySetInnerHTML={{ __html: splitLongStrokes(asset.svg) }} />
+      <g
+        dangerouslySetInnerHTML={{
+          __html: isPreSplitAsset(asset)
+            ? asset.svg
+            : splitLongStrokes(asset.svg),
+        }}
+      />
     );
 
   const align = asset.alignment;
