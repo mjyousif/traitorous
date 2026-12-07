@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { getPowerMeta } from '../map/mapPackStore';
 
 import { cx } from '../utils/cx';
@@ -7,8 +7,18 @@ import { isOpeningTurn } from '../utils/openings';
 import { computeOrderProgress } from '../utils/orderProgress';
 import { turnLabel } from '../utils/turnFormat';
 import styles from './MacroSidebar.module.css';
-import { AdminDirectEditSidebar } from './macro/AdminDirectEditSidebar';
-import { AdminTurnClockSidebar } from './macro/AdminTurnClockSidebar';
+
+const AdminDirectEditSidebar = lazy(() =>
+  import('./macro/AdminDirectEditSidebar').then((m) => ({
+    default: m.AdminDirectEditSidebar,
+  })),
+);
+const AdminTurnClockSidebar = lazy(() =>
+  import('./macro/AdminTurnClockSidebar').then((m) => ({
+    default: m.AdminTurnClockSidebar,
+  })),
+);
+
 import { useClearAllConfirm } from './macro/ClearAllBar';
 import { CollapsedRail } from './macro/CollapsedRail';
 import { DrawSidebar } from './macro/DrawSidebar';
@@ -288,29 +298,16 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       )
     );
 
-  if (directEditActive && directEdit) {
+  if ((directEditActive && directEdit) || turnClockSettings?.isOpen) {
+    const shared = { ...props, variant, sheetSnap, collapsed, progress };
     return (
-      <AdminDirectEditSidebar
-        {...props}
-        variant={variant}
-        sheetSnap={sheetSnap}
-        collapsed={collapsed}
-        progress={progress}
-        directEdit={directEdit}
-      />
-    );
-  }
-
-  if (turnClockSettings?.isOpen) {
-    return (
-      <AdminTurnClockSidebar
-        {...props}
-        variant={variant}
-        sheetSnap={sheetSnap}
-        collapsed={collapsed}
-        progress={progress}
-        settings={turnClockSettings}
-      />
+      <Suspense fallback={null}>
+        {directEditActive && directEdit ? (
+          <AdminDirectEditSidebar {...shared} directEdit={directEdit} />
+        ) : (
+          <AdminTurnClockSidebar {...shared} settings={turnClockSettings!} />
+        )}
+      </Suspense>
     );
   }
 

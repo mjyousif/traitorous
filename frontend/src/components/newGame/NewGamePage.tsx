@@ -121,6 +121,9 @@ export const NewGamePage: React.FC<NewGamePageProps> = ({
               mapId={draft.mapId}
               power={draft.power}
               onPowerChange={page.setPower}
+              rules={draft.rules}
+              context={context}
+              onRuleChange={page.setRule}
             />
             <VariantsSection
               rules={draft.rules}

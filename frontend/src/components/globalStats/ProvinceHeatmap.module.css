@@ -1,0 +1,77 @@
+@layer components {
+  .heatmap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  /* The map keeps the pack's proportions and never grows past a readable width. */
+  .map-frame {
+    width: 100%;
+    max-width: 720px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  .readout {
+    margin: 0;
+    min-height: 1.2em;
+    font-size: 0.78rem;
+    color: var(--text-primary);
+  }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .legend-end {
+    white-space: nowrap;
+  }
+
+  .ramp {
+    width: 140px;
+    height: 10px;
+    border-radius: var(--radius-xs);
+    background: linear-gradient(
+      in oklab to right,
+      var(--heat-low),
+      var(--heat-high)
+    );
+  }
+
+  .no-data {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 8px;
+  }
+
+  .no-data-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: var(--radius-xs);
+    background: var(--heat-none);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .ramp {
+    flex: 1 1 80px;
+    width: auto;
+  }
+
+  :global([data-layout="compact"]) .no-data {
+    margin-left: 0;
+  }
+}

@@ -107,7 +107,7 @@ def search_games(
             year=summary.year,
             phase=summary.phase,
             player_count=len(summary.participants),
-            max_players=len(topo.powers),
+            max_players=len(summary.rules.powers_in_play(topo.powers)),
             is_private=summary.is_private,
             has_passcode=summary.has_passcode,
             is_participant=is_participant,

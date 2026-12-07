@@ -1,0 +1,30 @@
+@layer components {
+  .countries {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* `button.x` outranks ToggleButton's own `.toggle` rules; the look comes from the theme. */
+  button.country {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    font-size: 0.74rem;
+  }
+
+  /* The host's own country is locked in play, not greyed out as unavailable. */
+  button.country:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) button.country {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+}

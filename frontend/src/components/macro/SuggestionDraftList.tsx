@@ -128,7 +128,7 @@ export const SuggestionDraftList: React.FC<SuggestionDraftListProps> = ({
                       activePower={group.power}
                       isSelected={selectedUnitId === item.id}
                       provinces={provinces}
-                      unitsByProv={unitsByProv}
+                      unitMark={unitMark}
                       compact={compactOrders}
                       onSelectUnit={onSelectUnit}
                       onHoverUnit={onHoverUnit}

@@ -1,5 +1,6 @@
 import type React from 'react';
-import { getAllPowers, getPowerMeta, useMapPack } from '../../map/mapPackStore';
+import { usePowersInPlay } from '../../hooks/usePowersInPlay';
+import { getPowerMeta, useMapPack } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
 import type { OpeningPlayed, ProvinceHeat } from '../../types/stats';
 import { cx } from '../../utils/cx';
@@ -24,6 +25,7 @@ export const OpeningsHotSpots: React.FC<OpeningsHotSpotsProps> = ({
   hotProvinces,
 }) => {
   const { nodes } = useMapPack();
+  const inPlay = usePowersInPlay();
   const hasOpenings = openings && Object.keys(openings).length > 0;
   const hot = hotProvinces ?? [];
 
@@ -35,7 +37,7 @@ export const OpeningsHotSpots: React.FC<OpeningsHotSpotsProps> = ({
           <div className={cx(styles.tableScroll, scrollbarStyles.thin)}>
             <table className={styles.ledgerTable} data-fit="true">
               <tbody>
-                {getAllPowers().map((power) => {
+                {inPlay.map((power) => {
                   const opening = openings?.[power];
                   const onBook = Boolean(opening?.names.length);
                   return (

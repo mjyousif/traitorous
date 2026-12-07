@@ -1,6 +1,6 @@
 import { Megaphone } from 'lucide-react';
 import type React from 'react';
-import { getAllPowers } from '../../../map/mapPackStore';
+import { usePowersInPlay } from '../../../hooks/usePowersInPlay';
 import type { GameParticipant, Power } from '../../../types/diplomacy';
 import { cx } from '../../../utils/cx';
 import { powerShortName } from '../../../utils/powerHelpers';
@@ -31,7 +31,7 @@ export const PressRecipientBar: React.FC<PressRecipientBarProps> = ({
   onSelectPublic,
   onTogglePower,
 }) => {
-  const others = getAllPowers().filter((power) => power !== viewer);
+  const others = usePowersInPlay().filter((power) => power !== viewer);
   const isPublic = recipients.length === 0;
 
   return (

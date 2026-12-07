@@ -10,9 +10,11 @@ option keeps to this: add the field with that default, check it in `services/gam
 enforce it where it applies, and give it an entry in the frontend's `gameOptions` registry.
 """
 
+from collections.abc import Iterable
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict
+from domain.board import PowerId
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class PressRule(str, Enum):
@@ -28,6 +30,14 @@ class GameRules(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     press: PressRule = PressRule.FULL
+    # Countries left out of the match (issue #551): they start with no units, their home
+    # centres are neutral, and nobody may take their seat. Empty plays every country.
+    inactive_powers: list[PowerId] = Field(default_factory=list)
+
+    def powers_in_play(self, powers: Iterable[PowerId]) -> list[PowerId]:
+        """The map's powers this match is played with, in the map's order."""
+        left_out = set(self.inactive_powers)
+        return [p for p in powers if p not in left_out]
 
     def private_press_allowed(self) -> bool:
         return self.press == PressRule.FULL

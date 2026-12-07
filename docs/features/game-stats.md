@@ -27,7 +27,7 @@ A public page with numbers across every finished multiplayer match: which countr
 | Totals | Finished games, average length in years, average movement turns, orders given |
 | Country Results | Per country: games, win rate, survival (the winner and every survivor), elimination, average final and peak centres, average game length |
 | Common Moves | The most-played explicit moves per country and season (top 5) |
-| Hot Spots | Most-bounced provinces, most-captured supply centres, most dislodgements (top 10 each) |
+| Hot Spots | A heatmap of the map (`ProvinceHeatmap`): every province coloured by bounces, captures or dislodgements per finished game on the map, picked with a toggle, light where it happens most, grey where fewer than 3 games are behind it; hovering or tapping a province reads out its rate and count. Under it, the most-bounced provinces, most-captured supply centres and most dislodgements (top 10 each) |
 | Alliances & Rivalries | A country × country matrix of supports (or attacks) per game, in the War Ledger's look |
 | Openings | Locked with "Openings unlock at 300 finished games (N so far)" until 300 games are logged; then each country's most-played first-turn orders with their book names (every name when two book openings share the orders) |
 
@@ -48,6 +48,7 @@ flowchart LR
 ```
 
 - The SQL function returns raw grouped sums only (`GlobalSums`); Python does the rates and top-N lists, so the same shaping runs whether the sums came from Postgres or from `sum_records` with persistence off.
+- The heatmap divides each province's count by every finished game on the map, not by the games the province saw (`heatScale.ts`). A province is only recorded in a game when something happened there, so its own `games` would rank a province with one bounce in three games level with one bounced into every game.
 - Openings are named with `engine/openings_index.opening_names`, the same matcher the War Ledger uses.
 
 ## Caching and Failure

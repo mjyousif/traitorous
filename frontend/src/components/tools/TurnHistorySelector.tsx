@@ -8,7 +8,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import type React from 'react';
-import { getAllPowers, getPowerMeta } from '../../map/mapPackStore';
+import { usePowersInPlay } from '../../hooks/usePowersInPlay';
+import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import {
@@ -46,7 +47,8 @@ export const PowerFilterChips: React.FC<PowerFilterChipsProps> = ({
   className,
   chipClassName,
 }) => {
-  const powerList = availablePowers ?? getAllPowers();
+  const inPlay = usePowersInPlay();
+  const powerList = availablePowers ?? inPlay;
   return (
     <fieldset
       className={cx(styles.turnHistoryPowers, className)}
