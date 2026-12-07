@@ -128,6 +128,14 @@ export function isChosenDisband(order: Order | undefined): boolean {
 }
 
 /**
+ * Whether a build slot's WAIVE is the player's choice. The server waives every unordered slot,
+ * so a non-explicit WAIVE is the default, shown as unordered like a default DISBAND.
+ */
+export function isChosenWaive(order: Order | undefined): boolean {
+  return order?.order_type === 'WAIVE' && order.is_explicit;
+}
+
+/**
  * The colour of each kind of order, as theme tokens (`--order-*` in `styles/theme-default.css`),
  * so a theme package restyles the order cards without a code change.
  */
