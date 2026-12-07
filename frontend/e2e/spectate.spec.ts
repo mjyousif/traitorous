@@ -60,6 +60,8 @@ async function createGame(name: string, extra: object = {}) {
     display_name: BOB.name,
     passcode: 'passcode' in extra ? PASSCODE : null,
   });
+  // A new match waits in its waiting room until the host starts it.
+  await api(HOST, `/api/games/${gameId}/start`, {});
   // The host's secret plan for this turn.
   await api(HOST, `/api/order?game_id=${gameId}`, {
     order: {
@@ -311,7 +313,8 @@ test.describe('Scenario: Spectate', () => {
       await expect.poll(() => pathOf(seated)).toBe(`/game/${open}`);
       await recorder.recordStep(seated, '11_seated_link_resumes_seat');
 
-      // 12. Hosting a private game shows its link beside the Game ID and passcode.
+      // 12. Hosting a private game opens its waiting room, whose invite card holds its link
+      //     and passcode.
       await seated.goto('/');
       await seated.getByRole('button', { name: 'Host game' }).click();
       await expect(seated.getByTestId('new-game-page')).toBeVisible();
@@ -319,9 +322,12 @@ test.describe('Scenario: Spectate', () => {
       await seated.getByRole('button', { name: 'Private', exact: true }).click();
       await seated.getByLabel('Passcode').fill(PASSCODE);
       await seated.getByTestId('new-game-create').click();
-      const created = seated.getByTestId('private-campaign-link');
+      const created = seated.getByTestId('waiting-room-link');
       await expect(created).toContainText('/game/mp_', { timeout: 15000 });
       await expect(created).not.toContainText(PASSCODE);
+      await expect(seated.getByTestId('waiting-room-passcode')).toHaveText(
+        PASSCODE,
+      );
       await recorder.recordStep(seated, '12_private_created_link');
       await seated.setViewportSize({ width: 390, height: 844 });
       await expect(created).toBeVisible();

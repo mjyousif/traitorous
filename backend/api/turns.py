@@ -38,6 +38,7 @@ from security.secrecy import (
 )
 from services.order_guards import (
     reject_if_game_over,
+    reject_if_not_started,
     reject_if_surrendered,
     reject_stale_turn,
 )
@@ -91,6 +92,7 @@ async def finalize_power_orders(
 ):
     game = await resolve_game(game_id)
     reject_if_game_over(game)
+    reject_if_not_started(game)
     reject_stale_turn(game, req.turn)
     verify_power_authorization(game.game_id, req.power, current_user)
     reject_if_surrendered(game, req.power)
@@ -153,6 +155,7 @@ async def unfinalize_power_orders(
 ):
     game = await resolve_game(game_id)
     reject_if_game_over(game)
+    reject_if_not_started(game)
     verify_power_authorization(game.game_id, req.power, current_user)
     reject_if_surrendered(game, req.power)
     if req.power in game.finalized_powers:
@@ -214,6 +217,7 @@ async def adjudicate_and_advance(
                 actor_id=actor_id,
             )
 
+    reject_if_not_started(game)
     reject_stale_turn(game, turn)
     return with_sanitized_admin_log(
         await execute_adjudication(game, admin_entry=admin_entry), current_user
@@ -229,6 +233,7 @@ async def adjudicate_and_advance(
 async def start_timer(game_id: str, current_user: AuthUser | None = Depends(get_current_user)):
     game = await resolve_game(game_id)
     verify_admin_access(game.game_id, current_user)
+    reject_if_not_started(game)
     if game.timer:
         raise HTTPException(status_code=409, detail="The clock is already running.")
     players = timer_players(game)

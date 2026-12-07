@@ -13,7 +13,8 @@ from engine.order_utils import (
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
 from fastapi import HTTPException, status
-from storage.store import is_multiplayer_match
+from services.waiting_room import in_waiting_room
+from storage.store import GAME_SUMMARIES, is_multiplayer_match
 
 # Longest id an order may carry (unit ids, provinces, coasts). Real ones are a few characters;
 # the cap keeps a request from making the server store or echo back megabytes.
@@ -107,6 +108,15 @@ def reject_if_game_over(game: GameState) -> None:
         )
     if game.draw_powers:
         raise HTTPException(status_code=409, detail="Game over: the game ended in a draw.")
+
+
+def reject_if_not_started(game: GameState) -> None:
+    """Refuse a turn action on a match still in its waiting room: only the host's Start opens it."""
+    if in_waiting_room(GAME_SUMMARIES.get(game.game_id)):
+        raise HTTPException(
+            status_code=409,
+            detail="The game has not started yet: the host starts it from the waiting room.",
+        )
 
 
 def reject_if_surrendered(game: GameState, power: PowerId) -> None:

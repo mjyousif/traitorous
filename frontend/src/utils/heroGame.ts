@@ -15,6 +15,7 @@ import {
   isVisibleInMyActiveCampaigns,
 } from './gameOverHelpers';
 import { turnMiddotLabel } from './turnFormat';
+import { startProblem } from './waitingRoom';
 
 /**
  * What one of a player's own games wants from them, most pressing first: orders to give,
@@ -44,7 +45,8 @@ export function gameUrgency(
   if (game.is_sandbox) return 'sandbox';
   if (game.status === 'completed' || isGameOver(game)) return 'finished';
   const power = myPowerIn(game, user);
-  if (!power) return 'waiting';
+  // Nobody gives orders in a waiting room; only its host has something to do (Start).
+  if (!power || game.status === 'pregame') return 'waiting';
   // A surrendered power is in civil disorder: there is nothing left for its player to order.
   if (game.surrendered_powers?.includes(power)) return 'waiting';
   return game.finalized_powers?.includes(power) ? 'waiting' : 'your-move';
@@ -174,6 +176,14 @@ export interface MyGameCopy {
   leaveLabel: string;
 }
 
+/** A waiting room's pill: whether its host can start it now, or that it has not started. */
+function waitingRoomStatus(game: MultiplayerGameSummary, power: Power): string {
+  const ready =
+    game.host_power === power &&
+    startProblem(game, getAllPowers(game.map_id).length) === null;
+  return ready ? 'Ready to start' : 'Not started';
+}
+
 export function describeMyGame(
   game: MultiplayerGameSummary,
   user: AuthUser | null,
@@ -184,7 +194,9 @@ export function describeMyGame(
     myPowerIn(game, user) ?? getAllPowers(game.map_id)[0] ?? 'FRANCE';
   const name = getPowerMeta(power, game.map_id).shortName;
 
+  const pregame = game.status === 'pregame';
   let status = 'Waiting on others';
+  if (pregame) status = waitingRoomStatus(game, power);
   if (urgency === 'your-move') status = 'Your move';
   if (urgency === 'sandbox') status = 'Saved sandbox';
   if (urgency === 'finished') {
@@ -207,7 +219,9 @@ export function describeMyGame(
         ? 'Review board'
         : urgency === 'sandbox'
           ? 'Open sandbox'
-          : `Resume as ${name}`,
+          : pregame
+            ? 'Open waiting room'
+            : `Resume as ${name}`,
     leaveLabel: game.is_sandbox
       ? 'Delete'
       : game.status === 'active'

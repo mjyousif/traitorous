@@ -3,6 +3,9 @@ import type { Power } from './diplomacy';
 /** Which press players may send while the match is in play (`GameRules.press`). */
 export type PressRule = 'full' | 'public' | 'none';
 
+/** When the host's Start button in the waiting room unlocks (`GameRules.start_unlock`). */
+export type StartUnlock = 'two_players' | 'full';
+
 /**
  * The options a host picks on the new game page (`backend/domain/game_rules.py`). They are fixed
  * when the match is created. Every option's default is how games played before it existed, so a
@@ -10,6 +13,7 @@ export type PressRule = 'full' | 'public' | 'none';
  */
 export interface GameRules {
   press: PressRule;
+  start_unlock: StartUnlock;
   /**
    * Countries left out of the match (#551): no units, neutral home centres, no seat. Empty plays
    * every country. Lists of countries in a match go through `usePowersInPlay` / `powersInPlay`.

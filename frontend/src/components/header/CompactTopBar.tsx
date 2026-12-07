@@ -32,6 +32,7 @@ export interface CompactTopBarProps extends TopHeaderProps {
  */
 export function CompactTopBar({
   viewMode,
+  inWaitingRoom = false,
   turn,
   winner,
   drawPowers = [],
@@ -77,7 +78,7 @@ export function CompactTopBar({
   onToggleTools,
   toolsToggleRef,
 }: CompactTopBarProps) {
-  const inGame = isBoardView(viewMode);
+  const inGame = isBoardView(viewMode) && !inWaitingRoom;
   const gameOver = Boolean(winner) || drawPowers.length > 0;
   const inProfile = viewMode === 'profile';
   const inSettings = viewMode === 'settings';
@@ -158,7 +159,8 @@ export function CompactTopBar({
         inPrivacy ||
         inTerms ||
         inStudio ||
-        inNewGame ? (
+        inNewGame ||
+        inWaitingRoom ? (
         <>
           <button
             type="button"
@@ -183,7 +185,9 @@ export function CompactTopBar({
                         ? 'Map Studio'
                         : inNewGame
                           ? 'New Game'
-                          : 'Envoy Profile'}
+                          : inWaitingRoom
+                            ? 'Waiting Room'
+                            : 'Envoy Profile'}
             </span>
           </div>
         </>

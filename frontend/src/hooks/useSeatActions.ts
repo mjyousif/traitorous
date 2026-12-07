@@ -123,9 +123,9 @@ export function useSeatActions({
   const clearPreviousGame = () => setPreviousGame(null);
 
   /**
-   * Creates a match from the new game page's draft. A public match takes its host straight to
-   * its board; a private one comes back for the page to show its link and passcode first. Throws
-   * with the server's reason when the match cannot be created, for the page to show.
+   * Creates a match from the new game page's draft and takes its host into its waiting room,
+   * where the invite card holds its link (and a private game's passcode). Throws with the
+   * server's reason when the match cannot be created, for the page to show.
    */
   const handleCreateMultiplayerGame = async (
     draft: NewGameDraft,
@@ -149,13 +149,13 @@ export function useSeatActions({
       throw new Error(await readErrorDetail(res, 'Could not create the game.'));
     }
     const summary: MultiplayerGameSummary = await res.json();
-    await fetchGamesList();
-    if (!summary.is_private) {
-      await handleJoinOrEnterMultiplayerGame(summary.game_id, draft.power);
-      triggerToast(
-        `Created "${summary.name}" — You are commanding ${getPowerMeta(draft.power, draft.mapId).shortName}!`,
-      );
-    }
+    // The host already holds the seat; entering with the passcode keeps it for the invite card.
+    await handleJoinOrEnterMultiplayerGame(
+      summary.game_id,
+      draft.power,
+      summary.is_private ? draft.passcode : undefined,
+    );
+    triggerToast(`Created "${summary.name}". Invite your players, then start.`);
     return summary;
   };
 

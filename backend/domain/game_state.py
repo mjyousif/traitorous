@@ -257,7 +257,9 @@ class MultiplayerGameSummary(BaseModel):
     game_id: str
     name: str
     map_id: str = DEFAULT_MAP_ID
-    status: str = "waiting"  # "waiting" | "active" | "completed"
+    # "pregame" (the waiting room: nobody can open the board until the host starts it), "waiting"
+    # (started, fewer than two players), "active" or "completed".
+    status: str = "waiting"
     winner: PowerId | None = None
     draw_powers: list[PowerId] = Field(default_factory=list)
     completed_at: str | None = None
@@ -283,6 +285,13 @@ class MultiplayerGameSummary(BaseModel):
     deadline: float | None = None
     # A copy of `GameState.rules`, so the lobby can show a match's options without its board.
     rules: GameRules = Field(default_factory=GameRules)
+    # How often the host has removed each player (by user id) from the waiting room. A second
+    # removal keeps them out until the game starts. Never leaves the server
+    # (`sanitize_summary_for_viewer` empties it) and is cleared at Start.
+    lobby_removals: dict[str, int] = Field(default_factory=dict)
+    # The host's seat, filled in for a viewer by `sanitize_summary_for_viewer`, since the host's
+    # account id (`creator_id`) is scrubbed for everyone else.
+    host_power: PowerId | None = None
 
 
 FIRST_YEAR = 1901

@@ -2,7 +2,7 @@
 before an option was added loads as the game it always was."""
 
 import pytest
-from domain.game_rules import GameRules, PressRule
+from domain.game_rules import GameRules, PressRule, StartUnlock
 from domain.game_state import GameState, MultiplayerGameSummary
 from domain.requests import CreateGameRequest
 from pydantic import ValidationError
@@ -18,6 +18,7 @@ def test_every_option_has_a_default():
 def test_the_defaults_are_a_classic_game():
     rules = GameRules()
     assert rules.press == PressRule.FULL
+    assert rules.start_unlock == StartUnlock.TWO_PLAYERS
     assert rules.private_press_allowed()
     assert rules.any_press_allowed()
 

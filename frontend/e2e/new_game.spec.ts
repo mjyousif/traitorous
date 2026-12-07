@@ -1,5 +1,5 @@
 // @scenario new_game
-// @description The new game page at /new: the essentials, the starting-board preview and At a glance, countries left out of play, a press rule, creating the game, remembered settings and Reset, and the phone layout with the preview first.
+// @description The new game page at /new and its waiting room: the essentials, the starting-board preview and At a glance, countries left out of play, a press rule, creating the game into the waiting room (only the countries in play), a second player joining live, the host's Start, remembered settings and Reset, and the phone layout with the preview first.
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { ScenarioRecorder } from './helpers';
 import { api, type Player, signInAs } from './match';
@@ -10,6 +10,12 @@ const HOST: Player = {
   email: `new.game.host.${stamp}@e2e.test`,
   name: 'Talleyrand',
   power: 'AUSTRIA',
+};
+const RIVAL: Player = {
+  id: `local_new_game_rival_${stamp}`,
+  email: `new.game.rival.${stamp}@e2e.test`,
+  name: 'Metternich',
+  power: 'RUSSIA',
 };
 
 async function hostPage(browser: Browser, phone: boolean): Promise<Page> {
@@ -106,22 +112,61 @@ test.describe('Scenario: New game page', () => {
       await recorder.recordStep(page, '03_private_needs_passcode');
       await page.getByRole('button', { name: 'Public', exact: true }).click();
 
-      // 4. Create opens the board, with the rule in force on the server and in press.
+      // 4. Create opens the waiting room: the host's seat, the link to invite with, and
+      //    Start waiting for a second player.
       await page.getByTestId('new-game-create').click();
       await page.waitForURL(/\/game\/mp_/, { timeout: 15000 });
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      const room = page.getByTestId('waiting-room');
+      await expect(room).toBeVisible({ timeout: 15000 });
       const gameId = new URL(page.url()).pathname.split('/').pop()!;
+      await expect(room.getByTestId('waiting-room-seat-AUSTRIA')).toContainText(
+        'Host',
+      );
+      await expect(room.getByTestId('waiting-room-link')).toContainText(
+        `/game/${gameId}`,
+      );
+      await expect(page.getByTestId('waiting-room-start')).toBeDisabled();
+      await expect(page.getByTestId('waiting-room-start-problem')).toHaveText(
+        'A game needs at least two players to start.',
+      );
       const loaded = await api(HOST, `/api/game?game_id=${gameId}`);
+      expect(loaded.summary.status).toBe('pregame');
       expect(loaded.state.rules.press).toBe('public');
+      expect(loaded.state.rules.start_unlock).toBe('two_players');
       expect([...loaded.state.rules.inactive_powers].sort()).toEqual([
         'GERMANY',
         'ITALY',
       ]);
-      // They start with no units, and nobody can take their seat.
+      expect(loaded.summary.name).toBe(gameName);
+      // The waiting room offers only the countries in play.
+      await expect(room.getByTestId('waiting-room-seat-ITALY')).toHaveCount(0);
+      await expect(room.getByTestId('waiting-room-seat-GERMANY')).toHaveCount(
+        0,
+      );
+      await recorder.recordStep(page, '04_waiting_room_host_alone');
+
+      // 5. A second player's seat appears live; the host can start, and the board opens with
+      //    the rule in force on the server and in press.
+      await api(RIVAL, `/api/games/${gameId}/join`, {
+        power: RIVAL.power,
+        display_name: RIVAL.name,
+      });
+      await expect(room.getByTestId('waiting-room-seat-RUSSIA')).toContainText(
+        'Metternich',
+      );
+      await expect(page.getByTestId('waiting-room-start')).toBeEnabled();
+      await expect(
+        room.getByTestId('waiting-room-remove-RUSSIA'),
+      ).toBeVisible();
+      await recorder.recordStep(page, '05_waiting_room_ready');
+      await page.getByTestId('waiting-room-start').click();
+      await page.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
+      const started = await api(HOST, `/api/game?game_id=${gameId}`);
+      // Italy and Germany start with no units, and nobody can take their seat.
       expect(
-        loaded.state.units.filter((u: { power: string }) =>
+        started.state.units.filter((u: { power: string }) =>
           ['ITALY', 'GERMANY'].includes(u.power),
         ),
       ).toEqual([]);
@@ -135,14 +180,13 @@ test.describe('Scenario: New game page', () => {
       await expect(
         page.locator('[data-testid="power-standing-card"]'),
       ).toHaveCount(5);
-      expect(loaded.summary.name).toBe(gameName);
-      expect(loaded.summary.participants.AUSTRIA).toBeTruthy();
+      expect(started.summary.participants.AUSTRIA).toBeTruthy();
       await expect(page.getByTestId('press-rule-note')).toContainText(
         'Public press only',
       );
-      await recorder.recordStep(page, '04_created_board_public_press');
+      await recorder.recordStep(page, '06_started_board_public_press');
 
-      // 5. The next game starts from these settings, with a new name; Reset forgets them.
+      // 7. The next game starts from these settings, with a new name; Reset forgets them.
       await page.goto('/new');
       await expect(
         countryPicker(page).getByRole('button', { name: 'Austria' }),
@@ -153,7 +197,7 @@ test.describe('Scenario: New game page', () => {
       );
       await pressed(page, 'Public only');
       await expect(page.getByLabel('Game name')).not.toHaveValue(gameName);
-      await recorder.recordStep(page, '05_remembered_settings');
+      await recorder.recordStep(page, '07_remembered_settings');
       await page.getByTestId('new-game-reset').click();
       await expect(
         countryPicker(page).getByRole('button', { name: 'France' }),
@@ -166,9 +210,9 @@ test.describe('Scenario: New game page', () => {
       await expect(page.getByTestId('new-game-glance')).toContainText(
         'Classic rules',
       );
-      await recorder.recordStep(page, '06_reset_to_defaults');
+      await recorder.recordStep(page, '08_reset_to_defaults');
 
-      // 6. On a phone the starting board leads the page and Create stays in reach.
+      // 8. On a phone the starting board leads the page and Create stays in reach.
       const phone = await hostPage(browser, true);
       page = phone;
       recorder.attachListeners(phone);
@@ -194,10 +238,43 @@ test.describe('Scenario: New game page', () => {
       expect(layout.previewFirst).toBe(true);
       expect(layout.createBottom).toBeLessThanOrEqual(layout.innerHeight);
       expect(layout.sideways).toBe(false);
-      await recorder.recordStep(phone, '07_phone_preview_first');
+      await recorder.recordStep(phone, '09_phone_preview_first');
       await phone.getByTestId('new-game-variants').scrollIntoViewIfNeeded();
       await expect(phone.getByTestId('new-game-create')).toBeInViewport();
-      await recorder.recordStep(phone, '08_phone_variants_create_bar');
+      await recorder.recordStep(phone, '10_phone_variants_create_bar');
+
+      // 9. A waiting room on a phone: one column, the board first, Start in reach.
+      const waiting = await api(HOST, '/api/games', {
+        name: `Phone Room ${stamp}`,
+        creator_power: HOST.power,
+      });
+      await phone.goto(`/game/${waiting.game_id}`);
+      await expect(phone.getByTestId('waiting-room')).toBeVisible({
+        timeout: 15000,
+      });
+      const roomLayout = await phone.evaluate(() => {
+        const rect = (id: string) =>
+          document
+            .querySelector(`[data-testid="${id}"]`)!
+            .getBoundingClientRect();
+        return {
+          boardFirst:
+            rect('waiting-room-preview').top < rect('waiting-room-players').top,
+          startBottom: rect('waiting-room-start').bottom,
+          innerHeight: window.innerHeight,
+          sideways:
+            document.documentElement.scrollWidth >
+            document.documentElement.clientWidth,
+        };
+      });
+      expect(roomLayout.boardFirst).toBe(true);
+      expect(roomLayout.startBottom).toBeLessThanOrEqual(
+        roomLayout.innerHeight,
+      );
+      expect(roomLayout.sideways).toBe(false);
+      await recorder.recordStep(phone, '11_phone_waiting_room');
+      await phone.getByTestId('waiting-room-invite').scrollIntoViewIfNeeded();
+      await recorder.recordStep(phone, '12_phone_waiting_room_invite');
 
       recorder.finalize('PASSED');
     } catch (err) {

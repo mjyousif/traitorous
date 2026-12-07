@@ -1,6 +1,10 @@
 import { type Dispatch, lazy, type SetStateAction, Suspense } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
 import type { GameRouteOptions } from '../hooks/useGameRoute';
+import {
+  isWaitingRoom,
+  type WaitingRoomActions,
+} from '../hooks/useWaitingRoom';
 import type { CopyrightAgent } from '../lib/featureFlags';
 import { DEFAULT_MAP_ID } from '../map/mapPackLoader';
 import { MapPackProvider } from '../map/mapPackStore';
@@ -60,6 +64,12 @@ const NewGamePage = lazy(() =>
   })),
 );
 
+const WaitingRoomView = lazy(() =>
+  import('./waitingRoom/WaitingRoomView').then((m) => ({
+    default: m.WaitingRoomView,
+  })),
+);
+
 const MapStudioPage = lazy(() =>
   import('./studio/MapStudioPage').then((m) => ({
     default: m.MapStudioPage,
@@ -94,6 +104,9 @@ export interface AppContentProps {
   sandbox: any;
   matchActions: any;
   seats: any;
+  waitingRoom: WaitingRoomActions;
+  /** The open match's passcode, when this player typed or set it. */
+  gamePasscode: string | null;
   spectate: any;
   exits: any;
   directEditActive: boolean;
@@ -140,6 +153,8 @@ export function AppContent({
   sandbox,
   matchActions,
   seats,
+  waitingRoom,
+  gamePasscode,
   spectate,
   exits,
   directEditActive,
@@ -206,7 +221,6 @@ export function AppContent({
           onBackToLobby={exits.handleBackToLobby}
           onOpenAuth={openAuthPrompt}
           onCreateGame={seats.handleCreateMultiplayerGame}
-          onEnterGame={seats.handleJoinOrEnterMultiplayerGame}
         />
       </Suspense>
     );
@@ -268,6 +282,28 @@ export function AppContent({
           }}
           onSignOut={() => void exits.handleSignOut()}
           onAccountDeleted={() => void exits.handleAccountDeleted()}
+        />
+      </Suspense>
+    );
+  }
+  if (viewMode === 'multiplayer' && isWaitingRoom(activeGameSummary)) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <WaitingRoomView
+          summary={activeGameSummary}
+          user={authUser}
+          passcode={gamePasscode}
+          actions={waitingRoom}
+          onClaim={(power) =>
+            void seats
+              .handleJoinOrEnterMultiplayerGame(
+                activeGameSummary.game_id,
+                power,
+                gamePasscode ?? undefined,
+              )
+              .catch(() => {})
+          }
+          onBackToLobby={exits.handleBackToLobby}
         />
       </Suspense>
     );

@@ -138,11 +138,16 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
 
       await newGame.getByLabel('Game name').fill(`League ${stamp}`);
       await page.getByTestId('new-game-create').click();
-      await expect(page.getByTestId('turn-history-select')).toContainText(
-        'Spring 431',
-        { timeout: 15000 },
+      // The match opens in its waiting room, with the custom map's countries as seats.
+      const room = page.getByTestId('waiting-room');
+      await expect(room).toBeVisible({ timeout: 15000 });
+      await expect(room.getByTestId('waiting-room-seats')).toContainText(
+        'Persia',
       );
-      await recorder.recordStep(page, '10_custom_map_match_started');
+      await expect(room.getByTestId('waiting-room-glance')).toContainText(
+        '431',
+      );
+      await recorder.recordStep(page, '10_custom_map_waiting_room');
 
       // Verify Mobile (390x844) Studio & Lobby parity
       const mobileCtx = await browser.newContext({

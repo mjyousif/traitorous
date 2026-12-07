@@ -84,7 +84,7 @@ function isPowerList(value: unknown): value is Power[] {
 /** `GameRules.inactive_powers`: countries the match plays without (#551). */
 export const countriesOption: GameOptionDef<'inactive_powers'> = {
   key: 'inactive_powers',
-  tier: 'essential',
+  section: 'players',
   label: 'Countries in play',
   defaultValue: [],
   isValue: isPowerList,

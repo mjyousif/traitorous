@@ -83,7 +83,9 @@ flowchart LR
 | `DELETE` | `/api/games/{game_id}` | Delete a match lobby and remove its state from Supabase | *None* | `Dict[str, str]` |
 | `POST` | `/api/games/{game_id}/join` | Claim a sovereign Great Power seat (validating passcode if private) | `JoinGameRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/leave` | Vacate claimed power in lobby or match, hide a finished match from the caller, or delete sandbox | `LeaveGameRequest` | `GameBootstrapResponse` |
-| `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder | `SurrenderRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder (`409` in the waiting room) | `SurrenderRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/start` | Host only: start a match out of its waiting room once its start rule is met | `StartGameRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/remove-player` | Host only: free another player's seat in the waiting room | `RemovePlayerRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/draw/propose` | Propose a draw shared by the caller's seat and the powers named (their centres must exceed half) | `DrawProposeRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/draw/accept` | Accept the draw on the table for the caller's seat; the last acceptance ends the game | `DrawResponseRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/draw/decline` | Decline (or, as the proposer, withdraw) the draw on the table | `DrawResponseRequest` | `GameState` |
@@ -333,6 +335,8 @@ Creates a new multiplayer game room (public or private) and automatically assign
 
 `rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country, or fewer than two countries left to play.
 
+The match is created with status `pregame`: it waits in its [waiting room](../features/new-game.md#waiting-room) until the host calls `POST /api/games/{game_id}/start`. Until then every turn action on it answers `409` (orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode, scenario loads and press).
+
 | Status | When |
 | :--- | :--- |
 | `404` / `400` | `map_id` names no map, or a broken one. |
@@ -346,7 +350,7 @@ Deletes a game from memory and Supabase. Only the host can delete a multiplayer 
 ---
 
 ### 5. `POST /api/games/{game_id}/join`
-Claims an open Great Power seat for a user. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
+Claims an open Great Power seat for a user. In the waiting room, an account the host has removed twice answers `403` until the match starts. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
 
 #### Request (`JoinGameRequest`):
 ```json
@@ -362,6 +366,8 @@ Claims an open Great Power seat for a user. In the response, `state.active_power
 
 ### 6. `POST /api/games/{game_id}/leave`
 Vacates a claimed power seat in a lobby or active match, or deletes a saved sandbox if called by its owner.
+
+In the waiting room (`pregame`) the seat is simply freed: nothing goes into civil disorder. If the host leaves, the host role passes to the longest-seated player (an account before a guest seat).
 
 On a finished match (it has a winner) the seat is not vacated: each of the caller's seats (or the one named by `power`) is stamped `hidden_at`, which takes the match out of the caller's `GET /api/games/mine` and changes nothing else. The board is untouched, the match keeps counting in the player's profile history and career stats, and it is never deleted, even when every player has left. Leaving again answers `400`.
 
@@ -386,6 +392,14 @@ Concedes command of a Great Power into **Civil Disorder**. Surrendered units hol
   "leave": false
 }
 ```
+
+---
+
+### 7a. `POST /api/games/{game_id}/start` and `/remove-player`
+The host's controls in the [waiting room](../features/new-game.md#waiting-room) (`backend/api/waiting_room.py`). Both need the caller to be the match's creator (`is_creator`, `403` otherwise) and the match to be `pregame` (`409` otherwise, and for a sandbox). Each saves the match, broadcasts it per viewer and refreshes the lobby, and answers `GameBootstrapResponse`.
+
+- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared and the phase clock is refreshed.
+- **`remove-player`** (`RemovePlayerRequest`: `{ "power": "RUSSIA" }`): frees that seat. `404` if nobody holds it, `400` for the host's own seat. The removal is counted for the player's account (`lobby_removals`, never sent to clients): a second removal blocks that account from rejoining until the match starts.
 
 ---
 

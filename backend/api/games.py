@@ -33,6 +33,7 @@ from security.secrecy import (
     viewer_power_for,
 )
 from services import game_setup, turn_service
+from services.waiting_room import PREGAME
 from storage import supabase
 from storage.lobby import public_summaries
 from storage.phases import set_loaded_phase_state
@@ -264,7 +265,8 @@ async def create_multiplayer_game(
         game_id=gid,
         name=req.name.strip() or f"{topo.manifest.name} Theater",
         map_id=game_state.map_id,
-        status="waiting",
+        # The waiting room: nobody opens the board until the host starts the game.
+        status=PREGAME,
         season=game_state.season,
         year=game_state.year,
         phase=game_state.phase,

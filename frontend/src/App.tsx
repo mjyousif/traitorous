@@ -27,6 +27,7 @@ import { useStudioNavigation } from './hooks/useStudioNavigation';
 import { useToast } from './hooks/useToast';
 import { useTurnClockProps } from './hooks/useTurnClockProps';
 import { useTurnHistory } from './hooks/useTurnHistory';
+import { useAppWaitingRoom } from './hooks/useWaitingRoom';
 import { useWorkspaceLayout } from './hooks/useWorkspaceLayout';
 import type { Power, SimulationResult } from './types/diplomacy';
 import { resolvePlayerPower } from './utils/adminHelpers';
@@ -204,6 +205,13 @@ export function App() {
     setViewMode,
     authUser,
     triggerToast,
+  });
+  const waitingRoom = useAppWaitingRoom({
+    viewMode,
+    session,
+    authUser,
+    triggerToast,
+    leaveGame: seats.handleLeaveGame,
   });
   const exits = useBoardExits({
     setViewMode,
@@ -408,6 +416,8 @@ export function App() {
           sandbox={sandbox}
           matchActions={{ ...matchActions, handleTimerExpired }}
           seats={seats}
+          waitingRoom={waitingRoom}
+          gamePasscode={matchPasscodes[activeGameId] ?? null}
           spectate={spectate}
           exits={exits}
           directEditActive={directEditActive}

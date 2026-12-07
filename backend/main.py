@@ -36,6 +36,7 @@ from api import (
     studio,
     turns,
     users,
+    waiting_room,
     websocket,
 )
 from api.static_paths import resolve_static_path
@@ -204,6 +205,7 @@ for http_router in (
     lobby,
     games,
     seats,
+    waiting_room,
     draws,
     orders,
     turns,

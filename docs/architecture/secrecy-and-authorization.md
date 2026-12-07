@@ -157,6 +157,8 @@ Press (chat) has its own rules in `backend/security/press.py`, applied when mess
 
 Lobby summaries go to everyone, so `sanitize_summary_for_viewer` returns a copy with participant `display_name` (`resolve_participant_name`) and `created_by` (`resolve_host_name`) resolved strictly from `PROFILE_NAMES` by UUID (defaulting to `"Envoy"` / `"Unknown host"`, never an email or email local-part), and the board preview dropped unless the caller is asking for their own games (`/api/games/mine`). Account ids are removed too: a participant's `user_id` and the `creator_id` come back as `""` unless they are the viewer's own (`viewer_ids`, defaulting to the request's `bind_viewer`), because an account id is what a caller would claim in order to act as someone. The lobby list and socket pass `viewer_ids=()`, and a game broadcast gives each signed-in socket its own copy. Ids that are not account ids (a local guest seat, `guest`) are kept. Details of how identity data is stored live in [Identity and Auth](identity-and-auth.md#pii-stripping).
 
+The waiting room adds two fields. `host_power` names the seat the creator holds, so every viewer can see who the host is and only the host's client offers Start and Remove without the creator's id being sent. `lobby_removals`, the count of how often the host removed each account, is keyed by account id and is always sent as `{}`. Whether the caller is the host is decided on the server by `is_creator` on the start and remove routes, never from `host_power`. See [the waiting room](../features/new-game.md#waiting-room).
+
 ## Related docs
 
 - [Identity and Auth](identity-and-auth.md)

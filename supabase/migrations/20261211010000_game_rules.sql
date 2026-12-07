@@ -1,4 +1,4 @@
--- Migration: 20261211000000_game_rules.sql
+-- Migration: 20261211010000_game_rules.sql
 -- Issue #292: the new game page.
 --
 -- The host picks a match's rules (press, and later options such as countries in play or the

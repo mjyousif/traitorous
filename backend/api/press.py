@@ -33,7 +33,7 @@ from security.auth import AuthUser, get_current_user
 from security.passcode import client_address
 from security.press import can_read, feed_for, number_for, spectator_feed, view_of
 from security.secrecy import require_view_access, viewer_power_for
-from services.order_guards import validate_order_references
+from services.order_guards import reject_if_not_started, validate_order_references
 from storage.press import add_press, next_press_seq, persist_press, press_of
 from storage.press_cursors import (
     advance_press_cursor,
@@ -398,6 +398,8 @@ async def send_press(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game, seat = await _press_seat(game_id, req.power, current_user)
+    # Press opens when the host starts the game.
+    reject_if_not_started(game)
     gid = game.game_id
     topo = get_topology(game.map_id)
 

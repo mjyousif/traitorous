@@ -66,6 +66,8 @@ async function createMatch(
     email: guest.email,
     display_name: guest.name,
   });
+  // A new match waits in its waiting room until the host starts it.
+  await api(host, `/api/games/${created.game_id}/start`, {});
   return created.game_id;
 }
 
