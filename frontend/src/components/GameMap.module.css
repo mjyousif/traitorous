@@ -1,47 +1,18 @@
 @layer components {
   /* The map fills the whole workspace, under both sidebars, so collapsing one only uncovers
      more of it and never moves the board. */
+  /* The wooden desk is painted into an image and set as the background from script
+     (`map/desk/useMapDesk`); until then it is the flat base colour. Nothing behind the map may
+     paint gradients or blurred shadows: without a GPU they are redrawn under every frame of a
+     pan or zoom (#621). */
   .map-viewport-container {
     position: absolute;
     inset: 0;
     background-color: #1c0b06;
-    background-image:
-      radial-gradient(
-        circle at 50% 48%,
-        rgba(255, 214, 153, 0.08) 0%,
-        rgba(18, 6, 3, 0.55) 68%,
-        rgba(5, 2, 1, 0.92) 100%
-      ),
-      repeating-linear-gradient(
-        90deg,
-        rgba(64, 24, 13, 0.25) 0px,
-        rgba(64, 24, 13, 0.25) 2px,
-        transparent 2px,
-        transparent 16px
-      ),
-      repeating-linear-gradient(
-        0deg,
-        #240e07 0px,
-        #2d120a 48px,
-        #1a0905 96px,
-        #240e07 144px
-      );
-    box-shadow:
-      inset 0 0 85px rgba(0, 0, 0, 0.85),
-      inset 0 2px 0 rgba(212, 163, 73, 0.22);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
     overflow: hidden;
     user-select: none;
-  }
-
-  /* The frame hugs the part of the map the sidebars leave uncovered. */
-  .map-viewport-container::after {
-    content: "";
-    position: absolute;
-    inset: 0 var(--map-inset-right, 0px) 0 var(--map-inset-left, 0px);
-    pointer-events: none;
-    z-index: 4;
-    border: 3px solid rgba(180, 130, 45, 0.26);
-    box-shadow: inset 0 0 42px rgba(8, 3, 1, 0.78);
   }
 
   .europe-svg-canvas {

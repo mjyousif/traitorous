@@ -333,6 +333,18 @@ node scripts/compare_styles.mjs --main <main-dist-dir> --api-port 8000 --scenes 
 
 `--suite` picks a built-in set (`tools`, `lobby`, `core`); `--scenes` takes a module exporting `{ forcedSelectors, includeSvg, run({ page, baseUrl, viewport, hasTouch, snap }) }`. `includeSvg: true` also records everything inside the map's `<svg>`, which is skipped by default. Selectors in a scenes file must work on both builds, so use attributes, roles and text, not module class names.
 
+### Measuring Map Pan and Zoom
+
+`scripts/bench_map_camera.mjs` measures how smoothly the sandbox board pans and zooms, in the installed Chrome and Firefox, each with and without GPU compositing (`chrome-gpu`, `chrome-cpu`, `firefox-gpu`, `firefox-cpu`), in the Classic and Lamplit map looks. Every run is in a visible window at 1440x900 and a device pixel ratio of 1.25. It moves the camera every animation frame, as dragging does, and reports frames per second with the median and 95th-percentile frame time. Firefox is driven over WebDriver BiDi with a fresh profile, because Playwright's own Firefox build doesn't pace frames by its software renderer. `firefox-cpu` sets `layers.acceleration.disabled`, the "Use hardware acceleration when available" setting. Firefox is looked for at its default Windows path; pass `--firefox <exe>` or set `FIREFOX_BIN` elsewhere.
+
+```bash
+# Serve a production build (and the backend it proxies to), then:
+cd frontend && VITE_API_TARGET=http://127.0.0.1:8000 npx vite preview --port 4173
+node scripts/bench_map_camera.mjs --url http://localhost:4173 --out bench.json --shots shots/
+```
+
+`--browsers` and `--themes` narrow the run, `--shots` saves each board at rest and at 4x zoom for a pixel comparison, and `--css` or `--js-file` try a change on the page before measuring. Run `main` and your branch one after the other, never at once, since they share the CPU.
+
 ## LLM-Driven E2E Interactive Testing
 
 Traitorous includes an interactive end-to-end (E2E) testing framework designed for AI coding agents and human developers. Unlike rigid visual regression tests that break when styling changes, this framework executes realistic user journeys, captures viewport screenshots at each step, logs runtime console/page telemetry, and allows visual and semantic inspection.

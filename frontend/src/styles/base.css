@@ -25,6 +25,15 @@ body,
   -webkit-font-smoothing: antialiased;
 }
 
+/* While the board is open it covers the page, so a theme's backdrop never shows there. A browser
+   drawing without a GPU still redraws it under every frame of a pan or zoom: the 1901 theme's
+   gradients held the board to 30 fps in Firefox with hardware acceleration off (#621). */
+html:has([data-map-viewport]),
+html:has([data-map-viewport]) body,
+#root:has([data-map-viewport]) {
+  background-image: none;
+}
+
 /* Elements that only exist to say on a phone what a desktop tooltip says.
    These sit in the lowest layer, so a component rule that sets `display` on the same element
    would beat them. Give such an element no `display` rule of its own, or move these two. */
