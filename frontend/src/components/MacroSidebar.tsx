@@ -10,6 +10,7 @@ import styles from './MacroSidebar.module.css';
 import { AdminDirectEditSidebar } from './macro/AdminDirectEditSidebar';
 import { AdminTurnClockSidebar } from './macro/AdminTurnClockSidebar';
 import { CollapsedRail } from './macro/CollapsedRail';
+import { DrawSidebar } from './macro/DrawSidebar';
 import { HistoryTurnPanel } from './macro/HistoryTurnPanel';
 import { HypotheticalSidebar } from './macro/HypotheticalSidebar';
 import { MacroLiveBody } from './macro/MacroLivePanel';
@@ -18,6 +19,7 @@ import type { MacroSidebarProps } from './macro/macroSidebarProps';
 import { openingsParts } from './macro/OpeningsList';
 import { ClearAllButton, OrderFooter } from './macro/OrderFooter';
 import {
+  DrawButton,
   HistoryLockBar,
   HypotheticalButton,
   PhaseContext,
@@ -77,7 +79,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     cameraPosition = 'top-left',
     variant = 'panel',
     sheetSnap = 'peek',
-    onSheetSnapChange,
     historyTurn = null,
     unitMark = 'icons',
     uiSpacing,
@@ -92,9 +93,10 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     directEdit,
     turnClockSettings,
     suggestionDraft,
-    onOpenPress,
-    pressToggleRef,
     spectator,
+    draw,
+    drawOpen: controlledDrawOpen,
+    onDrawOpenChange,
   } = props;
   const powerMeta = getPowerMeta(activePower);
   const isFinalized = finalizedPowers.includes(activePower);
@@ -164,6 +166,22 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     setIsClearingAll(false);
   }, [season, phase]);
 
+  const [internalDrawOpen, setInternalDrawOpen] = useState(false);
+  const drawOpen = controlledDrawOpen ?? internalDrawOpen;
+  const setDrawOpen = (open: boolean) => {
+    if (controlledDrawOpen === undefined) setInternalDrawOpen(open);
+    onDrawOpenChange?.(open);
+  };
+  const [prevProposal, setPrevProposal] = useState(draw?.proposal ?? null);
+  const currentProposal = draw?.proposal ?? null;
+  if (prevProposal !== currentProposal) {
+    setPrevProposal(currentProposal);
+    if (prevProposal !== null && currentProposal === null && drawOpen) {
+      setDrawOpen(false);
+    }
+  }
+  if (drawOpen && !draw) setDrawOpen(false);
+
   // The pieces of the expanded panel. The desktop panel and the phone sheet arrange the same
   // pieces differently, so neither copies the other.
   const clearAllButton =
@@ -178,6 +196,14 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       />
     );
   const opening = openingsParts(openings, activePower, compactOrders);
+  const drawButton =
+    draw && (draw.canPropose || draw.proposal) ? (
+      <DrawButton
+        hasProposal={Boolean(draw.proposal)}
+        compact={compactOrders}
+        onClick={() => setDrawOpen(true)}
+      />
+    ) : null;
   const hypotheticalButton =
     isMultiplayer && props.onToggleSandboxMode && !spectator && !gameOver ? (
       <HypotheticalButton
@@ -270,19 +296,12 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
   if (directEditActive && directEdit) {
     return (
       <AdminDirectEditSidebar
+        {...props}
         variant={variant}
         sheetSnap={sheetSnap}
-        onSheetSnapChange={onSheetSnapChange}
         collapsed={collapsed}
-        onToggleCollapse={onToggleCollapse}
-        cameraPosition={cameraPosition}
-        provinces={provinces}
-        orders={orders}
-        ownership={ownership}
-        activePower={activePower}
         progress={progress}
         directEdit={directEdit}
-        onSelectUnit={onSelectUnit}
       />
     );
   }
@@ -290,13 +309,10 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
   if (turnClockSettings?.isOpen) {
     return (
       <AdminTurnClockSidebar
+        {...props}
         variant={variant}
         sheetSnap={sheetSnap}
-        onSheetSnapChange={onSheetSnapChange}
         collapsed={collapsed}
-        onToggleCollapse={onToggleCollapse}
-        cameraPosition={cameraPosition}
-        activePower={activePower}
         progress={progress}
         settings={turnClockSettings}
       />
@@ -351,29 +367,25 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
   if (suggestionDraft) {
     return (
       <SuggestionDraftSidebar
+        {...props}
         variant={variant}
         sheetSnap={sheetSnap}
-        onSheetSnapChange={onSheetSnapChange}
-        onToggleCollapse={onToggleCollapse}
-        cameraPosition={cameraPosition}
-        provinces={provinces}
-        units={units}
-        ownership={ownership}
-        builds={builds}
-        retreats={retreats}
-        unitOptions={unitOptions}
-        selectedUnitId={selectedUnitId}
-        hoveredUnitId={hoveredUnitId}
         isAdjustmentPhase={isAdjustmentPhase}
         isRetreatPhase={isRetreatPhase}
         compactOrders={compactOrders}
-        unitMark={unitMark}
-        onSelectUnit={onSelectUnit}
-        onHoverUnit={onHoverUnit}
-        onHighlightProvinces={onHighlightProvinces}
         draft={suggestionDraft}
-        onOpenPress={onOpenPress}
-        pressToggleRef={pressToggleRef}
+      />
+    );
+  }
+
+  if (drawOpen && draw) {
+    return (
+      <DrawSidebar
+        {...props}
+        variant={variant}
+        sheetSnap={sheetSnap}
+        draw={draw}
+        onClose={() => setDrawOpen(false)}
       />
     );
   }
@@ -400,14 +412,9 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
   if (variant === 'sheet') {
     return (
       <MacroSheet
+        {...props}
         sheetSnap={sheetSnap}
-        onSheetSnapChange={onSheetSnapChange}
-        activePower={activePower}
         powerMeta={powerMeta}
-        finalizedPowers={finalizedPowers}
-        units={units}
-        orders={orders}
-        selectedUnitId={selectedUnitId}
         progress={progress}
         isSurrendered={isSurrendered}
         isFinalized={isFinalized}
@@ -421,20 +428,12 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         lockBar={lockBar}
         clearAllButton={clearAllButton}
         openingsButton={opening.button}
+        drawButton={drawButton}
         hypotheticalButton={hypotheticalButton}
         isClearingAll={isClearingAll}
         phaseContext={phaseContext}
         unitList={unitList}
         canSwitchPower={false}
-        onSelectPower={onSelectPower}
-        onSelectUnit={onSelectUnit}
-        onHighlightProvinces={onHighlightProvinces}
-        onFinalizeClick={onFinalizeClick}
-        onUnfinalizeClick={onUnfinalizeClick}
-        onAdjudicateTurn={onAdjudicateTurn}
-        orderPending={orderPending}
-        onOpenPress={onOpenPress}
-        pressToggleRef={pressToggleRef}
       />
     );
   }
@@ -480,6 +479,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
               locked={locked}
               clearAllButton={clearAllButton}
               openingsButton={opening.button}
+              drawButton={drawButton}
               hypotheticalButton={hypotheticalButton}
               isClearingAll={isClearingAll}
             />

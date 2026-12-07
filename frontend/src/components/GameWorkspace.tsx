@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { sendPress, usePressSync } from '../hooks/usePress';
+import { sendSuggestionDraft, usePressSync } from '../hooks/usePress';
 import { useSidebarSelection } from '../hooks/useSidebarSelection';
-import { finishedOrders, useSuggestionBoard } from '../hooks/useSuggestion';
+import { useSuggestionBoard } from '../hooks/useSuggestion';
 import { suggestionStore } from '../lib/suggestionStore';
 import type { Power, ValidationIssue } from '../types/diplomacy';
 import { isGameOver } from '../utils/gameOver';
@@ -20,6 +20,7 @@ import type { GameWorkspaceProps } from './gameWorkspaceProps';
 import { MacroSidebar } from './MacroSidebar';
 import type { HistoryHighlightFocus } from './macro/HistoryTurnPanel';
 import { OrderButtonsContext } from './macro/orderButtonsContext';
+import { useDrawWorkspace } from './macro/useDrawPanel';
 import { SuggestionPill } from './map/hud/SuggestionPill';
 import { ToolsSidebar } from './ToolsSidebar';
 import {
@@ -27,7 +28,6 @@ import {
   useMobilePressSheet,
 } from './tools/press/MobilePressSheet';
 import { buildPressSectionProps } from './tools/press/pressSectionProps';
-import { useDrawPanel } from './tools/useDrawPanel';
 import { SidebarResizeHandle } from './ui/SidebarResizeHandle';
 
 export type { GameWorkspaceProps } from './gameWorkspaceProps';
@@ -179,6 +179,20 @@ export function GameWorkspace({
     historyTurn,
     gameState,
   );
+  const { drawProps, drawOpen, setDrawOpen, pressDraw } = useDrawWorkspace(
+    {
+      gameState,
+      summary: activeGameSummary,
+      provinces,
+      seatPower: lockedPower ?? null,
+      live:
+        isMultiplayer && !sandboxMode && !viewingHistory && !directEditActive,
+    },
+    () => {
+      setRightSidebarCollapsed(false);
+      if (isCompact) setSheetSnap('half');
+    },
+  );
   const pressProps = buildPressSectionProps({
     gameId: pressGameId,
     seatPower: lockedPower,
@@ -189,14 +203,7 @@ export function GameWorkspace({
     liveBoard: !sandboxMode && !directEditActive && !viewingHistory,
     onHighlightProvinces: setHighlightedProvinces,
     onProvincePicked: isCompact ? closePressSheet : undefined,
-  });
-
-  const drawProps = useDrawPanel({
-    gameState,
-    summary: activeGameSummary,
-    provinces,
-    seatPower: lockedPower ?? null,
-    live: isMultiplayer && !sandboxMode && !viewingHistory && !directEditActive,
+    draw: pressDraw,
   });
 
   return (
@@ -255,7 +262,6 @@ export function GameWorkspace({
         adminOverrideActive={directEditActive}
         press={pressProps}
         onOpenPress={isCompact && pressProps ? openPressSheet : undefined}
-        draw={drawProps}
       />
 
       {/* CENTER: Europe Map */}
@@ -379,29 +385,7 @@ export function GameWorkspace({
                   onDiscard: suggestionStore.clear,
                   onSend:
                     pressGameId && lockedPower
-                      ? async () => {
-                          const currentDraft = suggestionStore.getState().draft;
-                          if (!currentDraft) return;
-                          const sendable = finishedOrders(currentDraft.orders);
-                          if (
-                            sendable.length === 0 ||
-                            sendable.length <
-                              Object.keys(currentDraft.orders).length
-                          ) {
-                            return;
-                          }
-                          await sendPress(pressGameId, {
-                            power: lockedPower,
-                            recipients: currentDraft.members,
-                            anonymous: Boolean(currentDraft.anonymous),
-                            body: '',
-                            orders: sendable,
-                            ...(currentDraft.sourceMessageId
-                              ? { reply_to_id: currentDraft.sourceMessageId }
-                              : {}),
-                          });
-                          suggestionStore.clear();
-                        }
+                      ? () => sendSuggestionDraft(pressGameId, lockedPower)
                       : undefined,
                 }
               : undefined
@@ -438,6 +422,9 @@ export function GameWorkspace({
           onSelectUnit={selectFromSidebar}
           onSelectPower={handleSelectPower}
           spectator={spectator}
+          draw={drawProps}
+          drawOpen={drawOpen}
+          onDrawOpenChange={setDrawOpen}
           onOpenPress={isCompact && pressProps ? openPressSheet : undefined}
           pressToggleRef={pressToggleRef}
           onHoverUnit={setHoveredUnitId}

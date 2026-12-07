@@ -6,6 +6,7 @@ import type {
 } from '../../../types/diplomacy';
 import { turnLabel } from '../../../utils/timerHelpers';
 import type { PressSectionProps } from '../PressSection';
+import type { PressDrawContext } from './PressDrawCard';
 
 export interface PressSectionInput {
   /** The match whose press is shown; null where there is none (a sandbox). */
@@ -20,6 +21,7 @@ export interface PressSectionInput {
   liveBoard: boolean;
   onHighlightProvinces: (ids: string[]) => void;
   onProvincePicked?: () => void;
+  draw?: PressDrawContext;
 }
 
 /** What the Press section, the phone Press sheet and the drawer are drawn from. */
@@ -45,5 +47,6 @@ export function buildPressSectionProps(
     gameOver,
     onHighlightProvinces: input.onHighlightProvinces,
     onProvincePicked: input.onProvincePicked,
+    draw: input.draw,
   };
 }

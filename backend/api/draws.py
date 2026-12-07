@@ -4,8 +4,12 @@ The rules are in `engine/draws.py` and the request guards in `services/draw_guar
 `power` a request names only picks among the caller's seats (`caller_holds_seat`).
 """
 
+import uuid
+from datetime import datetime, timezone
+
 from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary
+from domain.press import PressMessage
 from domain.requests import DrawProposeRequest, DrawResponseRequest
 from engine.draws import (
     active_proposal,
@@ -14,17 +18,21 @@ from engine.draws import (
     open_proposal,
     withdraw_proposal,
 )
+from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, status
 from security.auth import AuthUser, get_current_user
 from security.secrecy import caller_holds_seat, sanitize_game_state_for_viewer, viewer_power_for
 from services.draw_guards import require_draw_table, require_drawable
 from services.turn_service import publish_game_state
 from storage.completed_stats import record_completion
+from storage.press import add_press, next_press_seq, persist_press, press_of
 from storage.store import (
     adjudication_lock,
     clear_ephemeral_sandboxes_for,
     resolve_game_with_summary,
 )
+from storage.supabase import SupabaseUnavailable
+from ws.connection_manager import manager
 
 router = APIRouter(tags=["Draws"])
 
@@ -77,7 +85,66 @@ async def propose_draw(
         powers = require_drawable(game, summary, [req.power, *req.powers])
         open_proposal(game, req.power, powers)
         await publish_game_state(game, refresh=False, bump_revision=True)
+        await _announce_draw_in_press(game, req.power, powers, "propose")
     return _view(game, req.power, current_user)
+
+
+def _find_proposal_message_id(
+    messages: list[PressMessage],
+    game: GameState,
+    powers: list[PowerId],
+    proposer: PowerId | None,
+) -> str | None:
+    power_set = set(powers)
+    for m in reversed(messages):
+        if (
+            m.draw_powers
+            and (m.draw_action in (None, "propose"))
+            and set(m.draw_powers) == power_set
+            and m.season == game.season
+            and m.year == game.year
+            and m.phase == game.phase
+            and (proposer is None or m.sender == proposer)
+        ):
+            return m.id
+    return None
+
+
+async def _announce_draw_in_press(
+    game: GameState,
+    actor: PowerId,
+    powers: list[PowerId],
+    action: str,
+    proposer: PowerId | None = None,
+) -> None:
+    """Broadcast a private press notification for a draw proposal or response (best-effort)."""
+    topo = get_topology(game.map_id)
+    try:
+        messages = await press_of(game.game_id, all_powers=topo.powers)
+    except SupabaseUnavailable:
+        return
+    reply_to_id = (
+        None if action == "propose" else _find_proposal_message_id(messages, game, powers, proposer)
+    )
+    recipients = [p for p in powers if p != actor]
+    message = PressMessage(
+        id=str(uuid.uuid4()),
+        seq=next_press_seq(game.game_id),
+        sender=actor,
+        anonymous=False,
+        recipients=recipients,
+        body="",
+        sent_at=datetime.now(timezone.utc).isoformat(),
+        season=game.season,
+        year=game.year,
+        phase=game.phase,
+        draw_powers=list(powers),
+        draw_action=action,
+        reply_to_id=reply_to_id,
+    )
+    add_press(game.game_id, message, all_powers=topo.powers)
+    await manager.broadcast_press(game.game_id, message)
+    await persist_press(game.game_id)
 
 
 @router.post(
@@ -95,10 +162,15 @@ async def accept_draw(
     async with adjudication_lock(game.game_id):
         require_draw_table(game, summary)
         proposal = _member_proposal(game, req.power)
-        if req.power not in proposal.accepted:
+        newly_accepted = req.power not in proposal.accepted
+        if newly_accepted:
             proposal.accepted.append(req.power)
         if any(p not in proposal.accepted for p in proposal.powers):
             await publish_game_state(game, refresh=False, bump_revision=True)
+            if newly_accepted:
+                await _announce_draw_in_press(
+                    game, req.power, list(proposal.powers), "accept", proposal.proposer
+                )
             return _view(game, req.power, current_user)
 
         # Everyone has accepted: the coalition must still hold its majority and its seats.
@@ -115,6 +187,10 @@ async def accept_draw(
         await record_completion(game)
         clear_ephemeral_sandboxes_for(game.game_id)
         await publish_game_state(game, lobby=True)
+        if newly_accepted:
+            await _announce_draw_in_press(
+                game, req.power, list(proposal.powers), "accept", proposal.proposer
+            )
     return _view(game, req.power, current_user)
 
 
@@ -132,7 +208,10 @@ async def decline_draw(
     _require_seat(summary, req.power, current_user)
     async with adjudication_lock(game.game_id):
         require_draw_table(game, summary)
-        _member_proposal(game, req.power)
+        proposal = _member_proposal(game, req.power)
         withdraw_proposal(game, req.power)
         await publish_game_state(game, refresh=False, bump_revision=True)
+        await _announce_draw_in_press(
+            game, req.power, list(proposal.powers), "decline", proposal.proposer
+        )
     return _view(game, req.power, current_user)

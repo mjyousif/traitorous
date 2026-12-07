@@ -5,7 +5,6 @@ import { useOverlayFocusEscape } from '../hooks/useOverlayFocusEscape';
 import { cx } from '../utils/cx';
 import styles from './ToolsSidebar.module.css';
 import { CollapsedRail } from './tools/CollapsedRail';
-import { DrawSection } from './tools/DrawSection';
 import { PressSection } from './tools/PressSection';
 import {
   PressUnreadBadge,
@@ -48,7 +47,6 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
   onClose,
   press,
   onOpenPress,
-  draw,
 }) => {
   const isDrawer = variant === 'drawer';
   const isCollapsedPanel = collapsed && !isDrawer;
@@ -156,8 +154,6 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               }
               onPressPick={isDrawer ? onOpenPress : undefined}
             />
-
-            {draw && <DrawSection {...draw} />}
 
             {/* PRESS: full panel on desktop, dedicated full-width launcher in phone drawer */}
             {press && (

@@ -974,3 +974,97 @@ describe('MacroSidebar phone direct-edit sheet', () => {
     expect(onSheetSnapChange).toHaveBeenCalledWith('peek');
   });
 });
+
+describe('MacroSidebar draw panel', () => {
+  const drawProps = (
+    over: Partial<NonNullable<MacroSidebarProps['draw']>> = {},
+  ) => ({
+    seatPower: 'FRANCE' as const,
+    proposal: null,
+    centers: { FRANCE: 6, ENGLAND: 12 },
+    majority: 18,
+    eligiblePowers: ['FRANCE', 'ENGLAND'],
+    canPropose: true,
+    onPropose: vi.fn(),
+    onAccept: vi.fn(),
+    onDecline: vi.fn(),
+    ...over,
+  });
+
+  it('shows the icon-only Propose draw button in the power header and replaces the sidebar when clicked', () => {
+    sidebar({ draw: drawProps() });
+    const btn = screen.getByTestId('draw-propose-btn');
+    expect(btn).toHaveAccessibleName('Propose draw');
+    expect(btn.textContent).toBe('');
+
+    fireEvent.click(btn);
+    expect(screen.getByTestId('draw-header')).toBeInTheDocument();
+    expect(screen.getByTestId('draw-section')).toBeInTheDocument();
+    expect(screen.queryByTestId('unit-macro-card')).toBeNull();
+    expect(screen.getByTestId('draw-total')).toHaveTextContent(
+      '6 of 18 centers',
+    );
+
+    fireEvent.click(screen.getByTestId('draw-exit-btn'));
+    expect(screen.queryByTestId('draw-section')).toBeNull();
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(3);
+  });
+
+  it('highlights the header button when a draw proposal is active and opens it on click', () => {
+    sidebar({
+      draw: drawProps({
+        canPropose: false,
+        proposal: {
+          proposer: 'ENGLAND',
+          powers: ['ENGLAND', 'FRANCE'],
+          accepted: ['ENGLAND'],
+          season: 'Spring',
+          year: 1901,
+          phase: 'Movement',
+        },
+      }),
+    });
+    const btn = screen.getByTestId('draw-propose-btn');
+    expect(btn).toHaveAttribute('data-proposed', 'true');
+    fireEvent.click(btn);
+    expect(screen.queryByTestId('draw-pending-pill')).toBeNull();
+    expect(screen.getByTestId('draw-footer-actions')).toContainElement(
+      screen.getByTestId('draw-accept-btn'),
+    );
+  });
+
+  it('returns to orders instead of Proposing draw when an active proposal is declined', () => {
+    const { rerender, props } = sidebar({
+      draw: drawProps({
+        canPropose: false,
+        proposal: {
+          proposer: 'ENGLAND',
+          powers: ['ENGLAND', 'FRANCE'],
+          accepted: ['ENGLAND'],
+          season: 'Spring',
+          year: 1901,
+          phase: 'Movement',
+        },
+      }),
+    });
+    fireEvent.click(screen.getByTestId('draw-propose-btn'));
+    expect(screen.getByTestId('draw-header')).toHaveTextContent(
+      'Draw proposed',
+    );
+
+    rerender(
+      <MacroSidebar
+        {...props}
+        draw={drawProps({ canPropose: true, proposal: null })}
+      />,
+    );
+    expect(screen.queryByTestId('draw-section')).toBeNull();
+    expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(3);
+  });
+
+  it('replaces the phone sheet with the draw view when clicked', () => {
+    sidebar({ variant: 'sheet', sheetSnap: 'half', draw: drawProps() });
+    fireEvent.click(screen.getByTestId('draw-propose-btn'));
+    expect(screen.getByTestId('draw-section')).toBeInTheDocument();
+  });
+});

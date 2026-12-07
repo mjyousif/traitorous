@@ -228,9 +228,10 @@ Pieces must not be defined inside `MacroSidebar`: a component defined in a rende
 - **Winter Adjustments**: Summarizes build allowances (`+X` home builds allowed, `Y/X` assigned) or disband requirements (`-X` units required to disband).
 - **Retreats**: Prompts for retreat destinations or disbands. Until the player picks, a dislodged unit's card reads `NO ORDER · Disbands unless it retreats` and neither button is pressed: the server's default DISBAND (`is_explicit: false`) is what happens if nobody acts, not a choice.
 
-### 2. Header Actions (`Clear` & `Openings`)
+### 2. Header Actions (`Clear`, `Openings` & `Propose draw`)
 - **"Clear"** (`btn-clear-all`): Resets every order of the power to its phase default (units hold, dislodged units disband, build slots blank) and withdraws its finalization via `POST /api/orders/clear-all`. Sits as an icon-only button right-aligned in the `PowerHeader` row next to `Openings` on both desktop and phones. Clicking it replaces the header row with a full-width **Clear All** / **Cancel** confirmation (temporarily hiding the power flag/name and `Openings` button). Focus moves to Cancel; Cancel, Clear All, or Escape put the header back. The question never times out, but `MacroSidebar` keys the button by season and phase, so it closes when the turn moves on.
 - **"Openings"** (`btn-openings`, Spring 1901 Movement only, for a seat or a sandbox power): sits as an icon-only button right-aligned in the `PowerHeader` row beside `Clear` on both desktop and phones, and in the header of the all-nations sidebar (`HypotheticalSidebar`) in Hypothetical Mode and a sandbox. Clicking it swaps the Orders Roster for the power's book openings (`macro/OpeningsList.tsx`, state in `macro/useOpeningsPanel.ts`), most played first, each with its approach tag and against/with flags. Picking a row shows its strengths, weaknesses and sources and draws it on the map like a received move suggestion (read-only, pill on the map, the order panel not locked); **Use these orders** (`opening-use`) sends it as the player's orders and returns to the roster. See [Spring 1901 Openings](../features/openings.md).
+- **"Propose draw"** (`draw-propose-btn`, live multiplayer match for an active seat, or while a draw proposal is on the table): sits as an icon-only handshake button in `PowerHeader` (and `MacroSheet`) beside `Openings` and `Hypothetical Mode`. Clicking it replaces the right sidebar (or phone sheet) with `DrawSidebar` (`macro/DrawSidebar.tsx` + `macro/DrawSection.tsx`) using a blue header bar modeled after `HypotheticalSidebar`, where the player picks draw partners to reach at least half the supply centers and submits **Propose draw** or clicks **Cancel** / exit to return to orders. When a proposal is on the table, the handshake button highlights amber (`data-proposed="true"`) and opens the proposal status (Accept / Decline / Withdraw).
 
 ### 3. Orders Roster
 - **Unit search & Army/Fleet filter (`UnitListFilterBar.tsx`)**: A search bar (`Search units…`) and `All | Army | Fleet` segmented toggle at the top of the unit list filter cards by province name/code or unit type. (`HypotheticalSidebar` and `SuggestionDraftSidebar` use `SuggestionDraftFilters` instead: a full-width search above `Nations` chips and `Units` (`Army` / `Fleet`) chips; selecting both unit chips clears to neither.)
@@ -262,7 +263,9 @@ flowchart TD
     H -- yes --> HT["HistoryTurnPanel<br/>Viewing turn · filters · resolved log"]
     H -- no --> S{writing a press suggestion?}
     S -- yes --> SD["SuggestionDraftSidebar<br/>draft grouped by nation"]
-    S -- no --> X{"sandbox board, or<br/>Hypothetical Mode?"}
+    S -- no --> D{proposing or viewing a draw?}
+    D -- yes --> DR["DrawSidebar<br/>partner picker / active proposal"]
+    D -- no --> X{"sandbox board, or<br/>Hypothetical Mode?"}
     X -- yes --> HY["HypotheticalSidebar<br/>Testing turn · every power · Resolve Phase<br/>(Save / Exit icons in Hypothetical Mode)"]
     X -- no --> N["Normal order panel<br/>PowerHeader · UnitOrderList · OrderFooter<br/>(MacroSheet on a phone)"]
     N -. spectator .-> SP["SpectatorBar + read-only rows, no footer"]

@@ -9,6 +9,7 @@ import type {
 } from '../../types/diplomacy';
 import { isGameOver } from '../../utils/gameOver';
 import { supplyCenterOwners } from '../../utils/powerHelpers';
+import type { PressDrawContext } from '../tools/press/PressDrawCard';
 import type { DrawSectionProps } from './DrawSection';
 
 export interface UseDrawPanelInput {
@@ -33,7 +34,7 @@ export function activeDrawProposal(state: GameState): DrawProposal | null {
 }
 
 /**
- * The Draw section's props, or undefined where it has no place: anywhere but a live multiplayer
+ * The Draw panel's props, or undefined where it has no place: anywhere but a live multiplayer
  * match, and for a spectator while no draw is proposed. The server sends the new state to every
  * player over the game socket, so this only reports failures.
  */
@@ -108,4 +109,42 @@ export function useDrawPanel({
     onAccept: () => void send('accept', {}),
     onDecline: () => void send('decline', {}),
   };
+}
+
+/** Builds the PressDrawCard context from active draw props and a View callback. */
+export function toPressDrawContext(
+  draw: DrawSectionProps | undefined,
+  onView: () => void,
+): PressDrawContext | undefined {
+  if (!draw) return undefined;
+  return {
+    proposal: draw.proposal,
+    busy: draw.busy,
+    onView,
+    onAccept: draw.onAccept,
+    onDecline: draw.onDecline,
+  };
+}
+
+/** Coordinates DrawSidebar open state and PressDrawCard actions for GameWorkspace. */
+export function useDrawWorkspace(
+  input: UseDrawPanelInput,
+  onExpandRight: () => void,
+) {
+  const drawProps = useDrawPanel(input);
+  const [drawOpen, setDrawOpen] = useState(false);
+  const [prevProposal, setPrevProposal] = useState(drawProps?.proposal ?? null);
+  const currentProposal = drawProps?.proposal ?? null;
+  if (prevProposal !== currentProposal) {
+    setPrevProposal(currentProposal);
+    if (prevProposal !== null && currentProposal === null && drawOpen) {
+      setDrawOpen(false);
+    }
+  }
+  if (drawOpen && !drawProps) setDrawOpen(false);
+  const pressDraw = toPressDrawContext(drawProps, () => {
+    onExpandRight();
+    setDrawOpen(true);
+  });
+  return { drawProps, drawOpen, setDrawOpen, pressDraw };
 }
