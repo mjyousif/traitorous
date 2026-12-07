@@ -291,6 +291,11 @@ export function AppContent({
       <Suspense fallback={<LoadingScreen />}>
         <WaitingRoomView
           summary={activeGameSummary}
+          timerSettings={
+            boardState?.game_id === activeGameSummary.game_id
+              ? boardState.timer_settings
+              : null
+          }
           user={authUser}
           passcode={gamePasscode}
           actions={waitingRoom}

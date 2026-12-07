@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { defaultPace, paceSettings } from '../utils/gamePace';
 import type { NewGameDraft } from '../utils/newGameDraft';
 import {
   broken,
@@ -34,6 +35,7 @@ describe('useSeatActions: creating and joining', () => {
     isPrivate: false,
     passcode: '',
     power: 'FRANCE',
+    pace: defaultPace(),
     rules: {
       press: 'full',
       start_unlock: 'two_players',
@@ -90,6 +92,7 @@ describe('useSeatActions: creating and joining', () => {
       display_name: 'Ada',
       is_private: false,
       passcode: null,
+      clock: paceSettings(defaultPace()),
       rules: {
         press: 'none',
         start_unlock: 'two_players',

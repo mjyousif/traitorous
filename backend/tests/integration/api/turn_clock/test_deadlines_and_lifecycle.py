@@ -6,11 +6,8 @@ import time
 import pytest
 import services.turn_service as turn_service
 import storage.store as store
-from domain.game_state import GameState, TimerStage
-from engine.phase_timer import (
-    FIXED_PHASE_MINUTES,
-    start_phase_clock,
-)
+from domain.game_state import GameState, TimerSettings, TimerStage
+from engine.phase_timer import start_phase_clock
 from services.turn_service import tick_timer
 from storage.store import GAME_HISTORY, GAME_SUMMARIES, GAMES, PRIVATE_SANDBOXES
 from tests.integration.api.turn_clock.helpers import (
@@ -24,6 +21,9 @@ from tests.integration.api.turn_clock.helpers import (
     turn_label,
     vote,
 )
+
+# A new match's Retreats and Adjustments length, before the host changes it.
+FIXED_MINUTES = TimerSettings().retreat_minutes
 
 
 def test_deadline_resolves_with_the_orders_players_entered(client):
@@ -123,8 +123,8 @@ def test_retreats_and_builds_get_a_fixed_clock_with_no_vote(client, phase):
     start_phase_clock(game, ["FRANCE", "ENGLAND"], time.time())
 
     assert game.timer.stage == TimerStage.RUNNING
-    assert game.timer.minutes == FIXED_PHASE_MINUTES == 5
-    assert FIXED_PHASE_MINUTES * 60 - 1 < game.timer.remaining_seconds <= FIXED_PHASE_MINUTES * 60
+    assert game.timer.minutes == FIXED_MINUTES == 5
+    assert FIXED_MINUTES * 60 - 1 < game.timer.remaining_seconds <= FIXED_MINUTES * 60
 
 
 def test_a_late_finalize_cannot_lock_the_next_phase(client):
@@ -202,7 +202,7 @@ def test_set_turn_starts_the_clock_for_the_new_phase(client):
     )
     assert res.status_code == 200
     assert res.json()["timer"]["stage"] == "running"
-    assert res.json()["timer"]["minutes"] == FIXED_PHASE_MINUTES
+    assert res.json()["timer"]["minutes"] == FIXED_MINUTES
 
 
 def test_private_sandbox_carries_no_clock(client):

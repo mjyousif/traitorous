@@ -1,4 +1,4 @@
-import type { Power } from './diplomacy';
+import type { Power, TimerSettings } from './diplomacy';
 
 /** Which press players may send while the match is in play (`GameRules.press`). */
 export type PressRule = 'full' | 'public' | 'none';
@@ -36,6 +36,8 @@ export interface CreateGameRequest {
   display_name?: string | null;
   is_private?: boolean;
   passcode?: string | null;
+  /** The pace (#436); omitted, the match has no clock until the host starts one. */
+  clock?: TimerSettings;
   /** The options picked on the new game page; omitted, a classic game. */
   rules?: GameRules;
 }

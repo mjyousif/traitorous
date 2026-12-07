@@ -11,6 +11,13 @@ import type {
   GameRules,
   Power,
 } from '../types/diplomacy';
+import {
+  defaultPace,
+  type PaceDraft,
+  paceProblem,
+  paceSettings,
+  sanitizePace,
+} from './gamePace';
 
 /** The longest name and passcode the server takes (`domain/requests.py`). */
 export const MAX_GAME_NAME_LENGTH = 80;
@@ -24,6 +31,8 @@ export interface NewGameDraft {
   passcode: string;
   /** The country the host plays. */
   power: Power;
+  /** How fast the match plays: the clock it starts with at Start. */
+  pace: PaceDraft;
   rules: GameRules;
 }
 
@@ -46,6 +55,7 @@ export function defaultDraft(
     isPrivate: false,
     passcode: '',
     power: powers[0] ?? 'FRANCE',
+    pace: defaultPace(),
     rules: defaultGameRules(),
   };
 }
@@ -65,6 +75,7 @@ export function sanitizeRememberedSettings(
   if (!isRecord(raw)) return {};
   const out: Partial<RememberedGameSettings> = {
     rules: sanitizeGameRules(raw.rules),
+    pace: sanitizePace(raw.pace),
   };
   if (typeof raw.mapId === 'string' && /^[a-z0-9_-]{1,64}$/.test(raw.mapId)) {
     out.mapId = raw.mapId;
@@ -170,7 +181,7 @@ export function draftProblem(
   ) {
     return 'Pick a country to play.';
   }
-  return rulesProblem(draft.rules, context);
+  return paceProblem(draft.pace) ?? rulesProblem(draft.rules, context);
 }
 
 /** The body of `POST /api/games` for a draft (`CreateGameRequest`). */
@@ -190,6 +201,7 @@ export function createGameBody(
     display_name: user.displayName,
     is_private: draft.isPrivate,
     passcode: passcode || null,
+    clock: paceSettings(draft.pace),
     rules: draws ? { ...draft.rules, start_unlock: 'full' } : draft.rules,
   };
 }

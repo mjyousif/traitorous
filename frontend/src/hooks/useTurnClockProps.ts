@@ -20,7 +20,7 @@ interface UseTurnClockPropsOptions {
   isGameCreator: boolean;
   hypothetical: boolean;
   postTimerAction: (
-    action: 'start' | 'vote' | 'extend' | 'ready',
+    action: 'start' | 'vote' | 'extend' | 'pause' | 'ready',
     body?: Record<string, unknown>,
   ) => void;
   onExpire: () => void;
@@ -79,6 +79,7 @@ export function useTurnClockProps({
 
   return {
     timer,
+    clockMode: gameState?.timer_settings?.mode ?? 'live',
     seatPower,
     isHost: isGameCreator,
     hypothetical,
@@ -88,6 +89,7 @@ export function useTurnClockProps({
     onVote: (choice) => postTimerAction('vote', { power: seatPower, choice }),
     onExtend: (active) =>
       postTimerAction('extend', { power: seatPower, active }),
+    onPause: (active) => postTimerAction('pause', { power: seatPower, active }),
     onReady: (active) => postTimerAction('ready', { power: seatPower, active }),
     onExpire,
   };

@@ -139,12 +139,13 @@ flowchart LR
 ### Phase Clock & Timers
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/games/{game_id}/timer/start` | Start match clock, opening Movement duration vote (host only) | *None* | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/start` | Start the match clock in a match that has none: a live vote, or the phase's own length (host only) | *None* | `GameState` |
 | `POST` | `/api/games/{game_id}/timer/vote` | Vote on length of Movement phase (one of the vote's `vote_minutes`, or pause) | `TimerVoteRequest` | `GameState` |
-| `POST` | `/api/games/{game_id}/timer/extend` | Request +5 minutes extension, or withdraw request | `TimerToggleRequest` | `GameState` |
-| `POST` | `/api/games/{game_id}/timer/ready` | Ready up in a paused game to open new duration vote | `TimerToggleRequest` | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/extend` | Request more time (+5 min live, +1 day long-term), or withdraw the request | `TimerToggleRequest` | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/pause` | Long-term only: ask to pause the running clock (time left kept), or withdraw; `409` in a live game | `TimerToggleRequest` | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/ready` | Ready up in a paused game: a long-term clock picks up with its time left, a live one opens a new vote | `TimerToggleRequest` | `GameState` |
 | `POST` | `/api/admin/timer/pause?game_id=` | Host: pause the clock until the host resumes it | *None* | `GameState` |
-| `POST` | `/api/admin/timer/resume?game_id=` | Host: lift a pause, opening a new vote (or the fixed clock) | *None* | `GameState` |
+| `POST` | `/api/admin/timer/resume?game_id=` | Host: lift a pause: a long-term game gets back its time left, a live one opens a new vote (or the phase's own clock) | *None* | `GameState` |
 | `POST` | `/api/admin/timer/deadline?game_id=` | Host: set the time left, nudge the deadline, or set an end time | `TimerDeadlineRequest` | `GameState` |
 | `POST` | `/api/admin/timer/stop?game_id=` | Host: turn the clock off (match becomes untimed) | *None* | `GameState` |
 | `PUT` | `/api/admin/timer/settings?game_id=` | Host: set the match's clock lengths | `TimerSettings` | `GameState` |
@@ -330,9 +331,12 @@ Creates a new multiplayer game room (public or private) and automatically assign
   "display_name": "Napoleon",
   "is_private": true,
   "passcode": "Secret1901",
+  "clock": { "mode": "long", "movement_minutes": 4320, "retreat_minutes": 1440, "adjustment_minutes": 1440 },
   "rules": { "press": "public" }
 }
 ```
+
+`clock` is the match's pace (`TimerSettings`, see [Turn Clock](../features/turn-clock.md#pace-live-long-term-or-no-clock)). Left out, the match has no clock (`mode: "off"`). It takes only what the new game page offers, else `422`: a live clock needs exactly three `vote_minutes` from 10 to 60 in steps of 5 and Retreats and Builds of 5 to 30 minutes in steps of 5; a long-term clock needs Orders, Retreats and Builds of 1 to 7 whole days. The clock starts at `POST /api/games/{game_id}/start`.
 
 `rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country, or fewer than two countries left to play.
 
@@ -401,7 +405,7 @@ Concedes command of a Great Power into **Civil Disorder**. Surrendered units hol
 ### 7a. `POST /api/games/{game_id}/start` and `/remove-player`
 The host's controls in the [waiting room](../features/new-game.md#waiting-room) (`backend/api/waiting_room.py`). Both need the caller to be the match's creator (`is_creator`, `403` otherwise) and the match to be `pregame` (`409` otherwise, and for a sandbox). Each saves the match, broadcasts it per viewer and refreshes the lobby, and answers `GameBootstrapResponse`.
 
-- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared and the phase clock is refreshed. In a match with no press (`GameRules.press` `none`) Start first deletes the waiting room chat (`storage.press.delete_press`); if that delete fails it answers `503` and the match stays in its waiting room. In a game whose countries are drawn, Start needs a full pool (*The draw needs a full pool (n of N signed up).*) and deals the countries in play out among the pool at random before the status changes.
+- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared, and the clock starts at the pace picked on the new game page (a live vote, or a long-term clock already running), unless the pace is No clock. In a match with no press (`GameRules.press` `none`) Start first deletes the waiting room chat (`storage.press.delete_press`); if that delete fails it answers `503` and the match stays in its waiting room. In a game whose countries are drawn, Start needs a full pool (*The draw needs a full pool (n of N signed up).*) and deals the countries in play out among the pool at random before the status changes.
 - **`remove-player`** (`RemovePlayerRequest`: `{ "power": "RUSSIA" }`): frees that seat. `404` if nobody holds it, `400` for the host's own seat. The removal is counted for the player's account (`lobby_removals`, never sent to clients): a second removal blocks that account from rejoining until the match starts.
 
 ---
@@ -562,7 +566,7 @@ Each answers `403` for a power that is not playing, and `409` if the clock is in
 - **`resume`**: Only while `paused` (by the host or a vote). Starts the phase's clock afresh: a new vote in Movement, the fixed clock otherwise.
 - **`deadline`**: Body `TimerDeadlineRequest`, exactly one of `{ "seconds_left": 600 }`, `{ "adjust_seconds": -60 }` (running clock only, else `409`) or `{ "deadline": 1795000000 }` (Unix seconds). The clock runs to it from any stage, ending a vote or lifting a pause. It must leave at least 10 seconds and at most 30 days (`400`). None or several fields is `422`.
 - **`stop`**: `timer = null`. The host can `start` it again.
-- **`settings`** (`PUT`): Body `TimerSettings` `{ "vote_minutes": [10, 45], "fixed_phase_minutes": 5, "vote_window_seconds": 60 }`. `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `fixed_phase_minutes` 1 minute to 30 days, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
+- **`settings`** (`PUT`): Body `TimerSettings` `{ "mode": "live", "vote_minutes": [10, 45], "movement_minutes": 4320, "retreat_minutes": 5, "adjustment_minutes": 5, "vote_window_seconds": 60 }`. `mode` is `off`, `live` or `long`, `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `movement_minutes`, `retreat_minutes` and `adjustment_minutes` 1 minute to 30 days each, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
 
 While players are connected, the game WebSocket and `GET /api/game` evaluate deadlines immediately (with clients sending a WebSocket `refresh` on countdown expiry, or the fallback HTTP poll when there is no socket). When all players are offline, `POST /api/internal/tick-deadlines` (authenticated with a constant-time `Authorization: Bearer <INTERNAL_TICK_SECRET>` check; `503` if unconfigured, `401` if invalid) is invoked by Supabase `pg_cron` + `pg_net` only when `multiplayer_games.next_timer_at <= now()`. It resolves up to 25 overdue active matches and returns only aggregate counts (`checked`, `advanced`, `skipped`, `errors`)—never exposing room IDs, orders, or masked state.
 

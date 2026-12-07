@@ -1,7 +1,12 @@
 import { ChevronUp, Pause, Play, Plus, Users } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import type { PhaseTimer, Power, TimerChoice } from '../../types/diplomacy';
+import type {
+  ClockMode,
+  PhaseTimer,
+  Power,
+  TimerChoice,
+} from '../../types/diplomacy';
 import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
 import { formatPowerList } from '../../utils/powerHelpers';
 import {
@@ -45,12 +50,16 @@ export function PocketWatchIcon({
 
 export interface PhaseTimerWidgetProps {
   timer: PhaseTimer | null;
+  /** The match's pace (#436): a long-term game adds a day at a time and pauses by request. */
+  clockMode?: ClockMode;
   seatPower: Power | null; // The claimed seat; null for someone only watching
   isHost: boolean;
   hypothetical: boolean;
   onStart: () => void;
   onVote: (choice: TimerChoice) => void;
   onExtend: (active: boolean) => void;
+  /** Asks to pause a long-term game's running clock, or withdraws the ask. */
+  onPause?: (active: boolean) => void;
   onReady: (active: boolean) => void;
   onExpire?: () => void;
   /** Shown in place of active controls when the game is not in an active multiplayer match. */
@@ -105,12 +114,14 @@ export function useCountdown(
 
 export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
   timer,
+  clockMode = 'live',
   seatPower,
   isHost,
   hypothetical,
   onStart,
   onVote,
   onExtend,
+  onPause,
   onReady,
   onExpire,
   inactiveReason,
@@ -120,6 +131,7 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
   const seconds = useCountdown(timer?.remaining_seconds, onExpire);
   const [expanded, setExpanded] = useState(false);
   const isPlayer = !!timer && !!seatPower && timer.players.includes(seatPower);
+  const longTerm = clockMode === 'long';
   const lowTime =
     timer?.stage === 'running' &&
     seconds !== null &&
@@ -227,8 +239,10 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
             <strong>
               Ready {timer.ready_powers.length}/{timer.players.length}.
             </strong>{' '}
-            Waiting on: {formatPowerList(pending)}. A new vote opens once
-            everyone is ready.
+            Waiting on: {formatPowerList(pending)}.{' '}
+            {longTerm && timer.seconds_left
+              ? `Once everyone is ready, the clock picks up with the ${formatMinutes(Math.max(1, Math.round(timer.seconds_left / 60)))} it had left.`
+              : 'A new vote opens once everyone is ready.'}
           </p>
         </>
       );
@@ -236,6 +250,34 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
 
     const askedForMore =
       !!seatPower && timer.extend_requests.includes(seatPower);
+    const askedToPause =
+      !!seatPower && (timer.pause_requests ?? []).includes(seatPower);
+    // What a player may ask of a running clock: more time, and in a long-term game a pause.
+    const requests = [
+      {
+        key: 'extend',
+        icon: <Plus size={13} />,
+        label: longTerm ? '1 Day' : '5 Minutes',
+        asked: askedForMore,
+        count: timer.extend_requests.length,
+        title: undefined,
+        onToggle: onExtend,
+      },
+      ...(longTerm && onPause
+        ? [
+            {
+              key: 'pause',
+              icon: <Pause size={13} />,
+              label: 'Pause',
+              asked: askedToPause,
+              count: (timer.pause_requests ?? []).length,
+              title:
+                'Stops the clock with its time kept. It picks up again once everyone with units is ready.',
+              onToggle: onPause,
+            },
+          ]
+        : []),
+    ];
     // Over a day out, say when it ends; a ticking clock only matters in the last day.
     const farOff = seconds !== null && seconds > LONG_CLOCK_SECONDS;
     return (
@@ -253,24 +295,29 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
         ) : (
           isPlayer && (
             <p className={styles.phaseTimerNote}>
-              Need more time? Vote to add 5 minutes:
+              {longTerm
+                ? 'Need more time? Ask for another day:'
+                : 'Need more time? Vote to add 5 minutes:'}
             </p>
           )
         )}
-        {isPlayer ? (
-          <button
-            type="button"
-            data-testid="btn-timer-extend"
-            data-selected={askedForMore ? 'true' : undefined}
-            aria-pressed={askedForMore}
-            onClick={() => onExtend(!askedForMore)}
-          >
-            <Plus size={13} /> 5 Minutes ({timer.extend_requests.length}/
-            {timer.extensions_needed})
-          </button>
-        ) : (
-          !farOff && <p className={styles.phaseTimerNote}>Clock is running.</p>
-        )}
+        {isPlayer
+          ? requests.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                data-testid={`btn-timer-${r.key}`}
+                data-selected={r.asked ? 'true' : undefined}
+                aria-pressed={r.asked}
+                title={r.title}
+                onClick={() => r.onToggle(!r.asked)}
+              >
+                {r.icon} {r.label} ({r.count}/{timer.extensions_needed})
+              </button>
+            ))
+          : !farOff && (
+              <p className={styles.phaseTimerNote}>Clock is running.</p>
+            )}
       </>
     );
   };

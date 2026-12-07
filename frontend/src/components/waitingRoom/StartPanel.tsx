@@ -5,7 +5,12 @@ import { RulesSummary } from '../../gameOptions/RulesSummary';
 import { sanitizeGameRules } from '../../gameOptions/registry';
 import { DEFAULT_MAP_ID } from '../../map/mapPackLoader';
 import { useMapPackById } from '../../map/mapPackStore';
-import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
+import type {
+  MultiplayerGameSummary,
+  Power,
+  TimerSettings,
+} from '../../types/diplomacy';
+import { describePace } from '../../utils/gamePace';
 import { powersInPlay } from '../../utils/powersInPlay';
 import { startingBoard } from '../../utils/startingBoard';
 import { drawPending, startProblem } from '../../utils/waitingRoom';
@@ -17,6 +22,8 @@ import styles from './StartPanel.module.css';
 
 export interface StartPanelProps {
   summary: MultiplayerGameSummary;
+  /** The match's pace; the row waits until the board has loaded. */
+  timerSettings?: TimerSettings | null;
   mySeat: Power | null;
   isHost: boolean;
   starting: boolean;
@@ -32,6 +39,7 @@ export interface StartPanelProps {
  */
 export const StartPanel: React.FC<StartPanelProps> = ({
   summary,
+  timerSettings = null,
   mySeat,
   isHost,
   starting,
@@ -52,6 +60,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
   const problem = startProblem(summary, countries);
   // A pool's place is not a country yet, so no piece on the board is the viewer's.
   const draws = drawPending(summary);
+  const pace = timerSettings ? describePace(timerSettings) : null;
   const context = useMemo(
     () => ({ mapId, powers: pack?.allPowers ?? [] }),
     [mapId, pack],
@@ -93,6 +102,15 @@ export const StartPanel: React.FC<StartPanelProps> = ({
               {summary.is_private ? 'Private, with a passcode' : 'Public'}
             </dd>
           </div>
+          {pace && (
+            <div className={preview.glanceRow}>
+              <dt>Pace</dt>
+              <dd data-testid="waiting-room-pace">
+                <span>{pace.label}</span>
+                <span className={preview.paceDetail}>{pace.detail}</span>
+              </dd>
+            </div>
+          )}
           <div className={preview.glanceRow}>
             <dt>Players</dt>
             <dd data-testid="waiting-room-count">

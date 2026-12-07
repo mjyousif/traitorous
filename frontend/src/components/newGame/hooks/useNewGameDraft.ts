@@ -10,6 +10,7 @@ import type {
 } from '../../../types/diplomacy';
 import type { MapManifest } from '../../../types/mapPack';
 import { defaultCampaignName } from '../../../utils/campaignName';
+import type { PaceDraft } from '../../../utils/gamePace';
 import {
   defaultDraft,
   draftProblem,
@@ -168,6 +169,7 @@ export function useNewGameDraft({
     setMapId: (id: string) => update({ mapId: id }),
     setPrivate: (isPrivate: boolean) => update({ isPrivate }),
     setPasscode: (passcode: string) => update({ passcode }),
+    setPace: (pace: PaceDraft) => update({ pace }),
     // The host's own country always plays, so picking one left out brings it back in.
     setPower: (p: Power) => {
       setError(null);
