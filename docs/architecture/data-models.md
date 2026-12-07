@@ -449,6 +449,7 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 - `DrawProposeRequest`: `{ power, powers }` (the caller's seat and the other powers sharing the draw)
 - `DrawResponseRequest`: `{ power }` (accept or decline for the caller's seat)
 - `SaveSandboxRequest`: `{ name, user_id, display_name? }`
+- `NewSandboxRequest`: `{ name?, display_name? }` (the lobby's New Sandbox; the owner is the token's user)
 - `SingleOrderUpdateRequest`: `{ order, active_power?, turn? }`
 - `FinalizeRequest`: `{ power, force?, turn? }`
 - `TimerVoteRequest`: `{ power, choice: TimerChoice }`

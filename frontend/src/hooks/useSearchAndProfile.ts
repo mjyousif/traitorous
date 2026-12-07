@@ -117,6 +117,13 @@ export function useSearchAndProfile({
     return true;
   };
 
+  const openTerms = async (): Promise<boolean> => {
+    if (!(await confirmIfDirty('open the terms of service'))) return false;
+    closeAdminTools();
+    setViewMode('terms');
+    return true;
+  };
+
   const openGameById = async (
     gameId: string,
     options?: { openStats?: boolean },
@@ -188,6 +195,7 @@ export function useSearchAndProfile({
     openStats,
     openPrivacy,
     openNewGame,
+    openTerms,
     openGameById,
     handleSelectSearchGame,
     handleSelectSearchUser,

@@ -5,6 +5,7 @@ Traitorous supports both **Solo Sandboxes** (freeform tactical boards, scenario 
 ## Contents
 
 - [Solo Sandbox vs. Multiplayer Hypothetical Mode](#solo-sandbox-vs-multiplayer-hypothetical-mode)
+- [Opening a Sandbox](#opening-a-sandbox)
 - [Multiplayer Private Branch Lifecycle (`sbx_*`)](#multiplayer-private-branch-lifecycle-sbx_)
 - [Solo Sandbox Checkpoints & Saving](#solo-sandbox-checkpoints--saving)
 - [Sandbox Tools & Step-Forward Simulation](#sandbox-tools--step-forward-simulation)
@@ -24,6 +25,14 @@ Traitorous supports both **Solo Sandboxes** (freeform tactical boards, scenario 
 | **History** | Its own resolved phases | Stepped turns are kept on the `sbx_` copy and readable by the seat holder only; the turn selector shows them under "Hypothetical" above the real match's |
 | **Persisted to DB?** | Yes, if saved to an account (`POST /api/games/save-sandbox`) | Never persisted to Supabase; lives only in memory |
 | **Real match impact** | Standalone | Zero impact; live match continues independently (including clock & WS updates) |
+
+---
+
+## Opening a Sandbox
+
+- **New Sandbox (lobby)**: signed-in players only. `POST /api/games/new-sandbox` builds a fresh `standard_1901` board on the server (Spring 1901, France active, default orders, no history) and saves it as a `saved_<8-hex>` sandbox owned by the caller, then the app opens it. It never copies the shared default board (`proto_1901`), whose state anyone may have changed on a local server. A guest is asked to sign in first.
+- **Open in Local Sandbox (from a game)**: `POST /api/games/solo-sandbox?source_game_id=<id>` makes a draft `solo_<8-hex>` copy of the board as the caller may see it (see [Board-State Export](#board-state-export)).
+- **The shared default board (`/?view=sandbox`)**: `proto_1901` has no seats or owner, so anyone may drive it, but only on a developer's machine (`runtime_mode.is_local_dev()`), where the dev sandbox and the E2E scenarios use it. Anywhere else `shared_board_guard` refuses every write naming it with `403`, and it stays a read-only Spring 1901 board.
 
 ---
 
@@ -100,6 +109,7 @@ From an active multiplayer match, a player can launch a standalone **Solo Sandbo
 
 - **Strict owner isolation**: `saved_sandbox_guard` and `require_saved_sandbox_owner` reject unauthenticated (`401`) or non-owner (`403`) callers trying to read or mutate a `sbx_*` branch or saved sandbox. The history routes check an `sbx_*` id themselves with `require_own_seat`.
 - **No order leakage**: Private branches copy only the caller's own orders; foreign orders are always reset to defaults.
+- **A new sandbox starts clean**: New Sandbox builds its board on the server and never copies `proto_1901`, which is read-only outside local development.
 
 ---
 

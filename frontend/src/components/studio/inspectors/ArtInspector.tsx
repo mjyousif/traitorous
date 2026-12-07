@@ -5,6 +5,7 @@ import type { StudioDraft } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
+import { ART_UPLOADS_OFF_NOTE } from './artUploadsNote';
 import styles from './StudioInspector.module.css';
 
 export interface ArtInspectorProps {
@@ -17,6 +18,8 @@ export interface ArtInspectorProps {
     assetPath: string,
     file: File,
   ) => Promise<ArtLayerRef | null>;
+  /** False when the server refuses art uploads (hosted with no DMCA agent). */
+  uploadsEnabled?: boolean;
 }
 
 const BLEND_MODES = [
@@ -32,6 +35,7 @@ export function ArtInspector({
   draft,
   onCommitDraft,
   onUploadArtFile,
+  uploadsEnabled = false,
 }: ArtInspectorProps) {
   const art = draft.manifest.layers.art;
   const renderNative = draft.style.theme.renderNativeBorders ?? !art.foreground;
@@ -76,21 +80,27 @@ export function ArtInspector({
   ) => (
     <div className={styles.sectionCard}>
       <h3 className={styles.sectionTitle}>{label}</h3>
-      <label className={styles.fileDropLabel}>
-        <Upload size={14} />
-        <span>
-          {ref ? 'Replace SVG / PNG / WebP' : 'Upload SVG / PNG / WebP'}
-        </span>
-        <input
-          type="file"
-          accept=".svg,.png,.webp,image/svg+xml,image/png,image/webp"
-          className={styles.hiddenFileInput}
-          onChange={(e) => {
-            void handleUpload(slot, e.target.files?.[0]);
-            e.target.value = '';
-          }}
-        />
-      </label>
+      {uploadsEnabled ? (
+        <label className={styles.fileDropLabel}>
+          <Upload size={14} />
+          <span>
+            {ref ? 'Replace SVG / PNG / WebP' : 'Upload SVG / PNG / WebP'}
+          </span>
+          <input
+            type="file"
+            accept=".svg,.png,.webp,image/svg+xml,image/png,image/webp"
+            className={styles.hiddenFileInput}
+            onChange={(e) => {
+              void handleUpload(slot, e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </label>
+      ) : (
+        <p className={styles.mutedHint} data-testid="studio-art-uploads-off">
+          {ART_UPLOADS_OFF_NOTE}
+        </p>
+      )}
 
       {ref && (
         <>
@@ -256,19 +266,21 @@ export function ArtInspector({
 
       <div className={styles.sectionCard}>
         <h3 className={styles.sectionTitle}>Optional SVG &lt;defs&gt;</h3>
-        <label className={styles.fileDropLabel}>
-          <Upload size={14} />
-          <span>{art.defs ? 'Replace defs.svg' : 'Upload defs.svg'}</span>
-          <input
-            type="file"
-            accept=".svg,image/svg+xml"
-            className={styles.hiddenFileInput}
-            onChange={(e) => {
-              void handleUpload('defs', e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </label>
+        {uploadsEnabled && (
+          <label className={styles.fileDropLabel}>
+            <Upload size={14} />
+            <span>{art.defs ? 'Replace defs.svg' : 'Upload defs.svg'}</span>
+            <input
+              type="file"
+              accept=".svg,image/svg+xml"
+              className={styles.hiddenFileInput}
+              onChange={(e) => {
+                void handleUpload('defs', e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        )}
         {art.defs && (
           <Button
             size="sm"

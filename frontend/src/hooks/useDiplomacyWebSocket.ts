@@ -29,10 +29,10 @@ export function resolveWebSocketPath(
     viewMode === 'settings' ||
     viewMode === 'stats' ||
     viewMode === 'privacy' ||
-    viewMode === 'newGame'
-  ) {
+    viewMode === 'newGame' ||
+    viewMode === 'terms'
+  )
     return '/ws/lobby';
-  }
   if (viewMode === 'sandbox') {
     // Solo sandboxes receive all state updates synchronously from HTTP POST responses.
     return null;

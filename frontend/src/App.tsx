@@ -266,6 +266,7 @@ export function App() {
     openStats: searchProfile.openStats,
     openPrivacy: searchProfile.openPrivacy,
     openNewGame: () => searchProfile.openNewGame(),
+    openTerms: searchProfile.openTerms,
     openStudio: studioNav.openStudio,
     featuresReady,
     mapStudioEnabled,
@@ -414,6 +415,8 @@ export function App() {
         clearRoutePasscodeRequest={route.clearPasscodeRequest}
         studioNav={studioNav}
         mapStudioEnabled={mapStudioEnabled}
+        copyrightAgent={featureFlags.copyrightAgent}
+        mapArtUploads={featureFlags.mapArtUploads}
         triggerToast={triggerToast}
       />
 

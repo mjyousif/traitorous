@@ -4,6 +4,14 @@ import { DEFAULT_FEATURE_FLAGS, fetchFeatureFlags } from './featureFlags';
 const mockFetch = vi.fn();
 vi.stubGlobal('fetch', mockFetch);
 
+const AGENT = {
+  name: 'Copyright Agent',
+  address: 'PO Box 1, Springfield, IL 62701, USA',
+  phone: '+1 555 0100',
+  email: 'copyright@example.com',
+  designation: 'DMCA-1234567',
+};
+
 afterEach(() => {
   mockFetch.mockReset();
 });
@@ -15,7 +23,11 @@ describe('fetchFeatureFlags', () => {
       json: async () => ({ map_studio: true }),
     });
     const flags = await fetchFeatureFlags();
-    expect(flags).toEqual({ mapStudio: true });
+    expect(flags).toEqual({
+      mapStudio: true,
+      mapArtUploads: false,
+      copyrightAgent: null,
+    });
     expect(mockFetch).toHaveBeenCalledWith('/api/features', {
       cache: 'no-store',
     });
@@ -26,11 +38,36 @@ describe('fetchFeatureFlags', () => {
       ok: true,
       json: async () => ({ map_studio: false }),
     });
-    expect(await fetchFeatureFlags()).toEqual({ mapStudio: false });
+    expect(await fetchFeatureFlags()).toEqual(DEFAULT_FEATURE_FLAGS);
 
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ map_studio: 'true' }),
+    });
+    expect(await fetchFeatureFlags()).toEqual(DEFAULT_FEATURE_FLAGS);
+  });
+
+  it('reads a well-formed copyright agent and drops a malformed one', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        map_studio: true,
+        map_art_uploads: true,
+        copyright_agent: AGENT,
+      }),
+    });
+    expect(await fetchFeatureFlags()).toEqual({
+      mapStudio: true,
+      mapArtUploads: true,
+      copyrightAgent: AGENT,
+    });
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        map_studio: false,
+        copyright_agent: { ...AGENT, phone: 7 },
+      }),
     });
     expect(await fetchFeatureFlags()).toEqual(DEFAULT_FEATURE_FLAGS);
   });

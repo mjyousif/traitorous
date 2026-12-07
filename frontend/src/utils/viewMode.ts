@@ -6,6 +6,7 @@ export type ViewMode =
   | 'settings'
   | 'stats'
   | 'privacy'
+  | 'terms'
   | 'studio'
   | 'newGame';
 

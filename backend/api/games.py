@@ -5,11 +5,17 @@ import time
 import uuid
 from datetime import datetime, timezone
 
+from api.saved_sandbox_helpers import file_saved_sandbox, fresh_sandbox_board, new_saved_sandbox_id
 from api.solo_sandbox_helpers import collect_export_history, create_or_resume_solo_sandbox
 from domain.board import validate_power_id
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from domain.ids import DEFAULT_MAP_ID
-from domain.requests import CreateGameRequest, GameBootstrapResponse, SaveSandboxRequest
+from domain.requests import (
+    CreateGameRequest,
+    GameBootstrapResponse,
+    NewSandboxRequest,
+    SaveSandboxRequest,
+)
 from engine.order_utils import (
     refresh_diagnostics_and_simulation,
 )
@@ -29,7 +35,7 @@ from security.secrecy import (
 from services import game_setup, turn_service
 from storage import supabase
 from storage.lobby import public_summaries
-from storage.phases import replace_all_phases, set_loaded_phase_state
+from storage.phases import set_loaded_phase_state
 from storage.profiles import PROFILE_NAMES, ensure_profile_loaded, resolve_display_name
 from storage.store import (
     DEFAULT_GAME_ID,
@@ -349,46 +355,47 @@ async def save_sandbox_to_account(
         await broadcast_lobby_update()
         return sanitize_summary_for_viewer(existing_summary)
 
-    new_gid = f"saved_{uuid.uuid4().hex[:8]}"
     visible = sanitize_game_state_for_viewer(
         source_game, viewer_power_for(source_game.game_id, current_user)
     )
     cloned_state = visible.model_copy(deep=True)
-    cloned_state.game_id = new_gid
-    cloned_state.timer = None
-    export_history = await collect_export_history(gid)
-    GAMES[new_gid] = cloned_state
-    SANDBOX_CHECKPOINTS[new_gid] = None
-    replace_all_phases(new_gid, export_history)
-
-    summary = MultiplayerGameSummary(
-        game_id=new_gid,
-        name=req.name.strip()
-        or f"Saved Tactical Sandbox ({cloned_state.season} {cloned_state.year})",
-        map_id=cloned_state.map_id,
-        status="active",
-        season=cloned_state.season,
-        year=cloned_state.year,
-        phase=cloned_state.phase,
-        created_by="",
-        creator_id=effective_user_id,
-        created_at=now_iso,
-        participants={
-            cloned_state.active_power: GameParticipant(
-                user_id=effective_user_id,
-                display_name=display_name,
-                power=cloned_state.active_power,
-                joined_at=now_iso,
-            )
-        },
-        finalized_powers=list(cloned_state.finalized_powers),
-        is_sandbox=True,
-        is_draft=False,
+    cloned_state.game_id = new_saved_sandbox_id()
+    return await file_saved_sandbox(
+        cloned_state,
+        await collect_export_history(gid),
+        name=req.name,
+        owner_id=effective_user_id,
+        display_name=display_name,
     )
-    GAME_SUMMARIES[new_gid] = summary
-    await persist_game(new_gid)
-    await broadcast_lobby_update()
-    return sanitize_summary_for_viewer(summary)
+
+
+@router.post(
+    "/api/games/new-sandbox",
+    response_model=MultiplayerGameSummary,
+    summary="Create a New Sandbox",
+)
+async def create_new_sandbox(
+    req: NewSandboxRequest,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    """Save a fresh standard board as a sandbox owned by the caller (the lobby's New Sandbox).
+
+    The board is built here, never copied from the shared default board, which anyone may have
+    changed on a local server.
+    """
+    if current_user is None:
+        raise HTTPException(status_code=401, detail="Sign in to create a sandbox.")
+    check_game_capacity()
+    await ensure_profile_loaded(current_user.user_id)
+    display_name = resolve_display_name(current_user.user_id, fallback=req.display_name)
+    gid = new_saved_sandbox_id()
+    return await file_saved_sandbox(
+        fresh_sandbox_board(gid),
+        [],
+        name=req.name,
+        owner_id=current_user.user_id,
+        display_name=display_name,
+    )
 
 
 @router.get(

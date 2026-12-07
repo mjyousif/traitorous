@@ -7,6 +7,7 @@ import {
   LogIn,
   LogOut,
   Map as MapIcon,
+  ScrollText,
   ShieldCheck,
   SlidersHorizontal,
   UserCircle,
@@ -20,6 +21,7 @@ import { cx } from '../../utils/cx';
 import { describeMyGame, myPowerIn } from '../../utils/heroGame';
 import { isBoardView, type ViewMode } from '../../utils/viewMode';
 import { PRIVACY_PATH } from '../legal/PrivacyPolicyPage';
+import { TERMS_PATH } from '../legal/TermsOfServicePage';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
@@ -93,11 +95,13 @@ export function AccountDropdownMenu({
             ? 'Statistics'
             : viewMode === 'privacy'
               ? 'Privacy Policy'
-              : viewMode === 'studio'
-                ? 'Map Studio'
-                : viewMode === 'newGame'
-                  ? 'New Game'
-                  : (activeGameSummary?.name ?? 'Current Match');
+              : viewMode === 'terms'
+                ? 'Terms of Service'
+                : viewMode === 'studio'
+                  ? 'Map Studio'
+                  : viewMode === 'newGame'
+                    ? 'New Game'
+                    : (activeGameSummary?.name ?? 'Current Match');
 
   const triggerTitle = authUser ? authUser.displayName : 'Guest Mode';
   const trimmedFullName = authUser?.fullName?.trim() || '';
@@ -243,6 +247,18 @@ export function AccountDropdownMenu({
               >
                 <ShieldCheck size={15} className={popoverStyles.menuItemIcon} />
                 <span>Privacy Policy</span>
+              </a>
+
+              <a
+                href={TERMS_PATH}
+                target="_blank"
+                rel="noopener"
+                data-testid="account-menu-terms"
+                className={cx(popoverStyles.menuItem, styles.menuLink)}
+                onClick={closeMenu}
+              >
+                <ScrollText size={15} className={popoverStyles.menuItemIcon} />
+                <span>Terms of Service</span>
               </a>
 
               {onOpenDisplaySettings && (
