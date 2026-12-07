@@ -149,12 +149,12 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
     <h2>Your choices and rights</h2>
     <p>
       You can change your display name, portrait and settings from your account
-      at any time, and delete your account yourself from Account Settings. To
-      get a copy of your data or correct it, or if you cannot sign in to delete
-      your account, email us at <ContactLink />. Depending on where you live
-      (for example in the EU, the UK or California), you may also have the right
-      to object to or restrict how we use your data, and to complain to your
-      local data protection authority.
+      at any time, and delete your account yourself from Account Settings. You
+      can also ask us for a copy of your data, ask us to correct it, or ask us
+      to delete your account if you cannot sign in (see Contact below).
+      Depending on where you live (for example in the EU, the UK or California),
+      you may also have the right to object to or restrict how we use your data,
+      and to complain to your local data protection authority.
     </p>
 
     <h2>Children</h2>
@@ -172,7 +172,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
 
     <h2>Contact</h2>
     <p>
-      Questions about your privacy go to <ContactLink />.
+      Message us at <ContactLink /> for any questions.
     </p>
   </LegalPage>
 );
