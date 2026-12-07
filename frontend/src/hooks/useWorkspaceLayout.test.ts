@@ -10,7 +10,7 @@ import {
 
 const GAME: WorkspaceLayoutOptions = {
   viewMode: 'sandbox',
-  activeGameId: 'proto_1901',
+  activeGameId: 'saved_1',
   isCompact: true,
 };
 

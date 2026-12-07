@@ -7,7 +7,7 @@ import { useAdminDirectEdit } from './useAdminDirectEdit';
 
 function makeGameState(): GameState {
   return {
-    game_id: 'proto_1901',
+    game_id: 'saved_1',
     scenario_id: 'standard_1901',
     season: 'Spring',
     year: 1901,
@@ -34,7 +34,7 @@ describe('useAdminDirectEdit.clearStagedChanges', () => {
     const gameState = makeGameState();
     const { result } = renderHook(() =>
       useAdminDirectEdit({
-        activeGameId: 'proto_1901',
+        activeGameId: 'saved_1',
         gameState,
         provinces: FRANCE_PROVINCES,
         directEditActive: true,
@@ -75,7 +75,7 @@ describe('useAdminDirectEdit.clearStagedChanges', () => {
     const gameState = makeGameState();
     const { result } = renderHook(() =>
       useAdminDirectEdit({
-        activeGameId: 'proto_1901',
+        activeGameId: 'saved_1',
         gameState,
         provinces: FRANCE_PROVINCES,
         directEditActive: true,
@@ -140,7 +140,7 @@ describe('useAdminDirectEdit.clearStagedChanges', () => {
 
     const { result } = renderHook(() =>
       useAdminDirectEdit({
-        activeGameId: 'proto_1901',
+        activeGameId: 'saved_1',
         gameState,
         provinces: FRANCE_PROVINCES,
         directEditActive: false,
@@ -209,7 +209,7 @@ describe('useAdminDirectEdit.clearStagedChanges', () => {
 
     const { result } = renderHook(() =>
       useAdminDirectEdit({
-        activeGameId: 'proto_1901',
+        activeGameId: 'saved_1',
         gameState: baseState,
         provinces: FRANCE_PROVINCES,
         directEditActive: true,
@@ -279,7 +279,7 @@ describe('useAdminDirectEdit.clearStagedChanges', () => {
     const { result, rerender } = renderHook(
       ({ state }: { state: GameState }) =>
         useAdminDirectEdit({
-          activeGameId: 'proto_1901',
+          activeGameId: 'saved_1',
           gameState: state,
           provinces: FRANCE_PROVINCES,
           directEditActive: true,
@@ -364,7 +364,7 @@ describe('useAdminDirectEdit.clearStagedChanges', () => {
 
     const { result } = renderHook(() =>
       useAdminDirectEdit({
-        activeGameId: 'proto_1901',
+        activeGameId: 'saved_1',
         gameState: initialState,
         provinces: FRANCE_PROVINCES,
         directEditActive: true,
@@ -440,7 +440,7 @@ describe('useAdminDirectEdit.clearStagedChanges', () => {
     const { result, rerender } = renderHook(
       ({ state }: { state: GameState }) =>
         useAdminDirectEdit({
-          activeGameId: 'proto_1901',
+          activeGameId: 'saved_1',
           gameState: state,
           provinces: FRANCE_PROVINCES,
           directEditActive: true,
@@ -516,7 +516,7 @@ describe('useAdminDirectEdit.clearStagedChanges', () => {
     const { result, rerender } = renderHook(
       ({ state, active }: { state: GameState; active: boolean }) =>
         useAdminDirectEdit({
-          activeGameId: 'proto_1901',
+          activeGameId: 'saved_1',
           gameState: state,
           provinces: FRANCE_PROVINCES,
           directEditActive: active,
