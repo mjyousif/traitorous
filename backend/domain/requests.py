@@ -2,7 +2,14 @@
 
 from domain.board import PowerId, ProvinceInfo, Unit
 from domain.game_rules import GameRules
-from domain.game_state import GameState, MultiplayerGameSummary, TimerChoice, TurnHistoryEntry
+from domain.game_state import (
+    ClockMode,
+    GameState,
+    MultiplayerGameSummary,
+    TimerChoice,
+    TimerSettings,
+    TurnHistoryEntry,
+)
 from domain.ids import DEFAULT_MAP_ID
 from domain.issues import ValidationIssue
 from domain.orders import Order
@@ -99,6 +106,8 @@ class CreateGameRequest(BaseModel):
     passcode: str | None = Field(default=None, max_length=MAX_PASSCODE_LENGTH)
     # The options picked on the new game page; the defaults are a classic game.
     rules: GameRules = Field(default_factory=GameRules)
+    # The pace (#436). By default no clock starts with the game, as before the page had a Pace card.
+    clock: TimerSettings = Field(default_factory=lambda: TimerSettings(mode=ClockMode.OFF))
 
 
 class JoinGameRequest(BaseModel):

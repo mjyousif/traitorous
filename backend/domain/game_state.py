@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, computed_field, model_validator
 class TimerStage(str, Enum):
     VOTING = "voting"  # Players choose how long this phase lasts
     RUNNING = "running"  # The phase clock is counting down
-    PAUSED = "paused"  # No clock: players ready up to open a new vote
+    PAUSED = "paused"  # No clock: players ready up to open a new vote (a long game resumes)
 
 
 # A vote on a phase's length: a number of minutes the vote offers ("15"), or "pause".
@@ -26,18 +26,48 @@ DEFAULT_VOTE_MINUTES = [15, 20, 30]
 MAX_CLOCK_MINUTES = 30 * 24 * 60  # Thirty days: the longest a host may set any clock
 
 
+class ClockMode(str, Enum):
+    """The pace a host picks for a match (issue #436)."""
+
+    OFF = "off"  # No clock when the host starts the match; they may start one later
+    LIVE = "live"  # Each Movement phase opens with a vote on its length
+    LONG = "long"  # Every phase runs a set number of days, with no vote between turns
+
+
+DAY_MINUTES = 24 * 60
+# What +time adds in each mode: five minutes live, a day in a long game.
+EXTEND_MINUTES = {ClockMode.OFF: 5, ClockMode.LIVE: 5, ClockMode.LONG: DAY_MINUTES}
+
+
 class TimerSettings(BaseModel):
     """
-    A match's clock lengths, which the host may change (issue #393).
+    A match's pace and clock lengths. Chosen on the new game page (issue #436); the host may
+    change the lengths later (issue #393).
 
-    They apply from the next vote or phase, never to the clock already counting.
+    They apply from the next vote or phase, never to the clock already counting. A game saved
+    before pace existed loads as `live` with its old shared Retreats and Adjustments length.
     """
 
+    mode: ClockMode = ClockMode.LIVE
     vote_minutes: list[int] = Field(
         default_factory=lambda: list(DEFAULT_VOTE_MINUTES), min_length=1, max_length=3
     )
-    fixed_phase_minutes: int = Field(default=5, ge=1, le=MAX_CLOCK_MINUTES)  # Retreats, Adjustments
+    # A long game's Movement length. A live game votes on it instead.
+    movement_minutes: int = Field(default=3 * DAY_MINUTES, ge=1, le=MAX_CLOCK_MINUTES)
+    retreat_minutes: int = Field(default=5, ge=1, le=MAX_CLOCK_MINUTES)
+    adjustment_minutes: int = Field(default=5, ge=1, le=MAX_CLOCK_MINUTES)
     vote_window_seconds: int = Field(default=60, ge=15, le=3600)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _split_fixed_phase_minutes(cls, data: Any) -> Any:
+        """Before #436 one `fixed_phase_minutes` timed both Retreats and Adjustments."""
+        if isinstance(data, dict) and "fixed_phase_minutes" in data:
+            data = dict(data)
+            fixed = data.pop("fixed_phase_minutes")
+            data.setdefault("retreat_minutes", fixed)
+            data.setdefault("adjustment_minutes", fixed)
+        return data
 
     @model_validator(mode="after")
     def _check_vote_minutes(self) -> "TimerSettings":
@@ -47,6 +77,10 @@ class TimerSettings(BaseModel):
             raise ValueError("Vote options must all be different.")
         self.vote_minutes = sorted(self.vote_minutes)
         return self
+
+    @property
+    def extend_minutes(self) -> int:
+        return EXTEND_MINUTES[self.mode]
 
 
 class PhaseTimer(BaseModel):
@@ -66,7 +100,11 @@ class PhaseTimer(BaseModel):
     # Paused by the host: players cannot ready up out of it, only the host resumes.
     host_paused: bool = False
     extend_requests: list[PowerId] = Field(default_factory=list)
+    # Players asking to pause a long game's running clock (a live game pauses by vote).
+    pause_requests: list[PowerId] = Field(default_factory=list)
     ready_powers: list[PowerId] = Field(default_factory=list)
+    # The time a long game's phase had left when it paused, which it gets back on resuming.
+    seconds_left: float | None = None
 
     @computed_field
     @property
@@ -79,7 +117,8 @@ class PhaseTimer(BaseModel):
     @computed_field
     @property
     def extensions_needed(self) -> int:
-        """Players needed to add time: 5 of 7, scaled to however many are playing."""
+        """Players needed to add time, or to pause a long game: 5 of 7, scaled to however many
+        are playing."""
         return max(1, math.ceil(len(self.players) * 5 / 7))
 
 
