@@ -192,6 +192,17 @@ function splitPathTag(tag: string): string {
 
 const PATH_TAG = /<path\b[^>]*?\/>/g;
 const cache = new Map<string, string>();
+const preSplitAssets = new WeakSet<object>();
+
+/** Record that an art asset's SVG has already been passed through `splitLongStrokes`. */
+export function markPreSplitAsset(asset: object): void {
+  preSplitAssets.add(asset);
+}
+
+/** True when `markPreSplitAsset` has marked this art asset as already split. */
+export function isPreSplitAsset(asset: object): boolean {
+  return preSplitAssets.has(asset);
+}
 
 /** The map art's SVG markup with its long unfilled outlines split (cached per markup). */
 export function splitLongStrokes(svg: string): string {

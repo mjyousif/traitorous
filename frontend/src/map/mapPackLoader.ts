@@ -14,6 +14,7 @@ import type {
 } from '../types/mapPack';
 import { buildLoadedMapPack } from './buildMapLayout';
 import { applySkinArt, applySkinStyle, resolveSkin } from './mapSkins';
+import { markPreSplitAsset, splitLongStrokes } from './splitLongStrokes';
 
 export const DEFAULT_MAP_ID = 'europe_1901';
 
@@ -120,6 +121,7 @@ async function loadArtAsset(
   mapId: string,
   ref: ArtLayerRef | undefined,
   version: string | null,
+  splitStrokes = false,
 ): Promise<LoadedArtAsset | undefined> {
   if (!ref) return undefined;
   const url = resolveArtUrl(mapId, ref.asset, version);
@@ -129,8 +131,13 @@ async function loadArtAsset(
       ? { kind: 'image', url, alignment }
       : { kind: 'image', url };
   }
-  const svg = await fetchText(url, mapId);
-  return alignment ? { kind: 'svg', svg, alignment } : { kind: 'svg', svg };
+  const rawSvg = await fetchText(url, mapId);
+  const svg = splitStrokes ? splitLongStrokes(rawSvg) : rawSvg;
+  const asset: LoadedArtAsset = alignment
+    ? { kind: 'svg', svg, alignment }
+    : { kind: 'svg', svg };
+  if (splitStrokes) markPreSplitAsset(asset);
+  return asset;
 }
 
 async function loadFlagAsset(
@@ -192,9 +199,9 @@ export async function fetchMapPack(
           )
         : Promise.resolve<OpeningsLayer>({ openings: [] }),
       loadArtAsset(mapId, art.defs, version),
-      loadArtAsset(mapId, art.background, version),
-      loadArtAsset(mapId, art.overlay, version),
-      loadArtAsset(mapId, art.foreground, version),
+      loadArtAsset(mapId, art.background, version, true),
+      loadArtAsset(mapId, art.overlay, version, true),
+      loadArtAsset(mapId, art.foreground, version, true),
       hasManifestFlags
         ? Promise.all(
             Object.entries(manifestFlags).map(async ([pwr, ref]) => {

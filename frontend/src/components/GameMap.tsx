@@ -1,5 +1,5 @@
 import type React from 'react';
-import { forwardRef } from 'react';
+import { forwardRef, startTransition, useEffect, useState } from 'react';
 import { useMapPack } from '../map/mapPackStore';
 import type {
   Order,
@@ -213,6 +213,13 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       unitLayerContext,
     } = useGameMap(props, ref);
 
+    // Paint the map canvas and provinces first; defer labels, arrows, and pieces to a
+    // transition so cold board mount doesn't block the main thread in a single long task.
+    const [layersReady, setLayersReady] = useState(false);
+    useEffect(() => {
+      startTransition(() => setLayersReady(true));
+    }, []);
+
     return (
       <div
         ref={containerRef}
@@ -393,11 +400,13 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
               )}
 
             {/* 4. AUTHENTIC HAND-TYPESET PROVINCE & SEA ZONE NAMES */}
-            <MapNamesLayer
-              pieceStyle={pieceStyle}
-              provinces={provinces}
-              occupied={occupiedProvinces}
-            />
+            {layersReady && (
+              <MapNamesLayer
+                pieceStyle={pieceStyle}
+                provinces={provinces}
+                occupied={occupiedProvinces}
+              />
+            )}
 
             {/* 5. SUPPLY CENTER STAR EMBLEMS (34 Supply Centers) */}
             <SupplyCentersLayer
@@ -408,10 +417,13 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
             />
 
             {/* 6. TACTICAL ORDER VECTORS LAYER */}
-            <OrderArrowsLayer units={units} ctx={orderLayerContext} />
+            {layersReady && (
+              <OrderArrowsLayer units={units} ctx={orderLayerContext} />
+            )}
 
             {/* 6D. WINTER ADJUSTMENTS BUILD TOKENS LAYER */}
-            {(isAdjustmentPhase || (historyView && phase === 'Admin')) &&
+            {layersReady &&
+              (isAdjustmentPhase || (historyView && phase === 'Admin')) &&
               !directEditActive && (
                 <BuildTokensLayer
                   buildHomes={controllableBuildHomes}
@@ -431,7 +443,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
               )}
 
             {/* 7. UNITS LAYER (Armies & Fleets + Lift + Explicit-Hold Rings + Warning Badges + Dislodged/Disband Tags) */}
-            <UnitsLayer units={units} ctx={unitLayerContext} />
+            {layersReady && <UnitsLayer units={units} ctx={unitLayerContext} />}
 
             {/* 7A. PAST TURN OUTCOME LABELS (over the pieces, clear of each other) */}
             {historyView && (
@@ -439,7 +451,8 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
             )}
 
             {/* 7B. ADMIN OWNERSHIP OVERRIDE BADGES (Turn History "Admin" Phase) */}
-            {historyView &&
+            {layersReady &&
+              historyView &&
               phase === 'Admin' &&
               simulationResult?.new_ownership &&
               !directEditActive && (
