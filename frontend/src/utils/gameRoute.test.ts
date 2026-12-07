@@ -87,6 +87,12 @@ describe('parseGameRoute', () => {
     expect(parseGameRoute(at('/privacy/extra'))).toEqual({ kind: 'lobby' });
   });
 
+  it('reads the new game page, /new', () => {
+    expect(parseGameRoute(at('/new'))).toEqual({ kind: 'newGame' });
+    expect(parseGameRoute(at('/new/'))).toEqual({ kind: 'newGame' });
+    expect(parseGameRoute(at('/new/europe_1901'))).toEqual({ kind: 'lobby' });
+  });
+
   it('reads /terms route', () => {
     expect(parseGameRoute(at('/terms'))).toEqual({ kind: 'terms' });
     expect(parseGameRoute(at('/terms/'))).toEqual({ kind: 'terms' });
@@ -106,6 +112,7 @@ describe('urlFor', () => {
     expect(urlFor('settings', 'mp_1', lobby)).toBe('/settings');
     expect(urlFor('stats', 'mp_1', lobby)).toBe('/stats');
     expect(urlFor('privacy', 'mp_1', lobby)).toBe('/privacy');
+    expect(urlFor('newGame', 'mp_1', lobby)).toBe('/new');
     expect(urlFor('terms', 'mp_1', lobby)).toBe('/terms');
     expect(profilePath(null)).toBe('/profile');
     expect(profilePath('Talleyrand')).toBe('/users/Talleyrand');

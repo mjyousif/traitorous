@@ -34,6 +34,16 @@
     height: auto;
   }
 
+  .rule-note {
+    margin: 0;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--border-slate);
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    line-height: 1.4;
+  }
+
   .channel-tabs {
     display: flex;
     flex-wrap: wrap;

@@ -90,7 +90,7 @@ LOBBY_COLUMNS = (
     "id,room_code,name,game_type,status,map_id,scenario_id,winner,draw_powers,"
     "host_user_id,creator_guest_id,phase,season,year,"
     "current_phase_index,state_revision,"
-    "deadline,created_at,completed_at,last_moved_at,has_passcode,board_preview,"
+    "deadline,created_at,completed_at,last_moved_at,has_passcode,board_preview,rules,"
     "game_participants(power,user_id,guest_id,guest_display_name,joined_at,"
     "surrendered,surrendered_at,game_over_seen_at,hidden_at,is_finalized)"
 )
@@ -318,6 +318,7 @@ async def save_game_to_db(
         "scenario_id": state.scenario_id or "standard_1901",
         "winner": state.winner if state.winner else None,
         "draw_powers": list(state.draw_powers),
+        "rules": state.rules.model_dump(mode="json"),
         "completed_at": summary.completed_at if summary else None,
         "last_moved_at": summary.last_moved_at if summary else None,
         "deadline": epoch_to_iso_timestamp(summary.deadline) if summary else None,

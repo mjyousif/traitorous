@@ -38,7 +38,7 @@ export function setup(over: Partial<Props> = {}) {
     onRefreshGames: vi.fn(),
     onOpenAuth: vi.fn(),
     onWatchGame: vi.fn(async () => {}),
-    onCreateGame: vi.fn(async () => {}),
+    onHostGame: vi.fn(),
     onJoinOrEnterGame: vi.fn(async () => {}),
     onOpenSurrenderModal: vi.fn(),
     ...over,
@@ -48,13 +48,9 @@ export function setup(over: Partial<Props> = {}) {
   return { props, user, view };
 }
 
-/** Opens the Host dialog from the action row. */
-export const openHost = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'Host game' }));
 /** Opens the Join with code dialog from the action row. */
 export const openJoin = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Join with code' }));
-export const hostDialog = () => screen.queryByTestId('host-game-dialog');
 export const joinDialog = () => screen.queryByTestId('join-with-code-dialog');
 
 export const OPEN = game({ game_id: 'mp_open', name: 'Open Table' });

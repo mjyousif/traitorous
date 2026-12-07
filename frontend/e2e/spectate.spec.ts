@@ -314,14 +314,11 @@ test.describe('Scenario: Spectate', () => {
       // 12. Hosting a private game shows its link beside the Game ID and passcode.
       await seated.goto('/');
       await seated.getByRole('button', { name: 'Host game' }).click();
-      await seated.getByLabel('Campaign Name').fill(`Linked Private ${tag}`);
-      await seated
-        .getByRole('button', { name: /Private \(Passcode\)/ })
-        .click();
-      await seated.getByLabel('Campaign Passcode / PIN').fill(PASSCODE);
-      await seated
-        .getByRole('button', { name: /Create Private & Play as/ })
-        .click();
+      await expect(seated.getByTestId('new-game-page')).toBeVisible();
+      await seated.getByLabel('Game name').fill(`Linked Private ${tag}`);
+      await seated.getByRole('button', { name: 'Private', exact: true }).click();
+      await seated.getByLabel('Passcode').fill(PASSCODE);
+      await seated.getByTestId('new-game-create').click();
       const created = seated.getByTestId('private-campaign-link');
       await expect(created).toContainText('/game/mp_', { timeout: 15000 });
       await expect(created).not.toContainText(PASSCODE);

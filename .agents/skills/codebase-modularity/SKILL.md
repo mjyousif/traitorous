@@ -63,7 +63,8 @@ This repository enforces strict modularity and separation of concerns to prevent
   - High-complexity components must decompose their visual sub-layers, modals, or tab views into dedicated subdirectories under `components/<feature>/`:
     - `components/map/`: SVG sub-layers (`ProvincePolygon.tsx`, `SupplyCentersLayer.tsx`, `MapNamesLayer.tsx`, `StaticLayers.tsx`, `curveGeometry.ts`).
     - `components/macro/`: Unit order cards (`UnitMacroCard.tsx`), build quota cards (`BuildSlotCard.tsx`).
-    - `components/lobby/`: The public game browser (`GameBrowser.tsx` with its rows, filters and pager), creation panels (`CreateCampaignPanel.tsx`), the private-campaign dialog.
+    - `components/lobby/`: The public game browser (`GameBrowser.tsx` with its rows, filters and pager), the Join with code form (`JoinWithCodeCard.tsx`), the private-campaign dialog.
+    - `components/newGame/`: The `/new` page, one file per card in `sections/`, the preview column (`NewGamePreview.tsx`) and the draft hook (`hooks/useNewGameDraft.ts`). Each game option is its own file in `gameOptions/options/`, registered in `gameOptions/registry.ts`.
     - `components/admin/`: Admin settings menu and modal controls (`AdminSettingsMenu.tsx`, `TurnControlTab.tsx`, `AdminActionWarningModal.tsx`).
 - **Hook Extraction for Stateful Logic (`frontend/src/hooks/`)**:
   - Extract complex state management, WebSockets, media queries, or device preferences into custom hooks (e.g., `useDiplomacyWebSocket.ts`, `useCompactLayout.ts`, `useDisplayPrefs.ts`) instead of jamming hundreds of lines of `useEffect` into `App.tsx`.

@@ -1,0 +1,49 @@
+import type {
+  GameState,
+  MultiplayerGameSummary,
+  Power,
+  ProvinceInfo,
+} from '../../../types/diplomacy';
+import { turnLabel } from '../../../utils/timerHelpers';
+import type { PressSectionProps } from '../PressSection';
+
+export interface PressSectionInput {
+  /** The match whose press is shown; null where there is none (a sandbox). */
+  gameId: string | null;
+  /** The player's seat; null while watching. */
+  seatPower: Power | null;
+  gameState: GameState;
+  provinces: Record<string, ProvinceInfo>;
+  summary: MultiplayerGameSummary | null;
+  gameOver: boolean;
+  /** The live turn is on the board (no sandbox, Edit Board or past turn), so moves can be suggested. */
+  liveBoard: boolean;
+  onHighlightProvinces: (ids: string[]) => void;
+  onProvincePicked?: () => void;
+}
+
+/** What the Press section, the phone Press sheet and the drawer are drawn from. */
+export function buildPressSectionProps(
+  input: PressSectionInput,
+): Omit<PressSectionProps, 'visible' | 'variant'> | undefined {
+  const { gameId, seatPower, gameState, gameOver } = input;
+  if (!gameId) return undefined;
+  const turn = turnLabel(gameState);
+  return {
+    gameId,
+    power: seatPower,
+    surrendered: seatPower
+      ? (gameState.surrendered_powers ?? []).includes(seatPower)
+      : false,
+    provinces: input.provinces,
+    units: gameState.units,
+    participants: input.summary?.participants,
+    turn,
+    // Orders can be suggested, shown and taken while the live turn is on the board.
+    suggestTurn: !gameOver && input.liveBoard ? turn : null,
+    pressRule: gameState.rules?.press ?? 'full',
+    gameOver,
+    onHighlightProvinces: input.onHighlightProvinces,
+    onProvincePicked: input.onProvincePicked,
+  };
+}

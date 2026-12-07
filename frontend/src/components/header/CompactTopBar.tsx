@@ -85,6 +85,7 @@ export function CompactTopBar({
   const inPrivacy = viewMode === 'privacy';
   const inTerms = viewMode === 'terms';
   const inStudio = viewMode === 'studio';
+  const inNewGame = viewMode === 'newGame';
 
   return (
     <header className={styles.compactTopBar} data-testid="compact-top-bar">
@@ -154,7 +155,8 @@ export function CompactTopBar({
         inStats ||
         inPrivacy ||
         inTerms ||
-        inStudio ? (
+        inStudio ||
+        inNewGame ? (
         <>
           <button
             type="button"
@@ -177,7 +179,9 @@ export function CompactTopBar({
                       ? 'Terms of Service'
                       : inStudio
                         ? 'Map Studio'
-                        : 'Envoy Profile'}
+                        : inNewGame
+                          ? 'New Game'
+                          : 'Envoy Profile'}
             </span>
           </div>
         </>

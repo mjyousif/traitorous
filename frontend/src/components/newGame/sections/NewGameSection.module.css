@@ -1,0 +1,59 @@
+@layer components {
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 22px;
+    border-radius: var(--radius-xl);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-slate);
+  }
+
+  .section[data-tone="quiet"] {
+    background: color-mix(in srgb, var(--surface-panel) 60%, transparent);
+    border-style: dashed;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .icon {
+    display: inline-flex;
+    color: var(--gold-text);
+  }
+
+  .title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: var(--text-ivory);
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .section {
+    padding: 16px;
+    border-radius: var(--radius-lg);
+  }
+}

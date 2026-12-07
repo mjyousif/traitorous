@@ -22,11 +22,11 @@ import type { HistoryHighlightFocus } from './macro/HistoryTurnPanel';
 import { OrderButtonsContext } from './macro/orderButtonsContext';
 import { SuggestionPill } from './map/hud/SuggestionPill';
 import { ToolsSidebar } from './ToolsSidebar';
-import type { PressSectionProps } from './tools/PressSection';
 import {
   MobilePressSheet,
   useMobilePressSheet,
 } from './tools/press/MobilePressSheet';
+import { buildPressSectionProps } from './tools/press/pressSectionProps';
 import { useDrawPanel } from './tools/useDrawPanel';
 import { SidebarResizeHandle } from './ui/SidebarResizeHandle';
 
@@ -179,27 +179,17 @@ export function GameWorkspace({
     historyTurn,
     gameState,
   );
-  const pressProps: Omit<PressSectionProps, 'visible' | 'variant'> | undefined =
-    pressGameId
-      ? {
-          gameId: pressGameId,
-          power: lockedPower,
-          surrendered: lockedPower
-            ? (gameState.surrendered_powers ?? []).includes(lockedPower)
-            : false,
-          provinces,
-          units: gameState.units,
-          participants: activeGameSummary?.participants,
-          turn: turnLabel(gameState),
-          // Orders can be suggested, shown and taken while the live turn is on the board.
-          suggestTurn:
-            !gameOver && !sandboxMode && !directEditActive && !viewingHistory
-              ? turnLabel(gameState)
-              : null,
-          onHighlightProvinces: setHighlightedProvinces,
-          onProvincePicked: isCompact ? closePressSheet : undefined,
-        }
-      : undefined;
+  const pressProps = buildPressSectionProps({
+    gameId: pressGameId,
+    seatPower: lockedPower,
+    gameState,
+    provinces,
+    summary: activeGameSummary,
+    gameOver,
+    liveBoard: !sandboxMode && !directEditActive && !viewingHistory,
+    onHighlightProvinces: setHighlightedProvinces,
+    onProvincePicked: isCompact ? closePressSheet : undefined,
+  });
 
   const drawProps = useDrawPanel({
     gameState,
