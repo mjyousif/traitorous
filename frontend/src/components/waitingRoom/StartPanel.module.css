@@ -1,0 +1,16 @@
+@layer components {
+  /* Like the new game page's preview column, but not sticky: the chat makes it taller than
+     the screen. */
+  .aside {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+}
+
+@layer compact {
+  /* One column: the board leads, the chat follows the seats, and Start waits at the foot. */
+  :global([data-layout="compact"]) .aside {
+    display: contents;
+  }
+}

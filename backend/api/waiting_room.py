@@ -18,6 +18,7 @@ from security.secrecy import (
 )
 from services import waiting_room
 from services.turn_service import publish_game_state, refresh_timer
+from storage.press import delete_press
 from storage.store import resolve_game_with_summary
 
 router = APIRouter(tags=["Lobby & Match Management"])
@@ -54,7 +55,9 @@ def _response(
     summary="Start Game",
     description=(
         "The host opens the board for everyone. Refused with 409 until the game's start rule "
-        "is met (`GameRules.start_unlock`: two players, or every country taken)."
+        "is met (`GameRules.start_unlock`: two players, or every country taken). The waiting "
+        "room's chat becomes the game's public press; under the `none` press rule it is deleted "
+        "(503 if the saved chat cannot be deleted)."
     ),
 )
 async def start_game(
@@ -65,6 +68,16 @@ async def start_game(
     game, summary = await _hosted_waiting_room(game_id, current_user, req.user_id if req else None)
     if problem := waiting_room.start_problem(summary):
         raise HTTPException(status_code=409, detail=problem)
+    if not game.rules.any_press_allowed():
+        # The waiting room's chat becomes the game's public press, except in a match with no
+        # press, where it ends here.
+        if not await delete_press(game.game_id):
+            raise HTTPException(
+                status_code=503,
+                detail="The game could not be started right now. Please try again shortly.",
+            )
+        if not waiting_room.in_waiting_room(summary):
+            raise HTTPException(status_code=409, detail="This game has already started.")
 
     summary.status = "active"
     summary.lobby_removals.clear()

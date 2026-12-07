@@ -335,7 +335,7 @@ Creates a new multiplayer game room (public or private) and automatically assign
 
 `rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary.
 
-The match is created with status `pregame`: it waits in its [waiting room](../features/new-game.md#waiting-room) until the host calls `POST /api/games/{game_id}/start`. Until then every turn action on it answers `409` (orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode, scenario loads and press).
+The match is created with status `pregame`: it waits in its [waiting room](../features/new-game.md#waiting-room) until the host calls `POST /api/games/{game_id}/start`. Until then every turn action on it answers `409` (orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode and scenario loads). Press is open to the seated players as the [waiting room chat](../features/new-game.md#waiting-room-chat).
 
 | Status | When |
 | :--- | :--- |
@@ -398,7 +398,7 @@ Concedes command of a Great Power into **Civil Disorder**. Surrendered units hol
 ### 7a. `POST /api/games/{game_id}/start` and `/remove-player`
 The host's controls in the [waiting room](../features/new-game.md#waiting-room) (`backend/api/waiting_room.py`). Both need the caller to be the match's creator (`is_creator`, `403` otherwise) and the match to be `pregame` (`409` otherwise, and for a sandbox). Each saves the match, broadcasts it per viewer and refreshes the lobby, and answers `GameBootstrapResponse`.
 
-- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared and the phase clock is refreshed.
+- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared and the phase clock is refreshed. In a match with no press (`GameRules.press` `none`) Start first deletes the waiting room chat (`storage.press.delete_press`); if that delete fails it answers `503` and the match stays in its waiting room.
 - **`remove-player`** (`RemovePlayerRequest`: `{ "power": "RUSSIA" }`): frees that seat. `404` if nobody holds it, `400` for the host's own seat. The removal is counted for the player's account (`lobby_removals`, never sent to clients): a second removal blocks that account from rejoining until the match starts.
 
 ---
@@ -983,6 +983,7 @@ Rules that hold on both endpoints and on the socket:
 - **An anonymous author is hidden from everyone but themself**, the host included: `sender` is `null` in every other player's copy. In those copies a private message's `recipients` lists the whole thread, the author included, because the real list leaves out exactly the author. The author's own copy keeps the real recipients.
 - **Game over changes nothing.** Once the game has a winner, private messages stay private, anonymous authors stay hidden and numbering is unchanged (#378). Players may keep sending press; only `orders` are refused.
 - **The host's press rule holds** (`GameRules.press`, picked when the match was created). Under `public` a message with any recipient answers `403`. Under `none` every message answers `403` until the game is over, when the public box opens; private messages stay refused. Reading is never limited by the rule.
+- **Before Start the public box is the waiting room chat** (status `pregame`, see [Waiting room chat](../features/new-game.md#waiting-room-chat)). Only seated players read or send it: a caller without a seat gets `403` on `GET` too, and the socket sends it to seated sockets only. Messages are signed and public without orders: recipients answer `403` (*Private messages open when the host starts the game.*), `anonymous` answers `403`, and `orders` answer `409`. The press rule does not apply yet. Each message carries `waiting_room: true` and `seat_since` (the sender seat's `joined_at`, `null` in an anonymous copy), so a client names the author only while the same player holds the seat. At Start the messages become the game's public press, still marked `waiting_room`, unless the match has no press, when they are deleted.
 - Sandboxes have no press: a solo or saved sandbox answers `409`, a private sandbox copy (`sbx_`) `404`. A failed Supabase read answers `503`, never an empty feed.
 - A player who takes over a seat reads that seat's earlier press. A private message can only go to seats someone holds, so nobody inherits a message sent to an empty seat.
 - **`seq` is the reader's own count.** Each player's messages are numbered 1, 2, 3… among the messages that player may read, so its gaps show nothing about other players' private press. The game-wide count stays on the server.
@@ -1012,7 +1013,9 @@ Rules that hold on both endpoints and on the socket:
       "season": "Spring",
       "year": 1901,
       "phase": "Movement",
-      "orders": []
+      "orders": [],
+      "waiting_room": false,
+      "seat_since": null
     }
   ],
   "last_read": {
@@ -1049,9 +1052,9 @@ The sender is `power`, which must be the caller's own seat. The sender is droppe
 
 | Status | When |
 | :--- | :--- |
-| `403` | The caller does not hold `power`'s seat, or that power has surrendered. The match's press rule forbids the message: recipients under `public` or `none`, or anything under `none` before the game is over. |
+| `403` | The caller does not hold `power`'s seat, or that power has surrendered. Before Start: recipients or `anonymous`. The match's press rule forbids the message: recipients under `public` or `none`, or anything under `none` before the game is over. |
 | `400` | A suggested order names a province or coast that does not exist. |
-| `409` | The game is a sandbox, or `orders` are attached when the game is over or in an unsupported phase. |
+| `409` | The game is a sandbox, or `orders` are attached before Start, when the game is over or in an unsupported phase. |
 | `422` | `reply_to_id` names a message that does not exist or that some reader of this message cannot read. The body is empty (with no `orders`) or longer than 1000 characters, the only recipient is the sender, or a recipient's seat is empty. With `orders`: the message is an anonymous group thread (2+ recipients), a unit or build slot does not exist or belongs to a disallowed power (outside the thread, or not the recipient in a 1-to-1 backchannel), an order type does not fit the current phase or target (e.g., non-dislodged unit in Retreats, `RETREAT` without target, `BUILD_` slot outside Adjustments, inland fleet build), or a unit/slot has two orders. |
 | `429` | The seat sent more than 8 messages within 10 seconds. |
 

@@ -1,6 +1,12 @@
 import { withFullNames } from '../data/provinceAbbreviations';
 import { getAllPowers } from '../map/mapPackStore';
-import type { Power, PressMessage, ProvinceInfo } from '../types/diplomacy';
+import type {
+  GameParticipant,
+  Power,
+  PressMessage,
+  ProvinceInfo,
+} from '../types/diplomacy';
+import { sameTurn } from './turnFormat';
 
 /** The box every seated player reads. */
 export const PUBLIC_CHANNEL = 'public';
@@ -124,7 +130,36 @@ export function mergeMessages(
   return [...current, ...fresh].sort((a, b) => a.seq - b.seq);
 }
 
-export { sameTurn } from './turnFormat';
+export { sameTurn };
+
+/** Whether two messages sit under one divider: both from the waiting room, or one turn. */
+export function sameDivider(a: PressMessage, b: PressMessage): boolean {
+  if (Boolean(a.waiting_room) !== Boolean(b.waiting_room)) return false;
+  return Boolean(a.waiting_room) || sameTurn(a, b);
+}
+
+/**
+ * Who wrote a signed message, as `viewer` sees it. Seats change hands in the waiting room, so a
+ * message from there names its author only while the seat's holder is the one who wrote it
+ * (`seat_since`); otherwise it came from a former player.
+ */
+export function pressAuthor(
+  message: PressMessage,
+  viewer: Power | null,
+  participants: Record<string, GameParticipant> | undefined,
+): { mine: boolean; playerName?: string } {
+  if (!message.sender) return { mine: false };
+  const holder = participants?.[message.sender];
+  const sameHolder =
+    !message.waiting_room ||
+    (holder !== undefined && holder.joined_at === message.seat_since);
+  const mine = viewer !== null && message.sender === viewer && sameHolder;
+  if (mine) return { mine };
+  return {
+    mine,
+    playerName: sameHolder ? holder?.display_name : 'former player',
+  };
+}
 
 export type PressBodyPart =
   | { kind: 'text'; text: string }

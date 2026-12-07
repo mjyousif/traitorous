@@ -215,7 +215,8 @@ class ConnectionManager:
         sends: list[tuple[WebSocket, dict]] = []
         for ws, ws_power in list(connections.items()):
             if ws_power is None:
-                if message.recipients:
+                # The waiting room's chat is for its seated players until the game starts.
+                if message.recipients or message.waiting_room:
                     continue
                 view = spectator_view(message)
             elif can_read(message, ws_power):
