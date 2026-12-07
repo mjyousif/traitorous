@@ -79,7 +79,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     cameraPosition = 'top-left',
     variant = 'panel',
     sheetSnap = 'peek',
-    onSheetSnapChange,
     historyTurn = null,
     unitMark = 'icons',
     uiSpacing,

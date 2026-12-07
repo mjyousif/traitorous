@@ -124,9 +124,7 @@ async def _announce_draw_in_press(
     except SupabaseUnavailable:
         return
     reply_to_id = (
-        None
-        if action == "propose"
-        else _find_proposal_message_id(messages, game, powers, proposer)
+        None if action == "propose" else _find_proposal_message_id(messages, game, powers, proposer)
     )
     recipients = [p for p in powers if p != actor]
     message = PressMessage(
