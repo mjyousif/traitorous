@@ -35,7 +35,7 @@ Check these shared primitives before writing new component CSS, overlays, forms,
 ## Rules that have bitten before
 
 - **Types**: `frontend/src/types/diplomacy.ts` mirrors the Pydantic models in `backend/domain/` (`board.py`, `orders.py`, `issues.py`, `game_state.py`, `requests.py`). Change both together.
-- **Always pass `activeGameId`** to API calls. A missing one silently hits `proto_1901`.
+- **Always pass `activeGameId`** to API calls. A missing one answers `422`: there is no default game. `activeGameId` is `''` until a game is open.
 - **Player power** comes from `resolvePlayerPower` (claimed seat), never from `GameState.active_power`.
 - **Desktop-first with mobile parity**: Prioritize the desktop (`1440×900`) user experience first—never compromise wide layouts or controls for mobile. Keep mobile (`390×844`) strictly in sync with desktop features, layout hierarchy, and conventions in the **same PR** by updating shared components/controls (`variant="sheet"` / `variant="drawer"` / `@layer compact`) rather than gating desktop polish behind `!isSheet` or leaving the phone sheet/drawer out of sync. Any new or updated desktop feature, header/banner tidy-up, menu action, modal, or order control must have the parallel change on mobile unless a specific viewport or touch constraint prevents it.
 - **Phone styles** all live in the `compact` layer, in a component's `*.module.css` (`@layer compact`), under `[data-layout='compact']`. No width `@media` queries elsewhere (enforced by `cssGuard.test.ts`). The compact layout must not change the wide one: compare element boxes at 1440×900 before and after.

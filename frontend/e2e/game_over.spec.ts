@@ -1,7 +1,8 @@
 // @scenario game_over
 // @description Game Over modal triggered by 18+ supply centers, final board inspection, and re-opening from the top-bar winner pill.
 import { expect, test } from '@playwright/test';
-import { DEFAULT_E2E_API_URL, ScenarioRecorder, seedScenario } from './helpers';
+import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario: Game Over Modal & Final Board Inspection', () => {
   test('opens GameOverModal on victory, inspects final board, and re-opens via winner pill', async ({
@@ -11,11 +12,11 @@ test.describe('Scenario: Game Over Modal & Final Board Inspection', () => {
     recorder.attachListeners(page);
 
     try {
-      // 1. Seed standard 1901 on proto_1901, advance to Fall 1907 Movement, and place France 1 SC from solo
-      await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
+      // 1. A sandbox on standard 1901, advanced to Fall 1907 Movement, with France 1 SC from solo
+      const board = await createSandbox('standard_1901', 'FRANCE');
 
       const setTurnResp = await fetch(
-        `${DEFAULT_E2E_API_URL}/api/admin/set-turn?game_id=proto_1901`,
+        `${DEFAULT_E2E_API_URL}/api/admin/set-turn?game_id=${board.gameId}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -30,7 +31,7 @@ test.describe('Scenario: Game Over Modal & Final Board Inspection', () => {
       const state = await setTurnResp.json();
 
       const gameResp = await fetch(
-        `${DEFAULT_E2E_API_URL}/api/game?game_id=proto_1901`,
+        `${DEFAULT_E2E_API_URL}/api/game?game_id=${board.gameId}`,
       );
       expect(gameResp.ok).toBe(true);
       const bootstrap = await gameResp.json();
@@ -52,7 +53,7 @@ test.describe('Scenario: Game Over Modal & Final Board Inspection', () => {
       }
 
       const editResp = await fetch(
-        `${DEFAULT_E2E_API_URL}/api/admin/board-edit?game_id=proto_1901`,
+        `${DEFAULT_E2E_API_URL}/api/admin/board-edit?game_id=${board.gameId}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -99,7 +100,7 @@ test.describe('Scenario: Game Over Modal & Final Board Inspection', () => {
       expect(editResp.ok).toBe(true);
 
       // 2. Load sandbox view, acknowledge admin notice, and resolve Fall 1907 to capture the 18th SC
-      await page.goto('/?view=sandbox');
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });

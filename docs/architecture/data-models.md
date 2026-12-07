@@ -208,7 +208,7 @@ Complete server snapshot of a game session.
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
-| `game_id` | `string` | Unique session or match ID (e.g., `"proto_1901"`). |
+| `game_id` | `string` | Unique session or match ID (e.g., `"mp_a1b2c3"` or `"saved_3f9a1c2e"`). |
 | `season` | `string` | `'Spring'`, `'Fall'`, or `'Winter'`. |
 | `year` | `number` | Game year (e.g., `1901`). |
 | `phase` | `string` | `'Movement'`, `'Retreats'`, or `'Adjustments'` (`'Admin'` only on a history snapshot that records a board edit). |

@@ -8,6 +8,7 @@ import {
   seedScenario,
   spawnUnit,
 } from './helpers';
+import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
   test('verifies ocean-blue potential convoys, solid-green active chains, path filtering, and Fog of War isolation', async ({
@@ -17,8 +18,8 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
     recorder.attachListeners(page);
 
     try {
-      await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
-      await page.goto('/?view=sandbox');
+      const board = await createSandbox('standard_1901', 'FRANCE');
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
@@ -37,10 +38,10 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       await page.locator('[data-testid="floating-close-btn"]').click();
 
       // 2. Spawn F ENG, A PIC, and F NTH: check CONVOY_PICK_ARMY & CONVOY_PICK_TARGET
-      await spawnUnit('FRANCE', 'F', 'ENG');
-      await spawnUnit('FRANCE', 'A', 'PIC');
-      await spawnUnit('ENGLAND', 'F', 'NTH');
-      await page.reload();
+      await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
+      await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
+      await spawnUnit('ENGLAND', 'F', 'NTH', board.gameId);
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
@@ -100,8 +101,8 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         order_type: 'CONVOY',
         aux_unit_origin: 'PIC',
         target: 'WAL',
-      });
-      await page.reload();
+      }, board.gameId);
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
@@ -121,8 +122,8 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
 
       // 6. Multi-ship active convoy chain to Spain (F ENG + F MAO -> SPA is green)
       //    AND dead-end check: for F MAO -> A PIC, LON/WAL are NOT reachable through MAO!
-      await spawnUnit('FRANCE', 'F', 'MAO');
-      await page.reload();
+      await spawnUnit('FRANCE', 'F', 'MAO', board.gameId);
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
@@ -163,7 +164,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         order_type: 'CONVOY',
         aux_unit_origin: 'PIC',
         target: 'SPA',
-      });
+      }, board.gameId);
       await postOrder({
         unit_id: 'FRA_F_MAO',
         power: 'FRANCE',
@@ -172,8 +173,8 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         order_type: 'CONVOY',
         aux_unit_origin: 'PIC',
         target: 'SPA',
-      });
-      await page.reload();
+      }, board.gameId);
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
@@ -207,10 +208,10 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       );
 
       // 8. Broken chain (F ENG + F WES with MAO empty): SPA is unlit
-      await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
-      await spawnUnit('FRANCE', 'A', 'PIC');
-      await spawnUnit('FRANCE', 'F', 'ENG');
-      await spawnUnit('FRANCE', 'F', 'WES');
+      await seedScenario('standard_1901', board.gameId, 'FRANCE');
+      await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
+      await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
+      await spawnUnit('FRANCE', 'F', 'WES', board.gameId);
       await postOrder({
         unit_id: 'FRA_F_ENG',
         power: 'FRANCE',
@@ -219,7 +220,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         order_type: 'CONVOY',
         aux_unit_origin: 'PIC',
         target: 'SPA',
-      });
+      }, board.gameId);
       await postOrder({
         unit_id: 'FRA_F_WES',
         power: 'FRANCE',
@@ -228,8 +229,8 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         order_type: 'CONVOY',
         aux_unit_origin: 'PIC',
         target: 'SPA',
-      });
-      await page.reload();
+      }, board.gameId);
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
@@ -245,10 +246,10 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       );
 
       // 9. 4-Fleet Trans-Mediterranean Grand Convoy (TUR A SYR -> SPA across EAS -> ION -> TYS -> WES)
-      await seedScenario('standard_1901', 'proto_1901', 'TURKEY');
-      await spawnUnit('TURKEY', 'A', 'SYR');
+      await seedScenario('standard_1901', board.gameId, 'TURKEY');
+      await spawnUnit('TURKEY', 'A', 'SYR', board.gameId);
       for (const sea of ['EAS', 'ION', 'TYS', 'WES']) {
-        await spawnUnit('TURKEY', 'F', sea);
+        await spawnUnit('TURKEY', 'F', sea, board.gameId);
         await postOrder({
           unit_id: `TUR_F_${sea}`,
           power: 'TURKEY',
@@ -257,9 +258,9 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
           order_type: 'CONVOY',
           aux_unit_origin: 'SYR',
           target: 'SPA',
-        });
+        }, board.gameId);
       }
-      await page.reload();
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
@@ -276,10 +277,10 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
 
       // 10. Mixed-power Fog-of-War & diagnostic isolation in Sandbox:
       //     France orders A PIC -> NWY + F ENG C A PIC -> NWY; England secretly orders F NTH C A PIC -> NWY
-      await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
-      await spawnUnit('FRANCE', 'A', 'PIC');
-      await spawnUnit('FRANCE', 'F', 'ENG');
-      await spawnUnit('ENGLAND', 'F', 'NTH');
+      await seedScenario('standard_1901', board.gameId, 'FRANCE');
+      await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
+      await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
+      await spawnUnit('ENGLAND', 'F', 'NTH', board.gameId);
       await postOrder({
         unit_id: 'FRA_A_PIC',
         power: 'FRANCE',
@@ -288,7 +289,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         order_type: 'MOVE',
         target: 'NWY',
         via_convoy: true,
-      });
+      }, board.gameId);
       await postOrder({
         unit_id: 'FRA_F_ENG',
         power: 'FRANCE',
@@ -297,7 +298,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         order_type: 'CONVOY',
         aux_unit_origin: 'PIC',
         target: 'NWY',
-      });
+      }, board.gameId);
       await postOrder({
         unit_id: 'ENG_F_NTH',
         power: 'ENGLAND',
@@ -306,8 +307,8 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         order_type: 'CONVOY',
         aux_unit_origin: 'PIC',
         target: 'NWY',
-      });
-      await page.reload();
+      }, board.gameId);
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
@@ -350,10 +351,10 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
 
       // 12. A convoy only another power's fleet can carry is a dashed outline, not a fill,
       //     and a chosen Hold lights no convoy destination at all.
-      await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
-      await spawnUnit('FRANCE', 'A', 'PIC');
-      await spawnUnit('ENGLAND', 'F', 'ENG');
-      await page.reload();
+      await seedScenario('standard_1901', board.gameId, 'FRANCE');
+      await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
+      await spawnUnit('ENGLAND', 'F', 'ENG', board.gameId);
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
@@ -374,8 +375,8 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         unit_type: 'A',
         origin: 'PIC',
         order_type: 'HOLD',
-      });
-      await page.reload();
+      }, board.gameId);
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });

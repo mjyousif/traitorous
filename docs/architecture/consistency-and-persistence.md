@@ -30,7 +30,6 @@ Not everything in process memory is saved to Supabase:
 | **Press read cursors** | `GAME_PRESS_CURSORS[gid]` | Yes (`public.press_read_cursors`) | Per-seat, per-channel monotonic `last_read_seq` watermarks persisted independently of board and message writes. |
 | **Finished game's stats record** | `PENDING_RESULTS[gid]` (queued write), `RESULTS_BY_GAME[gid]` (persistence off) | Yes (`game_results`, `game_power_results`) | Written once when a match is won or a draw is agreed (`outcome = 'draw'`, no winner), removed when it is no longer over, and kept after the game is deleted. See [Finished-Game Stats Records](#finished-game-stats-records). |
 | **Profile display names** | `PROFILE_NAMES[uid]` | Yes (`public.profiles`) | Hydrated on startup and updated when users sign in or rename. |
-| **Default local game (`proto_1901`)** | `GAMES["proto_1901"]` | No | Ephemeral local/default sandbox; never written to Supabase. |
 | **Hypothetical branches (`sbx_*`, `SANDBOX_BRANCHES`)** | `PRIVATE_SANDBOXES`, `SANDBOX_CHECKPOINTS` | No | Ephemeral "what-if" branches; cleared when the real turn resolves or resets. |
 
 ---
