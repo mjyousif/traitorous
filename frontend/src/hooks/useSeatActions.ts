@@ -266,6 +266,9 @@ export function useSeatActions({
     power: Power,
   ) => {
     if (!requireRealBoard('surrender')) return;
+    // A game still in its waiting room has nothing to surrender: leave at once, as its own Leave does.
+    if (game.status === 'pregame' && !game.is_sandbox)
+      return handleLeaveGame(game.game_id, power);
     setSurrenderModalGame(game);
     setSurrenderModalPower(power);
     setSurrenderModalOpen(true);
