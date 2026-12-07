@@ -1,0 +1,58 @@
+@layer components {
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    max-width: 360px;
+  }
+
+  .board {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 220 / 120;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    pointer-events: none;
+  }
+
+  /* The map's own name labels: bold with a halo (colours are the board's, set on the SVG). */
+  .label {
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    stroke-width: 3px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+
+  .label[data-sea="true"] {
+    font-style: italic;
+    font-weight: 600;
+  }
+
+  .caption {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-height: 2.6em;
+  }
+
+  .caption-name {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .caption-text {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .card {
+    max-width: 100%;
+  }
+}

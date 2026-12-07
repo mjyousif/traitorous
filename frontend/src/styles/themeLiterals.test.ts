@@ -26,13 +26,15 @@ const EXEMPT = [
 
 /**
  * Script-only exemptions: the map pack loader and Studio handle map colours as data, power
- * colours come from the map pack, and Display Settings draws a sample piece on a sample of land.
+ * colours come from the map pack, and Display Settings draws sample pieces on a sample of board
+ * (the dropdown thumbnails and the piece preview card).
  */
 const SCRIPT_EXEMPT = [
   ...EXEMPT,
   'utils/studio/',
   'utils/powerHelpers',
-  'header/DisplaySettingsMenu',
+  'header/BoardAppearanceSettings',
+  'header/PiecePreviewCard',
 ];
 
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), '..');
