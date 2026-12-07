@@ -92,6 +92,8 @@
     order: 1;
     position: sticky;
     bottom: 0;
+    /* Above the page it scrolls over (the waiting room's chat composer is positioned). */
+    z-index: 2;
     margin: 0 -12px;
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
     background: var(--surface-page);

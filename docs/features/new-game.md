@@ -8,6 +8,7 @@ Hosting a match happens on its own page at `/new` (issue #292). A new match then
 - [Ways in](#ways-in)
 - [Flow across the stack](#flow-across-the-stack)
 - [Waiting room](#waiting-room)
+- [Waiting room chat](#waiting-room-chat)
 - [Game options](#game-options)
 - [Countries in play](#countries-in-play)
 - [Press rules](#press-rules)
@@ -64,12 +65,13 @@ sequenceDiagram
 
 ## Waiting room
 
-Every new match is created with status `pregame`. `/game/<id>` on a `pregame` match draws `WaitingRoomView` (`components/waitingRoom/`) in place of the board, laid out like `/new`: the seats and the invite card on the left, the starting board, At a glance and Start on the right (on a phone, one column with Start in a bar at the foot).
+Every new match is created with status `pregame`. `/game/<id>` on a `pregame` match draws `WaitingRoomView` (`components/waitingRoom/`) in place of the board, laid out like `/new`: the seats and the invite card on the left, the starting board, At a glance, Start and the chat on the right (on a phone, one column with Start in a bar at the foot).
 
 - **Seats.** Anyone who may view the game claims an open country (only the countries in play have seats), moves to another one (*Switch*) or leaves. The seats update live through the game socket.
 - **Invite.** The game's link to copy, and a private game's passcode for a player whose client knows it (the host who set it, or a player who typed it).
 - **Start.** Only the host has the button. It unlocks by the game's `start_unlock` rule: two seated players, or every country in play seated. While it is locked the reason shows under it. Everyone else sees *Waiting for <host> to start the game.* Nothing starts a game by itself.
 - **Remove.** The host can free another player's seat. A removed player sees *The host removed you from this game.* and may rejoin once; a second removal blocks them until the game starts.
+- **Chat.** The seated players talk before the game starts; see [Waiting room chat](#waiting-room-chat).
 - **The host leaving.** The host role passes on to the longest-seated player, an account before a guest seat. A game nobody is left in is deleted, as before.
 
 ```mermaid
@@ -87,11 +89,20 @@ stateDiagram-v2
 | `POST /api/games/{id}/start` | the host | `403` not the host, `409` not in the waiting room or the start rule not met (the reason is the detail) |
 | `POST /api/games/{id}/remove-player` | the host | `403` not the host, `409` not in the waiting room, `404` an empty seat, `400` the host's own seat |
 
-Start sets `active`, clears the removal counts and publishes the game and the lobby; the board opens for everyone through the socket. While a match is `pregame`, `reject_if_not_started` (`services/order_guards.py`) answers `409` to orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode, scenario loads and press. Surrender is refused too (`409`): leaving is the way out.
+Start sets `active`, clears the removal counts and publishes the game and the lobby; the board opens for everyone through the socket. While a match is `pregame`, `reject_if_not_started` (`services/order_guards.py`) answers `409` to orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode and scenario loads. Press is open to the seated players as the [waiting room chat](#waiting-room-chat). Surrender is refused too (`409`): leaving is the way out.
 
 **Removals** are counted per account in `MultiplayerGameSummary.lobby_removals` (the `multiplayer_games.lobby_removals` column). They never leave the server: `sanitize_summary_for_viewer` sends `{}`. Instead the summary carries `host_power`, the host's seat, so a client can show the Host tag and Start without the host's account id.
 
 **In the lobby** a `pregame` game is listed like any other open game. Browse rows and the strip read *Not started*; the featured game reads *Ready to start* for a host whose Start is unlocked, and its button reads *Open waiting room*.
+
+## Waiting room chat
+
+The waiting room's chat (`WaitingRoomChat`, under Start) is the match's public press box, opened early for the seated players. It uses the same routes, socket push and `pressStore` as the board's Press section.
+
+- **Who.** Only seated players read and send it. A caller without a seat (a visitor, the host without a seat, a removed player) gets `403` from `GET /api/press`, and the socket pushes it to seated sockets only (`broadcast_press` skips spectator sockets for a `waiting_room` message, as it does for a private one). The host has no extra tools.
+- **What.** Signed public messages only: recipients answer `403`, `anonymous` answers `403`, and attached orders answer `409` (`_refuse_in_waiting_room` in `api/press.py`). The host's press rule does not apply yet, so players can talk even in a match with no press.
+- **Marked.** Each message sent before Start carries `waiting_room: true` and `seat_since`, the sender's `GameParticipant.joined_at`. Seats change hands in the waiting room, so a reader names the author from the seat only when its holder still has that `joined_at` (`pressAuthor` in `utils/pressHelpers.ts`); otherwise the message reads *former player*. No account id is stored or sent.
+- **At Start.** Under `full` and `public` the messages stay: they become the game's public press, which spectators can read from then on, shown under a *Waiting room* divider. Under `none` Start deletes the match's press first (`storage.press.delete_press`: messages, threads and read marks); if the delete fails Start answers `503` and the game stays in the waiting room, so nothing said there outlives a no-press start.
 
 ## Game options
 
@@ -167,6 +178,7 @@ No migration is needed: the `rules` column stores the whole object.
 - **Invariant**: The server enforces every rule. The page and the in-game UI mirror it, but a request that breaks a rule is refused whatever the client shows.
 - **Invariant**: A `pregame` match takes no turn action, and only its host's Start moves it on. The status is named `pregame`, not `lobby`, because older migrations, re-applied on every deploy, rewrite a legacy `lobby` value to `waiting`.
 - **Invariant**: The removal counts (`lobby_removals`) hold account ids and never leave the server.
+- **Invariant**: Before Start, press is the waiting room chat: seated players only, signed, public and without orders, and spectators are sent none of it. A no-press match starts only once that chat is deleted.
 - **Invariant**: Neither remembered settings nor the stored draft ever holds a passcode, and both are sanitized when read back.
 
 ## Related docs

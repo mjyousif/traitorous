@@ -65,6 +65,13 @@ class PressMessage(BaseModel):
     draw_powers: list[PowerId] = Field(default_factory=list)
     # Draw lifecycle action ("propose", "accept", or "decline") for draw press cards.
     draw_action: str | None = None
+    # Sent in the waiting room, before the host started the game. Such a message is public and
+    # signed, and spectators read it only once the game has started.
+    waiting_room: bool = False
+    # When the sender took the seat they wrote from (`GameParticipant.joined_at`), for a waiting
+    # room message. Seats change hands before the start, so a client names the author only while
+    # the seat's holder joined at this moment.
+    seat_since: str | None = None
 
     def readers(self, all_powers: Collection[PowerId]) -> set[PowerId]:
         """Who may read it."""
@@ -111,6 +118,8 @@ class PressMessageView(BaseModel):
     reply_to_id: str | None = None
     draw_powers: list[PowerId] = Field(default_factory=list)
     draw_action: str | None = None
+    waiting_room: bool = False
+    seat_since: str | None = None
 
 
 class PressFeed(BaseModel):

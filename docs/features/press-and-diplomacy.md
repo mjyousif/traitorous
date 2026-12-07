@@ -27,6 +27,8 @@ Diplomacy is a negotiation game, so seated players need to talk without leaving 
 
 The host may limit press when creating the match (the press rule, `GameRules.press`): *public only* closes private threads and backchannels, and *no press* closes everything until the game is over, when the public box opens. The server refuses what the rule forbids (`403`); the Press section shows the rule in a one-line note, hides the composer while nothing may be sent, and drops the recipient buttons. See [New Game Page & Game Options](new-game.md#press-rules).
 
+Before the host starts the match, the public box is the **waiting room chat**: seated players only, signed, public and without orders, whatever the press rule. Spectators read none of it until Start, when it becomes the game's public press (marked `waiting_room`, under a *Waiting room* divider), except in a no-press match, where Start deletes it. See [Waiting room chat](new-game.md#waiting-room-chat).
+
 Only multiplayer matches have press. A hypothetical private copy (`sbx_*`) answers `404`; a solo or saved sandbox (or other non-match game) answers `409`. Only players holding a seat may send; a spectator or a host with no seat is refused with `403` (see [Spectating](spectating.md)). A power that has surrendered can no longer send.
 
 ## Message kinds
@@ -65,6 +67,7 @@ Details that are easy to miss:
 - **Numbering is per reader.** Each message carries a per-reader number (1, 2, 3 …) rather than the game-wide counter, whose gaps would reveal how much private press others exchange. Spectators have a separate public-only numbering.
 - **Visibility never changes at game over.** Private threads stay private, anonymous authors stay hidden, and per-reader numbering stays unchanged after a winner is declared.
 - A spectator never reads a private message, even after the game ends.
+- **Before Start** a spectator reads nothing at all (`403`, and no socket push), and a waiting-room message names its author only while the same player still holds the seat (`seat_since` against the seat's `joined_at`).
 
 ## Move suggestions
 
@@ -116,6 +119,7 @@ Press is kept per game in memory, separate from `GameState`, and saved increment
 - At most 2000 messages are kept in RAM; the oldest are dropped so memory cannot grow forever.
 - Messages saved before per-reader numbering existed are numbered when loaded.
 - If a load fails the API answers `503` rather than treating press or read cursors as empty.
+- A message's `waiting_room` and `seat_since` ride in `press_messages.meta`. `delete_press` removes a match's messages, threads and read cursors (a no-press Start); a failed delete leaves memory as it was and Start answers `503`.
 
 ## Unread tracking and the client store
 
