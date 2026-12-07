@@ -117,7 +117,7 @@ test.describe('Global Search & User Profiles', () => {
       // Sign in as Talleyrand in the browser.
       await context.addInitScript((stored) => {
         localStorage.setItem(
-          'diplomacy_1901_local_auth_user',
+          'traitorous_local_auth_user',
           JSON.stringify(stored),
         );
       }, TALLEYRAND);

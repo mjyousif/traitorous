@@ -214,11 +214,11 @@ describe('read marks', () => {
 
   it('ignore anything that is not a count', () => {
     localStorage.setItem(
-      'sloplomacy_press_read_v2:g1:FRANCE',
+      'traitorous_press_read_v2:g1:FRANCE',
       JSON.stringify({ public: 'x', notes: -1, 'FRANCE+ITALY': 2 }),
     );
     expect(loadReadMarks('g1', 'FRANCE')).toEqual({ 'FRANCE+ITALY': 2 });
-    localStorage.setItem('sloplomacy_press_read_v2:g1:FRANCE', 'not json');
+    localStorage.setItem('traitorous_press_read_v2:g1:FRANCE', 'not json');
     expect(loadReadMarks('g1', 'FRANCE')).toEqual({});
   });
 
@@ -235,7 +235,7 @@ describe('read marks', () => {
     expect(loadReadMarks('old', 'FRANCE')).toEqual({ public: 1 });
     expect(loadReadMarks('newest', 'FRANCE')).toEqual({ public: 3 });
     const kept = Object.keys(localStorage).filter((k) =>
-      k.startsWith('sloplomacy_press_read_v2:'),
+      k.startsWith('traitorous_press_read_v2:'),
     );
     expect(new Set(kept.map((k) => k.split(':')[1])).size).toBe(
       MAX_READ_MARK_GAMES,
@@ -244,7 +244,7 @@ describe('read marks', () => {
 
   it('drop marks saved before there was an index first, and leave other keys alone', () => {
     localStorage.setItem(
-      'sloplomacy_press_read_v2:legacy:FRANCE',
+      'traitorous_press_read_v2:legacy:FRANCE',
       '{"public":1}',
     );
     localStorage.setItem('unrelated', 'keep');

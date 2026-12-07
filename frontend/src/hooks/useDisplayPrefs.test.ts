@@ -14,7 +14,7 @@ const supabase = vi.hoisted(() => ({
 }));
 vi.mock('../lib/supabase', () => supabase);
 
-const STORAGE_KEY = 'diplomacy_1901_display_prefs';
+const STORAGE_KEY = 'traitorous_display_prefs';
 const ALICE: AuthUser = {
   id: 'user-alice',
   email: 'alice@example.test',
