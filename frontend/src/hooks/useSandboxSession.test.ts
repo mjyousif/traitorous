@@ -497,7 +497,7 @@ describe('useSandboxSession: saving a sandbox', () => {
     spy.mockRestore();
   });
 
-  it('creates a new Saved Sandbox from the lobby targeting proto_1901', async () => {
+  it('creates a new Saved Sandbox from the lobby on a fresh board, never a copy of the shared one', async () => {
     supabase.authedFetch.mockResolvedValueOnce(
       reply(200, { game_id: 'saved_9', name: 'New Study', is_sandbox: true }),
     );
@@ -511,7 +511,11 @@ describe('useSandboxSession: saving a sandbox', () => {
     act(() => result.current.handleOpenNewSandboxModal());
     expect(result.current.saveSandboxModalOpen).toBe(true);
     await act(() => result.current.handleSaveSandboxToAccount('New Study'));
-    expect(sent(0).url).toBe('/api/games/save-sandbox?game_id=proto_1901');
+    expect(sent(0).url).toBe('/api/games/new-sandbox');
+    expect(sent(0).body).toEqual({
+      name: 'New Study',
+      display_name: 'alice',
+    });
     expect(setViewMode).toHaveBeenCalledWith('sandbox');
     expect(o.fetchGame).toHaveBeenCalledWith('saved_9');
   });

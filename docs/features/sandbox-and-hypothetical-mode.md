@@ -20,11 +20,13 @@ Traitorous supports both **sandboxes** (freeform tactical boards where one playe
 
 A sandbox belongs to the account that saved it, so making one needs a sign-in. There are three ways onto a sandbox board:
 
-- **New Sandbox** in the lobby (`btn-new-sandbox` in `LobbyHero`, also at the end of the games strip) opens `SaveSandboxModal`. Saving calls `POST /api/games/save-sandbox?game_id=proto_1901`, which copies the shared default board into a new `saved_<8-hex>` sandbox and opens it. A guest gets the sign-up prompt instead.
-- **Save Sandbox** in the top bar's Game Settings menu, from any board, copies that board the same way: a live match as the player may see it (their own orders, everyone else holding, no clock) with its resolved history, and from Hypothetical Mode optionally the hypothetical moves and turns too.
+- **New Sandbox** in the lobby (`btn-new-sandbox` in `LobbyHero`, also `open-new-sandbox-card` at the end of the games strip) opens `SaveSandboxModal`. Saving calls `POST /api/games/new-sandbox`, which builds a fresh `standard_1901` board on the server (Spring 1901, France active, default orders, no history) and saves it as a `saved_<8-hex>` sandbox owned by the caller, then the app opens it. It never copies the shared default board (`proto_1901`), whose state anyone may have changed on a local server. A guest gets the sign-up prompt instead.
+- **Save Sandbox** in the top bar's Game Settings menu, from any board, calls `POST /api/games/save-sandbox`, which copies that board into a new `saved_` sandbox (or promotes a draft in place): a live match as the player may see it (their own orders, everyone else holding, no clock) with its resolved history, and from Hypothetical Mode optionally the hypothetical moves and turns too.
 - **Studio playtest** (`POST /api/studio/maps/{map_id}/playtest`) opens a draft `solo_<8-hex>` sandbox on a custom map pack.
 
-The address `/?view=sandbox` (or `#sandbox`) still opens the shared default board in sandbox view on first load, which the E2E scenarios use; nothing in the UI links to it. `POST /api/games/solo-sandbox`, which mints, resumes or exports into a draft `solo_` sandbox, remains on the server and backs Studio playtest, but the lobby no longer calls it and the frontend keeps no draft id in `localStorage`.
+`POST /api/games/solo-sandbox`, which mints, resumes or exports into a draft `solo_` sandbox, remains on the server and backs Studio playtest, but no frontend control calls it and the frontend keeps no draft id in `localStorage`.
+
+**The shared default board (`/?view=sandbox`, or `#sandbox`)**: on first load this address opens `proto_1901` in sandbox view; nothing in the UI links to it. `proto_1901` has no seats or owner, so anyone may drive it, but only on a developer's machine (`runtime_mode.is_local_dev()`), where the dev sandbox and the E2E scenarios use it. Anywhere else `shared_board_guard` refuses every write naming it with `403`, and it stays a read-only Spring 1901 board.
 
 ---
 
@@ -115,6 +117,7 @@ From an active multiplayer match, a player copies the board into a sandbox of th
 
 - **Strict owner isolation**: `saved_sandbox_guard` and `require_saved_sandbox_owner` reject unauthenticated (`401`) or non-owner (`403`) callers trying to read or mutate a `sbx_*` branch or saved sandbox. The history routes check an `sbx_*` id themselves with `require_own_seat`.
 - **No order leakage**: Private branches copy only the caller's own orders; foreign orders are always reset to defaults.
+- **A new sandbox starts clean**: New Sandbox builds its board on the server and never copies `proto_1901`, which is read-only outside local development.
 
 ---
 

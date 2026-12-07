@@ -38,7 +38,7 @@ flowchart LR
 | Finished-game statistics | `public.game_results` | No personal data, kept after the game is deleted |
 | Page assets, fonts included | This server (`frontend/src/styles/fonts.css`, Fontsource npm packages) | Nothing is loaded from a font, analytics or ad service, so a page view reaches no third party |
 
-There is no in-app account deletion yet (tracked in #591): the page sends deletion and access requests to `privacy@traitoro.us` (`PRIVACY_CONTACT_EMAIL` in `PrivacyPolicyPage.tsx`), which Porkbun forwards to the maintainer.
+There is no in-app account deletion yet (tracked in #591): the page sends deletion and access requests to `privacy@traitoro.us` (`LEGAL_CONTACT_EMAIL` in `components/legal/LegalContactLink.tsx`, shared with the [Terms of Service](terms-of-service.md)), which Porkbun forwards to the maintainer.
 
 ## Keeping it true
 
