@@ -3,6 +3,7 @@ from contextvars import ContextVar
 
 from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary
+from domain.ids import DELETED_ACCOUNT_ID
 from engine.adjudicator.resolver import adjudicate_turn
 from engine.game_over import is_game_over
 from engine.order_utils import create_default_orders
@@ -128,11 +129,16 @@ def verify_power_authorization(
             detail=f"Authorization denied: You do not command {power} in this match.",
         )
 
-    if not guest_seats_allowed() or (part.user_id and is_valid_uuid(part.user_id)):
+    if not guest_seats_allowed() or (part.user_id and names_an_account(part.user_id)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Authentication required: Provide a valid Bearer token to command {power}.",
         )
+
+
+def names_an_account(seat_user_id: str) -> bool:
+    """True for a seat id no caller without a token may use: an account's, or a deleted one's."""
+    return is_valid_uuid(seat_user_id) or seat_user_id == DELETED_ACCOUNT_ID
 
 
 def resolve_seat_user(current_user: AuthUser | None, claimed_user_id: str | None) -> str:
@@ -151,7 +157,7 @@ def resolve_seat_user(current_user: AuthUser | None, claimed_user_id: str | None
             detail="Sign in to take a seat.",
         )
     claimed = (claimed_user_id or "guest").strip() or "guest"
-    if is_valid_uuid(claimed):
+    if names_an_account(claimed):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required to act for that account.",
@@ -172,7 +178,7 @@ def caller_holds_seat(
         return False
     if current_user:
         return bool(part.user_id and part.user_id == current_user.user_id)
-    return guest_seats_allowed() and not (part.user_id and is_valid_uuid(part.user_id))
+    return guest_seats_allowed() and not (part.user_id and names_an_account(part.user_id))
 
 
 def viewer_power_for(
@@ -214,7 +220,7 @@ def require_seat_holder(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"You do not command {power} in this match.",
             )
-    elif not guest_seats_allowed() or is_valid_uuid(part.user_id):
+    elif not guest_seats_allowed() or names_an_account(part.user_id):
         verb = action or f"act for {power}"
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

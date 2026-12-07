@@ -439,6 +439,8 @@ interface GameParticipant {
 }
 ```
 
+A finished game keeps a deleted account's seat with `user_id: "deleted-account"` (`DELETED_ACCOUNT_ID` in `backend/domain/ids.py`) and `display_name: "Former envoy"`. It names no account and nobody can hold it; in `game_participants` that row has `user_id` and `guest_id` both null (see [Account Deletion](../features/account-deletion.md)).
+
 ### Request Models:
 Identity comes from the verified token. The `user_id` / `display_name` fields on the seat requests are read only for a guest without an account (`current_user.user_id if current_user else req.user_id`), and a signed-in caller who names another `user_id` is refused.
 
@@ -461,6 +463,7 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 - `SetPowerRequest`: `{ power }` (pick the active power in a sandbox)
 - `UpdateProfileRequest`: `{ display_name }`, answered by `UpdateProfileResponse` `{ status, display_name, updated_games }`
 - `UpdatePortraitRequest`: `{ portrait_id }`, answered by `UpdatePortraitResponse` `{ status, avatar_url }`
+- `DELETE /api/account` takes no body (the account is the token's) and answers `DeleteAccountResponse` `{ status, vacated_games, detached_games, deleted_games }` (`DeleteAccountResponse` in `frontend/src/lib/accountDeletion.ts`)
 
 ### Response Models:
 - `GameBootstrapResponse`: `{ state, provinces, summary }`, what loading, creating or joining a game returns: the viewer's masked `GameState`, the map's `ProvinceInfo` table and the game's summary.

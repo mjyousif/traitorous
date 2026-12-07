@@ -333,6 +333,17 @@ export async function signInWithOAuthProvider(
   return { error: null };
 }
 
+/**
+ * Drops this browser's session without asking the server, for an account that no longer exists
+ * (its token would only be refused).
+ */
+export async function forgetLocalSession(): Promise<void> {
+  if (supabase) {
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  }
+  setLocalStoredUser(null);
+}
+
 export async function signOutUser(): Promise<void> {
   if (supabase) {
     await supabase.auth.signOut();

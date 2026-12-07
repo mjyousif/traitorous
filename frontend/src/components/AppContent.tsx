@@ -221,6 +221,7 @@ export function AppContent({
           searchProfile.bumpProfileRefresh();
         }}
         onSignOut={() => void exits.handleSignOut()}
+        onAccountDeleted={() => void exits.handleAccountDeleted()}
       />
     );
   }

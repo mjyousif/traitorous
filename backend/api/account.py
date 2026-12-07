@@ -1,8 +1,9 @@
-"""Account profile management: updating public username and syncing active games."""
+"""Account management: the public username, the portrait, and deleting the account."""
 
 import re
 
 from domain.requests import (
+    DeleteAccountResponse,
     UpdatePortraitRequest,
     UpdatePortraitResponse,
     UpdateProfileRequest,
@@ -11,6 +12,7 @@ from domain.requests import (
 from fastapi import APIRouter, Depends, HTTPException
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
+from services.account_deletion import delete_account
 from storage import supabase
 from storage.lobby import is_public_listing
 from storage.profiles import PROFILE_META, PROFILE_NAMES
@@ -125,3 +127,25 @@ async def update_account_portrait(
     meta["avatar_url"] = avatar_url
     await supabase.update_profile_avatar(current_user.user_id, avatar_url)
     return UpdatePortraitResponse(status="ok", avatar_url=avatar_url)
+
+
+@router.delete(
+    "/api/account",
+    response_model=DeleteAccountResponse,
+    summary="Delete the caller's account",
+)
+async def delete_own_account(current_user: AuthUser | None = Depends(get_current_user)):
+    """Delete the signed-in caller's account. Who is deleted comes only from the token.
+
+    Live matches carry on with the caller's powers in civil disorder, finished games keep the seat
+    under a name that points at no account, and sandboxes the caller owns are deleted.
+    """
+    if not current_user or not current_user.is_authenticated:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    tally = await delete_account(current_user.user_id)
+    return DeleteAccountResponse(
+        status="deleted",
+        vacated_games=tally.vacated_games,
+        detached_games=tally.detached_games,
+        deleted_games=tally.deleted_games,
+    )

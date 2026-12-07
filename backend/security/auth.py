@@ -9,6 +9,7 @@ import logging
 import os
 
 import jwt
+from domain.ids import DELETED_ACCOUNT_ID
 from domain.requests import AuthUser
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -98,14 +99,31 @@ def get_jwks_client(supabase_url: str) -> jwt.PyJWKClient | None:
     return _JWKS_CLIENTS[supabase_url]
 
 
+# Accounts deleted while this process runs (#591). A deleted user's token stays validly signed
+# until it expires, so it is refused here rather than seating a player who no longer exists.
+DELETED_ACCOUNT_IDS: set[str] = set()
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
 ) -> AuthUser | None:
-    """Extract and cryptographically verify the Supabase JWT Bearer token (supports ES256 and HS256)."""
+    """Extract and cryptographically verify the Supabase JWT Bearer token (supports ES256 and HS256).
+
+    A token whose account has been deleted is refused with 401.
+    """
     if not credentials:
         return None
+    user = _verify_token(credentials.credentials)
+    if user.user_id in DELETED_ACCOUNT_IDS or user.user_id == DELETED_ACCOUNT_ID:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This account has been deleted.",
+        )
+    return user
 
-    token = credentials.credentials
+
+def _verify_token(token: str) -> AuthUser:
+    """The caller a bearer token names, once its signature, expiry and audience check out."""
     jwt_secret = get_jwt_secret()
     jwt_pub_key = get_jwt_public_key()
     sb_url = get_supabase_url()
