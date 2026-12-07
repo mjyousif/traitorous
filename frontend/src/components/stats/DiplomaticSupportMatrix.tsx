@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
-import { getAllPowers, getPowerMeta } from '../../map/mapPackStore';
+import { usePowersInPlay } from '../../hooks/usePowersInPlay';
+import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power, PowerStats } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { PowerFlag } from '../ui/PowerFlag';
@@ -17,6 +18,7 @@ export interface DiplomaticSupportMatrixProps {
 export const DiplomaticSupportMatrix: React.FC<
   DiplomaticSupportMatrixProps
 > = ({ powers, supportMatrix, attackMatrix }) => {
+  const inPlay = usePowersInPlay();
   const [mode, setMode] = useState<'support' | 'attack'>('support');
   const activeMatrix = mode === 'support' ? supportMatrix : attackMatrix;
 
@@ -27,7 +29,7 @@ export const DiplomaticSupportMatrix: React.FC<
     let selfBounces = 0;
     let waived = 0;
 
-    for (const p of getAllPowers()) {
+    for (const p of inPlay) {
       const ps = powers[p];
       if (!ps) continue;
       convoys += ps.convoys_executed;
@@ -82,7 +84,7 @@ export const DiplomaticSupportMatrix: React.FC<
           <thead>
             <tr>
               <th>From \ To</th>
-              {getAllPowers().map((colPower) => (
+              {inPlay.map((colPower) => (
                 <th key={colPower} title={getPowerMeta(colPower).shortName}>
                   <PowerFlag power={colPower} width={16} height={11} />
                 </th>
@@ -90,7 +92,7 @@ export const DiplomaticSupportMatrix: React.FC<
             </tr>
           </thead>
           <tbody>
-            {getAllPowers().map((rowPower) => (
+            {inPlay.map((rowPower) => (
               <tr key={rowPower}>
                 <td>
                   <span className={styles.matrixRowLabel}>
@@ -98,7 +100,7 @@ export const DiplomaticSupportMatrix: React.FC<
                     <span>{getPowerMeta(rowPower).shortName}</span>
                   </span>
                 </td>
-                {getAllPowers().map((colPower) => {
+                {inPlay.map((colPower) => {
                   const isSelf = rowPower === colPower;
                   const count = activeMatrix?.[rowPower]?.[colPower] ?? 0;
                   return (

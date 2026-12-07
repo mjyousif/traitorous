@@ -22,23 +22,21 @@
     gap: 6px;
   }
 
+  /* A build slot's piece stays faint until the player picks what to build. */
+  .buildSlotIcon {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .buildSlotIcon[data-placeholder="true"] {
+    opacity: 0.4;
+  }
+
   .unitIdentity {
     display: flex;
     align-items: center;
     gap: 8px;
     min-width: 0;
-  }
-
-  .unitTypeBadge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 8px;
-    border-radius: var(--radius-sm);
-    font-family: var(--font-display);
-    font-size: 0.75rem;
-    font-weight: 800;
-    color: var(--color-white);
   }
 
   .unitProvTitle {
@@ -48,16 +46,6 @@
     display: flex;
     align-items: center;
     gap: 6px;
-  }
-
-  .unitProvCode {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    background: var(--card-chip-bg);
-    padding: 1px 5px;
-    border-radius: var(--radius-xs);
   }
 
   .unitMiniPill {
@@ -91,40 +79,6 @@
     color: var(--danger-text);
   }
 
-  /* Visual Behavior Bar inside Card (below order controls) */
-  .unitBehaviorVisualizer {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
-    background: var(--card-well-bg);
-    border-radius: var(--radius-sm);
-    margin-top: 6px;
-    border: 1px solid var(--card-well-border);
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .behaviorVerbTag {
-    padding: 1px 6px;
-    border-radius: var(--radius-xs);
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    font-weight: 700;
-    color: var(--color-white);
-    letter-spacing: 0.04em;
-    flex-shrink: 0;
-  }
-
-  .behaviorTargetText {
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   /* Inline Order Controls */
   .unitInlineControls {
     display: flex;
@@ -135,26 +89,12 @@
   }
 
   /* Compact one-line order rows (#223) */
-  /* `div.x` outranks Card's `.card`; the radius follows the theme's card radius. */
-  div.unitMacroCardCompact {
-    padding: 2px 7px;
-    border-radius: calc(var(--card-radius) - 2px);
-  }
-
   .unitCompactRow {
     display: flex;
     align-items: center;
     gap: 6px;
     min-width: 0;
     height: 26px;
-  }
-
-  .unitTypeBadge.compact {
-    padding: 2px 5px;
-    gap: 3px;
-    font-size: 0.68rem;
-    border-radius: var(--radius-xs);
-    flex-shrink: 0;
   }
 
   .unitCompactProv {

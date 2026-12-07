@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import type React from 'react';
-import { getPowerMeta, useMapPack } from '../../map/mapPackStore';
+import { usePowersInPlay } from '../../hooks/usePowersInPlay';
+import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
 import { accessiblePowerColor, powerCode } from '../../utils/powerHelpers';
 import { PowerFlag } from '../ui/PowerFlag';
@@ -23,7 +24,7 @@ export const SheetPowerSwitcher: React.FC<SheetPowerSwitcherProps> = ({
   onSelectPower,
   onClose,
 }) => {
-  const { allPowers } = useMapPack();
+  const allPowers = usePowersInPlay();
   return (
     <div
       className={styles.switcherGrid}

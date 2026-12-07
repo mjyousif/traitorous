@@ -41,8 +41,9 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
 }) => {
   const pack = useMapPackById(draft.mapId);
   const board = useMemo(
-    () => (pack ? startingBoard(pack.nodes) : null),
-    [pack],
+    () =>
+      pack ? startingBoard(pack.nodes, draft.rules.inactive_powers) : null,
+    [pack, draft.rules.inactive_powers],
   );
   const meta = pack?.powerMeta[draft.power];
   const blocked = Boolean(user && problem);

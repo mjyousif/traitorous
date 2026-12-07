@@ -63,18 +63,20 @@ export interface RankedPower {
 
 /**
  * Ranks powers based on supply centers (SC) descending, using unit count descending as tie-breaker.
- * Powers that are still tied receive the same numeric rank (1-7).
+ * Powers that are still tied receive the same numeric rank (1-7). `powers` is who is ranked
+ * (the countries in play, when some sit out); ties keep its order.
  */
 export function rankPowers(
   scCountByPower: Record<Power, number>,
   unitCountByPower: Record<Power, number>,
+  powers: readonly Power[] = getAllPowers(),
 ): RankedPower[] {
-  const sorted = [...getAllPowers()].sort((a, b) => {
+  const sorted = [...powers].sort((a, b) => {
     const scDiff = (scCountByPower[b] || 0) - (scCountByPower[a] || 0);
     if (scDiff !== 0) return scDiff;
     const unitDiff = (unitCountByPower[b] || 0) - (unitCountByPower[a] || 0);
     if (unitDiff !== 0) return unitDiff;
-    return getAllPowers().indexOf(a) - getAllPowers().indexOf(b);
+    return powers.indexOf(a) - powers.indexOf(b);
   });
 
   const result: RankedPower[] = [];

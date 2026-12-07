@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useMapPack } from '../../map/mapPackStore';
+import { usePowersInPlay } from '../../hooks/usePowersInPlay';
 import type { Power, Unit } from '../../types/diplomacy';
 import type { StandingsSort } from '../../utils/displayPrefs';
 import { rankPowers } from '../../utils/powerHelpers';
@@ -15,7 +15,7 @@ export function useStandingsSort(
   units: Unit[],
   sortMode: StandingsSortMode = 'score',
 ) {
-  const { allPowers } = useMapPack();
+  const allPowers = usePowersInPlay();
 
   // Compute Supply Centers per power
   const scCountByPower: Record<Power, number> = {};
@@ -36,7 +36,7 @@ export function useStandingsSort(
 
   const displayedPowers = useMemo(() => {
     if (sortMode === 'score') {
-      return rankPowers(scCountByPower, unitCountByPower);
+      return rankPowers(scCountByPower, unitCountByPower, allPowers);
     }
     return allPowers.map((pwr) => ({
       power: pwr,

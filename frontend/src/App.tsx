@@ -18,6 +18,7 @@ import { useFeatureFlags } from './hooks/useFeatureFlags';
 import { useGameRoute } from './hooks/useGameRoute';
 import { useGameSession } from './hooks/useGameSession';
 import { useMatchActions } from './hooks/useMatchActions';
+import { InactivePowersContext } from './hooks/usePowersInPlay';
 import { useSandboxSession } from './hooks/useSandboxSession';
 import { useSearchAndProfile } from './hooks/useSearchAndProfile';
 import { useSeatActions } from './hooks/useSeatActions';
@@ -27,12 +28,14 @@ import { useToast } from './hooks/useToast';
 import { useTurnClockProps } from './hooks/useTurnClockProps';
 import { useTurnHistory } from './hooks/useTurnHistory';
 import { useWorkspaceLayout } from './hooks/useWorkspaceLayout';
-import type { SimulationResult } from './types/diplomacy';
+import type { Power, SimulationResult } from './types/diplomacy';
 import { resolvePlayerPower } from './utils/adminHelpers';
 import { toggledUiSpacing } from './utils/displayPrefs';
 import { initialViewMode } from './utils/gameRoute';
 import { turnLabel } from './utils/timerHelpers';
 import { isBoardView, type ViewMode } from './utils/viewMode';
+
+const NO_POWERS: readonly Power[] = [];
 
 export function App() {
   const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode);
@@ -308,176 +311,179 @@ export function App() {
     );
   }
   const boardState = directEdit.effectiveGameState ?? gameState;
+  const inactivePowers = gameState?.rules?.inactive_powers ?? NO_POWERS;
 
   return (
-    <div
-      className={styles.diplomacyAppShell}
-      data-layout={isCompact ? 'compact' : 'wide'}
-      data-spacing={displayPrefs.uiSpacing}
-    >
-      <AppHeader
-        viewMode={viewMode}
-        isCompact={isCompact}
-        gameState={boardState}
-        activeGameId={activeGameId}
-        activeGameSummary={activeGameSummary}
-        games={gamesList}
-        playerPower={activePower}
-        lockedPower={lockedPower}
-        sandboxMode={sandbox.sandboxMode}
-        onOpenDisplaySettings={() => setDisplaySettingsOpen(true)}
-        authUser={authUser}
-        openAuthPrompt={openAuthPrompt}
-        onOpenAccount={() => void searchProfile.openSettings()}
-        onOpenStats={() => void searchProfile.openStats()}
-        handleSignOut={exits.handleSignOut}
-        handleBackToLobby={exits.handleBackToLobby}
-        onSaveSandbox={sandbox.handleOpenSaveSandboxModal}
-        onResetSandbox={exits.guardedResetSandbox}
-        onDeleteSandbox={exits.guardedDeleteSandbox}
-        onReturnToPreviousGame={exits.guardedReturnToPreviousGame}
-        onSelectGame={exits.guardedSwitchToGame}
-        onOpenSurrenderModal={seats.handleOpenSurrenderModal}
-        toolsDrawerOpen={layout.toolsDrawerOpen}
-        setToolsDrawerOpen={layout.setToolsDrawerOpen}
-        toolsToggleRef={layout.toolsToggleRef}
-        isGameCreator={isGameCreator}
-        directEditActive={directEditActive}
-        openAdminTools={adminActions.openAdminTools}
-        onToggleDirectEdit={adminActions.handleToggleEditBoard}
-        turnClockOpen={isGameCreator && admin.adminModalOpen}
-        onResolveTurn={adminActions.handleAdminResolveTurn}
-        onExitAdmin={adminActions.handleExitAdmin}
-        toastBanner={toastBanner}
-        historyEntries={turnHistory.entries}
-        historyViewIndex={turnHistory.viewIndex}
-        historyLocked={adminActions.adminModeActive}
-        onSelectHistoryTurn={adminActions.showPastTurn}
-        onStepHistoryTurn={adminActions.stepPastTurn}
-        onOpenGameOverModal={gameOver.openGameOverModal}
-        onOpenSearch={
-          isBoardView(viewMode)
-            ? undefined
-            : () => searchProfile.setSearchModalOpen(true)
-        }
-        onOpenProfile={() => void searchProfile.openProfile(null)}
-        onOpenStudio={
-          mapStudioEnabled ? () => void studioNav.openStudio(null) : undefined
-        }
-        playtestReturnMapId={
-          mapStudioEnabled ? studioNav.playtestReturnMapId : null
-        }
-        onReturnToStudio={
-          mapStudioEnabled ? studioNav.handleReturnToStudio : undefined
-        }
-        turnClock={turnClock}
-      />
+    <InactivePowersContext.Provider value={inactivePowers}>
+      <div
+        className={styles.diplomacyAppShell}
+        data-layout={isCompact ? 'compact' : 'wide'}
+        data-spacing={displayPrefs.uiSpacing}
+      >
+        <AppHeader
+          viewMode={viewMode}
+          isCompact={isCompact}
+          gameState={boardState}
+          activeGameId={activeGameId}
+          activeGameSummary={activeGameSummary}
+          games={gamesList}
+          playerPower={activePower}
+          lockedPower={lockedPower}
+          sandboxMode={sandbox.sandboxMode}
+          onOpenDisplaySettings={() => setDisplaySettingsOpen(true)}
+          authUser={authUser}
+          openAuthPrompt={openAuthPrompt}
+          onOpenAccount={() => void searchProfile.openSettings()}
+          onOpenStats={() => void searchProfile.openStats()}
+          handleSignOut={exits.handleSignOut}
+          handleBackToLobby={exits.handleBackToLobby}
+          onSaveSandbox={sandbox.handleOpenSaveSandboxModal}
+          onResetSandbox={exits.guardedResetSandbox}
+          onDeleteSandbox={exits.guardedDeleteSandbox}
+          onReturnToPreviousGame={exits.guardedReturnToPreviousGame}
+          onSelectGame={exits.guardedSwitchToGame}
+          onOpenSurrenderModal={seats.handleOpenSurrenderModal}
+          toolsDrawerOpen={layout.toolsDrawerOpen}
+          setToolsDrawerOpen={layout.setToolsDrawerOpen}
+          toolsToggleRef={layout.toolsToggleRef}
+          isGameCreator={isGameCreator}
+          directEditActive={directEditActive}
+          openAdminTools={adminActions.openAdminTools}
+          onToggleDirectEdit={adminActions.handleToggleEditBoard}
+          turnClockOpen={isGameCreator && admin.adminModalOpen}
+          onResolveTurn={adminActions.handleAdminResolveTurn}
+          onExitAdmin={adminActions.handleExitAdmin}
+          toastBanner={toastBanner}
+          historyEntries={turnHistory.entries}
+          historyViewIndex={turnHistory.viewIndex}
+          historyLocked={adminActions.adminModeActive}
+          onSelectHistoryTurn={adminActions.showPastTurn}
+          onStepHistoryTurn={adminActions.stepPastTurn}
+          onOpenGameOverModal={gameOver.openGameOverModal}
+          onOpenSearch={
+            isBoardView(viewMode)
+              ? undefined
+              : () => searchProfile.setSearchModalOpen(true)
+          }
+          onOpenProfile={() => void searchProfile.openProfile(null)}
+          onOpenStudio={
+            mapStudioEnabled ? () => void studioNav.openStudio(null) : undefined
+          }
+          playtestReturnMapId={
+            mapStudioEnabled ? studioNav.playtestReturnMapId : null
+          }
+          onReturnToStudio={
+            mapStudioEnabled ? studioNav.handleReturnToStudio : undefined
+          }
+          turnClock={turnClock}
+        />
 
-      <AppContent
-        viewMode={viewMode}
-        isCompact={isCompact}
-        authUser={authUser}
-        setAuthUser={setAuthUser}
-        openAuthPrompt={openAuthPrompt}
-        gamesList={gamesList}
-        loadingGames={loadingGames}
-        fetchGamesList={fetchGamesList}
-        boardState={boardState}
-        shownProvinces={shownProvinces}
-        activeGameSummary={activeGameSummary}
-        activePower={activePower}
-        lockedPower={lockedPower}
-        displayPrefs={displayPrefs}
-        onToggleUiSpacing={() =>
-          updateDisplayPrefs(toggledUiSpacing(displayPrefs))
-        }
-        selectedUnitId={selectedUnitId}
-        setSelectedUnitId={setSelectedUnitId}
-        hoveredUnitId={hoveredUnitId}
-        setHoveredUnitId={setHoveredUnitId}
-        highlightedProvinces={highlightedProvinces}
-        setHighlightedProvinces={setHighlightedProvinces}
-        simulationResult={simulationResult}
-        layout={layout}
-        turnHistory={turnHistory}
-        sandbox={sandbox}
-        matchActions={{ ...matchActions, handleTimerExpired }}
-        seats={seats}
-        spectate={spectate}
-        exits={exits}
-        directEditActive={directEditActive}
-        directEdit={directEdit}
-        isGameCreator={isGameCreator}
-        adminActions={adminActions}
-        searchProfile={searchProfile}
-        routePasscodeRequest={route.passcodeRequest}
-        clearRoutePasscodeRequest={route.clearPasscodeRequest}
-        studioNav={studioNav}
-        mapStudioEnabled={mapStudioEnabled}
-        copyrightAgent={featureFlags.copyrightAgent}
-        mapArtUploads={featureFlags.mapArtUploads}
-        triggerToast={triggerToast}
-      />
+        <AppContent
+          viewMode={viewMode}
+          isCompact={isCompact}
+          authUser={authUser}
+          setAuthUser={setAuthUser}
+          openAuthPrompt={openAuthPrompt}
+          gamesList={gamesList}
+          loadingGames={loadingGames}
+          fetchGamesList={fetchGamesList}
+          boardState={boardState}
+          shownProvinces={shownProvinces}
+          activeGameSummary={activeGameSummary}
+          activePower={activePower}
+          lockedPower={lockedPower}
+          displayPrefs={displayPrefs}
+          onToggleUiSpacing={() =>
+            updateDisplayPrefs(toggledUiSpacing(displayPrefs))
+          }
+          selectedUnitId={selectedUnitId}
+          setSelectedUnitId={setSelectedUnitId}
+          hoveredUnitId={hoveredUnitId}
+          setHoveredUnitId={setHoveredUnitId}
+          highlightedProvinces={highlightedProvinces}
+          setHighlightedProvinces={setHighlightedProvinces}
+          simulationResult={simulationResult}
+          layout={layout}
+          turnHistory={turnHistory}
+          sandbox={sandbox}
+          matchActions={{ ...matchActions, handleTimerExpired }}
+          seats={seats}
+          spectate={spectate}
+          exits={exits}
+          directEditActive={directEditActive}
+          directEdit={directEdit}
+          isGameCreator={isGameCreator}
+          adminActions={adminActions}
+          searchProfile={searchProfile}
+          routePasscodeRequest={route.passcodeRequest}
+          clearRoutePasscodeRequest={route.clearPasscodeRequest}
+          studioNav={studioNav}
+          mapStudioEnabled={mapStudioEnabled}
+          copyrightAgent={featureFlags.copyrightAgent}
+          mapArtUploads={featureFlags.mapArtUploads}
+          triggerToast={triggerToast}
+        />
 
-      <AppModals
-        gameState={gameState}
-        playerPower={activePower}
-        sanityModalOpen={matchActions.sanityModalOpen}
-        setSanityModalOpen={matchActions.setSanityModalOpen}
-        sanityModalIssues={matchActions.sanityModalIssues}
-        finalizingOrders={matchActions.orderPending.finalizing}
-        handleFinalizeClick={matchActions.handleFinalizeClick}
-        setSelectedUnitId={setSelectedUnitId}
-        setHighlightedProvinces={setHighlightedProvinces}
-        surrenderModalOpen={seats.surrenderModalOpen}
-        setSurrenderModalOpen={seats.setSurrenderModalOpen}
-        surrenderModalGame={seats.surrenderModalGame}
-        surrenderModalPower={seats.surrenderModalPower}
-        handleSurrenderPower={seats.handleSurrenderPower}
-        handleLeaveGame={seats.handleLeaveGame}
-        saveSandboxModalOpen={sandbox.saveSandboxModalOpen}
-        setSaveSandboxModalOpen={sandbox.setSaveSandboxModalOpen}
-        savingSandbox={sandbox.savingSandbox}
-        canIncludeHypotheticalMoves={sandbox.canIncludeHypotheticalMoves}
-        handleSaveSandboxToAccount={sandbox.handleSaveSandboxToAccount}
-        fetchGamesList={fetchGamesList}
-        triggerToast={triggerToast}
-        unacknowledgedAdminEntries={directEdit.unacknowledgedAdminEntries}
-        onAcknowledgeAdminEntries={directEdit.handleAcknowledgeAdminEntries}
-        acknowledgingAdminEntries={directEdit.acknowledgingAdminEntries}
-        authUser={authUser}
-        setAuthUser={setAuthUser}
-        authModalOpen={auth.authModalOpen}
-        setAuthModalOpen={auth.setAuthModalOpen}
-        authModalTab={auth.authModalTab}
-        authModalReason={auth.authModalReason}
-        accountModalOpen={auth.accountModalOpen}
-        setAccountModalOpen={auth.setAccountModalOpen}
-        confirmModal={confirmModal}
-        viewMode={viewMode}
-        provinces={shownProvinces}
-        activeGameSummary={activeGameSummary}
-        gamePasscode={matchPasscodes[activeGameId] ?? null}
-        gameOverModalOpen={gameOver.gameOverModalOpen}
-        onCloseGameOverModal={gameOver.closeGameOverModal}
-        onReturnToLobby={() => {
-          gameOver.closeGameOverModal();
-          void exits.handleBackToLobby();
-        }}
-        searchModalOpen={searchProfile.searchModalOpen}
-        onCloseSearchModal={() => searchProfile.setSearchModalOpen(false)}
-        onSelectSearchGame={(hit) =>
-          void searchProfile.handleSelectSearchGame(hit)
-        }
-        onSelectSearchUser={searchProfile.handleSelectSearchUser}
-        onProfileUpdated={searchProfile.bumpProfileRefresh}
-        displaySettingsOpen={displaySettingsOpen}
-        onCloseDisplaySettings={() => setDisplaySettingsOpen(false)}
-        displayPrefs={displayPrefs}
-        displayPrefsSaveState={displayPrefsSaveState}
-        onChangeDisplayPrefs={updateDisplayPrefs}
-      />
-    </div>
+        <AppModals
+          gameState={gameState}
+          playerPower={activePower}
+          sanityModalOpen={matchActions.sanityModalOpen}
+          setSanityModalOpen={matchActions.setSanityModalOpen}
+          sanityModalIssues={matchActions.sanityModalIssues}
+          finalizingOrders={matchActions.orderPending.finalizing}
+          handleFinalizeClick={matchActions.handleFinalizeClick}
+          setSelectedUnitId={setSelectedUnitId}
+          setHighlightedProvinces={setHighlightedProvinces}
+          surrenderModalOpen={seats.surrenderModalOpen}
+          setSurrenderModalOpen={seats.setSurrenderModalOpen}
+          surrenderModalGame={seats.surrenderModalGame}
+          surrenderModalPower={seats.surrenderModalPower}
+          handleSurrenderPower={seats.handleSurrenderPower}
+          handleLeaveGame={seats.handleLeaveGame}
+          saveSandboxModalOpen={sandbox.saveSandboxModalOpen}
+          setSaveSandboxModalOpen={sandbox.setSaveSandboxModalOpen}
+          savingSandbox={sandbox.savingSandbox}
+          canIncludeHypotheticalMoves={sandbox.canIncludeHypotheticalMoves}
+          handleSaveSandboxToAccount={sandbox.handleSaveSandboxToAccount}
+          fetchGamesList={fetchGamesList}
+          triggerToast={triggerToast}
+          unacknowledgedAdminEntries={directEdit.unacknowledgedAdminEntries}
+          onAcknowledgeAdminEntries={directEdit.handleAcknowledgeAdminEntries}
+          acknowledgingAdminEntries={directEdit.acknowledgingAdminEntries}
+          authUser={authUser}
+          setAuthUser={setAuthUser}
+          authModalOpen={auth.authModalOpen}
+          setAuthModalOpen={auth.setAuthModalOpen}
+          authModalTab={auth.authModalTab}
+          authModalReason={auth.authModalReason}
+          accountModalOpen={auth.accountModalOpen}
+          setAccountModalOpen={auth.setAccountModalOpen}
+          confirmModal={confirmModal}
+          viewMode={viewMode}
+          provinces={shownProvinces}
+          activeGameSummary={activeGameSummary}
+          gamePasscode={matchPasscodes[activeGameId] ?? null}
+          gameOverModalOpen={gameOver.gameOverModalOpen}
+          onCloseGameOverModal={gameOver.closeGameOverModal}
+          onReturnToLobby={() => {
+            gameOver.closeGameOverModal();
+            void exits.handleBackToLobby();
+          }}
+          searchModalOpen={searchProfile.searchModalOpen}
+          onCloseSearchModal={() => searchProfile.setSearchModalOpen(false)}
+          onSelectSearchGame={(hit) =>
+            void searchProfile.handleSelectSearchGame(hit)
+          }
+          onSelectSearchUser={searchProfile.handleSelectSearchUser}
+          onProfileUpdated={searchProfile.bumpProfileRefresh}
+          displaySettingsOpen={displaySettingsOpen}
+          onCloseDisplaySettings={() => setDisplaySettingsOpen(false)}
+          displayPrefs={displayPrefs}
+          displayPrefsSaveState={displayPrefsSaveState}
+          onChangeDisplayPrefs={updateDisplayPrefs}
+        />
+      </div>
+    </InactivePowersContext.Provider>
   );
 }
 

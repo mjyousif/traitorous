@@ -55,13 +55,14 @@ def _listed_for(summary: MultiplayerGameSummary, user_id: str) -> bool:
 
 
 def open_powers(summary: MultiplayerGameSummary) -> list[PowerId]:
-    topo = get_topology(summary.map_id)
-    return [p for p in topo.powers if p not in summary.participants]
+    """Seats nobody holds, among the countries the match plays with."""
+    in_play = summary.rules.powers_in_play(get_topology(summary.map_id).powers)
+    return [p for p in in_play if p not in summary.participants]
 
 
 def to_row(summary: MultiplayerGameSummary) -> LobbyGameRow:
-    topo = get_topology(summary.map_id)
-    open_seats = [p for p in topo.powers if p not in summary.participants]
+    in_play = summary.rules.powers_in_play(get_topology(summary.map_id).powers)
+    open_seats = open_powers(summary)
     open_set = set(open_seats)
     return LobbyGameRow(
         game_id=summary.game_id,
@@ -74,7 +75,7 @@ def to_row(summary: MultiplayerGameSummary) -> LobbyGameRow:
         host_name=resolve_host_name(summary),
         created_at=summary.created_at,
         last_moved_at=summary.last_moved_at or summary.created_at,
-        claimed_powers=[p for p in topo.powers if p not in open_set],
+        claimed_powers=[p for p in in_play if p not in open_set],
         open_powers=open_seats,
     )
 

@@ -2,7 +2,7 @@ import { Eye, FlaskConical, MessagesSquare, Play, Save } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
-import { getAllPowers } from '../../map/mapPackStore';
+import { usePowersInPlay } from '../../hooks/usePowersInPlay';
 import type {
   Order,
   OrderType,
@@ -145,7 +145,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
   const typeFilter: UnitTypeFilter =
     selectedUnitTypes.length === 1 ? selectedUnitTypes[0] : 'ALL';
 
-  const allPowers = useMemo(() => [...getAllPowers()], []);
+  const allPowers = usePowersInPlay();
 
   const unitsByProv = useMemo(() => {
     const byProvince: Record<string, Unit> = {};

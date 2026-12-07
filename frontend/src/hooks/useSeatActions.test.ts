@@ -34,7 +34,7 @@ describe('useSeatActions: creating and joining', () => {
     isPrivate: false,
     passcode: '',
     power: 'FRANCE',
-    rules: { press: 'full' },
+    rules: { press: 'full', inactive_powers: [] },
     ...over,
   });
 
@@ -60,7 +60,7 @@ describe('useSeatActions: creating and joining', () => {
     let out: unknown;
     await act(async () => {
       out = await result.current.handleCreateMultiplayerGame(
-        draft({ name: ' G ', rules: { press: 'none' } }),
+        draft({ name: ' G ', rules: { press: 'none', inactive_powers: [] } }),
       );
     });
     const [url, init] = supabase.authedFetch.mock.calls[0];
@@ -77,7 +77,7 @@ describe('useSeatActions: creating and joining', () => {
       display_name: 'Ada',
       is_private: false,
       passcode: null,
-      rules: { press: 'none' },
+      rules: { press: 'none', inactive_powers: [] },
     });
     expect(sent(1).url).toBe('/api/games/mp_9/join');
     expect(o.setViewMode).toHaveBeenCalledWith('multiplayer');

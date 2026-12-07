@@ -129,6 +129,16 @@ class ProvinceRow(BaseModel):
     games: int
 
 
+class ProvinceHeat(BaseModel):
+    """One province's totals for the heatmap, over the games it saw any of them."""
+
+    province: str
+    bounces: int
+    captures: int
+    dislodgements: int
+    games: int
+
+
 class HotSpots(BaseModel):
     bounces: list[ProvinceRow] = Field(default_factory=list)
     captures: list[ProvinceRow] = Field(default_factory=list)
@@ -174,6 +184,8 @@ class GlobalStatsResponse(BaseModel):
     countries: list[CountryResultRow] = Field(default_factory=list)
     common_moves: list[PowerSeasonMoves] = Field(default_factory=list)
     hot_spots: HotSpots = Field(default_factory=HotSpots)
+    # Every province with at least `min_games` games behind it, for the map view of the hot spots.
+    heatmap: list[ProvinceHeat] = Field(default_factory=list)
     alliances: Alliances = Field(default_factory=Alliances)
     # None until `openings_progress.games_needed` games are logged.
     openings: list[OpeningRow] | None = None

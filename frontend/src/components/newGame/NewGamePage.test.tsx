@@ -40,6 +40,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+/** The host's country picker, apart from the Countries in play toggles that share its names. */
+const picker = () => within(screen.getByRole('group', { name: 'Country' }));
+
 describe('NewGamePage', () => {
   it('starts as a classic public game with a suggested name', () => {
     setup();
@@ -58,7 +61,7 @@ describe('NewGamePage', () => {
 
   it('draws the starting board with the host country marked', async () => {
     const { user } = setup();
-    await user.click(screen.getByRole('button', { name: /Germany/ }));
+    await user.click(picker().getByRole('button', { name: /Germany/ }));
     const units = screen.getAllByTestId('mini-map-unit');
     expect(units).toHaveLength(22);
     const mine = units.filter((u) => u.getAttribute('data-mine') === 'true');
@@ -73,7 +76,7 @@ describe('NewGamePage', () => {
     const { props, user } = setup();
     await user.clear(nameField());
     await user.type(nameField(), '  Vienna ');
-    await user.click(screen.getByRole('button', { name: /Austria/ }));
+    await user.click(picker().getByRole('button', { name: /Austria/ }));
     await user.click(screen.getByRole('button', { name: 'Public only' }));
     expect(within(glance()).getByText('Public press only')).toBeInTheDocument();
     await user.click(createButton());
@@ -84,7 +87,7 @@ describe('NewGamePage', () => {
       isPrivate: false,
       passcode: '',
       power: 'AUSTRIA',
-      rules: { press: 'public' },
+      rules: { press: 'public', inactive_powers: [] },
     });
   });
 
@@ -210,16 +213,37 @@ describe('NewGamePage', () => {
     expect(createButton()).toBeEnabled();
   });
 
+  it('leaves countries out, and brings one back when the host picks it', async () => {
+    const { user, props } = setup();
+    await user.click(screen.getByTestId('country-in-play-ITALY'));
+    await user.click(screen.getByTestId('country-in-play-GERMANY'));
+    expect(within(glance()).getByText('5 countries')).toBeInTheDocument();
+    // The preview board drops their pieces.
+    expect(
+      screen
+        .getAllByTestId('mini-map-unit')
+        .filter((u) => ['ITALY', 'GERMANY'].includes(u.dataset.power ?? '')),
+    ).toEqual([]);
+
+    await user.click(picker().getByRole('button', { name: /Italy/ }));
+    expect(screen.getByTestId('country-in-play-ITALY')).toBeDisabled();
+    await user.click(createButton());
+    expect(draftSent(props)).toMatchObject({
+      power: 'ITALY',
+      rules: { inactive_powers: ['GERMANY'] },
+    });
+  });
+
   it('remembers the settings of a created game, but never its name or passcode', async () => {
     const { user } = setup();
-    await user.click(screen.getByRole('button', { name: /Italy/ }));
+    await user.click(picker().getByRole('button', { name: /Italy/ }));
     await user.click(screen.getByRole('button', { name: 'No press' }));
     await user.click(createButton());
     expect(JSON.parse(localStorage.getItem(LAST_GAME_SETTINGS_KEY)!)).toEqual({
       mapId: 'europe_1901',
       isPrivate: false,
       power: 'ITALY',
-      rules: { press: 'none' },
+      rules: { press: 'none', inactive_powers: [] },
     });
     expect(sessionStorage.getItem(NEW_GAME_DRAFT_KEY)).toBeNull();
   });
@@ -235,7 +259,7 @@ describe('NewGamePage', () => {
     );
     const { user } = setup();
     expect(
-      screen.getByRole('button', { name: /Turkey/, pressed: true }),
+      picker().getByRole('button', { name: /Turkey/, pressed: true }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Passcode')).toHaveValue('');
     expect(within(glance()).getByText('No press')).toBeInTheDocument();
@@ -243,7 +267,7 @@ describe('NewGamePage', () => {
     await user.click(screen.getByTestId('new-game-reset'));
     expect(localStorage.getItem(LAST_GAME_SETTINGS_KEY)).toBeNull();
     expect(
-      screen.getByRole('button', { name: /France/, pressed: true }),
+      picker().getByRole('button', { name: /France/, pressed: true }),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Passcode')).not.toBeInTheDocument();
     expect(within(glance()).getByText('Classic rules')).toBeInTheDocument();
@@ -256,7 +280,7 @@ describe('NewGamePage', () => {
     );
     setup();
     expect(
-      screen.getByRole('button', { name: /France/, pressed: true }),
+      picker().getByRole('button', { name: /France/, pressed: true }),
     ).toBeInTheDocument();
     expect(within(glance()).getByText('Classic rules')).toBeInTheDocument();
   });

@@ -27,6 +27,14 @@
   /* No `fill` here: each province carries its colour as an attribute (parchment, or its
      owner's tint), which a rule in this sheet would override. */
 
+  /* The province being read out on a heatmap. */
+  .province[data-active="true"],
+  .sea[data-active="true"] {
+    stroke: #fffaf0;
+    stroke-width: 2.5px;
+    stroke-opacity: 1;
+  }
+
   /* Land nobody can enter, in a muted stone that no playable province uses. */
   .impassable {
     fill: #c8c2ad;
