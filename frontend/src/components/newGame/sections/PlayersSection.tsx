@@ -11,7 +11,7 @@ export interface PlayersSectionProps
   onPowerChange: (power: Power) => void;
 }
 
-/** Who plays: the country the host takes, and the options about players (when Start opens). */
+/** Who plays: the country the host takes, which countries play at all, and when Start opens. */
 export const PlayersSection: React.FC<PlayersSectionProps> = ({
   power,
   onPowerChange,

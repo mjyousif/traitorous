@@ -34,7 +34,7 @@ describe('useSeatActions: creating and joining', () => {
     isPrivate: false,
     passcode: '',
     power: 'FRANCE',
-    rules: { press: 'full', start_unlock: 'two_players' },
+    rules: { press: 'full', start_unlock: 'two_players', inactive_powers: [] },
     ...over,
   });
 
@@ -62,7 +62,11 @@ describe('useSeatActions: creating and joining', () => {
       out = await result.current.handleCreateMultiplayerGame(
         draft({
           name: ' G ',
-          rules: { press: 'none', start_unlock: 'two_players' },
+          rules: {
+            press: 'none',
+            start_unlock: 'two_players',
+            inactive_powers: [],
+          },
         }),
       );
     });
@@ -80,7 +84,11 @@ describe('useSeatActions: creating and joining', () => {
       display_name: 'Ada',
       is_private: false,
       passcode: null,
-      rules: { press: 'none', start_unlock: 'two_players' },
+      rules: {
+        press: 'none',
+        start_unlock: 'two_players',
+        inactive_powers: [],
+      },
     });
     expect(sent(1).url).toBe('/api/games/mp_9/join');
     expect(o.setViewMode).toHaveBeenCalledWith('multiplayer');

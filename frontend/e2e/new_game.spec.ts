@@ -1,5 +1,5 @@
 // @scenario new_game
-// @description The new game page at /new and its waiting room: the essentials, the starting-board preview and At a glance, a press rule, creating the game into the waiting room, a second player joining live, the seated players' chat and its carry-over into press, the host's Start, remembered settings and Reset, and the phone layout with the preview first.
+// @description The new game page at /new and its waiting room: the essentials, the starting-board preview and At a glance, countries left out of play, a press rule, creating the game into the waiting room (only the countries in play), a second player joining live, the seated players' chat and its carry-over into press, the host's Start, remembered settings and Reset, and the phone layout with the preview first.
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 import { api, type Player, signInAs } from './match';
@@ -40,6 +40,10 @@ const pressed = (page: Page, name: string, exact = true) =>
     'true',
   );
 
+/** The host's country picker, apart from the Countries in play toggles that share its names. */
+const countryPicker = (page: Page) =>
+  page.getByRole('group', { name: 'Country', exact: true });
+
 test.describe('Scenario: New game page', () => {
   test('sets up a game, creates it, and remembers the settings', async ({
     browser,
@@ -64,7 +68,9 @@ test.describe('Scenario: New game page', () => {
       // 2. The essentials: name, country and a press rule, each shown in the preview.
       const gameName = `Congress ${stamp}`;
       await name.fill(gameName);
-      await page.getByRole('button', { name: 'Austria' }).click();
+      await countryPicker(page)
+        .getByRole('button', { name: 'Austria' })
+        .click();
       await expect(glance).toContainText('Austria');
       const mine = page.locator(
         '[data-testid="new-game-preview"] [data-testid="mini-map-unit"][data-mine="true"]',
@@ -78,6 +84,24 @@ test.describe('Scenario: New game page', () => {
       await page.getByRole('button', { name: 'Public only' }).click();
       await expect(glance).toContainText('Public press only');
       await recorder.recordStep(page, '02_new_game_essentials');
+
+      // 2b. Italy and Germany sit out: the preview drops their pieces, the host's own country
+      // stays locked in play.
+      await expect(page.getByTestId('country-in-play-AUSTRIA')).toBeDisabled();
+      await page.getByTestId('country-in-play-ITALY').click();
+      await page.getByTestId('country-in-play-GERMANY').click();
+      await expect(page.getByTestId('country-in-play-ITALY')).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      await expect(glance).toContainText('5 countries');
+      await expect(
+        page.locator(
+          '[data-testid="new-game-preview"] [data-testid="mini-map-unit"]',
+        ),
+      ).toHaveCount(16);
+      await page.getByTestId('country-in-play-ITALY').scrollIntoViewIfNeeded();
+      await recorder.recordStep(page, '02b_countries_in_play');
 
       // 3. A private game waits for its passcode.
       await page.getByRole('button', { name: 'Private', exact: true }).click();
@@ -107,11 +131,18 @@ test.describe('Scenario: New game page', () => {
       );
       const loaded = await api(HOST, `/api/game?game_id=${gameId}`);
       expect(loaded.summary.status).toBe('pregame');
-      expect(loaded.state.rules).toEqual({
-        press: 'public',
-        start_unlock: 'two_players',
-      });
+      expect(loaded.state.rules.press).toBe('public');
+      expect(loaded.state.rules.start_unlock).toBe('two_players');
+      expect([...loaded.state.rules.inactive_powers].sort()).toEqual([
+        'GERMANY',
+        'ITALY',
+      ]);
       expect(loaded.summary.name).toBe(gameName);
+      // The waiting room offers only the countries in play.
+      await expect(room.getByTestId('waiting-room-seat-ITALY')).toHaveCount(0);
+      await expect(room.getByTestId('waiting-room-seat-GERMANY')).toHaveCount(
+        0,
+      );
       await recorder.recordStep(page, '04_waiting_room_host_alone');
 
       // 5. A second player's seat appears live; the host can start, and the board opens with
@@ -159,6 +190,24 @@ test.describe('Scenario: New game page', () => {
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
+      const started = await api(HOST, `/api/game?game_id=${gameId}`);
+      // Italy and Germany start with no units, and nobody can take their seat.
+      expect(
+        started.state.units.filter((u: { power: string }) =>
+          ['ITALY', 'GERMANY'].includes(u.power),
+        ),
+      ).toEqual([]);
+      await expect(
+        page.locator(
+          '[data-testid="unit-token"][data-unit-power="ITALY"], [data-testid="unit-token"][data-unit-power="GERMANY"]',
+        ),
+      ).toHaveCount(0);
+      await expect(page.locator('[data-testid="unit-token"]')).toHaveCount(16);
+      // The standings list only the countries in play.
+      await expect(
+        page.locator('[data-testid="power-standing-card"]'),
+      ).toHaveCount(5);
+      expect(started.summary.participants.AUSTRIA).toBeTruthy();
       await expect(page.getByTestId('press-rule-note')).toContainText(
         'Public press only',
       );
@@ -173,12 +222,24 @@ test.describe('Scenario: New game page', () => {
 
       // 7. The next game starts from these settings, with a new name; Reset forgets them.
       await page.goto('/new');
-      await pressed(page, 'Austria', false);
+      await expect(
+        countryPicker(page).getByRole('button', { name: 'Austria' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByTestId('country-in-play-ITALY')).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
       await pressed(page, 'Public only');
       await expect(page.getByLabel('Game name')).not.toHaveValue(gameName);
       await recorder.recordStep(page, '07_remembered_settings');
       await page.getByTestId('new-game-reset').click();
-      await pressed(page, 'France', false);
+      await expect(
+        countryPicker(page).getByRole('button', { name: 'France' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByTestId('country-in-play-ITALY')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
       await pressed(page, 'Full press');
       await expect(page.getByTestId('new-game-glance')).toContainText(
         'Classic rules',

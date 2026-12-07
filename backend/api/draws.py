@@ -1,4 +1,4 @@
-"""Draws: proposing, accepting and declining a draw shared by powers holding most centres.
+"""Draws: proposing, accepting and declining a draw shared by every power still in the game.
 
 The rules are in `engine/draws.py` and the request guards in `services/draw_guards.py`. The caller's power always comes from their own seat: the
 `power` a request names only picks among the caller's seats (`caller_holds_seat`).
@@ -16,6 +16,7 @@ from engine.draws import (
     conclude_draw,
     draw_problem,
     open_proposal,
+    remaining_powers,
     withdraw_proposal,
 )
 from engine.topology.registry import get_topology
@@ -82,7 +83,12 @@ async def propose_draw(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="A draw is already proposed. Accept or decline it first.",
             )
-        powers = require_drawable(game, summary, [req.power, *req.powers])
+        # A draw is unanimous: it is shared by every power still in the game. A client may still
+        # name them, but naming fewer is refused rather than quietly widened.
+        named = [req.power, *req.powers] if req.powers else remaining_powers(game, summary)
+        if req.power not in named:
+            named.append(req.power)
+        powers = require_drawable(game, summary, named)
         open_proposal(game, req.power, powers)
         await publish_game_state(game, refresh=False, bump_revision=True)
         await _announce_draw_in_press(game, req.power, powers, "propose")
@@ -173,7 +179,7 @@ async def accept_draw(
                 )
             return _view(game, req.power, current_user)
 
-        # Everyone has accepted: the coalition must still hold its majority and its seats.
+        # Everyone has accepted: the draw must still be shared by exactly the powers in the game.
         problem = draw_problem(game, summary, proposal.powers)
         if problem:
             game.draw_proposal = None

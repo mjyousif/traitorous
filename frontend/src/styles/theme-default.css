@@ -307,9 +307,8 @@
   --badge-shadow: initial;
   --badge-mask: initial;
 
-  /* ---- Order kinds: the verb tag on an order card, the build card's stripe and badge, and the
-     unit icon of a dislodged or disbanding unit (utils/orderHelpers.ts, macro/BuildSlotCard.tsx,
-     macro/UnitCard*.tsx). Read from TypeScript as var(--order-*), so they follow the theme. ---- */
+  /* ---- Order kinds: the verb tag on an order summary and the unit icon of a dislodged or
+     disbanding unit (utils/orderHelpers.ts, macro/UnitCard*.tsx). Read from TypeScript as var(--order-*), so they follow the theme. ---- */
   --order-hold: var(--text-dim);
   --order-move: var(--info-blue-strong);
   --order-support: #0d9488;
@@ -317,10 +316,6 @@
   --order-build: var(--success-green);
   --order-retreat: #ea580c;
   --order-disband: var(--danger-strong);
-  /* The Army/Fleet choice picked on a build card. */
-  --order-build-choice-bg: #15803d;
-  --order-build-choice-border: #4ade80;
-  --order-build-choice-ink: var(--color-white);
   /* Phase groups in the turn history and the stripe on a host-only panel. */
   --history-group-phase: var(--gold-primary);
   --history-group-admin: var(--danger-strong);
@@ -332,6 +327,12 @@
   --chart-label: var(--text-muted);
   --chart-goal-line: color-mix(in srgb, var(--gold-metal) 55%, transparent);
   --chart-goal-label: var(--gold-text);
+  /* The Statistics heatmap (globalStats/ProvinceHeatmap.tsx): one blue ramp, dark at the low
+     end so quiet provinces recede into the dark page and busy ones light up, and a neutral
+     grey, apart from the ramp's hue, for provinces without enough games behind them. */
+  --heat-low: #104281;
+  --heat-high: #9ec5f4;
+  --heat-none: #5c5f66;
 
   /* ---- Paper: what a theme lays over a dialog (components/modal/Modal.module.css), a press
      message (tools/PressSection.module.css) or the toast (AppHeader.module.css) ---- */

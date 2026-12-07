@@ -96,10 +96,23 @@ export function useNewGameDraft({
       : draft.power;
 
   const context: GameOptionContext = useMemo(
-    () => ({ mapId, powers }),
-    [mapId, powers],
+    () => ({ mapId, powers, hostPower: power }),
+    [mapId, powers, power],
   );
-  const effective: NewGameDraft = { ...draft, mapId, power };
+  // Countries left out on another map (before the map changed) are not this map's to leave out.
+  const rules = useMemo(
+    () =>
+      powers.length === 0
+        ? draft.rules
+        : {
+            ...draft.rules,
+            inactive_powers: draft.rules.inactive_powers.filter((p) =>
+              powers.includes(p),
+            ),
+          },
+    [draft.rules, powers],
+  );
+  const effective: NewGameDraft = { ...draft, mapId, power, rules };
   const problem = draftProblem(effective, context);
 
   const update = (change: Partial<NewGameDraft>) => {
@@ -153,7 +166,18 @@ export function useNewGameDraft({
     setMapId: (id: string) => update({ mapId: id }),
     setPrivate: (isPrivate: boolean) => update({ isPrivate }),
     setPasscode: (passcode: string) => update({ passcode }),
-    setPower: (p: Power) => update({ power: p }),
+    // The host's own country always plays, so picking one left out brings it back in.
+    setPower: (p: Power) => {
+      setError(null);
+      setDraft((d) => ({
+        ...d,
+        power: p,
+        rules: {
+          ...d.rules,
+          inactive_powers: d.rules.inactive_powers.filter((x) => x !== p),
+        },
+      }));
+    },
     setRule: <K extends keyof GameRules>(key: K, value: GameRules[K]) => {
       setError(null);
       setDraft((d) => ({ ...d, rules: { ...d.rules, [key]: value } }));

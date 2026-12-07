@@ -12,7 +12,7 @@ export const PRIVACY_CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
 const ContactLink = LegalContactLink;
 
 /** The path the policy is served at, linked from sign-in and the account menu. */
-export const PRIVACY_PATH = '/privacy';
+export { PRIVACY_PATH } from '../../utils/viewMode';
 
 export interface PrivacyPolicyPageProps {
   onBackToLobby: () => void;

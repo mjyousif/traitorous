@@ -21,6 +21,15 @@ export interface MiniMapProps {
   stripedLand?: boolean;
   /** What a screen reader calls the map, e.g. "Board of Concert of Vienna". */
   label: string;
+  /**
+   * A colour per province (land or sea), drawn over the owners' fills, for a map that shows a
+   * value rather than a board (the Statistics heatmap). Provinces left out keep their usual look.
+   */
+  provinceFill?: Readonly<Record<string, string>>;
+  /** Called with the province under the pointer (or tapped), and null when it leaves. */
+  onProvincePointer?: (province: string | null) => void;
+  /** A province to outline, such as the one being read out. */
+  activeProvince?: string | null;
 }
 
 const UNIT_SIZE = 15;
@@ -59,6 +68,9 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
     showUnits = true,
     stripedLand = false,
     label,
+    provinceFill,
+    onProvincePointer,
+    activeProvince = null,
   }) => {
     const activePack = useOptionalMapPack();
     const specificPack = useMapPackById(mapId);
@@ -134,6 +146,22 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
     const { viewBoxString } = pack;
 
     const ownership = board?.ownership ?? {};
+    // A fill override is set as a style, so it can be a CSS expression (a theme token mix).
+    const overrideStyle = (id: string) =>
+      provinceFill?.[id]
+        ? { fill: provinceFill[id], fillOpacity: 1 }
+        : undefined;
+    const pointer = onProvincePointer
+      ? (id: string) => ({
+          onPointerEnter: (e: React.PointerEvent) => {
+            if (e.pointerType !== 'touch') onProvincePointer(id);
+          },
+          onPointerLeave: (e: React.PointerEvent) => {
+            if (e.pointerType !== 'touch') onProvincePointer(null);
+          },
+          onClick: () => onProvincePointer(id),
+        })
+      : () => ({});
     return (
       <svg
         className={styles.miniMap}
@@ -151,6 +179,9 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
             className={styles.sea}
             data-province-id={geom.id}
             data-sea="true"
+            data-active={activeProvince === geom.id ? 'true' : undefined}
+            style={overrideStyle(geom.id)}
+            {...pointer(geom.id)}
           />
         ))}
         {land.map((geom) => {
@@ -162,7 +193,10 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
               className={styles.province}
               data-province-id={geom.id}
               data-owner={owner}
+              data-active={activeProvince === geom.id ? 'true' : undefined}
               fill={owner ? (ownerFill[owner] ?? parchment) : parchment}
+              style={overrideStyle(geom.id)}
+              {...pointer(geom.id)}
             />
           );
         })}

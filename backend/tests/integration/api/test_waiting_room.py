@@ -157,6 +157,19 @@ def test_a_full_table_rule_waits_for_every_country():
     assert start(gid).status_code == 200
 
 
+def test_a_full_table_counts_only_the_countries_in_play():
+    gid = new_game({"start_unlock": "full", "inactive_powers": ["ITALY", "TURKEY", "RUSSIA"]})
+    assert join(gid, BOB_ID).status_code == 200
+    assert join(gid, CAROL_ID).status_code == 200
+
+    res = start(gid)
+    assert res.status_code == 409
+    assert "(3 of 4)" in res.json()["detail"]
+
+    assert join(gid, DAVE_ID, "AUSTRIA").status_code == 200
+    assert start(gid).status_code == 200
+
+
 def test_only_the_host_removes_a_player():
     gid = new_game()
     assert join(gid, BOB_ID).status_code == 200

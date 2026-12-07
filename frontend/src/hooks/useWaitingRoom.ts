@@ -8,6 +8,8 @@ import type {
   ProvinceInfo,
 } from '../types/diplomacy';
 import { myPowerIn } from '../utils/heroGame';
+import type { ViewMode } from '../utils/viewMode';
+import type { useGameSession } from './useGameSession';
 
 /** A match in its waiting room: players claim seats, and only the host's Start opens the board. */
 export function isWaitingRoom(
@@ -128,3 +130,32 @@ export function useWaitingRoom({
 }
 
 export type WaitingRoomActions = ReturnType<typeof useWaitingRoom>;
+
+/** The parts of the App's game session the waiting room reads and sets. */
+type WaitingRoomSession = Pick<
+  ReturnType<typeof useGameSession>,
+  | 'activeGameSummary'
+  | 'lockedPower'
+  | 'setLockedPower'
+  | 'setActiveGameSummary'
+  | 'applyServerState'
+>;
+
+/** `useWaitingRoom` wired to the App's session: only a multiplayer view has a waiting room. */
+export function useAppWaitingRoom({
+  viewMode,
+  session,
+  ...rest
+}: Pick<UseWaitingRoomOptions, 'authUser' | 'triggerToast' | 'leaveGame'> & {
+  viewMode: ViewMode;
+  session: WaitingRoomSession;
+}) {
+  return useWaitingRoom({
+    ...rest,
+    summary: viewMode === 'multiplayer' ? session.activeGameSummary : null,
+    lockedPower: session.lockedPower,
+    setLockedPower: session.setLockedPower,
+    setActiveGameSummary: session.setActiveGameSummary,
+    applyServerState: session.applyServerState,
+  });
+}

@@ -27,7 +27,7 @@ const room = (
   participants: Object.fromEntries(powers.map((p) => [p, seat(p)])),
   finalized_powers: [],
   is_sandbox: false,
-  rules: { press: 'full', start_unlock: startUnlock },
+  rules: { press: 'full', start_unlock: startUnlock, inactive_powers: [] },
 });
 
 describe('startProblem', () => {

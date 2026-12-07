@@ -2,6 +2,7 @@ import { Crown, LogOut, UserMinus, UserPlus } from 'lucide-react';
 import type React from 'react';
 import { getAllPowers, useMapPackById } from '../../map/mapPackStore';
 import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
+import { powersInPlay } from '../../utils/powersInPlay';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import { Spinner } from '../ui/Spinner';
@@ -33,7 +34,11 @@ export const SeatList: React.FC<SeatListProps> = ({
   onRemove,
 }) => {
   const pack = useMapPackById(summary.map_id);
-  const powers = pack ? pack.allPowers : getAllPowers();
+  // Only the countries in play have seats (#551).
+  const powers = powersInPlay(
+    pack ? pack.allPowers : getAllPowers(),
+    summary.rules?.inactive_powers,
+  );
 
   return (
     <ul className={styles.list} data-testid="waiting-room-seats">

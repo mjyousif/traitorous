@@ -10,6 +10,7 @@ Hosting a match happens on its own page at `/new` (issue #292). A new match then
 - [Waiting room](#waiting-room)
 - [Waiting room chat](#waiting-room-chat)
 - [Game options](#game-options)
+- [Countries in play](#countries-in-play)
 - [Press rules](#press-rules)
 - [Remembered settings and drafts](#remembered-settings-and-drafts)
 - [Adding an option](#adding-an-option)
@@ -19,7 +20,7 @@ Hosting a match happens on its own page at `/new` (issue #292). A new match then
 ## Purpose and user-facing behavior
 
 - **Basics**: the game's name (a suggested name for a signed-in host, with a button for another), the map (only when Map Studio is on and there is more than one map), and **Who can join**: *Public* (listed in the lobby) or *Private* (a passcode, shared with the game's link).
-- **Players and countries**: the country the host plays (every other country is left for players to claim) and **Start**, when the host's Start button unlocks: *Any time with 2+ players* or *Once every seat is filled*.
+- **Players and countries**: the country the host plays, **Countries in play** (a flag toggle per country, all on by default, the host's own locked on; a country switched off sits the match out, see [Countries in play](#countries-in-play)), and **Start**, when the host's Start button unlocks: *Any time with 2+ players* or *Once every seat is filled*. Every other country in play is left for players to claim.
 - **Variants** (a lighter card): one control per game option, drawn from the options registry. Leaving them alone gives a classic game.
 - **Little explanation on the page.** A field is its label and its choices; what a choice means is in its tooltip (and a rule chip's), not in a line under it.
 - **The preview** (right column on a wide screen, sticky): the map's starting board with the host's own units in the gold rim, **At a glance** (map, who can join, the host's country, and a chip per rule that differs from classic), and **Create game**. A problem that stops the game being created (a private game with no passcode) shows under the button, which stays disabled.
@@ -60,15 +61,15 @@ sequenceDiagram
     S-->>P: open the waiting room (status pregame)
 ```
 
-`check_new_game` refuses a request the map cannot hold (`422`): a country not on the map, or a private game without a passcode. The name is at most 80 characters and the passcode 64. `new_game_state` builds the starting board and copies the rules onto `GameState.rules`; the summary carries a copy too, so lobby rows can show the rules without the board.
+`check_new_game` refuses a request the map cannot hold (`422`): a country not on the map, a private game without a passcode, or countries left out that the map does not have, that repeat, that include the host's own, or that leave fewer than two to play. The name is at most 80 characters and the passcode 64. `new_game_state` builds the starting board and copies the rules onto `GameState.rules`; the summary carries a copy too, so lobby rows can show the rules without the board.
 
 ## Waiting room
 
 Every new match is created with status `pregame`. `/game/<id>` on a `pregame` match draws `WaitingRoomView` (`components/waitingRoom/`) in place of the board, laid out like `/new`: the seats and the invite card on the left, the starting board, At a glance, Start and the chat on the right (on a phone, one column with Start in a bar at the foot).
 
-- **Seats.** Anyone who may view the game claims an open country, moves to another one (*Switch*) or leaves. The seats update live through the game socket.
+- **Seats.** Anyone who may view the game claims an open country (only the countries in play have seats), moves to another one (*Switch*) or leaves. The seats update live through the game socket.
 - **Invite.** The game's link to copy, and a private game's passcode for a player whose client knows it (the host who set it, or a player who typed it).
-- **Start.** Only the host has the button. It unlocks by the game's `start_unlock` rule: two seated players, or every country seated. While it is locked the reason shows under it. Everyone else sees *Waiting for <host> to start the game.* Nothing starts a game by itself.
+- **Start.** Only the host has the button. It unlocks by the game's `start_unlock` rule: two seated players, or every country in play seated. While it is locked the reason shows under it. Everyone else sees *Waiting for <host> to start the game.* Nothing starts a game by itself.
 - **Remove.** The host can free another player's seat. A removed player sees *The host removed you from this game.* and may rejoin once; a second removal blocks them until the game starts.
 - **Chat.** The seated players talk before the game starts; see [Waiting room chat](#waiting-room-chat).
 - **The host leaving.** The host role passes on to the longest-seated player, an account before a guest seat. A game nobody is left in is deleted, as before.
@@ -94,12 +95,22 @@ Start sets `active`, clears the removal counts and publishes the game and the lo
 
 **In the lobby** a `pregame` game is listed like any other open game. Browse rows and the strip read *Not started*; the featured game reads *Ready to start* for a host whose Start is unlocked, and its button reads *Open waiting room*.
 
+## Waiting room chat
+
+The waiting room's chat (`WaitingRoomChat`, under Start) is the match's public press box, opened early for the seated players. It uses the same routes, socket push and `pressStore` as the board's Press section.
+
+- **Who.** Only seated players read and send it. A caller without a seat (a visitor, the host without a seat, a removed player) gets `403` from `GET /api/press`, and the socket pushes it to seated sockets only (`broadcast_press` skips spectator sockets for a `waiting_room` message, as it does for a private one). The host has no extra tools.
+- **What.** Signed public messages only: recipients answer `403`, `anonymous` answers `403`, and attached orders answer `409` (`_refuse_in_waiting_room` in `api/press.py`). The host's press rule does not apply yet, so players can talk even in a match with no press.
+- **Marked.** Each message sent before Start carries `waiting_room: true` and `seat_since`, the sender's `GameParticipant.joined_at`. Seats change hands in the waiting room, so a reader names the author from the seat only when its holder still has that `joined_at` (`pressAuthor` in `utils/pressHelpers.ts`); otherwise the message reads *former player*. No account id is stored or sent.
+- **At Start.** Under `full` and `public` the messages stay: they become the game's public press, which spectators can read from then on, shown under a *Waiting room* divider. Under `none` Start deletes the match's press first (`storage.press.delete_press`: messages, threads and read marks); if the delete fails Start answers `503` and the game stays in the waiting room, so nothing said there outlives a no-press start.
+
 ## Game options
 
 `GameRules` (`backend/domain/game_rules.py`, mirrored in `frontend/src/types/newGame.ts`) holds every option. Each field's default is how games played before the option existed, so a saved game or a stored row without the field loads as the game it always was.
 
 | Option | Field | Values | Default |
 | :--- | :--- | :--- | :--- |
+| Countries in play | `inactive_powers` | the map's countries left out | `[]` (every country plays) |
 | Start | `start_unlock` | `two_players`, `full` | `two_players` |
 | Press | `press` | `full`, `public`, `none` | `full` |
 
@@ -116,14 +127,16 @@ Start sets `active`, clears the removal counts and publishes the game and the lo
 
 `RulesSummary` draws the chips, or *Classic rules* when there are none.
 
-## Waiting room chat
+## Countries in play
 
-The waiting room's chat (`WaitingRoomChat`, under Start) is the match's public press box, opened early for the seated players. It uses the same routes, socket push and `pressStore` as the board's Press section.
+A host may leave countries out (`GameRules.inactive_powers`, #551). This is not an empty seat. A country nobody has claimed yet keeps its units in Civil Disorder. A country left out has none:
 
-- **Who.** Only seated players read and send it. A caller without a seat (a visitor, the host without a seat, a removed player) gets `403` from `GET /api/press`, and the socket pushes it to seated sockets only (`broadcast_press` skips spectator sockets for a `waiting_room` message, as it does for a private one). The host has no extra tools.
-- **What.** Signed public messages only: recipients answer `403`, `anonymous` answers `403`, and attached orders answer `409` (`_refuse_in_waiting_room` in `api/press.py`). The host's press rule does not apply yet, so players can talk even in a match with no press.
-- **Marked.** Each message sent before Start carries `waiting_room: true` and `seat_since`, the sender's `GameParticipant.joined_at`. Seats change hands in the waiting room, so a reader names the author from the seat only when its holder still has that `joined_at` (`pressAuthor` in `utils/pressHelpers.ts`); otherwise the message reads *former player*. No account id is stored or sent.
-- **At Start.** Under `full` and `public` the messages stay: they become the game's public press, which spectators can read from then on, shown under a *Waiting room* divider. Under `none` Start deletes the match's press first (`storage.press.delete_press`: messages, threads and read marks); if the delete fails Start answers `503` and the game stays in the waiting room, so nothing said there outlives a no-press start.
+- `new_game_state` (`services/game_setup.leave_out_inactive_powers`) removes its units and orders and drops its centres from `ownership`, so its home centres start as neutral stars anyone may take. A scenario reset does the same again, since the rules outlive the board.
+- Its seat cannot be taken: `join` answers `409`. The lobby (`storage/lobby.open_powers`, `to_row`) and search count only countries in play, as open or claimed seats and in `max_players`.
+- Nothing waits on it. Readiness waits only on claimed seats whose power has units, orders or adjustments, and a country left out has none of these. Press refuses a recipient nobody holds.
+- Victory still needs the map's usual number of centres.
+
+On the client, every list of a match's countries goes through one helper: `usePowersInPlay()` (`hooks/usePowersInPlay.ts`, fed by `InactivePowersContext` that `App` provides from the open game's rules), or the pure `powersInPlay` in `utils/powersInPlay.ts`. The standings, press recipients, spectator bar, phone power switcher, Hypothetical Mode, turn history filters and the War Ledger all use it. The new game page's preview drops the countries left out (`startingBoard(nodes, inactive)`), At a glance shows a chip ("5 countries"), and picking a left-out country as your own brings it back into play.
 
 ## Press rules
 
@@ -157,6 +170,8 @@ The next visit to `/new` starts from the last settings, with a new suggested nam
 No migration is needed: the `rules` column stores the whole object.
 
 ## Invariants
+
+- **A country left out has no seat, units or centres, and is listed nowhere.** The server refuses its seat and leaves it out of every seat count. The client draws a match's countries only through `usePowersInPlay` / `powersInPlay`, never the map's full power list.
 
 - **Invariant**: Every `GameRules` default is how games played before that option existed, so a game saved before an option loads unchanged.
 - **Invariant**: Rules are fixed when the game is created. Nothing edits them afterwards; a rollback or a scenario reset carries them over unchanged.

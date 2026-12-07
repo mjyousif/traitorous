@@ -148,17 +148,19 @@ flowchart LR
 
 ## Great Power Color Palette
 
-Each Great Power has an authentic historical color token used for province fills, unit tokens, crests, and order vectors:
+Each Great Power's colours come from the map pack's `style.json` (`powers.<POWER>`), used for province fills, unit tokens, crests and order vectors. The standard map's values:
 
 | Power | Adjective | Primary Color | Fill Color | Border Color | Light Background |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **England** | British | `#183668` (Royal Navy Navy) | `#1e3e73` | `#0e2244` | `rgba(24, 54, 104, 0.18)` |
-| **France** | French | `#34789e` (Sky Blue) | `#6aa9c9` | `#215473` | `rgba(52, 120, 158, 0.16)` |
-| **Germany** | German | `#404040` (Prussian Slate) | `#737373` | `#262626` | `rgba(64, 64, 64, 0.16)` |
-| **Italy** | Italian | `#2e7d32` (Alpine Green) | `#5b9e5f` | `#1b5e20` | `rgba(46, 125, 50, 0.16)` |
-| **Austria** | Austrian | `#b91c1c` (Habsburg Crimson)| `#dc2626` | `#7f1d1d` | `rgba(185, 28, 28, 0.16)` |
-| **Russia** | Russian | `#67387e` (Imperial Purple)| `#754e85` | `#431d56` | `rgba(103, 56, 126, 0.16)` |
-| **Turkey** | Ottoman | `#c2410c` (Ottoman Ochre) | `#ea580c` | `#7c2d12` | `rgba(194, 65, 12, 0.16)` |
+| **France** | French | `#34789e` | `#6aa9c9` | `#215473` | `rgba(52, 120, 158, 0.16)` |
+| **England** | British | `#1b3f8a` | `#24488f` | `#0f2556` | `rgba(27, 63, 138, 0.18)` |
+| **Germany** | German | `#36312b` | `#7d756b` | `#1f1c18` | `rgba(54, 49, 43, 0.18)` |
+| **Italy** | Italian | `#2f6e49` | `#5da177` | `#1e4d31` | `rgba(47, 110, 73, 0.16)` |
+| **Austria** | Austrian | `#9c3333` | `#c96565` | `#6e1f1f` | `rgba(156, 51, 51, 0.16)` |
+| **Russia** | Russian | `#74356f` | `#83507e` | `#4c1f48` | `rgba(116, 53, 111, 0.16)` |
+| **Turkey** | Ottoman | `#b88328` | `#d9aa55` | `#825a14` | `rgba(184, 131, 40, 0.16)` |
+
+Power colours must stay apart: `frontend/src/map/powerColors.test.ts` fails when two powers' piece colours are closer than ΔE00 20, two territory fills (in every map look) closer than 12, or a fill closer than 8 to the map's neutral land or sea (#550).
 
 ---
 

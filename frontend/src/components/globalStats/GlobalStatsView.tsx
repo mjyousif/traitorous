@@ -121,7 +121,13 @@ const StatsBody: React.FC<{ data: GlobalStatsResponse }> = ({ data }) => {
       </div>
       <CountryResultsTable rows={data.countries} />
       <CommonMovesPanel groups={data.common_moves} />
-      <HotSpotsPanel hotSpots={data.hot_spots} />
+      <HotSpotsPanel
+        hotSpots={data.hot_spots}
+        heatmap={data.heatmap}
+        games={data.games}
+        minGames={data.min_games}
+        mapId={data.map_id}
+      />
       <AlliancesMatrix alliances={data.alliances} />
       <OpeningsPanel
         openings={data.openings}

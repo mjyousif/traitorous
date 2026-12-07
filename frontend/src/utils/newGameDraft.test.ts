@@ -22,7 +22,11 @@ describe('a new game draft', () => {
       isPrivate: false,
       passcode: '',
       power: 'FRANCE',
-      rules: { press: 'full', start_unlock: 'two_players' },
+      rules: {
+        press: 'full',
+        start_unlock: 'two_players',
+        inactive_powers: [],
+      },
     });
   });
 
@@ -66,20 +70,32 @@ describe('a new game draft', () => {
       display_name: 'Ada',
       is_private: false,
       passcode: null,
-      rules: { press: 'full', start_unlock: 'two_players' },
+      rules: {
+        press: 'full',
+        start_unlock: 'two_players',
+        inactive_powers: [],
+      },
     });
     const priv = {
       ...draft,
       name: ' Vienna ',
       isPrivate: true,
       passcode: ' pw ',
-      rules: { press: 'none' as const, start_unlock: 'two_players' as const },
+      rules: {
+        press: 'none' as const,
+        start_unlock: 'two_players' as const,
+        inactive_powers: [],
+      },
     };
     expect(createGameBody(priv, USER, 'unused')).toMatchObject({
       name: 'Vienna',
       is_private: true,
       passcode: 'pw',
-      rules: { press: 'none', start_unlock: 'two_players' },
+      rules: {
+        press: 'none',
+        start_unlock: 'two_players',
+        inactive_powers: [],
+      },
     });
   });
 
@@ -89,7 +105,11 @@ describe('a new game draft', () => {
         mapId: 'europe_1901',
         isPrivate: true,
         power: 'ITALY',
-        rules: { press: 'public', start_unlock: 'two_players' },
+        rules: {
+          press: 'public',
+          start_unlock: 'two_players',
+          inactive_powers: [],
+        },
         name: 'not remembered',
         passcode: 'never',
       }),
@@ -97,7 +117,11 @@ describe('a new game draft', () => {
       mapId: 'europe_1901',
       isPrivate: true,
       power: 'ITALY',
-      rules: { press: 'public', start_unlock: 'two_players' },
+      rules: {
+        press: 'public',
+        start_unlock: 'two_players',
+        inactive_powers: [],
+      },
     });
     expect(
       sanitizeRememberedSettings({
@@ -106,7 +130,13 @@ describe('a new game draft', () => {
         power: '<script>',
         rules: 'all',
       }),
-    ).toEqual({ rules: { press: 'full', start_unlock: 'two_players' } });
+    ).toEqual({
+      rules: {
+        press: 'full',
+        start_unlock: 'two_players',
+        inactive_powers: [],
+      },
+    });
     expect(sanitizeRememberedSettings(null)).toEqual({});
     expect(sanitizeRememberedSettings([1, 2])).toEqual({});
   });

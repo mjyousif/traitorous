@@ -82,7 +82,7 @@ describe('WaitingRoomView', () => {
   it('waits on the full table when the host chose it', () => {
     setup({
       summary: room({
-        rules: { press: 'full', start_unlock: 'full' },
+        rules: { press: 'full', start_unlock: 'full', inactive_powers: [] },
         participants: {
           FRANCE: seat('FRANCE', ME.id, 'Ada'),
           RUSSIA: seat('RUSSIA', '', 'Metternich'),

@@ -24,7 +24,7 @@ export const PowerPicker: React.FC<PowerPickerProps> = ({
   const powers = pack ? pack.allPowers : getAllPowers();
 
   return (
-    <div className={styles.createPowerPicker}>
+    <div className={styles.createPowerPicker} role="group" aria-label="Country">
       {powers.map((pwr) => {
         const meta = pack ? pack.powerMeta[pwr] : getPowerMeta(pwr);
         const selected = selectedPower === pwr;

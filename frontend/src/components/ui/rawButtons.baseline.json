@@ -25,7 +25,6 @@
   "components/lobby/OtherGamesStrip.tsx": 3,
   "components/lobby/PowerPicker.tsx": 1,
   "components/macro/AdminDirectEditSidebar.tsx": 2,
-  "components/macro/BuildSlotCard.tsx": 4,
   "components/macro/HistoryLockBar.tsx": 2,
   "components/macro/HistoryOwnershipSection.tsx": 1,
   "components/macro/HistoryPeekSelection.tsx": 2,

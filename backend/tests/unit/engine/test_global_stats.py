@@ -206,3 +206,32 @@ def test_the_page_names_no_game_or_player():
     text = page.model_dump_json()
     assert "mp_game" not in text
     assert "room_code" not in text
+
+
+def test_heatmap_gives_every_province_past_the_floor_all_three_counts():
+    # BUR shows up in three games, KIE in only two, so only BUR is drawn.
+    records = [
+        _record(1, province_stats={"BUR": [1, 2, 0], "KIE": [5, 0, 0]}),
+        _record(2, province_stats={"BUR": [1, 0, 1], "KIE": [5, 0, 0]}),
+        _record(3, province_stats={"BUR": [0, 1, 0]}),
+    ]
+    page = shape_global_stats(sum_records(records), MAP_ID)
+    assert [h.model_dump() for h in page.heatmap] == [
+        {"province": "BUR", "bounces": 2, "captures": 3, "dislodgements": 1, "games": 3}
+    ]
+
+
+def test_heatmap_is_empty_below_the_page_floor():
+    page = shape_global_stats(sum_records([_record(1), _record(2)]), MAP_ID)
+    assert page.heatmap == []
+
+
+def test_heatmap_is_the_same_from_postgres_sums_and_from_memory():
+    records = [_record(n, province_stats={"BUR": [1, 0, 0], "MUN": [0, 1, 2]}) for n in range(4)]
+    memory = sum_records(records)
+    # What `load_global_sums` hands over: the SQL function's JSON, validated.
+    postgres = GlobalSums.model_validate(memory.model_dump(mode="json"))
+    assert (
+        shape_global_stats(postgres, MAP_ID).heatmap == shape_global_stats(memory, MAP_ID).heatmap
+    )
+    assert [h.province for h in shape_global_stats(memory, MAP_ID).heatmap] == ["BUR", "MUN"]

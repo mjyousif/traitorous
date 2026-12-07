@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
+import { usePowersInPlay } from '../../hooks/usePowersInPlay';
 import { getPowerMeta, useMapPack } from '../../map/mapPackStore';
 import type { Power, SCTimelinePoint } from '../../types/diplomacy';
 import { PowerFlag } from '../ui/PowerFlag';
@@ -26,7 +27,8 @@ function shortLabel(pt: SCTimelinePoint): string {
 export const SupplyCenterTimelineChart: React.FC<
   SupplyCenterTimelineChartProps
 > = ({ timeline, winner }) => {
-  const { allPowers, manifest } = useMapPack();
+  const { manifest } = useMapPack();
+  const allPowers = usePowersInPlay();
   const victoryCenters = manifest.victoryCenters || 18;
   const [focusedPower, setFocusedPower] = useState<Power | null>(null);
 
