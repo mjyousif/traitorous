@@ -129,6 +129,16 @@ describe('stylesheets', () => {
     expect(invalid).toEqual([]);
   });
 
+  // Without a GPU (Firefox with hardware acceleration off) every blurred box is redrawn on the CPU:
+  // the blurred scrim and map overlays made Display Settings take 140-370ms to open, and panning
+  // re-blurred them each frame. The boxes are 80-96% opaque, so the blur barely showed.
+  it('forbids backdrop-filter, which is slow to draw without a GPU', () => {
+    const offenders = Object.entries(sheets)
+      .filter(([, css]) => /backdrop-filter/.test(stripComments(css)))
+      .map(([path]) => path);
+    expect(offenders).toEqual([]);
+  });
+
   it('forbids width @media queries in *.module.css', () => {
     // Breakpoints belong solely in COMPACT_LAYOUT_QUERY (useCompactLayout.ts) via [data-layout='compact'].
     const widthQuery =

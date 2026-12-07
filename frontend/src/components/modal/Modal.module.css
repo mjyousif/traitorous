@@ -10,7 +10,6 @@
   .backdrop[data-scrim="standard"] {
     z-index: var(--z-modal);
     background: var(--legacy-bg-0a0d12-a78);
-    backdrop-filter: blur(6px);
     padding: 20px;
   }
 
@@ -18,7 +17,6 @@
   .backdrop[data-scrim="raised"] {
     z-index: var(--z-modal-raised);
     background: var(--legacy-bg-0a0d12-a78);
-    backdrop-filter: blur(6px);
     padding: 20px;
   }
 
@@ -26,7 +24,6 @@
   .backdrop[data-scrim="emphatic"] {
     z-index: var(--z-modal-emphatic);
     background: var(--legacy-bg-0a0d12-a82);
-    backdrop-filter: blur(6px);
     padding: 20px;
   }
 
