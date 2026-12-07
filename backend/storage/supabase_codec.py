@@ -38,13 +38,17 @@ PHASE_EXCLUDED_FIELDS = {
     "admin_log",
 }
 
-# Canonical application/DB match statuses (legacy lobby/in_progress dropped in Phase 2).
+# Canonical application/DB match statuses. `pregame` is the waiting room before the host's Start
+# (#292; not the legacy `lobby`, which old migrations still rewrite to `waiting` on every deploy).
+# The legacy `lobby` and `in_progress` were dropped in Phase 2.
 APP_TO_DB_STATUS = {
+    "pregame": "pregame",
     "waiting": "waiting",
     "active": "active",
     "completed": "completed",
 }
 DB_TO_APP_STATUS = {
+    "pregame": "pregame",
     "waiting": "waiting",
     "active": "active",
     "completed": "completed",
@@ -284,6 +288,9 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             deadline=parse_iso_timestamp_to_epoch(row.get("deadline")),
             # A row saved before the column existed reads `{}`: a classic game.
             rules=GameRules.model_validate(row.get("rules") or {}),
+            lobby_removals={
+                str(uid): int(count) for uid, count in (row.get("lobby_removals") or {}).items()
+            },
         )
     except Exception as ex:
         logger.warning(

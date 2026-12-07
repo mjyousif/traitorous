@@ -12,10 +12,18 @@ const USER = {
   needsUsernameSetup: false,
 };
 
-function demoHeaders(): Record<string, string> {
+/** A second player, so the host can start the match out of its waiting room. */
+const RIVAL = {
+  id: `local_topbar_rival_${Date.now().toString(36)}`,
+  email: 'metternich@diplomacy.test',
+};
+
+function demoHeaders(
+  user: { id: string; email: string } = USER,
+): Record<string, string> {
   const encode = (value: object) =>
     Buffer.from(JSON.stringify(value)).toString('base64');
-  const token = `${encode({ alg: 'none', typ: 'JWT' })}.${encode({ sub: USER.id, email: USER.email, exp: Math.floor(Date.now() / 1000) + 3600 })}.`;
+  const token = `${encode({ alg: 'none', typ: 'JWT' })}.${encode({ sub: user.id, email: user.email, exp: Math.floor(Date.now() / 1000) + 3600 })}.`;
   return {
     Authorization: `Bearer ${token}`,
     'Content-Type': 'application/json',
@@ -45,6 +53,21 @@ test.describe('Unified Top Bar Dropdowns', () => {
       });
       expect(res.ok).toBe(true);
       const created = await res.json();
+      // A new match waits in its waiting room until a second player joins and the host starts it.
+      const joined = await fetch(
+        `${DEFAULT_E2E_API_URL}/api/games/${created.game_id}/join`,
+        {
+          method: 'POST',
+          headers: demoHeaders(RIVAL),
+          body: JSON.stringify({ power: 'GERMANY' }),
+        },
+      );
+      expect(joined.ok).toBe(true);
+      const started = await fetch(
+        `${DEFAULT_E2E_API_URL}/api/games/${created.game_id}/start`,
+        { method: 'POST', headers: demoHeaders() },
+      );
+      expect(started.ok).toBe(true);
       // A Saved Sandbox, made the way the lobby's New sandbox makes one (a copy of the shared board).
       const sandboxName = `Congress Rehearsal ${Date.now().toString(36)}`;
       const sandboxRes = await fetch(

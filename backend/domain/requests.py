@@ -113,6 +113,20 @@ class LeaveGameRequest(BaseModel):
     power: PowerId | None = None
 
 
+class StartGameRequest(BaseModel):
+    """The host starts a match from its waiting room. `user_id` names a seat without an account
+    (local development only, as joining does)."""
+
+    user_id: str | None = None
+
+
+class RemovePlayerRequest(BaseModel):
+    """The host removes the player in `power`'s seat from the waiting room."""
+
+    power: PowerId
+    user_id: str | None = None
+
+
 class SurrenderRequest(BaseModel):
     power: PowerId
     user_id: str

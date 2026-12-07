@@ -27,9 +27,11 @@ where status in ('lobby', 'in_progress');
 alter table public.multiplayer_games
   drop constraint if exists multiplayer_games_status_check;
 
+-- `pregame` (the waiting room, 20261212000000_waiting_room.sql) is listed here too: deploy re-applies
+-- every migration, and a narrower check would fail on a game waiting for its host's Start.
 alter table public.multiplayer_games
   add constraint multiplayer_games_status_check
-    check (status in ('waiting', 'active', 'completed'));
+    check (status in ('pregame', 'waiting', 'active', 'completed'));
 
 -- 3. Simplify public.board_preview(g) to read unwrapped game_state directly.
 create or replace function public.board_preview(g public.multiplayer_games)

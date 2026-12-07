@@ -71,7 +71,7 @@ The map's styles are split by owner, so no module names another module's hashed 
 - On a phone the card fits the visible height (`max-height: calc(100dvh - 24px)`) and scrolls (`phone` says what the card does: `scroll` by default, `fit` for a card whose body scrolls on its own like the sanity check, `none` for leaving the card alone; `GameOverModal` uses `phone="scroll"` with its own `@layer compact` tab/button rules), footers stack into full-width 44px buttons with the main action on top, and close buttons are 44px square. These rules are in `Modal.module.css`, not repeated per dialog.
 - `onBackdropClick` is a click on the dimmed area; `isolateClicks` (on by default when there is one) keeps clicks inside the card from reaching the page behind it.
 - `onEscape` wires a capture-phase `window` `keydown` (`Escape`) listener using a stack so only the topmost dismissible modal handles `Escape` and calls `stopPropagation()`. Modals omit `onEscape` while submitting/saving or when acknowledgement is mandatory (`AdminActionWarningModal`).
-- Each dialog's own module styles what is inside. The private-campaign and saved-sandbox dialogs (`SaveSandboxModal`, `PrivateCampaignCreatedModal`) share `modal/PromptDialog.module.css`.
+- Each dialog's own module styles what is inside. The saved-sandbox dialog (`SaveSandboxModal`) uses `modal/PromptDialog.module.css`.
 - The card is a `letter` surface (`data-surface="letter"`, see [Theme Packages](#theme-packages)), its corners follow `--modal-radius` (each dialog writes `var(--modal-radius)` or `calc(var(--modal-radius) - 2px)`), and `Modal.module.css` lays `--modal-paper` over the dialog's own colour.
 
 ### No backdrop blur

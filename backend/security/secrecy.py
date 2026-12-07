@@ -259,7 +259,8 @@ def sanitize_summary_for_viewer(
     to everyone, so they pass `viewer_ids=()`.
 
     The board preview is dropped too unless `keep_board` is set, which only a player's own
-    games (`GET /api/games/mine`) do.
+    games (`GET /api/games/mine`) do. `lobby_removals` (account ids) never leaves; `host_power`
+    names the host's seat instead of their id.
     """
     own = set(_VIEWER_ACK_IDS.get() if viewer_ids is None else viewer_ids)
 
@@ -277,12 +278,19 @@ def sanitize_summary_for_viewer(
         )
         for key, part in summary.participants.items()
     }
+    host_power = next(
+        (key for key, part in summary.participants.items() if is_creator(summary, part.user_id)),
+        None,
+    )
     return summary.model_copy(
         update={
             "created_by": resolve_host_name(summary),
             "creator_id": visible_id(summary.creator_id),
             "participants": sanitized_participants,
             "board": summary.board if keep_board else None,
+            "host_power": host_power,
+            # Whom the host removed from the waiting room is the server's alone.
+            "lobby_removals": {},
         }
     )
 

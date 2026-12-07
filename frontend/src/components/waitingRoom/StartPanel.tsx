@@ -1,0 +1,137 @@
+import { Hourglass, Play } from 'lucide-react';
+import type React from 'react';
+import { useMemo } from 'react';
+import { RulesSummary } from '../../gameOptions/RulesSummary';
+import { sanitizeGameRules } from '../../gameOptions/registry';
+import { DEFAULT_MAP_ID } from '../../map/mapPackLoader';
+import { useMapPackById } from '../../map/mapPackStore';
+import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
+import { startingBoard } from '../../utils/startingBoard';
+import { startProblem } from '../../utils/waitingRoom';
+import { MiniMap } from '../lobby/MiniMap';
+import preview from '../newGame/NewGamePreview.module.css';
+import { Button } from '../ui/Button';
+import { Spinner } from '../ui/Spinner';
+
+export interface StartPanelProps {
+  summary: MultiplayerGameSummary;
+  mySeat: Power | null;
+  isHost: boolean;
+  starting: boolean;
+  onStart: () => void;
+}
+
+/**
+ * The waiting room's right-hand column, laid out like the new game page's: the starting board,
+ * the game at a glance, and Start for the host (a line about who starts it for everyone else).
+ */
+export const StartPanel: React.FC<StartPanelProps> = ({
+  summary,
+  mySeat,
+  isHost,
+  starting,
+  onStart,
+}) => {
+  const mapId = summary.map_id ?? DEFAULT_MAP_ID;
+  const pack = useMapPackById(mapId);
+  const board = useMemo(
+    () => (pack ? startingBoard(pack.nodes) : null),
+    [pack],
+  );
+  const countries = pack?.allPowers.length ?? 7;
+  const seated = Object.keys(summary.participants).length;
+  const problem = startProblem(summary, countries);
+  const context = useMemo(
+    () => ({ mapId, powers: pack?.allPowers ?? [] }),
+    [mapId, pack],
+  );
+
+  return (
+    <aside className={preview.aside} aria-label="The game">
+      <div className={preview.summaryCard} data-testid="waiting-room-preview">
+        <div
+          className={preview.mapFrame}
+          style={
+            pack
+              ? {
+                  aspectRatio: `${pack.manifest.viewBox.width} / ${pack.manifest.viewBox.height}`,
+                }
+              : undefined
+          }
+        >
+          <MiniMap
+            mapId={mapId}
+            board={board}
+            viewerPower={mySeat}
+            label="Starting board"
+          />
+        </div>
+        <h2 className={preview.glanceTitle}>At a glance</h2>
+        <dl className={preview.glance} data-testid="waiting-room-glance">
+          <div className={preview.glanceRow}>
+            <dt>Map</dt>
+            <dd>
+              {pack
+                ? `${pack.manifest.name} · ${pack.manifest.startSeason} ${pack.manifest.startYear}`
+                : '…'}
+            </dd>
+          </div>
+          <div className={preview.glanceRow}>
+            <dt>Who can join</dt>
+            <dd>
+              {summary.is_private ? 'Private, with a passcode' : 'Public'}
+            </dd>
+          </div>
+          <div className={preview.glanceRow}>
+            <dt>Players</dt>
+            <dd data-testid="waiting-room-count">
+              {seated} of {countries}
+            </dd>
+          </div>
+          <div className={preview.glanceRow}>
+            <dt>Rules</dt>
+            <dd>
+              <RulesSummary
+                rules={sanitizeGameRules(summary.rules)}
+                context={context}
+                classicLabel="Classic rules"
+              />
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className={preview.createBar}>
+        {isHost ? (
+          <>
+            <Button
+              variant="primary"
+              fullWidth
+              disabled={starting || Boolean(problem)}
+              onClick={onStart}
+              data-testid="waiting-room-start"
+            >
+              {starting ? <Spinner size={16} /> : <Play size={16} />}
+              <span>{starting ? 'Starting…' : 'Start game'}</span>
+            </Button>
+            {problem && (
+              <p
+                className={preview.problem}
+                data-testid="waiting-room-start-problem"
+              >
+                {problem}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className={preview.problem} data-testid="waiting-room-waiting">
+            <Hourglass size={13} aria-hidden="true" />{' '}
+            {summary.created_by
+              ? `Waiting for ${summary.created_by} to start the game.`
+              : 'Waiting for the host to start the game.'}
+          </p>
+        )}
+      </div>
+    </aside>
+  );
+};

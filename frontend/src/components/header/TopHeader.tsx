@@ -17,6 +17,8 @@ import { TurnChronicle } from './TurnChronicle';
 
 export interface TopHeaderProps {
   viewMode: ViewMode;
+  /** The open match is in its waiting room: no board, so no turn, clock or game menu. */
+  inWaitingRoom?: boolean;
   /** The turn on the board. Shown only away from the lobby. */
   turn: { season: string; year: number; phase: string } | null;
   winner: Power | null;
@@ -73,6 +75,7 @@ export interface TopHeaderProps {
  */
 export function TopHeader({
   viewMode,
+  inWaitingRoom = false,
   turn,
   winner,
   drawPowers = [],
@@ -115,7 +118,7 @@ export function TopHeader({
   turnClock,
   sandboxMode = false,
 }: TopHeaderProps) {
-  const inGame = isBoardView(viewMode);
+  const inGame = isBoardView(viewMode) && !inWaitingRoom;
   const gameOver = Boolean(winner) || drawPowers.length > 0;
 
   return (

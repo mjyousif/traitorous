@@ -15,6 +15,16 @@ def configure_test_environment(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def skip_the_waiting_room(request, monkeypatch):
+    """Most tests play a match the moment it is created, often with one player, as every game did
+    before the waiting room (#292): it starts `waiting` and a second player makes it `active`.
+    Tests of the waiting room itself are marked `waiting_room` and keep the real `pregame` start.
+    """
+    if request.node.get_closest_marker("waiting_room") is None:
+        monkeypatch.setattr("api.games.PREGAME", "waiting")
+
+
+@pytest.fixture(autouse=True)
 def forget_wrong_passcodes():
     """Wrong passcodes are counted per client, and every test client shares one address."""
     reset_passcode_tries()

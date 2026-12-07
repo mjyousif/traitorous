@@ -130,6 +130,22 @@ describe('computeTurnAttention & formatDocumentTitle', () => {
     );
   });
 
+  it('asks nothing of a player in the waiting room', () => {
+    const gs = makeGameState();
+    const attention = computeTurnAttention({
+      viewMode: 'multiplayer',
+      gameState: gs,
+      activeGameSummary: { ...makeSummary(), status: 'pregame' },
+      lockedPower: 'FRANCE',
+      sandboxGameId: null,
+      hypotheticalMatchTimer: null,
+    });
+    expect(attention).toEqual({ needsMove: false, needsVote: false });
+    expect(formatDocumentTitle('multiplayer', gs, attention, true)).toBe(
+      'Waiting room · Traitorous',
+    );
+  });
+
   it('clears needsMove once finalized, surrendered, or without retreats', () => {
     const finalized = makeGameState({ finalized_powers: ['FRANCE'] });
     expect(

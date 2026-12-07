@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { WaitingRoomActions } from '../../hooks/useWaitingRoom';
+import type { MultiplayerGameSummary } from '../../types/diplomacy';
+import { game, ME, seat } from '../lobby/lobby.testkit';
+import { WaitingRoomView } from './WaitingRoomView';
+
+type Props = React.ComponentProps<typeof WaitingRoomView>;
+
+const room = (over: Partial<MultiplayerGameSummary> = {}) =>
+  game({
+    status: 'pregame',
+    created_by: 'Talleyrand',
+    participants: { FRANCE: seat('FRANCE', ME.id, 'Ada') },
+    host_power: 'FRANCE',
+    ...over,
+  });
+
+function setup(over: Partial<Props> = {}) {
+  const actions: WaitingRoomActions = {
+    pending: null,
+    startGame: vi.fn(async () => true),
+    leave: vi.fn(async () => {}),
+    removePlayer: vi.fn(async () => true),
+  };
+  const props: Props = {
+    summary: room(),
+    user: ME,
+    passcode: null,
+    actions,
+    onClaim: vi.fn(),
+    onBackToLobby: vi.fn(),
+    ...over,
+  };
+  render(<WaitingRoomView {...props} />);
+  return { props, actions, user: userEvent.setup() };
+}
+
+const startButton = () => screen.getByTestId('waiting-room-start');
+
+describe('WaitingRoomView', () => {
+  it('keeps Start locked while the host is alone, and says why', () => {
+    setup();
+    expect(startButton()).toBeDisabled();
+    expect(screen.getByTestId('waiting-room-start-problem')).toHaveTextContent(
+      'A game needs at least two players to start.',
+    );
+    expect(screen.getByTestId('waiting-room-count')).toHaveTextContent(
+      '1 of 7',
+    );
+  });
+
+  it('lets the host start once a second player sits down, and remove them', async () => {
+    const { actions, user } = setup({
+      summary: room({
+        participants: {
+          FRANCE: seat('FRANCE', ME.id, 'Ada'),
+          RUSSIA: seat('RUSSIA', '', 'Metternich'),
+        },
+      }),
+    });
+    expect(startButton()).toBeEnabled();
+    await user.click(startButton());
+    expect(actions.startGame).toHaveBeenCalled();
+    await user.click(screen.getByTestId('waiting-room-remove-RUSSIA'));
+    expect(actions.removePlayer).toHaveBeenCalledWith('RUSSIA');
+    // The host's own seat has Leave, never Remove.
+    expect(
+      screen.queryByTestId('waiting-room-remove-FRANCE'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('waits on the full table when the host chose it', () => {
+    setup({
+      summary: room({
+        rules: { press: 'full', start_unlock: 'full' },
+        participants: {
+          FRANCE: seat('FRANCE', ME.id, 'Ada'),
+          RUSSIA: seat('RUSSIA', '', 'Metternich'),
+        },
+      }),
+    });
+    expect(startButton()).toBeDisabled();
+    expect(screen.getByTestId('waiting-room-start-problem')).toHaveTextContent(
+      'This game starts once every country has a player (2 of 7).',
+    );
+  });
+
+  it('shows another player who starts the game, with no Start or Remove', async () => {
+    const { props, user } = setup({
+      summary: room({
+        participants: {
+          FRANCE: seat('FRANCE', '', 'Talleyrand'),
+          GERMANY: seat('GERMANY', ME.id, 'Ada'),
+        },
+      }),
+    });
+    expect(screen.queryByTestId('waiting-room-start')).not.toBeInTheDocument();
+    expect(screen.getByTestId('waiting-room-waiting')).toHaveTextContent(
+      'Waiting for Talleyrand to start the game.',
+    );
+    expect(
+      screen.queryByTestId('waiting-room-remove-FRANCE'),
+    ).not.toBeInTheDocument();
+    const host = screen.getByTestId('waiting-room-seat-FRANCE');
+    expect(within(host).getByText('Host')).toBeInTheDocument();
+    await user.click(screen.getByTestId('waiting-room-claim-ITALY'));
+    expect(props.onClaim).toHaveBeenCalledWith('ITALY');
+    expect(screen.getByTestId('waiting-room-claim-ITALY')).toHaveTextContent(
+      'Switch',
+    );
+  });
+
+  it('shows the passcode only to a player who knows it', () => {
+    setup({ summary: room({ is_private: true }), passcode: 'secret-word' });
+    expect(screen.getByTestId('waiting-room-passcode')).toHaveTextContent(
+      'secret-word',
+    );
+    expect(screen.getByTestId('waiting-room-link')).not.toHaveTextContent(
+      'secret-word',
+    );
+  });
+
+  it("leaves through the player's own Leave button", async () => {
+    const { actions, user } = setup();
+    await user.click(screen.getByTestId('waiting-room-leave'));
+    expect(actions.leave).toHaveBeenCalledWith('FRANCE');
+  });
+});

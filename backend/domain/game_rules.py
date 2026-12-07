@@ -23,11 +23,20 @@ class PressRule(str, Enum):
     NONE = "none"  # No press at all ("gunboat")
 
 
+class StartUnlock(str, Enum):
+    """When the host's Start button in the waiting room unlocks. Only the host ever starts a game."""
+
+    TWO_PLAYERS = "two_players"  # Any time two or more players are seated
+    FULL = "full"  # Once every country has a player
+
+
 class GameRules(BaseModel):
     # A field a later version drops is ignored when an old save is read back.
     model_config = ConfigDict(extra="ignore")
 
     press: PressRule = PressRule.FULL
+    # Games from before the waiting room never had one, so this only matters to a new game.
+    start_unlock: StartUnlock = StartUnlock.TWO_PLAYERS
 
     def private_press_allowed(self) -> bool:
         return self.press == PressRule.FULL

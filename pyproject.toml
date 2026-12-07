@@ -56,3 +56,6 @@ indent-style = "space"
 testpaths = ["backend"]
 pythonpath = ["backend"]
 python_files = ["test_*.py"]
+markers = [
+    "waiting_room: keep the real waiting room, so a new game starts `pregame` (see tests/conftest.py)",
+]

@@ -1,12 +1,13 @@
-# New Game Page & Game Options
+# New Game Page, Waiting Room & Game Options
 
-Hosting a match happens on its own page at `/new` (issue #292). The page puts the choices every host makes first (the game's name, who can join, the host's country) and the variants after them, with the starting board and a summary of the game beside the form. The variants are **game options**: rules the host picks once, when the game is created, which then hold for the whole match. The options system is built so that a new option is a field, a check and a control, with no migration.
+Hosting a match happens on its own page at `/new` (issue #292). A new match then waits in its **waiting room** until the host presses Start. The page puts the choices every host makes first (the game's name, who can join, the host's country) and the variants after them, with the starting board and a summary of the game beside the form. The variants are **game options**: rules the host picks once, when the game is created, which then hold for the whole match. The options system is built so that a new option is a field, a check and a control, with no migration.
 
 ## Contents
 
 - [Purpose and user-facing behavior](#purpose-and-user-facing-behavior)
 - [Ways in](#ways-in)
 - [Flow across the stack](#flow-across-the-stack)
+- [Waiting room](#waiting-room)
 - [Game options](#game-options)
 - [Press rules](#press-rules)
 - [Remembered settings and drafts](#remembered-settings-and-drafts)
@@ -17,13 +18,13 @@ Hosting a match happens on its own page at `/new` (issue #292). The page puts th
 ## Purpose and user-facing behavior
 
 - **Basics**: the game's name (a suggested name for a signed-in host, with a button for another), the map (only when Map Studio is on and there is more than one map), and **Who can join**: *Public* (listed in the lobby) or *Private* (a passcode, shared with the game's link).
-- **Players and countries**: the country the host plays. Every other country is left for players to claim.
+- **Players and countries**: the country the host plays (every other country is left for players to claim) and **Start**, when the host's Start button unlocks: *Any time with 2+ players* or *Once every seat is filled*.
 - **Variants** (a lighter card): one control per game option, drawn from the options registry. Leaving them alone gives a classic game.
 - **Little explanation on the page.** A field is its label and its choices; what a choice means is in its tooltip (and a rule chip's), not in a line under it.
 - **The preview** (right column on a wide screen, sticky): the map's starting board with the host's own units in the gold rim, **At a glance** (map, who can join, the host's country, and a chip per rule that differs from classic), and **Create game**. A problem that stops the game being created (a private game with no passcode) shows under the button, which stays disabled.
 - **Phone**: one column. The preview leads the page and Create sits in a bar at its foot, always in reach.
 - **Guests** can fill in the whole page. Create reads *Sign in to create* and opens the sign-in modal on *Create Account*; the page keeps everything they set.
-- **After Create**: a public game opens on its board. A private game first shows its link and passcode to copy; *Enter game* then takes the host to the board.
+- **After Create**: the host lands in the game's [waiting room](#waiting-room), public or private, with its link (and a private game's passcode) to copy.
 
 ## Ways in
 
@@ -55,10 +56,41 @@ sequenceDiagram
     API->>G: new_game_state (board + rules)
     API-->>S: summary (with rules)
     S-->>D: remember settings in localStorage
-    S-->>P: public: open board / private: link and passcode
+    S-->>P: open the waiting room (status pregame)
 ```
 
 `check_new_game` refuses a request the map cannot hold (`422`): a country not on the map, or a private game without a passcode. The name is at most 80 characters and the passcode 64. `new_game_state` builds the starting board and copies the rules onto `GameState.rules`; the summary carries a copy too, so lobby rows can show the rules without the board.
+
+## Waiting room
+
+Every new match is created with status `pregame`. `/game/<id>` on a `pregame` match draws `WaitingRoomView` (`components/waitingRoom/`) in place of the board, laid out like `/new`: the seats and the invite card on the left, the starting board, At a glance and Start on the right (on a phone, one column with Start in a bar at the foot).
+
+- **Seats.** Anyone who may view the game claims an open country, moves to another one (*Switch*) or leaves. The seats update live through the game socket.
+- **Invite.** The game's link to copy, and a private game's passcode for a player whose client knows it (the host who set it, or a player who typed it).
+- **Start.** Only the host has the button. It unlocks by the game's `start_unlock` rule: two seated players, or every country seated. While it is locked the reason shows under it. Everyone else sees *Waiting for <host> to start the game.* Nothing starts a game by itself.
+- **Remove.** The host can free another player's seat. A removed player sees *The host removed you from this game.* and may rejoin once; a second removal blocks them until the game starts.
+- **The host leaving.** The host role passes on to the longest-seated player, an account before a guest seat. A game nobody is left in is deleted, as before.
+
+```mermaid
+stateDiagram-v2
+    [*] --> pregame: POST /api/games
+    pregame --> pregame: join / leave / remove-player
+    pregame --> active: POST /api/games/{id}/start (host, start rule met)
+    active --> completed: winner or agreed draw
+```
+
+**On the server** (`api/waiting_room.py`, rules in `services/waiting_room.py`):
+
+| Route | Who | Refuses |
+| :--- | :--- | :--- |
+| `POST /api/games/{id}/start` | the host | `403` not the host, `409` not in the waiting room or the start rule not met (the reason is the detail) |
+| `POST /api/games/{id}/remove-player` | the host | `403` not the host, `409` not in the waiting room, `404` an empty seat, `400` the host's own seat |
+
+Start sets `active`, clears the removal counts and publishes the game and the lobby; the board opens for everyone through the socket. While a match is `pregame`, `reject_if_not_started` (`services/order_guards.py`) answers `409` to orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode, scenario loads and press. Surrender is refused too (`409`): leaving is the way out.
+
+**Removals** are counted per account in `MultiplayerGameSummary.lobby_removals` (the `multiplayer_games.lobby_removals` column). They never leave the server: `sanitize_summary_for_viewer` sends `{}`. Instead the summary carries `host_power`, the host's seat, so a client can show the Host tag and Start without the host's account id.
+
+**In the lobby** a `pregame` game is listed like any other open game. Browse rows and the strip read *Not started*; the featured game reads *Ready to start* for a host whose Start is unlocked, and its button reads *Open waiting room*.
 
 ## Game options
 
@@ -66,13 +98,14 @@ sequenceDiagram
 
 | Option | Field | Values | Default |
 | :--- | :--- | :--- | :--- |
+| Start | `start_unlock` | `two_players`, `full` | `two_players` |
 | Press | `press` | `full`, `public`, `none` | `full` |
 
 **Where the rules live.** `GameState.rules` holds them for the whole game. They are saved in the game's JSON and in the `multiplayer_games.rules` column (a JSON object, `{}` for a game from before the column), which the lobby reads. A rollback and a scenario reset keep the current rules, since they are match settings, not turn state.
 
 **The registry.** On the client, `frontend/src/gameOptions/registry.ts` holds one `GameOptionDef` per `GameRules` key. Its type (`GameOptionRegistry`) makes a missing entry a compile error. Each entry gives:
 
-- `tier`: `essential` (a card of its own) or `variant` (the Variants card),
+- `section`: the card it sits in, `players` (Players and countries) or `variants` (Variants),
 - `label`, `defaultValue`, and `isValue` (the guard that cleans a value read back from storage),
 - `Control`: the input, given the value, the whole rules and the map (`GameOptionContext`). Each choice carries its explanation as a tooltip; the page draws no help text under an option,
 - `summarize`: a chip for At a glance and lobby rows, `null` when the value is the default,
@@ -117,6 +150,8 @@ No migration is needed: the `rules` column stores the whole object.
 - **Invariant**: Every `GameRules` default is how games played before that option existed, so a game saved before an option loads unchanged.
 - **Invariant**: Rules are fixed when the game is created. Nothing edits them afterwards; a rollback or a scenario reset carries them over unchanged.
 - **Invariant**: The server enforces every rule. The page and the in-game UI mirror it, but a request that breaks a rule is refused whatever the client shows.
+- **Invariant**: A `pregame` match takes no turn action, and only its host's Start moves it on. The status is named `pregame`, not `lobby`, because older migrations, re-applied on every deploy, rewrite a legacy `lobby` value to `waiting`.
+- **Invariant**: The removal counts (`lobby_removals`) hold account ids and never leave the server.
 - **Invariant**: Neither remembered settings nor the stored draft ever holds a passcode, and both are sanitized when read back.
 
 ## Related docs

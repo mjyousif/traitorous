@@ -24,7 +24,6 @@
   "components/lobby/MyGamesSection.tsx": 1,
   "components/lobby/OtherGamesStrip.tsx": 3,
   "components/lobby/PowerPicker.tsx": 1,
-  "components/lobby/PrivateCampaignCreatedModal.tsx": 3,
   "components/macro/AdminDirectEditSidebar.tsx": 2,
   "components/macro/BuildSlotCard.tsx": 4,
   "components/macro/HistoryLockBar.tsx": 2,

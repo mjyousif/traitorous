@@ -83,9 +83,19 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
             by {row.host_name} · {relativeTime(row.last_moved_at, now)}
           </span>
         </div>
-        <span className={styles.turn} title={turnMiddotLabel(row)}>
-          {shortTurn(row.season, row.year, row.phase)}
-        </span>
+        {row.status === 'pregame' ? (
+          <span
+            className={styles.turn}
+            title="Its host has not started it yet"
+            data-testid="browser-row-not-started"
+          >
+            Not started
+          </span>
+        ) : (
+          <span className={styles.turn} title={turnMiddotLabel(row)}>
+            {shortTurn(row.season, row.year, row.phase)}
+          </span>
+        )}
         <ul className={styles.seats} aria-label="Seats">
           {rowPowers.map((power) => {
             const state = seatState(row, power, myPower);

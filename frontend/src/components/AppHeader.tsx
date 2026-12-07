@@ -22,6 +22,8 @@ export interface AppHeaderProps {
   gameState: GameState | null;
   activeGameId: string;
   activeGameSummary: MultiplayerGameSummary | null;
+  /** The open match is in its waiting room (`status` `pregame`). */
+  inWaitingRoom?: boolean;
   games?: MultiplayerGameSummary[];
   playerPower: Power;
   lockedPower?: Power | null;
@@ -76,6 +78,7 @@ export function AppHeader({
   gameState,
   activeGameId,
   activeGameSummary,
+  inWaitingRoom = false,
   games = [],
   playerPower,
   lockedPower = null,
@@ -132,6 +135,7 @@ export function AppHeader({
 
   const headerProps: TopHeaderProps = {
     viewMode,
+    inWaitingRoom,
     turn: gameState,
     winner: gameState?.winner ?? null,
     drawPowers: gameState ? drawPowersOf(gameState) : [],

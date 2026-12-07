@@ -60,6 +60,7 @@ test.describe('Scenario: Homepage map hero', () => {
       power: 'GERMANY',
       display_name: RIVAL.displayName,
     });
+    await api(HOST, `/api/games/${played.game_id}/start`, {});
     await api(HOST, `/api/adjudicate?game_id=${played.game_id}`);
     const secret = await api<{ game_id: string }>(HOST, '/api/games', {
       name: `Hero Cabal ${stamp}`,
@@ -103,12 +104,13 @@ test.describe('Scenario: Homepage map hero', () => {
       expect(await heroMap.locator('circle[data-testid="mini-map-unit"]').count()).toBeGreaterThan(0);
 
       // Both games wait on the host. The one that has resolved a turn takes the hero, and the
-      // private campaign nobody has joined yet sits in the strip.
+      // private campaign nobody has joined yet is still in its waiting room, in the strip.
       await expect(hero.getByTestId('hero-game-name')).toHaveText(`Hero Table ${stamp}`);
       await expect(hero.getByTestId('hero-seat')).toContainText('You are France · 3 centers');
       const strip = page.getByTestId('other-games-strip');
       await expect(strip.getByTestId('my-game-card')).toHaveCount(1);
       await expect(strip.getByTestId('my-game-name')).toHaveText(`Hero Cabal ${stamp}`);
+      await expect(strip.getByTestId('my-game-status')).toHaveText('Not started');
       await expect(strip.getByTestId('mini-map')).toHaveAttribute('data-has-board', 'true');
       await recorder.recordStep(page, '01_host_map_hero');
 

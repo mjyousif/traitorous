@@ -1,18 +1,9 @@
 import { ArrowLeft, RotateCcw } from 'lucide-react';
 import type React from 'react';
 import { useId } from 'react';
-import { useCopyFeedback } from '../../hooks/useCopyFeedback';
-import type {
-  AuthUser,
-  MultiplayerGameSummary,
-  Power,
-} from '../../types/diplomacy';
+import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { NewGameDraft } from '../../utils/newGameDraft';
-import {
-  type CopyField,
-  PrivateCampaignCreatedModal,
-} from '../lobby/PrivateCampaignCreatedModal';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { useNewGameDraft } from './hooks/useNewGameDraft';
@@ -29,12 +20,10 @@ export interface NewGamePageProps {
   mapStudioEnabled: boolean;
   onBackToLobby: () => void;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
-  /** Creates the match; throws with the server's reason when it cannot. */
+  /** Creates the match and opens its waiting room; throws with the server's reason when it cannot. */
   onCreateGame: (
     draft: NewGameDraft,
   ) => Promise<MultiplayerGameSummary | undefined>;
-  /** Takes the host to the board of a private game once they have its passcode. */
-  onEnterGame: (gameId: string, power: Power) => Promise<void>;
 }
 
 /**
@@ -48,7 +37,6 @@ export const NewGamePage: React.FC<NewGamePageProps> = ({
   onBackToLobby,
   onOpenAuth,
   onCreateGame,
-  onEnterGame,
 }) => {
   const formId = useId();
   const page = useNewGameDraft({
@@ -59,7 +47,6 @@ export const NewGamePage: React.FC<NewGamePageProps> = ({
     onCreateGame,
   });
   const { draft, context } = page;
-  const { copied, failed, copy } = useCopyFeedback();
 
   return (
     <main
@@ -118,9 +105,11 @@ export const NewGamePage: React.FC<NewGamePageProps> = ({
               onPasscodeChange={page.setPasscode}
             />
             <PlayersSection
-              mapId={draft.mapId}
               power={draft.power}
               onPowerChange={page.setPower}
+              rules={draft.rules}
+              context={context}
+              onRuleChange={page.setRule}
             />
             <VariantsSection
               rules={draft.rules}
@@ -139,19 +128,6 @@ export const NewGamePage: React.FC<NewGamePageProps> = ({
           />
         </div>
       </div>
-
-      <PrivateCampaignCreatedModal
-        createdPrivateModal={page.createdPrivate}
-        onClose={() => {
-          const created = page.createdPrivate;
-          if (created) void onEnterGame(created.gameId, created.power);
-        }}
-        handleCopy={copy}
-        copiedGameId={copied === 'gid'}
-        copiedLink={copied === 'link'}
-        copiedPasscode={copied === 'pw'}
-        copyFailed={failed as CopyField | null}
-      />
     </main>
   );
 };

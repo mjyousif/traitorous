@@ -49,6 +49,11 @@ async function liveMatch(host: Player, rival: Player): Promise<string> {
     body: JSON.stringify({ power: 'ENGLAND', display_name: rival.displayName }),
   });
   expect(joined.ok).toBe(true);
+  // A new match waits in its waiting room until the host starts it.
+  const started = await api(`/api/games/${gameId}/start`, host, {
+    method: 'POST',
+  });
+  expect(started.ok).toBe(true);
   return gameId;
 }
 

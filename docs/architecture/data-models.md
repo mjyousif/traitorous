@@ -336,9 +336,11 @@ The game options a host picks on the new game page (`backend/domain/game_rules.p
 
 ```typescript
 type PressRule = 'full' | 'public' | 'none';
+type StartUnlock = 'two_players' | 'full';
 
 interface GameRules {
-  press: PressRule;   // full: public box and private threads; public: the public box only; none: no press until the game is over
+  start_unlock: StartUnlock; // when the host's Start unlocks in the waiting room: two seated players, or every country seated
+  press: PressRule;          // full: public box and private threads; public: the public box only; none: no press until the game is over
 }
 ```
 
@@ -352,7 +354,7 @@ interface MultiplayerGameSummary {
   game_id: string;
   name: string;
   map_id: string;              // Map Pack ID (defaults to 'europe_1901')
-  status: 'waiting' | 'active' | 'completed' | string;
+  status: MatchStatus;         // 'pregame' (the waiting room) | 'waiting' | 'active' | 'completed'
   winner?: Power | null;
   draw_powers?: Power[];       // The powers sharing an agreed draw (column multiplayer_games.draw_powers)
   completed_at?: string | null;
@@ -373,6 +375,8 @@ interface MultiplayerGameSummary {
   board?: BoardPreview | null; // only on GET /api/games/mine; null on every other response
   deadline?: number | null;    // Unix time the running phase clock ends; null otherwise
   rules?: GameRules;           // The match's game options (column multiplayer_games.rules)
+  host_power?: Power | null;   // The host's seat, filled in per viewer; null when the host holds none
+  lobby_removals?: Record<string, number>; // Server-only: removals per account in the waiting room; always {} when sent
 }
 
 interface BoardPreview {
@@ -392,6 +396,10 @@ interface PreviewUnit {
 
 *Note on `is_draft`*: Draft `solo_` sandboxes created by `POST /api/games/solo-sandbox` (which Studio playtest uses; the lobby no longer does) set `is_draft: true`. Draft sandboxes are hidden from public lobby listings and `/ws/lobby` WebSocket feeds to preserve player isolation, and can be promoted to permanent saved sandboxes (`is_draft: false`) via `POST /api/games/save-sandbox`.
 
+*Note on `status`*: a new match is `pregame` until its host presses Start (see [the waiting room](../features/new-game.md#waiting-room)); `waiting` is a started match with one player left or a legacy row. The name is not `lobby` because older migrations, re-applied on every deploy, rewrite that value to `waiting`. `MatchStatus` lives in `frontend/src/types/lobby.ts` with the lobby row types.
+
+*Note on `host_power` and `lobby_removals`*: `sanitize_summary_for_viewer` sets `host_power` to the seat held by the creator's account, so a client can mark the host without the creator's id (which it blanks for everyone else), and always sends `lobby_removals` as `{}`, since its keys are account ids. Start clears the counts.
+
 *Note on `last_moved_at`*: `execute_adjudication` sets it each time a phase resolves. It is saved inside the summary in `game_state`, so it needs no column.
 
 *Note on `created_by` and `PROFILE_NAMES`*: `created_by` is never persisted to Supabase (`save_game_to_db` writes no such column) and never stores an email address. On read and viewer sanitization, `resolve_host_name` / `resolve_participant_name` (`backend/storage/profiles.py`) resolve registered UUID users strictly from `PROFILE_NAMES[user_id]` (`public.profiles`), defaulting to `"Envoy"` when missing (or `"Unknown host"` when no `creator_id` is recorded). Email local-parts are never extracted.
@@ -404,7 +412,7 @@ interface LobbyGameRow {
   game_id: string;
   name: string;
   map_id: string;
-  status: 'waiting' | 'active' | 'completed' | string;
+  status: MatchStatus;
   season: string;
   year: number;
   phase: string;

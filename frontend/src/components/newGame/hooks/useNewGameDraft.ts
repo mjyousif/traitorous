@@ -20,21 +20,13 @@ import {
   storeDraftInProgress,
 } from '../../../utils/newGameDraft';
 
-/** The link and passcode a host is shown once after creating a private game. */
-export interface CreatedPrivateGame {
-  gameId: string;
-  name: string;
-  passcode: string;
-  power: Power;
-}
-
 export interface NewGameDraftOptions {
   user: AuthUser | null;
   /** A map picked in Map Studio, which the page opens on. */
   requestedMapId: string | null;
   mapStudioEnabled: boolean;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
-  /** Creates the match; throws with the server's reason when it cannot. */
+  /** Creates the match and opens its waiting room; throws with the server's reason when it cannot. */
   onCreateGame: (
     draft: NewGameDraft,
   ) => Promise<MultiplayerGameSummary | undefined>;
@@ -58,8 +50,6 @@ export function useNewGameDraft({
   const [maps, setMaps] = useState<MapManifest[]>([]);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [createdPrivate, setCreatedPrivate] =
-    useState<CreatedPrivateGame | null>(null);
 
   useEffect(() => {
     if (!mapStudioEnabled) {
@@ -136,14 +126,6 @@ export function useNewGameDraft({
       if (!summary) return;
       rememberGameSettings(effective);
       storeDraftInProgress(null);
-      if (summary.is_private) {
-        setCreatedPrivate({
-          gameId: summary.game_id,
-          name: summary.name,
-          passcode: effective.passcode.trim(),
-          power,
-        });
-      }
     } catch (err) {
       setError(
         err instanceof Error && err.message
@@ -164,7 +146,6 @@ export function useNewGameDraft({
     /** What went wrong on the last try to create it. */
     error,
     creating,
-    createdPrivate,
     setName: (name: string) => update({ name }),
     rerollName: user
       ? () => update({ name: defaultCampaignName(user.displayName) })

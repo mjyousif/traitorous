@@ -25,7 +25,7 @@ from security.secrecy import (
     viewer_ack_ids,
     viewer_power_for,
 )
-from services.order_guards import reject_if_game_over
+from services.order_guards import reject_if_game_over, reject_if_not_started
 from services.turn_service import publish_game_state, timer_players
 from storage.profiles import ensure_profile_loaded
 from storage.store import GAME_SUMMARIES, resolve_game
@@ -45,6 +45,7 @@ async def _host_match(game_id: str | None, current_user: AuthUser | None) -> Gam
     if game.game_id == DEFAULT_GAME_ID or not summary or summary.is_sandbox:
         raise HTTPException(status_code=409, detail="Only a multiplayer match has a turn clock.")
     reject_if_game_over(game)
+    reject_if_not_started(game)
     return game
 
 

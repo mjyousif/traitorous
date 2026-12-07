@@ -26,6 +26,7 @@ import { useStudioNavigation } from './hooks/useStudioNavigation';
 import { useToast } from './hooks/useToast';
 import { useTurnClockProps } from './hooks/useTurnClockProps';
 import { useTurnHistory } from './hooks/useTurnHistory';
+import { isWaitingRoom, useWaitingRoom } from './hooks/useWaitingRoom';
 import { useWorkspaceLayout } from './hooks/useWorkspaceLayout';
 import type { SimulationResult } from './types/diplomacy';
 import { resolvePlayerPower } from './utils/adminHelpers';
@@ -202,6 +203,16 @@ export function App() {
     authUser,
     triggerToast,
   });
+  const waitingRoom = useWaitingRoom({
+    summary: viewMode === 'multiplayer' ? activeGameSummary : null,
+    authUser,
+    lockedPower,
+    setLockedPower: session.setLockedPower,
+    setActiveGameSummary: session.setActiveGameSummary,
+    applyServerState,
+    triggerToast,
+    leaveGame: seats.handleLeaveGame,
+  });
   const exits = useBoardExits({
     setViewMode,
     authUser,
@@ -321,6 +332,7 @@ export function App() {
         gameState={boardState}
         activeGameId={activeGameId}
         activeGameSummary={activeGameSummary}
+        inWaitingRoom={isWaitingRoom(activeGameSummary)}
         games={gamesList}
         playerPower={activePower}
         lockedPower={lockedPower}
@@ -403,6 +415,8 @@ export function App() {
         sandbox={sandbox}
         matchActions={{ ...matchActions, handleTimerExpired }}
         seats={seats}
+        waitingRoom={waitingRoom}
+        gamePasscode={matchPasscodes[activeGameId] ?? null}
         spectate={spectate}
         exits={exits}
         directEditActive={directEditActive}

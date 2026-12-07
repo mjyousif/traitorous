@@ -52,7 +52,7 @@ function isPressRule(value: unknown): value is PressRule {
 /** `GameRules.press`: which press players may send while the match is on. */
 export const pressOption: GameOptionDef<'press'> = {
   key: 'press',
-  tier: 'variant',
+  section: 'variants',
   label: 'Press',
   defaultValue: 'full',
   isValue: isPressRule,

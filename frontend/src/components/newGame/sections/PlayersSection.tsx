@@ -3,18 +3,19 @@ import type React from 'react';
 import type { Power } from '../../../types/diplomacy';
 import { PowerPicker } from '../../lobby/PowerPicker';
 import { NewGameSection, SectionField } from './NewGameSection';
+import { OptionFields, type OptionFieldsProps } from './OptionFields';
 
-export interface PlayersSectionProps {
-  mapId: string;
+export interface PlayersSectionProps
+  extends Omit<OptionFieldsProps, 'section'> {
   power: Power;
   onPowerChange: (power: Power) => void;
 }
 
-/** Who plays which country. For now, the country the host takes; the others are claimed from the lobby. */
+/** Who plays: the country the host takes, and the options about players (when Start opens). */
 export const PlayersSection: React.FC<PlayersSectionProps> = ({
-  mapId,
   power,
   onPowerChange,
+  ...options
 }) => (
   <NewGameSection
     title="Players and countries"
@@ -22,7 +23,12 @@ export const PlayersSection: React.FC<PlayersSectionProps> = ({
     testId="new-game-players"
   >
     <SectionField label="Your country">
-      <PowerPicker selected={power} onSelect={onPowerChange} mapId={mapId} />
+      <PowerPicker
+        selected={power}
+        onSelect={onPowerChange}
+        mapId={options.context.mapId}
+      />
     </SectionField>
+    <OptionFields section="players" {...options} />
   </NewGameSection>
 );

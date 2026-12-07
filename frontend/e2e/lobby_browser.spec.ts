@@ -122,6 +122,14 @@ test.describe('Scenario: Lobby game browser', () => {
       const open = await createGame(`Open Table ${tag}`, 'FRANCE');
       const italian = await createGame(`Italian Front ${tag}`, 'ITALY');
       const moved = await createGame(`Fall Campaign ${tag}`, 'GERMANY');
+      const rival = filler(9);
+      await api(rival, `/api/games/${moved}/join`, {
+        power: 'ENGLAND',
+        user_id: rival.id,
+        email: rival.email,
+        display_name: rival.name,
+      });
+      await api(HOST, `/api/games/${moved}/start`);
       await api(HOST, `/api/adjudicate?game_id=${moved}`);
       const full = await createGame(`Packed House ${tag}`, 'AUSTRIA');
       const others = [
@@ -153,6 +161,10 @@ test.describe('Scenario: Lobby game browser', () => {
       await expect(row(bob, open)).toBeVisible({ timeout: 15000 });
       await expect(row(bob, italian)).toBeVisible();
       await expect(row(bob, moved)).toContainText('F1901 Moves');
+      // A game still in its waiting room says so instead of naming a turn.
+      await expect(
+        row(bob, open).getByTestId('browser-row-not-started'),
+      ).toHaveText('Not started');
       await expect(row(bob, full)).toHaveCount(0);
       await expect(row(bob, secret)).toHaveCount(0);
       await expect(
@@ -228,7 +240,8 @@ test.describe('Scenario: Lobby game browser', () => {
         { timeout: 15000 },
       );
 
-      // 6. Bob opens the row into its seats and claims Italy, which enters the game.
+      // 6. Bob opens the row into its seats and claims Italy, which enters the game's waiting
+      //    room (the host has not started it).
       await row(bob, open).getByRole('button', { name: 'Join' }).click();
       await expect(
         row(bob, open).getByRole('button', { name: /France\s*Taken/ }),
@@ -238,9 +251,11 @@ test.describe('Scenario: Lobby game browser', () => {
       await row(bob, open)
         .getByRole('button', { name: /Claim Italy/ })
         .click();
-      await bob.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      await expect(bob.getByTestId('waiting-room-seat-ITALY')).toHaveAttribute(
+        'data-mine',
+        'true',
+        { timeout: 15000 },
+      );
 
       // 7. The guest's page turns Italy taken without a reload.
       await expect(seat(guest, open, 'ITALY')).toHaveAttribute(
@@ -313,9 +328,12 @@ test.describe('Scenario: Lobby game browser', () => {
       await row(bob, open)
         .getByRole('button', { name: /Resume/ })
         .click();
-      await bob.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      // The host has not started it, so Resume returns Bob to its waiting room.
+      await expect(bob.getByTestId('waiting-room-seat-ITALY')).toHaveAttribute(
+        'data-mine',
+        'true',
+        { timeout: 15000 },
+      );
 
       recorder.finalize('PASSED');
     } catch (error) {

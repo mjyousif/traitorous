@@ -186,6 +186,22 @@ describe('finalizedLabel', () => {
 });
 
 describe('describeMyGame', () => {
+  it('words a game still in its waiting room', () => {
+    const room = (host: string, over: Partial<MultiplayerGameSummary> = {}) =>
+      mine({ status: 'pregame', host_power: host, ...over });
+    expect(gameUrgency(room('FRANCE'), ME)).toBe('waiting');
+    expect(describeMyGame(room('FRANCE'), ME)).toMatchObject({
+      status: 'Ready to start',
+      enterLabel: 'Open waiting room',
+      leaveLabel: 'Leave',
+    });
+    expect(describeMyGame(room('ITALY'), ME).status).toBe('Not started');
+    const alone = room('FRANCE', {
+      participants: { FRANCE: seat('FRANCE', 'me') },
+    });
+    expect(describeMyGame(alone, ME).status).toBe('Not started');
+  });
+
   it('words a game that is waiting on you', () => {
     expect(
       describeMyGame(

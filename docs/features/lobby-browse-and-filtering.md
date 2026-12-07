@@ -34,7 +34,7 @@ flowchart LR
 
 When a signed-in player has games in `My Games`, the lobby surfaces one **Featured Game Hero** at the top ([`frontend/src/utils/heroGame.ts`](../../frontend/src/utils/heroGame.ts)) and places the rest in a secondary strip:
 
-- **Urgency tiers**: Games are classified into `'your-move'` (any non-sandbox, non-completed game where the player holds a non-surrendered, non-finalized seat), `'waiting'` (already finalized or surrendered), `'finished'` (completed), and `'sandbox'` (saved sandbox). `pickHeroGame()` skips saved sandboxes when selecting the Featured Hero.
+- **Urgency tiers**: Games are classified into `'your-move'` (any non-sandbox, non-completed game where the player holds a non-surrendered, non-finalized seat), `'waiting'` (already finalized or surrendered), `'finished'` (completed), and `'sandbox'` (saved sandbox). `pickHeroGame()` skips saved sandboxes when selecting the Featured Hero. A match still in its [waiting room](new-game.md#waiting-room) (`pregame`) is `'waiting'`: nobody orders yet. It reads *Not started* in browse rows and the strip, *Ready to start* in the hero for a host whose Start is unlocked, and its button reads *Open waiting room*.
 - **Tie-breaking**: Within `'your-move'`, games with the earliest running deadline come first; otherwise started matches (`last_moved_at` set) precede unstarted lobbies, then games sort by most recent update.
 - **Hero action**: The hero card renders a live `MiniMap` preview, deadline/finalization summary, and a direct Resume action, while Leave remains tucked inside a secondary actions menu.
 

@@ -20,7 +20,6 @@ function setup(over: Partial<Props> = {}) {
     onBackToLobby: vi.fn(),
     onOpenAuth: vi.fn(),
     onCreateGame: vi.fn(async () => game({ game_id: 'mp_new' })),
-    onEnterGame: vi.fn(async () => {}),
     ...over,
   };
   const user = userEvent.setup();
@@ -84,7 +83,7 @@ describe('NewGamePage', () => {
       isPrivate: false,
       passcode: '',
       power: 'AUSTRIA',
-      rules: { press: 'public' },
+      rules: { press: 'public', start_unlock: 'two_players' },
     });
   });
 
@@ -115,7 +114,10 @@ describe('NewGamePage', () => {
     expect(nameField()).toHaveValue('Vienna');
     // A sign-in that reloads the page finds the draft again, without any passcode.
     const stored = JSON.parse(sessionStorage.getItem(NEW_GAME_DRAFT_KEY)!);
-    expect(stored).toMatchObject({ name: 'Vienna', rules: { press: 'none' } });
+    expect(stored).toMatchObject({
+      name: 'Vienna',
+      rules: { press: 'none', start_unlock: 'two_players' },
+    });
     expect(stored).not.toHaveProperty('passcode');
   });
 
@@ -135,48 +137,31 @@ describe('NewGamePage', () => {
     ).toBeVisible();
   });
 
-  it('shows a private game its link and passcode, then takes the host to the board', async () => {
-    const writeText = vi.fn(async () => {});
-    const onCreateGame = vi.fn(async () =>
-      game({ game_id: 'mp_new', name: 'Fresh', is_private: true }),
-    );
-    const { props, user } = setup({ onCreateGame });
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
+  it('sends a private game with its passcode, with no dialog between it and the waiting room', async () => {
+    const { props, user } = setup();
     await user.click(screen.getByRole('button', { name: 'Private' }));
-    await user.type(screen.getByLabelText('Passcode'), ' sekret ');
+    await user.type(screen.getByLabelText('Passcode'), 'sekret');
     await user.click(createButton());
-    expect(screen.getByText('Private Campaign Created!')).toBeInTheDocument();
-    expect(screen.getByTestId('private-campaign-link')).toHaveTextContent(
-      `${window.location.origin}/game/mp_new`,
-    );
+    expect(draftSent(props)).toMatchObject({
+      isPrivate: true,
+      passcode: 'sekret',
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    await act(async () => {
-      fireEvent.click(screen.getByTitle('Copy Game ID'));
-    });
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByTitle('Copy Passcode'));
-    });
-    expect(writeText).toHaveBeenLastCalledWith('sekret');
-    act(() => {
-      vi.advanceTimersByTime(1200);
-    });
-    // The first copy's timer fired at 2.5 s, but the marker now belongs to the passcode.
-    expect(screen.getAllByText('Copied')).toHaveLength(1);
-    expect(screen.getByTitle('Copy Passcode')).toHaveTextContent('Copied');
-    vi.useRealTimers();
-
-    await user.click(screen.getByTestId('private-campaign-enter'));
-    expect(props.onEnterGame).toHaveBeenCalledExactlyOnceWith(
-      'mp_new',
-      'FRANCE',
+  it('offers the start rule with the players', async () => {
+    const { props, user } = setup();
+    const players = screen.getByTestId('new-game-players');
+    await user.click(
+      within(players).getByRole('button', {
+        name: 'Once every seat is filled',
+      }),
     );
+    expect(
+      within(glance()).getByText('Starts with every seat filled'),
+    ).toBeVisible();
+    await user.click(createButton());
+    expect(draftSent(props).rules.start_unlock).toBe('full');
   });
 
   it("shows the server's reason when the game cannot be created, and its own words if none", async () => {
@@ -219,7 +204,7 @@ describe('NewGamePage', () => {
       mapId: 'europe_1901',
       isPrivate: false,
       power: 'ITALY',
-      rules: { press: 'none' },
+      rules: { press: 'none', start_unlock: 'two_players' },
     });
     expect(sessionStorage.getItem(NEW_GAME_DRAFT_KEY)).toBeNull();
   });
@@ -230,7 +215,7 @@ describe('NewGamePage', () => {
       JSON.stringify({
         power: 'TURKEY',
         isPrivate: true,
-        rules: { press: 'none' },
+        rules: { press: 'none', start_unlock: 'two_players' },
       }),
     );
     const { user } = setup();
@@ -252,7 +237,10 @@ describe('NewGamePage', () => {
   it('ignores remembered settings a player edited into nonsense', () => {
     localStorage.setItem(
       LAST_GAME_SETTINGS_KEY,
-      JSON.stringify({ power: 'ATLANTIS', rules: { press: 'shouting' } }),
+      JSON.stringify({
+        power: 'ATLANTIS',
+        rules: { press: 'shouting', start_unlock: 'two_players' },
+      }),
     );
     setup();
     expect(

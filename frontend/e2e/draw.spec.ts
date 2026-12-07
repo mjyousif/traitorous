@@ -72,6 +72,8 @@ async function createMatch(name: string): Promise<string> {
       display_name: player.name,
     });
   }
+  // A new match waits in its waiting room until the host starts it.
+  await api(ALICE, `/api/games/${gameId}/start`, {});
 
   const { state, provinces } = await api(ALICE, `/api/game?game_id=${gameId}`);
   const ownership: Record<string, string> = { ...state.ownership };

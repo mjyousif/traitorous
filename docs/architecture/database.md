@@ -75,7 +75,7 @@ erDiagram
         text room_code UK "App game_id (e.g. mp_..., solo_...)"
         text name
         text game_type "PUBLIC | PRIVATE | SANDBOX | DRAFT"
-        text status "waiting, active, completed"
+        text status "pregame, waiting, active, completed"
         text scenario_id
         text map_id "default 'europe_1901', regex ^[a-z0-9_-]{1,64}$"
         text winner
@@ -94,6 +94,7 @@ erDiagram
         timestamptz updated_at
         jsonb game_state "Lean live GameState only"
         jsonb rules "GameRules, default {}"
+        jsonb lobby_removals "waiting-room removals per account, default {}"
     }
 
     GAME_PARTICIPANTS {
@@ -214,6 +215,7 @@ erDiagram
 - **Finished-Game Stats Records (`20261206000000`)**: `public.game_results` holds one row per won multiplayer match and `public.game_power_results` one row per power (issue #492). Unlike every other child table, `game_results.game_id` is `ON DELETE SET NULL`: a deleted game's numbers stay in the statistics, anonymised, and its power rows hang off the surrogate `id` (`ON DELETE CASCADE`). Neither table holds a user id, email or display name; `game_results_ledger_anonymous_check` refuses a stored ledger that names a player. The `record_game_result(p_game_id, p_result, p_powers)` RPC (`service_role` only) locks the game row, deletes its record and inserts the new one in one transaction, so re-recording a game never counts it twice; un-winning a game is a plain `DELETE game_results?game_id=eq.<uuid>`. Indexed by `(map_id, completed_at desc)` for the global aggregates.
 - **Global Statistics Sums (`20261208000000`)**: `global_game_stats(p_map_id text) returns jsonb` (`stable`, `security invoker`, `service_role` only) adds up every `game_results` row on one map, detached ones included, and returns raw grouped sums: totals (games, phases, movement turns, years, orders), per power (outcomes, centre sums, eliminated years, game years), per power and opening, per power and move key (`jsonb_each_text(move_counts)`), per province (`jsonb_each(province_stats)`), and support and attack pairs. Every grouped row carries its game count. Rates, top-N lists, the 3-game floor and the 300-game openings gate are applied in Python (`engine/global_stats.shape_global_stats`), which also builds the same sums from memory (`sum_records`) when persistence is off. Read by `GET /api/stats/global` ([Global Statistics](../features/game-stats.md)).
 - **Game Rules (`20261211010000`)**: `public.multiplayer_games.rules` (`jsonb not null default '{}'`, `multiplayer_games_rules_check`: a JSON object) holds a copy of `GameState.rules`, the options the host picked on the new game page, so the lobby can show them without reading `game_state`. It is in `LOBBY_COLUMNS`. A row from before the column reads as `{}`, a classic game; a value that is not valid `GameRules` withholds the game, like any unreadable row. A new option needs no migration (see [New Game Page & Game Options](../features/new-game.md#adding-an-option)).
+- **Waiting Room (`20261212000000`)**: `multiplayer_games_status_check` adds `pregame`, the status of a match in its waiting room, and `public.multiplayer_games.lobby_removals` (`jsonb not null default '{}'`, `multiplayer_games_lobby_removals_check`: a JSON object) counts how often the host removed each account there, so a second removal blocks a rejoin until Start, which clears it. It is in `LOBBY_COLUMNS` and never leaves the server. The status is not named `lobby` because `20261125000000` and `20261129000000`, which every deploy re-applies, rewrite `lobby` to `waiting`; `20261129000000`'s narrowed check now lists `pregame` too, so re-applying it keeps rows in a waiting room (see [the waiting room](../features/new-game.md#waiting-room)).
 - **Map Packs & `map_id` (`20261202010000`)**: Adds `public.multiplayer_games.map_id` (default `'europe_1901'`, constrained by `multiplayer_games_map_id_check` to `^[a-z0-9_-]{1,64}$`, indexed via `idx_multiplayer_games_map_id`), creates `public.map_packs` storing the 4 JSONB layers + manifest metadata (`idx_map_packs_author_id`, partial `idx_map_packs_is_public`), and guards provisioning of the public-read / `service_role`-write `map-assets` Storage bucket (5 MiB limit; `.svg`, `.png`, `.webp` only).
 
 ---

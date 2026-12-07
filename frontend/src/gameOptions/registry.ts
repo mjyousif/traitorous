@@ -1,9 +1,11 @@
 import type { GameRules } from '../types/diplomacy';
 import { pressOption } from './options/press';
+import { startUnlockOption } from './options/startUnlock';
 import type {
   GameOptionContext,
   GameOptionDef,
   GameOptionRegistry,
+  GameOptionSection,
   RuleChip,
 } from './types';
 
@@ -13,6 +15,7 @@ import type {
  * enforcement on the server, and an entry here. The order here is the order on the page.
  */
 export const GAME_OPTIONS: GameOptionRegistry = {
+  start_unlock: startUnlockOption,
   press: pressOption,
 };
 
@@ -28,13 +31,14 @@ export function gameOptionList(): AnyGameOptionDef[] {
   return Object.values(GAME_OPTIONS) as unknown as AnyGameOptionDef[];
 }
 
-/** The options of one tier that apply on this map, in page order. */
-export function optionsInTier(
-  tier: AnyGameOptionDef['tier'],
+/** The options of one card of the page that apply on this map, in page order. */
+export function optionsInSection(
+  section: GameOptionSection,
   context: GameOptionContext,
 ): AnyGameOptionDef[] {
   return gameOptionList().filter(
-    (option) => option.tier === tier && (option.isAvailable?.(context) ?? true),
+    (option) =>
+      option.section === section && (option.isAvailable?.(context) ?? true),
   );
 }
 

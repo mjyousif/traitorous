@@ -25,6 +25,7 @@ from security.secrecy import (
     viewer_power_for,
     with_sanitized_admin_log,
 )
+from services.order_guards import reject_if_not_started
 from services.turn_service import publish_game_state
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
 from storage.phases import ensure_history_loaded, replace_all_phases, set_loaded_phase_state
@@ -107,6 +108,7 @@ async def enter_sandbox_mode(
     gid = game.game_id
     if is_multiplayer_match(gid):
         require_own_seat(gid, req.power, current_user)
+        reject_if_not_started(game)
         return open_private_sandbox(game, req.power, current_user)
 
     origin_turn = (game.season, game.year, game.phase)
@@ -227,6 +229,7 @@ async def load_scenario(
         raise HTTPException(status_code=400, detail=f"Unknown scenario '{req.scenario_id}'.")
 
     verify_admin_access(gid, current_user)
+    reject_if_not_started(current)
     clear_ephemeral_sandboxes_for(gid)
     replace_all_phases(gid, [])
     power = (

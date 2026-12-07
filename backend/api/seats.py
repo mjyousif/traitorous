@@ -26,6 +26,7 @@ from security.secrecy import (
     sanitize_summary_for_viewer,
     viewer_power_for,
 )
+from services import waiting_room
 from services.readiness import everyone_is_ready
 from services.seat_vacancy import put_vacated_powers_into_civil_disorder
 from services.turn_service import (
@@ -82,6 +83,14 @@ async def join_multiplayer_game(
         )
         if not is_already_participant:
             require_passcode(game_id, req.passcode, client_address(request))
+
+    if waiting_room.in_waiting_room(summary) and waiting_room.is_blocked(
+        summary, effective_user_id
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="The host has removed you from this game, so you cannot rejoin before it starts.",
+        )
 
     existing = summary.participants.get(req.power)
     if existing and existing.user_id != effective_user_id:
@@ -194,7 +203,10 @@ async def leave_game(
             status_code=400, detail="User is not an active participant in this game."
         )
 
-    put_vacated_powers_into_civil_disorder(game_state, leaving_powers)
+    # Before the start there is no game to leave units behind in, only a seat to free.
+    pregame = waiting_room.in_waiting_room(summary)
+    if not pregame:
+        put_vacated_powers_into_civil_disorder(game_state, leaving_powers)
 
     if len(summary.participants) == 0:
         await delete_game_everywhere(game_id)
@@ -205,6 +217,8 @@ async def leave_game(
             summary=None,
         )
 
+    if pregame:
+        waiting_room.pass_host_on(summary)
     if len(summary.participants) < 2 and summary.status == "active":
         summary.status = "waiting"
 
@@ -267,6 +281,11 @@ async def surrender_power(
     part = summary.participants.get(p_val)
     if not part:
         raise HTTPException(status_code=403, detail=f"Nobody holds {p_val}'s seat to surrender.")
+    if waiting_room.in_waiting_room(summary):
+        raise HTTPException(
+            status_code=409,
+            detail="The game has not started yet: leave your seat instead of surrendering.",
+        )
     if not current_user:
         resolve_seat_user(None, req.user_id)
     require_seat_holder(
