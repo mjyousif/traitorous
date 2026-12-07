@@ -158,12 +158,15 @@ export function PiecePreviewCard({
   names,
   caption,
   className,
+  label,
 }: {
   style: BoardPieceStyle;
   mark: BoardUnitMark;
   names: TerritoryNames;
   caption?: { name: string; description: string };
   className?: string;
+  /** What the board shows, for a screen reader, when there is no caption to name it. */
+  label?: string;
 }) {
   const spec = getPieceStyleSpec(style);
   const occupied = (p: SampleProvince) => Boolean(p.piece);
@@ -176,7 +179,9 @@ export function PiecePreviewCard({
         className={styles.board}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label={caption ? `${caption.name} preview` : 'Piece preview'}
+        aria-label={
+          label ?? (caption ? `${caption.name} preview` : 'Piece preview')
+        }
         data-piece-style={style}
         data-unit-mark={mark}
       >

@@ -254,8 +254,14 @@ describe('DisplaySettingsModal', () => {
       'data-piece-style',
       'kriegsspiel',
     );
-    expect(card).toHaveTextContent('Kriegsspiel blocks');
-    expect(screen.getByTestId('display-theme-pieces')).toBeInTheDocument();
+    // The Pieces note names the theme's pieces; the card does not repeat it.
+    expect(
+      within(card).getByRole('img', { name: 'Kriegsspiel blocks preview' }),
+    ).toBeInTheDocument();
+    expect(card).not.toHaveTextContent('Kriegsspiel blocks');
+    expect(screen.getByTestId('display-theme-pieces')).toHaveTextContent(
+      'Kriegsspiel blocks',
+    );
     expect(
       screen.queryByTestId('display-piece-style-select'),
     ).not.toBeInTheDocument();

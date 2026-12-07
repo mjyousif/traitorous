@@ -245,10 +245,7 @@ export function BoardAppearanceSettings({
               style={themePiece}
               mark={themePiece}
               names={prefs.territoryNames}
-              caption={{
-                name: THEME_PIECE_NAMES[themePiece],
-                description: `Set by the ${THEME_LABELS[prefs.theme].name} theme.`,
-              }}
+              label={`${THEME_PIECE_NAMES[themePiece]} preview`}
             />
             <fieldset
               className={styles.displaySettingsGroup}
