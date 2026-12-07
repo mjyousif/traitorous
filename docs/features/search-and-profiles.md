@@ -25,7 +25,7 @@ Traitorous provides a unified global search command palette (`Cmd+K` / `Ctrl+K` 
 ## 2. Privacy & Visibility Rules
 
 - **Private / Unlisted Campaigns**: A private game never appears in `GET /api/search` results unless the authenticated caller is a participant or host, or the caller enters the exact `game_id` / invite code (`mp_...`). Passcodes and emails are never returned.
-- **Sandboxes & Drafts**: Solo sandboxes (`solo_*`), saved sandboxes (`sbx_*`), and drafts are excluded from global search and profile aggregations.
+- **Sandboxes & Drafts**: Sandboxes (draft `solo_*` and saved `saved_*`), private Hypothetical Mode copies (`sbx_*`), drafts and the shared default board are excluded from global search and profile aggregations.
 - **Historical Games Isolation**: Aggregate career counters (`games_played`, `win_rate`, etc.) count all completed multiplayer games a user participated in, while the `historical_games` list omits private games unless the viewer is viewing their own profile or also participated in that game.
 - **No Emails / PII**: Profile slugs, search hits, and profile payloads resolve exclusively through sanitized public display names (`public.profiles`).
 

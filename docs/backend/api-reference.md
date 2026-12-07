@@ -88,7 +88,7 @@ flowchart LR
 | `POST` | `/api/games/{game_id}/draw/accept` | Accept the draw on the table for the caller's seat; the last acceptance ends the game | `DrawResponseRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/draw/decline` | Decline (or, as the proposer, withdraw) the draw on the table | `DrawResponseRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/acknowledge-game-over` | Stamp `game_over_seen_at` for the calling seated participant | *None* | `{ ok, game_over_seen_at, summary }` |
-| `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<uuid>`), or export `?source_game_id=` into a fresh draft | *None* | `MultiplayerGameSummary` |
+| `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<8-hex>`), or export `?source_game_id=` into a fresh draft (backs Studio playtest; the lobby no longer calls it) | *None* | `GameBootstrapResponse` |
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token) | `UpdateProfileRequest` | `UpdateProfileResponse` |
 | `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
 | `GET` | `/api/search` | Unified global search (`q`, `type`, `limit`) across Games, Users, and extensible Maps with private-game filtering | Query: `q`, `type`, `limit` | `GlobalSearchResponse` |
@@ -406,19 +406,19 @@ Coalition draws (see [Game Over & Turn History](../features/game-over-and-histor
 ---
 
 ### 8. `POST /api/games/solo-sandbox`
-Mints an isolated, ephemeral draft sandbox session with a unique UUID (`solo_<uuid>`), resumes an existing draft sandbox when `?resume_game_id=<id>` is passed (or when an authenticated user already owns an unpromoted draft), or exports a snapshot of an active game when `?source_game_id=<id>` is passed.
+Mints an isolated, ephemeral draft sandbox session (`solo_<8-hex>`), resumes an existing draft sandbox when `?resume_game_id=<id>` is passed (or when an authenticated user already owns an unpromoted draft), or exports a snapshot of an active game when `?source_game_id=<id>` is passed. Studio playtest calls the same helper (`create_or_resume_solo_sandbox`). Since #569 no frontend control calls this route: the lobby's New Sandbox and a board's Save Sandbox both go through `POST /api/games/save-sandbox`.
 
 - **Board-State Export (`?source_game_id=`)**: When called with `source_game_id`, validates view access (checking the `X-Passcode` header for private campaigns), sanitizes multiplayer state via `sanitize_game_state_for_viewer` so rival orders remain masked to `HOLD`, deletes/overrides any prior draft sandbox held via `resume_game_id` or account lookup, and initializes a new draft sandbox from that snapshot (`is_sandbox=True`, `is_draft=True`, no clock). The draft's turn history is copied too (`collect_export_history`): the source's resolved phases, and when the source is a private `sbx_` copy, the real match's phases followed by the hypothetical ones stepped on the copy.
-- **Draft Isolation & Resumption**: Sets `is_sandbox=True` and `is_draft=True`. Draft sandboxes are completely isolated per visitor/player. Leaving a Solo Sandbox and returning from the lobby resumes the same draft (via `resume_game_id` stored in `localStorage` or account lookup) until the user exports another board, resets the board, or promotes it via Save Sandbox.
+- **Draft Isolation & Resumption**: Sets `is_sandbox=True` and `is_draft=True`. Draft sandboxes are completely isolated per visitor/player. A later call resumes the same draft (via `resume_game_id` or account lookup) until the user exports another board, resets the board, or promotes it via Save Sandbox.
 - **Lobby & WebSocket Exclusion**: Sandboxes, drafts or saved, are filtered out of public `/api/games` listings, `/api/games/browse` and `/ws/lobby` broadcasts, ensuring that no sandbox is discoverable or shared by other players. A saved one appears to its owner in `GET /api/games/mine`.
 - **Capacity & Eviction**: When total active games approach `MAX_ACTIVE_GAMES`, unpromoted draft sandboxes are prioritized for memory eviction before rejecting new rooms.
 - **Promotion Flow**: Once the user chooses to keep the sandbox, `POST /api/games/save-sandbox` promotes the draft session in-place (`is_draft=False`) without creating duplicate games.
 
-#### Response (`MultiplayerGameSummary`):
+#### Response (`GameBootstrapResponse`): `{ state, provinces, summary }`, where `summary` is:
 ```json
 {
-  "game_id": "solo_f47ac10b-58cc-4372-a567-0e02b2c3d479",
-  "name": "Solo Sandbox f47ac10b",
+  "game_id": "solo_f47ac10b",
+  "name": "Draft Tactical Sandbox (Spring 1901)",
   "status": "active",
   "season": "Spring",
   "year": 1901,
@@ -439,7 +439,7 @@ Mints an isolated, ephemeral draft sandbox session with a unique UUID (`solo_<uu
 ---
 
 ### 9. `POST /api/games/save-sandbox`
-Saves an active solo sandbox into the persistent game summary registry.
+Saves a board to the caller's account as a sandbox. The lobby's New Sandbox sends `?game_id=proto_1901`, and a board's Save Sandbox sends the board (or its Hypothetical Mode copy).
 
 - **In-Place Draft Promotion**: If `game_id` refers to an existing draft sandbox (`is_draft=True`, such as `solo_<uuid>`), the endpoint promotes it in-place rather than cloning: sets `is_draft=False`, updates the name to the caller's chosen custom name (from `SaveSandboxRequest.name`), and sets `creator_id` and participant metadata to the authenticated user.
 - **Cloning Live Matches or Scenarios**: If saving from a multiplayer match or, in local development, the shared default board (`proto_1901`; refused with `403` elsewhere), a new copy is created under a `saved_` prefix. A saved copy is never masked, so a live match is copied only as the caller may see it: their own orders, everyone else holding, and no turn clock. The copy keeps the source's resolved history (`collect_export_history`); saving from Hypothetical Mode keeps the real match's phases and then the hypothetical ones.
@@ -873,7 +873,7 @@ Seed the game state for a specific test scenario (`standard_1901`, `tactical_blu
 ## Detailed Specifications: Administrator Controls
 
 Strictly restricted to the creator/host of the room in multiplayer matches. Authentication is cryptographically enforced via Supabase JWT Bearer tokens passed in the `Authorization: Bearer <token>` header:
-- **Solo Sandbox Bypass**: The default local sandbox (`proto_1901`) and saved personal sandboxes (`is_sandbox=True`) permit anonymous local access without authentication headers. `proto_1901` takes writes only in local development (`shared_board_guard`); a hosted server answers `403`.
+- **Sandbox Bypass**: The default board (`proto_1901`) needs no creator check. A saved sandbox (`is_sandbox=True`) is its owner's alone (`saved_sandbox_guard`); one saved by a guest, with no account id, stays open. `proto_1901` takes writes only in local development (`shared_board_guard`); a hosted server answers `403`.
 - **Cryptographic JWT Verification**: In multiplayer matches, requests must supply a valid Supabase JWT signed with `SUPABASE_JWT_SECRET` (HS256) or ES256. Claims (`exp`, `sub`, `aud`) are validated before trusting identity.
 - **Identity is the token alone**: no `X-User-Id` / `X-User-Email` header and no `user_id` / `email` request field is read. The admin log records `actor_id` (the token's `sub`) and resolves `actor` dynamically from `PROFILE_NAMES` (`"Envoy"` if missing).
 - **No summary, no access**: a game held in memory without a summary (neither the default board nor a private `sbx_` copy) answers `403` to every admin action, `/api/adjudicate` included.

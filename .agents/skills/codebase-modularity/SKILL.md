@@ -32,7 +32,7 @@ This repository enforces strict modularity and separation of concerns to prevent
     - `api/orders.py`: Move/retreat/build order submission, atomic batch orders, clearing orders.
     - `api/turns.py`: Finalization, simulation, adjudication trigger, phase clock endpoints (`require_timer_player`, `start_timer`, `vote`, `extend`, `ready`).
     - `api/sandbox.py`: Sandbox sessions, speculative simulation, scenario loading.
-    - `api/solo_sandbox_helpers.py`: Personal draft solo sandbox creation, export, resume, and cleanup helpers.
+    - `api/solo_sandbox_helpers.py`: Draft `solo_` sandbox creation, export, resume and cleanup (Studio playtest), and `collect_export_history` for saved copies.
     - `api/admin.py`: Creator/admin turn controls (status, rollback, set-turn, acknowledge, test seeding).
     - `api/admin_units.py`: Creator/admin atomic Direct-Edit board commit (`board-edit`: units, ownership, and orders).
     - `api/admin_utils.py`: Admin audit log recording, consolidated `"Admin"` history snapshots, and diff order generation.
