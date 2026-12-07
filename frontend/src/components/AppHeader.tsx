@@ -177,9 +177,13 @@ export function AppHeader({
     sandboxMode,
   };
 
+  // The signed-out landing page carries its own brand, so it shows no top bar.
+  const hideTopBar =
+    viewMode === 'lobby' && (!authUser || Boolean(authUser.needsUsernameSetup));
+
   return (
     <>
-      {isCompact ? (
+      {hideTopBar ? null : isCompact ? (
         <CompactTopBar
           {...headerProps}
           toolsOpen={toolsDrawerOpen}

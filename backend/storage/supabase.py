@@ -19,6 +19,12 @@ from storage.supabase_accounts import (
 from storage.supabase_accounts import (
     load_account_game_ids as load_account_game_ids,
 )
+from storage.supabase_accounts import (
+    send_magic_link_for_identifier as send_magic_link_for_identifier,
+)
+from storage.supabase_accounts import (
+    sign_in_with_identifier as sign_in_with_identifier,
+)
 from storage.supabase_codec import (
     APP_TO_DB_STATUS as APP_TO_DB_STATUS,
 )

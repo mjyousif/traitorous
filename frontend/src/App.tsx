@@ -466,8 +466,6 @@ export function App() {
           setAuthModalOpen={auth.setAuthModalOpen}
           authModalTab={auth.authModalTab}
           authModalReason={auth.authModalReason}
-          accountModalOpen={auth.accountModalOpen}
-          setAccountModalOpen={auth.setAccountModalOpen}
           confirmModal={confirmModal}
           viewMode={viewMode}
           provinces={shownProvinces}
@@ -485,7 +483,6 @@ export function App() {
             void searchProfile.handleSelectSearchGame(hit)
           }
           onSelectSearchUser={searchProfile.handleSelectSearchUser}
-          onProfileUpdated={searchProfile.bumpProfileRefresh}
           displaySettingsOpen={displaySettingsOpen}
           onCloseDisplaySettings={() => setDisplaySettingsOpen(false)}
           displayPrefs={displayPrefs}
