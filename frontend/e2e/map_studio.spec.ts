@@ -25,7 +25,7 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
     });
     await desktopCtx.addInitScript((user) => {
       localStorage.setItem(
-        'diplomacy_1901_local_auth_user',
+        'traitorous_local_auth_user',
         JSON.stringify(user),
       );
     }, DEMO_USER);
@@ -146,7 +146,7 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       });
       await mobileCtx.addInitScript((user) => {
         localStorage.setItem(
-          'diplomacy_1901_local_auth_user',
+          'traitorous_local_auth_user',
           JSON.stringify(user),
         );
       }, DEMO_USER);

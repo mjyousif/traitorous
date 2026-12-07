@@ -64,6 +64,7 @@ docs/
     ├── custom-maps.md                     # 4-layer Map Pack schema, validation, env vars & Supabase seeding
     ├── google-cloud-deployment.md         # GCP Cloud Run + Supabase serverless deployment & Terraform IaC
     ├── observability-and-dashboards.md    # Cloud Monitoring dashboards, telemetry schemas & triage playbook
+    ├── trademark-hygiene.md               # Where "Diplomacy" may appear, non-affiliation notice & name clearance
     └── rulebook-reference.md              # Standard 1901 Diplomacy rules mapped to engine behavior
 ```
 
@@ -140,6 +141,7 @@ flowchart TD
 - [Authoring, Validating & Seeding Custom Map Packs](guides/custom-maps.md): 4-layer Map Pack schemas (`maps/<map_id>/`), `seed_maps.py --dry-run` validation, environment variables, and Supabase sync.
 - [Google Cloud Serverless Deployment Blueprint](guides/google-cloud-deployment.md): Cloud Run scale-to-zero hosting, Terraform IaC, and GitHub Actions CI/CD.
 - [Observability, Dashboards & Telemetry Maintenance Guide](guides/observability-and-dashboards.md): Live Cloud Monitoring dashboards, structured JSON telemetry schemas, baselines, and CLI triage recipes.
+- [Trademark Hygiene](guides/trademark-hygiene.md): Where the word "Diplomacy" may and may not appear, the non-affiliation notice, the audit, and the clearance check for the name "Traitorous".
 - [Diplomacy 1901 Rulebook Reference](guides/rulebook-reference.md): Exact correspondence between classic 1901 rules and engine behavior.
 
 ---

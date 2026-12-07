@@ -172,7 +172,7 @@ export function collectDatcNamingIssues(
         code: 'RESERVED_PROVINCE_ID',
         severity: 'error',
         provinceId: pid,
-        message: `Province ID '${pid}' is a reserved Diplomacy keyword (e.g. THE, CUT, TSR, VIA). Choose another 3-char code.`,
+        message: `Province ID '${pid}' is a reserved order keyword (e.g. THE, CUT, TSR, VIA). Choose another 3-char code.`,
       });
     }
 
@@ -189,7 +189,7 @@ export function collectDatcNamingIssues(
         code: 'RESERVED_PROVINCE_NAME',
         severity: 'error',
         provinceId: pid,
-        message: `Province name '${prov.name}' is a reserved Diplomacy keyword and cannot be used cleanly in order parsing.`,
+        message: `Province name '${prov.name}' is a reserved order keyword and cannot be used cleanly in order parsing.`,
       });
     } else if (upName) {
       const existingPid = provinceNames.get(upName);
@@ -216,7 +216,7 @@ export function collectDatcNamingIssues(
         code: 'RESERVED_POWER_ID',
         severity: 'error',
         powerId: pwr.id,
-        message: `Nation ID '${pwr.id}' collides with a reserved Diplomacy .map directive or keyword.`,
+        message: `Nation ID '${pwr.id}' collides with a reserved .map directive or keyword.`,
       });
     }
     if (upPower.length === 1 || upPower.length === 3) {

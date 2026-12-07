@@ -352,7 +352,7 @@ describe('read cursor sync', () => {
 
   it('backfills higher localStorage marks to the server and merges catchUp cursors', async () => {
     localStorage.setItem(
-      'sloplomacy_press_read_v2:g1:FRANCE',
+      'traitorous_press_read_v2:g1:FRANCE',
       JSON.stringify({ public: 4 }),
     );
     authedFetch

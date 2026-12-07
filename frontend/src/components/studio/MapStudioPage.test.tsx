@@ -127,14 +127,14 @@ describe('MapStudioPage', () => {
     await user.type(screen.getByLabelText('3-Char ID'), 'THE');
     expect(screen.getByRole('button', { name: 'Rename' })).toBeDisabled();
     expect(screen.getByTestId('studio-prov-inline-errors')).toHaveTextContent(
-      /reserved Diplomacy keyword/i,
+      /reserved order keyword/i,
     );
 
     await user.clear(screen.getByLabelText('3-Char ID'));
     await user.clear(screen.getByLabelText('Display Name'));
     await user.type(screen.getByLabelText('Display Name'), 'HOLD');
     expect(screen.getByTestId('studio-prov-inline-errors')).toHaveTextContent(
-      /reserved Diplomacy keyword/i,
+      /reserved order keyword/i,
     );
   });
 });
