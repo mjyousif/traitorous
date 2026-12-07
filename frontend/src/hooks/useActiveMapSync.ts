@@ -11,12 +11,18 @@ export function useActiveMapSync(
   viewMode: ViewMode,
   mapId: string | undefined,
 ): void {
+  const skip =
+    viewMode === 'studio' ||
+    viewMode === 'privacy' ||
+    viewMode === 'terms' ||
+    viewMode === 'settings';
   const targetMapId =
     viewMode === 'sandbox' || viewMode === 'multiplayer'
       ? mapId || DEFAULT_MAP_ID
       : DEFAULT_MAP_ID;
 
   useEffect(() => {
+    if (skip) return;
     let cancelled = false;
     void activateMapPack(targetMapId).catch(() => {
       if (!cancelled && targetMapId !== DEFAULT_MAP_ID) {
@@ -26,5 +32,5 @@ export function useActiveMapSync(
     return () => {
       cancelled = true;
     };
-  }, [targetMapId]);
+  }, [skip, targetMapId]);
 }

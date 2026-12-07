@@ -39,3 +39,30 @@ def test_look_art_is_served_from_the_maps_art_route():
     assert survey["art"]["overlay"]["asset"] == "/api/maps/mini/art/skins/survey/grain.webp"
     assert resolved["defaultSkin"] == "survey"
     assert resolved["layers"]["art"]["background"]["asset"] == "/api/maps/mini/art/background.svg"
+
+
+def test_resolve_manifest_urls_includes_versioned_flags():
+    from domain.map_pack import ArtLayerRef
+
+    manifest = MapManifest.model_validate(
+        {
+            "id": "mini",
+            "name": "Mini",
+            "viewBox": {"width": 10, "height": 10},
+            "layers": {
+                "nodes": "nodes.json",
+                "geometry": "geometry.json",
+                "style": "style.json",
+            },
+        }
+    )
+    style_flags = {
+        "FRANCE": ArtLayerRef(kind="svg", asset="art/flags/france.svg"),
+    }
+    resolved = _resolve_manifest_urls(manifest, version="v1", style_flags=style_flags).model_dump(
+        by_alias=True
+    )
+    assert (
+        resolved["layers"]["flags"]["FRANCE"]["asset"]
+        == "/api/maps/mini/art/flags/france.svg?v=v1"
+    )

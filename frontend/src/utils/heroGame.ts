@@ -1,6 +1,6 @@
 import {
+  findLoadedMapPack,
   getAllPowers,
-  getLoadedMapPack,
   getPowerMeta,
 } from '../map/mapPackStore';
 import type {
@@ -123,7 +123,9 @@ export function supplyCenterCount(
   power: Power,
   mapId?: string,
 ): number {
-  const { provinces } = getLoadedMapPack(mapId).nodes;
+  const pack = findLoadedMapPack(mapId);
+  if (!pack) return 0;
+  const { provinces } = pack.nodes;
   return Object.entries(ownership ?? {}).filter(
     ([prov, owner]) =>
       owner === power && provinces[prov]?.isSupplyCenter === true,

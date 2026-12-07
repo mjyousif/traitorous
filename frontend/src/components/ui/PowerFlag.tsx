@@ -1,5 +1,9 @@
 import type React from 'react';
-import { useMapPack, useMapPackById } from '../../map/mapPackStore';
+import {
+  getPowerMeta,
+  useMapPackById,
+  useOptionalMapPack,
+} from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
 
 export interface PowerFlagProps extends React.SVGProps<SVGSVGElement> {
@@ -25,11 +29,11 @@ export const PowerFlag: React.FC<PowerFlagProps> = ({
   style,
   ...rest
 }) => {
-  const activePack = useMapPack();
+  const activePack = useOptionalMapPack();
   const specificPack = useMapPackById(mapId);
   const pack = specificPack ?? activePack;
-  const meta = pack.powerMeta[power];
-  const flag = pack.flags[power];
+  const meta = pack?.powerMeta[power] ?? getPowerMeta(power, mapId);
+  const flag = pack?.flags[power];
   const flagTitle = title || `Flag of ${meta?.name || power}`;
   const monogram = (meta?.shortName || power).slice(0, 3).toUpperCase();
 

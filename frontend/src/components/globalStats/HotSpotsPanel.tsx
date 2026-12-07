@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useMapPack } from '../../map/mapPackStore';
+import { useOptionalMapPack } from '../../map/mapPackStore';
 import type { HotSpots, ProvinceRow } from '../../types/globalStats';
 import ledger from '../stats/CampaignStats.module.css';
 import panel from './GlobalStatsPanels.module.css';
@@ -25,9 +25,9 @@ const LISTS: { key: keyof HotSpots; title: string; hint: string }[] = [
 
 /** The provinces fought over most: bounces, captured supply centres and dislodgements. */
 export const HotSpotsPanel: React.FC<HotSpotsPanelProps> = ({ hotSpots }) => {
-  const { nodes } = useMapPack();
+  const pack = useOptionalMapPack();
   const name = (row: ProvinceRow) =>
-    nodes.provinces[row.province]?.name ?? row.province;
+    pack?.nodes.provinces[row.province]?.name ?? row.province;
 
   return (
     <section

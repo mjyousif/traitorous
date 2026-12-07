@@ -1,6 +1,6 @@
 import type React from 'react';
 import { memo, useMemo } from 'react';
-import { useMapPack, useMapPackById } from '../../map/mapPackStore';
+import { useMapPackById, useOptionalMapPack } from '../../map/mapPackStore';
 import type { BoardPreview, Power } from '../../types/diplomacy';
 import { ImpassableLand } from './ImpassableLand';
 import styles from './MiniMap.module.css';
@@ -60,27 +60,32 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
     stripedLand = false,
     label,
   }) => {
-    const activePack = useMapPack();
+    const activePack = useOptionalMapPack();
     const specificPack = useMapPackById(mapId);
     const pack = specificPack ?? activePack;
-    const {
-      viewBoxString,
-      allProvinceGeometries,
-      nodes,
-      layout,
-      allPowers,
-      powerMeta,
-      impassableShapes,
-      style,
-    } = pack;
-    const parchment = style.theme.parchment;
+    const allProvinceGeometries = pack?.allProvinceGeometries ?? [];
+    const provinces = pack?.nodes.provinces ?? {};
+    const layout = pack?.layout;
+    const allPowers = pack?.allPowers ?? [];
+    const powerMeta = pack?.powerMeta;
+    const impassableShapes = pack?.impassableShapes ?? [];
+    const style = pack?.style;
+    const parchment = style?.theme.parchment ?? '#efd3b0';
 
     const { seas, land, ownerFill, resolvedImpassables } = useMemo(() => {
+      if (!pack || !powerMeta) {
+        return {
+          seas: [],
+          land: [],
+          ownerFill: {} as Record<Power, string>,
+          resolvedImpassables: [],
+        };
+      }
       const seaList = allProvinceGeometries.filter(
-        (g) => nodes.provinces[g.id]?.type === 'SEA',
+        (g) => provinces[g.id]?.type === 'SEA',
       );
       const landList = allProvinceGeometries.filter((g) => {
-        const pType = nodes.provinces[g.id]?.type;
+        const pType = provinces[g.id]?.type;
         return pType !== 'SEA' && pType !== 'IMPASSABLE';
       });
       const fills = Object.fromEntries(
@@ -93,7 +98,7 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
         impassableShapes.length > 0
           ? impassableShapes
           : allProvinceGeometries
-              .filter((g) => nodes.provinces[g.id]?.type === 'IMPASSABLE')
+              .filter((g) => provinces[g.id]?.type === 'IMPASSABLE')
               .map((g) => ({
                 id: g.id,
                 kind: 'path' as const,
@@ -106,15 +111,16 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
         resolvedImpassables: impassables,
       };
     }, [
+      pack,
       allProvinceGeometries,
-      nodes.provinces,
+      provinces,
       allPowers,
       powerMeta,
       parchment,
       impassableShapes,
     ]);
 
-    if (mapId && !specificPack) {
+    if (!pack || !style || !layout || (mapId && !specificPack)) {
       return (
         <svg
           className={styles.miniMap}
@@ -124,6 +130,8 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
         />
       );
     }
+
+    const { viewBoxString } = pack;
 
     const ownership = board?.ownership ?? {};
     return (
@@ -166,7 +174,7 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
             const mine = unit.power === viewerPower;
             const shared = {
               className: styles.unit,
-              fill: powerMeta[unit.power]?.color ?? '#64748b',
+              fill: pack.powerMeta[unit.power]?.color ?? '#64748b',
               'data-testid': 'mini-map-unit',
               'data-power': unit.power,
               'data-mine': mine ? 'true' : undefined,

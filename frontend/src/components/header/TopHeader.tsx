@@ -18,7 +18,7 @@ import { TurnChronicle } from './TurnChronicle';
 export interface TopHeaderProps {
   viewMode: ViewMode;
   /** The turn on the board. Shown only away from the lobby. */
-  turn: { season: string; year: number; phase: string };
+  turn: { season: string; year: number; phase: string } | null;
   winner: Power | null;
   /** The powers sharing an agreed draw; empty unless the game ended in one. */
   drawPowers?: Power[];
@@ -136,15 +136,17 @@ export function TopHeader({
       {/* Center Board Readout (Only when viewing Map Board) */}
       {inGame && (
         <div className={styles.headerCenterTelemetry}>
-          <TurnChronicle
-            turn={turn}
-            entries={historyEntries}
-            viewIndex={historyViewIndex}
-            locked={historyLocked}
-            sandboxMode={sandboxMode}
-            onSelect={onSelectHistoryTurn}
-            onStep={onStepHistoryTurn}
-          />
+          {turn && (
+            <TurnChronicle
+              turn={turn}
+              entries={historyEntries}
+              viewIndex={historyViewIndex}
+              locked={historyLocked}
+              sandboxMode={sandboxMode}
+              onSelect={onSelectHistoryTurn}
+              onStep={onStepHistoryTurn}
+            />
+          )}
 
           {!gameOver && turnClock && <TopBarTurnClock {...turnClock} />}
 

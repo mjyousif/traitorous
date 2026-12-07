@@ -16,8 +16,9 @@ import type {
   WebSocketLobbyUpdate,
 } from '../types/diplomacy';
 import { DEFAULT_GAME_ID } from '../utils/gameIds';
+import { currentGameRoute } from '../utils/gameRoute';
 import { turnLabel } from '../utils/timerHelpers';
-import type { ViewMode } from '../utils/viewMode';
+import { isBoardView, type ViewMode } from '../utils/viewMode';
 import { useDiplomacyWebSocket } from './useDiplomacyWebSocket';
 
 export const FALLBACK_POLL_MS = 4000;
@@ -178,11 +179,26 @@ export function useGameSync({
     onLobbyUpdate: handleWsLobbyUpdate,
   });
 
-  // The auth user is loaded and followed by useAuthSession.
+  // Skip lobby/default-game fetches on `/studio` so Studio's waterfall stays clean (#598);
+  // load them lazily if the user later navigates back to the lobby or opens a board.
+  const gamesFetchedRef = useRef(false);
+  const defaultBoardFetchedRef = useRef(false);
   useEffect(() => {
-    fetchGame(DEFAULT_GAME_ID);
-    fetchGamesList();
-  }, []);
+    const route = currentGameRoute();
+    const inStudio = viewMode === 'studio' || route.kind === 'studio';
+    if (!inStudio && !gamesFetchedRef.current) {
+      gamesFetchedRef.current = true;
+      fetchGamesList();
+    }
+    if (
+      isBoardView(viewMode) &&
+      route.kind !== 'game' &&
+      !defaultBoardFetchedRef.current
+    ) {
+      defaultBoardFetchedRef.current = true;
+      fetchGame(DEFAULT_GAME_ID);
+    }
+  }, [viewMode]);
 
   // Signing in or out changes whose games are "mine". The first load above covers mount.
   const seenAuthKey = useRef(authKey);

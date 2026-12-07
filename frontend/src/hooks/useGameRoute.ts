@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../lib/api';
+import { preloadStudio } from '../lib/studioPreload';
 import type {
   AuthUser,
   MultiplayerGameSummary,
@@ -157,6 +158,7 @@ export function useGameRoute(options: GameRouteOptions) {
     const seq = ++navSeqRef.current;
     const o = latest.current;
     if (o.mapStudioEnabled && o.openStudio) {
+      preloadStudio();
       void Promise.resolve(o.openStudio(initialRoute.mapId)).then((opened) =>
         finish(seq, opened === false ? 'push' : 'replace'),
       );

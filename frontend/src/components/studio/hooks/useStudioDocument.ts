@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch, readErrorDetail } from '../../../lib/api';
+import { consumePreloadedStudioLibrary } from '../../../lib/studioPreload';
 import { invalidateMapPack } from '../../../map/mapPackStore';
 import type { ArtLayerRef } from '../../../types/mapPack';
 import {
@@ -114,6 +115,14 @@ export function useStudioDocument({
   const fetchLibrary = useCallback(async () => {
     setLoadingLibrary(true);
     try {
+      const preloaded = consumePreloadedStudioLibrary();
+      if (preloaded) {
+        const data = await preloaded;
+        if (data) {
+          setLibrary(data);
+          return;
+        }
+      }
       const res = await apiFetch('/studio/maps');
       if (res.ok) {
         setLibrary((await res.json()) as StudioMapListResponse);

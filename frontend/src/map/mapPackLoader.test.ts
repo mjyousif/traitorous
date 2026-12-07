@@ -249,6 +249,104 @@ describe('fetchMapPack', () => {
     );
   });
 
+  it('fetches flags in parallel with layers when manifest.layers.flags is present', async () => {
+    const manifest = {
+      schemaVersion: 1,
+      id: 'parallel_test',
+      version: '1.0.0',
+      name: 'Parallel Test',
+      viewBox: { x: 0, y: 0, width: 100, height: 100 },
+      victoryCenters: 1,
+      startSeason: 'Spring',
+      startYear: 1901,
+      layers: {
+        nodes: '/api/maps/parallel_test/nodes?v=v1',
+        geometry: '/api/maps/parallel_test/geometry?v=v1',
+        style: '/api/maps/parallel_test/style?v=v1',
+        art: {},
+        flags: {
+          FRANCE: {
+            kind: 'svg',
+            asset: '/api/maps/parallel_test/art/flags/france.svg?v=v1',
+          },
+        },
+      },
+    };
+    let resolveGeometry!: (r: Response) => void;
+    const geometryDeferred = new Promise<Response>((resolve) => {
+      resolveGeometry = resolve;
+    });
+    const startedUrls: string[] = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        startedUrls.push(url);
+        if (url.endsWith('/maps/parallel_test')) {
+          return new Response(JSON.stringify(manifest), { status: 200 });
+        }
+        if (url.includes('/geometry')) {
+          return geometryDeferred;
+        }
+        if (url.includes('/nodes')) {
+          return new Response(
+            JSON.stringify({
+              powers: [
+                {
+                  id: 'FRANCE',
+                  name: 'France',
+                  shortName: 'France',
+                  adjective: 'French',
+                },
+              ],
+              provinces: {},
+              startingUnits: [],
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.includes('/style')) {
+          return new Response(
+            JSON.stringify({
+              theme: {},
+              typography: {},
+              powers: {
+                FRANCE: {
+                  color: '#000',
+                  fillColor: '#000',
+                  borderColor: '#000',
+                  lightBg: '#000',
+                },
+              },
+              provinces: {},
+              coastTags: [],
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response('<svg viewBox="0 0 1 1"></svg>', { status: 200 });
+      }),
+    );
+
+    const packPromise = fetchMapPack('parallel_test');
+    // Wait until geometry and flag fetches have both started before geometry resolves.
+    await vi.waitFor(() => {
+      expect(startedUrls.some((u) => u.includes('/art/flags/france.svg'))).toBe(
+        true,
+      );
+    });
+    expect(startedUrls.some((u) => u.includes('/geometry'))).toBe(true);
+
+    resolveGeometry(
+      new Response(JSON.stringify({ provinces: {}, impassableShapes: [] }), {
+        status: 200,
+      }),
+    );
+    const pack = await packPromise;
+    expect(pack.flags.FRANCE?.kind).toBe('svg');
+  });
+
   it('propagates HTTP errors when loading fails', async () => {
     vi.stubGlobal(
       'fetch',

@@ -19,7 +19,7 @@ import { TopHeader, type TopHeaderProps } from './header/TopHeader';
 export interface AppHeaderProps {
   viewMode: ViewMode;
   isCompact: boolean;
-  gameState: GameState;
+  gameState: GameState | null;
   activeGameId: string;
   activeGameSummary: MultiplayerGameSummary | null;
   games?: MultiplayerGameSummary[];
@@ -119,7 +119,7 @@ export function AppHeader({
 }: AppHeaderProps) {
   const myGames = filterAndSortMyGames(games, authUser);
   const isLockedPowerSurrendered = Boolean(
-    lockedPower && gameState.surrendered_powers?.includes(lockedPower),
+    lockedPower && gameState?.surrendered_powers?.includes(lockedPower),
   );
   const handleSurrenderClick =
     viewMode === 'multiplayer' &&
@@ -133,8 +133,8 @@ export function AppHeader({
   const headerProps: TopHeaderProps = {
     viewMode,
     turn: gameState,
-    winner: gameState.winner ?? null,
-    drawPowers: drawPowersOf(gameState),
+    winner: gameState?.winner ?? null,
+    drawPowers: gameState ? drawPowersOf(gameState) : [],
     onBackToLobby: handleBackToLobby,
     onSaveSandbox,
     onResetSandbox,

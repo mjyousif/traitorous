@@ -13,6 +13,7 @@ from collections.abc import Callable
 
 from domain.map_pack import ArtLayerRef, MapArtLayers, MapLayerRefs, MapManifest
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import ValidationError
 from security.auth import AuthUser, get_current_user
 from storage.map_store import InvalidMapAssetError, MapNotFoundError, MapStore, get_map_store
 
@@ -49,7 +50,30 @@ def _resolve_art_layers(map_id: str, art: MapArtLayers, version: str | None) -> 
     )
 
 
-def _resolve_manifest_urls(manifest: MapManifest, version: str | None = None) -> MapManifest:
+def _extract_style_flags(store: MapStore, map_id: str) -> dict[str, ArtLayerRef]:
+    """Read per-power flag refs from `style.json` so the manifest can advertise them."""
+    try:
+        raw = json.loads(store.get_style_bytes(map_id))
+    except (MapNotFoundError, InvalidMapAssetError, json.JSONDecodeError):
+        return {}
+    powers = raw.get("powers")
+    if not isinstance(powers, dict):
+        return {}
+    flags: dict[str, ArtLayerRef] = {}
+    for power_id, entry in powers.items():
+        if isinstance(entry, dict) and isinstance(entry.get("flag"), dict):
+            try:
+                flags[power_id] = ArtLayerRef.model_validate(entry["flag"])
+            except ValidationError:
+                continue
+    return flags
+
+
+def _resolve_manifest_urls(
+    manifest: MapManifest,
+    version: str | None = None,
+    style_flags: dict[str, ArtLayerRef] | None = None,
+) -> MapManifest:
     """Point the pack's layer and art paths at `/api/maps/*`, tagged `?v=<version>` if given."""
     mid = manifest.id
     resolved_art = _resolve_art_layers(mid, manifest.layers.art, version)
@@ -57,6 +81,12 @@ def _resolve_manifest_urls(manifest: MapManifest, version: str | None = None) ->
         skin.model_copy(update={"art": _resolve_art_layers(mid, skin.art, version)})
         for skin in manifest.skins
     ]
+    raw_flags = style_flags if style_flags is not None else manifest.layers.flags
+    resolved_flags = {
+        power_id: resolved
+        for power_id, ref in raw_flags.items()
+        if (resolved := _art_url(mid, ref, version)) is not None
+    }
     resolved_layers = MapLayerRefs(
         nodes=_versioned(f"/api/maps/{mid}/nodes", version),
         geometry=_versioned(f"/api/maps/{mid}/geometry", version),
@@ -65,6 +95,7 @@ def _resolve_manifest_urls(manifest: MapManifest, version: str | None = None) ->
         if manifest.layers.openings
         else None,
         art=resolved_art,
+        flags=resolved_flags,
     )
     return manifest.model_copy(update={"layers": resolved_layers, "skins": resolved_skins})
 
@@ -147,10 +178,11 @@ def get_map_manifest(
     try:
         manifest = store.get_manifest(map_id)
         version = store.get_pack_version(map_id)
+        style_flags = _extract_style_flags(store, map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
         raise _handle_store_error(ex) from ex
     payload = json.dumps(
-        _resolve_manifest_urls(manifest, version).model_dump(by_alias=True),
+        _resolve_manifest_urls(manifest, version, style_flags).model_dump(by_alias=True),
         separators=(",", ":"),
     ).encode("utf-8")
     # Never cached for good: it is how a browser learns that the pack's version moved.

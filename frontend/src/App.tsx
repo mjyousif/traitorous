@@ -50,7 +50,6 @@ export function App() {
     loadingGames,
     gameState,
     provinces,
-    loading,
     errorMsg,
     applyServerState,
     fetchGamesList,
@@ -302,12 +301,12 @@ export function App() {
     onExpire: handleTimerExpired,
   });
 
-  if ((loading && !gameState) || route.resolvingStudioRoute)
-    return <LoadingScreen />;
-  if (errorMsg || !gameState)
+  if (route.resolvingStudioRoute) return <LoadingScreen />;
+  if (isBoardView(viewMode) && errorMsg && !gameState) {
     return (
       <ErrorScreen message={errorMsg} onRetry={() => session.fetchGame()} />
     );
+  }
   const boardState = directEdit.effectiveGameState ?? gameState;
 
   return (
