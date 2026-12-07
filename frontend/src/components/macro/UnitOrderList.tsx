@@ -171,8 +171,9 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
                 pInfo={provinces[homeProv]}
                 activePower={activePower}
                 isSelected={selectedUnitId === bId}
+                isHovered={hoveredUnitId === bId}
                 provinces={provinces}
-                unitsByProv={unitsByProv}
+                unitMark={unitMark}
                 compact={compactOrders}
                 onSelectUnit={onSelectUnit}
                 onHoverUnit={onHoverUnit}
