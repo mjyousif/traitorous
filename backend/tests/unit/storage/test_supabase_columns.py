@@ -389,8 +389,14 @@ def test_save_writes_the_rules_column():
             await save_game_to_db("rules_save", game, client=mock_client)
         payload = mock_client.post.call_args.kwargs["json"]
 
-        assert payload["rules"] == {"press": "none", "inactive_powers": []}
-        assert payload["game_state"]["rules"] == {"press": "none", "inactive_powers": []}
+        rules = {
+            "press": "none",
+            "start_unlock": "two_players",
+            "inactive_powers": [],
+            "assignment": "choose",
+        }
+        assert payload["rules"] == rules
+        assert payload["game_state"]["rules"] == rules
 
     asyncio.run(run_test())
 
@@ -413,3 +419,44 @@ def test_a_row_without_rules_is_a_classic_game(stored):
 def test_a_row_with_unreadable_rules_is_withheld():
     """Like any unreadable summary: never shown as a game with other rules than it has."""
     assert build_summary_from_row(_lobby_row(rules={"press": "whispers"})) is None
+
+
+def test_a_waiting_room_saves_its_status_and_removals():
+    async def run_test():
+        game = build_scenario("standard_1901", "ENGLAND", "pregame_save")
+        summary = MultiplayerGameSummary(
+            game_id="pregame_save",
+            name="Waiting",
+            status="pregame",
+            created_at="2026-12-07T00:00:00Z",
+            lobby_removals={"00000000-0000-0000-0000-0000000ca201": 1},
+        )
+        mock_client = AsyncMock(spec=httpx.AsyncClient)
+        mock_client.post.return_value = httpx.Response(status_code=201, json=[])
+        env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
+        with patch.dict(os.environ, env):
+            await save_game_to_db(
+                "pregame_save", game, summary=summary, client=mock_client, sync_participants=False
+            )
+        payload = mock_client.post.call_args.kwargs["json"]
+
+        assert payload["status"] == "pregame"
+        assert payload["lobby_removals"] == {"00000000-0000-0000-0000-0000000ca201": 1}
+
+    asyncio.run(run_test())
+
+
+def test_the_lobby_reads_a_waiting_room_back():
+    assert "lobby_removals" in LOBBY_COLUMNS.split(",")
+    loaded = build_summary_from_row(
+        _lobby_row(status="pregame", lobby_removals={"00000000-0000-0000-0000-0000000ca201": 2})
+    )
+    assert loaded is not None
+    assert loaded.status == "pregame"
+    assert loaded.lobby_removals == {"00000000-0000-0000-0000-0000000ca201": 2}
+
+
+def test_a_row_from_before_the_waiting_room_has_no_removals():
+    loaded = build_summary_from_row(_lobby_row())
+    assert loaded is not None
+    assert loaded.lobby_removals == {}

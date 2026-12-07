@@ -23,6 +23,7 @@ from security.secrecy import (
     viewer_ack_ids,
     viewer_power_for,
 )
+from services.order_guards import reject_if_not_started
 from storage.profiles import ensure_profile_loaded
 from storage.store import (
     DEFAULT_GAME_ID,
@@ -73,6 +74,7 @@ async def admin_batch_board_edit(
     gid = game_id or DEFAULT_GAME_ID
     game = await resolve_game(gid)
     verify_admin_access(gid, current_user)
+    reject_if_not_started(game)
     topo = get_topology(game.map_id)
     provinces = topo.provinces
 

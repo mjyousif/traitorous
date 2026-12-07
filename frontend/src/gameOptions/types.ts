@@ -5,8 +5,6 @@ import type { GameRules, Power } from '../types/diplomacy';
 export interface GameOptionContext {
   mapId: string;
   powers: readonly Power[];
-  /** The host's own country on the new game page, which always plays. */
-  hostPower?: Power;
 }
 
 /** One of a match's rules as a summary shows it, e.g. "Public press only". */
@@ -31,8 +29,8 @@ export interface GameOptionControlProps<K extends keyof GameRules> {
  */
 export interface GameOptionDef<K extends keyof GameRules> {
   key: K;
-  /** `essential` options sit in the page's main cards; `variant` ones in the Variants card. */
-  tier: 'essential' | 'variant';
+  /** The card of the new game page the option sits in. */
+  section: GameOptionSection;
   /** The field's label. The page shows no explanation under it: a control says what each choice does in its tooltip. */
   label: string;
   /** The classic value: how games played before the option existed (the backend's default). */
@@ -44,9 +42,14 @@ export interface GameOptionDef<K extends keyof GameRules> {
   summarize: (rules: GameRules, context: GameOptionContext) => RuleChip | null;
   /** Why the match cannot be created with this value on this map, or null. */
   validate?: (rules: GameRules, context: GameOptionContext) => string | null;
+  /** Whether another rule makes this one moot, so the page hides its control (a draw always needs a full pool). */
+  isMoot?: (rules: GameRules) => boolean;
   /** Whether the option applies on this map at all; it is hidden when not. */
   isAvailable?: (context: GameOptionContext) => boolean;
 }
+
+/** The new game page's cards that hold options: Players and countries, and Variants. */
+export type GameOptionSection = 'players' | 'variants';
 
 /** The registry: exactly one option per field of `GameRules`, which the compiler checks. */
 export type GameOptionRegistry = {

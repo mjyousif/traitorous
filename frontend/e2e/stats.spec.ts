@@ -50,6 +50,8 @@ async function winMatch(n: number): Promise<string> {
   });
   const gameId = game.game_id as string;
   await api(BOB, `/api/games/${gameId}/join`, { power: 'GERMANY' });
+  // A new match waits in its waiting room until the host starts it.
+  await api(HOST, `/api/games/${gameId}/start`, {});
 
   const state = await api(HOST, `/api/admin/set-turn?game_id=${gameId}`, {
     season: 'Fall',

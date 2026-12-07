@@ -14,10 +14,11 @@ import {
  * lobby does (the lobby list `useGameSession` keeps, which the lobby socket and Refresh
  * replace), so the open page stays current. The endpoint is public, so no token is sent.
  */
-export function useLobbyBrowse(refreshSignal: unknown) {
-  const [filters, setFiltersState] = useState<BrowseFilters>(
-    DEFAULT_BROWSE_FILTERS,
-  );
+export function useLobbyBrowse(
+  refreshSignal: unknown,
+  initialFilters: BrowseFilters = DEFAULT_BROWSE_FILTERS,
+) {
+  const [filters, setFiltersState] = useState<BrowseFilters>(initialFilters);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<LobbyBrowsePage | null>(null);
   const [loading, setLoading] = useState(false);

@@ -13,6 +13,7 @@ import { defaultCampaignName } from '../utils/campaignName';
 import { myPowerIn } from '../utils/heroGame';
 import { createGameBody, type NewGameDraft } from '../utils/newGameDraft';
 import { isBoardView, type ViewMode } from '../utils/viewMode';
+import { drawPending } from '../utils/waitingRoom';
 import { confirmAndDeleteLocalSandbox } from './seatActionHelpers';
 import type { AuthModalTab } from './useAuthSession';
 
@@ -123,9 +124,9 @@ export function useSeatActions({
   const clearPreviousGame = () => setPreviousGame(null);
 
   /**
-   * Creates a match from the new game page's draft. A public match takes its host straight to
-   * its board; a private one comes back for the page to show its link and passcode first. Throws
-   * with the server's reason when the match cannot be created, for the page to show.
+   * Creates a match from the new game page's draft and takes its host into its waiting room,
+   * where the invite card holds its link (and a private game's passcode). Throws with the
+   * server's reason when the match cannot be created, for the page to show.
    */
   const handleCreateMultiplayerGame = async (
     draft: NewGameDraft,
@@ -149,14 +150,41 @@ export function useSeatActions({
       throw new Error(await readErrorDetail(res, 'Could not create the game.'));
     }
     const summary: MultiplayerGameSummary = await res.json();
-    await fetchGamesList();
-    if (!summary.is_private) {
-      await handleJoinOrEnterMultiplayerGame(summary.game_id, draft.power);
-      triggerToast(
-        `Created "${summary.name}" — You are commanding ${getPowerMeta(draft.power, draft.mapId).shortName}!`,
-      );
-    }
+    await enterWithoutSeat(
+      summary.game_id,
+      summary.is_private ? draft.passcode.trim() : undefined,
+    );
+    triggerToast(
+      `Created "${summary.name}". Pick your country, invite your players, then start.`,
+    );
     return summary;
+  };
+
+  /**
+   * Opens a match's waiting room without claiming a seat: the host of a new game, who picks a
+   * country there like everyone else. The passcode is kept for the invite card.
+   */
+  const enterWithoutSeat = async (gameId: string, passcode?: string) => {
+    const res = await apiFetch('/game', {
+      query: { game_id: gameId },
+      passcode,
+    });
+    if (!res.ok) {
+      throw new Error(await readErrorDetail(res, 'Could not open the game.'));
+    }
+    const data = await res.json();
+    boardRequestSeq.current++;
+    if (passcode) {
+      setMatchPasscodes((prev) => ({ ...prev, [gameId]: passcode }));
+    }
+    setActiveGameId(gameId);
+    setActiveGameSummary(data.summary);
+    applyServerState(data.state);
+    setProvinces(data.provinces);
+    setSelectedUnitId(null);
+    setLockedPower(null);
+    setViewMode('multiplayer');
+    await fetchGamesList();
   };
 
   const handleJoinOrEnterMultiplayerGame = async (
@@ -166,7 +194,9 @@ export function useSeatActions({
   ) => {
     if (!authUser) {
       openAuthPrompt(
-        `Sign in to claim ${getPowerMeta(power).shortName} and play multiplayer.`,
+        activeGameSummary?.game_id === gameId && drawPending(activeGameSummary)
+          ? 'Sign in to sign up for this game.'
+          : `Sign in to claim ${getPowerMeta(power).shortName} and play multiplayer.`,
         'signin',
       );
       return;
@@ -215,7 +245,10 @@ export function useSeatActions({
         setLockedPower(null);
         setViewMode('sandbox');
       } else {
-        setLockedPower(power);
+        // The seat the server gave: in a draw's pool it picks the place itself (#318).
+        setLockedPower(
+          (data.summary && myPowerIn(data.summary, authUser)) ?? power,
+        );
         setViewMode('multiplayer');
       }
       if (!data.summary?.is_draft) {
@@ -233,6 +266,9 @@ export function useSeatActions({
     power: Power,
   ) => {
     if (!requireRealBoard('surrender')) return;
+    // A game still in its waiting room has nothing to surrender: leave at once, as its own Leave does.
+    if (game.status === 'pregame' && !game.is_sandbox)
+      return handleLeaveGame(game.game_id, power);
     setSurrenderModalGame(game);
     setSurrenderModalPower(power);
     setSurrenderModalOpen(true);

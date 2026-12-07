@@ -23,6 +23,7 @@ from engine.game_over import is_game_over
 from fastapi import HTTPException
 from security.auth import DELETED_ACCOUNT_IDS
 from security.creator import is_creator
+from services import waiting_room
 from services.readiness import everyone_is_ready
 from services.seat_vacancy import put_vacated_powers_into_civil_disorder
 from services.turn_service import execute_adjudication, publish_game_state, refresh_timer
@@ -109,12 +110,17 @@ async def _vacate_live_match(
         summary.creator_id = None
         summary.created_by = ""
     _scrub_admin_log(game, user_id)
-    put_vacated_powers_into_civil_disorder(game, powers)
+    pregame = waiting_room.in_waiting_room(summary)
+    if not pregame:
+        put_vacated_powers_into_civil_disorder(game, powers)
     _evict_seat_sandboxes(gid, powers)
 
     if not summary.participants:
         await delete_game_everywhere(gid)
         return False
+    if pregame:
+        # Only a host ever starts a game, so the waiting room needs a new one.
+        waiting_room.pass_host_on(summary)
     if len(summary.participants) < 2 and summary.status == "active":
         summary.status = "waiting"
     refresh_timer(game)

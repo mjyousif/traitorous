@@ -43,6 +43,7 @@ from security.secrecy import (
     viewer_power_for,
     with_sanitized_admin_log,
 )
+from services.order_guards import reject_if_not_started
 from services.turn_service import publish_game_state, timer_players
 from storage import supabase
 from storage.phases import (
@@ -208,7 +209,7 @@ async def admin_rollback_turn(
 ):
     """Roll back to the previous turn snapshot in history (Creator Only)."""
     gid = game_id or DEFAULT_GAME_ID
-    await resolve_game(gid)
+    reject_if_not_started(await resolve_game(gid))
     verify_admin_access(gid, current_user)
 
     history_stack = await ensure_history_loaded(gid)
@@ -296,6 +297,7 @@ async def admin_set_turn(
     gid = game_id or DEFAULT_GAME_ID
     game = await resolve_game(gid)
     verify_admin_access(gid, current_user)
+    reject_if_not_started(game)
 
     valid_seasons = ["Spring", "Fall", "Winter"]
     valid_phases = ["Movement", "Retreats", "Adjustments"]

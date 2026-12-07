@@ -1,7 +1,29 @@
 import type { DrawProposal } from './draws';
-import type { CreateGameRequest, GameRules, PressRule } from './newGame';
+import type { MatchStatus } from './lobby';
+import type {
+  CreateGameRequest,
+  GameRules,
+  PressRule,
+  StartUnlock,
+} from './newGame';
+import type { PhaseTimer, TimerSettings } from './turnClock';
 
-export type { CreateGameRequest, DrawProposal, GameRules, PressRule };
+export type { LobbyBrowsePage, LobbyGameRow, MatchStatus } from './lobby';
+export type { Assignment } from './newGame';
+export type {
+  ClockMode,
+  PhaseTimer,
+  TimerChoice,
+  TimerSettings,
+  TimerStage,
+} from './turnClock';
+export type {
+  CreateGameRequest,
+  DrawProposal,
+  GameRules,
+  PressRule,
+  StartUnlock,
+};
 /** Open power identifier hydrated dynamically from the active Map Pack (e.g. `'FRANCE'`, `'ATHENS'`). */
 export type PowerId = string;
 
@@ -107,34 +129,6 @@ export interface SimulationResult {
   builds?: Record<Power, { count: number; homes: string[] }> | null;
   retreats?: Record<Power, Record<string, string[]>> | null;
   winner?: Power | null;
-}
-
-export type TimerStage = 'voting' | 'running' | 'paused';
-
-/** A vote on a phase's length: a number of minutes the vote offers ('15'), or 'pause'. */
-export type TimerChoice = `${number}` | 'pause';
-
-/** A match's clock lengths, set by the host. They apply from the next vote or phase. */
-export interface TimerSettings {
-  vote_minutes: number[]; // 1 to 3 distinct lengths, shortest first
-  fixed_phase_minutes: number; // Retreats and Adjustments
-  vote_window_seconds: number;
-}
-
-export interface PhaseTimer {
-  stage: TimerStage;
-  deadline: number | null; // Unix seconds; count down from remaining_seconds instead
-  minutes: number | null;
-  players: Power[];
-  votes: Partial<Record<Power, TimerChoice>>;
-  /** The lengths this vote offers, copied from the match's settings when it opened. */
-  vote_minutes: number[];
-  /** Paused by the host: players cannot ready up out of it, only the host resumes. */
-  host_paused: boolean;
-  extend_requests: Power[];
-  ready_powers: Power[];
-  remaining_seconds: number | null;
-  extensions_needed: number;
 }
 
 export interface ConvoyReach {
@@ -264,7 +258,11 @@ export interface MultiplayerGameSummary {
   game_id: string;
   name: string;
   map_id?: string;
-  status: 'waiting' | 'active' | 'completed' | string;
+  /**
+   * `pregame` is the waiting room: players claim seats, but the board stays closed until the host
+   * starts the game. `waiting` is a started game with fewer than two players.
+   */
+  status: MatchStatus;
   winner?: Power | null;
   draw_powers?: Power[];
   completed_at?: string | null;
@@ -289,6 +287,10 @@ export interface MultiplayerGameSummary {
   deadline?: number | null;
   /** A copy of the match's `GameState.rules`, so a list can show them without the board. */
   rules?: GameRules;
+  /** Server-only (whom the host removed from the waiting room): always empty here. */
+  lobby_removals?: Record<string, number>;
+  /** The host's seat, since the host's account id is not sent to other players. */
+  host_power?: Power | null;
 }
 
 export interface PreviewUnit {
@@ -355,30 +357,6 @@ export interface WebSocketLobbyUpdate {
   games: MultiplayerGameSummary[];
 }
 
-/** One public game in `GET /api/games/browse`. Players appear by display name only. */
-export interface LobbyGameRow {
-  game_id: string;
-  name: string;
-  map_id?: string;
-  status: 'waiting' | 'active' | 'completed' | string;
-  season: string;
-  year: number;
-  phase: string;
-  host_name: string;
-  created_at: string;
-  /** created_at until a phase has resolved. */
-  last_moved_at: string;
-  claimed_powers: Power[];
-  open_powers: Power[];
-}
-
-export interface LobbyBrowsePage {
-  games: LobbyGameRow[];
-  total: number;
-  page: number;
-  page_size: number;
-}
-
 /**
  * A press (chat) message as this player may see it. `recipients` is empty for the public box;
  * with recipients it is a private thread message. Either may be `anonymous`. `sender` is null
@@ -403,6 +381,10 @@ export interface PressMessage {
   reply_to_id?: string | null;
   draw_powers?: Power[];
   draw_action?: 'propose' | 'accept' | 'decline' | null;
+  /** Sent in the waiting room, before the game started: public and signed. */
+  waiting_room?: boolean;
+  /** When its author took the seat they wrote from (`GameParticipant.joined_at`). */
+  seat_since?: string | null;
 }
 
 /** `GET /api/press`: what the player's power may read, oldest first. */

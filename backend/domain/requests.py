@@ -2,7 +2,14 @@
 
 from domain.board import PowerId, ProvinceInfo, Unit
 from domain.game_rules import GameRules
-from domain.game_state import GameState, MultiplayerGameSummary, TimerChoice, TurnHistoryEntry
+from domain.game_state import (
+    ClockMode,
+    GameState,
+    MultiplayerGameSummary,
+    TimerChoice,
+    TimerSettings,
+    TurnHistoryEntry,
+)
 from domain.ids import DEFAULT_MAP_ID
 from domain.issues import ValidationIssue
 from domain.orders import Order
@@ -91,7 +98,8 @@ MAX_PASSCODE_LENGTH = 64
 
 class CreateGameRequest(BaseModel):
     name: str = Field(max_length=MAX_GAME_NAME_LENGTH)
-    creator_power: PowerId
+    # The host's country. Required unless the countries are drawn (`GameRules.assignment`).
+    creator_power: PowerId | None = None
     map_id: str = DEFAULT_MAP_ID
     user_id: str = "guest"
     display_name: str | None = None
@@ -99,10 +107,14 @@ class CreateGameRequest(BaseModel):
     passcode: str | None = Field(default=None, max_length=MAX_PASSCODE_LENGTH)
     # The options picked on the new game page; the defaults are a classic game.
     rules: GameRules = Field(default_factory=GameRules)
+    # The pace (#436). By default no clock starts with the game, as before the page had a Pace card.
+    clock: TimerSettings = Field(default_factory=lambda: TimerSettings(mode=ClockMode.OFF))
 
 
 class JoinGameRequest(BaseModel):
-    power: PowerId
+    # The seat to claim. Left out (or ignored) to sign up to a game whose countries are drawn at
+    # Start, which picks the seat itself.
+    power: PowerId | None = None
     user_id: str = "guest"
     display_name: str | None = None
     passcode: str | None = None
@@ -111,6 +123,20 @@ class JoinGameRequest(BaseModel):
 class LeaveGameRequest(BaseModel):
     user_id: str
     power: PowerId | None = None
+
+
+class StartGameRequest(BaseModel):
+    """The host starts a match from its waiting room. `user_id` names a seat without an account
+    (local development only, as joining does)."""
+
+    user_id: str | None = None
+
+
+class RemovePlayerRequest(BaseModel):
+    """The host removes the player in `power`'s seat from the waiting room."""
+
+    power: PowerId
+    user_id: str | None = None
 
 
 class SurrenderRequest(BaseModel):
@@ -204,6 +230,9 @@ class LobbyGameRow(BaseModel):
     last_moved_at: str
     claimed_powers: list[PowerId]
     open_powers: list[PowerId]
+    # A waiting room whose countries are drawn at Start: its seats are a pool's places, not
+    # countries, so a row shows how full the pool is and the country filter skips it.
+    draw_pending: bool = False
 
 
 class LobbyBrowsePage(BaseModel):
@@ -239,3 +268,22 @@ class DeleteAccountResponse(BaseModel):
     vacated_games: int = 0
     detached_games: int = 0
     deleted_games: int = 0
+
+
+class MagicLinkRequest(BaseModel):
+    identifier: str
+    redirect_to: str | None = None
+
+
+class MagicLinkResponse(BaseModel):
+    sent: bool = True
+
+
+class LoginRequest(BaseModel):
+    identifier: str
+    password: str
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    refresh_token: str

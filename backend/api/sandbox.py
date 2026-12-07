@@ -26,6 +26,7 @@ from security.secrecy import (
     with_sanitized_admin_log,
 )
 from services.game_setup import leave_out_inactive_powers
+from services.order_guards import reject_if_not_started
 from services.turn_service import publish_game_state
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
 from storage.phases import ensure_history_loaded, replace_all_phases, set_loaded_phase_state
@@ -108,6 +109,7 @@ async def enter_sandbox_mode(
     gid = game.game_id
     if is_multiplayer_match(gid):
         require_own_seat(gid, req.power, current_user)
+        reject_if_not_started(game)
         return open_private_sandbox(game, req.power, current_user)
 
     origin_turn = (game.season, game.year, game.phase)
@@ -228,6 +230,7 @@ async def load_scenario(
         raise HTTPException(status_code=400, detail=f"Unknown scenario '{req.scenario_id}'.")
 
     verify_admin_access(gid, current_user)
+    reject_if_not_started(current)
     clear_ephemeral_sandboxes_for(gid)
     replace_all_phases(gid, [])
     power = (
@@ -236,8 +239,9 @@ async def load_scenario(
         else (current.active_power if current.active_power in topo.power_set else topo.powers[0])
     )
     new_game = build_scenario(req.scenario_id, power, gid, map_id=target_map_id)
-    # The rules were fixed when the match was created; a new board does not change them.
+    # The rules and the pace were fixed when the match was created; a new board keeps them.
     new_game.rules = current.rules.model_copy(deep=True)
+    new_game.timer_settings = current.timer_settings.model_copy(deep=True)
     leave_out_inactive_powers(new_game)
     new_game.state_revision = current.state_revision + 1
     new_game.board_revision = current.board_revision + 1

@@ -356,3 +356,56 @@ def test_ensure_profile_meta_loaded_hydrates_avatar_from_db(clean_profiles, monk
     assert PROFILE_META[uid]["avatar_url"] == "/portraits/foch.jpg"
     assert PROFILE_META[uid]["created_at"] == "2026-01-01T00:00:00Z"
     assert PROFILE_NAMES[uid] == "Foch"
+
+
+def test_send_account_magic_link_returns_generic_sent_and_rate_limits(monkeypatch):
+    from security.auth_rate_limit import MAX_AUTH_ATTEMPTS, reset_auth_rate_limits
+
+    reset_auth_rate_limits()
+    monkeypatch.setattr("storage.supabase.send_magic_link_for_identifier", AsyncMock())
+    for _ in range(MAX_AUTH_ATTEMPTS):
+        res = client.post(
+            "/api/account/magic-link",
+            json={"identifier": "Metternich", "redirect_to": "http://localhost:5173"},
+        )
+        assert res.status_code == 200
+        assert res.json() == {"sent": True}
+
+    blocked = client.post(
+        "/api/account/magic-link",
+        json={"identifier": "Metternich"},
+    )
+    assert blocked.status_code == 429
+    reset_auth_rate_limits()
+
+
+def test_login_with_identifier_returns_tokens_and_rate_limits(monkeypatch):
+    from security.auth_rate_limit import MAX_AUTH_ATTEMPTS, reset_auth_rate_limits
+
+    reset_auth_rate_limits()
+    monkeypatch.setattr(
+        "storage.supabase.sign_in_with_identifier",
+        AsyncMock(return_value=("access_1", "refresh_1")),
+    )
+    ok = client.post(
+        "/api/account/login",
+        json={"identifier": "Metternich", "password": "secret123"},
+    )
+    assert ok.status_code == 200
+    assert ok.json() == {"access_token": "access_1", "refresh_token": "refresh_1"}
+
+    monkeypatch.setattr("storage.supabase.sign_in_with_identifier", AsyncMock(return_value=None))
+    for _ in range(MAX_AUTH_ATTEMPTS):
+        bad = client.post(
+            "/api/account/login",
+            json={"identifier": "Metternich", "password": "wrong"},
+        )
+        assert bad.status_code == 401
+        assert bad.json()["detail"] == "Invalid credentials."
+
+    blocked = client.post(
+        "/api/account/login",
+        json={"identifier": "Metternich", "password": "wrong"},
+    )
+    assert blocked.status_code == 429
+    reset_auth_rate_limits()

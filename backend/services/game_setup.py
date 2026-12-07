@@ -5,12 +5,17 @@ Creating a match is two steps, each the one place an option hooks in:
 - `check_new_game` refuses a request that does not fit its map, with the 4xx a host would see.
 - `new_game_state` builds the starting board and records the rules on it.
 
+The host picks no country here: they claim a seat in the waiting room like everyone else (or
+sign up to a random draw's pool, which is drawn at Start, `services/waiting_room.py`). A client
+may still name `creator_power` to seat the host at once, outside a draw.
+
 An option that changes the starting board (countries left out, a Setup turn) adds its work to
 `new_game_state`; one that only limits what players may do later (press rules) needs nothing here
 beyond being recorded, and is enforced where that action is taken.
 """
 
-from domain.game_state import GameState
+from domain.game_rules import StartUnlock
+from domain.game_state import DAY_MINUTES, ClockMode, GameState, TimerSettings
 from domain.requests import CreateGameRequest
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
@@ -30,8 +35,17 @@ def topology_for_new_game(map_id: str) -> BoardTopology:
 
 
 def check_new_game(req: CreateGameRequest, topo: BoardTopology) -> None:
-    """Refuse a request whose choices the map cannot hold."""
-    if req.creator_power not in topo.power_set:
+    """Refuse a request whose choices the map cannot hold.
+
+    The host needs no country: without `creator_power` they start with no seat and claim one in
+    the waiting room. In a game whose countries are drawn (`GameRules.assignment`) a named country
+    is ignored, since only the draw gives countries out, and Start waits for a full pool
+    (`start_unlock` is set to `full`).
+    """
+    if req.rules.draws_countries():
+        req.creator_power = None
+        req.rules.start_unlock = StartUnlock.FULL
+    if req.creator_power is not None and req.creator_power not in topo.power_set:
         raise HTTPException(
             status_code=422,
             detail=f"Power '{req.creator_power}' is not playable on map '{topo.map_id}'.",
@@ -39,10 +53,43 @@ def check_new_game(req: CreateGameRequest, topo: BoardTopology) -> None:
     if req.is_private and not (req.passcode or "").strip():
         raise HTTPException(status_code=422, detail="A private game needs a passcode.")
     _check_inactive_powers(req, topo)
+    _check_clock(req.clock)
+
+
+# The lengths the new game page offers (#436). The host may set others later, from Turn and Clock
+# Settings, but a new game starts from these.
+LIVE_VOTE_CHOICES = range(10, 61, 5)
+LIVE_FIXED_CHOICES = range(5, 31, 5)
+LONG_DAY_CHOICES = range(1, 8)
+
+
+def _check_clock(clock: TimerSettings) -> None:
+    if clock.mode == ClockMode.LIVE:
+        if len(clock.vote_minutes) != 3 or any(
+            m not in LIVE_VOTE_CHOICES for m in clock.vote_minutes
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="A live game offers three vote lengths from 10 to 60 minutes, in steps of 5.",
+            )
+        if any(
+            m not in LIVE_FIXED_CHOICES for m in (clock.retreat_minutes, clock.adjustment_minutes)
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="A live game's Retreats and Builds run 5 to 30 minutes, in steps of 5.",
+            )
+    elif clock.mode == ClockMode.LONG:
+        lengths = (clock.movement_minutes, clock.retreat_minutes, clock.adjustment_minutes)
+        if any(m % DAY_MINUTES or m // DAY_MINUTES not in LONG_DAY_CHOICES for m in lengths):
+            raise HTTPException(
+                status_code=422,
+                detail="A long game's Orders, Retreats and Builds each run 1 to 7 days.",
+            )
 
 
 def _check_inactive_powers(req: CreateGameRequest, topo: BoardTopology) -> None:
-    """Countries left out must be on the map, once each, not the host's, and leave two to play."""
+    """Countries left out must be on the map, once each, not the host's (if named), and leave two."""
     inactive = req.rules.inactive_powers
     if unknown := [p for p in inactive if p not in topo.power_set]:
         raise HTTPException(
@@ -51,7 +98,7 @@ def _check_inactive_powers(req: CreateGameRequest, topo: BoardTopology) -> None:
         )
     if len(set(inactive)) != len(inactive):
         raise HTTPException(status_code=422, detail="A country is left out more than once.")
-    if req.creator_power in inactive:
+    if req.creator_power is not None and req.creator_power in inactive:
         raise HTTPException(
             status_code=422, detail=f"{req.creator_power} is your country, so it must play."
         )
@@ -63,6 +110,7 @@ def new_game_state(req: CreateGameRequest, game_id: str, topo: BoardTopology) ->
     """The starting board of a new match, with the host's rules recorded on it."""
     state = build_scenario("standard_1901", req.creator_power, game_id, map_id=topo.map_id)
     state.rules = req.rules.model_copy(deep=True)
+    state.timer_settings = req.clock.model_copy(deep=True)
     leave_out_inactive_powers(state)
     return state
 

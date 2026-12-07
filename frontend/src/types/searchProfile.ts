@@ -7,7 +7,7 @@ export interface SearchGameHit {
   name: string;
   map_id: string;
   map_name: string;
-  status: 'waiting' | 'active' | 'completed' | string;
+  status: 'pregame' | 'waiting' | 'active' | 'completed' | string;
   season: string;
   year: number;
   phase: string;

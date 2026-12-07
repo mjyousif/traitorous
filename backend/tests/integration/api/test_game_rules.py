@@ -29,12 +29,27 @@ def test_a_new_match_keeps_the_rules_it_was_created_with():
     summary = res.json()
     gid = summary["game_id"]
 
-    assert summary["rules"] == {"press": "public", "inactive_powers": []}
+    assert summary["rules"] == {
+        "press": "public",
+        "start_unlock": "two_players",
+        "inactive_powers": [],
+        "assignment": "choose",
+    }
     assert GAMES[gid].rules == GameRules(press=PressRule.PUBLIC)
     assert GAME_SUMMARIES[gid].rules == GameRules(press=PressRule.PUBLIC)
     loaded = client.get(f"/api/game?game_id={gid}").json()
-    assert loaded["state"]["rules"] == {"press": "public", "inactive_powers": []}
-    assert loaded["summary"]["rules"] == {"press": "public", "inactive_powers": []}
+    assert loaded["state"]["rules"] == {
+        "press": "public",
+        "start_unlock": "two_players",
+        "inactive_powers": [],
+        "assignment": "choose",
+    }
+    assert loaded["summary"]["rules"] == {
+        "press": "public",
+        "start_unlock": "two_players",
+        "inactive_powers": [],
+        "assignment": "choose",
+    }
 
 
 def test_a_match_created_without_rules_is_a_classic_game():
@@ -60,7 +75,12 @@ def test_a_power_the_map_does_not_have_is_refused():
 def test_the_lobby_lists_a_matchs_rules():
     gid = _create(rules={"press": "none"}).json()["game_id"]
     listed = next(g for g in client.get("/api/games").json() if g["game_id"] == gid)
-    assert listed["rules"] == {"press": "none", "inactive_powers": []}
+    assert listed["rules"] == {
+        "press": "none",
+        "start_unlock": "two_players",
+        "inactive_powers": [],
+        "assignment": "choose",
+    }
 
 
 def test_a_rollback_keeps_the_rules():

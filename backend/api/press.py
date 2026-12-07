@@ -34,6 +34,7 @@ from security.passcode import client_address
 from security.press import can_read, feed_for, number_for, spectator_feed, view_of
 from security.secrecy import require_view_access, viewer_power_for
 from services.order_guards import validate_order_references
+from services.waiting_room import in_waiting_room
 from storage.press import add_press, next_press_seq, persist_press, press_of
 from storage.press_cursors import (
     advance_press_cursor,
@@ -136,6 +137,27 @@ def _refuse_by_press_rule(game: GameState, recipients: list[PowerId]) -> None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This match has no press until the game is over.",
+        )
+
+
+def _refuse_in_waiting_room(req: PressPostRequest, recipients: list[PowerId]) -> None:
+    """Before the start, press is the waiting room's chat: public and signed, with nothing
+    suggested, whatever the match's press rule. It becomes the game's public press at the start
+    (in a match with no press, it is deleted then)."""
+    if recipients:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Private messages open when the host starts the game.",
+        )
+    if req.anonymous:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Messages in the waiting room are signed. Anonymous press opens with the game.",
+        )
+    if req.orders:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Orders cannot be suggested before the game starts.",
         )
 
 
@@ -331,6 +353,11 @@ async def read_press(
     seat = viewer_power_for(gid, current_user, requested_power)
     _refuse_unheld(requested_power, seat)
     if seat is None:
+        if in_waiting_room(GAME_SUMMARIES.get(gid)):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The waiting room's chat is for its seated players.",
+            )
         require_view_access(gid, current_user, x_passcode, client=client_address(request))
         messages = await _loaded_press(gid, topo.powers)
         return PressFeed(power=None, messages=spectator_feed(messages, after), last_read={})
@@ -429,7 +456,11 @@ async def send_press(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"{seat} has surrendered and can no longer send press.",
         )
-    _refuse_by_press_rule(game, recipients)
+    waiting_room = in_waiting_room(summary)
+    if waiting_room:
+        _refuse_in_waiting_room(req, recipients)
+    else:
+        _refuse_by_press_rule(game, recipients)
 
     _check_rate(gid, seat)
     existing_messages = await _loaded_press(gid, topo.powers)
@@ -459,6 +490,8 @@ async def send_press(
         phase=game.phase,
         orders=orders,
         reply_to_id=reply_to_id,
+        waiting_room=waiting_room,
+        seat_since=summary.participants[seat].joined_at if waiting_room and summary else None,
     )
     add_press(gid, message, all_powers=topo.powers)
 

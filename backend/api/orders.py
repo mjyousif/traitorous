@@ -20,6 +20,7 @@ from security.secrecy import (
 )
 from services.order_guards import (
     reject_if_game_over,
+    reject_if_not_started,
     reject_if_surrendered,
     reject_stale_turn,
     validate_build_slot,
@@ -54,6 +55,7 @@ async def update_single_order(
     game = await resolve_game(game_id)
     topo = get_topology(game.map_id)
     reject_if_game_over(game)
+    reject_if_not_started(game)
     reject_stale_turn(game, req.turn)
     validate_order_lengths(req.order)
     validate_order_references(req.order, topology=topo)
@@ -162,6 +164,7 @@ async def update_batch_orders(
     game = await resolve_game(game_id)
     topo = get_topology(game.map_id)
     reject_if_game_over(game)
+    reject_if_not_started(game)
     reject_stale_turn(game, req.turn)
     verify_power_authorization(game.game_id, req.power, current_user)
     reject_if_surrendered(game, req.power)
@@ -229,6 +232,7 @@ async def clear_all_power_orders(
 ):
     game = await resolve_game(game_id)
     reject_if_game_over(game)
+    reject_if_not_started(game)
     verify_power_authorization(game.game_id, req.power, current_user)
     reject_if_surrendered(game, req.power)
     # Build slots only exist for a count > 0, so compute them from the current board first.

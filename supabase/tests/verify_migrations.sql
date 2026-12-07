@@ -386,6 +386,19 @@ begin
   exception when check_violation then null;
   end;
 
+  -- The waiting room's `pregame` status is accepted, and a new row has no removals.
+  insert into public.multiplayer_games (room_code, name, status)
+  values ('mig_pregame', 'Waiting Room', 'pregame');
+  if (select lobby_removals from public.multiplayer_games where room_code = 'mig_pregame') <> '{}'::jsonb then
+    raise exception 'Expected lobby_removals to default to an empty object';
+  end if;
+  begin
+    update public.multiplayer_games set lobby_removals = '[]'::jsonb where room_code = 'mig_pregame';
+    raise exception 'Expected multiplayer_games_lobby_removals_check to reject a non-object';
+  exception when check_violation then null;
+  end;
+  delete from public.multiplayer_games where room_code = 'mig_pregame';
+
   if public.has_passcode(g_full) is not false or public.has_passcode(g_priv) is not true then
     raise exception 'Expected has_passcode false/true, got % / %',
       public.has_passcode(g_full), public.has_passcode(g_priv);

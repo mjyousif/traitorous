@@ -100,7 +100,13 @@ Nothing is ordered on a player's behalf:
 Empty seats and surrendered powers follow the same rules, so they never build and their dislodged units always disband. A country the host left out of the match is different: it starts with no units at all, and its home centres are neutral supply centres anyone may take (see [Countries in play](../features/new-game.md#countries-in-play)). Finalizing warns about a unit that would disband or a build that would be lost.
 
 ### 9. Turn Clock
-This is a house rule for live multiplayer matches. Nothing is timed until the host starts the clock, which opens the first vote.
+This is a house rule for multiplayer matches. The host picks the pace when creating the game, and the clock starts when the host starts the game:
+
+- **Long-term**: every phase runs a set number of whole days (Orders 1 to 7 days, Retreats and Builds 1 to 7 days; 3 / 1 / 1 by default), with no vote. 5 of 7 players can add a day, or pause the clock with its time kept; once every player readies up it picks up with the time it had left.
+- **Live**: the rules below. The host picks three vote lengths from 10 to 60 minutes, and Retreats and Builds of 5 to 30 minutes.
+- **No clock**: nothing is timed. The host can start a clock later, which runs as a live one.
+
+A live clock runs like this:
 
 ```mermaid
 stateDiagram-v2
@@ -119,14 +125,14 @@ stateDiagram-v2
     Resolved --> Running: next Retreats / Adjustments phase
 ```
 
-- **Movement phases** open with a 60-second vote: 15, 20 or 30 minutes, or pause (the host can change these lengths). Orders stay open during it. The vote ends when everyone has voted or the 60 seconds are up. Most votes wins and a tie goes to the longer option, with pause counting as the longest.
-- **Retreats and Adjustments** get a fixed 5 minutes with no vote (also changeable by the host).
+- **Movement phases** open with a 60-second vote on the host's three lengths (15, 20 or 30 minutes unless the host picked others), or pause. Orders stay open during it. The vote ends when everyone has voted or the 60 seconds are up. Most votes wins and a tie goes to the longer option, with pause counting as the longest.
+- **Retreats and Adjustments** each get their own fixed length with no vote (5 minutes unless the host picked others).
 - **Pausing** happens if the vote chooses it or nobody votes. Every player then has to ready up, which opens a new vote.
 - **Extending:** 5 of 7 players can add 5 minutes to a running clock, as often as they agree to. With fewer players it scales: 6 need 5, 5 need 4, 4 need 3, 3 need 3, and 2 need 2.
 - **Time running out** resolves the phase with whatever players have entered. Anything else follows [Missed Orders](#8-missed-orders).
 - **Finishing early** still works: the phase resolves as soon as everyone has finalized, even during a vote or a pause.
 
-Surrendered and eliminated players do not count. The host can still resolve a phase by force. The host can also take over the clock: pause it (players cannot ready up out of a host pause), resume any pause, set how long is left or when it runs out (which ends a vote), add or take off minutes, or turn it off. Every such change is shown to the players.
+Surrendered and eliminated players do not count. The host can still resolve a phase by force. The host can also take over the clock: pause it (players cannot ready up out of a host pause), resume any pause (a long-term game gets back the time it had left), switch between live and long-term, set how long is left or when it runs out (which ends a vote), add or take off minutes, or turn it off. Every such change is shown to the players.
 
 ### 10. Orders Become Public Once Resolved
 Orders are secret until their phase resolves, then everyone sees them, as when the orders are read out at a table. The turn selector (`TurnChronicle`, in the top bar) shows every resolved phase from the start of the campaign with every nation's orders and how each resolved. The phase being played is never in it.

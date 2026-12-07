@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { defaultPace, paceSettings } from '../utils/gamePace';
 import type { NewGameDraft } from '../utils/newGameDraft';
 import {
   broken,
@@ -33,8 +34,13 @@ describe('useSeatActions: creating and joining', () => {
     mapId: 'europe_1901',
     isPrivate: false,
     passcode: '',
-    power: 'FRANCE',
-    rules: { press: 'full', inactive_powers: [] },
+    pace: defaultPace(),
+    rules: {
+      press: 'full',
+      start_unlock: 'two_players',
+      inactive_powers: [],
+      assignment: 'choose',
+    },
     ...over,
   });
 
@@ -49,7 +55,7 @@ describe('useSeatActions: creating and joining', () => {
     expect(supabase.authedFetch).not.toHaveBeenCalled();
   });
 
-  it('creates a public match with its rules and takes the creator to its board', async () => {
+  it('creates a public match with its rules and opens its waiting room without a seat', async () => {
     supabase.authedFetch
       .mockResolvedValueOnce(reply(200, summary({ game_id: 'mp_9' })))
       .mockResolvedValueOnce(
@@ -60,7 +66,15 @@ describe('useSeatActions: creating and joining', () => {
     let out: unknown;
     await act(async () => {
       out = await result.current.handleCreateMultiplayerGame(
-        draft({ name: ' G ', rules: { press: 'none', inactive_powers: [] } }),
+        draft({
+          name: ' G ',
+          rules: {
+            press: 'none',
+            start_unlock: 'two_players',
+            inactive_powers: [],
+            assignment: 'choose',
+          },
+        }),
       );
     });
     const [url, init] = supabase.authedFetch.mock.calls[0];
@@ -72,17 +86,25 @@ describe('useSeatActions: creating and joining', () => {
     expect(JSON.parse(init.body)).toEqual({
       name: 'G',
       map_id: 'europe_1901',
-      creator_power: 'FRANCE',
       user_id: 'u1',
       display_name: 'Ada',
       is_private: false,
       passcode: null,
-      rules: { press: 'none', inactive_powers: [] },
+      clock: paceSettings(defaultPace()),
+      rules: {
+        press: 'none',
+        start_unlock: 'two_players',
+        inactive_powers: [],
+        assignment: 'choose',
+      },
     });
-    expect(sent(1).url).toBe('/api/games/mp_9/join');
+    // The host picks a country in the waiting room: opening it claims nothing.
+    expect(sent(1).url).toBe('/api/game?game_id=mp_9');
+    expect(sent(1).method).toBeUndefined();
+    expect(o.setLockedPower).toHaveBeenCalledWith(null);
     expect(o.setViewMode).toHaveBeenCalledWith('multiplayer');
     expect(o.triggerToast).toHaveBeenCalledWith(
-      'Created "Friday Night" — You are commanding France!',
+      'Created "Friday Night". Pick your country, invite your players, then start.',
     );
     expect(out).toEqual(summary({ game_id: 'mp_9' }));
   });
@@ -98,10 +120,12 @@ describe('useSeatActions: creating and joining', () => {
     expect(sent(0).body.name).toMatch(/^Ada's /);
   });
 
-  it('leaves a private match for its host to share before entering', async () => {
-    supabase.authedFetch.mockResolvedValueOnce(
-      reply(200, summary({ is_private: true })),
-    );
+  it('takes the host of a private match into its waiting room with the passcode', async () => {
+    supabase.authedFetch
+      .mockResolvedValueOnce(reply(200, summary({ is_private: true })))
+      .mockResolvedValueOnce(
+        reply(200, { ...joined, summary: summary({ is_private: true }) }),
+      );
     const o = makeOptions();
     const { result } = renderSeats(o);
     await act(() =>
@@ -109,12 +133,13 @@ describe('useSeatActions: creating and joining', () => {
         draft({ isPrivate: true, passcode: ' pw ' }),
       ),
     );
-    expect(supabase.authedFetch).toHaveBeenCalledTimes(1);
-    const body = JSON.parse(supabase.authedFetch.mock.calls[0][1].body);
-    expect(body.is_private).toBe(true);
-    expect(body.passcode).toBe('pw');
-    expect(o.fetchGamesList).toHaveBeenCalledTimes(1);
-    expect(o.triggerToast).not.toHaveBeenCalled();
+    expect(sent(0).body.is_private).toBe(true);
+    expect(sent(0).body.passcode).toBe('pw');
+    expect(supabase.authedFetch.mock.calls[1][1].headers).toMatchObject({
+      'X-Passcode': 'pw',
+    });
+    expect(o.setMatchPasscodes).toHaveBeenCalled();
+    expect(o.setViewMode).toHaveBeenCalledWith('multiplayer');
   });
 
   it('never sends the passcode of a public match', async () => {

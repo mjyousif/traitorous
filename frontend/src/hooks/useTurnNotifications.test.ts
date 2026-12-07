@@ -86,6 +86,8 @@ function makeVotingTimer(
     players: ['FRANCE', 'ENGLAND'],
     votes,
     extend_requests: [],
+    pause_requests: [],
+    seconds_left: null,
     ready_powers: [],
     remaining_seconds: 45,
     extensions_needed: 1,
@@ -127,6 +129,22 @@ describe('computeTurnAttention & formatDocumentTitle', () => {
     expect(attention).toEqual({ needsMove: true, needsVote: false });
     expect(formatDocumentTitle('multiplayer', gs, attention)).toBe(
       '● Your Move — Spring 1901 Movement · Traitorous',
+    );
+  });
+
+  it('asks nothing of a player in the waiting room', () => {
+    const gs = makeGameState();
+    const attention = computeTurnAttention({
+      viewMode: 'multiplayer',
+      gameState: gs,
+      activeGameSummary: { ...makeSummary(), status: 'pregame' },
+      lockedPower: 'FRANCE',
+      sandboxGameId: null,
+      hypotheticalMatchTimer: null,
+    });
+    expect(attention).toEqual({ needsMove: false, needsVote: false });
+    expect(formatDocumentTitle('multiplayer', gs, attention, true)).toBe(
+      'Waiting room · Traitorous',
     );
   });
 

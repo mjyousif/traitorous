@@ -73,6 +73,12 @@ test.describe('Global Search & User Profiles', () => {
         },
       );
       expect(joinCompleted.ok).toBe(true);
+      // A new match waits in its waiting room until the host starts it.
+      const startCompleted = await fetch(
+        `${DEFAULT_E2E_API_URL}/api/games/${completedGid}/start`,
+        { method: 'POST', headers: headersFor(METTERNICH) },
+      );
+      expect(startCompleted.ok).toBe(true);
 
       const loadScen = await fetch(
         `${DEFAULT_E2E_API_URL}/api/scenario?game_id=${completedGid}`,

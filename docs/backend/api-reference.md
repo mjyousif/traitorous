@@ -83,7 +83,9 @@ flowchart LR
 | `DELETE` | `/api/games/{game_id}` | Delete a match lobby and remove its state from Supabase | *None* | `Dict[str, str]` |
 | `POST` | `/api/games/{game_id}/join` | Claim a sovereign Great Power seat (validating passcode if private) | `JoinGameRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/leave` | Vacate claimed power in lobby or match, hide a finished match from the caller, or delete sandbox | `LeaveGameRequest` | `GameBootstrapResponse` |
-| `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder | `SurrenderRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder (`409` in the waiting room) | `SurrenderRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/start` | Host only: start a match out of its waiting room once its start rule is met | `StartGameRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/remove-player` | Host only: free another player's seat in the waiting room | `RemovePlayerRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/draw/propose` | Propose a draw shared by the caller's seat and the powers named (their centres must exceed half) | `DrawProposeRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/draw/accept` | Accept the draw on the table for the caller's seat; the last acceptance ends the game | `DrawResponseRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/draw/decline` | Decline (or, as the proposer, withdraw) the draw on the table | `DrawResponseRequest` | `GameState` |
@@ -137,12 +139,13 @@ flowchart LR
 ### Phase Clock & Timers
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/games/{game_id}/timer/start` | Start match clock, opening Movement duration vote (host only) | *None* | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/start` | Start the match clock in a match that has none: a live vote, or the phase's own length (host only) | *None* | `GameState` |
 | `POST` | `/api/games/{game_id}/timer/vote` | Vote on length of Movement phase (one of the vote's `vote_minutes`, or pause) | `TimerVoteRequest` | `GameState` |
-| `POST` | `/api/games/{game_id}/timer/extend` | Request +5 minutes extension, or withdraw request | `TimerToggleRequest` | `GameState` |
-| `POST` | `/api/games/{game_id}/timer/ready` | Ready up in a paused game to open new duration vote | `TimerToggleRequest` | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/extend` | Request more time (+5 min live, +1 day long-term), or withdraw the request | `TimerToggleRequest` | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/pause` | Long-term only: ask to pause the running clock (time left kept), or withdraw; `409` in a live game | `TimerToggleRequest` | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/ready` | Ready up in a paused game: a long-term clock picks up with its time left, a live one opens a new vote | `TimerToggleRequest` | `GameState` |
 | `POST` | `/api/admin/timer/pause?game_id=` | Host: pause the clock until the host resumes it | *None* | `GameState` |
-| `POST` | `/api/admin/timer/resume?game_id=` | Host: lift a pause, opening a new vote (or the fixed clock) | *None* | `GameState` |
+| `POST` | `/api/admin/timer/resume?game_id=` | Host: lift a pause: a long-term game gets back its time left, a live one opens a new vote (or the phase's own clock) | *None* | `GameState` |
 | `POST` | `/api/admin/timer/deadline?game_id=` | Host: set the time left, nudge the deadline, or set an end time | `TimerDeadlineRequest` | `GameState` |
 | `POST` | `/api/admin/timer/stop?game_id=` | Host: turn the clock off (match becomes untimed) | *None* | `GameState` |
 | `PUT` | `/api/admin/timer/settings?game_id=` | Host: set the match's clock lengths | `TimerSettings` | `GameState` |
@@ -266,7 +269,8 @@ Games with an open seat come first, then the most recently played (`last_moved_a
       "created_at": "2026-11-03T14:00:00+00:00",
       "last_moved_at": "2026-11-10T21:12:40+00:00",
       "claimed_powers": ["FRANCE", "RUSSIA", "TURKEY"],
-      "open_powers": ["AUSTRIA", "ENGLAND", "GERMANY", "ITALY"]
+      "open_powers": ["AUSTRIA", "ENGLAND", "GERMANY", "ITALY"],
+      "draw_pending": false
     }
   ],
   "total": 14,
@@ -327,11 +331,18 @@ Creates a new multiplayer game room (public or private) and automatically assign
   "display_name": "Napoleon",
   "is_private": true,
   "passcode": "Secret1901",
+  "clock": { "mode": "long", "movement_minutes": 4320, "retreat_minutes": 1440, "adjustment_minutes": 1440 },
   "rules": { "press": "public" }
 }
 ```
 
-`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country, or fewer than two countries left to play.
+`clock` is the match's pace (`TimerSettings`, see [Turn Clock](../features/turn-clock.md#pace-live-long-term-or-no-clock)). Left out, the match has no clock (`mode: "off"`). It takes only what the new game page offers, else `422`: a live clock needs exactly three `vote_minutes` from 10 to 60 in steps of 5 and Retreats and Builds of 5 to 30 minutes in steps of 5; a long-term clock needs Orders, Retreats and Builds of 1 to 7 whole days. The clock starts at `POST /api/games/{game_id}/start`.
+
+`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country (when one is named), or fewer than two countries left to play.
+
+`creator_power` is optional. Left out (as the new game page sends it), the host has no seat and claims one in the waiting room ([The host's seat](../features/new-game.md#the-hosts-seat)); named, the host is seated there at once. `rules.assignment: "random"` draws the countries at Start ([Random draw](../features/new-game.md#random-draw)): `creator_power` is then ignored, the host signs up to the pool like anyone else, and `start_unlock` is stored as `full`.
+
+The match is created with status `pregame`: it waits in its [waiting room](../features/new-game.md#waiting-room) until the host calls `POST /api/games/{game_id}/start`. Until then every turn action on it answers `409` (orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode and scenario loads). Press is open to the seated players as the [waiting room chat](../features/new-game.md#waiting-room-chat).
 
 | Status | When |
 | :--- | :--- |
@@ -346,7 +357,7 @@ Deletes a game from memory and Supabase. Only the host can delete a multiplayer 
 ---
 
 ### 5. `POST /api/games/{game_id}/join`
-Claims an open Great Power seat for a user. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
+Claims an open Great Power seat for a user. In the waiting room of a game whose countries are drawn (`GameRules.assignment` `random`), `power` may be left out and is ignored: the server signs the caller up to the pool, keeping the place they hold or taking the first free one, and answers `409` *The pool is full.* when none is left. Otherwise a request without `power` answers `422`. In the waiting room, an account the host has removed twice answers `403` until the match starts. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
 
 #### Request (`JoinGameRequest`):
 ```json
@@ -362,6 +373,8 @@ Claims an open Great Power seat for a user. In the response, `state.active_power
 
 ### 6. `POST /api/games/{game_id}/leave`
 Vacates a claimed power seat in a lobby or active match, or deletes a saved sandbox if called by its owner.
+
+In the waiting room (`pregame`) the seat is simply freed: nothing goes into civil disorder. If the host leaves their seat, the host role passes to the longest-seated player (an account before a guest seat), and a room left empty is deleted. When another player leaves, the role stays put, and a room left empty is kept for a host who has no seat.
 
 On a finished match (it has a winner) the seat is not vacated: each of the caller's seats (or the one named by `power`) is stamped `hidden_at`, which takes the match out of the caller's `GET /api/games/mine` and changes nothing else. The board is untouched, the match keeps counting in the player's profile history and career stats, and it is never deleted, even when every player has left. Leaving again answers `400`.
 
@@ -386,6 +399,14 @@ Concedes command of a Great Power into **Civil Disorder**. Surrendered units hol
   "leave": false
 }
 ```
+
+---
+
+### 7a. `POST /api/games/{game_id}/start` and `/remove-player`
+The host's controls in the [waiting room](../features/new-game.md#waiting-room) (`backend/api/waiting_room.py`). Both need the caller to be the match's creator (`is_creator`, `403` otherwise) and the match to be `pregame` (`409` otherwise, and for a sandbox). Each saves the match, broadcasts it per viewer and refreshes the lobby, and answers `GameBootstrapResponse`.
+
+- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared, and the clock starts at the pace picked on the new game page (a live vote, or a long-term clock already running), unless the pace is No clock. In a match with no press (`GameRules.press` `none`) Start first deletes the waiting room chat (`storage.press.delete_press`); if that delete fails it answers `503` and the match stays in its waiting room. In a game whose countries are drawn, Start needs a full pool (*The draw needs a full pool (n of N signed up).*) and deals the countries in play out among the pool at random before the status changes.
+- **`remove-player`** (`RemovePlayerRequest`: `{ "power": "RUSSIA" }`): frees that seat. `404` if nobody holds it, `400` for the host's own seat. The removal is counted for the player's account (`lobby_removals`, never sent to clients): a second removal blocks that account from rejoining until the match starts.
 
 ---
 
@@ -545,7 +566,7 @@ Each answers `403` for a power that is not playing, and `409` if the clock is in
 - **`resume`**: Only while `paused` (by the host or a vote). Starts the phase's clock afresh: a new vote in Movement, the fixed clock otherwise.
 - **`deadline`**: Body `TimerDeadlineRequest`, exactly one of `{ "seconds_left": 600 }`, `{ "adjust_seconds": -60 }` (running clock only, else `409`) or `{ "deadline": 1795000000 }` (Unix seconds). The clock runs to it from any stage, ending a vote or lifting a pause. It must leave at least 10 seconds and at most 30 days (`400`). None or several fields is `422`.
 - **`stop`**: `timer = null`. The host can `start` it again.
-- **`settings`** (`PUT`): Body `TimerSettings` `{ "vote_minutes": [10, 45], "fixed_phase_minutes": 5, "vote_window_seconds": 60 }`. `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `fixed_phase_minutes` 1 minute to 30 days, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
+- **`settings`** (`PUT`): Body `TimerSettings` `{ "mode": "live", "vote_minutes": [10, 45], "movement_minutes": 4320, "retreat_minutes": 5, "adjustment_minutes": 5, "vote_window_seconds": 60 }`. `mode` is `off`, `live` or `long`, `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `movement_minutes`, `retreat_minutes` and `adjustment_minutes` 1 minute to 30 days each, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
 
 While players are connected, the game WebSocket and `GET /api/game` evaluate deadlines immediately (with clients sending a WebSocket `refresh` on countdown expiry, or the fallback HTTP poll when there is no socket). When all players are offline, `POST /api/internal/tick-deadlines` (authenticated with a constant-time `Authorization: Bearer <INTERNAL_TICK_SECRET>` check; `503` if unconfigured, `401` if invalid) is invoked by Supabase `pg_cron` + `pg_net` only when `multiplayer_games.next_timer_at <= now()`. It resolves up to 25 overdue active matches and returns only aggregate counts (`checked`, `advanced`, `skipped`, `errors`)—never exposing room IDs, orders, or masked state.
 
@@ -969,6 +990,7 @@ Rules that hold on both endpoints and on the socket:
 - **An anonymous author is hidden from everyone but themself**, the host included: `sender` is `null` in every other player's copy. In those copies a private message's `recipients` lists the whole thread, the author included, because the real list leaves out exactly the author. The author's own copy keeps the real recipients.
 - **Game over changes nothing.** Once the game has a winner, private messages stay private, anonymous authors stay hidden and numbering is unchanged (#378). Players may keep sending press; only `orders` are refused.
 - **The host's press rule holds** (`GameRules.press`, picked when the match was created). Under `public` a message with any recipient answers `403`. Under `none` every message answers `403` until the game is over, when the public box opens; private messages stay refused. Reading is never limited by the rule.
+- **Before Start the public box is the waiting room chat** (status `pregame`, see [Waiting room chat](../features/new-game.md#waiting-room-chat)). Only seated players read or send it: a caller without a seat gets `403` on `GET` too, and the socket sends it to seated sockets only. Messages are signed and public without orders: recipients answer `403` (*Private messages open when the host starts the game.*), `anonymous` answers `403`, and `orders` answer `409`. The press rule does not apply yet. Each message carries `waiting_room: true` and `seat_since` (the sender seat's `joined_at`, `null` in an anonymous copy), so a client names the author only while the same player holds the seat. At Start the messages become the game's public press, still marked `waiting_room`, unless the match has no press, when they are deleted.
 - Sandboxes have no press: a solo or saved sandbox answers `409`, a private sandbox copy (`sbx_`) `404`. A failed Supabase read answers `503`, never an empty feed.
 - A player who takes over a seat reads that seat's earlier press. A private message can only go to seats someone holds, so nobody inherits a message sent to an empty seat.
 - **`seq` is the reader's own count.** Each player's messages are numbered 1, 2, 3… among the messages that player may read, so its gaps show nothing about other players' private press. The game-wide count stays on the server.
@@ -998,7 +1020,9 @@ Rules that hold on both endpoints and on the socket:
       "season": "Spring",
       "year": 1901,
       "phase": "Movement",
-      "orders": []
+      "orders": [],
+      "waiting_room": false,
+      "seat_since": null
     }
   ],
   "last_read": {
@@ -1035,9 +1059,9 @@ The sender is `power`, which must be the caller's own seat. The sender is droppe
 
 | Status | When |
 | :--- | :--- |
-| `403` | The caller does not hold `power`'s seat, or that power has surrendered. The match's press rule forbids the message: recipients under `public` or `none`, or anything under `none` before the game is over. |
+| `403` | The caller does not hold `power`'s seat, or that power has surrendered. Before Start: recipients or `anonymous`. The match's press rule forbids the message: recipients under `public` or `none`, or anything under `none` before the game is over. |
 | `400` | A suggested order names a province or coast that does not exist. |
-| `409` | The game is a sandbox, or `orders` are attached when the game is over or in an unsupported phase. |
+| `409` | The game is a sandbox, or `orders` are attached before Start, when the game is over or in an unsupported phase. |
 | `422` | `reply_to_id` names a message that does not exist or that some reader of this message cannot read. The body is empty (with no `orders`) or longer than 1000 characters, the only recipient is the sender, or a recipient's seat is empty. With `orders`: the message is an anonymous group thread (2+ recipients), a unit or build slot does not exist or belongs to a disallowed power (outside the thread, or not the recipient in a 1-to-1 backchannel), an order type does not fit the current phase or target (e.g., non-dislodged unit in Retreats, `RETREAT` without target, `BUILD_` slot outside Adjustments, inland fleet build), or a unit/slot has two orders. |
 | `429` | The seat sent more than 8 messages within 10 seconds. |
 

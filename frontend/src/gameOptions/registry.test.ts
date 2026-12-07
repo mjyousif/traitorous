@@ -4,7 +4,7 @@ import {
   defaultGameRules,
   GAME_OPTIONS,
   gameOptionList,
-  optionsInTier,
+  optionsInSection,
   ruleChips,
   rulesProblem,
   sanitizeGameRules,
@@ -37,36 +37,58 @@ describe('the game options registry', () => {
   it("defaults to a classic game, the backend's GameRules()", () => {
     expect(defaultGameRules()).toEqual({
       press: 'full',
+      start_unlock: 'two_players',
       inactive_powers: [],
+      assignment: 'choose',
     } satisfies GameRules);
   });
 
-  it('puts press among the variants', () => {
-    expect(optionsInTier('variant', EUROPE).map((o) => o.key)).toContain(
+  it('puts press among the variants, and the draw, countries and start rule with the players', () => {
+    expect(optionsInSection('variants', EUROPE).map((o) => o.key)).toEqual([
       'press',
-    );
-    expect(optionsInTier('essential', EUROPE).map((o) => o.key)).not.toContain(
-      'press',
-    );
+    ]);
+    expect(optionsInSection('players', EUROPE).map((o) => o.key)).toEqual([
+      'assignment',
+      'inactive_powers',
+      'start_unlock',
+    ]);
   });
 
   it('summarises a rule that differs from a classic game', () => {
-    expect(ruleChips({ press: 'public', inactive_powers: [] }, EUROPE)).toEqual(
-      [expect.objectContaining({ key: 'press', label: 'Public press only' })],
+    expect(
+      ruleChips({ ...defaultGameRules(), press: 'public' }, EUROPE),
+    ).toEqual([
+      expect.objectContaining({ key: 'press', label: 'Public press only' }),
+    ]);
+    expect(ruleChips({ ...defaultGameRules(), press: 'none' }, EUROPE)).toEqual(
+      [expect.objectContaining({ key: 'press', label: 'No press' })],
     );
-    expect(ruleChips({ press: 'none', inactive_powers: [] }, EUROPE)).toEqual([
-      expect.objectContaining({ key: 'press', label: 'No press' }),
+  });
+
+  it('summarises a start that waits for every seat', () => {
+    expect(
+      ruleChips({ ...defaultGameRules(), start_unlock: 'full' }, EUROPE),
+    ).toEqual([
+      expect.objectContaining({
+        key: 'start_unlock',
+        label: 'Starts with every seat filled',
+      }),
     ]);
   });
 
   it('keeps only values an option takes from stored rules, and drops unknown keys', () => {
     expect(sanitizeGameRules({ press: 'none', invented: true })).toEqual({
       press: 'none',
+      start_unlock: 'two_players',
       inactive_powers: [],
+      assignment: 'choose',
     });
-    expect(
-      sanitizeGameRules({ press: 'shouting', inactive_powers: [] }),
-    ).toEqual(defaultGameRules());
+    expect(sanitizeGameRules({ start_unlock: 'whenever' })).toEqual(
+      defaultGameRules(),
+    );
+    expect(sanitizeGameRules({ press: 'shouting' })).toEqual(
+      defaultGameRules(),
+    );
     for (const junk of [null, undefined, 'full', 7, ['none']]) {
       expect(sanitizeGameRules(junk)).toEqual(defaultGameRules());
     }

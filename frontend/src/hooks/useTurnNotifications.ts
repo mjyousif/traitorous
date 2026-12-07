@@ -47,7 +47,9 @@ export function computeTurnAttention({
     viewMode !== 'multiplayer' ||
     !lockedPower ||
     !gameState ||
-    isGameOver(gameState)
+    isGameOver(gameState) ||
+    // Nobody orders or votes in a waiting room, before the host starts the game.
+    activeGameSummary?.status === 'pregame'
   ) {
     return { needsMove: false, needsVote: false };
   }
@@ -93,10 +95,12 @@ export function formatDocumentTitle(
   viewMode: ViewMode,
   gameState: GameState | null,
   attention: TurnAttentionState,
+  inWaitingRoom = false,
 ): string {
   if (!isBoardView(viewMode) || !gameState) {
     return DEFAULT_DOCUMENT_TITLE;
   }
+  if (inWaitingRoom) return 'Waiting room · Traitorous';
 
   const label = turnLabel(gameState);
   if (attention.needsMove && attention.needsVote) {
@@ -150,9 +154,15 @@ export function useTurnNotifications({
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    document.title = formatDocumentTitle(viewMode, gameState, attention);
+    document.title = formatDocumentTitle(
+      viewMode,
+      gameState,
+      attention,
+      activeGameSummary?.status === 'pregame',
+    );
   }, [
     viewMode,
+    activeGameSummary?.status,
     gameState?.season,
     gameState?.year,
     gameState?.phase,

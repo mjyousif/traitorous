@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
+import { isWaitingRoom } from '../hooks/useWaitingRoom';
 import type {
   AuthUser,
   GameState,
@@ -132,6 +133,7 @@ export function AppHeader({
 
   const headerProps: TopHeaderProps = {
     viewMode,
+    inWaitingRoom: isWaitingRoom(activeGameSummary),
     turn: gameState,
     winner: gameState?.winner ?? null,
     drawPowers: gameState ? drawPowersOf(gameState) : [],
@@ -175,9 +177,13 @@ export function AppHeader({
     sandboxMode,
   };
 
+  // The signed-out landing page carries its own brand, so it shows no top bar.
+  const hideTopBar =
+    viewMode === 'lobby' && (!authUser || Boolean(authUser.needsUsernameSetup));
+
   return (
     <>
-      {isCompact ? (
+      {hideTopBar ? null : isCompact ? (
         <CompactTopBar
           {...headerProps}
           toolsOpen={toolsDrawerOpen}

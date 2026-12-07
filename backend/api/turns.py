@@ -4,7 +4,7 @@ import time
 
 from api.admin_utils import create_admin_log_entry, resolve_admin_actor
 from domain.board import PowerId
-from domain.game_state import AdminActionLogEntry, GameState, TimerStage
+from domain.game_state import AdminActionLogEntry, ClockMode, GameState, TimerStage
 from domain.issues import IssueSeverity
 from domain.orders import SimulationResult
 from domain.requests import (
@@ -38,6 +38,7 @@ from security.secrecy import (
 )
 from services.order_guards import (
     reject_if_game_over,
+    reject_if_not_started,
     reject_if_surrendered,
     reject_stale_turn,
 )
@@ -91,6 +92,7 @@ async def finalize_power_orders(
 ):
     game = await resolve_game(game_id)
     reject_if_game_over(game)
+    reject_if_not_started(game)
     reject_stale_turn(game, req.turn)
     verify_power_authorization(game.game_id, req.power, current_user)
     reject_if_surrendered(game, req.power)
@@ -153,6 +155,7 @@ async def unfinalize_power_orders(
 ):
     game = await resolve_game(game_id)
     reject_if_game_over(game)
+    reject_if_not_started(game)
     verify_power_authorization(game.game_id, req.power, current_user)
     reject_if_surrendered(game, req.power)
     if req.power in game.finalized_powers:
@@ -214,6 +217,7 @@ async def adjudicate_and_advance(
                 actor_id=actor_id,
             )
 
+    reject_if_not_started(game)
     reject_stale_turn(game, turn)
     return with_sanitized_admin_log(
         await execute_adjudication(game, admin_entry=admin_entry), current_user
@@ -229,6 +233,7 @@ async def adjudicate_and_advance(
 async def start_timer(game_id: str, current_user: AuthUser | None = Depends(get_current_user)):
     game = await resolve_game(game_id)
     verify_admin_access(game.game_id, current_user)
+    reject_if_not_started(game)
     if game.timer:
         raise HTTPException(status_code=409, detail="The clock is already running.")
     players = timer_players(game)
@@ -276,6 +281,39 @@ async def request_timer_extension(
 ):
     game = await require_timer_player(game_id, req.power, TimerStage.RUNNING, current_user)
     requests = game.timer.extend_requests
+    if req.active and req.power not in requests:
+        requests.append(req.power)
+    elif not req.active and req.power in requests:
+        requests.remove(req.power)
+    settle_timer(game, timer_players(game), time.time())
+    await publish_game_state(game, refresh=False)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, req.power)
+    )
+
+
+@router.post(
+    "/api/games/{game_id}/timer/pause",
+    response_model=GameState,
+    tags=["Phase Clock & Timers"],
+    summary="Ask to Pause a Long Game",
+    description=(
+        "In a long game a player asks to stop the running clock (or withdraws the ask). It "
+        "pauses once as many players ask as an extension needs, keeping the time left; everyone "
+        "with units then readies up to resume. A live game pauses by its phase vote instead."
+    ),
+)
+async def request_timer_pause(
+    game_id: str,
+    req: TimerToggleRequest,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    game = await require_timer_player(game_id, req.power, TimerStage.RUNNING, current_user)
+    if game.timer_settings.mode != ClockMode.LONG:
+        raise HTTPException(
+            status_code=409, detail="A live game pauses by vote when a phase starts."
+        )
+    requests = game.timer.pause_requests
     if req.active and req.power not in requests:
         requests.append(req.power)
     elif not req.active and req.power in requests:

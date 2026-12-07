@@ -12,7 +12,7 @@ import {
 import { countriesOption } from './countries';
 
 const POWERS: Power[] = ['ENGLAND', 'FRANCE', 'GERMANY', 'ITALY'];
-const CONTEXT = { mapId: 'europe_1901', powers: POWERS, hostPower: 'FRANCE' };
+const CONTEXT = { mapId: 'europe_1901', powers: POWERS };
 const rules = (inactive_powers: Power[]): GameRules => ({
   ...defaultGameRules(),
   inactive_powers,
@@ -31,10 +31,9 @@ describe('Countries in play', () => {
     expect(chip.detail).toMatch(/^Italy, Germany sit out/);
   });
 
-  it("refuses to leave out the host's country, or all but one", () => {
-    expect(rulesProblem(rules(['FRANCE']), CONTEXT)).toBe(
-      'Your own country must play.',
-    );
+  it('refuses to leave out all but one country, any country being free to sit out', () => {
+    // The host picks a country only in the waiting room, so none is locked in play here.
+    expect(rulesProblem(rules(['FRANCE']), CONTEXT)).toBeNull();
     expect(rulesProblem(rules(['ENGLAND', 'GERMANY', 'ITALY']), CONTEXT)).toBe(
       'At least two countries must play.',
     );
@@ -57,7 +56,7 @@ describe('Countries in play', () => {
     }
   });
 
-  it('toggles a country in and out, with the host locked in play', () => {
+  it('toggles a country in and out', () => {
     const onChange = vi.fn();
     const { rerender } = render(
       <countriesOption.Control
@@ -67,7 +66,7 @@ describe('Countries in play', () => {
         context={CONTEXT}
       />,
     );
-    expect(screen.getByTestId('country-in-play-FRANCE')).toBeDisabled();
+    expect(screen.getByTestId('country-in-play-FRANCE')).toBeEnabled();
     expect(screen.getByTestId('country-in-play-ITALY')).toHaveAttribute(
       'aria-pressed',
       'true',

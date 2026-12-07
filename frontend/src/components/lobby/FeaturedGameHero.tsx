@@ -70,7 +70,7 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
         <MiniMap
           mapId={game.map_id}
           board={game.board}
-          viewerPower={copy.power}
+          viewerPower={copy.pool || copy.seatless ? null : copy.power}
           stripedLand
           label={`Board of ${game.name}`}
         />
@@ -94,20 +94,34 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
           )}
         </h2>
         <p className={styles.line}>{copy.turn}</p>
-        <p className={styles.line} data-testid="hero-seat">
-          <PowerFlag
-            power={copy.power}
-            mapId={game.map_id}
-            width={20}
-            height={13}
-          />
-          <span>
-            {copy.urgency === 'finished' ? 'You were' : 'You are'}{' '}
-            {meta.shortName}
-            {centers !== null &&
-              ` · ${centers} ${centers === 1 ? 'center' : 'centers'}`}
-          </span>
-        </p>
+        {copy.seatless ? (
+          <p className={styles.line} data-testid="hero-seat">
+            <span>
+              {copy.pool
+                ? 'Hosting · sign up to the pool in the waiting room'
+                : 'Hosting · pick your country in the waiting room'}
+            </span>
+          </p>
+        ) : copy.pool ? (
+          <p className={styles.line} data-testid="hero-seat">
+            <span>Signed up · countries are drawn at Start</span>
+          </p>
+        ) : (
+          <p className={styles.line} data-testid="hero-seat">
+            <PowerFlag
+              power={copy.power}
+              mapId={game.map_id}
+              width={20}
+              height={13}
+            />
+            <span>
+              {copy.urgency === 'finished' ? 'You were' : 'You are'}{' '}
+              {meta.shortName}
+              {centers !== null &&
+                ` · ${centers} ${centers === 1 ? 'center' : 'centers'}`}
+            </span>
+          </p>
+        )}
         {live && (
           <p className={styles.line} data-testid="hero-progress">
             {due && (
@@ -131,11 +145,14 @@ export const FeaturedGameHero: React.FC<FeaturedGameHeroProps> = ({
             {entering ? <Spinner size={15} /> : <Play size={15} />}
             <span>{entering ? 'Entering...' : copy.enterLabel}</span>
           </Button>
-          <GameActionsMenu
-            gameName={game.name}
-            leaveLabel={copy.leaveLabel}
-            onLeave={() => onOpenSurrenderModal(game, copy.power)}
-          />
+          {/* A host without a seat has none to leave. */}
+          {!copy.seatless && (
+            <GameActionsMenu
+              gameName={game.name}
+              leaveLabel={copy.leaveLabel}
+              onLeave={() => onOpenSurrenderModal(game, copy.power)}
+            />
+          )}
         </div>
       </div>
     </section>
