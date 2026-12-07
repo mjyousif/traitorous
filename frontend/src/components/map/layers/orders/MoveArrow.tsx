@@ -5,7 +5,7 @@ import {
   computeArrow,
   resolveMoveTargetPoint,
 } from '../../utils/curveGeometry';
-import { useArrowStyle } from './arrowStyle';
+import { FAILED_OPACITY, useArrowStyle } from './arrowStyle';
 import type { OrderLayerContext } from './orderLayerContext';
 import { GlassTube, pathStart, ThemedBadge, ThemedTag } from './themedArrows';
 
@@ -63,6 +63,12 @@ export function MoveArrow({
 
   const simActive = showSimulationOverlay || sandboxMode;
   const simRes = simActive ? simulationResult?.resolutions[unit.id] : null;
+  // A past turn's outcome labels are drawn over the pieces by OrderOutcomeLabelsLayer, and a
+  // failed order fades so what happened stands out.
+  const showInArrowLabels = !historyView;
+  const isFadedFailure = Boolean(
+    historyView && simRes && !simRes.succeeded && !isSelectedOrHovered,
+  );
 
   let strokeColor =
     order.order_type === 'RETREAT' ? '#ea580c' : look.colorFor(unit.power);
@@ -109,7 +115,9 @@ export function MoveArrow({
   return (
     <g
       pointerEvents="none"
-      opacity={(isDimmed ? 0.22 : 1) * look.opacity}
+      opacity={
+        (isDimmed ? 0.22 : isFadedFailure ? FAILED_OPACITY : 1) * look.opacity
+      }
       data-testid="order-arrow"
       data-order-unit={unit.id}
       data-order-type={order.order_type}
@@ -163,13 +171,13 @@ export function MoveArrow({
         </>
       )}
 
-      {supCount > 0 && markers !== 'standard' && (
+      {showInArrowLabels && supCount > 0 && markers !== 'standard' && (
         <g transform={`translate(${mid.x}, ${mid.y})`}>
           <ThemedBadge markers={markers} count={supCount} />
         </g>
       )}
 
-      {supCount > 0 && markers === 'standard' && (
+      {showInArrowLabels && supCount > 0 && markers === 'standard' && (
         <g transform={`translate(${mid.x}, ${mid.y})`}>
           <rect
             x="-16"
@@ -193,35 +201,43 @@ export function MoveArrow({
         </g>
       )}
 
-      {simActive && simRes && simRes.bounced && markers !== 'standard' && (
-        <g transform={`translate(${mid.x}, ${mid.y - 16})`}>
-          <ThemedTag markers={markers} text="Bounced" />
-        </g>
-      )}
+      {showInArrowLabels &&
+        simActive &&
+        simRes &&
+        simRes.bounced &&
+        markers !== 'standard' && (
+          <g transform={`translate(${mid.x}, ${mid.y - 16})`}>
+            <ThemedTag markers={markers} text="Bounced" />
+          </g>
+        )}
 
-      {simActive && simRes && simRes.bounced && markers === 'standard' && (
-        <g transform={`translate(${mid.x}, ${mid.y - 16})`}>
-          <rect
-            x="-36"
-            y="-10"
-            width="72"
-            height="20"
-            rx="5"
-            fill="#be123c"
-            stroke="#fff"
-            strokeWidth="1.4"
-          />
-          <text
-            y="4"
-            textAnchor="middle"
-            fill="#fff"
-            fontSize="10"
-            fontWeight="800"
-          >
-            ✕ BOUNCED
-          </text>
-        </g>
-      )}
+      {showInArrowLabels &&
+        simActive &&
+        simRes &&
+        simRes.bounced &&
+        markers === 'standard' && (
+          <g transform={`translate(${mid.x}, ${mid.y - 16})`}>
+            <rect
+              x="-36"
+              y="-10"
+              width="72"
+              height="20"
+              rx="5"
+              fill="#be123c"
+              stroke="#fff"
+              strokeWidth="1.4"
+            />
+            <text
+              y="4"
+              textAnchor="middle"
+              fill="#fff"
+              fontSize="10"
+              fontWeight="800"
+            >
+              ✕ BOUNCED
+            </text>
+          </g>
+        )}
 
       {/* GHOST PREVIEW UNIT TOKEN AT DESTINATION WHEN MOVE SUCCEEDS */}
       {simActive && simRes && simRes.succeeded && (

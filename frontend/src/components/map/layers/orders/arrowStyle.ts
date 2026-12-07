@@ -29,3 +29,6 @@ export function useArrowStyle(): ResolvedArrowStyle {
     wobble: (d, seed) => wobblePath(d, amplitude, seed),
   };
 }
+
+/** How opaque a past turn's failed order is unless it is focused, so what happened stands out. */
+export const FAILED_OPACITY = 0.45;

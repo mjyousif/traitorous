@@ -28,6 +28,7 @@ import { BuildTokensLayer } from './map/layers/BuildTokensLayer';
 import { MapNamesLayer } from './map/layers/MapNamesLayer';
 import { NativeImpassableLayer } from './map/layers/NativeImpassableLayer';
 import { OrderArrowsLayer } from './map/layers/OrderArrowsLayer';
+import { OrderOutcomeLabelsLayer } from './map/layers/OrderOutcomeLabelsLayer';
 import { ProvincesLayer } from './map/layers/ProvincesLayer';
 import {
   StaticBackgroundLayer,
@@ -431,6 +432,11 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
 
             {/* 7. UNITS LAYER (Armies & Fleets + Lift + Explicit-Hold Rings + Warning Badges + Dislodged/Disband Tags) */}
             <UnitsLayer units={units} ctx={unitLayerContext} />
+
+            {/* 7A. PAST TURN OUTCOME LABELS (over the pieces, clear of each other) */}
+            {historyView && (
+              <OrderOutcomeLabelsLayer units={units} ctx={orderLayerContext} />
+            )}
 
             {/* 7B. ADMIN OWNERSHIP OVERRIDE BADGES (Turn History "Admin" Phase) */}
             {historyView &&

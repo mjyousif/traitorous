@@ -326,6 +326,46 @@ describe('OrderArrowsLayer', () => {
     ).toHaveAttribute('stroke', '#e11d48');
   });
 
+  it("leaves a past turn's outcome labels to the label layer and fades its failed orders", () => {
+    const orders = {
+      [A_PAR.id]: moveOf(A_PAR, 'PIC'),
+      [A_BRE.id]: moveOf(A_BRE, 'GAS'),
+      [A_BUR.id]: orderFor(A_BUR, 'SUPPORT', {
+        aux_unit_origin: 'PAR',
+        target: 'PIC',
+      }),
+    };
+    const sim = {
+      resolutions: {
+        [A_PAR.id]: resolution(A_PAR, { succeeded: true }),
+        [A_BRE.id]: resolution(A_BRE, { bounced: true }),
+        [A_BUR.id]: resolution(A_BUR, { order_type: 'SUPPORT', cut: true }),
+      },
+    } as unknown as SimulationResult;
+    const { container, arrow } = draw([A_PAR, A_BRE, A_BUR], orders, {
+      simulationResult: sim,
+      showSimulationOverlay: true,
+      historyView: true,
+      supportCountByUnitId: { [A_PAR.id]: 1 },
+    });
+    expect(container).not.toHaveTextContent('BOUNCED');
+    expect(container).not.toHaveTextContent('CUT');
+    // A successful move's support shows only in its width.
+    expect(arrow(A_PAR)).not.toHaveTextContent('+1');
+    expect(arrow(A_PAR)).toHaveAttribute('opacity', '1');
+    expect(arrow(A_BRE)).toHaveAttribute('opacity', '0.45');
+    expect(arrow(A_BUR)).toHaveAttribute('opacity', '0.45');
+
+    // A focused failure is drawn in full.
+    const focused = draw([A_PAR, A_BRE, A_BUR], orders, {
+      simulationResult: sim,
+      showSimulationOverlay: true,
+      historyView: true,
+      hoveredUnitId: A_BRE.id,
+    });
+    expect(focused.arrow(A_BRE)).toHaveAttribute('opacity', '1');
+  });
+
   it('rings the fleet on a convoy and runs the chain army → fleet → shore', () => {
     const { arrow } = draw([F_ENG], {
       [F_ENG.id]: orderFor(F_ENG, 'CONVOY', {
