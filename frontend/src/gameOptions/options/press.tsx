@@ -37,8 +37,6 @@ function PressControl({ value, onChange }: GameOptionControlProps<'press'>) {
         options={CHOICES}
         onChange={onChange}
         ariaLabel="Press"
-        tone="neutral"
-        size="sm"
         testId="press-rule"
       />
     </div>

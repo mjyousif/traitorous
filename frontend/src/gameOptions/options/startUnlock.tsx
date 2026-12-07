@@ -39,8 +39,6 @@ function StartUnlockControl({
         options={CHOICES}
         onChange={onChange}
         ariaLabel="Start"
-        tone="neutral"
-        size="sm"
         testId="start-unlock"
       />
     </div>

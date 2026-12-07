@@ -38,8 +38,6 @@ function AssignmentControl({
         options={CHOICES}
         onChange={onChange}
         ariaLabel="Countries"
-        tone="neutral"
-        size="sm"
         testId="assignment"
       />
     </div>
