@@ -1,6 +1,5 @@
 import { Check, Clock, Handshake } from 'lucide-react';
 import type React from 'react';
-import { useState } from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { DrawProposal, Power } from '../../types/diplomacy';
 import { Button } from '../ui/Button';
@@ -15,46 +14,60 @@ export interface DrawSectionProps {
   proposal: DrawProposal | null;
   /** Supply centers per power. */
   centers: Partial<Record<Power, number>>;
-  /** More than half of the map's supply centers: what a draw's members must hold between them. */
-  majority: number;
-  /** Seated, not surrendered powers: the only ones that can share a draw. */
-  eligiblePowers: Power[];
+  /**
+   * The powers with a vote: seated, not surrendered and still in the game. A draw is shared by
+   * all of them and ends the game only once every one has accepted.
+   */
+  remainingPowers: Power[];
   /** Whether the player may propose one now (a live match, their seat still playing). */
   canPropose: boolean;
   busy?: boolean;
   error?: string | null;
-  onPropose: (partners: Power[]) => void;
+  onPropose: () => void;
   onAccept: () => void;
   onDecline: () => void;
 }
 
 export const drawPowerName = (power: Power) => getPowerMeta(power).shortName;
 
-export interface DrawControlledListProps {
-  seatPower: Power | null;
+/** The members of a proposed draw who have not accepted it yet. */
+export const drawStillToAnswer = (proposal: DrawProposal): Power[] =>
+  proposal.powers.filter((p) => !proposal.accepted.includes(p));
+
+/** "France", "France and England", "France, England and Turkey". */
+export const listPowerNames = (powers: Power[]): string => {
+  const names = powers.map(drawPowerName);
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+};
+
+export interface DrawCountryListProps {
   proposal: DrawProposal | null;
   centers: Partial<Record<Power, number>>;
-  eligiblePowers: Power[];
-  partners: Power[];
-  onTogglePartner: (power: Power) => void;
+  remainingPowers: Power[];
   error?: string | null;
 }
 
-/** Country list for proposing or reviewing a draw, styled like unit cards without checkboxes. */
-export const DrawCountryList: React.FC<DrawControlledListProps> = ({
-  seatPower,
+/**
+ * The powers a draw needs: before a proposal, every power still in the game; once one is on the
+ * table, its members with who has accepted and who still has to answer.
+ */
+export const DrawCountryList: React.FC<DrawCountryListProps> = ({
   proposal,
   centers,
-  eligiblePowers,
-  partners,
-  onTogglePartner,
+  remainingPowers,
   error,
-}) => (
-  <div className={styles.drawSection} data-testid="draw-section">
-    {proposal ? (
-      <ul className={styles.memberList} aria-label="Powers in the draw">
-        {proposal.powers.map((power) => {
-          const yes = proposal.accepted.includes(power);
+}) => {
+  const powers = proposal ? proposal.powers : remainingPowers;
+  const waiting = proposal ? drawStillToAnswer(proposal) : [];
+  return (
+    <div className={styles.drawSection} data-testid="draw-section">
+      <ul
+        className={styles.memberList}
+        aria-label={proposal ? 'Powers in the draw' : 'Powers that must agree'}
+      >
+        {powers.map((power) => {
+          const yes = Boolean(proposal?.accepted.includes(power));
           return (
             <li key={power}>
               <Card
@@ -62,6 +75,7 @@ export const DrawCountryList: React.FC<DrawControlledListProps> = ({
                 className={styles.memberCard}
                 data-static="true"
                 data-accepted={yes ? 'true' : undefined}
+                data-testid={`draw-member-${power}`}
               >
                 <div className={styles.memberRow}>
                   <PowerFlag power={power} width={18} height={12} />
@@ -71,72 +85,64 @@ export const DrawCountryList: React.FC<DrawControlledListProps> = ({
                   <span className={styles.memberCenters}>
                     {centers[power] ?? 0} SC
                   </span>
-                  {yes ? (
-                    <Check
-                      size={14}
-                      className={styles.acceptedIcon}
-                      aria-label="Accepted"
-                    />
-                  ) : (
-                    <Clock
-                      size={14}
-                      className={styles.waitingIcon}
-                      aria-label="Waiting"
-                    />
-                  )}
+                  {proposal &&
+                    (yes ? (
+                      <Check
+                        size={14}
+                        className={styles.acceptedIcon}
+                        aria-label="Accepted"
+                      />
+                    ) : (
+                      <Clock
+                        size={14}
+                        className={styles.waitingIcon}
+                        aria-label="Waiting"
+                      />
+                    ))}
                 </div>
               </Card>
             </li>
           );
         })}
       </ul>
-    ) : (
-      <ul className={styles.memberList} aria-label="Draw partners">
-        {eligiblePowers
-          .filter((p) => p !== seatPower)
-          .map((power) => {
-            const picked = partners.includes(power);
-            return (
-              <li key={power}>
-                <Card
-                  density="list"
-                  className={styles.memberCard}
-                  selected={picked}
-                  data-clickable="true"
-                >
-                  <Button
-                    variant="ghost"
-                    className={styles.pickBtn}
-                    aria-pressed={picked}
-                    data-testid={`draw-partner-${power}`}
-                    onClick={() => onTogglePartner(power)}
-                  >
-                    <PowerFlag power={power} width={18} height={12} />
-                    <span className={styles.memberName}>
-                      {drawPowerName(power)}
-                    </span>
-                    <span className={styles.memberCenters}>
-                      {centers[power] ?? 0} SC
-                    </span>
-                  </Button>
-                </Card>
-              </li>
-            );
-          })}
-      </ul>
-    )}
-    {error && (
-      <p className={styles.error} role="alert">
-        {error}
-      </p>
-    )}
-  </div>
-);
+      {proposal && waiting.length > 0 && (
+        <p className={styles.total} data-testid="draw-waiting">
+          Waiting on {listPowerNames(waiting)}
+        </p>
+      )}
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+};
+
+/** The explanation over the Draw panel: unanimity, and what a proposal is waiting for. */
+export const DrawDescription: React.FC<{ proposal: DrawProposal | null }> = ({
+  proposal,
+}) =>
+  proposal ? (
+    <p className={styles.drawHeaderDesc} data-testid="draw-description">
+      <strong>{drawPowerName(proposal.proposer)}</strong> has proposed a draw
+      shared by every power still in the game. It ends the game only once all of
+      them accept; any one can decline. Draws count separately from wins in your
+      stats.
+    </p>
+  ) : (
+    <p className={styles.drawHeaderDesc} data-testid="draw-description">
+      A draw is shared by every power still in the game and ends it only once
+      all of them accept. Any one of them can decline. Powers that surrendered
+      or were eliminated have no vote.
+    </p>
+  );
 
 export interface DrawFooterProps {
   seatPower: Power | null;
   proposal: DrawProposal | null;
-  enough: boolean;
+  /** Whether there are enough powers still in the game (two) to share a draw. */
+  canSubmit: boolean;
   busy: boolean;
   onSubmit: () => void;
   onAccept: () => void;
@@ -147,7 +153,7 @@ export interface DrawFooterProps {
 export const DrawFooter: React.FC<DrawFooterProps> = ({
   seatPower,
   proposal,
-  enough,
+  canSubmit,
   busy,
   onSubmit,
   onAccept,
@@ -156,9 +162,9 @@ export const DrawFooter: React.FC<DrawFooterProps> = ({
   if (!proposal) {
     return (
       <Button
-        variant={enough ? 'confirm' : 'neutral'}
+        variant={canSubmit ? 'confirm' : 'neutral'}
         size="footer"
-        disabled={busy || !enough || !seatPower}
+        disabled={busy || !canSubmit || !seatPower}
         data-testid="draw-submit-btn"
         onClick={onSubmit}
       >
@@ -205,59 +211,29 @@ export const DrawSection: React.FC<DrawSectionProps> = ({
   seatPower,
   proposal,
   centers,
-  majority,
-  eligiblePowers,
+  remainingPowers,
   busy = false,
   error,
   onPropose,
   onAccept,
   onDecline,
-}) => {
-  const [partners, setPartners] = useState<Power[]>([]);
-
-  const togglePartner = (power: Power) =>
-    setPartners((prev) =>
-      prev.includes(power) ? prev.filter((p) => p !== power) : [...prev, power],
-    );
-
-  const coalition = seatPower ? [seatPower, ...partners] : partners;
-  const held = coalition.reduce((sum, p) => sum + (centers[p] ?? 0), 0);
-  const enough = partners.length > 0 && held >= majority;
-
-  const submit = () => {
-    onPropose(partners);
-    setPartners([]);
-  };
-
-  return (
-    <>
-      {!proposal && (
-        <p
-          className={styles.total}
-          data-enough={enough ? 'true' : undefined}
-          data-testid="draw-total"
-        >
-          {held} of {majority} centers
-        </p>
-      )}
-      <DrawCountryList
-        seatPower={seatPower}
-        proposal={proposal}
-        centers={centers}
-        eligiblePowers={eligiblePowers}
-        partners={partners}
-        onTogglePartner={togglePartner}
-        error={error}
-      />
-      <DrawFooter
-        seatPower={seatPower}
-        proposal={proposal}
-        enough={enough}
-        busy={busy}
-        onSubmit={submit}
-        onAccept={onAccept}
-        onDecline={onDecline}
-      />
-    </>
-  );
-};
+}) => (
+  <>
+    <DrawDescription proposal={proposal} />
+    <DrawCountryList
+      proposal={proposal}
+      centers={centers}
+      remainingPowers={remainingPowers}
+      error={error}
+    />
+    <DrawFooter
+      seatPower={seatPower}
+      proposal={proposal}
+      canSubmit={remainingPowers.length >= 2}
+      busy={busy}
+      onSubmit={onPropose}
+      onAccept={onAccept}
+      onDecline={onDecline}
+    />
+  </>
+);

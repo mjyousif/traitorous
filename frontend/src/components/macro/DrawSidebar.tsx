@@ -1,7 +1,5 @@
 import { Handshake } from 'lucide-react';
 import type React from 'react';
-import { useState } from 'react';
-import type { Power } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { CameraPosition } from '../../utils/displayPrefs';
 import type { SheetSnap } from '../../utils/sheetHelpers';
@@ -13,9 +11,9 @@ import chromeStyles from '../ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from '../ui/SidebarCornerToggle';
 import {
   DrawCountryList,
+  DrawDescription,
   DrawFooter,
   type DrawSectionProps,
-  drawPowerName,
 } from './DrawSection';
 import styles from './DrawSection.module.css';
 import { SidebarExitButton, SidebarModeHeader } from './SidebarModeHeader';
@@ -47,8 +45,7 @@ export const DrawSidebar: React.FC<DrawSidebarProps> = ({
     seatPower,
     proposal,
     centers,
-    majority,
-    eligiblePowers,
+    remainingPowers,
     busy = false,
     error,
     onPropose,
@@ -56,47 +53,8 @@ export const DrawSidebar: React.FC<DrawSidebarProps> = ({
     onDecline,
   } = draw;
 
-  const [partners, setPartners] = useState<Power[]>([]);
-  if (proposal && partners.length > 0) {
-    setPartners([]);
-  }
-
-  const togglePartner = (power: Power) =>
-    setPartners((prev) =>
-      prev.includes(power) ? prev.filter((p) => p !== power) : [...prev, power],
-    );
-
-  const coalition = seatPower ? [seatPower, ...partners] : partners;
-  const held = coalition.reduce((sum, p) => sum + (centers[p] ?? 0), 0);
-  const enough = partners.length > 0 && held >= majority;
-
-  const submit = () => {
-    onPropose(partners);
-    setPartners([]);
-  };
-
-  const hasProposal = Boolean(proposal);
-  const titleText = hasProposal ? 'Draw proposed' : 'Proposing draw';
-  const description = proposal ? (
-    <p className={styles.drawHeaderDesc}>
-      <strong>{drawPowerName(proposal.proposer)}</strong> has proposed a draw
-      with the following powers. Draws count separately from wins in your stats.
-    </p>
-  ) : (
-    <>
-      <p className={styles.drawHeaderDesc}>
-        Pick the powers to share the draw with. Together you need at least{' '}
-        <strong>{majority}</strong> supply centers.
-      </p>
-      <p
-        className={styles.total}
-        data-enough={enough ? 'true' : undefined}
-        data-testid="draw-total"
-      >
-        {held} of {majority} centers
-      </p>
-    </>
-  );
+  const titleText = proposal ? 'Draw proposed' : 'Proposing draw';
+  const description = <DrawDescription proposal={proposal} />;
 
   const exitButton = (
     <SidebarExitButton
@@ -111,12 +69,9 @@ export const DrawSidebar: React.FC<DrawSidebarProps> = ({
   const list = (
     <div className={cx(styles.drawScrollArea, scrollbarStyles.thin)}>
       <DrawCountryList
-        seatPower={seatPower}
         proposal={proposal}
         centers={centers}
-        eligiblePowers={eligiblePowers}
-        partners={partners}
-        onTogglePartner={togglePartner}
+        remainingPowers={remainingPowers}
         error={error}
       />
     </div>
@@ -126,9 +81,9 @@ export const DrawSidebar: React.FC<DrawSidebarProps> = ({
     <DrawFooter
       seatPower={seatPower}
       proposal={proposal}
-      enough={enough}
+      canSubmit={remainingPowers.length >= 2}
       busy={busy}
-      onSubmit={submit}
+      onSubmit={onPropose}
       onAccept={onAccept}
       onDecline={onDecline}
     />

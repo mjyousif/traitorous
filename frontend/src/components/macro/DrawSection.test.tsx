@@ -9,8 +9,7 @@ const props = (extra: Partial<DrawSectionProps> = {}): DrawSectionProps => ({
   seatPower: 'FRANCE',
   proposal: null,
   centers: { FRANCE: 9, ENGLAND: 9, TURKEY: 4 },
-  majority: 18,
-  eligiblePowers: ['FRANCE', 'ENGLAND', 'TURKEY'],
+  remainingPowers: ['FRANCE', 'ENGLAND', 'TURKEY'],
   canPropose: true,
   onPropose: vi.fn(),
   onAccept: vi.fn(),
@@ -20,7 +19,7 @@ const props = (extra: Partial<DrawSectionProps> = {}): DrawSectionProps => ({
 
 const proposal = (extra: Partial<DrawProposal> = {}): DrawProposal => ({
   proposer: 'FRANCE',
-  powers: ['FRANCE', 'ENGLAND'],
+  powers: ['FRANCE', 'ENGLAND', 'TURKEY'],
   accepted: ['FRANCE'],
   season: 'Spring',
   year: 1905,
@@ -29,29 +28,27 @@ const proposal = (extra: Partial<DrawProposal> = {}): DrawProposal => ({
 });
 
 describe('DrawSection: proposing', () => {
-  it('enables the proposal only once the partners hold a majority', async () => {
+  it('lists every power still in the game and proposes a draw among all of them', async () => {
     const onPropose = vi.fn();
     render(<DrawSection {...props({ onPropose })} />);
+    expect(screen.getByTestId('draw-description')).toHaveTextContent(
+      'only once all of them accept',
+    );
+    const list = screen.getByLabelText('Powers that must agree');
+    for (const power of ['FRANCE', 'ENGLAND', 'TURKEY']) {
+      expect(list).toContainElement(screen.getByTestId(`draw-member-${power}`));
+    }
+    const submit = screen.getByTestId('draw-submit-btn');
+    expect(submit).toHaveAttribute('data-variant', 'confirm');
+    await userEvent.click(submit);
+    expect(onPropose).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot propose once only one power is left in the game', () => {
+    render(<DrawSection {...props({ remainingPowers: ['FRANCE'] })} />);
     const submit = screen.getByTestId('draw-submit-btn');
     expect(submit).toBeDisabled();
     expect(submit).toHaveAttribute('data-variant', 'neutral');
-    expect(submit.querySelector('svg')).not.toBeNull();
-    expect(screen.queryByTestId('draw-cancel-btn')).toBeNull();
-
-    await userEvent.click(screen.getByTestId('draw-partner-TURKEY'));
-    expect(screen.getByTestId('draw-total')).toHaveTextContent('13 of 18');
-    expect(submit).toBeDisabled();
-    expect(submit).toHaveAttribute('data-variant', 'neutral');
-
-    await userEvent.click(screen.getByTestId('draw-partner-TURKEY'));
-    await userEvent.click(screen.getByTestId('draw-partner-ENGLAND'));
-    expect(screen.getByTestId('draw-total')).toHaveAttribute(
-      'data-enough',
-      'true',
-    );
-    expect(submit).toHaveAttribute('data-variant', 'confirm');
-    await userEvent.click(submit);
-    expect(onPropose).toHaveBeenCalledWith(['ENGLAND']);
   });
 });
 
@@ -70,6 +67,9 @@ describe('DrawSection: a proposal on the table', () => {
         })}
       />,
     );
+    expect(screen.getByTestId('draw-waiting')).toHaveTextContent(
+      'Waiting on England and Turkey',
+    );
     await userEvent.click(screen.getByTestId('draw-accept-btn'));
     expect(onAccept).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByTestId('draw-decline-btn'));
@@ -86,11 +86,11 @@ describe('DrawSection: a proposal on the table', () => {
     );
   });
 
-  it('shows a non-member the proposal without accept/decline buttons', () => {
+  it('shows a spectator the proposal without accept/decline buttons', () => {
     render(
       <DrawSection
         {...props({
-          seatPower: 'TURKEY',
+          seatPower: null,
           proposal: proposal(),
           canPropose: false,
         })}

@@ -449,7 +449,7 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 - `JoinGameRequest`: `{ power, user_id, display_name?, passcode? }`
 - `LeaveGameRequest`: `{ user_id, power? }`
 - `SurrenderRequest`: `{ power, user_id, leave: boolean }`
-- `DrawProposeRequest`: `{ power, powers }` (the caller's seat and the other powers sharing the draw)
+- `DrawProposeRequest`: `{ power, powers? }` (the caller's seat; the draw is shared by every power still in the game, and `powers`, if sent, must name all the others)
 - `DrawResponseRequest`: `{ power }` (accept or decline for the caller's seat)
 - `SaveSandboxRequest`: `{ name, user_id, display_name? }`
 - `NewSandboxRequest`: `{ name?, display_name? }` (the lobby's New Sandbox; the owner is the token's user)
