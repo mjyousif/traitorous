@@ -317,6 +317,19 @@ describe('useGameSync: the first load', () => {
     rerender({ ...start, viewMode: 'lobby', activeGameId: 'mp_1' });
     expect(start.fetchGamesList).toHaveBeenCalledTimes(1);
   });
+
+  it('asks for no other board when a new match opens, so nothing replaces it', async () => {
+    // The first board view used to fetch the shared default game, whose reply,
+    // landing after Create, replaced the new match's board (#633).
+    socket.connected = true;
+    const start = makeOptions({ viewMode: 'lobby', activeGameId: '' });
+    const { rerender } = renderSync(start);
+    rerender({ ...start, viewMode: 'multiplayer', activeGameId: 'mp_1' });
+    await act(async () => {});
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(start.applyServerState).not.toHaveBeenCalled();
+    expect(start.setGameState).not.toHaveBeenCalled();
+  });
 });
 
 describe('useGameSync: the fallback poll', () => {
