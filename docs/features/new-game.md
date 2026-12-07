@@ -67,7 +67,7 @@ sequenceDiagram
 
 Every new match is created with status `pregame`. `/game/<id>` on a `pregame` match draws `WaitingRoomView` (`components/waitingRoom/`) in place of the board, laid out like `/new`: the seats and the invite card on the left, the starting board, At a glance, Start and the chat on the right (on a phone, one column with Start in a bar at the foot).
 
-- **Seats.** Anyone who may view the game claims an open country (only the countries in play have seats), moves to another one (*Switch*) or leaves. The seats update live through the game socket.
+- **Seats.** Anyone who may view the game claims an open country (only the countries in play have seats), moves to another one (*Switch*) or leaves. The seats update live through the game socket. Leaving from the lobby's game menu does the same, at once: a game that has not started has nothing to surrender, so it shows no Surrender & Leave dialog.
 - **Invite.** The game's link to copy, and a private game's passcode for a player whose client knows it (the host who set it, or a player who typed it).
 - **Start.** Only the host has the button. It unlocks by the game's `start_unlock` rule: two seated players, or every country in play seated. While it is locked the reason shows under it. Everyone else sees *Waiting for <host> to start the game.* Nothing starts a game by itself.
 - **Remove.** The host can free another player's seat. A removed player sees *The host removed you from this game.* and may rejoin once; a second removal blocks them until the game starts.
