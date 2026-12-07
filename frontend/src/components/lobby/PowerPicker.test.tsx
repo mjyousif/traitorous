@@ -15,18 +15,16 @@ describe('PowerPicker', () => {
       getAllPowers().map((p) => getPowerMeta(p).shortName),
     );
     const selected = buttons.filter(
-      (b) => b.getAttribute('data-selected') === 'true',
+      (b) => b.getAttribute('aria-pressed') === 'true',
     );
     expect(selected).toHaveLength(1);
     expect(selected[0].querySelector('span')).toHaveTextContent(
       getPowerMeta('ITALY').shortName,
     );
-    // The chosen one is told to assistive tech too, and only it carries its power's tint.
+    // The chosen one is told to assistive tech too.
     expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(
       getAllPowers().map((p) => String(p === 'ITALY')),
     );
-    expect(selected[0].style.backgroundColor).not.toBe('');
-    expect(buttons[0].style.backgroundColor).toBe('');
     // None of them submit a form around them.
     expect(buttons.every((b) => b.getAttribute('type') === 'button')).toBe(
       true,

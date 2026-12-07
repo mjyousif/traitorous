@@ -7,7 +7,11 @@ import type {
   MultiplayerGameSummary,
   Power,
 } from '../types/diplomacy';
-import { filterAndSortMyGames, pickHeroGame } from '../utils/heroGame';
+import {
+  filterAndSortMyGames,
+  myPowerIn,
+  pickHeroGame,
+} from '../utils/heroGame';
 import { PRIVACY_PATH, TERMS_PATH } from '../utils/viewMode';
 import { VersionBadge } from './header/VersionBadge';
 import styles from './LobbyView.module.css';
@@ -96,10 +100,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       return;
     }
 
-    // Every game reaching here holds the player's seat, so no passcode is asked for.
+    // Every game reaching here holds the player's seat, or is hosted by them, so no passcode is
+    // asked for. A host without a seat opens the waiting room to pick one there.
     setEnteringGameId(game.game_id);
     try {
-      await onJoinOrEnterGame(game.game_id, power);
+      if (myPowerIn(game, user)) await onJoinOrEnterGame(game.game_id, power);
+      else await onWatchGame(game.game_id);
     } catch (err) {
       console.error(err);
     } finally {

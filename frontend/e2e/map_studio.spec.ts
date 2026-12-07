@@ -24,10 +24,7 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       viewport: { width: 1440, height: 900 },
     });
     await desktopCtx.addInitScript((user) => {
-      localStorage.setItem(
-        'traitorous_local_auth_user',
-        JSON.stringify(user),
-      );
+      localStorage.setItem('traitorous_local_auth_user', JSON.stringify(user));
     }, DEMO_USER);
 
     const page = await desktopCtx.newPage();
@@ -131,9 +128,8 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       await expect(newGame.getByTestId('new-game-players')).toContainText(
         'Sparta',
       );
-      await expect(newGame.getByTestId('new-game-glance')).toContainText(
-        'Athens',
-      );
+      // At a glance shows the custom map's start; the host picks a country in the waiting room.
+      await expect(newGame.getByTestId('new-game-glance')).toContainText('431');
       await recorder.recordStep(page, '09_new_game_custom_map');
 
       await newGame.getByLabel('Game name').fill(`League ${stamp}`);

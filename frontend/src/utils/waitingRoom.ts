@@ -1,4 +1,4 @@
-import type { MultiplayerGameSummary } from '../types/diplomacy';
+import type { AuthUser, MultiplayerGameSummary } from '../types/diplomacy';
 
 /**
  * A waiting room whose countries are drawn at Start (#318). Its seats are only places in a
@@ -32,4 +32,15 @@ export function startProblem(
     return `This game starts once every country has a player (${seated} of ${countries}).`;
   }
   return null;
+}
+
+/**
+ * Whether `user` hosts this match, seated or not: a host picks their country in the waiting room,
+ * so they may have none yet. The server sends a summary's `creator_id` only to the creator.
+ */
+export function hostsGame(
+  summary: MultiplayerGameSummary | null | undefined,
+  user: AuthUser | null | undefined,
+): boolean {
+  return Boolean(user && summary?.creator_id && summary.creator_id === user.id);
 }

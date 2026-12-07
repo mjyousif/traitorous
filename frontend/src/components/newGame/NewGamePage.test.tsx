@@ -40,9 +40,6 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-/** The host's country picker, apart from the Countries in play toggles that share its names. */
-const picker = () => within(screen.getByRole('group', { name: 'Country' }));
-
 describe('NewGamePage', () => {
   it('starts as a classic public game with a suggested name', () => {
     setup();
@@ -59,24 +56,24 @@ describe('NewGamePage', () => {
     expect(createButton()).toHaveTextContent('Create game');
   });
 
-  it('draws the starting board with the host country marked', async () => {
-    const { user } = setup();
-    await user.click(picker().getByRole('button', { name: /Germany/ }));
+  it('draws the starting board, and leaves the host country to the waiting room', () => {
+    setup();
     const units = screen.getAllByTestId('mini-map-unit');
     expect(units).toHaveLength(22);
-    const mine = units.filter((u) => u.getAttribute('data-mine') === 'true');
-    expect(mine).toHaveLength(3);
-    expect(mine.every((u) => u.getAttribute('data-power') === 'GERMANY')).toBe(
-      true,
+    // No piece is the host's: they have no country yet.
+    expect(units.filter((u) => u.getAttribute('data-mine') === 'true')).toEqual(
+      [],
     );
-    expect(within(glance()).getByText('Germany')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Country' })).toBeNull();
+    expect(
+      within(glance()).getByText('Picked in the waiting room'),
+    ).toBeVisible();
   });
 
-  it('creates the game with the trimmed name, the country and the rules picked', async () => {
+  it('creates the game with the trimmed name and the rules picked', async () => {
     const { props, user } = setup();
     await user.clear(nameField());
     await user.type(nameField(), '  Vienna ');
-    await user.click(picker().getByRole('button', { name: /Austria/ }));
     await user.click(screen.getByRole('button', { name: 'Public only' }));
     expect(within(glance()).getByText('Public press only')).toBeInTheDocument();
     await user.click(createButton());
@@ -86,7 +83,6 @@ describe('NewGamePage', () => {
       mapId: 'europe_1901',
       isPrivate: false,
       passcode: '',
-      power: 'AUSTRIA',
       pace: defaultPace(),
       rules: {
         press: 'public',
@@ -196,13 +192,12 @@ describe('NewGamePage', () => {
     expect(draftSent(props).rules.start_unlock).toBe('full');
   });
 
-  it('draws the countries at random, with no country or start rule to pick', async () => {
+  it('draws the countries at random, with no start rule to pick', async () => {
     const { props, user } = setup();
     const players = screen.getByTestId('new-game-players');
     await user.click(
       within(players).getByRole('button', { name: 'Random draw' }),
     );
-    expect(screen.queryByRole('group', { name: 'Country' })).toBeNull();
     expect(
       within(players).queryByRole('button', {
         name: 'Once every seat is filled',
@@ -245,7 +240,7 @@ describe('NewGamePage', () => {
     expect(createButton()).toBeEnabled();
   });
 
-  it('leaves countries out, and brings one back when the host picks it', async () => {
+  it('leaves countries out, and brings one back', async () => {
     const { user, props } = setup();
     await user.click(screen.getByTestId('country-in-play-ITALY'));
     await user.click(screen.getByTestId('country-in-play-GERMANY'));
@@ -257,24 +252,20 @@ describe('NewGamePage', () => {
         .filter((u) => ['ITALY', 'GERMANY'].includes(u.dataset.power ?? '')),
     ).toEqual([]);
 
-    await user.click(picker().getByRole('button', { name: /Italy/ }));
-    expect(screen.getByTestId('country-in-play-ITALY')).toBeDisabled();
+    await user.click(screen.getByTestId('country-in-play-ITALY'));
     await user.click(createButton());
     expect(draftSent(props)).toMatchObject({
-      power: 'ITALY',
       rules: { inactive_powers: ['GERMANY'] },
     });
   });
 
   it('remembers the settings of a created game, but never its name or passcode', async () => {
     const { user } = setup();
-    await user.click(picker().getByRole('button', { name: /Italy/ }));
     await user.click(screen.getByRole('button', { name: 'No press' }));
     await user.click(createButton());
     expect(JSON.parse(localStorage.getItem(LAST_GAME_SETTINGS_KEY)!)).toEqual({
       mapId: 'europe_1901',
       isPrivate: false,
-      power: 'ITALY',
       pace: defaultPace(),
       rules: {
         press: 'none',
@@ -290,23 +281,16 @@ describe('NewGamePage', () => {
     localStorage.setItem(
       LAST_GAME_SETTINGS_KEY,
       JSON.stringify({
-        power: 'TURKEY',
         isPrivate: true,
         rules: { press: 'none', start_unlock: 'two_players' },
       }),
     );
     const { user } = setup();
-    expect(
-      picker().getByRole('button', { name: /Turkey/, pressed: true }),
-    ).toBeInTheDocument();
     expect(screen.getByLabelText('Passcode')).toHaveValue('');
     expect(within(glance()).getByText('No press')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('new-game-reset'));
     expect(localStorage.getItem(LAST_GAME_SETTINGS_KEY)).toBeNull();
-    expect(
-      picker().getByRole('button', { name: /France/, pressed: true }),
-    ).toBeInTheDocument();
     expect(screen.queryByLabelText('Passcode')).not.toBeInTheDocument();
     expect(within(glance()).getByText('Classic rules')).toBeInTheDocument();
   });
@@ -315,14 +299,11 @@ describe('NewGamePage', () => {
     localStorage.setItem(
       LAST_GAME_SETTINGS_KEY,
       JSON.stringify({
-        power: 'ATLANTIS',
+        mapId: '../../etc',
         rules: { press: 'shouting', start_unlock: 'two_players' },
       }),
     );
     setup();
-    expect(
-      picker().getByRole('button', { name: /France/, pressed: true }),
-    ).toBeInTheDocument();
     expect(within(glance()).getByText('Classic rules')).toBeInTheDocument();
   });
 
