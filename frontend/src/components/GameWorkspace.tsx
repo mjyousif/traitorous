@@ -4,11 +4,15 @@ import { useSidebarSelection } from '../hooks/useSidebarSelection';
 import { finishedOrders, useSuggestionBoard } from '../hooks/useSuggestion';
 import { suggestionStore } from '../lib/suggestionStore';
 import type { Power, ValidationIssue } from '../types/diplomacy';
+import { isGameOver } from '../utils/gameOver';
+import { boardShown } from '../utils/historyHelpers';
+import { countForeignPlottedOrders } from '../utils/orderProgress';
 import { supplyCenterOwners } from '../utils/powerHelpers';
 import {
   DEFAULT_SIDEBAR_WIDTH,
   SIDEBAR_RAIL_WIDTH,
 } from '../utils/sidebarWidth';
+import { boardPieces } from '../utils/themePieces';
 import { turnLabel } from '../utils/timerHelpers';
 import { GameMap } from './GameMap';
 import styles from './GameWorkspace.module.css';
@@ -18,11 +22,12 @@ import type { HistoryHighlightFocus } from './macro/HistoryTurnPanel';
 import { OrderButtonsContext } from './macro/orderButtonsContext';
 import { SuggestionPill } from './map/hud/SuggestionPill';
 import { ToolsSidebar } from './ToolsSidebar';
-import type { PressSectionProps } from './tools/PressSection';
 import {
   MobilePressSheet,
   useMobilePressSheet,
 } from './tools/press/MobilePressSheet';
+import { buildPressSectionProps } from './tools/press/pressSectionProps';
+import { useDrawPanel } from './tools/useDrawPanel';
 import { SidebarResizeHandle } from './ui/SidebarResizeHandle';
 
 export type { GameWorkspaceProps } from './gameWorkspaceProps';
@@ -143,7 +148,7 @@ export function GameWorkspace({
       toolsDrawerOpen,
       closeToolsDrawer,
     });
-  const gameOver = Boolean(gameState.winner);
+  const gameOver = isGameOver(gameState);
   usePressSync({
     gameId: pressGameId,
     power: lockedPower,
@@ -170,35 +175,29 @@ export function GameWorkspace({
     prevSuggestionModeRef.current = mode;
   }, [suggestion?.mode, rightSidebarCollapsed, setRightSidebarCollapsed]);
   const readOnly = viewingHistory || suggestionView || Boolean(spectator);
-  const boardOwnership =
-    historyTurn?.phase === 'Admin' && historyTurn.resolution?.new_ownership
-      ? historyTurn.resolution.new_ownership
-      : (historyTurn?.ownership ?? gameState.ownership);
-  const boardUnits =
-    historyTurn?.phase === 'Admin' && historyTurn.resolution?.new_units
-      ? historyTurn.resolution.new_units
-      : (historyTurn?.units ?? gameState.units);
-  const pressProps: Omit<PressSectionProps, 'visible' | 'variant'> | undefined =
-    pressGameId
-      ? {
-          gameId: pressGameId,
-          power: lockedPower,
-          surrendered: lockedPower
-            ? (gameState.surrendered_powers ?? []).includes(lockedPower)
-            : false,
-          provinces,
-          units: gameState.units,
-          participants: activeGameSummary?.participants,
-          turn: turnLabel(gameState),
-          // Orders can be suggested, shown and taken while the live turn is on the board.
-          suggestTurn:
-            !gameOver && !sandboxMode && !directEditActive && !viewingHistory
-              ? turnLabel(gameState)
-              : null,
-          onHighlightProvinces: setHighlightedProvinces,
-          onProvincePicked: isCompact ? closePressSheet : undefined,
-        }
-      : undefined;
+  const { ownership: boardOwnership, units: boardUnits } = boardShown(
+    historyTurn,
+    gameState,
+  );
+  const pressProps = buildPressSectionProps({
+    gameId: pressGameId,
+    seatPower: lockedPower,
+    gameState,
+    provinces,
+    summary: activeGameSummary,
+    gameOver,
+    liveBoard: !sandboxMode && !directEditActive && !viewingHistory,
+    onHighlightProvinces: setHighlightedProvinces,
+    onProvincePicked: isCompact ? closePressSheet : undefined,
+  });
+
+  const drawProps = useDrawPanel({
+    gameState,
+    summary: activeGameSummary,
+    provinces,
+    seatPower: lockedPower ?? null,
+    live: isMultiplayer && !sandboxMode && !viewingHistory && !directEditActive,
+  });
 
   return (
     <main
@@ -247,27 +246,23 @@ export function GameWorkspace({
         viewingHistory={viewingHistory}
         onToggleSandboxMode={spectator ? undefined : handleToggleSandboxMode}
         onClearForeignPreMoves={handleClearForeignPreMoves}
-        foreignModifiedOrdersCount={
-          gameState.units
-            .filter((u) => u.power !== ownPower)
-            .filter((u) => {
-              const o = gameState.orders[u.id];
-              return o && (o.order_type !== 'HOLD' || o.is_explicit);
-            }).length
-        }
+        foreignModifiedOrdersCount={countForeignPlottedOrders(
+          gameState,
+          ownPower,
+        )}
         onLoadScenario={handleLoadScenario}
         onSaveSandboxClick={handleOpenSaveSandboxModal}
         adminOverrideActive={directEditActive}
         press={pressProps}
         onOpenPress={isCompact && pressProps ? openPressSheet : undefined}
+        draw={drawProps}
       />
 
       {/* CENTER: Europe Map */}
       <GameMap
         compact={isCompact}
         onDockedBarChange={handleDockedBarChange}
-        pieceStyle={displayPrefs.pieceStyle}
-        unitMark={displayPrefs.unitMark}
+        {...boardPieces(displayPrefs)}
         cameraPosition={displayPrefs.cameraPosition}
         leftSidebarCollapsed={leftSidebarCollapsed}
         rightSidebarCollapsed={rightSidebarCollapsed}
@@ -280,6 +275,7 @@ export function GameWorkspace({
         ownership={historyTurn?.ownership ?? gameState.ownership}
         activePower={playerPower}
         sandboxMode={sandboxMode}
+        commandAllPowers={!isMultiplayer}
         showAllMoves={
           directEditActive ||
           ((!isMultiplayer || sandboxMode) && showAllSandboxMoves)
@@ -346,7 +342,7 @@ export function GameWorkspace({
           historyTurn={historyTurn}
           historyPowers={turnHistory.powers}
           historyActions={turnHistory.actions}
-          unitMark={displayPrefs.unitMark}
+          unitMark={boardPieces(displayPrefs).unitMark}
           uiSpacing={displayPrefs.uiSpacing}
           onToggleUiSpacing={onToggleUiSpacing}
           selectedHistoryOrderId={pinnedHistoryFocus?.id ?? null}

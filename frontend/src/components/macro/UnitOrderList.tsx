@@ -10,7 +10,6 @@ import type {
   Unit,
   UnitMoveOptions,
 } from '../../types/diplomacy';
-import type { UnitMark } from '../../utils/displayPrefs';
 import { buildDefaultOrderForType } from '../../utils/orderBuilders';
 import {
   formatOrderSummary,
@@ -19,6 +18,7 @@ import {
   isOrderIncomplete,
 } from '../../utils/orderHelpers';
 import type { OrderProgress } from '../../utils/orderProgress';
+import type { BoardUnitMark } from '../../utils/themePieces';
 import { provinceName, unitTypeName } from '../../utils/turnFormat';
 import { BuildSlotCard } from './BuildSlotCard';
 import { UnitListFilterBar, type UnitTypeFilter } from './UnitListFilterBar';
@@ -45,7 +45,7 @@ interface UnitOrderListProps {
   /** The phone sheet words its hints for a finger. */
   isSheet: boolean;
   compactOrders?: boolean;
-  unitMark?: UnitMark;
+  unitMark?: BoardUnitMark;
   onSelectUnit: (unitId: string | null) => void;
   onHoverUnit: (unitId: string | null) => void;
   onHighlightProvinces: (provinces: string[]) => void;

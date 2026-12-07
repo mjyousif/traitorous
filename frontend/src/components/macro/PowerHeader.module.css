@@ -34,10 +34,9 @@
     justify-content: center;
     padding: 0;
     border-radius: var(--radius-sm);
-    border: 1px solid
-      color-mix(in srgb, var(--success-primary) 45%, transparent);
-    background: color-mix(in srgb, var(--success-strong) 10%, transparent);
-    color: var(--success-text);
+    border: 1px solid color-mix(in srgb, var(--violet-primary) 45%, transparent);
+    background: color-mix(in srgb, var(--violet-primary) 10%, transparent);
+    color: var(--violet-text);
     cursor: pointer;
     transition: var(--transition-fast);
   }
@@ -48,18 +47,18 @@
   }
 
   button.hypothetical-header-btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--success-strong) 22%, transparent);
-    border-color: var(--success-primary);
+    background: color-mix(in srgb, var(--violet-primary) 22%, transparent);
+    border-color: var(--violet-primary);
     color: var(--text-bright);
   }
 
   button.hypothetical-header-btn[data-active="true"] {
     background: color-mix(
       in srgb,
-      var(--success-strong) 55%,
+      var(--violet-primary) 55%,
       var(--surface-panel)
     );
-    border-color: var(--success-primary);
+    border-color: var(--violet-primary);
     color: var(--text-bright);
   }
 
@@ -197,16 +196,15 @@
 
   .history-lock-filter-section .history-lock-filter-chips {
     margin: 0;
-    gap: 3px;
+    gap: 4px;
     flex-wrap: wrap;
-    justify-content: flex-start;
   }
 
   .history-lock-filter-section .history-lock-filter-chip {
     flex: 0 0 auto;
-    min-width: 33px;
+    min-width: 0;
     height: 23px;
-    padding: 0 6px;
+    padding: 0 2px;
     font-size: 0.61rem;
   }
 
@@ -504,7 +502,12 @@
 
   :global([data-layout="compact"])
     .history-lock-filter-section
-    .history-lock-filter-chip,
+    .history-lock-filter-chip {
+    min-width: 28px;
+    height: 32px;
+    padding: 0 4px;
+  }
+
   :global([data-layout="compact"])
     .history-lock-filter-section
     .history-lock-action-chip {

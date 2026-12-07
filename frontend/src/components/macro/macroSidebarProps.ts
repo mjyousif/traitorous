@@ -12,13 +12,10 @@ import type {
   UnitMoveOptions,
   ValidationIssue,
 } from '../../types/diplomacy';
-import type {
-  CameraPosition,
-  UiSpacing,
-  UnitMark,
-} from '../../utils/displayPrefs';
+import type { CameraPosition, UiSpacing } from '../../utils/displayPrefs';
 import type { HistoryActionType } from '../../utils/historyHelpers';
 import type { SheetSnap } from '../../utils/sheetHelpers';
+import type { BoardUnitMark } from '../../utils/themePieces';
 import type { DirectEditMapHandlers } from '../GameMap';
 import type { AdminTurnClockSettings } from './AdminTurnClockSidebar';
 import type { HistoryHighlightFocus } from './HistoryTurnPanel';
@@ -88,7 +85,7 @@ export interface MacroSidebarProps {
   /** Selected movement action filters for a past Movement turn. Empty shows all actions. */
   historyActions?: readonly HistoryActionType[];
   /** Unit icon display setting so the history log matches the map's pieces. */
-  unitMark?: UnitMark;
+  unitMark?: BoardUnitMark;
   /** UI spacing preference from Display Settings ('compact' | 'normal'). */
   uiSpacing?: UiSpacing;
   onToggleUiSpacing?: () => void;

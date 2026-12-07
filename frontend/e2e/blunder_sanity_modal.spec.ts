@@ -4,6 +4,20 @@
 // @description Tactical blunder diagnostics, illegal order detection, and pre-finalization sanity check modal.
 import { test, expect } from '@playwright/test';
 import { ScenarioRecorder, seedScenario } from './helpers';
+import { createMatch, openMatch, type Player, postSeatOrder } from './match';
+
+const FRANCE: Player = {
+  id: 'local_blunder_france',
+  email: 'blunder.france@example.com',
+  name: 'Fiona',
+  power: 'FRANCE',
+};
+const ENGLAND: Player = {
+  id: 'local_blunder_england',
+  email: 'blunder.england@example.com',
+  name: 'Edgar',
+  power: 'ENGLAND',
+};
 
 test.describe('Scenario 03: Tactical Blunder Detection & Sanity Check Modal', () => {
   test('flags self-bounce blunders, gates premature finalization, and allows override', async ({ page }) => {
@@ -54,12 +68,46 @@ test.describe('Scenario 03: Tactical Blunder Detection & Sanity Check Modal', ()
       await page.getByTestId('display-settings-modal').getByRole('radio', { name: 'Normal', exact: true }).click();
       await page.getByTestId('display-settings-done').click();
 
-      // 3. Attempt to finalize orders with warnings active
+      // 3. Finalizing (and the order check that guards it) belongs to a seat in a match: open
+      //    one as France with the same self-bounce, Paris and Marseilles both into Burgundy.
+      const gameId = await createMatch(`Blunder check ${Date.now()}`, FRANCE, [
+        ENGLAND,
+      ]);
+      for (const origin of ['PAR', 'MAR']) {
+        await postSeatOrder(FRANCE, gameId, {
+          unit_id: `FRA_A_${origin}`,
+          unit_type: 'A',
+          origin,
+          order_type: 'MOVE',
+          target: 'BUR',
+        });
+      }
+      await openMatch(page, FRANCE, gameId);
+      const bounceArrows = page.locator(
+        '[data-testid="order-arrow"][data-order-target="BUR"]',
+      );
+      await expect(bounceArrows).toHaveCount(2);
+
+      // Clear All asks first, and Cancel (focused) keeps the orders.
+      const clearAllBtn = page.locator('[data-testid="btn-clear-all"]');
+      await expect(clearAllBtn).toBeVisible();
+      await clearAllBtn.click();
+      await expect(
+        page.locator('[data-testid="btn-clear-all-confirm"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-testid="btn-clear-all-cancel"]'),
+      ).toBeFocused();
+      await recorder.recordStep(page, '01d_clear_all_confirm');
+      await page.locator('[data-testid="btn-clear-all-cancel"]').click();
+      await expect(clearAllBtn).toBeVisible();
+      await expect(bounceArrows).toHaveCount(2);
+
+      // 4. Finalizing with the warning opens the Sanity Check Modal
       const finalizeBtn = page.locator('[data-testid="btn-finalize-orders"]');
       await expect(finalizeBtn).toBeVisible();
+      await expect(finalizeBtn).toContainText('Warning');
       await finalizeBtn.click();
-
-      // 4. Verify Sanity Check Modal appears
       const modal = page.locator('[data-testid="sanity-check-modal"]');
       await expect(modal).toBeVisible({ timeout: 5000 });
       await recorder.recordStep(page, '02_sanity_check_modal_opened');
@@ -74,14 +122,27 @@ test.describe('Scenario 03: Tactical Blunder Detection & Sanity Check Modal', ()
       // 6. Finalize again and click "Finalize Anyway" override
       await finalizeBtn.click();
       await expect(modal).toBeVisible();
-      const forceConfirmBtn = page.locator('[data-testid="btn-sanity-force-confirm"]');
+      const forceConfirmBtn = page.locator(
+        '[data-testid="btn-sanity-force-confirm"]',
+      );
       await expect(forceConfirmBtn).toBeVisible();
       await forceConfirmBtn.click();
 
       // 7. Verify orders are locked / finalized
-      const unfinalizeBtn = page.locator('[data-testid="btn-unfinalize-orders"]');
+      const unfinalizeBtn = page.locator(
+        '[data-testid="btn-unfinalize-orders"]',
+      );
       await expect(unfinalizeBtn).toBeVisible({ timeout: 5000 });
       await recorder.recordStep(page, '04_orders_force_finalized');
+
+      // 8. Unlocked again, Clear All's Yes clears every French order.
+      await unfinalizeBtn.click();
+      await expect(finalizeBtn).toBeVisible();
+      await clearAllBtn.click();
+      await page.locator('[data-testid="btn-clear-all-confirm"]').click();
+      await expect(bounceArrows).toHaveCount(0);
+      await expect(finalizeBtn).not.toContainText('Warning');
+      await recorder.recordStep(page, '05_orders_cleared');
 
       recorder.finalize('PASSED');
     } catch (err) {

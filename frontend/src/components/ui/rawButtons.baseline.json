@@ -16,7 +16,6 @@
   "components/header/TopHeader.tsx": 2,
   "components/header/TurnChronicle.tsx": 3,
   "components/header/VersionBadge.tsx": 1,
-  "components/lobby/CreateCampaignPanel.tsx": 2,
   "components/lobby/GameActionsMenu.tsx": 2,
   "components/lobby/GameBrowser.tsx": 1,
   "components/lobby/GameBrowserFilters.tsx": 5,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { UiSpacing } from '../../utils/displayPrefs';
 
-const STORAGE_KEY = 'sloplomacy_compact_orders';
+const STORAGE_KEY = 'traitorous_compact_orders';
 
 /**
  * Whether the order cards are drawn compact. It follows the Display Settings spacing when the

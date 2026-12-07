@@ -12,18 +12,31 @@ import {
   browserRow,
   MINE,
   OPEN,
-  openHost,
   resetLobbyEnv,
   SANDBOX,
   setup,
   stubBrowse,
 } from './LobbyView.testkit';
-import { browseRow, game } from './lobby/lobby.testkit';
+import { browseRow } from './lobby/lobby.testkit';
 
 beforeEach(resetLobbyEnv);
 afterEach(() => vi.useRealTimers());
 
 describe('LobbyView layout', () => {
+  it('links the privacy policy from the footer', () => {
+    setup();
+    const link = screen.getByTestId('lobby-footer-privacy');
+    expect(link).toHaveTextContent('Privacy Policy');
+    expect(link).toHaveAttribute('href', '/privacy');
+  });
+
+  it('links the terms of service from the footer', () => {
+    setup();
+    const link = screen.getByTestId('lobby-footer-terms');
+    expect(link).toHaveTextContent('Terms of Service');
+    expect(link).toHaveAttribute('href', '/terms');
+  });
+
   it('stacks the hero, the empty my-games box, the action row, the lobbies and the footer', () => {
     const { view } = setup();
     const root = view.container.firstElementChild as HTMLElement;
@@ -40,10 +53,13 @@ describe('LobbyView layout', () => {
       ),
     ).toEqual(['SECTION', 'lobby-action-row', 'game-browser']);
     // The Host and Join forms are not on the page until their buttons open them.
-    expect(
-      screen.queryByTestId('create-campaign-card'),
-    ).not.toBeInTheDocument();
     expect(screen.queryByTestId('join-with-code-card')).not.toBeInTheDocument();
+  });
+
+  it('opens the new game page from Host game', async () => {
+    const { props, user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Host game' }));
+    expect(props.onHostGame).toHaveBeenCalledTimes(1);
   });
 
   it('points both empty lists at the Host game button', async () => {
@@ -139,49 +155,6 @@ describe('LobbyView details', () => {
     const { props, user } = setup({ user: null });
     await user.click(screen.getByRole('button', { name: 'Sign In' }));
     expect(props.onOpenAuth).toHaveBeenCalledWith(undefined, 'signin');
-  });
-
-  it('closes the credentials box, and the Copied marker leaves with its own timer only', async () => {
-    const writeText = vi.fn(async () => {});
-    const onCreateGame = vi.fn(async () =>
-      game({ game_id: 'mp_new', name: 'Fresh' }),
-    );
-    const { user } = setup({ onCreateGame });
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
-    openHost();
-    await user.click(
-      screen.getByRole('button', { name: /Private \(Passcode\)/ }),
-    );
-    await user.type(screen.getByLabelText('Campaign Passcode / PIN'), 'sekret');
-    await user.click(
-      screen.getByRole('button', { name: /Create Private & Play as France/ }),
-    );
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    await act(async () => {
-      fireEvent.click(screen.getByTitle('Copy Game ID'));
-    });
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByTitle('Copy Passcode'));
-    });
-    act(() => {
-      vi.advanceTimersByTime(1200);
-    });
-    // The first timer fired at 2.5 s, but the marker now belongs to the passcode button.
-    expect(screen.getAllByText('Copied')).toHaveLength(1);
-    expect(screen.getByTitle('Copy Passcode')).toHaveTextContent('Copied');
-    vi.useRealTimers();
-    await user.click(
-      screen.getByRole('button', { name: 'Enter Lobby Browser' }),
-    );
-    expect(
-      screen.queryByText('Private Campaign Created!'),
-    ).not.toBeInTheDocument();
   });
 });
 

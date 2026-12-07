@@ -20,6 +20,7 @@ from api import (
     admin,
     admin_timer,
     admin_units,
+    draws,
     features,
     games,
     history,
@@ -37,14 +38,16 @@ from api import (
     users,
     websocket,
 )
-from engine.order_utils import resolve_static_path
+from api.static_paths import resolve_static_path
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from runtime_mode import is_hosted
 from scenarios.presets import seed_dev_games
 from security.secrecy import saved_sandbox_guard
+from security.shared_board import shared_board_guard
 from storage import supabase
 from storage.profiles import PROFILE_NAMES
 from storage.store import (
@@ -89,11 +92,16 @@ async def lifespan(app: FastAPI):
         await supabase.close_http_client()
 
 
+# The interactive docs describe every route to anyone, so a hosted server does not serve them.
+_serve_api_docs = not is_hosted()
 app = FastAPI(
     title="Traitorous Adjudication & Game Server",
     description="Full DATC diplomacy adjudication engine, sandbox war room, and multiplayer game server.",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url="/docs" if _serve_api_docs else None,
+    redoc_url="/redoc" if _serve_api_docs else None,
+    openapi_url="/openapi.json" if _serve_api_docs else None,
 )
 
 # CORS Middleware
@@ -124,11 +132,40 @@ else:
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
+def _content_security_policy() -> bytes:
+    """The page may run only its own scripts and talk only to this server and Supabase.
+
+    Map art and flags are drawn inline, so this is the backstop if an SVG ever gets past
+    `security.map_assets`. Styles allow inline (React sets `style` attributes); fonts are
+    self-hosted, so neither styles nor fonts may come from another host (#592). Images allow any https source (map art may be hosted elsewhere, and OAuth avatars are).
+    """
+    supabase_origins = "https://*.supabase.co wss://*.supabase.co"
+    configured = (os.getenv("SUPABASE_URL") or "").rstrip("/")
+    if configured.startswith("https://"):
+        supabase_origins += f" {configured} wss://{configured.removeprefix('https://')}"
+    directives = (
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self'",
+        "img-src 'self' data: blob: https:",
+        f"connect-src 'self' {supabase_origins}",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    )
+    return "; ".join(directives).encode()
+
+
 _SECURITY_HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
     (b"permissions-policy", b"geolocation=(), camera=(), microphone=()"),
+    (b"content-security-policy", _content_security_policy()),
+    # Browsers ignore this over plain http, so it only takes effect on the hosted https origin.
+    (b"strict-transport-security", b"max-age=31536000; includeSubDomains"),
 )
 
 
@@ -159,6 +196,7 @@ app.add_middleware(TelemetryMiddleware)
 
 # Include modular domain routers
 # A saved sandbox is its owner's alone, on every HTTP route. The game socket checks it itself.
+# The shared default board is read-only outside local development, on every HTTP route too.
 # `lobby` comes before `games` so /api/games/browse and /mine are not read as a game id.
 for http_router in (
     account,
@@ -166,6 +204,7 @@ for http_router in (
     lobby,
     games,
     seats,
+    draws,
     orders,
     turns,
     sandbox,
@@ -180,7 +219,10 @@ for http_router in (
     studio,
     users,
 ):
-    app.include_router(http_router.router, dependencies=[Depends(saved_sandbox_guard)])
+    app.include_router(
+        http_router.router,
+        dependencies=[Depends(saved_sandbox_guard), Depends(shared_board_guard)],
+    )
 app.include_router(internal.router)
 app.include_router(websocket.router)
 

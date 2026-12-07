@@ -9,9 +9,11 @@ import logging
 import os
 
 import jwt
+from domain.ids import DELETED_ACCOUNT_ID
 from domain.requests import AuthUser
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from runtime_mode import hosted_reason
 from storage.supabase import get_supabase_url
 
 logger = logging.getLogger("diplomacy.auth")
@@ -37,15 +39,6 @@ def get_jwt_public_key() -> str | None:
 _DEV_AUTH_REFUSAL_LOGGED = False
 
 
-def _hosted_environment() -> str | None:
-    """Why this process is not a local machine, or None. Cloud Run sets `K_SERVICE`/`K_REVISION`."""
-    if os.getenv("K_SERVICE") or os.getenv("K_REVISION"):
-        return "it is running on Cloud Run (K_SERVICE is set)"
-    if os.getenv("ENVIRONMENT", "").lower() == "production":
-        return "ENVIRONMENT=production"
-    return None
-
-
 def is_insecure_dev_auth_allowed() -> bool:
     """Whether unsigned dev tokens may be trusted.
 
@@ -56,7 +49,7 @@ def is_insecure_dev_auth_allowed() -> bool:
     global _DEV_AUTH_REFUSAL_LOGGED
     if os.getenv("ALLOW_INSECURE_DEV_AUTH", "").lower() != "true":
         return False
-    reason = _hosted_environment()
+    reason = hosted_reason()
     if reason:
         if not _DEV_AUTH_REFUSAL_LOGGED:
             _DEV_AUTH_REFUSAL_LOGGED = True
@@ -106,14 +99,31 @@ def get_jwks_client(supabase_url: str) -> jwt.PyJWKClient | None:
     return _JWKS_CLIENTS[supabase_url]
 
 
+# Accounts deleted while this process runs (#591). A deleted user's token stays validly signed
+# until it expires, so it is refused here rather than seating a player who no longer exists.
+DELETED_ACCOUNT_IDS: set[str] = set()
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
 ) -> AuthUser | None:
-    """Extract and cryptographically verify the Supabase JWT Bearer token (supports ES256 and HS256)."""
+    """Extract and cryptographically verify the Supabase JWT Bearer token (supports ES256 and HS256).
+
+    A token whose account has been deleted is refused with 401.
+    """
     if not credentials:
         return None
+    user = _verify_token(credentials.credentials)
+    if user.user_id in DELETED_ACCOUNT_IDS or user.user_id == DELETED_ACCOUNT_ID:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This account has been deleted.",
+        )
+    return user
 
-    token = credentials.credentials
+
+def _verify_token(token: str) -> AuthUser:
+    """The caller a bearer token names, once its signature, expiry and audience check out."""
     jwt_secret = get_jwt_secret()
     jwt_pub_key = get_jwt_public_key()
     sb_url = get_supabase_url()
@@ -209,7 +219,7 @@ def get_current_user(
         if aud and aud != "authenticated":
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=f"Invalid token audience: {aud}",
+                detail="Invalid token audience.",
             )
 
         return AuthUser(user_id=user_id, is_authenticated=True)
@@ -219,7 +229,10 @@ def get_current_user(
             detail="Authentication token has expired.",
         )
     except jwt.PyJWTError as exc:
+        # The library's reason (bad signature, wrong key, malformed segment) helps whoever is
+        # forging tokens more than a player, so it is logged and not returned.
+        logger.info("Rejected an authentication token: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Invalid authentication token: {str(exc)}",
+            detail="Invalid authentication token.",
         )

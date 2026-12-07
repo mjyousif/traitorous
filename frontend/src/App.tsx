@@ -246,9 +246,10 @@ export function App() {
     applyServerState,
     confirmIfDirty: directEdit.confirmIfDirty,
     closeAdminTools,
+    openNewGame: searchProfile.openNewGame,
     triggerToast,
   });
-  // The address bar: `/game/<id>`, `/profile`, `/users/<username>`, `/studio`, Back/Forward, and `?view=sandbox`.
+  // The address bar: `/game/<id>`, `/profile`, `/users/<username>`, `/new`, `/studio`, Back/Forward, and `?view=sandbox`.
   const route = useGameRoute({
     viewMode,
     activeGameId,
@@ -263,6 +264,9 @@ export function App() {
     openProfile: searchProfile.openProfile,
     openSettings: searchProfile.openSettings,
     openStats: searchProfile.openStats,
+    openPrivacy: searchProfile.openPrivacy,
+    openNewGame: () => searchProfile.openNewGame(),
+    openTerms: searchProfile.openTerms,
     openStudio: studioNav.openStudio,
     featuresReady,
     mapStudioEnabled,
@@ -411,6 +415,8 @@ export function App() {
         clearRoutePasscodeRequest={route.clearPasscodeRequest}
         studioNav={studioNav}
         mapStudioEnabled={mapStudioEnabled}
+        copyrightAgent={featureFlags.copyrightAgent}
+        mapArtUploads={featureFlags.mapArtUploads}
         triggerToast={triggerToast}
       />
 

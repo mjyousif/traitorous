@@ -196,15 +196,39 @@
     color: var(--text-muted);
   }
 
+  /* Piece style and marks on the left, the preview of either on the right. */
+  .pieces-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 228px) minmax(0, 1fr);
+    column-gap: 16px;
+    row-gap: 14px;
+    align-items: start;
+  }
+
+  .pieces-layout .display-settings-group {
+    grid-column: 1;
+  }
+
+  .pieces-preview {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
   .dropdown-preview-wrap {
     display: inline-flex;
     flex: none;
   }
 
+  /* An army and a fleet side by side, big enough to tell the styles apart (#521). */
   .dropdown-preview-wrap .display-option-preview {
-    width: 44px;
-    height: 28px;
+    width: 80px;
+    height: 37px;
     border-radius: 4px;
+  }
+
+  .preview-select-trigger .dropdown-preview-wrap .display-option-preview {
+    width: 56px;
+    height: 26px;
   }
 
   .compact-option-icon {
@@ -283,6 +307,16 @@
   :global([data-layout="compact"]) .zoom-dropdown-wrap {
     max-width: 100%;
     padding-left: 0;
+  }
+
+  :global([data-layout="compact"]) .pieces-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :global([data-layout="compact"]) .pieces-layout .display-settings-group,
+  :global([data-layout="compact"]) .pieces-preview {
+    grid-column: 1;
+    grid-row: auto;
   }
 
   :global([data-layout="compact"]) .nested-options {

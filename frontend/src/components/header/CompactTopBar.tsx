@@ -1,4 +1,11 @@
-import { ArrowLeft, Crown, Map as MapIcon, Menu, Search } from 'lucide-react';
+import {
+  ArrowLeft,
+  Crown,
+  Handshake,
+  Map as MapIcon,
+  Menu,
+  Search,
+} from 'lucide-react';
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import { isBoardView } from '../../utils/viewMode';
@@ -27,6 +34,7 @@ export function CompactTopBar({
   viewMode,
   turn,
   winner,
+  drawPowers = [],
   onBackToLobby,
   onSaveSandbox,
   onResetSandbox,
@@ -70,10 +78,14 @@ export function CompactTopBar({
   toolsToggleRef,
 }: CompactTopBarProps) {
   const inGame = isBoardView(viewMode);
+  const gameOver = Boolean(winner) || drawPowers.length > 0;
   const inProfile = viewMode === 'profile';
   const inSettings = viewMode === 'settings';
   const inStats = viewMode === 'stats';
+  const inPrivacy = viewMode === 'privacy';
+  const inTerms = viewMode === 'terms';
   const inStudio = viewMode === 'studio';
+  const inNewGame = viewMode === 'newGame';
 
   return (
     <header className={styles.compactTopBar} data-testid="compact-top-bar">
@@ -114,22 +126,37 @@ export function CompactTopBar({
             onStep={onStepHistoryTurn}
           />
 
-          {!winner && turnClock && <TopBarTurnClock {...turnClock} />}
+          {!gameOver && turnClock && <TopBarTurnClock {...turnClock} />}
 
-          {winner && (
+          {gameOver && (
             <button
               type="button"
               data-testid="game-over-pill"
+              data-result={winner ? 'solo' : 'draw'}
               className={styles.compactWinnerBadge}
               onClick={onOpenGameOverModal}
-              aria-label={`${getPowerMeta(winner).shortName} wins. View campaign summary.`}
-              title={`${getPowerMeta(winner).shortName} wins — View Campaign Summary`}
+              aria-label={
+                winner
+                  ? `${getPowerMeta(winner).shortName} wins. View campaign summary.`
+                  : 'The game ended in a draw. View campaign summary.'
+              }
+              title={
+                winner
+                  ? `${getPowerMeta(winner).shortName} wins — View Campaign Summary`
+                  : 'Draw — View Campaign Summary'
+              }
             >
-              <Crown size={15} />
+              {winner ? <Crown size={15} /> : <Handshake size={15} />}
             </button>
           )}
         </>
-      ) : inProfile || inSettings || inStats || inStudio ? (
+      ) : inProfile ||
+        inSettings ||
+        inStats ||
+        inPrivacy ||
+        inTerms ||
+        inStudio ||
+        inNewGame ? (
         <>
           <button
             type="button"
@@ -146,9 +173,15 @@ export function CompactTopBar({
                 ? 'Account Settings'
                 : inStats
                   ? 'Statistics'
-                  : inStudio
-                    ? 'Map Studio'
-                    : 'Envoy Profile'}
+                  : inPrivacy
+                    ? 'Privacy Policy'
+                    : inTerms
+                      ? 'Terms of Service'
+                      : inStudio
+                        ? 'Map Studio'
+                        : inNewGame
+                          ? 'New Game'
+                          : 'Envoy Profile'}
             </span>
           </div>
         </>
@@ -204,7 +237,7 @@ export function CompactTopBar({
             onToggleAdminOverride={onToggleAdminOverride}
             turnClockOpen={turnClockOpen}
             onResolveTurn={onResolveTurn}
-            gameOver={Boolean(winner)}
+            gameOver={gameOver}
             onExitAdmin={onExitAdmin}
           />
         )}

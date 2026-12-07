@@ -10,6 +10,7 @@ The visual styling is defined in the `*.module.css` file beside each component (
 - [Theme Packages](#theme-packages)
 - [Great Power Color Palette](#great-power-color-palette)
 - [Typography & Hierarchy](#typography--hierarchy)
+- [Fonts](#fonts)
 - [Responsive & Layout Specifications](#responsive--layout-specifications)
 
 ---
@@ -105,7 +106,7 @@ flowchart LR
   T --> F["feature *.module.css<br/>layout, palette tokens"]
 ```
 
-- **A package is one file.** `styles/theme-<id>.css` sets tokens under `[data-theme='<id>']`, and `index.css` imports it into `base` after `theme-default.css`. To add a theme, add that file, its id to `THEMES` and its label to `THEME_LABELS` in `utils/displayPrefs.ts`, and any web font to `index.html`. No component changes.
+- **A package is one file.** `styles/theme-<id>.css` sets tokens under `[data-theme='<id>']`, and `index.css` imports it into `base` after `theme-default.css`. To add a theme, add that file, its id to `THEMES` and its label to `THEME_LABELS` in `utils/displayPrefs.ts`, and any web font to `styles/fonts.css` (an `@fontsource` package, never a font CDN: see [Fonts](#fonts)). No component changes.
 - **The palette.** `tokens.css` holds the Default palette under `:root, [data-theme='default']`. A theme package overrides the palette tokens it needs (Aero a light sky palette, 1901 dark umber and cream) and may set `--page-backdrop`, which `base.css` paints behind the app. Tokens built from the palette (`--gold-gradient`, `--gold-tint`) are declared on every `[data-theme]` scope, so they follow the scope's palette. Feature stylesheets name a colour by token, never by literal, wherever a token holds that exact value; `rgba()` of a token is written `color-mix(in srgb, var(--token) N%, transparent)`.
 - **The default sets every token.** `theme-default.css` matches `:root`, `[data-theme='default']` and `[data-surface]` (see Surfaces below), so another package overrides only what it changes. A token set to `initial` is unset, and the component then uses the CSS property's own default: inherited for fonts, letter spacing and `text-shadow`, none for shadows and filters.
 - **Scoped previews.** The selectors are plain `[data-theme]`, not `:root[data-theme]`, so any element can carry one. The theme picker draws each option's sample buttons inside its own `data-theme` span.
@@ -122,11 +123,13 @@ flowchart LR
 
   - `StatusBadge` (`--badge-*`): the badge's shape, ink and border, the `urgent` (your move) and `done` (finished) colours, and font, text transform, transform, shadow and mask for a theme that wants more than a pill (1901's askew rubber stamp, its ink made uneven by a noise mask).
   - Paper (`--modal-paper`, `--press-message-paper`, `--toast-paper`): a background image a theme lays over a dialog, a press message or the toast. `none` in Default.
+  - Order kinds (`--order-*`): the colour of each kind of order (hold, move, support, convoy, build, retreat, disband) on an order card's verb tag, the build card's stripe, badge and picked Army/Fleet choice (`--order-build-choice-*`), and the unit icon of a dislodged or disbanding unit. Script reads them through `ORDER_COLOR` in `utils/orderHelpers.ts`. Hold, move, build and disband are set to palette tokens, so they follow each theme's palette; support, convoy, retreat and the build choice are fixed shades. Order tags carry white text, so a theme whose palette token is too pale for that sets the order token itself (1901's `--order-move`). Alongside them, `--history-group-phase` / `--history-group-admin` colour the turn history's groups and `--admin-panel-stripe` marks a host-only panel.
+  - Charts (`--chart-*`): the plot background, gridlines, axis labels and the victory line and its label in the supply-center timeline.
 
   Status colours that used to be inline styles (the orange Retreat and red Disband) are now tones, so a theme reaches them too.
 - **Surfaces.** An element marked `data-surface` may get a palette of its own: the `Modal` card is a `letter`, and press messages and the toast are `telegram`s. A theme writes `[data-theme='<id>'] [data-surface='letter'] { … }` with palette tokens (and plain properties such as `color`, `font-family` or `text-transform` for the surface itself), and every component inside follows, since they all read tokens. 1901 makes dialogs cream writing paper in sepia ink and telegrams typewritten capitals on a buff form. A token that refers to another (`--toggle-ink: var(--text-muted)`) is worked out where it is declared, so every package declares its tokens on surfaces too: `theme-default.css` on `[data-surface]`, a theme on `[data-theme='<id>'], [data-theme='<id>'] [data-surface]`. `styles/themeSurfaces.test.ts` fails when a package leaves that out. Default gives no surface a palette of its own.
 - **The theme bridge.** Feature stylesheets not yet built from shared components had one-off colours. Each became a `--legacy-<role>-<hex>` token in the generated `styles/theme-bridge.css`: Default keeps the exact literal, and every other theme points it at the nearest Default palette token of the same role (surface, border or ink), so the leftovers follow that theme's palette, surfaces included, with no work from the theme author. Don't add or edit a `--legacy-*` token: move the look onto a shared component with its own tokens and delete the legacy one.
-- **No colour literals.** `styles/themeLiterals.test.ts` fails on a colour literal in a component's `*.module.css` outside a custom property's value. Black and white are allowed, and the map's stylesheets (the board, its pieces, the studio and the mini map) are exempt, since they draw in the map pack's colours.
+- **No colour literals.** `styles/themeLiterals.test.ts` fails on a colour literal in a component's `*.module.css` outside a custom property's value. Black and white are allowed, and the map's stylesheets (the board, its pieces, the studio and the mini map) are exempt, since they draw in the map pack's colours. It checks TypeScript too: a colour a component sets in script (an inline style, an SVG `fill`, a value handed to a child) is written as a token string such as `'var(--order-move)'`, never a quoted literal. Besides the map exemptions, the map pack loader (`src/map/`), Studio's helpers, the power colours in `utils/powerHelpers.ts` and Display Settings' sample piece are exempt.
 - **The ratchet.** `components/ui/rawButtons.test.ts` holds each file to the count of hand-made `<button>` elements it had when the migration began (`rawButtons.baseline.json`): a file may lose them, never gain them. The primitives themselves (`components/ui/`) are not counted, since that is where raw elements belong. When you move one onto `Button`, lower the file's baseline entry (delete it at zero) in the same change, or the test fails.
 - **Shipped packages.** `default` (today's look), `aero` (muted glossy glass pills) and `1901` (a dark umber desk with engraved brass, oxblood sealing wax and gilt-tooled leather, rubber-stamp badges, dialogs as letters and press as telegrams, set in EB Garamond and IM Fell English SC, with Special Elite on telegrams).
 
@@ -157,24 +160,48 @@ Each Great Power has an authentic historical color token used for province fills
 
 ---
 
+## Fonts
+
+Every web font is served from the app's own origin, never from a font CDN: a CDN such as Google Fonts would receive each visitor's IP address before any consent (#592).
+
+```mermaid
+flowchart LR
+    Var["@fontsource-variable/* packages<br/>(variable woff2 + LICENSE)"] -->|"@font-face written in the file<br/>Latin + Latin Extended"| Fonts["styles/fonts.css"]
+    Static["@fontsource/* packages<br/>(static woff2 + LICENSE)"] -->|"@import"| Fonts
+    Fonts -->|"@import layer(base)"| Index["styles/index.css"]
+    Index -->|"vite build: hashed /assets/*.woff2"| Dist["dist/"]
+    Vite["vite.config.ts preloadFonts()"] -->|"&lt;link rel=preload&gt;<br/>Inter, Cinzel (Latin)"| Html["dist/index.html"]
+    Lock["package-lock.json"] -->|"check_licenses.py (OFL-1.1, Apache-2.0)"| CI["Dependency Licences job"]
+    Lock -->|"third-party-notices.mjs"| Notices["/third-party-notices/frontend.txt"]
+```
+
+- Inter, Cinzel, JetBrains Mono, Libre Baskerville and EB Garamond are variable fonts from `@fontsource-variable`: the same files Google Fonts serves, so one file holds every weight and text measures exactly as it did when the fonts came from Google (the Classic look's name placement relies on the widths in `data/mapTextMetrics.ts`). The static `@fontsource` instances are a few tenths of a percent wider, so don't swap them in. `styles/fonts.css` writes these `@font-face` rules itself, pointing at the packages' woff2 files, because the packages name the families `"Inter Variable"` and so on. IM Fell English SC and Special Elite are static, one weight each, and are imported from `@fontsource`.
+- Only the Latin and Latin Extended subsets ship; a character outside them (Cyrillic, Greek) falls back to the next font in the family's stack. Each face has `font-display: swap` and a `unicode-range`, so the browser downloads a file only when text on the page needs it.
+- The families are the ones a stylesheet or map pack names: Inter, Cinzel and JetBrains Mono (`tokens.css`), Libre Baskerville (the Classic map look's names), and EB Garamond, IM Fell English SC and Special Elite (the 1901 theme and its Lamplit look). A custom map pack that names another family gets the browser's fallback.
+- `preloadFonts()` in `vite.config.ts` adds a `preload` link for the default theme's two first-paint files (Inter for body text and Cinzel for the header's wordmark, Latin subset). The build fails if either file is missing, so renaming one means updating the pattern.
+- The CSP allows fonts and stylesheets from `'self'` only (`font-src 'self'`, `style-src 'self' 'unsafe-inline'`, `backend/main.py`).
+- To add a font: `npm install @fontsource-variable/<family>` (or `@fontsource/<family>` if Google has no variable version), add its Latin `@font-face` rules or imports to `styles/fonts.css`, credit it in `ATTRIBUTION.md`, and run `uv run python scripts/check_licenses.py check`. The licence check and the shipped third-party notices pick the package up from `package-lock.json`.
+
+---
+
 ## Responsive & Layout Specifications
 
 The app has two layouts. `useCompactLayout()` (`hooks/useCompactLayout.ts`) decides which one applies from a single media query, `COMPACT_LAYOUT_QUERY = '(max-width: 767px), (max-height: 500px)'`. The second half catches phones held sideways. `App.tsx` writes the answer on the shell as `data-layout="compact"` or `data-layout="wide"`.
 
 - **Wide (desktop and tablets)**: the original layout, styled by the `@layer components` blocks.
-  - Header: a `60px` row with the brand, Solo Sandbox, the turn, display settings and the account.
+  - Header: a `60px` row with the brand, the turn, Game Settings, display settings and the account.
   - Workspace: the Left Tools Sidebar (`290px`, or a `44px` rail), the map (`flex: 1`), and the Right Tactical Sidebar (`360px`, between `340px` and `380px`, or a `44px` rail). Mid-width / tablet viewports auto-collapse the sidebars (`< 1200px` left collapsed; `< 960px` both collapsed) via `useWorkspaceLayout` so the map stays unobstructed without changing wide desktop (`>= 1200px`).
 - **Compact (phones)**: every phone rule lives in the `compact` layer, in the `@layer compact` block of a component's `*.module.css` (the shell's are in `src/App.module.css`), and starts with `[data-layout='compact']`. None of them writes its own width `@media` rule, so the breakpoint is defined only in `COMPACT_LAYOUT_QUERY`. Nothing in them changes the wide layout.
   - **Viewport**: the shell is `100dvh` tall (falling back to the `100vh` of the wide rule in `App.module.css`), so mobile browser toolbars don't hide the bottom edge. `index.html` sets `viewport-fit=cover`, and the shell pads itself with `env(safe-area-inset-*)`.
   - **Top bar**: `CompactTopBar.tsx` shares `TurnChronicle`, `GameSettingsMenu`, and `AccountDropdownMenu` with desktop (anchored full-width below the bar on `@layer compact`). See [Phone Top Bar](sidebar-and-controls.md#phone-top-bar-compacttopbartsx).
-  - **Lobby**: one column (`LobbyHero` / `FeaturedGameHero` at `order: 0` so guests see the headline and Solo Sandbox CTA above the fold, followed by your games, Host/Join buttons, collapsible `GameBrowserFilters` under `Filters (N)`, and the public browser). Power slots wrap cleanly with zero horizontal overflow.
+  - **Lobby**: one column (`LobbyHero` / `FeaturedGameHero` at `order: 0` so guests see the headline and the sign-in CTA (New Sandbox for a signed-in player) above the fold, followed by your games, Host/Join buttons, collapsible `GameBrowserFilters` under `Filters (N)`, and the public browser). Power slots wrap cleanly with zero horizontal overflow.
   - **Modals**: cards fit the visible height and scroll. Footers stack into full-width buttons, with the main action on top and Cancel at the bottom. Close buttons are `44px` square. The admin console's tabs scroll sideways and its forms use one column.
   - **Touch**: buttons in modals, the lobby and the top bar are at least `44px` tall. Inputs and selects use `16px` text so iOS doesn't zoom in on focus. Small pills and labels get at least `12px` text.
   - **Game screen**: there are no sidebar rails. The map spans the screen from the top bar down to the order sheet's peek. See [Phone Game Screen](sidebar-and-controls.md#phone-game-screen).
-    - **Order sheet** (`BottomSheet.tsx` with `MacroSheet.tsx`): a pull-up panel that starts lowered. Its slim peek holds the power (with a 1-tap `SheetPowerSwitcher` in Solo Sandbox & Hypothetical Mode), counts, status badge, Finalize, and Resolve / Press (`mobile-press-toggle` carrying the unread count). Half and full show phase notes, consensus details, Clear All Orders, and the unit cards. While lowered, its list is `inert`.
+    - **Order sheet** (`BottomSheet.tsx` with `MacroSheet.tsx`): a pull-up panel that starts lowered. Its slim peek holds the power, counts, status badge, Finalize, and Resolve / Press (`mobile-press-toggle` carrying the unread count). Half and full show phase notes, consensus details, Clear All Orders, and the unit cards. While lowered, its list is `inert`. In a sandbox and in Hypothetical Mode the sheet holds `HypotheticalSidebar variant="sheet"` instead.
     - **Tools drawer & Press sheet**: `ToolsSidebar` `variant="drawer"` slides over from the left via `≡` and launches the full-width, full-height `MobilePressSheet` (also reachable from the order sheet's `Press` button) with inline `PressRecipientBar` chips.
     - **Docked unit bar**: the unit, build and coast menus sit in one full-width bar at the bottom of the map instead of floating beside the unit.
-    - **Top map overlay stack (`.map-top-overlays`)**: `PhaseTimerWidget`, `SuggestionPill`, and `SimulationBanner` stack vertically inside a single flex column at the top of the map on phones so active overlays never overlap.
+    - **Top map overlay stack (`.map-top-overlays`)**: the map's own overlays (today the `SuggestionPill` shown while a move suggestion or opening is previewed) stack in one flex column at the top of the map, so they never overlap. The turn clock lives in the top bar.
     - **Toasts**: drop from under the top bar at full width, and taps pass through them, so they never cover Finalize.
     - **No scrolling**: `.war-room-workspace` (`GameWorkspace.module.css`) uses `overflow: clip`, because the lowered sheet runs off the bottom of the screen and `overflow: hidden` would still let focus or script scroll the whole game screen up.
   - **Touch map**: 44px zoom buttons sit in the map's bottom-right corner (`MapZoomControls.module.css`) and ride above the docked unit bar (`--docked-bar-h`). The unit popup drops `backdrop-filter` so panning stays smooth. See [Phone camera](map-renderer.md#phone-camera-compact-prop).

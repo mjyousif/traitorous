@@ -47,7 +47,7 @@ sequenceDiagram
     participant Chunk as Lazy MapStudioPage chunk
 
     Browser->>App: Load /studio or /studio/aegean_1
-    Note over App: initialViewMode() starts in "lobby"<br/>followingRef holds URL; resolvingStudioRoute = true
+    Note over App: initialViewMode() starts in "lobby"<br/>followingRef holds URL, resolvingStudioRoute = true
     App->>API: GET /api/features (cache: "no-store")
     alt ENABLE_MAP_STUDIO is false / unset
         API-->>App: 200 { "map_studio": false }
@@ -67,6 +67,7 @@ sequenceDiagram
 | Env Var | `GET /api/features` Field | Frontend Property (`FeatureFlags`) | Production Default | Local Dev Launcher Default | Gated Surface | Explicitly Not Gated |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `ENABLE_MAP_STUDIO` | `map_studio` | `mapStudio` | `false` | `true` (overridable via shell env) | `/studio` & `/studio/:mapId` routes, Lobby **Map Studio** button, Account menu **Map Creator Studio**, Sandbox **Back to Studio**, Host Game **Map Theater** selector, and all `/api/studio/maps/*` routes | Public `/api/maps/*` endpoints and bundled maps (including `europe_1901`) |
+| `ENABLE_MAP_STUDIO` and, when hosted, a registered DMCA agent in `backend/copyright_agent.json` | `map_art_uploads` | `mapArtUploads` | `false` (no agent registered) | `true` | `POST /api/studio/maps/{map_id}/assets` (`403` when off) and Studio's art, `defs.svg` and flag upload controls, including the flag designer | The rest of Studio |
 
 ---
 
@@ -82,7 +83,11 @@ sequenceDiagram
 
 ### Endpoint Exposure (`backend/api/features.py`)
 
-- `GET /api/features` returns `FeatureFlags` (`{"map_studio": bool}`) with `Cache-Control: no-store`.
+- `GET /api/features` returns `FeatureFlags` (`{"map_studio": bool, "map_art_uploads": bool, "copyright_agent": CopyrightAgent | null}`) with `Cache-Control: no-store`. `copyright_agent` is not a flag: it is the public DMCA agent the Terms of Service names, read from `backend/copyright_agent.json`.
+
+### Art Uploads Need a DMCA Agent When Hosted
+
+`is_map_art_upload_enabled()` returns `True` only when Studio is on **and** either the process is not hosted (`runtime_mode.is_hosted()`) or `get_copyright_agent()` finds a complete agent. Uploaded images are the content most likely to infringe, and their §512 safe harbor needs a registered agent named on the site. No agent is registered, so production Studio works without art uploads: `POST /api/studio/maps/{map_id}/assets` answers `403` and Studio hides the upload controls. See [Terms of Service](../features/terms-of-service.md#art-uploads-and-the-dmca-agent).
 - Registered in [`backend/main.py`](../../backend/main.py) inside the `saved_sandbox_guard` HTTP router loop so it obeys the route-guard invariant enforced by `test_every_api_route_is_behind_the_saved_sandbox_guard` in [`backend/tests/integration/security/test_match_guards.py`](../../backend/tests/integration/security/test_match_guards.py) while remaining accessible to unauthenticated visitors.
 
 ### Pre-Validation Route Guard (`backend/api/studio.py`)
@@ -110,6 +115,9 @@ sequenceDiagram
 ---
 
 ## Operations Runbook: Toggling Feature Flags
+
+> [!NOTE]
+> In production, Studio's art uploads stay off even with `ENABLE_MAP_STUDIO=true` until `backend/copyright_agent.json` names a registered DMCA agent. See [Art uploads and the DMCA agent](../features/terms-of-service.md#art-uploads-and-the-dmca-agent).
 
 ### 1. Google Cloud Run (Instant, No Docker Rebuild)
 

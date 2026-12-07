@@ -208,6 +208,65 @@ describe('DisplaySettingsModal', () => {
     });
   });
 
+  it('previews the piece style and marks under the pointer or keyboard before they are chosen', async () => {
+    const { props } = renderModal();
+    await userEvent.click(
+      screen.getByRole('tab', { name: 'Board Appearance' }),
+    );
+    const board = () =>
+      within(screen.getByTestId('piece-preview-card')).getByRole('img');
+    expect(board()).toHaveAttribute('data-piece-style', 'seated');
+
+    await userEvent.click(screen.getByTestId('display-piece-style-select'));
+    await userEvent.hover(screen.getByTestId('display-piece-style-flags'));
+    expect(board()).toHaveAttribute('data-piece-style', 'flags');
+    expect(screen.getByTestId('piece-preview-card')).toHaveTextContent(
+      'Command flags',
+    );
+
+    // Leaving the list, or closing it without choosing, goes back to the saved style.
+    await userEvent.unhover(screen.getByRole('listbox'));
+    expect(board()).toHaveAttribute('data-piece-style', 'seated');
+    await userEvent.click(screen.getByTestId('display-piece-style-select'));
+
+    // From the keyboard: opening lands on the saved style, the arrows move the preview.
+    screen.getByTestId('display-piece-style-select').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(board()).toHaveAttribute('data-piece-style', 'seated');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(board()).toHaveAttribute('data-piece-style', 'compact');
+    expect(props.onChange).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId('display-piece-style-select'));
+    expect(board()).toHaveAttribute('data-piece-style', 'seated');
+
+    await userEvent.click(screen.getByTestId('display-unit-mark-select'));
+    await userEvent.hover(screen.getByTestId('display-unit-mark-nato'));
+    expect(board()).toHaveAttribute('data-unit-mark', 'nato');
+  });
+
+  it('previews the theme pieces in place of the piece style and marks', async () => {
+    renderModal({ prefs: { ...DEFAULT_DISPLAY_PREFS, theme: '1901' } });
+    await userEvent.click(
+      screen.getByRole('tab', { name: 'Board Appearance' }),
+    );
+    const card = screen.getByTestId('piece-preview-card');
+    expect(within(card).getByRole('img')).toHaveAttribute(
+      'data-piece-style',
+      'kriegsspiel',
+    );
+    // The Pieces note names the theme's pieces; the card does not repeat it.
+    expect(
+      within(card).getByRole('img', { name: 'Kriegsspiel blocks preview' }),
+    ).toBeInTheDocument();
+    expect(card).not.toHaveTextContent('Kriegsspiel blocks');
+    expect(screen.getByTestId('display-theme-pieces')).toHaveTextContent(
+      'Kriegsspiel blocks',
+    );
+    expect(
+      screen.queryByTestId('display-piece-style-select'),
+    ).not.toBeInTheDocument();
+  });
+
   it('closes via Done button, close button, backdrop click, and Escape', async () => {
     const { props } = renderModal();
 

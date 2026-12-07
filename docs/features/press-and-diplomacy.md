@@ -25,6 +25,8 @@ Diplomacy is a negotiation game, so seated players need to talk without leaving 
 - see an **unread** badge on the Press section, the collapsed rail and the phone's Press button;
 - tap a territory named in a message to light it on the map. A reader who chose abbreviations sees every link as one (see [Territory Names](territory-names.md)); otherwise links read as typed.
 
+The host may limit press when creating the match (the press rule, `GameRules.press`): *public only* closes private threads and backchannels, and *no press* closes everything until the game is over, when the public box opens. The server refuses what the rule forbids (`403`); the Press section shows the rule in a one-line note, hides the composer while nothing may be sent, and drops the recipient buttons. See [New Game Page & Game Options](new-game.md#press-rules).
+
 Only multiplayer matches have press. A hypothetical private copy (`sbx_*`) answers `404`; a solo or saved sandbox (or other non-match game) answers `409`. Only players holding a seat may send; a spectator or a host with no seat is refused with `403` (see [Spectating](spectating.md)). A power that has surrendered can no longer send.
 
 ## Message kinds
@@ -79,7 +81,9 @@ Public press (signed or anonymous), a signed private message, or a one-to-one an
 - Provinces and coasts must exist (same level of checking as `POST /api/order`); legality is *not* checked.
 - A suggestion is just data on the message. It never reads or writes the game's real orders.
 
-On the client, `useSuggestionBoard` swaps a suggestion onto the map the same way a past turn is shown, leaving the player's own orders untouched. The view ends automatically when the turn resolves, the game ends, or the board is needed for something else (Hypothetical Mode, Direct-Edit, a past turn). Units or build slots that have since moved or disappeared are dropped. Seated recipients can adopt the orders for their own units or build slots.
+On the client, `useSuggestionBoard` swaps a suggestion onto the map the same way a past turn is shown, leaving the player's own orders untouched. The view ends automatically when the turn resolves, the game ends, or the board is needed for something else (Hypothetical Mode, Direct-Edit, a past turn). Units or build slots that have since moved or disappeared are dropped. In the message list a suggestion is a compact card ("<Power> has sent you suggested orders.") with **View**, which loads it onto the map and into the right sidebar, and **Use orders** when it holds orders for the viewer's own units or build slots, which copies those into the player's real orders in one batch (nothing finalized).
+
+**Replies.** A recipient can edit a suggestion and send it back. The new message carries `reply_to_id`, the id of the one it answers, and the list draws a reply link that jumps to the original. The server accepts the link only when every reader of the new message can read the original (`422` otherwise), so a reply never reveals a message to someone who could not see it.
 
 ## Flow across the stack
 
@@ -89,7 +93,7 @@ sequenceDiagram
     participant API as POST /api/press
     participant Mem as In-memory press
     participant WS as Game sockets
-    participant DB as Supabase press column
+    participant DB as Supabase press tables
     UI->>API: power, recipients, anonymous, body, orders
     API->>API: check seat, rate limit, recipients, suggestion
     API->>Mem: number and add message (no await in between)
@@ -128,11 +132,13 @@ The client keeps press in a small store outside React (`frontend/src/lib/pressSt
 - A client-supplied `power` only chooses among seats the caller holds.
 - Press and board persistence stay independent writes.
 - Suggestions never mutate real orders.
+- The match's press rule is enforced on the server (`_refuse_by_press_rule` in `api/press.py`); the client only mirrors it.
 - A press sound is decided only from the viewer's copy, so an anonymous message always plays the `anon` chime and the sound never hints at its author.
 
 ## Related docs
 
 - [Spectating](spectating.md)
+- [New Game Page & Game Options](new-game.md)
 - [Territory Names](territory-names.md)
 - [Sandbox and Hypothetical Mode](sandbox-and-hypothetical-mode.md)
 - [Admin and creator controls](admin-and-creator-controls.md)

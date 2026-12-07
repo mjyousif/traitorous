@@ -1,6 +1,6 @@
 # Map Renderer (`GameMap.tsx`)
 
-The visual centerpiece of the application is `frontend/src/components/GameMap.tsx` (renamed from `EuropeMap.tsx` in Phase 2 / [#481](https://github.com/mjyousif/traitorous/issues/481)). It is a map-agnostic, GPU-accelerated SVG cartographic renderer hydrated from the active 4-layer **Map Pack** resource (`maps/<map_id>/`, defaulting to `europe_1901`).
+The visual centerpiece of the application is `frontend/src/components/GameMap.tsx`. It is a map-agnostic, GPU-accelerated SVG cartographic renderer hydrated from the active 4-layer **Map Pack** resource (`maps/<map_id>/`, defaulting to `europe_1901`).
 
 `GameMap` only lays the map out. A single view model (`useGameMap`) applies the props' defaults and composes the map's concerns: piece geometry, camera and gestures, selection and the click state machine, the order overlay, build homes, phone tap targets and menu placement. The layers and menus below are driven by `useMapPack()` and what `useGameMap` returns. When a Map Pack omits custom `art.background`/`art.foreground` overlays (or sets `style.theme.renderNativeBorders`), the renderer automatically draws a solid `seaFill` backdrop (`StaticBackgroundLayer`), solid land/dashed sea borders (`ProvincePolygon`), and hatched `IMPASSABLE` terrain (`NativeImpassableLayer`).
 
@@ -13,6 +13,7 @@ The visual centerpiece of the application is `frontend/src/components/GameMap.ts
 - [Style Options for Map Looks](#style-options-for-map-looks)
 - [Mini Map (`components/lobby/MiniMap.tsx`)](#mini-map-componentslobbyminimaptsx)
 - [Piece Styles & Layouts](#piece-styles--layouts)
+- [Theme Pieces & Markers](#theme-pieces--markers)
 - [Hover](#hover)
 - [Map Overlay](#map-overlay)
 - [Past Turns (`historyView`)](#past-turns-historyview)
@@ -61,7 +62,7 @@ The map features smooth multi-modal navigation without a camera library. The cam
 2. **Pinch zoom**: a second finger turns the gesture into a pinch. The board point under the fingers' midpoint follows them, and the zoom changes by how far they spread (`pinchStep`). Lifting one finger carries on as a pan.
 3. **Bounded Panning (`mapCameraHelpers.ts`)**: Prevents dragging or zooming the map endlessly off-screen into an empty void. Panning coordinates `(x, y)` are dynamically clamped to allowable zoom-dependent boundaries via `clampCamera`, keeping the map firmly in view while allowing full inspection of border territories and split coasts without dead-zone drag lag.
 4. **Wheel Zoom**: zooms about the cursor. The wheel, a pinch and the zoom buttons all go through `zoomAtPoint`, which keeps the board point under an anchor still. Its anchor is in viewBox units, and `elementPointToViewBox` allows for the letterbox that `preserveAspectRatio` leaves around the board. Zoom is clamped between `0.75x` and `3.0x` (`6.0x` on phones).
-5. **Imperative Handle (`GameMapHandle`)**: Exposes `stepZoom`, `resetCamera` and `getZoom` so the Left Tools Sidebar controls zoom and fit without SVG re-renders. `stepZoom` zooms about the middle of the view.
+5. **Imperative Handle (`GameMapHandle`)**: Exposes `stepZoom`, `resetCamera` and `getZoom` so zoom and fit controls work without SVG re-renders. The controls themselves are drawn by `GameMap` through `map/hud/MapCameraControls.tsx`: `MapCameraBar` on a wide screen (in the corner the player picked in Display Settings, `cameraPosition`, or hidden) and `MapZoomControls` on a phone. `stepZoom` zooms about the middle of the view.
 6. **Zoom reports**: `onZoomChange` fires at most once per animation frame, and only when the rounded percentage changes. During a pinch it waits until the fingers lift, because each report re-renders App.
 
 ### Phone camera (`compact` prop)
@@ -75,7 +76,7 @@ App passes `compact` from `useCompactLayout()`. On a phone the map:
 - **Makes pieces finger-sized**: every piece gets a transparent hit circle at least 22px in radius on screen (`compactHitRadius`), capped at half the distance to the nearest other piece (`halfNearestDistances`) so neighbours keep their own targets. Classic and Name as piece get one too, which they don't need on desktop. It is resized once the zoom has been still for 150ms, not on every frame of a pinch.
 - **Says "Tap"** instead of "Click" in its hints.
 
-The wide layout keeps the `3.0x` ceiling, puts zoom and fit buttons in the Chancellery Tools header, floats its popups and keeps the styles' own hit areas. Its start is described below.
+The wide layout keeps the `3.0x` ceiling, puts zoom and fit buttons in `MapCameraBar` (a corner of the map, `cameraPosition`), floats its popups and keeps the styles' own hit areas. Its start is described below.
 
 ### Map under the sidebars
 
@@ -94,80 +95,31 @@ The browser pane sends mouse events. The `mobile` E2E scenario turns on Playwrig
 
 The map is rendered as a layered SVG pipeline decomposed into memoized subcomponents under `src/components/map/`:
 
+Drawn bottom to top inside the camera group (`<svg viewBox=manifest.viewBox>`), with the HUD outside the SVG:
+
+```mermaid
+flowchart BT
+    L1["1 · StaticDefsLayer (StaticLayers.tsx)<br/>shadows, glow filters, arrow markers"]
+    L2["2 · StaticBackgroundLayer<br/>background art, or a plain seaFill with native borders"]
+    L3["3 · ProvincesLayer · ProvincePolygon · targetHighlight<br/>owner tints and hatching · green move targets · dashed convoy targets · amber hover / warnings / winter homes"]
+    L3b["3B · overlay texture, then foreground art<br/>(StaticForegroundLayer, never hit by the pointer)"]
+    L4["4 · MapNamesLayer<br/>province names (full or codes) · coast tags"]
+    L5["5 · SupplyCentersLayer<br/>stars placed by the active PieceStyleSpec"]
+    L6["6 · OrderArrowsLayer (layers/orders/)<br/>MoveArrow · SupportVector · ConvoyChain from useOrderOverlay"]
+    L7["7 · simulation outcomes on the same arrows<br/>green landings · ✕ BOUNCED · CUT · DISLODGED!"]
+    L8["8 · UnitsLayer · BuildTokensLayer<br/>MapPiece per unit · lift on select/hover · OWN_RIM · rings for state"]
+    L9["9 · map/hud (HTML over the SVG)<br/>unit menu · build menu · coast picker · zoom controls · map-top-overlays (SuggestionPill)"]
+    L1 --> L2 --> L3 --> L3b --> L4 --> L5 --> L6 --> L7 --> L8 --> L9
 ```
-<svg viewBox="0 0 1524 1357">
-  │
-  ├── 1. Static Defs Layer (StaticLayers.tsx: StaticDefsLayer):
-  │      - Drop shadows, glow filters, arrow markers
-  │
-  ├── 2. Background Map Layer (StaticLayers.tsx: StaticBackgroundLayer, StaticForegroundLayer):
-  │      - Landmass contours, ocean bathymetry, topography
-  │
-  ├── 3. Dynamic Province Fill Layer (layers/ProvincesLayer.tsx, targetHighlight.ts, ProvincePolygon.tsx):
-  │      - Semi-transparent fills colored by owning Great Power
-  │      - Solid green fill for direct moves, active convoy chains, and legal support targets. The lit
-  │        province is the whole target: nothing is drawn on top of it, and clicking anywhere in it picks it
-  │      - Dashed ocean-blue fill/stroke for potential convoy destinations and multi-ship convoy chains
-  │      - Convoys that need another power's fleet (not in `own_fleet_convoys`): dashed outline only, no fill
-  │      - No convoy destinations are lit while a Hold is the unit's chosen order
-  │      - Amber/gold highlights for sidebar hover, validation warnings, and vacant Winter home SCs
-  │      - A power's hatching (`pattern`, `PowerHatchPatternDefs.tsx`) over its plain tint only
-  │
-  ├── 3B. Overlay texture, then foreground art (StaticLayers.tsx: StaticForegroundLayer), never hit
-  │      by the pointer
-  │
-  ├── 4. Province Names Layer (MapNamesLayer.tsx: MapNamesLayer):
-  │      - Province names (land, coast and sea, from the province table, which holds codes when the player chose abbreviations; see [Territory Names](../features/territory-names.md)) and the shared coast tags (`style.json` `coastTags`)
-  │        (the map pack's layout), with a parchment halo (`nameplate` hides the label when
-  │        an occupied province's pill replaces it)
-  │
-  ├── 5. Supply Center Layer (SupplyCentersLayer.tsx: SupplyCentersLayer):
-  │      - Circular markers with gold star / power crest
-  │      - Distinguishes neutral vs power-owned centers
-  │      - Position, size and presence follow the active `PieceStyleSpec` (canonical
-  │        `star` slot for `classic`, `compact`, and empty `nameplate` centers; unit slot
-  │        for `flags` and empty `seated` centers; carried on the piece when occupied in
-  │        `seated` and `nameplate`)
-  │
-  ├── 6. Order Vector Layer (layers/OrderArrowsLayer.tsx, one component per order in layers/orders/;
-  │      data from hooks/useOrderOverlay.ts, curves from curveGeometry.ts: computeQuadraticCurve, computeArrow):
-  │      - ConvoyChain: a dashed blue line army → fleet → shore, and a dashed ring on the fleet
-  │      - SupportVector: a dashed teal line to the supported unit, or to the middle of the move it
-  │        supports (`moveMidpointsByOrigin`, or a projected dashed move arrow with `+N` when the
-  │        supported move isn't visible, such as for a foreign unit); a ring around a unit supported to hold
-  │      - MoveArrow: a curved arrow in the power's colour (convoyed moves dashed), retreats orange
-  │        and dashed, thicker and badged +N for each valid support, red or amber for issues
-  │      - Each arrow draws its own arrowhead (computeArrow), filled with the shaft's colour and
-  │        haloed like it, sized to the stroke width; the shaft stops inside the head so no line
-  │        or halo sticks out past it
-  │      - Holds have no arrow: the units layer rings a unit whose player chose Hold. A unit with
-  │        no order yet (a default hold) is not marked; the order list shows what is left to order
-  │
-  ├── 7. Simulation outcomes, drawn by the same arrows while the preview is on:
-  │      - Green arrows and a ghost piece where a move lands
-  │      - "✕ BOUNCED" on a move that fails, "CUT" on a support that is cut
-  │      - "DISLODGED!" on units the simulation dislodges (units layer)
-  │
-  ├── 8. Unit Token Layer (layers/UnitsLayer.tsx, one units/UnitToken.tsx each; build slots in
-  │      layers/BuildTokensLayer.tsx):
-  │      - Army / fleet pieces drawn by MapPiece in the active style and mark, placed by
-  │        hooks/usePieceGeometry.ts
-  │      - Dislodged units stepped aside with an orange ring and a DISLODGED! banner. It turns into
-  │        ✕ DISBAND only once the player picks Disband (`isChosenDisband`); the server's default
-  │        disband for an unordered unit is not shown as a choice, except on a past turn
-  │      - Winter build slots: the piece being built with a BUILD tag, or "+ BUILD HERE" while waived
-  │      - The player's own pieces wear a gold rim (`OWN_RIM`) in place of the cream one, with no ring
-  │      - Selection and hover lift the piece instead of ringing it (`pieces/PieceLift.tsx`): a
-  │        selected piece grows 1.25× with a drop shadow and a gold rim and is drawn last, a hovered
-  │        one grows 1.1× with a pale gold rim. Rings that hug a piece grow with it
-  │      - Explicit-hold rings, +N supports to hold, and issue badges
-  │      - On a phone, tap targets grown to a finger's width (hooks/useTouchHitRadius.ts)
-  │
-  └── 9. Menus over the map (map/hud/):
-         - The selected unit's menu, the build menu and the coast picker
-         - The Hypothetical Mode banner, and a phone's zoom buttons
-</svg>
-```
+
+Details per layer:
+
+- **Province fills (3)**: semi-transparent fills by owner, with a power's hatching (`pattern`, `PowerHatchPatternDefs.tsx`) over its plain tint only. Solid green for direct moves, active convoy chains and legal support targets: the lit province is the whole target, nothing is drawn on top of it, and clicking anywhere in it picks it. Dashed ocean-blue for potential convoy destinations; a convoy that needs another power's fleet (not in `own_fleet_convoys`) gets a dashed outline only. No convoy destination is lit while Hold is the unit's chosen order. Amber/gold for sidebar hover, validation warnings and vacant Winter home centers.
+- **Names (4)**: land, coast and sea names from the province table (codes when the player chose abbreviations; see [Territory Names](../features/territory-names.md)) and the shared `coastTags`, with a parchment halo. `nameplate` hides the label when an occupied province's pill replaces it.
+- **Supply centers (5)**: position, size and presence follow the active `PieceStyleSpec`: the canonical `star` slot for `classic`, `compact` and empty `nameplate` centers; the unit slot for `flags` and empty `seated` centers; carried on the piece when occupied in `seated` and `nameplate`.
+- **Orders (6)**: curves from `curveGeometry.ts` (`computeQuadraticCurve`, `computeArrow`). `ConvoyChain` is a dashed blue line army → fleet → shore with a dashed ring on the fleet. `SupportVector` is a dashed teal line to the supported unit, or to the middle of the move it supports (`moveMidpointsByOrigin`, or a projected dashed move arrow with `+N` when the supported move isn't visible, such as a foreign unit's); a support to hold rings the unit. `MoveArrow` is a curve in the power's colour (convoyed moves dashed, retreats orange and dashed), thicker and badged `+N` per valid support, red or amber for issues. Each arrow draws its own head, filled and haloed like its shaft, and the shaft stops inside the head. Holds have no arrow: the units layer rings a unit whose player chose Hold, and an unordered (default) hold is not marked.
+- **Outcomes (7)**: drawn while the preview is on: green arrows and a ghost piece where a move lands, "✕ BOUNCED" on a failed move, "CUT" on a cut support, "DISLODGED!" on dislodged units.
+- **Units (8)**: pieces drawn by `MapPiece` in the active style and mark, placed by `hooks/usePieceGeometry.ts`. Dislodged units step aside with an orange ring and a DISLODGED! banner, which turns into ✕ DISBAND only once the player picks Disband (`isChosenDisband`); the server's default disband is not shown as a choice, except on a past turn. Winter build slots show the piece being built with a BUILD tag, or "+ BUILD HERE" while waived. The player's own pieces wear a gold rim (`OWN_RIM`). Selection and hover lift the piece (`pieces/PieceLift.tsx`: 1.25× with a drop shadow and gold rim, drawn last, or 1.1× with a pale gold rim on hover), and rings that hug a piece grow with it. On a phone, tap targets grow to a finger's width (`hooks/useTouchHitRadius.ts`).
 
 ---
 
@@ -225,6 +177,33 @@ Because every style now binds onto the single canonical placement in `style.json
 
 ---
 
+## Theme Pieces & Markers
+
+The 1901 and Frutiger Aero themes bring pieces of their own, which the map draws whatever piece style and marks the player picked. Only the Default theme uses the player's choices, and Display Settings shows the theme's pieces in their place (see [Interface Themes](../features/themes.md)).
+
+| Theme | Piece (`BoardPieceStyle`) | Army | Fleet | Markers |
+| :--- | :--- | :--- | :--- | :--- |
+| 1901 | `kriegsspiel`: a painted wooden block (`BlockPiece`), square-ish for an army, bow-ended for a fleet | Field gun inked in ivory | Dreadnought inked in ivory | `inkBrass` |
+| Frutiger Aero | `bubble`: a clear soap bubble with a rainbow film (`BubblePiece`), the power's colour inside | Palm tree on its island | Bottlenose dolphin; the bubble trails two small bubbles | `glass` |
+
+```mermaid
+flowchart LR
+  P["DisplayPrefs<br/>theme, pieceStyle, unitMark"] --> B["boardPieces()<br/>utils/themePieces.ts"]
+  B -->|"pieceStyle, unitMark"| M["GameMap / MacroSidebar"]
+  M --> S["PIECE_STYLE_SPECS[style]<br/>.markers"]
+  S --> U["UnitToken → UNIT_MARKERS<br/>(rings, badges, banners)"]
+  S --> O["MoveArrow / SupportVector / ConvoyChain<br/>(themedArrows.tsx)"]
+  M --> F["MapPiece → BlockPiece / BubblePiece<br/>frame from getPieceFrame"]
+```
+
+- **Bodies.** `MapPiece` dispatches a theme piece to its body before anything else, so it never reaches the disc, flag or plate bodies. The marks live in `pieces/themeMarks.tsx`; `UnitMarkGlyph` can still draw them in white on any other body. Icons outside the map (`UnitTypeIcon`, the history list) draw the theme's piece through `UnitMarkPiece`.
+- **Frames.** A block's frame carries its `block` scale, so `PieceOutline` and `PieceHoldOutline` follow the block's own shape (a rectangle, or the fleet's bow, kept pointed). A bubble's frame is a circle like a token's.
+- **Markers.** `UnitToken` takes its rings, badges and banners from `UNIT_MARKERS[spec.markers]` (`map/layers/units/markers/`). `standard` is the map's own set. `inkBrass` (1901): a hold is a double gold frame, a dislodged block gets a broken hand-inked red frame and a crack, a disbanding one an X, their tag is a torn scorched paper slip, supports a brass coin, trouble a drop of red wax, a convoy a dotted ivory ring. `glass` (Aero): a hold is a ring of glass beads, a dislodged bubble an orange glass ring, a disbanding one pops (a dashed red ring, burst lines, the bubble faded), badges and banners are glossy, a convoy a ring of white beads.
+- **Arrows.** Every order line in a theme starts and stops at a piece's edge, never under a piece or an arrow: a move starts just off its piece (`arrowScale`), a support leaves from the supporter's edge and stops at the edge of the piece it holds or beside the move it backs (supports are drawn before moves), and a convoy breaks at the fleet. Aero draws a move as a glass tube from a glass bead on the bubble's edge, with a solid head drawn last so nothing shows through it; a support for a move nobody ordered is a faint dashed tube; supports and convoys are chains of small bubbles (sky blue for a convoy). 1901 keeps the Lamplit arrows and draws a convoy as a dotted ivory line, like the fleet's ring. Support counts use each set's hold badge, and Bounced and Cut use its `Tag` (a paper slip, a glossy pill).
+- The block's wood and the bubble's glass and rainbow film are gradients (`pieces/pieceGradients.tsx`). Each piece defines its own under an id from `useId`, never one shared from the map's `<defs>`: order-panel icons are separate SVGs, and a gradient defined in another SVG stops drawing when that SVG is hidden. Gradients cost nothing while zooming; theme pieces use no filters.
+
+---
+
 ## Hover
 
 Hovering a province brightens a reachable one, and hovering a unit lifts it and highlights its sidebar card. These use `onPointerEnter`/`onPointerLeave` and ignore `pointerType === 'touch'`, because a tap would otherwise leave the hover on until the next tap. On touch, selecting a unit shows the same information.
@@ -233,7 +212,7 @@ Hovering a province brightens a reachable one, and hovering a unit lifts it and 
 
 ## Map Overlay
 
-`GameMap` renders its `overlay` prop and `SimulationBanner` inside `.map-top-overlays` (`data-testid="map-top-overlays"`), outside the SVG, so panning and zooming do not move them and they do not trigger map gestures. On wide viewports `.map-top-overlays` uses `display: contents` so `PhaseTimerWidget`, `SimulationBanner`, and `SuggestionPill` keep their independent positions (`App.tsx` / `GameWorkspace.tsx` place `PhaseTimerWidget` at bottom-left, banners top-center). On compact phones `.map-top-overlays` becomes a flex column at the top of the map so multiple active overlays stack cleanly with 8px gaps without colliding. Toasts are centered at the bottom of the window to keep clear of it.
+`GameMap` renders its `overlay` prop inside `.map-top-overlays` (`data-testid="map-top-overlays"`), outside the SVG, so panning and zooming do not move it and it does not trigger map gestures. Today the only overlay is `SuggestionPill` (a received suggestion or an opening on show, from `GameWorkspace`). On wide viewports `.map-top-overlays` uses `display: contents`, so an overlay keeps its own position (top-center). The turn clock is no longer over the map: it is `TopBarTurnClock` in the top bar. `map/hud/SimulationBanner.tsx` is still in the tree but nothing renders it. On compact phones `.map-top-overlays` becomes a flex column at the top of the map so multiple active overlays stack cleanly with 8px gaps without colliding. Toasts are centered at the bottom of the window to keep clear of it.
 
 ---
 
@@ -245,7 +224,6 @@ With `historyView` set, `App.tsx` feeds the map a `TurnRecord` from the turn sel
 - `canEditAnyPower` is false and `controlPower` is `null`, so no unit, build slot or province click selects anything. App also passes no-op handlers and no selection.
 - In an Adjustments phase the build tokens are the builds that were ordered (`adjustmentOrdersFor`, filtered by `historyPowers` and `historyActions`), for every power. Waived slots are not drawn.
 - Territories that changed hands between `ownership` and `simulationResult.new_ownership` (respecting `historyPowers` when filtered) are shaded with alternating 45° diagonal SVG `<pattern>` stripes in the previous and next owners' colors (with a neutral parchment band when changing to/from Neutral), unless overridden by a hover/pin yellow highlight.
-- The Hypothetical banner stays hidden.
 
 ## Move Suggestions (`suggestion`)
 
@@ -259,7 +237,7 @@ A move suggestion from press takes the map the way a past turn does. `GameWorksp
 ---
 
 ## Floating Unit Menu
-The menus over the map (the selected unit's menu, the winter build menu, the coast picker, the simulation banner and, on a phone, the zoom buttons) live in `components/map/hud/`. Their placement is computed separately: a floating position beside the unit (kept clear of the provinces it can reach, inside the strip between the sidebars, and moved with the camera), a draggable header, and on a phone the docked bar. A unit picked on the sidebar gets no floating menu (its card has the controls), though its reachable provinces stay lit; picking it on the map shows the menu. Every order the menus send is built by the shared order builders, so map, menus and sidebar send the same shape for the same order.
+The menus over the map (the selected unit's menu, the winter build menu, the coast picker, the camera controls and the suggestion pill) live in `components/map/hud/`. Their placement is computed separately: a floating position beside the unit (kept clear of the provinces it can reach, inside the strip between the sidebars, and moved with the camera), a draggable header, and on a phone the docked bar. A unit picked on the sidebar gets no floating menu (its card has the controls), though its reachable provinces stay lit; picking it on the map shows the menu. Every order the menus send is built by the shared order builders, so map, menus and sidebar send the same shape for the same order.
 
 - **Highlighted Button**: `getActiveOrderButton` lights exactly one of Move, Hold, Support, or Convoy. The menu opens on Move, or on Hold if the unit has an explicit `HOLD` order. Pressing Move, Support, or Convoy takes the highlight from a saved Hold. The saved order itself stays until a new one replaces it.
 - **Dragging**: Press and hold the menu header, then drag. The header captures the pointer, so the drag follows the cursor over the menu and outside the map, and it ends on release. Buttons in the header do not start a drag.
@@ -270,7 +248,7 @@ The menus over the map (the selected unit's menu, the winter build menu, the coa
 
 The click state machine (`useMapInteraction`) holds the interaction mode (`MOVE`, `SUPPORT_PICK_UNIT`, `SUPPORT_PICK_TARGET`, `CONVOY_PICK_ARMY`, `CONVOY_PICK_TARGET`), the unit a support or convoy is for, the coast choice, and the unit and province click handlers; the menu buttons switch its mode. What is selected, whether the player may command it, and where it can go come from `useMapSelection`. Orders go through the shared order builders.
 
-A player can only control their own units, and other powers' units are marked `data-locked="true"`. Every control check goes through `canEditAnyPower`, which is true in the sandbox and for a host with Direct-Edit on (`directEditActive`). That also decides whose orders and diagnostics are drawn.
+A player can only control their own units, and other powers' units are marked `data-locked="true"`. Every control check goes through `canEditAnyPower`, which is true in Hypothetical Mode (`sandboxMode`), in a solo or saved sandbox (`commandAllPowers`, since its sidebar lists every power), and for a host with Direct-Edit on (`directEditActive`). That also decides whose orders and diagnostics are drawn.
 
 The map supports direct board-level order entry across all phases:
 
@@ -293,7 +271,7 @@ The map supports direct board-level order entry across all phases:
 
 ### 2. Retreat Phase
 - Dislodged units are rendered with an offset position and pulsating amber badge.
-- Clicking a dislodged unit automatically queries valid retreat destinations (`getValidRetreatDestinations()`) and pulses safe candidate provinces.
+- Clicking a dislodged unit lights its valid retreat destinations (`getValidRetreatDestinations`, from the game's `retreats` and the unit's `unit_options`, which in Retreats are the adjudicator's retreat options).
 - Clicking an eligible destination province immediately dispatches a `RETREAT` order; clicking the unit's action card disbands it.
 
 ### 3. Winter Adjustments Phase

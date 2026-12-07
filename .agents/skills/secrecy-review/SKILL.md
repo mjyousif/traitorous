@@ -14,8 +14,8 @@ Hidden orders (fog of war) and seat ownership have broken repeatedly (PRs #90, #
 | Viewer masking & seat guards | `backend/security/secrecy.py` | `sanitize_game_state_for_viewer`, `sanitize_summary_for_viewer`, `viewer_power_for`, `caller_holds_seat`, `require_own_seat`, `require_seat_holder`, `verify_power_authorization`, `verify_admin_access`, `require_view_access`, `with_sanitized_admin_log` |
 | Passcode & press secrecy | `backend/security/passcode.py`, `backend/security/press.py`, `backend/security/creator.py` | `require_passcode`, `check_passcode`, `can_read`, `view_of`, `spectator_feed`, `spectator_view`, `is_creator` |
 | Store & persistence | `backend/storage/store.py` | `resolve_game`, `resolve_game_with_summary`, `delete_game_everywhere`, `is_private_sandbox`, `is_multiplayer_match`, `lacks_summary`, `persist_game`, `sync_summary`, `evict_game` |
-| Turn lifecycle & publishing | `backend/engine/turn_service.py`, `backend/api/turns.py` | `publish_game_state`, `execute_adjudication`, `tick_timer`, `refresh_timer`, `timer_players`, `require_timer_player` |
-| Order & turn guards | `backend/engine/order_utils.py` | `turn_label`, `reject_stale_turn`, `reject_if_game_over`, `reject_if_surrendered`, `refresh_diagnostics_and_simulation` |
+| Turn lifecycle & publishing | `backend/services/turn_service.py`, `backend/api/turns.py` | `publish_game_state`, `execute_adjudication`, `tick_timer`, `refresh_timer`, `timer_players`, `require_timer_player` |
+| Order & turn guards | `backend/services/order_guards.py`, `backend/services/readiness.py`, `backend/engine/order_utils.py` | `reject_stale_turn`, `reject_if_game_over`, `reject_if_surrendered`, `validate_order_references`, `everyone_is_ready`, `turn_label`, `refresh_diagnostics_and_simulation` |
 
 ## Reads: does anything return or broadcast state?
 
@@ -38,6 +38,10 @@ Hidden orders (fog of war) and seat ownership have broken repeatedly (PRs #90, #
 - [ ] `require_own_seat` (or the equivalent timer or admin check) runs before any mutation. Empty seats can only be ordered by the host.
 - [ ] Admin checks fail **closed**. If the game's summary is not loaded, load it first. A game in memory with no summary (`lacks_summary`) is refused by every check, never treated as open; only the default board and a private `sbx_` copy have none.
 - [ ] Identity comes only from the verified token (`get_current_user`). Never read `X-User-Id` / `X-User-Email` or a `user_id` / `email` / `power` in a body to decide who is calling or acknowledging.
+- [ ] A body `user_id` that names a seat goes through `resolve_seat_user` (token id when signed in; a non-account id only in local mode). The creator gets no override on another seat, and a response is masked by the caller's seat (`viewer_power_for`), not the power the request named.
+- [ ] A new summary response goes through `sanitize_summary_for_viewer`, which keeps only the viewer's own account ids; a one-for-everyone payload passes `viewer_ids=()`. A route that copies or reveals a private match checks `require_view_access`.
+- [ ] Local-only behaviour is gated by `runtime_mode`, never by reading `ENVIRONMENT` directly.
+- [ ] The shared default board (`proto_1901`) is read-only outside local development: `shared_board_guard` (a router dependency in `main.py`, beside `saved_sandbox_guard`) refuses non-`GET` routes that take a `game_id` and name it or leave it out. A route that writes the default board some other way (a body field, a socket message) needs its own `is_local_dev()` check, and nothing a player keeps is ever copied from its live state.
 - [ ] `GameState.active_power` is shared by all players. Never use it to identify a caller.
 - [ ] Sandbox write endpoints answer `409` on a live multiplayer match, and foreign hypothetical moves are never written into real state.
 - [ ] A saved sandbox is its owner's alone. New HTTP routes get this from `saved_sandbox_guard` (a router dependency in `main.py`) as long as they take the game as `game_id` in the path or query; a new socket or a differently named parameter needs its own check (`caller_owns_saved_sandbox`).

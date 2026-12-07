@@ -5,31 +5,37 @@ import time
 import uuid
 from datetime import datetime, timezone
 
+from api.saved_sandbox_helpers import file_saved_sandbox, fresh_sandbox_board, new_saved_sandbox_id
 from api.solo_sandbox_helpers import collect_export_history, create_or_resume_solo_sandbox
 from domain.board import validate_power_id
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from domain.ids import DEFAULT_MAP_ID
-from domain.requests import CreateGameRequest, GameBootstrapResponse, SaveSandboxRequest
-from engine import turn_service
+from domain.requests import (
+    CreateGameRequest,
+    GameBootstrapResponse,
+    NewSandboxRequest,
+    SaveSandboxRequest,
+)
 from engine.order_utils import (
     refresh_diagnostics_and_simulation,
 )
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
-from scenarios.presets import build_scenario
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from security.passcode import client_address
 from security.secrecy import (
+    redact_private_summary,
     require_view_access,
+    resolve_seat_user,
     sanitize_game_state_for_viewer,
     sanitize_summary_for_viewer,
     viewer_power_for,
 )
+from services import game_setup, turn_service
 from storage import supabase
 from storage.lobby import public_summaries
-from storage.map_store import InvalidMapAssetError, MapNotFoundError
-from storage.phases import replace_all_phases, set_loaded_phase_state
+from storage.phases import set_loaded_phase_state
 from storage.profiles import PROFILE_NAMES, ensure_profile_loaded, resolve_display_name
 from storage.store import (
     DEFAULT_GAME_ID,
@@ -130,7 +136,7 @@ async def list_games():
     """Public matches only. Private campaigns and sandboxes are listed to their players by
     `GET /api/games/mine`."""
     await refresh_lobby_summaries()
-    return [sanitize_summary_for_viewer(s) for s in public_summaries()]
+    return [sanitize_summary_for_viewer(s, viewer_ids=()) for s in public_summaries()]
 
 
 async def refresh_lobby_summaries() -> None:
@@ -149,7 +155,12 @@ async def refresh_lobby_summaries() -> None:
     response_model=MultiplayerGameSummary,
     summary="Get Game Lobby Details",
 )
-async def get_game_details(game_id: str):
+async def get_game_details(
+    game_id: str,
+    request: Request,
+    x_passcode: str | None = Header(default=None),
+    current_user: AuthUser | None = Depends(get_current_user),
+):
     if supabase.is_persistence_enabled():
         known_at_read = game_id in GAME_SUMMARIES or game_id in GAMES
         unsaved_at_read = has_unsaved_work(game_id)
@@ -171,6 +182,13 @@ async def get_game_details(game_id: str):
     summary = GAME_SUMMARIES.get(game_id)
     if not summary:
         raise HTTPException(status_code=404, detail=f"Game lobby '{game_id}' not found.")
+    try:
+        require_view_access(game_id, current_user, x_passcode, client=client_address(request))
+    except HTTPException as ex:
+        if ex.status_code != 403 or not summary.has_passcode:
+            raise
+        # A link to a private match still needs to know it asks for a passcode, but nothing more.
+        return redact_private_summary(summary)
     return sanitize_summary_for_viewer(summary)
 
 
@@ -217,22 +235,12 @@ async def create_multiplayer_game(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     check_game_capacity()
-    map_id = (req.map_id or DEFAULT_MAP_ID).strip()
-    try:
-        topo = get_topology(map_id)
-    except MapNotFoundError as ex:
-        raise HTTPException(status_code=404, detail=str(ex)) from ex
-    except InvalidMapAssetError as ex:
-        raise HTTPException(status_code=400, detail=str(ex)) from ex
-    if req.creator_power not in topo.power_set:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Power '{req.creator_power}' is not playable on map '{map_id}'.",
-        )
+    topo = game_setup.topology_for_new_game((req.map_id or DEFAULT_MAP_ID).strip())
+    game_setup.check_new_game(req, topo)
 
     gid = f"mp_{uuid.uuid4().hex[:6]}"
     now_iso = datetime.now(timezone.utc).isoformat()
-    game_state = build_scenario("standard_1901", req.creator_power, gid, map_id=map_id)
+    game_state = game_setup.new_game_state(req, gid, topo)
     GAMES[gid] = game_state
     SANDBOX_CHECKPOINTS[gid] = None
     set_loaded_phase_state(gid, phase_count=0, history=[])
@@ -243,7 +251,7 @@ async def create_multiplayer_game(
     if has_pw:
         GAME_PASSCODES[gid] = clean_passcode
 
-    effective_user_id = current_user.user_id if current_user else req.user_id
+    effective_user_id = resolve_seat_user(current_user, req.user_id)
     await ensure_profile_loaded(effective_user_id)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
     participant = GameParticipant(
@@ -268,6 +276,7 @@ async def create_multiplayer_game(
         is_sandbox=False,
         is_private=is_priv,
         has_passcode=has_pw,
+        rules=game_state.rules.model_copy(deep=True),
     )
     GAME_SUMMARIES[gid] = summary
     await persist_game(gid)
@@ -306,7 +315,9 @@ async def create_solo_sandbox(
 )
 async def save_sandbox_to_account(
     req: SaveSandboxRequest,
+    request: Request,
     game_id: str | None = Query(default=None),
+    x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     check_game_capacity()
@@ -314,7 +325,9 @@ async def save_sandbox_to_account(
     gid = source_game.game_id
     now_iso = datetime.now(timezone.utc).isoformat()
 
-    effective_user_id = current_user.user_id if current_user else req.user_id
+    effective_user_id = resolve_seat_user(current_user, req.user_id)
+    # A copy shows the board and its history, so it needs the same access as viewing the source.
+    require_view_access(gid, current_user, x_passcode, client=client_address(request))
     await ensure_profile_loaded(effective_user_id)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
 
@@ -342,46 +355,47 @@ async def save_sandbox_to_account(
         await broadcast_lobby_update()
         return sanitize_summary_for_viewer(existing_summary)
 
-    new_gid = f"saved_{uuid.uuid4().hex[:8]}"
     visible = sanitize_game_state_for_viewer(
         source_game, viewer_power_for(source_game.game_id, current_user)
     )
     cloned_state = visible.model_copy(deep=True)
-    cloned_state.game_id = new_gid
-    cloned_state.timer = None
-    export_history = await collect_export_history(gid)
-    GAMES[new_gid] = cloned_state
-    SANDBOX_CHECKPOINTS[new_gid] = None
-    replace_all_phases(new_gid, export_history)
-
-    summary = MultiplayerGameSummary(
-        game_id=new_gid,
-        name=req.name.strip()
-        or f"Saved Tactical Sandbox ({cloned_state.season} {cloned_state.year})",
-        map_id=cloned_state.map_id,
-        status="active",
-        season=cloned_state.season,
-        year=cloned_state.year,
-        phase=cloned_state.phase,
-        created_by="",
-        creator_id=effective_user_id,
-        created_at=now_iso,
-        participants={
-            cloned_state.active_power: GameParticipant(
-                user_id=effective_user_id,
-                display_name=display_name,
-                power=cloned_state.active_power,
-                joined_at=now_iso,
-            )
-        },
-        finalized_powers=list(cloned_state.finalized_powers),
-        is_sandbox=True,
-        is_draft=False,
+    cloned_state.game_id = new_saved_sandbox_id()
+    return await file_saved_sandbox(
+        cloned_state,
+        await collect_export_history(gid),
+        name=req.name,
+        owner_id=effective_user_id,
+        display_name=display_name,
     )
-    GAME_SUMMARIES[new_gid] = summary
-    await persist_game(new_gid)
-    await broadcast_lobby_update()
-    return sanitize_summary_for_viewer(summary)
+
+
+@router.post(
+    "/api/games/new-sandbox",
+    response_model=MultiplayerGameSummary,
+    summary="Create a New Sandbox",
+)
+async def create_new_sandbox(
+    req: NewSandboxRequest,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    """Save a fresh standard board as a sandbox owned by the caller (the lobby's New Sandbox).
+
+    The board is built here, never copied from the shared default board, which anyone may have
+    changed on a local server.
+    """
+    if current_user is None:
+        raise HTTPException(status_code=401, detail="Sign in to create a sandbox.")
+    check_game_capacity()
+    await ensure_profile_loaded(current_user.user_id)
+    display_name = resolve_display_name(current_user.user_id, fallback=req.display_name)
+    gid = new_saved_sandbox_id()
+    return await file_saved_sandbox(
+        fresh_sandbox_board(gid),
+        [],
+        name=req.name,
+        owner_id=current_user.user_id,
+        display_name=display_name,
+    )
 
 
 @router.get(

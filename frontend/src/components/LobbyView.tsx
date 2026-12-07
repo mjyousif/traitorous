@@ -1,6 +1,5 @@
 import type React from 'react';
 import { useEffect, useState } from 'react';
-import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import type { PasscodeRequest } from '../hooks/useGameRoute';
 import { getPowerMeta } from '../map/mapPackStore';
 import type {
@@ -11,10 +10,10 @@ import type {
 import { filterAndSortMyGames, pickHeroGame } from '../utils/heroGame';
 import { VersionBadge } from './header/VersionBadge';
 import styles from './LobbyView.module.css';
-import { CreateCampaignPanel } from './lobby/CreateCampaignPanel';
+import { PRIVACY_PATH } from './legal/PrivacyPolicyPage';
+import { TERMS_PATH } from './legal/TermsOfServicePage';
 import { FeaturedGameHero } from './lobby/FeaturedGameHero';
 import { GameBrowser } from './lobby/GameBrowser';
-import { useHostGameForm } from './lobby/hooks/useHostGameForm';
 import { useJoinWithCodeForm } from './lobby/hooks/useJoinWithCodeForm';
 import { JoinWithCodeCard } from './lobby/JoinWithCodeCard';
 import { LobbyActionRow } from './lobby/LobbyActionRow';
@@ -22,10 +21,6 @@ import { LobbyFormDialog } from './lobby/LobbyFormDialog';
 import { LobbyHero } from './lobby/LobbyHero';
 import { MyGamesSection } from './lobby/MyGamesSection';
 import { OtherGamesStrip } from './lobby/OtherGamesStrip';
-import {
-  type CopyField,
-  PrivateCampaignCreatedModal,
-} from './lobby/PrivateCampaignCreatedModal';
 
 interface LobbyViewProps {
   user: AuthUser | null;
@@ -34,13 +29,8 @@ interface LobbyViewProps {
   onRefreshGames: () => void;
   onNewSandbox?: () => void;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
-  onCreateGame: (
-    name: string,
-    power: Power,
-    isPrivate?: boolean,
-    passcode?: string,
-    mapId?: string,
-  ) => Promise<MultiplayerGameSummary | void>;
+  /** Opens the new game page. */
+  onHostGame: () => void;
   onJoinOrEnterGame: (
     gameId: string,
     power: Power,
@@ -51,12 +41,7 @@ interface LobbyViewProps {
   /** A private match's link opened with no passcode: Join with code opens to ask for it. */
   passcodeRequest?: PasscodeRequest | null;
   onPasscodeRequestShown?: () => void;
-  openHostRequested?: boolean;
-  onHostRequestShown?: () => void;
   onOpenStudio?: () => void;
-  mapStudioEnabled?: boolean;
-  pendingHostMapId?: string | null;
-  onHostMapRequestShown?: () => void;
   onOpenSurrenderModal: (game: MultiplayerGameSummary, power: Power) => void;
 }
 
@@ -67,32 +52,18 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onRefreshGames,
   onNewSandbox,
   onOpenAuth,
-  onCreateGame,
+  onHostGame,
   onJoinOrEnterGame,
   onWatchGame,
   passcodeRequest = null,
   onPasscodeRequestShown,
-  openHostRequested = false,
-  onHostRequestShown,
   onOpenStudio,
-  mapStudioEnabled = false,
-  pendingHostMapId = null,
-  onHostMapRequestShown,
   onOpenSurrenderModal,
 }) => {
-  // Host and Join with code open as dialogs from the action row; one at a time.
-  const [openDialog, setOpenDialog] = useState<'host' | 'join' | null>(null);
+  // Join with code opens as a dialog from the action row; Host game opens the new game page.
+  const [joinOpen, setJoinOpen] = useState(false);
   const [enteringGameId, setEnteringGameId] = useState<string | null>(null);
-  const closeDialog = () => setOpenDialog(null);
-  const host = useHostGameForm({
-    user,
-    isOpen: openDialog === 'host',
-    mapStudioEnabled,
-    initialMapId: pendingHostMapId,
-    onOpenAuth,
-    onCreateGame,
-    onDone: closeDialog,
-  });
+  const closeDialog = () => setJoinOpen(false);
   const join = useJoinWithCodeForm({
     user,
     onOpenAuth,
@@ -100,34 +71,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     onWatchGame,
     onDone: closeDialog,
   });
-  const {
-    copied: copiedField,
-    failed: failedCopyField,
-    copy: handleCopy,
-  } = useCopyFeedback();
-
   // Join with code, with the Game ID from the link filled in.
   useEffect(() => {
     if (!passcodeRequest) return;
     join.prefill(passcodeRequest.gameId);
-    setOpenDialog('join');
+    setJoinOpen(true);
     onPasscodeRequestShown?.();
   }, [passcodeRequest]);
-
-  useEffect(() => {
-    if (!openHostRequested) return;
-    host.clearError();
-    setOpenDialog('host');
-    onHostRequestShown?.();
-  }, [openHostRequested]);
-
-  useEffect(() => {
-    if (!pendingHostMapId || !mapStudioEnabled) return;
-    host.clearError();
-    host.selectMap(pendingHostMapId);
-    setOpenDialog('host');
-    onHostMapRequestShown?.();
-  }, [pendingHostMapId, mapStudioEnabled]);
 
   // The user's active games (including unwitnessed & <24h grace); public games are in the browser
   const myGames = filterAndSortMyGames(games, user);
@@ -198,13 +148,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           )}
           <LobbyActionRow
             onOpenStudio={onOpenStudio}
-            onHostGame={() => {
-              host.clearError();
-              setOpenDialog('host');
-            }}
+            onHostGame={onHostGame}
             onJoinWithCode={() => {
               join.clearError();
-              setOpenDialog('join');
+              setJoinOpen(true);
             }}
           />
 
@@ -226,23 +173,31 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         <div className={styles.lobbyFooterCopy}>
           <span className={styles.lobbyFooterTagline}>Traitorous</span>
           <span className={styles.lobbyFooterDisclaimer}>
-            Independent fan project. Not affiliated with Hasbro, Inc. or
-            Renegade Game Studios.
+            Independent fan project. Diplomacy is a registered trademark of
+            Hasbro, Inc. Not affiliated with Hasbro, Inc. or Renegade Game
+            Studios.
           </span>
         </div>
-        <VersionBadge />
+        <div className={styles.lobbyFooterLinks}>
+          <a
+            href={PRIVACY_PATH}
+            className={styles.lobbyFooterLink}
+            data-testid="lobby-footer-privacy"
+          >
+            Privacy Policy
+          </a>
+          <a
+            href={TERMS_PATH}
+            className={styles.lobbyFooterLink}
+            data-testid="lobby-footer-terms"
+          >
+            Terms of Service
+          </a>
+          <VersionBadge />
+        </div>
       </footer>
 
-      {openDialog === 'host' && (
-        <LobbyFormDialog
-          label="Host game"
-          testId="host-game-dialog"
-          onClose={closeDialog}
-        >
-          <CreateCampaignPanel user={user} {...host.panel} />
-        </LobbyFormDialog>
-      )}
-      {openDialog === 'join' && (
+      {joinOpen && (
         <LobbyFormDialog
           label="Join with code"
           testId="join-with-code-dialog"
@@ -251,17 +206,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           <JoinWithCodeCard user={user} {...join.card} />
         </LobbyFormDialog>
       )}
-
-      {/* CONFIRMATION MODAL: PRIVATE CAMPAIGN CREATED */}
-      <PrivateCampaignCreatedModal
-        createdPrivateModal={host.createdPrivate}
-        onClose={host.closeCreatedPrivate}
-        handleCopy={handleCopy}
-        copiedGameId={copiedField === 'gid'}
-        copiedLink={copiedField === 'link'}
-        copiedPasscode={copiedField === 'pw'}
-        copyFailed={failedCopyField as CopyField | null}
-      />
     </div>
   );
 };

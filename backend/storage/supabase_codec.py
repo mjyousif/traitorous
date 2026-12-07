@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from domain.board import PowerId, UnitType, validate_power_id
+from domain.game_rules import GameRules
 from domain.game_state import (
     BoardPreview,
     GameParticipant,
@@ -15,7 +16,7 @@ from domain.game_state import (
     MultiplayerGameSummary,
     PreviewUnit,
 )
-from domain.ids import DEFAULT_MAP_ID
+from domain.ids import DEFAULT_MAP_ID, DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from engine.adjudicator.territory import displayed_owners
 from engine.topology.registry import get_topology
 
@@ -192,6 +193,10 @@ def _decode_normalized_participants(
         if uid_val and is_valid_uuid(str(uid_val)):
             effective_uid = str(uid_val)
             display_name = "Envoy"
+        elif not uid_val and not gid_val:
+            # Both ids are null only once the seat's account was deleted (`on delete set null`).
+            effective_uid = DELETED_ACCOUNT_ID
+            display_name = DELETED_ACCOUNT_NAME
         else:
             effective_uid = str(gid_val or "guest")
             raw_guest_name = item.get("guest_display_name")
@@ -242,6 +247,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
         board = build_board_preview_from_raw(row.get("board_preview"), map_id=map_id)
         raw_winner = row.get("winner")
         parsed_winner = validate_power_id(str(raw_winner)) if raw_winner else None
+        draw_powers = [validate_power_id(str(p)) for p in (row.get("draw_powers") or [])]
         creator_id = (
             str(row["host_user_id"])
             if row.get("host_user_id")
@@ -258,6 +264,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             map_id=map_id,
             status=to_app_status(raw_status),
             winner=parsed_winner,
+            draw_powers=draw_powers,
             completed_at=row.get("completed_at"),
             season=row.get("season", "Spring"),
             year=int(row.get("year", 1901)),
@@ -275,6 +282,8 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             has_passcode=has_pw,
             board=board,
             deadline=parse_iso_timestamp_to_epoch(row.get("deadline")),
+            # A row saved before the column existed reads `{}`: a classic game.
+            rules=GameRules.model_validate(row.get("rules") or {}),
         )
     except Exception as ex:
         logger.warning(
@@ -288,10 +297,14 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
 def serialize_participant_for_rpc(part: GameParticipant, *, is_finalized: bool) -> dict[str, Any]:
     """Serialize one seat for `public.sync_game_participants`, stripping PII."""
     raw_uid = (part.user_id or "").strip()
-    if is_valid_uuid(raw_uid):
-        user_id: str | None = raw_uid
-        guest_id: str | None = None
-        guest_display_name: str | None = None
+    user_id: str | None = None
+    guest_id: str | None = None
+    guest_display_name: str | None = None
+    if raw_uid == DELETED_ACCOUNT_ID:
+        # A deleted account's seat names nobody: both ids stay null, as the foreign key left them.
+        pass
+    elif is_valid_uuid(raw_uid):
+        user_id = raw_uid
     else:
         user_id = None
         guest_id = "guest" if (not raw_uid or "@" in raw_uid) else raw_uid

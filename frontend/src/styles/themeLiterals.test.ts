@@ -9,6 +9,9 @@ import { describe, expect, it } from 'vitest';
  * would stay the same in every theme. Black and white are allowed (shadows, scrims, ink on a
  * coloured badge), and so is a literal that only sets a custom property's value.
  *
+ * The same goes for TypeScript: a colour a component sets in script (an inline style, an SVG
+ * fill, a value handed to a child) is written as a token, `'var(--order-move)'`, never a literal.
+ *
  * The map and its pieces draw the board in the map pack's own colours, so they are exempt.
  */
 const EXEMPT = [
@@ -21,15 +24,34 @@ const EXEMPT = [
   'Matrix',
 ];
 
+/**
+ * Script-only exemptions: the map pack loader and Studio handle map colours as data, power
+ * colours come from the map pack, and Display Settings draws sample pieces on a sample of board
+ * (the dropdown thumbnails and the piece preview card).
+ */
+const SCRIPT_EXEMPT = [
+  ...EXEMPT,
+  'utils/studio/',
+  'utils/powerHelpers',
+  'header/BoardAppearanceSettings',
+  'header/PiecePreviewCard',
+];
+
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-function findModules(dir: string): string[] {
+function findFiles(dir: string, wanted: (name: string) => boolean): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = join(dir, entry.name);
-    if (entry.isDirectory()) return findModules(full);
-    return entry.name.endsWith('.module.css') ? [full] : [];
+    if (entry.isDirectory()) return findFiles(full, wanted);
+    return wanted(entry.name) ? [full] : [];
   });
 }
+
+const toRel = (file: string) => relative(srcDir, file).split('\\').join('/');
+const isExempt = (file: string, exempt: string[]) =>
+  exempt.some((part) => toRel(file).includes(part)) ||
+  // The map pack loader at src/map/ (components/map/ is in EXEMPT already).
+  toRel(file).startsWith('map/');
 
 const COLOUR =
   /#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)/g;
@@ -51,7 +73,7 @@ function isBlackOrWhite(literal: string): boolean {
 
 /** `file:line literal` for every colour literal outside a custom-property declaration. */
 function literalsIn(file: string): string[] {
-  const rel = relative(srcDir, file).split('\\').join('/');
+  const rel = toRel(file);
   const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) =>
     c.replace(/[^\n]/g, ' '),
   );
@@ -75,12 +97,31 @@ function literalsIn(file: string): string[] {
   return found;
 }
 
+/**
+ * A colour literal in a script: one that opens a string (`'#2563eb'`, `"rgba(…)"`) or follows
+ * `solid ` in a border shorthand. Anchoring on the quote skips issue numbers in comments (#257).
+ */
+const SCRIPT_COLOUR =
+  /(?<=['"`]|\bsolid )(?:#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\))/g;
+
+/** `file:line literal` for every colour literal in a script. */
+function scriptLiteralsIn(file: string): string[] {
+  const rel = toRel(file);
+  return readFileSync(file, 'utf8')
+    .split('\n')
+    .flatMap((text, i) =>
+      [...text.matchAll(SCRIPT_COLOUR)]
+        .map((match) => match[0])
+        .filter((literal) => !isBlackOrWhite(literal))
+        .map((literal) => `${rel}:${i + 1} ${literal}`),
+    );
+}
+
 describe('component stylesheets take their colours from tokens', () => {
   it('has no colour literal outside the exempt map stylesheets', () => {
-    const modules = findModules(join(srcDir, 'components')).filter(
-      (file) =>
-        !EXEMPT.some((part) => file.split('\\').join('/').includes(part)),
-    );
+    const modules = findFiles(join(srcDir, 'components'), (name) =>
+      name.endsWith('.module.css'),
+    ).filter((file) => !isExempt(file, EXEMPT));
     expect(modules.length).toBeGreaterThan(0);
     expect(modules.flatMap(literalsIn)).toEqual([]);
   });
@@ -89,5 +130,28 @@ describe('component stylesheets take their colours from tokens', () => {
     expect(isBlackOrWhite('#fff')).toBe(true);
     expect(isBlackOrWhite('rgba(0, 0, 0, 0.4)')).toBe(true);
     expect(isBlackOrWhite('#1d222c')).toBe(false);
+  });
+});
+
+describe('scripts take their colours from tokens', () => {
+  it('has no colour literal outside the exempt map and Studio code', () => {
+    const scripts = findFiles(
+      srcDir,
+      (name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name),
+    ).filter((file) => !isExempt(file, SCRIPT_EXEMPT));
+    expect(scripts.length).toBeGreaterThan(0);
+    expect(scripts.flatMap(scriptLiteralsIn)).toEqual([]);
+  });
+
+  it('catches a quoted colour and skips an issue number', () => {
+    const literals = (text: string) =>
+      [...text.matchAll(SCRIPT_COLOUR)].map((match) => match[0]);
+    expect(literals(`badgeColor: '#2563eb',`)).toEqual(['#2563eb']);
+    expect(literals('borderLeft: `4px solid #b91c1c`')).toEqual(['#b91c1c']);
+    expect(literals(`fill="rgba(148, 163, 184, 0.18)"`)).toEqual([
+      'rgba(148, 163, 184, 0.18)',
+    ]);
+    expect(literals('// issue #257, see #abc')).toEqual([]);
+    expect(literals(`fill="var(--chart-label)"`)).toEqual([]);
   });
 });

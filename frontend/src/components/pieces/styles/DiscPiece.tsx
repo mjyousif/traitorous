@@ -1,4 +1,4 @@
-import type { UnitMark } from '../../../utils/displayPrefs';
+import type { BoardUnitMark } from '../../../utils/themePieces';
 import { UnitMarkGlyph } from '../marks';
 import type { PieceUnitType, PieceVariant } from '../pieceFrame';
 
@@ -42,7 +42,7 @@ export function DiscPiece({
   variant,
   scale,
 }: {
-  mark: UnitMark;
+  mark: BoardUnitMark;
   unitType: PieceUnitType;
   color: string;
   rim: string;

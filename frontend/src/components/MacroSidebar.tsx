@@ -15,7 +15,7 @@ import { HypotheticalSidebar } from './macro/HypotheticalSidebar';
 import { MacroLiveBody } from './macro/MacroLivePanel';
 import { MacroSheet } from './macro/MacroSheet';
 import type { MacroSidebarProps } from './macro/macroSidebarProps';
-import { OpeningsButton, OpeningsList } from './macro/OpeningsList';
+import { openingsParts } from './macro/OpeningsList';
 import { ClearAllButton, OrderFooter } from './macro/OrderFooter';
 import {
   HistoryLockBar,
@@ -177,9 +177,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         onConfirmingChange={setIsClearingAll}
       />
     );
-  const openingsButton = openings.available ? (
-    <OpeningsButton panel={openings} compact={compactOrders} />
-  ) : null;
+  const opening = openingsParts(openings, activePower, compactOrders);
   const hypotheticalButton =
     isMultiplayer && props.onToggleSandboxMode && !spectator && !gameOver ? (
       <HypotheticalButton
@@ -200,9 +198,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
   );
 
   // Everything inside the scrolling list of builds and unit cards, or the openings in its place.
-  const unitList = openings.open ? (
-    <OpeningsList panel={openings} power={activePower} />
-  ) : (
+  const unitList = opening.list ?? (
     <UnitOrderList
       activePower={activePower}
       powerMeta={powerMeta}
@@ -393,6 +389,8 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       isRetreatPhase={isRetreatPhase}
       compactOrders={compactOrders}
       togglingSandbox={togglingSandbox}
+      openingsButton={opening.button}
+      openingsList={opening.list}
     />
   ) : null;
 
@@ -422,7 +420,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         spectating={Boolean(spectator)}
         lockBar={lockBar}
         clearAllButton={clearAllButton}
-        openingsButton={openingsButton}
+        openingsButton={opening.button}
         hypotheticalButton={hypotheticalButton}
         isClearingAll={isClearingAll}
         phaseContext={phaseContext}
@@ -481,7 +479,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
               isFinalized={isFinalized}
               locked={locked}
               clearAllButton={clearAllButton}
-              openingsButton={openingsButton}
+              openingsButton={opening.button}
               hypotheticalButton={hypotheticalButton}
               isClearingAll={isClearingAll}
             />

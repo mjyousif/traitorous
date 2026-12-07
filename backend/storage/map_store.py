@@ -1,5 +1,6 @@
 """Storage abstraction for loading and saving 4-layer Map Packs."""
 
+import hashlib
 import json
 import os
 import re
@@ -51,6 +52,14 @@ class MapStore(Protocol):
     def is_bundled(self, map_id: str) -> bool: ...
 
     def get_pack_meta(self, map_id: str) -> MapPackMeta: ...
+
+    def get_pack_version(self, map_id: str) -> str:
+        """A short URL-safe token that changes whenever any layer or art file of the pack does.
+
+        Every `/api/maps/<id>/*` URL carries it as `?v=`, and only the current one may be
+        cached for good, so a changed pack shows on the next page load (#586).
+        """
+        ...
 
     def list_studio_packs(
         self, author_id: str | None = None
@@ -180,6 +189,16 @@ class LocalFileMapStore:
         if meta_file.is_file():
             return MapPackMeta.model_validate_json(meta_file.read_text(encoding="utf-8"))
         return MapPackMeta(author_id=None, is_public=True, is_bundled=False, updated_at=None)
+
+    def get_pack_version(self, map_id: str) -> str:
+        # Every file's path, size and modification time: a save or upload touches one of them.
+        map_dir = self._map_dir(map_id)
+        digest = hashlib.sha256()
+        for path in sorted(p for p in map_dir.rglob("*") if p.is_file()):
+            stat = path.stat()
+            rel = path.relative_to(map_dir).as_posix()
+            digest.update(f"{rel}:{stat.st_size}:{stat.st_mtime_ns};".encode())
+        return digest.hexdigest()[:16]
 
     def _all_map_ids(self) -> list[str]:
         ids: set[str] = set()

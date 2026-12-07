@@ -4,6 +4,24 @@ This guide explains how **Traitorous** packages playable maps and nation rosters
 
 For the underlying architectural design and roadmap, see [Map- & Nation-Agnostic Engine Architecture](../architecture/map-agnostic-engine.md).
 
+```mermaid
+flowchart LR
+    subgraph Author
+        Hand["Hand-written JSON<br/>maps/&lt;map_id&gt;/"]
+        CLI["scripts/map_cli.py<br/>scaffold · build-borders · validate · render"]
+        Studio["Map Creator Studio<br/>/studio (ENABLE_MAP_STUDIO)"]
+    end
+    Hand --> Seed["scripts/seed_maps.py<br/>--dry-run validates"]
+    CLI --> Hand
+    Seed -->|"map_packs row + map-assets bucket"| Supa[("Supabase")]
+    Studio -->|"POST/PUT /api/studio/maps<br/>validate · publish"| Store
+    Supa --> Store["MapStore<br/>SupabaseMapStore (kept until the pack changes)<br/>→ LocalFileMapStore fallback"]
+    Hand -->|"MAP_STORE_BACKEND=local / no Supabase"| Store
+    Store --> Topo["BoardTopology +<br/>diplomacy.Map (adjudication)"]
+    Store --> API["/api/maps/&lt;id&gt;/*<br/>versioned (?v=) layers and art"]
+    API --> Client["mapPackLoader.ts → MapPackProvider<br/>(look picked by theme)"]
+```
+
 ## Contents
 
 - [1. Map Pack Directory Layout](#1-map-pack-directory-layout)
@@ -26,6 +44,7 @@ maps/<map_id>/
 ├── geometry.json          # Layer 2: SVG province borders, coastPaths, hitPaths, impassableShapes
 ├── style.json             # Layer 4: theme colors, typography, power palettes, canonical placements
 ├── openings.json          # Optional opening lines (defaults to {"openings": []} if omitted)
+├── LICENSE, NOTICE        # Optional: the pack's own licence, when it differs from the repo's AGPL-3.0
 └── art/                   # Layer 3 (optional): self-contained SVGs or PNG/WebP overlays & flags
     ├── background.svg
     ├── foreground.svg
@@ -36,6 +55,7 @@ maps/<map_id>/
 
 - **Map ID format**: `^[a-z0-9_-]{1,64}$` (enforced by `storage/map_store.py` and `public.multiplayer_games` / `public.map_packs` SQL `CHECK` constraints).
 - **Default pack**: [`maps/europe_1901/`](../../maps/europe_1901) (`DEFAULT_MAP_ID = "europe_1901"`) is the reference 7-power, 76-province pack.
+- **Licensing**: a pack whose geometry or art comes from elsewhere keeps that source's licence. Put its `LICENSE` and a `NOTICE` (source, licence, what was changed) in the pack's folder and credit it in [ATTRIBUTION.md](../../ATTRIBUTION.md). `europe_1901` is derived from godip's classical map and is GPL-3.0. Building on it is fine, but the result is GPL-3.0 too and credits godip. These files sit beside the layers and are not served or seeded.
 
 ---
 
@@ -140,7 +160,8 @@ This validates `manifest.json`, `nodes.json`, `geometry.json`, `style.json`, `op
 ```bash
 # Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in environment
 uv run python scripts/seed_maps.py                 # Seed all maps/ packs
-uv run python scripts/seed_maps.py --map my_pack   # Seed a specific map ID
+uv run python scripts/seed_maps.py --map my_pack   # Seed a specific map ID (repeatable)
+uv run python scripts/seed_maps.py --maps-dir path/to/maps   # Seed from another folder
 ```
 
 `scripts/seed_maps.py` is idempotent:
@@ -155,9 +176,10 @@ Both the GitHub Actions deploy job (`.github/workflows/ci.yml`) and manual deplo
 | :--- | :--- | :--- |
 | `MAP_STORE_BACKEND` | `auto` | Selects `MapStore` implementation: `local` forces `LocalFileMapStore`, `supabase` forces `SupabaseMapStore`, and `auto` uses `SupabaseMapStore(fallback=LocalFileMapStore)` when Supabase persistence is enabled. |
 | `MAPS_DIR` | repo `maps/` | Overrides the filesystem root scanned by `LocalFileMapStore`. |
-| `MAP_CACHE_TTL_SECONDS` | `300.0` | In-memory cache TTL (seconds) in `SupabaseMapStore` before re-querying PostgREST/Storage. Set `0` to disable TTL caching. |
+| `CUSTOM_MAPS_DIR` | `backend/.local_maps/` | Where Studio drafts and published maps are kept when Supabase persistence is off. |
+| `MAP_CACHE_TTL_SECONDS` | `300.0` | How often (seconds) `SupabaseMapStore` re-reads a pack's `updated_at`. Layers and art stay in memory until it moves (see [Caching & Pack Versions](../architecture/map-agnostic-engine.md#caching--pack-versions)). Set `0` to disable caching. |
 | `MAP_ASSETS_BASE_URL` | unset | Optional public CDN/GCS base URL (`<base>/<map_id>/<asset_path>`) overriding Supabase Storage `/storage/v1/object/map-assets` fetches. |
-| `ENABLE_MAP_STUDIO` | `false` (`true` in local dev launchers) | Runtime feature flag enabling `/studio`, Studio UI entry points, and `/api/studio/maps/*` (exposed via `GET /api/features`; returns `404` on Studio routes when disabled). |
+| `ENABLE_MAP_STUDIO` | `false` (`true` in local dev launchers) | Runtime feature flag enabling `/studio`, Studio UI entry points, and `/api/studio/maps/*` (exposed via `GET /api/features`; returns `404` on Studio routes when disabled). A hosted server refuses art uploads (`403`) unless `backend/copyright_agent.json` names a registered DMCA agent. |
 
 ---
 
@@ -173,13 +195,13 @@ Backend tests already verify custom non-European maps end-to-end:
 ## 6. Interactive Map & Nation Creator Studio (`#482`)
 
 > [!NOTE]
-> The Studio UI and `/api/studio/maps/*` endpoints are gated behind `ENABLE_MAP_STUDIO` (default `false` in production, `true` in local dev launchers). Toggle it at runtime in Cloud Run (`gcloud run services update traitorous --update-env-vars ENABLE_MAP_STUDIO=true`), GitHub Actions (`vars.ENABLE_MAP_STUDIO`), or Terraform (`enable_map_studio = true`) with no container rebuild. See [Runtime Feature Flags](../architecture/feature-flags.md).
+> The Studio UI and `/api/studio/maps/*` endpoints are gated behind `ENABLE_MAP_STUDIO` (default `false` in production, `true` in local dev launchers). Toggle it at runtime in Cloud Run (`gcloud run services update traitorous --update-env-vars ENABLE_MAP_STUDIO=true`), GitHub Actions (`vars.ENABLE_MAP_STUDIO`), or Terraform (`enable_map_studio = true`) with no container rebuild. In production, art, `defs.svg` and flag uploads (the flag designer included) stay off unless `backend/copyright_agent.json` names a registered DMCA agent: see [Art uploads and the DMCA agent](../features/terms-of-service.md#art-uploads-and-the-dmca-agent). See [Runtime Feature Flags](../architecture/feature-flags.md).
 
 The browser-based **Map & Nation Creator Studio** (`/studio` and `/studio/<map_id>`) allows creators to author, validate, playtest, and publish custom 4-layer Map Packs directly from the Lobby (`Map Studio`) or the top-bar account menu (`Map Creator Studio`):
 
 1. **Planar Province Node-Graph (`Nodes`)**: Place `LAND`, `COAST`, `SEA`, and `IMPASSABLE` nodes, toggle Supply Centers and home powers, configure split coasts (`NC`/`SC`/`EC`), and draw/edit `army` / `fleet` / `both` (and `border`-only for impassable regions) edges with real-time planar edge-crossing prevention and live `python-diplomacy` keyword/naming guards.
 2. **Procedural Border Synthesis (`Borders`)**: Generate a gap-free full-bleed Canonical Organic (plus Fantasy Atlas, Noisy Fractal, or Classic Voronoi) polygon partition with `IMPASSABLE` shapes, split-coast sectors, live Canonical Border Fidelity audit, Polylabel anchors, and shared-vertex dragging.
-3. **Optional Artwork & Stage Import (`Art`)**: Leave `art` empty for clean zero-art native rendering (`voidFill` off-map backdrop + opaque `seaFill`/`neutralFill` polygons), or upload/paste/export per-stage JSON/`.svg` assets (validated for magic bytes and SVG XSS/XXE safety) with pan/scale/opacity/blend alignment controls and AI cartography prompts.
+3. **Optional Artwork & Stage Import (`Art`)**: Leave `art` empty for clean zero-art native rendering (`voidFill` off-map backdrop + opaque `seaFill`/`neutralFill` polygons), or upload/paste/export per-stage JSON/`.svg` assets (validated for magic bytes and SVG XSS/XXE safety: no scripts, event handlers, DOCTYPE or animation elements, and every link, `url()` and `<style>` reference must point inside the SVG as `#id`, since map art is drawn inline in the page) with pan/scale/opacity/blend alignment controls and AI cartography prompts.
 4. **Style & Marker Placement (`Style`)**: Drag unit anchors, SC stars, dislodged anchors, coast markers, and rotatable/wrappable province labels directly on the canvas, and tune `theme` colors and per-terrain typography.
 5. **Custom Nations & Flags (`Nations`)**: Define custom powers (`PowerId`, names, colors), design procedural SVG flags or upload custom flag files, configure `startSeason` / `startYear` / `victoryCenters`, and assign starting units.
 6. **DATC Validation, Playtest & Publish (`Publish`)**: Run full server DATC map compilation (`POST /api/studio/maps/validate`), launch a live Solo Sandbox playtest (`POST /api/studio/maps/{map_id}/playtest`), publish to the Lobby (`POST /api/studio/maps/{map_id}/publish`), and host multiplayer matches directly on published custom maps from the **Host New Multiplayer Game** dialog.

@@ -1,6 +1,7 @@
 """Request and response bodies for the HTTP API and WebSocket messages."""
 
 from domain.board import PowerId, ProvinceInfo, Unit
+from domain.game_rules import GameRules
 from domain.game_state import GameState, MultiplayerGameSummary, TimerChoice, TurnHistoryEntry
 from domain.ids import DEFAULT_MAP_ID
 from domain.issues import ValidationIssue
@@ -84,14 +85,20 @@ class SeedScenarioRequest(BaseModel):
     map_id: str | None = None
 
 
+MAX_GAME_NAME_LENGTH = 80
+MAX_PASSCODE_LENGTH = 64
+
+
 class CreateGameRequest(BaseModel):
-    name: str
+    name: str = Field(max_length=MAX_GAME_NAME_LENGTH)
     creator_power: PowerId
     map_id: str = DEFAULT_MAP_ID
     user_id: str = "guest"
     display_name: str | None = None
     is_private: bool = False
-    passcode: str | None = None
+    passcode: str | None = Field(default=None, max_length=MAX_PASSCODE_LENGTH)
+    # The options picked on the new game page; the defaults are a classic game.
+    rules: GameRules = Field(default_factory=GameRules)
 
 
 class JoinGameRequest(BaseModel):
@@ -110,6 +117,24 @@ class SurrenderRequest(BaseModel):
     power: PowerId
     user_id: str
     leave: bool = True
+
+
+class DrawProposeRequest(BaseModel):
+    """Propose a draw: `power` is the caller's own seat, `powers` the others who would share it."""
+
+    power: PowerId
+    powers: list[PowerId] = Field(max_length=64)
+
+
+class DrawResponseRequest(BaseModel):
+    """Accept or decline the draw on the table for `power`, the caller's own seat."""
+
+    power: PowerId
+
+
+class NewSandboxRequest(BaseModel):
+    name: str = ""
+    display_name: str | None = None
 
 
 class SaveSandboxRequest(BaseModel):
@@ -204,3 +229,12 @@ class UpdatePortraitRequest(BaseModel):
 class UpdatePortraitResponse(BaseModel):
     status: str
     avatar_url: str | None = None
+
+
+class DeleteAccountResponse(BaseModel):
+    """What deleting an account did: live matches left, finished seats kept, games removed."""
+
+    status: str
+    vacated_games: int = 0
+    detached_games: int = 0
+    deleted_games: int = 0

@@ -59,6 +59,23 @@ describe('AuthModal', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('links the privacy policy in a new tab', () => {
+    render(renderModal(true, 'signup'));
+    const link = screen.getByTestId('auth-privacy-link');
+    expect(link).toHaveAttribute('href', '/privacy');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('says signing in accepts the terms, linked in a new tab', () => {
+    render(renderModal(true, 'signin'));
+    const link = screen.getByTestId('auth-terms-link');
+    expect(link).toHaveAttribute('href', '/terms');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.parentElement).toHaveTextContent(
+      'By signing in you agree to our Terms of Service',
+    );
+  });
+
   it('opens on the tab it is given', () => {
     render(renderModal(true, 'signup'));
     expect(activeTab()).toBe('Create Account');

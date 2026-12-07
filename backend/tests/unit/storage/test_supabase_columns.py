@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from domain.game_rules import GameRules, PressRule
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from scenarios.presets import build_scenario
 from storage.supabase import (
@@ -363,3 +364,52 @@ def test_lobby_read_marks_an_unreadable_summary_as_withheld():
         assert summaries["fine"] is not None
 
     asyncio.run(run_test())
+
+
+def _lobby_row(**extra) -> dict:
+    return {
+        "room_code": "rules_row",
+        "name": "Rules",
+        "game_type": "PUBLIC",
+        "status": "waiting",
+        "has_passcode": False,
+        "game_participants": [],
+        **extra,
+    }
+
+
+def test_save_writes_the_rules_column():
+    async def run_test():
+        game = build_scenario("standard_1901", "ENGLAND", "rules_save")
+        game.rules = GameRules(press=PressRule.NONE)
+        mock_client = AsyncMock(spec=httpx.AsyncClient)
+        mock_client.post.return_value = httpx.Response(status_code=201, json=[])
+        env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
+        with patch.dict(os.environ, env):
+            await save_game_to_db("rules_save", game, client=mock_client)
+        payload = mock_client.post.call_args.kwargs["json"]
+
+        assert payload["rules"] == {"press": "none"}
+        assert payload["game_state"]["rules"] == {"press": "none"}
+
+    asyncio.run(run_test())
+
+
+def test_lobby_reads_the_rules_column():
+    assert "rules" in LOBBY_COLUMNS.split(",")
+    loaded = build_summary_from_row(_lobby_row(rules={"press": "public"}))
+    assert loaded is not None
+    assert loaded.rules == GameRules(press=PressRule.PUBLIC)
+
+
+@pytest.mark.parametrize("stored", [{}, None])
+def test_a_row_without_rules_is_a_classic_game(stored):
+    row = _lobby_row(rules=stored) if stored is not None else _lobby_row()
+    loaded = build_summary_from_row(row)
+    assert loaded is not None
+    assert loaded.rules == GameRules()
+
+
+def test_a_row_with_unreadable_rules_is_withheld():
+    """Like any unreadable summary: never shown as a game with other rules than it has."""
+    assert build_summary_from_row(_lobby_row(rules={"press": "whispers"})) is None

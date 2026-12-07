@@ -3,6 +3,7 @@ import type { SuggestionMapMode } from '../components/GameMap';
 import { type SuggestionState, suggestionStore } from '../lib/suggestionStore';
 import { getAllPowers } from '../map/mapPackStore';
 import type { GameState, Order, Power, PressMessage } from '../types/diplomacy';
+import { isGameOver } from '../utils/gameOver';
 import { holdOrder, waiveOrder } from '../utils/orderBuilders';
 import { isOrderIncomplete } from '../utils/orderHelpers';
 import { formatPowerList, powerShortName } from '../utils/powerHelpers';
@@ -105,12 +106,15 @@ export function useSuggestionBoard({
     (power !== null || viewing !== null) &&
     !blocked &&
     !sandboxMode &&
-    !gameState.winner;
+    !isGameOver(gameState);
   const stale =
     (draft !== null && draft.turn !== turn) ||
     (viewing !== null && !isSuggestionCurrent(viewing, gameState));
   const openingActive =
-    opening !== null && !blocked && !gameState.winner && opening.turn === turn;
+    opening !== null &&
+    !blocked &&
+    !isGameOver(gameState) &&
+    opening.turn === turn;
   const active =
     openingActive ||
     ((draft !== null || viewing !== null) &&

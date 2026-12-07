@@ -53,6 +53,23 @@
     color: var(--text-dim);
     opacity: 0.82;
   }
+
+  .lobby-footer-links {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .lobby-footer-link {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+
+  .lobby-footer-link:hover,
+  .lobby-footer-link:focus-visible {
+    color: var(--gold-text);
+    text-decoration: underline;
+  }
 }
 
 @layer compact {

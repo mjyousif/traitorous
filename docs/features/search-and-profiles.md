@@ -25,7 +25,7 @@ Traitorous provides a unified global search command palette (`Cmd+K` / `Ctrl+K` 
 ## 2. Privacy & Visibility Rules
 
 - **Private / Unlisted Campaigns**: A private game never appears in `GET /api/search` results unless the authenticated caller is a participant or host, or the caller enters the exact `game_id` / invite code (`mp_...`). Passcodes and emails are never returned.
-- **Sandboxes & Drafts**: Solo sandboxes (`solo_*`), saved sandboxes (`sbx_*`), and drafts are excluded from global search and profile aggregations.
+- **Sandboxes & Drafts**: Sandboxes (draft `solo_*` and saved `saved_*`), private Hypothetical Mode copies (`sbx_*`), drafts and the shared default board are excluded from global search and profile aggregations.
 - **Historical Games Isolation**: Aggregate career counters (`games_played`, `win_rate`, etc.) count all completed multiplayer games a user participated in, while the `historical_games` list omits private games unless the viewer is viewing their own profile or also participated in that game.
 - **No Emails / PII**: Profile slugs, search hits, and profile payloads resolve exclusively through sanitized public display names (`public.profiles`).
 
@@ -35,7 +35,7 @@ Traitorous provides a unified global search command palette (`Cmd+K` / `Ctrl+K` 
 
 - **Self-Profile Navigation**: Signed-in users can open **My Profile** from `AccountDropdownMenu`, routing to `/profile`.
 - **Profile Header**: Shows avatar/monogram, display name, `@username` handle, join date, and a contextual CTA: **Edit Profile** (routes to `/settings`, `AccountSettingsPage.tsx`) when `is_self` is true, or **Invite to Game** (copying an invite link for an open room or hosting a new campaign) otherwise.
-- **Career Statistics Grid**: Aggregated across completed multiplayer campaigns (`engine/profile_service.py`). The numbers come from each game's stored statistics record ([Finished-Game Stats Records](../architecture/consistency-and-persistence.md#finished-game-stats-records)): `_career_lines` reads the per-power rows of every finished game the player was in with one batched query (`stored_power_lines` / `load_power_lines`), so a profile never loads or re-adjudicates a game. Only a game with no usable record (a bot game, or one won before records existed and not yet backfilled) has its ledger rebuilt from history (`storage/completed_stats.py`, cached in a small `COMPLETED_STATS_CACHE`). If the records cannot be read the profile answers `503` rather than showing zeroed stats:
+- **Career Statistics Grid**: Aggregated across completed multiplayer campaigns (`services/profile_service.py`). The numbers come from each game's stored statistics record ([Finished-Game Stats Records](../architecture/consistency-and-persistence.md#finished-game-stats-records)): `_career_lines` reads the per-power rows of every finished game the player was in with one batched query (`stored_power_lines` / `load_power_lines`), so a profile never loads or re-adjudicates a game. Only a game with no usable record (a bot game, or one won before records existed and not yet backfilled) has its ledger rebuilt from history (`storage/completed_stats.py`, cached in a small `COMPLETED_STATS_CACHE`). If the records cannot be read the profile answers `503` rather than showing zeroed stats:
   - **Games Played** & **Win Rate** (Solos & Draws)
   - **Survival Rate** (completed with $\ge 1$ supply center)
   - **Favorite Nation** (most played Great Power)
@@ -53,16 +53,16 @@ flowchart LR
     UI["SearchCommandModal / UserProfilePage"]
     SearchAPI["GET /api/search"]
     ProfileAPI["GET /api/users/me|username/profile"]
-    Engine["search_service.py / profile_service.py"]
+    Services["services/search_service.py / profile_service.py"]
     Cache["GAME_SUMMARIES + PROFILE_NAMES"]
     Records["game_results + game_power_results (one batched read)"]
     DB["Supabase Postgres (pg_trgm + composite indexes)"]
 
     UI -->|"250ms debounce + AbortController"| SearchAPI
     UI -->|"/profile or /users/:username"| ProfileAPI
-    SearchAPI --> Engine
-    ProfileAPI --> Engine
-    Engine --> Cache
+    SearchAPI --> Services
+    ProfileAPI --> Services
+    Services --> Cache
     SearchAPI -->|"trigram/exact lookup when DB enabled"| DB
     ProfileAPI -->|"participant/profile hydration"| DB
     ProfileAPI -->|"career stats"| Records

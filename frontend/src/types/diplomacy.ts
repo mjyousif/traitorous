@@ -1,3 +1,7 @@
+import type { DrawProposal } from './draws';
+import type { CreateGameRequest, GameRules, PressRule } from './newGame';
+
+export type { CreateGameRequest, DrawProposal, GameRules, PressRule };
 /** Open power identifier hydrated dynamically from the active Map Pack (e.g. `'FRANCE'`, `'ATHENS'`). */
 export type PowerId = string;
 
@@ -189,8 +193,14 @@ export interface GameState {
   builds?: Record<Power, { count: number; homes: string[] }> | null;
   retreats?: Record<Power, Record<string, string[]>> | null;
   winner?: Power | null;
+  /** Set once a draw is agreed: the powers sharing it. The game is then over, like a win. */
+  draw_powers?: Power[];
+  /** The draw on the table, public to everyone in the match. */
+  draw_proposal?: DrawProposal | null;
   timer?: PhaseTimer | null;
   timer_settings?: TimerSettings;
+  /** The options the host picked when creating the match. Absent from an older save. */
+  rules?: GameRules;
   admin_log?: AdminActionLogEntry[];
   state_revision?: number;
   board_revision?: number;
@@ -256,6 +266,7 @@ export interface MultiplayerGameSummary {
   map_id?: string;
   status: 'waiting' | 'active' | 'completed' | string;
   winner?: Power | null;
+  draw_powers?: Power[];
   completed_at?: string | null;
   season: string;
   year: number;
@@ -276,6 +287,8 @@ export interface MultiplayerGameSummary {
   board?: BoardPreview | null;
   /** Unix time the running phase clock ends; null when untimed, voting or paused. */
   deadline?: number | null;
+  /** A copy of the match's `GameState.rules`, so a list can show them without the board. */
+  rules?: GameRules;
 }
 
 export interface PreviewUnit {
@@ -292,16 +305,6 @@ export interface PreviewUnit {
 export interface BoardPreview {
   ownership: Record<string, Power>;
   units: PreviewUnit[];
-}
-
-export interface CreateGameRequest {
-  name: string;
-  map_id?: string;
-  creator_power: Power;
-  user_id?: string;
-  display_name?: string | null;
-  is_private?: boolean;
-  passcode?: string | null;
 }
 
 export interface JoinGameRequest {

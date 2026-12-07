@@ -15,6 +15,7 @@ from domain.game_state import (
 )
 from domain.ids import DEFAULT_GAME_ID
 from engine.adjudicator.territory import displayed_owners
+from engine.game_over import is_game_over
 from engine.reachability import compute_unit_options
 from engine.topology.registry import get_topology
 from fastapi import HTTPException, status
@@ -229,6 +230,7 @@ def sync_summary(game_id: str) -> None:
         summary.phase = st.phase
         summary.finalized_powers = list(st.finalized_powers)
         summary.surrendered_powers = list(st.surrendered_powers)
+        summary.rules = st.rules.model_copy(deep=True)
         summary.board = BoardPreview(
             ownership=displayed_owners(st.ownership, topology=topo),
             units=[
@@ -242,14 +244,16 @@ def sync_summary(game_id: str) -> None:
         clock = st.timer
         running = clock is not None and clock.stage == TimerStage.RUNNING
         summary.deadline = clock.deadline if running else None
-        if st.winner:
+        if is_game_over(st):
             summary.status = "completed"
             summary.winner = st.winner
+            summary.draw_powers = list(st.draw_powers)
             if not summary.completed_at:
                 summary.completed_at = datetime.now(timezone.utc).isoformat()
         elif summary.status == "completed":
             summary.status = "active" if len(summary.participants) >= 2 else "waiting"
             summary.winner = None
+            summary.draw_powers = []
             summary.completed_at = None
             # Rollback, scenario reset: a game that is no longer won has no stats record.
             mark_result_removed(game_id)
@@ -335,7 +339,7 @@ def cache_loaded_game(game_id: str, loaded: LoadedGame) -> GameState:
         state.orders,
         state.phase,
         retreats=state.retreats,
-        winner=state.winner,
+        winner=is_game_over(state),
         topology=get_topology(state.map_id),
     )
     GAMES[game_id] = state

@@ -1,0 +1,128 @@
+# New Game Page & Game Options
+
+Hosting a match happens on its own page at `/new` (issue #292). The page puts the choices every host makes first (the game's name, who can join, the host's country) and the variants after them, with the starting board and a summary of the game beside the form. The variants are **game options**: rules the host picks once, when the game is created, which then hold for the whole match. The options system is built so that a new option is a field, a check and a control, with no migration.
+
+## Contents
+
+- [Purpose and user-facing behavior](#purpose-and-user-facing-behavior)
+- [Ways in](#ways-in)
+- [Flow across the stack](#flow-across-the-stack)
+- [Game options](#game-options)
+- [Press rules](#press-rules)
+- [Remembered settings and drafts](#remembered-settings-and-drafts)
+- [Adding an option](#adding-an-option)
+- [Invariants](#invariants)
+- [Related docs](#related-docs)
+
+## Purpose and user-facing behavior
+
+- **Basics**: the game's name (a suggested name for a signed-in host, with a button for another), the map (only when Map Studio is on and there is more than one map), and **Who can join**: *Public* (listed in the lobby) or *Private* (a passcode, shared with the game's link).
+- **Players and countries**: the country the host plays. Every other country is left for players to claim.
+- **Variants** (a lighter card): one control per game option, drawn from the options registry. Leaving them alone gives a classic game.
+- **Little explanation on the page.** A field is its label and its choices; what a choice means is in its tooltip (and a rule chip's), not in a line under it.
+- **The preview** (right column on a wide screen, sticky): the map's starting board with the host's own units in the gold rim, **At a glance** (map, who can join, the host's country, and a chip per rule that differs from classic), and **Create game**. A problem that stops the game being created (a private game with no passcode) shows under the button, which stays disabled.
+- **Phone**: one column. The preview leads the page and Create sits in a bar at its foot, always in reach.
+- **Guests** can fill in the whole page. Create reads *Sign in to create* and opens the sign-in modal on *Create Account*; the page keeps everything they set.
+- **After Create**: a public game opens on its board. A private game first shows its link and passcode to copy; *Enter game* then takes the host to the board.
+
+## Ways in
+
+| From | What opens |
+| :--- | :--- |
+| The lobby's **Host game** button | `/new` |
+| A profile's *Invite to game* → **Host New Campaign** | `/new` |
+| Map Studio's **Host Match with This Map** | `/new`, with that map picked |
+| The address bar, a bookmark, Back/Forward | `/new` (`ViewMode` `'newGame'`, `utils/gameRoute.ts`) |
+
+Leaving a board with staged Edit Board changes asks first, as every other way off the board does.
+
+## Flow across the stack
+
+```mermaid
+sequenceDiagram
+    participant P as /new (NewGamePage)
+    participant D as useNewGameDraft
+    participant S as useSeatActions
+    participant API as POST /api/games
+    participant G as services/game_setup
+    P->>D: edits (name, privacy, country, rules)
+    D->>D: sanitize, check (draftProblem, rulesProblem)
+    D->>D: store draft in sessionStorage (no passcode)
+    P->>S: Create (signed in)
+    S->>API: name, map_id, creator_power, is_private, passcode, rules
+    API->>G: topology_for_new_game, check_new_game
+    G-->>API: 404/400/422, or OK
+    API->>G: new_game_state (board + rules)
+    API-->>S: summary (with rules)
+    S-->>D: remember settings in localStorage
+    S-->>P: public: open board / private: link and passcode
+```
+
+`check_new_game` refuses a request the map cannot hold (`422`): a country not on the map, or a private game without a passcode. The name is at most 80 characters and the passcode 64. `new_game_state` builds the starting board and copies the rules onto `GameState.rules`; the summary carries a copy too, so lobby rows can show the rules without the board.
+
+## Game options
+
+`GameRules` (`backend/domain/game_rules.py`, mirrored in `frontend/src/types/newGame.ts`) holds every option. Each field's default is how games played before the option existed, so a saved game or a stored row without the field loads as the game it always was.
+
+| Option | Field | Values | Default |
+| :--- | :--- | :--- | :--- |
+| Press | `press` | `full`, `public`, `none` | `full` |
+
+**Where the rules live.** `GameState.rules` holds them for the whole game. They are saved in the game's JSON and in the `multiplayer_games.rules` column (a JSON object, `{}` for a game from before the column), which the lobby reads. A rollback and a scenario reset keep the current rules, since they are match settings, not turn state.
+
+**The registry.** On the client, `frontend/src/gameOptions/registry.ts` holds one `GameOptionDef` per `GameRules` key. Its type (`GameOptionRegistry`) makes a missing entry a compile error. Each entry gives:
+
+- `tier`: `essential` (a card of its own) or `variant` (the Variants card),
+- `label`, `defaultValue`, and `isValue` (the guard that cleans a value read back from storage),
+- `Control`: the input, given the value, the whole rules and the map (`GameOptionContext`). Each choice carries its explanation as a tooltip; the page draws no help text under an option,
+- `summarize`: a chip for At a glance and lobby rows, `null` when the value is the default,
+- `validate` (optional): a reason the draft cannot be created yet,
+- `isAvailable` (optional): whether the option applies to the chosen map.
+
+`RulesSummary` draws the chips, or *Classic rules* when there are none.
+
+## Press rules
+
+| Rule | During the game | Once the game is over |
+| :--- | :--- | :--- |
+| `full` | Public box and private threads | Unchanged |
+| `public` | Public box only, signed or anonymous | Unchanged |
+| `none` | Nothing | The public box opens |
+
+The server holds the rule (`api/press.py`, `_refuse_by_press_rule`): a message to any recipient under `public` or `none` is refused with `403`, and so is any message under `none` until the game is over. Private threads stay closed after the game under both rules. A move suggestion rides on a message, so the same rule applies to it.
+
+The client mirrors it (`pressRuleNote` in `components/tools/PressSection.tsx`). The Press section shows a one-line note, hides the composer under `none` until the game ends, and hides the recipient bar. The standings' letter buttons, which pick a private recipient, appear only under `full`.
+
+## Remembered settings and drafts
+
+| Storage | Key | Holds | Written | Cleared |
+| :--- | :--- | :--- | :--- | :--- |
+| `localStorage` | `traitorous_last_game_settings` | map, who can join, country, rules | after a game is created | *Reset to defaults* |
+| `sessionStorage` | `traitorous_new_game_draft` | the draft in progress, without the passcode | on every edit | after a game is created |
+
+The next visit to `/new` starts from the last settings, with a new suggested name. The draft lets a guest's settings survive a sign-in that reloads the page (OAuth returns to `/`). Neither ever holds a passcode, and the last settings never hold a name. Both are read back through a sanitizer (`utils/newGameDraft.ts`), because a player can edit them: an unknown country, map or rule value falls back to the default.
+
+## Adding an option
+
+1. **The rule.** Add a field to `GameRules` in `backend/domain/game_rules.py` with a default that is how games play today, and the same field to `GameRules` in `frontend/src/types/newGame.ts`.
+2. **The check and the board.** If a choice can be wrong for a map, refuse it in `check_new_game`. If it changes the starting board, build that in `new_game_state`.
+3. **The enforcement.** Enforce the rule where its action is taken (a route, the adjudicator), on the server. The client may mirror it for a better page, never instead.
+4. **The control.** Add `frontend/src/gameOptions/options/<name>.tsx` with its `GameOptionDef` and register it in `registry.ts`. The compiler fails until it is there.
+5. **Tests and docs.** A unit test for the default and the old-save load, an integration test for the enforcement, the registry tests, and a row in this doc's options table.
+
+No migration is needed: the `rules` column stores the whole object.
+
+## Invariants
+
+- **Invariant**: Every `GameRules` default is how games played before that option existed, so a game saved before an option loads unchanged.
+- **Invariant**: Rules are fixed when the game is created. Nothing edits them afterwards; a rollback or a scenario reset carries them over unchanged.
+- **Invariant**: The server enforces every rule. The page and the in-game UI mirror it, but a request that breaks a rule is refused whatever the client shows.
+- **Invariant**: Neither remembered settings nor the stored draft ever holds a passcode, and both are sanitized when read back.
+
+## Related docs
+
+- [Press & Diplomacy](press-and-diplomacy.md)
+- [Lobby Browse, Filtering & Featured Games](lobby-browse-and-filtering.md)
+- [API Reference](../backend/api-reference.md)
+- [Data Models](../architecture/data-models.md)
+- [State Management](../frontend/state-management.md)

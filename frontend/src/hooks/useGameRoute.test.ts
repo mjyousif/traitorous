@@ -46,6 +46,7 @@ function renderRoute(opts: HarnessOptions = {}) {
     watchGame: vi.fn(),
     leaveToLobby: vi.fn(),
     openStudio: vi.fn(),
+    openNewGame: vi.fn(),
     triggerToast: vi.fn(),
   };
   const view = renderHook(
@@ -86,6 +87,11 @@ function renderRoute(opts: HarnessOptions = {}) {
           calls.leaveToLobby();
           if (opts.leaveAllowed === false) return false;
           setViewMode('lobby');
+          return true;
+        },
+        openNewGame: async () => {
+          calls.openNewGame();
+          setViewMode('newGame');
           return true;
         },
         openStudio: async (mapId: string | null = null) => {
@@ -151,7 +157,11 @@ describe('useGameRoute on load', () => {
     plainFetch.mockReturnValueOnce(reply(200, summary()));
     const { result, calls } = renderRoute();
     await waitFor(() => expect(result.current.viewMode).toBe('multiplayer'));
-    expect(plainFetch).toHaveBeenCalledWith('/api/games/mp_1');
+    // Sent with the sign-in token, so the summary keeps the caller's own seat.
+    expect(plainFetch).toHaveBeenCalledWith(
+      '/api/games/mp_1',
+      expect.objectContaining({ headers: expect.any(Object) }),
+    );
     expect(calls.watchGame).toHaveBeenCalledWith('mp_1');
     expect(here()).toBe('/game/mp_1');
     expect(push).not.toHaveBeenCalled();
@@ -331,6 +341,22 @@ describe('useGameRoute after load', () => {
     await waitFor(() => expect(result.current.activeGameId).toBe('mp_2'));
     expect(calls.leaveToLobby).toHaveBeenCalledTimes(1);
     expect(calls.watchGame).toHaveBeenCalledWith('mp_2');
+  });
+
+  it('puts the new game page at /new, and Back and Forward follow it', async () => {
+    const { result, calls } = renderRoute();
+    await act(async () => {});
+    act(() => result.current.setViewMode('newGame'));
+    expect(push).toHaveBeenLastCalledWith(null, '', '/new');
+    push.mockClear();
+
+    await popTo('/');
+    expect(result.current.viewMode).toBe('lobby');
+    await popTo('/new');
+    expect(calls.openNewGame).toHaveBeenCalledTimes(1);
+    expect(result.current.viewMode).toBe('newGame');
+    expect(push).not.toHaveBeenCalled();
+    expect(here()).toBe('/new');
   });
 
   it('Back to ?view=sandbox returns to the lobby', async () => {

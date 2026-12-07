@@ -12,13 +12,10 @@ import type {
   ValidationIssue,
 } from '../types/diplomacy';
 import type { StagedChangeEntry } from '../utils/adminHelpers';
-import type {
-  CameraPosition,
-  PieceStyle,
-  UnitMark,
-} from '../utils/displayPrefs';
+import type { CameraPosition } from '../utils/displayPrefs';
 import type { HistoryActionType } from '../utils/historyHelpers';
 import { getActiveOrderButton } from '../utils/orderHelpers';
+import type { BoardPieceStyle, BoardUnitMark } from '../utils/themePieces';
 import styles from './GameMap.module.css';
 import { PieceLiftFilter } from './MapPiece';
 import { useGameMap } from './map/hooks/useGameMap';
@@ -84,6 +81,8 @@ export interface GameMapProps {
   ownership: Record<string, Power>;
   activePower: Power;
   sandboxMode: boolean;
+  /** A solo or saved sandbox: every power's pieces and build slots can be picked up. */
+  commandAllPowers?: boolean;
   /** Optional override for live order visibility: true draws all powers, false draws only activePower. */
   showAllMoves?: boolean;
   directEditActive?: boolean;
@@ -108,8 +107,8 @@ export interface GameMapProps {
   onAdjudicateTurn: () => void;
   onZoomChange?: (zoomPercent: number) => void;
   /** This player's own display choice. It changes nothing for anyone else. */
-  pieceStyle: PieceStyle;
-  unitMark: UnitMark;
+  pieceStyle: BoardPieceStyle;
+  unitMark: BoardUnitMark;
   /** Where desktop map zoom controls sit, and sidebar states for rail merging. */
   cameraPosition?: CameraPosition;
   leftSidebarCollapsed?: boolean;

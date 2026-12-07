@@ -17,11 +17,10 @@ from domain.studio import (
     StudioMapListResponse,
     StudioPublishResponse,
 )
-from engine.map_validator import validate_map_pack
 from engine.topology.registry import invalidate_topology
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.routing import APIRoute
-from features import is_map_studio_enabled
+from features import is_map_art_upload_enabled, is_map_studio_enabled
 from security.auth import AuthUser, get_current_user
 from security.map_assets import (
     decode_base64_asset,
@@ -30,6 +29,7 @@ from security.map_assets import (
     validate_svg_fragment,
 )
 from security.passcode import client_address
+from services.map_validator import validate_map_pack
 from storage.map_store import (
     InvalidMapAssetError,
     MapNotFoundError,
@@ -301,6 +301,11 @@ def upload_studio_art_asset(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     user = _require_authenticated_user(current_user)
+    if not is_map_art_upload_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Uploading map art is turned off on this server.",
+        )
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
     try:

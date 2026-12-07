@@ -6,6 +6,7 @@ from enum import Enum
 from typing import Any
 
 from domain.board import PowerId, Unit, UnitType
+from domain.game_rules import GameRules
 from domain.ids import DEFAULT_MAP_ID
 from domain.issues import ValidationIssue
 from domain.orders import Order, SimulationResult
@@ -131,6 +132,21 @@ class AdminActionLogEntry(BaseModel):
     acknowledged_by: list[str] = Field(default_factory=list)
 
 
+class DrawProposal(BaseModel):
+    """A draw some powers have offered each other. Public: every player sees it.
+
+    It holds for the turn it was made in (`season`, `year`, `phase`) and lapses when that phase
+    resolves. When every power in `powers` has accepted, the game ends as a draw they share.
+    """
+
+    proposer: PowerId
+    powers: list[PowerId]  # Every power in the draw, the proposer included
+    accepted: list[PowerId] = Field(default_factory=list)
+    season: str
+    year: int
+    phase: str
+
+
 class GameState(BaseModel):
     game_id: str
     season: str  # "Spring", "Fall", or "Winter"
@@ -154,8 +170,13 @@ class GameState(BaseModel):
     builds: dict[str, Any] | None = None
     retreats: dict[str, Any] | None = None
     winner: PowerId | None = None  # Set once the game has been won; no further turns resolve
+    # Set once a draw is agreed: the powers that share it. Like `winner`, the game is then over.
+    draw_powers: list[PowerId] = Field(default_factory=list)
+    draw_proposal: DrawProposal | None = None
     timer: PhaseTimer | None = None  # None until the host starts the clock
     timer_settings: TimerSettings = Field(default_factory=TimerSettings)
+    # The options the host picked at creation (issue #292). Match settings: fixed for the game.
+    rules: GameRules = Field(default_factory=GameRules)
     admin_log: list[AdminActionLogEntry] = Field(default_factory=list)
     state_revision: int = 1
     board_revision: int = 1
@@ -238,6 +259,7 @@ class MultiplayerGameSummary(BaseModel):
     map_id: str = DEFAULT_MAP_ID
     status: str = "waiting"  # "waiting" | "active" | "completed"
     winner: PowerId | None = None
+    draw_powers: list[PowerId] = Field(default_factory=list)
     completed_at: str | None = None
     season: str = "Spring"
     year: int = 1901
@@ -259,6 +281,8 @@ class MultiplayerGameSummary(BaseModel):
     board: BoardPreview | None = None
     # Unix time the running phase clock ends. None when the match is untimed, voting or paused.
     deadline: float | None = None
+    # A copy of `GameState.rules`, so the lobby can show a match's options without its board.
+    rules: GameRules = Field(default_factory=GameRules)
 
 
 FIRST_YEAR = 1901

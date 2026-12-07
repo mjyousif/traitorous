@@ -34,13 +34,17 @@ docs/
 │   ├── lobby-browse-and-filtering.md      # Public browser, paging/filters, My Games, Featured Hero & MiniMap
 │   ├── turn-clock.md                      # Movement voting, fixed phases, extensions, pause & deadline enforcement
 │   ├── press-and-diplomacy.md             # Public/private threads, anonymous press, move suggestions & unread state
-│   ├── sandbox-and-hypothetical-mode.md   # Solo sandboxes, private sbx_* branches, checkpoints, AI & exports
+│   ├── sandbox-and-hypothetical-mode.md   # Sandboxes, private sbx_* branches, checkpoints, AI & exports
+│   ├── openings.md                        # Spring 1901 book openings: list, map preview & Use these orders
 │   ├── admin-and-creator-controls.md      # Rollback, set-turn, atomic board-edit, audit log & authorization
 │   ├── spectating.md                      # Read-only match viewing, claim-seat transition & public press
 │   ├── game-over-and-history.md           # Victory, surrender, full-campaign history, past-turn view & ownership log
 │   ├── campaign-stats-and-awards.md       # War Ledger metrics, SC timeline, diplomatic support matrix & awards
 │   ├── search-and-profiles.md             # Cmd+K global search, privacy rules, career stats & player profiles
 │   ├── game-stats.md                      # Public /stats page: country results, common moves, hot spots, alliances
+│   ├── account-deletion.md                # Self-service Delete Account: what happens to seats, games, logs & stats
+│   ├── privacy-policy.md                  # Public /privacy page: what is stored, processors, retention & keeping it true
+│   ├── terms-of-service.md                # Public /terms page, DMCA takedowns & why hosted Studio takes no art uploads
 │   ├── notifications-and-sound.md         # Tab title attention indicators & per-event match sounds
 │   ├── map-looks.md                       # Per-player choice among a map's looks (skins)
 │   ├── territory-names.md                 # Full or abbreviated territory names on map, orders & press
@@ -62,7 +66,25 @@ docs/
     ├── custom-maps.md                     # 4-layer Map Pack schema, validation, env vars & Supabase seeding
     ├── google-cloud-deployment.md         # GCP Cloud Run + Supabase serverless deployment & Terraform IaC
     ├── observability-and-dashboards.md    # Cloud Monitoring dashboards, telemetry schemas & triage playbook
+    ├── trademark-hygiene.md               # Where "Diplomacy" may appear, non-affiliation notice & name clearance
     └── rulebook-reference.md              # Standard 1901 Diplomacy rules mapped to engine behavior
+```
+
+### Where to start
+
+```mermaid
+flowchart TD
+    Start{"What are you doing?"} -->|"Running or testing locally"| Dev["guides/development.md"]
+    Start -->|"Changing a game rule"| Rules["guides/rulebook-reference.md<br/>backend/adjudicator.md · backend/validator.md"]
+    Start -->|"Adding or changing an endpoint"| API["backend/api-reference.md<br/>architecture/secrecy-and-authorization.md"]
+    Start -->|"Touching saves or the database"| DB["architecture/consistency-and-persistence.md<br/>architecture/database.md"]
+    Start -->|"Changing the UI"| FE["frontend/README.md → sidebar-and-controls.md<br/>map-renderer.md · styling-and-themes.md"]
+    Start -->|"Changing client state or sync"| SM["frontend/state-management.md<br/>architecture/service-interactions.md"]
+    Start -->|"A user-facing feature"| Feat["features/*.md"]
+    Start -->|"A new map"| Maps["guides/custom-maps.md<br/>architecture/map-agnostic-engine.md"]
+    Start -->|"Deploying or reading production"| Ops["guides/google-cloud-deployment.md<br/>guides/observability-and-dashboards.md"]
+    API --> DM["architecture/data-models.md"]
+    SM --> DM
 ```
 
 ---
@@ -82,10 +104,11 @@ docs/
 
 ## 2. Features & User Workflows
 
+- [New Game Page & Game Options](features/new-game.md): Hosting a match at `/new` (essentials first, variants after, the starting board and At a glance beside them), game options (`GameRules`) and how to add one, press rules, and remembered settings.
 - [Lobby Browse, Filtering & Featured Games](features/lobby-browse-and-filtering.md): Public match browser, server-side filters/paging, My Games urgency sorting, Featured Hero, and MiniMap previews.
 - [Turn Clock (Phase Timer)](features/turn-clock.md): Movement duration voting, fixed Retreats/Adjustments clocks, extensions, pause/ready-up, and request-driven expiry.
 - [Press & Diplomacy](features/press-and-diplomacy.md): Public and private threads, signed vs. anonymous messages, move suggestions, unread tracking, and independent storage.
-- [Sandbox & Hypothetical Mode](features/sandbox-and-hypothetical-mode.md): Solo sandboxes, ephemeral `sbx_*` multiplayer branches, checkpoints, and board-state export.
+- [Sandbox & Hypothetical Mode](features/sandbox-and-hypothetical-mode.md): Opening and saving sandboxes (New Sandbox, Save Sandbox), ephemeral `sbx_*` multiplayer branches, checkpoints, and board-state export.
 - [Admin & Creator Controls](features/admin-and-creator-controls.md): Turn rollback, set-turn, atomic `board-edit` batches, audit log, and player acknowledgements.
 - [Map Looks](features/map-looks.md): Each player picks one of a map's looks (art and colours over the same provinces) in Display Settings; looks are declared as `skins` in the pack manifest.
 - [Spring 1901 Openings](features/openings.md): Book openings for the power being ordered on the first turn, with strengths, weaknesses and zine sources, a map preview, and one-click use as the player's orders.
@@ -93,6 +116,9 @@ docs/
 - [Game Over & Turn History](features/game-over-and-history.md): 18-SC victory, surrender, full-campaign `GAME_HISTORY` inspection, past-turn arrows, and ownership-change log.
 - [Campaign Statistics & War Ledger](features/campaign-stats-and-awards.md): On-demand War Ledger metrics, Supply Center timeline, diplomatic support matrix, and campaign awards.
 - [Global Statistics Page](features/game-stats.md): The public `/stats` page across every finished multiplayer match (country results, common moves, hot spots, alliances and rivalries, openings after 300 games), its 3-game privacy floor and its cache.
+- [Account Deletion](features/account-deletion.md): Deleting your own account from Account Settings, what happens to live and finished seats, hosted games, sandboxes, admin logs and statistics, and the order the server does it in.
+- [Privacy Policy Page](features/privacy-policy.md): The public `/privacy` page, where it is linked (sign-in modal, account menu), what data it describes and the rule that it changes with what the app stores.
+- [Terms of Service & Copyright Takedowns](features/terms-of-service.md): The public `/terms` page (acceptable use, age, content licence, removal, disclaimers), the DMCA notice-and-takedown process, and why a hosted Map Studio refuses art uploads without a registered DMCA agent.
 - [Global Search & User Profiles](features/search-and-profiles.md): Unified `Cmd+K` search across Games and Users, privacy guarantees, career stats, and `/profile` / `/users/:username` pages.
 - [Notifications & Sound Effects](features/notifications-and-sound.md): Tab title attention indicators and distinct chimes for press, turns, clock votes and host actions.
 - [Territory Names](features/territory-names.md): Per-player choice of full names or upper-case three-letter abbreviations across the map, order panel and press links.
@@ -120,6 +146,7 @@ docs/
 - [Authoring, Validating & Seeding Custom Map Packs](guides/custom-maps.md): 4-layer Map Pack schemas (`maps/<map_id>/`), `seed_maps.py --dry-run` validation, environment variables, and Supabase sync.
 - [Google Cloud Serverless Deployment Blueprint](guides/google-cloud-deployment.md): Cloud Run scale-to-zero hosting, Terraform IaC, and GitHub Actions CI/CD.
 - [Observability, Dashboards & Telemetry Maintenance Guide](guides/observability-and-dashboards.md): Live Cloud Monitoring dashboards, structured JSON telemetry schemas, baselines, and CLI triage recipes.
+- [Trademark Hygiene](guides/trademark-hygiene.md): Where the word "Diplomacy" may and may not appear, the non-affiliation notice, the audit, and the clearance check for the name "Traitorous".
 - [Diplomacy 1901 Rulebook Reference](guides/rulebook-reference.md): Exact correspondence between classic 1901 rules and engine behavior.
 
 ---
@@ -128,7 +155,7 @@ docs/
 
 | Layer | Technologies | Purpose |
 | :--- | :--- | :--- |
-| **Backend API** | Python 3.10+, FastAPI, Pydantic v2, `diplomacy`, Uvicorn | Authoritative state, validation engine, and DATC adjudicator |
+| **Backend API** | Python 3.11+, FastAPI, Pydantic v2, `diplomacy`, Uvicorn | Authoritative state, validation engine, and DATC adjudicator |
 | **Frontend UI** | React 19, TypeScript, Vite, Lucide React | Cartographic SVG map, reactive sidebars, press, and sanity checks |
 | **Auth & Database** | Supabase Auth, PostgreSQL (JSONB + RLS) | Multi-user JWT auth, profiles, durable game state, history, and press |
 | **Deployment & Ops** | Docker, Google Cloud Run (`max-instances=1`), Terraform, Cloud Monitoring | Scale-to-zero single-container hosting and log-based observability |

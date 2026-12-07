@@ -22,7 +22,7 @@ This repository enforces strict modularity and separation of concerns to prevent
 - **`backend/main.py` is an Assembler, Not a Dumping Ground**:
   - `main.py` must only configure CORS, security headers, middleware, lifetime events, and include routers via `app.include_router()`.
   - **Never add route handlers (`@app.get`, `@app.post`) directly to `main.py`**.
-  - Don't re-export names from `main.py` for tests. Tests import a name from the module that owns it and patch it there: `storage.supabase.<fn>` for the Supabase calls (production calls them through the `supabase` module, so one patch covers every caller, the game socket included), `storage.store.<fn>` for store/persistence helpers (`GAMES`, `persist_game`), `engine.turn_service.<fn>` for turn-lifecycle helpers (`execute_adjudication`, `tick_timer`).
+  - Don't re-export names from `main.py` for tests. Tests import a name from the module that owns it and patch it there: `storage.supabase.<fn>` for the Supabase calls (production calls them through the `supabase` module, so one patch covers every caller, the game socket included), `storage.store.<fn>` for store/persistence helpers (`GAMES`, `persist_game`), `services.turn_service.<fn>` for turn-lifecycle helpers (`execute_adjudication`, `tick_timer`).
 - **Domain-Driven Modular Routers (`backend/api/`)**:
   - All endpoints belong in domain routers:
     - `api/account.py`: Account profile management (public display name updates and game sync).
@@ -32,7 +32,7 @@ This repository enforces strict modularity and separation of concerns to prevent
     - `api/orders.py`: Move/retreat/build order submission, atomic batch orders, clearing orders.
     - `api/turns.py`: Finalization, simulation, adjudication trigger, phase clock endpoints (`require_timer_player`, `start_timer`, `vote`, `extend`, `ready`).
     - `api/sandbox.py`: Sandbox sessions, speculative simulation, scenario loading.
-    - `api/solo_sandbox_helpers.py`: Personal draft solo sandbox creation, export, resume, and cleanup helpers.
+    - `api/solo_sandbox_helpers.py`: Draft `solo_` sandbox creation, export, resume and cleanup (Studio playtest), and `collect_export_history` for saved copies.
     - `api/admin.py`: Creator/admin turn controls (status, rollback, set-turn, acknowledge, test seeding).
     - `api/admin_units.py`: Creator/admin atomic Direct-Edit board commit (`board-edit`: units, ownership, and orders).
     - `api/admin_utils.py`: Admin audit log recording, consolidated `"Admin"` history snapshots, and diff order generation.
@@ -41,7 +41,7 @@ This repository enforces strict modularity and separation of concerns to prevent
     - `api/websocket.py`: Live turn synchronization and WebSocket subscriptions (`/ws/games/{game_id}`, `/ws/lobby`).
   - When adding a new feature area or resource, create a new router in `backend/api/<resource>.py` and include it in `main.py`'s guarded router loop, so `saved_sandbox_guard` covers it. `test_every_api_route_is_behind_the_saved_sandbox_guard` fails otherwise.
 - **Pure Core Engine (`backend/engine/`)**:
-  - Keep adjudication, graph topology, AI calculation, turn-lifecycle orchestration (`turn_service.py`), and blunder validation independent of HTTP/FastAPI request contexts.
+  - Keep adjudication, graph topology, AI calculation and blunder validation in `engine/`, independent of HTTP/FastAPI, the store and sockets. Code that reads `storage`, broadcasts over `ws` or raises `HTTPException` (turn lifecycle, readiness, request guards) goes in `services/`. `tests/unit/test_layering.py` fails on an import pointing the wrong way, including one hidden inside a function.
 - **Data & Models (`backend/domain/`)**:
   - Keep Pydantic models cleanly structured. Split out request/response DTOs if domain models become too dense.
 - **State & Persistence (`backend/storage/`)**:
@@ -49,8 +49,10 @@ This repository enforces strict modularity and separation of concerns to prevent
 - **Security & Authorization (`backend/security/`)**:
   - Keep token validation (`auth.py`) and viewer state masking (`secrecy.py`) isolated and reusable.
 - **Backend Shared-Helpers Catalog**:
-  - `engine/turn_service.py`: `publish_game_state`, `execute_adjudication`, `tick_timer`, `refresh_timer`, `timer_players`
-  - `engine/order_utils.py`: `turn_label`, `reject_stale_turn`, `reject_if_game_over`, `reject_if_surrendered`, `refresh_diagnostics_and_simulation`, `create_default_orders`
+  - `services/turn_service.py`: `publish_game_state`, `execute_adjudication`, `tick_timer`, `refresh_timer`, `timer_players`
+  - `engine/order_utils.py`: `turn_label`, `refresh_diagnostics_and_simulation`, `create_default_orders`
+  - `services/order_guards.py`: `reject_stale_turn`, `reject_if_game_over`, `reject_if_surrendered`, `validate_order_references`, `validate_build_slot`
+  - `services/readiness.py`: `everyone_is_ready`
   - `storage/store.py`: `resolve_game`, `resolve_game_with_summary`, `delete_game_everywhere`, `is_private_sandbox`, `persist_game`, `sync_summary`, `evict_game`
   - `security/secrecy.py`: `sanitize_game_state_for_viewer`, `sanitize_summary_for_viewer`, `require_seat_holder`, `require_own_seat`, `verify_power_authorization`, `verify_admin_access`, `require_view_access`
   - `ws/connection_manager.py`: `build_game_update_payload`, `build_lobby_update_payload`, `broadcast_game_update`, `broadcast_lobby_update`
@@ -61,7 +63,8 @@ This repository enforces strict modularity and separation of concerns to prevent
   - High-complexity components must decompose their visual sub-layers, modals, or tab views into dedicated subdirectories under `components/<feature>/`:
     - `components/map/`: SVG sub-layers (`ProvincePolygon.tsx`, `SupplyCentersLayer.tsx`, `MapNamesLayer.tsx`, `StaticLayers.tsx`, `curveGeometry.ts`).
     - `components/macro/`: Unit order cards (`UnitMacroCard.tsx`), build quota cards (`BuildSlotCard.tsx`).
-    - `components/lobby/`: The public game browser (`GameBrowser.tsx` with its rows, filters and pager), creation panels (`CreateCampaignPanel.tsx`), the private-campaign dialog.
+    - `components/lobby/`: The public game browser (`GameBrowser.tsx` with its rows, filters and pager), the Join with code form (`JoinWithCodeCard.tsx`), the private-campaign dialog.
+    - `components/newGame/`: The `/new` page, one file per card in `sections/`, the preview column (`NewGamePreview.tsx`) and the draft hook (`hooks/useNewGameDraft.ts`). Each game option is its own file in `gameOptions/options/`, registered in `gameOptions/registry.ts`.
     - `components/admin/`: Admin settings menu and modal controls (`AdminSettingsMenu.tsx`, `TurnControlTab.tsx`, `AdminActionWarningModal.tsx`).
 - **Hook Extraction for Stateful Logic (`frontend/src/hooks/`)**:
   - Extract complex state management, WebSockets, media queries, or device preferences into custom hooks (e.g., `useDiplomacyWebSocket.ts`, `useCompactLayout.ts`, `useDisplayPrefs.ts`) instead of jamming hundreds of lines of `useEffect` into `App.tsx`.

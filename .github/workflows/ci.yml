@@ -52,6 +52,25 @@ jobs:
           npm run typecheck
         working-directory: frontend
 
+  license-check:
+    name: Dependency Licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.11'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install runtime dependencies
+        run: uv sync --locked --no-dev
+      # Fails on a runtime Python package (uv.lock, no dev group) or production npm package
+      # (frontend/package-lock.json) whose licence is not in scripts/license_policy.json.
+      - name: Check runtime dependency licences
+        run: uv run --locked --no-dev python scripts/check_licenses.py check
+
   backend-tests:
     name: Backend Tests (Pytest)
     runs-on: ubuntu-latest
@@ -94,10 +113,14 @@ jobs:
         run: |
           npm test
           npm run build
+      - name: Check the build ships its third-party notices
+        run: test -s dist/third-party-notices/frontend.txt
 
+  # Disabled until the scenarios are stable on CI runners: they fail intermittently.
+  # Run them locally with `python scripts/e2e_runner.py run <scenario>`. To turn the job back
+  # on, delete the `if: false` line and add `e2e-tests` back to the deploy job's `needs`.
   e2e-tests:
     name: E2E Tests (Playwright)
-    # Disabled in CI for now; run locally with scripts/e2e_runner.py.
     if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -210,7 +233,7 @@ jobs:
 
   deploy:
     name: Deploy to Google Cloud Run
-    needs: [code-quality, backend-tests, frontend-tests, test-migrations]
+    needs: [code-quality, license-check, backend-tests, frontend-tests, test-migrations]
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'))
     runs-on: ubuntu-latest
     timeout-minutes: 30

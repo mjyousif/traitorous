@@ -1,0 +1,26 @@
+import type { Power } from './diplomacy';
+
+/** Which press players may send while the match is in play (`GameRules.press`). */
+export type PressRule = 'full' | 'public' | 'none';
+
+/**
+ * The options a host picks on the new game page (`backend/domain/game_rules.py`). They are fixed
+ * when the match is created. Every option's default is how games played before it existed, so a
+ * match saved without one reads as a classic game; `gameOptions/` holds each option's control.
+ */
+export interface GameRules {
+  press: PressRule;
+}
+
+/** `POST /api/games` (`CreateGameRequest` in `backend/domain/requests.py`). */
+export interface CreateGameRequest {
+  name: string;
+  map_id?: string;
+  creator_power: Power;
+  user_id?: string;
+  display_name?: string | null;
+  is_private?: boolean;
+  passcode?: string | null;
+  /** The options picked on the new game page; omitted, a classic game. */
+  rules?: GameRules;
+}

@@ -12,6 +12,7 @@ Traitorous is a simultaneous-move game, so the most important server guarantee i
 - [WebSocket handshake and broadcast](#websocket-handshake-and-broadcast)
 - [Per-seat mutation authorization](#per-seat-mutation-authorization)
 - [Sandboxes and hypothetical work](#sandboxes-and-hypothetical-work)
+- [The shared default board](#the-shared-default-board)
 - [Press visibility and anonymity](#press-visibility-and-anonymity)
 - [Public summaries and PII](#public-summaries-and-pii)
 - [Related docs](#related-docs)
@@ -116,19 +117,30 @@ Reading is only half of it. Every mutation is checked against the caller's own s
 
 | Check | Used by | Rule |
 | :--- | :--- | :--- |
-| `verify_power_authorization` | order submission, batch updates, confirmation, finalize, unfinalize | In a live match the caller must be the creator, or hold that power's seat (by `user_id`). A seat held by a registered user rejects an unauthenticated call with 401; a wrong user gets 403. |
+| `verify_power_authorization` | order submission, batch updates, clear-all, finalize, unfinalize | In a live match the caller must hold that power's seat (by `user_id`); the creator has no override. A seat held by a registered user, or any seat on a hosted server, rejects an unauthenticated call with 401; a wrong user gets 403. The response is masked for the caller's own seat (`viewer_power_for`), never the power the request named. |
 | `require_timer_player` | timer votes, extension requests, ready-up | Caller must hold that power's seat in an active match (no creator override). |
-| `verify_admin_access` | admin turn controls, board overrides, force-resolve, some sandbox operations | Only the match creator (matched strictly by `creator_id`), from the verified token alone. Sandboxes and the default demo game are open; an unknown game is 404, no token is 401, a non-creator is 403, and a game with no summary is 403 for everyone. |
+| `verify_admin_access` | admin turn controls, board overrides, force-resolve, some sandbox operations | Only the match creator (matched strictly by `creator_id`), from the verified token alone. Sandboxes and the default demo game are open (the default game only in local development, see [The shared default board](#the-shared-default-board)); an unknown game is 404, no token is 401, a non-creator is 403, and a game with no summary is 403 for everyone. |
 | `require_own_seat` | reads and actions that would reveal a seat's orders | 403 unless the caller holds the seat. |
-| `require_view_access` | viewing a private match | Seated participants pass; anyone else needs the passcode (see [Identity and Auth](identity-and-auth.md#private-match-passcodes)). |
+| `require_view_access` | viewing a private match, its summary, history and press, and copying it into a saved sandbox | Seated participants pass; anyone else needs the passcode (see [Identity and Auth](identity-and-auth.md#private-match-passcodes)). `GET /api/games/{id}` answers a refused caller with `redact_private_summary` (no name, players or board; just `has_passcode`), so a link can still ask for the passcode. |
+| `resolve_seat_user` | create, join, leave, surrender, save-sandbox | The seat's user id is the token's; without one, only a non-account id and only in local mode (`runtime_mode`). |
 
 Who is acting is always the verified token. The server reads no `X-User-Id` or `X-User-Email` header and no `user_id` / `email` in an admin request body, so a client cannot claim to be the host, put another name in the admin log, or dismiss another player's admin warning. `POST /api/admin/acknowledge` records the token's `user_id` and the seats that token holds; a caller with no token is a guest and can only speak for a seat claimed without an account (`caller_holds_seat` with no user).
 
-The creator is allowed to act for any seat in `verify_power_authorization`, which is how admin tools work, but the sanitizer still shows a creator only the orders of a seat they actually hold.
+The creator cannot act for another seat: an order written for one would come back with that seat's hidden orders. The host's ways of changing the board are the logged admin actions (Edit Board, rollback, force-resolve).
+
+`POST /api/power` moves the shared `active_power`; on a live match only a seated player may call it (401/403 otherwise).
 
 ## Sandboxes and hypothetical work
 
 Hypothetical orders never run on a shared match: `reject_on_multiplayer_match` answers 409 and directs the player to a private sandbox. A private sandbox copied from a match is built from `sanitize_game_state_for_viewer(source, viewer_power)`, so it contains only what that seat could already see, and it is registered against the seat it came from. A saved or private sandbox is owner-only: `saved_sandbox_guard` is a router-level dependency that inspects every route's `game_id` (path or query), so a new endpoint cannot forget the check. A guest's saved sandbox stays open, in the same way a guest's seat does. History and exit of a private sandbox are exempt so it can always be closed.
+
+## The shared default board
+
+The default board (`proto_1901`, `DEFAULT_GAME_ID`) is one board shared by every visitor. It has no summary, so it has no seats or owner, and the seat and admin checks above let anyone order, resolve, reset or edit it. That is what the dev sandbox (`/?view=sandbox`) and the E2E scenarios need on a developer's machine, and on any other server it would let one visitor change the board everyone else opens.
+
+So `shared_board_guard` ([`backend/security/shared_board.py`](../../backend/security/shared_board.py)), a router dependency on every HTTP router next to `saved_sandbox_guard`, refuses with `403` every request that is not `GET`, `HEAD` or `OPTIONS`, goes to a route taking a `game_id`, and names `proto_1901` (or leaves `game_id` out, which means the default board), unless `runtime_mode.is_local_dev()`. Local mode is opt-in, so a process with nothing set keeps the board read-only too. Reads still work, and the board is never saved, so a restart always rebuilds it at Spring 1901.
+
+The lobby's New Sandbox does not copy it either: `POST /api/games/new-sandbox` builds a fresh standard board on the server for a signed-in caller and files it as a `saved_` sandbox they own.
 
 ## Press visibility and anonymity
 
@@ -143,7 +155,7 @@ Press (chat) has its own rules in `backend/security/press.py`, applied when mess
 
 ## Public summaries and PII
 
-Lobby summaries go to everyone, so `sanitize_summary_for_viewer` returns a copy with participant `display_name` (`resolve_participant_name`) and `created_by` (`resolve_host_name`) resolved strictly from `PROFILE_NAMES` by UUID (defaulting to `"Envoy"` / `"Unknown host"`, never an email or email local-part), and the board preview dropped unless the caller is asking for their own games (`/api/games/mine`). Details of how identity data is stored live in [Identity and Auth](identity-and-auth.md#pii-stripping).
+Lobby summaries go to everyone, so `sanitize_summary_for_viewer` returns a copy with participant `display_name` (`resolve_participant_name`) and `created_by` (`resolve_host_name`) resolved strictly from `PROFILE_NAMES` by UUID (defaulting to `"Envoy"` / `"Unknown host"`, never an email or email local-part), and the board preview dropped unless the caller is asking for their own games (`/api/games/mine`). Account ids are removed too: a participant's `user_id` and the `creator_id` come back as `""` unless they are the viewer's own (`viewer_ids`, defaulting to the request's `bind_viewer`), because an account id is what a caller would claim in order to act as someone. The lobby list and socket pass `viewer_ids=()`, and a game broadcast gives each signed-in socket its own copy. Ids that are not account ids (a local guest seat, `guest`) are kept. Details of how identity data is stored live in [Identity and Auth](identity-and-auth.md#pii-stripping).
 
 ## Related docs
 

@@ -5,6 +5,7 @@ import { useOverlayFocusEscape } from '../hooks/useOverlayFocusEscape';
 import { cx } from '../utils/cx';
 import styles from './ToolsSidebar.module.css';
 import { CollapsedRail } from './tools/CollapsedRail';
+import { DrawSection } from './tools/DrawSection';
 import { PressSection } from './tools/PressSection';
 import {
   PressUnreadBadge,
@@ -47,6 +48,7 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
   onClose,
   press,
   onOpenPress,
+  draw,
 }) => {
   const isDrawer = variant === 'drawer';
   const isCollapsedPanel = collapsed && !isDrawer;
@@ -145,12 +147,17 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               adminOverrideActive={adminOverrideActive}
               standingsSort={standingsSort}
               pressPower={
-                press && !press.surrendered
+                // The letter buttons pick a private thread, which only full press has.
+                press &&
+                !press.surrendered &&
+                (press.pressRule ?? 'full') === 'full'
                   ? (press.power ?? undefined)
                   : undefined
               }
               onPressPick={isDrawer ? onOpenPress : undefined}
             />
+
+            {draw && <DrawSection {...draw} />}
 
             {/* PRESS: full panel on desktop, dedicated full-width launcher in phone drawer */}
             {press && (
@@ -168,7 +175,7 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
                       onClick={onOpenPress}
                     >
                       <MessagesSquare size={15} aria-hidden="true" />
-                      <span>Open Press &amp; Diplomacy</span>
+                      <span>Open Press</span>
                       <PressUnreadBadge />
                     </Button>
                   </div>

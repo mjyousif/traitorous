@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 import engine.stats
 import pytest
 from domain.game_record import RECORD_VERSION
-from engine.turn_service import execute_adjudication
+from services.turn_service import execute_adjudication
 from storage.game_results import (
     DETACHED_RESULTS,
     RESULTS_BY_GAME,

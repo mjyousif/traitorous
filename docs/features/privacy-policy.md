@@ -1,0 +1,47 @@
+# Privacy Policy Page (`/privacy`)
+
+A public page that tells players what Traitorous stores about them, why, who processes it, how long it is kept and how to delete it. Anyone can read it, signed in or not. The text is written from what the code actually does, so it has to change when the data the app collects changes.
+
+## Contents
+
+- [Where it is reached](#where-it-is-reached)
+- [What the policy describes](#what-the-policy-describes)
+- [Keeping it true](#keeping-it-true)
+
+## Where it is reached
+
+```mermaid
+flowchart LR
+    Footer["LobbyView footer"] -->|"Privacy Policy link, same tab"| Page["PrivacyPolicyPage (/privacy)"]
+    Auth["AuthModal (sign in / sign up)"] -->|"Privacy Policy link, new tab"| Page["PrivacyPolicyPage (/privacy)"]
+    Menu["AccountDropdownMenu"] -->|"Privacy Policy, new tab"| Page
+    Url["Address bar /privacy"] -->|"parseGameRoute: kind 'privacy'"| Page
+```
+
+- The lobby footer links it beside the build badge. Google's OAuth verification checks that the home page links the privacy policy, so this link must stay on the lobby. The lobby has nothing to lose, so it opens in the same tab.
+- The sign-in modal shows a note under the form linking the policy, so it is in front of everyone before they create an account (Google's OAuth consent screen also needs the URL).
+- The account menu has a **Privacy Policy** item for everyone, guests included.
+- The modal and menu links open `/privacy` in a new tab, so following one never drops a board or a sandbox. Loaded directly, `/privacy` opens `viewMode` `'privacy'` and Back/Forward return to it (`useGameRoute`, `openPrivacy` in `useSearchAndProfile`). It listens on the lobby socket like the other off-board pages.
+
+## What the policy describes
+
+| Data | Where it lives | What the page says |
+| :--- | :--- | :--- |
+| Email, OAuth name, passkey public key | Supabase Auth | Stored for the account; email never shown to others |
+| Display name, portrait, career stats | `public.profiles`, game records | Public, so players can see who they play |
+| Games, seats, orders, history | `multiplayer_games`, `game_participants`, `game_phases` | Orders hidden until their turn resolves, then public |
+| Press | `press_threads`, `press_messages` | Private threads only for their members; anonymous authors stored but never shown |
+| Display preferences | Supabase `user_metadata`, `localStorage` | Saved to follow the player between devices |
+| Browser storage | `localStorage`: the Supabase session, display preferences (`utils/displayPrefs.ts`), sidebar widths (`utils/sidebarWidth.ts`), compact order cards (`macro/useCompactOrders.ts`), press read marks (`utils/pressHelpers.ts`) | Keeps the player signed in and remembers settings; no advertising or tracking cookies. Nothing else is kept in the browser (the lobby's sandbox needs an account and lives in the database) |
+| Request logs (IP, URL, user agent) | Cloud Run / Cloud Logging | Kept 30 days (Cloud Logging's default `_Default` bucket) |
+| Endpoint telemetry | `backend/telemetry.py` | Route template, status and latency only; no user, game or address |
+| Wrong-passcode counts | `security/passcode.py`, memory only | Counted by IP, never saved |
+| Finished-game statistics | `public.game_results` | No personal data, kept after the game is deleted |
+| Page assets, fonts included | This server (`frontend/src/styles/fonts.css`, Fontsource npm packages) | Nothing is loaded from a font, analytics or ad service, so a page view reaches no third party |
+
+Players delete their own account from Account Settings ([Account Deletion](account-deletion.md)), and the page says what that removes and what stays (finished games keep the seat under "Former envoy", statistics hold no personal data). Access and correction requests, and deletion for a player who cannot sign in, go to `privacy@traitoro.us` (`LEGAL_CONTACT_EMAIL` in `components/legal/LegalContactLink.tsx`, shared with the [Terms of Service](terms-of-service.md)), which Porkbun forwards to the maintainer.
+
+## Keeping it true
+
+- **Invariant**: every asset a page loads (fonts, scripts, styles) comes from the app's own origin, and the CSP's `font-src` and `style-src` allow only `'self'`. A font CDN such as Google Fonts receives each visitor's IP address before any consent, which a German court held breaches GDPR (#592). A new web font is added as a Fontsource npm package in `styles/fonts.css`.
+- **Invariant**: a change that adds or removes stored personal data (a new account field, a new log line holding an id or address, a new analytics or third-party service, new browser storage, a different log retention) updates `PrivacyPolicyPage.tsx`, its `PRIVACY_POLICY_UPDATED` date and the table above in the same PR.

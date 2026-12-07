@@ -13,116 +13,18 @@ import {
   type DisplayPrefs,
   ORDER_BUTTON_LABELS,
   ORDER_BUTTONS,
-  PIECE_STYLE_LABELS,
-  PIECE_STYLES,
-  type PieceStyle,
   STANDINGS_SORT_LABELS,
   STANDINGS_SORTS,
-  TERRITORY_NAME_LABELS,
-  TERRITORY_NAMES,
   UI_SPACING_LABELS,
   type UiSpacing,
-  UNIT_MARK_LABELS,
-  UNIT_MARKS,
-  type UnitMark,
 } from '../../utils/displayPrefs';
-import {
-  getPieceFrame,
-  getPieceStyleSpec,
-  MapPiece,
-  makePiecePill,
-  SupplyStar,
-} from '../MapPiece';
 import {
   IconSelectDropdown,
   type IconSelectOption,
 } from '../ui/IconSelectDropdown';
+import { BoardAppearanceSettings } from './BoardAppearanceSettings';
 import styles from './DisplaySettings.module.css';
 import { SoundSettingsSection } from './SoundSettingsSection';
-import { ThemeSettingsSection } from './ThemeSettingsSection';
-
-const PREVIEW_COLOR = '#2f6e49';
-const PREVIEW_LAND = '#c9c9a0';
-
-function PieceStylePreview({
-  style,
-  mark,
-}: {
-  style: PieceStyle;
-  mark: UnitMark;
-}) {
-  const spec = getPieceStyleSpec(style);
-  const pill =
-    style === 'nameplate' ? makePiecePill('Rome', 12, 0, true) : null;
-  const frame = getPieceFrame(style, 1, pill);
-  const pieceX = style === 'flags' ? -10 : style === 'nameplate' ? 0 : -6;
-  const pieceY = style === 'flags' ? 17 : 0;
-  const starPos = spec.pieceCarriesStar
-    ? null
-    : spec.starAnchor === 'unit'
-      ? { x: pieceX, y: pieceY }
-      : style === 'classic'
-        ? { x: 21, y: 9 }
-        : { x: 19, y: 7 };
-
-  return (
-    <svg
-      className={styles.displayOptionPreview}
-      viewBox="-44 -30 88 60"
-      aria-hidden="true"
-    >
-      <rect x="-44" y="-30" width="88" height="60" fill={PREVIEW_LAND} />
-      {starPos && (
-        <g transform={`translate(${starPos.x}, ${starPos.y})`}>
-          <SupplyStar ownerColor={PREVIEW_COLOR} scale={spec.starScale} />
-        </g>
-      )}
-      <g transform={`translate(${pieceX}, ${pieceY})`}>
-        <MapPiece
-          style={style}
-          mark={mark}
-          unitType="A"
-          color={PREVIEW_COLOR}
-          frame={frame}
-          hasStar={spec.starAnchor === 'unit' && !spec.pieceCarriesStar}
-          showStar={spec.pieceCarriesStar}
-          starOwnerColor={PREVIEW_COLOR}
-        />
-      </g>
-    </svg>
-  );
-}
-
-function UnitMarkPreview({ mark }: { mark: UnitMark }) {
-  const frame = getPieceFrame('classic');
-  return (
-    <svg
-      className={styles.displayOptionPreview}
-      viewBox="-38 -22 76 44"
-      aria-hidden="true"
-    >
-      <rect x="-38" y="-22" width="76" height="44" fill={PREVIEW_LAND} />
-      <g transform="translate(-18, 0)">
-        <MapPiece
-          style="classic"
-          mark={mark}
-          unitType="A"
-          color={PREVIEW_COLOR}
-          frame={frame}
-        />
-      </g>
-      <g transform="translate(18, 0)">
-        <MapPiece
-          style="classic"
-          mark={mark}
-          unitType="F"
-          color={PREVIEW_COLOR}
-          frame={frame}
-        />
-      </g>
-    </svg>
-  );
-}
 
 export type DisplaySettingsCategory = 'interface' | 'board' | 'notifications';
 
@@ -200,91 +102,8 @@ export function DisplaySettingsOptions({
   }
 
   if (category === 'board') {
-    const pieceStyleOptions: IconSelectOption<PieceStyle>[] = PIECE_STYLES.map(
-      (style) => ({
-        value: style,
-        label: PIECE_STYLE_LABELS[style].name,
-        icon: (
-          <span className={styles.dropdownPreviewWrap}>
-            <PieceStylePreview style={style} mark={prefs.unitMark} />
-          </span>
-        ),
-        testId: `display-piece-style-${style}`,
-      }),
-    );
-
-    const unitMarkOptions: IconSelectOption<UnitMark>[] = UNIT_MARKS.map(
-      (mark) => ({
-        value: mark,
-        label: UNIT_MARK_LABELS[mark],
-        icon: (
-          <span className={styles.dropdownPreviewWrap}>
-            <UnitMarkPreview mark={mark} />
-          </span>
-        ),
-        testId: `display-unit-mark-${mark}`,
-      }),
-    );
-
     return (
-      <div key="board" className={styles.categoryPane}>
-        <ThemeSettingsSection prefs={prefs} onChange={onChange} />
-
-        <fieldset className={styles.displaySettingsGroup}>
-          <legend>Piece style</legend>
-          <div className={styles.dropdownField}>
-            <IconSelectDropdown
-              testId="display-piece-style-select"
-              ariaLabel="Piece style"
-              value={prefs.pieceStyle}
-              options={pieceStyleOptions}
-              onChange={(next) => {
-                if (next) onChange({ pieceStyle: next });
-              }}
-            />
-          </div>
-        </fieldset>
-
-        <fieldset className={styles.displaySettingsGroup}>
-          <legend>Army and fleet marks</legend>
-          <div className={styles.dropdownField}>
-            <IconSelectDropdown
-              testId="display-unit-mark-select"
-              ariaLabel="Army and fleet marks"
-              value={prefs.unitMark}
-              options={unitMarkOptions}
-              onChange={(next) => {
-                if (next) onChange({ unitMark: next });
-              }}
-            />
-          </div>
-        </fieldset>
-
-        <fieldset className={styles.displaySettingsGroup}>
-          <legend>Territory names</legend>
-          <div className={styles.nativeControlList}>
-            {TERRITORY_NAMES.map((mode) => (
-              <label key={mode} className={styles.nativeControlRow}>
-                <input
-                  type="radio"
-                  name="display-territory-names"
-                  className={styles.nativeControlInput}
-                  checked={prefs.territoryNames === mode}
-                  onChange={() => onChange({ territoryNames: mode })}
-                />
-                <span className={styles.displayOptionText}>
-                  <span className={styles.displayOptionName}>
-                    {TERRITORY_NAME_LABELS[mode].name}
-                  </span>
-                  <span className={styles.displayOptionDescription}>
-                    {TERRITORY_NAME_LABELS[mode].description}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      </div>
+      <BoardAppearanceSettings key="board" prefs={prefs} onChange={onChange} />
     );
   }
 

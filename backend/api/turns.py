@@ -14,12 +14,9 @@ from domain.requests import (
     TimerToggleRequest,
     TimerVoteRequest,
 )
+from engine.game_over import is_game_over
 from engine.order_utils import (
-    everyone_is_ready,
     refresh_diagnostics_and_simulation,
-    reject_if_game_over,
-    reject_if_surrendered,
-    reject_stale_turn,
     turn_label,
 )
 from engine.phase_timer import (
@@ -28,11 +25,6 @@ from engine.phase_timer import (
     vote_choices,
 )
 from engine.topology.registry import get_topology
-from engine.turn_service import (
-    execute_adjudication,
-    publish_game_state,
-    timer_players,
-)
 from engine.validator.orchestrator import validate_orders
 from fastapi import APIRouter, Depends, HTTPException, Query
 from security.auth import AuthUser, get_current_user
@@ -43,6 +35,17 @@ from security.secrecy import (
     verify_power_authorization,
     viewer_power_for,
     with_sanitized_admin_log,
+)
+from services.order_guards import (
+    reject_if_game_over,
+    reject_if_surrendered,
+    reject_stale_turn,
+)
+from services.readiness import everyone_is_ready
+from services.turn_service import (
+    execute_adjudication,
+    publish_game_state,
+    timer_players,
 )
 from storage.profiles import ensure_profile_loaded
 from storage.store import (
@@ -109,7 +112,9 @@ async def finalize_power_orders(
             finalized=False,
             requires_confirmation=True,
             issues=power_issues,
-            state=sanitize_game_state_for_viewer(game, req.power),
+            state=sanitize_game_state_for_viewer(
+                game, viewer_power_for(game.game_id, current_user, req.power)
+            ),
         )
 
     for ord_obj in game.orders.values():
@@ -129,7 +134,9 @@ async def finalize_power_orders(
         finalized=True,
         requires_confirmation=False,
         issues=power_issues,
-        state=sanitize_game_state_for_viewer(game, req.power),
+        state=sanitize_game_state_for_viewer(
+            game, viewer_power_for(game.game_id, current_user, req.power)
+        ),
     )
 
 
@@ -151,7 +158,9 @@ async def unfinalize_power_orders(
     if req.power in game.finalized_powers:
         game.finalized_powers.remove(req.power)
     await publish_game_state(game, lobby=True, bump_revision=True)
-    return sanitize_game_state_for_viewer(game, req.power)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, req.power)
+    )
 
 
 @router.post(
@@ -223,7 +232,7 @@ async def start_timer(game_id: str, current_user: AuthUser | None = Depends(get_
     if game.timer:
         raise HTTPException(status_code=409, detail="The clock is already running.")
     players = timer_players(game)
-    if not players or game.winner:
+    if not players or is_game_over(game):
         raise HTTPException(
             status_code=409, detail="The clock can only start in a match being played."
         )
@@ -249,7 +258,9 @@ async def vote_on_timer(
     game.timer.votes[req.power] = req.choice
     settle_timer(game, timer_players(game), time.time())
     await publish_game_state(game, refresh=False)
-    return sanitize_game_state_for_viewer(game, req.power)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, req.power)
+    )
 
 
 @router.post(
@@ -271,7 +282,9 @@ async def request_timer_extension(
         requests.remove(req.power)
     settle_timer(game, timer_players(game), time.time())
     await publish_game_state(game, refresh=False)
-    return sanitize_game_state_for_viewer(game, req.power)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, req.power)
+    )
 
 
 @router.post(
@@ -297,4 +310,6 @@ async def ready_up_timer(
         ready.remove(req.power)
     settle_timer(game, timer_players(game), time.time())
     await publish_game_state(game, refresh=False)
-    return sanitize_game_state_for_viewer(game, req.power)
+    return sanitize_game_state_for_viewer(
+        game, viewer_power_for(game.game_id, current_user, req.power)
+    )
