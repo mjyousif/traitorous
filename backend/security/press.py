@@ -62,6 +62,8 @@ def view_of(message: PressMessage, viewer: PowerId) -> PressMessageView:
         reply_to_id=message.reply_to_id,
         draw_powers=list(message.draw_powers),
         draw_action=message.draw_action,
+        waiting_room=message.waiting_room,
+        seat_since=message.seat_since if not message.anonymous else None,
     )
 
 
@@ -95,6 +97,8 @@ def spectator_view(message: PressMessage) -> PressMessageView:
         reply_to_id=message.reply_to_id,
         draw_powers=list(message.draw_powers),
         draw_action=message.draw_action,
+        waiting_room=message.waiting_room,
+        seat_since=message.seat_since if not message.anonymous else None,
     )
 
 

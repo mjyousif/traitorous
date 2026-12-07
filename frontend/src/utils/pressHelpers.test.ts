@@ -11,6 +11,8 @@ import {
   MAX_READ_MARK_GAMES,
   mergeMessages,
   PUBLIC_CHANNEL,
+  pressAuthor,
+  sameDivider,
   saveReadMarks,
   splitProvinceRefs,
   threadKey,
@@ -254,5 +256,57 @@ describe('read marks', () => {
     expect(loadReadMarks('legacy', 'FRANCE')).toEqual({});
     expect(loadReadMarks('g0', 'FRANCE')).toEqual({ public: 1 });
     expect(localStorage.getItem('unrelated')).toBe('keep');
+  });
+});
+
+describe('waiting room messages', () => {
+  const seat = (name: string, joinedAt: string) => ({
+    user_id: name,
+    email: '',
+    display_name: name,
+    power: 'FRANCE' as Power,
+    joined_at: joinedAt,
+  });
+  const early = msg(1, 'FRANCE', [], {
+    waiting_room: true,
+    seat_since: 't1',
+  });
+
+  it('names the author while they still hold the seat', () => {
+    const participants = { FRANCE: seat('Ada', 't1') };
+    expect(pressAuthor(early, 'GERMANY', participants)).toEqual({
+      mine: false,
+      playerName: 'Ada',
+    });
+    expect(pressAuthor(early, 'FRANCE', participants)).toEqual({
+      mine: true,
+    });
+  });
+
+  it('never credits a later holder of the seat with the message', () => {
+    const participants = { FRANCE: seat('Bea', 't2') };
+    expect(pressAuthor(early, 'FRANCE', participants)).toEqual({
+      mine: false,
+      playerName: 'former player',
+    });
+    expect(pressAuthor(early, 'GERMANY', {})).toEqual({
+      mine: false,
+      playerName: 'former player',
+    });
+  });
+
+  it('names a message from the game by whoever holds the seat, as before', () => {
+    const participants = { FRANCE: seat('Bea', 't2') };
+    expect(pressAuthor(msg(2, 'FRANCE'), 'GERMANY', participants)).toEqual({
+      mine: false,
+      playerName: 'Bea',
+    });
+  });
+
+  it('keeps the waiting room under one divider, apart from the turns', () => {
+    const later = { ...early, id: 'x', season: 'Fall' };
+    expect(sameDivider(early, later)).toBe(true);
+    expect(sameDivider(early, msg(3, 'FRANCE'))).toBe(false);
+    expect(sameDivider(msg(3, 'FRANCE'), msg(4, 'GERMANY'))).toBe(true);
   });
 });

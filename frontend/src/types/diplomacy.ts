@@ -380,6 +380,10 @@ export interface PressMessage {
   reply_to_id?: string | null;
   draw_powers?: Power[];
   draw_action?: 'propose' | 'accept' | 'decline' | null;
+  /** Sent in the waiting room, before the game started: public and signed. */
+  waiting_room?: boolean;
+  /** When its author took the seat they wrote from (`GameParticipant.joined_at`). */
+  seat_since?: string | null;
 }
 
 /** `GET /api/press`: what the player's power may read, oldest first. */

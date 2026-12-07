@@ -16,6 +16,7 @@ import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { InviteCard } from './InviteCard';
 import { SeatList } from './SeatList';
 import { StartPanel } from './StartPanel';
+import { WaitingRoomChat } from './WaitingRoomChat';
 
 export interface WaitingRoomViewProps {
   summary: MultiplayerGameSummary;
@@ -111,7 +112,16 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
             isHost={isHost}
             starting={pending === 'start'}
             onStart={() => void actions.startGame()}
-          />
+          >
+            {mySeat && (
+              <WaitingRoomChat
+                gameId={summary.game_id}
+                power={mySeat}
+                participants={summary.participants}
+                noPress={summary.rules?.press === 'none'}
+              />
+            )}
+          </StartPanel>
         </div>
       </div>
     </main>

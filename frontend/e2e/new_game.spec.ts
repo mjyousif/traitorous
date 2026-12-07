@@ -1,7 +1,7 @@
 // @scenario new_game
-// @description The new game page at /new and its waiting room: the essentials, the starting-board preview and At a glance, countries left out of play, a press rule, the pace (live vote lengths, and a long-term clock that runs from Start with +1 Day and Pause), creating the game into the waiting room (only the countries in play), a second player joining live, the host's Start, remembered settings and Reset, and the phone layout with the preview first.
+// @description The new game page at /new and its waiting room: the essentials, the starting-board preview and At a glance, countries left out of play, a press rule, the pace (live vote lengths, and a long-term clock that runs from Start with +1 Day and Pause), creating the game into the waiting room (only the countries in play), a second player joining live, the seated players' chat and its carry-over into press, the host's Start, remembered settings and Reset, and the phone layout with the preview first.
 import { type Browser, expect, type Page, test } from '@playwright/test';
-import { ScenarioRecorder } from './helpers';
+import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 import { api, type Player, signInAs } from './match';
 
 const stamp = Date.now().toString(36);
@@ -191,6 +191,33 @@ test.describe('Scenario: New game page', () => {
         room.getByTestId('waiting-room-remove-RUSSIA'),
       ).toBeVisible();
       await recorder.recordStep(page, '05_waiting_room_ready');
+
+      // 5b. The seated players chat: the rival's message arrives live, the host answers, and
+      //     someone without a seat is refused the chat.
+      const chat = page.getByTestId('waiting-room-chat');
+      await expect(chat.getByTestId('press-destination')).toContainText(
+        'Kept as public press.',
+      );
+      await api(RIVAL, `/api/press?game_id=${gameId}`, {
+        power: RIVAL.power,
+        body: 'Ready when you are.',
+      });
+      await expect(chat.getByTestId('press-message')).toContainText(
+        'Ready when you are.',
+      );
+      await expect(chat.getByTestId('press-message')).toContainText(
+        'Metternich',
+      );
+      await chat.getByTestId('press-input').fill('Good luck, Metternich.');
+      await chat.getByTestId('press-send').click();
+      await expect(chat.getByTestId('press-message')).toHaveCount(2);
+      await expect(chat.getByTestId('press-anonymous')).toHaveCount(0);
+      const outsider = await fetch(
+        `${DEFAULT_E2E_API_URL}/api/press?game_id=${gameId}`,
+      ).then((r) => r.status);
+      expect(outsider).toBe(403);
+      await recorder.recordStep(page, '05b_waiting_room_chat');
+
       await page.getByTestId('waiting-room-start').click();
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
@@ -216,6 +243,13 @@ test.describe('Scenario: New game page', () => {
       await expect(page.getByTestId('press-rule-note')).toContainText(
         'Public press only',
       );
+      // The chat carries over as the game's public press, under its own divider.
+      const press = page.locator('[data-testid="press-message"]:visible');
+      await expect(press).toHaveCount(2, { timeout: 10000 });
+      await expect(press.first()).toContainText('Ready when you are.');
+      await expect(
+        page.getByText('Waiting room', { exact: true }).first(),
+      ).toBeVisible();
       await recorder.recordStep(page, '06_started_board_public_press');
 
       // 6b. The long-term clock started with the game: two days, no vote, and the players

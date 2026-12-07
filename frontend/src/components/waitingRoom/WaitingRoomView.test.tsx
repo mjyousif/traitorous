@@ -7,6 +7,13 @@ import type { MultiplayerGameSummary } from '../../types/diplomacy';
 import { game, ME, seat } from '../lobby/lobby.testkit';
 import { WaitingRoomView } from './WaitingRoomView';
 
+// The chat has its own test; here it only matters who gets one.
+vi.mock('./WaitingRoomChat', () => ({
+  WaitingRoomChat: ({ power }: { power: string }) => (
+    <div data-testid="waiting-room-chat">{power}</div>
+  ),
+}));
+
 type Props = React.ComponentProps<typeof WaitingRoomView>;
 
 const room = (over: Partial<MultiplayerGameSummary> = {}) =>
@@ -148,5 +155,19 @@ describe('WaitingRoomView', () => {
     const { actions, user } = setup();
     await user.click(screen.getByTestId('waiting-room-leave'));
     expect(actions.leave).toHaveBeenCalledWith('FRANCE');
+  });
+
+  it('gives the chat to seated players only', () => {
+    setup();
+    expect(screen.getByTestId('waiting-room-chat')).toHaveTextContent('FRANCE');
+  });
+
+  it('has no chat for a visitor without a seat', () => {
+    setup({
+      summary: room({
+        participants: { FRANCE: seat('FRANCE', '', 'Talleyrand') },
+      }),
+    });
+    expect(screen.queryByTestId('waiting-room-chat')).not.toBeInTheDocument();
   });
 });

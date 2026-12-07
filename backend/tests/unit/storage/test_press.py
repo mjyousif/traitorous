@@ -196,3 +196,67 @@ def test_the_oldest_messages_are_dropped_past_the_cap(monkeypatch):
         assert next_press_seq("cap_test") == 6
     finally:
         GAME_PRESS.pop("cap_test", None)
+
+
+def test_a_waiting_room_message_keeps_its_marks_through_a_save_and_a_load():
+    GAME_DB_IDS["room_1"] = DB_UUID
+    clear_press_tracking("room_1")
+    try:
+        sent = message(1).model_copy(
+            update={"waiting_room": True, "seat_since": "2026-12-07T10:00:00+00:00"}
+        )
+        client = client_answering(
+            "post",
+            httpx.Response(
+                201, json=[{"id": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", "thread_key": "public"}]
+            ),
+            httpx.Response(201),
+        )
+        assert run(save_press_to_db("room_1", [sent], client=client)) is True
+        meta = client.post.call_args_list[-1].kwargs["json"][0]["meta"]
+        assert meta["waiting_room"] is True
+        assert meta["seat_since"] == "2026-12-07T10:00:00+00:00"
+
+        row = _db_row(sent) | {"meta": meta}
+        loaded = run(
+            load_press_from_db(
+                "room_1", client=client_answering("get", httpx.Response(200, json=[row]))
+            )
+        )
+        assert (loaded[0].waiting_room, loaded[0].seat_since) == (
+            True,
+            "2026-12-07T10:00:00+00:00",
+        )
+        # A message from the game itself carries neither mark.
+        assert "waiting_room" not in _db_row(message(2))["meta"]
+    finally:
+        GAME_DB_IDS.pop("room_1", None)
+        clear_press_tracking("room_1")
+
+
+def test_deleting_press_clears_the_saved_tables_then_memory(monkeypatch):
+    deletes = AsyncMock(return_value=True)
+    monkeypatch.setattr(press_storage, "_is_saved_game", lambda _gid: True)
+    monkeypatch.setattr(
+        press_storage.supabase, "resolve_game_db_id", AsyncMock(return_value=DB_UUID)
+    )
+    monkeypatch.setattr(press_storage.supabase, "_execute_write_op", deletes)
+    GAME_PRESS["room_1"] = [message(1)]
+    try:
+        assert run(press_storage.delete_press("room_1")) is True
+        urls = [c.args[2] for c in deletes.call_args_list]
+        assert [u.split("/rest/v1/")[1].split("?")[0] for u in urls] == [
+            "press_messages",
+            "press_threads",
+            "press_read_cursors",
+        ]
+        assert all(f"game_id=eq.{DB_UUID}" in u for u in urls)
+        assert "room_1" not in GAME_PRESS
+
+        # A delete Supabase refuses leaves the messages, so the caller can refuse too.
+        deletes.return_value = False
+        GAME_PRESS["room_1"] = [message(1)]
+        assert run(press_storage.delete_press("room_1")) is False
+        assert [m.seq for m in GAME_PRESS["room_1"]] == [1]
+    finally:
+        clear_press_tracking("room_1")

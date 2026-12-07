@@ -18,6 +18,7 @@ import { MiniMap } from '../lobby/MiniMap';
 import preview from '../newGame/NewGamePreview.module.css';
 import { Button } from '../ui/Button';
 import { Spinner } from '../ui/Spinner';
+import styles from './StartPanel.module.css';
 
 export interface StartPanelProps {
   summary: MultiplayerGameSummary;
@@ -27,11 +28,14 @@ export interface StartPanelProps {
   isHost: boolean;
   starting: boolean;
   onStart: () => void;
+  /** The chat, under Start (on a phone, after the seats). */
+  children?: React.ReactNode;
 }
 
 /**
  * The waiting room's right-hand column, laid out like the new game page's: the starting board,
- * the game at a glance, and Start for the host (a line about who starts it for everyone else).
+ * the game at a glance, Start for the host (a line about who starts it for everyone else) and,
+ * under them, the chat.
  */
 export const StartPanel: React.FC<StartPanelProps> = ({
   summary,
@@ -40,6 +44,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
   isHost,
   starting,
   onStart,
+  children,
 }) => {
   const mapId = summary.map_id ?? DEFAULT_MAP_ID;
   const pack = useMapPackById(mapId);
@@ -60,7 +65,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
   );
 
   return (
-    <aside className={preview.aside} aria-label="The game">
+    <aside className={styles.aside} aria-label="The game">
       <div className={preview.summaryCard} data-testid="waiting-room-preview">
         <div
           className={preview.mapFrame}
@@ -154,6 +159,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
           </p>
         )}
       </div>
+      {children}
     </aside>
   );
 };
