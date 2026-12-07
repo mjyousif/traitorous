@@ -4,13 +4,22 @@ import { describe, expect, it } from 'vitest';
 import { BrandEmblem } from './BrandEmblem';
 
 describe('BrandEmblem', () => {
-  it('is a div with a 22px brand mark by default', () => {
+  it('is a div with a 30px brand mark by default', () => {
     const { container } = render(<BrandEmblem />);
     const badge = container.firstElementChild as HTMLElement;
     expect(badge.tagName).toBe('DIV');
-    const svg = badge.querySelector('svg');
-    expect(svg).toHaveAttribute('width', '22');
-    expect(svg).toHaveAttribute('aria-hidden', 'true');
+    const mark = badge.querySelector('img');
+    expect(mark).toHaveAttribute('width', '30');
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    expect(mark).toHaveAttribute('alt', '');
+  });
+
+  it('draws the same file as the browser tab icon', () => {
+    const { container } = render(<BrandEmblem />);
+    expect(container.querySelector('img')).toHaveAttribute(
+      'src',
+      '/favicon.svg',
+    );
   });
 
   it('can be a span with a smaller icon and the caller’s own class', () => {
@@ -20,6 +29,6 @@ describe('BrandEmblem', () => {
     const badge = container.firstElementChild as HTMLElement;
     expect(badge.tagName).toBe('SPAN');
     expect(badge).toHaveClass('phone');
-    expect(badge.querySelector('svg')).toHaveAttribute('width', '18');
+    expect(badge.querySelector('img')).toHaveAttribute('width', '18');
   });
 });
