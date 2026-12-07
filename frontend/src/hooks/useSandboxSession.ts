@@ -7,7 +7,6 @@ import type {
   PhaseTimer,
   Power,
 } from '../types/diplomacy';
-import { DEFAULT_GAME_ID } from '../utils/gameIds';
 import { turnLabel } from '../utils/timerHelpers';
 import type { ViewMode } from '../utils/viewMode';
 import type { AuthModalTab } from './useAuthSession';
@@ -135,22 +134,28 @@ export function useSandboxSession({
     if (!authUser) return;
     try {
       setSavingSandbox(true);
-      const sourceGameId = saveSandboxFromLobby
-        ? DEFAULT_GAME_ID
-        : sandboxMode && draftGameId
-          ? draftGameId
-          : includeHypothetical && activeHypotheticalGameId
-            ? activeHypotheticalGameId
-            : activeGameId;
-      const res = await apiFetch('/games/save-sandbox', {
-        method: 'POST',
-        query: { game_id: sourceGameId },
-        json: {
-          name: customName,
-          user_id: authUser.id,
-          display_name: authUser.displayName,
-        },
-      });
+      // The lobby's New Sandbox gets a fresh board built by the server, never the shared default board.
+      const res = saveSandboxFromLobby
+        ? await apiFetch('/games/new-sandbox', {
+            method: 'POST',
+            json: { name: customName, display_name: authUser.displayName },
+          })
+        : await apiFetch('/games/save-sandbox', {
+            method: 'POST',
+            query: {
+              game_id:
+                sandboxMode && draftGameId
+                  ? draftGameId
+                  : includeHypothetical && activeHypotheticalGameId
+                    ? activeHypotheticalGameId
+                    : activeGameId,
+            },
+            json: {
+              name: customName,
+              user_id: authUser.id,
+              display_name: authUser.displayName,
+            },
+          });
       if (!res.ok) {
         triggerToast(await readErrorDetail(res, 'Could not save sandbox.'));
         return;
