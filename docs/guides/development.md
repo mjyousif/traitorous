@@ -92,7 +92,7 @@ When Full Local is running:
 - **Supabase Gateway**: `http://127.0.0.1:54321` (Postgres on `54322`)
 - **Supabase Studio**: `http://127.0.0.1:54323`
 - **Mailpit Email Inbox**: `http://127.0.0.1:54324`
-- **Pre-seeded Auth Account**: `dev@traitorous.local` / `traitorous1901`
+- **Pre-seeded Auth Account**: `dev@traitorous.local` / `traitorous1901` (set `LOCAL_DEV_USER_PASSWORD` to seed a different password)
 
 *(Pressing `Ctrl+C` stops Vite and Uvicorn while leaving the Supabase containers warm for fast restarts; run `--stop-full` / `-StopFull` to stop them.)*
 
@@ -401,11 +401,12 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | `admin_turn_clock` | Host turn-clock overrides from Turn and Clock Settings: start, end the vote with a set time, nudge, pause and resume (what players see), new clock lengths, clock off; desktop and phone (aliases: `clock`, `timer`) | `artifacts/e2e/admin_turn_clock/` |
 | `stats` | The public Statistics page (`/stats`): three matches won through the API, then country results, common moves, hot spots, the alliances matrix and the locked openings panel, on desktop and phone | `artifacts/e2e/stats/` |
 | `privacy` | The privacy policy (`/privacy`): its links from the lobby footer, the account menu and the sign-in modal (new tab), the page on desktop, Back to Lobby and browser Back, then the phone layout | `artifacts/e2e/privacy/` |
+| `draw` | Coalition draw: two powers holding a majority of supply centres propose and accept a shared draw from the tools pane (desktop and the phone drawer), a third sees the proposal read-only, and the game ends with the Draw modal and the DRAW top-bar pill | `artifacts/e2e/draw/` |
 | `terms` | The Terms of Service (`/terms`): its links from the lobby footer, the account menu and the sign-in modal ("By signing in you agree to…", new tab), the page and its copyright section on desktop, Back to Lobby and browser Back, then the phone layout | `artifacts/e2e/terms/` |
 | `game_over` | Game Over modal at 18+ supply centers, inspecting the final board, and reopening it from the top-bar winner pill | `artifacts/e2e/game_over/` |
 | `top_bar_menu` | Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out) | `artifacts/e2e/top_bar_menu/` |
 | `sidebar_reveal` | Opening each collapsed sidebar, paused partway through the width transition: the panel already has its final layout and is only partly revealed | `artifacts/e2e/sidebar_reveal/` |
-| `collapsible_sidebar` | The streamlined tools sidebar in a Solo Sandbox (Command Nation shown, no Hypothetical toggle or admin section) and the Administrator modes inside Game Settings | `artifacts/e2e/collapsible_sidebar/` |
+| `collapsible_sidebar` | The streamlined tools sidebar on the default board in sandbox view (`/?view=sandbox`; Command Nation shown, no Hypothetical toggle or admin section) and the Administrator modes inside Game Settings | `artifacts/e2e/collapsible_sidebar/` |
 | `foreign_support` | Supporting a foreign unit shows an INFO diagnostic that leaks none of that power's orders | `artifacts/e2e/foreign_support_leak_fix/` |
 
 CI does not run the suite for now. The `E2E Tests (Playwright)` job in `.github/workflows/ci.yml` (`e2e_runner.py run --all` with bundled Chromium, uploading `artifacts/e2e/` when it fails) is switched off with `if: false` until the scenarios are stable on CI runners, and the deploy no longer waits for it. Run the scenarios your change touches locally.

@@ -34,7 +34,7 @@ docs/
 │   ├── lobby-browse-and-filtering.md      # Public browser, paging/filters, My Games, Featured Hero & MiniMap
 │   ├── turn-clock.md                      # Movement voting, fixed phases, extensions, pause & deadline enforcement
 │   ├── press-and-diplomacy.md             # Public/private threads, anonymous press, move suggestions & unread state
-│   ├── sandbox-and-hypothetical-mode.md   # Solo sandboxes, private sbx_* branches, checkpoints, AI & exports
+│   ├── sandbox-and-hypothetical-mode.md   # Sandboxes, private sbx_* branches, checkpoints, AI & exports
 │   ├── openings.md                        # Spring 1901 book openings: list, map preview & Use these orders
 │   ├── admin-and-creator-controls.md      # Rollback, set-turn, atomic board-edit, audit log & authorization
 │   ├── spectating.md                      # Read-only match viewing, claim-seat transition & public press
@@ -106,7 +106,7 @@ flowchart TD
 - [Lobby Browse, Filtering & Featured Games](features/lobby-browse-and-filtering.md): Public match browser, server-side filters/paging, My Games urgency sorting, Featured Hero, and MiniMap previews.
 - [Turn Clock (Phase Timer)](features/turn-clock.md): Movement duration voting, fixed Retreats/Adjustments clocks, extensions, pause/ready-up, and request-driven expiry.
 - [Press & Diplomacy](features/press-and-diplomacy.md): Public and private threads, signed vs. anonymous messages, move suggestions, unread tracking, and independent storage.
-- [Sandbox & Hypothetical Mode](features/sandbox-and-hypothetical-mode.md): Solo sandboxes, ephemeral `sbx_*` multiplayer branches, checkpoints, and board-state export.
+- [Sandbox & Hypothetical Mode](features/sandbox-and-hypothetical-mode.md): Opening and saving sandboxes (New Sandbox, Save Sandbox), ephemeral `sbx_*` multiplayer branches, checkpoints, and board-state export.
 - [Admin & Creator Controls](features/admin-and-creator-controls.md): Turn rollback, set-turn, atomic `board-edit` batches, audit log, and player acknowledgements.
 - [Map Looks](features/map-looks.md): Each player picks one of a map's looks (art and colours over the same provinces) in Display Settings; looks are declared as `skins` in the pack manifest.
 - [Spring 1901 Openings](features/openings.md): Book openings for the power being ordered on the first turn, with strengths, weaknesses and zine sources, a map preview, and one-click use as the player's orders.
