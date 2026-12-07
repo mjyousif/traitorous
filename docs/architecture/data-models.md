@@ -228,7 +228,7 @@ Complete server snapshot of a game session.
 | `retreats` | `Record<string, Any>?`| Valid retreat provinces per dislodged unit during Retreats. |
 | `timer` | `PhaseTimer?` | The match clock. `null` until the host starts it, in sandboxes, and once the game is over (a win or an agreed draw). |
 | `rules` | `GameRules` | The game options the host picked when creating the match (see [`GameRules`](#gamerules)). Fixed for the whole game; a rollback or scenario reset keeps them. |
-| `timer_settings` | `TimerSettings` | The match's clock lengths, set by the host: `vote_minutes` (1 to 3 distinct, default `[15, 20, 30]`), `fixed_phase_minutes` (Retreats/Adjustments, default 5) and `vote_window_seconds` (default 60). They apply from the next vote or phase and survive a rollback. |
+| `timer_settings` | `TimerSettings` | The match's pace and clock lengths, picked on the new game page and changed by the host: `mode` (`'off'`, `'live'` or `'long'`; default `'live'`), `vote_minutes` (1 to 3 distinct, default `[15, 20, 30]`), `movement_minutes` (a long-term game's Orders, default 3 days), `retreat_minutes` and `adjustment_minutes` (default 5 each) and `vote_window_seconds` (default 60). A save from before #436 with `fixed_phase_minutes` loads it into both phase lengths. They apply from the next vote or phase and survive a rollback and a scenario reset. In TypeScript they live in `types/turnClock.ts`, re-exported from `diplomacy.ts`. |
 | `winner` | `Power?` | Set once a power has won. The clock stays on the deciding phase and no further turns resolve. |
 | `admin_log` | `AdminActionLogEntry[]` | Host actions players must acknowledge (see [Administrator Schemas](#administrator-schemas)). Sent through `sanitize_admin_log`, which strips other players' ids from `acknowledged_by` and clears `actor_id`. |
 | `state_revision` | `number` | Bumped on every authoritative change; the client ignores a response older than what it has (`isStaleServerState`). See [Optimistic Concurrency](consistency-and-persistence.md#optimistic-concurrency-state_revision--board_revision). |
@@ -277,8 +277,10 @@ The clock of a live multiplayer match. Times are absolute, so it survives a rest
 | `votes` | `Record<Power, TimerChoice>` | Votes cast, where `TimerChoice` is one of `vote_minutes` as a string (`'15'`) or `'pause'`. |
 | `vote_minutes` | `number[]` | The lengths this vote offers, copied from `timer_settings` when it opened. |
 | `host_paused` | `boolean` | Paused by the host: players cannot ready up out of it, only the host resumes. |
-| `extend_requests` | `Power[]` | Who has asked for more time since it was last added. |
+| `extend_requests` | `Power[]` | Who has asked for more time (5 min live, a day long-term) since it was last added. |
+| `pause_requests` | `Power[]` | Who has asked to pause a long-term game's running clock. |
 | `ready_powers` | `Power[]` | Who has readied up in a paused game. |
+| `seconds_left` | `number?` | What a paused clock had left. A long-term game gets it back when it resumes. |
 | `remaining_seconds` | `number?` | Computed when sent: time left, so that a wrong device clock cannot matter. |
 | `extensions_needed` | `number` | Computed: 5 of 7, scaled up to `ceil(5n/7)` for `n` players. |
 
@@ -466,7 +468,7 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 - `TimerVoteRequest`: `{ power, choice: TimerChoice }`
 - `TimerToggleRequest`: `{ power, active?: boolean }`
 - `TimerDeadlineRequest`: exactly one of `{ seconds_left }`, `{ adjust_seconds }` or `{ deadline }` (host only)
-- `TimerSettings`: `{ vote_minutes, fixed_phase_minutes, vote_window_seconds }` (host only, `PUT /api/admin/timer/settings?game_id=`)
+- `TimerSettings`: `{ mode, vote_minutes, movement_minutes, retreat_minutes, adjustment_minutes, vote_window_seconds }` (host only, `PUT /api/admin/timer/settings?game_id=`; also `CreateGameRequest.clock`)
 - `ScenarioRequest`: `{ scenario_id, active_power?, map_id? }`
 - `SeedScenarioRequest`: `{ scenario_id, game_id?, active_power?, map_id? }`
 - `SetPowerRequest`: `{ power }` (pick the active power in a sandbox)
