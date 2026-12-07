@@ -585,7 +585,7 @@ The public Statistics page ([Global Statistics](../features/game-stats.md)): num
 
 - **Query**: `map_id` *(string, `^[a-z0-9_-]{1,64}$`, default `europe_1901`)*; anything else is `422`.
 - **Auth**: none. A token is accepted and ignored.
-- **Response** (`GlobalStatsResponse`): `games`, `min_games` (3), `totals` (`null` until `min_games` games), `countries`, `common_moves` (top 5 per country and season, keyed by season initial), `hot_spots` (`bounces`, `captures`, `dislodgements`, top 10 each), `alliances` (`supports` and `attacks` pairs with `per_game`), `openings` (`null` until 300 games) and `openings_progress` (`games_logged`, `games_needed`).
+- **Response** (`GlobalStatsResponse`): `games`, `min_games` (3), `totals` (`null` until `min_games` games), `countries`, `common_moves` (top 5 per country and season, keyed by season initial), `hot_spots` (`bounces`, `captures`, `dislodgements`, top 10 each), `heatmap` (every province with at least 3 games behind it, with all three counts and its `games`), `alliances` (`supports` and `attacks` pairs with `per_game`), `openings` (`null` until 300 games) and `openings_progress` (`games_logged`, `games_needed`).
 - **Privacy**: built only from anonymous stored records. Every row comes from at least 3 games, and the response carries no game ids, room codes, user ids or names.
 - **Caching**: `Cache-Control: public, max-age=60`. The server reuses a shaped page per map until `RESULTS_GENERATION` changes (a record written, removed or detached) or 10 minutes pass.
 - **Errors**: `503` when Supabase cannot be read and no page is cached; with one cached, the stale page is served instead.

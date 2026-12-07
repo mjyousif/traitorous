@@ -26,6 +26,7 @@ from domain.global_stats import (
     PairSums,
     PowerSeasonMoves,
     PowerSums,
+    ProvinceHeat,
     ProvinceRow,
     ProvinceSums,
     SumTotals,
@@ -160,6 +161,21 @@ def _top_provinces(rows: list[ProvinceSums], field: str) -> list[ProvinceRow]:
     return picked[:TOP_PROVINCES]
 
 
+def _heatmap(rows: list[ProvinceSums]) -> list[ProvinceHeat]:
+    """Every province's three counts, for those with at least `MIN_GAMES` games behind them."""
+    return [
+        ProvinceHeat(
+            province=p.province,
+            bounces=p.bounces,
+            captures=p.captures,
+            dislodgements=p.dislodgements,
+            games=p.games,
+        )
+        for p in sorted(rows, key=lambda r: r.province)
+        if p.games >= MIN_GAMES
+    ]
+
+
 def _pairs(rows: list[PairSums], games: int) -> list[PairRow]:
     return [
         PairRow(
@@ -229,6 +245,7 @@ def shape_global_stats(sums: GlobalSums, map_id: str) -> GlobalStatsResponse:
             captures=_top_provinces(sums.provinces, "captures"),
             dislodgements=_top_provinces(sums.provinces, "dislodgements"),
         ),
+        heatmap=_heatmap(sums.provinces),
         alliances=Alliances(
             supports=_pairs(sums.supports, games), attacks=_pairs(sums.attacks, games)
         ),

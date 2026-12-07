@@ -332,6 +332,12 @@
   --chart-label: var(--text-muted);
   --chart-goal-line: color-mix(in srgb, var(--gold-metal) 55%, transparent);
   --chart-goal-label: var(--gold-text);
+  /* The Statistics heatmap (globalStats/ProvinceHeatmap.tsx): one blue ramp, dark at the low
+     end so quiet provinces recede into the dark page and busy ones light up, and a neutral
+     grey, apart from the ramp's hue, for provinces without enough games behind them. */
+  --heat-low: #104281;
+  --heat-high: #9ec5f4;
+  --heat-none: #5c5f66;
 
   /* ---- Paper: what a theme lays over a dialog (components/modal/Modal.module.css), a press
      message (tools/PressSection.module.css) or the toast (AppHeader.module.css) ---- */

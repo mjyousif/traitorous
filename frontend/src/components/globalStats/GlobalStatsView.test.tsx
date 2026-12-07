@@ -74,6 +74,10 @@ function page(
       captures: [],
       dislodgements: [{ province: 'GAL', count: 3, games: 3 }],
     },
+    heatmap: [
+      { province: 'BUR', bounces: 9, captures: 0, dislodgements: 0, games: 4 },
+      { province: 'GAL', bounces: 0, captures: 0, dislodgements: 3, games: 3 },
+    ],
     alliances: {
       supports: [
         {
@@ -203,7 +207,14 @@ describe('Statistics panels', () => {
   });
 
   it('lists hot spots and says when a list is empty', () => {
-    render(<HotSpotsPanel hotSpots={page().hot_spots} />);
+    render(
+      <HotSpotsPanel
+        hotSpots={page().hot_spots}
+        heatmap={[]}
+        games={4}
+        minGames={3}
+      />,
+    );
     expect(screen.getByTestId('global-hot-bounces')).toHaveTextContent('9');
     expect(screen.getByTestId('global-hot-captures')).toHaveTextContent(
       'None yet.',
