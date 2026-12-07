@@ -48,10 +48,10 @@
       }
     },
     "ENGLAND": {
-      "color": "#183668",
-      "fillColor": "#1e3e73",
-      "borderColor": "#0e2244",
-      "lightBg": "rgba(24, 54, 104, 0.18)",
+      "color": "#1b3f8a",
+      "fillColor": "#24488f",
+      "borderColor": "#0f2556",
+      "lightBg": "rgba(27, 63, 138, 0.18)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/england.svg"
@@ -61,10 +61,10 @@
       "shiftOpacity": 0.68
     },
     "GERMANY": {
-      "color": "#3d434d",
-      "fillColor": "#6f7785",
-      "borderColor": "#262a30",
-      "lightBg": "rgba(61, 67, 77, 0.18)",
+      "color": "#36312b",
+      "fillColor": "#7d756b",
+      "borderColor": "#1f1c18",
+      "lightBg": "rgba(54, 49, 43, 0.18)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/germany.svg"
@@ -91,10 +91,10 @@
       }
     },
     "RUSSIA": {
-      "color": "#67387e",
-      "fillColor": "#754e85",
-      "borderColor": "#431d56",
-      "lightBg": "rgba(103, 56, 126, 0.16)",
+      "color": "#74356f",
+      "fillColor": "#83507e",
+      "borderColor": "#4c1f48",
+      "lightBg": "rgba(116, 53, 111, 0.16)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/russia.svg"
