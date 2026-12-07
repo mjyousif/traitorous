@@ -7,6 +7,8 @@
 
 @import "./tokens.css" layer(base);
 @import "./base.css" layer(base);
+/* Self-hosted web fonts (@font-face only). */
+@import "./fonts.css" layer(base);
 /* Theme packages: theme-default.css sets every token and the others override it, so it comes first. */
 @import "./theme-default.css" layer(base);
 /* Generated: the leftover one-off shades, mapped onto every theme's palette (see the file). */

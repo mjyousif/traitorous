@@ -3,7 +3,7 @@
 from domain.board import PowerId
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from domain.ids import DEFAULT_GAME_ID
-from engine.search_service import search_games, search_maps, search_users
+from services.search_service import search_games, search_maps, search_users
 from storage.profiles import ProfileRecord
 
 

@@ -1,5 +1,5 @@
 // @scenario top_bar_menu
-// @description Top-bar Game Settings (Solo Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out).
+// @description Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out).
 import { expect, test } from '@playwright/test';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
@@ -23,7 +23,7 @@ function demoHeaders(): Record<string, string> {
 }
 
 test.describe('Unified Top Bar Dropdowns', () => {
-  test('shows Game Settings (Solo Sandbox + Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out)', async ({
+  test('shows Game Settings (Saved Sandbox + Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out)', async ({
     page,
     context,
   }) => {
@@ -45,6 +45,22 @@ test.describe('Unified Top Bar Dropdowns', () => {
       });
       expect(res.ok).toBe(true);
       const created = await res.json();
+      // A Saved Sandbox, made the way the lobby's New sandbox makes one (a copy of the shared board).
+      const sandboxName = `Congress Rehearsal ${Date.now().toString(36)}`;
+      const sandboxRes = await fetch(
+        `${DEFAULT_E2E_API_URL}/api/games/save-sandbox?game_id=proto_1901`,
+        {
+          method: 'POST',
+          headers: demoHeaders(),
+          body: JSON.stringify({
+            name: sandboxName,
+            user_id: USER.id,
+            display_name: USER.displayName,
+          }),
+        },
+      );
+      expect(sandboxRes.ok).toBe(true);
+      const sandbox = await sandboxRes.json();
 
       await context.addInitScript((stored) => {
         localStorage.setItem(
@@ -246,43 +262,38 @@ test.describe('Unified Top Bar Dropdowns', () => {
       const gameList = page.getByTestId('change-game-list');
       await expect(gameList).toBeVisible();
       await expect(
-        gameList.getByTestId('change-game-item-solo'),
+        gameList.getByTestId(`change-game-item-${sandbox.game_id}`),
       ).toHaveAttribute('data-current', 'false');
       await expect(
         gameList.getByTestId(`change-game-item-${created.game_id}`),
       ).toHaveAttribute('data-current', 'true');
       await rec.recordStep(page, '04_change_game_expanded');
 
-      // Switch to Solo Sandbox
-      await gameList.getByTestId('change-game-item-solo').click();
+      // Switch to the Saved Sandbox
+      await gameList.getByTestId(`change-game-item-${sandbox.game_id}`).click();
       await expect(page.getByTestId('sandbox-mode-indicator')).toHaveCount(0);
       await expect(gameTrigger).toHaveAttribute('data-icon', 'flask');
       await expect(gameTrigger).toHaveAttribute('data-solo-sandbox', 'true');
 
-      // Game Settings menu in Solo Sandbox says "Solo Sandbox", omits Export to Solo Sandbox and Surrender, and shows Save Sandbox, Reset Sandbox, and Return to Previous Game below Administrator
-      await expect(page.getByTestId('btn-reset-scenario')).toHaveCount(0);
-      await expect(page.getByTestId('btn-save-sandbox')).toHaveCount(0);
+      // Game Settings in a Saved Sandbox names it, omits Surrender, and shows Save as New Sandbox,
+      // Reset Sandbox and Delete Sandbox below Administrator
       await gameTrigger.click();
-      await expect(page.getByTestId('game-settings-subtitle')).toHaveCount(0);
+      await expect(page.getByTestId('game-settings-subtitle')).toHaveText(
+        sandboxName,
+      );
       await expect(page.getByTestId('game-settings-type')).toHaveText(
-        'Local sandbox',
+        'Saved sandbox',
       );
       await expect(page.getByTestId('game-settings-type-flask')).toBeVisible();
-      await expect(page.getByTestId('game-settings-solo-sandbox')).toHaveCount(
-        0,
-      );
       await expect(page.getByTestId('game-settings-surrender')).toHaveCount(0);
       await expect(page.getByTestId('game-settings-save-sandbox')).toHaveText(
-        'Save Sandbox',
+        'Save as New Sandbox',
       );
       await expect(
         page.getByTestId('game-settings-reset-sandbox'),
       ).toBeVisible();
       await expect(
         page.getByTestId('game-settings-delete-sandbox'),
-      ).toHaveCount(0);
-      await expect(
-        page.getByTestId('game-settings-return-previous'),
       ).toBeVisible();
       await page.getByTestId('game-settings-admin-settings').click();
       await expect(page.getByTestId('admin-settings-panel')).toBeVisible();
@@ -298,15 +309,15 @@ test.describe('Unified Top Bar Dropdowns', () => {
         'Reset to Standard Spring 1901.',
       );
 
-      await rec.recordStep(page, '05_switched_to_solo_sandbox');
+      await rec.recordStep(page, '05_switched_to_saved_sandbox');
 
-      // Confirm Switch Game inline subtext now reads Solo Sandbox, return to previous game, then Sign Out
+      // Confirm Switch Game inline subtext now names the sandbox, switch back to the match, then Sign Out
       await trigger.click();
       await expect(page.getByTestId('switch-game-current')).toHaveText(
-        'Solo Sandbox',
+        sandboxName,
       );
-      await gameTrigger.click();
-      await page.getByTestId('game-settings-return-previous').click();
+      await page.getByTestId('account-menu-change-game').click();
+      await gameList.getByTestId(`change-game-item-${created.game_id}`).click();
       await expect(gameTrigger).toHaveAttribute('data-icon', 'crown');
       await expect(page.getByTestId('nav-match-pill')).toHaveCount(0);
 

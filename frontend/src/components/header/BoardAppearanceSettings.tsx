@@ -7,10 +7,16 @@ import {
   type PieceStyle,
   TERRITORY_NAME_LABELS,
   TERRITORY_NAMES,
+  THEME_LABELS,
   UNIT_MARK_LABELS,
   UNIT_MARKS,
   type UnitMark,
 } from '../../utils/displayPrefs';
+import {
+  type BoardUnitMark,
+  isThemePiece,
+  themePieceFor,
+} from '../../utils/themePieces';
 import {
   getPieceFrame,
   getPieceStyleSpec,
@@ -141,8 +147,10 @@ function PieceStylePreview({
   );
 }
 
-function UnitMarkPreview({ mark }: { mark: UnitMark }) {
-  const frame = getPieceFrame('classic');
+/** An army and a fleet with these marks, on a classic token or on a theme's own pieces. */
+function UnitMarkPreview({ mark }: { mark: BoardUnitMark }) {
+  const style = isThemePiece(mark) ? mark : 'classic';
+  const frame = getPieceFrame(style);
   return (
     <svg
       className={styles.displayOptionPreview}
@@ -154,7 +162,7 @@ function UnitMarkPreview({ mark }: { mark: UnitMark }) {
       <path d="M-70 -32H4L-4 0L6 32H-70Z" fill={PREVIEW_LAND} />
       <g transform="translate(-34, 0)">
         <MapPiece
-          style="classic"
+          style={style}
           mark={mark}
           unitType="A"
           color={ARMY_COLOR}
@@ -163,7 +171,7 @@ function UnitMarkPreview({ mark }: { mark: UnitMark }) {
       </g>
       <g transform="translate(36, 0)">
         <MapPiece
-          style="classic"
+          style={style}
           mark={mark}
           unitType="F"
           color={FLEET_COLOR}
@@ -173,6 +181,11 @@ function UnitMarkPreview({ mark }: { mark: UnitMark }) {
     </svg>
   );
 }
+
+const THEME_PIECE_NAMES = {
+  kriegsspiel: 'Kriegsspiel blocks',
+  bubble: 'Soap bubbles',
+} as const;
 
 /**
  * The Board Appearance pane: theme, piece style and marks with a live preview of the hovered or
@@ -190,6 +203,8 @@ export function BoardAppearanceSettings({
   const [hoveredMark, setHoveredMark] = useState<UnitMark | null>(null);
   const previewStyle = hoveredStyle ?? prefs.pieceStyle;
   const previewMark = hoveredMark ?? prefs.unitMark;
+  // 1901 and Aero bring their own pieces, so the piece style and marks wait for Default.
+  const themePiece = themePieceFor(prefs.theme);
 
   const pieceStyleOptions: IconSelectOption<PieceStyle>[] = PIECE_STYLES.map(
     (style) => ({
@@ -223,47 +238,80 @@ export function BoardAppearanceSettings({
 
       {/* Beside the two dropdowns, so an open list never covers it (stacked on phones). */}
       <div className={styles.piecesLayout}>
-        <PiecePreviewCard
-          className={styles.piecesPreview}
-          style={previewStyle}
-          mark={previewMark}
-          names={prefs.territoryNames}
-          caption={PIECE_STYLE_LABELS[previewStyle]}
-        />
-
-        <fieldset className={styles.displaySettingsGroup}>
-          <legend>Piece style</legend>
-          <div className={styles.dropdownField}>
-            <IconSelectDropdown
-              testId="display-piece-style-select"
-              ariaLabel="Piece style"
-              value={prefs.pieceStyle}
-              options={pieceStyleOptions}
-              classNames={PREVIEW_SELECT}
-              onHoverOption={setHoveredStyle}
-              onChange={(next) => {
-                if (next) onChange({ pieceStyle: next });
+        {themePiece ? (
+          <>
+            <PiecePreviewCard
+              className={styles.piecesPreview}
+              style={themePiece}
+              mark={themePiece}
+              names={prefs.territoryNames}
+              caption={{
+                name: THEME_PIECE_NAMES[themePiece],
+                description: `Set by the ${THEME_LABELS[prefs.theme].name} theme.`,
               }}
             />
-          </div>
-        </fieldset>
-
-        <fieldset className={styles.displaySettingsGroup}>
-          <legend>Army and fleet marks</legend>
-          <div className={styles.dropdownField}>
-            <IconSelectDropdown
-              testId="display-unit-mark-select"
-              ariaLabel="Army and fleet marks"
-              value={prefs.unitMark}
-              options={unitMarkOptions}
-              classNames={PREVIEW_SELECT}
-              onHoverOption={setHoveredMark}
-              onChange={(next) => {
-                if (next) onChange({ unitMark: next });
-              }}
+            <fieldset
+              className={styles.displaySettingsGroup}
+              data-testid="display-theme-pieces"
+            >
+              <legend>Pieces</legend>
+              <span className={styles.displayOptionText}>
+                <span className={styles.displayOptionName}>
+                  {THEME_PIECE_NAMES[themePiece]}
+                </span>
+                <span className={styles.displayOptionDescription}>
+                  The {THEME_LABELS[prefs.theme].name} theme brings its own
+                  pieces. Switch to the Default theme to pick a piece style and
+                  marks.
+                </span>
+              </span>
+            </fieldset>
+          </>
+        ) : (
+          <>
+            <PiecePreviewCard
+              className={styles.piecesPreview}
+              style={previewStyle}
+              mark={previewMark}
+              names={prefs.territoryNames}
+              caption={PIECE_STYLE_LABELS[previewStyle]}
             />
-          </div>
-        </fieldset>
+
+            <fieldset className={styles.displaySettingsGroup}>
+              <legend>Piece style</legend>
+              <div className={styles.dropdownField}>
+                <IconSelectDropdown
+                  testId="display-piece-style-select"
+                  ariaLabel="Piece style"
+                  value={prefs.pieceStyle}
+                  options={pieceStyleOptions}
+                  classNames={PREVIEW_SELECT}
+                  onHoverOption={setHoveredStyle}
+                  onChange={(next) => {
+                    if (next) onChange({ pieceStyle: next });
+                  }}
+                />
+              </div>
+            </fieldset>
+
+            <fieldset className={styles.displaySettingsGroup}>
+              <legend>Army and fleet marks</legend>
+              <div className={styles.dropdownField}>
+                <IconSelectDropdown
+                  testId="display-unit-mark-select"
+                  ariaLabel="Army and fleet marks"
+                  value={prefs.unitMark}
+                  options={unitMarkOptions}
+                  classNames={PREVIEW_SELECT}
+                  onHoverOption={setHoveredMark}
+                  onChange={(next) => {
+                    if (next) onChange({ unitMark: next });
+                  }}
+                />
+              </div>
+            </fieldset>
+          </>
+        )}
       </div>
 
       <fieldset className={styles.displaySettingsGroup}>

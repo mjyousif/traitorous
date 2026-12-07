@@ -10,6 +10,7 @@ This document defines the architecture for transforming **Traitorous** from a ha
 - [Backend & Frontend Decoupling (Phase 2 — #481)](#backend--frontend-decoupling-phase-2--481)
 - [Creator Studio (Phase 3 — #482)](#creator-studio-phase-3--482)
 - [Persistence & Object Storage Strategy](#persistence--object-storage-strategy)
+- [Caching & Pack Versions](#caching--pack-versions)
 - [Phased Roadmap & Current Status](#phased-roadmap--current-status)
 - [Invariants](#invariants)
 
@@ -71,7 +72,7 @@ All map data lives under `maps/<map_id>/` (with [`maps/europe_1901/`](../../maps
 ### Backend & Frontend Hydration
 
 - **Map Pack ID vs. Scenario ID**: `"europe_1901"` (`DEFAULT_MAP_ID`) identifies the **map resource**, whereas `"standard_1901"` remains the **scenario preset ID** in `backend/scenarios/presets.py`.
-- **`MapStore` Protocol (`backend/storage/map_store.py`)**: Defines `list_manifests`, `get_manifest`, `get_nodes`, `get_geometry_bytes`, `get_style_bytes`, `get_openings_bytes`, and `get_art_asset`. `get_map_store()` selects `LocalFileMapStore` or `SupabaseMapStore(fallback=local)` based on `MAP_STORE_BACKEND` (`auto` | `local` | `supabase`) and exposes read-only `GET /api/maps/*` endpoints with SHA-256 `ETag` and `Cache-Control: public, max-age=3600` (`backend/api/maps.py`).
+- **`MapStore` Protocol (`backend/storage/map_store.py`)**: Defines `list_manifests`, `get_manifest`, `get_nodes`, `get_geometry_bytes`, `get_style_bytes`, `get_openings_bytes`, `get_art_asset`, and `get_pack_version`. `get_map_store()` selects `LocalFileMapStore` or `SupabaseMapStore(fallback=local)` based on `MAP_STORE_BACKEND` (`auto` | `local` | `supabase`) and exposes read-only `GET /api/maps/*` endpoints with SHA-256 `ETag`s, versioned URLs and the cache headers in [Caching & Pack Versions](#caching--pack-versions) (`backend/api/maps.py`).
 - **`<MapPackProvider>` & Multi-Map Store (`frontend/src/map/mapPackStore.tsx`)**: Maintains an external store (`packsById`, `activeMapId`), hydrates `/api/maps/<map_id>` via `mapPackLoader.ts` (`ensureMapPackLoaded`, `activateMapPack`, `useMapPack`, `useMapPackById`), and exposes `getPowerMeta()` / `getAllPowers()`. Vitest suites hydrate `europe_1901` synchronously from disk in `src/test/setup.ts`.
 
 ---
@@ -113,10 +114,40 @@ Phase 3 ([#482](https://github.com/mjyousif/traitorous/issues/482)) builds an in
 
 - **`SupabaseMapStore` (`backend/storage/supabase_map_store.py`)**: Implements the `MapStore` protocol backed by:
   - **Postgres JSONB (`public.map_packs`)**: Stores manifest metadata (`id`, `schema_version`, `version`, `name`, `author_id`, `is_public`, `power_count`, `sc_count`, `victory_centers`, `view_box`, `start_season`, `start_year`, `art_manifest`, `has_openings`, and the map's looks in `skins` and `default_skin`) alongside `nodes`, `geometry`, `style`, and `openings` JSONB columns, locked down via revoked `anon`/`authenticated` grants and `service_role`-only RLS.
-  - **Single-Column Reads & TTL Cache**: `list_manifests()` selects metadata columns only (`is_public=eq.true`), and layer fetches read one column at a time (`nodes`, `geometry`, `style`, or `openings`) into an in-memory TTL cache (`MAP_CACHE_TTL_SECONDS`, default `300.0` s) with transparent fallback to `LocalFileMapStore`.
+  - **Single-Column Reads & TTL Cache**: `list_manifests()` selects metadata columns only (`is_public=eq.true`), and layer fetches read one column at a time (`nodes`, `geometry`, `style`, or `openings`) into memory (`storage/map_pack_cache.py`), kept until the pack's version moves (see [Caching & Pack Versions](#caching--pack-versions)), with transparent fallback to `LocalFileMapStore`.
   - **Supabase Storage (`map-assets` bucket) / `MAP_ASSETS_BASE_URL`**: Serves `.svg`, `.png`, and `.webp` art overlays and flag files (5 MiB limit) without embedding binary blobs in Postgres JSONB.
   - **Deploy-Time Synchronization (`scripts/seed_maps.py`)**: Idempotently uploads art (`x-upsert: true`) and upserts `public.map_packs` (`on_conflict=id`, bumping `updated_at`), automatically invoked on deploy by `.github/workflows/ci.yml`, `scripts/deploy.ps1`, and `scripts/deploy.sh` when Supabase credentials are configured.
+- **Art Uploads Move the Version**: art lives in Storage, apart from its `map_packs` row, so `upload_art_asset` (`storage/supabase_map_assets.py`) also bumps the row's `updated_at`. The seed uploads art before it upserts the row, whose upsert sets `updated_at` itself.
 - **History Deduplication**: Match `GAME_HISTORY` / `game_phases` snapshots omit static Map Pack blobs (`geometry`, `art`, `style`) so resolved turns never duplicate cartography payloads.
+
+---
+
+## Caching & Pack Versions
+
+A changed map shows on the next page load after a deploy or a Studio publish, and an unchanged map costs a returning browser one small `304` (#586).
+
+```mermaid
+sequenceDiagram
+    participant B as Browser cache
+    participant API as /api/maps (Cloud Run)
+    participant S as SupabaseMapStore memory
+    participant DB as map_packs + map-assets
+    B->>API: GET /api/maps/europe_1901 (If-None-Match)
+    API->>S: get_pack_meta (re-read every MAP_CACHE_TTL_SECONDS)
+    S-->>DB: select updated_at (only when the TTL lapsed)
+    API-->>B: 304, or manifest with every URL ?v=<version> (no-cache)
+    B->>B: layers and art at the same ?v= come from its cache (immutable)
+    Note over B,API: version moved: new URLs, so the browser fetches them
+    B->>API: GET /geometry?v=<new>
+    API->>S: cached copy tagged with an older version? read again
+    S-->>DB: select geometry
+    API-->>B: 200, max-age=31536000, immutable
+```
+
+- **One version per pack**: `MapStore.get_pack_version` is a short token that changes whenever any layer or art file does: a hash of `map_packs.updated_at` in `SupabaseMapStore`, and of every file's path, size and modification time in `LocalFileMapStore`.
+- **Headers**: the manifest is `public, no-cache` with an `ETag`. A layer or art request whose `?v=` is the current version is `public, max-age=31536000, immutable`; with no `v` or an old one it is `public, no-cache` (still answered, with an `ETag`). A draft is `private, no-store` everywhere.
+- **Flags**: a flag is referenced from `style.json`, not the manifest, so `mapPackLoader.ts` adds the pack version it read from the manifest's layer URLs.
+- **Server memory**: `SupabaseMapStore` keeps each layer and art file with the version it was read at and reads it again only when the version moves. Only the small metadata read (`updated_at`) follows `MAP_CACHE_TTL_SECONDS`, so a pack changed by a seed from another process shows within that TTL. A pack only the local fallback knows has no version and its copies lapse after the TTL. `MAP_CACHE_TTL_SECONDS=0` turns caching off.
 
 ---
 
@@ -137,4 +168,5 @@ Phase 3 ([#482](https://github.com/mjyousif/traitorous/issues/482)) builds an in
 - **Invariant**: `flagDirection` is derived from `(unit, name, viewBox.width)` geometry at load time rather than stored statically in `style.json`.
 - **Invariant**: All SVG art files (`background.svg`, `foreground.svg`, `flags/*.svg`) are self-contained, XML-valid `<svg viewBox="...">` documents with any required `<defs>` embedded cleanly so they render both standalone and inside `<MapPackProvider>`.
 - **Invariant**: `map_id` strictly matches `^[a-z0-9_-]{1,64}$` and `PowerId` strictly matches `^[A-Z][A-Z0-9_]{1,31}$`.
+- **Invariant**: Only a request naming a pack's current version (`?v=`, `get_pack_version`) may be cached for good, and the manifest that names it is always revalidated. Anything that changes a pack must move its version: a `map_packs` write bumps `updated_at`, and so does an art upload.
 - **Invariant**: `public.map_packs` stays locked down to `service_role` only; browsers fetch map data exclusively through `/api/maps/*` (and `/api/maps/*` stays read-only behind `saved_sandbox_guard`). Built-in repo packs (`maps/europe_1901/`) are re-synced on every deploy via `scripts/seed_maps.py`, and `standard_1901` retains 100% DATC rules and visual parity.

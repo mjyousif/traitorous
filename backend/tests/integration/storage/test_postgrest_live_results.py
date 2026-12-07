@@ -10,8 +10,8 @@ from urllib.parse import quote
 import engine.stats
 import httpx
 from domain.game_record import RECORD_VERSION
-from engine.turn_service import execute_adjudication
 from fastapi.testclient import TestClient
+from services.turn_service import execute_adjudication
 from storage.store import GAMES, evict_game
 from storage.supabase import GAME_DB_IDS
 from tests.integration.api.helpers import _put_game_one_center_from_a_solo

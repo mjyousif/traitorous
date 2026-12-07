@@ -8,11 +8,18 @@ import {
 import type React from 'react';
 import type { Order, Power, ProvinceInfo, Unit } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import { formatOrderSummary } from '../../utils/orderHelpers';
+import { formatOrderSummary, ORDER_COLOR } from '../../utils/orderHelpers';
 import { unitTypeName } from '../../utils/turnFormat';
 import { Button } from '../ui/Button';
 import tabStyles from './OrderTypeTabs.module.css';
 import styles from './UnitMacroCard.module.css';
+
+/** The Army/Fleet choice picked on a build card, from the theme's `--order-build-choice-*` tokens. */
+const BUILD_CHOICE_STYLE: React.CSSProperties = {
+  backgroundColor: 'var(--order-build-choice-bg)',
+  borderColor: 'var(--order-build-choice-border)',
+  color: 'var(--order-build-choice-ink)',
+};
 
 export interface BuildSlotCardProps {
   homeProv: string;
@@ -54,6 +61,7 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
   const activeCoast =
     buildOrder?.origin_coast || buildOrder?.target_coast || null;
   const summary = formatOrderSummary(buildOrder, provinces, unitsByProv);
+  const slotColor = isWaived ? ORDER_COLOR.hold : ORDER_COLOR.build;
 
   const buildOrderButtons = (
     <div
@@ -68,15 +76,7 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
         data-active={isArmy ? 'true' : undefined}
         title="Build Army"
         className={tabStyles.orderTabBtn}
-        style={
-          isArmy
-            ? {
-                backgroundColor: '#15803d',
-                borderColor: '#4ade80',
-                color: '#fff',
-              }
-            : undefined
-        }
+        style={isArmy ? BUILD_CHOICE_STYLE : undefined}
         onClick={() =>
           onUpdateOrder({
             unit_id: bId,
@@ -113,15 +113,7 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
                 data-active={isThisCoastFleet ? 'true' : undefined}
                 title={`Build Fleet (${cst})`}
                 className={tabStyles.orderTabBtn}
-                style={
-                  isThisCoastFleet
-                    ? {
-                        backgroundColor: '#15803d',
-                        borderColor: '#4ade80',
-                        color: '#fff',
-                      }
-                    : undefined
-                }
+                style={isThisCoastFleet ? BUILD_CHOICE_STYLE : undefined}
                 onClick={() =>
                   onUpdateOrder({
                     unit_id: bId,
@@ -154,15 +146,7 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
             data-active={isFleet ? 'true' : undefined}
             title="Build Fleet"
             className={tabStyles.orderTabBtn}
-            style={
-              isFleet
-                ? {
-                    backgroundColor: '#15803d',
-                    borderColor: '#4ade80',
-                    color: '#fff',
-                  }
-                : undefined
-            }
+            style={isFleet ? BUILD_CHOICE_STYLE : undefined}
             onClick={() =>
               onUpdateOrder({
                 unit_id: bId,
@@ -223,7 +207,7 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
       data-home-province={homeProv}
       data-compact={compact ? 'true' : undefined}
       style={{
-        borderLeft: `4px solid ${isWaived ? '#64748b' : '#16a34a'}`,
+        borderLeft: `4px solid ${slotColor}`,
       }}
       onClick={() => onSelectUnit(isSelected ? null : bId)}
       onPointerEnter={(e) => {
@@ -242,7 +226,7 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
           <span
             className={cx(styles.unitTypeBadge, styles.compact)}
             style={{
-              backgroundColor: isWaived ? '#64748b' : '#16a34a',
+              backgroundColor: slotColor,
             }}
           >
             <PlusCircle size={10} />
@@ -282,7 +266,7 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
               <span
                 className={styles.unitTypeBadge}
                 style={{
-                  backgroundColor: isWaived ? '#64748b' : '#16a34a',
+                  backgroundColor: slotColor,
                 }}
               >
                 <PlusCircle size={11} />

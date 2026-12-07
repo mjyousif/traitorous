@@ -244,6 +244,23 @@ describe('DisplaySettingsModal', () => {
     expect(board()).toHaveAttribute('data-unit-mark', 'nato');
   });
 
+  it('previews the theme pieces in place of the piece style and marks', async () => {
+    renderModal({ prefs: { ...DEFAULT_DISPLAY_PREFS, theme: '1901' } });
+    await userEvent.click(
+      screen.getByRole('tab', { name: 'Board Appearance' }),
+    );
+    const card = screen.getByTestId('piece-preview-card');
+    expect(within(card).getByRole('img')).toHaveAttribute(
+      'data-piece-style',
+      'kriegsspiel',
+    );
+    expect(card).toHaveTextContent('Kriegsspiel blocks');
+    expect(screen.getByTestId('display-theme-pieces')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('display-piece-style-select'),
+    ).not.toBeInTheDocument();
+  });
+
   it('closes via Done button, close button, backdrop click, and Escape', async () => {
     const { props } = renderModal();
 

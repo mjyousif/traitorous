@@ -41,13 +41,31 @@ function resolveResourceUrl(pathOrUrl: string): string {
   return pathOrUrl;
 }
 
-/** Resolve an art/flag asset ref relative to the map's `/api/maps/<id>/art/...` route. */
-function resolveArtUrl(mapId: string, asset: string): string {
+/**
+ * The pack's version, which the server puts on every layer URL as `?v=`. Every resource of a
+ * pack shares it, and a URL naming the current one is cached for good (#586).
+ */
+function packVersion(manifest: MapManifest): string | null {
+  return new URL(manifest.layers.nodes, 'http://pack.invalid').searchParams.get(
+    'v',
+  );
+}
+
+/**
+ * Resolve an art/flag asset ref relative to the map's `/api/maps/<id>/art/...` route. A path
+ * the server did not resolve (a flag in `style.json`) gets the pack's `version` added.
+ */
+function resolveArtUrl(
+  mapId: string,
+  asset: string,
+  version: string | null,
+): string {
   if (/^https?:\/\//i.test(asset) || asset.startsWith('/api/')) {
     return resolveResourceUrl(asset);
   }
   const rel = asset.replace(/^\/+/, '').replace(/^art\//, '');
-  return resolveResourceUrl(`/api/maps/${mapId}/art/${rel}`);
+  const query = version ? `?v=${encodeURIComponent(version)}` : '';
+  return resolveResourceUrl(`/api/maps/${mapId}/art/${rel}${query}`);
 }
 
 async function fetchWithOptionalAuth(url: string): Promise<Response> {
@@ -94,9 +112,10 @@ function extractAlignment(ref: ArtLayerRef): ArtLayerAlignment | undefined {
 async function loadArtAsset(
   mapId: string,
   ref: ArtLayerRef | undefined,
+  version: string | null,
 ): Promise<LoadedArtAsset | undefined> {
   if (!ref) return undefined;
-  const url = resolveArtUrl(mapId, ref.asset);
+  const url = resolveArtUrl(mapId, ref.asset, version);
   const alignment = extractAlignment(ref);
   if (ref.kind === 'image') {
     return alignment
@@ -110,8 +129,9 @@ async function loadArtAsset(
 async function loadFlagAsset(
   mapId: string,
   ref: ArtLayerRef,
+  version: string | null,
 ): Promise<LoadedFlagAsset> {
-  return (await loadArtAsset(mapId, ref)) as LoadedFlagAsset;
+  return (await loadArtAsset(mapId, ref, version)) as LoadedFlagAsset;
 }
 
 /**
@@ -133,6 +153,7 @@ export async function fetchMapPack(
       `${API_BASE}/maps/${encodeURIComponent(mapId)}`,
     );
 
+    const version = packVersion(manifest);
     const skin = resolveSkin(manifest, theme);
     const art = applySkinArt(manifest.layers.art, skin);
 
@@ -152,10 +173,10 @@ export async function fetchMapPack(
       manifest.layers.openings
         ? fetchJson<OpeningsLayer>(resolveResourceUrl(manifest.layers.openings))
         : Promise.resolve<OpeningsLayer>({ openings: [] }),
-      loadArtAsset(mapId, art.defs),
-      loadArtAsset(mapId, art.background),
-      loadArtAsset(mapId, art.overlay),
-      loadArtAsset(mapId, art.foreground),
+      loadArtAsset(mapId, art.defs, version),
+      loadArtAsset(mapId, art.background, version),
+      loadArtAsset(mapId, art.overlay, version),
+      loadArtAsset(mapId, art.foreground, version),
     ]);
     const style = applySkinStyle(baseStyle, skin);
 
@@ -163,7 +184,10 @@ export async function fetchMapPack(
       nodes.powers.map(async (pwr) => {
         const pStyle = style.powers[pwr.id];
         if (!pStyle?.flag) return null;
-        return [pwr.id, await loadFlagAsset(mapId, pStyle.flag)] as const;
+        return [
+          pwr.id,
+          await loadFlagAsset(mapId, pStyle.flag, version),
+        ] as const;
       }),
     );
     const flags = Object.fromEntries(

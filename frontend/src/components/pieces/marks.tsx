@@ -1,5 +1,6 @@
-import type { UnitMark } from '../../utils/displayPrefs';
+import type { BoardUnitMark } from '../../utils/themePieces';
 import type { PieceUnitType } from './pieceFrame';
+import { Dolphin, Dreadnought, FieldGun, PalmTree } from './themeMarks';
 
 export const DEFAULT_RIM = '#fef3c7';
 /** The rim of your own pieces, and of the piece you have picked. */
@@ -32,7 +33,7 @@ export function SupplyStar({
 
 interface UnitMarkGlyphProps {
   unitType: PieceUnitType;
-  mark: UnitMark;
+  mark: BoardUnitMark;
   /** The piece's colour, for the details cut out of the tank's tracks. */
   color: string;
   fontSize?: number;
@@ -147,6 +148,30 @@ export function UnitMarkGlyph({
   }
   if (mark === 'nato') {
     return unitType === 'A' ? <NatoArmour /> : <NatoNaval />;
+  }
+  // A theme's marks belong on its own pieces (`BlockPiece`, `BubblePiece`), which draw them
+  // themselves; on any other body they are drawn in white, like the rest.
+  if (mark === 'kriegsspiel') {
+    return (
+      <g transform="scale(0.8)">
+        {unitType === 'A' ? (
+          <FieldGun cut={color} ink="#ffffff" />
+        ) : (
+          <Dreadnought cut={color} ink="#ffffff" />
+        )}
+      </g>
+    );
+  }
+  if (mark === 'bubble') {
+    return unitType === 'A' ? (
+      <g transform="scale(0.85)">
+        <PalmTree color="#ffffff" />
+      </g>
+    ) : (
+      <g transform="scale(0.8)">
+        <Dolphin color="#ffffff" />
+      </g>
+    );
   }
   return unitType === 'A' ? <CrossedSwords /> : <SailingShip />;
 }

@@ -3,6 +3,20 @@
 // @description Phone (390x844, touch): full-width map, order sheet, ≡ tools drawer, unified top bar (TurnChronicle, GameSettingsMenu, AccountDropdownMenu), docked unit bar, card-to-map selection, a move by tap, a winter build, past-turn history from the top bar, the lobby's Host and Join dialogs, and back to the lobby.
 import { test, expect, Page } from '@playwright/test';
 import { clickProvince, ScenarioRecorder, playBurgundyBounce, seedScenario } from './helpers';
+import { createMatch, openMatch, type Player, postSeatOrder } from './match';
+
+const FRANCE: Player = {
+  id: 'local_phone_france',
+  email: 'phone.france@example.com',
+  name: 'Faye',
+  power: 'FRANCE',
+};
+const ENGLAND: Player = {
+  id: 'local_phone_england',
+  email: 'phone.england@example.com',
+  name: 'Elliot',
+  power: 'ENGLAND',
+};
 
 /** The page never scrolls sideways, the most common way a phone layout breaks. */
 async function expectNoSidewaysScroll(page: Page) {
@@ -31,10 +45,21 @@ test.describe('Scenario 06: Phone game screen', () => {
     recorder.attachListeners(page);
 
     try {
-      // 1. France with one problem: Paris and Marseilles both move to Burgundy and bounce.
-      await seedScenario('tactical_blunders_demo', 'proto_1901', 'FRANCE');
-      await page.goto('/?view=sandbox');
-      await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
+      // 1. France's seat in a match, with one problem: Paris and Marseilles both move to
+      //    Burgundy and bounce.
+      const gameId = await createMatch(`Phone match ${Date.now()}`, FRANCE, [
+        ENGLAND,
+      ]);
+      for (const origin of ['PAR', 'MAR']) {
+        await postSeatOrder(FRANCE, gameId, {
+          unit_id: `FRA_A_${origin}`,
+          unit_type: 'A',
+          origin,
+          order_type: 'MOVE',
+          target: 'BUR',
+        });
+      }
+      await openMatch(page, FRANCE, gameId);
 
       await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'compact');
       await expect(page.locator('[data-testid="compact-top-bar"]')).toBeVisible();
@@ -54,42 +79,30 @@ test.describe('Scenario 06: Phone game screen', () => {
       expect(mapBox!.width).toBeGreaterThanOrEqual(380);
       await expectNoSidewaysScroll(page);
 
-      // The order sheet starts lowered with a slim single-row primary peek (<= 135px), keeping
-      // Finalize and Resolve side-by-side while Clear sits in the header row.
+      // The order sheet starts lowered with a slim single-row primary peek (<= 135px) holding
+      // Finalize, while Clear sits in the header row.
       expect(await sheetSnap(page)).toBe('peek');
       await expect(page.locator('[data-testid="status-badge"]')).toHaveCount(0);
-      await expect(page.locator('[data-testid="macro-sheet-status-row"] [data-testid="btn-clear-all"]')).toHaveCount(1);
-      await expect(page.locator('[data-testid="btn-finalize-orders"]')).toBeVisible();
-      await expect(page.locator('[data-testid="btn-adjudicate-phase"]')).toBeVisible();
-      await expect(page.locator('[data-testid="macro-list-header"]')).toHaveCount(0);
+      await expect(
+        page.locator(
+          '[data-testid="macro-sheet-status-row"] [data-testid="btn-clear-all"]',
+        ),
+      ).toHaveCount(1);
+      await expect(
+        page.locator('[data-testid="btn-finalize-orders"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-testid="macro-list-header"]'),
+      ).toHaveCount(0);
 
-      const peekMetrics = await page.evaluate(() => {
-        const sheet = document.querySelector('[data-testid="macro-sidebar"]')!.getBoundingClientRect();
-        const fin = document.querySelector('[data-testid="btn-finalize-orders"]')!.getBoundingClientRect();
-        const res = document.querySelector('[data-testid="btn-adjudicate-phase"]')!.getBoundingClientRect();
-        return {
-          visibleHeight: Math.round(window.innerHeight - sheet.top),
-          sameRow: Math.abs(fin.top - res.top) < 8,
-        };
+      const peekHeight = await page.evaluate(() => {
+        const sheet = document
+          .querySelector('[data-testid="macro-sidebar"]')!
+          .getBoundingClientRect();
+        return Math.round(window.innerHeight - sheet.top);
       });
-      expect(peekMetrics.visibleHeight).toBeLessThanOrEqual(135);
-      expect(peekMetrics.sameRow).toBe(true);
+      expect(peekHeight).toBeLessThanOrEqual(135);
       await recorder.recordStep(page, '01_phone_board_with_sheet_at_peek');
-
-      // 1b. 1-tap Sandbox Power Switcher directly inside the peek without opening the Tools drawer.
-      const switcherTrigger = page.locator('[data-testid="sheet-power-switcher-trigger"]');
-      await switcherTrigger.tap();
-      const switcherPopover = page.locator('[data-testid="sheet-power-switcher-popover"]');
-      await expect(switcherPopover).toBeVisible();
-      await expect(switcherPopover.locator('[data-testid^="sheet-power-option-"]')).toHaveCount(7);
-      await expectNoSidewaysScroll(page);
-      await recorder.recordStep(page, '01b_power_switcher_open');
-      await page.locator('[data-testid="sheet-power-option-GERMANY"]').tap();
-      await expect(switcherPopover).toHaveCount(0);
-      await expect(page.locator('[data-testid="power-name-text"]')).toHaveText('Germany');
-      await switcherTrigger.tap();
-      await page.locator('[data-testid="sheet-power-option-FRANCE"]').tap();
-      await expect(page.locator('[data-testid="power-name-text"]')).toHaveText('France');
 
       // 2. Finalizing with a warning opens the order check modal.
       await page.locator('[data-testid="btn-finalize-orders"]').tap();
@@ -99,7 +112,7 @@ test.describe('Scenario 06: Phone game screen', () => {
       await page.locator('[data-testid="btn-sanity-back"]').tap();
       await expect(sanityModal).toHaveCount(0);
 
-      // 3. The shared AccountDropdownMenu (Switch Game & Display Settings) and GameSettingsMenu (Sandbox controls).
+      // 3. The shared AccountDropdownMenu (Switch Game & Display Settings) and GameSettingsMenu (match controls).
       const accountTrigger = page.locator('[data-testid="account-menu-trigger"]');
       await accountTrigger.tap();
       await expect(page.locator('[data-testid="account-menu-panel"]')).toBeVisible();
@@ -122,14 +135,27 @@ test.describe('Scenario 06: Phone game screen', () => {
       await page.locator('[data-testid="display-settings-done"]').tap();
       await expect(page.locator('[data-testid="display-settings-modal"]')).toHaveCount(0);
 
-      const gameSettingsTrigger = page.locator('[data-testid="game-settings-trigger"]');
+      const gameSettingsTrigger = page.locator(
+        '[data-testid="game-settings-trigger"]',
+      );
       await gameSettingsTrigger.tap();
-      await expect(page.locator('[data-testid="game-settings-panel"]')).toBeVisible();
-      await expect(page.locator('[data-testid="game-settings-save-sandbox"]')).toBeVisible();
-      await expect(page.locator('[data-testid="game-settings-reset-sandbox"]')).toBeVisible();
-      await recorder.recordStep(page, '03b_game_settings_sandbox');
+      await expect(
+        page.locator('[data-testid="game-settings-panel"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-testid="game-settings-copy-link"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-testid="game-settings-save-sandbox"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-testid="game-settings-surrender"]'),
+      ).toBeVisible();
+      await recorder.recordStep(page, '03b_game_settings_match');
       await gameSettingsTrigger.tap();
-      await expect(page.locator('[data-testid="game-settings-panel"]')).toHaveCount(0);
+      await expect(
+        page.locator('[data-testid="game-settings-panel"]'),
+      ).toHaveCount(0);
 
       // 4. ≡ opens the tools drawer. It has no zoom section and no duplicate turn history footer.
       const toolsToggle = page.locator('[data-testid="compact-tools-toggle"]');
@@ -256,23 +282,23 @@ test.describe('Scenario 06: Phone game screen', () => {
       await spacingFieldset.locator('label', { hasText: 'Normal' }).tap();
       await page.locator('[data-testid="display-settings-done"]').tap();
 
-      // 7. Back to the lobby: Guest Hero renders above the fold and above the public game browser.
+      // 7. Back to the lobby: the match is featured above the public game browser.
       await page.locator('[data-testid="compact-back-lobby-btn"]').tap();
-      const enterSandboxBtn = page.locator('[data-testid="btn-enter-sandbox"]');
-      await expect(enterSandboxBtn).toBeVisible({ timeout: 15000 });
-      await expect(page.locator('[data-testid="compact-brand"]')).toContainText(/Traitorous/i);
-      const guestLayout = await page.evaluate(() => {
-        const hero = document.querySelector('[data-testid="lobby-hero"]')!.getBoundingClientRect();
-        const browser = document.querySelector('[data-testid="game-browser"]')!.getBoundingClientRect();
-        const cta = document.querySelector('[data-testid="btn-enter-sandbox"]')!.getBoundingClientRect();
-        return {
-          heroAboveBrowser: hero.top < browser.top,
-          ctaBottom: cta.bottom,
-          innerHeight: window.innerHeight,
-        };
+      const featured = page.locator('[data-testid="featured-game-hero"]');
+      await expect(featured).toBeVisible({ timeout: 15000 });
+      await expect(page.locator('[data-testid="compact-brand"]')).toContainText(
+        /Traitorous/i,
+      );
+      const featuredAboveBrowser = await page.evaluate(() => {
+        const hero = document
+          .querySelector('[data-testid="featured-game-hero"]')!
+          .getBoundingClientRect();
+        const browser = document
+          .querySelector('[data-testid="game-browser"]')!
+          .getBoundingClientRect();
+        return hero.top < browser.top;
       });
-      expect(guestLayout.heroAboveBrowser).toBe(true);
-      expect(guestLayout.ctaBottom).toBeLessThanOrEqual(guestLayout.innerHeight);
+      expect(featuredAboveBrowser).toBe(true);
       await expectNoSidewaysScroll(page);
       await recorder.recordStep(page, '08_lobby_returned');
 
@@ -288,8 +314,33 @@ test.describe('Scenario 06: Phone game screen', () => {
     recorder.attachListeners(page);
 
     try {
+      // A guest's lobby: the hero and its New sandbox button sit above the fold and above
+      // the public game browser.
       await page.goto('/');
-      await page.waitForSelector('[data-testid="btn-enter-sandbox"]', { timeout: 15000 });
+      const newSandboxBtn = page.locator('[data-testid="btn-new-sandbox"]');
+      await expect(newSandboxBtn).toBeVisible({ timeout: 15000 });
+      const guestLayout = await page.evaluate(() => {
+        const hero = document
+          .querySelector('[data-testid="lobby-hero"]')!
+          .getBoundingClientRect();
+        const browser = document
+          .querySelector('[data-testid="game-browser"]')!
+          .getBoundingClientRect();
+        const cta = document
+          .querySelector('[data-testid="btn-new-sandbox"]')!
+          .getBoundingClientRect();
+        return {
+          heroAboveBrowser: hero.top < browser.top,
+          ctaBottom: cta.bottom,
+          innerHeight: window.innerHeight,
+        };
+      });
+      expect(guestLayout.heroAboveBrowser).toBe(true);
+      expect(guestLayout.ctaBottom).toBeLessThanOrEqual(
+        guestLayout.innerHeight,
+      );
+      await expectNoSidewaysScroll(page);
+      await recorder.recordStep(page, '00_guest_lobby');
       await page.getByRole('button', { name: 'Host game' }).tap();
       const hostDialog = page.getByRole('dialog', { name: 'Host game' });
       await expect(hostDialog).toBeVisible();

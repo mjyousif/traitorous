@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { apiUrl } from '../lib/api';
+import { apiFetch } from '../lib/api';
 import type {
   AuthUser,
   MultiplayerGameSummary,
@@ -100,6 +100,13 @@ export function useSearchAndProfile({
     return true;
   };
 
+  const openPrivacy = async (): Promise<boolean> => {
+    if (!(await confirmIfDirty('open the privacy policy'))) return false;
+    closeAdminTools();
+    setViewMode('privacy');
+    return true;
+  };
+
   const openGameById = async (
     gameId: string,
     options?: { openStats?: boolean },
@@ -108,7 +115,7 @@ export function useSearchAndProfile({
     closeAdminTools();
     let summary: MultiplayerGameSummary;
     try {
-      const res = await fetch(apiUrl(`/games/${encodeURIComponent(gameId)}`));
+      const res = await apiFetch(`/games/${encodeURIComponent(gameId)}`);
       if (!res.ok) {
         triggerToast('Could not open this campaign.');
         return;
@@ -171,6 +178,7 @@ export function useSearchAndProfile({
     openProfile,
     openSettings,
     openStats,
+    openPrivacy,
     openGameById,
     handleSelectSearchGame,
     handleSelectSearchUser,

@@ -50,8 +50,18 @@ In 1901, seven Great Powers contest Europe with 22 initial units:
 ### 4. Support Cutting Mechanics
 - **Standard Cut**: An attack on a supporting unit cuts its support, reducing the support contribution to 0.
 - **The "Target Province" Exemption**: An attack from the very province being attacked by the supported action does **not** cut the support.
-  - *Example*: `FRA A PAR S FRA A BUR -> RUH`. If `GER A RUH -> PAR`, RUH's attack does NOT cut `A PAR`'s support!
-  - *Exception*: If `RUH` achieves superior strength and actually **dislodges** `A PAR`, the support is cut upon dislodgement.
+  - *Example*: `FRA A BUR S FRA A BEL -> RUH`. If `GER A RUH -> BUR`, RUH's attack does NOT cut `A BUR`'s support!
+  - *Exception*: If `RUH` achieves superior strength and actually **dislodges** `A BUR`, the support is cut upon dislodgement.
+
+```mermaid
+flowchart TD
+    A["A unit giving support is attacked"] --> B{"Does the attack come from the province<br/>the support is aimed at?"}
+    B -- no --> Cut["Support is cut (counts 0)"]
+    B -- yes --> D{"Is the supporting unit dislodged?"}
+    D -- yes --> Cut
+    D -- no --> Keep["Support stands"]
+    A2["Attack by the supporter's own power"] --> Keep2["Never cuts"]
+```
 - **Engine Behavior**:
   - Resolved by the `diplomacy` library; a cut support comes back with `cut = true` on its resolution.
 
@@ -92,6 +102,23 @@ Empty seats and surrendered powers follow the same rules, so they never build an
 ### 9. Turn Clock
 This is a house rule for live multiplayer matches. Nothing is timed until the host starts the clock, which opens the first vote.
 
+```mermaid
+stateDiagram-v2
+    [*] --> Untimed
+    Untimed --> Voting: host starts the clock (Movement)
+    Untimed --> Running: host starts the clock (Retreats / Adjustments, fixed length)
+    Voting --> Running: a length wins
+    Voting --> Paused: pause wins, or nobody votes
+    Paused --> Voting: every player readies up
+    Running --> Running: 5 of 7 ask → +5 minutes
+    Running --> Resolved: time runs out
+    Voting --> Resolved: everyone finalizes
+    Running --> Resolved: everyone finalizes
+    Paused --> Resolved: everyone finalizes
+    Resolved --> Voting: next Movement phase
+    Resolved --> Running: next Retreats / Adjustments phase
+```
+
 - **Movement phases** open with a 60-second vote: 15, 20 or 30 minutes, or pause (the host can change these lengths). Orders stay open during it. The vote ends when everyone has voted or the 60 seconds are up. Most votes wins and a tie goes to the longer option, with pause counting as the longest.
 - **Retreats and Adjustments** get a fixed 5 minutes with no vote (also changeable by the host).
 - **Pausing** happens if the vote chooses it or nobody votes. Every player then has to ready up, which opens a new vote.
@@ -102,10 +129,14 @@ This is a house rule for live multiplayer matches. Nothing is timed until the ho
 Surrendered and eliminated players do not count. The host can still resolve a phase by force. The host can also take over the clock: pause it (players cannot ready up out of a host pause), resume any pause, set how long is left or when it runs out (which ends a vote), add or take off minutes, or turn it off. Every such change is shown to the players.
 
 ### 10. Orders Become Public Once Resolved
-Orders are secret until their phase resolves, then everyone sees them, as when the orders are read out at a table. The turn selector at the foot of the tools pane shows every resolved phase from the start of the campaign with every nation's orders and how each resolved. The phase being played is never in it.
+Orders are secret until their phase resolves, then everyone sees them, as when the orders are read out at a table. The turn selector (`TurnChronicle`, in the top bar) shows every resolved phase from the start of the campaign with every nation's orders and how each resolved. The phase being played is never in it.
 
 ---
 
 ## Winning the Game
 
 The game ends as soon as one power controls 18 of the 34 supply centers. This is checked after Fall resolves, including any Fall retreats, and the Winter adjustments for that year are not played.
+
+### Draws
+
+Instead of playing on to a solo, two or more powers that together control more than half of the supply centers (18 of 34) may agree to a draw. One of them proposes it, naming the others; it is public. If every power named accepts before the phase resolves, the game ends as a draw shared by them, and every other power loses. One refusal ends the proposal. This is a coalition draw, not the "draw including all survivors" rule: powers outside the coalition have no say. A draw may be proposed in any phase of a live match.

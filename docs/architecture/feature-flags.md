@@ -47,7 +47,7 @@ sequenceDiagram
     participant Chunk as Lazy MapStudioPage chunk
 
     Browser->>App: Load /studio or /studio/aegean_1
-    Note over App: initialViewMode() starts in "lobby"<br/>followingRef holds URL; resolvingStudioRoute = true
+    Note over App: initialViewMode() starts in "lobby"<br/>followingRef holds URL, resolvingStudioRoute = true
     App->>API: GET /api/features (cache: "no-store")
     alt ENABLE_MAP_STUDIO is false / unset
         API-->>App: 200 { "map_studio": false }

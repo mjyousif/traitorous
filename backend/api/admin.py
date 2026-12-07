@@ -29,19 +29,21 @@ from engine.order_utils import (
 )
 from engine.phase_timer import start_phase_clock
 from engine.topology.registry import get_topology
-from engine.turn_service import publish_game_state, timer_players
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from runtime_mode import is_hosted, is_local_dev
 from scenarios.presets import SCENARIO_IDS, build_scenario, build_scenario_history
-from security.auth import AuthUser, get_current_user, is_insecure_dev_auth_allowed
+from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from security.secrecy import (
     caller_holds_seat,
+    require_saved_sandbox_owner,
     sanitize_game_state_for_viewer,
     verify_admin_access,
     viewer_ack_ids,
     viewer_power_for,
     with_sanitized_admin_log,
 )
+from services.turn_service import publish_game_state, timer_players
 from storage import supabase
 from storage.phases import (
     ensure_history_loaded,
@@ -68,13 +70,14 @@ router = APIRouter(tags=["Administrator & Creator Controls"])
 
 
 def is_test_seed_enabled() -> bool:
-    """Permit the test seed endpoint only in local development or automated test runs."""
-    # Its own gate, unchanged by what enables unsigned dev tokens: `ENVIRONMENT` still opens it.
-    return (
-        is_insecure_dev_auth_allowed()
-        or os.getenv("ENVIRONMENT", "").lower() in ("test", "development")
-        or os.getenv("ENABLE_TEST_SEED_ENDPOINT", "").lower() in ("1", "true")
-    )
+    """Permit the test seed endpoint only on a developer's machine or in automated test runs.
+
+    `ENVIRONMENT=development|test` or `ENABLE_TEST_SEED_ENDPOINT=1` opens it, but never on Cloud
+    Run or under `ENVIRONMENT=production` (`runtime_mode`), whatever else is set.
+    """
+    if is_hosted():
+        return False
+    return is_local_dev() or os.getenv("ENABLE_TEST_SEED_ENDPOINT", "").lower() in ("1", "true")
 
 
 @router.post(
@@ -84,12 +87,15 @@ def is_test_seed_enabled() -> bool:
     summary="Seed Test Scenario",
     description="Seed game state deterministically for LLM-driven E2E tests and local developer verification (development only).",
 )
-async def seed_test_scenario(req: SeedScenarioRequest):
+async def seed_test_scenario(
+    req: SeedScenarioRequest,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
     """Seed game state for LLM-driven E2E tests and local developer verification."""
     if not is_test_seed_enabled():
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Test seed endpoint is disabled in production. Set ENVIRONMENT=development or ENABLE_TEST_SEED_ENDPOINT=1 for local testing.",
+            detail="Test seed endpoint is disabled. It runs only locally, with ENVIRONMENT=development|test or ENABLE_TEST_SEED_ENDPOINT=1.",
         )
     target_map_id = (req.map_id or DEFAULT_MAP_ID).strip()
     if target_map_id == DEFAULT_MAP_ID and req.scenario_id not in SCENARIO_IDS:
@@ -102,6 +108,8 @@ async def seed_test_scenario(req: SeedScenarioRequest):
         loaded = await load_saved_game(gid)
         if loaded is not None:
             cache_loaded_game(gid, loaded)
+    # The game id is in the body, which `saved_sandbox_guard` does not read, so check it here.
+    require_saved_sandbox_owner(gid, current_user)
     if is_multiplayer_match(gid):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

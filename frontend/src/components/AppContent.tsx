@@ -16,6 +16,7 @@ import { AccountSettingsPage } from './auth/AccountSettingsPage';
 import { GameWorkspace } from './GameWorkspace';
 import { GlobalStatsView } from './globalStats/GlobalStatsView';
 import { LobbyView } from './LobbyView';
+import { PrivacyPolicyPage } from './legal/PrivacyPolicyPage';
 import { UserProfilePage } from './profile/UserProfilePage';
 
 const MapStudioPage = lazy(() =>
@@ -169,6 +170,9 @@ export function AppContent({
   }
   if (viewMode === 'stats') {
     return <GlobalStatsView onBackToLobby={exits.handleBackToLobby} />;
+  }
+  if (viewMode === 'privacy') {
+    return <PrivacyPolicyPage onBackToLobby={exits.handleBackToLobby} />;
   }
   if (viewMode === 'settings') {
     return (

@@ -17,11 +17,12 @@ The frontend application is located in `frontend/`. It is built with **React 19*
 frontend/
 ├── index.html                   # HTML entry point with viewport & typography imports
 ├── package.json                 # Dependencies (React 19, Lucide, Supabase, Vitest, Testing Library)
-├── vite.config.ts               # Vite bundler config (/api -> :8000 proxy, camelCaseOnly CSS modules, Vitest)
+├── vite.config.ts               # Vite bundler config (/api and /ws -> :8000 proxy, camelCaseOnly CSS modules, commit hash, Vitest)
+├── e2e/                         # Playwright specs run by scripts/e2e_runner.py (one // @scenario header each)
 ├── tsconfig.json                # TypeScript compiler configuration
 └── src/
     ├── main.tsx                 # React DOM bootstrapping; its first import is styles/index.css
-    ├── App.tsx                  # Root state coordinator and viewMode router ('lobby' | 'multiplayer' | 'sandbox')
+    ├── App.tsx                  # Root state coordinator and viewMode switch (utils/viewMode.ts: lobby, sandbox, multiplayer, profile, settings, stats, studio)
     ├── App.module.css           # The app shell, loading and error screens (components / compact layers)
     ├── styles/                  # Cascade layers (index.css), tokens.css, base.css, cssGuard.test.ts, and layerOrder.test.ts
     ├── components/              # App & feature entrypoints (with co-located *.module.css & *.test.ts[x])
@@ -30,8 +31,11 @@ frontend/
     │   ├── map/                 # Interactive SVG board: hooks/, hud/, layers/ (orders/, units/), and curve geometry
     │   ├── tools/               # Left ToolsSidebar sections (incl. PressSection and press/), filter chips (TurnHistorySelector), SaveSandboxModal, and collapsed rail
     │   ├── macro/               # Right MacroSidebar order sheet, controls/, admin sidebars, build slots, and the spectator Watching bar
+    │   ├── search/              # Global search modal (SearchCommandModal), game and user cards, useGlobalSearch
+    │   ├── profile/             # UserProfilePage, ProfileHeader, CareerStatsGrid, ProfileGameHistory, InviteToGameModal, useUserProfile
+    │   ├── globalStats/         # The public /stats page (GlobalStatsView and its panels)
     │   ├── lobby/               # Map hero and strip of the player's games (MiniMap), public game browser (filters, rows with Watch and Join, pager, useLobbyBrowse), Host/Join/Map Studio buttons and their form dialogs (with custom map theater selector), power picker
-│   ├── studio/              # Interactive Map & Nation Creator Studio (MapStudioPage, StudioCanvas, StudioLibraryModal, hooks/, and 6 stage inspectors/)
+    │   ├── studio/              # Interactive Map & Nation Creator Studio (MapStudioPage, StudioCanvas, StudioLibraryModal, hooks/, and 6 stage inspectors/)
     │   ├── admin/               # AdminSettingsMenu, TurnControlTab, and AdminActionWarningModal
     │   ├── auth/                # Sign-in / sign-up modal, account settings modal and its passkey section, passkey autofill hook
     │   ├── game/                # PhaseTimerWidget and match-lifecycle modals (surrender, game over, sanity check)
@@ -43,7 +47,7 @@ frontend/
     ├── lib/                     # Shared API transport (api.ts, apiBase.ts), Supabase client singleton & auth helpers (passkeys in passkeys.ts), and the press/suggestion stores
     ├── map/                     # 4-layer Map Pack loader, layout builder, React provider/store, and cartography/layout tests
     ├── test/                    # Vitest setup (jest-dom + cleanup + map pack disk hydration) and shared map/macro/DOM fixtures
-    ├── types/                   # TypeScript contracts (diplomacy.ts, stats.ts, mapPack.ts) synchronized with backend/domain/*.py
+    ├── types/                   # TypeScript contracts (diplomacy.ts, stats.ts, globalStats.ts, mapPack.ts) synchronized with backend/domain/*.py
     └── utils/                   # Pure helpers: order builders/reachability/progress, history, rankings, sheet math, cx()
 ```
 
@@ -51,16 +55,24 @@ frontend/
 
 ## View & Package Architecture
 
+```mermaid
+flowchart TD
+    App["App.tsx<br/>state hooks · viewMode"] --> Header["AppHeader<br/>TopHeader / CompactTopBar"]
+    App --> Content["AppContent<br/>switches on viewMode"]
+    App --> Modals["AppModals<br/>auth · display settings · admin warning · game over · search …"]
+    Content -->|lobby| Lobby["LobbyView<br/>components/lobby/"]
+    Content -->|"multiplayer · sandbox"| WS["GameWorkspace"]
+    Content -->|profile| Prof["UserProfilePage<br/>components/profile/"]
+    Content -->|settings| Acc["AccountSettingsPage<br/>components/auth/"]
+    Content -->|stats| GS["GlobalStatsView<br/>components/globalStats/"]
+    Content -->|"studio (ENABLE_MAP_STUDIO)"| Studio["MapStudioPage (lazy)<br/>components/studio/"]
+    WS --> Tools["ToolsSidebar<br/>components/tools/"]
+    WS --> Map["GameMap<br/>components/map/ · pieces/"]
+    WS --> Macro["MacroSidebar<br/>components/macro/ · admin/"]
+    Header --> HdrParts["TurnChronicle · TopBarTurnClock<br/>GameSettingsMenu · AccountDropdownMenu"]
 ```
-App.tsx (Root View Container: 'lobby' | 'multiplayer' | 'sandbox')
-├── AppHeader                                ──► components/header/ & components/admin/AdminSettingsMenu
-├── LobbyView (viewMode === 'lobby')          ──► components/lobby/
-├── GameWorkspace (multiplayer | sandbox)
-│   ├── ToolsSidebar                         ──► components/tools/
-│   ├── GameMap (SVG board + HUD)            ──► components/map/, components/pieces/, & components/game/PhaseTimerWidget
-│   └── MacroSidebar (order sheet & admin)   ──► components/macro/ & components/admin/
-└── AppModals (global modal coordinator)     ──► components/modal/, auth/, admin/, game/, tools/
-```
+
+The address bar and `viewMode` move together through `hooks/useGameRoute.ts`: `/` (lobby), `/game/<mp_id>`, `/profile`, `/users/<username>`, `/settings`, `/stats`, `/privacy`, `/studio[/<mapId>]`, and `?view=sandbox` / `#sandbox` for the Solo Sandbox.
 
 `viewMode` and the open game are kept in the address bar by `hooks/useGameRoute.ts`: a multiplayer match is at `/game/<id>` and the lobby at `/`, so a game can be linked, a reload stays in it and Back returns to the lobby. See [Game Links & Routing](state-management.md#game-links--routing-usegameroute).
 
@@ -68,25 +80,29 @@ App.tsx (Root View Container: 'lobby' | 'multiplayer' | 'sandbox')
 
 ## Vite Proxy Setup
 
-The frontend dev server (port `5173`) proxies requests under `/api` to the FastAPI backend (port `8000`), avoiding cross-origin issues during local development:
+The frontend dev server (port `5173`) proxies `/api` requests and `/ws` sockets to the FastAPI backend (port `8000`), avoiding cross-origin issues during local development:
 
 ```ts
-// vite.config.ts
+// vite.config.ts (abridged)
+const apiTarget = process.env.VITE_API_TARGET || 'http://127.0.0.1:8000';
+
 export default defineConfig({
   plugins: [react()],
   css: {
     modules: { localsConvention: 'camelCaseOnly' }, // `.sanity-modal-card` is `styles.sanityModalCard`
   },
+  define: { __COMMIT_HASH__: JSON.stringify(commitHash) }, // VITE_GIT_COMMIT or `git rev-parse --short HEAD`
   server: {
+    port: Number(process.env.VITE_PORT || 5173),
     proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-      },
+      '/api': { target: apiTarget, changeOrigin: true },
+      '/ws': { target: apiTarget, ws: true, changeOrigin: true },
     },
   },
 });
 ```
+
+`VITE_API_TARGET` and `VITE_PORT` let a second checkout run its own pair of servers.
 
 ---
 

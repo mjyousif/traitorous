@@ -18,6 +18,7 @@ import {
   toggleHistoryPower,
 } from '../../utils/historyHelpers';
 import { accessiblePowerColor, powerCode } from '../../utils/powerHelpers';
+import { PowerFlag } from '../ui/PowerFlag';
 import styles from './TurnHistorySelector.module.css';
 
 export { powerCode };
@@ -44,55 +45,65 @@ export const PowerFilterChips: React.FC<PowerFilterChipsProps> = ({
   showAllChip = true,
   className,
   chipClassName,
-}) => (
-  <fieldset
-    className={cx(styles.turnHistoryPowers, className)}
-    aria-label="Nations shown"
-    disabled={disabled}
-    title={disabled ? 'Filter by nation' : undefined}
-  >
-    {showAllChip && (
-      <button
-        type="button"
-        className={cx(styles.turnHistoryChip, chipClassName)}
-        data-testid="turn-history-power"
-        data-power="ALL"
-        data-active={powers.length === 0 ? 'true' : undefined}
-        aria-pressed={powers.length === 0}
-        onClick={() => onSelectPowers([])}
-      >
-        All
-      </button>
-    )}
-    {(availablePowers ?? getAllPowers()).map((p) => {
-      const selected = powers.includes(p);
-      return (
+}) => {
+  const powerList = availablePowers ?? getAllPowers();
+  return (
+    <fieldset
+      className={cx(styles.turnHistoryPowers, className)}
+      aria-label="Nations shown"
+      data-has-selection={powers.length > 0 ? 'true' : undefined}
+      data-spread={!showAllChip && powerList.length >= 5 ? 'true' : undefined}
+      disabled={disabled}
+      title={disabled ? 'Filter by nation' : undefined}
+    >
+      {showAllChip && (
         <button
-          key={p}
           type="button"
           className={cx(styles.turnHistoryChip, chipClassName)}
           data-testid="turn-history-power"
-          data-power={p}
-          data-active={selected ? 'true' : undefined}
-          aria-pressed={selected}
-          title={
-            selected
-              ? `Remove ${getPowerMeta(p).name} from filter`
-              : `Include ${getPowerMeta(p).name} in filter`
-          }
-          style={
-            {
-              '--chip-color': accessiblePowerColor(p),
-            } as React.CSSProperties
-          }
-          onClick={() => onSelectPowers(toggleHistoryPower(powers, p))}
+          data-power="ALL"
+          data-active={powers.length === 0 ? 'true' : undefined}
+          aria-pressed={powers.length === 0}
+          onClick={() => onSelectPowers([])}
         >
-          {powerCode(p)}
+          All
         </button>
-      );
-    })}
-  </fieldset>
-);
+      )}
+      {powerList.map((p) => {
+        const selected = powers.includes(p);
+        const powerName = getPowerMeta(p).name;
+        const label = selected
+          ? `Remove ${powerName} from filter`
+          : `Include ${powerName} in filter`;
+        return (
+          <button
+            key={p}
+            type="button"
+            className={cx(
+              styles.turnHistoryChip,
+              styles.turnHistoryFlagChip,
+              chipClassName,
+            )}
+            data-testid="turn-history-power"
+            data-power={p}
+            data-active={selected ? 'true' : undefined}
+            aria-pressed={selected}
+            aria-label={label}
+            title={label}
+            style={
+              {
+                '--chip-color': accessiblePowerColor(p),
+              } as React.CSSProperties
+            }
+            onClick={() => onSelectPowers(toggleHistoryPower(powers, p))}
+          >
+            <PowerFlag power={p} width={18} height={12} aria-hidden="true" />
+          </button>
+        );
+      })}
+    </fieldset>
+  );
+};
 
 const ACTION_META: Record<
   HistoryActionType,

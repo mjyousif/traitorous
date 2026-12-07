@@ -55,11 +55,8 @@ test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit
       await page.getByTestId('display-settings-modal').getByRole('radio', { name: 'Normal', exact: true }).click();
       await page.getByTestId('display-settings-done').click();
 
-      // 4. Switch to RUSSIA and place a bicoastal Fleet build on St. Petersburg North Coast (STP/NC)
-      const russiaCard = page.locator('[data-testid="power-standing-card"][data-power="RUSSIA"]');
-      await expect(russiaCard).toBeVisible();
-      await russiaCard.click();
-
+      // 4. The sandbox lists every nation: place Russia's bicoastal Fleet build on St. Petersburg
+      //    North Coast (STP/NC) from its card, and its slot is drawn on the map like France's.
       const stpBuildCard = page.locator('[data-testid="build-macro-card"][data-home-province="STP"]');
       await expect(stpBuildCard).toBeVisible({ timeout: 5000 });
       const stpNorthCoastFleetBtn = stpBuildCard.locator('[data-testid="btn-build-fleet-NC"]');
@@ -68,11 +65,7 @@ test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit
       await expect(page.locator('[data-testid="build-token"][data-home-province="STP"]')).toBeVisible();
       await recorder.recordStep(page, '03_russia_bicoastal_fleet_stp_nc_placed');
 
-      // 5. Switch to AUSTRIA (2 SCs, 3 units -> -1 deficit) and explicitly order A VIE to DISBAND
-      const austriaCard = page.locator('[data-testid="power-standing-card"][data-power="AUSTRIA"]');
-      await expect(austriaCard).toBeVisible();
-      await austriaCard.click();
-
+      // 5. AUSTRIA (2 SCs, 3 units -> -1 deficit): explicitly order A VIE to DISBAND
       const vieUnitCard = page.locator('[data-testid="unit-macro-card"][data-unit-id="AUS_A_VIE"]');
       await expect(vieUnitCard).toBeVisible();
       const disbandBtn = vieUnitCard.locator('[data-testid="btn-adjustment-disband"]');

@@ -111,16 +111,28 @@ def setup_backend():
     print_colored("  [OK] Backend Python dependencies verified.", Colors.GREEN)
 
 
+def _frontend_needs_install(frontend_dir: Path) -> bool:
+    """Return True when node_modules is missing or stale relative to package manifests."""
+    node_modules = frontend_dir / "node_modules"
+    installed_lock = node_modules / ".package-lock.json"
+    if not node_modules.exists() or not installed_lock.exists():
+        return True
+    installed_mtime = installed_lock.stat().st_mtime
+    for name in ("package.json", "package-lock.json"):
+        manifest = frontend_dir / name
+        if manifest.exists() and manifest.stat().st_mtime > installed_mtime:
+            return True
+    return False
+
+
 def setup_frontend():
     print_colored("--> Setting up Frontend environment...", Colors.HEADER)
-    node_modules = FRONTEND_DIR / "node_modules"
-
-    if not node_modules.exists():
+    if _frontend_needs_install(FRONTEND_DIR):
         print_colored("  Installing npm dependencies in frontend...", Colors.CYAN)
         subprocess.run([NPM_CMD, "install"], cwd=str(FRONTEND_DIR), check=True)
         print_colored("  [OK] Frontend dependencies installed.", Colors.GREEN)
     else:
-        print_colored("  [OK] Frontend node_modules present.", Colors.GREEN)
+        print_colored("  [OK] Frontend node_modules up to date.", Colors.GREEN)
 
 
 def run_tests():

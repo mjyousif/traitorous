@@ -7,7 +7,10 @@ import type {
   Unit,
   ValidationIssue,
 } from '../../../../types/diplomacy';
-import type { PieceStyle, UnitMark } from '../../../../utils/displayPrefs';
+import type {
+  BoardPieceStyle,
+  BoardUnitMark,
+} from '../../../../utils/themePieces';
 import type { PieceFrame } from '../../../MapPiece';
 import type { MapInteractionMode } from '../../hooks/useMapInteraction';
 import type { PieceGeometry } from '../../hooks/usePieceGeometry';
@@ -33,8 +36,8 @@ export interface UnitLayerContext {
   showSimulationOverlay: boolean;
   sandboxMode: boolean;
   simulationResult: SimulationResult | null;
-  pieceStyle: PieceStyle;
-  unitMark: UnitMark;
+  pieceStyle: BoardPieceStyle;
+  unitMark: BoardUnitMark;
   getUnitPoint: PieceGeometry['getUnitPoint'];
   describePiece: PieceGeometry['describePiece'];
   touchHitRadius: (pieceId: string, frame: PieceFrame) => number;

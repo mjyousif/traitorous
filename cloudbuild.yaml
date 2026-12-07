@@ -1,4 +1,14 @@
 steps:
+  # The version badge links to github.com/.../commit/<_SHORT_SHA> (AGPL-3.0 section 13), so a
+  # build without one is refused. scripts/deploy.* set it only after check_deploy_tree.py passes.
+  - name: 'bash'
+    args:
+      - '-c'
+      - |
+        if [ -z "$_SHORT_SHA" ]; then
+          echo "_SHORT_SHA is empty. Deploy with scripts/deploy.sh or scripts/deploy.ps1, which check the tree is clean and pushed." >&2
+          exit 1
+        fi
   - name: 'gcr.io/cloud-builders/docker'
     args:
       - 'build'

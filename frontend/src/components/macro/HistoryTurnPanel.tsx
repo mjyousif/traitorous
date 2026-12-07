@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power, ProvinceInfo, TurnRecord } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import type { CameraPosition, UnitMark } from '../../utils/displayPrefs';
+import type { CameraPosition } from '../../utils/displayPrefs';
 import type { HistoryActionType } from '../../utils/historyHelpers';
 import {
   buildHistoryTurnLog,
@@ -13,8 +13,8 @@ import {
   type HistoryTurnLog,
 } from '../../utils/historyTurnLog';
 import type { SheetSnap } from '../../utils/sheetHelpers';
+import type { BoardUnitMark } from '../../utils/themePieces';
 import macroStyles from '../MacroSidebar.module.css';
-import { getPieceFrame, MapPiece } from '../MapPiece';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
@@ -30,6 +30,7 @@ import {
 import styles from './HistoryTurnPanel.module.css';
 import { HistoryFilterSection, HistoryLockBar } from './PowerHeader';
 import unitOrderListStyles from './UnitOrderList.module.css';
+import { UnitMarkPiece, unitMarkViewBox } from './UnitTypeIcon';
 
 export interface HistoryHighlightFocus {
   id: string;
@@ -48,7 +49,7 @@ export interface HistoryTurnPanelProps {
   historyIsAdmin?: boolean;
   historyPowers?: readonly Power[];
   historyActions?: readonly HistoryActionType[];
-  unitMark?: UnitMark;
+  unitMark?: BoardUnitMark;
   provinces: Record<string, ProvinceInfo>;
   selectedOrderId?: string | null;
   compactOrders?: boolean;
@@ -80,7 +81,6 @@ function ordersSectionHeading(phaseKind: HistoryPhaseKind): string {
   return 'Orders by Nation';
 }
 
-const CLASSIC_FRAME = getPieceFrame('classic');
 // Compact mode toggle will move into Display Settings in a separate branch.
 const SHOW_COMPACT_TOGGLE = false;
 
@@ -92,7 +92,7 @@ function compactOrderDetail(entry: HistoryOrderEntry): string | null {
 const HistoryOrdersContent: React.FC<{
   log: HistoryTurnLog;
   filtered: boolean;
-  unitMark: UnitMark;
+  unitMark: BoardUnitMark;
   selectedOrderId: string | null;
   compact: boolean;
   densityToggle: React.ReactNode;
@@ -192,18 +192,16 @@ const HistoryOrdersContent: React.FC<{
                         className={styles.historyUnitMarkIcon}
                         width={unitIconSize}
                         height={unitIconSize}
-                        viewBox="-21 -21 42 42"
+                        viewBox={unitMarkViewBox(unitMark)}
                         aria-hidden="true"
                         data-testid="history-order-unit-icon"
                         data-unit-type={entry.unitType}
                         data-unit-mark={unitMark}
                       >
-                        <MapPiece
-                          style="classic"
-                          mark={unitMark}
+                        <UnitMarkPiece
                           unitType={entry.unitType}
+                          mark={unitMark}
                           color={meta.color}
-                          frame={CLASSIC_FRAME}
                         />
                       </svg>
                     ) : null;
@@ -288,7 +286,7 @@ const HistoryOrdersContent: React.FC<{
         <section
           className={styles.historyPowerGroup}
           data-testid="history-admin-notes"
-          style={{ '--group-color': '#dc2626' } as React.CSSProperties}
+          data-admin="true"
         >
           <header className={styles.historyPowerHeader}>
             <div className={styles.historyPowerTitle}>

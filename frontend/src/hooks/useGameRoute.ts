@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { apiUrl } from '../lib/api';
+import { apiFetch } from '../lib/api';
 import type {
   AuthUser,
   MultiplayerGameSummary,
@@ -36,6 +36,8 @@ export interface GameRouteOptions {
   openSettings?: () => Promise<boolean> | void;
   /** Opens the public Statistics page. */
   openStats?: () => Promise<boolean> | void;
+  /** Opens the privacy policy. */
+  openPrivacy?: () => Promise<boolean> | void;
   /** Opens the Map Creator Studio. */
   openStudio?: (mapId?: string | null) => Promise<boolean> | void;
   /** Whether runtime feature flags have finished loading from `/api/features`. */
@@ -100,7 +102,7 @@ export function useGameRoute(options: GameRouteOptions) {
     const o = latest.current;
     let summary: MultiplayerGameSummary;
     try {
-      const res = await fetch(apiUrl(`/games/${encodeURIComponent(gameId)}`));
+      const res = await apiFetch(`/games/${encodeURIComponent(gameId)}`);
       if (!res.ok) {
         o.triggerToast(watchRefusal(res.status));
         return false;
@@ -190,6 +192,11 @@ export function useGameRoute(options: GameRouteOptions) {
         finish(seq, opened === false ? 'push' : 'replace');
         return;
       }
+      if (route.kind === 'privacy') {
+        const opened = o.openPrivacy ? await o.openPrivacy() : true;
+        finish(seq, opened === false ? 'push' : 'replace');
+        return;
+      }
       if (route.kind === 'studio') {
         if (!o.mapStudioEnabled) {
           const left = o.viewMode === 'lobby' || (await o.leaveToLobby());
@@ -216,6 +223,7 @@ export function useGameRoute(options: GameRouteOptions) {
         o.viewMode !== 'profile' &&
         o.viewMode !== 'settings' &&
         o.viewMode !== 'stats' &&
+        o.viewMode !== 'privacy' &&
         !(await o.leaveToLobby())
       ) {
         finish(seq, 'push');

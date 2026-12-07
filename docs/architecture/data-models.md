@@ -1,6 +1,85 @@
 # Data Models & Schemas
 
-The Diplomacy 1901 Tactical Engine maintains synchronized data contracts between the Python FastAPI backend (using Pydantic v2 in `backend/domain/`: `board.py`, `orders.py`, `issues.py`, `game_state.py` and `requests.py`) and the TypeScript frontend (defined in `frontend/src/types/diplomacy.ts`).
+Traitorous keeps synchronized data contracts between the Python FastAPI backend (Pydantic v2 models in `backend/domain/`) and the TypeScript frontend (`frontend/src/types/`). Each backend module has a TypeScript mirror:
+
+| Backend (`backend/domain/`) | Frontend (`frontend/src/types/`) | Holds |
+| :--- | :--- | :--- |
+| `board.py`, `orders.py`, `issues.py`, `game_state.py`, `requests.py`, `press.py` | `diplomacy.ts` | The board, orders, validation, game state, lobby, press, admin and request/response DTOs |
+| `map_pack.py`, `studio.py` | `mapPack.ts` | The 4-layer Map Pack and the Map Creator Studio |
+| `stats.py` | `stats.ts` | One match's Campaign Statistics & War Ledger |
+| `global_stats.py` | `globalStats.ts` | The public Statistics page |
+| `profile.py`, `search.py` | `diplomacy.ts` | User profiles and global search |
+| `game_record.py` | *(none, backend only)* | A finished game's stored stats record |
+
+```mermaid
+classDiagram
+    direction LR
+    class GameState {
+      game_id
+      season / year / phase
+      map_id
+      active_power
+      state_revision
+      board_revision
+    }
+    class Unit {
+      id
+      power
+      unit_type
+      province / coast
+      is_dislodged
+    }
+    class Order {
+      unit_id
+      order_type
+      origin / target
+      aux_unit_origin
+      is_explicit
+    }
+    class ValidationIssue
+    class SimulationResult {
+      resolutions
+      new_units / new_ownership
+      next_season / year / phase
+      winner
+    }
+    class OrderResolution
+    class UnitMoveOptions
+    class PhaseTimer
+    class TimerSettings
+    class AdminActionLogEntry
+    class MultiplayerGameSummary {
+      game_id
+      status
+      creator_id
+      is_private / is_sandbox / is_draft
+    }
+    class GameParticipant
+    class BoardPreview
+    class PressMessage {
+      sender (real)
+      numbers / public_number
+    }
+    class PressMessageView {
+      sender (or null)
+      seq (per reader)
+    }
+    GameState "1" *-- "*" Unit : units
+    GameState "1" *-- "*" Order : orders
+    GameState "1" *-- "*" ValidationIssue : issues
+    GameState "1" o-- "0..1" SimulationResult : preview / admin_resolution
+    SimulationResult "1" *-- "*" OrderResolution
+    GameState "1" *-- "*" UnitMoveOptions : unit_options (derived)
+    GameState "1" o-- "0..1" PhaseTimer : timer
+    GameState "1" *-- "1" TimerSettings
+    GameState "1" *-- "*" AdminActionLogEntry : admin_log
+    MultiplayerGameSummary "1" *-- "*" GameParticipant : participants
+    MultiplayerGameSummary "1" o-- "0..1" BoardPreview : board
+    PressMessage ..> PressMessageView : security.press.view_of(viewer)
+    PressMessage "1" *-- "*" Order : suggested orders
+```
+
+`GameState` and `MultiplayerGameSummary` are stored side by side (the game row and its summary); press lives apart from both (see [Press](#8-press-pressmessage-pressfeed-presspostrequest)).
 
 ## Contents
 
@@ -11,6 +90,7 @@ The Diplomacy 1901 Tactical Engine maintains synchronized data contracts between
 - [Authentication & Identity Schemas](#authentication--identity-schemas)
 - [Administrator Schemas](#administrator-schemas)
 - [Real-Time WebSocket Synchronization Schemas](#real-time-websocket-synchronization-schemas)
+- [Profile & Search Schemas (`backend/domain/profile.py`, `backend/domain/search.py`)](#profile--search-schemas-backenddomainprofilepy-backenddomainsearchpy)
 - [Campaign Statistics & War Ledger Schemas (`backend/domain/stats.py`)](#campaign-statistics--war-ledger-schemas-backenddomainstatspy)
 - [Global Statistics Schemas (`backend/domain/global_stats.py`)](#global-statistics-schemas-backenddomainglobal_statspy)
 
@@ -62,8 +142,7 @@ Represents a military piece on the game board.
 | `unit_type` | `UnitType` | `'A'` or `'F'`. |
 | `province` | `string` | 3-letter province abbreviation (e.g. `"LON"`, `"STP"`). |
 | `coast` | `string?` | Optional coast identifier (`"NC"`, `"SC"`, `"EC"`). |
-| `is_dislodged` | `boolean` | Flag set if the unit was defeated in combat and must retreat or disband. |
-| `dislodged_by` | `string?` | Province origin of the attacking unit that dislodged this unit. |
+| `is_dislodged` | `boolean` | Flag set if the unit was defeated in combat and must retreat or disband. Where it may retreat to is in `GameState.retreats`, and who dislodged it is in the phase's `OrderResolution.dislodged_by`. |
 
 ---
 
@@ -130,7 +209,7 @@ Complete server snapshot of a game session.
 | `game_id` | `string` | Unique session or match ID (e.g., `"proto_1901"`). |
 | `season` | `string` | `'Spring'`, `'Fall'`, or `'Winter'`. |
 | `year` | `number` | Game year (e.g., `1901`). |
-| `phase` | `string` | `'Movement'`, `'Retreats'`, or `'Adjustments'`. |
+| `phase` | `string` | `'Movement'`, `'Retreats'`, or `'Adjustments'` (`'Admin'` only on a history snapshot that records a board edit). |
 | `scenario_id` | `string` | Scenario loaded (`'standard_1901'`, etc.). |
 | `map_id` | `string` | Map Pack ID (`DEFAULT_MAP_ID = 'europe_1901'`). Controls topology lookups, adjudication map compilation, and frontend renderer hydration. |
 | `active_power` | `Power` | Selected power in a sandbox game. A multiplayer game is shared by all its players, so this does not identify any of them: each client uses its own claimed seat. |
@@ -145,10 +224,43 @@ Complete server snapshot of a game session.
 | `turn_history` | `string[]` | Historical log of turn outcomes. |
 | `builds` | `Record<string, Any>?`| Build quotas and available home SCs during Winter Adjustments. |
 | `retreats` | `Record<string, Any>?`| Valid retreat provinces per dislodged unit during Retreats. |
-| `timer` | `PhaseTimer?` | The match clock. `null` until the host starts it, in sandboxes, and once a power has won. |
+| `timer` | `PhaseTimer?` | The match clock. `null` until the host starts it, in sandboxes, and once the game is over (a win or an agreed draw). |
 | `timer_settings` | `TimerSettings` | The match's clock lengths, set by the host: `vote_minutes` (1 to 3 distinct, default `[15, 20, 30]`), `fixed_phase_minutes` (Retreats/Adjustments, default 5) and `vote_window_seconds` (default 60). They apply from the next vote or phase and survive a rollback. |
 | `winner` | `Power?` | Set once a power has won. The clock stays on the deciding phase and no further turns resolve. |
+| `admin_log` | `AdminActionLogEntry[]` | Host actions players must acknowledge (see [Administrator Schemas](#administrator-schemas)). Sent through `sanitize_admin_log`, which strips other players' ids from `acknowledged_by` and clears `actor_id`. |
+| `state_revision` | `number` | Bumped on every authoritative change; the client ignores a response older than what it has (`isStaleServerState`). See [Optimistic Concurrency](consistency-and-persistence.md#optimistic-concurrency-state_revision--board_revision). |
+| `board_revision` | `number` | Bumped only when the board or turn changes (adjudication, board edit, set-turn, rollback, scenario load). `POST /api/admin/board-edit` sends it back as `expected_revision`. |
+| `draw_powers` | `Power[]` | Set once a draw is agreed: the powers sharing it (`winner` stays `null`). Like a win, the game is then over (`is_game_over`). Empty otherwise. |
+| `draw_proposal` | `DrawProposal?` | The draw on the table: `{ proposer, powers, accepted, season, year, phase }`. Public. It holds for the turn it names and is cleared when that phase resolves, a member declines, leaves or surrenders, or the draw is agreed. |
 | `unit_options` | `Record<string, UnitMoveOptions>` | Server-computed move, convoy and support options per unit ID (`direct_moves`, `active_convoys`, `potential_convoys`, `own_fleet_convoys`, `convoyable_armies`, `convoy_targets`, `valid_supports`). Rebuilt on every refresh, on load, and from masked orders in `sanitize_game_state_for_viewer`; excluded from Supabase persistence (`DERIVED_STATE_FIELDS`). |
+
+### 5a. `SimulationResult` and `UnitMoveOptions`
+
+`SimulationResult` (`backend/domain/orders.py`) is one phase resolved: `GameState.preview`, an Admin snapshot's `admin_resolution`, and a `TurnRecord`'s `resolution` all use it.
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `resolutions` | `Record<string, OrderResolution>` | Per unit id, how its order resolved. |
+| `summary` | `string[]` | Human-readable lines describing the outcome. |
+| `new_units` | `Unit[]` | The board after the phase. |
+| `new_ownership` | `Record<string, Power>` | Ownership after the phase. |
+| `next_season`, `next_year`, `next_phase` | `string?`, `number?`, `string?` | The phase the game moves to. |
+| `builds`, `retreats` | `Record<string, Any>?` | Build quotas or retreat options for the next phase. |
+| `winner` | `Power?` | Set when this phase decides the game. |
+
+`UnitMoveOptions` (`backend/domain/game_state.py`, built by `engine/reachability/`) is what one unit may do this phase, so the client never works out legality itself:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `direct_moves` | `string[]` | Adjacent provinces (with coast suffix for fleets on split coasts). |
+| `active_convoys` | `string[]` | Destinations reachable through fleets already ordered to convoy this army. |
+| `potential_convoys` | `string[]` | Destinations reachable if fleets on the board convoyed it. |
+| `own_fleet_convoys` | `string[]` | The subset of `potential_convoys` that the unit's own power's fleets can carry. |
+| `convoyable_armies` | `ConvoyReach?` | For a fleet: the armies it could convoy, `{ direct, chained }` (alone, or as part of a chain). |
+| `convoy_targets` | `Record<string, ConvoyReach>` | For a fleet: per army, where it can carry it. |
+| `valid_supports` | `SupportOption[]` | Units this unit can support: `{ unit_id, province, hold, moves }` (whether it can support a hold, and to which provinces it can support a move). |
+
+`ProvinceInfo` (`backend/domain/board.py`) is one province of the map's topology: `{ id, name, type, is_supply_center, home_power, coasts, army_adj, fleet_adj }`, where `fleet_adj` is keyed by coast (`""` for a single-coast province). `GameBootstrapResponse` (`{ state, provinces, summary }`) sends the whole table with a game.
 
 ### 6. `PhaseTimer`
 The clock of a live multiplayer match. Times are absolute, so it survives a restart. The rules are in `backend/engine/phase_timer.py`.
@@ -204,8 +316,11 @@ The chat of a multiplayer match, in `backend/domain/press.py` and `frontend/src/
 | `sent_at` | `string` | ISO time. |
 | `season`, `year`, `phase` | | The turn it was sent in. |
 | `orders` | `Order[]` | Suggested orders for the current phase (`Movement`, `Retreats`, or `Adjustments`). Empty for a plain message. Allowed in public press (signed or anonymous, any power), signed private threads (sender + recipients), or 1-to-1 anonymous backchannels (recipient only). |
+| `reply_to_id` | `string?` | The earlier message this one answers, set when a player edits a received suggestion and sends it back. The server accepts it only if every reader of the new message can read the referenced one (`422` otherwise), so a reply link never points at a message a reader cannot see. The client draws it as a link that scrolls to the original. |
 
-`PressFeed` (`GET /api/press`) is `{ power, messages }`: the seat it was read as (`null` for a spectator, whose feed is the public box alone, numbered by the stored `PressMessage.public_number`), and the messages oldest first. `PressPostRequest` is `{ power, recipients, anonymous, body, orders? }`. `OrderSubmissionRequest` (`POST /api/orders/batch`) is `{ power, orders, turn? }`. `WebSocketPressUpdate` is `{ type: 'press', game_id, power, messages }`.
+`PressFeed` (`GET /api/press`) is `{ power, messages, last_read }`: the seat it was read as (`null` for a spectator, whose feed is the public box alone, numbered by the stored `PressMessage.public_number`), the messages oldest first, and the seat's server-side read cursors per conversation (`{}` for a spectator). `PressPostRequest` is `{ power, recipients, anonymous, body, orders?, reply_to_id? }`. `PressReadRequest` (`POST /api/press/read`) is `{ power, channel, seq }` and its `PressReadResponse` is `{ power, last_read }`. `OrderSubmissionRequest` (`POST /api/orders/batch`) is `{ power, orders, turn? }`. `WebSocketPressUpdate` is `{ type: 'press', game_id, power, messages }`, and `WebSocketPressReadUpdate` (`{ type: 'press_read', game_id, power, last_read }`) moves the read marks on the seat's other tabs and devices.
+
+The stored `PressMessage` adds what never leaves the server: the real `sender`, the game-wide `seq`, each reader's number (`numbers: Record<Power, number>`) and the public-box number (`public_number`).
 
 Press is not part of `GameState`. See [Press in the API reference](../backend/api-reference.md#detailed-specifications-press).
 
@@ -223,6 +338,7 @@ interface MultiplayerGameSummary {
   map_id: string;              // Map Pack ID (defaults to 'europe_1901')
   status: 'waiting' | 'active' | 'completed' | string;
   winner?: Power | null;
+  draw_powers?: Power[];       // The powers sharing an agreed draw (column multiplayer_games.draw_powers)
   completed_at?: string | null;
   season: string;
   year: number;
@@ -307,10 +423,14 @@ interface GameParticipant {
 ```
 
 ### Request Models:
+Identity comes from the verified token. The `user_id` / `display_name` fields on the seat requests are read only for a guest without an account (`current_user.user_id if current_user else req.user_id`), and a signed-in caller who names another `user_id` is refused.
+
 - `CreateGameRequest`: `{ name, creator_power, map_id?, user_id, display_name?, is_private?, passcode? }` (`map_id` defaults to `'europe_1901'`)
 - `JoinGameRequest`: `{ power, user_id, display_name?, passcode? }`
 - `LeaveGameRequest`: `{ user_id, power? }`
 - `SurrenderRequest`: `{ power, user_id, leave: boolean }`
+- `DrawProposeRequest`: `{ power, powers }` (the caller's seat and the other powers sharing the draw)
+- `DrawResponseRequest`: `{ power }` (accept or decline for the caller's seat)
 - `SaveSandboxRequest`: `{ name, user_id, display_name? }`
 - `SingleOrderUpdateRequest`: `{ order, active_power?, turn? }`
 - `FinalizeRequest`: `{ power, force?, turn? }`
@@ -320,6 +440,13 @@ interface GameParticipant {
 - `TimerSettings`: `{ vote_minutes, fixed_phase_minutes, vote_window_seconds }` (host only, `PUT /api/admin/timer/settings?game_id=`)
 - `ScenarioRequest`: `{ scenario_id, active_power?, map_id? }`
 - `SeedScenarioRequest`: `{ scenario_id, game_id?, active_power?, map_id? }`
+- `SetPowerRequest`: `{ power }` (pick the active power in a sandbox)
+- `UpdateProfileRequest`: `{ display_name }`, answered by `UpdateProfileResponse` `{ status, display_name, updated_games }`
+- `UpdatePortraitRequest`: `{ portrait_id }`, answered by `UpdatePortraitResponse` `{ status, avatar_url }`
+
+### Response Models:
+- `GameBootstrapResponse`: `{ state, provinces, summary }`, what loading, creating or joining a game returns: the viewer's masked `GameState`, the map's `ProvinceInfo` table and the game's summary.
+- `FinalizeResponse`: `{ finalized, requires_confirmation, issues, state }`. With blocking warnings and no `force`, `finalized` is false and `requires_confirmation` true, so the client can show the sanity check.
 
 ---
 
@@ -334,6 +461,16 @@ Map Pack files under `maps/<map_id>/` and `/api/maps/*` responses share camelCas
 - **`GeometryLayer`**: `{ provinces: Record<string, { path, hitPath?, coastPaths? }>, impassableShapes: ImpassableShapeDef[] }`
 - **`StyleLayer`**: `{ theme: MapThemeDef, typography: Record<ProvinceType, NameTypographyDef>, powers: Record<PowerId, PowerStyleDef>, provinces: Record<string, ProvinceStyleDef>, coastTags?: CoastTagDef[] }`
 - **`OpeningsLayer`**: `{ openings: OpeningDef[] }`
+- **`MapLayerRefs`** (`manifest.layers`): `{ nodes, geometry, style, openings?, art: MapArtLayers }`, file names inside the pack. `MapArtLayers` is `{ defs?, background?, overlay?, foreground? }`, each an **`ArtLayerRef`**: `{ kind: "svg" | "image", asset, offsetX, offsetY, scale, opacity, blendMode? }`.
+
+### Map Creator Studio (`backend/domain/studio.py`)
+
+Used by `/api/studio/maps/*` ([API reference](../backend/api-reference.md#map-creator-studio-apistudiomaps)), camelCase like the pack files:
+
+- **`StudioMapBundle`**: all four layers in one body `{ manifest, nodes, geometry, style, openings? }`. A bundle carries no `skins`. **`StudioMapDetailResponse`** adds `meta: MapPackMeta` (`{ authorId, isPublic, isBundled, updatedAt }`).
+- **`StudioMapSummary`**: one row of the Studio list `{ id, name, version, authorId, isPublic, isBundled, powerCount, scCount, provinceCount, victoryCenters, startSeason, startYear, updatedAt }`; **`StudioMapListResponse`** is `{ myMaps, templates }`.
+- **`MapValidationReport`** (`services/map_validator.py`): `{ valid, errors, warnings, stats }`, each issue a **`MapValidationIssue`** `{ code, severity, message, provinceId?, powerId? }` and `stats` a **`MapValidationStats`** (province counts by type, supply centers, powers, units, victory centers). **`StudioPublishResponse`** is `{ summary, report }`.
+- **`MapArtUploadRequest`**: `{ assetPath, contentType ("image/svg+xml" | "image/png" | "image/webp"), contentBase64 }`, answered by **`MapArtUploadResponse`** `{ assetPath, url, kind }`.
 
 See [Authoring, Validating & Seeding Custom Map Packs](../guides/custom-maps.md) for field constraints and validation rules.
 
@@ -367,23 +504,33 @@ class AuthUser(BaseModel):
 A player's own map display choice. It's frontend only, so it has no counterpart in `backend/domain/`. It's stored in `localStorage` and in Supabase `user_metadata.display_prefs`, and is defined in `frontend/src/utils/displayPrefs.ts`:
 
 ```typescript
+type Theme = 'default' | 'aero' | '1901';
 type PieceStyle = 'classic' | 'seated' | 'compact' | 'flags' | 'nameplate';
 type UnitMark = 'icons' | 'vehicles' | 'nato' | 'letters';
 type UiSpacing = 'compact' | 'normal';
 type TerritoryNames = 'full' | 'abbreviated';
 type OrderButtons = 'symbols' | 'letters';
+type StandingsSort = 'score' | 'default';
 type CameraPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'hidden';
+type SoundEvent = 'dm' | 'public' | 'anon' | 'turn' | 'vote' | 'admin';
+type SoundWhen = 'always' | 'background';
 
 interface DisplayPrefs {
+  theme: Theme;                 // interface theme package; also picks the map look
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
   uiSpacing: UiSpacing;
   territoryNames: TerritoryNames;
-  orderButtons: OrderButtons; // compact order rows: icons or H/M/S/C letters
+  orderButtons: OrderButtons;   // compact order rows: icons or H/M/S/C letters
   cameraPosition: CameraPosition;
-  soundNotifications: boolean;
+  standingsSort: StandingsSort; // Diplomatic Standing order
+  soundNotifications: boolean;  // master sound switch
+  soundEvents: Record<SoundEvent, boolean>;
+  soundWhen: SoundWhen;
 }
 ```
+
+Every value read back goes through `sanitizeDisplayPrefs`, which replaces anything unknown with the default.
 
 ---
 
@@ -394,6 +541,9 @@ Used by the match creator to arbitrate games and perform scenario testing. In mu
 - `AdminStatusResponse`: `{ is_creator, can_rollback, history_count, history_entries, creator_id }`
 - `AdminRollbackRequest`: `{ snapshot_index? }` *(Identity verified via JWT Bearer token)*
 - `AdminSetTurnRequest`: `{ season, year, phase }` *(Identity verified via JWT Bearer token)*
+- `AdminBatchBoardEditRequest` (`POST /api/admin/board-edit`): `{ expected_revision, expected_season, expected_year, expected_phase, units, ownership, orders?, summary_lines? }`. The `expected_*` fields are checked against `board_revision` and the live turn (`409` on mismatch).
+- `AdminAcknowledgeRequest`: `{ entry_ids?, power? }`. The acknowledger is the token's own user (a guest may name only a seat claimed without an account).
+- `AdminActionLogEntry` (in `GameState.admin_log`): `{ id, timestamp, actor_id, actor, season, year, phase, summary_lines, acknowledged_by }`. `actor` is resolved from `actor_id` through `storage.profiles` when sent, `actor_id` is cleared on outgoing copies, and `acknowledged_by` keeps only the viewer's own id and nameless tokens (a seat, `guest`).
 
 
 ---
@@ -412,6 +562,12 @@ interface WebSocketGameUpdate {
 }
 ```
 
+### Other game-socket messages
+- `WebSocketPressUpdate` and `WebSocketPressReadUpdate` (see [Press](#8-press-pressmessage-pressfeed-presspostrequest)) go only to sockets of the seat they concern.
+- `{ type: 'pong' }` answers a client `ping` keep-alive.
+
+The union of everything a client may receive is `WebSocketMessage` in `types/diplomacy.ts`.
+
 ### `WebSocketLobbyUpdate`
 Broadcast to connected clients on `/ws/lobby` whenever a game is created, updated, joined, vacated, or its status changes. It lists public matches only.
 
@@ -421,6 +577,20 @@ interface WebSocketLobbyUpdate {
   games: MultiplayerGameSummary[];
 }
 ```
+
+---
+
+## Profile & Search Schemas (`backend/domain/profile.py`, `backend/domain/search.py`)
+
+Returned by `GET /api/users/{username}/profile` (and `/me/profile`) and `GET /api/search` ([Search & Profiles](../features/search-and-profiles.md)). Users are named by username and display name only, never by email or user id.
+
+- `UserProfileResponse`: `{ username, display_name, avatar_url, joined_at, is_self, stats: CareerStats, shared_games: SharedGameEntry[], historical_games: HistoricalGamesPage }`.
+- `CareerStats`: `{ games_played, solos, draws, win_rate, survived_games, survival_rate, units_created, units_destroyed, foreign_supports_given, foreign_supports_received, favorite_nation, favorite_nation_games }`, read from stored game records.
+- `SharedGameEntry`: a game the viewer and the profile's owner both sit in `{ game_id, name, status, season, year, phase, is_private, viewer_power, target_power, winner, outcome, created_at, completed_at }`.
+- `HistoricalGameEntry`: one finished game `{ game_id, name, map_name, power, final_sc_count, result, winner, season, year, completed_at, created_at }`, `result` one of `Solo`, `Draw`, `Survived`, `Eliminated`, `Surrendered`. `HistoricalGamesPage` is `{ items, total, page, page_size }`.
+- `GlobalSearchResponse`: `{ query, games: SearchGameHit[], users: SearchUserHit[], maps: SearchMapHit[] }`.
+- `SearchGameHit`: `{ game_id, name, map_id, map_name, status, season, year, phase, player_count, max_players, is_private, has_passcode, is_participant, my_power, open_powers, action ("open" | "join" | "spectate"), winner }`. A private game is listed only to its players or for an exact invite code.
+- `SearchUserHit`: `{ username, display_name, avatar_url, shared_games_count, is_self }`; `SearchMapHit`: `{ map_id, name, creator, supply_center_count }`.
 
 ---
 
@@ -449,7 +619,7 @@ Backend only (no TypeScript mirror): written to `public.game_results` / `public.
 The public Statistics page ([Global Statistics](../features/game-stats.md)). Nothing in either holds a game id, room code, user id or name.
 
 - `GlobalSums` (backend only): what `global_game_stats(p_map_id)` returns and `engine.global_stats.sum_records` builds with persistence off. `{ totals: SumTotals, powers: PowerSums[], openings: OpeningSums[], moves: MoveSums[], provinces: ProvinceSums[], supports: PairSums[], attacks: PairSums[] }`, raw sums only, every grouped row with its `games` count. `SumTotals` is `{ games, phases, movement_turns, years, orders }` (`years` sums end year minus start year).
-- `GlobalStatsResponse` (TS: `types/globalStats.ts`): `{ map_id, games, min_games, totals: GlobalTotals | null, countries: CountryResultRow[], common_moves: PowerSeasonMoves[], hot_spots: HotSpots, alliances: Alliances, openings: OpeningRow[] | null, openings_progress: { games_logged, games_needed } }`. `totals` is `null` until `min_games` (3) games are logged, and `openings` until 300.
+- `GlobalStatsResponse` (TS: `types/globalStats.ts`): `{ map_id, games, min_games, totals: GlobalTotals | null, countries: CountryResultRow[], common_moves: PowerSeasonMoves[], hot_spots: HotSpots, alliances: Alliances, openings: OpeningRow[] | null, openings_progress: OpeningsProgress }`, with `OpeningsProgress` `{ games_logged, games_needed }`. `totals` is `null` until `min_games` (3) games are logged, and `openings` until 300.
 - `CountryResultRow`: `{ power, games, win_rate, survival_rate, elimination_rate, surrender_rate, avg_final_scs, avg_peak_scs, avg_scs_captured, avg_game_years, avg_eliminated_year }`. Rates are 0..1; `survival_rate` counts the winner and every survivor.
 - `PowerSeasonMoves`: `{ power, season, moves: { order, count, games }[] }` with `season` the record's season initial (`S`, `F`).
 - `HotSpots`: `{ bounces, captures, dislodgements }`, each `{ province, count, games }[]`.

@@ -1,5 +1,5 @@
 import type { FlagDirection, Point } from '../types/mapPack';
-import type { PieceStyle, UnitMark } from '../utils/displayPrefs';
+import type { BoardPieceStyle, BoardUnitMark } from '../utils/themePieces';
 import { DEFAULT_RIM, HOVER_RIM, OWN_RIM, SupplyStar } from './pieces/marks';
 import type {
   PieceFrame,
@@ -7,6 +7,8 @@ import type {
   PieceVariant,
 } from './pieces/pieceFrame';
 import { getPieceStyleSpec } from './pieces/pieceStyleSpec';
+import { BlockPiece } from './pieces/styles/BlockPiece';
+import { BubblePiece } from './pieces/styles/BubblePiece';
 import { DiscPiece } from './pieces/styles/DiscPiece';
 import { FlagPiece } from './pieces/styles/FlagPiece';
 import { PillPiece } from './pieces/styles/PillPiece';
@@ -47,8 +49,8 @@ const SEATED_STAR_OFFSET: Point = { x: 11, y: 11 };
 const SEATED_STAR_SCALE = 0.62;
 
 interface MapPieceProps {
-  style: PieceStyle;
-  mark: UnitMark;
+  style: BoardPieceStyle;
+  mark: BoardUnitMark;
   unitType: PieceUnitType;
   color: string;
   variant?: PieceVariant;
@@ -77,6 +79,19 @@ export function MapPiece({
   starOwnerColor,
 }: MapPieceProps) {
   const spec = getPieceStyleSpec(style);
+  // A theme's pieces come with their own marks, whatever mark the player picked.
+  if (style === 'kriegsspiel' || style === 'bubble') {
+    const Body = style === 'kriegsspiel' ? BlockPiece : BubblePiece;
+    return (
+      <Body
+        unitType={unitType}
+        color={color}
+        rim={rim}
+        variant={variant}
+        scale={spec.discScale ?? 1}
+      />
+    );
+  }
   if (frame.pill) {
     return (
       <PillPiece

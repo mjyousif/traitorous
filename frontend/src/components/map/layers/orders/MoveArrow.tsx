@@ -1,12 +1,13 @@
 import { getPowerMeta } from '../../../../map/mapPackStore';
 import type { Order, Unit } from '../../../../types/diplomacy';
-import { MapPiece, PieceOutline } from '../../../MapPiece';
+import { getPieceStyleSpec, MapPiece, PieceOutline } from '../../../MapPiece';
 import {
   computeArrow,
   resolveMoveTargetPoint,
 } from '../../utils/curveGeometry';
 import { useArrowStyle } from './arrowStyle';
 import type { OrderLayerContext } from './orderLayerContext';
+import { GlassTube, pathStart, ThemedBadge, ThemedTag } from './themedArrows';
 
 /**
  * A move or retreat arrow, thicker for each support it receives, coloured by its issues or simulated
@@ -95,7 +96,10 @@ export function MoveArrow({
   const { head, mid } = arrow;
   const path = look.wobble(arrow.path, unit.id);
   // A look may drop the pale halo; the yellow one that marks a focused past-turn order stays.
-  const showHalo = look.halo || (isSelectedOrHovered && historyView);
+  const markers = getPieceStyleSpec(pieceStyle).markers;
+  const glass = markers === 'glass';
+  const showHalo =
+    (look.halo && !glass) || (isSelectedOrHovered && historyView);
   const haloColor = isSelectedOrHovered && historyView ? '#fde047' : '#fef3c7';
   const haloExtra = isSelectedOrHovered && historyView ? 6.5 : 3.5;
   const haloOpacity = isSelectedOrHovered && historyView ? '0.95' : '0.9';
@@ -131,18 +135,41 @@ export function MoveArrow({
           />
         </>
       )}
-      <path
-        d={path}
-        fill="none"
-        stroke={strokeColor}
-        strokeWidth={strokeWidth}
-        strokeDasharray={dashArray}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <polygon points={head} fill={strokeColor} data-testid="order-arrowhead" />
+      {glass ? (
+        <GlassTube
+          path={path}
+          head={head}
+          start={pathStart(arrow.path)}
+          color={strokeColor}
+          width={strokeWidth}
+          dashArray={dashArray}
+        />
+      ) : (
+        <>
+          <path
+            d={path}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth={strokeWidth}
+            strokeDasharray={dashArray}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points={head}
+            fill={strokeColor}
+            data-testid="order-arrowhead"
+          />
+        </>
+      )}
 
-      {supCount > 0 && (
+      {supCount > 0 && markers !== 'standard' && (
+        <g transform={`translate(${mid.x}, ${mid.y})`}>
+          <ThemedBadge markers={markers} count={supCount} />
+        </g>
+      )}
+
+      {supCount > 0 && markers === 'standard' && (
         <g transform={`translate(${mid.x}, ${mid.y})`}>
           <rect
             x="-16"
@@ -166,7 +193,13 @@ export function MoveArrow({
         </g>
       )}
 
-      {simActive && simRes && simRes.bounced && (
+      {simActive && simRes && simRes.bounced && markers !== 'standard' && (
+        <g transform={`translate(${mid.x}, ${mid.y - 16})`}>
+          <ThemedTag markers={markers} text="Bounced" />
+        </g>
+      )}
+
+      {simActive && simRes && simRes.bounced && markers === 'standard' && (
         <g transform={`translate(${mid.x}, ${mid.y - 16})`}>
           <rect
             x="-36"

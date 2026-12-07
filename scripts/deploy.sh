@@ -8,6 +8,25 @@ echo "=========================================================="
 echo "  Traitorous 1901 - Google Cloud Run Automated Deployer   "
 echo "=========================================================="
 
+# --allow-dirty (anywhere in the arguments) is the emergency override for the source check below.
+ALLOW_DIRTY=""
+POSITIONAL=()
+for arg in "$@"; do
+  if [ "$arg" = "--allow-dirty" ]; then
+    ALLOW_DIRTY="--allow-dirty"
+  else
+    POSITIONAL+=("$arg")
+  fi
+done
+set -- ${POSITIONAL[@]+"${POSITIONAL[@]}"}
+
+# AGPL-3.0 section 13: the version badge links to this commit on GitHub, so refuse a dirty tree
+# or a commit that is not pushed. The stamp printed here becomes the image's VITE_GIT_COMMIT.
+PYTHON_BIN="$(command -v python3 || command -v python)"
+if ! SHORT_SHA=$("$PYTHON_BIN" "$REPO_ROOT/scripts/check_deploy_tree.py" $ALLOW_DIRTY); then
+  exit 1
+fi
+
 PROJECT_ID="${1:-$(gcloud config get-value project 2>/dev/null)}"
 REGION="${2:-us-central1}"
 SERVICE_NAME="${3:-traitorous}"
@@ -81,7 +100,6 @@ if ! gcloud artifacts repositories describe "$ARTIFACT_REPO" --location="$REGION
 fi
 
 echo "--> Building container with Google Cloud Build..."
-SHORT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "dev")
 gcloud builds submit --config=cloudbuild.yaml --substitutions="_SUPABASE_URL=${SUPABASE_URL},_SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY},_SHORT_SHA=${SHORT_SHA},_IMAGE_TAG=${IMAGE_TAG},_REGION=${REGION}" --project "$PROJECT_ID" .
 
 echo "--> Syncing built-in Map Packs to Supabase..."

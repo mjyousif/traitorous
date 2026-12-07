@@ -1,10 +1,7 @@
 import type { Point } from '../../types/mapPack';
 import { cx } from '../../utils/cx';
-import type {
-  PieceStyle,
-  TerritoryNames,
-  UnitMark,
-} from '../../utils/displayPrefs';
+import type { TerritoryNames } from '../../utils/displayPrefs';
+import type { BoardPieceStyle, BoardUnitMark } from '../../utils/themePieces';
 import {
   getPieceFrame,
   getPieceStyleSpec,
@@ -103,8 +100,8 @@ function SamplePiece({
   names,
 }: {
   province: SampleProvince;
-  style: PieceStyle;
-  mark: UnitMark;
+  style: BoardPieceStyle;
+  mark: BoardUnitMark;
   names: TerritoryNames;
 }) {
   const piece = province.piece;
@@ -162,8 +159,8 @@ export function PiecePreviewCard({
   caption,
   className,
 }: {
-  style: PieceStyle;
-  mark: UnitMark;
+  style: BoardPieceStyle;
+  mark: BoardUnitMark;
   names: TerritoryNames;
   caption?: { name: string; description: string };
   className?: string;

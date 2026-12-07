@@ -1,6 +1,6 @@
 import { measureMapName } from '../../data/mapTextMetrics';
 import type { FlagDirection, Point } from '../../types/mapPack';
-import type { PieceStyle } from '../../utils/displayPrefs';
+import type { BoardPieceStyle } from '../../utils/themePieces';
 import { getPieceStyleSpec } from './pieceStyleSpec';
 
 export type PieceUnitType = 'A' | 'F';
@@ -48,7 +48,7 @@ export function makePiecePill(
  * piece also makes its plate wider. Elsewhere the star stays on the map.
  */
 export function pieceCarriesStar(
-  style: PieceStyle,
+  style: BoardPieceStyle,
   isSupplyCenter: boolean,
 ): boolean {
   return isSupplyCenter && getPieceStyleSpec(style).pieceCarriesStar;
@@ -75,6 +75,11 @@ export interface PieceFrame {
    * with its pole and the star or dot at its foot. Rings around it follow this box.
    */
   box: PieceBox | null;
+  /**
+   * A Kriegsspiel block's scale, for the 1901 theme's pieces: rings follow the block's own
+   * shape (an army's rectangle, a fleet's bow-ended block) instead of a circle. Null otherwise.
+   */
+  block: number | null;
   /** An invisible click target for pieces smaller than the original token. Zero if unneeded. */
   hitRadius: number;
   badgeLeft: Point;
@@ -114,12 +119,12 @@ function flagBox(direction: FlagDirection): PieceBox {
 const flag = (n: number): number => Math.round(n * FLAG_SCALE * 10) / 10;
 
 /** How far order arrows stop short of a piece, relative to the classic token. */
-export function getPieceArrowScale(style: PieceStyle): number {
+export function getPieceArrowScale(style: BoardPieceStyle): number {
   return getPieceStyleSpec(style).arrowScale;
 }
 
 export function getPieceFrame(
-  style: PieceStyle,
+  style: BoardPieceStyle,
   flagDirection: FlagDirection = 1,
   pill: PiecePill | null = null,
 ): PieceFrame {
@@ -134,6 +139,7 @@ export function getPieceFrame(
       ringScale: 1,
       pill,
       box: null,
+      block: null,
       hitRadius: 0,
       badgeLeft: across(-pill.width / 2, -pill.height / 2),
       badgeRight: across(pill.width / 2, -pill.height / 2),
@@ -150,6 +156,7 @@ export function getPieceFrame(
         ringScale: 0.8,
         pill: null,
         box: null,
+        block: null,
         hitRadius: 18,
         badgeLeft: { x: -14, y: -14 },
         badgeRight: { x: 13, y: -13 },
@@ -163,6 +170,7 @@ export function getPieceFrame(
         ringScale: 0.68,
         pill: null,
         box: null,
+        block: null,
         hitRadius: 17,
         badgeLeft: { x: -12, y: -12 },
         badgeRight: { x: 11, y: -11 },
@@ -170,12 +178,41 @@ export function getPieceFrame(
         dislodgeOffset: { x: 16, y: -13 },
         steppedAsideBannerY: -20,
       };
+    case 'kriegsspiel':
+      return {
+        center: ORIGIN,
+        ringScale: 0.86,
+        pill: null,
+        box: null,
+        block: getPieceStyleSpec(style).discScale ?? 1,
+        hitRadius: 17,
+        badgeLeft: { x: -15, y: -11 },
+        badgeRight: { x: 15, y: -11 },
+        bannerY: 20,
+        dislodgeOffset: { x: 20, y: -14 },
+        steppedAsideBannerY: -20,
+      };
+    case 'bubble':
+      return {
+        center: ORIGIN,
+        ringScale: 0.87,
+        pill: null,
+        box: null,
+        block: null,
+        hitRadius: 17,
+        badgeLeft: { x: -13, y: -13 },
+        badgeRight: { x: 12, y: -12 },
+        bannerY: 22,
+        dislodgeOffset: { x: 18, y: -14 },
+        steppedAsideBannerY: -22,
+      };
     case 'flags':
       return {
         center: { x: flag(12) * flagDirection, y: flag(-14) },
         ringScale: flag(0.82),
         pill: null,
         box: flagBox(flagDirection),
+        block: null,
         hitRadius: flag(21),
         badgeLeft: { x: flag(12) * flagDirection - flag(15), y: flag(-32) },
         badgeRight: { x: flag(12) * flagDirection + flag(15), y: flag(-32) },
@@ -189,6 +226,7 @@ export function getPieceFrame(
         ringScale: 1,
         pill: null,
         box: null,
+        block: null,
         hitRadius: 0,
         badgeLeft: { x: -17, y: -17 },
         badgeRight: { x: 16, y: -16 },

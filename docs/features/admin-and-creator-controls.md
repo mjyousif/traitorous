@@ -17,7 +17,7 @@ Match creators (hosts) and sandbox owners have administrative tools to correct m
 
 - **Multiplayer matches**: `verify_admin_access()` ([`backend/security/secrecy.py`](../../backend/security/secrecy.py)) requires a valid Supabase JWT whose `user_id` matches the game's `creator_id` (`security.creator.is_creator`; there is no email fallback). Guests and non-creator players receive `401` or `403`.
 - **Sandboxes**: Solo sandboxes allow admin actions locally without creator restrictions (except private `sbx_*` hypothetical branches, which belong only to their owning player).
-- **Test seeding**: `POST /api/test/seed` is open only with `ENABLE_TEST_SEED_ENDPOINT=1` (or `true`), `ENVIRONMENT=test` or `development`, or insecure dev auth (`403` otherwise).
+- **Test seeding**: `POST /api/test/seed` is open only with `ENABLE_TEST_SEED_ENDPOINT=1` (or `true`) or `ENVIRONMENT=test` or `development`, and never on a hosted server (`403` otherwise).
 
 ---
 

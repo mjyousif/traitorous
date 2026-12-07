@@ -5,6 +5,7 @@ import type {
   ValidationIssue,
 } from '../../types/diplomacy';
 import type { CameraPosition, StandingsSort } from '../../utils/displayPrefs';
+import type { DrawSectionProps } from './DrawSection';
 import type { PressSectionProps } from './PressSection';
 
 export interface ToolsSidebarProps {
@@ -60,4 +61,6 @@ export interface ToolsSidebarProps {
   press?: Omit<PressSectionProps, 'visible' | 'variant'>;
   /** Phone drawer only: launches the dedicated full-width Press sheet. */
   onOpenPress?: () => void;
+  /** Draws in a live multiplayer match (`useDrawPanel`). Left out, there is no section. */
+  draw?: DrawSectionProps;
 }
