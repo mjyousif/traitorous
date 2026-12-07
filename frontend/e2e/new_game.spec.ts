@@ -1,5 +1,5 @@
 // @scenario new_game
-// @description The new game page at /new and its waiting room: the essentials, the starting-board preview and At a glance, countries left out of play, a press rule, the pace (live vote lengths, and a long-term clock that runs from Start with +1 Day and Pause), a random draw (the pool, Start dealing the countries out and the note of what each player drew), creating the game into the waiting room (only the countries in play) where the host picks a country, a second player joining live, the seated players' chat and its carry-over into press, the host's Start, remembered settings and Reset, and the phone layout with the preview first.
+// @description The new game page at /new and its waiting room: the essentials, the starting-board preview and At a glance, countries left out of play, a press rule, the pace (live vote lengths, and a long-term clock that runs from Start with +1 Day and Pause), a random draw (the pool, Start dealing the countries out and the note of what each player drew), players picking their starting forces in a Setup turn (a fleet, a waive, and an undecided country getting its usual units), creating the game into the waiting room (only the countries in play) where the host picks a country, a second player joining live, the seated players' chat and its carry-over into press, the host's Start, remembered settings and Reset, and the phone layout with the preview first.
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 import { api, type Player, signInAs } from './match';
@@ -355,6 +355,77 @@ test.describe('Scenario: New game page', () => {
         'Metternich',
       );
       await recorder.recordStep(page, '08d_random_draw_started');
+
+      // 8e. Starting forces (#293): the game opens on an empty board in a Setup turn, where each
+      //     player builds their own units. France and England play.
+      await page.goto('/new');
+      await page.getByTestId('new-game-reset').click();
+      await page.getByTestId('starting-forces-choose').click();
+      for (const out of ['ITALY', 'GERMANY', 'AUSTRIA', 'RUSSIA', 'TURKEY']) {
+        await page.getByTestId(`country-in-play-${out}`).click();
+      }
+      await expect(page.getByTestId('new-game-glance')).toContainText(
+        'Players pick starting units',
+      );
+      await page.getByLabel('Game name').fill(`Muster ${stamp}`);
+      await page.getByTestId('new-game-create').click();
+      await page.waitForURL(/\/game\/mp_/, { timeout: 15000 });
+      const setupId = new URL(page.url()).pathname.split('/').pop()!;
+      await page.getByTestId('waiting-room-claim-FRANCE').click();
+      await api(RIVAL, `/api/games/${setupId}/join`, {
+        power: 'ENGLAND',
+        display_name: RIVAL.name,
+      });
+      await expect(page.getByTestId('waiting-room-start')).toBeEnabled({
+        timeout: 15000,
+      });
+      await page.getByTestId('waiting-room-start').click();
+      const setupBox = page.locator(
+        '[data-testid="macro-phase-context-box"][data-phase="setup"]:visible',
+      );
+      await expect(setupBox).toBeVisible({ timeout: 15000 });
+      await expect(page.getByTestId('turn-chronicle-pill')).toContainText(
+        'Setup',
+      );
+      await expect(page.getByTestId('unit-token')).toHaveCount(0);
+      // Fleets in Marseilles and Brest; Paris stays empty.
+      const slot = (home: string) =>
+        page.locator(
+          `[data-testid="build-macro-card"][data-home-province="${home}"]:visible`,
+        );
+      await slot('MAR').getByTestId('btn-build-fleet').click();
+      await slot('BRE').getByTestId('btn-build-fleet').click();
+      await slot('PAR').getByTestId('btn-build-waive').click();
+      await expect(setupBox).toContainText('(2/3 assigned)');
+      await recorder.recordStep(page, '08e_setup_turn_picks');
+
+      // 8f. The rival leaves every centre undecided, so England gets its usual units; both
+      //     finalize and the picks are revealed together in Spring 1901.
+      await api(RIVAL, `/api/finalize?game_id=${setupId}`, {
+        power: 'ENGLAND',
+        force: true,
+      });
+      await page.getByTestId('btn-finalize-orders').click();
+      await expect(page.getByTestId('turn-chronicle-pill')).toContainText(
+        'Spring 1901',
+        { timeout: 15000 },
+      );
+      const setupBoard = (await api(HOST, `/api/game?game_id=${setupId}`))
+        .state;
+      const placed = Object.fromEntries(
+        setupBoard.units.map((u: { province: string; unit_type: string }) => [
+          u.province,
+          u.unit_type,
+        ]),
+      );
+      expect(placed).toEqual({
+        MAR: 'F',
+        BRE: 'F',
+        LON: 'F',
+        EDI: 'F',
+        LVP: 'A',
+      });
+      await recorder.recordStep(page, '08f_setup_revealed');
 
       // 8. On a phone the starting board leads the page and Create stays in reach.
       const phone = await hostPage(browser, true);

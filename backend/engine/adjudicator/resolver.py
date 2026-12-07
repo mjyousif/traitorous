@@ -13,6 +13,7 @@ from engine.adjudicator.movement import build_movement_orders, resolve_movement
 from engine.adjudicator.retreats import build_retreat_orders, resolve_retreats
 from engine.adjudicator.territory import claim_occupied_territory, supply_center_owners
 from engine.adjudicator.translator import parse_diplomacy_phase, to_diplomacy_phase_code
+from engine.setup_turn import fill_unpicked_setup_slots, is_setup_turn
 from engine.topology.board import BoardTopology
 from engine.topology.graph import split_province_code
 from engine.topology.registry import get_topology
@@ -106,6 +107,9 @@ def adjudicate_turn(
         units, ownership, season, resolved_year, phase, retreats=retreats, topology=topo
     )
     phase_code = to_diplomacy_phase_code(season, resolved_year, phase)
+    if is_setup_turn(season, resolved_year, phase, topo):
+        # A Setup turn (#293): an undecided slot builds the map's usual unit for its centre.
+        orders = fill_unpicked_setup_slots(orders, topo)
 
     units_by_prov = {u.province: u for u in units if not u.is_dislodged}
     unit_by_id = {u.id: u for u in units}

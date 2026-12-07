@@ -49,9 +49,10 @@ export const StartPanel: React.FC<StartPanelProps> = ({
   const mapId = summary.map_id ?? DEFAULT_MAP_ID;
   const pack = useMapPackById(mapId);
   const inactive = summary.rules?.inactive_powers;
+  const setup = summary.rules?.starting_forces === 'choose';
   const board = useMemo(
-    () => (pack ? startingBoard(pack.nodes, inactive) : null),
-    [pack, inactive],
+    () => (pack ? startingBoard(pack.nodes, inactive, setup) : null),
+    [pack, inactive, setup],
   );
   const countries = pack
     ? powersInPlay(pack.allPowers, inactive).length

@@ -139,6 +139,7 @@ def refresh_diagnostics_and_simulation(game: GameState) -> None:
         builds=game.builds,
         retreats=game.retreats,
         topology=topo,
+        year=game.year,
     )
     game.preview = adjudicate_turn(
         game.units,
