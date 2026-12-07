@@ -341,11 +341,13 @@ The game options a host picks on the new game page (`backend/domain/game_rules.p
 ```typescript
 type PressRule = 'full' | 'public' | 'none';
 type StartUnlock = 'two_players' | 'full';
+type Assignment = 'choose' | 'random';
 
 interface GameRules {
   start_unlock: StartUnlock; // when the host's Start unlocks in the waiting room: two seated players, or every country seated
   press: PressRule;          // full: public box and private threads; public: the public box only; none: no press until the game is over
   inactive_powers: Power[];  // countries left out: no units, neutral home centres, no seat (#551); [] plays every country
+  assignment: Assignment;    // random: players sign up to a pool and Start draws the countries (#318); start_unlock is then full
 }
 ```
 
@@ -426,6 +428,7 @@ interface LobbyGameRow {
   last_moved_at: string; // created_at until a phase has resolved
   claimed_powers: Power[];
   open_powers: Power[];
+  draw_pending?: boolean; // a waiting room whose countries are drawn at Start: its seats are places in a pool
 }
 
 interface LobbyBrowsePage {
@@ -457,8 +460,8 @@ A finished game keeps a deleted account's seat with `user_id: "deleted-account"`
 ### Request Models:
 Identity comes from the verified token. The `user_id` / `display_name` fields on the seat requests are read only for a guest without an account (`current_user.user_id if current_user else req.user_id`), and a signed-in caller who names another `user_id` is refused.
 
-- `CreateGameRequest`: `{ name, creator_power, map_id?, user_id, display_name?, is_private?, passcode?, rules? }` (`map_id` defaults to `'europe_1901'`, `rules` to a classic game; `name` at most 80 characters, `passcode` 64). The TypeScript copy lives in `types/newGame.ts`.
-- `JoinGameRequest`: `{ power, user_id, display_name?, passcode? }`
+- `CreateGameRequest`: `{ name, creator_power?, map_id?, user_id, display_name?, is_private?, passcode?, rules? }` (`map_id` defaults to `'europe_1901'`, `rules` to a classic game; `name` at most 80 characters, `passcode` 64). The TypeScript copy lives in `types/newGame.ts`.
+- `JoinGameRequest`: `{ power?, user_id, display_name?, passcode? }` (`power` is required unless the game's countries are drawn, where the server picks the pool place and ignores it). `creator_power` is optional: without it the host starts with no seat, and in a draw it is ignored.
 - `LeaveGameRequest`: `{ user_id, power? }`
 - `SurrenderRequest`: `{ power, user_id, leave: boolean }`
 - `DrawProposeRequest`: `{ power, powers? }` (the caller's seat; the draw is shared by every power still in the game, and `powers`, if sent, must name all the others)

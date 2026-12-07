@@ -1,4 +1,3 @@
-import { MessagesSquare } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { sendPress, usePressState, usePressSync } from '../../hooks/usePress';
@@ -16,6 +15,8 @@ export interface WaitingRoomChatProps {
   participants: Record<string, GameParticipant>;
   /** The match has no press, so the chat ends at the start instead of carrying over. */
   noPress: boolean;
+  /** The countries are drawn at Start, so its messages are named by player alone. */
+  drawnSeats?: boolean;
 }
 
 const NO_SUGGESTIONS = {
@@ -37,6 +38,7 @@ export const WaitingRoomChat: React.FC<WaitingRoomChatProps> = ({
   power,
   participants,
   noPress,
+  drawnSeats = false,
 }) => {
   usePressSync({ gameId, power });
   const press = usePressState();
@@ -99,7 +101,6 @@ export const WaitingRoomChat: React.FC<WaitingRoomChatProps> = ({
       data-testid="waiting-room-chat"
     >
       <h2 className={styles.title}>
-        <MessagesSquare size={16} aria-hidden="true" />
         <span>Chat</span>
       </h2>
       <PressMessageList
@@ -107,6 +108,7 @@ export const WaitingRoomChat: React.FC<WaitingRoomChatProps> = ({
         viewer={power}
         provinces={NO_PROVINCES}
         participants={participants}
+        drawnSeats={drawnSeats}
         emptyText="No messages yet."
         loading={press.status === 'loading'}
         onHighlightProvinces={ignore}

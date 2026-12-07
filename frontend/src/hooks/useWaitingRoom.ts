@@ -8,7 +8,9 @@ import type {
   ProvinceInfo,
 } from '../types/diplomacy';
 import { myPowerIn } from '../utils/heroGame';
+import { powerShortName } from '../utils/powerHelpers';
 import type { ViewMode } from '../utils/viewMode';
+import { drawPending } from '../utils/waitingRoom';
 import type { useGameSession } from './useGameSession';
 
 /** A match in its waiting room: players claim seats, and only the host's Start opens the board. */
@@ -76,6 +78,24 @@ export function useWaitingRoom({
       if (lockedPower) setLockedPower(null);
     }
   }, [inRoom, gameId, mySeat]);
+
+  // When a draw's game starts, each player's place in the pool becomes the country drawn for
+  // them (#318): the board opens on it, with a note of what they drew.
+  const drawing = useRef<string | null>(null);
+  const draws = drawPending(summary);
+  useEffect(() => {
+    if (draws) {
+      drawing.current = gameId;
+      return;
+    }
+    if (!summary || drawing.current !== gameId) return;
+    drawing.current = null;
+    if (summary.status === 'pregame') return;
+    const drawn = myPowerIn(summary, authUser);
+    if (!drawn) return;
+    if (drawn !== lockedPower) setLockedPower(drawn);
+    triggerToast(`You drew ${powerShortName(drawn, summary.map_id)}.`);
+  }, [draws, gameId, summary]);
 
   const post = async (
     action: 'start' | 'remove-player',

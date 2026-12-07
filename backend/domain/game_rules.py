@@ -32,6 +32,13 @@ class StartUnlock(str, Enum):
     FULL = "full"  # Once every country has a player
 
 
+class Assignment(str, Enum):
+    """How players get their countries."""
+
+    CHOOSE = "choose"  # Each player claims a country
+    RANDOM = "random"  # Players sign up to a pool; the countries are drawn at Start (issue #318)
+
+
 class GameRules(BaseModel):
     # A field a later version drops is ignored when an old save is read back.
     model_config = ConfigDict(extra="ignore")
@@ -44,10 +51,17 @@ class GameRules(BaseModel):
     # centres are neutral, and nobody may take their seat. Empty plays every country.
     inactive_powers: list[PowerId] = Field(default_factory=list)
 
+    # How players get their countries. A random draw needs every country in play to have a
+    # player before the host can start, so `start_unlock` is always `full` with it.
+    assignment: Assignment = Assignment.CHOOSE
+
     def powers_in_play(self, powers: Iterable[PowerId]) -> list[PowerId]:
         """The map's powers this match is played with, in the map's order."""
         left_out = set(self.inactive_powers)
         return [p for p in powers if p not in left_out]
+
+    def draws_countries(self) -> bool:
+        return self.assignment == Assignment.RANDOM
 
     def private_press_allowed(self) -> bool:
         return self.press == PressRule.FULL

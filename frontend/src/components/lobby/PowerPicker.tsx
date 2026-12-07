@@ -6,7 +6,7 @@ import {
 } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
 import { PowerFlag } from '../ui/PowerFlag';
-import styles from './PowerPicker.module.css';
+import { SegmentedControl } from '../ui/SegmentedControl';
 
 export interface PowerPickerProps {
   selected: Power;
@@ -24,25 +24,16 @@ export const PowerPicker: React.FC<PowerPickerProps> = ({
   const powers = pack ? pack.allPowers : getAllPowers();
 
   return (
-    <div className={styles.createPowerPicker} role="group" aria-label="Country">
-      {powers.map((pwr) => {
-        const meta = pack ? pack.powerMeta[pwr] : getPowerMeta(pwr);
-        const selected = selectedPower === pwr;
-        return (
-          <button
-            key={pwr}
-            type="button"
-            onClick={() => onSelect(pwr)}
-            data-selected={selected ? 'true' : undefined}
-            aria-pressed={selected}
-            className={styles.createPowerOption}
-            style={{ backgroundColor: selected ? meta?.lightBg : undefined }}
-          >
-            <PowerFlag power={pwr} mapId={mapId} width={22} height={15} />
-            <span>{meta?.shortName ?? pwr}</span>
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedControl<Power>
+      ariaLabel="Country"
+      value={selectedPower}
+      onChange={onSelect}
+      options={powers.map((pwr) => ({
+        value: pwr,
+        icon: <PowerFlag power={pwr} mapId={mapId} width={16} height={11} />,
+        label:
+          (pack ? pack.powerMeta[pwr] : getPowerMeta(pwr))?.shortName ?? pwr,
+      }))}
+    />
   );
 };

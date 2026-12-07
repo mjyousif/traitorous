@@ -1,6 +1,7 @@
 import { AlertTriangle, PlusCircle } from 'lucide-react';
 import type React from 'react';
 import { useMemo } from 'react';
+import { drawsCountries } from '../../gameOptions/options/assignment';
 import { RulesSummary } from '../../gameOptions/RulesSummary';
 import type { GameOptionContext } from '../../gameOptions/types';
 import { useMapPackById } from '../../map/mapPackStore';
@@ -11,7 +12,6 @@ import { startingBoard } from '../../utils/startingBoard';
 import { MiniMap } from '../lobby/MiniMap';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
-import { PowerFlag } from '../ui/PowerFlag';
 import { Spinner } from '../ui/Spinner';
 import styles from './NewGamePreview.module.css';
 
@@ -46,7 +46,8 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
       pack ? startingBoard(pack.nodes, draft.rules.inactive_powers) : null,
     [pack, draft.rules.inactive_powers],
   );
-  const meta = pack?.powerMeta[draft.power];
+  // The host picks a country in the waiting room, or it is drawn at Start.
+  const draws = drawsCountries(draft.rules);
   const pace = describePace(paceSettings(draft.pace));
   const blocked = Boolean(user && problem);
 
@@ -63,12 +64,7 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
               : undefined
           }
         >
-          <MiniMap
-            mapId={draft.mapId}
-            board={board}
-            viewerPower={draft.power}
-            label="Starting board"
-          />
+          <MiniMap mapId={draft.mapId} board={board} label="Starting board" />
         </div>
         <h2 className={styles.glanceTitle}>At a glance</h2>
         <dl className={styles.glance} data-testid="new-game-glance">
@@ -92,16 +88,8 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
             </dd>
           </div>
           <div className={styles.glanceRow}>
-            <dt>You play</dt>
-            <dd className={styles.power}>
-              <PowerFlag
-                power={draft.power}
-                mapId={draft.mapId}
-                width={20}
-                height={14}
-              />
-              <span>{meta?.shortName ?? draft.power}</span>
-            </dd>
+            <dt>Your country</dt>
+            <dd>{draws ? 'Drawn at Start' : 'Picked in the waiting room'}</dd>
           </div>
           <div className={styles.glanceRow}>
             <dt>Rules</dt>

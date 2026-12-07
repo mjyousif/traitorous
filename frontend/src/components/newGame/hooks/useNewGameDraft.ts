@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { GameOptionContext } from '../../../gameOptions/types';
 import { DEFAULT_MAP_ID, fetchMapManifests } from '../../../map/mapPackLoader';
-import { getAllPowers, useMapPackById } from '../../../map/mapPackStore';
+import { useMapPackById } from '../../../map/mapPackStore';
 import type {
   AuthUser,
   GameRules,
   MultiplayerGameSummary,
-  Power,
 } from '../../../types/diplomacy';
 import type { MapManifest } from '../../../types/mapPack';
 import { defaultCampaignName } from '../../../utils/campaignName';
@@ -46,7 +45,7 @@ export function useNewGameDraft({
   onCreateGame,
 }: NewGameDraftOptions) {
   const [draft, setDraft] = useState<NewGameDraft>(() =>
-    initialDraft(getAllPowers(), requestedMapId),
+    initialDraft(requestedMapId),
   );
   const [maps, setMaps] = useState<MapManifest[]>([]);
   const [creating, setCreating] = useState(false);
@@ -91,14 +90,9 @@ export function useNewGameDraft({
       : DEFAULT_MAP_ID;
   const pack = useMapPackById(mapId);
   const powers = pack?.allPowers ?? [];
-  const power =
-    powers.length > 0 && !powers.includes(draft.power)
-      ? powers[0]
-      : draft.power;
-
   const context: GameOptionContext = useMemo(
-    () => ({ mapId, powers, hostPower: power }),
-    [mapId, powers, power],
+    () => ({ mapId, powers }),
+    [mapId, powers],
   );
   // Countries left out on another map (before the map changed) are not this map's to leave out.
   const rules = useMemo(
@@ -113,7 +107,7 @@ export function useNewGameDraft({
           },
     [draft.rules, powers],
   );
-  const effective: NewGameDraft = { ...draft, mapId, power, rules };
+  const effective: NewGameDraft = { ...draft, mapId, rules };
   const problem = draftProblem(effective, context);
 
   const update = (change: Partial<NewGameDraft>) => {
@@ -168,18 +162,6 @@ export function useNewGameDraft({
     setPrivate: (isPrivate: boolean) => update({ isPrivate }),
     setPasscode: (passcode: string) => update({ passcode }),
     setPace: (pace: PaceDraft) => update({ pace }),
-    // The host's own country always plays, so picking one left out brings it back in.
-    setPower: (p: Power) => {
-      setError(null);
-      setDraft((d) => ({
-        ...d,
-        power: p,
-        rules: {
-          ...d.rules,
-          inactive_powers: d.rules.inactive_powers.filter((x) => x !== p),
-        },
-      }));
-    },
     setRule: <K extends keyof GameRules>(key: K, value: GameRules[K]) => {
       setError(null);
       setDraft((d) => ({ ...d, rules: { ...d.rules, [key]: value } }));
@@ -189,7 +171,7 @@ export function useNewGameDraft({
       forgetGameSettings();
       setError(null);
       setDraft({
-        ...defaultDraft(powers, requestedMapId ?? DEFAULT_MAP_ID),
+        ...defaultDraft(requestedMapId ?? DEFAULT_MAP_ID),
         name: user ? defaultCampaignName(user.displayName) : '',
       });
     },

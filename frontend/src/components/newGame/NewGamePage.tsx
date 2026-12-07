@@ -107,8 +107,6 @@ export const NewGamePage: React.FC<NewGamePageProps> = ({
             />
             <PaceSection pace={draft.pace} onPaceChange={page.setPace} />
             <PlayersSection
-              power={draft.power}
-              onPowerChange={page.setPower}
               rules={draft.rules}
               context={context}
               onRuleChange={page.setRule}

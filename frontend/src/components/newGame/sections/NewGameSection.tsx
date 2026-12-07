@@ -4,7 +4,6 @@ import styles from './NewGameSection.module.css';
 
 export interface NewGameSectionProps {
   title: string;
-  icon: React.ReactNode;
   /** Draws the card lighter, for choices most hosts leave as they are. */
   quiet?: boolean;
   testId: string;
@@ -14,7 +13,6 @@ export interface NewGameSectionProps {
 /** One card of the new game page's form. Cards carry no explanation: a choice's tooltip does. */
 export const NewGameSection: React.FC<NewGameSectionProps> = ({
   title,
-  icon,
   quiet = false,
   testId,
   children,
@@ -28,9 +26,6 @@ export const NewGameSection: React.FC<NewGameSectionProps> = ({
       data-testid={testId}
     >
       <header className={styles.header}>
-        <span className={styles.icon} aria-hidden="true">
-          {icon}
-        </span>
         <h2 id={titleId} className={styles.title}>
           {title}
         </h2>

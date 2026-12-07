@@ -269,7 +269,8 @@ Games with an open seat come first, then the most recently played (`last_moved_a
       "created_at": "2026-11-03T14:00:00+00:00",
       "last_moved_at": "2026-11-10T21:12:40+00:00",
       "claimed_powers": ["FRANCE", "RUSSIA", "TURKEY"],
-      "open_powers": ["AUSTRIA", "ENGLAND", "GERMANY", "ITALY"]
+      "open_powers": ["AUSTRIA", "ENGLAND", "GERMANY", "ITALY"],
+      "draw_pending": false
     }
   ],
   "total": 14,
@@ -337,7 +338,9 @@ Creates a new multiplayer game room (public or private) and automatically assign
 
 `clock` is the match's pace (`TimerSettings`, see [Turn Clock](../features/turn-clock.md#pace-live-long-term-or-no-clock)). Left out, the match has no clock (`mode: "off"`). It takes only what the new game page offers, else `422`: a live clock needs exactly three `vote_minutes` from 10 to 60 in steps of 5 and Retreats and Builds of 5 to 30 minutes in steps of 5; a long-term clock needs Orders, Retreats and Builds of 1 to 7 whole days. The clock starts at `POST /api/games/{game_id}/start`.
 
-`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country, or fewer than two countries left to play.
+`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country (when one is named), or fewer than two countries left to play.
+
+`creator_power` is optional. Left out (as the new game page sends it), the host has no seat and claims one in the waiting room ([The host's seat](../features/new-game.md#the-hosts-seat)); named, the host is seated there at once. `rules.assignment: "random"` draws the countries at Start ([Random draw](../features/new-game.md#random-draw)): `creator_power` is then ignored, the host signs up to the pool like anyone else, and `start_unlock` is stored as `full`.
 
 The match is created with status `pregame`: it waits in its [waiting room](../features/new-game.md#waiting-room) until the host calls `POST /api/games/{game_id}/start`. Until then every turn action on it answers `409` (orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode and scenario loads). Press is open to the seated players as the [waiting room chat](../features/new-game.md#waiting-room-chat).
 
@@ -354,7 +357,7 @@ Deletes a game from memory and Supabase. Only the host can delete a multiplayer 
 ---
 
 ### 5. `POST /api/games/{game_id}/join`
-Claims an open Great Power seat for a user. In the waiting room, an account the host has removed twice answers `403` until the match starts. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
+Claims an open Great Power seat for a user. In the waiting room of a game whose countries are drawn (`GameRules.assignment` `random`), `power` may be left out and is ignored: the server signs the caller up to the pool, keeping the place they hold or taking the first free one, and answers `409` *The pool is full.* when none is left. Otherwise a request without `power` answers `422`. In the waiting room, an account the host has removed twice answers `403` until the match starts. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
 
 #### Request (`JoinGameRequest`):
 ```json
@@ -371,7 +374,7 @@ Claims an open Great Power seat for a user. In the waiting room, an account the 
 ### 6. `POST /api/games/{game_id}/leave`
 Vacates a claimed power seat in a lobby or active match, or deletes a saved sandbox if called by its owner.
 
-In the waiting room (`pregame`) the seat is simply freed: nothing goes into civil disorder. If the host leaves, the host role passes to the longest-seated player (an account before a guest seat).
+In the waiting room (`pregame`) the seat is simply freed: nothing goes into civil disorder. If the host leaves their seat, the host role passes to the longest-seated player (an account before a guest seat), and a room left empty is deleted. When another player leaves, the role stays put, and a room left empty is kept for a host who has no seat.
 
 On a finished match (it has a winner) the seat is not vacated: each of the caller's seats (or the one named by `power`) is stamped `hidden_at`, which takes the match out of the caller's `GET /api/games/mine` and changes nothing else. The board is untouched, the match keeps counting in the player's profile history and career stats, and it is never deleted, even when every player has left. Leaving again answers `400`.
 
@@ -402,7 +405,7 @@ Concedes command of a Great Power into **Civil Disorder**. Surrendered units hol
 ### 7a. `POST /api/games/{game_id}/start` and `/remove-player`
 The host's controls in the [waiting room](../features/new-game.md#waiting-room) (`backend/api/waiting_room.py`). Both need the caller to be the match's creator (`is_creator`, `403` otherwise) and the match to be `pregame` (`409` otherwise, and for a sandbox). Each saves the match, broadcasts it per viewer and refreshes the lobby, and answers `GameBootstrapResponse`.
 
-- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared, and the clock starts at the pace picked on the new game page (a live vote, or a long-term clock already running), unless the pace is No clock. In a match with no press (`GameRules.press` `none`) Start first deletes the waiting room chat (`storage.press.delete_press`); if that delete fails it answers `503` and the match stays in its waiting room.
+- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared, and the clock starts at the pace picked on the new game page (a live vote, or a long-term clock already running), unless the pace is No clock. In a match with no press (`GameRules.press` `none`) Start first deletes the waiting room chat (`storage.press.delete_press`); if that delete fails it answers `503` and the match stays in its waiting room. In a game whose countries are drawn, Start needs a full pool (*The draw needs a full pool (n of N signed up).*) and deals the countries in play out among the pool at random before the status changes.
 - **`remove-player`** (`RemovePlayerRequest`: `{ "power": "RUSSIA" }`): frees that seat. `404` if nobody holds it, `400` for the host's own seat. The removal is counted for the player's account (`lobby_removals`, never sent to clients): a second removal blocks that account from rejoining until the match starts.
 
 ---

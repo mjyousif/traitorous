@@ -20,11 +20,6 @@
     gap: 10px;
   }
 
-  .icon {
-    display: inline-flex;
-    color: var(--gold-text);
-  }
-
   .title {
     margin: 0;
     font-family: var(--font-display);

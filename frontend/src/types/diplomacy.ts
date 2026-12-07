@@ -9,6 +9,7 @@ import type {
 import type { PhaseTimer, TimerSettings } from './turnClock';
 
 export type { LobbyBrowsePage, LobbyGameRow, MatchStatus } from './lobby';
+export type { Assignment } from './newGame';
 export type {
   ClockMode,
   PhaseTimer,

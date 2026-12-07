@@ -3,7 +3,7 @@ import type {
   GameParticipant,
   MultiplayerGameSummary,
 } from '../types/diplomacy';
-import { startProblem } from './waitingRoom';
+import { drawPending, startProblem } from './waitingRoom';
 
 const seat = (power: string): GameParticipant => ({
   user_id: '',
@@ -27,7 +27,12 @@ const room = (
   participants: Object.fromEntries(powers.map((p) => [p, seat(p)])),
   finalized_powers: [],
   is_sandbox: false,
-  rules: { press: 'full', start_unlock: startUnlock, inactive_powers: [] },
+  rules: {
+    press: 'full',
+    start_unlock: startUnlock,
+    inactive_powers: [],
+    assignment: 'choose',
+  },
 });
 
 describe('startProblem', () => {
@@ -45,5 +50,35 @@ describe('startProblem', () => {
     expect(
       startProblem(room(['FRANCE', 'ITALY', 'ENGLAND'], 'full'), 3),
     ).toBeNull();
+  });
+});
+
+describe('a random draw', () => {
+  const draw = (
+    powers: string[],
+    status = 'pregame',
+  ): MultiplayerGameSummary => {
+    const r = room(powers, 'full');
+    return {
+      ...r,
+      status: status as MultiplayerGameSummary['status'],
+      rules: {
+        ...(r.rules as NonNullable<typeof r.rules>),
+        assignment: 'random',
+      },
+    };
+  };
+
+  it('is pending only in the waiting room', () => {
+    expect(drawPending(draw(['FRANCE']))).toBe(true);
+    expect(drawPending(draw(['FRANCE'], 'active'))).toBe(false);
+    expect(drawPending(room(['FRANCE']))).toBe(false);
+  });
+
+  it('needs a full pool to start', () => {
+    expect(startProblem(draw(['FRANCE', 'ITALY']), 3)).toBe(
+      'The draw needs a full pool (2 of 3 signed up).',
+    );
+    expect(startProblem(draw(['FRANCE', 'ITALY', 'RUSSIA']), 3)).toBeNull();
   });
 });

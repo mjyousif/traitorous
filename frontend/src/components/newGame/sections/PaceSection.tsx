@@ -1,4 +1,4 @@
-import { CalendarDays, Hourglass, TimerOff, Zap } from 'lucide-react';
+import { CalendarDays, TimerOff, Zap } from 'lucide-react';
 import type React from 'react';
 import { useId } from 'react';
 import type { ClockMode } from '../../../types/diplomacy';
@@ -103,11 +103,7 @@ export const PaceSection: React.FC<PaceSectionProps> = ({
   const votesFull = pace.live.votes.length >= LIVE_VOTE_COUNT;
 
   return (
-    <NewGameSection
-      title="Pace"
-      icon={<Hourglass size={18} />}
-      testId="new-game-pace"
-    >
+    <NewGameSection title="Pace" testId="new-game-pace">
       <SectionField label="Clock" labelId={modeLabelId}>
         <SegmentedControl<ClockMode>
           value={pace.mode}

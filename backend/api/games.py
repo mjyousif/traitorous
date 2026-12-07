@@ -255,11 +255,18 @@ async def create_multiplayer_game(
     effective_user_id = resolve_seat_user(current_user, req.user_id)
     await ensure_profile_loaded(effective_user_id)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
-    participant = GameParticipant(
-        user_id=effective_user_id,
-        display_name=display_name,
-        power=req.creator_power,
-        joined_at=now_iso,
+    # The host waits in the waiting room without a seat unless the request named one.
+    participants = (
+        {
+            req.creator_power: GameParticipant(
+                user_id=effective_user_id,
+                display_name=display_name,
+                power=req.creator_power,
+                joined_at=now_iso,
+            )
+        }
+        if req.creator_power
+        else {}
     )
     summary = MultiplayerGameSummary(
         game_id=gid,
@@ -273,7 +280,7 @@ async def create_multiplayer_game(
         created_by="",
         creator_id=effective_user_id,
         created_at=now_iso,
-        participants={req.creator_power: participant},
+        participants=participants,
         finalized_powers=[],
         is_sandbox=False,
         is_private=is_priv,
