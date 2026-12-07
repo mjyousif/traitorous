@@ -105,4 +105,14 @@
   :global([data-layout="compact"]) .action {
     grid-area: action;
   }
+
+  /* A pool's place stays on one line: its number, the player and the button. */
+  :global([data-layout="compact"]) .row[data-variant="pool"] {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-areas: "country player action";
+  }
+
+  :global([data-layout="compact"]) .row[data-variant="pool"] .player {
+    padding-left: 0;
+  }
 }
