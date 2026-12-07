@@ -67,6 +67,45 @@
     cursor: default;
   }
 
+  button.draw-header-btn {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid color-mix(in srgb, var(--info-primary) 45%, transparent);
+    background: color-mix(in srgb, var(--info-blue) 10%, transparent);
+    color: var(--info-text);
+    cursor: pointer;
+    transition: var(--transition-fast);
+  }
+
+  button.draw-header-btn[data-compact="true"] {
+    width: 26px;
+    height: 26px;
+  }
+
+  button.draw-header-btn:hover {
+    background: color-mix(in srgb, var(--info-blue) 22%, transparent);
+    border-color: var(--info-primary);
+    color: var(--text-bright);
+  }
+
+  button.draw-header-btn[data-proposed="true"] {
+    border-color: color-mix(in srgb, var(--amber-primary) 65%, transparent);
+    background: color-mix(in srgb, var(--amber-primary) 16%, transparent);
+    color: var(--amber-text);
+  }
+
+  button.draw-header-btn[data-proposed="true"]:hover {
+    border-color: var(--amber-primary);
+    background: color-mix(in srgb, var(--amber-primary) 26%, transparent);
+    color: var(--text-bright);
+  }
+
   .power-banner-top[data-clearing="true"] .power-banner-actions-right,
   .macro-sheet-status-row[data-clearing="true"] .power-banner-actions-right {
     flex: 1;

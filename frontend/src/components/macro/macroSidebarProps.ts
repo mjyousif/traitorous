@@ -18,6 +18,7 @@ import type { SheetSnap } from '../../utils/sheetHelpers';
 import type { BoardUnitMark } from '../../utils/themePieces';
 import type { DirectEditMapHandlers } from '../GameMap';
 import type { AdminTurnClockSettings } from './AdminTurnClockSidebar';
+import type { DrawSectionProps } from './DrawSection';
 import type { HistoryHighlightFocus } from './HistoryTurnPanel';
 import type { SuggestionDraftSidebarData } from './SuggestionDraftSidebar';
 
@@ -115,4 +116,9 @@ export interface MacroSidebarProps {
   pressToggleRef?: React.Ref<HTMLButtonElement>;
   /** Watching without a seat: the units of `activePower` are listed with nothing to order. */
   spectator?: SpectatorControls;
+  /** Draws in a live multiplayer match (`useDrawPanel`). Left out, there is no draw control. */
+  draw?: DrawSectionProps;
+  /** Controlled open state for the Draw right-sidebar view (e.g. opened from PressDrawCard). */
+  drawOpen?: boolean;
+  onDrawOpenChange?: (open: boolean) => void;
 }

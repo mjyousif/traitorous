@@ -21,6 +21,7 @@ import { CollapsibleSection } from '../ui/CollapsibleSection';
 import styles from './PressSection.module.css';
 import { PressChannelTabs } from './press/PressChannelTabs';
 import { PressComposer } from './press/PressComposer';
+import type { PressDrawContext } from './press/PressDrawCard';
 import { PressMessageList } from './press/PressMessageList';
 import { PressRecipientBar } from './press/PressRecipientBar';
 import { SpectatorPress } from './press/SpectatorPress';
@@ -55,6 +56,8 @@ export interface PressSectionProps {
   visible?: boolean;
   /** 'section' sits inside the sidebar's collapsible box; 'sheet' fills the phone Press sheet. */
   variant?: 'section' | 'sheet';
+  /** Active draw proposal actions for private draw-proposal threads. */
+  draw?: PressDrawContext;
 }
 
 /**
@@ -88,6 +91,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   onProvincePicked,
   visible = true,
   variant = 'section',
+  draw,
 }) => {
   const press = usePressState();
   const { draft, viewing } = useSuggestionState();
@@ -308,6 +312,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
           boardFree: suggestTurn !== null,
           viewingId: viewing?.id ?? draft?.sourceMessageId ?? null,
         }}
+        draw={draw}
       />
       {rule.anyAllowed && (
         <PressComposer

@@ -60,6 +60,8 @@ def view_of(message: PressMessage, viewer: PowerId) -> PressMessageView:
         phase=message.phase,
         orders=[order.model_copy() for order in message.orders],
         reply_to_id=message.reply_to_id,
+        draw_powers=list(message.draw_powers),
+        draw_action=message.draw_action,
     )
 
 
@@ -91,6 +93,8 @@ def spectator_view(message: PressMessage) -> PressMessageView:
         phase=message.phase,
         orders=[order.model_copy() for order in message.orders],
         reply_to_id=message.reply_to_id,
+        draw_powers=list(message.draw_powers),
+        draw_action=message.draw_action,
     )
 
 

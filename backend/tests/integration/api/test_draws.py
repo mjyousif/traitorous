@@ -198,3 +198,39 @@ def test_no_draws_in_a_sandbox():
     assert res.status_code == 200, res.text
     gid = res.json()["state"]["game_id"]
     assert _propose(gid).status_code in (403, 409)
+
+
+def test_proposing_a_draw_creates_a_private_press_thread():
+    gid = _three_player_game()
+    assert _propose(gid).status_code == 200
+    bob_feed = client.get(f"/api/press?game_id={gid}", headers=_headers("bob")).json()
+    messages = bob_feed["messages"]
+    assert len(messages) == 1
+    assert messages[0]["sender"] == "FRANCE"
+    assert messages[0]["recipients"] == ["ENGLAND"]
+    assert sorted(messages[0]["draw_powers"]) == ["ENGLAND", "FRANCE"]
+
+    # Turkey (not in the draw) must not see the private draw thread.
+    carol_feed = client.get(f"/api/press?game_id={gid}", headers=_headers("carol")).json()
+    assert carol_feed["messages"] == []
+
+    # Declining posts a linked response message in the same private thread.
+    assert _respond(gid, "decline", "bob", "ENGLAND").status_code == 200
+    host_feed = client.get(f"/api/press?game_id={gid}", headers=_headers("host")).json()
+    assert len(host_feed["messages"]) == 2
+    reply = host_feed["messages"][1]
+    assert reply["sender"] == "ENGLAND"
+    assert reply["draw_action"] == "decline"
+    assert reply["reply_to_id"] == messages[0]["id"]
+
+
+def test_accepting_a_draw_announces_linked_message_in_private_thread():
+    gid = _three_player_game()
+    assert _propose(gid, powers=("ENGLAND", "TURKEY")).status_code == 200
+    assert _respond(gid, "accept", "bob", "ENGLAND").status_code == 200
+    feed = client.get(f"/api/press?game_id={gid}", headers=_headers("host")).json()
+    assert len(feed["messages"]) == 2
+    proposal_msg, accept_msg = feed["messages"]
+    assert accept_msg["sender"] == "ENGLAND"
+    assert accept_msg["draw_action"] == "accept"
+    assert accept_msg["reply_to_id"] == proposal_msg["id"]
