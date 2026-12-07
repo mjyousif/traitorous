@@ -222,3 +222,12 @@ class UpdatePortraitRequest(BaseModel):
 class UpdatePortraitResponse(BaseModel):
     status: str
     avatar_url: str | None = None
+
+
+class DeleteAccountResponse(BaseModel):
+    """What deleting an account did: live matches left, finished seats kept, games removed."""
+
+    status: str
+    vacated_games: int = 0
+    detached_games: int = 0
+    deleted_games: int = 0

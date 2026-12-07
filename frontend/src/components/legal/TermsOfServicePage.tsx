@@ -109,7 +109,8 @@ export const TermsOfServicePage: React.FC<TermsOfServicePageProps> = ({
       close accounts that break these terms or the law, or that put other
       players or the service at risk. We will usually tell you why, unless that
       would be unsafe or unlawful. You can stop using Traitorous at any time and
-      ask us to delete your account at <LegalContactLink />.
+      delete your account yourself from Account Settings. If you cannot sign in,
+      ask us to delete it at <LegalContactLink />.
     </p>
 
     <CopyrightSection copyrightAgent={copyrightAgent} />

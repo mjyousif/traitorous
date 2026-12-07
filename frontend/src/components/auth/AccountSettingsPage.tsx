@@ -20,6 +20,7 @@ import fieldStyles from '../ui/FormField.module.css';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { Spinner } from '../ui/Spinner';
 import styles from './AccountSettingsPage.module.css';
+import { DeleteAccountSection } from './DeleteAccountSection';
 import { PasskeysSection } from './PasskeysSection';
 import { PortraitPicker } from './PortraitPicker';
 
@@ -30,6 +31,8 @@ export interface AccountSettingsPageProps {
   onOpenAuth: (reason?: string) => void;
   onUpdated: (user: AuthUser, message?: string) => void;
   onSignOut: () => void;
+  /** Called after the account was deleted and its session dropped. */
+  onAccountDeleted: () => void;
 }
 
 function getInitials(name: string): string {
@@ -46,6 +49,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
   onOpenAuth,
   onUpdated,
   onSignOut,
+  onAccountDeleted,
 }) => {
   const [displayName, setDisplayName] = useState(
     user?.needsUsernameSetup ? '' : (user?.displayName ?? ''),
@@ -287,6 +291,11 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
                 </Button>
               </div>
             </section>
+
+            <DeleteAccountSection
+              userId={user.id}
+              onDeleted={onAccountDeleted}
+            />
           </>
         )}
       </div>
