@@ -31,6 +31,13 @@ describe('LobbyView layout', () => {
     expect(link).toHaveAttribute('href', '/privacy');
   });
 
+  it('links the terms of service from the footer', () => {
+    setup();
+    const link = screen.getByTestId('lobby-footer-terms');
+    expect(link).toHaveTextContent('Terms of Service');
+    expect(link).toHaveAttribute('href', '/terms');
+  });
+
   it('stacks the hero, the empty my-games box, the action row, the lobbies and the footer', () => {
     const { view } = setup();
     const root = view.container.firstElementChild as HTMLElement;

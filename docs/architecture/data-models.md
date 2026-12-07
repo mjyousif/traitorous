@@ -373,7 +373,7 @@ interface PreviewUnit {
 
 *Note on `board`*: `sync_summary` copies the board from the loaded `GameState` each time the summary is brought up to date, so the homepage can draw a small map of a player's own games without opening them. It holds ownership and unit positions only: no orders, retreats or builds. Its `ownership` is `displayed_owners(GameState.ownership, topology=...)` (`engine/adjudicator/territory.py`): the game's ownership plus the home power of each land province that is not a supply center and that nobody has claimed yet, which is how the board colours them. It is for drawing only; count supply centers by filtering to supply centers. `sanitize_summary_for_viewer` drops it unless `keep_board=True`, which only `GET /api/games/mine` passes. A game saved before this field existed has `board: null` until it is next loaded.
 
-*Note on `is_draft`*: Ephemeral personal solo sandbox sessions created via `POST /api/games/solo-sandbox` set `is_draft: true`. Draft sandboxes are hidden from public lobby listings and `/ws/lobby` WebSocket feeds to preserve player isolation, and can be promoted to permanent saved sandboxes (`is_draft: false`) via `POST /api/games/save-sandbox`.
+*Note on `is_draft`*: Draft `solo_` sandboxes created by `POST /api/games/solo-sandbox` (which Studio playtest uses; the lobby no longer does) set `is_draft: true`. Draft sandboxes are hidden from public lobby listings and `/ws/lobby` WebSocket feeds to preserve player isolation, and can be promoted to permanent saved sandboxes (`is_draft: false`) via `POST /api/games/save-sandbox`.
 
 *Note on `last_moved_at`*: `execute_adjudication` sets it each time a phase resolves. It is saved inside the summary in `game_state`, so it needs no column.
 
@@ -422,6 +422,8 @@ interface GameParticipant {
 }
 ```
 
+A finished game keeps a deleted account's seat with `user_id: "deleted-account"` (`DELETED_ACCOUNT_ID` in `backend/domain/ids.py`) and `display_name: "Former envoy"`. It names no account and nobody can hold it; in `game_participants` that row has `user_id` and `guest_id` both null (see [Account Deletion](../features/account-deletion.md)).
+
 ### Request Models:
 Identity comes from the verified token. The `user_id` / `display_name` fields on the seat requests are read only for a guest without an account (`current_user.user_id if current_user else req.user_id`), and a signed-in caller who names another `user_id` is refused.
 
@@ -432,6 +434,7 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 - `DrawProposeRequest`: `{ power, powers }` (the caller's seat and the other powers sharing the draw)
 - `DrawResponseRequest`: `{ power }` (accept or decline for the caller's seat)
 - `SaveSandboxRequest`: `{ name, user_id, display_name? }`
+- `NewSandboxRequest`: `{ name?, display_name? }` (the lobby's New Sandbox; the owner is the token's user)
 - `SingleOrderUpdateRequest`: `{ order, active_power?, turn? }`
 - `FinalizeRequest`: `{ power, force?, turn? }`
 - `TimerVoteRequest`: `{ power, choice: TimerChoice }`
@@ -443,6 +446,7 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 - `SetPowerRequest`: `{ power }` (pick the active power in a sandbox)
 - `UpdateProfileRequest`: `{ display_name }`, answered by `UpdateProfileResponse` `{ status, display_name, updated_games }`
 - `UpdatePortraitRequest`: `{ portrait_id }`, answered by `UpdatePortraitResponse` `{ status, avatar_url }`
+- `DELETE /api/account` takes no body (the account is the token's) and answers `DeleteAccountResponse` `{ status, vacated_games, detached_games, deleted_games }` (`DeleteAccountResponse` in `frontend/src/lib/accountDeletion.ts`)
 
 ### Response Models:
 - `GameBootstrapResponse`: `{ state, provinces, summary }`, what loading, creating or joining a game returns: the viewer's masked `GameState`, the map's `ProvinceInfo` table and the game's summary.

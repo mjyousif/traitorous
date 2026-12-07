@@ -42,7 +42,7 @@ async function api<T>(user: DemoUser, path: string, body?: object): Promise<T> {
 /** Signs a browser context in as a local demo account before any page script runs. */
 async function signIn(context: BrowserContext, user: DemoUser) {
   await context.addInitScript((stored) => {
-    localStorage.setItem('diplomacy_1901_local_auth_user', JSON.stringify(stored));
+    localStorage.setItem('traitorous_local_auth_user', JSON.stringify(stored));
   }, { ...user, isLocalDemo: true, needsUsernameSetup: false });
 }
 

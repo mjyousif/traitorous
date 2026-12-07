@@ -74,6 +74,7 @@ describe('AccountSettingsPage', () => {
         onOpenAuth={onOpenAuth}
         onUpdated={vi.fn()}
         onSignOut={vi.fn()}
+        onAccountDeleted={vi.fn()}
       />,
     );
 
@@ -100,6 +101,7 @@ describe('AccountSettingsPage', () => {
         onOpenAuth={vi.fn()}
         onUpdated={onUpdated}
         onSignOut={onSignOut}
+        onAccountDeleted={vi.fn()}
       />,
     );
 
@@ -143,6 +145,7 @@ describe('AccountSettingsPage', () => {
         onOpenAuth={vi.fn()}
         onUpdated={vi.fn()}
         onSignOut={vi.fn()}
+        onAccountDeleted={vi.fn()}
       />,
     );
     expect(screen.getByTestId('account-passkeys')).toBeInTheDocument();

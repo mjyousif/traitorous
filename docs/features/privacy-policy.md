@@ -1,6 +1,6 @@
 # Privacy Policy Page (`/privacy`)
 
-A public page that tells players what Traitorous stores about them, why, who processes it, how long it is kept and how to ask for it to be deleted. Anyone can read it, signed in or not. The text is written from what the code actually does, so it has to change when the data the app collects changes.
+A public page that tells players what Traitorous stores about them, why, who processes it, how long it is kept and how to delete it. Anyone can read it, signed in or not. The text is written from what the code actually does, so it has to change when the data the app collects changes.
 
 ## Contents
 
@@ -32,13 +32,14 @@ flowchart LR
 | Games, seats, orders, history | `multiplayer_games`, `game_participants`, `game_phases` | Orders hidden until their turn resolves, then public |
 | Press | `press_threads`, `press_messages` | Private threads only for their members; anonymous authors stored but never shown |
 | Display preferences | Supabase `user_metadata`, `localStorage` | Saved to follow the player between devices |
+| Browser storage | `localStorage`: the Supabase session, display preferences (`utils/displayPrefs.ts`), sidebar widths (`utils/sidebarWidth.ts`), compact order cards (`macro/useCompactOrders.ts`), press read marks (`utils/pressHelpers.ts`) | Keeps the player signed in and remembers settings; no advertising or tracking cookies. Nothing else is kept in the browser (the lobby's sandbox needs an account and lives in the database) |
 | Request logs (IP, URL, user agent) | Cloud Run / Cloud Logging | Kept 30 days (Cloud Logging's default `_Default` bucket) |
 | Endpoint telemetry | `backend/telemetry.py` | Route template, status and latency only; no user, game or address |
 | Wrong-passcode counts | `security/passcode.py`, memory only | Counted by IP, never saved |
 | Finished-game statistics | `public.game_results` | No personal data, kept after the game is deleted |
 | Page assets, fonts included | This server (`frontend/src/styles/fonts.css`, Fontsource npm packages) | Nothing is loaded from a font, analytics or ad service, so a page view reaches no third party |
 
-There is no in-app account deletion yet (tracked in #591): the page sends deletion and access requests to `privacy@traitoro.us` (`PRIVACY_CONTACT_EMAIL` in `PrivacyPolicyPage.tsx`), which Porkbun forwards to the maintainer.
+Players delete their own account from Account Settings ([Account Deletion](account-deletion.md)), and the page says what that removes and what stays (finished games keep the seat under "Former envoy", statistics hold no personal data). Access and correction requests, and deletion for a player who cannot sign in, go to `privacy@traitoro.us` (`LEGAL_CONTACT_EMAIL` in `components/legal/LegalContactLink.tsx`, shared with the [Terms of Service](terms-of-service.md)), which Porkbun forwards to the maintainer.
 
 ## Keeping it true
 

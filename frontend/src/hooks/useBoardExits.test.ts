@@ -50,6 +50,17 @@ describe('useBoardExits', () => {
     );
   });
 
+  it('goes back to the lobby once the account is deleted, and says so', async () => {
+    const opts = options(true);
+    const { result } = renderHook(() => useBoardExits(opts));
+    await result.current.handleAccountDeleted();
+    expect(opts.seats.clearPreviousGame).toHaveBeenCalled();
+    expect(opts.setViewMode).toHaveBeenCalledWith('lobby');
+    expect(opts.triggerToast).toHaveBeenCalledWith(
+      'Your account has been deleted.',
+    );
+  });
+
   it('stays on the board when staged edits are kept', async () => {
     const opts = options(false);
     const { result } = renderHook(() => useBoardExits(opts));

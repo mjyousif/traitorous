@@ -1,6 +1,7 @@
 import { type Dispatch, lazy, type SetStateAction, Suspense } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
 import type { GameRouteOptions } from '../hooks/useGameRoute';
+import type { CopyrightAgent } from '../lib/featureFlags';
 import type {
   AuthUser,
   GameState,
@@ -17,6 +18,7 @@ import { GameWorkspace } from './GameWorkspace';
 import { GlobalStatsView } from './globalStats/GlobalStatsView';
 import { LobbyView } from './LobbyView';
 import { PrivacyPolicyPage } from './legal/PrivacyPolicyPage';
+import { TermsOfServicePage } from './legal/TermsOfServicePage';
 import { UserProfilePage } from './profile/UserProfilePage';
 
 const MapStudioPage = lazy(() =>
@@ -64,6 +66,10 @@ export interface AppContentProps {
   clearRoutePasscodeRequest: () => void;
   studioNav: any;
   mapStudioEnabled: boolean;
+  /** The registered DMCA agent the Terms of Service names, or null. */
+  copyrightAgent: CopyrightAgent | null;
+  /** Whether Map Studio may upload art (off when hosted with no DMCA agent). */
+  mapArtUploads: boolean;
   triggerToast: (msg: string) => void;
 }
 
@@ -106,6 +112,8 @@ export function AppContent({
   clearRoutePasscodeRequest,
   studioNav,
   mapStudioEnabled,
+  copyrightAgent,
+  mapArtUploads,
   triggerToast,
 }: AppContentProps) {
   if (viewMode === 'studio' && mapStudioEnabled) {
@@ -117,6 +125,7 @@ export function AppContent({
           onOpenAuth={openAuthPrompt}
           onPlaytestMap={studioNav.handlePlaytestStudioMap}
           onHostWithMap={studioNav.handleHostCustomMap}
+          artUploadsEnabled={mapArtUploads}
           triggerToast={triggerToast}
         />
       </Suspense>
@@ -174,6 +183,14 @@ export function AppContent({
   if (viewMode === 'privacy') {
     return <PrivacyPolicyPage onBackToLobby={exits.handleBackToLobby} />;
   }
+  if (viewMode === 'terms') {
+    return (
+      <TermsOfServicePage
+        onBackToLobby={exits.handleBackToLobby}
+        copyrightAgent={copyrightAgent}
+      />
+    );
+  }
   if (viewMode === 'settings') {
     return (
       <AccountSettingsPage
@@ -188,6 +205,7 @@ export function AppContent({
           searchProfile.bumpProfileRefresh();
         }}
         onSignOut={() => void exits.handleSignOut()}
+        onAccountDeleted={() => void exits.handleAccountDeleted()}
       />
     );
   }

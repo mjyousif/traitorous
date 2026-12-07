@@ -140,6 +140,7 @@ There is no router library: the address bar is kept by `hooks/useGameRoute.ts` (
 - **Back and Forward** (`popstate`): to `/`, the board is left through `handleBackToLobby`, which keeps the seat; if the player chooses to keep staged Edit Board changes, the game's address is pushed back. To `/game/<id>`, another board is left through the lobby first (closing its private sandbox), then the link is opened as above. To `?view=sandbox`, the Solo Sandbox opens.
 - **The Statistics page.** `/stats` (`{ kind: 'stats' }`) opens the public Statistics page (`viewMode` `'stats'`, `GlobalStatsView`) for anyone, signed in or not. It is reached from **Statistics** in the account menu (`onOpenStats` → `openStats` in `useSearchAndProfile`), and Back/Forward to `/stats` opens it again. It listens on the lobby socket like the other off-board pages. See [Global Statistics](../features/game-stats.md).
 - **The privacy policy.** `/privacy` (`{ kind: 'privacy' }`) opens `PrivacyPolicyPage` (`viewMode` `'privacy'`) for anyone. The sign-in modal and the account menu link it in a new tab, so a board is never left to read it; Back/Forward to `/privacy` opens it through `openPrivacy`. See [Privacy Policy Page](../features/privacy-policy.md).
+- **The Terms of Service.** `/terms` (`{ kind: 'terms' }`) opens `TermsOfServicePage` (`viewMode` `'terms'`) the same way, through `openTerms`. It reads the registered DMCA agent from the feature flags (`copyrightAgent`). See [Terms of Service & Copyright Takedowns](../features/terms-of-service.md).
 - **Feature-gated `/studio` routes.** `/studio` and `/studio/:mapId` start in `'lobby'` (`initialViewMode`) while `followingRef` holds the URL and `resolvingStudioRoute` displays `LoadingScreen` until `useFeatureFlags` resolves. When `mapStudioEnabled` is `true`, `useStudioNavigation` enters Studio and `AppContent` mounts the code-split `React.lazy(MapStudioPage)` chunk; when `false` (on initial load or `popstate`), `useGameRoute` redirects to `/` with a toast and the Studio bundle is never fetched (see [Runtime Feature Flags](../architecture/feature-flags.md)).
 - **Copy game link.** The top-bar `GameSettingsMenu` (desktop and phone) has **Copy game link** in a multiplayer match, for players and spectators alike, and `PrivateCampaignCreatedModal` shows the link beside the Game ID and passcode. Both copy `location.origin + '/game/' + id` through `hooks/useCopyFeedback.ts`, which `LobbyView` also uses for its Copy buttons. It copies with `utils/clipboard.ts` (`navigator.clipboard`, else the legacy `execCommand`, which still works over plain http) and shows "Copied" only when the copy worked; otherwise the button says "Copy failed". `VersionBadge` uses the same helper.
 - **Serving the path.** The Vite dev server answers any path with `index.html`, and in production `backend/main.py`'s `serve_spa` does the same for every path that is not a file, `/api/`, `/ws/` or the API docs. Built assets are linked as `/assets/...` (Vite's `base` is unset), so they load from `/game/<id>` too.
@@ -175,18 +176,14 @@ While `sandboxGameId` is set, the board shows the ephemeral private copy and is 
 - Finalize, Unlock, Surrender and the Admin Console are refused with a toast (`requireRealBoard`), because they act on the real match and the player would be looking at a hypothetical board.
 - Leaving the match view by any route closes Hypothetical Mode through the effect in `useSandboxExit`, which watches `viewMode`.
 
-### Solo Sandbox Isolation, Session Persistence & In-Place Promotion
+### Opening & Saving a Sandbox
 
-1. **Entering, Resuming & Exporting to Solo Sandbox (`handleEnterSoloSandbox`)**:
-   - Reads `sloplomacy_solo_sandbox_id` from `localStorage` (`readStoredSoloSandboxId`) and dispatches `POST /api/games/solo-sandbox` (passing `?resume_game_id=<storedId>` when present).
-   - When invoked from any active board (`viewMode !== 'lobby'`), also sends `source_game_id` (`draftGameId ?? activeGameId`) and any match `X-Passcode`: the backend validates view access, sanitizes live multiplayer state (masking opponent orders to `HOLD`), deletes any previous draft sandbox (`solo_*`, `is_draft: true`), and creates a new draft seeded from that snapshot, resetting `sandboxGameId` to `null`.
-   - From the lobby, if the stored draft ID is still active (or if the signed-in user already owns an unpromoted draft), the backend resumes it with all orders and turns intact. Otherwise, it initializes a fresh isolated draft sandbox (`solo_<uuid>`, `is_sandbox: true`, `is_draft: true`) and stores the ID in `localStorage`.
-   - Draft sandboxes are excluded from public lobby lists and `/ws/lobby` broadcasts, ensuring that two visitors launching Solo Sandbox never interact or see each other's moves.
-2. **Promoting to Saved Sandbox (`handleSaveSandboxToAccount`)**:
-   - Clicking "Save Sandbox" opens `SaveSandboxModal` (`saveSandboxModalOpen = true`), allowing the commander to specify a custom name.
-   - Dispatches `POST /api/games/save-sandbox` with the custom name and caller's credentials.
-   - For draft sandboxes (`is_draft: true`), the backend promotes the session in-place (`is_draft: false`), updates the name and creator attribution, and records it in the saved games list. The frontend clears `sloplomacy_solo_sandbox_id` so future Solo Sandbox launches start a fresh draft while the promoted scenario remains in the user's saved campaigns.
+`useSandboxSession` opens `SaveSandboxModal` in two ways, and `handleSaveSandboxToAccount` sends `POST /api/games/save-sandbox` with the chosen name:
 
+1. **New Sandbox from the lobby** (`handleOpenNewSandboxModal`): a guest gets the sign-up prompt. Otherwise the save names `DEFAULT_GAME_ID` as its source, so the server copies the shared board into a new `saved_` sandbox, and the app switches `activeGameId` and `activeGameSummary` to it, sets `viewMode` to `'sandbox'` and loads it.
+2. **Save Sandbox from a board** (`handleOpenSaveSandboxModal`): the source is the draft being played in Hypothetical Mode or a sandbox (`draftGameId`), else the player's last hypothetical branch for this turn when they choose to include it, else the board itself. The server promotes a draft (`is_draft: true`) in place and copies anything else, as the caller may see it.
+
+Either way the lobby list is refetched, so the new sandbox shows in the player's games. The frontend no longer calls `POST /api/games/solo-sandbox` or keeps a draft id in `localStorage`; Studio playtest is the only path that opens a draft `solo_` sandbox.
 
 ---
 

@@ -1,12 +1,13 @@
 # Sandbox & Hypothetical Mode
 
-Traitorous supports both **Solo Sandboxes** (freeform tactical boards, scenario presets, and board-state exports from live games) and **Multiplayer Hypothetical Mode** (an ephemeral private "what-if" copy of a live match where a player can test multi-power moves and step turns forward without affecting the real game).
+Traitorous supports both **sandboxes** (freeform tactical boards where one player orders every power, with scenario presets and copies of live games) and **Multiplayer Hypothetical Mode** (an ephemeral private "what-if" copy of a live match where a player can test multi-power moves and step turns forward without affecting the real game).
 
 ## Contents
 
-- [Solo Sandbox vs. Multiplayer Hypothetical Mode](#solo-sandbox-vs-multiplayer-hypothetical-mode)
+- [Opening a Sandbox](#opening-a-sandbox)
+- [Sandbox vs. Multiplayer Hypothetical Mode](#sandbox-vs-multiplayer-hypothetical-mode)
 - [Multiplayer Private Branch Lifecycle (`sbx_*`)](#multiplayer-private-branch-lifecycle-sbx_)
-- [Solo Sandbox Checkpoints & Saving](#solo-sandbox-checkpoints--saving)
+- [Sandbox Checkpoints & Saving](#sandbox-checkpoints--saving)
 - [Sandbox Tools & Step-Forward Simulation](#sandbox-tools--step-forward-simulation)
 - [The Hypothetical Sidebar](#the-hypothetical-sidebar)
 - [Board-State Export](#board-state-export)
@@ -15,11 +16,25 @@ Traitorous supports both **Solo Sandboxes** (freeform tactical boards, scenario 
 
 ---
 
-## Solo Sandbox vs. Multiplayer Hypothetical Mode
+## Opening a Sandbox
 
-| Aspect | Solo / Saved Sandbox | Multiplayer Hypothetical Mode |
+A sandbox belongs to the account that saved it, so making one needs a sign-in. There are three ways onto a sandbox board:
+
+- **New Sandbox** in the lobby (`btn-new-sandbox` in `LobbyHero`, also `open-new-sandbox-card` at the end of the games strip) opens `SaveSandboxModal`. Saving calls `POST /api/games/new-sandbox`, which builds a fresh `standard_1901` board on the server (Spring 1901, France active, default orders, no history) and saves it as a `saved_<8-hex>` sandbox owned by the caller, then the app opens it. It never copies the shared default board (`proto_1901`), whose state anyone may have changed on a local server. A guest gets the sign-up prompt instead.
+- **Save Sandbox** in the top bar's Game Settings menu, from any board, calls `POST /api/games/save-sandbox`, which copies that board into a new `saved_` sandbox (or promotes a draft in place): a live match as the player may see it (their own orders, everyone else holding, no clock) with its resolved history, and from Hypothetical Mode optionally the hypothetical moves and turns too.
+- **Studio playtest** (`POST /api/studio/maps/{map_id}/playtest`) opens a draft `solo_<8-hex>` sandbox on a custom map pack.
+
+`POST /api/games/solo-sandbox`, which mints, resumes or exports into a draft `solo_` sandbox, remains on the server and backs Studio playtest, but no frontend control calls it and the frontend keeps no draft id in `localStorage`.
+
+**The shared default board (`/?view=sandbox`, or `#sandbox`)**: on first load this address opens `proto_1901` in sandbox view; nothing in the UI links to it. `proto_1901` has no seats or owner, so anyone may drive it, but only on a developer's machine (`runtime_mode.is_local_dev()`), where the dev sandbox and the E2E scenarios use it. Anywhere else `shared_board_guard` refuses every write naming it with `403`, and it stays a read-only Spring 1901 board.
+
+---
+
+## Sandbox vs. Multiplayer Hypothetical Mode
+
+| Aspect | Sandbox (saved, draft or the default board) | Multiplayer Hypothetical Mode |
 | :--- | :--- | :--- |
-| **Game ID** | Own ID (e.g. `proto_1901`, draft `solo_<8-hex>`, or saved `saved_<8-hex>` / `solo_<8-hex>`) | Ephemeral `sbx_<8-hex>` in `PRIVATE_SANDBOXES` |
+| **Game ID** | Own ID: saved `saved_<8-hex>`, a Studio playtest draft `solo_<8-hex>` (saved in place keeps its id), or the shared `proto_1901` | Ephemeral `sbx_<8-hex>` in `PRIVATE_SANDBOXES` |
 | **Ordering powers** | Every power's units are listed at once in `HypotheticalSidebar`, and every power's pieces and build slots can be picked up on the map (`commandAllPowers`) | Every power's units inside the private branch, from the sidebar and the map; back to the player's own seat on exit |
 | **History** | Its own resolved phases | Stepped turns are kept on the `sbx_` copy and readable by the seat holder only; the turn selector shows them under "Hypothetical" above the real match's |
 | **Persisted to DB?** | Yes, if saved to an account (`POST /api/games/save-sandbox`) | Never persisted to Supabase; lives only in memory |
@@ -59,10 +74,10 @@ sequenceDiagram
 
 ---
 
-## Solo Sandbox Checkpoints & Saving
+## Sandbox Checkpoints & Saving
 
-- **Checkpoints**: In a solo or saved sandbox, `POST /api/sandbox/enter` checkpoints `GAMES[id]` and `GAME_HISTORY[id]` in `SANDBOX_CHECKPOINTS` / `SANDBOX_HISTORY_CHECKPOINTS`. Exiting restores the pre-sandbox state and stashes the hypothetical branch in `SANDBOX_BRANCHES[id]` so it can be resumed on the same real turn, and clears when a real turn resolves or a scenario resets.
-- **Saving to an account**: Authenticated users can save a solo sandbox to their account via `POST /api/games/save-sandbox`, persisting it to Supabase with `is_sandbox = true` so it appears in "My Games" (never in the public lobby). Saving from Multiplayer Hypothetical Mode (the Save icon in the sidebar header) makes a `saved_` copy of the branch whose history is the real match's resolved phases followed by the hypothetical ones (`collect_export_history`).
+- **Checkpoints**: In a sandbox, `POST /api/sandbox/enter` checkpoints `GAMES[id]` and `GAME_HISTORY[id]` in `SANDBOX_CHECKPOINTS` / `SANDBOX_HISTORY_CHECKPOINTS`. Exiting restores the pre-sandbox state and stashes the hypothetical branch in `SANDBOX_BRANCHES[id]` so it can be resumed on the same real turn, and clears when a real turn resolves or a scenario resets.
+- **Saving to an account**: Authenticated users save a board to their account via `POST /api/games/save-sandbox` (a draft is promoted in place, anything else is copied), persisting it to Supabase with `is_sandbox = true` so it appears in "My Games" (never in the public lobby). Saving from Multiplayer Hypothetical Mode (the Save icon in the sidebar header) makes a `saved_` copy of the branch whose history is the real match's resolved phases followed by the hypothetical ones (`collect_export_history`).
 
 ---
 
@@ -70,7 +85,7 @@ sequenceDiagram
 
 Inside a sandbox or hypothetical branch, players can use these tools:
 
-- **`POST /api/adjudicate`** (on the `sbx_` or solo sandbox id): Adjudicates the current phase and steps the turn forward.
+- **`POST /api/adjudicate`** (on the `sbx_` or sandbox id): Adjudicates the current phase and steps the turn forward.
 - **`POST /api/sandbox/clear-foreign`**: Resets all non-selected powers' orders back to defaults. The endpoint and `useSandboxSession.handleClearForeignPreMoves` remain, but no control calls them since the Hypothetical tools moved into the right sidebar.
 - **`POST /api/scenario`**: Resets a sandbox (or a live match, creator-only) to a named preset (`standard_1901`, `tactical_blunders_demo`, `spring_retreats_demo`, `winter_adjustments_demo`, `one_turn_from_win`).
 
@@ -92,7 +107,9 @@ The Hypothetical Mode toggle itself (`btn-toggle-sandbox`, `Eye`) sits in the no
 
 ## Board-State Export
 
-From an active multiplayer match, a player can launch a standalone **Solo Sandbox** (`solo_<8-hex>`) seeded with the current match's visible board state and history (from a private `sbx_` copy: the real match's phases followed by the hypothetical ones) via `POST /api/games/solo-sandbox?source_game_id=<id>` ([`backend/api/solo_sandbox_helpers.py`](../../backend/api/solo_sandbox_helpers.py)). The server copies the viewer-sanitized `GameState`, so exported boards never include other powers' hidden current-turn orders.
+From an active multiplayer match, a player copies the board into a sandbox of their own with **Save Sandbox** (`POST /api/games/save-sandbox?game_id=<id>`), which makes a `saved_<8-hex>` sandbox seeded with the match's visible board state and resolved history. From Hypothetical Mode, with the hypothetical moves included, the source is the private `sbx_` copy and the history is the real match's phases followed by the hypothetical ones (`collect_export_history` in [`backend/api/solo_sandbox_helpers.py`](../../backend/api/solo_sandbox_helpers.py)). The server copies the viewer-sanitized `GameState`, so a copy never includes other powers' hidden current-turn orders.
+
+`POST /api/games/solo-sandbox?source_game_id=<id>` exports the same way into a draft `solo_` sandbox, but no control calls it since #569.
 
 ---
 
@@ -100,6 +117,7 @@ From an active multiplayer match, a player can launch a standalone **Solo Sandbo
 
 - **Strict owner isolation**: `saved_sandbox_guard` and `require_saved_sandbox_owner` reject unauthenticated (`401`) or non-owner (`403`) callers trying to read or mutate a `sbx_*` branch or saved sandbox. The history routes check an `sbx_*` id themselves with `require_own_seat`.
 - **No order leakage**: Private branches copy only the caller's own orders; foreign orders are always reset to defaults.
+- **A new sandbox starts clean**: New Sandbox builds its board on the server and never copies `proto_1901`, which is read-only outside local development.
 
 ---
 

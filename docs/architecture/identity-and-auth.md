@@ -14,6 +14,7 @@ This document explains who a caller is to the Traitorous backend: how Supabase J
 - [Creator and admin](#creator-and-admin)
 - [Private match passcodes](#private-match-passcodes)
 - [PII stripping](#pii-stripping)
+- [Deleted accounts](#deleted-accounts)
 - [Related docs](#related-docs)
 
 ## Identity tiers
@@ -22,7 +23,7 @@ Authentication is optional on most routes. The `get_current_user` dependency ret
 
 | Tier | Token | How the backend treats it |
 | :--- | :--- | :--- |
-| **Guest** | none | Can play the Solo Sandbox and the shared default board, and watch matches. Only in local mode (see [Local mode and hosted](#local-mode-and-hosted)) may a guest hold a *guest seat* (a seat whose user id is not a Supabase UUID); a hosted server seats nobody without a token. Never commands a seat held by a registered user. |
+| **Guest** | none | Can open the shared default board (`/?view=sandbox`; nothing in the UI links to it) and watch matches. Making a sandbox needs an account. Only in local mode (see [Local mode and hosted](#local-mode-and-hosted)) may a guest hold a *guest seat* (a seat whose user id is not a Supabase UUID); a hosted server seats nobody without a token. Never commands a seat held by a registered user. |
 | **Signed in** | Supabase JWT | Holds seats strictly by `user_id` (UUID), can host matches, own saved sandboxes, and set a profile name. |
 | **Local demo / dev** | unsigned token, local only | A throwaway identity for running without Supabase; accepted only when the backend allows insecure dev auth. |
 
@@ -103,6 +104,7 @@ A seat is a participant entry (`user_id`, `display_name`, `power`) keyed by powe
 - **Holding** is judged by `caller_holds_seat`: exact `user_id` match (never email). A registered (UUID) seat can only be commanded with a valid token; a guest seat is open to token-less callers in local mode, and to nobody on a hosted server.
 - **Surrendering** needs a claimed seat that the caller holds (403 for an empty seat).
 - **Leaving** checks the caller against the seat's holder (403 for someone else's seat, 401 for a UUID seat with no token). A sandbox's creator leaving closes the sandbox.
+- **Deleting the account** leaves every live seat the same way and keeps finished seats under `DELETED_ACCOUNT_ID`, which nobody can hold (see [Deleted accounts](#deleted-accounts)).
 
 ## Creator and admin
 
@@ -147,7 +149,16 @@ User emails are never stored in game or admin blobs, never read by the backend, 
 - `sanitize_summary_for_viewer` resolves participant `display_name` (`resolve_participant_name`) and `created_by` (`resolve_host_name`) from `PROFILE_NAMES` by UUID (falling back to `"Envoy"` or `"Unknown host"`), and drops `board` except in `GET /api/games/mine`.
 - `sanitize_admin_log` resolves `actor` from `actor_id` via `PROFILE_NAMES` (stripping `actor_id` and scrubbing legacy email actors to `"Envoy"`), and filters `acknowledged_by` to the viewer's own `user_id` and nameless tokens. Passcodes are never serialized to clients, only `has_passcode`.
 
+## Deleted accounts
+
+A player deletes their own account with `DELETE /api/account` ([Account Deletion](../features/account-deletion.md)); the target is the token's `user_id`, never anything in the request. Two identity rules follow:
+
+- **Revoked tokens.** Deleting the Supabase Auth user does not invalidate tokens already issued, which stay validly signed until they expire. `get_current_user` therefore refuses any `user_id` in `DELETED_ACCOUNT_IDS` with 401, here, on every HTTP route and on the game socket. The set is held by the single server process.
+- **The deleted-account seat.** A finished game keeps a deleted player's seat under `DELETED_ACCOUNT_ID` (`domain/ids.py`), shown as "Former envoy". It names no account, so `names_an_account` puts it with account ids: no token-less caller may claim it or act for it (`resolve_seat_user`, `caller_holds_seat`, `require_seat_holder`, `verify_power_authorization`), and no token can carry it as its `sub`. In `game_participants` the row has `user_id` and `guest_id` both null, which `_decode_normalized_participants` reads back as that id.
+
 ## Related docs
+
+- [Account Deletion](../features/account-deletion.md)
 
 - [Secrecy and Authorization](secrecy-and-authorization.md)
 - [Database Setup and Row-Level Security](database.md)
