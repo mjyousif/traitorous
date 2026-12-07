@@ -12,6 +12,7 @@ Traitorous is a simultaneous-move game, so the most important server guarantee i
 - [WebSocket handshake and broadcast](#websocket-handshake-and-broadcast)
 - [Per-seat mutation authorization](#per-seat-mutation-authorization)
 - [Sandboxes and hypothetical work](#sandboxes-and-hypothetical-work)
+- [The shared default board](#the-shared-default-board)
 - [Press visibility and anonymity](#press-visibility-and-anonymity)
 - [Public summaries and PII](#public-summaries-and-pii)
 - [Related docs](#related-docs)
@@ -118,7 +119,7 @@ Reading is only half of it. Every mutation is checked against the caller's own s
 | :--- | :--- | :--- |
 | `verify_power_authorization` | order submission, batch updates, clear-all, finalize, unfinalize | In a live match the caller must hold that power's seat (by `user_id`); the creator has no override. A seat held by a registered user, or any seat on a hosted server, rejects an unauthenticated call with 401; a wrong user gets 403. The response is masked for the caller's own seat (`viewer_power_for`), never the power the request named. |
 | `require_timer_player` | timer votes, extension requests, ready-up | Caller must hold that power's seat in an active match (no creator override). |
-| `verify_admin_access` | admin turn controls, board overrides, force-resolve, some sandbox operations | Only the match creator (matched strictly by `creator_id`), from the verified token alone. Sandboxes and the default demo game are open; an unknown game is 404, no token is 401, a non-creator is 403, and a game with no summary is 403 for everyone. |
+| `verify_admin_access` | admin turn controls, board overrides, force-resolve, some sandbox operations | Only the match creator (matched strictly by `creator_id`), from the verified token alone. Sandboxes and the default demo game are open (the default game only in local development, see [The shared default board](#the-shared-default-board)); an unknown game is 404, no token is 401, a non-creator is 403, and a game with no summary is 403 for everyone. |
 | `require_own_seat` | reads and actions that would reveal a seat's orders | 403 unless the caller holds the seat. |
 | `require_view_access` | viewing a private match, its summary, history and press, and copying it into a saved sandbox | Seated participants pass; anyone else needs the passcode (see [Identity and Auth](identity-and-auth.md#private-match-passcodes)). `GET /api/games/{id}` answers a refused caller with `redact_private_summary` (no name, players or board; just `has_passcode`), so a link can still ask for the passcode. |
 | `resolve_seat_user` | create, join, leave, surrender, save-sandbox | The seat's user id is the token's; without one, only a non-account id and only in local mode (`runtime_mode`). |
@@ -132,6 +133,14 @@ The creator cannot act for another seat: an order written for one would come bac
 ## Sandboxes and hypothetical work
 
 Hypothetical orders never run on a shared match: `reject_on_multiplayer_match` answers 409 and directs the player to a private sandbox. A private sandbox copied from a match is built from `sanitize_game_state_for_viewer(source, viewer_power)`, so it contains only what that seat could already see, and it is registered against the seat it came from. A saved or private sandbox is owner-only: `saved_sandbox_guard` is a router-level dependency that inspects every route's `game_id` (path or query), so a new endpoint cannot forget the check. A guest's saved sandbox stays open, in the same way a guest's seat does. History and exit of a private sandbox are exempt so it can always be closed.
+
+## The shared default board
+
+The default board (`proto_1901`, `DEFAULT_GAME_ID`) is one board shared by every visitor. It has no summary, so it has no seats or owner, and the seat and admin checks above let anyone order, resolve, reset or edit it. That is what the dev sandbox (`/?view=sandbox`) and the E2E scenarios need on a developer's machine, and on any other server it would let one visitor change the board everyone else opens.
+
+So `shared_board_guard` ([`backend/security/shared_board.py`](../../backend/security/shared_board.py)), a router dependency on every HTTP router next to `saved_sandbox_guard`, refuses with `403` every request that is not `GET`, `HEAD` or `OPTIONS`, goes to a route taking a `game_id`, and names `proto_1901` (or leaves `game_id` out, which means the default board), unless `runtime_mode.is_local_dev()`. Local mode is opt-in, so a process with nothing set keeps the board read-only too. Reads still work, and the board is never saved, so a restart always rebuilds it at Spring 1901.
+
+The lobby's New Sandbox does not copy it either: `POST /api/games/new-sandbox` builds a fresh standard board on the server for a signed-in caller and files it as a `saved_` sandbox they own.
 
 ## Press visibility and anonymity
 

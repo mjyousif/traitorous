@@ -27,6 +27,8 @@ export interface NationsInspectorProps {
     assetPath: string,
     fileOrSvg: File | { svgText: string; name?: string },
   ) => Promise<ArtLayerRef | null>;
+  /** False when the server refuses art uploads, which covers designed flags too. */
+  uploadsEnabled?: boolean;
 }
 
 const PALETTE_PRESETS = [
@@ -45,6 +47,7 @@ export function NationsInspector({
   clientReport,
   onCommitDraft,
   onUploadArtFile,
+  uploadsEnabled = false,
 }: NationsInspectorProps) {
   const [selectedPowerId, setSelectedPowerId] = useState<string>(
     () => draft.nodes.powers[0]?.id ?? '',
@@ -394,6 +397,7 @@ export function NationsInspector({
             powerId={activePower.id}
             primaryColor={activeStyle.color}
             onUploadFlagFile={onUploadArtFile}
+            uploadsEnabled={uploadsEnabled}
             onFlagAssigned={(ref) =>
               onCommitDraft((prev) => ({
                 ...prev,

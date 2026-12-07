@@ -349,6 +349,9 @@ describe('LobbyView joining with a code', () => {
     const footer = screen.getByTestId('lobby-footer');
     expect(footer).toHaveTextContent('Traitorous');
     expect(footer).toHaveTextContent(
+      'Diplomacy is a registered trademark of Hasbro, Inc.',
+    );
+    expect(footer).toHaveTextContent(
       'Not affiliated with Hasbro, Inc. or Renegade Game Studios.',
     );
   });

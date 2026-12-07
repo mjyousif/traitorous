@@ -208,7 +208,7 @@ export function splitProvinceRefs(
 
 // v2: `seq` became the reader's own number, so marks saved against the game-wide count are
 // dropped rather than misread.
-const READ_STORAGE_PREFIX = 'sloplomacy_press_read_v2';
+const READ_STORAGE_PREFIX = 'traitorous_press_read_v2';
 
 /**
  * A spectator (no seat) has marks of their own.
@@ -244,7 +244,7 @@ export function loadReadMarks(
  * without a cap they pile up for every match a browser ever opened.
  */
 export const MAX_READ_MARK_GAMES = 30;
-const READ_INDEX_KEY = 'sloplomacy_press_read_index_v1';
+const READ_INDEX_KEY = 'traitorous_press_read_index_v1';
 
 /** The game id inside a read-mark key, or null for any other key. */
 function gameIdOfReadKey(key: string): string | null {

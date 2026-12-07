@@ -284,7 +284,7 @@ export const CAMERA_POSITION_LABELS: Record<
   },
 };
 
-const STORAGE_KEY = 'diplomacy_1901_display_prefs';
+const STORAGE_KEY = 'traitorous_display_prefs';
 
 const isTheme = (value: unknown): value is Theme =>
   THEMES.includes(value as Theme);

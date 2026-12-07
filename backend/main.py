@@ -47,6 +47,7 @@ from fastapi.staticfiles import StaticFiles
 from runtime_mode import is_hosted
 from scenarios.presets import seed_dev_games
 from security.secrecy import saved_sandbox_guard
+from security.shared_board import shared_board_guard
 from storage import supabase
 from storage.profiles import PROFILE_NAMES
 from storage.store import (
@@ -195,6 +196,7 @@ app.add_middleware(TelemetryMiddleware)
 
 # Include modular domain routers
 # A saved sandbox is its owner's alone, on every HTTP route. The game socket checks it itself.
+# The shared default board is read-only outside local development, on every HTTP route too.
 # `lobby` comes before `games` so /api/games/browse and /mine are not read as a game id.
 for http_router in (
     account,
@@ -217,7 +219,10 @@ for http_router in (
     studio,
     users,
 ):
-    app.include_router(http_router.router, dependencies=[Depends(saved_sandbox_guard)])
+    app.include_router(
+        http_router.router,
+        dependencies=[Depends(saved_sandbox_guard), Depends(shared_board_guard)],
+    )
 app.include_router(internal.router)
 app.include_router(websocket.router)
 

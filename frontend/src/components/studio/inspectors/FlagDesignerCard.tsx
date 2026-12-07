@@ -9,6 +9,7 @@ import type {
 } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
+import { ART_UPLOADS_OFF_NOTE } from './artUploadsNote';
 import styles from './StudioInspector.module.css';
 
 export interface FlagDesignerCardProps {
@@ -19,6 +20,8 @@ export interface FlagDesignerCardProps {
     fileOrSvg: File | { svgText: string; name?: string },
   ) => Promise<ArtLayerRef | null>;
   onFlagAssigned: (ref: ArtLayerRef) => void;
+  /** False when the server refuses art uploads: a designed flag is stored as an uploaded SVG. */
+  uploadsEnabled?: boolean;
 }
 
 export function FlagDesignerCard({
@@ -26,6 +29,7 @@ export function FlagDesignerCard({
   primaryColor,
   onUploadFlagFile,
   onFlagAssigned,
+  uploadsEnabled = false,
 }: FlagDesignerCardProps) {
   const [pattern, setPattern] = useState<FlagPattern>('vertical-tricolor');
   const [c1, setC1] = useState(primaryColor);
@@ -75,6 +79,17 @@ export function FlagDesignerCard({
       setBusy(false);
     }
   };
+
+  if (!uploadsEnabled) {
+    return (
+      <div className={styles.sectionCard}>
+        <h3 className={styles.sectionTitle}>Nation Flag Designer</h3>
+        <p className={styles.mutedHint} data-testid="studio-flag-uploads-off">
+          {ART_UPLOADS_OFF_NOTE}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.sectionCard}>

@@ -125,6 +125,11 @@ class DrawResponseRequest(BaseModel):
     power: PowerId
 
 
+class NewSandboxRequest(BaseModel):
+    name: str = ""
+    display_name: str | None = None
+
+
 class SaveSandboxRequest(BaseModel):
     name: str
     user_id: str
