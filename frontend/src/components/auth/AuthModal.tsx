@@ -20,8 +20,7 @@ import {
   signUpWithEmailPassword,
 } from '../../lib/supabase';
 import type { AuthUser } from '../../types/diplomacy';
-import { PRIVACY_PATH } from '../legal/PrivacyPolicyPage';
-import { TERMS_PATH } from '../legal/TermsOfServicePage';
+import { PRIVACY_PATH, TERMS_PATH } from '../../utils/viewMode';
 import { Modal, ModalCloseButton } from '../modal/Modal';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';

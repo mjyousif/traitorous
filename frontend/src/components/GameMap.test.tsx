@@ -222,7 +222,7 @@ describe('GameMap unit menu', () => {
     expect(position()).toEqual(marseillesHome);
   });
 
-  it('requires clicking Move in AdminTileInspector before relocating a unit, places Move and Destroy on the same row below Order, shows staged controls in Edit Board Inspector, and ignores clicks and hover highlights on incompatible areas', () => {
+  it('requires clicking Move in AdminTileInspector before relocating a unit, places Move and Destroy on the same row below Order, shows staged controls in Edit Board Inspector, and ignores clicks and hover highlights on incompatible areas', async () => {
     const onStageRelocateUnit = vi.fn(() => true);
     const onStageSpawnOrUpdateUnit = vi.fn(() => true);
     const onStageOwnership = vi.fn();
@@ -241,7 +241,7 @@ describe('GameMap unit menu', () => {
     );
 
     // Edit Board Inspector header has staged changes pill, Apply, and Clear on the same row
-    const actionsRow = screen.getByTestId('admin-sidebar-actions-row');
+    const actionsRow = await screen.findByTestId('admin-sidebar-actions-row');
     expect(actionsRow).toContainElement(
       screen.getByTestId('admin-staged-pill-wrap'),
     );
