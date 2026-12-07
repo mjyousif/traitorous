@@ -4,8 +4,11 @@ Claiming and leaving a seat in the waiting room go through `api/seats.py`, as in
 The rules (when Start opens, who stays out, who becomes host) are in `services/waiting_room.py`.
 """
 
-from domain.game_state import GameState, MultiplayerGameSummary
+import time
+
+from domain.game_state import ClockMode, GameState, MultiplayerGameSummary
 from domain.requests import GameBootstrapResponse, RemovePlayerRequest, StartGameRequest
+from engine.phase_timer import start_phase_clock
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException
 from security.auth import AuthUser, get_current_user
@@ -17,7 +20,7 @@ from security.secrecy import (
     viewer_power_for,
 )
 from services import waiting_room
-from services.turn_service import publish_game_state, refresh_timer
+from services.turn_service import publish_game_state, refresh_timer, timer_players
 from storage.press import delete_press
 from storage.store import resolve_game_with_summary
 
@@ -81,7 +84,11 @@ async def start_game(
 
     summary.status = "active"
     summary.lobby_removals.clear()
-    refresh_timer(game)
+    # The clock starts with the game, unless the host chose no clock (#436).
+    if game.timer_settings.mode == ClockMode.OFF:
+        refresh_timer(game)
+    else:
+        start_phase_clock(game, timer_players(game), time.time())
     await publish_game_state(game, lobby=True, bump_revision=True)
     return _response(game, summary, current_user)
 

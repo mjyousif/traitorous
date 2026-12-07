@@ -10,6 +10,7 @@ import { useNewGameDraft } from './hooks/useNewGameDraft';
 import styles from './NewGamePage.module.css';
 import { NewGamePreview } from './NewGamePreview';
 import { BasicsSection } from './sections/BasicsSection';
+import { PaceSection } from './sections/PaceSection';
 import { PlayersSection } from './sections/PlayersSection';
 import { VariantsSection } from './sections/VariantsSection';
 
@@ -104,6 +105,7 @@ export const NewGamePage: React.FC<NewGamePageProps> = ({
               passcode={draft.passcode}
               onPasscodeChange={page.setPasscode}
             />
+            <PaceSection pace={draft.pace} onPaceChange={page.setPace} />
             <PlayersSection
               power={draft.power}
               onPowerChange={page.setPower}

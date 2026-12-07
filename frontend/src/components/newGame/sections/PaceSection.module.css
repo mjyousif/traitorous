@@ -1,0 +1,65 @@
+@layer components {
+  .lengths {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .length {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .length-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .select {
+    padding: 9px 12px;
+    border-radius: var(--input-radius);
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--input-ink);
+    font-family: var(--input-font);
+    font-size: 0.9rem;
+  }
+
+  .select:focus {
+    outline: none;
+    border-color: var(--input-focus-border);
+    box-shadow: var(--input-focus-ring);
+  }
+
+  .votes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .vote {
+    min-width: 44px;
+    padding: 6px 8px;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .lengths {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 16px stops iOS zooming into a focused box. */
+  :global([data-layout="compact"]) .select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  :global([data-layout="compact"]) .vote {
+    min-height: 40px;
+  }
+}

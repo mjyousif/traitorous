@@ -5,6 +5,7 @@ import { RulesSummary } from '../../gameOptions/RulesSummary';
 import type { GameOptionContext } from '../../gameOptions/types';
 import { useMapPackById } from '../../map/mapPackStore';
 import type { AuthUser } from '../../types/diplomacy';
+import { describePace, paceSettings } from '../../utils/gamePace';
 import type { NewGameDraft } from '../../utils/newGameDraft';
 import { startingBoard } from '../../utils/startingBoard';
 import { MiniMap } from '../lobby/MiniMap';
@@ -46,6 +47,7 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
     [pack, draft.rules.inactive_powers],
   );
   const meta = pack?.powerMeta[draft.power];
+  const pace = describePace(paceSettings(draft.pace));
   const blocked = Boolean(user && problem);
 
   return (
@@ -81,6 +83,13 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
           <div className={styles.glanceRow}>
             <dt>Who can join</dt>
             <dd>{draft.isPrivate ? 'Private, with a passcode' : 'Public'}</dd>
+          </div>
+          <div className={styles.glanceRow}>
+            <dt>Pace</dt>
+            <dd data-testid="new-game-glance-pace">
+              <span>{pace.label}</span>
+              <span className={styles.paceDetail}>{pace.detail}</span>
+            </dd>
           </div>
           <div className={styles.glanceRow}>
             <dt>You play</dt>

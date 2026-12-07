@@ -56,6 +56,13 @@
     min-width: 0;
   }
 
+  .pace-detail {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
   .power {
     display: inline-flex;
     align-items: center;

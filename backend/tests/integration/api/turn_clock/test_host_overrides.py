@@ -199,14 +199,22 @@ def test_clock_lengths_apply_from_the_next_vote_and_phase(client):
         client,
         gid,
         "settings",
-        {"vote_minutes": [45, 10], "fixed_phase_minutes": 12, "vote_window_seconds": 120},
+        {
+            "vote_minutes": [45, 10],
+            "retreat_minutes": 12,
+            "adjustment_minutes": 8,
+            "vote_window_seconds": 120,
+        },
         method="put",
     )
     assert res.status_code == 200, res.text
     state = res.json()
     assert state["timer_settings"] == {
+        "mode": "live",
         "vote_minutes": [10, 45],
-        "fixed_phase_minutes": 12,
+        "movement_minutes": 3 * 24 * 60,
+        "retreat_minutes": 12,
+        "adjustment_minutes": 8,
         "vote_window_seconds": 120,
     }
     # The open vote keeps what it offered.
@@ -236,7 +244,10 @@ def test_bad_lengths_are_refused(client):
         {"vote_minutes": [10, 10]},
         {"vote_minutes": [1, 2, 3, 4]},
         {"vote_minutes": [0]},
-        {"fixed_phase_minutes": 0},
+        {"retreat_minutes": 0},
+        {"adjustment_minutes": 0},
+        {"movement_minutes": 0},
+        {"mode": "weekly"},
         {"vote_window_seconds": 5},
     ):
         assert host(client, gid, "settings", body, method="put").status_code == 422, body

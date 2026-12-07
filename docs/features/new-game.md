@@ -8,6 +8,7 @@ Hosting a match happens on its own page at `/new` (issue #292). A new match then
 - [Ways in](#ways-in)
 - [Flow across the stack](#flow-across-the-stack)
 - [Waiting room](#waiting-room)
+- [Pace](#pace)
 - [Waiting room chat](#waiting-room-chat)
 - [Game options](#game-options)
 - [Countries in play](#countries-in-play)
@@ -20,10 +21,11 @@ Hosting a match happens on its own page at `/new` (issue #292). A new match then
 ## Purpose and user-facing behavior
 
 - **Basics**: the game's name (a suggested name for a signed-in host, with a button for another), the map (only when Map Studio is on and there is more than one map), and **Who can join**: *Public* (listed in the lobby) or *Private* (a passcode, shared with the game's link).
+- **Pace** (#436): *Long-term* (the default: Orders, Retreats and Builds each run 1 to 7 days, default 3 / 1 / 1), *Live* (exactly three vote lengths from 10 to 60 minutes, and Retreats and Builds of 5 to 30 minutes) or *No clock*. The clock starts at Start. See [Pace](#pace).
 - **Players and countries**: the country the host plays, **Countries in play** (a flag toggle per country, all on by default, the host's own locked on; a country switched off sits the match out, see [Countries in play](#countries-in-play)), and **Start**, when the host's Start button unlocks: *Any time with 2+ players* or *Once every seat is filled*. Every other country in play is left for players to claim.
 - **Variants** (a lighter card): one control per game option, drawn from the options registry. Leaving them alone gives a classic game.
 - **Little explanation on the page.** A field is its label and its choices; what a choice means is in its tooltip (and a rule chip's), not in a line under it.
-- **The preview** (right column on a wide screen, sticky): the map's starting board with the host's own units in the gold rim, **At a glance** (map, who can join, the host's country, and a chip per rule that differs from classic), and **Create game**. A problem that stops the game being created (a private game with no passcode) shows under the button, which stays disabled.
+- **The preview** (right column on a wide screen, sticky): the map's starting board with the host's own units in the gold rim, **At a glance** (map, who can join, the pace, the host's country, and a chip per rule that differs from classic), and **Create game**. A problem that stops the game being created (a private game with no passcode) shows under the button, which stays disabled.
 - **Phone**: one column. The preview leads the page and Create sits in a bar at its foot, always in reach.
 - **Guests** can fill in the whole page. Create reads *Sign in to create* and opens the sign-in modal on *Create Account*; the page keeps everything they set.
 - **After Create**: the host lands in the game's [waiting room](#waiting-room), public or private, with its link (and a private game's passcode) to copy.
@@ -89,11 +91,15 @@ stateDiagram-v2
 | `POST /api/games/{id}/start` | the host | `403` not the host, `409` not in the waiting room or the start rule not met (the reason is the detail) |
 | `POST /api/games/{id}/remove-player` | the host | `403` not the host, `409` not in the waiting room, `404` an empty seat, `400` the host's own seat |
 
-Start sets `active`, clears the removal counts and publishes the game and the lobby; the board opens for everyone through the socket. While a match is `pregame`, `reject_if_not_started` (`services/order_guards.py`) answers `409` to orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode and scenario loads. Press is open to the seated players as the [waiting room chat](#waiting-room-chat). Surrender is refused too (`409`): leaving is the way out.
+Start sets `active`, clears the removal counts, starts the clock at the game's pace (none for *No clock*) and publishes the game and the lobby; the board opens for everyone through the socket. While a match is `pregame`, `reject_if_not_started` (`services/order_guards.py`) answers `409` to orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode and scenario loads. Press is open to the seated players as the [waiting room chat](#waiting-room-chat). Surrender is refused too (`409`): leaving is the way out.
 
 **Removals** are counted per account in `MultiplayerGameSummary.lobby_removals` (the `multiplayer_games.lobby_removals` column). They never leave the server: `sanitize_summary_for_viewer` sends `{}`. Instead the summary carries `host_power`, the host's seat, so a client can show the Host tag and Start without the host's account id.
 
 **In the lobby** a `pregame` game is listed like any other open game. Browse rows and the strip read *Not started*; the featured game reads *Ready to start* for a host whose Start is unlocked, and its button reads *Open waiting room*.
+
+## Pace
+
+The pace is not a `GameRules` field: it is the match's `TimerSettings` (`GameState.timer_settings`), which the host can still change in Turn and Clock Settings, so it travels in its own `CreateGameRequest.clock`. The page holds it as a `PaceDraft` (`utils/gamePace.ts`), which keeps the Live and the Long-term picks apart so switching between them loses neither; `paceSettings` turns it into the request's `TimerSettings`, `describePace` into the At a glance line. The server accepts only the lengths the page offers (`check_new_game`, `422` otherwise), and a request without `clock` gets *No clock*. The waiting room shows the pace once the game's board has loaded. How each pace runs is in [Turn Clock](turn-clock.md#pace-live-long-term-or-no-clock).
 
 ## Waiting room chat
 
@@ -154,10 +160,10 @@ The client mirrors it (`pressRuleNote` in `components/tools/PressSection.tsx`). 
 
 | Storage | Key | Holds | Written | Cleared |
 | :--- | :--- | :--- | :--- | :--- |
-| `localStorage` | `traitorous_last_game_settings` | map, who can join, country, rules | after a game is created | *Reset to defaults* |
+| `localStorage` | `traitorous_last_game_settings` | map, who can join, country, pace, rules | after a game is created | *Reset to defaults* |
 | `sessionStorage` | `traitorous_new_game_draft` | the draft in progress, without the passcode | on every edit | after a game is created |
 
-The next visit to `/new` starts from the last settings, with a new suggested name. The draft lets a guest's settings survive a sign-in that reloads the page (OAuth returns to `/`). Neither ever holds a passcode, and the last settings never hold a name. Both are read back through a sanitizer (`utils/newGameDraft.ts`), because a player can edit them: an unknown country, map or rule value falls back to the default.
+The next visit to `/new` starts from the last settings, with a new suggested name. The draft lets a guest's settings survive a sign-in that reloads the page (OAuth returns to `/`). Neither ever holds a passcode, and the last settings never hold a name. Both are read back through a sanitizer (`utils/newGameDraft.ts`), because a player can edit them: an unknown country, map or rule value, or a length the Pace card does not offer, falls back to the default.
 
 ## Adding an option
 

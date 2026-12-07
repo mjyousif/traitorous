@@ -10,7 +10,7 @@ An option that changes the starting board (countries left out, a Setup turn) add
 beyond being recorded, and is enforced where that action is taken.
 """
 
-from domain.game_state import GameState
+from domain.game_state import DAY_MINUTES, ClockMode, GameState, TimerSettings
 from domain.requests import CreateGameRequest
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
@@ -39,6 +39,39 @@ def check_new_game(req: CreateGameRequest, topo: BoardTopology) -> None:
     if req.is_private and not (req.passcode or "").strip():
         raise HTTPException(status_code=422, detail="A private game needs a passcode.")
     _check_inactive_powers(req, topo)
+    _check_clock(req.clock)
+
+
+# The lengths the new game page offers (#436). The host may set others later, from Turn and Clock
+# Settings, but a new game starts from these.
+LIVE_VOTE_CHOICES = range(10, 61, 5)
+LIVE_FIXED_CHOICES = range(5, 31, 5)
+LONG_DAY_CHOICES = range(1, 8)
+
+
+def _check_clock(clock: TimerSettings) -> None:
+    if clock.mode == ClockMode.LIVE:
+        if len(clock.vote_minutes) != 3 or any(
+            m not in LIVE_VOTE_CHOICES for m in clock.vote_minutes
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="A live game offers three vote lengths from 10 to 60 minutes, in steps of 5.",
+            )
+        if any(
+            m not in LIVE_FIXED_CHOICES for m in (clock.retreat_minutes, clock.adjustment_minutes)
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="A live game's Retreats and Builds run 5 to 30 minutes, in steps of 5.",
+            )
+    elif clock.mode == ClockMode.LONG:
+        lengths = (clock.movement_minutes, clock.retreat_minutes, clock.adjustment_minutes)
+        if any(m % DAY_MINUTES or m // DAY_MINUTES not in LONG_DAY_CHOICES for m in lengths):
+            raise HTTPException(
+                status_code=422,
+                detail="A long game's Orders, Retreats and Builds each run 1 to 7 days.",
+            )
 
 
 def _check_inactive_powers(req: CreateGameRequest, topo: BoardTopology) -> None:
@@ -63,6 +96,7 @@ def new_game_state(req: CreateGameRequest, game_id: str, topo: BoardTopology) ->
     """The starting board of a new match, with the host's rules recorded on it."""
     state = build_scenario("standard_1901", req.creator_power, game_id, map_id=topo.map_id)
     state.rules = req.rules.model_copy(deep=True)
+    state.timer_settings = req.clock.model_copy(deep=True)
     leave_out_inactive_powers(state)
     return state
 
