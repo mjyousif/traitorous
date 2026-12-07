@@ -153,8 +153,8 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       can also ask us for a copy of your data, ask us to correct it, or ask us
       to delete your account if you cannot sign in (see Contact below).
       Depending on where you live (for example in the EU, the UK or California),
-      you may also have the right to object to or restrict how we use your
-      data, and to complain to your local data protection authority.
+      you may also have the right to object to or restrict how we use your data,
+      and to complain to your local data protection authority.
     </p>
 
     <h2>Children</h2>
