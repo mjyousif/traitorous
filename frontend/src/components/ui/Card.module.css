@@ -30,4 +30,16 @@
   .card[data-accent="danger"] {
     border-left: 4px solid var(--card-accent-danger);
   }
+
+  .card[data-density="list"],
+  .card[data-density="compact"] {
+    padding: 9px 11px;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  .card[data-density="compact"] {
+    padding: 2px 7px;
+    border-radius: calc(var(--card-radius) - 2px);
+  }
 }

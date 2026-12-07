@@ -27,10 +27,15 @@
   .macro-sidebar[data-history-locked="true"]
     [data-testid="sidebar-body"]
     > [inert],
+  .macro-sidebar[data-clearing-locked="true"]
+    [data-testid="sidebar-body"]
+    > [inert],
   .macro-sheet-peek[data-history-locked="true"] > [inert],
-  .macro-sheet-body[data-history-locked="true"] {
+  .macro-sheet-body[data-history-locked="true"],
+  .macro-sheet-body[data-clearing-locked="true"] {
     opacity: 0.4;
     filter: grayscale(0.5);
+    pointer-events: none;
   }
 
   /* A spectator's cards are read-only, not a turn they left: shown at full strength. */

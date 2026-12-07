@@ -366,12 +366,8 @@ describe('MacroSidebar Clear All confirmation', () => {
     fireEvent.click(screen.getByTestId('btn-clear-all'));
     expect(props.onClearAllOrders).not.toHaveBeenCalled();
     expect(screen.queryByTestId('btn-clear-all')).toBeNull();
-    const group = screen.getByTestId('clear-all-confirm');
-    expect(
-      Array.from(
-        group.querySelectorAll<HTMLElement>('button[data-testid]'),
-      ).map((b) => b.dataset.testid),
-    ).toEqual(['btn-clear-all-confirm', 'btn-clear-all-cancel']);
+    expect(screen.getByTestId('clear-all-header')).toBeInTheDocument();
+    expect(screen.getByTestId('btn-clear-all-confirm')).toBeInTheDocument();
     expect(screen.getByTestId('btn-clear-all-cancel')).toHaveFocus();
   });
 
@@ -380,7 +376,7 @@ describe('MacroSidebar Clear All confirmation', () => {
     fireEvent.click(screen.getByTestId('btn-clear-all'));
     fireEvent.click(screen.getByTestId('btn-clear-all-confirm'));
     expect(props.onClearAllOrders).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('clear-all-confirm')).toBeNull();
+    expect(screen.queryByTestId('clear-all-header')).toBeNull();
     expect(screen.getByTestId('btn-clear-all')).toHaveFocus();
   });
 
@@ -394,25 +390,55 @@ describe('MacroSidebar Clear All confirmation', () => {
       key: 'Escape',
     });
     expect(screen.getByTestId('btn-clear-all')).toBeInTheDocument();
-    expect(screen.queryByTestId('clear-all-confirm')).toBeNull();
+    expect(screen.queryByTestId('clear-all-header')).toBeNull();
     expect(props.onClearAllOrders).not.toHaveBeenCalled();
   });
 
-  it('hides the power title and Openings while Clear All confirmation is open', () => {
-    sidebar({ season: 'Spring', year: 1901, phase: 'Movement' });
+  it('shows the red-tinted Clear All header bar with warning and Clear All footer while keeping orders in the sidebar', () => {
+    const { container } = sidebar({
+      season: 'Spring',
+      year: 1901,
+      phase: 'Movement',
+    });
     expect(screen.getByTestId('power-banner-title')).toBeInTheDocument();
     expect(screen.getByTestId('btn-openings')).toBeInTheDocument();
+    expect(screen.getByTestId('btn-finalize-orders')).toBeInTheDocument();
+    expect(screen.getByTestId('unit-search-input')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('btn-clear-all'));
     expect(screen.queryByTestId('power-banner-title')).toBeNull();
     expect(screen.queryByTestId('btn-openings')).toBeNull();
+    expect(screen.queryByTestId('btn-finalize-orders')).toBeNull();
+    expect(screen.queryByTestId('unit-search-input')).toBeNull();
+    expect(screen.getByTestId('macro-sidebar')).toHaveAttribute(
+      'data-clearing-locked',
+      'true',
+    );
+    const headerBar = screen.getByTestId('clear-all-header');
+    expect(headerBar).toHaveAttribute('data-clearing', 'true');
+    expect(headerBar).toHaveTextContent(
+      'All orders for this phase will be reset to default (Hold).',
+    );
     expect(screen.getByTestId('btn-clear-all-confirm')).toHaveTextContent(
       'Clear All',
     );
+    expect(screen.getByTestId('btn-clear-all-cancel')).toHaveAccessibleName(
+      'Cancel and keep orders',
+    );
+    const scrollArea = container.querySelector(
+      '[data-testid="macro-units-scroll-area"]',
+    ) as HTMLElement;
+    expect(scrollArea).not.toBeNull();
+    expect(scrollArea).toHaveAttribute('inert');
 
     fireEvent.click(screen.getByTestId('btn-clear-all-cancel'));
     expect(screen.getByTestId('power-banner-title')).toBeInTheDocument();
     expect(screen.getByTestId('btn-openings')).toBeInTheDocument();
+    expect(screen.getByTestId('btn-finalize-orders')).toBeInTheDocument();
+    expect(screen.getByTestId('unit-search-input')).toBeInTheDocument();
+    expect(screen.getByTestId('macro-sidebar')).not.toHaveAttribute(
+      'data-clearing-locked',
+    );
   });
 
   it('does not carry an open question into the next phase', () => {
@@ -420,18 +446,35 @@ describe('MacroSidebar Clear All confirmation', () => {
     fireEvent.click(screen.getByTestId('btn-clear-all'));
     rerender(<MacroSidebar {...props} phase="Retreats" />);
     expect(screen.getByTestId('btn-clear-all')).toBeInTheDocument();
-    expect(screen.queryByTestId('clear-all-confirm')).toBeNull();
+    expect(screen.queryByTestId('clear-all-header')).toBeNull();
   });
 
-  it('renders Clear All in the sheet header row and keeps inline confirmation intact', () => {
+  it('renders the red-tinted Clear All bar and Clear All footer in the sheet peek and keeps orders in the sheet', () => {
     const { container } = sidebar({ variant: 'sheet', sheetSnap: 'half' });
     fireEvent.click(screen.getByTestId('btn-clear-all'));
-    const statusRow = container.querySelector(
-      '[data-testid="macro-sheet-status-row"]',
+    const peek = container.querySelector(
+      '[data-testid="macro-sheet-peek"]',
     ) as HTMLElement;
     expect(
-      statusRow.querySelector('[data-testid="clear-all-confirm"]'),
+      peek.querySelector(
+        '[data-testid="clear-all-header"][data-clearing="true"]',
+      ),
     ).not.toBeNull();
+    expect(
+      peek.querySelector('[data-testid="btn-clear-all-confirm"]'),
+    ).not.toBeNull();
+    expect(
+      peek.querySelector('[data-testid="btn-finalize-orders"]'),
+    ).toBeNull();
+    expect(
+      container.querySelector('[data-testid="macro-units-scroll-area"]'),
+    ).not.toBeNull();
+    const sheetBody = container.querySelector(
+      '[data-testid="macro-sheet-body"]',
+    ) as HTMLElement;
+    expect(sheetBody).toHaveAttribute('data-clearing-locked', 'true');
+    expect(sheetBody).toHaveAttribute('inert');
+    expect(screen.queryByTestId('unit-search-input')).toBeNull();
   });
 });
 

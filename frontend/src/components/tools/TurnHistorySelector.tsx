@@ -52,7 +52,6 @@ export const PowerFilterChips: React.FC<PowerFilterChipsProps> = ({
       className={cx(styles.turnHistoryPowers, className)}
       aria-label="Nations shown"
       data-has-selection={powers.length > 0 ? 'true' : undefined}
-      data-spread={!showAllChip && powerList.length >= 5 ? 'true' : undefined}
       disabled={disabled}
       title={disabled ? 'Filter by nation' : undefined}
     >
@@ -95,7 +94,9 @@ export const PowerFilterChips: React.FC<PowerFilterChipsProps> = ({
                 '--chip-color': accessiblePowerColor(p),
               } as React.CSSProperties
             }
-            onClick={() => onSelectPowers(toggleHistoryPower(powers, p))}
+            onClick={() =>
+              onSelectPowers(toggleHistoryPower(powers, p, powerList))
+            }
           >
             <PowerFlag power={p} width={18} height={12} aria-hidden="true" />
           </button>

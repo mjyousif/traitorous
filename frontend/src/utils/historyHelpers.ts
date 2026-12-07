@@ -72,8 +72,9 @@ export function matchesHistoryPowers(
 export function toggleHistoryPower(
   selectedPowers: readonly Power[],
   power: Power,
+  availablePowers: readonly Power[] = getAllPowers(),
 ): Power[] {
-  return toggleFilterItem(selectedPowers, power, getAllPowers());
+  return toggleFilterItem(selectedPowers, power, availablePowers);
 }
 
 /** Empty `selectedActions` means every movement action type is visible. */

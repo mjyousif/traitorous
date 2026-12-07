@@ -1,4 +1,4 @@
-import { Handshake, LogOut } from 'lucide-react';
+import { Handshake } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import type { Power } from '../../types/diplomacy';
@@ -7,7 +7,6 @@ import type { CameraPosition } from '../../utils/displayPrefs';
 import type { SheetSnap } from '../../utils/sheetHelpers';
 import macroStyles from '../MacroSidebar.module.css';
 import { BottomSheet } from '../ui/BottomSheet';
-import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SidebarBody } from '../ui/SidebarBody';
 import chromeStyles from '../ui/SidebarChrome.module.css';
@@ -19,7 +18,7 @@ import {
   drawPowerName,
 } from './DrawSection';
 import styles from './DrawSection.module.css';
-import powerHeaderStyles from './PowerHeader.module.css';
+import { SidebarExitButton, SidebarModeHeader } from './SidebarModeHeader';
 
 export interface DrawSidebarProps {
   variant: 'panel' | 'sheet';
@@ -100,16 +99,13 @@ export const DrawSidebar: React.FC<DrawSidebarProps> = ({
   );
 
   const exitButton = (
-    <Button
-      variant="ghost"
+    <SidebarExitButton
       className={styles.drawExitBtn}
       data-testid="draw-exit-btn"
       onClick={onClose}
       aria-label="Return to orders"
       title="Return to orders"
-    >
-      <LogOut size={13} aria-hidden="true" />
-    </Button>
+    />
   );
 
   const list = (
@@ -191,21 +187,22 @@ export const DrawSidebar: React.FC<DrawSidebarProps> = ({
           />
         )}
       <SidebarBody>
-        <div
-          className={cx(powerHeaderStyles.historyLockBar, styles.drawHeaderBar)}
+        <SidebarModeHeader
+          className={styles.drawHeaderBar}
           data-testid="draw-header"
-        >
-          <div className={powerHeaderStyles.historyLockMainRow}>
+          icon={
             <Handshake
               size={13}
               className={styles.drawHeaderIcon}
               aria-hidden="true"
             />
-            <span className={styles.drawHeaderLabel}>{titleText}</span>
-            <div className={styles.drawHeaderActions}>{exitButton}</div>
-          </div>
+          }
+          title={titleText}
+          titleClassName={styles.drawHeaderLabel}
+          actions={<div className={styles.drawHeaderActions}>{exitButton}</div>}
+        >
           {description}
-        </div>
+        </SidebarModeHeader>
         {list}
         <div
           className={macroStyles.sidebarFooterActions}

@@ -393,8 +393,9 @@ describe('buildHistoryTurnLog', () => {
     expect(log.groups[2].entries[0]).toMatchObject({
       outcomeLabel: 'Auto-disband',
       outcomeTone: 'danger',
-      reason: 'Auto-disbanded A in Munich (civil disorder deficit).',
+      detail: 'Auto-disbanded A in Munich (civil disorder deficit).',
     });
+    expect(log.groups[2].entries[0].reason).toBeUndefined();
 
     const buildsOnly = buildHistoryTurnLog(turn, PROVINCES, [], ['BUILD']);
     expect(buildsOnly.totalCount).toBe(1);

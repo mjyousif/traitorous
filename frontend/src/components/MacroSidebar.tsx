@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { getPowerMeta } from '../map/mapPackStore';
 
 import { cx } from '../utils/cx';
@@ -9,6 +9,7 @@ import { turnLabel } from '../utils/turnFormat';
 import styles from './MacroSidebar.module.css';
 import { AdminDirectEditSidebar } from './macro/AdminDirectEditSidebar';
 import { AdminTurnClockSidebar } from './macro/AdminTurnClockSidebar';
+import { useClearAllConfirm } from './macro/ClearAllBar';
 import { CollapsedRail } from './macro/CollapsedRail';
 import { DrawSidebar } from './macro/DrawSidebar';
 import { HistoryTurnPanel } from './macro/HistoryTurnPanel';
@@ -17,7 +18,7 @@ import { MacroLiveBody } from './macro/MacroLivePanel';
 import { MacroSheet } from './macro/MacroSheet';
 import type { MacroSidebarProps } from './macro/macroSidebarProps';
 import { openingsParts } from './macro/OpeningsList';
-import { ClearAllButton, OrderFooter } from './macro/OrderFooter';
+import { OrderFooter } from './macro/OrderFooter';
 import {
   DrawButton,
   HistoryLockBar,
@@ -161,10 +162,14 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     turn: turnLabel({ season, year, phase }),
   });
 
-  const [isClearingAll, setIsClearingAll] = useState(false);
-  useEffect(() => {
-    setIsClearingAll(false);
-  }, [season, phase]);
+  const { isClearingAll, clearAllButton, clearAllBar, clearAllFooter } =
+    useClearAllConfirm({
+      disabled: isSurrendered || Boolean(spectator),
+      compact: compactOrders,
+      clearing: orderPending?.clearing,
+      phaseKey: season + phase,
+      onClearAllOrders,
+    });
 
   const [internalDrawOpen, setInternalDrawOpen] = useState(false);
   const drawOpen = controlledDrawOpen ?? internalDrawOpen;
@@ -184,17 +189,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
 
   // The pieces of the expanded panel. The desktop panel and the phone sheet arrange the same
   // pieces differently, so neither copies the other.
-  const clearAllButton =
-    isSurrendered || spectator ? null : (
-      <ClearAllButton
-        key={season + phase}
-        compact={compactOrders}
-        clearing={orderPending?.clearing}
-        confirming={isClearingAll}
-        onClearAllOrders={onClearAllOrders}
-        onConfirmingChange={setIsClearingAll}
-      />
-    );
   const opening = openingsParts(openings, activePower, compactOrders);
   const drawButton =
     draw && (draw.canPropose || draw.proposal) ? (
@@ -244,6 +238,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       isSheet={isSheet}
       // A spectator gets the read-only rows: no order buttons that only look pressable.
       compactOrders={compactOrders || Boolean(spectator)}
+      hideFilterBar={isClearingAll}
       unitMark={unitMark}
       onSelectUnit={onSelectUnit}
       onHoverUnit={onHoverUnit}
@@ -253,7 +248,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
   );
 
   // Finalize or unlock, then Resolve or the multiplayer consensus card.
-  const footerActions = (
+  const footerActions = clearAllFooter ?? (
     <OrderFooter
       powerMeta={powerMeta}
       isFinalized={isFinalized}
@@ -426,6 +421,8 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         locked={locked}
         spectating={Boolean(spectator)}
         lockBar={lockBar}
+        clearAllBar={clearAllBar}
+        clearAllFooter={clearAllFooter}
         clearAllButton={clearAllButton}
         openingsButton={opening.button}
         drawButton={drawButton}
@@ -446,6 +443,9 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       data-expanded="true"
       data-testid="macro-sidebar"
       data-history-locked={!expandedHypothetical && locked ? 'true' : undefined}
+      data-clearing-locked={
+        !expandedHypothetical && isClearingAll ? 'true' : undefined
+      }
       data-spectating={!expandedHypothetical && spectator ? 'true' : undefined}
       aria-label={
         expandedHypothetical
@@ -469,6 +469,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
           locked={locked}
           spectating={Boolean(spectator)}
           lockBar={lockBar}
+          clearAllBar={clearAllBar}
           powerHeader={
             <PowerHeader
               variant="panel"
@@ -487,6 +488,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
           phaseContext={phaseContext}
           panelScrollRef={panelScrollRef}
           isSurrendered={isSurrendered}
+          isClearingAll={isClearingAll}
           selectedUnitId={selectedUnitId}
           onSelectUnit={onSelectUnit}
           unitList={unitList}

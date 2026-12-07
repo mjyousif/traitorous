@@ -8,11 +8,6 @@
     border: none;
   }
 
-  .turn-history-powers[data-spread="true"] {
-    justify-content: space-between;
-    padding-right: 8px;
-  }
-
   .turn-history-chip {
     --chip-color: var(--text-muted);
     display: inline-flex;

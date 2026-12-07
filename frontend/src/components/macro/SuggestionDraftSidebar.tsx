@@ -29,6 +29,7 @@ import { SidebarCornerToggle } from '../ui/SidebarCornerToggle';
 import { Spinner } from '../ui/Spinner';
 import macroSheetStyles from './MacroSheet.module.css';
 import powerHeaderStyles from './PowerHeader.module.css';
+import { SidebarModeHeader } from './SidebarModeHeader';
 import { SuggestionDraftFilters } from './SuggestionDraftFilters';
 import { SuggestionDraftList } from './SuggestionDraftList';
 import styles from './SuggestionDraftSidebar.module.css';
@@ -376,31 +377,29 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
           />
         )}
       <SidebarBody>
-        <div
-          className={powerHeaderStyles.historyLockBar}
+        <SidebarModeHeader
           data-testid="suggestion-draft-header"
-        >
-          <div className={powerHeaderStyles.historyLockMainRow}>
+          icon={
             <Lightbulb
               size={13}
               className={powerHeaderStyles.historyLockIcon}
               aria-hidden="true"
             />
-            <span
-              className={powerHeaderStyles.historyLockLabel}
-              data-testid="suggestion-draft-context"
-            >
+          }
+          title={
+            <span data-testid="suggestion-draft-context">
               {headerPrefix} <strong>{label}</strong>
             </span>
-            <div className={styles.headerActions}>{actionButtons}</div>
-          </div>
+          }
+          actions={<div className={styles.headerActions}>{actionButtons}</div>}
+        >
           {sendError && (
             <p className={styles.sendError} role="alert">
               {sendError}
             </p>
           )}
           {filterSection}
-        </div>
+        </SidebarModeHeader>
         {draftBody}
         <div className={styles.draftFooter}>
           <span>

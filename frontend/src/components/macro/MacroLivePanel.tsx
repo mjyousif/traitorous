@@ -7,10 +7,12 @@ export interface MacroLiveBodyProps {
   locked: boolean;
   spectating: boolean;
   lockBar: React.ReactNode;
+  clearAllBar?: React.ReactNode;
   powerHeader: React.ReactNode;
   phaseContext: React.ReactNode;
   panelScrollRef: React.RefObject<HTMLDivElement | null>;
   isSurrendered: boolean;
+  isClearingAll?: boolean;
   selectedUnitId: string | null;
   onSelectUnit: (unitId: string | null) => void;
   unitList: React.ReactNode;
@@ -22,10 +24,12 @@ export const MacroLiveBody: React.FC<MacroLiveBodyProps> = ({
   locked,
   spectating,
   lockBar,
+  clearAllBar,
   powerHeader,
   phaseContext,
   panelScrollRef,
   isSurrendered,
+  isClearingAll = false,
   selectedUnitId,
   onSelectUnit,
   unitList,
@@ -34,19 +38,21 @@ export const MacroLiveBody: React.FC<MacroLiveBodyProps> = ({
   <SidebarBody>
     {lockBar}
     {/* 1. ACTIVE POWER HEADER & TELEMETRY */}
-    <div
-      inert={locked || undefined}
-      className={styles.activePowerBanner}
-      data-testid="active-power-banner"
-    >
-      {powerHeader}
-      {phaseContext}
-    </div>
+    {clearAllBar ?? (
+      <div
+        inert={locked || undefined}
+        className={styles.activePowerBanner}
+        data-testid="active-power-banner"
+      >
+        {powerHeader}
+        {phaseContext}
+      </div>
+    )}
 
     {/* 2. UNIT ORDERS LIST (BUILDS + FIELD UNITS) */}
     <PanelUnitScroll
       scrollRef={panelScrollRef}
-      inert={locked || isSurrendered}
+      inert={locked || isSurrendered || isClearingAll}
       onBackgroundClick={() => selectedUnitId && onSelectUnit(null)}
     >
       {unitList}

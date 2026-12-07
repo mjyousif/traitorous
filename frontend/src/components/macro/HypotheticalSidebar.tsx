@@ -1,11 +1,4 @@
-import {
-  Eye,
-  FlaskConical,
-  LogOut,
-  MessagesSquare,
-  Play,
-  Save,
-} from 'lucide-react';
+import { Eye, FlaskConical, MessagesSquare, Play, Save } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
@@ -37,7 +30,7 @@ import { SidebarBody } from '../ui/SidebarBody';
 import { Spinner } from '../ui/Spinner';
 import styles from './HypotheticalSidebar.module.css';
 import macroSheetStyles from './MacroSheet.module.css';
-import powerHeaderStyles from './PowerHeader.module.css';
+import { SidebarExitButton, SidebarModeHeader } from './SidebarModeHeader';
 import {
   SuggestionDraftFilters,
   type UnitTypeChip,
@@ -242,7 +235,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
 
   const exitButton =
     isHypothetical && onToggleSandboxMode ? (
-      <Button
+      <SidebarExitButton
         variant="confirm"
         className={styles.exitBtn}
         data-testid="hypothetical-exit-btn"
@@ -254,31 +247,24 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
             : 'Exit Hypothetical Mode'
         }
         title="Exit Hypothetical Mode and restore the real match"
-      >
-        {togglingSandbox ? (
-          <Spinner size={13} />
-        ) : (
-          <LogOut size={13} aria-hidden="true" />
-        )}
-      </Button>
+        icon={togglingSandbox ? <Spinner size={13} /> : undefined}
+      />
     ) : null;
 
   const adjudicating = Boolean(orderPending?.adjudicating);
   const resolveButton = (
     <Button
       variant="confirm"
-      className={cx(
-        styles.resolveBtn,
-        !isHypothetical && styles.sandboxResolveBtn,
-      )}
+      size="footer"
+      className={isSheet ? styles.sheetResolveBtn : undefined}
       data-testid="btn-adjudicate-phase"
       disabled={gameOver || adjudicating}
       onClick={onAdjudicateTurn}
     >
       {adjudicating ? (
-        <Spinner size={12} />
+        <Spinner size={15} />
       ) : (
-        <Play size={12} aria-hidden="true" />
+        <Play size={15} aria-hidden="true" />
       )}
       <span>
         {adjudicating ? 'Resolving…' : gameOver ? 'Game Over' : 'Resolve Phase'}
@@ -288,11 +274,10 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
 
   const bodyContent = (
     <div
-      ref={isSheet ? undefined : panelScrollRef}
       className={cx(
-        macroStyles.macroUnitsScrollArea,
-        scrollbarStyles.thin,
         styles.hypotheticalScrollArea,
+        isSheet && macroStyles.macroUnitsScrollArea,
+        isSheet && scrollbarStyles.thin,
       )}
       data-testid="hypothetical-units-list"
     >
@@ -426,40 +411,49 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
   return (
     <SidebarBody>
       <div
-        className={cx(
-          powerHeaderStyles.historyLockBar,
-          isHypothetical ? styles.hypotheticalBar : styles.sandboxBar,
-        )}
-        data-testid={isHypothetical ? 'hypothetical-header' : 'sandbox-header'}
-        data-hypothetical={isHypothetical ? 'true' : undefined}
+        ref={panelScrollRef}
+        className={cx(styles.hypotheticalScrollPanel, scrollbarStyles.thin)}
       >
-        <div className={powerHeaderStyles.historyLockMainRow}>
-          <ModeIcon
-            size={13}
-            className={
-              isHypothetical ? styles.hypotheticalIcon : styles.sandboxIcon
-            }
-            aria-hidden="true"
-          />
-          <span
-            className={
-              isHypothetical ? styles.hypotheticalLabel : styles.sandboxLabel
-            }
-          >
-            {modeWord} <strong>{turnTitle}</strong>
-          </span>
-          {(openingsButton || saveButton || exitButton) && (
-            <div className={styles.headerActions}>
-              {openingsButton}
-              {saveButton}
-              {exitButton}
-            </div>
-          )}
-        </div>
-        {filterSection}
+        <SidebarModeHeader
+          className={
+            isHypothetical ? styles.hypotheticalBar : styles.sandboxBar
+          }
+          data-testid={
+            isHypothetical ? 'hypothetical-header' : 'sandbox-header'
+          }
+          data-hypothetical={isHypothetical ? 'true' : undefined}
+          icon={
+            <ModeIcon
+              size={13}
+              className={
+                isHypothetical ? styles.hypotheticalIcon : styles.sandboxIcon
+              }
+              aria-hidden="true"
+            />
+          }
+          title={
+            <>
+              {modeWord} <strong>{turnTitle}</strong>
+            </>
+          }
+          titleClassName={
+            isHypothetical ? styles.hypotheticalLabel : styles.sandboxLabel
+          }
+          actions={
+            (openingsButton || saveButton || exitButton) && (
+              <div className={styles.headerActions}>
+                {openingsButton}
+                {saveButton}
+                {exitButton}
+              </div>
+            )
+          }
+        >
+          {filterSection}
+        </SidebarModeHeader>
+        {bodyContent}
       </div>
-      {bodyContent}
-      <div className={styles.footerRow}>{resolveButton}</div>
+      <div className={macroStyles.sidebarFooterActions}>{resolveButton}</div>
     </SidebarBody>
   );
 };

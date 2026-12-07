@@ -13,7 +13,7 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 6px;
+    margin-bottom: 9px;
   }
 
   .unitHeaderRight {
@@ -160,7 +160,7 @@
   .unitCompactProv {
     flex: 1 1 56px;
     min-width: 56px;
-    font-size: 0.84rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: var(--text-bright);
     white-space: nowrap;

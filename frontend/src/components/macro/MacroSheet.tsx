@@ -41,6 +41,8 @@ export interface MacroSheetProps {
   /** Watching without a seat: no Finalize, and the inert cards are not dimmed. */
   spectating?: boolean;
   lockBar: React.ReactNode;
+  clearAllBar?: React.ReactNode;
+  clearAllFooter?: React.ReactNode;
   clearAllButton: React.ReactNode;
   openingsButton?: React.ReactNode;
   drawButton?: React.ReactNode;
@@ -85,6 +87,8 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
   locked,
   spectating = false,
   lockBar,
+  clearAllBar,
+  clearAllFooter,
   clearAllButton,
   openingsButton,
   drawButton,
@@ -132,22 +136,24 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
           data-spectating={spectating ? 'true' : undefined}
         >
           {lockBar}
-          <PowerHeader
-            variant="sheet"
-            activePower={activePower}
-            progress={progress}
-            isSurrendered={isSurrendered}
-            isFinalized={isFinalized}
-            locked={locked}
-            canSwitchPower={canSwitchPower && Boolean(onSelectPower)}
-            powerSwitcherOpen={switcherOpen}
-            onTogglePowerSwitcher={() => setSwitcherOpen((open) => !open)}
-            clearAllButton={clearAllButton}
-            openingsButton={openingsButton}
-            drawButton={drawButton}
-            hypotheticalButton={hypotheticalButton}
-            isClearingAll={isClearingAll}
-          />
+          {clearAllBar ?? (
+            <PowerHeader
+              variant="sheet"
+              activePower={activePower}
+              progress={progress}
+              isSurrendered={isSurrendered}
+              isFinalized={isFinalized}
+              locked={locked}
+              canSwitchPower={canSwitchPower && Boolean(onSelectPower)}
+              powerSwitcherOpen={switcherOpen}
+              onTogglePowerSwitcher={() => setSwitcherOpen((open) => !open)}
+              clearAllButton={clearAllButton}
+              openingsButton={openingsButton}
+              drawButton={drawButton}
+              hypotheticalButton={hypotheticalButton}
+              isClearingAll={isClearingAll}
+            />
+          )}
           {canSwitchPower && onSelectPower && switcherOpen && (
             <SheetPowerSwitcher
               activePower={activePower}
@@ -166,24 +172,26 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
                 data-testid="macro-sheet-controls"
                 inert={locked || undefined}
               >
-                <OrderFooter
-                  powerMeta={powerMeta}
-                  isFinalized={isFinalized}
-                  isSurrendered={isSurrendered}
-                  blockingIssueCount={progress.myBlockingIssues.length}
-                  unconfirmedCount={progress.unconfirmedCount}
-                  isMultiplayer={isMultiplayer}
-                  gameOver={gameOver}
-                  isAdjustmentPhase={isAdjustmentPhase}
-                  isRetreatPhase={isRetreatPhase}
-                  consensusInfo={consensusInfo}
-                  showConsensusCard={false}
-                  compactLabels={true}
-                  orderPending={orderPending}
-                  onFinalizeClick={onFinalizeClick}
-                  onUnfinalizeClick={onUnfinalizeClick}
-                  onAdjudicateTurn={onAdjudicateTurn}
-                />
+                {clearAllFooter ?? (
+                  <OrderFooter
+                    powerMeta={powerMeta}
+                    isFinalized={isFinalized}
+                    isSurrendered={isSurrendered}
+                    blockingIssueCount={progress.myBlockingIssues.length}
+                    unconfirmedCount={progress.unconfirmedCount}
+                    isMultiplayer={isMultiplayer}
+                    gameOver={gameOver}
+                    isAdjustmentPhase={isAdjustmentPhase}
+                    isRetreatPhase={isRetreatPhase}
+                    consensusInfo={consensusInfo}
+                    showConsensusCard={false}
+                    compactLabels={true}
+                    orderPending={orderPending}
+                    onFinalizeClick={onFinalizeClick}
+                    onUnfinalizeClick={onUnfinalizeClick}
+                    onAdjudicateTurn={onAdjudicateTurn}
+                  />
+                )}
               </div>
             )}
             {onOpenPress && (
@@ -192,6 +200,8 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
                 type="button"
                 data-testid="mobile-press-toggle"
                 className={cx(styles.mobilePressBtn, pressBadgeAnchor)}
+                disabled={isClearingAll}
+                inert={isClearingAll || undefined}
                 onClick={onOpenPress}
                 aria-label="Open Press"
               >
@@ -208,9 +218,10 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
         className={macroStyles.macroSheetBody}
         data-testid="macro-sheet-body"
         data-history-locked={locked ? 'true' : undefined}
+        data-clearing-locked={isClearingAll ? 'true' : undefined}
         data-spectating={spectating ? 'true' : undefined}
         ref={sheetBodyRef}
-        inert={locked || isSurrendered || undefined}
+        inert={locked || isSurrendered || isClearingAll || undefined}
       >
         {phaseContext}
         <div

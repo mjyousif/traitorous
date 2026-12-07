@@ -1,14 +1,13 @@
-import { Anchor, Filter, Search, Swords, X } from 'lucide-react';
+import { Anchor, Filter, Swords, X } from 'lucide-react';
 import type React from 'react';
 import type { Power } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { PowerFilterChips } from '../tools/TurnHistorySelector';
 import turnHistoryStyles from '../tools/TurnHistorySelector.module.css';
 import { Button } from '../ui/Button';
-import { TextInput } from '../ui/TextInput';
 import powerHeaderStyles from './PowerHeader.module.css';
 import styles from './SuggestionDraftSidebar.module.css';
-import unitOrderListStyles from './UnitOrderList.module.css';
+import { UnitSearchInput } from './UnitSearchInput';
 
 export type UnitTypeChip = 'A' | 'F';
 
@@ -68,36 +67,14 @@ export const SuggestionDraftFilters: React.FC<SuggestionDraftFiltersProps> = ({
     <div className={powerHeaderStyles.historyLockFilterRows}>
       {!hideSearch && (
         <div className={styles.searchRow}>
-          <div className={unitOrderListStyles.unitSearchWrap}>
-            <Search
-              size={13}
-              className={unitOrderListStyles.unitSearchIcon}
-              aria-hidden="true"
-            />
-            <TextInput
-              className={cx(
-                unitOrderListStyles.unitSearchInput,
-                styles.searchInput,
-              )}
-              data-testid="suggestion-search-input"
-              placeholder="Search units…"
-              aria-label="Search units"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-            />
-            {searchQuery && (
-              <Button
-                variant="ghost"
-                className={unitOrderListStyles.unitSearchClear}
-                data-testid="suggestion-search-clear"
-                aria-label="Clear search"
-                title="Clear search"
-                onClick={() => onSearchChange('')}
-              >
-                <X size={12} />
-              </Button>
-            )}
-          </div>
+          <UnitSearchInput
+            value={searchQuery}
+            onChange={onSearchChange}
+            inputTestId="suggestion-search-input"
+            clearTestId="suggestion-search-clear"
+            inputClassName={styles.searchInput}
+            clearTitle="Clear search"
+          />
         </div>
       )}
 

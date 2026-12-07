@@ -4,12 +4,15 @@ import styles from './Card.module.css';
 
 /** A stripe down the card's leading edge: a unit that must retreat, or one being disbanded. */
 export type CardAccent = 'warning' | 'danger';
+export type CardDensity = 'default' | 'list' | 'compact';
 
 export interface CardProps extends React.ComponentPropsWithRef<'div'> {
   selected?: boolean;
   /** Hover the caller tracks itself (from the map, say), on top of the pointer's own. */
   hovered?: boolean;
   accent?: CardAccent;
+  /** Shared list-row density: 'list' (9px 11px) or 'compact' (2px 7px). */
+  density?: CardDensity;
 }
 
 /**
@@ -22,6 +25,7 @@ export const Card: React.FC<CardProps> = ({
   selected = false,
   hovered = false,
   accent,
+  density = 'default',
   className,
   ...props
 }) => (
@@ -30,6 +34,7 @@ export const Card: React.FC<CardProps> = ({
     data-selected={selected ? 'true' : undefined}
     data-hovered={hovered ? 'true' : undefined}
     data-accent={accent}
+    data-density={density !== 'default' ? density : undefined}
     {...props}
   />
 );
