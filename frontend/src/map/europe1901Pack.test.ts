@@ -12,23 +12,23 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
   const fgSvg =
     pack.art.foreground?.kind === 'svg' ? pack.art.foreground.svg : '';
 
-  it('defines England with darker navy blue and deeper fill opacity (#46)', () => {
+  it('defines England as a royal navy blue apart from Germany, with deeper fill opacity (#46, #550)', () => {
     const england = getPowerMeta('ENGLAND');
-    expect(england.color).toBe('#183668');
-    expect(england.fillColor).toBe('#1e3e73');
-    expect(england.borderColor).toBe('#0e2244');
-    expect(england.lightBg).toContain('rgba(24, 54, 104');
+    expect(england.color).toBe('#1b3f8a');
+    expect(england.fillColor).toBe('#24488f');
+    expect(england.borderColor).toBe('#0f2556');
+    expect(england.lightBg).toContain('rgba(27, 63, 138');
     expect(pack.powerStyles.ENGLAND.fillOpacity).toBe(0.65);
     expect(pack.powerStyles.ENGLAND.hoverOpacity).toBe(0.8);
     expect(pack.powerStyles.ENGLAND.shiftOpacity).toBe(0.68);
   });
 
-  it('defines Russia with authentic deep imperial purple matching Moscow badge (#45)', () => {
+  it('defines Russia as an imperial plum, apart from England (#45, #550)', () => {
     const russia = getPowerMeta('RUSSIA');
-    expect(russia.color).toBe('#67387e');
-    expect(russia.fillColor).toBe('#754e85');
-    expect(russia.borderColor).toBe('#431d56');
-    expect(russia.lightBg).toContain('rgba(103, 56, 126');
+    expect(russia.color).toBe('#74356f');
+    expect(russia.fillColor).toBe('#83507e');
+    expect(russia.borderColor).toBe('#4c1f48');
+    expect(russia.lightBg).toContain('rgba(116, 53, 111');
   });
 
   it('removes wave overlay lines from ocean sections to eliminate UI artifacts (#47)', () => {
