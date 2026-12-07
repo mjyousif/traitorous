@@ -41,6 +41,27 @@ function setup(over: Partial<Props> = {}) {
 const startButton = () => screen.getByTestId('waiting-room-start');
 
 describe('WaitingRoomView', () => {
+  it("shows the game's pace once its board has loaded", () => {
+    setup({
+      timerSettings: {
+        mode: 'long',
+        vote_minutes: [15, 20, 30],
+        movement_minutes: 2 * 1440,
+        retreat_minutes: 1440,
+        adjustment_minutes: 1440,
+        vote_window_seconds: 60,
+      },
+    });
+    expect(screen.getByTestId('waiting-room-pace')).toHaveTextContent(
+      'Long-termOrders 2 days, Retreats 1 day, Builds 1 day.',
+    );
+  });
+
+  it('leaves the pace out until the board arrives', () => {
+    setup();
+    expect(screen.queryByTestId('waiting-room-pace')).toBeNull();
+  });
+
   it('keeps Start locked while the host is alone, and says why', () => {
     setup();
     expect(startButton()).toBeDisabled();

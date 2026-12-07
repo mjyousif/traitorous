@@ -306,7 +306,7 @@ export function useMatchActions({
   };
 
   const postTimerAction = async (
-    action: 'start' | 'vote' | 'extend' | 'ready',
+    action: 'start' | 'vote' | 'extend' | 'pause' | 'ready',
     body: Record<string, unknown> = {},
   ) => {
     try {

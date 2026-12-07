@@ -19,6 +19,8 @@ const timer: PhaseTimer = {
   players: ['FRANCE', 'ENGLAND', 'ITALY'],
   votes: { FRANCE: '15', ITALY: '15' },
   extend_requests: [],
+  pause_requests: [],
+  seconds_left: null,
   ready_powers: ['ENGLAND'],
   remaining_seconds: 42,
   extensions_needed: 3,

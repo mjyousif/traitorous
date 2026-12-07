@@ -5,6 +5,7 @@ import type {
   AuthUser,
   MultiplayerGameSummary,
   Power,
+  TimerSettings,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { myPowerIn } from '../../utils/heroGame';
@@ -18,6 +19,8 @@ import { StartPanel } from './StartPanel';
 
 export interface WaitingRoomViewProps {
   summary: MultiplayerGameSummary;
+  /** The match's pace, from its board once loaded (#436). */
+  timerSettings?: TimerSettings | null;
   user: AuthUser | null;
   /** A private game's passcode, when this player typed or set it. */
   passcode: string | null;
@@ -33,6 +36,7 @@ export interface WaitingRoomViewProps {
  */
 export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
   summary,
+  timerSettings = null,
   user,
   passcode,
   actions,
@@ -102,6 +106,7 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
           </div>
           <StartPanel
             summary={summary}
+            timerSettings={timerSettings}
             mySeat={mySeat}
             isHost={isHost}
             starting={pending === 'start'}
