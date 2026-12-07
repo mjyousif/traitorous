@@ -25,6 +25,8 @@ Diplomacy is a negotiation game, so seated players need to talk without leaving 
 - see an **unread** badge on the Press section, the collapsed rail and the phone's Press button;
 - tap a territory named in a message to light it on the map. A reader who chose abbreviations sees every link as one (see [Territory Names](territory-names.md)); otherwise links read as typed.
 
+The host may limit press when creating the match (the press rule, `GameRules.press`): *public only* closes private threads and backchannels, and *no press* closes everything until the game is over, when the public box opens. The server refuses what the rule forbids (`403`); the Press section shows the rule in a one-line note, hides the composer while nothing may be sent, and drops the recipient buttons. See [New Game Page & Game Options](new-game.md#press-rules).
+
 Only multiplayer matches have press. A hypothetical private copy (`sbx_*`) answers `404`; a solo or saved sandbox (or other non-match game) answers `409`. Only players holding a seat may send; a spectator or a host with no seat is refused with `403` (see [Spectating](spectating.md)). A power that has surrendered can no longer send.
 
 ## Message kinds
@@ -130,11 +132,13 @@ The client keeps press in a small store outside React (`frontend/src/lib/pressSt
 - A client-supplied `power` only chooses among seats the caller holds.
 - Press and board persistence stay independent writes.
 - Suggestions never mutate real orders.
+- The match's press rule is enforced on the server (`_refuse_by_press_rule` in `api/press.py`); the client only mirrors it.
 - A press sound is decided only from the viewer's copy, so an anonymous message always plays the `anon` chime and the sound never hints at its author.
 
 ## Related docs
 
 - [Spectating](spectating.md)
+- [New Game Page & Game Options](new-game.md)
 - [Territory Names](territory-names.md)
 - [Sandbox and Hypothetical Mode](sandbox-and-hypothetical-mode.md)
 - [Admin and creator controls](admin-and-creator-controls.md)

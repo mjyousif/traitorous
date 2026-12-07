@@ -21,7 +21,6 @@ from engine.order_utils import (
 )
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
-from scenarios.presets import build_scenario
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from security.passcode import client_address
@@ -33,10 +32,9 @@ from security.secrecy import (
     sanitize_summary_for_viewer,
     viewer_power_for,
 )
-from services import turn_service
+from services import game_setup, turn_service
 from storage import supabase
 from storage.lobby import public_summaries
-from storage.map_store import InvalidMapAssetError, MapNotFoundError
 from storage.phases import set_loaded_phase_state
 from storage.profiles import PROFILE_NAMES, ensure_profile_loaded, resolve_display_name
 from storage.store import (
@@ -237,22 +235,12 @@ async def create_multiplayer_game(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     check_game_capacity()
-    map_id = (req.map_id or DEFAULT_MAP_ID).strip()
-    try:
-        topo = get_topology(map_id)
-    except MapNotFoundError as ex:
-        raise HTTPException(status_code=404, detail=str(ex)) from ex
-    except InvalidMapAssetError as ex:
-        raise HTTPException(status_code=400, detail=str(ex)) from ex
-    if req.creator_power not in topo.power_set:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Power '{req.creator_power}' is not playable on map '{map_id}'.",
-        )
+    topo = game_setup.topology_for_new_game((req.map_id or DEFAULT_MAP_ID).strip())
+    game_setup.check_new_game(req, topo)
 
     gid = f"mp_{uuid.uuid4().hex[:6]}"
     now_iso = datetime.now(timezone.utc).isoformat()
-    game_state = build_scenario("standard_1901", req.creator_power, gid, map_id=map_id)
+    game_state = game_setup.new_game_state(req, gid, topo)
     GAMES[gid] = game_state
     SANDBOX_CHECKPOINTS[gid] = None
     set_loaded_phase_state(gid, phase_count=0, history=[])
@@ -288,6 +276,7 @@ async def create_multiplayer_game(
         is_sandbox=False,
         is_private=is_priv,
         has_passcode=has_pw,
+        rules=game_state.rules.model_copy(deep=True),
     )
     GAME_SUMMARIES[gid] = summary
     await persist_game(gid)

@@ -1,7 +1,6 @@
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import { apiFetch, readErrorDetail } from '../lib/api';
-import { DEFAULT_MAP_ID } from '../map/mapPackLoader';
 import { getAllPowers, getPowerMeta } from '../map/mapPackStore';
 import type {
   AuthUser,
@@ -10,7 +9,9 @@ import type {
   Power,
   ProvinceInfo,
 } from '../types/diplomacy';
+import { defaultCampaignName } from '../utils/campaignName';
 import { myPowerIn } from '../utils/heroGame';
+import { createGameBody, type NewGameDraft } from '../utils/newGameDraft';
 import { isBoardView, type ViewMode } from '../utils/viewMode';
 import { confirmAndDeleteLocalSandbox } from './seatActionHelpers';
 import type { AuthModalTab } from './useAuthSession';
@@ -121,49 +122,41 @@ export function useSeatActions({
 
   const clearPreviousGame = () => setPreviousGame(null);
 
+  /**
+   * Creates a match from the new game page's draft. A public match takes its host straight to
+   * its board; a private one comes back for the page to show its link and passcode first. Throws
+   * with the server's reason when the match cannot be created, for the page to show.
+   */
   const handleCreateMultiplayerGame = async (
-    name: string,
-    power: Power,
-    isPrivate?: boolean,
-    passcode?: string,
-    mapId?: string,
-  ): Promise<MultiplayerGameSummary | void> => {
+    draft: NewGameDraft,
+  ): Promise<MultiplayerGameSummary | undefined> => {
     if (!authUser) {
-      openAuthPrompt('Please sign in to create a multiplayer game.', 'signup');
+      openAuthPrompt(
+        'Sign in or create an account to host a new multiplayer game.',
+        'signup',
+      );
       return;
     }
-    const targetMapId = mapId || DEFAULT_MAP_ID;
-    try {
-      const res = await apiFetch('/games', {
-        method: 'POST',
-        json: {
-          name,
-          map_id: targetMapId,
-          creator_power: power,
-          user_id: authUser.id,
-          display_name: authUser.displayName,
-          is_private: Boolean(isPrivate),
-          passcode: passcode?.trim() || null,
-        },
-      });
-      if (!res.ok) {
-        triggerToast(
-          await readErrorDetail(res, 'Could not create multiplayer campaign.'),
-        );
-        return;
-      }
-      const summary: MultiplayerGameSummary = await res.json();
-      await fetchGamesList();
-      if (!isPrivate || !passcode) {
-        await handleJoinOrEnterMultiplayerGame(summary.game_id, power);
-        triggerToast(
-          `Created "${summary.name}" — You are commanding ${getPowerMeta(power, targetMapId).shortName}!`,
-        );
-      }
-      return summary;
-    } catch (e) {
-      console.error(e);
+    const res = await apiFetch('/games', {
+      method: 'POST',
+      json: createGameBody(
+        draft,
+        authUser,
+        defaultCampaignName(authUser.displayName),
+      ),
+    });
+    if (!res.ok) {
+      throw new Error(await readErrorDetail(res, 'Could not create the game.'));
     }
+    const summary: MultiplayerGameSummary = await res.json();
+    await fetchGamesList();
+    if (!summary.is_private) {
+      await handleJoinOrEnterMultiplayerGame(summary.game_id, draft.power);
+      triggerToast(
+        `Created "${summary.name}" — You are commanding ${getPowerMeta(draft.power, draft.mapId).shortName}!`,
+      );
+    }
+    return summary;
   };
 
   const handleJoinOrEnterMultiplayerGame = async (

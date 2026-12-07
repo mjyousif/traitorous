@@ -1,6 +1,7 @@
 import type { DrawProposal } from './draws';
+import type { CreateGameRequest, GameRules, PressRule } from './newGame';
 
-export type { DrawProposal };
+export type { CreateGameRequest, DrawProposal, GameRules, PressRule };
 /** Open power identifier hydrated dynamically from the active Map Pack (e.g. `'FRANCE'`, `'ATHENS'`). */
 export type PowerId = string;
 
@@ -198,6 +199,8 @@ export interface GameState {
   draw_proposal?: DrawProposal | null;
   timer?: PhaseTimer | null;
   timer_settings?: TimerSettings;
+  /** The options the host picked when creating the match. Absent from an older save. */
+  rules?: GameRules;
   admin_log?: AdminActionLogEntry[];
   state_revision?: number;
   board_revision?: number;
@@ -284,6 +287,8 @@ export interface MultiplayerGameSummary {
   board?: BoardPreview | null;
   /** Unix time the running phase clock ends; null when untimed, voting or paused. */
   deadline?: number | null;
+  /** A copy of the match's `GameState.rules`, so a list can show them without the board. */
+  rules?: GameRules;
 }
 
 export interface PreviewUnit {
@@ -300,16 +305,6 @@ export interface PreviewUnit {
 export interface BoardPreview {
   ownership: Record<string, Power>;
   units: PreviewUnit[];
-}
-
-export interface CreateGameRequest {
-  name: string;
-  map_id?: string;
-  creator_power: Power;
-  user_id?: string;
-  display_name?: string | null;
-  is_private?: boolean;
-  passcode?: string | null;
 }
 
 export interface JoinGameRequest {

@@ -7,6 +7,7 @@ import { suggestionStore } from '../../lib/suggestionStore';
 import type {
   GameParticipant,
   Power,
+  PressRule,
   ProvinceInfo,
   Unit,
 } from '../../types/diplomacy';
@@ -43,6 +44,10 @@ export interface PressSectionProps {
    * still on, with the live board on screen. Null otherwise.
    */
   suggestTurn: string | null;
+  /** The match's press rule (`GameRules.press`); a classic game's is `full`. */
+  pressRule?: PressRule;
+  /** The game has a winner or an agreed draw, which opens the public box under every rule. */
+  gameOver?: boolean;
   onHighlightProvinces: (ids: string[]) => void;
   /** A province link was picked (the phone closes the drawer or sheet to show the map). */
   onProvincePicked?: () => void;
@@ -77,6 +82,8 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   participants,
   turn,
   suggestTurn,
+  pressRule = 'full',
+  gameOver = false,
   onHighlightProvinces,
   onProvincePicked,
   visible = true,
@@ -161,9 +168,13 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
 
   const inOwnThread =
     active.kind !== 'thread' || active.members.includes(power);
+  const rule = pressRuleNote(pressRule, gameOver);
   let blocked: string | null = null;
   if (surrendered)
     blocked = 'You surrendered, so you can read press but not send it.';
+  else if (!rule.anyAllowed) blocked = rule.note;
+  else if (!rule.privateAllowed && recipients.length > 0)
+    blocked = 'This match allows public press only.';
   else if (active.kind === 'backchannel')
     blocked =
       'Select a power in Diplomatic Standing to send an anonymous message.';
@@ -252,7 +263,12 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
       data-testid="press-section"
       data-press-sheet={isSheet ? 'true' : undefined}
     >
-      {isSheet && !surrendered && (
+      {rule.note && (
+        <p className={styles.ruleNote} data-testid="press-rule-note">
+          {rule.note}
+        </p>
+      )}
+      {isSheet && !surrendered && rule.privateAllowed && (
         <PressRecipientBar
           viewer={power}
           recipients={recipients}
@@ -293,28 +309,30 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
           viewingId: viewing?.id ?? draft?.sourceMessageId ?? null,
         }}
       />
-      <PressComposer
-        plainOnly={surrendered}
-        draft={text}
-        onDraftChange={setText}
-        anonymous={sendAnonymous}
-        onAnonymousChange={changeAnonymous}
-        destination={destination}
-        blocked={blocked}
-        sending={sending}
-        error={error}
-        onSend={handleSend}
-        suggest={
-          canSuggest || draftIsHere
-            ? {
-                active: draftIsHere,
-                count: sendable.length,
-                incomplete: sendable.length < draftOrders.length,
-                onStart: startSuggestion,
-              }
-            : undefined
-        }
-      />
+      {rule.anyAllowed && (
+        <PressComposer
+          plainOnly={surrendered}
+          draft={text}
+          onDraftChange={setText}
+          anonymous={sendAnonymous}
+          onAnonymousChange={changeAnonymous}
+          destination={destination}
+          blocked={blocked}
+          sending={sending}
+          error={error}
+          onSend={handleSend}
+          suggest={
+            canSuggest || draftIsHere
+              ? {
+                  active: draftIsHere,
+                  count: sendable.length,
+                  incomplete: sendable.length < draftOrders.length,
+                  onStart: startSuggestion,
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 
@@ -342,3 +360,33 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
     </CollapsibleSection>
   );
 };
+
+/**
+ * What the match's press rule lets a seated player send now, and the line that says so (null
+ * for full press). The server holds the same rule (`api/press.py`).
+ */
+export function pressRuleNote(
+  rule: PressRule,
+  gameOver: boolean,
+): { anyAllowed: boolean; privateAllowed: boolean; note: string | null } {
+  if (rule === 'full')
+    return { anyAllowed: true, privateAllowed: true, note: null };
+  if (rule === 'public') {
+    return {
+      anyAllowed: true,
+      privateAllowed: false,
+      note: 'Public press only: every message goes to the public box.',
+    };
+  }
+  return gameOver
+    ? {
+        anyAllowed: true,
+        privateAllowed: false,
+        note: 'No press was allowed during this game. Now it is over, the public box is open.',
+      }
+    : {
+        anyAllowed: false,
+        privateAllowed: false,
+        note: 'No press in this match until the game is over. Moves do the talking.',
+      };
+}

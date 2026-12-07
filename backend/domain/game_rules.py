@@ -1,0 +1,36 @@
+"""The rules a host picks for a match on the new game page (issue #292).
+
+`GameRules` holds every option that changes how a match plays. The host picks them when creating
+the game and nothing changes them afterwards, so they live on `GameState.rules` (and in a copy on
+the lobby summary) for the whole game.
+
+Each field's default is how games played before that option existed. A saved game or a stored
+row that predates a field therefore loads as the game it always was, with no migration. A new
+option keeps to this: add the field with that default, check it in `services/game_setup.py`,
+enforce it where it applies, and give it an entry in the frontend's `gameOptions` registry.
+"""
+
+from enum import Enum
+
+from pydantic import BaseModel, ConfigDict
+
+
+class PressRule(str, Enum):
+    """Which press players may send while the match is in play."""
+
+    FULL = "full"  # The public box and private threads
+    PUBLIC = "public"  # The public box only
+    NONE = "none"  # No press at all ("gunboat")
+
+
+class GameRules(BaseModel):
+    # A field a later version drops is ignored when an old save is read back.
+    model_config = ConfigDict(extra="ignore")
+
+    press: PressRule = PressRule.FULL
+
+    def private_press_allowed(self) -> bool:
+        return self.press == PressRule.FULL
+
+    def any_press_allowed(self) -> bool:
+        return self.press != PressRule.NONE

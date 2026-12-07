@@ -47,6 +47,7 @@ classDiagram
     class UnitMoveOptions
     class PhaseTimer
     class TimerSettings
+    class GameRules
     class AdminActionLogEntry
     class MultiplayerGameSummary {
       game_id
@@ -72,6 +73,7 @@ classDiagram
     GameState "1" *-- "*" UnitMoveOptions : unit_options (derived)
     GameState "1" o-- "0..1" PhaseTimer : timer
     GameState "1" *-- "1" TimerSettings
+    GameState "1" *-- "1" GameRules : rules
     GameState "1" *-- "*" AdminActionLogEntry : admin_log
     MultiplayerGameSummary "1" *-- "*" GameParticipant : participants
     MultiplayerGameSummary "1" o-- "0..1" BoardPreview : board
@@ -225,6 +227,7 @@ Complete server snapshot of a game session.
 | `builds` | `Record<string, Any>?`| Build quotas and available home SCs during Winter Adjustments. |
 | `retreats` | `Record<string, Any>?`| Valid retreat provinces per dislodged unit during Retreats. |
 | `timer` | `PhaseTimer?` | The match clock. `null` until the host starts it, in sandboxes, and once the game is over (a win or an agreed draw). |
+| `rules` | `GameRules` | The game options the host picked when creating the match (see [`GameRules`](#gamerules)). Fixed for the whole game; a rollback or scenario reset keeps them. |
 | `timer_settings` | `TimerSettings` | The match's clock lengths, set by the host: `vote_minutes` (1 to 3 distinct, default `[15, 20, 30]`), `fixed_phase_minutes` (Retreats/Adjustments, default 5) and `vote_window_seconds` (default 60). They apply from the next vote or phase and survive a rollback. |
 | `winner` | `Power?` | Set once a power has won. The clock stays on the deciding phase and no further turns resolve. |
 | `admin_log` | `AdminActionLogEntry[]` | Host actions players must acknowledge (see [Administrator Schemas](#administrator-schemas)). Sent through `sanitize_admin_log`, which strips other players' ids from `acknowledged_by` and clears `actor_id`. |
@@ -328,6 +331,19 @@ Press is not part of `GameState`. See [Press in the API reference](../backend/ap
 
 ## Lobby & Multiplayer Schemas
 
+### `GameRules`
+The game options a host picks on the new game page (`backend/domain/game_rules.py`, `frontend/src/types/newGame.ts`). Every field defaults to how games played before the option existed, so a save without `rules`, or without one of its fields, loads as a classic game. Unknown fields are ignored on read.
+
+```typescript
+type PressRule = 'full' | 'public' | 'none';
+
+interface GameRules {
+  press: PressRule;   // full: public box and private threads; public: the public box only; none: no press until the game is over
+}
+```
+
+Stored in `GameState.rules` (the game's JSON) and in the `multiplayer_games.rules` column (a JSON object, `{}` for an older row), which the lobby reads into `MultiplayerGameSummary.rules`. See [New Game Page & Game Options](../features/new-game.md).
+
 ### `MultiplayerGameSummary`
 Summarizes an open lobby, active game, or saved sandbox in the match browser.
 
@@ -356,6 +372,7 @@ interface MultiplayerGameSummary {
   has_passcode?: boolean;
   board?: BoardPreview | null; // only on GET /api/games/mine; null on every other response
   deadline?: number | null;    // Unix time the running phase clock ends; null otherwise
+  rules?: GameRules;           // The match's game options (column multiplayer_games.rules)
 }
 
 interface BoardPreview {
@@ -427,7 +444,7 @@ A finished game keeps a deleted account's seat with `user_id: "deleted-account"`
 ### Request Models:
 Identity comes from the verified token. The `user_id` / `display_name` fields on the seat requests are read only for a guest without an account (`current_user.user_id if current_user else req.user_id`), and a signed-in caller who names another `user_id` is refused.
 
-- `CreateGameRequest`: `{ name, creator_power, map_id?, user_id, display_name?, is_private?, passcode? }` (`map_id` defaults to `'europe_1901'`)
+- `CreateGameRequest`: `{ name, creator_power, map_id?, user_id, display_name?, is_private?, passcode?, rules? }` (`map_id` defaults to `'europe_1901'`, `rules` to a classic game; `name` at most 80 characters, `passcode` 64). The TypeScript copy lives in `types/newGame.ts`.
 - `JoinGameRequest`: `{ power, user_id, display_name?, passcode? }`
 - `LeaveGameRequest`: `{ user_id, power? }`
 - `SurrenderRequest`: `{ power, user_id, leave: boolean }`

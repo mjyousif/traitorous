@@ -38,6 +38,8 @@ export interface GameRouteOptions {
   openStats?: () => Promise<boolean> | void;
   /** Opens the privacy policy. */
   openPrivacy?: () => Promise<boolean> | void;
+  /** Opens the new game page. */
+  openNewGame?: () => Promise<boolean> | void;
   /** Opens the Terms of Service. */
   openTerms?: () => Promise<boolean> | void;
   /** Opens the Map Creator Studio. */
@@ -199,6 +201,11 @@ export function useGameRoute(options: GameRouteOptions) {
         finish(seq, opened === false ? 'push' : 'replace');
         return;
       }
+      if (route.kind === 'newGame') {
+        const opened = o.openNewGame ? await o.openNewGame() : true;
+        finish(seq, opened === false ? 'push' : 'replace');
+        return;
+      }
       if (route.kind === 'terms') {
         const opened = o.openTerms ? await o.openTerms() : true;
         finish(seq, opened === false ? 'push' : 'replace');
@@ -231,6 +238,7 @@ export function useGameRoute(options: GameRouteOptions) {
         o.viewMode !== 'settings' &&
         o.viewMode !== 'stats' &&
         o.viewMode !== 'privacy' &&
+        o.viewMode !== 'newGame' &&
         o.viewMode !== 'terms' &&
         !(await o.leaveToLobby())
       ) {

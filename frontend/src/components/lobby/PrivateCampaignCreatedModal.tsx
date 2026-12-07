@@ -145,8 +145,9 @@ export const PrivateCampaignCreatedModal: React.FC<
           variant="primary"
           className={promptStyles.enterButton}
           onClick={onClose}
+          data-testid="private-campaign-enter"
         >
-          Enter Lobby Browser
+          Enter game
         </Button>
       </ModalFooter>
     </Modal>

@@ -1,6 +1,6 @@
 // @scenario sandbox
 // @order 2
-// @description Lobby dialogs, sign-up prompts on Host and New sandbox, then a Saved Sandbox: every nation ordered from one list, and the orders kept when it is reopened from the lobby.
+// @description Lobby dialogs, the new game page's sign-up prompt, the one on New sandbox, then a Saved Sandbox: every nation ordered from one list, and the orders kept when it is reopened from the lobby.
 import { expect, test } from '@playwright/test';
 import { ScenarioRecorder, seedScenario } from './helpers';
 
@@ -29,26 +29,28 @@ test.describe('Scenario 02: Saved Sandbox from the lobby', () => {
       await page.keyboard.press('Escape');
       await expect(joinDialog).toHaveCount(0);
 
+      // 2b. Host game opens the new game page; Create while signed out asks for an account,
+      // on Create Account, and leaves the settings as they were.
       await page.getByRole('button', { name: 'Host game' }).click();
-      const hostDialog = page.getByRole('dialog', { name: 'Host game' });
-      await expect(hostDialog).toBeVisible();
-      await hostDialog.getByRole('button', { name: 'Germany' }).click();
+      await expect(page).toHaveURL(/\/new$/);
+      const newGame = page.getByTestId('new-game-page');
+      await expect(newGame).toBeVisible();
+      await newGame.getByRole('button', { name: 'Germany' }).click();
       await expect(
-        hostDialog.getByRole('button', { name: 'Germany' }),
+        newGame.getByRole('button', { name: 'Germany' }),
       ).toHaveAttribute('aria-pressed', 'true');
-      await recorder.recordStep(page, '01a_host_game_dialog');
+      await recorder.recordStep(page, '01a_new_game_page');
 
-      // 2b. Hosting while signed out asks for an account: the modal opens on Create Account
-      await page
-        .getByRole('button', { name: 'Sign In to Host Campaign' })
-        .click();
-      await expect(hostDialog).toHaveCount(0);
+      await expect(page.getByTestId('new-game-create')).toHaveText(
+        'Sign in to create',
+      );
+      await page.getByTestId('new-game-create').click();
       const hostAuthModal = page.getByRole('dialog', {
         name: 'Diplomatic Credentials',
       });
       await expect(hostAuthModal).toBeVisible();
       await expect(hostAuthModal).toContainText(
-        'create an account to host a new multiplayer',
+        'create an account to host your game',
       );
       await expect(
         hostAuthModal.locator('[data-testid^="auth-tab-"][data-active="true"]'),
@@ -58,6 +60,11 @@ test.describe('Scenario 02: Saved Sandbox from the lobby', () => {
         .getByRole('button', { name: 'Close authentication modal' })
         .click();
       await expect(hostAuthModal).toHaveCount(0);
+      await expect(
+        newGame.getByRole('button', { name: 'Germany' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      await page.getByTestId('new-game-back').click();
+      await expect(newSandboxBtn).toBeVisible();
 
       // 3. New sandbox while signed out asks for an account too, on Create Account
       await newSandboxBtn.click();

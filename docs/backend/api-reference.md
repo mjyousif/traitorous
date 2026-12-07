@@ -322,12 +322,21 @@ Creates a new multiplayer game room (public or private) and automatically assign
 {
   "name": "Western Front 1901",
   "creator_power": "FRANCE",
+  "map_id": "europe_1901",
   "user_id": "usr_1020",
   "display_name": "Napoleon",
   "is_private": true,
-  "passcode": "Secret1901"
+  "passcode": "Secret1901",
+  "rules": { "press": "public" }
 }
 ```
+
+`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary.
+
+| Status | When |
+| :--- | :--- |
+| `404` / `400` | `map_id` names no map, or a broken one. |
+| `422` | `creator_power` is not on the map; a private game has no passcode; `name` is over 80 characters or `passcode` over 64; a rule has an unknown value. |
 
 ---
 
@@ -959,6 +968,7 @@ Rules that hold on both endpoints and on the socket:
 - **A spectator's feed is the public box alone.** `power` is `null`, and each message's `seq` is its place among public messages (`PressMessage.public_number`), so the gaps private press would leave never show. An anonymous public author always stays hidden from a spectator. A spectator never reads a private message, not even after the game. Their socket is sent new public messages the same way, with `power` `null`.
 - **An anonymous author is hidden from everyone but themself**, the host included: `sender` is `null` in every other player's copy. In those copies a private message's `recipients` lists the whole thread, the author included, because the real list leaves out exactly the author. The author's own copy keeps the real recipients.
 - **Game over changes nothing.** Once the game has a winner, private messages stay private, anonymous authors stay hidden and numbering is unchanged (#378). Players may keep sending press; only `orders` are refused.
+- **The host's press rule holds** (`GameRules.press`, picked when the match was created). Under `public` a message with any recipient answers `403`. Under `none` every message answers `403` until the game is over, when the public box opens; private messages stay refused. Reading is never limited by the rule.
 - Sandboxes have no press: a solo or saved sandbox answers `409`, a private sandbox copy (`sbx_`) `404`. A failed Supabase read answers `503`, never an empty feed.
 - A player who takes over a seat reads that seat's earlier press. A private message can only go to seats someone holds, so nobody inherits a message sent to an empty seat.
 - **`seq` is the reader's own count.** Each player's messages are numbered 1, 2, 3… among the messages that player may read, so its gaps show nothing about other players' private press. The game-wide count stays on the server.
@@ -1025,7 +1035,7 @@ The sender is `power`, which must be the caller's own seat. The sender is droppe
 
 | Status | When |
 | :--- | :--- |
-| `403` | The caller does not hold `power`'s seat, or that power has surrendered. |
+| `403` | The caller does not hold `power`'s seat, or that power has surrendered. The match's press rule forbids the message: recipients under `public` or `none`, or anything under `none` before the game is over. |
 | `400` | A suggested order names a province or coast that does not exist. |
 | `409` | The game is a sandbox, or `orders` are attached when the game is over or in an unsupported phase. |
 | `422` | `reply_to_id` names a message that does not exist or that some reader of this message cannot read. The body is empty (with no `orders`) or longer than 1000 characters, the only recipient is the sender, or a recipient's seat is empty. With `orders`: the message is an anonymous group thread (2+ recipients), a unit or build slot does not exist or belongs to a disallowed power (outside the thread, or not the recipient in a 1-to-1 backchannel), an order type does not fit the current phase or target (e.g., non-dislodged unit in Retreats, `RETREAT` without target, `BUILD_` slot outside Adjustments, inland fleet build), or a unit/slot has two orders. |

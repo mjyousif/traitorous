@@ -9,7 +9,7 @@ export interface LobbyFormDialogProps {
   label: string;
   testId: string;
   onClose: () => void;
-  /** The form card the dialog holds: `CreateCampaignPanel` or `JoinWithCodeCard`. */
+  /** The form card the dialog holds: `JoinWithCodeCard`. */
   children: React.ReactNode;
 }
 
