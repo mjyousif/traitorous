@@ -82,6 +82,140 @@ async def forget_account_in_db(user_id: str, client: httpx.AsyncClient | None = 
     )
 
 
+async def _resolve_email_for_username(
+    username: str, client: httpx.AsyncClient | None = None
+) -> str | None:
+    """Resolve a public display name to its private auth email strictly on the server."""
+    clean = " ".join((username or "").split())
+    if not clean or "@" in clean:
+        return None
+    base = get_supabase_url()
+    prof_url = (
+        f"{base}/rest/v1/profiles"
+        f"?display_name=ilike.{quote(clean, safe='')}&select=id,display_name&limit=10"
+    )
+    prof_resp = await _execute_http("get", prof_url, get_headers(), client=client)
+    if prof_resp.status_code != 200:
+        raise SupabaseUnavailable(f"HTTP {prof_resp.status_code} {prof_resp.text}")
+    rows = prof_resp.json()
+    if not isinstance(rows, list):
+        raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+    matched_id = next(
+        (
+            str(r["id"])
+            for r in rows
+            if isinstance(r, dict)
+            and r.get("id")
+            and str(r.get("display_name") or "").strip().lower() == clean.lower()
+        ),
+        None,
+    )
+    if not matched_id or not is_valid_uuid(matched_id):
+        return None
+
+    user_url = f"{base}/auth/v1/admin/users/{quote(matched_id, safe='')}"
+    user_resp = await _execute_http("get", user_url, get_headers(), client=client)
+    if user_resp.status_code == 404:
+        return None
+    if user_resp.status_code != 200:
+        raise SupabaseUnavailable(f"HTTP {user_resp.status_code} {user_resp.text}")
+    user_obj = user_resp.json()
+    if not isinstance(user_obj, dict):
+        raise SupabaseUnavailable(f"Unexpected response: {user_obj!r}")
+    raw_email = user_obj.get("email")
+    return (
+        str(raw_email).strip().lower() if isinstance(raw_email, str) and raw_email.strip() else None
+    )
+
+
+async def send_magic_link_for_identifier(
+    identifier: str,
+    redirect_to: str | None = None,
+    client: httpx.AsyncClient | None = None,
+) -> None:
+    """Send a Supabase OTP magic link for an email or username without returning the email."""
+    clean = " ".join((identifier or "").split())
+    if not clean or not is_persistence_enabled():
+        return
+
+    base = get_supabase_url()
+    start, status_code = time.perf_counter(), 0
+    try:
+        is_email = "@" in clean
+        email = clean.lower() if is_email else await _resolve_email_for_username(clean, client)
+        if not email:
+            record_supabase_query("magic_link_identifier", "ok", 200, _elapsed_ms(start))
+            return
+
+        otp_url = f"{base}/auth/v1/otp"
+        if redirect_to and redirect_to.startswith(("http://", "https://")):
+            otp_url = f"{otp_url}?redirect_to={quote(redirect_to, safe='')}"
+        resp = await _execute_http(
+            "post",
+            otp_url,
+            get_headers(),
+            json_payload={"email": email, "create_user": is_email},
+            client=client,
+        )
+        status_code = resp.status_code
+        if resp.status_code not in (200, 204):
+            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
+        record_supabase_query("magic_link_identifier", "ok", status_code, _elapsed_ms(start))
+    except SupabaseUnavailable:
+        record_supabase_query("magic_link_identifier", "error", status_code, _elapsed_ms(start))
+        raise
+    except Exception as ex:
+        record_supabase_query("magic_link_identifier", "error", status_code, _elapsed_ms(start))
+        logger.warning("Supabase exception sending identifier magic link: %s", ex)
+        raise SupabaseUnavailable(str(ex)) from ex
+
+
+async def sign_in_with_identifier(
+    identifier: str, password: str, client: httpx.AsyncClient | None = None
+) -> tuple[str, str] | None:
+    """Authenticate by email or username via Supabase Auth; return (access_token, refresh_token) or None."""
+    clean = " ".join((identifier or "").split())
+    if not clean or not password or not is_persistence_enabled():
+        return None
+
+    base = get_supabase_url()
+    start, status_code = time.perf_counter(), 0
+    try:
+        email = clean.lower() if "@" in clean else await _resolve_email_for_username(clean, client)
+        if not email:
+            record_supabase_query("login_identifier", "ok", 200, _elapsed_ms(start))
+            return None
+
+        token_url = f"{base}/auth/v1/token?grant_type=password"
+        resp = await _execute_http(
+            "post",
+            token_url,
+            get_headers(),
+            json_payload={"email": email, "password": password},
+            client=client,
+        )
+        status_code = resp.status_code
+        if resp.status_code in (400, 401, 422):
+            record_supabase_query("login_identifier", "ok", status_code, _elapsed_ms(start))
+            return None
+        if resp.status_code != 200:
+            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
+        data = resp.json()
+        access_token = data.get("access_token") if isinstance(data, dict) else None
+        refresh_token = data.get("refresh_token") if isinstance(data, dict) else None
+        if not isinstance(access_token, str) or not isinstance(refresh_token, str):
+            raise SupabaseUnavailable(f"Unexpected token response: {data!r}")
+        record_supabase_query("login_identifier", "ok", status_code, _elapsed_ms(start))
+        return access_token, refresh_token
+    except SupabaseUnavailable:
+        record_supabase_query("login_identifier", "error", status_code, _elapsed_ms(start))
+        raise
+    except Exception as ex:
+        record_supabase_query("login_identifier", "error", status_code, _elapsed_ms(start))
+        logger.warning("Supabase exception during identifier login: %s", ex)
+        raise SupabaseUnavailable(str(ex)) from ex
+
+
 async def delete_auth_user(user_id: str, client: httpx.AsyncClient | None = None) -> bool:
     """Delete the Supabase Auth user with the service role key. An already deleted one counts."""
     if not is_persistence_enabled() or not is_valid_uuid(user_id):

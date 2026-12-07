@@ -122,24 +122,18 @@ describe('LobbyView layout', () => {
     expect(screen.queryByTestId('other-games-strip')).toBeNull();
   });
 
-  it('shows a guest the lock box and no "my games" for them', () => {
+  it('shows a guest the landing page and no "my games" for them', () => {
     setup({ user: null, games: [MINE] });
-    expect(
-      screen.getByText('Account Required to Save & Track Campaigns'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('guest-landing')).toBeInTheDocument();
     expect(screen.queryByTestId('featured-game-hero')).toBeNull();
     expect(screen.queryByTestId('my-game-card')).toBeNull();
-    expect(screen.getByTestId('lobby-hero')).toBeInTheDocument();
+    expect(screen.queryByTestId('lobby-hero')).toBeNull();
   });
 });
 
-describe('LobbyView hero and refresh wiring', () => {
-  it('signs in and refreshes', async () => {
-    const { props, user } = setup({ user: null });
-    await user.click(
-      screen.getByRole('button', { name: /Sign In \/ Create Account/ }),
-    );
-    expect(props.onOpenAuth).toHaveBeenCalledWith(undefined, 'signin');
+describe('LobbyView refresh wiring', () => {
+  it('refreshes the game browser when Refresh is clicked', async () => {
+    const { props, user } = setup();
     await user.click(screen.getByRole('button', { name: /Refresh/ }));
     expect(props.onRefreshGames).toHaveBeenCalledTimes(1);
   });
@@ -150,26 +144,15 @@ describe('LobbyView hero and refresh wiring', () => {
   });
 });
 
-describe('LobbyView details', () => {
-  it('sends the lock box sign-in to the auth prompt', async () => {
-    const { props, user } = setup({ user: null });
-    await user.click(screen.getByRole('button', { name: 'Sign In' }));
-    expect(props.onOpenAuth).toHaveBeenCalledWith(undefined, 'signin');
-  });
-});
-
 describe('LobbyView game browser', () => {
-  it('asks a guest to sign in, naming the country and game', async () => {
+  it('lets a guest spectate a public game without signing in', async () => {
     stubBrowse([browseRow({ game_id: 'mp_open', name: 'Open Table' })]);
     const { props, user } = setup({ user: null, games: [OPEN] });
     const row = await browserRow('mp_open');
-    await user.click(within(row).getByRole('button', { name: 'Join' }));
-    await user.click(within(row).getByRole('button', { name: /Claim Italy/ }));
-    expect(props.onOpenAuth).toHaveBeenCalledWith(
-      'Sign in or create an account to claim Italy in "Open Table".',
-      'signin',
-    );
-    expect(props.onJoinOrEnterGame).not.toHaveBeenCalled();
+    expect(within(row).queryByRole('button', { name: 'Join' })).toBeNull();
+    await user.click(within(row).getByRole('button', { name: 'Spectate' }));
+    expect(props.onWatchGame).toHaveBeenCalledWith('mp_open');
+    expect(props.onOpenAuth).not.toHaveBeenCalled();
   });
 
   it('joins an open game at once and marks the seat while it goes', async () => {

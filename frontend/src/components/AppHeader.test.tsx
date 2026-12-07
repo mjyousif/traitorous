@@ -231,6 +231,58 @@ describe('AppHeader: the top bar', () => {
   });
 });
 
+describe('AppHeader: the signed-out landing page', () => {
+  it.each([
+    ['desktop', false],
+    ['phone', true],
+  ])('shows no %s top bar for a signed-out lobby', (_name, isCompact) => {
+    render(
+      <AppHeader
+        {...props({ viewMode: 'lobby', authUser: null, isCompact })}
+      />,
+    );
+    expect(screen.queryByText('top header')).toBeNull();
+    expect(screen.queryByText('compact bar')).toBeNull();
+    expect(seen.wide).toBeUndefined();
+    expect(seen.compact).toBeUndefined();
+  });
+
+  it('shows no top bar while a new account still needs a username', () => {
+    render(
+      <AppHeader
+        {...props({
+          viewMode: 'lobby',
+          authUser: {
+            id: 'u1',
+            email: 'a@b.c',
+            displayName: 'Envoy',
+            needsUsernameSetup: true,
+          },
+        })}
+      />,
+    );
+    expect(screen.queryByText('top header')).toBeNull();
+  });
+
+  it('keeps the top bar for a signed-in lobby and for a signed-out spectator', () => {
+    const { unmount } = render(
+      <AppHeader
+        {...props({
+          viewMode: 'lobby',
+          authUser: { id: 'u1', email: 'a@b.c', displayName: 'Ada' },
+        })}
+      />,
+    );
+    expect(screen.getByText('top header')).toBeInTheDocument();
+    unmount();
+
+    render(
+      <AppHeader {...props({ viewMode: 'multiplayer', authUser: null })} />,
+    );
+    expect(screen.getByText('top header')).toBeInTheDocument();
+  });
+});
+
 describe('AppHeader: the toast', () => {
   it('shows no toast by default', () => {
     render(<AppHeader {...props()} />);
