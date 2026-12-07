@@ -1,14 +1,14 @@
-"""Coalition draws: powers that together hold most supply centres may agree to end the game.
+"""Draws: every power still in the game may agree to end it together.
 
-Any seated power may propose a draw among itself and other seated powers whose supply centres
-together exceed half of those on the map. The proposal is public. Each member accepts or declines;
-one decline withdraws it. When every member has accepted, the game ends as a draw shared by them
-and every other power loses. A proposal holds for the turn it was made in and lapses when that
-phase resolves, and it is checked again when the last member accepts, so a coalition that has
-since lost its majority (or a member) cannot end the game.
+A draw is unanimous (#613). Any seated power may propose one, and it is shared by every power
+still in the game: seated, not surrendered, and holding a supply centre or a unit. A power that
+has surrendered, been eliminated or has no player has no vote and loses. The proposal is public.
+Each member accepts or declines; one decline withdraws it. When every member has accepted, the
+game ends as a draw shared by them. A proposal holds for the turn it was made in and lapses when
+that phase resolves, and it is checked again when the last member accepts, so a draw whose table
+has since changed (a member gone, a new player seated) cannot end the game.
 """
 
-from collections import Counter
 from datetime import datetime, timezone
 
 from domain.board import PowerId
@@ -19,15 +19,19 @@ from engine.order_utils import turn_label
 from engine.topology.registry import get_topology
 
 
-def majority_needed(game: GameState) -> int:
-    """The fewest supply centres a coalition must hold between them: more than half."""
-    return len(get_topology(game.map_id).supply_centers) // 2 + 1
-
-
-def centers_held(game: GameState) -> Counter[PowerId]:
-    """Supply centres per power, as builds and victory count them."""
+def remaining_powers(game: GameState, summary: MultiplayerGameSummary) -> list[PowerId]:
+    """The powers with a vote on a draw, in map order: seated, not surrendered, and still in the
+    game (holding a supply centre or a unit)."""
     topo = get_topology(game.map_id)
-    return Counter(supply_center_owners(game.ownership, topology=topo).values())
+    in_game = {u.power for u in game.units} | set(
+        supply_center_owners(game.ownership, topology=topo).values()
+    )
+    seated = {
+        part.power
+        for part in summary.participants.values()
+        if not part.surrendered and part.power not in game.surrendered_powers
+    }
+    return [p for p in topo.powers if p in seated and p in in_game]
 
 
 def _same_turn(proposal: DrawProposal, game: GameState) -> bool:
@@ -46,22 +50,23 @@ def active_proposal(game: GameState) -> DrawProposal | None:
 def draw_problem(
     game: GameState, summary: MultiplayerGameSummary, powers: list[PowerId]
 ) -> str | None:
-    """Why `powers` cannot share a draw right now, or None if they can."""
+    """Why `powers` cannot share a draw right now, or None if they can: a draw must be shared by
+    exactly the powers still in the game, and there must be at least two of them."""
     topo = get_topology(game.map_id)
-    if len(set(powers)) < 2:
-        return "A draw needs at least two powers."
     for power in powers:
         if power not in topo.power_set:
             return f"{power} is not a power on this map."
-        if power not in summary.participants:
-            return f"{topo.power_name(power)} has no player to agree to a draw."
-        if power in game.surrendered_powers:
-            return f"{topo.power_name(power)} has surrendered."
-    held = centers_held(game)
-    total = sum(held[p] for p in set(powers))
-    needed = majority_needed(game)
-    if total < needed:
-        return f"Together these powers hold {total} supply centres; a draw needs at least {needed}."
+    remaining = remaining_powers(game, summary)
+    if len(remaining) < 2:
+        return "A draw needs at least two powers still in the game."
+    left_out = [p for p in remaining if p not in powers]
+    if left_out:
+        names = ", ".join(topo.power_name(p) for p in left_out)
+        return f"A draw needs every power still in the game to agree; {names} would be left out."
+    outside = [p for p in dict.fromkeys(powers) if p not in remaining]
+    if outside:
+        names = ", ".join(topo.power_name(p) for p in outside)
+        return f"{names} is no longer in the game and cannot share a draw."
     return None
 
 

@@ -1028,8 +1028,7 @@ describe('MacroSidebar draw panel', () => {
     seatPower: 'FRANCE' as const,
     proposal: null,
     centers: { FRANCE: 6, ENGLAND: 12 },
-    majority: 18,
-    eligiblePowers: ['FRANCE', 'ENGLAND'],
+    remainingPowers: ['FRANCE', 'ENGLAND'],
     canPropose: true,
     onPropose: vi.fn(),
     onAccept: vi.fn(),
@@ -1047,8 +1046,8 @@ describe('MacroSidebar draw panel', () => {
     expect(screen.getByTestId('draw-header')).toBeInTheDocument();
     expect(screen.getByTestId('draw-section')).toBeInTheDocument();
     expect(screen.queryByTestId('unit-macro-card')).toBeNull();
-    expect(screen.getByTestId('draw-total')).toHaveTextContent(
-      '6 of 18 centers',
+    expect(screen.getByTestId('draw-description')).toHaveTextContent(
+      'every power still in the game',
     );
 
     fireEvent.click(screen.getByTestId('draw-exit-btn'));

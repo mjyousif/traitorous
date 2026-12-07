@@ -80,35 +80,45 @@ export function useDrawPanel({
   const proposal = activeDrawProposal(gameState);
   if (!seatPower && !proposal) return undefined;
 
-  const surrendered = gameState.surrendered_powers ?? [];
   const centers: Partial<Record<Power, number>> = {};
   for (const owner of Object.values(
     supplyCenterOwners(gameState.ownership, provinces),
   )) {
     centers[owner] = (centers[owner] ?? 0) + 1;
   }
-  const totalCenters = Object.values(provinces).filter(
-    (p) => p.is_supply_center,
-  ).length;
-  const eligiblePowers = Object.values(summary.participants ?? {})
-    .map((p) => p.power)
-    .filter((p) => !surrendered.includes(p));
+  const remainingPowers = remainingDrawPowers(gameState, summary, centers);
 
   return {
     seatPower,
     proposal,
     centers,
-    majority: Math.floor(totalCenters / 2) + 1,
-    eligiblePowers,
+    remainingPowers,
     canPropose: Boolean(
-      seatPower && !surrendered.includes(seatPower) && !proposal,
+      seatPower && remainingPowers.includes(seatPower) && !proposal,
     ),
     busy,
     error,
-    onPropose: (partners) => void send('propose', { powers: partners }),
+    onPropose: () => void send('propose', {}),
     onAccept: () => void send('accept', {}),
     onDecline: () => void send('decline', {}),
   };
+}
+
+/**
+ * The powers with a vote on a draw, as the server counts them (`engine/draws.remaining_powers`):
+ * seated, not surrendered, and still holding a supply center or a unit.
+ */
+export function remainingDrawPowers(
+  gameState: GameState,
+  summary: MultiplayerGameSummary,
+  centers: Partial<Record<Power, number>>,
+): Power[] {
+  const surrendered = gameState.surrendered_powers ?? [];
+  const withUnits = new Set(gameState.units.map((u) => u.power));
+  return Object.values(summary.participants ?? {})
+    .filter((p) => !p.surrendered && !surrendered.includes(p.power))
+    .map((p) => p.power)
+    .filter((p) => (centers[p] ?? 0) > 0 || withUnits.has(p));
 }
 
 /** Builds the PressDrawCard context from active draw props and a View callback. */
