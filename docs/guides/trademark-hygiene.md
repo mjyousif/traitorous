@@ -53,6 +53,7 @@ Wherever the project describes the game in public, a non-affiliation line sits w
 | `README.md` | Disclaimer block under the title |
 | `ATTRIBUTION.md` | Section 1, Game Design & Trademark Notices |
 | Lobby footer (`components/LobbyView.tsx`) | "Independent fan project. Diplomacy is a registered trademark of Hasbro, Inc. Not affiliated with Hasbro, Inc. or Renegade Game Studios." |
+| `frontend/index.html` | The `<noscript>` intro search engines and script-blocked visitors read |
 | Terms of Service (`components/legal/TermsOfServicePage.tsx`, `/terms`) | The Trademarks section: the same line, adding "endorsed or sponsored by" |
 
 Still to add when they exist: any store listing and any social profile. A new public surface that describes the game gets the line in the same PR.

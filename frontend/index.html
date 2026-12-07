@@ -19,16 +19,29 @@
       property="og:description"
       content="A tactical war room for the board game Diplomacy: multiplayer campaigns and solo sandboxing. Unofficial fan project."
     />
-    <meta property="og:image" content="/og-image.png" />
+    <!-- Link previews need a full URL. No canonical link: every path serves this page, so one would fold /stats, /privacy and /terms into /. -->
+    <meta property="og:site_name" content="Traitorous" />
+    <meta property="og:image" content="https://traitoro.us/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Traitorous" />
     <meta
       name="twitter:description"
       content="A tactical war room for the board game Diplomacy: multiplayer campaigns and solo sandboxing. Unofficial fan project."
     />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image" content="https://traitoro.us/og-image.png" />
   </head>
   <body>
+    <noscript>
+      <h1>Traitorous</h1>
+      <p>
+        A tactical war room for the board game Diplomacy: play multiplayer campaigns with press and a turn clock,
+        or test orders for every power in a solo sandbox. Traitorous needs JavaScript to run.
+      </p>
+      <p>
+        Independent fan project. Diplomacy is a registered trademark of Hasbro, Inc. Not affiliated with Hasbro, Inc.
+        or Renegade Game Studios.
+      </p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

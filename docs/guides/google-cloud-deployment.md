@@ -12,6 +12,7 @@ This guide outlines how to deploy the **Traitorous** using **Google Cloud Platfo
 - [6. Single-Container Multi-Stage Dockerfile](#6-single-container-multi-stage-dockerfile)
 - [7. Runtime Feature Flags (Instant Toggles Without Rebuild)](#7-runtime-feature-flags-instant-toggles-without-rebuild)
 - [8. Cloud Monitoring Dashboards & Endpoint Observability](#8-cloud-monitoring-dashboards--endpoint-observability)
+- [9. Search Engines](#9-search-engines)
 
 ---
 
@@ -244,3 +245,15 @@ Both the automated CI/CD deploy job (`.github/workflows/ci.yml`), manual deploy 
   3. **Sloplomacy — Game Engine & Supabase Persistence**: DATC adjudication latency and throughput by phase, plus Supabase query latency, throughput, and error rates by operation.
 
 See the [Observability, Cloud Monitoring Dashboards & Telemetry Maintenance Guide](observability-and-dashboards.md) for live Console URLs, full event schemas, performance baselines, `gcloud logging read` triage recipes, and telemetry invariants.
+
+---
+
+## 9. Search Engines
+
+The site is `https://traitoro.us`. What crawlers read is static and ships with the build from `frontend/public/`, which the SPA route in `backend/main.py` serves before falling back to `index.html`:
+
+- `robots.txt` allows everything except per-player pages (`/game/`, `/new`, `/studio`) and names the sitemap. It must leave `/api/` open: Google renders the app, and the page draws nothing without its API calls.
+- `sitemap.xml` lists the public pages (`/`, `/stats`, `/privacy`, `/terms`). A new public page goes in it; `src/utils/crawlerFiles.test.ts` checks each entry is a real route that `robots.txt` allows.
+- `index.html` carries the description, link-preview tags with full image URLs, and a `<noscript>` intro with the non-affiliation line. It has no canonical link, because every path serves the same file and a fixed canonical would fold the other pages into `/`.
+
+Register the domain in [Google Search Console](https://search.google.com/search-console) (Cloud Run domain mapping needs it verified with Google anyway) and submit `https://traitoro.us/sitemap.xml` under Sitemaps. After a deploy that adds pages, resubmit it; use URL Inspection to request indexing of a single page.
