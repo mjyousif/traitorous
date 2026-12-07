@@ -89,7 +89,7 @@ test.describe('Scenario 07: Turn history', () => {
       await expect(historyLockBar).toContainText('Spring 1901 Movement');
       await expect(
         historyLockBar.locator('[data-testid="history-lock-live-btn"]'),
-      ).toHaveCount(0);
+      ).toBeVisible();
       await expect(
         historyLockBar.locator('[data-testid="history-lock-filter-header"]'),
       ).toHaveText('Filters');
@@ -101,7 +101,7 @@ test.describe('Scenario 07: Turn history', () => {
       ).toHaveCount(7);
       await expect(
         historyLockBar.locator('[data-testid="turn-history-action"]'),
-      ).toHaveCount(4);
+      ).toHaveCount(2);
       await expect(
         historyLockBar.locator('[data-testid="turn-history-clear-powers"]'),
       ).toBeDisabled();
