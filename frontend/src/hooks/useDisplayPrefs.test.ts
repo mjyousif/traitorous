@@ -32,6 +32,7 @@ const FLAGS: DisplayPrefs = {
   soundNotifications: true,
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
   soundWhen: 'background',
+  phaseToasts: true,
 };
 const SEATED: DisplayPrefs = {
   theme: 'default',
@@ -45,6 +46,7 @@ const SEATED: DisplayPrefs = {
   soundNotifications: true,
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
   soundWhen: 'background',
+  phaseToasts: true,
 };
 
 /** A promise the test settles by hand, to hold an account read open. */
@@ -108,6 +110,7 @@ describe('useDisplayPrefs for a guest', () => {
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
       soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
       soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
+      phaseToasts: DEFAULT_DISPLAY_PREFS.phaseToasts,
     });
   });
 

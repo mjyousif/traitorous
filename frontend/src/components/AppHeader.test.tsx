@@ -243,7 +243,7 @@ describe('AppHeader: the toast', () => {
     );
     const toast = screen.getByTestId('toast-banner');
     expect(toast).toHaveTextContent('Left campaign.');
-    expect(container.lastElementChild).toBe(toast);
+    expect(container.lastElementChild).toContainElement(toast);
     expect(container.firstElementChild?.textContent).toBe('top header');
   });
 });

@@ -131,19 +131,8 @@ export function useGameSync({
         return;
       }
 
-      setGameState((prev) => {
-        if (
-          prev &&
-          (prev.season !== update.state.season ||
-            prev.year !== update.state.year ||
-            prev.phase !== update.state.phase)
-        ) {
-          triggerToast(
-            `Phase advanced: ${update.state.season} ${update.state.year} (${update.state.phase})`,
-          );
-        }
-        return update.state;
-      });
+      // A completed phase is announced by `usePhaseToasts`, whatever brought the new turn.
+      setGameState(update.state);
 
       if (update.state.preview) {
         setSimulationResult(update.state.preview);

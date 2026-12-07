@@ -13,8 +13,8 @@ interface SoundSettingsSectionProps {
 }
 
 /**
- * The Notifications group of Display Settings: a master sound switch, one switch per match
- * event, and whether sounds play always or only in a background tab. The per-event switches keep their
+ * The Notifications group of Display Settings: phase summaries, a master sound switch, one
+ * switch per match event, and whether sounds play always or only in a background tab. The per-event switches keep their
  * values while the master switch is off.
  */
 export function SoundSettingsSection({
@@ -25,6 +25,22 @@ export function SoundSettingsSection({
   return (
     <fieldset className={styles.displaySettingsGroup}>
       <legend>Notifications</legend>
+      <label className={styles.nativeControlRow}>
+        <input
+          type="checkbox"
+          className={styles.nativeControlInput}
+          data-testid="phase-toasts-toggle"
+          checked={prefs.phaseToasts}
+          onChange={(event) => onChange({ phaseToasts: event.target.checked })}
+        />
+        <span className={styles.displayOptionText}>
+          <span className={styles.displayOptionName}>Phase summaries</span>
+          <span className={styles.displayOptionDescription}>
+            When a phase resolves, show what happened to you and what is due
+            next, with a link to the results.
+          </span>
+        </span>
+      </label>
       <label className={styles.nativeControlRow}>
         <input
           type="checkbox"

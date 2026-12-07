@@ -1,4 +1,9 @@
 @layer components {
+  /* The toasts keep their own fixed places on a wide screen. */
+  .toast-stack {
+    display: contents;
+  }
+
   /* Toast Notification */
   .imperial-toast-banner {
     position: fixed;
@@ -25,13 +30,24 @@
 }
 
 @layer compact {
+  /* On a phone the toasts drop from under the top bar, the phase summary above the banner. Only
+     the phase toast's buttons take taps. */
+  :global([data-layout="compact"]) .toast-stack {
+    position: fixed;
+    top: calc(64px + env(safe-area-inset-top));
+    left: 16px;
+    right: 16px;
+    z-index: var(--z-toast);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
   /* Toasts drop from under the top bar: the bottom of a game belongs to the order sheet, and a
    toast there would sit on Finalize. They only inform, so taps pass through them. */
   :global([data-layout="compact"]) .imperial-toast-banner {
-    top: calc(64px + env(safe-area-inset-top));
-    bottom: auto;
-    left: 16px;
-    right: 16px;
+    position: static;
     transform: none;
     max-width: none;
     pointer-events: none;

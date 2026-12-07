@@ -419,10 +419,34 @@ test.describe('Scenario 06: Phone game screen', () => {
 
     try {
       await playBurgundyBounce();
+      // This browser last saw the board at Spring 1901, before the bounce resolved, so coming
+      // back shows the phase toast under the top bar.
+      await page.addInitScript(() => {
+        localStorage.setItem(
+          'traitorous_last_seen_turns',
+          JSON.stringify({
+            proto_1901: {
+              turn: 'Spring|1901|Movement',
+              centres: null,
+              at: Date.now(),
+            },
+          }),
+        );
+      });
       await page.goto('/?view=sandbox');
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
+      const phaseToast = page.locator('[data-testid="phase-toast"]');
+      await expect(phaseToast).toHaveText(/Resolved Spring 1901 Movement/);
+      const toastBox = (await phaseToast.boundingBox())!;
+      const barBox = (await page
+        .locator('[data-testid="compact-top-bar"]')
+        .boundingBox())!;
+      expect(toastBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+      await recorder.recordStep(page, '00_phase_toast_on_return');
+      await page.locator('[data-testid="phase-toast-dismiss"]').tap();
+      await expect(phaseToast).toBeHidden();
 
       // The unified turn chronicle sits in the phone top bar; the drawer has no duplicate selector.
       const topBarChronicle = page.locator('[data-testid="compact-top-bar"] [data-testid="turn-history"]');

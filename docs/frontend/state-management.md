@@ -206,14 +206,15 @@ To guarantee seamless multiplayer coordination, the frontend maintains a persist
   - Update gamesList (public part)                     - Update gameState
   - Re-read /api/games/mine
   - Update participant counts                          - Update activeGameSummary
-                                                       - Trigger phase-advance toast
+                                                       (the phase toast follows from usePhaseToasts)
 ```
 
 ### Key Capabilities:
 1. **Live Room State Synchronization**:
    - Order submissions, finalizations, adjudications, and admin overrides by other players are immediately pushed to all connected clients without page reloads.
 2. **Phase Advance Alerts**:
-   - Automatically detects when `season`, `year`, or `phase` transitions occur and triggers a persistent toast announcement to notify the commander.
+   - The socket only applies the new board. `usePhaseToasts` notices the turn change from any source and shows the phase toast (see [Phase Toasts](../features/notifications-and-sound.md#phase-toasts)). Nothing is announced from inside a `setGameState` updater, which can run twice.
+   - **Toasts**: `useToast` holds two slots: the one-line banner (`triggerToast(message)`, 4.5 s, a new message replaces the old) and the phase toast (`showPhaseToast({ title, body, action })`, 10 s, dismissible). `AppHeader` draws both; neither replaces the other.
 3. **Connection Resilience**:
    - Sends a `{ type: 'ping' }` heartbeat every 25 seconds to keep proxies and serverless Cloud Run instances active. Each socket owns its heartbeat, and a late close event from a replaced socket is ignored.
    - Reconnects after an unexpected drop using exponential backoff with equal jitter (1s base delay, `[500ms, 1s]` on the first retry, capped at 30s, and reset on `onopen`) to avoid synchronized reconnect bursts. It stops for good on `4004` (game deleted), `4403` (passcode missing or wrong) and `4429` (too many wrong passcodes), because a retry cannot fix them (`shouldReconnect`). The fallback HTTP poll then takes over.

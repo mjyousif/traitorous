@@ -123,10 +123,10 @@ interface PreviousSnapshot {
 
 /**
  * Updates `document.title` when the player's attention is needed (orders or
- * timer vote) and plays a Web Audio chime when a new turn or vote begins in a
- * match the player is seated in, as their sound settings allow. Every turn
- * change chimes; the louder `move` chime marks one where their orders are due.
- * Turns stepped through in a private sandbox (`sbx_`) never chime.
+ * timer vote) and plays a Web Audio chime when a vote opens in a match the
+ * player is seated in, as their sound settings allow. The turn chime comes from
+ * `usePhaseToasts`, which shares one detection of a completed phase with the
+ * phase toast.
  */
 export function useTurnNotifications({
   viewMode,
@@ -169,9 +169,6 @@ export function useTurnNotifications({
   }, []);
 
   const prevRef = useRef<PreviousSnapshot | null>(null);
-  // The real match's last turn, kept while the player is in Hypothetical Mode, so a turn that
-  // resolves meanwhile still chimes once they are back on the real board.
-  const realTurnRef = useRef<{ gameId: string; turnKey: string } | null>(null);
   const soundPrefsRef = useRef(soundPrefs);
   soundPrefsRef.current = soundPrefs;
 
@@ -192,7 +189,6 @@ export function useTurnNotifications({
       !lockedPower
     ) {
       prevRef.current = null;
-      realTurnRef.current = null;
       return;
     }
 
@@ -203,26 +199,11 @@ export function useTurnNotifications({
       timerStage: currentTimerStage,
     };
 
-    // Turns the player steps through in Hypothetical Mode are their own doing.
-    const lastReal = realTurnRef.current;
-    let turnAdvanced = false;
-    if (!sandboxGameId) {
-      realTurnRef.current = { gameId: currentGameId, turnKey: currentTurnKey };
-      turnAdvanced =
-        lastReal?.gameId === currentGameId &&
-        lastReal.turnKey !== currentTurnKey;
-    }
     const voteOpened =
       prev?.gameId === currentGameId &&
       currentTimerStage === 'voting' &&
       prev.timerStage !== 'voting';
 
-    if (turnAdvanced) {
-      playSoundNotification(
-        attention.needsMove ? 'move' : 'turn',
-        soundPrefsRef.current,
-      );
-    }
     if (voteOpened && attention.needsVote) {
       playSoundNotification('vote', soundPrefsRef.current);
     }

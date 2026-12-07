@@ -1,11 +1,12 @@
 # Notifications & Sound Effects
 
-Traitorous tells players what is happening in their match without them looking: the browser tab title shows when their orders or a clock vote are due, and a short synthesized chime plays for each kind of match event, each one different enough to tell apart by ear.
+Traitorous tells players what is happening in their match without them looking: the browser tab title shows when their orders or a clock vote are due, a toast sums up each phase that completes, and a short synthesized chime plays for each kind of match event, each one different enough to tell apart by ear.
 
 ## Contents
 
 - [Attention Detection (`computeTurnAttention`)](#attention-detection-computeturnattention)
 - [Browser Tab Title Indicators](#browser-tab-title-indicators)
+- [Phase Toasts](#phase-toasts)
 - [Sound Events](#sound-events)
 - [How a Sound Is Decided](#how-a-sound-is-decided)
 - [User Controls & Browser Autoplay Rules](#user-controls--browser-autoplay-rules)
@@ -36,6 +37,23 @@ In the lobby, in solo sandboxes, or once a game has a `winner`, both flags are `
 
 ---
 
+## Phase Toasts
+
+When a phase of the open game completes, a toast under the top bar says what happened (#553):
+
+> **Spring 1902 Movement resolved**
+> Your fleet in Black Sea was dislodged. You gained Smyrna and lost Bulgaria (6 centres). Spring 1902 Retreats: 1 unit to retreat.
+> *View results*
+
+- **One detection** (`usePhaseAdvance`, called once through `usePhaseToasts` in `useAppSync`) notices the live turn changing, whatever brought it: the socket, the fallback poll, resolving it yourself, a deadline, or coming back. It runs in an effect, once per change. Hypothetical Mode turns never count, and a rollback (the turn going back) is no advance. The turn chime hangs off the same detection, so the chime and the toast never disagree.
+- **Coming back.** The last live turn seen in each game is kept in `localStorage` (`traitorous_last_seen_turns`, `utils/lastSeenTurns.ts`, the newest 50 games, sanitized on read) with the player's own centres then. A reload or a later visit that finds the board further on shows the toast for everything since ("3 turns resolved since Spring 1902 Movement"), but plays no chime.
+- **Content** (`buildPhaseSummary`, `utils/phaseSummary.ts`) compares only the player's own board before and after: their dislodged units, the centres they gained and lost (through `supplyCenterOwners`), and what the new phase asks of them (retreats, builds or disbands with the count, or orders due with the deadline while the clock runs). A game-over line names the winner or the draw. A spectator gets the turn alone, and a solo sandbox a short "Resolved Spring 1902 Movement". It never reads `preview` or another power's orders, and the player's power is their seat (`lockedPower`), never `active_power`.
+- **View results** opens the newest resolved phase in the turn selector.
+- **The slot.** A phase toast has its own place (`useToast().showPhaseToast`), so it and the one-line banner never overwrite each other. It stays 10 seconds and can be dismissed. On a phone both drop from under the top bar, the phase toast first.
+- **Off switch.** Display Settings → Notifications → *Phase summaries* (`DisplayPrefs.phaseToasts`, default on). The chime has its own switches.
+
+---
+
 ## Sound Events
 
 Every chime is synthesized in [`frontend/src/utils/soundEffects.ts`](../../frontend/src/utils/soundEffects.ts) (`CHIMES`), quiet, and shorter than 400 ms. There are no audio files.
@@ -52,7 +70,8 @@ Every chime is synthesized in [`frontend/src/utils/soundEffects.ts`](../../front
 
 Where the triggers live:
 
-- **Turn and vote**: `useTurnNotifications`, in a match the player is seated in. It remembers the real match's last turn while the player is in Hypothetical Mode, so a turn that resolves meanwhile still chimes when they are put back on the real board.
+- **Turn**: `usePhaseToasts`, from the shared detection above, in a match the player is seated in and only for a turn that changed while they watched. The detection keeps the real match's last turn while the player is in Hypothetical Mode, so a turn that resolves meanwhile still chimes when they are put back on the real board.
+- **Vote**: `useTurnNotifications`, in a match the player is seated in.
 - **Press**: `usePressSounds` ([`hooks/useMatchSounds.ts`](../../frontend/src/hooks/useMatchSounds.ts)) listens to `pressStore.subscribeIncoming`, which reports each message added after the feed's first read, once, for the match and seat on screen only. `classifyPressSound` (in [`utils/soundNotifications.ts`](../../frontend/src/utils/soundNotifications.ts)) reads the viewer's copy: `sender` null or `anonymous` → `anon`, `recipients` non-empty → `dm`, otherwise `public`. The viewer's own message (only its author's copy names them) plays nothing.
 - **Host action**: `useAdminSounds` compares `getUnacknowledgedAdminEntries` with what it saw last for the same match. The server records the acting host as having acknowledged their own entry, so it never chimes them.
 
@@ -64,7 +83,7 @@ All three are called from `useAppSync`.
 
 ```mermaid
 flowchart LR
-    WS["game_update / press push"] --> Triggers["useTurnNotifications<br/>usePressSounds<br/>useAdminSounds"]
+    WS["game_update / press push"] --> Triggers["usePhaseToasts (turn)<br/>useTurnNotifications (vote)<br/>usePressSounds<br/>useAdminSounds"]
     Triggers --> Play["playSoundNotification(kind, prefs)"]
     Play --> Allowed{"isSoundAllowed:<br/>master switch, event switch,<br/>soundWhen vs document.hidden"}
     Allowed -->|no| Silent["silence"]

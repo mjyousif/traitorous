@@ -1,6 +1,6 @@
 // @scenario movement
 // @order 1
-// @description Map province Move, Support vector, Hold toggle, Sea-Fleet Convoy guard (#142), adjudication, and Admin Console turn rollback.
+// @description Map province Move, Support vector, Hold toggle, Sea-Fleet Convoy guard (#142), adjudication with its phase toast and View results, and Admin Console turn rollback.
 import { test, expect } from '@playwright/test';
 import { clickProvince, ScenarioRecorder, seedScenario, spawnUnit } from './helpers';
 
@@ -149,6 +149,22 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
       );
       await expect(advancedArmy).toBeVisible();
       await recorder.recordStep(page, '07_fall_1901_adjudicated');
+
+      // 8b. The phase toast says what resolved; View results opens that turn, then back to live.
+      const phaseToast = page.locator('[data-testid="phase-toast"]');
+      await expect(phaseToast).toBeVisible();
+      await expect(
+        page.locator('[data-testid="phase-toast-title"]'),
+      ).toHaveText('Resolved Spring 1901 Movement');
+      await recorder.recordStep(page, '07b_phase_toast');
+      await page.locator('[data-testid="phase-toast-action"]').click();
+      await expect(phaseToast).toBeHidden();
+      await expect(
+        page.locator('[data-testid="turn-history-select"]'),
+      ).toContainText('Spring 1901 Movement');
+      await recorder.recordStep(page, '07c_view_results_opened_spring_1901');
+      await page.locator('[data-testid="turn-history-live"]').click();
+      await expect(turnPill).toContainText(/FALL 1901/i);
 
       // 9. Open Turn and Clock Settings from Game Settings -> Administrator and revert to Spring 1901 Movement
       await page.locator('[data-testid="game-settings-trigger"]').click();

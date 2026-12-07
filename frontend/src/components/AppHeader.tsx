@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
+import type { PhaseToastState } from '../hooks/useToast';
 import type {
   AuthUser,
   GameState,
@@ -15,6 +16,7 @@ import styles from './AppHeader.module.css';
 import { CompactTopBar } from './header/CompactTopBar';
 import type { TopBarTurnClockProps } from './header/TopBarTurnClock';
 import { TopHeader, type TopHeaderProps } from './header/TopHeader';
+import { PhaseToast } from './ui/PhaseToast';
 
 export interface AppHeaderProps {
   viewMode: ViewMode;
@@ -51,6 +53,9 @@ export interface AppHeaderProps {
   onResolveTurn?: (event?: React.MouseEvent) => void;
   onExitAdmin?: () => void;
   toastBanner: string | null;
+  /** The summary of a phase that just completed, in its own slot beside the banner. */
+  phaseToast?: PhaseToastState | null;
+  onDismissPhaseToast?: () => void;
   historyEntries?: TurnHistoryEntry[];
   historyViewIndex?: number | null;
   historyLocked?: boolean;
@@ -103,6 +108,8 @@ export function AppHeader({
   onResolveTurn,
   onExitAdmin,
   toastBanner,
+  phaseToast = null,
+  onDismissPhaseToast,
   historyEntries,
   historyViewIndex,
   historyLocked = false,
@@ -188,17 +195,23 @@ export function AppHeader({
         <TopHeader {...headerProps} />
       )}
 
-      {/* TOAST NOTIFICATION */}
-      {toastBanner && (
-        <div
-          className={styles.imperialToastBanner}
-          data-testid="toast-banner"
-          data-surface="telegram"
-        >
-          <CheckCircle2 size={16} />
-          <span>{toastBanner}</span>
-        </div>
-      )}
+      {/* TOASTS: a phase summary and the one-line banner. On a wide screen each keeps its own
+          place; on a phone they stack under the top bar. */}
+      <div className={styles.toastStack}>
+        {phaseToast && onDismissPhaseToast && (
+          <PhaseToast toast={phaseToast} onDismiss={onDismissPhaseToast} />
+        )}
+        {toastBanner && (
+          <div
+            className={styles.imperialToastBanner}
+            data-testid="toast-banner"
+            data-surface="telegram"
+          >
+            <CheckCircle2 size={16} />
+            <span>{toastBanner}</span>
+          </div>
+        )}
+      </div>
     </>
   );
 }

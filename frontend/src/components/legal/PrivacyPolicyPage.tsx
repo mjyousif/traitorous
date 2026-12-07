@@ -102,8 +102,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
     <p>
       We use your browser's local storage to keep you signed in and to remember
       your settings: your display preferences such as piece style, your panel
-      widths, whether order cards are compact, and which messages you have read.
-      We use no advertising or tracking cookies.
+      widths, whether order cards are compact, which messages you have read, and
+      the last turn you saw in each game (with your own supply centres then), so
+      we can tell you what happened while you were away. We use no advertising
+      or tracking cookies.
     </p>
 
     <h2>Who processes your data</h2>

@@ -14,12 +14,29 @@ import {
   _resetSoundThrottleForTests,
   type SoundPrefs,
 } from '../utils/soundNotifications';
+import { usePhaseToasts } from './usePhaseToasts';
 import {
   computeTurnAttention,
   DEFAULT_DOCUMENT_TITLE,
   formatDocumentTitle,
+  type UseTurnNotificationsOptions,
   useTurnNotifications,
 } from './useTurnNotifications';
+
+/**
+ * The title and vote chime (`useTurnNotifications`) with the turn chime, which comes from the
+ * shared phase detection (`usePhaseToasts`), as `useAppSync` runs them.
+ */
+function useTurnAlerts(o: UseTurnNotificationsOptions) {
+  useTurnNotifications(o);
+  usePhaseToasts({
+    ...o,
+    provinces: {},
+    prefs: { ...o.soundPrefs, phaseToasts: false },
+    showPhaseToast: () => {},
+    onViewResults: () => {},
+  });
+}
 
 function makeGameState(overrides: Partial<GameState> = {}): GameState {
   return {
@@ -187,6 +204,7 @@ describe('useTurnNotifications', () => {
     setDocumentHidden(true);
     _resetSoundThrottleForTests();
     document.title = DEFAULT_DOCUMENT_TITLE;
+    localStorage.clear();
   });
 
   afterEach(() => {
@@ -199,7 +217,7 @@ describe('useTurnNotifications', () => {
     const initial = makeGameState();
     const { rerender } = renderHook(
       ({ gs, sound = true }: { gs: GameState; sound?: boolean }) =>
-        useTurnNotifications({
+        useTurnAlerts({
           viewMode: 'multiplayer',
           gameState: gs,
           activeGameSummary: summary,
@@ -234,7 +252,7 @@ describe('useTurnNotifications', () => {
     });
     const { rerender } = renderHook(
       ({ gs }: { gs: GameState }) =>
-        useTurnNotifications({
+        useTurnAlerts({
           viewMode: 'multiplayer',
           gameState: gs,
           activeGameSummary: summary,
@@ -266,7 +284,7 @@ describe('useTurnNotifications', () => {
 
     const { rerender } = renderHook(
       ({ gs, sound }: { gs: GameState; sound: boolean }) =>
-        useTurnNotifications({
+        useTurnAlerts({
           viewMode: 'multiplayer',
           gameState: gs,
           activeGameSummary: summary,
@@ -291,7 +309,7 @@ describe('useTurnNotifications', () => {
     // France has finalized; the next phase is a retreat France takes no part in
     const { rerender } = renderHook(
       ({ gs }: { gs: GameState }) =>
-        useTurnNotifications({
+        useTurnAlerts({
           viewMode: 'multiplayer',
           gameState: gs,
           activeGameSummary: summary,
@@ -314,7 +332,7 @@ describe('useTurnNotifications', () => {
     const summary = makeSummary();
     const { rerender } = renderHook(
       ({ gs, prefs }: { gs: GameState; prefs: SoundPrefs }) =>
-        useTurnNotifications({
+        useTurnAlerts({
           viewMode: 'multiplayer',
           gameState: gs,
           activeGameSummary: summary,
@@ -351,7 +369,7 @@ describe('useTurnNotifications', () => {
     const summary = makeSummary();
     const { rerender } = renderHook(
       ({ gs, sbx }: { gs: GameState; sbx: string | null }) =>
-        useTurnNotifications({
+        useTurnAlerts({
           viewMode: 'multiplayer',
           gameState: gs,
           activeGameSummary: summary,
@@ -391,7 +409,7 @@ describe('useTurnNotifications', () => {
         mode: 'multiplayer' | 'sandbox';
         power: Power | null;
       }) =>
-        useTurnNotifications({
+        useTurnAlerts({
           viewMode: mode,
           gameState: gs,
           activeGameSummary: summary,

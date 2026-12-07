@@ -74,7 +74,8 @@ export function App() {
   const [displaySettingsOpen, setDisplaySettingsOpen] = useState(false);
   const isCompact = useCompactLayout();
   const layout = useWorkspaceLayout({ viewMode, activeGameId, isCompact });
-  const { toastBanner, triggerToast } = useToast();
+  const toast = useToast();
+  const { toastBanner, triggerToast } = toast;
   const { confirm, confirmModal } = useConfirm();
   const goLiveRef = useRef<() => void>(() => {});
   // Hypothetical Mode, the scenario reset and saving a sandbox.
@@ -140,6 +141,9 @@ export function App() {
     authUser,
     soundPrefs: displayPrefs,
     triggerToast,
+    showPhaseToast: toast.showPhaseToast,
+    turnHistory,
+    phaseToasts: displayPrefs.phaseToasts,
     setSelectedUnitId,
     setSimulationResult,
   });
@@ -349,6 +353,8 @@ export function App() {
         onResolveTurn={adminActions.handleAdminResolveTurn}
         onExitAdmin={adminActions.handleExitAdmin}
         toastBanner={toastBanner}
+        phaseToast={toast.phaseToast}
+        onDismissPhaseToast={toast.dismissPhaseToast}
         historyEntries={turnHistory.entries}
         historyViewIndex={turnHistory.viewIndex}
         historyLocked={adminActions.adminModeActive}

@@ -32,7 +32,7 @@ flowchart LR
 | Games, seats, orders, history | `multiplayer_games`, `game_participants`, `game_phases` | Orders hidden until their turn resolves, then public |
 | Press | `press_threads`, `press_messages` | Private threads only for their members; anonymous authors stored but never shown |
 | Display preferences | Supabase `user_metadata`, `localStorage` | Saved to follow the player between devices |
-| Browser storage | `localStorage`: the Supabase session, display preferences (`utils/displayPrefs.ts`), sidebar widths (`utils/sidebarWidth.ts`), compact order cards (`macro/useCompactOrders.ts`), press read marks (`utils/pressHelpers.ts`) | Keeps the player signed in and remembers settings; no advertising or tracking cookies. Nothing else is kept in the browser (the lobby's sandbox needs an account and lives in the database) |
+| Browser storage | `localStorage`: the Supabase session, display preferences (`utils/displayPrefs.ts`), sidebar widths (`utils/sidebarWidth.ts`), compact order cards (`macro/useCompactOrders.ts`), press read marks (`utils/pressHelpers.ts`), the last turn seen in each game with the player's own centres then (`utils/lastSeenTurns.ts`, for the phase toast) | Keeps the player signed in and remembers settings; no advertising or tracking cookies. Nothing else is kept in the browser (the lobby's sandbox needs an account and lives in the database) |
 | Request logs (IP, URL, user agent) | Cloud Run / Cloud Logging | Kept 30 days (Cloud Logging's default `_Default` bucket) |
 | Endpoint telemetry | `backend/telemetry.py` | Route template, status and latency only; no user, game or address |
 | Wrong-passcode counts | `security/passcode.py`, memory only | Counted by IP, never saved |

@@ -187,24 +187,6 @@ describe('useGameSync: game updates', () => {
     expect(opts.setActiveGameSummary).not.toHaveBeenCalled();
     expect(opts.setSimulationResult).not.toHaveBeenCalled();
   });
-
-  it.each([
-    ['season', { season: 'Fall' }, 'Phase advanced: Fall 1901 (Movement)'],
-    ['year', { year: 1902 }, 'Phase advanced: Spring 1902 (Movement)'],
-    ['phase', { phase: 'Retreats' }, 'Phase advanced: Spring 1901 (Retreats)'],
-  ] as const)('announces a new %s', (_label, change, message) => {
-    board = state();
-    renderSync();
-    socket.options.onGameUpdate(update(state(change as Partial<GameState>)));
-    expect(opts.triggerToast).toHaveBeenCalledWith(message);
-  });
-
-  it('says nothing for the same turn or the first board', () => {
-    renderSync();
-    socket.options.onGameUpdate(update(state()));
-    socket.options.onGameUpdate(update(state()));
-    expect(opts.triggerToast).not.toHaveBeenCalled();
-  });
 });
 
 describe('useGameSync: game updates behind a private sandbox', () => {

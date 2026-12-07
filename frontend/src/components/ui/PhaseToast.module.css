@@ -1,0 +1,83 @@
+@layer components {
+  /* Under the top bar, centred: the bottom of the board holds the one-line banner and the clock. */
+  .phase-toast {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(440px, calc(100vw - 32px));
+    z-index: var(--z-toast);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 12px 11px 14px;
+    border-radius: var(--radius-md);
+    background-color: var(--legacy-bg-1e293b);
+    background-image: var(--toast-paper);
+    border: 1px solid var(--gold-primary);
+    color: var(--text-primary);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    animation: phase-toast-in 160ms ease-out;
+  }
+
+  .icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--gold-text);
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--gold-text);
+  }
+
+  .body {
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  /* The Buttons bring their look from the theme; only their place and size are set here. */
+  button.action {
+    margin-top: 4px;
+  }
+
+  button.dismiss {
+    flex-shrink: 0;
+  }
+
+  @keyframes phase-toast-in {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
+
+@layer compact {
+  /* On a phone it sits in the toast stack under the top bar, above the one-line banner. */
+  :global([data-layout="compact"]) .phase-toast {
+    position: static;
+    transform: none;
+    width: auto;
+    max-width: none;
+    pointer-events: auto;
+  }
+
+  :global([data-layout="compact"]) button.dismiss {
+    min-width: 36px;
+  }
+}

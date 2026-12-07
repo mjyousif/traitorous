@@ -355,13 +355,15 @@ export function useMatchActions({
         const st: GameState = await res.json();
         applyServerState(st);
         setSelectedUnitId(null);
-        triggerToast(
-          st.winner
-            ? `${getPowerMeta(st.winner).name} has won the game!`
-            : sandboxGameId
-              ? `Hypothetical turn stepped to ${st.season} ${st.year} (${st.phase} Phase).`
-              : `Turn resolved! Now in ${st.season} ${st.year} (${st.phase} Phase).`,
-        );
+        // A real phase is summed up by the phase toast (`usePhaseToasts`); a turn stepped in
+        // Hypothetical Mode is the player's own and gets this line instead.
+        if (sandboxGameId) {
+          triggerToast(
+            st.winner
+              ? `${getPowerMeta(st.winner).name} has won the game!`
+              : `Hypothetical turn stepped to ${st.season} ${st.year} (${st.phase} Phase).`,
+          );
+        }
         if (!sandboxGameId) {
           fetchGamesList();
         }

@@ -82,6 +82,8 @@ export interface DisplayPrefs {
   soundEvents: SoundEventPrefs;
   /** Play sounds always, or only while the tab is in the background. */
   soundWhen: SoundWhen;
+  /** Show a toast summing up each phase that completes (#553). */
+  phaseToasts: boolean;
 }
 
 /** What a player sees until they choose. Star seat clears the most names without any action. */
@@ -104,6 +106,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
     admin: true,
   },
   soundWhen: 'always',
+  phaseToasts: true,
 };
 
 export const THEME_LABELS: Record<
@@ -368,6 +371,10 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     soundWhen: isSoundWhen(candidate.soundWhen)
       ? candidate.soundWhen
       : DEFAULT_DISPLAY_PREFS.soundWhen,
+    phaseToasts:
+      typeof candidate.phaseToasts === 'boolean'
+        ? candidate.phaseToasts
+        : DEFAULT_DISPLAY_PREFS.phaseToasts,
   };
 }
 

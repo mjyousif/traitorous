@@ -357,7 +357,7 @@ describe('useMatchActions: resolve', () => {
     spy.mockRestore();
   });
 
-  it('resolves the real game at the turn on screen, then says where it is now', async () => {
+  it('resolves the real game at the turn on screen, leaving the news to the phase toast', async () => {
     const next = state({ season: 'Fall', phase: 'Movement' });
     supabase.authedFetch.mockResolvedValue(reply(200, next));
     const o = makeOptions({ draftGameId: 'sbx_9' });
@@ -370,9 +370,8 @@ describe('useMatchActions: resolve', () => {
     });
     expect(o.applyServerState).toHaveBeenCalledWith(next);
     expect(o.setSelectedUnitId).toHaveBeenCalledWith(null);
-    expect(o.triggerToast).toHaveBeenCalledWith(
-      'Turn resolved! Now in Fall 1901 (Movement Phase).',
-    );
+    // usePhaseToasts sums up the phase, so the one-line banner would only repeat it.
+    expect(o.triggerToast).not.toHaveBeenCalled();
     expect(o.fetchGamesList).toHaveBeenCalledTimes(1);
   });
 
@@ -406,7 +405,7 @@ describe('useMatchActions: resolve', () => {
     expect(o.fetchGamesList).not.toHaveBeenCalled();
   });
 
-  it('names the winner, and says why a resolve was refused', async () => {
+  it('says why a resolve was refused', async () => {
     supabase.authedFetch.mockResolvedValueOnce(
       reply(200, state({ winner: 'GERMANY' } as Partial<GameState>)),
     );
@@ -417,9 +416,7 @@ describe('useMatchActions: resolve', () => {
     const o = makeOptions();
     const { result } = renderActions(o);
     await act(() => result.current.handleAdjudicateTurn());
-    expect(o.triggerToast).toHaveBeenLastCalledWith(
-      'German Empire has won the game!',
-    );
+    expect(o.triggerToast).not.toHaveBeenCalled();
     await act(() => result.current.handleAdjudicateTurn());
     expect(o.triggerToast).toHaveBeenLastCalledWith('Already resolved.');
     await act(() => result.current.handleAdjudicateTurn());
