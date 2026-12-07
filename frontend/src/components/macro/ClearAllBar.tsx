@@ -1,10 +1,10 @@
-import { AlertTriangle, Eraser, LogOut } from 'lucide-react';
+import { AlertTriangle, Eraser } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { ClearAllButton } from './OrderFooter';
-import orderFooterStyles from './OrderFooter.module.css';
 import styles from './PowerHeader.module.css';
+import { SidebarExitButton, SidebarModeHeader } from './SidebarModeHeader';
 
 /** Red-tinted header bar shown while confirming Clear All Orders, keeping orders visible below. */
 export const ClearAllBar: React.FC<{
@@ -17,8 +17,7 @@ export const ClearAllBar: React.FC<{
   }, []);
 
   return (
-    <div
-      className={styles.historyLockBar}
+    <SidebarModeHeader
       data-clearing="true"
       data-testid="clear-all-header"
       onKeyDown={(e) => {
@@ -26,32 +25,32 @@ export const ClearAllBar: React.FC<{
         e.stopPropagation();
         onCancel();
       }}
-    >
-      <div className={styles.historyLockMainRow}>
+      icon={
         <AlertTriangle
           size={13}
           className={styles.historyLockIcon}
           aria-hidden="true"
         />
-        <span className={styles.clearAllLabel}>Clear all orders?</span>
+      }
+      title="Clear all orders?"
+      titleClassName={styles.clearAllLabel}
+      actions={
         <div className={styles.clearAllHeaderActions}>
-          <Button
+          <SidebarExitButton
             ref={cancelRef}
-            variant="ghost"
             className={styles.clearAllExitBtn}
             data-testid="btn-clear-all-cancel"
             aria-label="Cancel and keep orders"
             title="Keep the orders"
             onClick={onCancel}
-          >
-            <LogOut size={13} aria-hidden="true" />
-          </Button>
+          />
         </div>
-      </div>
+      }
+    >
       <p className={styles.clearAllWarning}>
         All orders for this phase will be reset to default (Hold).
       </p>
-    </div>
+    </SidebarModeHeader>
   );
 };
 
@@ -62,7 +61,7 @@ export const ClearAllFooter: React.FC<{
 }> = ({ onConfirm, onCancel }) => (
   <Button
     variant="danger-soft"
-    className={orderFooterStyles.finalizeBtn}
+    size="footer"
     data-testid="btn-clear-all-confirm"
     title="Yes, clear all orders"
     onClick={onConfirm}

@@ -1,8 +1,7 @@
-import { Search, X } from 'lucide-react';
 import type React from 'react';
 import { SegmentedControl, type SegmentedOption } from '../ui/SegmentedControl';
-import { TextInput } from '../ui/TextInput';
 import styles from './UnitOrderList.module.css';
+import { UnitSearchInput } from './UnitSearchInput';
 
 export type UnitTypeFilter = 'ALL' | 'A' | 'F';
 
@@ -29,29 +28,13 @@ export const UnitListFilterBar: React.FC<UnitListFilterBarProps> = ({
   hideTypeFilter = false,
 }) => (
   <div className={styles.unitFilterBar} data-testid="unit-filter-bar">
-    <div className={styles.unitSearchWrap}>
-      <Search size={13} className={styles.unitSearchIcon} aria-hidden="true" />
-      <TextInput
-        className={styles.unitSearchInput}
-        data-testid="unit-search-input"
-        placeholder="Search units…"
-        aria-label="Search units"
-        value={searchQuery}
-        onChange={(e) => onSearchChange(e.target.value)}
-      />
-      {searchQuery && (
-        <button
-          type="button"
-          className={styles.unitSearchClear}
-          data-testid="unit-search-clear"
-          aria-label="Clear search"
-          title="Clear search"
-          onClick={() => onSearchChange('')}
-        >
-          <X size={12} />
-        </button>
-      )}
-    </div>
+    <UnitSearchInput
+      value={searchQuery}
+      onChange={onSearchChange}
+      inputTestId="unit-search-input"
+      clearTestId="unit-search-clear"
+      clearTitle="Clear search"
+    />
 
     {!hideTypeFilter && (
       <SegmentedControl

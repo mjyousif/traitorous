@@ -1,11 +1,4 @@
-import {
-  Eye,
-  FlaskConical,
-  LogOut,
-  MessagesSquare,
-  Play,
-  Save,
-} from 'lucide-react';
+import { Eye, FlaskConical, MessagesSquare, Play, Save } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
@@ -37,8 +30,7 @@ import { SidebarBody } from '../ui/SidebarBody';
 import { Spinner } from '../ui/Spinner';
 import styles from './HypotheticalSidebar.module.css';
 import macroSheetStyles from './MacroSheet.module.css';
-import orderFooterStyles from './OrderFooter.module.css';
-import powerHeaderStyles from './PowerHeader.module.css';
+import { SidebarExitButton, SidebarModeHeader } from './SidebarModeHeader';
 import {
   SuggestionDraftFilters,
   type UnitTypeChip,
@@ -243,7 +235,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
 
   const exitButton =
     isHypothetical && onToggleSandboxMode ? (
-      <Button
+      <SidebarExitButton
         variant="confirm"
         className={styles.exitBtn}
         data-testid="hypothetical-exit-btn"
@@ -255,23 +247,16 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
             : 'Exit Hypothetical Mode'
         }
         title="Exit Hypothetical Mode and restore the real match"
-      >
-        {togglingSandbox ? (
-          <Spinner size={13} />
-        ) : (
-          <LogOut size={13} aria-hidden="true" />
-        )}
-      </Button>
+        icon={togglingSandbox ? <Spinner size={13} /> : undefined}
+      />
     ) : null;
 
   const adjudicating = Boolean(orderPending?.adjudicating);
   const resolveButton = (
     <Button
       variant="confirm"
-      className={cx(
-        orderFooterStyles.finalizeBtn,
-        isSheet && styles.sheetResolveBtn,
-      )}
+      size="footer"
+      className={isSheet ? styles.sheetResolveBtn : undefined}
       data-testid="btn-adjudicate-phase"
       disabled={gameOver || adjudicating}
       onClick={onAdjudicateTurn}
@@ -429,17 +414,15 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
         ref={panelScrollRef}
         className={cx(styles.hypotheticalScrollPanel, scrollbarStyles.thin)}
       >
-        <div
-          className={cx(
-            powerHeaderStyles.historyLockBar,
-            isHypothetical ? styles.hypotheticalBar : styles.sandboxBar,
-          )}
+        <SidebarModeHeader
+          className={
+            isHypothetical ? styles.hypotheticalBar : styles.sandboxBar
+          }
           data-testid={
             isHypothetical ? 'hypothetical-header' : 'sandbox-header'
           }
           data-hypothetical={isHypothetical ? 'true' : undefined}
-        >
-          <div className={powerHeaderStyles.historyLockMainRow}>
+          icon={
             <ModeIcon
               size={13}
               className={
@@ -447,23 +430,27 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
               }
               aria-hidden="true"
             />
-            <span
-              className={
-                isHypothetical ? styles.hypotheticalLabel : styles.sandboxLabel
-              }
-            >
+          }
+          title={
+            <>
               {modeWord} <strong>{turnTitle}</strong>
-            </span>
-            {(openingsButton || saveButton || exitButton) && (
+            </>
+          }
+          titleClassName={
+            isHypothetical ? styles.hypotheticalLabel : styles.sandboxLabel
+          }
+          actions={
+            (openingsButton || saveButton || exitButton) && (
               <div className={styles.headerActions}>
                 {openingsButton}
                 {saveButton}
                 {exitButton}
               </div>
-            )}
-          </div>
+            )
+          }
+        >
           {filterSection}
-        </div>
+        </SidebarModeHeader>
         {bodyContent}
       </div>
       <div className={macroStyles.sidebarFooterActions}>{resolveButton}</div>

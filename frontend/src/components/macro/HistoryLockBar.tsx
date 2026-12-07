@@ -1,7 +1,6 @@
-import { Filter, History, LogOut, Search, X } from 'lucide-react';
+import { Filter, History, X } from 'lucide-react';
 import type React from 'react';
 import type { Power } from '../../types/diplomacy';
-import { cx } from '../../utils/cx';
 import {
   ALL_ADJUSTMENT_ACTIONS,
   ALL_HISTORY_ACTIONS,
@@ -11,11 +10,10 @@ import {
   ActionFilterChips,
   PowerFilterChips,
 } from '../tools/TurnHistorySelector';
-import { Button } from '../ui/Button';
-import { TextInput } from '../ui/TextInput';
 import styles from './PowerHeader.module.css';
+import { SidebarExitButton, SidebarModeHeader } from './SidebarModeHeader';
 import suggestionStyles from './SuggestionDraftSidebar.module.css';
-import unitOrderListStyles from './UnitOrderList.module.css';
+import { UnitSearchInput } from './UnitSearchInput';
 
 function actionsForTurn(
   phase?: string,
@@ -90,35 +88,13 @@ export const HistoryFilterSection: React.FC<{
       <div className={styles.historyLockFilterRows}>
         {onSearchChange && (
           <div className={suggestionStyles.searchRow}>
-            <div className={unitOrderListStyles.unitSearchWrap}>
-              <Search
-                size={13}
-                className={unitOrderListStyles.unitSearchIcon}
-                aria-hidden="true"
-              />
-              <TextInput
-                className={cx(
-                  unitOrderListStyles.unitSearchInput,
-                  styles.historySearchInput,
-                )}
-                data-testid="history-search-input"
-                placeholder="Search units…"
-                aria-label="Search units"
-                value={searchQuery}
-                onChange={(e) => onSearchChange(e.target.value)}
-              />
-              {searchQuery && (
-                <Button
-                  variant="ghost"
-                  className={unitOrderListStyles.unitSearchClear}
-                  data-testid="history-search-clear"
-                  aria-label="Clear search"
-                  onClick={() => onSearchChange('')}
-                >
-                  <X size={12} aria-hidden="true" />
-                </Button>
-              )}
-            </div>
+            <UnitSearchInput
+              value={searchQuery}
+              onChange={onSearchChange}
+              inputTestId="history-search-input"
+              clearTestId="history-search-clear"
+              inputClassName={styles.historySearchInput}
+            />
           </div>
         )}
         {showNations && (
@@ -206,34 +182,34 @@ export const HistoryLockBar: React.FC<{
   onSelectHistoryActions,
   onReturnToLive,
 }) => (
-  <div
-    className={styles.historyLockBar}
+  <SidebarModeHeader
     data-testid="history-lock-bar"
     data-admin-phase={historyIsAdmin ? 'true' : undefined}
     data-hypothetical={historyIsHypothetical ? 'true' : undefined}
-  >
-    <div className={styles.historyLockMainRow}>
+    icon={
       <History
         size={13}
         className={styles.historyLockIcon}
         aria-hidden="true"
       />
-      <span className={styles.historyLockLabel}>
+    }
+    title={
+      <>
         Viewing <strong>{historyLabel}</strong>
-      </span>
-      {onReturnToLive && (
-        <Button
-          variant="ghost"
+      </>
+    }
+    actions={
+      onReturnToLive && (
+        <SidebarExitButton
           className={styles.historyLockLiveBtn}
           data-testid="history-lock-live-btn"
           aria-label="Back to live"
           title="Back to live"
           onClick={onReturnToLive}
-        >
-          <LogOut size={13} aria-hidden="true" />
-        </Button>
-      )}
-    </div>
+        />
+      )
+    }
+  >
     {onSelectHistoryPowers && (
       <HistoryFilterSection
         historyPhase={historyPhase}
@@ -250,5 +226,5 @@ export const HistoryLockBar: React.FC<{
         onSelectHistoryActions={onSelectHistoryActions}
       />
     )}
-  </div>
+  </SidebarModeHeader>
 );

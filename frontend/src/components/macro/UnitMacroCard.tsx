@@ -163,10 +163,8 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
     <Card
       key={unit.id}
       ref={cardRef}
-      className={cx(
-        styles.unitMacroCard,
-        isCompactRow && styles.unitMacroCardCompact,
-      )}
+      density={isCompactRow ? 'compact' : 'list'}
+      className={styles.unitMacroCard}
       selected={isSelected}
       hovered={isHovered}
       accent={

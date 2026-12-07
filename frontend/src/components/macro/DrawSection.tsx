@@ -7,7 +7,6 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { PowerFlag } from '../ui/PowerFlag';
 import styles from './DrawSection.module.css';
-import orderFooterStyles from './OrderFooter.module.css';
 
 export interface DrawSectionProps {
   /** The player's own seat, or null for someone watching. */
@@ -59,6 +58,7 @@ export const DrawCountryList: React.FC<DrawControlledListProps> = ({
           return (
             <li key={power}>
               <Card
+                density="list"
                 className={styles.memberCard}
                 data-static="true"
                 data-accepted={yes ? 'true' : undefined}
@@ -99,6 +99,7 @@ export const DrawCountryList: React.FC<DrawControlledListProps> = ({
             return (
               <li key={power}>
                 <Card
+                  density="list"
                   className={styles.memberCard}
                   selected={picked}
                   data-clickable="true"
@@ -156,7 +157,7 @@ export const DrawFooter: React.FC<DrawFooterProps> = ({
     return (
       <Button
         variant={enough ? 'confirm' : 'neutral'}
-        className={orderFooterStyles.finalizeBtn}
+        size="footer"
         disabled={busy || !enough || !seatPower}
         data-testid="draw-submit-btn"
         onClick={onSubmit}
@@ -176,7 +177,7 @@ export const DrawFooter: React.FC<DrawFooterProps> = ({
       {!accepted && (
         <Button
           variant="confirm"
-          className={orderFooterStyles.finalizeBtn}
+          size="footer"
           disabled={busy}
           data-testid="draw-accept-btn"
           onClick={onAccept}
@@ -186,7 +187,7 @@ export const DrawFooter: React.FC<DrawFooterProps> = ({
       )}
       <Button
         variant="danger-soft"
-        className={orderFooterStyles.finalizeBtn}
+        size="footer"
         disabled={busy}
         data-testid="draw-decline-btn"
         onClick={onDecline}

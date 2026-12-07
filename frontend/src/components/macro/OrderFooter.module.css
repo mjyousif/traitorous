@@ -103,19 +103,8 @@
   }
 
   /* The turn buttons are Buttons (confirm, caution, confirmed, neutral), which bring their look
-     from the theme. Only their place and size in the footer are set here: `button.x` outranks
-     Button's own `.button` rules without relying on which module loads first. */
-  button.finalize-btn,
-  button.unfinalize-btn {
-    flex: 1;
-    gap: 8px;
-    padding: 11px 14px;
-  }
-
-  button.finalize-btn {
-    font-size: 0.82rem;
-  }
-
+     and footer layout from Button[data-size="footer"]. Only font-size / adjudicate sizing overrides
+     are set here: `button.x` outranks Button's own `.button` rules. */
   button.unfinalize-btn {
     font-size: 0.8rem;
   }

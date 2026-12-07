@@ -224,10 +224,10 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
       {!isFinalized ? (
         <Button
           variant={blockingIssueCount > 0 ? 'caution' : 'confirm'}
+          size="footer"
           data-testid="btn-finalize-orders"
           disabled={isSurrendered || finalizing}
           data-warning={blockingIssueCount > 0 ? 'true' : undefined}
-          className={styles.finalizeBtn}
           onClick={onFinalizeClick}
         >
           {finalizing ? (
@@ -250,6 +250,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
       ) : (
         <Button
           variant="confirmed"
+          size="footer"
           data-testid="btn-unfinalize-orders"
           disabled={isSurrendered || finalizing}
           className={styles.unfinalizeBtn}

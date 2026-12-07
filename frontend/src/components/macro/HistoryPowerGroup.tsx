@@ -1,13 +1,11 @@
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
-import { cx } from '../../utils/cx';
 import type { HistoryPowerGroup as HistoryPowerGroupModel } from '../../utils/historyTurnLog';
 import type { BoardUnitMark } from '../../utils/themePieces';
 import { Card } from '../ui/Card';
 import { PowerFlag } from '../ui/PowerFlag';
 import type { HistoryHighlightFocus } from './HistoryTurnPanel';
 import styles from './HistoryTurnPanel.module.css';
-import unitMacroCardStyles from './UnitMacroCard.module.css';
 import { UnitMarkPiece, unitMarkViewBox } from './UnitTypeIcon';
 
 /** Single country's order cards in a resolved past turn. */
@@ -77,10 +75,7 @@ export const HistoryPowerGroup: React.FC<{
             <Card
               key={entry.id}
               selected={isSelected}
-              className={cx(
-                unitMacroCardStyles.unitMacroCard,
-                compact && unitMacroCardStyles.unitMacroCardCompact,
-              )}
+              density={compact ? 'compact' : 'list'}
             >
               <button
                 type="button"

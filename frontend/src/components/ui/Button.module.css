@@ -77,6 +77,13 @@
     font-weight: var(--button-weight-sm);
   }
 
+  .button[data-size="footer"] {
+    flex: 1;
+    gap: 8px;
+    padding: 11px 14px;
+    font-size: 0.82rem;
+  }
+
   .button[data-variant="primary"],
   .button[data-variant="danger"] {
     font-weight: var(--button-weight-strong);

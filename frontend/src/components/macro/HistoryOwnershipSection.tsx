@@ -1,7 +1,6 @@
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
-import { cx } from '../../utils/cx';
 import type { HistoryOwnershipChange } from '../../utils/historyOwnershipChanges';
 import type { HistoryPhaseKind } from '../../utils/historyTurnLog';
 import { powerShortNameOrNeutral } from '../../utils/powerHelpers';
@@ -10,7 +9,6 @@ import { Card } from '../ui/Card';
 import { CollapsibleSection } from '../ui/CollapsibleSection';
 import type { HistoryHighlightFocus } from './HistoryTurnPanel';
 import styles from './HistoryTurnPanel.module.css';
-import unitMacroCardStyles from './UnitMacroCard.module.css';
 
 const OwnerTag: React.FC<{ power: Power | null }> = ({ power }) => (
   <span className={styles.historyOwnerTag}>
@@ -87,10 +85,7 @@ export const HistoryOwnershipSection: React.FC<
                 <Card
                   key={change.province}
                   selected={isSelected}
-                  className={cx(
-                    unitMacroCardStyles.unitMacroCard,
-                    compact && unitMacroCardStyles.unitMacroCardCompact,
-                  )}
+                  density={compact ? 'compact' : 'list'}
                 >
                   <button
                     type="button"

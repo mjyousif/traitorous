@@ -17,7 +17,7 @@ export type ButtonVariant =
   /** A quiet action that is neither primary nor secondary: Resolve phase. */
   | 'neutral';
 
-export type ButtonSize = 'md' | 'sm';
+export type ButtonSize = 'md' | 'sm' | 'footer';
 
 export interface ButtonProps extends React.ComponentPropsWithRef<'button'> {
   variant?: ButtonVariant;
