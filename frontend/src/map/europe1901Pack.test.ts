@@ -1,14 +1,21 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { getLoadedMapPack, getPowerMeta } from './mapPackStore';
 import { splitLongStrokes } from './splitLongStrokes';
+
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 // Regression suite for the bundled `maps/europe_1901/` data pack (migrated from the retired
 // `europeMapGeometry.test.ts`). Generic loader and layout tests live in `mapPackLoader.test.ts`
 // and `mapLayoutFit.test.ts`.
 describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
   const pack = getLoadedMapPack();
-  const bgSvg =
-    pack.art.background?.kind === 'svg' ? pack.art.background.svg : '';
+  const bgSvg = readFileSync(
+    join(REPO_ROOT, 'maps/europe_1901/art/background.svg'),
+    'utf8',
+  );
   const fgSvg =
     pack.art.foreground?.kind === 'svg' ? pack.art.foreground.svg : '';
 
@@ -106,6 +113,14 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
     const before = fgSvg.slice(Math.max(0, idx - 2000), idx);
     expect(before).toContain('fill:#f4d7b5');
     expect(before).toContain('1167.1749,33.532907');
+  });
+
+  it('ships Classic background as a built image and foreground as live SVG', () => {
+    expect(pack.art.background).toEqual({
+      kind: 'image',
+      url: 'art/background.webp',
+    });
+    expect(pack.art.foreground?.kind).toBe('svg');
   });
 
   it('draws the coastline outline in short pieces so zooming and dragging stay quick', () => {

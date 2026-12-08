@@ -44,11 +44,24 @@ def test_europe_look_art_is_in_the_pack():
     store = LocalFileMapStore()
     manifest = store.get_manifest(DEFAULT_MAP_ID)
     pack = _default_maps_dir() / DEFAULT_MAP_ID
+    assert manifest.layers.art.background is not None
+    assert manifest.layers.art.background.kind == "image"
+    assert (pack / manifest.layers.art.background.asset).is_file()
+    assert (pack / "art" / "background.svg").is_file()
+    assert manifest.layers.art.foreground is not None
+    assert manifest.layers.art.foreground.kind == "svg"
+    assert (pack / manifest.layers.art.foreground.asset).is_file()
     for skin in manifest.skins:
         for slot in ("defs", "background", "overlay", "foreground"):
             ref = getattr(skin.art, slot)
             if ref is not None:
                 assert (pack / ref.asset).is_file(), f"{skin.id} {slot}: {ref.asset}"
+        if skin.art.background is not None:
+            assert skin.art.background.kind == "image"
+            svg_sibling = (pack / skin.art.background.asset).with_suffix(".svg")
+            assert svg_sibling.is_file(), f"{skin.id} background SVG source: {svg_sibling}"
+        if skin.art.foreground is not None:
+            assert skin.art.foreground.kind == "svg"
 
 
 def test_europe_looks_recolour_territory_only(europe):

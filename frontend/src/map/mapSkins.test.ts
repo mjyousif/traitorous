@@ -101,12 +101,16 @@ describe('europe_1901 on disk', () => {
   it('draws Classic with the pack style unchanged', () => {
     expect(europe.activeSkin).toBe('classic');
     expect(europe.style.theme.seaFill).toBe('#9ec5d6');
+    expect(europe.art.background?.kind).toBe('image');
+    expect(europe.art.foreground?.kind).toBe('svg');
   });
 
   it('keeps every power colour but the territory fill in Lamplit', () => {
     {
       const look = loadMapPackFromDisk('europe_1901', '1901');
       expect(look.activeSkin).toBe('lamplit');
+      expect(look.art.background?.kind).toBe('image');
+      expect(look.art.foreground?.kind).toBe('svg');
       for (const [power, base] of Object.entries(europe.style.powers)) {
         const styled =
           look.style.powers[power as keyof typeof look.style.powers];

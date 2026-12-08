@@ -19,8 +19,8 @@
     "openings": "openings.json",
     "art": {
       "background": {
-        "kind": "svg",
-        "asset": "art/background.svg"
+        "kind": "image",
+        "asset": "art/background.webp"
       },
       "foreground": {
         "kind": "svg",
