@@ -20,14 +20,16 @@ const ACCESS_CHOICES = [
     value: 'public' as const,
     label: 'Public',
     icon: <Globe size={14} />,
-    title: 'Listed in the lobby: anyone may join or watch',
+    title:
+      'Listed in the lobby: anyone may join or watch. As host you run the turn clock only.',
     testId: 'access-public',
   },
   {
     value: 'private' as const,
     label: 'Private',
     icon: <Lock size={14} />,
-    title: 'Not listed: players join with its link or code and the passcode',
+    title:
+      'Not listed: players join with its link or code and the passcode. As host you can also resolve or roll back turns and edit the board.',
     testId: 'access-private',
   },
 ];

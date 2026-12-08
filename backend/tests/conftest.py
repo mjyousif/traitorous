@@ -25,6 +25,16 @@ def skip_the_waiting_room(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def full_host_powers(request, monkeypatch):
+    """Many tests use the host's force-resolve, rollback or board edit on a public match to set up
+    what they test, as every host could before admin tiers (#524). Tests of the tiers themselves
+    are marked `admin_tiers` and keep the real rule (a public match's host runs the clock only).
+    """
+    if request.node.get_closest_marker("admin_tiers") is None:
+        monkeypatch.setattr("security.admin_tiers.tier_allowed", lambda summary, tier: True)
+
+
+@pytest.fixture(autouse=True)
 def forget_wrong_passcodes():
     """Wrong passcodes are counted per client, and every test client shares one address."""
     reset_passcode_tries()

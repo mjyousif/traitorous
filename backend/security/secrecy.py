@@ -21,7 +21,6 @@ from storage.profiles import (
 )
 from storage.store import (
     GAME_SUMMARIES,
-    GAMES,
     PRIVATE_SANDBOXES,
     is_multiplayer_match,
     lacks_summary,
@@ -70,36 +69,6 @@ def seated_or_host(summary: MultiplayerGameSummary | None, user: AuthUser | None
     return is_creator(summary, user.user_id) or any(
         p.user_id == user.user_id for p in summary.participants.values()
     )
-
-
-def verify_admin_access(
-    game_id: str,
-    user: AuthUser | None = None,
-) -> None:
-    """Verify that the caller has game creator / administrator permissions for this game."""
-    gid = game_id
-    summary = GAME_SUMMARIES.get(gid)
-    if not summary and gid not in GAMES:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Game '{gid}' is not loaded.",
-        )
-    if lacks_summary(gid):
-        raise _missing_summary_error(gid)
-    if not summary or summary.is_sandbox:
-        return
-
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required: Provide a valid Supabase Bearer token to modify multiplayer games.",
-        )
-
-    if not is_creator(summary, user.user_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Administrator access denied: Only the game creator can modify game state.",
-        )
 
 
 def verify_power_authorization(

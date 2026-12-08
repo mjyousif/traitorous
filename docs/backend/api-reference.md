@@ -109,8 +109,8 @@ flowchart LR
 | `POST` | `/api/finalize` | Pre-flight sanity check and finalize power's orders; auto-adjudicates when all are ready | `FinalizeRequest` | `FinalizeResponse` |
 | `POST` | `/api/unfinalize` | Unlock finalized orders for subsequent editing | `SetPowerRequest` | `GameState` |
 | `POST` | `/api/simulate` | Execute non-destructive tactical preview resolution using official DATC rules | *None* | `SimulationResult` |
-| `POST` | `/api/adjudicate` | Commit orders, resolve combat, advance season/phase (`?turn=` guards against a double resolve) | *None* | `GameState` |
-| `POST` | `/api/scenario` | Reset board and load predefined tactical scenario (host only on live match) | `ScenarioRequest` | `GameState` |
+| `POST` | `/api/adjudicate` | Commit orders, resolve combat, advance season/phase (`?turn=` guards against a double resolve). On a live match: the host of a private match only (`turn` tier, #524) | *None* | `GameState` |
+| `POST` | `/api/scenario` | Reset board and load predefined tactical scenario (on a live match: the host of a private match only, `board` tier) | `ScenarioRequest` | `GameState` |
 
 ### Statistics
 | Method | Endpoint | Description | Request Body | Response Model |
@@ -155,9 +155,9 @@ flowchart LR
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/admin/status` | Query creator permissions and rollback snapshot depth | *None* | `AdminStatusResponse` |
-| `POST` | `/api/admin/rollback` | Revert game state to pre-adjudication timeline snapshot | `AdminRollbackRequest` | `GameState` |
-| `POST` | `/api/admin/set-turn` | Arbitrarily jump season, year, or phase | `AdminSetTurnRequest` | `GameState` |
-| `POST` | `/api/admin/board-edit` | Atomically commit staged Direct-Edit board changes with concurrency check | `AdminBatchBoardEditRequest` | `GameState` |
+| `POST` | `/api/admin/rollback` | Revert game state to pre-adjudication timeline snapshot (private match's host only, `turn` tier) | `AdminRollbackRequest` | `GameState` |
+| `POST` | `/api/admin/set-turn` | Arbitrarily jump season, year, or phase (private match's host only, `turn` tier) | `AdminSetTurnRequest` | `GameState` |
+| `POST` | `/api/admin/board-edit` | Atomically commit staged Direct-Edit board changes with concurrency check (private match's host only, `board` tier) | `AdminBatchBoardEditRequest` | `GameState` |
 | `POST` | `/api/admin/acknowledge` | Acknowledge admin action log entries for the calling viewer | `AdminAcknowledgeRequest` | `GameState` |
 
 ### Developer & Testing Utilities

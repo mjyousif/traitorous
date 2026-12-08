@@ -9,6 +9,7 @@ import type {
   Power,
   TurnHistoryEntry,
 } from '../../types/diplomacy';
+import { PUBLIC_MATCH_ADMIN_NOTE } from '../../utils/adminTiers';
 import { cx } from '../../utils/cx';
 import type { CameraPosition } from '../../utils/displayPrefs';
 import type { OrderProgress } from '../../utils/orderProgress';
@@ -37,6 +38,8 @@ export interface AdminTurnClockSettings {
   onToast: (msg: string) => void;
   /** A multiplayer match, which has a turn clock the host can override. */
   hasTurnClock?: boolean;
+  /** Whether the host may roll back or set the turn here (#524: not in a public match). */
+  turnTools?: boolean;
 }
 
 export interface AdminTurnClockSidebarProps {
@@ -66,8 +69,15 @@ export function AdminTurnClockSidebar({
   progress,
   settings,
 }: AdminTurnClockSidebarProps) {
-  const { isOpen, gameId, gameState, onStateUpdated, onToast, hasTurnClock } =
-    settings;
+  const {
+    isOpen,
+    gameId,
+    gameState,
+    onStateUpdated,
+    onToast,
+    hasTurnClock,
+    turnTools = true,
+  } = settings;
 
   const [historyEntries, setHistoryEntries] = useState<TurnHistoryEntry[]>([]);
   const [selectedSnapshotIndex, setSelectedSnapshotIndex] = useState<
@@ -211,23 +221,31 @@ export function AdminTurnClockSidebar({
           <span>{actionError}</span>
         </div>
       )}
-      <TurnControlTab
-        canRollback={canRollback}
-        historyEntries={historyEntries}
-        selectedSnapshotIndex={selectedSnapshotIndex}
-        onSelectSnapshotIndex={setSelectedSnapshotIndex}
-        loading={loading}
-        loadingAction={loadingAction}
-        handleRollback={handleRollback}
-        selectedSeason={selectedSeason}
-        setSelectedSeason={setSelectedSeason}
-        selectedYear={selectedYear}
-        setSelectedYear={setSelectedYear}
-        selectedPhase={selectedPhase}
-        setSelectedPhase={setSelectedPhase}
-        handleSetTurn={handleSetTurn}
-        useNativeSelect={variant === 'sheet'}
-      />
+      {!turnTools && (
+        <p className={styles.adminTierNote} data-testid="admin-turn-tools-off">
+          Reverting or setting the turn is{' '}
+          {PUBLIC_MATCH_ADMIN_NOTE.toLowerCase()}
+        </p>
+      )}
+      {turnTools && (
+        <TurnControlTab
+          canRollback={canRollback}
+          historyEntries={historyEntries}
+          selectedSnapshotIndex={selectedSnapshotIndex}
+          onSelectSnapshotIndex={setSelectedSnapshotIndex}
+          loading={loading}
+          loadingAction={loadingAction}
+          handleRollback={handleRollback}
+          selectedSeason={selectedSeason}
+          setSelectedSeason={setSelectedSeason}
+          selectedYear={selectedYear}
+          setSelectedYear={setSelectedYear}
+          selectedPhase={selectedPhase}
+          setSelectedPhase={setSelectedPhase}
+          handleSetTurn={handleSetTurn}
+          useNativeSelect={variant === 'sheet'}
+        />
+      )}
       {hasTurnClock && (
         <PhaseClockSection
           gameId={gameId}

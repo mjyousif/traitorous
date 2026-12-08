@@ -44,12 +44,18 @@ async function api(player: Player, path: string, body?: object) {
 
 /** A real two-player match that France wins in Fall 1907 by taking Tunis for its 18th centre. */
 async function winMatch(n: number): Promise<string> {
+  // Private, so its host may set the turn and edit the board to stage the win (#524).
   const game = await api(HOST, '/api/games', {
     name: `Stats Match ${n}`,
     creator_power: 'FRANCE',
+    is_private: true,
+    passcode: 'e2e-stats',
   });
   const gameId = game.game_id as string;
-  await api(BOB, `/api/games/${gameId}/join`, { power: 'GERMANY' });
+  await api(BOB, `/api/games/${gameId}/join`, {
+    power: 'GERMANY',
+    passcode: 'e2e-stats',
+  });
   // A new match waits in its waiting room until the host starts it.
   await api(HOST, `/api/games/${gameId}/start`, {});
 
