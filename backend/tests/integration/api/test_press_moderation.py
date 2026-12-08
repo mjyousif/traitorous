@@ -132,3 +132,20 @@ def test_press_rejects_urls_without_calling_openai(monkeypatch: pytest.MonkeyPat
     assert "Links and URLs" in res.json()["detail"]
     assert not called
     assert not GAME_PRESS.get(gid)
+
+
+def test_press_allows_traitorous_game_urls(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    gid = _create_match()
+
+    res = client.post(
+        f"/api/press?game_id={gid}",
+        json={
+            "power": "FRANCE",
+            "body": "Join my other game at https://traitoro.us/game/mp_abc123",
+            "recipients": [],
+        },
+        headers=alice_headers(),
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["body"] == "Join my other game at https://traitoro.us/game/mp_abc123"

@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { withTerritoryNames } from '../../data/provinceAbbreviations';
+import { resetGameLinkCache } from '../../lib/gameLinkCache';
 import { pressStore } from '../../lib/pressStore';
 import { suggestionStore } from '../../lib/suggestionStore';
 import type { Power, PressMessage, ProvinceInfo } from '../../types/diplomacy';
@@ -77,6 +78,7 @@ const lastPost = () => {
 beforeEach(() => {
   localStorage.clear();
   pressStore.reset();
+  resetGameLinkCache();
   suggestionStore.reset();
   authedFetch.mockReset();
   authedFetch.mockImplementation(async (_url: string, init: RequestInit) => ({
@@ -466,6 +468,31 @@ describe('PressSection', () => {
       'Check https://example.com',
     );
     expect(authedFetch.mock.calls.length).toBe(callsBefore);
+  });
+
+  it('allows traitoro.us game links and richly formats them with the game name', async () => {
+    authedFetch.mockImplementation(async (path: string) => {
+      if (path.endsWith('/games/mp_abc123')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            game_id: 'mp_abc123',
+            name: 'European Showdown',
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+      };
+    });
+    render(<PressSection {...base()} />);
+    fill([msg(1, 'GERMANY', 'Join https://traitoro.us/game/mp_abc123')]);
+    const link = await screen.findByTestId('press-game-link');
+    expect(link).toHaveAttribute('href', '/game/mp_abc123');
+    await waitFor(() => expect(link).toHaveTextContent('European Showdown'));
   });
 
   it('keeps press visibility, anonymity, and private threads unchanged after game over', async () => {

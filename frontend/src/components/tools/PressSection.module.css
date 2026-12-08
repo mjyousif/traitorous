@@ -288,6 +288,26 @@
     outline: none;
   }
 
+  .game-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 5px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--amber-primary) 16%, transparent);
+    color: var(--gold-text);
+    font-weight: 600;
+    text-decoration: none;
+    vertical-align: baseline;
+  }
+
+  .game-link:hover,
+  .game-link:focus-visible {
+    background: color-mix(in srgb, var(--amber-primary) 30%, transparent);
+    text-decoration: underline;
+    outline: none;
+  }
+
   .composer {
     position: relative;
     display: flex;

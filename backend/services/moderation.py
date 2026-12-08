@@ -52,14 +52,28 @@ BLOCKED_CATEGORY_LABELS: dict[str, str] = {
 
 
 _URL_PATTERN = re.compile(
-    r"(?:https?://\S+|www\.\S+|(?<![a-z0-9-])(?:[a-z0-9-]+\.)+(?:com|org|net|io|co|gg|me|tv|dev|app|xyz|info|biz|edu|gov|uk|de|fr|ru|ca|au|ai|ly|to|cc|us|eu)(?::\d+)?(?:/[^\s]*)?(?=$|[\s.,!?;:)>\]'\"]))",
+    r"(?:https?://\S+|www\.\S+|(?<![a-z0-9-])(?:[a-z0-9-]+\.)+(?:com|org|net|io|co|gg|me|tv|dev|app|xyz|info|biz|edu|gov|uk|de|fr|ru|ca|au|ai|ly|to|cc|us|eu)(?::\d+)?(?:/\S*)?(?=$|[\s.,!?;:)>\]'\"]))",
     re.IGNORECASE,
 )
 
 
+def _extract_host(url_match: str) -> str:
+    cleaned = url_match.rstrip(".,!?;:)>]'\"")
+    without_scheme = re.sub(r"^https?://", "", cleaned, flags=re.IGNORECASE)
+    authority = without_scheme.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
+    if "@" in authority:
+        authority = authority.rsplit("@", 1)[1]
+    return authority.split(":", 1)[0].lower().rstrip(".")
+
+
+def _is_allowed_url(url_match: str) -> bool:
+    host = _extract_host(url_match)
+    return host == "traitoro.us" or host.endswith(".traitoro.us")
+
+
 def contains_url(text: str) -> bool:
-    """Return True if `text` appears to contain a web link or URL."""
-    return bool(_URL_PATTERN.search(text))
+    """Return True if `text` contains a disallowed web link or URL (non-traitoro.us)."""
+    return any(not _is_allowed_url(m.group(0)) for m in _URL_PATTERN.finditer(text))
 
 
 def _flagged_categories(result: dict) -> list[str]:
