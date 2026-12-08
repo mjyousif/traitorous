@@ -12,7 +12,7 @@ import type {
   ValidationIssue,
 } from '../types/diplomacy';
 import type { StagedChangeEntry } from '../utils/adminHelpers';
-import type { CameraPosition } from '../utils/displayPrefs';
+import type { CameraPosition, ScrollAction } from '../utils/displayPrefs';
 import type { HistoryActionType } from '../utils/historyHelpers';
 import { getActiveOrderButton } from '../utils/orderHelpers';
 import type { BoardPieceStyle, BoardUnitMark } from '../utils/themePieces';
@@ -112,6 +112,8 @@ export interface GameMapProps {
   unitMark: BoardUnitMark;
   /** Where desktop map zoom controls sit, and sidebar states for rail merging. */
   cameraPosition?: CameraPosition;
+  /** What a two-finger scroll over the map does (Display Settings). */
+  scrollAction?: ScrollAction;
   leftSidebarCollapsed?: boolean;
   rightSidebarCollapsed?: boolean;
   onToggleLeftSidebar?: () => void;

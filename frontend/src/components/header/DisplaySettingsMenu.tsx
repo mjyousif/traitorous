@@ -13,6 +13,8 @@ import {
   type DisplayPrefs,
   ORDER_BUTTON_LABELS,
   ORDER_BUTTONS,
+  SCROLL_ACTION_LABELS,
+  SCROLL_ACTIONS,
   STANDINGS_SORT_LABELS,
   STANDINGS_SORTS,
   UI_SPACING_LABELS,
@@ -189,6 +191,32 @@ export function DisplaySettingsOptions({
             />
           </div>
         )}
+      </fieldset>
+
+      <fieldset className={styles.displaySettingsGroup}>
+        <legend>Scrolling on the map</legend>
+        <div className={styles.nativeControlList}>
+          {SCROLL_ACTIONS.map((mode) => (
+            <label key={mode} className={styles.nativeControlRow}>
+              <input
+                type="radio"
+                name="display-scroll-action"
+                className={styles.nativeControlInput}
+                data-testid={`scroll-action-${mode}`}
+                checked={prefs.scrollAction === mode}
+                onChange={() => onChange({ scrollAction: mode })}
+              />
+              <span className={styles.displayOptionText}>
+                <span className={styles.displayOptionName}>
+                  {SCROLL_ACTION_LABELS[mode].name}
+                </span>
+                <span className={styles.displayOptionDescription}>
+                  {SCROLL_ACTION_LABELS[mode].description}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       <fieldset className={styles.displaySettingsGroup}>

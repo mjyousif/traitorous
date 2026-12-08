@@ -285,6 +285,7 @@ export function GameWorkspace({
         onDockedBarChange={handleDockedBarChange}
         {...boardPieces(displayPrefs)}
         cameraPosition={displayPrefs.cameraPosition}
+        scrollAction={displayPrefs.scrollAction}
         leftSidebarCollapsed={leftSidebarCollapsed}
         rightSidebarCollapsed={rightSidebarCollapsed}
         onToggleLeftSidebar={() => setLeftSidebarCollapsed((prev) => !prev)}

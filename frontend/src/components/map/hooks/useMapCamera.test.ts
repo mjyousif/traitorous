@@ -121,21 +121,84 @@ describe('useMapCamera', () => {
     act(nextFrame);
 
     const cursor = elementPointToViewBox({ x: 300, y: 400 }, 980, 860);
+    // A mouse notch (a whole 200px) zooms, unrounded, so small steps are never lost.
     const once = zoomAtPoint(
       DEFAULT_CAMERA,
       cursor,
-      Number((DEFAULT_CAMERA.zoom * Math.exp(0.28)).toFixed(3)),
+      DEFAULT_CAMERA.zoom * Math.exp(0.28),
     );
-    const twice = zoomAtPoint(
-      once,
-      cursor,
-      Number((once.zoom * Math.exp(0.28)).toFixed(3)),
-    );
-    expect(readTransform(group)).toEqual(twice);
+    const twice = zoomAtPoint(once, cursor, once.zoom * Math.exp(0.28));
+    const near = (c: { x: number; y: number; zoom: number } | null) => ({
+      x: c?.x.toFixed(6),
+      y: c?.y.toFixed(6),
+      zoom: c?.zoom.toFixed(9),
+    });
+    expect(near(readTransform(group))).toEqual(near(twice));
     expect(onZoomChange).toHaveBeenCalledExactlyOnceWith(
       Math.round(twice.zoom * 100),
     );
-    expect(result.current.cameraRef.current).toEqual(twice);
+    expect(near(result.current.cameraRef.current)).toEqual(near(twice));
+  });
+
+  it('adds up a trackpad pinch made of many tiny steps', () => {
+    const { result, svg } = setup();
+    const pinch = (deltaY: number) =>
+      svg.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY,
+          ctrlKey: true,
+          clientX: 310,
+          clientY: 420,
+          cancelable: true,
+        }),
+      );
+    const zooms: number[] = [];
+    for (let i = 0; i < 20; i += 1) {
+      pinch(-2);
+      zooms.push(result.current.cameraRef.current.zoom);
+    }
+    for (let i = 1; i < zooms.length; i += 1) {
+      expect(zooms[i]).toBeGreaterThan(zooms[i - 1]);
+    }
+    expect(zooms.at(-1)).toBeCloseTo(DEFAULT_CAMERA.zoom * Math.exp(0.4), 6);
+  });
+
+  it('pans on a two-finger trackpad scroll instead of zooming', () => {
+    const { result, svg } = setup();
+    // Zoomed in, there is room to pan.
+    act(() => result.current.zoomAboutCentre(2));
+    const before = { ...result.current.cameraRef.current };
+    svg.dispatchEvent(
+      new WheelEvent('wheel', {
+        deltaX: 12.5,
+        deltaY: 8.25,
+        clientX: 310,
+        clientY: 420,
+        cancelable: true,
+      }),
+    );
+    const after = result.current.cameraRef.current;
+    expect(after.zoom).toBe(before.zoom);
+    expect(after.x).toBeLessThan(before.x);
+    expect(after.y).toBeLessThan(before.y);
+  });
+
+  it('zooms on a Safari pinch gesture', () => {
+    const { result, svg } = setup();
+    const gesture = (type: string, scale: number) => {
+      const e = new Event(type, { cancelable: true });
+      Object.assign(e, { scale, clientX: 310, clientY: 420 });
+      svg.dispatchEvent(e);
+      return e;
+    };
+    expect(gesture('gesturestart', 1).defaultPrevented).toBe(true);
+    gesture('gesturechange', 1.2);
+    gesture('gesturechange', 1.5);
+    gesture('gestureend', 1.5);
+    expect(result.current.cameraRef.current.zoom).toBeCloseTo(
+      DEFAULT_CAMERA.zoom * 1.5,
+      6,
+    );
   });
 
   it('holds the zoom report while a pinch is in progress', () => {

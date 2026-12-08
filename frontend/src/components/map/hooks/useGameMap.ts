@@ -56,6 +56,7 @@ export function useGameMap(
     onAdjudicateTurn,
     overlay,
     onZoomChange,
+    scrollAction,
     pieceStyle,
     unitMark,
     compact = false,
@@ -93,8 +94,8 @@ export function useGameMap(
     activePower,
     ownUnitsCentre,
     onZoomChange,
-    // The floating menu sits in screen space, so it follows every camera write. The camera
-    // only calls this after render, by which time the menu's placement exists.
+    scrollAction,
+    // The floating menu sits in screen space, so it follows every write (always after render).
     onCameraSync: () => menuPlacement.syncFloatingMenu(),
   });
   const {
