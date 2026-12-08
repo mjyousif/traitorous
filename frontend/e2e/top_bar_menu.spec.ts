@@ -349,7 +349,9 @@ test.describe('Unified Top Bar Dropdowns', () => {
         matchName,
       );
       await page.getByTestId('account-menu-signout').click();
-      await expect(trigger).toHaveAttribute('data-signed-in', 'false');
+      // Signed out, the lobby is the guest landing page, which has no account menu (#641).
+      await expect(page.getByTestId('guest-landing')).toBeVisible();
+      await expect(trigger).toHaveCount(0);
       await rec.recordStep(page, '06_signed_out_guest_mode');
 
       rec.finalize('PASSED');
