@@ -1,0 +1,65 @@
+@layer components {
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .header-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 640px;
+  }
+
+  .title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: var(--legacy-ink-f7ebd2);
+  }
+
+  .lead {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .container {
+    gap: 14px;
+  }
+
+  :global([data-layout="compact"]) .title {
+    font-size: 1.35rem;
+  }
+
+  :global([data-layout="compact"]) .lead {
+    font-size: 0.85rem;
+  }
+
+  :global([data-layout="compact"]) .actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}

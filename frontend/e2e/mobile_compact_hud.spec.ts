@@ -296,16 +296,16 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(page.locator('[data-testid="compact-brand"]')).toContainText(
         /Traitorous/i,
       );
-      const featuredAboveBrowser = await page.evaluate(() => {
+      const featuredAboveWaiting = await page.evaluate(() => {
         const hero = document
           .querySelector('[data-testid="featured-game-hero"]')!
           .getBoundingClientRect();
-        const browser = document
-          .querySelector('[data-testid="game-browser"]')!
+        const waiting = document
+          .querySelector('[data-testid="games-waiting-section"]')!
           .getBoundingClientRect();
-        return hero.top < browser.top;
+        return hero.top < waiting.top;
       });
-      expect(featuredAboveBrowser).toBe(true);
+      expect(featuredAboveWaiting).toBe(true);
       await expectNoSidewaysScroll(page);
       await recorder.recordStep(page, '08_lobby_returned');
 
@@ -336,25 +336,25 @@ test.describe('Scenario 06: Phone game screen', () => {
         const hero = document
           .querySelector('[data-testid="lobby-hero"]')!
           .getBoundingClientRect();
-        const browser = document
-          .querySelector('[data-testid="game-browser"]')!
+        const myGames = document
+          .querySelector('[data-testid="lobby-main-grid"]')!
           .getBoundingClientRect();
         const cta = document
           .querySelector('[data-testid="btn-new-sandbox"]')!
           .getBoundingClientRect();
         return {
-          heroAboveBrowser: hero.top < browser.top,
+          heroAboveMyGames: hero.top < myGames.top,
           ctaBottom: cta.bottom,
           innerHeight: window.innerHeight,
         };
       });
-      expect(lobbyLayout.heroAboveBrowser).toBe(true);
-      expect(lobbyLayout.ctaBottom).toBeLessThanOrEqual(
-        lobbyLayout.innerHeight,
+      expect(guestLayout.heroAboveMyGames).toBe(true);
+      expect(guestLayout.ctaBottom).toBeLessThanOrEqual(
+        guestLayout.innerHeight,
       );
       await expectNoSidewaysScroll(page);
-      await recorder.recordStep(page, '00_new_player_lobby');
-      await page.getByRole('button', { name: 'Host game' }).tap();
+      await recorder.recordStep(page, '00_guest_lobby');
+      await page.getByTestId('btn-host-game').tap();
       await expect(page).toHaveURL(/\/new$/);
       await expect(page.getByTestId('new-game-page')).toBeVisible();
       // The starting board leads the phone page, and Create stays in reach at its foot.
@@ -374,8 +374,8 @@ test.describe('Scenario 06: Phone game screen', () => {
       await page.getByTestId('new-game-back').tap();
       await expect(newSandboxBtn).toBeVisible();
 
-      await page.getByRole('button', { name: 'Join with code' }).tap();
-      await expect(page.getByRole('dialog', { name: 'Join with code' })).toBeVisible();
+      await page.getByTestId('lobby-tab-join').tap();
+      await expect(page.getByTestId('join-tab-panel')).toBeVisible();
       await expectNoSidewaysScroll(page);
       await recorder.recordStep(page, '02_join_with_code_dialog');
 

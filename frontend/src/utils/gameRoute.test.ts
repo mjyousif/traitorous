@@ -89,12 +89,32 @@ describe('parseGameRoute', () => {
     expect(parseGameRoute(at('/terms/'))).toEqual({ kind: 'terms' });
     expect(parseGameRoute(at('/terms/extra'))).toEqual({ kind: 'lobby' });
   });
+
+  it('reads /games, /sandboxes, and /join routes', () => {
+    expect(parseGameRoute(at('/games'))).toEqual({
+      kind: 'lobby',
+      tab: 'games',
+    });
+    expect(parseGameRoute(at('/sandboxes/'))).toEqual({
+      kind: 'lobby',
+      tab: 'sandboxes',
+    });
+    expect(parseGameRoute(at('/join'))).toEqual({
+      kind: 'lobby',
+      tab: 'join',
+    });
+  });
 });
 
 describe('urlFor', () => {
   it('puts a match at its link, profiles at /profile or /users/:username, settings at /settings, and the lobby at /', () => {
     expect(urlFor('multiplayer', 'mp_1')).toBe('/game/mp_1');
     expect(urlFor('lobby', 'mp_1')).toBe('/');
+    expect(urlFor('lobby', 'mp_1', null, null, 'games')).toBe('/games');
+    expect(urlFor('lobby', 'mp_1', null, null, 'sandboxes')).toBe(
+      '/sandboxes',
+    );
+    expect(urlFor('lobby', 'mp_1', null, null, 'join')).toBe('/join');
     expect(urlFor('profile', 'mp_1', null)).toBe('/profile');
     expect(urlFor('profile', 'mp_1', 'Von Moltke')).toBe('/users/Von%20Moltke');
     expect(urlFor('settings', 'mp_1')).toBe('/settings');

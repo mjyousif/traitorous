@@ -197,4 +197,12 @@ describe('OtherGamesStrip', () => {
     expect(prev).toBeEnabled();
     expect(next).toBeEnabled();
   });
+
+  it('renders a custom heading and testId when provided', () => {
+    setup({ heading: 'Waiting For Next Turn', testId: 'waiting-games-strip' });
+    expect(screen.getByTestId('waiting-games-strip')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Waiting For Next Turn' }),
+    ).toBeInTheDocument();
+  });
 });
