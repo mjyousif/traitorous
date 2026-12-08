@@ -103,3 +103,23 @@ def test_lobby_requests_arriving_together_share_one_table_read(supabase):
             assert reads == 2
 
     asyncio.run(run())
+
+
+def test_a_draft_reaped_by_the_database_is_evicted_and_resuming_it_starts_a_new_one(supabase):
+    """The nightly reaper (#437) deletes stale DRAFT rows in SQL; the server copes on its own."""
+    made = client.post("/api/games/solo-sandbox")
+    assert made.status_code == 200, made.text
+    draft_id = made.json()["summary"]["game_id"]
+    assert GAME_SUMMARIES[draft_id].is_draft
+    assert draft_id in supabase.rows
+
+    del supabase.rows[draft_id]  # reap_stale_drafts() removed the row.
+    client.get("/api/games")  # A successful read without the row means it was deleted.
+    assert draft_id not in GAMES
+    assert draft_id not in GAME_SUMMARIES
+
+    resumed = client.post(f"/api/games/solo-sandbox?resume_game_id={draft_id}")
+    assert resumed.status_code == 200, resumed.text
+    fresh_id = resumed.json()["summary"]["game_id"]
+    assert fresh_id != draft_id
+    assert GAME_SUMMARIES[fresh_id].is_draft

@@ -24,7 +24,7 @@ A sandbox belongs to the account that saved it, so making one needs a sign-in. T
 - **Save Sandbox** in the top bar's Game Settings menu, from any board, calls `POST /api/games/save-sandbox`, which copies that board into a new `saved_` sandbox (or promotes a draft in place): a live match as the player may see it (their own orders, everyone else holding, no clock) with its resolved history, and from Hypothetical Mode optionally the hypothetical moves and turns too.
 - **Studio playtest** (`POST /api/studio/maps/{map_id}/playtest`) opens a draft `solo_<8-hex>` sandbox on a custom map pack.
 
-`POST /api/games/solo-sandbox`, which mints, resumes or exports into a draft `solo_` sandbox, remains on the server and backs Studio playtest, but no frontend control calls it and the frontend keeps no draft id in `localStorage`.
+`POST /api/games/solo-sandbox`, which mints, resumes or exports into a draft `solo_` sandbox, remains on the server and backs Studio playtest, but no frontend control calls it and the frontend keeps no draft id in `localStorage`. A draft nobody saves is deleted after 30 days without a save when a guest made it, or 90 days for a signed-in player ([Draft Retention](../architecture/consistency-and-persistence.md#draft-retention)); saving it as a sandbox keeps it.
 
 **No shared board.** There is no default board every visitor opens, and a sandbox has no address of its own: it opens from the player's games in the lobby. The E2E scenarios make a sandbox of their own for each spec (`createSandbox` and `openSandbox` in `frontend/e2e/sandbox.ts`), and `POST /api/test/seed` on a new id gives a local developer a throwaway one.
 
