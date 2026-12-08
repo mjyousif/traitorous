@@ -1,4 +1,4 @@
-import { Lock, Shield } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import type React from 'react';
 import type { AuthUser } from '../../types/diplomacy';
 import sectionStyles from './LobbySection.module.css';
@@ -11,8 +11,7 @@ export interface MyGamesSectionProps {
 
 /**
  * What stands where a player's games would be when there are none to show: a sign-in prompt
- * for a guest, a pointer at Host game for a player without games. A player with games gets
- * `FeaturedGameHero` and `OtherGamesStrip` instead.
+ * for a guest, a pointer at Host or Join for a player without games.
  */
 export const MyGamesSection: React.FC<MyGamesSectionProps> = ({
   user,
@@ -20,13 +19,6 @@ export const MyGamesSection: React.FC<MyGamesSectionProps> = ({
 }) => {
   return (
     <section className={sectionStyles.lobbySection}>
-      <div className={sectionStyles.lobbySectionHeader}>
-        <div className={sectionStyles.lobbySectionTitle}>
-          <Shield size={18} />
-          <h2>My Active Campaigns &amp; Saved Games</h2>
-        </div>
-      </div>
-
       {!user ? (
         <div className={sectionStyles.lobbyEmptyBox} data-variant="locked">
           <Lock size={22} />
@@ -49,7 +41,8 @@ export const MyGamesSection: React.FC<MyGamesSectionProps> = ({
         <div className={sectionStyles.lobbyEmptyBox}>
           <p>
             You haven&apos;t joined any campaigns yet. Host a public or private
-            campaign with Host game, or join using a Game ID &amp; passcode!
+            campaign with Host game, or join an open lobby or private code from
+            Join!
           </p>
         </div>
       )}

@@ -21,17 +21,17 @@ test.describe('Scenario 02: Saved Sandbox from the lobby', () => {
       await expect(newSandboxBtn).toBeVisible({ timeout: 15000 });
       await recorder.recordStep(page, '01_lobby_screen');
 
-      // 2a. Host and Join with code open as dialogs from the lobby's action row
-      await page.getByRole('button', { name: 'Join with code' }).click();
-      const joinDialog = page.getByRole('dialog', { name: 'Join with code' });
-      await expect(joinDialog).toBeVisible();
+      // 2a. Join opens as a full-page tab view from the top navigation
+      await page.getByTestId('lobby-tab-join').click();
+      const joinPanel = page.getByTestId('join-tab-panel');
+      await expect(joinPanel).toBeVisible();
       await recorder.recordStep(page, '01a_join_with_code_dialog');
-      await page.keyboard.press('Escape');
-      await expect(joinDialog).toHaveCount(0);
+      await page.getByTestId('lobby-tab-games').click();
+      await expect(joinPanel).toHaveCount(0);
 
-      // 2b. Host game opens the new game page; Create while signed out asks for an account,
+      // 2b. Host tab opens the new game page; Create while signed out asks for an account,
       // on Create Account, and leaves the settings as they were.
-      await page.getByRole('button', { name: 'Host game' }).click();
+      await page.getByTestId('lobby-tab-host').click();
       await expect(page).toHaveURL(/\/new$/);
       const newGame = page.getByTestId('new-game-page');
       await expect(newGame).toBeVisible();

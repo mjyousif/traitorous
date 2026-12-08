@@ -25,6 +25,7 @@ import { useSeatActions } from './hooks/useSeatActions';
 import { useSpectate } from './hooks/useSpectate';
 import { useStudioNavigation } from './hooks/useStudioNavigation';
 import { useToast } from './hooks/useToast';
+import { useTopNav } from './hooks/useTopNav';
 import { useTurnClockProps } from './hooks/useTurnClockProps';
 import { useTurnHistory } from './hooks/useTurnHistory';
 import { useAppWaitingRoom } from './hooks/useWaitingRoom';
@@ -44,20 +45,7 @@ export function App() {
     useState<SimulationResult | null>(null);
   const session = useGameSession({ viewMode, setSimulationResult });
   useActiveMapSync(viewMode, session.gameState?.map_id);
-  const {
-    activeGameId,
-    activeGameSummary,
-    lockedPower,
-    matchPasscodes,
-    playerPower,
-    gamesList,
-    loadingGames,
-    gameState,
-    provinces,
-    errorMsg,
-    applyServerState,
-    fetchGamesList,
-  } = session;
+  const { activeGameId, matchPasscodes, gamesList, gameState } = session;
   const auth = useAuthSession();
   const { authUser, authReady, setAuthUser, openAuthPrompt } = auth;
   const {
@@ -67,7 +55,7 @@ export function App() {
   } = useDisplayPrefs(authUser);
   // Names as this player wants them shown (full or abbreviated). Game logic keeps `provinces`.
   const shownProvinces = withTerritoryNames(
-    provinces,
+    session.provinces,
     displayPrefs.territoryNames,
   );
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
@@ -89,16 +77,16 @@ export function App() {
     setActiveGameId: session.setActiveGameId,
     setActiveGameSummary: session.setActiveGameSummary,
     gameState,
-    playerPower,
+    playerPower: session.playerPower,
     authUser,
     openAuthPrompt,
     triggerToast,
     goLive: () => goLiveRef.current(),
     setLoading: session.setLoading,
     setSelectedUnitId,
-    applyServerState,
+    applyServerState: session.applyServerState,
     fetchGame: session.fetchGame,
-    fetchGamesList,
+    fetchGamesList: session.fetchGamesList,
   });
   const turnHistory = useTurnHistory({
     gameId: activeGameId,
@@ -111,13 +99,13 @@ export function App() {
   const admin = useAdminMode({
     viewMode,
     activeGameId,
-    activeGameSummary,
-    lockedPower,
+    activeGameSummary: session.activeGameSummary,
+    lockedPower: session.lockedPower,
     gameState,
-    provinces,
+    provinces: session.provinces,
     authUser,
-    applyServerState,
-    fetchGamesList,
+    applyServerState: session.applyServerState,
+    fetchGamesList: session.fetchGamesList,
     triggerToast,
     confirm,
   });
@@ -130,7 +118,7 @@ export function App() {
   // In multiplayer Hypothetical Mode, Standings and unit selection can switch the commanded power on the ephemeral branch.
   const activePower = resolvePlayerPower(
     viewMode,
-    lockedPower,
+    session.lockedPower,
     gameState?.active_power,
     sandbox.sandboxMode,
     session.spectatorPower,
@@ -152,7 +140,7 @@ export function App() {
   const matchActions = useMatchActions({
     viewMode,
     activeGameId,
-    lockedPower,
+    lockedPower: session.lockedPower,
     gameState,
     playerPower: activePower,
     directEditActive,
@@ -163,11 +151,11 @@ export function App() {
     setHypotheticalMatchTimer: sandbox.setHypotheticalMatchTimer,
     triggerToast,
     setSelectedUnitId,
-    applyServerState,
+    applyServerState: session.applyServerState,
     beginOptimisticOrder: session.beginOptimisticOrder,
     settleOptimisticOrder: session.settleOptimisticOrder,
     clearPendingOrders: session.clearPendingOrders,
-    fetchGamesList,
+    fetchGamesList: session.fetchGamesList,
   });
 
   const seats = useSeatActions({
@@ -175,15 +163,15 @@ export function App() {
     setViewMode,
     activeGameId,
     setActiveGameId: session.setActiveGameId,
-    activeGameSummary,
+    activeGameSummary: session.activeGameSummary,
     setActiveGameSummary: session.setActiveGameSummary,
-    lockedPower,
+    lockedPower: session.lockedPower,
     setLockedPower: session.setLockedPower,
     setProvinces: session.setProvinces,
     setLoading: session.setLoading,
     boardRequestSeq: session.boardRequestSeq,
-    applyServerState,
-    fetchGamesList,
+    applyServerState: session.applyServerState,
+    fetchGamesList: session.fetchGamesList,
     authUser,
     openAuthPrompt,
     sandboxMode: sandbox.sandboxMode,
@@ -224,7 +212,7 @@ export function App() {
     closeAdminTools,
     goLive: turnHistory.goLive,
     handleLoadScenario: sandbox.handleLoadScenario,
-    fetchGamesList,
+    fetchGamesList: session.fetchGamesList,
   });
   const searchProfile = useSearchAndProfile({
     viewMode,
@@ -253,15 +241,24 @@ export function App() {
     setSandboxMode: sandbox.setSandboxMode,
     setShowSimulationOverlay: sandbox.setShowSimulationOverlay,
     boardRequestSeq: session.boardRequestSeq,
-    applyServerState,
+    applyServerState: session.applyServerState,
     confirmIfDirty: directEdit.confirmIfDirty,
     closeAdminTools,
     openNewGame: searchProfile.openNewGame,
     triggerToast,
   });
+  const topNav = useTopNav(
+    viewMode,
+    mapStudioEnabled,
+    searchProfile,
+    studioNav,
+    exits,
+  );
+
   // The address bar: `/game/<id>`, `/profile`, `/users/<username>`, `/new`, `/studio`, Back/Forward, and `?view=sandbox`.
   const route = useGameRoute({
     viewMode,
+    ...topNav.routeProps,
     activeGameId,
     profileUsername: searchProfile.profileUsername,
     studioMapId: studioNav.studioMapId,
@@ -282,7 +279,6 @@ export function App() {
     mapStudioEnabled,
     triggerToast,
   });
-
   const adminActions = useAdminActions({
     viewMode,
     isCompact,
@@ -299,30 +295,32 @@ export function App() {
     triggerToast,
     confirm,
   });
-
   const turnClock = useTurnClockProps({
     viewMode,
     gameState,
-    activeGameSummary,
+    activeGameSummary: session.activeGameSummary,
     timer: sandbox.matchTimer,
-    seatPower: lockedPower,
+    seatPower: session.lockedPower,
     isGameCreator,
     hypothetical: !!sandbox.sandboxGameId,
     postTimerAction: matchActions.postTimerAction,
     onExpire: handleTimerExpired,
   });
-
   if (route.resolvingStudioRoute) return <LoadingScreen />;
-  if (isBoardView(viewMode) && errorMsg && !gameState) {
+  if (isBoardView(viewMode) && session.errorMsg && !gameState) {
     return (
-      <ErrorScreen message={errorMsg} onRetry={() => session.fetchGame()} />
+      <ErrorScreen
+        message={session.errorMsg}
+        onRetry={() => session.fetchGame()}
+      />
     );
   }
   const boardState = directEdit.effectiveGameState ?? gameState;
-  const inactivePowers = gameState?.rules?.inactive_powers ?? NO_POWERS;
 
   return (
-    <InactivePowersContext.Provider value={inactivePowers}>
+    <InactivePowersContext.Provider
+      value={gameState?.rules?.inactive_powers ?? NO_POWERS}
+    >
       <div
         className={styles.diplomacyAppShell}
         data-layout={isCompact ? 'compact' : 'wide'}
@@ -333,10 +331,10 @@ export function App() {
           isCompact={isCompact}
           gameState={boardState}
           activeGameId={activeGameId}
-          activeGameSummary={activeGameSummary}
+          activeGameSummary={session.activeGameSummary}
           games={gamesList}
           playerPower={activePower}
-          lockedPower={lockedPower}
+          lockedPower={session.lockedPower}
           sandboxMode={sandbox.sandboxMode}
           onOpenDisplaySettings={() => setDisplaySettingsOpen(true)}
           authUser={authUser}
@@ -344,7 +342,7 @@ export function App() {
           onOpenAccount={() => void searchProfile.openSettings()}
           onOpenStats={() => void searchProfile.openStats()}
           handleSignOut={exits.handleSignOut}
-          handleBackToLobby={exits.handleBackToLobby}
+          {...topNav.headerProps}
           onSaveSandbox={sandbox.handleOpenSaveSandboxModal}
           onResetSandbox={exits.guardedResetSandbox}
           onDeleteSandbox={exits.guardedDeleteSandbox}
@@ -393,13 +391,13 @@ export function App() {
           setAuthUser={setAuthUser}
           openAuthPrompt={openAuthPrompt}
           gamesList={gamesList}
-          loadingGames={loadingGames}
-          fetchGamesList={fetchGamesList}
+          loadingGames={session.loadingGames}
+          fetchGamesList={session.fetchGamesList}
           boardState={boardState}
           shownProvinces={shownProvinces}
-          activeGameSummary={activeGameSummary}
+          activeGameSummary={session.activeGameSummary}
           activePower={activePower}
-          lockedPower={lockedPower}
+          lockedPower={session.lockedPower}
           displayPrefs={displayPrefs}
           onToggleUiSpacing={() =>
             updateDisplayPrefs(toggledUiSpacing(displayPrefs))
@@ -432,6 +430,7 @@ export function App() {
           copyrightAgent={featureFlags.copyrightAgent}
           mapArtUploads={featureFlags.mapArtUploads}
           triggerToast={triggerToast}
+          {...topNav.contentProps}
         />
 
         <AppModals
@@ -455,7 +454,7 @@ export function App() {
           savingSandbox={sandbox.savingSandbox}
           canIncludeHypotheticalMoves={sandbox.canIncludeHypotheticalMoves}
           handleSaveSandboxToAccount={sandbox.handleSaveSandboxToAccount}
-          fetchGamesList={fetchGamesList}
+          fetchGamesList={session.fetchGamesList}
           triggerToast={triggerToast}
           unacknowledgedAdminEntries={directEdit.unacknowledgedAdminEntries}
           onAcknowledgeAdminEntries={directEdit.handleAcknowledgeAdminEntries}
@@ -471,7 +470,7 @@ export function App() {
           confirmModal={confirmModal}
           viewMode={viewMode}
           provinces={shownProvinces}
-          activeGameSummary={activeGameSummary}
+          activeGameSummary={session.activeGameSummary}
           gamePasscode={matchPasscodes[activeGameId] ?? null}
           gameOverModalOpen={gameOver.gameOverModalOpen}
           onCloseGameOverModal={gameOver.closeGameOverModal}

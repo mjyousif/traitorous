@@ -203,10 +203,10 @@ test.describe('Scenario: Spectate', () => {
       await guest.getByTestId('spectator-leave').click();
       await expect(guest.getByTestId('game-browser')).toBeVisible();
 
-      // 5. A private game is watched through Join with code: a wrong passcode is refused,
+      // 5. A private game is watched through the Join tab: a wrong passcode is refused,
       //    the right one opens it.
-      await guest.getByRole('button', { name: /Join with code/ }).click();
-      const dialog = guest.getByTestId('join-with-code-dialog');
+      await guest.getByTestId('lobby-tab-join').click();
+      const dialog = guest.getByTestId('join-tab-panel');
       await dialog.getByLabel('Game ID').fill(secret);
       await dialog.getByLabel('Lobby Passcode').fill('wrong');
       await dialog.getByTestId('join-code-watch').click();
@@ -284,10 +284,10 @@ test.describe('Scenario: Spectate', () => {
       await expect.poll(() => pathOf(visitor)).toBe(`/game/${open}`);
       await recorder.recordStep(visitor, '09_link_opens_watching');
 
-      // 10. A private game's link asks for the passcode through Join with code, with the
+      // 10. A private game's link asks for the passcode through the Join tab, with the
       //     Game ID filled in. The passcode never enters the address.
       await visitor.goto(`/game/${secret}`);
-      const asked = visitor.getByTestId('join-with-code-dialog');
+      const asked = visitor.getByTestId('join-tab-panel');
       await expect(asked).toBeVisible({ timeout: 15000 });
       await expect(asked.getByLabel('Game ID')).toHaveValue(secret);
       await expect(asked.getByLabel('Lobby Passcode')).toHaveValue('');
@@ -316,7 +316,7 @@ test.describe('Scenario: Spectate', () => {
       // 12. Hosting a private game opens its waiting room, whose invite card holds its link
       //     and passcode.
       await seated.goto('/');
-      await seated.getByRole('button', { name: 'Host game' }).click();
+      await seated.getByTestId('lobby-tab-host').click();
       await expect(seated.getByTestId('new-game-page')).toBeVisible();
       await seated.getByLabel('Game name').fill(`Linked Private ${tag}`);
       await seated.getByRole('button', { name: 'Private', exact: true }).click();

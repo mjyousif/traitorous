@@ -20,6 +20,7 @@ import type { DisplayPrefs } from '../utils/displayPrefs';
 import type { ViewMode } from '../utils/viewMode';
 import { LoadingScreen } from './AppStatusScreens';
 import { GameWorkspaceSkeleton } from './GameWorkspaceSkeleton';
+import type { JoinMode, LobbyHomeTab } from './header/LobbyNavTabs';
 import { LobbyView } from './LobbyView';
 
 const AccountSettingsPage = lazy(() =>
@@ -123,6 +124,10 @@ export interface AppContentProps {
   /** Whether Map Studio may upload art (off when hosted with no DMCA agent). */
   mapArtUploads: boolean;
   triggerToast: (msg: string) => void;
+  lobbyTab?: LobbyHomeTab;
+  onLobbyTabChange?: (tab: LobbyHomeTab) => void;
+  joinMode?: JoinMode;
+  onJoinModeChange?: (mode: JoinMode) => void;
 }
 
 export function AppContent({
@@ -169,6 +174,10 @@ export function AppContent({
   copyrightAgent,
   mapArtUploads,
   triggerToast,
+  lobbyTab,
+  onLobbyTabChange,
+  joinMode,
+  onJoinModeChange,
 }: AppContentProps) {
   if (viewMode === 'studio' && mapStudioEnabled) {
     return (
@@ -194,6 +203,10 @@ export function AppContent({
         onRefreshGames={fetchGamesList}
         onNewSandbox={sandbox.handleOpenNewSandboxModal}
         onOpenAuth={openAuthPrompt}
+        activeTab={lobbyTab}
+        onTabChange={onLobbyTabChange}
+        joinMode={joinMode}
+        onJoinModeChange={onJoinModeChange}
         onHostGame={() => void searchProfile.openNewGame()}
         onJoinOrEnterGame={seats.handleJoinOrEnterMultiplayerGame}
         onWatchGame={spectate.watchGame}

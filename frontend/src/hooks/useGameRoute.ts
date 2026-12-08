@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { LobbyHomeTab } from '../components/header/LobbyNavTabs';
 import { apiFetch } from '../lib/api';
 import { preloadStudio } from '../lib/studioPreload';
 import type {
@@ -18,6 +19,8 @@ import { watchRefusal } from './useSpectate';
 
 export interface GameRouteOptions {
   viewMode: ViewMode;
+  lobbyTab?: LobbyHomeTab;
+  onLobbyTabRoute?: (tab: LobbyHomeTab) => void;
   activeGameId: string;
   profileUsername?: string | null;
   studioMapId?: string | null;
@@ -74,6 +77,7 @@ function writeUrl(path: string, how: UrlWrite) {
 export function useGameRoute(options: GameRouteOptions) {
   const {
     viewMode,
+    lobbyTab,
     activeGameId,
     profileUsername = null,
     studioMapId = null,
@@ -177,6 +181,7 @@ export function useGameRoute(options: GameRouteOptions) {
       const o = latest.current;
       if (route.kind === 'lobby') {
         const left = o.viewMode === 'lobby' || (await o.leaveToLobby());
+        if (left) o.onLobbyTabRoute?.(route.tab ?? 'games');
         // Staying on the board puts its address back.
         finish(seq, left ? 'replace' : 'push');
         return;
@@ -263,10 +268,11 @@ export function useGameRoute(options: GameRouteOptions) {
       currentGameRoute(),
       profileUsername,
       studioMapId,
+      lobbyTab,
     );
     if (target !== null) writeUrl(target, nextWriteRef.current);
     nextWriteRef.current = 'push';
-  }, [viewMode, activeGameId, profileUsername, studioMapId, settled]);
+  }, [viewMode, lobbyTab, activeGameId, profileUsername, studioMapId, settled]);
 
   return {
     /** A private match's link waiting on its passcode, for the lobby to ask. */

@@ -1,3 +1,4 @@
+import type { LobbyHomeTab } from '../components/header/LobbyNavTabs';
 import type { ViewMode } from './viewMode';
 
 /**
@@ -17,7 +18,7 @@ export type GameRoute =
   | { kind: 'terms' }
   | { kind: 'studio'; mapId: string | null }
   | { kind: 'sandbox' }
-  | { kind: 'lobby' };
+  | { kind: 'lobby'; tab?: LobbyHomeTab };
 
 const GAME_PATH = /^\/game\/([A-Za-z0-9_]+)\/?$/;
 const SELF_PROFILE_PATH = /^\/profile\/?$/;
@@ -28,6 +29,9 @@ const PRIVACY_PATH = /^\/privacy\/?$/;
 const NEW_GAME_PATH = /^\/new\/?$/;
 const TERMS_PATH = /^\/terms\/?$/;
 const STUDIO_PATH = /^\/studio(?:\/([a-z0-9_-]{1,64}))?\/?$/;
+const GAMES_PATH = /^\/games\/?$/;
+const SANDBOXES_PATH = /^\/sandboxes\/?$/;
+const JOIN_PATH = /^\/join\/?$/;
 
 /**
  * Whether a game can be opened from a link. Only multiplayer matches (`mp_`) can: a solo
@@ -70,6 +74,15 @@ export function parseGameRoute(loc: {
   if (studioMatch) {
     return { kind: 'studio', mapId: studioMatch[1] ?? null };
   }
+  if (GAMES_PATH.test(loc.pathname)) {
+    return { kind: 'lobby', tab: 'games' };
+  }
+  if (SANDBOXES_PATH.test(loc.pathname)) {
+    return { kind: 'lobby', tab: 'sandboxes' };
+  }
+  if (JOIN_PATH.test(loc.pathname)) {
+    return { kind: 'lobby', tab: 'join' };
+  }
   const userMatch = USER_PROFILE_PATH.exec(loc.pathname);
   if (userMatch) {
     try {
@@ -111,6 +124,12 @@ export function initialViewMode(): ViewMode {
   if (kind === 'terms') return 'terms';
   if (kind === 'sandbox') return 'sandbox';
   return 'lobby';
+}
+
+/** Initial homepage tab when loaded on `/games`, `/sandboxes`, or `/join`. */
+export function initialLobbyTab(): LobbyHomeTab {
+  const route = currentGameRoute();
+  return route.kind === 'lobby' && route.tab ? route.tab : 'games';
 }
 
 /** Initial profile target (`null` for self `/profile`) when loaded directly on a profile route. */
@@ -161,6 +180,7 @@ export function urlFor(
   current: GameRoute,
   profileUsername: string | null = null,
   studioMapId: string | null = null,
+  lobbyTab?: LobbyHomeTab,
 ): string | null {
   if (viewMode === 'multiplayer' && isLinkableGameId(activeGameId)) {
     return gamePath(activeGameId);
@@ -187,5 +207,10 @@ export function urlFor(
     return studioPath(studioMapId);
   }
   if (viewMode === 'sandbox' && current.kind === 'sandbox') return null;
+  if (viewMode === 'lobby' && lobbyTab) {
+    if (lobbyTab === 'sandboxes') return '/sandboxes';
+    if (lobbyTab === 'join') return '/join';
+    return '/games';
+  }
   return '/';
 }

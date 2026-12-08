@@ -27,6 +27,8 @@ export interface OtherGamesStripProps {
   user: AuthUser;
   /** The player's games other than the hero's, already in `sortMyGames` order. */
   games: MultiplayerGameSummary[];
+  heading?: string;
+  testId?: string;
   nowMs?: number;
   enteringGameId?: string | null;
   onEnterGame: (game: MultiplayerGameSummary, power: Power) => void;
@@ -40,6 +42,8 @@ const SCROLL_EDGE_TOLERANCE_PX = 2;
 export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
   user,
   games,
+  heading = 'Your other games',
+  testId = 'other-games-strip',
   nowMs = Date.now(),
   enteringGameId = null,
   onEnterGame,
@@ -88,13 +92,9 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
   const showBeltControls = canScrollLeft || canScrollRight;
 
   return (
-    <section
-      className={styles.strip}
-      data-testid="other-games-strip"
-      aria-label="Your other games"
-    >
+    <section className={styles.strip} data-testid={testId} aria-label={heading}>
       <div className={styles.header}>
-        <h2 className={styles.heading}>Your other games</h2>
+        <h2 className={styles.heading}>{heading}</h2>
         {showBeltControls && (
           <div
             className={styles.beltControls}

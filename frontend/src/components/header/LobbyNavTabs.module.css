@@ -1,0 +1,68 @@
+@layer components {
+  .nav-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    flex-wrap: nowrap;
+  }
+
+  button.nav-tab-option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--segmented-ink);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: var(--transition-fast);
+  }
+
+  button.nav-tab-option:hover {
+    color: var(--segmented-hover-ink);
+    background: var(--segmented-hover-bg);
+    border-color: transparent;
+  }
+
+  button.nav-tab-option[data-active="true"] {
+    background: var(--segmented-on-bg);
+    color: var(--segmented-gold-on-ink);
+    box-shadow: var(--segmented-on-shadow);
+    border-color: transparent;
+  }
+
+  .compact-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+    background: var(--topbar-bg);
+    border-bottom: 1px solid var(--topbar-edge);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .nav-tabs {
+    width: 100%;
+    padding: 0;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  :global([data-layout="compact"]) .nav-tab-option {
+    padding: 7px 11px;
+    font-size: 0.78rem;
+    gap: 5px;
+    min-height: 36px;
+  }
+}

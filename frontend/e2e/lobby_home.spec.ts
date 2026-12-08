@@ -107,7 +107,7 @@ test.describe('Scenario: Homepage map hero', () => {
       // private campaign nobody has joined yet is still in its waiting room, in the strip.
       await expect(hero.getByTestId('hero-game-name')).toHaveText(`Hero Table ${stamp}`);
       await expect(hero.getByTestId('hero-seat')).toContainText('You are France · 3 centers');
-      const strip = page.getByTestId('other-games-strip');
+      const strip = page.getByTestId('waiting-games-strip');
       await expect(strip.getByTestId('my-game-card')).toHaveCount(1);
       await expect(strip.getByTestId('my-game-name')).toHaveText(`Hero Cabal ${stamp}`);
       await expect(strip.getByTestId('my-game-status')).toHaveText('Not started');
