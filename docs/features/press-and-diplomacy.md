@@ -107,6 +107,7 @@ sequenceDiagram
 ```
 
 - **Read**: `GET /api/press` returns the caller's feed oldest first; `after` returns only newer messages by the caller's own numbering. A caller naming a seat they do not hold is refused. A seatless caller gets the public box with `power` null, and a private match then requires its passcode.
+- **Moderation**: links and URLs in press bodies are rejected with `422`, except links to `traitoro.us` (and `/game/mp_*` links render inline with the target game's name). When `OPENAI_API_KEY` is configured, non-empty message bodies are also checked against the OpenAI Moderation API (`omni-moderation-latest`) before the message is stored or broadcast; messages flagged for hate are rejected with `422` and shown in the composer's alert banner without clearing the draft (upstream moderation errors fail open).
 - **Live**: new messages arrive on the game socket as a `press` message. A seated socket receives it only if it may read it; a seatless socket only receives public ones. The socket learns its seat from the `auth` handshake, never from the URL.
 - **Fallback**: while the socket is down the client polls the feed and catches up with `after` when it reconnects.
 

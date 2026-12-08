@@ -14,6 +14,7 @@ import type {
 import { formatPowerList } from '../../utils/powerHelpers';
 import {
   buildChannels,
+  containsUrl,
   destinationOf,
   PUBLIC_CHANNEL,
 } from '../../utils/pressHelpers';
@@ -22,7 +23,10 @@ import styles from './PressSection.module.css';
 import { PressChannelTabs } from './press/PressChannelTabs';
 import { PressComposer } from './press/PressComposer';
 import type { PressDrawContext } from './press/PressDrawCard';
-import { PressMessageList } from './press/PressMessageList';
+import {
+  type PendingPressMessage,
+  PressMessageList,
+} from './press/PressMessageList';
 import { PressRecipientBar } from './press/PressRecipientBar';
 import { SpectatorPress } from './press/SpectatorPress';
 
@@ -104,7 +108,9 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   const recipients = press.recipients;
   const [anonymous, setAnonymous] = useState(false);
   const [text, setText] = useState('');
-  const [sending, setSending] = useState(false);
+  const [pendingMessages, setPendingMessages] = useState<PendingPressMessage[]>(
+    [],
+  );
   const [error, setError] = useState<string | null>(null);
   const [onScreen, setOnScreen] = useState(true);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -238,31 +244,78 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
 
   const handleSend = async () => {
     const body = text.trim();
-    if ((!body && sendable.length === 0) || sending || blocked) return;
-    setSending(true);
+    if ((!body && sendable.length === 0) || blocked) return;
+    if (body && containsUrl(body)) {
+      setError('Links and URLs are not allowed in press messages.');
+      return;
+    }
+    const now = Date.now();
+    const pendingId = `pending-${now}-${Math.random().toString(36).slice(2, 8)}`;
+    const channelKey = active.key;
+    const requestRecipients = [...recipients];
+    const requestAnonymous = sendAnonymous;
+    const requestOrders = [...sendable];
+    const requestReplyTo =
+      draftIsHere && draft?.sourceMessageId ? draft.sourceMessageId : undefined;
+
+    setPendingMessages((prev) => [
+      ...prev,
+      {
+        id: pendingId,
+        channelKey,
+        body,
+        anonymous: requestAnonymous,
+        orders: requestOrders,
+        createdAt: now,
+      },
+    ]);
+    if (draftIsHere) suggestionStore.clear();
+    setText('');
     setError(null);
+
     try {
       await sendPress(gameId, {
         power,
-        recipients,
-        anonymous: sendAnonymous,
+        recipients: requestRecipients,
+        anonymous: requestAnonymous,
         body,
         // A plain message is sent exactly as before.
-        ...(sendable.length > 0 ? { orders: sendable } : {}),
-        ...(draftIsHere && draft?.sourceMessageId
-          ? { reply_to_id: draft.sourceMessageId }
-          : {}),
+        ...(requestOrders.length > 0 ? { orders: requestOrders } : {}),
+        ...(requestReplyTo ? { reply_to_id: requestReplyTo } : {}),
       });
-      if (draftIsHere) suggestionStore.clear();
-      setText('');
     } catch (ex) {
+      setText((cur) => (cur ? cur : body));
       setError(
         ex instanceof Error ? ex.message : 'The message could not be sent.',
       );
     } finally {
-      setSending(false);
+      setPendingMessages((prev) => prev.filter((p) => p.id !== pendingId));
     }
   };
+
+  const activePending = useMemo(() => {
+    const channelPending = pendingMessages.filter(
+      (p) => p.channelKey === active.key,
+    );
+    if (channelPending.length === 0) return channelPending;
+    // If the WebSocket broadcast delivers the confirmed message before the HTTP
+    // response finishes, hide the matching pending item immediately to avoid a duplicate.
+    const usedIds = new Set<string>();
+    return channelPending.filter((p) => {
+      const match = active.messages.find((m) => {
+        if (usedIds.has(m.id)) return false;
+        if (m.sender !== power || m.anonymous !== p.anonymous) return false;
+        if (m.body !== p.body) return false;
+        const sentMs = Date.parse(m.sent_at);
+        return Number.isNaN(sentMs) || sentMs >= p.createdAt - 5000;
+      });
+      if (match) {
+        usedIds.add(match.id);
+        return false;
+      }
+      return true;
+    });
+  }, [pendingMessages, active.key, active.messages, power]);
 
   const pressContent = (
     <div
@@ -296,6 +349,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
       <PressMessageList
         listRef={listRef}
         messages={active.messages}
+        pendingMessages={activePending}
         viewer={power}
         provinces={provinces}
         participants={participants}
@@ -327,7 +381,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
           onAnonymousChange={changeAnonymous}
           destination={destination}
           blocked={blocked}
-          sending={sending}
+          sending={false}
           error={error}
           onSend={handleSend}
           suggest={
