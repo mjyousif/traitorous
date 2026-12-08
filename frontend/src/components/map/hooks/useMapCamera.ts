@@ -14,6 +14,7 @@ import {
   type CameraBoundsOptions,
   type CameraState,
   COMPACT_MAX_ZOOM,
+  clampCamera,
   DEFAULT_CAMERA,
   elementPointToViewBox,
   getPhoneDefaultCamera,
@@ -23,6 +24,7 @@ import {
   WIDE_CAMERA_OPTIONS,
   zoomAtPoint,
 } from '../../../utils/mapCameraHelpers';
+import { classifyWheel, type ScrollAction } from '../../../utils/wheelIntent';
 import { readMapInsets } from './mapInsets';
 
 /** How long the zoom must stay still before a phone's tap targets are resized for it. */
@@ -43,6 +45,8 @@ export interface UseMapCameraOptions {
   onZoomChange?: (zoomPercent: number) => void;
   /** Runs after every camera write, so anything placed in screen space (the floating unit menu) follows. */
   onCameraSync: () => void;
+  /** What a two-finger scroll does (Display Settings). A pinch always zooms. */
+  scrollAction?: ScrollAction;
 }
 
 export interface MapCamera {
@@ -75,6 +79,7 @@ export function useMapCamera({
   ownUnitsCentre,
   onZoomChange,
   onCameraSync,
+  scrollAction = 'auto',
 }: UseMapCameraOptions): MapCamera {
   // Camera state stored in a mutable ref for zero-re-render 60fps+ pan & zoom via requestAnimationFrame
   const cameraRef = useRef<CameraState>({
@@ -177,10 +182,33 @@ export function useMapCamera({
     };
   }, []);
 
+  // The svg's box, kept current by a ResizeObserver, so a burst of wheel events (a trackpad sends
+  // dozens a second) does not force a layout read each.
+  const svgRectRef = useRef<DOMRect | null>(null);
+  useEffect(() => {
+    const svgEl = svgRef.current;
+    if (!svgEl) return;
+    const measure = () => {
+      svgRectRef.current = svgEl.getBoundingClientRect();
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(measure);
+    observer?.observe(svgEl);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, [svgRef]);
+
   /** A client-space point in viewBox units, allowing for the letterbox around the board. */
   const clientToViewBox = useCallback(
     (pt: Point): Point => {
-      const rect = svgRef.current?.getBoundingClientRect();
+      const rect =
+        svgRectRef.current ?? svgRef.current?.getBoundingClientRect();
       const W = rect?.width || 980;
       const H = rect?.height || 860;
       return elementPointToViewBox(
@@ -193,28 +221,96 @@ export function useMapCamera({
     [svgRef],
   );
 
-  // Native non-passive wheel listener for smooth cursor-anchored zooming
+  const scrollActionRef = useRef(scrollAction);
+  scrollActionRef.current = scrollAction;
+
+  // Wheel and trackpad: a pinch zooms about the cursor, a trackpad scroll pans, a mouse notch
+  // zooms (`classifyWheel`). Native and non-passive so the page itself never scrolls or zooms.
   useEffect(() => {
     const svgEl = svgRef.current;
     if (!svgEl) return;
+    // Safari reports a trackpad pinch as gesture events; only one path may act on a gesture.
+    let gestureScale: number | null = null;
 
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
+    const zoomBy = (factor: number, clientX: number, clientY: number) => {
       const current = cameraRef.current;
-      const factor = Math.exp(-e.deltaY * 0.0014);
+      // No rounding before the comparison: a pinch's tiny steps must add up.
       const next = zoomAtPoint(
         current,
-        clientToViewBox({ x: e.clientX, y: e.clientY }),
-        Number((current.zoom * factor).toFixed(3)),
+        clientToViewBox({ x: clientX, y: clientY }),
+        current.zoom * factor,
         cameraOptionsRef.current,
       );
-      if (next.zoom === current.zoom) return;
+      if (next.zoom === current.zoom && next.x === current.x) return;
       cameraRef.current = next;
       scheduleCameraSync();
     };
 
+    const panBy = (dx: number, dy: number) => {
+      const rect = svgRectRef.current ?? svgEl.getBoundingClientRect();
+      const { scale } = getViewportFit(
+        rect.width || 980,
+        rect.height || 860,
+        cameraOptionsRef.current,
+      );
+      const current = cameraRef.current;
+      const next = clampCamera(
+        {
+          x: current.x - dx / scale,
+          y: current.y - dy / scale,
+          zoom: current.zoom,
+        },
+        cameraOptionsRef.current,
+      );
+      if (next.x === current.x && next.y === current.y) return;
+      cameraRef.current = next;
+      scheduleCameraSync();
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (gestureScale !== null && e.ctrlKey) return;
+      const intent = classifyWheel(
+        e,
+        scrollActionRef.current,
+        svgRectRef.current?.height || window.innerHeight,
+      );
+      if (intent.kind === 'pan') panBy(intent.dx, intent.dy);
+      else zoomBy(intent.factor, e.clientX, e.clientY);
+    };
+
+    type SafariGesture = Event & {
+      scale: number;
+      clientX: number;
+      clientY: number;
+    };
+    const onGestureStart = (e: Event) => {
+      e.preventDefault();
+      gestureScale = 1;
+    };
+    const onGestureChange = (e: Event) => {
+      e.preventDefault();
+      const g = e as SafariGesture;
+      if (gestureScale === null || !(g.scale > 0)) return;
+      const factor = g.scale / gestureScale;
+      gestureScale = g.scale;
+      zoomBy(factor, g.clientX, g.clientY);
+    };
+    const onGestureEnd = (e: Event) => {
+      e.preventDefault();
+      gestureScale = null;
+    };
+
     svgEl.addEventListener('wheel', onWheel, { passive: false });
-    return () => svgEl.removeEventListener('wheel', onWheel);
+    svgEl.addEventListener('gesturestart', onGestureStart);
+    svgEl.addEventListener('gesturechange', onGestureChange);
+    svgEl.addEventListener('gestureend', onGestureEnd);
+    return () => {
+      svgEl.removeEventListener('wheel', onWheel);
+      svgEl.removeEventListener('gesturestart', onGestureStart);
+      svgEl.removeEventListener('gesturechange', onGestureChange);
+      svgEl.removeEventListener('gestureend', onGestureEnd);
+    };
   }, [svgRef, scheduleCameraSync, clientToViewBox]);
 
   /**
