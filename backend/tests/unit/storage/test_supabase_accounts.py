@@ -14,7 +14,9 @@ from storage.supabase import (
     delete_auth_user,
     forget_account_in_db,
     load_account_game_ids,
+    send_magic_link_for_identifier,
     serialize_participant_for_rpc,
+    sign_in_with_identifier,
 )
 
 UID = "11111111-1111-1111-1111-111111111111"
@@ -116,3 +118,42 @@ def test_deleted_account_seat_round_trips_with_no_ids():
     assert summary.participants["FRANCE"].user_id == DELETED_ACCOUNT_ID
     assert summary.participants["FRANCE"].display_name == DELETED_ACCOUNT_NAME
     assert summary.participants["ENGLAND"].user_id == "guest_7"
+
+
+def test_send_magic_link_for_identifier_resolves_username_server_side():
+    async def run():
+        mock = AsyncMock(spec=httpx.AsyncClient)
+        mock.get.side_effect = [
+            httpx.Response(200, json=[{"id": UID, "display_name": "Metternich"}]),
+            httpx.Response(200, json={"id": UID, "email": "m@example.com"}),
+        ]
+        mock.post.return_value = httpx.Response(200, json={})
+        with patch.dict(os.environ, ENV):
+            await send_magic_link_for_identifier("Metternich", "http://localhost:5173", client=mock)
+        assert mock.post.call_args.kwargs["json"] == {
+            "email": "m@example.com",
+            "create_user": False,
+        }
+
+    asyncio.run(run())
+
+
+def test_sign_in_with_identifier_resolves_username_server_side():
+    async def run():
+        mock = AsyncMock(spec=httpx.AsyncClient)
+        mock.get.side_effect = [
+            httpx.Response(200, json=[{"id": UID, "display_name": "Metternich"}]),
+            httpx.Response(200, json={"id": UID, "email": "m@example.com"}),
+        ]
+        mock.post.return_value = httpx.Response(
+            200, json={"access_token": "tok_a", "refresh_token": "tok_r"}
+        )
+        with patch.dict(os.environ, ENV):
+            tokens = await sign_in_with_identifier("Metternich", "secret123", client=mock)
+        assert tokens == ("tok_a", "tok_r")
+        assert mock.post.call_args.kwargs["json"] == {
+            "email": "m@example.com",
+            "password": "secret123",
+        }
+
+    asyncio.run(run())

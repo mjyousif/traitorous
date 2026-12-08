@@ -57,7 +57,6 @@ export function useAppSync({
     setSimulationResult,
     setHypotheticalMatchTimer: sandbox.setHypotheticalMatchTimer,
     applyServerState: session.applyServerState,
-    fetchGame: session.fetchGame,
     fetchGamesList: session.fetchGamesList,
     fetchMyGames: session.fetchMyGames,
   });

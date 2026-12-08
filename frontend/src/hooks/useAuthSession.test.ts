@@ -87,7 +87,7 @@ describe('useAuthSession: the signed-in user', () => {
     expect(result.current.authUser).toEqual(ALICE);
   });
 
-  it('immediately opens onboarding account modal when setAuthUser has needsUsernameSetup', () => {
+  it('preserves needsUsernameSetup on setAuthUser for inline onboarding', () => {
     const { result } = renderHook(() => useAuthSession());
     act(() =>
       result.current.setAuthUser({
@@ -96,7 +96,7 @@ describe('useAuthSession: the signed-in user', () => {
         needsUsernameSetup: true,
       }),
     );
-    expect(result.current.accountModalOpen).toBe(true);
+    expect(result.current.authUser?.needsUsernameSetup).toBe(true);
   });
 });
 

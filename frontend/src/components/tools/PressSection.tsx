@@ -42,6 +42,8 @@ export interface PressSectionProps {
   units: Unit[];
   /** Match seats so the mobile recipient strip can disable unclaimed countries. */
   participants?: Record<string, GameParticipant>;
+  /** The countries were drawn at Start (#318): a waiting-room message is named by its sender's sign-up, without a country. */
+  drawnSeats?: boolean;
   /** The turn being played, e.g. "Spring 1901 Movement". */
   turn: string;
   /**
@@ -87,6 +89,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   provinces,
   units,
   participants,
+  drawnSeats,
   turn,
   suggestTurn,
   pressRule = 'full',
@@ -350,6 +353,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
         viewer={power}
         provinces={provinces}
         participants={participants}
+        drawnSeats={drawnSeats}
         emptyText={
           press.status === 'loading'
             ? 'Reading the dispatches…'

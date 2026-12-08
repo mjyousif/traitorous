@@ -3,7 +3,7 @@
 The backend exposes a JSON REST API under the `/api` prefix on port `8000`. All requests and responses use standard `application/json` formatting. CORS allows credentials from a fixed list of local origins (`http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:8000`, `http://127.0.0.1:8000`), and under `ENVIRONMENT=production` only from `FRONTEND_ORIGIN`.
 
 ### Multi-Game Room Scoping (`?game_id=...`)
-All operational endpoints accept an optional query parameter `?game_id=<id>`. When omitted, endpoints operate on the default match room (`proto_1901`). Outside local development (`runtime_mode.is_local_dev()`), every write (any method but `GET`, `HEAD` or `OPTIONS`) to a route that names `proto_1901`, by `game_id` or by leaving it out, answers `403` (`shared_board_guard`), so the shared board is read-only on a hosted server. Sandbox sessions and concurrent multiplayer lobbies pass their scoped `game_id` with every request.
+Every operational endpoint names its game, in the path (`/api/games/{game_id}/...`) or with a required query parameter `?game_id=<id>`. There is no default game: a request that leaves `game_id` out answers `422`. Sandboxes and multiplayer matches pass their own `game_id` with every request.
 
 ### Request pipeline
 
@@ -139,12 +139,13 @@ flowchart LR
 ### Phase Clock & Timers
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/games/{game_id}/timer/start` | Start match clock, opening Movement duration vote (host only) | *None* | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/start` | Start the match clock in a match that has none: a live vote, or the phase's own length (host only) | *None* | `GameState` |
 | `POST` | `/api/games/{game_id}/timer/vote` | Vote on length of Movement phase (one of the vote's `vote_minutes`, or pause) | `TimerVoteRequest` | `GameState` |
-| `POST` | `/api/games/{game_id}/timer/extend` | Request +5 minutes extension, or withdraw request | `TimerToggleRequest` | `GameState` |
-| `POST` | `/api/games/{game_id}/timer/ready` | Ready up in a paused game to open new duration vote | `TimerToggleRequest` | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/extend` | Request more time (+5 min live, +1 day long-term), or withdraw the request | `TimerToggleRequest` | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/pause` | Long-term only: ask to pause the running clock (time left kept), or withdraw; `409` in a live game | `TimerToggleRequest` | `GameState` |
+| `POST` | `/api/games/{game_id}/timer/ready` | Ready up in a paused game: a long-term clock picks up with its time left, a live one opens a new vote | `TimerToggleRequest` | `GameState` |
 | `POST` | `/api/admin/timer/pause?game_id=` | Host: pause the clock until the host resumes it | *None* | `GameState` |
-| `POST` | `/api/admin/timer/resume?game_id=` | Host: lift a pause, opening a new vote (or the fixed clock) | *None* | `GameState` |
+| `POST` | `/api/admin/timer/resume?game_id=` | Host: lift a pause: a long-term game gets back its time left, a live one opens a new vote (or the phase's own clock) | *None* | `GameState` |
 | `POST` | `/api/admin/timer/deadline?game_id=` | Host: set the time left, nudge the deadline, or set an end time | `TimerDeadlineRequest` | `GameState` |
 | `POST` | `/api/admin/timer/stop?game_id=` | Host: turn the clock off (match becomes untimed) | *None* | `GameState` |
 | `PUT` | `/api/admin/timer/settings?game_id=` | Host: set the match's clock lengths | `TimerSettings` | `GameState` |
@@ -207,7 +208,7 @@ The `/api/maps` router (`backend/api/maps.py`) serves standalone 4-layer Map Pac
 ## Detailed Specifications: Lobby & Multiplayer Management
 
 ### 1. `GET /api/games`
-Returns the public multiplayer matches. A private campaign, a sandbox (saved or draft) and `proto_1901` are never listed: players find their own private games and saved sandboxes with `GET /api/games/mine`, and others join a private campaign by its id and passcode. If Supabase cannot be read, the list comes from memory and the call still succeeds. A saved game whose stored summary is unreadable is withheld, never listed as a public game. Requests that arrive while a table read is in flight share that one read.
+Returns the public multiplayer matches. A private campaign and a sandbox (saved or draft) are never listed: players find their own private games and saved sandboxes with `GET /api/games/mine`, and others join a private campaign by its id and passcode. If Supabase cannot be read, the list comes from memory and the call still succeeds. A saved game whose stored summary is unreadable is withheld, never listed as a public game. Requests that arrive while a table read is in flight share that one read.
 
 #### Response (`List[MultiplayerGameSummary]`):
 ```json
@@ -268,7 +269,8 @@ Games with an open seat come first, then the most recently played (`last_moved_a
       "created_at": "2026-11-03T14:00:00+00:00",
       "last_moved_at": "2026-11-10T21:12:40+00:00",
       "claimed_powers": ["FRANCE", "RUSSIA", "TURKEY"],
-      "open_powers": ["AUSTRIA", "ENGLAND", "GERMANY", "ITALY"]
+      "open_powers": ["AUSTRIA", "ENGLAND", "GERMANY", "ITALY"],
+      "draw_pending": false
     }
   ],
   "total": 14,
@@ -329,28 +331,33 @@ Creates a new multiplayer game room (public or private) and automatically assign
   "display_name": "Napoleon",
   "is_private": true,
   "passcode": "Secret1901",
+  "clock": { "mode": "long", "movement_minutes": 4320, "retreat_minutes": 1440, "adjustment_minutes": 1440 },
   "rules": { "press": "public" }
 }
 ```
 
-`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country, or fewer than two countries left to play.
+`clock` is the match's pace (`TimerSettings`, see [Turn Clock](../features/turn-clock.md#pace-live-long-term-or-no-clock)). Left out, the match has no clock (`mode: "off"`). It takes only what the new game page offers, else `422`: a live clock needs exactly three `vote_minutes` from 10 to 60 in steps of 5 and Retreats and Builds of 5 to 30 minutes in steps of 5; a long-term clock needs Orders, Retreats and Builds of 1 to 7 whole days. The clock starts at `POST /api/games/{game_id}/start`.
 
-The match is created with status `pregame`: it waits in its [waiting room](../features/new-game.md#waiting-room) until the host calls `POST /api/games/{game_id}/start`. Until then every turn action on it answers `409` (orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode, scenario loads and press).
+`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country (when one is named), or fewer than two countries left to play. `rules.starting_forces` `choose` starts the match on a Setup turn with an empty board (see [Starting forces](../features/new-game.md#starting-forces)); it answers `422` on a map whose starting units do not all stand in their own home centres.
+
+`creator_power` is optional. Left out (as the new game page sends it), the host has no seat and claims one in the waiting room ([The host's seat](../features/new-game.md#the-hosts-seat)); named, the host is seated there at once. `rules.assignment: "random"` draws the countries at Start ([Random draw](../features/new-game.md#random-draw)): `creator_power` is then ignored, the host signs up to the pool like anyone else, and `start_unlock` is stored as `full`.
+
+The match is created with status `pregame`: it waits in its [waiting room](../features/new-game.md#waiting-room) until the host calls `POST /api/games/{game_id}/start`. Until then every turn action on it answers `409` (orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode and scenario loads). Press is open to the seated players as the [waiting room chat](../features/new-game.md#waiting-room-chat).
 
 | Status | When |
 | :--- | :--- |
 | `404` / `400` | `map_id` names no map, or a broken one. |
-| `422` | `creator_power` is not on the map; a private game has no passcode; `name` is over 80 characters or `passcode` over 64; a rule has an unknown value. |
+| `422` | `creator_power` is not on the map; a private game has no passcode; `name` is over 80 characters or `passcode` over 64; a rule has an unknown value; the map cannot play a Setup turn (`starting_forces` `choose`). |
 
 ---
 
 ### 4. `DELETE /api/games/{game_id}`
-Deletes a game from memory and Supabase. Only the host can delete a multiplayer match. Answers `403` for anyone else, and for the shared default game `proto_1901`, which can never be deleted. Answers `503` if the game is not in memory and Supabase cannot be read, because the host cannot be checked.
+Deletes a game from memory and Supabase. Only the host can delete a multiplayer match. Answers `403` for anyone else. Answers `503` if the game is not in memory and Supabase cannot be read, because the host cannot be checked.
 
 ---
 
 ### 5. `POST /api/games/{game_id}/join`
-Claims an open Great Power seat for a user. In the waiting room, an account the host has removed twice answers `403` until the match starts. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
+Claims an open Great Power seat for a user. In the waiting room of a game whose countries are drawn (`GameRules.assignment` `random`), `power` may be left out and is ignored: the server signs the caller up to the pool, keeping the place they hold or taking the first free one, and answers `409` *The pool is full.* when none is left. Otherwise a request without `power` answers `422`. In the waiting room, an account the host has removed twice answers `403` until the match starts. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
 
 #### Request (`JoinGameRequest`):
 ```json
@@ -367,7 +374,7 @@ Claims an open Great Power seat for a user. In the waiting room, an account the 
 ### 6. `POST /api/games/{game_id}/leave`
 Vacates a claimed power seat in a lobby or active match, or deletes a saved sandbox if called by its owner.
 
-In the waiting room (`pregame`) the seat is simply freed: nothing goes into civil disorder. If the host leaves, the host role passes to the longest-seated player (an account before a guest seat).
+In the waiting room (`pregame`) the seat is simply freed: nothing goes into civil disorder. If the host leaves their seat, the host role passes to the longest-seated player (an account before a guest seat), and a room left empty is deleted. When another player leaves, the role stays put, and a room left empty is kept for a host who has no seat.
 
 On a finished match (it has a winner) the seat is not vacated: each of the caller's seats (or the one named by `power`) is stamped `hidden_at`, which takes the match out of the caller's `GET /api/games/mine` and changes nothing else. The board is untouched, the match keeps counting in the player's profile history and career stats, and it is never deleted, even when every player has left. Leaving again answers `400`.
 
@@ -398,7 +405,7 @@ Concedes command of a Great Power into **Civil Disorder**. Surrendered units hol
 ### 7a. `POST /api/games/{game_id}/start` and `/remove-player`
 The host's controls in the [waiting room](../features/new-game.md#waiting-room) (`backend/api/waiting_room.py`). Both need the caller to be the match's creator (`is_creator`, `403` otherwise) and the match to be `pregame` (`409` otherwise, and for a sandbox). Each saves the match, broadcasts it per viewer and refreshes the lobby, and answers `GameBootstrapResponse`.
 
-- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared and the phase clock is refreshed.
+- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared, and the clock starts at the pace picked on the new game page (a live vote, or a long-term clock already running), unless the pace is No clock. In a match with no press (`GameRules.press` `none`) Start first deletes the waiting room chat (`storage.press.delete_press`); if that delete fails it answers `503` and the match stays in its waiting room. In a game whose countries are drawn, Start needs a full pool (*The draw needs a full pool (n of N signed up).*) and deals the countries in play out among the pool at random before the status changes.
 - **`remove-player`** (`RemovePlayerRequest`: `{ "power": "RUSSIA" }`): frees that seat. `404` if nobody holds it, `400` for the host's own seat. The removal is counted for the player's account (`lobby_removals`, never sent to clients): a second removal blocks that account from rejoining until the match starts.
 
 ---
@@ -454,10 +461,10 @@ Mints an isolated, ephemeral draft sandbox session (`solo_<8-hex>`), resumes an 
 ---
 
 ### 9. `POST /api/games/save-sandbox`
-Saves a board to the caller's account as a sandbox. The lobby's New Sandbox sends `?game_id=proto_1901`, and a board's Save Sandbox sends the board (or its Hypothetical Mode copy).
+Saves a board to the caller's account as a sandbox. `game_id` (required) names the board: a board's Save Sandbox sends the board (or its Hypothetical Mode copy). The lobby's New Sandbox uses `POST /api/games/new-sandbox` instead.
 
 - **In-Place Draft Promotion**: If `game_id` refers to an existing draft sandbox (`is_draft=True`, such as `solo_<uuid>`), the endpoint promotes it in-place rather than cloning: sets `is_draft=False`, updates the name to the caller's chosen custom name (from `SaveSandboxRequest.name`), and sets `creator_id` and participant metadata to the authenticated user.
-- **Cloning Live Matches or Scenarios**: If saving from a multiplayer match or, in local development, the shared default board (`proto_1901`; refused with `403` elsewhere), a new copy is created under a `saved_` prefix. A saved copy is never masked, so a live match is copied only as the caller may see it: their own orders, everyone else holding, and no turn clock. The copy keeps the source's resolved history (`collect_export_history`); saving from Hypothetical Mode keeps the real match's phases and then the hypothetical ones.
+- **Cloning Live Matches or Scenarios**: If saving from a multiplayer match or a saved sandbox, a new copy is created under a `saved_` prefix. A saved copy is never masked, so a live match is copied only as the caller may see it: their own orders, everyone else holding, and no turn clock. The copy keeps the source's resolved history (`collect_export_history`); saving from Hypothetical Mode keeps the real match's phases and then the hypothetical ones.
 - **Access Control**: A saved sandbox belongs to the account that saved it (`creator_id`). Every HTTP route that names it, by path or `?game_id=`, answers `401` without a token and `403` for anyone else, and its game socket closes with `4403`. That covers viewing, orders, resolving, the sandbox and admin tools, joining, copying and deleting. A sandbox saved by a guest (no account id) stays open, as a guest's seat does.
 
 #### Request (`SaveSandboxRequest`):
@@ -469,7 +476,7 @@ Saves a board to the caller's account as a sandbox. The lobby's New Sandbox send
 ```
 
 ### 10. `POST /api/games/new-sandbox`
-The lobby's **New Sandbox**. Builds a fresh `standard_1901` board on the server (Spring 1901, France active, default orders, no history, no clock) and saves it as a `saved_<8-hex>` sandbox owned by the caller, exactly as `save-sandbox` files a copy. It never reads the shared default board (`proto_1901`), so whatever anyone did to that board never reaches a new sandbox.
+The lobby's **New Sandbox**. Builds a fresh `standard_1901` board on the server (Spring 1901, France active, default orders, no history, no clock) and saves it as a `saved_<8-hex>` sandbox owned by the caller, exactly as `save-sandbox` files a copy.
 
 - **Auth**: signed in only. `401` without a token; the owner is the token's user, never a body field.
 - **Capacity**: `503` when the server holds `MAX_ACTIVE_GAMES`, like any new game.
@@ -553,13 +560,13 @@ The rules are in [the rulebook reference](../guides/rulebook-reference.md#9-turn
 
 Each answers `403` for a power that is not playing, and `409` if the clock is in a different stage.
 
-**Host overrides** (`/api/admin/timer/*?game_id=<id>`, [`backend/api/admin_timer.py`](../../backend/api/admin_timer.py), issue #393). Like the other admin routes (rollback, set-turn, board-edit) they live under `/api/admin/` and name the match with `?game_id=`; only `start` stays with the players' routes above. Creator only (`401` signed out, `403` for anyone else). `409` on the default board, a sandbox or a finished game, and (except `settings`) when the match has no clock. Each adds an `[ADMIN OVERRIDE]` line to `turn_history` and an `AdminActionLogEntry` for the players to acknowledge, then saves and broadcasts. See [Turn Clock: Host Overrides](../features/turn-clock.md#host-overrides).
+**Host overrides** (`/api/admin/timer/*?game_id=<id>`, [`backend/api/admin_timer.py`](../../backend/api/admin_timer.py), issue #393). Like the other admin routes (rollback, set-turn, board-edit) they live under `/api/admin/` and name the match with `?game_id=`; only `start` stays with the players' routes above. Creator only (`401` signed out, `403` for anyone else). `409` on a sandbox or a finished game, and (except `settings`) when the match has no clock. Each adds an `[ADMIN OVERRIDE]` line to `turn_history` and an `AdminActionLogEntry` for the players to acknowledge, then saves and broadcasts. See [Turn Clock: Host Overrides](../features/turn-clock.md#host-overrides).
 
 - **`pause`**: `stage = "paused"`, `host_paused = true`, clearing votes, ready-ups and extension requests. `409` if already host-paused.
 - **`resume`**: Only while `paused` (by the host or a vote). Starts the phase's clock afresh: a new vote in Movement, the fixed clock otherwise.
 - **`deadline`**: Body `TimerDeadlineRequest`, exactly one of `{ "seconds_left": 600 }`, `{ "adjust_seconds": -60 }` (running clock only, else `409`) or `{ "deadline": 1795000000 }` (Unix seconds). The clock runs to it from any stage, ending a vote or lifting a pause. It must leave at least 10 seconds and at most 30 days (`400`). None or several fields is `422`.
 - **`stop`**: `timer = null`. The host can `start` it again.
-- **`settings`** (`PUT`): Body `TimerSettings` `{ "vote_minutes": [10, 45], "fixed_phase_minutes": 5, "vote_window_seconds": 60 }`. `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `fixed_phase_minutes` 1 minute to 30 days, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
+- **`settings`** (`PUT`): Body `TimerSettings` `{ "mode": "live", "vote_minutes": [10, 45], "movement_minutes": 4320, "retreat_minutes": 5, "adjustment_minutes": 5, "vote_window_seconds": 60 }`. `mode` is `off`, `live` or `long`, `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `movement_minutes`, `retreat_minutes` and `adjustment_minutes` 1 minute to 30 days each, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
 
 While players are connected, the game WebSocket and `GET /api/game` evaluate deadlines immediately (with clients sending a WebSocket `refresh` on countdown expiry, or the fallback HTTP poll when there is no socket). When all players are offline, `POST /api/internal/tick-deadlines` (authenticated with a constant-time `Authorization: Bearer <INTERNAL_TICK_SECRET>` check; `503` if unconfigured, `401` if invalid) is invoked by Supabase `pg_cron` + `pg_net` only when `multiplayer_games.next_timer_at <= now()`. It resolves up to 25 overdue active matches and returns only aggregate counts (`checked`, `advanced`, `skipped`, `errors`)—never exposing room IDs, orders, or masked state.
 
@@ -612,7 +619,7 @@ The public Statistics page ([Global Statistics](../features/game-stats.md)): num
 Bootstraps the client by returning the current `GameState` along with the complete static dictionary of all 76 `PROVINCES` (including coastline and adjacency rules).
 
 - **Query Parameters**:
-  - `game_id` *(optional, string)*: Scoped match identifier (defaults to `proto_1901`).
+  - `game_id` *(required, string)*: The game. Leaving it out answers `422`.
   - `power` *(optional, Power)*: Picks which of the caller's own seats to view. It is checked against the caller's seat and never shows another power's orders: naming a seat you do not hold gives the same view as not naming one. In multiplayer matches, whether `waiting` or `active`, foreign unadjudicated moves are masked to default `HOLD`s, foreign diagnostic issues are excluded, and `preview` (the phase being played, resolved from the viewer's own orders with everyone else holding) is rebuilt per viewer (Fog of War). `preview` is a guess, never a resolved phase: what really happened is in `GET /api/history`. It is `null` once the game has a winner.
 - **Headers**:
   - `X-Passcode` *(optional, string)*: Passcode for private campaigns (compared using timing-safe `hmac.compare_digest`). It is read from this header only: a passcode in the URL is ignored (and counts no try), because URLs end up in request logs.
@@ -624,7 +631,7 @@ Bootstraps the client by returning the current `GameState` along with the comple
 ```json
 {
   "state": {
-    "game_id": "proto_1901",
+    "game_id": "saved_3f9a1c2e",
     "season": "Spring",
     "year": 1901,
     "phase": "Movement",
@@ -700,7 +707,7 @@ Submits or modifies a single military instruction. Automatically triggers valida
 
 Returns `400` if the order names a province or coast that does not exist. A real but illegal move is accepted: the validator flags it, and the engine refuses it at adjudication.
 
-An order on a build slot must fit the slot: `404` for a slot the phase does not have (a home centre that is occupied, not owned, or any slot outside Winter), and `422` for a `BUILD` whose `origin` is not the slot's own home centre (`BUILD_FRANCE_BRE` builds only in `BRE`). Otherwise the stored order and its resolution would be filed under different slots. `/api/orders/batch` also answers `422` when two orders name the same `unit_id`, so no order silently replaces another. A refused batch changes nothing.
+An order on a build slot must fit the slot: `404` for a slot the phase does not have (a home centre that is occupied, not owned, or any slot outside Winter), and `422` for a `BUILD` whose `origin` is not the slot's own home centre (`BUILD_FRANCE_BRE` builds only in `BRE`), a fleet `BUILD` in a centre with no coast, or one naming a coast the centre does not have (`F STP/EC`). Otherwise the stored order and its resolution would be filed under different slots. `/api/orders/batch` also answers `422` when two orders name the same `unit_id`, so no order silently replaces another. A refused batch changes nothing.
 
 In multiplayer matches, callers must supply a valid `Authorization: Bearer <token>` matching the participant who claimed the Great Power; the creator has no override. Attempts by opponents (the host included) or unauthenticated callers to issue orders for claimed powers return `403 Forbidden` or `401 Unauthorized`. An empty seat is in Civil Disorder, so nobody orders it (`403`). A surrendered power is in Civil Disorder too: `/api/order`, `/api/orders/batch`, `/api/orders/clear-all`, `/api/finalize` and `/api/unfinalize` answer `403` for it in a live match (a sandbox is unaffected), until a player claims the seat again. A build slot (`BUILD_<POWER>_<PROVINCE>`) belongs to the power it names, whatever the order's `power` says, and in `/api/orders/batch` every unit must belong to the batch's `power` (otherwise `403`). Like `/api/order`, a batch may carry `turn` (e.g. `"Spring 1901 Movement"`): if the game has moved on it answers `409` and changes nothing. The client sends it when a player takes the orders of a move suggestion from press. Returned `GameState` is sanitized for the caller's own seat to preserve Fog of War.
 
@@ -721,6 +728,8 @@ A well-formed order that the rules forbid (a move out of reach, an army to sea, 
 Attempts to lock in orders for the active power. If errors or unassigned warnings exist, finalization is halted (`requires_confirmation: true`) unless `force: true`.
 
 In active multiplayer campaigns (`status == "active"`), if all required active powers (commanded by participants and having pending phase actions) have finalized, the engine automatically executes turn adjudication, advances season and phase, resets `finalized_powers`, and returns the newly resolved `GameState`.
+
+On a Setup turn (a match with `starting_forces` `choose`) finalizing first turns the caller's undecided build slots into their centres' usual starting units, so confirming them never reads as a chosen Waive.
 
 The optional `turn` (for example `"Spring 1901 Movement"`) refuses the request with `409` if that turn has already resolved, so a click just after a deadline cannot lock the player's default orders into the next phase.
 
@@ -761,9 +770,9 @@ Permanently commits all submitted moves, resolves conflicts using the DATC `dipl
 
 In a live match, a retreat or adjustment phase that no player is involved in then plays out at once, so the response may be one or two phases further on. Movement phases always wait for the players. The same happens when `/api/finalize`, `/leave` or `/surrender` completes the set of players being waited for, so a match never stalls on a player who has gone.
 
-- **Multiplayer Security**: In multiplayer campaigns (`!is_sandbox`), manual adjudication requires authentic game creator authorization via a cryptographically signed Supabase JSON Web Token (`Authorization: Bearer <token>`). Missing, invalid, or expired tokens receive `401 Unauthorized`. Authenticated users who are not the game creator receive `403 Forbidden`. On an ephemeral multiplayer hypothetical branch (`sbx_` id in `PRIVATE_SANDBOXES`), the seat holder uses `POST /api/adjudicate` (`Step Turn Forward`) to advance only the private copy while `saved_sandbox_guard` blocks other users (`403`); the live match is untouched and real turn resolution clears ephemeral branches (`clear_ephemeral_sandboxes_for`). In normal multiplayer play, turns advance automatically upon consensus finalization; on the live match this endpoint acts as an administrative host override. Solo sandbox mode (`proto_1901`, in local development only, and `solo_<uuid>`) keeps anonymous access, and a saved sandbox is open to its owner only (see `POST /api/games/save-sandbox`).
+- **Multiplayer Security**: In multiplayer campaigns (`!is_sandbox`), manual adjudication requires authentic game creator authorization via a cryptographically signed Supabase JSON Web Token (`Authorization: Bearer <token>`). Missing, invalid, or expired tokens receive `401 Unauthorized`. Authenticated users who are not the game creator receive `403 Forbidden`. On an ephemeral multiplayer hypothetical branch (`sbx_` id in `PRIVATE_SANDBOXES`), the seat holder uses `POST /api/adjudicate` (`Step Turn Forward`) to advance only the private copy while `saved_sandbox_guard` blocks other users (`403`); the live match is untouched and real turn resolution clears ephemeral branches (`clear_ephemeral_sandboxes_for`). In normal multiplayer play, turns advance automatically upon consensus finalization; on the live match this endpoint acts as an administrative host override. A draft `solo_` sandbox keeps anonymous access, and a saved sandbox is open to its owner only (see `POST /api/games/save-sandbox`).
 - **Query Parameters**:
-  - `game_id` *(optional, string)*: Scoped match identifier (defaults to `proto_1901`).
+  - `game_id` *(required, string)*: The game. Leaving it out answers `422`.
   - `turn` *(optional, string)*: The turn the caller means to resolve, e.g. `Spring 1901 Movement`. If the game has already moved past it the call answers `409` and changes nothing, so a double-click or a second tab never resolves two phases. The app always sends it.
 - A unit whose order the engine rejects holds in place. When a power reaches 18 supply centers the response carries `winner`, the clock stays on the deciding phase, and further calls return `409`.
 
@@ -772,7 +781,7 @@ In a live match, a retreat or adjustment phase that no player is involved in the
 ### `GET /api/history`
 Lists the phases of a game that have resolved, oldest first, for the turn selector. They come from the snapshots `/api/adjudicate` records in `public.game_phases` just before each phase resolves (the same ones admin rollback uses), and a rollback removes the phases from the restored turn onward.
 
-- **Query Parameters**: `game_id` *(optional)*. Header `X-Passcode` and `Authorization: Bearer <token>` work as for `GET /api/game`.
+- **Query Parameters**: `game_id` *(required)*. Header `X-Passcode` and `Authorization: Bearer <token>` work as for `GET /api/game`.
 - **Access**: the same as `GET /api/game`. A private match needs its passcode unless the caller is seated in it (`403`). A private sandbox id (`sbx_…`) is served only to the player holding the seat it was copied from (`require_own_seat`, `403` for anyone else), because its snapshots hold that player's live orders for the match's current turn. An `sbx_` id no longer in `PRIVATE_SANDBOXES` answers `404`.
 - **Secrecy**: every phase listed has resolved, so its orders are public. The current phase is never in the list.
 
@@ -816,7 +825,7 @@ Returns one resolved phase from `GET /api/history`, as the board stood when it b
 ### `GET /api/history/stats`
 Computes and returns the Campaign Statistics & War Ledger (`CampaignStatsResponse`) for a match using only resolved snapshots in `GAME_HISTORY` and public board ownership/unit counts on the current state.
 
-- **Query Parameters**: `game_id` *(optional)*. Header `X-Passcode` and `Authorization: Bearer <token>` work identically to `GET /api/history`.
+- **Query Parameters**: `game_id` *(required)*. Header `X-Passcode` and `Authorization: Bearer <token>` work identically to `GET /api/history`.
 - **Access & Secrecy**: Enforces `require_view_access` (private matches require passcode or seated membership; private sandboxes `sbx_...` return `404`; saved sandboxes are restricted to their owner via `saved_sandbox_guard`). **Never reads or exposes live unresolved turn orders** (`current_state.orders`, `preview`, `issues`, or `unit_options`).
 - **Finished matches**: once a multiplayer match is won, the ledger comes from its stored stats record (`public.game_results.ledger`, anonymous) instead of re-adjudicating every phase; player names and press counts are added per request after the access check. A record that no longer matches the game (`phase_count`, `winner`, `record_version`) is rebuilt and stored again, so this read may write. See [Campaign Statistics](../features/campaign-stats-and-awards.md#stored-record-of-a-finished-game).
 
@@ -888,14 +897,14 @@ Computes and returns the Campaign Statistics & War Ledger (`CampaignStatsRespons
 ### `POST /api/test/seed`
 Seed the game state for a specific test scenario (`standard_1901`, `tactical_blunders_demo`, `spring_retreats_demo`, `winter_adjustments_demo`). Designed for LLM-driven E2E tests and local developer verification without requiring admin credentials or full manual playthroughs.
 
-- **Seeded boards**: a `game_id` other than `proto_1901` that has no summary gets a throwaway draft sandbox summary (not persisted), so it is a sandbox and not a summary-less game that nobody may use.
+- **Seeded boards**: the body's `game_id` is required. One that has no summary gets a throwaway draft sandbox summary (not persisted), so it is a sandbox and not a summary-less game that nobody may use.
 - **Security Gate**: Its own gate, separate from unsigned dev auth: only active when `ENVIRONMENT` is `development` or `test`, or `ENABLE_TEST_SEED_ENDPOINT=1`, and never on Cloud Run or under `ENVIRONMENT=production` (`runtime_mode`), whatever else is set. Returns `403 Forbidden` there or if called against a multiplayer match. The body's `game_id` gets the saved-sandbox ownership check itself (`saved_sandbox_guard` reads only the path and query).
 
 **Request Schema (`SeedScenarioRequest`)**:
 ```json
 {
   "scenario_id": "spring_retreats_demo",
-  "game_id": "proto_1901",
+  "game_id": "saved_3f9a1c2e",
   "active_power": "GERMANY"
 }
 ```
@@ -910,10 +919,10 @@ Seed the game state for a specific test scenario (`standard_1901`, `tactical_blu
 ## Detailed Specifications: Administrator Controls
 
 Strictly restricted to the creator/host of the room in multiplayer matches. Authentication is cryptographically enforced via Supabase JWT Bearer tokens passed in the `Authorization: Bearer <token>` header:
-- **Sandbox Bypass**: The default board (`proto_1901`) needs no creator check. A saved sandbox (`is_sandbox=True`) is its owner's alone (`saved_sandbox_guard`); one saved by a guest, with no account id, stays open. `proto_1901` takes writes only in local development (`shared_board_guard`); a hosted server answers `403`.
+- **Sandbox Bypass**: A saved sandbox (`is_sandbox=True`) needs no creator check, and is its owner's alone (`saved_sandbox_guard`); one saved by a guest, with no account id, stays open.
 - **Cryptographic JWT Verification**: In multiplayer matches, requests must supply a valid Supabase JWT signed with `SUPABASE_JWT_SECRET` (HS256) or ES256. Claims (`exp`, `sub`, `aud`) are validated before trusting identity.
 - **Identity is the token alone**: no `X-User-Id` / `X-User-Email` header and no `user_id` / `email` request field is read. The admin log records `actor_id` (the token's `sub`) and resolves `actor` dynamically from `PROFILE_NAMES` (`"Envoy"` if missing).
-- **No summary, no access**: a game held in memory without a summary (neither the default board nor a private `sbx_` copy) answers `403` to every admin action, `/api/adjudicate` included.
+- **No summary, no access**: a game held in memory without a summary (other than a private `sbx_` copy) answers `403` to every admin action, `/api/adjudicate` included.
 - **Error Codes**:
   - `401 Unauthorized`: Token missing, expired, or invalid signature when accessing multiplayer admin actions.
   - `403 Forbidden`: Authenticated caller's `sub` does not match the room creator (`creator_id`).
@@ -983,6 +992,7 @@ Rules that hold on both endpoints and on the socket:
 - **An anonymous author is hidden from everyone but themself**, the host included: `sender` is `null` in every other player's copy. In those copies a private message's `recipients` lists the whole thread, the author included, because the real list leaves out exactly the author. The author's own copy keeps the real recipients.
 - **Game over changes nothing.** Once the game has a winner, private messages stay private, anonymous authors stay hidden and numbering is unchanged (#378). Players may keep sending press; only `orders` are refused.
 - **The host's press rule holds** (`GameRules.press`, picked when the match was created). Under `public` a message with any recipient answers `403`. Under `none` every message answers `403` until the game is over, when the public box opens; private messages stay refused. Reading is never limited by the rule.
+- **Before Start the public box is the waiting room chat** (status `pregame`, see [Waiting room chat](../features/new-game.md#waiting-room-chat)). Only seated players read or send it: a caller without a seat gets `403` on `GET` too, and the socket sends it to seated sockets only. Messages are signed and public without orders: recipients answer `403` (*Private messages open when the host starts the game.*), `anonymous` answers `403`, and `orders` answer `409`. The press rule does not apply yet. Each message carries `waiting_room: true` and `seat_since` (the sender seat's `joined_at`, `null` in an anonymous copy), so a client names the author only while the same player holds the seat. At Start the messages become the game's public press, still marked `waiting_room`, unless the match has no press, when they are deleted.
 - Sandboxes have no press: a solo or saved sandbox answers `409`, a private sandbox copy (`sbx_`) `404`. A failed Supabase read answers `503`, never an empty feed.
 - A player who takes over a seat reads that seat's earlier press. A private message can only go to seats someone holds, so nobody inherits a message sent to an empty seat.
 - **`seq` is the reader's own count.** Each player's messages are numbered 1, 2, 3… among the messages that player may read, so its gaps show nothing about other players' private press. The game-wide count stays on the server.
@@ -1012,7 +1022,9 @@ Rules that hold on both endpoints and on the socket:
       "season": "Spring",
       "year": 1901,
       "phase": "Movement",
-      "orders": []
+      "orders": [],
+      "waiting_room": false,
+      "seat_since": null
     }
   ],
   "last_read": {
@@ -1049,9 +1061,9 @@ The sender is `power`, which must be the caller's own seat. The sender is droppe
 
 | Status | When |
 | :--- | :--- |
-| `403` | The caller does not hold `power`'s seat, or that power has surrendered. The match's press rule forbids the message: recipients under `public` or `none`, or anything under `none` before the game is over. |
+| `403` | The caller does not hold `power`'s seat, or that power has surrendered. Before Start: recipients or `anonymous`. The match's press rule forbids the message: recipients under `public` or `none`, or anything under `none` before the game is over. |
 | `400` | A suggested order names a province or coast that does not exist. |
-| `409` | The game is a sandbox, or `orders` are attached when the game is over or in an unsupported phase. |
+| `409` | The game is a sandbox, or `orders` are attached before Start, when the game is over or in an unsupported phase. |
 | `422` | `reply_to_id` names a message that does not exist or that some reader of this message cannot read. The body is empty (with no `orders`), longer than 1000 characters, contains a URL/web link, or is flagged for hate by OpenAI Moderation (when `OPENAI_API_KEY` is configured), the only recipient is the sender, or a recipient's seat is empty. With `orders`: the message is an anonymous group thread (2+ recipients), a unit or build slot does not exist or belongs to a disallowed power (outside the thread, or not the recipient in a 1-to-1 backchannel), an order type does not fit the current phase or target (e.g., non-dislodged unit in Retreats, `RETREAT` without target, `BUILD_` slot outside Adjustments, inland fleet build), or a unit/slot has two orders. |
 | `429` | The seat sent more than 8 messages within 10 seconds. |
 
@@ -1155,9 +1167,9 @@ sequenceDiagram
 ```json
 {
   "type": "game_update",
-  "game_id": "proto_1901",
+  "game_id": "saved_3f9a1c2e",
   "state": {
-    "game_id": "proto_1901",
+    "game_id": "saved_3f9a1c2e",
     "season": "Spring",
     "year": 1901,
     "phase": "Movement",
@@ -1170,7 +1182,7 @@ sequenceDiagram
     "issues": []
   },
   "summary": {
-    "game_id": "proto_1901",
+    "game_id": "saved_3f9a1c2e",
     "name": "Standard 1901 Theater",
     "status": "active",
     "participants": {...}

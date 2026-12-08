@@ -48,6 +48,25 @@ describe('useSeatActions: surrender and leave', () => {
     expect(b.result.current.surrenderModalOpen).toBe(false);
   });
 
+  it('leaves a game that has not started at once, as the waiting room does', async () => {
+    supabase.authedFetch.mockResolvedValue(reply(200, {}));
+    const o = makeOptions();
+    const { result } = renderSeats(o);
+    await act(async () =>
+      result.current.handleOpenSurrenderModal(
+        summary({ status: 'pregame' }),
+        'FRANCE',
+      ),
+    );
+    expect(result.current.surrenderModalOpen).toBe(false);
+    expect(sent()).toEqual({
+      url: '/api/games/mp_1/leave',
+      method: 'POST',
+      body: { power: 'FRANCE', user_id: 'u1' },
+    });
+    expect(o.triggerToast).toHaveBeenCalledWith('Left campaign.');
+  });
+
   it('sends a guest to sign in before surrendering or leaving', async () => {
     const o = makeOptions({ authUser: null });
     const { result } = renderSeats(o);

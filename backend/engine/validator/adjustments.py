@@ -14,7 +14,9 @@ def validate_adjustments(
     builds: dict[str, Any] | None,
     include_unassigned_warnings: bool,
     collector: IssueCollector,
+    setup: bool = False,
 ) -> None:
+    """In a Setup turn (`setup`, #293) a build left undecided gets the map's usual unit."""
     add_issue = collector.add
 
     if builds:
@@ -63,7 +65,12 @@ def validate_adjustments(
                         IssueSeverity.WARNING,
                         IssueCode.UNASSIGNED_UNIT,
                         f"{unused} Unused Build{'s' if unused > 1 else ''}",
-                        f"{p_label} may build {slots} unit{'s' if slots > 1 else ''} ({len(chosen)}/{slots} chosen). Builds not ordered are waived.",
+                        f"{p_label} may build {slots} unit{'s' if slots > 1 else ''} ({len(chosen)}/{slots} chosen). "
+                        + (
+                            "Centres left unpicked get their usual starting unit."
+                            if setup
+                            else "Builds not ordered are waived."
+                        ),
                         [f"BUILD_{p_str}_{h}" for h in undecided],
                         undecided,
                         pwr,

@@ -13,6 +13,7 @@ from security.passcode import PasscodeRateLimited, check_passcode, client_addres
 from security.secrecy import (
     caller_holds_seat,
     caller_owns_saved_sandbox,
+    seated_or_host,
     viewer_ack_ids,
     viewer_power_for,
 )
@@ -114,7 +115,13 @@ async def ws_game_endpoint(
     if summary and summary.is_sandbox and not caller_owns_saved_sandbox(summary, current_user):
         await websocket.close(code=CLOSE_FORBIDDEN)
         return
-    if summary and summary.has_passcode and is_multiplayer_match(game_id) and power_enum is None:
+    if (
+        summary
+        and summary.has_passcode
+        and is_multiplayer_match(game_id)
+        and power_enum is None
+        and not seated_or_host(summary, current_user)
+    ):
         try:
             allowed = check_passcode(game_id, passcode, client_address(websocket))
         except PasscodeRateLimited:

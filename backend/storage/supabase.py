@@ -8,7 +8,7 @@ from urllib.parse import quote
 import httpx
 from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary, TimerStage
-from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
+from domain.ids import DEFAULT_MAP_ID
 from engine.game_over import is_game_over
 from storage.supabase_accounts import (
     delete_auth_user as delete_auth_user,
@@ -18,6 +18,12 @@ from storage.supabase_accounts import (
 )
 from storage.supabase_accounts import (
     load_account_game_ids as load_account_game_ids,
+)
+from storage.supabase_accounts import (
+    send_magic_link_for_identifier as send_magic_link_for_identifier,
+)
+from storage.supabase_accounts import (
+    sign_in_with_identifier as sign_in_with_identifier,
 )
 from storage.supabase_codec import (
     APP_TO_DB_STATUS as APP_TO_DB_STATUS,
@@ -226,7 +232,7 @@ async def load_all_summaries_from_db(
             raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
         for row in rows:
             room_code = row.get("room_code")
-            if room_code and room_code != DEFAULT_GAME_ID:
+            if room_code:
                 if row.get("id"):
                     GAME_DB_IDS[room_code] = str(row["id"])
                 summaries[room_code] = build_summary_from_row(row)
@@ -285,11 +291,7 @@ async def save_game_to_db(
     client: httpx.AsyncClient | None = None,
 ) -> bool:
     """Persist normalized game metadata, lean live `game_state`, and active seats."""
-    if (
-        not is_persistence_enabled()
-        or game_id == DEFAULT_GAME_ID
-        or not is_valid_room_code(game_id)
-    ):
+    if not is_persistence_enabled() or not is_valid_room_code(game_id):
         return False
 
     del history  # Phase snapshots are persisted incrementally via storage.phases.
@@ -431,11 +433,7 @@ async def load_overdue_game_ids(
         if not isinstance(rows, list):
             raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
         record_supabase_query("load_overdue_games", "ok", status_code, _elapsed_ms(start))
-        return [
-            str(r["room_code"])
-            for r in rows
-            if isinstance(r, dict) and r.get("room_code") and r["room_code"] != DEFAULT_GAME_ID
-        ]
+        return [str(r["room_code"]) for r in rows if isinstance(r, dict) and r.get("room_code")]
     except SupabaseUnavailable:
         record_supabase_query("load_overdue_games", "error", status_code, _elapsed_ms(start))
         raise

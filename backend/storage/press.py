@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 import httpx
 from domain.board import PowerId, validate_power_id
-from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
+from domain.ids import DEFAULT_MAP_ID
 from domain.orders import Order
 from domain.press import PressMessage, number_messages
 from engine.topology.registry import get_topology
@@ -49,7 +49,6 @@ def clear_press_tracking(game_id: str) -> None:
 def _is_saved_game(game_id: str) -> bool:
     return (
         supabase.is_persistence_enabled()
-        and game_id != DEFAULT_GAME_ID
         and not game_id.startswith("sbx_")
         and supabase.is_valid_room_code(game_id)
     )
@@ -102,6 +101,7 @@ def _message_from_db_row(row: dict[str, Any]) -> PressMessage:
     )
     raw_draw_action = meta.get("draw_action")
     draw_action = str(raw_draw_action) if raw_draw_action else None
+    raw_seat_since = meta.get("seat_since")
 
     return PressMessage(
         id=str(row["id"]),
@@ -120,6 +120,8 @@ def _message_from_db_row(row: dict[str, Any]) -> PressMessage:
         reply_to_id=reply_to_id,
         draw_powers=draw_powers,
         draw_action=draw_action,
+        waiting_room=bool(meta.get("waiting_room", False)),
+        seat_since=str(raw_seat_since) if raw_seat_since else None,
     )
 
 
@@ -299,6 +301,10 @@ async def save_press_to_db(
                 meta["draw_powers"] = list(m.draw_powers)
             if m.draw_action:
                 meta["draw_action"] = m.draw_action
+            if m.waiting_room:
+                meta["waiting_room"] = True
+            if m.seat_since:
+                meta["seat_since"] = m.seat_since
             msg_rows.append(
                 {
                     "id": _canonical_uuid(m.id),
@@ -409,3 +415,31 @@ async def persist_press(game_id: str) -> None:
         _PRESS_SAVES_RUNNING.pop(game_id, None)
     if saved:
         PRESS_UNSAVED.discard(game_id)
+
+
+async def delete_press(game_id: str) -> bool:
+    """Forget a game's press: in memory, and its saved threads, messages and read marks. Returns
+    False, changing nothing in memory, when the saved press could not be deleted, so the caller
+    can refuse rather than leave messages that would come back on the next load."""
+    if _is_saved_game(game_id):
+        try:
+            db_id = await supabase.resolve_game_db_id(game_id)
+        except SupabaseUnavailable:
+            return False
+        if db_id:
+            encoded = quote(db_id, safe="")
+            base = supabase.get_supabase_url()
+            # Messages go first: they reference their thread.
+            for table in ("press_messages", "press_threads", "press_read_cursors"):
+                ok = await supabase._execute_write_op(
+                    "delete_press",
+                    "delete",
+                    f"{base}/rest/v1/{table}?game_id=eq.{encoded}",
+                    supabase.get_headers(),
+                    (200, 204),
+                    f"{table} delete for '{game_id}'",
+                )
+                if not ok:
+                    return False
+    clear_press_tracking(game_id)
+    return True

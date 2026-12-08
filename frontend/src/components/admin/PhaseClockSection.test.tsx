@@ -16,6 +16,8 @@ const RUNNING: PhaseTimer = {
   players: ['FRANCE', 'ENGLAND'],
   votes: {},
   extend_requests: [],
+  pause_requests: [],
+  seconds_left: null,
   ready_powers: [],
   remaining_seconds: 600,
   extensions_needed: 2,
@@ -31,8 +33,11 @@ function stateWith(timer: PhaseTimer | null): GameState {
     phase: 'Movement',
     timer,
     timer_settings: {
+      mode: 'live',
       vote_minutes: [15, 20, 30],
-      fixed_phase_minutes: 5,
+      movement_minutes: 4320,
+      retreat_minutes: 5,
+      adjustment_minutes: 5,
       vote_window_seconds: 60,
     },
   } as unknown as GameState;
@@ -188,17 +193,49 @@ describe('PhaseClockSection', () => {
       screen.getByTestId('picker-admin-clock-vote-0-unit'),
       'days',
     );
-    const fixed = screen.getByTestId('picker-admin-clock-fixed-amount');
-    await userEvent.clear(fixed);
-    await userEvent.type(fixed, '60');
+    const retreats = screen.getByTestId('picker-admin-clock-retreats-amount');
+    await userEvent.clear(retreats);
+    await userEvent.type(retreats, '60');
     await userEvent.click(screen.getByTestId('btn-admin-clock-save-lengths'));
     expect(calls[0]).toMatchObject({
       url: '/api/admin/timer/settings?game_id=mp_1',
       method: 'PUT',
       body: {
+        mode: 'live',
         vote_minutes: [20, 1440],
-        fixed_phase_minutes: 60,
+        movement_minutes: 4320,
+        retreat_minutes: 60,
+        adjustment_minutes: 5,
         vote_window_seconds: 60,
+      },
+    });
+  });
+
+  it('switches a match to long-term, with its Orders length and no vote', async () => {
+    renderSection(RUNNING);
+    await userEvent.click(screen.getByTestId('btn-admin-clock-mode-long'));
+    expect(
+      screen.queryByTestId('picker-admin-clock-vote-0-amount'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('input-admin-clock-window'),
+    ).not.toBeInTheDocument();
+    const orders = screen.getByTestId('picker-admin-clock-movement-amount');
+    await userEvent.clear(orders);
+    await userEvent.type(orders, '2');
+    await userEvent.selectOptions(
+      screen.getByTestId('picker-admin-clock-movement-unit'),
+      'days',
+    );
+    await userEvent.click(screen.getByTestId('btn-admin-clock-save-lengths'));
+    expect(calls[0]).toMatchObject({
+      method: 'PUT',
+      body: {
+        mode: 'long',
+        vote_minutes: [15, 20, 30],
+        movement_minutes: 2880,
+        retreat_minutes: 5,
+        adjustment_minutes: 5,
       },
     });
   });
@@ -221,8 +258,11 @@ describe('PhaseClockSection', () => {
         gameState={{
           ...stateWith(RUNNING),
           timer_settings: {
+            mode: 'live',
             vote_minutes: [90, 2880],
-            fixed_phase_minutes: 5,
+            movement_minutes: 4320,
+            retreat_minutes: 5,
+            adjustment_minutes: 5,
             vote_window_seconds: 60,
           },
         }}

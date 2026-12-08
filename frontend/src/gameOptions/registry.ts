@@ -1,6 +1,8 @@
 import type { GameRules } from '../types/diplomacy';
+import { assignmentOption } from './options/assignment';
 import { countriesOption } from './options/countries';
 import { pressOption } from './options/press';
+import { startingForcesOption } from './options/startingForces';
 import { startUnlockOption } from './options/startUnlock';
 import type {
   GameOptionContext,
@@ -16,9 +18,11 @@ import type {
  * enforcement on the server, and an entry here. The order here is the order on the page.
  */
 export const GAME_OPTIONS: GameOptionRegistry = {
+  assignment: assignmentOption,
   inactive_powers: countriesOption,
   start_unlock: startUnlockOption,
   press: pressOption,
+  starting_forces: startingForcesOption,
 };
 
 /**

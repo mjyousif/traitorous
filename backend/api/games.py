@@ -39,7 +39,6 @@ from storage.lobby import public_summaries
 from storage.phases import set_loaded_phase_state
 from storage.profiles import PROFILE_NAMES, ensure_profile_loaded, resolve_display_name
 from storage.store import (
-    DEFAULT_GAME_ID,
     GAME_PASSCODES,
     GAME_SUMMARIES,
     GAMES,
@@ -142,13 +141,11 @@ async def list_games():
 
 async def refresh_lobby_summaries() -> None:
     """Bring the lobby's summaries up to date with Supabase and with the games in memory."""
-    GAME_SUMMARIES.pop(DEFAULT_GAME_ID, None)
     if supabase.is_persistence_enabled():
         await sync_lobby_with_db()
 
     for gid in list(GAME_SUMMARIES.keys()):
-        if gid != DEFAULT_GAME_ID:
-            sync_summary(gid)
+        sync_summary(gid)
 
 
 @router.get(
@@ -201,9 +198,6 @@ async def delete_game(
     game_id: str,
     user: AuthUser | None = Depends(get_current_user),
 ):
-    if game_id == DEFAULT_GAME_ID:
-        raise HTTPException(status_code=403, detail="The shared sandbox board cannot be deleted.")
-
     summary = GAME_SUMMARIES.get(game_id)
     if not summary and supabase.is_persistence_enabled():
         loaded = await load_saved_game(game_id)
@@ -255,11 +249,18 @@ async def create_multiplayer_game(
     effective_user_id = resolve_seat_user(current_user, req.user_id)
     await ensure_profile_loaded(effective_user_id)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
-    participant = GameParticipant(
-        user_id=effective_user_id,
-        display_name=display_name,
-        power=req.creator_power,
-        joined_at=now_iso,
+    # The host waits in the waiting room without a seat unless the request named one.
+    participants = (
+        {
+            req.creator_power: GameParticipant(
+                user_id=effective_user_id,
+                display_name=display_name,
+                power=req.creator_power,
+                joined_at=now_iso,
+            )
+        }
+        if req.creator_power
+        else {}
     )
     summary = MultiplayerGameSummary(
         game_id=gid,
@@ -273,7 +274,7 @@ async def create_multiplayer_game(
         created_by="",
         creator_id=effective_user_id,
         created_at=now_iso,
-        participants={req.creator_power: participant},
+        participants=participants,
         finalized_powers=[],
         is_sandbox=False,
         is_private=is_priv,
@@ -318,7 +319,7 @@ async def create_solo_sandbox(
 async def save_sandbox_to_account(
     req: SaveSandboxRequest,
     request: Request,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
@@ -382,8 +383,7 @@ async def create_new_sandbox(
 ):
     """Save a fresh standard board as a sandbox owned by the caller (the lobby's New Sandbox).
 
-    The board is built here, never copied from the shared default board, which anyone may have
-    changed on a local server.
+    The board is built here, so it always starts on Spring 1901.
     """
     if current_user is None:
         raise HTTPException(status_code=401, detail="Sign in to create a sandbox.")
@@ -407,7 +407,7 @@ async def create_new_sandbox(
 )
 async def get_game(
     request: Request,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     power: str | None = Query(default=None),
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),

@@ -35,9 +35,11 @@ def _telemetry_events(
     return events
 
 
-def test_api_middleware_normalizes_parameterized_routes(caplog: pytest.LogCaptureFixture):
+def test_api_middleware_normalizes_parameterized_routes(
+    caplog: pytest.LogCaptureFixture, sandbox_id: str
+):
     with caplog.at_level(logging.INFO, logger="diplomacy.telemetry"):
-        res_game = client.get("/api/game")
+        res_game = client.get(f"/api/game?game_id={sandbox_id}")
         assert res_game.status_code == 200
 
         res_by_id = client.get("/api/games/mp_test123")

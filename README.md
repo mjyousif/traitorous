@@ -89,11 +89,6 @@ You can launch both the **FastAPI backend** (`http://127.0.0.1:8000`) and the **
 > .\scripts\dev.ps1 -SeparateWindows
 > ```
 
-### Windows (Command Prompt / Double Click)
-```cmd
-scripts\start.bat
-```
-
 ### macOS / Linux / WSL / Git Bash
 ```bash
 ./scripts/dev.sh
@@ -125,10 +120,8 @@ python scripts/quickstart.py
 ### Developer Scripts & QoL Tools (`scripts/`)
 Dedicated scripts for development and operations are available under [`scripts/`](scripts/):
 - **Unified Test Suite**: `.\scripts\test.ps1` *(or `./scripts/test.sh`)* — Runs backend pytest, frontend Vitest, typechecks, and bundle builds.
-- **Environment Setup**: `.\scripts\setup.ps1` *(or `./scripts/setup.sh`)* — Bootstraps Python `.venv` and `frontend/node_modules`.
+- **Environment Setup**: `./scripts/setup.sh` — Bootstraps Python `.venv` and `frontend/node_modules` (on Windows, `.\scripts\dev.ps1` does this automatically).
 - **Local Dev Server**: `.\scripts\dev.ps1` *(or `./scripts/dev.sh`)* — Launches FastAPI and Vite dev servers.
-- **Cloud Run Deployment**: `.\scripts\deploy.ps1` *(or `./scripts/deploy.sh`)* — One-click scale-to-zero container deployment.
-- **CI/CD Setup**: `.\scripts\setup-ci-cd.ps1` *(or `./scripts/setup-ci-cd.sh`)* — Configures GCP IAM credentials for GitHub Actions.
 
 ---
 

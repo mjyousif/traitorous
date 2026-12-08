@@ -12,7 +12,11 @@ import type {
 } from '../../../types/diplomacy';
 import { cx } from '../../../utils/cx';
 import { powerShortName } from '../../../utils/powerHelpers';
-import { sameTurn, splitProvinceRefs } from '../../../utils/pressHelpers';
+import {
+  pressAuthor,
+  sameDivider,
+  splitProvinceRefs,
+} from '../../../utils/pressHelpers';
 import { provinceName, turnMiddotLabel } from '../../../utils/turnFormat';
 import { Button } from '../../ui/Button';
 import { PowerFlag } from '../../ui/PowerFlag';
@@ -47,6 +51,8 @@ export interface PressMessageListProps {
   provinces: Record<string, ProvinceInfo>;
   /** The match's seats, which name the player behind each signed message. */
   participants?: Record<string, GameParticipant>;
+  /** The countries were drawn at Start (#318): a waiting-room message is named by its sender's sign-up, without a country. */
+  drawnSeats?: boolean;
   /** Shown when the channel has no messages. */
   emptyText: string;
   /** True while the initial press feed is loading. */
@@ -124,6 +130,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
   viewer,
   provinces,
   participants,
+  drawnSeats = false,
   emptyText,
   loading = false,
   onHighlightProvinces,
@@ -206,15 +213,17 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
       )}
       {messages.map((message, i) => {
         const previous = messages[i - 1];
-        const mine = viewer !== null && message.sender === viewer;
-        const hidden = message.sender === null;
-        const color = message.sender
-          ? getPowerMeta(message.sender)?.fillColor
-          : undefined;
         // Only a signed message is named: a hidden author has no seat to look up.
-        const playerName =
-          message.sender && !mine
-            ? participants?.[message.sender]?.display_name
+        const { mine, playerName, nameOnly } = pressAuthor(
+          message,
+          viewer,
+          participants,
+          drawnSeats,
+        );
+        const hidden = message.sender === null;
+        const color =
+          !nameOnly && message.sender
+            ? getPowerMeta(message.sender)?.fillColor
             : undefined;
         const repliedTo = message.reply_to_id
           ? messagesById.get(message.reply_to_id)
@@ -240,9 +249,13 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
             : 'Counter-suggestion';
         return (
           <div key={message.id} className={styles.messageWrap}>
-            {(!previous || !sameTurn(previous, message)) && (
+            {(!previous || !sameDivider(previous, message)) && (
               <div className={styles.turnDivider}>
-                <span>{turnMiddotLabel(message)}</span>
+                <span>
+                  {message.waiting_room
+                    ? 'Waiting room'
+                    : turnMiddotLabel(message)}
+                </span>
               </div>
             )}
             {message.reply_to_id && (
@@ -282,7 +295,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
             >
               <header className={styles.messageHeader}>
                 <span className={styles.messageAuthor}>
-                  {message.sender ? (
+                  {nameOnly ? null : message.sender ? (
                     <PowerFlag
                       power={message.sender}
                       width={17}
@@ -297,9 +310,11 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
                       ? 'Anonymous'
                       : mine
                         ? 'You'
-                        : powerShortName(message.sender as Power)}
+                        : nameOnly
+                          ? playerName
+                          : powerShortName(message.sender as Power)}
                   </span>
-                  {playerName && (
+                  {playerName && !nameOnly && (
                     <span
                       className={styles.playerName}
                       data-testid="press-player-name"

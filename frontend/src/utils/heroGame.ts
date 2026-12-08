@@ -14,8 +14,9 @@ import {
   getMyParticipant,
   isVisibleInMyActiveCampaigns,
 } from './gameOverHelpers';
+import { powersInPlay } from './powersInPlay';
 import { turnMiddotLabel } from './turnFormat';
-import { startProblem } from './waitingRoom';
+import { drawPending, hostsGame, startProblem } from './waitingRoom';
 
 /**
  * What one of a player's own games wants from them, most pressing first: orders to give,
@@ -109,7 +110,9 @@ export function filterAndSortMyGames(
     games.filter(
       (g) =>
         (Boolean(getMyParticipant(g, user)) ||
-          (g.is_sandbox && g.creator_id === user.id)) &&
+          (g.is_sandbox && g.creator_id === user.id) ||
+          // A host waits in their waiting room before picking a country.
+          (g.status === 'pregame' && hostsGame(g, user))) &&
         isVisibleInMyActiveCampaigns(g, user, nowMs),
     ),
     user,
@@ -174,13 +177,24 @@ export interface MyGameCopy {
   enterLabel: string;
   /** The entry in the ⋯ menu: "Surrender & Leave", "Leave" or "Delete". */
   leaveLabel: string;
+  /** Signed up to a draw's pool (#318): `power` is only a place in it, so no country is shown. */
+  pool: boolean;
+  /** Hosting a waiting room without a seat yet: `power` is a placeholder, never shown or claimed. */
+  seatless: boolean;
 }
 
 /** A waiting room's pill: whether its host can start it now, or that it has not started. */
-function waitingRoomStatus(game: MultiplayerGameSummary, power: Power): string {
+function waitingRoomStatus(
+  game: MultiplayerGameSummary,
+  user: AuthUser | null,
+): string {
   const ready =
-    game.host_power === power &&
-    startProblem(game, getAllPowers(game.map_id).length) === null;
+    hostsGame(game, user) &&
+    startProblem(
+      game,
+      powersInPlay(getAllPowers(game.map_id), game.rules?.inactive_powers)
+        .length,
+    ) === null;
   return ready ? 'Ready to start' : 'Not started';
 }
 
@@ -190,13 +204,13 @@ export function describeMyGame(
   nowMs: number = Date.now(),
 ): MyGameCopy {
   const urgency = gameUrgency(game, user);
-  const power =
-    myPowerIn(game, user) ?? getAllPowers(game.map_id)[0] ?? 'FRANCE';
+  const seat = myPowerIn(game, user);
+  const power = seat ?? getAllPowers(game.map_id)[0] ?? 'FRANCE';
   const name = getPowerMeta(power, game.map_id).shortName;
 
   const pregame = game.status === 'pregame';
   let status = 'Waiting on others';
-  if (pregame) status = waitingRoomStatus(game, power);
+  if (pregame) status = waitingRoomStatus(game, user);
   if (urgency === 'your-move') status = 'Your move';
   if (urgency === 'sandbox') status = 'Saved sandbox';
   if (urgency === 'finished') {
@@ -222,6 +236,8 @@ export function describeMyGame(
           : pregame
             ? 'Open waiting room'
             : `Resume as ${name}`,
+    pool: drawPending(game),
+    seatless: !seat,
     leaveLabel: game.is_sandbox
       ? 'Delete'
       : game.status === 'active'

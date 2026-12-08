@@ -6,8 +6,17 @@ import type {
   PressRule,
   StartUnlock,
 } from './newGame';
+import type { PhaseTimer, TimerSettings } from './turnClock';
 
 export type { LobbyBrowsePage, LobbyGameRow, MatchStatus } from './lobby';
+export type { Assignment, StartingForces } from './newGame';
+export type {
+  ClockMode,
+  PhaseTimer,
+  TimerChoice,
+  TimerSettings,
+  TimerStage,
+} from './turnClock';
 export type {
   CreateGameRequest,
   DrawProposal,
@@ -120,34 +129,6 @@ export interface SimulationResult {
   builds?: Record<Power, { count: number; homes: string[] }> | null;
   retreats?: Record<Power, Record<string, string[]>> | null;
   winner?: Power | null;
-}
-
-export type TimerStage = 'voting' | 'running' | 'paused';
-
-/** A vote on a phase's length: a number of minutes the vote offers ('15'), or 'pause'. */
-export type TimerChoice = `${number}` | 'pause';
-
-/** A match's clock lengths, set by the host. They apply from the next vote or phase. */
-export interface TimerSettings {
-  vote_minutes: number[]; // 1 to 3 distinct lengths, shortest first
-  fixed_phase_minutes: number; // Retreats and Adjustments
-  vote_window_seconds: number;
-}
-
-export interface PhaseTimer {
-  stage: TimerStage;
-  deadline: number | null; // Unix seconds; count down from remaining_seconds instead
-  minutes: number | null;
-  players: Power[];
-  votes: Partial<Record<Power, TimerChoice>>;
-  /** The lengths this vote offers, copied from the match's settings when it opened. */
-  vote_minutes: number[];
-  /** Paused by the host: players cannot ready up out of it, only the host resumes. */
-  host_paused: boolean;
-  extend_requests: Power[];
-  ready_powers: Power[];
-  remaining_seconds: number | null;
-  extensions_needed: number;
 }
 
 export interface ConvoyReach {
@@ -400,6 +381,10 @@ export interface PressMessage {
   reply_to_id?: string | null;
   draw_powers?: Power[];
   draw_action?: 'propose' | 'accept' | 'decline' | null;
+  /** Sent in the waiting room, before the game started: public and signed. */
+  waiting_room?: boolean;
+  /** When its author took the seat they wrote from (`GameParticipant.joined_at`). */
+  seat_since?: string | null;
 }
 
 /** `GET /api/press`: what the player's power may read, oldest first. */

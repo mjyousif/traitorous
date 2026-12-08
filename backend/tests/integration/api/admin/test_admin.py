@@ -16,11 +16,11 @@ from tests.integration.api.helpers import (
 )
 
 
-def test_admin_status_solo_and_multiplayer():
+def test_admin_status_solo_and_multiplayer(sandbox_id):
     client = TestClient(app)
 
     # 1. Solo sandbox game
-    res = client.get("/api/admin/status?game_id=proto_1901")
+    res = client.get(f"/api/admin/status?game_id={sandbox_id}")
     assert res.status_code == 200
     data = res.json()
     assert data["is_creator"] is True
@@ -159,18 +159,20 @@ def test_admin_rollback_to_selected_snapshot_index():
         ("Spring", -5, "Movement"),
     ],
 )
-def test_set_turn_refuses_impossible_turns_and_leaves_the_game_readable(season, year, phase):
+def test_set_turn_refuses_impossible_turns_and_leaves_the_game_readable(
+    season, year, phase, sandbox_id
+):
     client = TestClient(app)
-    game_before = GAMES["proto_1901"].model_copy(deep=True)
+    game_before = GAMES[sandbox_id].model_copy(deep=True)
 
     res = client.post(
-        "/api/admin/set-turn?game_id=proto_1901",
+        f"/api/admin/set-turn?game_id={sandbox_id}",
         json={"season": season, "year": year, "phase": phase},
     )
 
     assert res.status_code == 400
-    assert client.get("/api/game?game_id=proto_1901").status_code == 200
-    current = GAMES["proto_1901"]
+    assert client.get(f"/api/game?game_id={sandbox_id}").status_code == 200
+    current = GAMES[sandbox_id]
     assert (current.season, current.year, current.phase) == (
         game_before.season,
         game_before.year,
@@ -188,19 +190,19 @@ def test_set_turn_refuses_impossible_turns_and_leaves_the_game_readable(season, 
         ("Winter", "Adjustments"),
     ],
 )
-def test_set_turn_accepts_every_real_turn(season, phase):
+def test_set_turn_accepts_every_real_turn(season, phase, sandbox_id):
     client = TestClient(app)
-    res = client.post("/api/scenario?game_id=proto_1901", json={"scenario_id": "standard_1901"})
+    res = client.post(f"/api/scenario?game_id={sandbox_id}", json={"scenario_id": "standard_1901"})
     assert res.status_code == 200
 
     res = client.post(
-        "/api/admin/set-turn?game_id=proto_1901",
+        f"/api/admin/set-turn?game_id={sandbox_id}",
         json={"season": season, "year": 1902, "phase": phase},
     )
 
     assert res.status_code == 200
-    assert client.get("/api/game?game_id=proto_1901").status_code == 200
-    client.post("/api/scenario?game_id=proto_1901", json={"scenario_id": "standard_1901"})
+    assert client.get(f"/api/game?game_id={sandbox_id}").status_code == 200
+    client.post(f"/api/scenario?game_id={sandbox_id}", json={"scenario_id": "standard_1901"})
 
 
 client = TestClient(app)

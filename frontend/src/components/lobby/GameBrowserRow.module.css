@@ -18,6 +18,11 @@
     padding: 10px 14px;
   }
 
+  .row[data-spectate="true"] .main {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "name turn action";
+  }
+
   .name {
     grid-area: name;
     display: flex;

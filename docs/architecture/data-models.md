@@ -208,7 +208,7 @@ Complete server snapshot of a game session.
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
-| `game_id` | `string` | Unique session or match ID (e.g., `"proto_1901"`). |
+| `game_id` | `string` | Unique session or match ID (e.g., `"mp_a1b2c3"` or `"saved_3f9a1c2e"`). |
 | `season` | `string` | `'Spring'`, `'Fall'`, or `'Winter'`. |
 | `year` | `number` | Game year (e.g., `1901`). |
 | `phase` | `string` | `'Movement'`, `'Retreats'`, or `'Adjustments'` (`'Admin'` only on a history snapshot that records a board edit). |
@@ -228,7 +228,7 @@ Complete server snapshot of a game session.
 | `retreats` | `Record<string, Any>?`| Valid retreat provinces per dislodged unit during Retreats. |
 | `timer` | `PhaseTimer?` | The match clock. `null` until the host starts it, in sandboxes, and once the game is over (a win or an agreed draw). |
 | `rules` | `GameRules` | The game options the host picked when creating the match (see [`GameRules`](#gamerules)). Fixed for the whole game; a rollback or scenario reset keeps them. |
-| `timer_settings` | `TimerSettings` | The match's clock lengths, set by the host: `vote_minutes` (1 to 3 distinct, default `[15, 20, 30]`), `fixed_phase_minutes` (Retreats/Adjustments, default 5) and `vote_window_seconds` (default 60). They apply from the next vote or phase and survive a rollback. |
+| `timer_settings` | `TimerSettings` | The match's pace and clock lengths, picked on the new game page and changed by the host: `mode` (`'off'`, `'live'` or `'long'`; default `'live'`), `vote_minutes` (1 to 3 distinct, default `[15, 20, 30]`), `movement_minutes` (a long-term game's Orders, default 3 days), `retreat_minutes` and `adjustment_minutes` (default 5 each) and `vote_window_seconds` (default 60). A save from before #436 with `fixed_phase_minutes` loads it into both phase lengths. They apply from the next vote or phase and survive a rollback and a scenario reset. In TypeScript they live in `types/turnClock.ts`, re-exported from `diplomacy.ts`. |
 | `winner` | `Power?` | Set once a power has won. The clock stays on the deciding phase and no further turns resolve. |
 | `admin_log` | `AdminActionLogEntry[]` | Host actions players must acknowledge (see [Administrator Schemas](#administrator-schemas)). Sent through `sanitize_admin_log`, which strips other players' ids from `acknowledged_by` and clears `actor_id`. |
 | `state_revision` | `number` | Bumped on every authoritative change; the client ignores a response older than what it has (`isStaleServerState`). See [Optimistic Concurrency](consistency-and-persistence.md#optimistic-concurrency-state_revision--board_revision). |
@@ -277,8 +277,10 @@ The clock of a live multiplayer match. Times are absolute, so it survives a rest
 | `votes` | `Record<Power, TimerChoice>` | Votes cast, where `TimerChoice` is one of `vote_minutes` as a string (`'15'`) or `'pause'`. |
 | `vote_minutes` | `number[]` | The lengths this vote offers, copied from `timer_settings` when it opened. |
 | `host_paused` | `boolean` | Paused by the host: players cannot ready up out of it, only the host resumes. |
-| `extend_requests` | `Power[]` | Who has asked for more time since it was last added. |
+| `extend_requests` | `Power[]` | Who has asked for more time (5 min live, a day long-term) since it was last added. |
+| `pause_requests` | `Power[]` | Who has asked to pause a long-term game's running clock. |
 | `ready_powers` | `Power[]` | Who has readied up in a paused game. |
+| `seconds_left` | `number?` | What a paused clock had left. A long-term game gets it back when it resumes. |
 | `remaining_seconds` | `number?` | Computed when sent: time left, so that a wrong device clock cannot matter. |
 | `extensions_needed` | `number` | Computed: 5 of 7, scaled up to `ceil(5n/7)` for `n` players. |
 
@@ -320,6 +322,8 @@ The chat of a multiplayer match, in `backend/domain/press.py` and `frontend/src/
 | `season`, `year`, `phase` | | The turn it was sent in. |
 | `orders` | `Order[]` | Suggested orders for the current phase (`Movement`, `Retreats`, or `Adjustments`). Empty for a plain message. Allowed in public press (signed or anonymous, any power), signed private threads (sender + recipients), or 1-to-1 anonymous backchannels (recipient only). |
 | `reply_to_id` | `string?` | The earlier message this one answers, set when a player edits a received suggestion and sends it back. The server accepts it only if every reader of the new message can read the referenced one (`422` otherwise), so a reply link never points at a message a reader cannot see. The client draws it as a link that scrolls to the original. |
+| `waiting_room` | `boolean` | Sent in the match's waiting room, before Start. Kept after Start, when the message is public press (the client draws it under a *Waiting room* divider). |
+| `seat_since` | `string?` | For a waiting-room message, the sender seat's `GameParticipant.joined_at` when it was sent, so a client names the author only while the same player holds the seat (*former player* otherwise). `null` in an anonymous copy and for other messages. No account id is kept. |
 
 `PressFeed` (`GET /api/press`) is `{ power, messages, last_read }`: the seat it was read as (`null` for a spectator, whose feed is the public box alone, numbered by the stored `PressMessage.public_number`), the messages oldest first, and the seat's server-side read cursors per conversation (`{}` for a spectator). `PressPostRequest` is `{ power, recipients, anonymous, body, orders?, reply_to_id? }`. `PressReadRequest` (`POST /api/press/read`) is `{ power, channel, seq }` and its `PressReadResponse` is `{ power, last_read }`. `OrderSubmissionRequest` (`POST /api/orders/batch`) is `{ power, orders, turn? }`. `WebSocketPressUpdate` is `{ type: 'press', game_id, power, messages }`, and `WebSocketPressReadUpdate` (`{ type: 'press_read', game_id, power, last_read }`) moves the read marks on the seat's other tabs and devices.
 
@@ -337,11 +341,15 @@ The game options a host picks on the new game page (`backend/domain/game_rules.p
 ```typescript
 type PressRule = 'full' | 'public' | 'none';
 type StartUnlock = 'two_players' | 'full';
+type Assignment = 'choose' | 'random';
+type StartingForces = 'standard' | 'choose';
 
 interface GameRules {
   start_unlock: StartUnlock; // when the host's Start unlocks in the waiting room: two seated players, or every country seated
   press: PressRule;          // full: public box and private threads; public: the public box only; none: no press until the game is over
   inactive_powers: Power[];  // countries left out: no units, neutral home centres, no seat (#551); [] plays every country
+  assignment: Assignment;    // random: players sign up to a pool and Start draws the countries (#318); start_unlock is then full
+  starting_forces: StartingForces; // choose: a Setup turn (Winter before the start year, Adjustments) on an empty board, where players build their own starting units (#293)
 }
 ```
 
@@ -422,6 +430,7 @@ interface LobbyGameRow {
   last_moved_at: string; // created_at until a phase has resolved
   claimed_powers: Power[];
   open_powers: Power[];
+  draw_pending?: boolean; // a waiting room whose countries are drawn at Start: its seats are places in a pool
 }
 
 interface LobbyBrowsePage {
@@ -453,8 +462,8 @@ A finished game keeps a deleted account's seat with `user_id: "deleted-account"`
 ### Request Models:
 Identity comes from the verified token. The `user_id` / `display_name` fields on the seat requests are read only for a guest without an account (`current_user.user_id if current_user else req.user_id`), and a signed-in caller who names another `user_id` is refused.
 
-- `CreateGameRequest`: `{ name, creator_power, map_id?, user_id, display_name?, is_private?, passcode?, rules? }` (`map_id` defaults to `'europe_1901'`, `rules` to a classic game; `name` at most 80 characters, `passcode` 64). The TypeScript copy lives in `types/newGame.ts`.
-- `JoinGameRequest`: `{ power, user_id, display_name?, passcode? }`
+- `CreateGameRequest`: `{ name, creator_power?, map_id?, user_id, display_name?, is_private?, passcode?, rules? }` (`map_id` defaults to `'europe_1901'`, `rules` to a classic game; `name` at most 80 characters, `passcode` 64). The TypeScript copy lives in `types/newGame.ts`.
+- `JoinGameRequest`: `{ power?, user_id, display_name?, passcode? }` (`power` is required unless the game's countries are drawn, where the server picks the pool place and ignores it). `creator_power` is optional: without it the host starts with no seat, and in a draw it is ignored.
 - `LeaveGameRequest`: `{ user_id, power? }`
 - `SurrenderRequest`: `{ power, user_id, leave: boolean }`
 - `DrawProposeRequest`: `{ power, powers? }` (the caller's seat; the draw is shared by every power still in the game, and `powers`, if sent, must name all the others)
@@ -466,7 +475,7 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 - `TimerVoteRequest`: `{ power, choice: TimerChoice }`
 - `TimerToggleRequest`: `{ power, active?: boolean }`
 - `TimerDeadlineRequest`: exactly one of `{ seconds_left }`, `{ adjust_seconds }` or `{ deadline }` (host only)
-- `TimerSettings`: `{ vote_minutes, fixed_phase_minutes, vote_window_seconds }` (host only, `PUT /api/admin/timer/settings?game_id=`)
+- `TimerSettings`: `{ mode, vote_minutes, movement_minutes, retreat_minutes, adjustment_minutes, vote_window_seconds }` (host only, `PUT /api/admin/timer/settings?game_id=`; also `CreateGameRequest.clock`)
 - `ScenarioRequest`: `{ scenario_id, active_power?, map_id? }`
 - `SeedScenarioRequest`: `{ scenario_id, game_id?, active_power?, map_id? }`
 - `SetPowerRequest`: `{ power }` (pick the active power in a sandbox)

@@ -49,7 +49,7 @@ MAX_BATCH_ORDERS = 200
 async def update_single_order(
     req: SingleOrderUpdateRequest,
     background_tasks: BackgroundTasks,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
@@ -158,7 +158,7 @@ async def update_single_order(
 async def update_batch_orders(
     req: OrderSubmissionRequest,
     background_tasks: BackgroundTasks,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
@@ -227,7 +227,7 @@ async def update_batch_orders(
 async def clear_all_power_orders(
     req: SetPowerRequest,
     background_tasks: BackgroundTasks,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)

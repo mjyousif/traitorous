@@ -6,6 +6,7 @@ from domain.game_state import GameState, MultiplayerGameSummary, TimerStage
 from storage.phases import GAME_HISTORY
 from storage.store import GAME_SUMMARIES, GAMES, evict_game
 from storage.supabase_codec import LoadedGame
+from tests.integration.api.helpers import make_auth_headers
 from tests.integration.api.turn_clock.helpers import (
     make_match,
     run_out,
@@ -271,8 +272,9 @@ def test_repeat_tick_is_idempotent_and_skips_non_eligible_games(client, monkeypa
         json={"name": "Waiting", "creator_power": "FRANCE", "user_id": "w_host"},
     ).json()["game_id"]
     sandbox_gid = client.post(
-        "/api/games/save-sandbox",
-        json={"name": "Sandbox", "user_id": "sbx_user"},
+        "/api/games/new-sandbox",
+        json={"name": "Sandbox"},
+        headers=make_auth_headers("sbx_user", "sbx@test.com"),
     ).json()["game_id"]
 
     first = client.post("/api/internal/tick-deadlines", headers=_tick_headers())

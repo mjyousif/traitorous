@@ -8,7 +8,6 @@ from urllib.parse import quote
 
 import httpx
 from domain.game_state import GameState, TurnHistoryEntry
-from domain.ids import DEFAULT_GAME_ID
 from domain.stats import CampaignStatsResponse
 from fastapi import HTTPException
 from storage import supabase
@@ -28,7 +27,7 @@ from telemetry import record_supabase_query
 logger = logging.getLogger("diplomacy.database")
 
 # Authoritative in-memory history list (re-exported by storage.store for backwards compatibility).
-GAME_HISTORY: dict[str, list[GameState]] = {DEFAULT_GAME_ID: []}
+GAME_HISTORY: dict[str, list[GameState]] = {}
 HISTORY_UNSAVED: set[str] = set()
 
 # Tracks total resolved phases even before full phase snapshots are lazy-loaded after cold start.
@@ -43,10 +42,7 @@ STATS_CACHE: dict[str, tuple[tuple[Any, ...], CampaignStatsResponse]] = {}
 
 def _uses_db_phases(game_id: str) -> bool:
     return (
-        is_persistence_enabled()
-        and game_id != DEFAULT_GAME_ID
-        and not game_id.startswith("sbx_")
-        and is_valid_room_code(game_id)
+        is_persistence_enabled() and not game_id.startswith("sbx_") and is_valid_room_code(game_id)
     )
 
 

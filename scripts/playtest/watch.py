@@ -5,7 +5,8 @@ Reads the game as each seat (omniscient view: all press, all live orders) and ne
 import base64, json, os, sys, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-API, GAME = os.environ.get("SIM_API", "http://127.0.0.1:8020"), os.environ.get("SIM_GAME", "proto_1901")
+API = os.environ.get("SIM_API", "http://127.0.0.1:8020")
+GAME = os.environ.get("SIM_GAME") or sys.exit("Set SIM_GAME to the id of the game to watch.")
 POWERS = ["AUSTRIA", "ENGLAND", "FRANCE", "GERMANY", "ITALY", "RUSSIA", "TURKEY"]
 SCS = set("EDI LVP LON BRE PAR MAR KIE MUN BER VEN ROM NAP VIE BUD TRI STP MOS WAR SEV CON ANK SMY NWY SWE DEN HOL BEL SPA POR TUN SER RUM BUL GRE".split())
 

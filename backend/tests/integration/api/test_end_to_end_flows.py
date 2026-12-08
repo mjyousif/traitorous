@@ -11,7 +11,7 @@ def seeded_lobbies():
     seed_initial_multiplayer_lobbies()
 
 
-def test_fastapi_endpoints_and_finalize_sanity_check():
+def test_fastapi_endpoints_and_finalize_sanity_check(sandbox_id):
     from fastapi.testclient import TestClient
     from main import app
 
@@ -19,7 +19,8 @@ def test_fastapi_endpoints_and_finalize_sanity_check():
 
     # Load tactical blunders demo scenario
     r = client.post(
-        "/api/scenario", json={"scenario_id": "tactical_blunders_demo", "active_power": "FRANCE"}
+        f"/api/scenario?game_id={sandbox_id}",
+        json={"scenario_id": "tactical_blunders_demo", "active_power": "FRANCE"},
     )
     assert r.status_code == 200
     state = r.json()
@@ -27,7 +28,9 @@ def test_fastapi_endpoints_and_finalize_sanity_check():
     assert any(i["code"] == "SELF_BOUNCE" for i in state["issues"])
 
     # Attempt to finalize France without force -> should require confirmation ("Are You Sure?")
-    fin_res = client.post("/api/finalize", json={"power": "FRANCE", "force": False})
+    fin_res = client.post(
+        f"/api/finalize?game_id={sandbox_id}", json={"power": "FRANCE", "force": False}
+    )
     assert fin_res.status_code == 200
     fin_data = fin_res.json()
     assert fin_data["finalized"] is False
@@ -35,22 +38,27 @@ def test_fastapi_endpoints_and_finalize_sanity_check():
     assert len(fin_data["issues"]) >= 1
 
     # Force finalize ("Yes, I'm Sure")
-    fin_force = client.post("/api/finalize", json={"power": "FRANCE", "force": True})
+    fin_force = client.post(
+        f"/api/finalize?game_id={sandbox_id}", json={"power": "FRANCE", "force": True}
+    )
     assert fin_force.status_code == 200
     assert fin_force.json()["finalized"] is True
     assert "FRANCE" in fin_force.json()["state"]["finalized_powers"]
 
     # Simulate pre-moves
-    sim_res = client.post("/api/simulate")
+    sim_res = client.post(f"/api/simulate?game_id={sandbox_id}")
     assert sim_res.status_code == 200
     assert sim_res.json()["resolutions"]["FRA_A_PAR"]["bounced"] is True
 
     # Reset back to standard 1901
-    client.post("/api/scenario", json={"scenario_id": "standard_1901", "active_power": "RUSSIA"})
+    client.post(
+        f"/api/scenario?game_id={sandbox_id}",
+        json={"scenario_id": "standard_1901", "active_power": "RUSSIA"},
+    )
 
     # Submit Russia's real move before entering Hypothetical Mode
     client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "RUS_A_MOS",
@@ -65,9 +73,9 @@ def test_fastapi_endpoints_and_finalize_sanity_check():
     )
 
     # Test Sandbox Enter/Exit isolation: Russia enters sandbox, edits own & foreign moves hypothetically, then exits
-    client.post("/api/sandbox/enter", json={"power": "RUSSIA"})
+    client.post(f"/api/sandbox/enter?game_id={sandbox_id}", json={"power": "RUSSIA"})
     client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "RUS_A_MOS",
@@ -81,7 +89,7 @@ def test_fastapi_endpoints_and_finalize_sanity_check():
         },
     )
     client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "GER_A_BER",
@@ -94,7 +102,7 @@ def test_fastapi_endpoints_and_finalize_sanity_check():
             }
         },
     )
-    exit_res = client.post("/api/sandbox/exit", json={"power": "RUSSIA"})
+    exit_res = client.post(f"/api/sandbox/exit?game_id={sandbox_id}", json={"power": "RUSSIA"})
     assert exit_res.status_code == 200
     after_exit = exit_res.json()
     # Real board and orders are restored while both own and foreign hypothetical guesses are rolled back
@@ -104,10 +112,13 @@ def test_fastapi_endpoints_and_finalize_sanity_check():
     assert after_exit["orders"]["GER_A_BER"]["is_explicit"] is False
 
     # Reset back to standard 1901 as France
-    client.post("/api/scenario", json={"scenario_id": "standard_1901", "active_power": "FRANCE"})
+    client.post(
+        f"/api/scenario?game_id={sandbox_id}",
+        json={"scenario_id": "standard_1901", "active_power": "FRANCE"},
+    )
 
 
-def test_multiplayer_lobby_create_join_and_save_sandbox():
+def test_multiplayer_lobby_create_join_and_save_sandbox(sandbox_id):
     from fastapi.testclient import TestClient
     from main import app
 
@@ -185,7 +196,7 @@ def test_multiplayer_lobby_create_join_and_save_sandbox():
 
     # 6. Save sandbox game to account
     save_res = client.post(
-        "/api/games/save-sandbox",
+        f"/api/games/save-sandbox?game_id={sandbox_id}",
         json={
             "name": "My French Opening Study",
             "user_id": "user_clemenceau",

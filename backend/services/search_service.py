@@ -5,7 +5,6 @@ from collections.abc import Mapping
 from datetime import datetime, timezone
 
 from domain.game_state import MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID
 from domain.search import SearchGameHit, SearchMapHit, SearchUserHit
 from engine.topology.registry import get_topology
 from storage.lobby import open_powers
@@ -66,8 +65,8 @@ def search_games(
     q_lower = q_clean.lower()
 
     scored: list[tuple[tuple[int, int, float, float, str], SearchGameHit]] = []
-    for gid, summary in summaries.items():
-        if gid == DEFAULT_GAME_ID or summary.is_sandbox or summary.is_draft:
+    for summary in summaries.values():
+        if summary.is_sandbox or summary.is_draft:
             continue
 
         my_part = next(
@@ -145,8 +144,8 @@ def search_users(
 
     shared_counts: dict[str, int] = defaultdict(int)
     if viewer_id:
-        for gid, summary in summaries.items():
-            if gid == DEFAULT_GAME_ID or summary.is_sandbox or summary.is_draft:
+        for summary in summaries.values():
+            if summary.is_sandbox or summary.is_draft:
                 continue
             participant_ids = {p.user_id for p in summary.participants.values() if p.user_id}
             if viewer_id in participant_ids:

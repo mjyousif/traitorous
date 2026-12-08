@@ -4,8 +4,8 @@ import type { ViewMode } from './viewMode';
  * What the address bar asks for: a game by its link (`/game/<id>`), a user profile
  * (`/profile` or `/users/<username>`), account settings (`/settings`), the public Statistics
  * page (`/stats`), the privacy policy (`/privacy`), the Terms of Service (`/terms`), the new game
- * page (`/new`), the Solo Sandbox
- * (`?view=sandbox` or `#sandbox`), or the lobby (anything else).
+ * page (`/new`), Map Studio (`/studio`), or the lobby (anything else). A sandbox has no
+ * address: it is opened from the lobby.
  */
 export type GameRoute =
   | { kind: 'game'; gameId: string }
@@ -16,7 +16,6 @@ export type GameRoute =
   | { kind: 'newGame' }
   | { kind: 'terms' }
   | { kind: 'studio'; mapId: string | null }
-  | { kind: 'sandbox' }
   | { kind: 'lobby' };
 
 const GAME_PATH = /^\/game\/([A-Za-z0-9_]+)\/?$/;
@@ -31,8 +30,7 @@ const STUDIO_PATH = /^\/studio(?:\/([a-z0-9_-]{1,64}))?\/?$/;
 
 /**
  * Whether a game can be opened from a link. Only multiplayer matches (`mp_`) can: a solo
- * (`solo_`), saved (`saved_`) or private (`sbx_`) sandbox belongs to one player, and the
- * shared default board (`DEFAULT_GAME_ID`) has no lobby entry to open it by.
+ * (`solo_`), saved (`saved_`) or private (`sbx_`) sandbox belongs to one player.
  */
 export function isLinkableGameId(gameId: string): boolean {
   return gameId.startsWith('mp_');
@@ -81,12 +79,6 @@ export function parseGameRoute(loc: {
       return { kind: 'lobby' };
     }
   }
-  if (
-    new URLSearchParams(loc.search).get('view') === 'sandbox' ||
-    loc.hash === '#sandbox'
-  ) {
-    return { kind: 'sandbox' };
-  }
   return { kind: 'lobby' };
 }
 
@@ -98,7 +90,7 @@ export function currentGameRoute(): GameRoute {
 
 /**
  * The screen the app opens on: `'profile'` for `/profile` or `/users/:username`, `'settings'`
- * for `/settings`, `'stats'` for `/stats`, `'privacy'` for `/privacy`, `'terms'` for `/terms`, `'newGame'` for `/new`, `'sandbox'` for `?view=sandbox` or `#sandbox`, else `'lobby'`. A game link
+ * for `/settings`, `'stats'` for `/stats`, `'privacy'` for `/privacy`, `'terms'` for `/terms`, `'newGame'` for `/new`, else `'lobby'`. A game link
  * also starts in the lobby, and `useGameRoute` opens the game from there.
  */
 export function initialViewMode(): ViewMode {
@@ -109,7 +101,6 @@ export function initialViewMode(): ViewMode {
   if (kind === 'privacy') return 'privacy';
   if (kind === 'newGame') return 'newGame';
   if (kind === 'terms') return 'terms';
-  if (kind === 'sandbox') return 'sandbox';
   return 'lobby';
 }
 
@@ -152,16 +143,14 @@ export function gameLink(gameId: string): string {
 
 /**
  * The address the screen on show should have, or null to leave it as it is. A match is
- * its link; a profile is `/profile` or `/users/<username>`; the lobby is `/`; a sandbox
- * keeps a `?view=sandbox` address it was opened by and is `/` otherwise.
+ * its link; a profile is `/profile` or `/users/<username>`; the lobby and a sandbox are `/`.
  */
 export function urlFor(
   viewMode: ViewMode,
   activeGameId: string,
-  current: GameRoute,
   profileUsername: string | null = null,
   studioMapId: string | null = null,
-): string | null {
+): string {
   if (viewMode === 'multiplayer' && isLinkableGameId(activeGameId)) {
     return gamePath(activeGameId);
   }
@@ -186,6 +175,5 @@ export function urlFor(
   if (viewMode === 'studio') {
     return studioPath(studioMapId);
   }
-  if (viewMode === 'sandbox' && current.kind === 'sandbox') return null;
   return '/';
 }

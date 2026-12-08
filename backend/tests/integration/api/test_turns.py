@@ -15,12 +15,15 @@ from tests.integration.api.helpers import (
 client = TestClient(app)
 
 
-def test_api_adjudicate_and_advance_turn():
+def test_api_adjudicate_and_advance_turn(sandbox_id):
     """Adjudicating a turn advances the phase and logs to turn history."""
-    client.post("/api/scenario", json={"scenario_id": "standard_1901", "active_power": "FRANCE"})
+    client.post(
+        f"/api/scenario?game_id={sandbox_id}",
+        json={"scenario_id": "standard_1901", "active_power": "FRANCE"},
+    )
 
     # Adjudicate Spring 1901 Movement -> Fall 1901 Movement
-    adj_res = client.post("/api/adjudicate")
+    adj_res = client.post(f"/api/adjudicate?game_id={sandbox_id}")
     assert adj_res.status_code == 200
     new_state = adj_res.json()
     assert new_state["season"] == "Fall"

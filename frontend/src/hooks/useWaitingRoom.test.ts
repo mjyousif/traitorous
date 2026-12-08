@@ -136,4 +136,31 @@ describe('useWaitingRoom', () => {
     expect(JSON.parse(init.body)).toEqual({ power: 'GERMANY' });
     expect(o.setActiveGameSummary).toHaveBeenCalledWith(removed);
   });
+
+  it('moves a drawn player to the country they drew, and tells them', () => {
+    const rules = {
+      press: 'full' as const,
+      start_unlock: 'full' as const,
+      inactive_powers: [],
+      assignment: 'random' as const,
+      starting_forces: 'standard' as const,
+    };
+    const pool = { ...seated, rules };
+    const o = options({ summary: pool });
+    const view = renderRoom(o);
+    view.rerender({
+      ...o,
+      summary: game({
+        status: 'active',
+        rules,
+        participants: {
+          FRANCE: seat('FRANCE', ME.id),
+          GERMANY: seat('GERMANY', 'host'),
+        },
+        host_power: 'GERMANY',
+      }),
+    });
+    expect(o.setLockedPower).toHaveBeenCalledWith('FRANCE');
+    expect(o.triggerToast).toHaveBeenCalledWith('You drew France.');
+  });
 });

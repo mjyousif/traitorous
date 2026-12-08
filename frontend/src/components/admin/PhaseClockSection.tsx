@@ -1,4 +1,4 @@
-import { Clock, Pause, Play, Power as PowerIcon, Save } from 'lucide-react';
+import { Clock, Pause, Play, Power as PowerIcon } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import type { GameState } from '../../types/diplomacy';
@@ -7,18 +7,17 @@ import {
   clockEndsAt,
   DEFAULT_TIMER_SETTINGS,
   MAX_CLOCK_MINUTES,
-  parseTimerSettings,
   toLocalInputValue,
 } from '../../utils/adminClockHelpers';
 import { useConfirm } from '../modal/ConfirmModal';
 import { Button } from '../ui/Button';
 import { SegmentedControl, type SegmentedOption } from '../ui/SegmentedControl';
 import { Spinner } from '../ui/Spinner';
+import { ClockLengthsSection } from './ClockLengthsSection';
 import { DurationPicker } from './DurationPicker';
 import { usePhaseClockAdmin } from './hooks/usePhaseClockAdmin';
 import styles from './PhaseClockSection.module.css';
 import cardStyles from './TurnControlTab.module.css';
-import { WholeNumberInput } from './WholeNumberInput';
 
 export interface PhaseClockSectionProps {
   gameId: string;
@@ -91,18 +90,6 @@ export const PhaseClockSection: React.FC<PhaseClockSectionProps> = ({
     setEndAt(toLocalInputValue(new Date(Date.now() + 60 * 60 * 1000)));
   }, [turnKey]);
 
-  const [voteMinutes, setVoteMinutes] = useState<(number | null)[]>([]);
-  const [fixedMinutes, setFixedMinutes] = useState<number | null>(null);
-  const [voteWindow, setVoteWindow] = useState('');
-
-  // Refill the lengths form whenever the saved lengths change (here or from another tab).
-  const settingsKey = JSON.stringify(settings);
-  useEffect(() => {
-    setVoteMinutes([0, 1, 2].map((i) => settings.vote_minutes[i] ?? null));
-    setFixedMinutes(settings.fixed_phase_minutes);
-    setVoteWindow(String(settings.vote_window_seconds));
-  }, [settingsKey]);
-
   const stage = timer?.stage ?? null;
   const setLabel =
     stage === 'voting'
@@ -152,19 +139,6 @@ export const PhaseClockSection: React.FC<PhaseClockSectionProps> = ({
     }
   };
 
-  const handleSaveSettings = () => {
-    const parsed = parseTimerSettings({
-      voteMinutes,
-      fixedPhaseMinutes: fixedMinutes,
-      voteWindowSeconds: voteWindow,
-    });
-    if (typeof parsed === 'string') {
-      onError(parsed);
-      return;
-    }
-    saveSettings(parsed);
-  };
-
   return (
     <>
       <section
@@ -192,11 +166,19 @@ export const PhaseClockSection: React.FC<PhaseClockSectionProps> = ({
           options={CLOCK_STATE_OPTIONS}
           onChange={handleClockState}
         />
-        {stage === 'paused' && gameState.phase === 'Movement' && (
-          <p className={cardStyles.adminSectionDesc}>
-            Running opens a new vote on the phase length.
-          </p>
-        )}
+        {stage === 'paused' &&
+          (settings.mode === 'long' && timer?.seconds_left ? (
+            <p className={cardStyles.adminSectionDesc}>
+              Running gives the phase back the time it had left.
+            </p>
+          ) : (
+            gameState.phase === 'Movement' &&
+            settings.mode !== 'long' && (
+              <p className={cardStyles.adminSectionDesc}>
+                Running opens a new vote on the phase length.
+              </p>
+            )
+          ))}
 
         {timer && (
           <>
@@ -291,71 +273,13 @@ export const PhaseClockSection: React.FC<PhaseClockSectionProps> = ({
         )}
       </section>
 
-      <section
-        className={cardStyles.adminCardSection}
-        data-testid="admin-clock-lengths"
-        aria-label="Clock lengths"
-      >
-        <div className={cardStyles.adminCardTitleRow}>
-          <Clock size={16} className={cardStyles.sectionIconGold} />
-          <h4>Clock Lengths</h4>
-        </div>
-        <p className={cardStyles.adminSectionDesc}>
-          Apply from the next vote or phase. Leave vote option 2 or 3 empty to
-          offer fewer lengths. Pause is always offered.
-        </p>
-        <div className={styles.lengthsStack}>
-          {[0, 1, 2].map((i) => (
-            <DurationPicker
-              key={i}
-              id={`admin-clock-vote-${i}`}
-              label={`Vote option ${i + 1}`}
-              testId={`picker-admin-clock-vote-${i}`}
-              value={voteMinutes[i] ?? null}
-              onChange={(minutes) =>
-                setVoteMinutes((prev) =>
-                  prev.map((v, j) => (j === i ? minutes : v)),
-                )
-              }
-            />
-          ))}
-          <DurationPicker
-            id="admin-clock-fixed"
-            label="Retreats & Adjustments"
-            testId="picker-admin-clock-fixed"
-            value={fixedMinutes}
-            onChange={setFixedMinutes}
-          />
-          <div className={cardStyles.adminFormGroup}>
-            <label htmlFor="admin-clock-window">Vote lasts (sec)</label>
-            <WholeNumberInput
-              id="admin-clock-window"
-              testId="input-admin-clock-window"
-              maxDigits={4}
-              value={voteWindow}
-              onChange={setVoteWindow}
-            />
-          </div>
-        </div>
-        <div className={cardStyles.adminFormActionsRow}>
-          <Button
-            variant="secondary"
-            fullWidth
-            data-testid="btn-admin-clock-save-lengths"
-            disabled={busy}
-            onClick={handleSaveSettings}
-          >
-            {busyAction === 'save-settings' ? (
-              <Spinner size={14} />
-            ) : (
-              <Save size={14} />
-            )}
-            <span>
-              {busyAction === 'save-settings' ? 'Saving…' : 'Save Lengths'}
-            </span>
-          </Button>
-        </div>
-      </section>
+      <ClockLengthsSection
+        settings={settings}
+        busy={busy}
+        saving={busyAction === 'save-settings'}
+        onSave={saveSettings}
+        onError={onError}
+      />
       {confirmModal}
     </>
   );

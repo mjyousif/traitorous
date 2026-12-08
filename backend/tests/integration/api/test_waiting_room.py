@@ -98,9 +98,6 @@ def test_nothing_that_plays_a_turn_works_before_the_start():
         client.post(f"/api/games/{gid}/timer/start", headers=alice),
         client.post(f"/api/sandbox/enter?game_id={gid}", json={"power": "FRANCE"}, headers=alice),
         client.post(
-            f"/api/press?game_id={gid}", json={"power": "FRANCE", "body": "Hello"}, headers=alice
-        ),
-        client.post(
             f"/api/games/{gid}/surrender",
             json={"power": "FRANCE", "user_id": ALICE_ID},
             headers=alice,

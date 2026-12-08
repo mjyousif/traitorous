@@ -25,15 +25,17 @@ export const OptionFields: React.FC<OptionFieldsProps> = ({
   onRuleChange,
 }) => (
   <>
-    {optionsInSection(section, context).map((option) => (
-      <SectionField key={option.key} label={option.label}>
-        <option.Control
-          value={rules[option.key]}
-          onChange={(value) => onRuleChange(option.key, value)}
-          rules={rules}
-          context={context}
-        />
-      </SectionField>
-    ))}
+    {optionsInSection(section, context)
+      .filter((option) => !option.isMoot?.(rules))
+      .map((option) => (
+        <SectionField key={option.key} label={option.label}>
+          <option.Control
+            value={rules[option.key]}
+            onChange={(value) => onRuleChange(option.key, value)}
+            rules={rules}
+            context={context}
+          />
+        </SectionField>
+      ))}
   </>
 );

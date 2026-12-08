@@ -60,7 +60,7 @@ function renderRoute(opts: HarnessOptions = {}) {
       const [viewMode, setViewMode] = useState<ViewMode>(
         opts.viewMode ?? 'lobby',
       );
-      const [activeGameId, setActiveGameId] = useState('proto_1901');
+      const [activeGameId, setActiveGameId] = useState('');
       const [studioMapId, setStudioMapId] = useState<string | null>(null);
       const open = (id: string) => {
         setActiveGameId(id);
@@ -279,15 +279,6 @@ describe('useGameRoute on load', () => {
       expect(result.current.viewMode).toBe('lobby');
     },
   );
-
-  it('leaves a ?view=sandbox address alone in the sandbox', async () => {
-    loadAt('/?view=sandbox');
-    renderRoute({ viewMode: 'sandbox' });
-    await act(async () => {});
-    expect(here()).toBe('/?view=sandbox');
-    expect(push).not.toHaveBeenCalled();
-    expect(replace).not.toHaveBeenCalled();
-  });
 });
 
 describe('useGameRoute after load', () => {
@@ -357,14 +348,6 @@ describe('useGameRoute after load', () => {
     expect(result.current.viewMode).toBe('newGame');
     expect(push).not.toHaveBeenCalled();
     expect(here()).toBe('/new');
-  });
-
-  it('Back to ?view=sandbox returns to the lobby', async () => {
-    const { result, calls } = renderRoute();
-    await act(async () => {});
-    await popTo('/?view=sandbox');
-    expect(calls.leaveToLobby).toHaveBeenCalledTimes(1);
-    expect(result.current.viewMode).toBe('lobby');
   });
 
   it('redirects popstate to /studio back to / when Map Studio is disabled', async () => {

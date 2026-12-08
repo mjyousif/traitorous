@@ -112,11 +112,10 @@ def test_rows_name_the_host_without_any_email():
 
 
 def test_private_games_sandboxes_and_drafts_are_not_public():
-    assert is_public_listing("a", _game("a"))
-    assert not is_public_listing("b", _game("b", is_private=True))
-    assert not is_public_listing("c", _game("c", is_sandbox=True))
-    assert not is_public_listing("d", _game("d", is_sandbox=True, is_draft=True))
-    assert not is_public_listing("proto_1901", _game("proto_1901"))
+    assert is_public_listing(_game("a"))
+    assert not is_public_listing(_game("b", is_private=True))
+    assert not is_public_listing(_game("c", is_sandbox=True))
+    assert not is_public_listing(_game("d", is_sandbox=True, is_draft=True))
 
 
 def test_a_players_own_games_include_private_ones(monkeypatch):

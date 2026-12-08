@@ -18,7 +18,7 @@ Stats records (`game_results`) hold no user ids, so they are untouched.
 from dataclasses import dataclass
 
 from domain.game_state import GameState, MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID, DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
+from domain.ids import DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from engine.game_over import is_game_over
 from fastapi import HTTPException
 from security.auth import DELETED_ACCOUNT_IDS
@@ -63,7 +63,7 @@ async def _load_account_games(
         if supabase.is_persistence_enabled():
             game_ids |= await supabase.load_account_game_ids(user_id)
         loaded = []
-        for gid in sorted(game_ids - {DEFAULT_GAME_ID}):
+        for gid in sorted(game_ids):
             try:
                 loaded.append(await resolve_game_with_summary(gid))
             except HTTPException as ex:

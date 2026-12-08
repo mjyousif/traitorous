@@ -2,7 +2,8 @@
 // @order 8
 // @description Verify collapsible sections for Sandbox and Creator Admin Tools in ToolsSidebar.
 import { test, expect } from '@playwright/test';
-import { ScenarioRecorder, seedScenario } from './helpers';
+import { ScenarioRecorder } from './helpers';
+import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Collapsible Sidebar Sections', () => {
   test('collapses and expands sandbox and creator admin sections', async ({ page }) => {
@@ -11,10 +12,10 @@ test.describe('Collapsible Sidebar Sections', () => {
 
     try {
       // 1. Seed fresh standard board with FRANCE active
-      await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
+      const board = await createSandbox('standard_1901', 'FRANCE');
 
       // 2. Open the shared board in the sandbox view
-      await page.goto('/?view=sandbox');
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
 
       // Ensure ToolsSidebar is loaded

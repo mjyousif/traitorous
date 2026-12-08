@@ -11,6 +11,7 @@ Traitorous combines a sub-millisecond in-memory L1 store with write-through JSON
 - [Atomic Admin Board Edits](#atomic-admin-board-edits)
 - [Finished-Game Stats Records](#finished-game-stats-records)
 - [Lobby Sync & Eviction](#lobby-sync--eviction)
+- [Draft Retention](#draft-retention)
 - [Failure Modes & Restart Behavior](#failure-modes--restart-behavior)
 - [Related Docs](#related-docs)
 
@@ -30,7 +31,6 @@ Not everything in process memory is saved to Supabase:
 | **Press read cursors** | `GAME_PRESS_CURSORS[gid]` | Yes (`public.press_read_cursors`) | Per-seat, per-channel monotonic `last_read_seq` watermarks persisted independently of board and message writes. |
 | **Finished game's stats record** | `PENDING_RESULTS[gid]` (queued write), `RESULTS_BY_GAME[gid]` (persistence off) | Yes (`game_results`, `game_power_results`) | Written once when a match is won or a draw is agreed (`outcome = 'draw'`, no winner), removed when it is no longer over, and kept after the game is deleted. See [Finished-Game Stats Records](#finished-game-stats-records). |
 | **Profile display names** | `PROFILE_NAMES[uid]` | Yes (`public.profiles`) | Hydrated on startup and updated when users sign in or rename. |
-| **Default local game (`proto_1901`)** | `GAMES["proto_1901"]` | No | Ephemeral local/default sandbox; never written to Supabase. |
 | **Hypothetical branches (`sbx_*`, `SANDBOX_BRANCHES`)** | `PRIVATE_SANDBOXES`, `SANDBOX_CHECKPOINTS` | No | Ephemeral "what-if" branches; cleared when the real turn resolves or resets. |
 
 ---
@@ -131,6 +131,15 @@ A won multiplayer match gets one anonymous statistics record (`GameRecord`, issu
 - **Unsaved work blocks eviction.** `has_unsaved_work(gid)` is true while the game (`UNSAVED_GAMES`), its phases (`HISTORY_UNSAVED`), its press (`PRESS_UNSAVED`), its read cursors (`PRESS_CURSORS_UNSAVED`), or its stats record (`PENDING_RESULTS`) have a change Supabase has not stored. The lobby sync, `GET /api/games/{id}` and the capacity sweep all skip such a game.
 - **One read for many callers.** Requests arriving while a table read is in flight wait for that read instead of starting their own. A request after it finishes reads again, so nothing is served from an older answer.
 - **An unreadable stored summary is withheld, never replaced.** Game metadata and seats are normalized across `multiplayer_games` and `game_participants`, so `build_summary_from_row` returns `None` for a row missing a valid `game_type` or `status` (logged at `WARNING`). `load_game_from_db` then raises `SupabaseUnavailable` (`503`), and the lobby read maps the row to `None`: not listed, not loaded, and not taken for a deleted game, so a loaded game stays in memory.
+
+---
+
+## Draft Retention
+
+Unsaved draft sandboxes (`game_type = 'DRAFT'`, the `solo_` boards behind Studio playtest) are not kept forever (#437). `public.reap_stale_drafts(guest_days, user_days, batch)` deletes a draft not saved for **30 days** when a guest made it (`creator_guest_id`) and **90 days** when a signed-in player did, in batches, with its phases and press (they cascade). A Supabase `pg_cron` job, `reap-stale-drafts`, runs it daily at 03:17 UTC. Only the service role can call it.
+
+- **Never** a saved sandbox (`SANDBOX`: a draft the player saves changes type on its next save), a match (`PUBLIC`, `PRIVATE`) or the shared default board.
+- **Safe against the running server.** Every save (`persist_game`) bumps `updated_at`, so a draft anyone has touched in the window is never due. A reaped draft is evicted by the next lobby sync the same way as any deleted game (only after a successful read, never with unsaved work), and resuming its id mints a fresh draft. No backend code depends on the job.
 
 ---
 

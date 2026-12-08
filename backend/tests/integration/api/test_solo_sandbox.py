@@ -8,13 +8,16 @@ from tests.integration.api.helpers import _auth_headers
 client = TestClient(app)
 
 
-def test_api_clear_foreign_pre_moves():
+def test_api_clear_foreign_pre_moves(sandbox_id):
     """Clear foreign pre-moves wipes other powers' hypothetical orders while preserving active power orders."""
-    client.post("/api/scenario", json={"scenario_id": "standard_1901", "active_power": "FRANCE"})
+    client.post(
+        f"/api/scenario?game_id={sandbox_id}",
+        json={"scenario_id": "standard_1901", "active_power": "FRANCE"},
+    )
 
     # France move
     client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "FRA_A_PAR",
@@ -30,7 +33,7 @@ def test_api_clear_foreign_pre_moves():
 
     # Germany move
     client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "GER_A_BER",
@@ -45,7 +48,9 @@ def test_api_clear_foreign_pre_moves():
     )
 
     # Clear foreign orders for France
-    clr_res = client.post("/api/sandbox/clear-foreign", json={"power": "FRANCE"})
+    clr_res = client.post(
+        f"/api/sandbox/clear-foreign?game_id={sandbox_id}", json={"power": "FRANCE"}
+    )
     assert clr_res.status_code == 200
     st = clr_res.json()
     assert st["orders"]["FRA_A_PAR"]["order_type"] == "MOVE"
@@ -54,11 +59,11 @@ def test_api_clear_foreign_pre_moves():
     assert st["orders"]["GER_A_BER"]["is_explicit"] is False
 
 
-def test_leaving_a_solo_sandbox_drops_the_turns_it_played():
+def test_leaving_a_solo_sandbox_drops_the_turns_it_played(sandbox_id):
     from storage.store import GAME_HISTORY
 
     client = TestClient(app)
-    gid = "proto_1901"
+    gid = sandbox_id
     assert (
         client.post(
             f"/api/scenario?game_id={gid}", json={"scenario_id": "standard_1901"}

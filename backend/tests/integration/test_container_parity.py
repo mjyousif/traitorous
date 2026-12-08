@@ -211,24 +211,27 @@ def test_container_runtime_import_isolation_full_lifecycle():
         )
         assert surrender_res.status_code == 200, f"Surrender failed: {surrender_res.text}"
 
-        # 8. Sandbox enter & exit
-        sbx_enter = client.post("/api/sandbox/enter?game_id=proto_1901", json={"power": "FRANCE"})
+        # 8. Sandbox enter & exit, on a seeded throwaway sandbox
+        sandbox_id = "parity_sandbox"
+        seeded = client.post(
+            "/api/test/seed",
+            json={"scenario_id": "standard_1901", "game_id": sandbox_id, "active_power": "FRANCE"},
+        )
+        assert seeded.status_code == 200, f"Seed failed: {seeded.text}"
+        sbx_enter = client.post(
+            f"/api/sandbox/enter?game_id={sandbox_id}", json={"power": "FRANCE"}
+        )
         assert sbx_enter.status_code == 200, f"Sandbox enter failed: {sbx_enter.text}"
-        sbx_exit = client.post("/api/sandbox/exit?game_id=proto_1901", json={"power": "FRANCE"})
+        sbx_exit = client.post(f"/api/sandbox/exit?game_id={sandbox_id}", json={"power": "FRANCE"})
         assert sbx_exit.status_code == 200, f"Sandbox exit failed: {sbx_exit.text}"
 
         # 9. Admin set turn
         admin_res = client.post(
-            "/api/admin/set-turn?game_id=proto_1901",
+            f"/api/admin/set-turn?game_id={sandbox_id}",
             json={"year": 1902, "season": "Spring", "phase": "Movement"},
         )
         assert admin_res.status_code == 200, f"Admin set turn failed: {admin_res.text}"
 
-        # Clean up proto_1901
-        client.post(
-            "/api/admin/set-turn?game_id=proto_1901",
-            json={"year": 1901, "season": "Spring", "phase": "Movement"},
-        )
     finally:
         sys.path = orig_path
         sys.modules.update(hidden_modules)

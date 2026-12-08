@@ -4,7 +4,6 @@ from api.games import refresh_lobby_summaries
 from domain.board import PowerId
 from domain.game_record import PowerLine
 from domain.game_state import MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID
 from domain.profile import UserProfileResponse
 from engine.game_over import is_game_over
 from engine.game_record import is_stats_eligible, power_lines_from_ledger
@@ -65,8 +64,7 @@ async def _career_lines(user_id: str) -> dict[str, dict[PowerId, PowerLine] | No
     finished = {
         gid: summary
         for gid, summary in list(GAME_SUMMARIES.items())
-        if gid != DEFAULT_GAME_ID
-        and not summary.is_sandbox
+        if not summary.is_sandbox
         and not summary.is_draft
         and (summary.status == "completed" or is_game_over(summary))
         and any(p.user_id == user_id for p in summary.participants.values())

@@ -1,34 +1,15 @@
-import { Users } from 'lucide-react';
 import type React from 'react';
-import type { Power } from '../../../types/diplomacy';
-import { PowerPicker } from '../../lobby/PowerPicker';
-import { NewGameSection, SectionField } from './NewGameSection';
+import { NewGameSection } from './NewGameSection';
 import { OptionFields, type OptionFieldsProps } from './OptionFields';
 
-export interface PlayersSectionProps
-  extends Omit<OptionFieldsProps, 'section'> {
-  power: Power;
-  onPowerChange: (power: Power) => void;
-}
+export type PlayersSectionProps = Omit<OptionFieldsProps, 'section'>;
 
-/** Who plays: the country the host takes, which countries play at all, and when Start opens. */
-export const PlayersSection: React.FC<PlayersSectionProps> = ({
-  power,
-  onPowerChange,
-  ...options
-}) => (
-  <NewGameSection
-    title="Players and countries"
-    icon={<Users size={18} />}
-    testId="new-game-players"
-  >
-    <SectionField label="Your country">
-      <PowerPicker
-        selected={power}
-        onSelect={onPowerChange}
-        mapId={options.context.mapId}
-      />
-    </SectionField>
+/**
+ * Who plays: whether countries are picked or drawn, which countries play at all, and when Start
+ * opens. Nobody picks a country here, the host included: that happens in the waiting room.
+ */
+export const PlayersSection: React.FC<PlayersSectionProps> = (options) => (
+  <NewGameSection title="Players and countries" testId="new-game-players">
     <OptionFields section="players" {...options} />
   </NewGameSection>
 );

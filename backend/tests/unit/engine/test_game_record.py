@@ -113,7 +113,7 @@ def test_record_keeps_openings_moves_and_province_heat():
 
 
 def test_ledger_and_facts_on_an_unplayed_game_are_empty():
-    game = build_one_turn_from_win_scenario(game_id=GAME_ID)
+    game = build_one_turn_from_win_scenario(None, GAME_ID)
     ledger, facts = compute_ledger_and_facts([], game)
     assert ledger.turns_resolved == 0
     assert ledger.openings == {} and ledger.hot_provinces == []
@@ -127,7 +127,6 @@ def test_only_won_human_matches_are_eligible():
     assert not is_stats_eligible(GAME_ID, _summary(is_sandbox=True))
     assert not is_stats_eligible(GAME_ID, _summary(is_draft=True))
     for gid in (
-        "proto_1901",
         "solo_1234abcd",
         "saved_1234abcd",
         "sbx_1234abcd",

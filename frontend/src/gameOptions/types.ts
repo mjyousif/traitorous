@@ -5,8 +5,6 @@ import type { GameRules, Power } from '../types/diplomacy';
 export interface GameOptionContext {
   mapId: string;
   powers: readonly Power[];
-  /** The host's own country on the new game page, which always plays. */
-  hostPower?: Power;
 }
 
 /** One of a match's rules as a summary shows it, e.g. "Public press only". */
@@ -44,6 +42,8 @@ export interface GameOptionDef<K extends keyof GameRules> {
   summarize: (rules: GameRules, context: GameOptionContext) => RuleChip | null;
   /** Why the match cannot be created with this value on this map, or null. */
   validate?: (rules: GameRules, context: GameOptionContext) => string | null;
+  /** Whether another rule makes this one moot, so the page hides its control (a draw always needs a full pool). */
+  isMoot?: (rules: GameRules) => boolean;
   /** Whether the option applies on this map at all; it is hidden when not. */
   isAvailable?: (context: GameOptionContext) => boolean;
 }

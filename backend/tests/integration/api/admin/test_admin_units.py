@@ -91,20 +91,20 @@ def test_board_edit_sets_and_clears_ownership():
 
 
 @pytest.mark.parametrize("province", ["NTH", "SWI"])
-def test_ownership_rejects_sea_and_impassable(province):
-    res = direct_edit("proto_1901", owners={province: "FRANCE"})
+def test_ownership_rejects_sea_and_impassable(province, sandbox_id):
+    res = direct_edit(sandbox_id, owners={province: "FRANCE"})
 
     assert res.status_code == 400
-    assert province not in GAMES["proto_1901"].ownership
+    assert province not in GAMES[sandbox_id].ownership
 
 
-def test_ownership_allows_non_supply_center_land_territories():
-    res = direct_edit("proto_1901", owners={"BUR": "GERMANY"})
+def test_ownership_allows_non_supply_center_land_territories(sandbox_id):
+    res = direct_edit(sandbox_id, owners={"BUR": "GERMANY"})
 
     assert res.status_code == 200
     assert res.json()["ownership"]["BUR"] == "GERMANY"
 
-    clear_res = direct_edit("proto_1901", owners={"BUR": None})
+    clear_res = direct_edit(sandbox_id, owners={"BUR": None})
     assert clear_res.status_code == 200
     assert "BUR" not in clear_res.json()["ownership"]
 

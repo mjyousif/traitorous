@@ -22,6 +22,8 @@ export interface LobbyGameRow {
   last_moved_at: string;
   claimed_powers: Power[];
   open_powers: Power[];
+  /** A waiting room whose countries are drawn at Start: its seats are places in a pool. */
+  draw_pending?: boolean;
 }
 
 export interface LobbyBrowsePage {

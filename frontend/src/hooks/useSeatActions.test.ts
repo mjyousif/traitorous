@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { defaultPace, paceSettings } from '../utils/gamePace';
 import type { NewGameDraft } from '../utils/newGameDraft';
 import {
   broken,
@@ -33,8 +34,14 @@ describe('useSeatActions: creating and joining', () => {
     mapId: 'europe_1901',
     isPrivate: false,
     passcode: '',
-    power: 'FRANCE',
-    rules: { press: 'full', start_unlock: 'two_players', inactive_powers: [] },
+    pace: defaultPace(),
+    rules: {
+      press: 'full',
+      start_unlock: 'two_players',
+      inactive_powers: [],
+      assignment: 'choose',
+      starting_forces: 'standard',
+    },
     ...over,
   });
 
@@ -49,7 +56,7 @@ describe('useSeatActions: creating and joining', () => {
     expect(supabase.authedFetch).not.toHaveBeenCalled();
   });
 
-  it('creates a public match with its rules and takes the creator to its board', async () => {
+  it('creates a public match with its rules and opens its waiting room without a seat', async () => {
     supabase.authedFetch
       .mockResolvedValueOnce(reply(200, summary({ game_id: 'mp_9' })))
       .mockResolvedValueOnce(
@@ -66,6 +73,8 @@ describe('useSeatActions: creating and joining', () => {
             press: 'none',
             start_unlock: 'two_players',
             inactive_powers: [],
+            assignment: 'choose',
+            starting_forces: 'standard',
           },
         }),
       );
@@ -79,21 +88,26 @@ describe('useSeatActions: creating and joining', () => {
     expect(JSON.parse(init.body)).toEqual({
       name: 'G',
       map_id: 'europe_1901',
-      creator_power: 'FRANCE',
       user_id: 'u1',
       display_name: 'Ada',
       is_private: false,
       passcode: null,
+      clock: paceSettings(defaultPace()),
       rules: {
         press: 'none',
         start_unlock: 'two_players',
         inactive_powers: [],
+        assignment: 'choose',
+        starting_forces: 'standard',
       },
     });
-    expect(sent(1).url).toBe('/api/games/mp_9/join');
+    // The host picks a country in the waiting room: opening it claims nothing.
+    expect(sent(1).url).toBe('/api/game?game_id=mp_9');
+    expect(sent(1).method).toBeUndefined();
+    expect(o.setLockedPower).toHaveBeenCalledWith(null);
     expect(o.setViewMode).toHaveBeenCalledWith('multiplayer');
     expect(o.triggerToast).toHaveBeenCalledWith(
-      'Created "Friday Night". Invite your players, then start.',
+      'Created "Friday Night". Pick your country, invite your players, then start.',
     );
     expect(out).toEqual(summary({ game_id: 'mp_9' }));
   });
@@ -124,7 +138,10 @@ describe('useSeatActions: creating and joining', () => {
     );
     expect(sent(0).body.is_private).toBe(true);
     expect(sent(0).body.passcode).toBe('pw');
-    expect(sent(1).body.passcode).toBe('pw');
+    expect(supabase.authedFetch.mock.calls[1][1].headers).toMatchObject({
+      'X-Passcode': 'pw',
+    });
+    expect(o.setMatchPasscodes).toHaveBeenCalled();
     expect(o.setViewMode).toHaveBeenCalledWith('multiplayer');
   });
 

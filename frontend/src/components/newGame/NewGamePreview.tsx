@@ -1,16 +1,17 @@
 import { AlertTriangle, PlusCircle } from 'lucide-react';
 import type React from 'react';
 import { useMemo } from 'react';
+import { drawsCountries } from '../../gameOptions/options/assignment';
 import { RulesSummary } from '../../gameOptions/RulesSummary';
 import type { GameOptionContext } from '../../gameOptions/types';
 import { useMapPackById } from '../../map/mapPackStore';
 import type { AuthUser } from '../../types/diplomacy';
+import { describePace, paceSettings } from '../../utils/gamePace';
 import type { NewGameDraft } from '../../utils/newGameDraft';
 import { startingBoard } from '../../utils/startingBoard';
 import { MiniMap } from '../lobby/MiniMap';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
-import { PowerFlag } from '../ui/PowerFlag';
 import { Spinner } from '../ui/Spinner';
 import styles from './NewGamePreview.module.css';
 
@@ -40,12 +41,17 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
   formId,
 }) => {
   const pack = useMapPackById(draft.mapId);
+  const setup = draft.rules.starting_forces === 'choose';
   const board = useMemo(
     () =>
-      pack ? startingBoard(pack.nodes, draft.rules.inactive_powers) : null,
-    [pack, draft.rules.inactive_powers],
+      pack
+        ? startingBoard(pack.nodes, draft.rules.inactive_powers, setup)
+        : null,
+    [pack, draft.rules.inactive_powers, setup],
   );
-  const meta = pack?.powerMeta[draft.power];
+  // The host picks a country in the waiting room, or it is drawn at Start.
+  const draws = drawsCountries(draft.rules);
+  const pace = describePace(paceSettings(draft.pace));
   const blocked = Boolean(user && problem);
 
   return (
@@ -61,12 +67,7 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
               : undefined
           }
         >
-          <MiniMap
-            mapId={draft.mapId}
-            board={board}
-            viewerPower={draft.power}
-            label="Starting board"
-          />
+          <MiniMap mapId={draft.mapId} board={board} label="Starting board" />
         </div>
         <h2 className={styles.glanceTitle}>At a glance</h2>
         <dl className={styles.glance} data-testid="new-game-glance">
@@ -83,16 +84,15 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
             <dd>{draft.isPrivate ? 'Private, with a passcode' : 'Public'}</dd>
           </div>
           <div className={styles.glanceRow}>
-            <dt>You play</dt>
-            <dd className={styles.power}>
-              <PowerFlag
-                power={draft.power}
-                mapId={draft.mapId}
-                width={20}
-                height={14}
-              />
-              <span>{meta?.shortName ?? draft.power}</span>
+            <dt>Pace</dt>
+            <dd data-testid="new-game-glance-pace">
+              <span>{pace.label}</span>
+              <span className={styles.paceDetail}>{pace.detail}</span>
             </dd>
+          </div>
+          <div className={styles.glanceRow}>
+            <dt>Your country</dt>
+            <dd>{draws ? 'Drawn at Start' : 'Picked in the waiting room'}</dd>
           </div>
           <div className={styles.glanceRow}>
             <dt>Rules</dt>

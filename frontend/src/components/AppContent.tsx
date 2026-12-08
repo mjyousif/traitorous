@@ -6,6 +6,7 @@ import {
   type WaitingRoomActions,
 } from '../hooks/useWaitingRoom';
 import type { CopyrightAgent } from '../lib/featureFlags';
+import { signOutUser } from '../lib/supabase';
 import { DEFAULT_MAP_ID } from '../map/mapPackLoader';
 import { MapPackProvider } from '../map/mapPackStore';
 import type {
@@ -194,6 +195,14 @@ export function AppContent({
         onRefreshGames={fetchGamesList}
         onNewSandbox={sandbox.handleOpenNewSandboxModal}
         onOpenAuth={openAuthPrompt}
+        onAuthSuccess={(u, msg) => {
+          setAuthUser(u);
+          if (msg) triggerToast(msg);
+          void fetchGamesList();
+        }}
+        onSkipUsernameSetup={() => {
+          void signOutUser().finally(() => setAuthUser(null));
+        }}
         onHostGame={() => void searchProfile.openNewGame()}
         onJoinOrEnterGame={seats.handleJoinOrEnterMultiplayerGame}
         onWatchGame={spectate.watchGame}
@@ -291,6 +300,11 @@ export function AppContent({
       <Suspense fallback={<LoadingScreen />}>
         <WaitingRoomView
           summary={activeGameSummary}
+          timerSettings={
+            boardState?.game_id === activeGameSummary.game_id
+              ? boardState.timer_settings
+              : null
+          }
           user={authUser}
           passcode={gamePasscode}
           actions={waitingRoom}

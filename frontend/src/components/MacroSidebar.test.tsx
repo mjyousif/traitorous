@@ -677,9 +677,9 @@ describe('MacroSidebar sheet', () => {
       turnClockSettings: {
         isOpen: true,
         onClose,
-        gameId: 'proto_1901',
+        gameId: 'saved_1',
         gameState: {
-          game_id: 'proto_1901',
+          game_id: 'saved_1',
           scenario_id: 'standard_1901',
           season: 'Spring',
           year: 1901,
@@ -776,7 +776,7 @@ describe('MacroSidebar sheet', () => {
           return Promise.resolve(
             new Response(
               JSON.stringify({
-                game_id: 'proto_1901',
+                game_id: 'saved_1',
                 scenario_id: 'standard_1901',
                 season: 'Spring',
                 year: 1901,
@@ -806,9 +806,9 @@ describe('MacroSidebar sheet', () => {
       turnClockSettings: {
         isOpen: true,
         onClose: vi.fn(),
-        gameId: 'proto_1901',
+        gameId: 'saved_1',
         gameState: {
-          game_id: 'proto_1901',
+          game_id: 'saved_1',
           scenario_id: 'standard_1901',
           season: 'Winter',
           year: 1901,

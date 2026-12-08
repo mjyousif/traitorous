@@ -440,7 +440,7 @@ def test_load_overdue_game_ids_queries_and_falls_back():
             ok_client = AsyncMock(spec=httpx.AsyncClient)
             ok_client.get.return_value = httpx.Response(
                 status_code=200,
-                json=[{"room_code": "game_1"}, {"room_code": "proto_1901"}],
+                json=[{"room_code": "game_1"}, {"room_code": None}],
             )
             ids = await load_overdue_game_ids("2026-11-26T16:00:00+00:00", client=ok_client)
             assert ids == ["game_1"]

@@ -2,7 +2,6 @@
 
 from domain.board import PowerId
 from domain.game_state import GameParticipant, MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID
 from services.search_service import search_games, search_maps, search_users
 from storage.profiles import ProfileRecord
 
@@ -49,7 +48,6 @@ def _summary(
 
 def test_search_games_ranks_prefix_ahead_of_substring_and_trigram():
     summaries = {
-        DEFAULT_GAME_ID: _summary(DEFAULT_GAME_ID, "Vienna Default"),
         "mp_sub": _summary("mp_sub", "Battle of Vienna"),
         "mp_pref": _summary("mp_pref", "Vienna Congress"),
         "mp_exact": _summary("mp_exact", "Vienna"),
@@ -61,7 +59,6 @@ def test_search_games_ranks_prefix_ahead_of_substring_and_trigram():
     hits = search_games("vienna", summaries, limit=10)
     ids = [h.game_id for h in hits]
     assert ids == ["mp_exact", "mp_pref", "mp_sub", "mp_typo"]
-    assert DEFAULT_GAME_ID not in ids
     assert "sbx_1" not in ids
     assert "draft_1" not in ids
 
