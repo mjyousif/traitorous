@@ -234,6 +234,22 @@ def validate_studio_map(bundle: StudioMapBundle):
     return validate_map_pack(bundle.manifest, bundle.nodes, bundle.geometry, bundle.style)
 
 
+def _collect_studio_live_svgs(
+    store: MapStore, map_id: str, manifest: MapManifest
+) -> dict[str, str]:
+    art_svgs: dict[str, str] = {}
+    for slot in ("defs", "background", "overlay", "foreground"):
+        ref = getattr(manifest.layers.art, slot)
+        if ref is None or ref.kind != "svg":
+            continue
+        try:
+            raw, _ = store.get_art_asset(map_id, ref.asset)
+            art_svgs[slot] = raw.decode("utf-8", errors="replace")
+        except (MapNotFoundError, InvalidMapAssetError):
+            continue
+    return art_svgs
+
+
 @router.post("/{map_id}/publish", response_model=StudioPublishResponse)
 def publish_studio_map(
     map_id: str,
@@ -247,7 +263,8 @@ def publish_studio_map(
     geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
     style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
 
-    report = validate_map_pack(manifest, nodes, geometry, style)
+    art_svgs = _collect_studio_live_svgs(store, map_id, manifest)
+    report = validate_map_pack(manifest, nodes, geometry, style, art_svgs=art_svgs)
     if not report.valid:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

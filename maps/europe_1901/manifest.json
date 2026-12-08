@@ -42,11 +42,7 @@
       "art": {
         "background": {
           "kind": "image",
-          "asset": "art/skins/lamplit/paper.webp"
-        },
-        "overlay": {
-          "kind": "image",
-          "asset": "art/skins/lamplit/grain.webp"
+          "asset": "art/skins/lamplit/background.webp"
         },
         "foreground": {
           "kind": "svg",

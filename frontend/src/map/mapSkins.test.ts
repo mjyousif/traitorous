@@ -118,7 +118,11 @@ describe('europe_1901 on disk', () => {
         expect(styled.lightBg).toBe(base.lightBg);
         expect(styled.fillColor).not.toBe(base.fillColor);
       }
-      expect(look.art.overlay).toBeDefined();
+      expect(look.art.background).toEqual({
+        kind: 'image',
+        url: 'art/skins/lamplit/background.webp',
+      });
+      expect(look.art.overlay).toBeUndefined();
     }
   });
 });
