@@ -76,7 +76,7 @@ When units are dislodged during combat resolution:
 Compares supply center count against active units:
 1. **Disband Deficit**: If `units > supply_centers`, the power must order `DISBAND` on `units - supply_centers` units. If fewer disbands are selected, an `UNASSIGNED_UNIT` warning indicates how many more units must be disbanded.
 2. **Build Quota & Location**: If `supply_centers > units`, builds (`BUILD`) are only permitted up to the quota and strictly in the power's vacant **home supply centers**.
-3. **Unused Builds**: Every build slot starts on a default `WAIVE`. While a power has unused builds and at least one slot it has not decided on, an `UNASSIGNED_UNIT` warning says how many would be lost. Ordering the builds, or choosing `Waive` on purpose, clears it.
+3. **Unused Builds**: Every build slot starts on a default `WAIVE`. While a power has unused builds and at least one slot it has not decided on, an `UNASSIGNED_UNIT` warning says how many would be lost. Ordering the builds, or choosing `Waive` on purpose, clears it. On a Setup turn (`validate_orders(..., year=)` sees Adjustments before the map's start year) the message says an unpicked centre gets its usual starting unit instead of being waived.
 
 ---
 

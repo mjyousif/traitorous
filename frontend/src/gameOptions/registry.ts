@@ -2,6 +2,7 @@ import type { GameRules } from '../types/diplomacy';
 import { assignmentOption } from './options/assignment';
 import { countriesOption } from './options/countries';
 import { pressOption } from './options/press';
+import { startingForcesOption } from './options/startingForces';
 import { startUnlockOption } from './options/startUnlock';
 import type {
   GameOptionContext,
@@ -21,6 +22,7 @@ export const GAME_OPTIONS: GameOptionRegistry = {
   inactive_powers: countriesOption,
   start_unlock: startUnlockOption,
   press: pressOption,
+  starting_forces: startingForcesOption,
 };
 
 /**

@@ -148,6 +148,7 @@ Before a commit, `execute_adjudication` saves a snapshot of the phase as it bega
 | Retreats | A dislodged unit | Disbands, even if it had somewhere to go |
 | Adjustments | A build | Waived, so nothing is built |
 | Adjustments | A required disband | The engine removes a unit by its civil disorder rules |
+| Setup (Adjustments before the start year) | A build | The centre's usual starting unit (`engine/setup_turn.fill_unpicked_setup_slots`, called by `adjudicate_turn`); only an explicit `WAIVE` leaves it empty |
 
 ## 5. Standard Tactical Invariants Enforced
 

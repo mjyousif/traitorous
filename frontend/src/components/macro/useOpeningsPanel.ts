@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useMatchRules } from '../../hooks/useMatchRules';
 import { useSuggestionState } from '../../hooks/useSuggestion';
 import { suggestionStore } from '../../lib/suggestionStore';
 import type { Order, Power, Unit } from '../../types/diplomacy';
@@ -67,7 +68,9 @@ export function useOpeningsPanel({
     if (suggestionStore.getState().opening) suggestionStore.clear();
   };
 
-  const isAvailable = available && entries.length > 0;
+  // Book openings are for the usual start: a game whose players picked their own has none (#293).
+  const { customStart } = useMatchRules();
+  const isAvailable = available && !customStart && entries.length > 0;
 
   return {
     available: isAvailable,

@@ -9,6 +9,9 @@ export type StartUnlock = 'two_players' | 'full';
 /** How players get their countries (`GameRules.assignment`): picked, or drawn at Start (#318). */
 export type Assignment = 'choose' | 'random';
 
+/** Which units each country starts with (`GameRules.starting_forces`, #293). */
+export type StartingForces = 'standard' | 'choose';
+
 /**
  * The options a host picks on the new game page (`backend/domain/game_rules.py`). They are fixed
  * when the match is created. Every option's default is how games played before it existed, so a
@@ -24,6 +27,11 @@ export interface GameRules {
    * every country. Lists of countries in a match go through `usePowersInPlay` / `powersInPlay`.
    */
   inactive_powers: Power[];
+  /**
+   * `choose`: the board starts empty in a Setup turn (Winter Adjustments the year before the
+   * map's start), where each player builds an army or fleet in each home centre or waives it.
+   */
+  starting_forces: StartingForces;
 }
 
 /** `POST /api/games` (`CreateGameRequest` in `backend/domain/requests.py`). */

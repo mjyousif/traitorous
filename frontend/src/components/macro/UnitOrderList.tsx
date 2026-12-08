@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
+import { useMatchRules } from '../../hooks/useMatchRules';
 import type {
   Order,
   OrderType,
@@ -136,6 +137,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
     if (nextOrder) onUpdateOrder(nextOrder);
   };
 
+  const { setupTurn } = useMatchRules();
   const showBuildsSection =
     isAdjustmentPhase && buildCount > 0 && buildHomes.length > 0;
   const hintLabel = (
@@ -157,7 +159,8 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
             data-testid="macro-list-header"
           >
             <span>
-              HOME BUILDS ({assignedBuildsCount}/{maxAllowedBuilds} ASSIGNED)
+              {setupTurn ? 'STARTING UNITS' : 'HOME BUILDS'} (
+              {assignedBuildsCount}/{maxAllowedBuilds} ASSIGNED)
             </span>
             {hintLabel}
           </div>

@@ -1,5 +1,6 @@
 import { ChevronDown, Eye, Flag, Handshake } from 'lucide-react';
 import type React from 'react';
+import { useMatchRules } from '../../hooks/useMatchRules';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power, ValidationIssue } from '../../types/diplomacy';
 import type { OrderProgress } from '../../utils/orderProgress';
@@ -48,9 +49,20 @@ export const PhaseContext: React.FC<{
     myDislodgedUnits,
     scCountByPower,
   } = progress;
+  const { setupTurn } = useMatchRules();
   return (
     <>
-      {isAdjustmentPhase && (
+      {isAdjustmentPhase && setupTurn && (
+        <div
+          className={styles.macroPhaseContextBox}
+          data-testid="macro-phase-context-box"
+          data-phase="setup"
+        >
+          <strong>SETUP:</strong>{' '}
+          {`Pick a unit for each home centre, or leave one empty (${assignedBuildsCount}/${maxAllowedBuilds} assigned). A centre left unpicked gets its usual unit.`}
+        </div>
+      )}
+      {isAdjustmentPhase && !setupTurn && (
         <div
           className={styles.macroPhaseContextBox}
           data-testid="macro-phase-context-box"

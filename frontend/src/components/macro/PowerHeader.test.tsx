@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { MatchRulesContext } from '../../hooks/useMatchRules';
 import { A_PAR, issue, progressFor } from '../../test/macroFixtures';
 import { unitAt } from '../../test/mapFixtures';
 import {
@@ -67,6 +68,31 @@ describe('PhaseContext', () => {
     expect(c.textContent).toContain(
       'Build up to 2 units in open home centers (0/2 assigned).',
     );
+  });
+
+  it('names the Setup turn of a game whose players pick their starting units', () => {
+    const { container } = render(
+      <MatchRulesContext.Provider
+        value={{ inactive: [], customStart: true, setupTurn: true }}
+      >
+        <PhaseContext
+          activePower="FRANCE"
+          progress={progressFor({
+            units: [],
+            builds: {
+              FRANCE: { count: 3, homes: ['PAR', 'MAR', 'BRE'] },
+            } as never,
+          })}
+          isAdjustmentPhase
+          isRetreatPhase={false}
+        />
+      </MatchRulesContext.Provider>,
+    );
+    expect(container.textContent).toContain('SETUP:');
+    expect(container.textContent).toContain(
+      'A centre left unpicked gets its usual unit.',
+    );
+    expect(container.textContent).not.toContain('WINTER ADJUSTMENTS');
   });
 
   it('explains a surplus with no open home, and a power in equilibrium', () => {

@@ -24,6 +24,7 @@ from engine.phase_timer import (
     start_phase_clock,
     vote_choices,
 )
+from engine.setup_turn import fill_unpicked_setup_slots, is_setup_turn
 from engine.topology.registry import get_topology
 from engine.validator.orchestrator import validate_orders
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -105,6 +106,7 @@ async def finalize_power_orders(
         builds=game.builds,
         retreats=game.retreats,
         topology=get_topology(game.map_id),
+        year=game.year,
     )
 
     blocking_issues = [i for i in power_issues if i.severity != IssueSeverity.INFO]
@@ -119,6 +121,9 @@ async def finalize_power_orders(
             ),
         )
 
+    topo = get_topology(game.map_id)
+    if is_setup_turn(game.season, game.year, game.phase, topo):
+        game.orders = fill_unpicked_setup_slots(game.orders, topo, power=req.power)
     for ord_obj in game.orders.values():
         if ord_obj.power == req.power:
             ord_obj.is_explicit = True

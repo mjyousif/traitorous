@@ -34,6 +34,7 @@ def test_a_new_match_keeps_the_rules_it_was_created_with():
         "start_unlock": "two_players",
         "inactive_powers": [],
         "assignment": "choose",
+        "starting_forces": "standard",
     }
     assert GAMES[gid].rules == GameRules(press=PressRule.PUBLIC)
     assert GAME_SUMMARIES[gid].rules == GameRules(press=PressRule.PUBLIC)
@@ -43,12 +44,14 @@ def test_a_new_match_keeps_the_rules_it_was_created_with():
         "start_unlock": "two_players",
         "inactive_powers": [],
         "assignment": "choose",
+        "starting_forces": "standard",
     }
     assert loaded["summary"]["rules"] == {
         "press": "public",
         "start_unlock": "two_players",
         "inactive_powers": [],
         "assignment": "choose",
+        "starting_forces": "standard",
     }
 
 
@@ -80,6 +83,7 @@ def test_the_lobby_lists_a_matchs_rules():
         "start_unlock": "two_players",
         "inactive_powers": [],
         "assignment": "choose",
+        "starting_forces": "standard",
     }
 
 

@@ -40,6 +40,7 @@ describe('useSeatActions: creating and joining', () => {
       start_unlock: 'two_players',
       inactive_powers: [],
       assignment: 'choose',
+      starting_forces: 'standard',
     },
     ...over,
   });
@@ -73,6 +74,7 @@ describe('useSeatActions: creating and joining', () => {
             start_unlock: 'two_players',
             inactive_powers: [],
             assignment: 'choose',
+            starting_forces: 'standard',
           },
         }),
       );
@@ -96,6 +98,7 @@ describe('useSeatActions: creating and joining', () => {
         start_unlock: 'two_players',
         inactive_powers: [],
         assignment: 'choose',
+        starting_forces: 'standard',
       },
     });
     // The host picks a country in the waiting room: opening it claims nothing.

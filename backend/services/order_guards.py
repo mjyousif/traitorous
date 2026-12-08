@@ -3,7 +3,7 @@ build slots the phase does not have, stale turns, finished games and surrendered
 
 They raise `HTTPException`, so they live here rather than in the pure rules engine."""
 
-from domain.board import PowerId
+from domain.board import PowerId, ProvinceType, UnitType
 from domain.game_state import GameState
 from domain.orders import Order, OrderType
 from engine.order_utils import (
@@ -88,6 +88,19 @@ def validate_build_slot(game: GameState, order: Order) -> None:
             detail=f"{order.unit_id} is the slot for {home}; it cannot build in "
             f"{order.origin or 'no province'}.",
         )
+    if order.order_type == OrderType.BUILD and order.unit_type == UnitType.FLEET:
+        # The engine would drop a fleet that cannot stand there without a word, so refuse it.
+        info = get_topology(game.map_id).provinces.get(home or "")
+        if info is None or info.type != ProvinceType.COAST:
+            raise HTTPException(
+                status_code=422, detail=f"A fleet cannot be built in {home}: it has no coast."
+            )
+        coast = order.origin_coast or order.target_coast
+        if info.coasts and coast and coast not in info.coasts:
+            raise HTTPException(
+                status_code=422,
+                detail=f"A fleet built in {home} needs one of its coasts: {', '.join(info.coasts)}.",
+            )
 
 
 def reject_stale_turn(game: GameState, turn: str | None) -> None:
