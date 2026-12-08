@@ -112,7 +112,7 @@ When Supabase is not configured, the sign-in form creates a local demo account. 
 
 `backend/security/auth.py` rejects those tokens unless `ALLOW_INSECURE_DEV_AUTH=true`. `ENVIRONMENT=development` or `test` alone no longer enables them, and even with the flag the backend ignores it (and logs an error once) on Cloud Run (`K_SERVICE` is set) or under `ENVIRONMENT=production`. Every launcher above sets the flag, and `ENVIRONMENT=development` for the dev-game seeding, for the backend it starts, so a demo sign-in works out of the box:
 
-- `scripts/quickstart.py` sets them in `backend_env()`. `scripts/start.sh`, `scripts/start.bat`, `scripts/dev.sh` and the default path of `scripts/start.ps1` and `scripts/dev.ps1` all run `scripts/quickstart.py`.
+- `scripts/quickstart.py` sets them in `backend_env()`. `scripts/dev.sh` and the default path of `scripts/dev.ps1` both run `scripts/quickstart.py`.
 - `scripts/dev.ps1` sets them in the backend window for `-SeparateWindows`, which starts Uvicorn directly.
 
 **Skipping the form.** On the dev server the app signs in a throwaway local player on load, with no form, so you can host and join right away. `getInitialAuthUser` in `frontend/src/lib/supabase.ts` creates a `local_dev_<tag>` player the first time a browser profile loads the app, and keeps it in `localStorage` like any demo sign-in. Each profile or incognito window gets its own id, so a second one is a different player and can claim its own seat. It runs only on the Vite dev server (`import.meta.env.DEV`) and only when Supabase is not configured, so a production build leaves it out, and Vitest (`MODE=test`) never runs it. The backend still needs `ALLOW_INSECURE_DEV_AUTH=true` to accept the token, which the launchers set.

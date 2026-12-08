@@ -168,7 +168,7 @@ uv run python scripts/seed_maps.py --maps-dir path/to/maps   # Seed from another
 1. Uploads each file under `art/` to Supabase Storage bucket `map-assets` at `<map_id>/<rel_path>` with `x-upsert: true`.
 2. Calls `SupabaseMapStore.upsert_map_pack(...)` targeting `/rest/v1/map_packs?on_conflict=id` with `Prefer: resolution=merge-duplicates,return=minimal`, bumping `updated_at`.
 
-Both the GitHub Actions deploy job (`.github/workflows/ci.yml`) and manual deploy scripts (`scripts/deploy.ps1`, `scripts/deploy.sh`) run `scripts/seed_maps.py` automatically when `VITE_SUPABASE_URL`/`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured so repo-bundled `maps/europe_1901/` stays updated in Supabase on every deploy.
+The GitHub Actions deploy job (`.github/workflows/ci.yml`) runs `scripts/seed_maps.py` automatically when `VITE_SUPABASE_URL`/`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured so repo-bundled `maps/europe_1901/` stays updated in Supabase on every deploy.
 
 ### Environment Variables
 

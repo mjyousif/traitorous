@@ -1,8 +1,6 @@
-// What the version badge shows and links to. The deploy scripts stamp a build with the commit
-// it came from (scripts/check_deploy_tree.py), after checking the tree is clean and the commit
-// is on GitHub, so the link is where AGPL-3.0 section 13's source offer lives. An emergency
-// deploy with --allow-dirty is stamped "<sha>-dirty": its source is not exactly that commit, so
-// the badge says so and links to the commit it was built on.
+// What the version badge shows and links to. CI stamps a build with the pushed commit
+// (`github.sha` -> `VITE_GIT_COMMIT`), so the link is where AGPL-3.0 section 13's source offer lives.
+// A local or dirty stamp ending in "-dirty" is not exactly that commit, so the badge says so.
 
 export const DIRTY_SUFFIX = '-dirty';
 const REPO_URL = 'https://github.com/mjyousif/traitorous';

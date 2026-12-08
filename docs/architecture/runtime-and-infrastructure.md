@@ -87,9 +87,9 @@ Cloud Run's request timeout is configured to `timeout = "3600s"` (60 minutes) in
 
 ## Deployment & Infrastructure Automation
 
-Infrastructure is provisioned declaratively in `terraform/` and deployed via `scripts/deploy.sh` / `scripts/deploy.ps1` or GitHub Actions. Every deploy target enforces `--max-instances 1` (or `max_instance_count = 1`) and routes structured JSON stdout logs into Cloud Logging log-based metrics and Cloud Monitoring dashboards. Experimental features such as the Map Creator Studio can be toggled at runtime on Cloud Run without rebuilding the container via `ENABLE_MAP_STUDIO` (see [Runtime Feature Flags](feature-flags.md)).
+Infrastructure is provisioned declaratively in `terraform/` and deployed via GitHub Actions (`.github/workflows/ci.yml`). Every deploy target enforces `--max-instances 1` (or `max_instance_count = 1`) and routes structured JSON stdout logs into Cloud Logging log-based metrics and Cloud Monitoring dashboards. Experimental features such as the Map Creator Studio can be toggled at runtime on Cloud Run without rebuilding the container via `ENABLE_MAP_STUDIO` (see [Runtime Feature Flags](feature-flags.md)).
 
-**Invariant**: The live site always runs a public commit. The version badge is the AGPL-3.0 section 13 source offer, so every build is stamped with the commit it came from. The deploy scripts get that stamp only from `scripts/check_deploy_tree.py`, which refuses a dirty working tree or a `HEAD` on no `origin` branch; `cloudbuild.yaml` refuses an empty stamp; and GitHub Actions stamps the pushed `github.sha`. The one override, `--allow-dirty` / `-AllowDirty`, logs a warning and stamps the build `<sha>-dirty` so the badge never claims a clean commit. See [Deploys Come From a Public Commit](../guides/google-cloud-deployment.md#deploys-come-from-a-public-commit).
+**Invariant**: The live site always runs a public commit. The version badge is the AGPL-3.0 section 13 source offer, so every build is stamped with the commit it came from (`github.sha` in `.github/workflows/ci.yml`).
 
 ---
 

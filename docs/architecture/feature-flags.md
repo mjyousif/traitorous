@@ -152,21 +152,7 @@ enable_map_studio = true
 > [!IMPORTANT]
 > Terraform manages the full container `env` block in [`terraform/main.tf`](../../terraform/main.tf). Running `terraform apply` resets any manual Cloud Run console/CLI override back to `var.enable_map_studio`, so keep `terraform.tfvars` aligned before applying.
 
-### 4. Manual Deploy Scripts (`scripts/deploy.ps1` / `scripts/deploy.sh`)
-
-```powershell
-# PowerShell (or set ENABLE_MAP_STUDIO=true in frontend/.env)
-.\scripts\deploy.ps1 -ProjectId "<gcp-project-id>" -EnableMapStudio "true"
-```
-
-```bash
-# Bash (or set ENABLE_MAP_STUDIO=true in frontend/.env)
-ENABLE_MAP_STUDIO=true ./scripts/deploy.sh "<gcp-project-id>"
-```
-
-When neither the parameter/env var nor `frontend/.env` sets `ENABLE_MAP_STUDIO`, `--update-env-vars` omits it to preserve the live Cloud Run value.
-
-### 5. Local Development & E2E (`scripts/dev.*`, `scripts/quickstart.py`, `scripts/e2e_runner.py`)
+### 4. Local Development & E2E (`scripts/dev.*`, `scripts/quickstart.py`, `scripts/e2e_runner.py`)
 
 Local launchers (`quickstart.py`, `dev.ps1` including `-SeparateWindows` and `-Full`, `dev.sh`, and `e2e_runner.py`) set `ENABLE_MAP_STUDIO=true` only if it is not already defined in your shell. Override it in your shell to test the disabled state locally:
 
@@ -188,7 +174,7 @@ ENABLE_MAP_STUDIO=false ./scripts/dev.sh
 2. **Backend route enforcement**: Attach an `APIRoute` subclass (like `_StudioFeatureRoute` in `backend/api/studio.py`) or endpoint guard that raises `404 Not Found` before body parsing/auth when the helper returns `False`.
 3. **Frontend client & hook (`frontend/src/lib/featureFlags.ts`, `frontend/src/hooks/useFeatureFlags.ts`)**: Add the camelCase property to `FeatureFlags` and `DEFAULT_FEATURE_FLAGS` (`false`), and parse `data?.<snake_field> === true` strictly.
 4. **UI, routing & lazy loading**: Gate entry points in React, guard deep-links/history in `useGameRoute.ts` (avoid mounting heavy views in `initialViewMode()`), and code-split large feature views with `React.lazy`.
-5. **Local launchers & infra**: Decide whether local dev (`quickstart.py`, `dev.ps1`, `e2e_runner.py`) should default it on; wire the variable through `terraform/variables.tf`, `terraform/main.tf`, `terraform/terraform.tfvars.example`, `.github/workflows/ci.yml`, `scripts/deploy.ps1`, and `scripts/deploy.sh` with a `false` production default.
+5. **Local launchers & infra**: Decide whether local dev (`quickstart.py`, `dev.ps1`, `e2e_runner.py`) should default it on; wire the variable through `terraform/variables.tf`, `terraform/main.tf`, `terraform/terraform.tfvars.example`, and `.github/workflows/ci.yml` with a `false` production default.
 6. **Tests & docs**: Add backend integration tests verifying `GET /api/features` and `404` enforcement across all disabled values, frontend unit tests for fail-closed parsing/routing, and register the flag in the [Flag Registry](#flag-registry) above.
 
 ---
