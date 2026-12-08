@@ -111,14 +111,8 @@ Welcome to **Traitorous**. This document serves as the primary operational bluep
   ```
   *(Captures step screenshots in `artifacts/e2e/<scenario>/` and logs console/page telemetry for multimodal inspection)*
 
-### Cloud Run & Infrastructure (`scripts/deploy.*`, `terraform/`)
-- **Automated Scale-to-Zero Deploy**:
-  ```powershell
-  .\scripts\deploy.ps1 -ProjectId "<gcp-project-id>"
-  ```
-  ```bash
-  ./scripts/deploy.sh
-  ```
+### Cloud Run & Infrastructure (`terraform/`, `.github/workflows/ci.yml`)
+- **Automated Scale-to-Zero Deploy**: Pushes to `main` (or manual `workflow_dispatch`) deploy via `.github/workflows/ci.yml`.
 - **Terraform IaC**:
   ```bash
   cd terraform
@@ -391,7 +385,7 @@ The game cycles through three standard phases per year:
 - **Invariant**: The privacy policy (`components/legal/PrivacyPolicyPage.tsx`, [docs/features/privacy-policy.md](docs/features/privacy-policy.md)) states what the app stores. A change that logs an id or address, adds an account field, browser storage, a third-party service or changes log retention updates it and its date in the same PR.
 - **Invariant**: A hosted server stores no uploaded map art (Studio layers, `defs.svg`, flags) unless `backend/copyright_agent.json` names a DMCA agent registered with the US Copyright Office, which the Terms of Service (`components/legal/TermsOfServicePage.tsx`) shows. `is_map_art_upload_enabled()` is the one check; any new way to store a user's file goes through it. A change to what players may post or upload, or how content or accounts are removed, updates the terms and their date in the same PR. See [docs/features/terms-of-service.md](docs/features/terms-of-service.md) (#595).
 - **Invariant**: A page loads no font or stylesheet from another host: web fonts are Fontsource npm packages served through `frontend/src/styles/fonts.css`, never a font CDN, and the CSP's `font-src` and `style-src` stay `'self'` (#592).
-- **Invariant**: The version badge is the AGPL source offer, so a deploy ships only a commit on GitHub. `scripts/deploy.*` take the build's `VITE_GIT_COMMIT` from `scripts/check_deploy_tree.py` (never a bare `git rev-parse`), which refuses a dirty tree or a `HEAD` on no `origin` branch; the `--allow-dirty` / `-AllowDirty` override stamps `<sha>-dirty` (#594).
+- **Invariant**: The version badge is the AGPL source offer, so a deploy ships only a commit on GitHub. `.github/workflows/ci.yml` stamps `VITE_GIT_COMMIT` with the pushed `github.sha` (#594).
 - **Invariant**: "Diplomacy" is Hasbro's trademark, so it only ever describes the game, never names anything of ours: no title, `og:title`, logo, icon, heading, button, domain, listing or package name holds it, and a public page describing the game carries the non-affiliation line. New browser storage keys start with `traitorous_` (`lib/storageMigration.ts` renames the old `sloplomacy_*` / `diplomacy_1901_*` ones). See [docs/guides/trademark-hygiene.md](docs/guides/trademark-hygiene.md) (#596).
 - **Invariant**: Keep `scripts/sync_gcp_monitoring.py` aligned with `terraform/monitoring.tf` and `terraform/dashboards.tf`, verified by `backend/tests/unit/test_telemetry.py`.
 
