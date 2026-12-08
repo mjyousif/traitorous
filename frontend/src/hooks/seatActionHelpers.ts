@@ -11,10 +11,9 @@ export async function confirmAndDeleteLocalSandbox(opts: {
 }): Promise<boolean> {
   const ok = await opts.confirm(
     {
-      title: 'Delete Local Sandbox?',
-      message:
-        'Delete your local Solo Sandbox draft and return to the main lobby?',
-      confirmLabel: 'Delete Sandbox',
+      title: 'Delete this sandbox?',
+      message: 'The draft is deleted and you go back to the lobby.',
+      confirmLabel: 'Delete sandbox',
     },
     opts.event,
   );

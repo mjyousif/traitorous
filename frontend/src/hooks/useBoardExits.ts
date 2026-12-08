@@ -72,10 +72,10 @@ export function useBoardExits({
     if (!(await confirmIfDirty('reset the sandbox'))) return;
     const ok = await confirm(
       {
-        title: 'Reset Sandbox?',
+        title: 'Reset this sandbox?',
         message:
-          'Reset this sandbox to Standard Spring 1901? All current orders and board changes will be lost.',
-        confirmLabel: 'Reset Sandbox',
+          'It goes back to Spring 1901. Its orders and board changes are lost.',
+        confirmLabel: 'Reset sandbox',
       },
       event,
     );

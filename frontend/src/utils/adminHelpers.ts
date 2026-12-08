@@ -324,11 +324,11 @@ export function hasLiveBoardDiverged(
 
 export function buildBoardConflictConfirmOptions(detail?: string) {
   return {
-    title: 'Board State Changed (409 Conflict)',
+    title: 'The board changed while you were editing',
     message:
       detail ||
-      'Board state changed while editing. Please review the latest board state before applying changes.',
-    confirmLabel: 'Discard Draft & Reload',
+      'Reload the board to see what changed, then make your edits again.',
+    confirmLabel: 'Discard and reload',
   };
 }
 
@@ -337,17 +337,17 @@ export function buildDiscardEditsConfirmOptions(
   actionDescription: string,
 ) {
   return {
-    title: 'Unapplied Edit Board Changes',
+    title: 'Discard your board edits?',
     message: `You have ${count} unapplied board edit${count === 1 ? '' : 's'}. Discard your uncommitted changes and ${actionDescription}?`,
-    confirmLabel: 'Discard Changes',
+    confirmLabel: 'Discard edits',
   };
 }
 
 export function buildClearEditsConfirmOptions(count: number) {
   return {
-    title: 'Clear Staged Board Edits?',
-    message: `This discards all ${count} unapplied board edit${count === 1 ? '' : 's'} and restores the live board. This cannot be undone.`,
-    confirmLabel: 'Clear Changes',
+    title: 'Clear your board edits?',
+    message: `Your ${count} unapplied edit${count === 1 ? '' : 's'} go${count === 1 ? 'es' : ''} and the live board comes back. This can't be undone.`,
+    confirmLabel: 'Clear edits',
   };
 }
 

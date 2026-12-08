@@ -1,36 +1,30 @@
 @layer components {
+  /* A quiet card: the danger is in the confirm button's colour alone (#504). */
   .confirm-modal-card {
-    max-width: 440px;
+    max-width: 420px;
     background: var(--surface-card-alt);
-    border: 2px solid var(--danger-primary);
+    border: 1px solid var(--border-mid);
     border-radius: var(--modal-radius);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+    box-shadow: var(--shadow-popover);
     overflow: hidden;
   }
 
   .confirm-modal-header {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    padding: 16px 20px 10px;
+    padding: 18px 20px 6px;
   }
 
-  .confirm-modal-title-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .confirm-modal-title-group h3 {
+  .confirm-modal-title {
     margin: 0;
-    font-size: 1rem;
+    font-family: var(--font-sans);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
     color: var(--text-bright);
-  }
-
-  .confirm-modal-icon {
-    color: var(--danger-light);
-    flex-shrink: 0;
   }
 
   .confirm-modal-message {
@@ -41,31 +35,16 @@
     line-height: 1.5;
   }
 
-  .confirm-modal-tip {
-    margin: 10px 20px 0;
-    color: var(--text-muted);
-    font-size: 0.74rem;
-  }
-
-  .confirm-modal-tip kbd {
-    padding: 1px 6px;
-    border: 1px solid var(--legacy-border-455066);
-    border-bottom-width: 2px;
-    border-radius: var(--radius-xs);
-    background: var(--legacy-bg-232936);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.72rem;
-  }
-
   .confirm-modal-footer {
     display: flex;
     justify-content: flex-end;
-    gap: 10px;
-    margin-top: 16px;
-    padding: 14px 20px;
-    background: var(--surface-subtle);
-    border-top: 1px solid var(--legacy-border-2d3545);
+    gap: 8px;
+    padding: 18px 20px;
+  }
+
+  /* Flat: the danger colour is the only alarm. */
+  button.confirm-modal-confirm[data-variant="danger"] {
+    background: var(--danger-primary);
   }
 
   button.confirm-modal-confirm:focus-visible,
@@ -79,12 +58,5 @@
   :global([data-layout="compact"]) .confirm-modal-footer {
     padding-left: 16px;
     padding-right: 16px;
-  }
-
-  /* The Shift+click shortcut needs a keyboard, so the tip is noise on a touch screen. */
-  @media (hover: none) {
-    .confirm-modal-tip {
-      display: none;
-    }
   }
 }

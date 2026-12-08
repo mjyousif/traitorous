@@ -41,7 +41,7 @@ describe('AdminActionWarningModal', () => {
     expect(c2).toBeEmptyDOMElement();
   });
 
-  it('renders the warning notice with turn badge, actor, and clean summary lines', () => {
+  it('says what the host changed: the turn, who, and the clean summary lines', () => {
     render(
       <AdminActionWarningModal
         isOpen={true}
@@ -51,13 +51,11 @@ describe('AdminActionWarningModal', () => {
     );
 
     expect(
-      screen.getByText('ADMINISTRATIVE INTERVENTION NOTICE'),
+      screen.getByRole('heading', { name: 'The host changed this match' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Match State Modified by Administrator'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Spring 1901 Movement')).toBeInTheDocument();
-    expect(screen.getByText('admin@diplomacy.eu')).toBeInTheDocument();
+    const meta = screen.getAllByTestId('admin-warning-entry-card')[0];
+    expect(meta).toHaveTextContent('Spring 1901 Movement');
+    expect(meta).toHaveTextContent('admin@diplomacy.eu');
     expect(
       screen.getByText('Relocated GERMANY A from BER to SYR.'),
     ).toBeInTheDocument();
@@ -66,7 +64,7 @@ describe('AdminActionWarningModal', () => {
     ).toBeInTheDocument();
   });
 
-  it('calls onAcknowledge when clicking Acknowledge & Continue', () => {
+  it('calls onAcknowledge when clicking Continue', () => {
     const handleAck = vi.fn();
     render(
       <AdminActionWarningModal
@@ -76,7 +74,7 @@ describe('AdminActionWarningModal', () => {
       />,
     );
 
-    const btn = screen.getByRole('button', { name: 'Acknowledge & Continue' });
+    const btn = screen.getByRole('button', { name: 'Continue' });
     fireEvent.click(btn);
     expect(handleAck).toHaveBeenCalledTimes(1);
   });
@@ -91,7 +89,7 @@ describe('AdminActionWarningModal', () => {
       />,
     );
 
-    const btn = screen.getByRole('button', { name: 'Acknowledging...' });
+    const btn = screen.getByRole('button', { name: 'Saving…' });
     expect(btn).toBeDisabled();
   });
 

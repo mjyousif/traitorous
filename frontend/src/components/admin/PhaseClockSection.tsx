@@ -130,10 +130,10 @@ export const PhaseClockSection: React.FC<PhaseClockSectionProps> = ({
       run(timer ? 'resume' : 'start');
     } else {
       const ok = await confirm({
-        title: 'Turn the Clock Off?',
+        title: 'Turn the clock off?',
         message:
           'The match becomes untimed: no phase resolves on its own until you start the clock again. Players will be notified.',
-        confirmLabel: 'Turn Off',
+        confirmLabel: 'Turn off',
       });
       if (ok) run('stop');
     }

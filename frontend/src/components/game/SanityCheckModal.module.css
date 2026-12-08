@@ -1,10 +1,11 @@
 @layer components {
+  /* A quiet card: no coloured border, no gradient header, no hazard badge (#504). */
   .sanity-modal-card {
-    max-width: 620px;
+    max-width: 520px;
     background: var(--surface-card-alt);
-    border: 2px solid var(--amber-primary);
+    border: 1px solid var(--border-mid);
     border-radius: var(--modal-radius);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+    box-shadow: var(--shadow-popover);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -15,279 +16,95 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 14px;
-    padding: 18px 22px;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--amber-primary) 16%, transparent) 0%,
-      color-mix(in srgb, var(--surface-card-alt) 0%, transparent) 100%
-    );
-    border-bottom: 1px solid var(--legacy-border-333b4d);
+    gap: 12px;
+    padding: 18px 20px 4px;
   }
 
-  .sanity-header-title-group {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .sanity-hazard-badge {
-    width: 44px;
-    height: 44px;
-    border-radius: var(--radius-lg);
-    background: var(--amber-tint);
-    border: 1px solid var(--amber-primary);
-    color: var(--amber-text);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .sanity-overline {
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    color: var(--amber-text);
-  }
-
-  .sanity-main-title {
-    font-family: var(--font-display);
-    font-size: 1.12rem;
-    font-weight: 800;
+  .sanity-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
     color: var(--text-bright);
-    margin-top: 2px;
   }
 
-  .sanity-summary-banner {
-    padding: 12px 22px;
-    background: var(--surface-subtle);
-    border-bottom: 1px solid var(--legacy-border-2b3242);
-    font-size: 0.83rem;
+  .sanity-lead {
+    margin: 0;
+    padding: 0 20px 12px;
     color: var(--text-secondary);
-    line-height: 1.45;
+    font-size: 0.86rem;
   }
 
-  .sanity-issues-list {
-    padding: 16px 22px;
+  .sanity-groups {
+    list-style: none;
+    margin: 0;
+    padding: 0 20px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 10px;
   }
 
-  .sanity-issue-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 12px 14px;
-    border-radius: var(--radius-lg);
-    background: var(--legacy-bg-242a36);
-    border: 1px solid var(--legacy-border-394256);
+  .sanity-group {
+    padding: 10px 0;
+    border-top: 1px solid var(--border-subtle);
   }
 
-  .sanity-issue-item[data-severity="warning"] {
-    border-left: 4px solid var(--amber-primary);
-  }
-
-  .sanity-issue-item[data-severity="info"] {
-    border-left: 4px solid var(--info-blue);
-  }
-
-  .sanity-issue-item[data-severity="error"] {
-    border-left: 4px solid var(--danger-primary);
-  }
-
-  .sanity-issue-icon {
-    margin-top: 2px;
-    color: var(--amber-text);
-  }
-
-  .sanity-issue-item[data-severity="info"] .sanity-issue-icon {
-    color: var(--info-primary);
-  }
-
-  .sanity-issue-item[data-severity="error"] .sanity-issue-icon {
-    color: var(--danger-light);
-  }
-
-  .sanity-issue-content {
-    flex: 1;
-  }
-
-  .sanity-issue-header-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-
-  .sanity-code-pill {
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: var(--radius-xs);
-  }
-
-  .sanity-code-pill[data-severity="warning"] {
-    background: var(--amber-tint);
-    color: var(--gold-soft);
-  }
-
-  .sanity-code-pill[data-severity="info"] {
-    background: color-mix(in srgb, var(--info-blue) 20%, transparent);
-    color: var(--info-text);
-  }
-
-  .sanity-code-pill[data-severity="error"] {
-    background: color-mix(in srgb, var(--danger-primary) 25%, transparent);
-    color: var(--danger-text);
-  }
-
-  .sanity-issue-title {
-    font-size: 0.88rem;
-    color: var(--text-bright);
-  }
-
-  .sanity-issue-message {
-    font-size: 0.78rem;
+  .sanity-group-text {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
     color: var(--text-secondary);
-    line-height: 1.4;
   }
 
-  button.sanity-inspect-btn {
-    white-space: nowrap;
+  .sanity-group-text strong {
+    color: var(--text-primary);
+    font-weight: 600;
   }
 
-  button.sanity-inspect-btn:hover {
-    background: var(--legacy-bg-2d3748);
-    border-color: var(--yellow-primary);
+  .sanity-fixes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  /* A small text link, not a card-sized button. */
+  button.sanity-fix {
+    padding: 2px 6px;
+    font-size: 0.78rem;
   }
 
   .sanity-modal-footer {
     display: flex;
-    align-items: center;
     justify-content: flex-end;
-    gap: 12px;
-    padding: 15px 22px;
-    background: var(--surface-subtle);
-    border-top: 1px solid var(--legacy-border-2d3545);
-  }
-
-  .sanity-force-confirm-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 10px 18px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--amber-primary);
-    background: linear-gradient(
-      180deg,
-      var(--amber-hover) 0%,
-      var(--amber-deep) 100%
-    );
-    color: var(--color-white);
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .sanity-force-confirm-btn:hover {
-    filter: brightness(1.1);
-  }
-
-  /* Admin Action Warning Modal */
-  .admin-warning-intro {
-    margin: 0 0 12px;
-    font-size: 0.84rem;
-    color: var(--text-secondary);
-    line-height: 1.45;
-  }
-
-  .admin-warning-entries-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    max-height: 320px;
-    overflow-y: auto;
-  }
-
-  .admin-warning-entry-card {
-    padding: 10px 14px;
-    border-radius: var(--radius-lg);
-    border: 1px solid color-mix(in srgb, var(--danger-primary) 40%, transparent);
-    background: color-mix(in srgb, var(--danger-darkest) 18%, transparent);
-  }
-
-  .admin-warning-entry-header {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 6px;
-    font-size: 0.74rem;
-    color: var(--danger-text);
+    padding: 16px 20px 18px;
+    border-top: 1px solid var(--border-subtle);
   }
 
-  .admin-warning-turn-badge {
-    padding: 2px 8px;
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--danger-primary) 25%, transparent);
-    color: var(--legacy-ink-fee2e2);
-    font-weight: 700;
+  /* Flat: the colour says how serious it is, not a gradient. */
+  button.sanity-confirm[data-variant="primary"] {
+    background: var(--gold-primary);
   }
 
-  .admin-warning-time {
-    margin-left: auto;
-    color: var(--text-muted);
-  }
-
-  .admin-warning-summary-list {
-    margin: 0;
-    padding-left: 18px;
-    font-size: 0.8rem;
-    color: var(--text-bright);
-    line-height: 1.45;
+  button.sanity-confirm[data-variant="danger"] {
+    background: var(--danger-primary);
   }
 }
 
 @layer compact {
+  :global([data-layout="compact"]) .sanity-groups,
+  :global([data-layout="compact"]) .sanity-lead,
   :global([data-layout="compact"]) .sanity-modal-header,
-  :global([data-layout="compact"]) .sanity-summary-banner,
-  :global([data-layout="compact"]) .sanity-issues-list {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
   :global([data-layout="compact"]) .sanity-modal-footer {
     padding-left: 16px;
     padding-right: 16px;
   }
 
-  /* A Fix Order button beside the text squeezes the message to a sliver, so it goes underneath. */
-  :global([data-layout="compact"]) .sanity-issue-item {
-    flex-wrap: wrap;
-  }
-
-  :global([data-layout="compact"]) .sanity-issue-content {
-    flex: 1 1 calc(100% - 40px);
-    min-width: 0;
-  }
-
-  :global([data-layout="compact"]) button.sanity-inspect-btn {
-    flex: 1 1 100%;
-    justify-content: center;
-    min-height: 44px;
-  }
-
-  :global([data-layout="compact"]) .sanity-issue-header-row {
-    flex-wrap: wrap;
-  }
-
-  /* Small pills and labels get at least 12px of text on a phone. */
-  :global([data-layout="compact"]) .sanity-code-pill,
-  :global([data-layout="compact"]) .sanity-overline {
-    font-size: 0.75rem;
+  :global([data-layout="compact"]) button.sanity-fix {
+    min-height: 36px;
+    font-size: 0.82rem;
   }
 }

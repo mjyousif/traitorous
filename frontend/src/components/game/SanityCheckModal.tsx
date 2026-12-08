@@ -1,19 +1,12 @@
-import {
-  AlertOctagon,
-  AlertTriangle,
-  CheckCircle2,
-  Crosshair,
-  Info,
-  ShieldAlert,
-  X,
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import type React from 'react';
-import { getPowerMeta } from '../../map/mapPackStore';
+import { useOptionalMapPack } from '../../map/mapPackStore';
 import type { Power, ValidationIssue } from '../../types/diplomacy';
 import { Modal, ModalCloseButton, ModalFooter } from '../modal/Modal';
 import { Button } from '../ui/Button';
 import { Spinner } from '../ui/Spinner';
-import sanityStyles from './SanityCheckModal.module.css';
+import styles from './SanityCheckModal.module.css';
+import { groupIssues, listNames, sanityTitle } from './sanityGroups';
 
 interface SanityCheckModalProps {
   isOpen: boolean;
@@ -25,144 +18,107 @@ interface SanityCheckModalProps {
   onConfirmFinalizeAnyway: () => void;
 }
 
+/**
+ * Asked before finalizing orders the validator has doubts about: what is wrong, grouped by kind,
+ * with a Fix for each place, then Go back or Finalize anyway. Plain words and a quiet card (#504).
+ */
 export const SanityCheckModal: React.FC<SanityCheckModalProps> = ({
   isOpen,
-  power,
   issues,
   finalizing = false,
   onClose,
   onInspectIssue,
   onConfirmFinalizeAnyway,
 }) => {
+  const provinces = useOptionalMapPack()?.nodes.provinces;
   if (!isOpen) return null;
 
-  const meta = getPowerMeta(power);
-  const errorCount = issues.filter((i) => i.severity === 'error').length;
-  const warningCount = issues.filter((i) => i.severity === 'warning').length;
+  const hasErrors = issues.some((i) => i.severity === 'error');
+  const placeOf = (issue: ValidationIssue) => {
+    const id = issue.provinces[0];
+    return id ? (provinces?.[id]?.name ?? id) : issue.title;
+  };
 
   return (
     <Modal
       phone="fit"
       onBackdropClick={onClose}
       onEscape={onClose}
-      cardClassName={sanityStyles.sanityModalCard}
+      cardClassName={styles.sanityModalCard}
       backdropProps={{ 'data-testid': 'sanity-modal-backdrop' }}
-      cardProps={{ 'data-testid': 'sanity-check-modal' }}
+      cardProps={{
+        'data-testid': 'sanity-check-modal',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': 'sanity-modal-title',
+      }}
     >
-      {/* Modal Header */}
-      <div className={sanityStyles.sanityModalHeader}>
-        <div className={sanityStyles.sanityHeaderTitleGroup}>
-          <div className={sanityStyles.sanityHazardBadge}>
-            <ShieldAlert size={24} />
-          </div>
-          <div>
-            <div className={sanityStyles.sanityOverline}>
-              PRE-FINALIZATION TACTICAL SANITY CHECK
-            </div>
-            <h2 className={sanityStyles.sanityMainTitle}>
-              Hold On — Are You Sure You Want to Finalize {meta.shortName}
-              &apos;s Orders?
-            </h2>
-          </div>
-        </div>
-        <ModalCloseButton onClick={onClose}>
-          <X size={18} />
+      <div className={styles.sanityModalHeader}>
+        <h2 id="sanity-modal-title" className={styles.sanityTitle}>
+          {sanityTitle(issues)}
+        </h2>
+        <ModalCloseButton onClick={onClose} aria-label="Close">
+          <X size={16} />
         </ModalCloseButton>
       </div>
+      <p className={styles.sanityLead}>
+        {hasErrors
+          ? 'Orders that cannot be carried out will hold.'
+          : 'Your orders will resolve as they are.'}
+      </p>
 
-      {/* Summary Callout Strip */}
-      <div className={sanityStyles.sanitySummaryBanner}>
-        <p>
-          Our War Room Staff detected{' '}
-          <strong>
-            {issues.length} potential tactical issue
-            {issues.length > 1 ? 's' : ''}
-          </strong>{' '}
-          in your current dispatch ({warningCount} warning
-          {warningCount !== 1 ? 's' : ''}
-          {errorCount > 0
-            ? `, ${errorCount} illegal order${errorCount !== 1 ? 's' : ''}`
-            : ''}
-          ). Review the diagnostics below before locking in your orders:
-        </p>
-      </div>
-
-      {/* List of Sanity Check Issues */}
-      <div className={sanityStyles.sanityIssuesList}>
-        {issues.map((issue) => {
-          const isErr = issue.severity === 'error';
-          const isInfo = issue.severity === 'info';
-          return (
-            <div
-              key={issue.id}
-              className={sanityStyles.sanityIssueItem}
-              data-severity={isErr ? 'error' : isInfo ? 'info' : 'warning'}
-            >
-              <div className={sanityStyles.sanityIssueIcon}>
-                {isErr ? (
-                  <AlertOctagon size={20} />
-                ) : isInfo ? (
-                  <Info size={20} />
-                ) : (
-                  <AlertTriangle size={20} />
-                )}
-              </div>
-              <div className={sanityStyles.sanityIssueContent}>
-                <div className={sanityStyles.sanityIssueHeaderRow}>
-                  <span
-                    className={sanityStyles.sanityCodePill}
-                    data-severity={
-                      isErr ? 'error' : isInfo ? 'info' : 'warning'
-                    }
-                  >
-                    {issue.code.replace(/_/g, ' ')}
-                  </span>
-                  <strong className={sanityStyles.sanityIssueTitle}>
-                    {issue.title}
-                  </strong>
-                </div>
-                <p className={sanityStyles.sanityIssueMessage}>
-                  {issue.message}
-                </p>
-              </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                className={sanityStyles.sanityInspectBtn}
-                data-testid="btn-sanity-inspect"
-                onClick={() => onInspectIssue(issue)}
-                title="Highlight and edit this unit on the map"
-              >
-                <Crosshair size={14} />
-                <span>Fix Order</span>
-              </Button>
+      <ul className={styles.sanityGroups}>
+        {groupIssues(issues).map((group) => (
+          <li
+            key={`${group.severity}-${group.code}`}
+            className={styles.sanityGroup}
+            data-severity={group.severity}
+            data-testid="sanity-issue-group"
+          >
+            <p className={styles.sanityGroupText}>
+              <strong>{group.title}</strong>
+              {group.issues.length === 1
+                ? `: ${group.issues[0].message}`
+                : `: ${listNames(group.issues.map(placeOf))}.`}
+            </p>
+            <div className={styles.sanityFixes}>
+              {group.issues.map((issue) => (
+                <Button
+                  key={issue.id}
+                  variant="ghost"
+                  size="sm"
+                  className={styles.sanityFix}
+                  data-testid="btn-sanity-inspect"
+                  title="Show this order on the map"
+                  onClick={() => onInspectIssue(issue)}
+                >
+                  {group.issues.length === 1 ? 'Fix' : `Fix ${placeOf(issue)}`}
+                </Button>
+              ))}
             </div>
-          );
-        })}
-      </div>
+          </li>
+        ))}
+      </ul>
 
-      {/* Modal Footer */}
-      <ModalFooter className={sanityStyles.sanityModalFooter}>
+      <ModalFooter className={styles.sanityModalFooter}>
         <Button
           variant="secondary"
           data-testid="btn-sanity-back"
           disabled={finalizing}
           onClick={onClose}
         >
-          Go Back &amp; Revise Orders
+          Go back
         </Button>
-        <button
-          type="button"
-          className={sanityStyles.sanityForceConfirmBtn}
+        <Button
+          variant={hasErrors ? 'danger' : 'primary'}
+          className={styles.sanityConfirm}
           data-testid="btn-sanity-force-confirm"
           disabled={finalizing}
           onClick={onConfirmFinalizeAnyway}
         >
-          {finalizing ? <Spinner size={16} /> : <CheckCircle2 size={16} />}
-          <span>
-            {finalizing ? 'Finalizing…' : "Yes, I'm Sure — Finalize Anyway"}
-          </span>
-        </button>
+          {finalizing && <Spinner size={14} />}
+          <span>{finalizing ? 'Finalizing…' : 'Finalize anyway'}</span>
+        </Button>
       </ModalFooter>
     </Modal>
   );

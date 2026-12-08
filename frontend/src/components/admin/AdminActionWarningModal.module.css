@@ -1,0 +1,79 @@
+@layer components {
+  .card {
+    max-width: 480px;
+    background: var(--surface-card-alt);
+    border: 1px solid var(--border-mid);
+    border-radius: var(--modal-radius);
+    box-shadow: var(--shadow-popover);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: 86vh;
+  }
+
+  .title {
+    margin: 0;
+    padding: 18px 20px 4px;
+    font-family: var(--font-sans);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--text-bright);
+  }
+
+  .lead {
+    margin: 0;
+    padding: 0 20px 12px;
+    color: var(--text-secondary);
+    font-size: 0.86rem;
+  }
+
+  .entries {
+    list-style: none;
+    margin: 0;
+    padding: 0 20px;
+    overflow-y: auto;
+  }
+
+  .entry {
+    padding: 10px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .meta {
+    margin: 0 0 4px;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .lines {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--text-primary);
+  }
+
+  .footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 16px 20px 18px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  /* Flat, like the other confirm buttons in a dialog. */
+  button.continue[data-variant="primary"] {
+    background: var(--gold-primary);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .title,
+  :global([data-layout="compact"]) .lead,
+  :global([data-layout="compact"]) .entries,
+  :global([data-layout="compact"]) .footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

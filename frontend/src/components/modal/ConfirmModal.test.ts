@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ConfirmModal, skipsConfirmation } from './ConfirmModal';
 
 describe('ConfirmModal', () => {
-  it('shows the question, the action and the Shift tip', () => {
+  it('shows the question and the action', () => {
     const html = renderToString(
       React.createElement(ConfirmModal, {
         title: 'Destroy this unit?',
@@ -17,7 +17,6 @@ describe('ConfirmModal', () => {
     expect(html).toContain('Destroy this unit?');
     expect(html).toContain('France Army in PAR');
     expect(html).toContain('>Destroy<');
-    expect(html).toContain('Shift');
     expect(html).toContain('role="alertdialog"');
   });
 

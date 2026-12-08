@@ -59,7 +59,7 @@ describe('useAdminDirectEdit.clearStagedChanges', () => {
       await result.current.clearStagedChanges();
     });
     expect(confirm).toHaveBeenCalledTimes(1);
-    expect(confirm.mock.calls[0][0].title).toBe('Clear Staged Board Edits?');
+    expect(confirm.mock.calls[0][0].title).toBe('Clear your board edits?');
     expect(result.current.isDirty).toBe(true);
 
     // Confirming clears staged edits without leaving Edit Board mode

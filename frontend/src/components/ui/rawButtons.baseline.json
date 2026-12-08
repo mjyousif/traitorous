@@ -7,7 +7,6 @@
   "components/auth/PortraitPicker.tsx": 3,
   "components/game/GameOverModal.tsx": 1,
   "components/game/PhaseTimerWidget.tsx": 6,
-  "components/game/SanityCheckModal.tsx": 1,
   "components/header/AccountDropdownMenu.tsx": 9,
   "components/header/CompactTopBar.tsx": 6,
   "components/header/DisplaySettingsModal.tsx": 1,

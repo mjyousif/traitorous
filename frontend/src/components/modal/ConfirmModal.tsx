@@ -1,4 +1,4 @@
-import { AlertTriangle, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
@@ -12,8 +12,8 @@ import { Modal, ModalCloseButton, ModalFooter } from './Modal';
  * "don't allow this page to show dialogs" the browser answers `false` without
  * showing anything, and the action silently does nothing (issues #75 and #77).
  *
- * Holding Shift while clicking the action skips the confirmation, and the modal
- * says so.
+ * Holding Shift while clicking the action skips the confirmation. The modal does not advertise
+ * it (#504): it is a shortcut for people who already know it.
  */
 export interface ConfirmOptions {
   title: string;
@@ -53,19 +53,15 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       }}
     >
       <div className={styles.confirmModalHeader}>
-        <div className={styles.confirmModalTitleGroup}>
-          <AlertTriangle size={20} className={styles.confirmModalIcon} />
-          <h3 id="confirm-modal-title">{title}</h3>
-        </div>
+        <h3 id="confirm-modal-title" className={styles.confirmModalTitle}>
+          {title}
+        </h3>
         <ModalCloseButton onClick={onCancel} aria-label="Cancel">
           <X size={16} />
         </ModalCloseButton>
       </div>
       <p id="confirm-modal-message" className={styles.confirmModalMessage}>
         {message}
-      </p>
-      <p className={styles.confirmModalTip}>
-        Tip: hold <kbd>Shift</kbd> while clicking to skip this confirmation.
       </p>
       <ModalFooter className={styles.confirmModalFooter}>
         <Button

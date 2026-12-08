@@ -323,7 +323,7 @@ test.describe('Unified Top Bar Dropdowns', () => {
       await page.getByTestId('game-settings-back').click();
       await page.getByTestId('game-settings-reset-sandbox').click();
       const resetConfirmDialog = page.getByRole('alertdialog', {
-        name: 'Reset Sandbox?',
+        name: 'Reset this sandbox?',
       });
       await expect(resetConfirmDialog).toBeVisible();
       await resetConfirmDialog.getByTestId('btn-confirm-modal-confirm').click();

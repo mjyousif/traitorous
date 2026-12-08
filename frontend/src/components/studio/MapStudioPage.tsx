@@ -153,9 +153,9 @@ export function MapStudioPage({
 
   const handleDelete = async () => {
     const ok = await confirm({
-      title: 'Delete Custom Map',
+      title: 'Delete this map?',
       message: `Permanently delete '${doc.draft.manifest.name}'? Existing multiplayer matches using it will not be affected, but the map pack will be removed from the Studio.`,
-      confirmLabel: 'Delete Map',
+      confirmLabel: 'Delete map',
     });
     if (ok) await doc.deleteCurrentMap();
   };

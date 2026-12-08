@@ -108,11 +108,11 @@ export function useAdminActions({
     const isMp = viewMode === 'multiplayer';
     const ok = await confirm(
       {
-        title: 'Force-Resolve Turn?',
+        title: 'Resolve this turn now?',
         message: isMp
-          ? `Force-resolve ${turnLabel(boardState)} and advance to the next phase? Other players will be notified of this admin action.`
-          : `Resolve ${turnLabel(boardState)} and advance to the next phase?`,
-        confirmLabel: 'Resolve Turn',
+          ? `${turnLabel(boardState)} resolves now, as the orders stand. The players are told the host did it.`
+          : `${turnLabel(boardState)} resolves now, as the orders stand.`,
+        confirmLabel: 'Resolve turn',
       },
       event,
     );

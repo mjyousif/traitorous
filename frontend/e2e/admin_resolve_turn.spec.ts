@@ -327,15 +327,15 @@ test.describe('Scenario: Admin Resolve Turn override', () => {
       );
 
       const conflictDialog = alice.getByRole('alertdialog', {
-        name: 'Board State Changed (409 Conflict)',
+        name: 'The board changed while you were editing',
       });
       await expect(conflictDialog).toBeVisible({ timeout: 10000 });
       await expect(conflictDialog).toContainText(
-        'Board state changed while editing. Please review the latest board state before applying changes.',
+        'Reload the board to see what changed, then make your edits again.',
       );
       await expect(
         conflictDialog.getByTestId('btn-confirm-modal-confirm'),
-      ).toHaveText('Discard Draft & Reload');
+      ).toHaveText('Discard and reload');
       await expect(alice.getByTestId('admin-staged-count')).toContainText(
         '1 staged change',
       );
@@ -380,7 +380,7 @@ test.describe('Scenario: Admin Resolve Turn override', () => {
         alice.getByTestId('btn-confirm-modal-confirm'),
       ).toBeVisible();
       await expect(alice.getByRole('alertdialog')).toContainText(
-        'Other players will be notified',
+        'The players are told the host did it.',
       );
       await rec.recordStep(alice, 'confirm_resolve_turn_modal');
 
