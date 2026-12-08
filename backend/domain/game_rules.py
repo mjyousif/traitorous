@@ -39,6 +39,13 @@ class Assignment(str, Enum):
     RANDOM = "random"  # Players sign up to a pool; the countries are drawn at Start (issue #318)
 
 
+class StartingForces(str, Enum):
+    """Which units each country starts with (issue #293)."""
+
+    STANDARD = "standard"  # The map's usual starting units
+    CHOOSE = "choose"  # Each player picks an army or fleet per home centre in a Setup turn
+
+
 class GameRules(BaseModel):
     # A field a later version drops is ignored when an old save is read back.
     model_config = ConfigDict(extra="ignore")
@@ -55,6 +62,11 @@ class GameRules(BaseModel):
     # player before the host can start, so `start_unlock` is always `full` with it.
     assignment: Assignment = Assignment.CHOOSE
 
+    # Starting forces (issue #293). With `choose` the board starts empty in a Setup turn (a Winter
+    # Adjustments the year before the map's start), where every player secretly builds an army or
+    # fleet in each home centre, or waives it. A centre left unpicked gets the map's usual unit.
+    starting_forces: StartingForces = StartingForces.STANDARD
+
     def powers_in_play(self, powers: Iterable[PowerId]) -> list[PowerId]:
         """The map's powers this match is played with, in the map's order."""
         left_out = set(self.inactive_powers)
@@ -62,6 +74,9 @@ class GameRules(BaseModel):
 
     def draws_countries(self) -> bool:
         return self.assignment == Assignment.RANDOM
+
+    def chooses_starting_forces(self) -> bool:
+        return self.starting_forces == StartingForces.CHOOSE
 
     def private_press_allowed(self) -> bool:
         return self.press == PressRule.FULL

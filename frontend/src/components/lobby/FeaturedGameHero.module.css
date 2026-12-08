@@ -1,5 +1,9 @@
 @layer components {
+  /* The lobby is a flex column, and a clipped box may shrink to nothing in one: without
+     these the hero collapsed to its border and the strip below covered its buttons. */
   .hero {
+    flex-shrink: 0;
+    width: 100%;
     max-width: 1280px;
     margin: 0 auto 24px;
     display: grid;
@@ -98,11 +102,8 @@
 }
 
 @layer compact {
-  /* The phone lobby is a flex column, and a clipped box may shrink to nothing in one. */
   :global([data-layout="compact"]) .hero {
     order: 0;
-    flex-shrink: 0;
-    width: 100%;
     margin: 0;
     grid-template-columns: minmax(0, 1fr);
   }

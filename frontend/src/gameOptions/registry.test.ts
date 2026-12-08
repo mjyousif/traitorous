@@ -40,12 +40,14 @@ describe('the game options registry', () => {
       start_unlock: 'two_players',
       inactive_powers: [],
       assignment: 'choose',
+      starting_forces: 'standard',
     } satisfies GameRules);
   });
 
-  it('puts press among the variants, and the draw, countries and start rule with the players', () => {
+  it('puts press and starting forces among the variants, and the draw, countries and start rule with the players', () => {
     expect(optionsInSection('variants', EUROPE).map((o) => o.key)).toEqual([
       'press',
+      'starting_forces',
     ]);
     expect(optionsInSection('players', EUROPE).map((o) => o.key)).toEqual([
       'assignment',
@@ -82,6 +84,7 @@ describe('the game options registry', () => {
       start_unlock: 'two_players',
       inactive_powers: [],
       assignment: 'choose',
+      starting_forces: 'standard',
     });
     expect(sanitizeGameRules({ start_unlock: 'whenever' })).toEqual(
       defaultGameRules(),

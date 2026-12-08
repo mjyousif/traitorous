@@ -338,7 +338,7 @@ Creates a new multiplayer game room (public or private) and automatically assign
 
 `clock` is the match's pace (`TimerSettings`, see [Turn Clock](../features/turn-clock.md#pace-live-long-term-or-no-clock)). Left out, the match has no clock (`mode: "off"`). It takes only what the new game page offers, else `422`: a live clock needs exactly three `vote_minutes` from 10 to 60 in steps of 5 and Retreats and Builds of 5 to 30 minutes in steps of 5; a long-term clock needs Orders, Retreats and Builds of 1 to 7 whole days. The clock starts at `POST /api/games/{game_id}/start`.
 
-`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country (when one is named), or fewer than two countries left to play.
+`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centres, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country (when one is named), or fewer than two countries left to play. `rules.starting_forces` `choose` starts the match on a Setup turn with an empty board (see [Starting forces](../features/new-game.md#starting-forces)); it answers `422` on a map whose starting units do not all stand in their own home centres.
 
 `creator_power` is optional. Left out (as the new game page sends it), the host has no seat and claims one in the waiting room ([The host's seat](../features/new-game.md#the-hosts-seat)); named, the host is seated there at once. `rules.assignment: "random"` draws the countries at Start ([Random draw](../features/new-game.md#random-draw)): `creator_power` is then ignored, the host signs up to the pool like anyone else, and `start_unlock` is stored as `full`.
 
@@ -347,7 +347,7 @@ The match is created with status `pregame`: it waits in its [waiting room](../fe
 | Status | When |
 | :--- | :--- |
 | `404` / `400` | `map_id` names no map, or a broken one. |
-| `422` | `creator_power` is not on the map; a private game has no passcode; `name` is over 80 characters or `passcode` over 64; a rule has an unknown value. |
+| `422` | `creator_power` is not on the map; a private game has no passcode; `name` is over 80 characters or `passcode` over 64; a rule has an unknown value; the map cannot play a Setup turn (`starting_forces` `choose`). |
 
 ---
 
@@ -707,7 +707,7 @@ Submits or modifies a single military instruction. Automatically triggers valida
 
 Returns `400` if the order names a province or coast that does not exist. A real but illegal move is accepted: the validator flags it, and the engine refuses it at adjudication.
 
-An order on a build slot must fit the slot: `404` for a slot the phase does not have (a home centre that is occupied, not owned, or any slot outside Winter), and `422` for a `BUILD` whose `origin` is not the slot's own home centre (`BUILD_FRANCE_BRE` builds only in `BRE`). Otherwise the stored order and its resolution would be filed under different slots. `/api/orders/batch` also answers `422` when two orders name the same `unit_id`, so no order silently replaces another. A refused batch changes nothing.
+An order on a build slot must fit the slot: `404` for a slot the phase does not have (a home centre that is occupied, not owned, or any slot outside Winter), and `422` for a `BUILD` whose `origin` is not the slot's own home centre (`BUILD_FRANCE_BRE` builds only in `BRE`), a fleet `BUILD` in a centre with no coast, or one naming a coast the centre does not have (`F STP/EC`). Otherwise the stored order and its resolution would be filed under different slots. `/api/orders/batch` also answers `422` when two orders name the same `unit_id`, so no order silently replaces another. A refused batch changes nothing.
 
 In multiplayer matches, callers must supply a valid `Authorization: Bearer <token>` matching the participant who claimed the Great Power; the creator has no override. Attempts by opponents (the host included) or unauthenticated callers to issue orders for claimed powers return `403 Forbidden` or `401 Unauthorized`. An empty seat is in Civil Disorder, so nobody orders it (`403`). A surrendered power is in Civil Disorder too: `/api/order`, `/api/orders/batch`, `/api/orders/clear-all`, `/api/finalize` and `/api/unfinalize` answer `403` for it in a live match (a sandbox is unaffected), until a player claims the seat again. A build slot (`BUILD_<POWER>_<PROVINCE>`) belongs to the power it names, whatever the order's `power` says, and in `/api/orders/batch` every unit must belong to the batch's `power` (otherwise `403`). Like `/api/order`, a batch may carry `turn` (e.g. `"Spring 1901 Movement"`): if the game has moved on it answers `409` and changes nothing. The client sends it when a player takes the orders of a move suggestion from press. Returned `GameState` is sanitized for the caller's own seat to preserve Fog of War.
 
@@ -728,6 +728,8 @@ A well-formed order that the rules forbid (a move out of reach, an army to sea, 
 Attempts to lock in orders for the active power. If errors or unassigned warnings exist, finalization is halted (`requires_confirmation: true`) unless `force: true`.
 
 In active multiplayer campaigns (`status == "active"`), if all required active powers (commanded by participants and having pending phase actions) have finalized, the engine automatically executes turn adjudication, advances season and phase, resets `finalized_powers`, and returns the newly resolved `GameState`.
+
+On a Setup turn (a match with `starting_forces` `choose`) finalizing first turns the caller's undecided build slots into their centres' usual starting units, so confirming them never reads as a chosen Waive.
 
 The optional `turn` (for example `"Spring 1901 Movement"`) refuses the request with `409` if that turn has already resolved, so a click just after a deadline cannot lock the player's default orders into the next phase.
 

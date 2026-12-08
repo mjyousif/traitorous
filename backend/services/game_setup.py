@@ -17,6 +17,8 @@ beyond being recorded, and is enforced where that action is taken.
 from domain.game_rules import StartUnlock
 from domain.game_state import DAY_MINUTES, ClockMode, GameState, TimerSettings
 from domain.requests import CreateGameRequest
+from engine.order_utils import refresh_diagnostics_and_simulation
+from engine.setup_turn import can_choose_starting_forces, setup_turn_of
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
 from fastapi import HTTPException
@@ -54,6 +56,12 @@ def check_new_game(req: CreateGameRequest, topo: BoardTopology) -> None:
         raise HTTPException(status_code=422, detail="A private game needs a passcode.")
     _check_inactive_powers(req, topo)
     _check_clock(req.clock)
+    if req.rules.chooses_starting_forces() and not can_choose_starting_forces(topo):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Map '{topo.map_id}' cannot let players pick their starting forces: some of "
+            "its starting units stand outside their home centres.",
+        )
 
 
 # The lengths the new game page offers (#436). The host may set others later, from Turn and Clock
@@ -111,8 +119,30 @@ def new_game_state(req: CreateGameRequest, game_id: str, topo: BoardTopology) ->
     state = build_scenario("standard_1901", req.creator_power, game_id, map_id=topo.map_id)
     state.rules = req.rules.model_copy(deep=True)
     state.timer_settings = req.clock.model_copy(deep=True)
-    leave_out_inactive_powers(state)
+    prepare_starting_board(state)
     return state
+
+
+def prepare_starting_board(state: GameState) -> None:
+    """Apply the rules that change a match's starting board to a board built from its map's start:
+    countries left out, then a Setup turn. Called on a new match and whenever a match's board is
+    rebuilt from that start, since the rules outlive the board."""
+    leave_out_inactive_powers(state)
+    if state.rules.chooses_starting_forces():
+        begin_with_setup(state)
+
+
+def begin_with_setup(state: GameState) -> None:
+    """Empty the board and move it to the Setup turn (#293), where each country owes a build per
+    home centre it owns. The centres stay owned, so a country left out still has none."""
+    topo = get_topology(state.map_id)
+    state.season, state.year, state.phase = setup_turn_of(topo)
+    state.units = []
+    state.orders = {}
+    state.builds = None
+    state.retreats = None
+    state.turn_history = [f"Game initialized — Setup before {topo.start_season} {topo.start_year}."]
+    refresh_diagnostics_and_simulation(state)
 
 
 def leave_out_inactive_powers(state: GameState) -> None:

@@ -342,12 +342,14 @@ The game options a host picks on the new game page (`backend/domain/game_rules.p
 type PressRule = 'full' | 'public' | 'none';
 type StartUnlock = 'two_players' | 'full';
 type Assignment = 'choose' | 'random';
+type StartingForces = 'standard' | 'choose';
 
 interface GameRules {
   start_unlock: StartUnlock; // when the host's Start unlocks in the waiting room: two seated players, or every country seated
   press: PressRule;          // full: public box and private threads; public: the public box only; none: no press until the game is over
   inactive_powers: Power[];  // countries left out: no units, neutral home centres, no seat (#551); [] plays every country
   assignment: Assignment;    // random: players sign up to a pool and Start draws the countries (#318); start_unlock is then full
+  starting_forces: StartingForces; // choose: a Setup turn (Winter before the start year, Adjustments) on an empty board, where players build their own starting units (#293)
 }
 ```
 

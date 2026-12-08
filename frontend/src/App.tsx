@@ -18,7 +18,7 @@ import { useFeatureFlags } from './hooks/useFeatureFlags';
 import { useGameRoute } from './hooks/useGameRoute';
 import { useGameSession } from './hooks/useGameSession';
 import { useMatchActions } from './hooks/useMatchActions';
-import { InactivePowersContext } from './hooks/usePowersInPlay';
+import { MatchRulesContext, useMatchRulesValue } from './hooks/useMatchRules';
 import { useSandboxSession } from './hooks/useSandboxSession';
 import { useSearchAndProfile } from './hooks/useSearchAndProfile';
 import { useSeatActions } from './hooks/useSeatActions';
@@ -29,14 +29,12 @@ import { useTurnClockProps } from './hooks/useTurnClockProps';
 import { useTurnHistory } from './hooks/useTurnHistory';
 import { useAppWaitingRoom } from './hooks/useWaitingRoom';
 import { useWorkspaceLayout } from './hooks/useWorkspaceLayout';
-import type { Power, SimulationResult } from './types/diplomacy';
+import type { SimulationResult } from './types/diplomacy';
 import { resolvePlayerPower } from './utils/adminHelpers';
 import { toggledUiSpacing } from './utils/displayPrefs';
 import { initialViewMode } from './utils/gameRoute';
 import { turnLabel } from './utils/timerHelpers';
 import { isBoardView, type ViewMode } from './utils/viewMode';
-
-const NO_POWERS: readonly Power[] = [];
 
 export function App() {
   const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode);
@@ -312,6 +310,7 @@ export function App() {
     onExpire: handleTimerExpired,
   });
 
+  const matchRules = useMatchRulesValue(gameState);
   if (route.resolvingStudioRoute) return <LoadingScreen />;
   if (isBoardView(viewMode) && errorMsg && !gameState) {
     return (
@@ -319,10 +318,9 @@ export function App() {
     );
   }
   const boardState = directEdit.effectiveGameState ?? gameState;
-  const inactivePowers = gameState?.rules?.inactive_powers ?? NO_POWERS;
 
   return (
-    <InactivePowersContext.Provider value={inactivePowers}>
+    <MatchRulesContext.Provider value={matchRules}>
       <div
         className={styles.diplomacyAppShell}
         data-layout={isCompact ? 'compact' : 'wide'}
@@ -490,7 +488,7 @@ export function App() {
           onChangeDisplayPrefs={updateDisplayPrefs}
         />
       </div>
-    </InactivePowersContext.Provider>
+    </MatchRulesContext.Provider>
   );
 }
 

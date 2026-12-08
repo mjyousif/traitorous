@@ -110,6 +110,7 @@ describe('WaitingRoomView', () => {
           start_unlock: 'full',
           inactive_powers: [],
           assignment: 'choose',
+          starting_forces: 'standard',
         },
         participants: {
           FRANCE: seat('FRANCE', ME.id, 'Ada'),
@@ -188,6 +189,7 @@ describe('WaitingRoomView', () => {
           start_unlock: 'full',
           inactive_powers: ['AUSTRIA', 'ITALY', 'RUSSIA', 'TURKEY'],
           assignment: 'random',
+          starting_forces: 'standard',
         },
         participants: {
           FRANCE: { ...seat('FRANCE', 'host', 'Talleyrand'), joined_at: '1' },
