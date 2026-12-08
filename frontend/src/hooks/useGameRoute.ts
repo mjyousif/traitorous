@@ -224,11 +224,6 @@ export function useGameRoute(options: GameRouteOptions) {
         finish(seq, opened === false ? 'push' : 'replace');
         return;
       }
-      if (route.kind === 'sandbox') {
-        await o.leaveToLobby();
-        finish(seq, 'replace');
-        return;
-      }
       if (o.viewMode === 'multiplayer' && o.activeGameId === route.gameId) {
         finish(seq, 'replace');
         return;
@@ -257,14 +252,8 @@ export function useGameRoute(options: GameRouteOptions) {
   // Every other change of screen is a new page in the history.
   useEffect(() => {
     if (followingRef.current) return;
-    const target = urlFor(
-      viewMode,
-      activeGameId,
-      currentGameRoute(),
-      profileUsername,
-      studioMapId,
-    );
-    if (target !== null) writeUrl(target, nextWriteRef.current);
+    const target = urlFor(viewMode, activeGameId, profileUsername, studioMapId);
+    writeUrl(target, nextWriteRef.current);
     nextWriteRef.current = 'push';
   }, [viewMode, activeGameId, profileUsername, studioMapId, settled]);
 

@@ -5,7 +5,6 @@ from urllib.parse import quote
 
 import httpx
 from domain.game_state import MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID
 from storage.supabase import LOBBY_COLUMNS
 from storage.supabase_codec import build_summary_from_row, is_valid_uuid
 from storage.supabase_http import (
@@ -75,7 +74,7 @@ async def search_games_in_db(
         out: dict[str, MultiplayerGameSummary] = {}
         for row in rows:
             room_code = row.get("room_code")
-            if not room_code or room_code == DEFAULT_GAME_ID:
+            if not room_code:
                 continue
             summary = build_summary_from_row(row)
             if summary is not None:

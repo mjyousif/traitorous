@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from domain.board import PowerId
 from domain.game_record import PowerLine
 from domain.game_state import MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
+from domain.ids import DEFAULT_MAP_ID
 from domain.profile import (
     CareerStats,
     HistoricalGameEntry,
@@ -41,8 +41,8 @@ def build_shared_games(
         return []
 
     rows: list[tuple[tuple[int, float], SharedGameEntry]] = []
-    for gid, summary in summaries.items():
-        if gid == DEFAULT_GAME_ID or summary.is_sandbox or summary.is_draft:
+    for summary in summaries.values():
+        if summary.is_sandbox or summary.is_draft:
             continue
         viewer_part = next(
             (p for p in summary.participants.values() if p.user_id == viewer_id),
@@ -130,7 +130,7 @@ def aggregate_career_stats_and_history(
     history_rows: list[tuple[float, HistoricalGameEntry]] = []
 
     for gid, summary in summaries.items():
-        if gid == DEFAULT_GAME_ID or summary.is_sandbox or summary.is_draft:
+        if summary.is_sandbox or summary.is_draft:
             continue
         if summary.status != "completed" and not is_game_over(summary):
             continue

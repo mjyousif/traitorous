@@ -123,7 +123,7 @@ export function useTurnHistory({
   }, [gameId, enabled]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !gameId) return;
     let cancelled = false;
     const realReq = fetchJson<TurnHistoryEntry[]>('/history', gameId, passcode);
     const sandboxReq = sandboxGameId

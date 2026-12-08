@@ -15,10 +15,9 @@ import type {
   WebSocketGameUpdate,
   WebSocketLobbyUpdate,
 } from '../types/diplomacy';
-import { DEFAULT_GAME_ID } from '../utils/gameIds';
 import { currentGameRoute } from '../utils/gameRoute';
 import { turnLabel } from '../utils/timerHelpers';
-import { isBoardView, type ViewMode } from '../utils/viewMode';
+import type { ViewMode } from '../utils/viewMode';
 import { useDiplomacyWebSocket } from './useDiplomacyWebSocket';
 
 export const FALLBACK_POLL_MS = 4000;
@@ -50,7 +49,6 @@ export interface GameSyncOptions {
   setHypotheticalMatchTimer: Dispatch<SetStateAction<PhaseTimer | null>>;
   applyServerState: (st: GameState) => void;
   /** From `useGameSession`. */
-  fetchGame: (gid?: string, targetPower?: Power | null) => Promise<void>;
   fetchGamesList: () => Promise<void>;
   /** Re-reads the signed-in player's own games, which the public lobby socket leaves out. */
   fetchMyGames: () => Promise<void>;
@@ -58,7 +56,7 @@ export interface GameSyncOptions {
 
 /**
  * Keeps the open game and the lobby up to date: the live socket and what its messages
- * change, the first load on mount, and a poll that stands in for the socket in a
+ * change, the lobby's first load, and a poll that stands in for the socket in a
  * multiplayer match while it is down.
  */
 export function useGameSync({
@@ -81,7 +79,6 @@ export function useGameSync({
   setSimulationResult,
   setHypotheticalMatchTimer,
   applyServerState,
-  fetchGame,
   fetchGamesList,
   fetchMyGames,
 }: GameSyncOptions) {
@@ -179,24 +176,15 @@ export function useGameSync({
     onLobbyUpdate: handleWsLobbyUpdate,
   });
 
-  // Skip lobby/default-game fetches on `/studio` so Studio's waterfall stays clean (#598);
-  // load them lazily if the user later navigates back to the lobby or opens a board.
+  // Skip the lobby fetch on `/studio` so Studio's waterfall stays clean (#598); load it lazily
+  // if the user later navigates back to the lobby. A board is loaded only by whatever opens it.
   const gamesFetchedRef = useRef(false);
-  const defaultBoardFetchedRef = useRef(false);
   useEffect(() => {
-    const route = currentGameRoute();
-    const inStudio = viewMode === 'studio' || route.kind === 'studio';
+    const inStudio =
+      viewMode === 'studio' || currentGameRoute().kind === 'studio';
     if (!inStudio && !gamesFetchedRef.current) {
       gamesFetchedRef.current = true;
       fetchGamesList();
-    }
-    if (
-      isBoardView(viewMode) &&
-      route.kind !== 'game' &&
-      !defaultBoardFetchedRef.current
-    ) {
-      defaultBoardFetchedRef.current = true;
-      fetchGame(DEFAULT_GAME_ID);
     }
   }, [viewMode]);
 

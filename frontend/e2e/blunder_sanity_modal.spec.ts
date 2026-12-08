@@ -3,7 +3,8 @@
 // @order 3
 // @description Tactical blunder diagnostics, illegal order detection, and pre-finalization sanity check modal.
 import { test, expect } from '@playwright/test';
-import { ScenarioRecorder, seedScenario } from './helpers';
+import { ScenarioRecorder } from './helpers';
+import { createSandbox, openSandbox } from './sandbox';
 import { createMatch, openMatch, type Player, postSeatOrder } from './match';
 
 const FRANCE: Player = {
@@ -26,10 +27,10 @@ test.describe('Scenario 03: Tactical Blunder Detection & Sanity Check Modal', ()
 
     try {
       // 1. Seed tactical blunders demo with FRANCE active
-      await seedScenario('tactical_blunders_demo', 'proto_1901', 'FRANCE');
+      const board = await createSandbox('tactical_blunders_demo', 'FRANCE');
 
       // 2. Load sandbox view
-      await page.goto('/?view=sandbox');
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
       await recorder.recordStep(page, '01_blunder_board_loaded');
 

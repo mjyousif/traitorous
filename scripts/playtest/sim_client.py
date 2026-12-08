@@ -23,7 +23,7 @@ Order syntax: "A PAR H" | "A PAR - BUR" | "F GAS - SPA/SC"(fleet coast) | "A BEL
 import base64, json, os, re, sys, time, urllib.error, urllib.request
 
 API = os.environ.get("SIM_API", "http://127.0.0.1:8020")
-GAME = os.environ.get("SIM_GAME", "proto_1901")
+GAME = os.environ.get("SIM_GAME", "")  # Every command but `create` needs it.
 POWER = os.environ.get("SIM_POWER", "")
 POWERS = "AUSTRIA ENGLAND FRANCE GERMANY ITALY RUSSIA TURKEY".split()
 SCS = "EDI LVP LON BRE PAR MAR KIE MUN BER VEN ROM NAP VIE BUD TRI STP MOS WAR SEV CON ANK SMY NWY SWE DEN HOL BEL SPA POR TUN SER RUM BUL GRE".split()

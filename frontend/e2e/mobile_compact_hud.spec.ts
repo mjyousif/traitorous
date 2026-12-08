@@ -2,8 +2,15 @@
 // @order 6
 // @description Phone (390x844, touch): full-width map, order sheet, ≡ tools drawer, unified top bar (TurnChronicle, GameSettingsMenu, AccountDropdownMenu), docked unit bar, card-to-map selection, a move by tap, a winter build, past-turn history from the top bar, the new game page and the Join dialog from the lobby, and back to the lobby.
 import { test, expect, Page } from '@playwright/test';
-import { clickProvince, ScenarioRecorder, playBurgundyBounce, seedScenario } from './helpers';
-import { createMatch, openMatch, type Player, postSeatOrder } from './match';
+import { clickProvince, ScenarioRecorder, playBurgundyBounce } from './helpers';
+import { createSandbox, openSandbox } from './sandbox';
+import {
+  createMatch,
+  openMatch,
+  type Player,
+  postSeatOrder,
+  signInAs,
+} from './match';
 
 const FRANCE: Player = {
   id: 'local_phone_france',
@@ -314,12 +321,18 @@ test.describe('Scenario 06: Phone game screen', () => {
     recorder.attachListeners(page);
 
     try {
-      // A guest's lobby: the hero and its New sandbox button sit above the fold and above
-      // the public game browser.
+      // A new player's lobby: the hero and its New sandbox button sit above the fold and
+      // above the public game browser. (A guest now sees the guest landing page, #641.)
+      await signInAs(page, {
+        id: `local_newcomer_${Date.now().toString(36)}`,
+        email: 'newcomer@slop.eu',
+        name: 'Newcomer',
+        power: 'FRANCE',
+      });
       await page.goto('/');
       const newSandboxBtn = page.locator('[data-testid="btn-new-sandbox"]');
       await expect(newSandboxBtn).toBeVisible({ timeout: 15000 });
-      const guestLayout = await page.evaluate(() => {
+      const lobbyLayout = await page.evaluate(() => {
         const hero = document
           .querySelector('[data-testid="lobby-hero"]')!
           .getBoundingClientRect();
@@ -335,12 +348,12 @@ test.describe('Scenario 06: Phone game screen', () => {
           innerHeight: window.innerHeight,
         };
       });
-      expect(guestLayout.heroAboveBrowser).toBe(true);
-      expect(guestLayout.ctaBottom).toBeLessThanOrEqual(
-        guestLayout.innerHeight,
+      expect(lobbyLayout.heroAboveBrowser).toBe(true);
+      expect(lobbyLayout.ctaBottom).toBeLessThanOrEqual(
+        lobbyLayout.innerHeight,
       );
       await expectNoSidewaysScroll(page);
-      await recorder.recordStep(page, '00_guest_lobby');
+      await recorder.recordStep(page, '00_new_player_lobby');
       await page.getByRole('button', { name: 'Host game' }).tap();
       await expect(page).toHaveURL(/\/new$/);
       await expect(page.getByTestId('new-game-page')).toBeVisible();
@@ -378,8 +391,8 @@ test.describe('Scenario 06: Phone game screen', () => {
     recorder.attachListeners(page);
 
     try {
-      await seedScenario('winter_adjustments_demo', 'proto_1901', 'FRANCE');
-      await page.goto('/?view=sandbox');
+      const board = await createSandbox('winter_adjustments_demo', 'FRANCE');
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="build-token"]', { timeout: 15000 });
       const turnSelect = page.locator('[data-testid="turn-history-select"]');
       await expect(turnSelect).toContainText('Winter 1901');
@@ -418,8 +431,9 @@ test.describe('Scenario 06: Phone game screen', () => {
     recorder.attachListeners(page);
 
     try {
-      await playBurgundyBounce();
-      await page.goto('/?view=sandbox');
+      const board = await createSandbox();
+      await playBurgundyBounce(board.gameId);
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
@@ -513,11 +527,11 @@ test.describe('Scenario 06b: Tablet workspace auto-collapse', () => {
     const portraitCtx = await browser.newContext({ viewport: { width: 820, height: 1180 } });
 
     try {
-      await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
+      const board = await createSandbox('standard_1901', 'FRANCE');
 
       const landscape = await landscapeCtx.newPage();
       recorder.attachListeners(landscape);
-      await landscape.goto('/?view=sandbox');
+      await openSandbox(landscape, board);
       await landscape.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
       await expect(landscape.locator('[data-layout]')).toHaveAttribute('data-layout', 'wide');
       await expect(landscape.locator('[data-testid="game-workspace"]')).toHaveAttribute('data-left-collapsed', 'true');
@@ -528,7 +542,7 @@ test.describe('Scenario 06b: Tablet workspace auto-collapse', () => {
 
       const portrait = await portraitCtx.newPage();
       recorder.attachListeners(portrait);
-      await portrait.goto('/?view=sandbox');
+      await openSandbox(portrait, board);
       await portrait.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
       await expect(portrait.locator('[data-layout]')).toHaveAttribute('data-layout', 'wide');
       const portraitWorkspace = portrait.locator('[data-testid="game-workspace"]');

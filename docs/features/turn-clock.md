@@ -83,7 +83,7 @@ For the full infrastructure rationale (Cloud Run `min_instance_count = 0`, `cpu_
 
 ## Host Overrides
 
-The host runs these from **Wrench → Administrator → Turn and Clock Settings**, in its **Turn Clock** and **Clock Lengths** cards (`PhaseClockSection.tsx`). The override routes are admin routes under `/api/admin/timer/` (named by `?game_id=`, like rollback and set-turn) in [`backend/api/admin_timer.py`](../../backend/api/admin_timer.py); Start stays with the players' routes. They take only the host (`verify_admin_access`), refuse the default board, sandboxes and finished games (`409`), and each one adds an `[ADMIN OVERRIDE]` line to the turn history and an entry to the admin action log, which every other player acknowledges in the admin warning modal.
+The host runs these from **Wrench → Administrator → Turn and Clock Settings**, in its **Turn Clock** and **Clock Lengths** cards (`PhaseClockSection.tsx`). The override routes are admin routes under `/api/admin/timer/` (named by `?game_id=`, like rollback and set-turn) in [`backend/api/admin_timer.py`](../../backend/api/admin_timer.py); Start stays with the players' routes. They take only the host (`verify_admin_access`), refuse sandboxes and finished games (`409`), and each one adds an `[ADMIN OVERRIDE]` line to the turn history and an entry to the admin action log, which every other player acknowledges in the admin warning modal.
 
 | Action | Route | What it does |
 | :--- | :--- | :--- |

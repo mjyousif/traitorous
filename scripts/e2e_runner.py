@@ -184,7 +184,7 @@ def run_scenario(
 
     try:
         # Check backend
-        backend_url = f"{api_url.rstrip('/')}/api/game"
+        backend_url = f"{api_url.rstrip('/')}/api/features"
         if not is_service_ready(backend_url):
             print_colored(f"--> Starting FastAPI backend on {api_host}:{api_port}...", Colors.CYAN)
             backend_cmd = [

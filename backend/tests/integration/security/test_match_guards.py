@@ -134,11 +134,7 @@ def test_host_orders_stay_hidden_before_anyone_joins():
 
 
 def saved_sandbox() -> str:
-    res = client.post(
-        "/api/games/save-sandbox",
-        json={"name": "Alice's study", "user_id": ALICE_ID, "email": "alice@test.com"},
-        headers=alice(),
-    )
+    res = client.post("/api/games/new-sandbox", json={"name": "Alice's study"}, headers=alice())
     assert res.status_code == 200
     gid = res.json()["game_id"]
     assert (

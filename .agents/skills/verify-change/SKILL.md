@@ -87,7 +87,7 @@ End with: what you ran, what passed, which screenshots you inspected (scenario, 
 
 Verification only stays useful if it grows with the product. When your change adds user-visible behavior that **no existing scenario covers** (a new screen, modal, phase flow, or sandbox or lobby path), add coverage in the same PR:
 
-1. Add `frontend/e2e/<topic>.spec.ts`, reusing `frontend/e2e/helpers.ts`. Capture a screenshot at each meaningful step, and use the spec's file name (without `.spec.ts`) as the `ScenarioRecorder` name.
+1. Add `frontend/e2e/<topic>.spec.ts`, reusing `frontend/e2e/helpers.ts`. A spec makes its own board: a sandbox through `createSandbox` and `openSandbox` (`frontend/e2e/sandbox.ts`), or a match through `createMatch` (`frontend/e2e/match.ts`). There is no shared board to start from. Capture a screenshot at each meaningful step, and use the spec's file name (without `.spec.ts`) as the `ScenarioRecorder` name.
 2. Start the file with two header comments: `// @scenario <short name>` and `// @description <one line>`. That is the whole registration. `scripts/e2e_runner.py` discovers specs in `frontend/e2e/`, so `list`, `run <name>` and `run --all` pick it up. Check that `python scripts/e2e_runner.py list` shows it and that it passes.
 3. Add it to the scenario mapping in section 2 above and to `docs/guides/development.md`. Don't hardcode a scenario list in `AGENTS.md`; point to `list`.
 

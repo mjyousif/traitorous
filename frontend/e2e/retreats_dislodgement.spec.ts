@@ -2,7 +2,8 @@
 // @order 4
 // @description Spring dislodgement detection, retreat destination validation, and retreat resolution.
 import { test, expect } from '@playwright/test';
-import { ScenarioRecorder, seedScenario } from './helpers';
+import { ScenarioRecorder } from './helpers';
+import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario 04: Dislodgement & Retreat Resolution', () => {
   test('detects dislodged units, orders valid retreat, and advances to Fall phase', async ({ page }) => {
@@ -11,10 +12,10 @@ test.describe('Scenario 04: Dislodgement & Retreat Resolution', () => {
 
     try {
       // 1. Seed spring retreats scenario with GERMANY active
-      await seedScenario('spring_retreats_demo', 'proto_1901', 'GERMANY');
+      const board = await createSandbox('spring_retreats_demo', 'GERMANY');
 
       // 2. Load sandbox
-      await page.goto('/?view=sandbox');
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
 
       // Verify chronicle indicates retreats phase

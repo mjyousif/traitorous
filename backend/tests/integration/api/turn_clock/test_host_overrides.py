@@ -285,10 +285,13 @@ def test_every_override_reaches_the_admin_log_for_players_to_acknowledge(client)
     assert len(seen["state"]["admin_log"]) == 4
 
 
-def test_the_default_board_has_no_clock_to_override(client):
-    assert client.post("/api/admin/timer/pause?game_id=proto_1901").status_code == 409
-    # No game_id means the default board, as on every admin route.
-    assert client.post("/api/admin/timer/pause").status_code == 409
+def test_a_sandbox_has_no_clock_to_override(client, sandbox_id):
+    assert client.post(f"/api/admin/timer/pause?game_id={sandbox_id}").status_code == 409
+
+
+def test_an_admin_route_without_a_game_id_is_refused(client):
+    # Leaving the game out fails loudly: there is no default board to fall back on.
+    assert client.post("/api/admin/timer/pause").status_code == 422
 
 
 def test_long_lengths_are_logged_in_days_and_hours(client):

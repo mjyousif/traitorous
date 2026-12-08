@@ -25,14 +25,17 @@ from tests.integration.security.helpers import ALICE_ID, BOB_ID, alice_headers, 
 client = TestClient(app)
 
 
-def test_api_order_updates_finalize_and_unfinalize():
+def test_api_order_updates_finalize_and_unfinalize(sandbox_id):
     """Test order updating, finalizing with warnings, and unfinalizing."""
     # Reset default scenario
-    client.post("/api/scenario", json={"scenario_id": "standard_1901", "active_power": "FRANCE"})
+    client.post(
+        f"/api/scenario?game_id={sandbox_id}",
+        json={"scenario_id": "standard_1901", "active_power": "FRANCE"},
+    )
 
     # Update FRA_A_PAR
     order_res = client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "FRA_A_PAR",
@@ -50,25 +53,30 @@ def test_api_order_updates_finalize_and_unfinalize():
     assert st["orders"]["FRA_A_PAR"]["target"] == "BUR"
 
     # Finalize France
-    fin_res = client.post("/api/finalize", json={"power": "FRANCE", "force": True})
+    fin_res = client.post(
+        f"/api/finalize?game_id={sandbox_id}", json={"power": "FRANCE", "force": True}
+    )
     assert fin_res.status_code == 200
     assert "FRANCE" in fin_res.json()["state"]["finalized_powers"]
 
     # Unfinalize France
-    unfin_res = client.post("/api/unfinalize", json={"power": "FRANCE"})
+    unfin_res = client.post(f"/api/unfinalize?game_id={sandbox_id}", json={"power": "FRANCE"})
     assert unfin_res.status_code == 200
     assert "FRANCE" not in unfin_res.json()["finalized_powers"]
 
 
-def test_api_clear_all_resets_only_the_named_power_to_defaults():
+def test_api_clear_all_resets_only_the_named_power_to_defaults(sandbox_id):
     """Clear-all puts a power's units back on hold and withdraws its finalization."""
-    client.post("/api/scenario", json={"scenario_id": "standard_1901", "active_power": "FRANCE"})
+    client.post(
+        f"/api/scenario?game_id={sandbox_id}",
+        json={"scenario_id": "standard_1901", "active_power": "FRANCE"},
+    )
     for unit_id, power, unit_type, origin, target in (
         ("FRA_A_PAR", "FRANCE", "A", "PAR", "BUR"),
         ("GER_A_MUN", "GERMANY", "A", "MUN", "RUH"),
     ):
         res = client.post(
-            "/api/order",
+            f"/api/order?game_id={sandbox_id}",
             json={
                 "order": {
                     "unit_id": unit_id,
@@ -82,9 +90,9 @@ def test_api_clear_all_resets_only_the_named_power_to_defaults():
             },
         )
         assert res.status_code == 200
-    client.post("/api/finalize", json={"power": "FRANCE", "force": True})
+    client.post(f"/api/finalize?game_id={sandbox_id}", json={"power": "FRANCE", "force": True})
 
-    res = client.post("/api/orders/clear-all", json={"power": "FRANCE"})
+    res = client.post(f"/api/orders/clear-all?game_id={sandbox_id}", json={"power": "FRANCE"})
     assert res.status_code == 200
     st = res.json()
     assert st["orders"]["FRA_A_PAR"]["order_type"] == "HOLD"
@@ -93,13 +101,16 @@ def test_api_clear_all_resets_only_the_named_power_to_defaults():
     assert st["orders"]["GER_A_MUN"]["order_type"] == "MOVE"
 
 
-def test_api_winter_builds_and_slot_management():
+def test_api_winter_builds_and_slot_management(sandbox_id):
     """Full API flow into Winter Adjustments preserves game.builds and spawns built units."""
-    client.post("/api/scenario", json={"scenario_id": "standard_1901", "active_power": "FRANCE"})
+    client.post(
+        f"/api/scenario?game_id={sandbox_id}",
+        json={"scenario_id": "standard_1901", "active_power": "FRANCE"},
+    )
 
     # Spring 1901: France moves F BRE -> MAO, A MAR -> SPA, A PAR -> GAS
     client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "FRA_F_BRE",
@@ -113,7 +124,7 @@ def test_api_winter_builds_and_slot_management():
         },
     )
     client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "FRA_A_MAR",
@@ -127,7 +138,7 @@ def test_api_winter_builds_and_slot_management():
         },
     )
     client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "FRA_A_PAR",
@@ -140,13 +151,13 @@ def test_api_winter_builds_and_slot_management():
             }
         },
     )
-    res_s1901 = client.post("/api/adjudicate").json()
+    res_s1901 = client.post(f"/api/adjudicate?game_id={sandbox_id}").json()
     assert res_s1901["season"] == "Fall"
     assert res_s1901["phase"] == "Movement"
 
     # Fall 1901: France moves F MAO -> POR, A SPA Holds, A BUR -> BEL
     client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "FRA_F_BRE",
@@ -160,7 +171,7 @@ def test_api_winter_builds_and_slot_management():
         },
     )
     client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "FRA_A_PAR",
@@ -173,7 +184,7 @@ def test_api_winter_builds_and_slot_management():
             }
         },
     )
-    res_f1901 = client.post("/api/adjudicate").json()
+    res_f1901 = client.post(f"/api/adjudicate?game_id={sandbox_id}").json()
     assert res_f1901["season"] == "Winter"
     assert res_f1901["phase"] == "Adjustments"
 
@@ -183,7 +194,7 @@ def test_api_winter_builds_and_slot_management():
 
     # Update BUILD_FRANCE_BRE to build a Fleet
     upd_bre = client.post(
-        "/api/order",
+        f"/api/order?game_id={sandbox_id}",
         json={
             "order": {
                 "unit_id": "BUILD_FRANCE_BRE",
@@ -202,7 +213,7 @@ def test_api_winter_builds_and_slot_management():
     # A build only happens if it is ordered, so order the other two as armies
     for home in ("PAR", "MAR"):
         client.post(
-            "/api/order",
+            f"/api/order?game_id={sandbox_id}",
             json={
                 "order": {
                     "unit_id": f"BUILD_FRANCE_{home}",
@@ -216,7 +227,7 @@ def test_api_winter_builds_and_slot_management():
         )
 
     # Adjudicate Winter 1901 Adjustments -> Spring 1902 Movement
-    res_w1901 = client.post("/api/adjudicate").json()
+    res_w1901 = client.post(f"/api/adjudicate?game_id={sandbox_id}").json()
     assert res_w1901["season"] == "Spring"
     assert res_w1901["year"] == 1902
     assert res_w1901["phase"] == "Movement"

@@ -2,7 +2,8 @@
 // @order 1
 // @description Map province Move, Support vector, Hold toggle, Sea-Fleet Convoy guard (#142), adjudication, and Admin Console turn rollback.
 import { test, expect } from '@playwright/test';
-import { clickProvince, ScenarioRecorder, seedScenario, spawnUnit } from './helpers';
+import { clickProvince, ScenarioRecorder, spawnUnit } from './helpers';
+import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollback', () => {
   test('selects unit, orders move by clicking the province on the map, plots support vector, adjudicates, and rolls back turn via Admin Console', async ({ page }) => {
@@ -11,10 +12,10 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
 
     try {
       // 1. Seed standard starting game state with FRANCE active
-      await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
+      const board = await createSandbox('standard_1901', 'FRANCE');
 
       // 2. Navigate to sandbox view
-      await page.goto('/?view=sandbox');
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
       await recorder.recordStep(page, '01_initial_board_loaded');
 
@@ -177,9 +178,9 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
       await recorder.recordStep(page, '08_turn_rolled_back_to_spring_1901');
 
       // 10. Verify Fleet at sea Convoy flow disallows water/inland tiles (#142) and convoys coastal army to coast
-      await spawnUnit('FRANCE', 'F', 'ENG');
-      await spawnUnit('FRANCE', 'A', 'PIC');
-      await page.reload();
+      await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
+      await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"][data-unit-id="FRA_F_ENG"]', {
         timeout: 15000,
       });

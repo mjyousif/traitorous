@@ -7,6 +7,7 @@ from scenarios.presets import seed_initial_multiplayer_lobbies
 from storage.store import GAMES
 from tests.integration.api.helpers import (
     _new_game,
+    make_auth_headers,
 )
 
 client = TestClient(app)
@@ -199,14 +200,11 @@ def test_leave_saved_sandbox_deletes_it():
     client = TestClient(app)
 
     # Save a sandbox first
+    student = make_auth_headers("user_student", "student@uni.eu")
     save_res = client.post(
-        "/api/games/save-sandbox",
-        json={
-            "name": "Disposable Study",
-            "user_id": "user_student",
-            "email": "student@uni.eu",
-            "display_name": "Student",
-        },
+        "/api/games/new-sandbox",
+        json={"name": "Disposable Study", "display_name": "Student"},
+        headers=student,
     )
     assert save_res.status_code == 200
     saved_gid = save_res.json()["game_id"]
@@ -215,11 +213,12 @@ def test_leave_saved_sandbox_deletes_it():
     del_res = client.post(
         f"/api/games/{saved_gid}/leave",
         json={"user_id": "user_student", "email": "student@uni.eu"},
+        headers=student,
     )
     assert del_res.status_code == 200
 
     # Ensure it no longer exists
-    get_res = client.get(f"/api/game?game_id={saved_gid}")
+    get_res = client.get(f"/api/game?game_id={saved_gid}", headers=student)
     assert get_res.status_code == 404
 
 

@@ -194,7 +194,7 @@ sequenceDiagram
     Browser->>Server: GET /assets/index-hash.js and .css
     Server-->>Browser: JS and CSS bundles
     Browser->>App: Boot React, viewMode = lobby
-    App->>App: parseGameRoute(location): an mp_ id? (solo_, saved_, sbx_ and proto_1901 mean the lobby)
+    App->>App: parseGameRoute(location): an mp_ id? (solo_, saved_ and sbx_ mean the lobby)
     App->>App: Wait for the first auth read (authReady)
     App->>API: GET /api/games/mp_a1b2c3 (summary with has_passcode)
     alt The user holds a seat (myPowerIn)
@@ -224,10 +224,8 @@ flowchart TB
     Pop --> Kind{"parseGameRoute(location)"}
     Kind -->|"/"| Leave["handleBackToLobby: back to the lobby, seat kept"]
     Kind -->|"/game/id"| Open["Leave the current board through the lobby, then open the link as on load"]
-    Kind -->|"?view=sandbox"| Sandbox["Back to the lobby (the address opens the default board only on first load)"]
     Leave --> Settle["Write the address once the screen has settled"]
     Open --> Settle
-    Sandbox --> Settle
 ```
 
 Because the server answers every path with the same page, a link to a game the visitor may not see gives nothing away. Whether they can see it is decided by the API calls in the first diagram, with the same passcode and seat checks as opening the game from the lobby.

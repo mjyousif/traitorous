@@ -26,7 +26,6 @@ from security.secrecy import (
 from services.order_guards import reject_if_not_started
 from storage.profiles import ensure_profile_loaded
 from storage.store import (
-    DEFAULT_GAME_ID,
     resolve_game,
 )
 
@@ -67,11 +66,11 @@ def _validate_and_normalize_unit(
 )
 async def admin_batch_board_edit(
     req: AdminBatchBoardEditRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Atomically apply staged Direct-Edit mutations with optimistic concurrency checking."""
-    gid = game_id or DEFAULT_GAME_ID
+    gid = game_id
     game = await resolve_game(gid)
     verify_admin_access(gid, current_user)
     reject_if_not_started(game)

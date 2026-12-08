@@ -153,7 +153,7 @@ async def update_account_profile(
 
         if participant_changed or creator_match:
             updated_games += 1
-        if is_public_listing(gid, summary):
+        if is_public_listing(summary):
             public_lobby_touched = True
 
         if game is not None:

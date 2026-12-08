@@ -55,17 +55,17 @@ def test_static_lookup_finds_real_files(tmp_path):
     )
 
 
-def test_gzip_compression_and_static_caching(tmp_path, monkeypatch):
+def test_gzip_compression_and_static_caching(tmp_path, monkeypatch, sandbox_id):
     """
     Verify GZipMiddleware compresses large JSON responses to conserve Cloud Run egress,
     and static asset handlers set immutable Cache-Control headers.
     """
     # 1. GZip compression on large responses (> 1000 bytes)
-    res_gzip = client.get("/api/game?game_id=proto_1901", headers={"Accept-Encoding": "gzip"})
+    res_gzip = client.get(f"/api/game?game_id={sandbox_id}", headers={"Accept-Encoding": "gzip"})
     assert res_gzip.status_code == 200
     assert res_gzip.headers.get("content-encoding") == "gzip"
 
-    res_raw = client.get("/api/game?game_id=proto_1901", headers={"Accept-Encoding": "identity"})
+    res_raw = client.get(f"/api/game?game_id={sandbox_id}", headers={"Accept-Encoding": "identity"})
     assert res_raw.status_code == 200
     assert res_raw.headers.get("content-encoding") != "gzip"
 

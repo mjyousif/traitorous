@@ -20,7 +20,6 @@ from domain.game_state import (
     TimerSettings,
     TimerStage,
 )
-from domain.ids import DEFAULT_GAME_ID
 from domain.requests import TimerDeadlineRequest
 from engine.phase_timer import host_pause, host_resume, host_set_deadline
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -43,12 +42,12 @@ MIN_SECONDS_LEFT = 10
 MAX_SECONDS_LEFT = MAX_CLOCK_MINUTES * 60
 
 
-async def _host_match(game_id: str | None, current_user: AuthUser | None) -> GameState:
+async def _host_match(game_id: str, current_user: AuthUser | None) -> GameState:
     """The match, once the caller is shown to be its host. Only a multiplayer match has a clock."""
     game = await resolve_game(game_id)
     verify_admin_access(game.game_id, current_user)
     summary = GAME_SUMMARIES.get(game.game_id)
-    if game.game_id == DEFAULT_GAME_ID or not summary or summary.is_sandbox:
+    if not summary or summary.is_sandbox:
         raise HTTPException(status_code=409, detail="Only a multiplayer match has a turn clock.")
     reject_if_game_over(game)
     reject_if_not_started(game)
@@ -118,7 +117,7 @@ def describe_clock(settings: TimerSettings) -> str:
     summary="Host: Pause Clock",
 )
 async def host_pause_timer(
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await _host_match(game_id, current_user)
@@ -135,7 +134,7 @@ async def host_pause_timer(
     summary="Host: Resume Clock",
 )
 async def host_resume_timer(
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await _host_match(game_id, current_user)
@@ -163,7 +162,7 @@ async def host_resume_timer(
 )
 async def host_set_timer_deadline(
     req: TimerDeadlineRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await _host_match(game_id, current_user)
@@ -214,7 +213,7 @@ async def host_set_timer_deadline(
     summary="Host: Turn Clock Off",
 )
 async def host_stop_timer(
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await _host_match(game_id, current_user)
@@ -232,7 +231,7 @@ async def host_stop_timer(
 )
 async def host_set_timer_settings(
     req: TimerSettings,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await _host_match(game_id, current_user)

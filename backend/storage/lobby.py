@@ -13,17 +13,16 @@ from domain.requests import LobbyBrowsePage, LobbyGameRow
 from engine.game_over import is_game_over
 from engine.topology.registry import get_topology
 from storage.profiles import resolve_host_name
-from storage.store import DEFAULT_GAME_ID, GAME_SUMMARIES
+from storage.store import GAME_SUMMARIES
 
 SEASON_ORDER = {"Spring": 0, "Fall": 1, "Winter": 2}
 SeatFilter = Literal["open", "full", "all"]
 TurnOp = Literal["at", "before", "after"]
 
 
-def is_public_listing(game_id: str, summary: MultiplayerGameSummary) -> bool:
+def is_public_listing(summary: MultiplayerGameSummary) -> bool:
     return (
-        game_id != DEFAULT_GAME_ID
-        and not summary.is_private
+        not summary.is_private
         and not summary.is_sandbox
         and not summary.is_draft
         and summary.status != "completed"
@@ -32,7 +31,7 @@ def is_public_listing(game_id: str, summary: MultiplayerGameSummary) -> bool:
 
 
 def public_summaries() -> list[MultiplayerGameSummary]:
-    return [s for gid, s in GAME_SUMMARIES.items() if is_public_listing(gid, s)]
+    return [s for s in GAME_SUMMARIES.values() if is_public_listing(s)]
 
 
 def summaries_for_user(user_id: str) -> list[MultiplayerGameSummary]:
@@ -40,11 +39,7 @@ def summaries_for_user(user_id: str) -> list[MultiplayerGameSummary]:
 
     A finished game the user has left (every seat of theirs `hidden_at`) is not listed.
     """
-    return [
-        s
-        for gid, s in GAME_SUMMARIES.items()
-        if gid != DEFAULT_GAME_ID and not s.is_draft and _listed_for(s, user_id)
-    ]
+    return [s for s in GAME_SUMMARIES.values() if not s.is_draft and _listed_for(s, user_id)]
 
 
 def _listed_for(summary: MultiplayerGameSummary, user_id: str) -> bool:

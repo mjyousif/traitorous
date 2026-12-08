@@ -257,7 +257,7 @@ export function App() {
     openNewGame: searchProfile.openNewGame,
     triggerToast,
   });
-  // The address bar: `/game/<id>`, `/profile`, `/users/<username>`, `/new`, `/studio`, Back/Forward, and `?view=sandbox`.
+  // The address bar: `/game/<id>`, `/profile`, `/users/<username>`, `/new`, `/studio`, and Back/Forward.
   const route = useGameRoute({
     viewMode,
     activeGameId,
