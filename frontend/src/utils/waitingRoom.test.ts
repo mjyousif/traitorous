@@ -32,6 +32,7 @@ const room = (
     start_unlock: startUnlock,
     inactive_powers: [],
     assignment: 'choose',
+    starting_forces: 'standard',
   },
 });
 
@@ -65,6 +66,7 @@ describe('a random draw', () => {
       rules: {
         ...(r.rules as NonNullable<typeof r.rules>),
         assignment: 'random',
+        starting_forces: 'standard',
       },
     };
   };

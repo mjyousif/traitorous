@@ -15,7 +15,7 @@ A public page with numbers across every finished multiplayer match: which countr
 
 ## What Counts
 
-- Only games with a stored record ([Stored Record of a Finished Game](campaign-stats-and-awards.md#stored-record-of-a-finished-game)): won multiplayer matches (`mp_`), public and private. Sandboxes (`solo_`, `saved_`, `sbx_`), drafts, the default board, dev seeds and games with `bot_` seats never get a record.
+- Only games with a stored record ([Stored Record of a Finished Game](campaign-stats-and-awards.md#stored-record-of-a-finished-game)): won multiplayer matches (`mp_`), public and private. Sandboxes (`solo_`, `saved_`, `sbx_`), drafts, dev seeds and games with `bot_` seats never get a record.
 - A deleted game's numbers stay. Its record loses its `game_id` and nothing on the page links back to it.
 - A rollback or scenario reset that takes a game's winner away removes its record, so the page stops counting it.
 - One map at a time (`map_id`, default `europe_1901`).

@@ -1,6 +1,5 @@
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import { apiFetch } from '../lib/api';
-import { DEFAULT_GAME_ID } from '../utils/gameIds';
 
 export async function confirmAndDeleteLocalSandbox(opts: {
   activeGameId: string;
@@ -20,11 +19,7 @@ export async function confirmAndDeleteLocalSandbox(opts: {
     opts.event,
   );
   if (!ok) return false;
-  if (
-    opts.activeGameId &&
-    !opts.activeGameId.startsWith('local_') &&
-    opts.activeGameId !== DEFAULT_GAME_ID
-  ) {
+  if (opts.activeGameId && !opts.activeGameId.startsWith('local_')) {
     await apiFetch(`/games/${encodeURIComponent(opts.activeGameId)}`, {
       method: 'DELETE',
     }).catch(() => {});

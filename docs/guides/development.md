@@ -112,7 +112,7 @@ When Supabase is not configured, the sign-in form creates a local demo account. 
 
 `backend/security/auth.py` rejects those tokens unless `ALLOW_INSECURE_DEV_AUTH=true`. `ENVIRONMENT=development` or `test` alone no longer enables them, and even with the flag the backend ignores it (and logs an error once) on Cloud Run (`K_SERVICE` is set) or under `ENVIRONMENT=production`. Every launcher above sets the flag, and `ENVIRONMENT=development` for the dev-game seeding, for the backend it starts, so a demo sign-in works out of the box:
 
-- `scripts/quickstart.py` sets them in `backend_env()`. `scripts/start.sh`, `scripts/start.bat`, `scripts/dev.sh` and the default path of `scripts/start.ps1` and `scripts/dev.ps1` all run `scripts/quickstart.py`.
+- `scripts/quickstart.py` sets them in `backend_env()`. `scripts/dev.sh` and the default path of `scripts/dev.ps1` both run `scripts/quickstart.py`.
 - `scripts/dev.ps1` sets them in the backend window for `-SeparateWindows`, which starts Uvicorn directly.
 
 **Skipping the form.** On the dev server the app signs in a throwaway local player on load, with no form, so you can host and join right away. `getInitialAuthUser` in `frontend/src/lib/supabase.ts` creates a `local_dev_<tag>` player the first time a browser profile loads the app, and keeps it in `localStorage` like any demo sign-in. Each profile or incognito window gets its own id, so a second one is a different player and can claim its own seat. It runs only on the Vite dev server (`import.meta.env.DEV`) and only when Supabase is not configured, so a production build leaves it out, and Vitest (`MODE=test`) never runs it. The backend still needs `ALLOW_INSECURE_DEV_AUTH=true` to accept the token, which the launchers set.
@@ -157,7 +157,7 @@ export ENVIRONMENT=development ALLOW_INSECURE_DEV_AUTH=true      # macOS/Linux
 ```powershell
 $env:ENVIRONMENT = "development"; $env:ALLOW_INSECURE_DEV_AUTH = "true"    # Windows PowerShell
 ```
-With `ENVIRONMENT=development` the server seeds the dev games on startup; set `SEED_DEV_GAMES=0` to start with only the default board.
+With `ENVIRONMENT=development` the server seeds the dev games on startup; set `SEED_DEV_GAMES=0` to start with none.
 
 #### Changing Python dependencies
 Dependencies live in the root `pyproject.toml` (runtime ranges under `[project].dependencies`, pytest and Ruff in the `dev` group) and are pinned with hashes in `uv.lock`. The Docker image runs `uv sync --locked --no-dev`, so two builds of one commit install the same files and a stale lock fails the build.
@@ -183,7 +183,7 @@ npm run dev
 npm run build
 ```
 
-**Game links in dev.** A multiplayer match is at `/game/<id>` (for example `http://localhost:5173/game/mp_a1b2c3`), and the Vite dev server serves `index.html` for it, so a link or a reload opens the game. Use **Copy game link** in the in-game `Game Settings` menu to get one. A link holds only the game id: a private match asks for its passcode in Join with code. `?view=sandbox` (or `#sandbox`) still opens the Solo Sandbox. With the demo sign-in each browser profile is its own player, so open a link in a private window to see it as a signed-out visitor. See [Game Links & Routing](../frontend/state-management.md#game-links--routing-usegameroute).
+**Game links in dev.** A multiplayer match is at `/game/<id>` (for example `http://localhost:5173/game/mp_a1b2c3`), and the Vite dev server serves `index.html` for it, so a link or a reload opens the game. Use **Copy game link** in the in-game `Game Settings` menu to get one. A link holds only the game id: a private match asks for its passcode in Join with code. With the demo sign-in each browser profile is its own player, so open a link in a private window to see it as a signed-out visitor. See [Game Links & Routing](../frontend/state-management.md#game-links--routing-usegameroute).
 
 ### 3. Configuring Supabase Auth (Optional)
 To test cloud authentication locally rather than default local dev mode:
@@ -422,7 +422,7 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | `account_deletion` | Account Settings' Delete Account card: the typed `DELETE` confirmation, deleting, back to the lobby signed out with the old token refused, the rival's live match still running without France's player; then the phone layout | `artifacts/e2e/account_deletion/`, `artifacts/e2e/account_deletion_mobile/` |
 | `top_bar_menu` | Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out) | `artifacts/e2e/top_bar_menu/` |
 | `sidebar_reveal` | Opening each collapsed sidebar, paused partway through the width transition: the panel already has its final layout and is only partly revealed | `artifacts/e2e/sidebar_reveal/` |
-| `collapsible_sidebar` | The streamlined tools sidebar on the default board in sandbox view (`/?view=sandbox`; Command Nation shown, no Hypothetical toggle or admin section) and the Administrator modes inside Game Settings | `artifacts/e2e/collapsible_sidebar/` |
+| `collapsible_sidebar` | The streamlined tools sidebar on a saved sandbox of its own (Command Nation shown, no Hypothetical toggle or admin section) and the Administrator modes inside Game Settings | `artifacts/e2e/collapsible_sidebar/` |
 | `foreign_support` | Supporting a foreign unit shows an INFO diagnostic that leaks none of that power's orders | `artifacts/e2e/foreign_support_leak_fix/` |
 
 CI does not run the suite for now. The `E2E Tests (Playwright)` job in `.github/workflows/ci.yml` (`e2e_runner.py run --all` with bundled Chromium, uploading `artifacts/e2e/` when it fails) is switched off with `if: false` until the scenarios are stable on CI runners, and the deploy no longer waits for it. Run the scenarios your change touches locally.

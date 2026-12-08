@@ -28,6 +28,7 @@ describe('a new game draft', () => {
         start_unlock: 'two_players',
         inactive_powers: [],
         assignment: 'choose',
+        starting_forces: 'standard' as const,
       },
     });
   });
@@ -88,6 +89,7 @@ describe('a new game draft', () => {
         start_unlock: 'two_players',
         inactive_powers: [],
         assignment: 'choose',
+        starting_forces: 'standard' as const,
       },
     });
     const priv = {
@@ -100,6 +102,7 @@ describe('a new game draft', () => {
         start_unlock: 'two_players' as const,
         inactive_powers: [],
         assignment: 'choose' as const,
+        starting_forces: 'standard' as const,
       },
     };
     expect(createGameBody(priv, USER, 'unused')).toMatchObject({
@@ -111,6 +114,7 @@ describe('a new game draft', () => {
         start_unlock: 'two_players',
         inactive_powers: [],
         assignment: 'choose',
+        starting_forces: 'standard' as const,
       },
     });
   });
@@ -126,6 +130,7 @@ describe('a new game draft', () => {
           start_unlock: 'two_players',
           inactive_powers: [],
           assignment: 'choose',
+          starting_forces: 'standard' as const,
         },
         name: 'not remembered',
         passcode: 'never',
@@ -139,6 +144,7 @@ describe('a new game draft', () => {
         start_unlock: 'two_players',
         inactive_powers: [],
         assignment: 'choose',
+        starting_forces: 'standard' as const,
       },
     });
     expect(
@@ -156,6 +162,7 @@ describe('a new game draft', () => {
         start_unlock: 'two_players',
         inactive_powers: [],
         assignment: 'choose',
+        starting_forces: 'standard' as const,
       },
     });
     expect(sanitizeRememberedSettings(null)).toEqual({});
@@ -184,6 +191,7 @@ describe('a new game draft', () => {
     );
     expect(body.rules).toMatchObject({
       assignment: 'random',
+      starting_forces: 'standard' as const,
       start_unlock: 'full',
     });
   });

@@ -64,15 +64,7 @@ def test_orphan_accepts_no_orders_or_finalize_for_any_power(orphan):
     assert GAMES[orphan].finalized_powers == []
 
 
-def test_default_board_and_private_sandboxes_keep_working_without_a_summary():
-    assert client.get("/api/game?game_id=proto_1901").status_code == 200
-    # The default board has no summary and is still open to its admin tools.
-    moved = client.post(
-        "/api/admin/set-turn?game_id=proto_1901",
-        json={"season": "Spring", "year": 1901, "phase": "Movement"},
-    )
-    assert moved.status_code == 200
-
+def test_private_sandboxes_keep_working_without_a_summary():
     gid = secret_plan_match()
     entered = client.post(
         f"/api/sandbox/enter?game_id={gid}", json={"power": "FRANCE"}, headers=alice_headers()

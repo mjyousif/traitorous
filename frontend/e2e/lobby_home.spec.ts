@@ -114,6 +114,20 @@ test.describe('Scenario: Homepage map hero', () => {
       await expect(strip.getByTestId('mini-map')).toHaveAttribute('data-has-board', 'true');
       await recorder.recordStep(page, '01_host_map_hero');
 
+      // The hero keeps its height in the lobby's flex column, so nothing below covers its
+      // buttons (it once shrank to its border and the strip took every click).
+      const heroLayout = await page.evaluate(() => {
+        const heroBox = document
+          .querySelector('[data-testid="featured-game-hero"]')!
+          .getBoundingClientRect();
+        const btn = document.querySelector('[data-testid="hero-enter-btn"]')!;
+        const r = btn.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { height: heroBox.height, buttonOnTop: !!hit && btn.contains(hit) };
+      });
+      expect(heroLayout.height).toBeGreaterThan(300);
+      expect(heroLayout.buttonOnTop).toBe(true);
+
       // 2. Leaving sits behind the ⋯ menu and only opens the surrender dialog.
       await hero.getByTestId('game-actions-btn').click();
       await expect(hero.getByRole('menu')).toBeVisible();

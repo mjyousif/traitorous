@@ -1,7 +1,9 @@
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import type React from 'react';
 import { useId, useMemo, useState } from 'react';
+import { useOptionalMapPack } from '../../map/mapPackStore';
 import type { TurnHistoryEntry } from '../../types/diplomacy';
+import { isSetupTurn } from '../../utils/setupTurn';
 import { turnLabel } from '../../utils/timerHelpers';
 import {
   IconSelectDropdown,
@@ -77,16 +79,25 @@ export const TurnChronicle: React.FC<TurnChronicleProps> = ({
     sandboxMode && (!viewingPast || Boolean(viewedEntry?.hypothetical));
 
   const liveLabel = turnLabel(turn);
-  const renderTurnContent = (season: string, year: number, phase: string) => (
-    <>
-      <span>
-        {season} {year}
-      </span>{' '}
-      <span className={styles.turnPhaseLabel} data-testid="turn-phase-label">
-        {phase === 'Admin' ? '— Admin Edit' : phase}
-      </span>
-    </>
-  );
+  const startYear = useOptionalMapPack()?.manifest.startYear;
+  const renderTurnContent = (season: string, year: number, phase: string) => {
+    // A Setup turn (#293) is the Winter before the first year: it reads as Setup.
+    const setup =
+      startYear !== undefined &&
+      isSetupTurn({ season, year, phase }, startYear);
+    return (
+      <>
+        <span>{setup ? 'Setup' : `${season} ${year}`}</span>{' '}
+        <span className={styles.turnPhaseLabel} data-testid="turn-phase-label">
+          {phase === 'Admin'
+            ? '— Admin Edit'
+            : setup
+              ? `before ${startYear}`
+              : phase}
+        </span>
+      </>
+    );
+  };
   const currentKey =
     viewIndex === null ? `live:${liveLabel}` : `past:${viewIndex}`;
   const currentPos = viewIndex ?? entries.length;

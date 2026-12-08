@@ -352,7 +352,7 @@ async def surrender_power(
 )
 async def set_active_power(
     req: SetPowerRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)

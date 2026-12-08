@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from domain.board import PowerId, Unit, UnitType
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
+from domain.ids import DEFAULT_MAP_ID
 from domain.orders import Order, OrderType
 from engine.order_utils import (
     create_default_orders,
@@ -32,9 +32,9 @@ PHASES_BY_SEASON = {
 
 
 def build_initial_game_state(
-    map_id: str = DEFAULT_MAP_ID,
-    active_power: PowerId | None = None,
-    game_id: str = DEFAULT_GAME_ID,
+    map_id: str,
+    active_power: PowerId | None,
+    game_id: str,
     *,
     scenario_id: str | None = None,
 ) -> GameState:
@@ -71,8 +71,8 @@ def build_initial_game_state(
 
 def build_scenario(
     scenario_id: str,
-    active_power: PowerId | None = None,
-    game_id: str = DEFAULT_GAME_ID,
+    active_power: PowerId | None,
+    game_id: str,
     map_id: str = DEFAULT_MAP_ID,
 ) -> GameState:
     if (
@@ -236,7 +236,7 @@ def build_scenario(
     return game
 
 
-def build_scenario_history(scenario_id: str, game_id: str = DEFAULT_GAME_ID) -> list[GameState]:
+def build_scenario_history(scenario_id: str, game_id: str) -> list[GameState]:
     """Return pre-resolved history snapshots for scenarios that simulate mid/late campaigns."""
     if scenario_id != "one_turn_from_win":
         return []

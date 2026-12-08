@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from domain.game_state import AdminActionLogEntry, GameParticipant, MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID
 from storage import supabase
 from storage.supabase_codec import is_valid_uuid
 
@@ -161,8 +160,8 @@ def collect_known_users(
             created_at=meta.get("created_at"),
         )
 
-    for gid, summary in list(summaries.items()):
-        if gid == DEFAULT_GAME_ID or summary.is_sandbox or summary.is_draft:
+    for summary in list(summaries.values()):
+        if summary.is_sandbox or summary.is_draft:
             continue
         for part in summary.participants.values():
             uid = (part.user_id or "").strip()

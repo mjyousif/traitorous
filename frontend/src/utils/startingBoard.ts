@@ -9,6 +9,8 @@ import type { NodeLayer } from '../types/mapPack';
 export function startingBoard(
   nodes: NodeLayer,
   inactive: readonly Power[] = [],
+  /** A Setup game (#293) starts with no units: the players build their own. */
+  noUnits = false,
 ): BoardPreview {
   const out = new Set(inactive);
   const ownership: Record<string, Power> = {};
@@ -20,7 +22,7 @@ export function startingBoard(
   return {
     ownership,
     units: nodes.startingUnits
-      .filter((unit) => !out.has(unit.power))
+      .filter((unit) => !noUnits && !out.has(unit.power))
       .map((unit) => ({
         power: unit.power,
         unit_type: unit.unitType,

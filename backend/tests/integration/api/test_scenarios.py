@@ -41,10 +41,15 @@ def test_scenario_reset_on_a_live_match_needs_the_host():
     assert GAMES[game_id].season == "Spring"
 
 
-def test_scenario_reset_stays_open_on_solo_and_saved_boards():
-    assert client.post("/api/scenario", json={"scenario_id": "standard_1901"}).status_code == 200
+def test_scenario_reset_stays_open_on_solo_and_saved_boards(sandbox_id):
+    assert (
+        client.post(
+            f"/api/scenario?game_id={sandbox_id}", json={"scenario_id": "standard_1901"}
+        ).status_code
+        == 200
+    )
     saved = client.post(
-        "/api/games/save-sandbox",
+        f"/api/games/save-sandbox?game_id={sandbox_id}",
         json={"name": "Study", "user_id": "host", "email": "host@test.com"},
     ).json()["game_id"]
 

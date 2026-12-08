@@ -191,7 +191,9 @@ def test_surrendering_needs_a_claimed_seat():
 def test_the_test_seed_is_off_when_hosted_even_if_enabled(monkeypatch):
     monkeypatch.setenv("ENABLE_TEST_SEED_ENDPOINT", "1")
     monkeypatch.setenv("K_SERVICE", "traitorous")
-    res = client.post("/api/test/seed", json={"scenario_id": "standard_1901"})
+    res = client.post(
+        "/api/test/seed", json={"scenario_id": "standard_1901", "game_id": "hosted_seed"}
+    )
     assert res.status_code == 403
 
 

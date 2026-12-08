@@ -15,7 +15,7 @@ This guide documents **Traitorous's** production observability stack on Google C
 
 ## 1. Live Google Cloud Monitoring Dashboards (`diplomacy-1901-prod`)
 
-All dashboards and log-based metrics are synchronized automatically on every push/merge to `main` via [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (running [`scripts/sync_gcp_monitoring.py`](../../scripts/sync_gcp_monitoring.py)), by [`scripts/deploy.ps1`](../../scripts/deploy.ps1) / [`scripts/deploy.sh`](../../scripts/deploy.sh), and declaratively in [`terraform/monitoring.tf`](../../terraform/monitoring.tf) and [`terraform/dashboards.tf`](../../terraform/dashboards.tf).
+All dashboards and log-based metrics are synchronized automatically on every push/merge to `main` via [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (running [`scripts/sync_gcp_monitoring.py`](../../scripts/sync_gcp_monitoring.py)), and declaratively in [`terraform/monitoring.tf`](../../terraform/monitoring.tf) and [`terraform/dashboards.tf`](../../terraform/dashboards.tf).
 
 | Dashboard | Production URL | Primary Purpose |
 | :--- | :--- | :--- |

@@ -5,10 +5,10 @@ from datetime import datetime, timezone
 from domain.board import PowerId
 from domain.game_record import GameRecord, PowerLine, PowerOutcome, PowerRecord
 from domain.game_state import GameState, MultiplayerGameSummary
-from domain.ids import DEFAULT_GAME_ID
 from domain.press import PressMessage
 from domain.stats import CampaignStatsResponse, PowerStats
 from engine.game_over import is_game_over
+from engine.setup_turn import is_setup_turn
 from engine.stats import compute_anonymous_stats, with_names_and_press
 from engine.stats_extras import GameFactsCollector
 from engine.topology.registry import get_topology
@@ -19,8 +19,8 @@ BOT_USER_PREFIX = "bot_"
 
 def is_stats_eligible(game_id: str, summary: MultiplayerGameSummary | None) -> bool:
     """Whether a game counts toward the global statistics: a finished (won or drawn) multiplayer match played by
-    people. Sandboxes, drafts, the shared default board, dev seeds and bot games never do."""
-    if summary is None or game_id == DEFAULT_GAME_ID or not game_id.startswith(MATCH_PREFIX):
+    people. Sandboxes, drafts, dev seeds and bot games never do."""
+    if summary is None or not game_id.startswith(MATCH_PREFIX):
         return False
     if summary.is_sandbox or summary.is_draft or not is_game_over(summary):
         return False
@@ -33,12 +33,26 @@ def compute_ledger_and_facts(
     """The anonymous War Ledger, with its openings and hot provinces filled in, and the side
     facts gathered on the way. Adjudicates each resolved phase exactly once."""
     topo = get_topology(game.map_id)
+    history = played_history(history, game)
     first = history[0] if history else game
     collector = GameFactsCollector(list(topo.powers), first.season, first.year)
     ledger = compute_anonymous_stats(history, game, collector=collector)
-    ledger.openings = collector.openings(game.map_id)
+    if game.rules.chooses_starting_forces():
+        # Players picked their own starting units (#293), so the first moves are no book opening.
+        for facts in collector.facts.values():
+            facts.opening_orders = []
+            facts.fall_orders = []
+    else:
+        ledger.openings = collector.openings(game.map_id)
     ledger.hot_provinces = collector.hot_provinces()
     return ledger, collector
+
+
+def played_history(history: list[GameState], game: GameState) -> list[GameState]:
+    """The resolved phases the statistics count: a Setup turn (#293) only places the starting
+    units, so its builds are neither units built nor the game's first year."""
+    topo = get_topology(game.map_id)
+    return [s for s in history if not is_setup_turn(s.season, s.year, s.phase, topo)]
 
 
 def compute_full_ledger(
@@ -97,6 +111,7 @@ def build_game_record(
 ) -> GameRecord:
     """A finished game's statistics record, its anonymous ledger included."""
     ledger, collector = compute_ledger_and_facts(history, game)
+    history = played_history(history, game)
     seated = {p.power for p in summary.participants.values()}
     played = [s for s in history if s.phase != "Admin"]
     last = played[-1] if played else game

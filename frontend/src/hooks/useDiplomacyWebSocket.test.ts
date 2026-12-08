@@ -18,7 +18,7 @@ describe('useDiplomacyWebSocket helpers', () => {
   });
   describe('resolveWebSocketPath', () => {
     it('returns /ws/lobby when viewMode is lobby', () => {
-      expect(resolveWebSocketPath('lobby', 'proto_1901')).toBe('/ws/lobby');
+      expect(resolveWebSocketPath('lobby', 'saved_1')).toBe('/ws/lobby');
       expect(resolveWebSocketPath('lobby', null)).toBe('/ws/lobby');
     });
 
@@ -29,7 +29,7 @@ describe('useDiplomacyWebSocket helpers', () => {
     });
 
     it('returns null when viewMode is sandbox', () => {
-      expect(resolveWebSocketPath('sandbox', 'proto_1901')).toBeNull();
+      expect(resolveWebSocketPath('sandbox', 'saved_1')).toBeNull();
       expect(resolveWebSocketPath('sandbox', 'solo_1234')).toBeNull();
     });
 

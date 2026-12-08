@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 import httpx
 from domain.board import PowerId, validate_power_id
-from domain.ids import DEFAULT_GAME_ID, DEFAULT_MAP_ID
+from domain.ids import DEFAULT_MAP_ID
 from domain.orders import Order
 from domain.press import PressMessage, number_messages
 from engine.topology.registry import get_topology
@@ -49,7 +49,6 @@ def clear_press_tracking(game_id: str) -> None:
 def _is_saved_game(game_id: str) -> bool:
     return (
         supabase.is_persistence_enabled()
-        and game_id != DEFAULT_GAME_ID
         and not game_id.startswith("sbx_")
         and supabase.is_valid_room_code(game_id)
     )

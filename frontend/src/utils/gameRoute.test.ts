@@ -24,7 +24,7 @@ describe('parseGameRoute', () => {
     });
   });
 
-  it.each(['solo_123', 'saved_123', 'sbx_123', 'proto_1901'])(
+  it.each(['solo_123', 'saved_123', 'sbx_123'])(
     'treats a link to %s as the lobby',
     (id) => {
       expect(parseGameRoute(at(`/game/${id}`))).toEqual({ kind: 'lobby' });
@@ -37,15 +37,6 @@ describe('parseGameRoute', () => {
     expect(parseGameRoute(at('/game/mp_a/extra'))).toEqual({ kind: 'lobby' });
     expect(parseGameRoute(at('/game/'))).toEqual({ kind: 'lobby' });
     expect(parseGameRoute(at('/'))).toEqual({ kind: 'lobby' });
-  });
-
-  it('keeps ?view=sandbox and #sandbox', () => {
-    expect(parseGameRoute(at('/', '?view=sandbox'))).toEqual({
-      kind: 'sandbox',
-    });
-    expect(parseGameRoute(at('/', '', '#sandbox'))).toEqual({
-      kind: 'sandbox',
-    });
   });
 
   it('reads /profile and /users/:username routes', () => {
@@ -101,27 +92,21 @@ describe('parseGameRoute', () => {
 });
 
 describe('urlFor', () => {
-  const lobby = { kind: 'lobby' } as const;
   it('puts a match at its link, profiles at /profile or /users/:username, settings at /settings, and the lobby at /', () => {
-    expect(urlFor('multiplayer', 'mp_1', lobby)).toBe('/game/mp_1');
-    expect(urlFor('lobby', 'mp_1', lobby)).toBe('/');
-    expect(urlFor('profile', 'mp_1', lobby, null)).toBe('/profile');
-    expect(urlFor('profile', 'mp_1', lobby, 'Von Moltke')).toBe(
-      '/users/Von%20Moltke',
-    );
-    expect(urlFor('settings', 'mp_1', lobby)).toBe('/settings');
-    expect(urlFor('stats', 'mp_1', lobby)).toBe('/stats');
-    expect(urlFor('privacy', 'mp_1', lobby)).toBe('/privacy');
-    expect(urlFor('newGame', 'mp_1', lobby)).toBe('/new');
-    expect(urlFor('terms', 'mp_1', lobby)).toBe('/terms');
+    expect(urlFor('multiplayer', 'mp_1')).toBe('/game/mp_1');
+    expect(urlFor('lobby', 'mp_1')).toBe('/');
+    expect(urlFor('profile', 'mp_1', null)).toBe('/profile');
+    expect(urlFor('profile', 'mp_1', 'Von Moltke')).toBe('/users/Von%20Moltke');
+    expect(urlFor('settings', 'mp_1')).toBe('/settings');
+    expect(urlFor('stats', 'mp_1')).toBe('/stats');
+    expect(urlFor('privacy', 'mp_1')).toBe('/privacy');
+    expect(urlFor('newGame', 'mp_1')).toBe('/new');
+    expect(urlFor('terms', 'mp_1')).toBe('/terms');
     expect(profilePath(null)).toBe('/profile');
     expect(profilePath('Talleyrand')).toBe('/users/Talleyrand');
   });
 
-  it('leaves a sandbox opened by ?view=sandbox where it is', () => {
-    expect(urlFor('sandbox', 'solo_1', { kind: 'sandbox' })).toBeNull();
-    expect(urlFor('sandbox', 'solo_1', { kind: 'game', gameId: 'mp_1' })).toBe(
-      '/',
-    );
+  it('puts a sandbox at /, since its id never goes in the address', () => {
+    expect(urlFor('sandbox', 'saved_1')).toBe('/');
   });
 });

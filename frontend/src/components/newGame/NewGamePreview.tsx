@@ -41,10 +41,13 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
   formId,
 }) => {
   const pack = useMapPackById(draft.mapId);
+  const setup = draft.rules.starting_forces === 'choose';
   const board = useMemo(
     () =>
-      pack ? startingBoard(pack.nodes, draft.rules.inactive_powers) : null,
-    [pack, draft.rules.inactive_powers],
+      pack
+        ? startingBoard(pack.nodes, draft.rules.inactive_powers, setup)
+        : null,
+    [pack, draft.rules.inactive_powers, setup],
   );
   // The host picks a country in the waiting room, or it is drawn at Start.
   const draws = drawsCountries(draft.rules);

@@ -24,6 +24,7 @@ from engine.phase_timer import (
     start_phase_clock,
     vote_choices,
 )
+from engine.setup_turn import fill_unpicked_setup_slots, is_setup_turn
 from engine.topology.registry import get_topology
 from engine.validator.orchestrator import validate_orders
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -50,7 +51,6 @@ from services.turn_service import (
 )
 from storage.profiles import ensure_profile_loaded
 from storage.store import (
-    DEFAULT_GAME_ID,
     GAME_SUMMARIES,
     resolve_game,
 )
@@ -87,7 +87,7 @@ async def require_timer_player(
 )
 async def finalize_power_orders(
     req: FinalizeRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
@@ -105,6 +105,7 @@ async def finalize_power_orders(
         builds=game.builds,
         retreats=game.retreats,
         topology=get_topology(game.map_id),
+        year=game.year,
     )
 
     blocking_issues = [i for i in power_issues if i.severity != IssueSeverity.INFO]
@@ -119,6 +120,9 @@ async def finalize_power_orders(
             ),
         )
 
+    topo = get_topology(game.map_id)
+    if is_setup_turn(game.season, game.year, game.phase, topo):
+        game.orders = fill_unpicked_setup_slots(game.orders, topo, power=req.power)
     for ord_obj in game.orders.values():
         if ord_obj.power == req.power:
             ord_obj.is_explicit = True
@@ -150,7 +154,7 @@ async def finalize_power_orders(
 )
 async def unfinalize_power_orders(
     req: SetPowerRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
@@ -173,7 +177,7 @@ async def unfinalize_power_orders(
     summary="Simulate Turn Resolution",
 )
 async def simulate_current_orders(
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
@@ -191,7 +195,7 @@ async def simulate_current_orders(
     summary="Adjudicate Turn & Advance Phase",
 )
 async def adjudicate_and_advance(
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     # The turn the caller meant to resolve. A second click arrives after it resolved and is refused.
     turn: str | None = Query(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
@@ -200,22 +204,21 @@ async def adjudicate_and_advance(
     gid = game.game_id
 
     admin_entry: AdminActionLogEntry | None = None
-    if gid != DEFAULT_GAME_ID:
-        # Runs for every game but the default board, so one with no summary is refused too.
-        verify_admin_access(gid, current_user)
-        summary = GAME_SUMMARIES.get(gid)
-        if summary and not summary.is_sandbox:
-            actor_id = resolve_admin_actor(gid, current_user)
-            await ensure_profile_loaded(actor_id)
-            prev_label = turn_label(game)
-            admin_entry = create_admin_log_entry(
-                gid,
-                season=game.season,
-                year=game.year,
-                phase=game.phase,
-                summary_lines=[f"[ADMIN OVERRIDE] Force-resolved {prev_label} Phase."],
-                actor_id=actor_id,
-            )
+    # A game with no summary is refused here too.
+    verify_admin_access(gid, current_user)
+    summary = GAME_SUMMARIES.get(gid)
+    if summary and not summary.is_sandbox:
+        actor_id = resolve_admin_actor(gid, current_user)
+        await ensure_profile_loaded(actor_id)
+        prev_label = turn_label(game)
+        admin_entry = create_admin_log_entry(
+            gid,
+            season=game.season,
+            year=game.year,
+            phase=game.phase,
+            summary_lines=[f"[ADMIN OVERRIDE] Force-resolved {prev_label} Phase."],
+            actor_id=actor_id,
+        )
 
     reject_if_not_started(game)
     reject_stale_turn(game, turn)

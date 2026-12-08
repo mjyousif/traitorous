@@ -86,7 +86,6 @@ function makeOptions(over: Partial<GameSyncOptions> = {}): GameSyncOptions {
     setSimulationResult: vi.fn(),
     setHypotheticalMatchTimer: vi.fn(),
     applyServerState: vi.fn(),
-    fetchGame: vi.fn(async () => {}),
     fetchGamesList: vi.fn(async () => {}),
     fetchMyGames: vi.fn(async () => {}),
     ...over,
@@ -311,13 +310,25 @@ describe('useGameSync: lobby updates', () => {
 });
 
 describe('useGameSync: the first load', () => {
-  it('loads proto_1901 and the lobby list once', () => {
-    const { rerender } = renderSync();
-    rerender({ ...opts, activeGameId: 'mp_2' });
-    rerender({ ...opts, viewMode: 'lobby' });
-    expect(opts.fetchGame).toHaveBeenCalledTimes(1);
-    expect(opts.fetchGame).toHaveBeenCalledWith('proto_1901');
-    expect(opts.fetchGamesList).toHaveBeenCalledTimes(1);
+  it('loads the lobby list once', () => {
+    const start = makeOptions({ viewMode: 'lobby', activeGameId: '' });
+    const { rerender } = renderSync(start);
+    rerender({ ...start, viewMode: 'multiplayer', activeGameId: 'mp_1' });
+    rerender({ ...start, viewMode: 'lobby', activeGameId: 'mp_1' });
+    expect(start.fetchGamesList).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for no other board when a new match opens, so nothing replaces it', async () => {
+    // The first board view used to fetch the shared default game, whose reply,
+    // landing after Create, replaced the new match's board (#633).
+    socket.connected = true;
+    const start = makeOptions({ viewMode: 'lobby', activeGameId: '' });
+    const { rerender } = renderSync(start);
+    rerender({ ...start, viewMode: 'multiplayer', activeGameId: 'mp_1' });
+    await act(async () => {});
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(start.applyServerState).not.toHaveBeenCalled();
+    expect(start.setGameState).not.toHaveBeenCalled();
   });
 });
 

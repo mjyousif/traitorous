@@ -3,6 +3,7 @@
 // @description Turn history: step through or pick a resolved turn from the unified top-bar turn chronicle, filter by nations right under Viewing [turn] in the right sidebar, and go back to live.
 import { expect, test } from '@playwright/test';
 import { playBurgundyBounce, ScenarioRecorder } from './helpers';
+import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario 07: Turn history', () => {
   test('shows a past turn with every nation’s orders, read-only, and returns to live', async ({
@@ -13,8 +14,9 @@ test.describe('Scenario 07: Turn history', () => {
 
     try {
       // 1. Spring 1901 has resolved with a bounce in Burgundy; France is playing Fall 1901.
-      await playBurgundyBounce();
-      await page.goto('/?view=sandbox');
+      const board = await createSandbox();
+      await playBurgundyBounce(board.gameId);
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });

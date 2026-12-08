@@ -1,7 +1,8 @@
 // @scenario sidebar_reveal
 // @description Verify that opening a collapsed sidebar reveals its panel without re-wrapping it (#555).
 import { expect, test } from '@playwright/test';
-import { ScenarioRecorder, seedScenario } from './helpers';
+import { ScenarioRecorder } from './helpers';
+import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Opening a collapsed sidebar', () => {
   test('lays the panel out at its final width from the first frame', async ({
@@ -11,8 +12,8 @@ test.describe('Opening a collapsed sidebar', () => {
     recorder.attachListeners(page);
 
     try {
-      await seedScenario('standard_1901', 'proto_1901', 'FRANCE');
-      await page.goto('/?view=sandbox');
+      const board = await createSandbox('standard_1901', 'FRANCE');
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });

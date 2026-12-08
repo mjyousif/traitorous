@@ -48,7 +48,6 @@ from fastapi.staticfiles import StaticFiles
 from runtime_mode import is_hosted
 from scenarios.presets import seed_dev_games
 from security.secrecy import saved_sandbox_guard
-from security.shared_board import shared_board_guard
 from storage import supabase
 from storage.profiles import PROFILE_NAMES
 from storage.store import (
@@ -223,7 +222,7 @@ for http_router in (
 ):
     app.include_router(
         http_router.router,
-        dependencies=[Depends(saved_sandbox_guard), Depends(shared_board_guard)],
+        dependencies=[Depends(saved_sandbox_guard)],
     )
 app.include_router(internal.router)
 app.include_router(websocket.router)

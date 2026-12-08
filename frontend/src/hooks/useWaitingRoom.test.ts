@@ -143,6 +143,7 @@ describe('useWaitingRoom', () => {
       start_unlock: 'full' as const,
       inactive_powers: [],
       assignment: 'random' as const,
+      starting_forces: 'standard' as const,
     };
     const pool = { ...seated, rules };
     const o = options({ summary: pool });

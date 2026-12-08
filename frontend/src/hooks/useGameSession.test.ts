@@ -42,7 +42,7 @@ vi.mock('../lib/supabase', () => supabase);
 const RESOLUTION = { results: [] } as unknown as SimulationResult;
 const state = (over: Partial<GameState> = {}) =>
   ({
-    game_id: 'proto_1901',
+    game_id: 'saved_1',
     season: 'Spring',
     year: 1901,
     phase: 'Movement',
@@ -99,9 +99,9 @@ function renderSession(viewMode: GameSessionOptions['viewMode'] = 'sandbox') {
 const urlOf = (call: number) => fetchMock.mock.calls[call][0] as string;
 
 describe('useGameSession: starting state', () => {
-  it('opens proto_1901, loading, with nothing loaded yet', () => {
+  it('opens no game, loading, with nothing loaded yet', () => {
     const { result } = renderSession();
-    expect(result.current.activeGameId).toBe('proto_1901');
+    expect(result.current.activeGameId).toBe('');
     expect(result.current.activeGameSummary).toBeNull();
     expect(result.current.lockedPower).toBeNull();
     expect(result.current.gameState).toBeNull();
@@ -261,8 +261,8 @@ describe('useGameSession: fetchGame', () => {
   it('loads the open game for the player’s power, with their token', async () => {
     fetchMock.mockResolvedValue(reply(200, BOARD));
     const { result } = renderSession();
-    await act(() => result.current.fetchGame());
-    expect(urlOf(0)).toBe('/api/game?game_id=proto_1901&power=FRANCE');
+    await act(() => result.current.fetchGame('saved_1'));
+    expect(urlOf(0)).toBe('/api/game?game_id=saved_1&power=FRANCE');
     expect(fetchMock.mock.calls[0][1]).toEqual({
       headers: { Authorization: 'Bearer t' },
     });
@@ -272,6 +272,12 @@ describe('useGameSession: fetchGame', () => {
     expect(setSimulationResult).toHaveBeenCalledWith(RESOLUTION);
     expect(result.current.loading).toBe(false);
     expect(result.current.errorMsg).toBeNull();
+  });
+
+  it('asks for nothing while no game is open', async () => {
+    const { result } = renderSession();
+    await act(() => result.current.fetchGame());
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('loads another game, for a named power or for none', async () => {
@@ -287,13 +293,13 @@ describe('useGameSession: fetchGame', () => {
   it('shows it is loading while a board is on its way', async () => {
     fetchMock.mockResolvedValueOnce(reply(200, BOARD));
     const { result } = renderSession();
-    await act(() => result.current.fetchGame());
+    await act(() => result.current.fetchGame('saved_1'));
     expect(result.current.loading).toBe(false);
     const pending = deferred();
     fetchMock.mockReturnValueOnce(pending.promise);
     let load!: Promise<void>;
     act(() => {
-      load = result.current.fetchGame();
+      load = result.current.fetchGame('saved_1');
     });
     expect(result.current.loading).toBe(true);
     await act(async () => {
@@ -313,7 +319,7 @@ describe('useGameSession: fetchGame', () => {
     let a!: Promise<void>;
     let b!: Promise<void>;
     act(() => {
-      a = result.current.fetchGame('proto_1901');
+      a = result.current.fetchGame('saved_1');
     });
     act(() => {
       b = result.current.fetchGame('mp_1');
@@ -335,7 +341,7 @@ describe('useGameSession: fetchGame', () => {
     const { result } = renderSession();
     let load!: Promise<void>;
     act(() => {
-      load = result.current.fetchGame();
+      load = result.current.fetchGame('saved_1');
     });
     result.current.boardRequestSeq.current++;
     await act(async () => {
@@ -356,7 +362,7 @@ describe('useGameSession: fetchGame', () => {
   it('falls back to a generic message when the error has none', async () => {
     fetchMock.mockRejectedValue(new Error(''));
     const { result } = renderSession();
-    await act(() => result.current.fetchGame());
+    await act(() => result.current.fetchGame('saved_1'));
     expect(result.current.errorMsg).toBe(
       'Failed to connect to Traitorous backend server.',
     );
@@ -366,8 +372,8 @@ describe('useGameSession: fetchGame', () => {
     fetchMock.mockResolvedValueOnce(reply(503, {}));
     fetchMock.mockResolvedValueOnce(reply(200, BOARD));
     const { result } = renderSession();
-    await act(() => result.current.fetchGame());
-    await act(() => result.current.fetchGame());
+    await act(() => result.current.fetchGame('saved_1'));
+    await act(() => result.current.fetchGame('saved_1'));
     expect(result.current.errorMsg).toBeNull();
   });
 
@@ -381,7 +387,7 @@ describe('useGameSession: fetchGame', () => {
     act(() => {
       a = result.current.fetchGame('mp_gone');
     });
-    await act(() => result.current.fetchGame());
+    await act(() => result.current.fetchGame('saved_1'));
     await act(async () => {
       first.resolve(reply(404, {}));
       await a;

@@ -29,7 +29,6 @@ from storage.map_store import InvalidMapAssetError, MapNotFoundError
 from storage.phases import ensure_history_loaded, replace_all_phases
 from storage.profiles import ensure_profile_loaded, resolve_display_name
 from storage.store import (
-    DEFAULT_GAME_ID,
     GAME_SUMMARIES,
     GAMES,
     PRIVATE_SANDBOXES,
@@ -84,7 +83,7 @@ def _build_solo_draft_summary(
 async def try_load_draft_sandbox(
     gid: str, current_user: AuthUser | None
 ) -> tuple[GameState, MultiplayerGameSummary] | None:
-    if not gid or gid == DEFAULT_GAME_ID:
+    if not gid:
         return None
     if gid not in GAMES and supabase.is_persistence_enabled():
         try:
@@ -124,8 +123,6 @@ async def clear_caller_draft_sandboxes(
         if supabase.is_persistence_enabled():
             await sync_lobby()
         for gid_cand, s in list(GAME_SUMMARIES.items()):
-            if gid_cand == DEFAULT_GAME_ID:
-                continue
             if s.is_sandbox and s.is_draft and _draft_belongs_to_user(s, current_user):
                 draft_ids.add(gid_cand)
     for old_gid in draft_ids:
@@ -226,8 +223,7 @@ async def create_or_resume_solo_sandbox(
         candidates = [
             s
             for gid, s in GAME_SUMMARIES.items()
-            if gid != DEFAULT_GAME_ID
-            and s.is_sandbox
+            if s.is_sandbox
             and s.is_draft
             and s.creator_id
             and s.creator_id != "guest"

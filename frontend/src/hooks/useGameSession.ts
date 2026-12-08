@@ -21,7 +21,6 @@ import {
   resolvePlayerPower,
   watchedPowerFor,
 } from '../utils/adminHelpers';
-import { DEFAULT_GAME_ID } from '../utils/gameIds';
 import {
   isStaleServerState,
   type PendingOrder,
@@ -46,7 +45,8 @@ export function useGameSession({
   viewMode,
   setSimulationResult,
 }: GameSessionOptions) {
-  const [activeGameId, setActiveGameId] = useState<string>(DEFAULT_GAME_ID);
+  // Empty until the player opens a game: there is no default board to fall back on.
+  const [activeGameId, setActiveGameId] = useState<string>('');
   const [activeGameSummary, setActiveGameSummary] =
     useState<MultiplayerGameSummary | null>(null);
   const [lockedPower, setLockedPower] = useState<Power | null>(null);
@@ -223,13 +223,14 @@ export function useGameSession({
   };
 
   // Bumped by every fetchGame and every join, so an older reply still in flight
-  // (such as the startup load of proto_1901) cannot replace a board opened since.
+  // cannot replace a board opened since.
   const boardRequestSeq = useRef(0);
 
   const fetchGame = async (
     gid: string = activeGameId,
     targetPower?: Power | null,
   ) => {
+    if (!gid) return;
     const seq = ++boardRequestSeq.current;
     try {
       setLoading(true);

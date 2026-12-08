@@ -99,7 +99,7 @@ export const DEFAULT_E2E_API_URL =
 
 export async function seedScenario(
   scenarioId: string,
-  gameId: string = 'proto_1901',
+  gameId: string,
   activePower?: string,
   apiBase: string = DEFAULT_E2E_API_URL,
 ) {
@@ -132,7 +132,7 @@ export async function spawnUnit(
   power: string,
   unitType: 'A' | 'F',
   province: string,
-  gameId: string = 'proto_1901',
+  gameId: string,
   apiBase: string = DEFAULT_E2E_API_URL,
 ) {
   const stateRes = await fetch(`${apiBase}/api/game?game_id=${gameId}`);
@@ -177,7 +177,7 @@ export async function spawnUnit(
 /** Sets one unit's order through the API, as if its player had made it. */
 export async function postOrder(
   order: Record<string, unknown>,
-  gameId: string = 'proto_1901',
+  gameId: string,
   apiBase: string = DEFAULT_E2E_API_URL,
 ) {
   const res = await fetch(`${apiBase}/api/order?game_id=${gameId}`, {
@@ -191,7 +191,7 @@ export async function postOrder(
 
 /** Resolves the current phase through the API. */
 export async function resolvePhase(
-  gameId: string = 'proto_1901',
+  gameId: string,
   apiBase: string = DEFAULT_E2E_API_URL,
 ) {
   const res = await fetch(`${apiBase}/api/adjudicate?game_id=${gameId}`, {
@@ -205,7 +205,7 @@ export async function resolvePhase(
  * Spring 1901 resolved: France and Germany both moved to Burgundy and bounced, and England
  * sailed into the North Sea. The game is left on Fall 1901 Movement.
  */
-export async function playBurgundyBounce(gameId: string = 'proto_1901') {
+export async function playBurgundyBounce(gameId: string) {
   await seedScenario('standard_1901', gameId, 'FRANCE');
   const army = { unit_type: 'A', order_type: 'MOVE', target: 'BUR' };
   await postOrder(

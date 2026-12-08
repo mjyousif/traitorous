@@ -8,13 +8,16 @@ import type { GameState } from '../types/diplomacy';
 import { getSupplyCenterCounts } from '../utils/gameOverHelpers';
 import { rankPowers } from '../utils/powerHelpers';
 import { powersInPlay } from '../utils/powersInPlay';
-import { InactivePowersContext, usePowersInPlay } from './usePowersInPlay';
+import { MatchRulesContext } from './useMatchRules';
+import { usePowersInPlay } from './usePowersInPlay';
 
 const OUT = ['ITALY', 'GERMANY'];
 const sittingOut = ({ children }: { children: React.ReactNode }) => (
-  <InactivePowersContext.Provider value={OUT}>
+  <MatchRulesContext.Provider
+    value={{ inactive: OUT, customStart: false, setupTurn: false }}
+  >
     {children}
-  </InactivePowersContext.Provider>
+  </MatchRulesContext.Provider>
 );
 
 describe('powersInPlay', () => {

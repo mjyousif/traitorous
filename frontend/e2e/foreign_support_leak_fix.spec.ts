@@ -2,7 +2,8 @@
 // @order 99
 // @description Demonstrates the non-leaking INFO diagnostic when supporting a foreign unit.
 import { test, expect } from '@playwright/test';
-import { ScenarioRecorder, seedScenario, postOrder } from './helpers';
+import { ScenarioRecorder, postOrder } from './helpers';
+import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario: Foreign Support Diagnostic Inspection', () => {
   test('shows info badge for foreign support without leaking foreign orders', async ({ page }) => {
@@ -10,7 +11,7 @@ test.describe('Scenario: Foreign Support Diagnostic Inspection', () => {
     recorder.attachListeners(page);
 
     try {
-      await seedScenario('standard_1901', 'proto_1901', 'ITALY');
+      const board = await createSandbox('standard_1901', 'ITALY');
 
       // Italy orders A VEN to support Austrian Army in Vienna to Tyrolia
       await postOrder({
@@ -21,9 +22,9 @@ test.describe('Scenario: Foreign Support Diagnostic Inspection', () => {
         order_type: 'SUPPORT',
         aux_unit_origin: 'VIE',
         target: 'TYR',
-      });
+      }, board.gameId);
 
-      await page.goto('/?view=sandbox');
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
       await recorder.recordStep(page, '01_foreign_support_board_view');
 

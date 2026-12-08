@@ -54,7 +54,6 @@ from storage.phases import (
 )
 from storage.profiles import ensure_profile_loaded
 from storage.store import (
-    DEFAULT_GAME_ID,
     GAME_SUMMARIES,
     GAMES,
     cache_loaded_game,
@@ -104,7 +103,7 @@ async def seed_test_scenario(
             status_code=400,
             detail=f"Unknown scenario '{req.scenario_id}'. Available: {sorted(SCENARIO_IDS)}",
         )
-    gid = req.game_id or DEFAULT_GAME_ID
+    gid = req.game_id
     if gid not in GAMES and supabase.is_persistence_enabled():
         loaded = await load_saved_game(gid)
         if loaded is not None:
@@ -127,7 +126,7 @@ async def seed_test_scenario(
         new_game.state_revision = GAMES[gid].state_revision + 1
         new_game.board_revision = GAMES[gid].board_revision + 1
     GAMES[gid] = new_game
-    newly_seeded_throwaway = gid != DEFAULT_GAME_ID and gid not in GAME_SUMMARIES
+    newly_seeded_throwaway = gid not in GAME_SUMMARIES
     if newly_seeded_throwaway:
         # A seeded board is a throwaway sandbox. Without a summary it would count as a match with
         # no seats or owner, which nobody may enter. It is not persisted.
@@ -157,11 +156,11 @@ async def seed_test_scenario(
     description="Check creator/admin privileges and rollback history depth for the given game.",
 )
 async def get_admin_status(
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Check creator/admin privileges and rollback history depth for the given game."""
-    gid = game_id or DEFAULT_GAME_ID
+    gid = game_id
     summary = GAME_SUMMARIES.get(gid)
     if gid not in GAMES and supabase.is_persistence_enabled():
         try:
@@ -173,7 +172,7 @@ async def get_admin_status(
             pass
     entries = await list_phase_entries(gid)
 
-    if gid == DEFAULT_GAME_ID or not summary or summary.is_sandbox:
+    if not summary or summary.is_sandbox:
         return AdminStatusResponse(
             is_creator=True,
             can_rollback=len(entries) > 0,
@@ -204,11 +203,11 @@ async def get_admin_status(
 )
 async def admin_rollback_turn(
     req: AdminRollbackRequest | None = None,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Roll back to the previous turn snapshot in history (Creator Only)."""
-    gid = game_id or DEFAULT_GAME_ID
+    gid = game_id
     reject_if_not_started(await resolve_game(gid))
     verify_admin_access(gid, current_user)
 
@@ -290,11 +289,11 @@ async def admin_rollback_turn(
 )
 async def admin_set_turn(
     req: AdminSetTurnRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Arbitrarily adjust season, year, or phase (Creator Only)."""
-    gid = game_id or DEFAULT_GAME_ID
+    gid = game_id
     game = await resolve_game(gid)
     verify_admin_access(gid, current_user)
     reject_if_not_started(game)
@@ -350,11 +349,11 @@ async def admin_set_turn(
 )
 async def acknowledge_admin_actions(
     req: AdminAcknowledgeRequest | None = None,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Persist per-player dismissal of admin action warning modals."""
-    gid = game_id or DEFAULT_GAME_ID
+    gid = game_id
     game = await resolve_game(gid)
 
     # Who is acknowledging comes from the token, and from the seats that token holds. A body

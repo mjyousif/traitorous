@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MatchRulesContext } from '../hooks/useMatchRules';
 import { suggestionStore } from '../lib/suggestionStore';
 import {
   ALL_UNITS,
@@ -51,6 +52,17 @@ describe('MacroSidebar openings', () => {
       <MacroSidebar {...props({ variant: 'sheet', sheetSnap: 'full' })} />,
     );
     expect(button()).toBeInTheDocument();
+  });
+
+  it('hides them in a game whose players picked their own starting units', () => {
+    render(
+      <MatchRulesContext.Provider
+        value={{ inactive: [], customStart: true, setupTurn: false }}
+      >
+        <MacroSidebar {...props()} />
+      </MatchRulesContext.Provider>,
+    );
+    expect(button()).not.toBeInTheDocument();
   });
 
   it.each([

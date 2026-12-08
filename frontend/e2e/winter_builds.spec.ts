@@ -2,7 +2,8 @@
 // @order 5
 // @description Winter adjustments, Army/Fleet builds, bicoastal STP/NC Fleet build, deficit disband, and advance to 1902.
 import { test, expect } from '@playwright/test';
-import { ScenarioRecorder, seedScenario } from './helpers';
+import { ScenarioRecorder } from './helpers';
+import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit Disbands', () => {
   test('places French Army/Fleet builds, Russian bicoastal STP/NC Fleet build, Austrian deficit disband, and advances to Spring 1902', async ({ page }) => {
@@ -11,10 +12,10 @@ test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit
 
     try {
       // 1. Seed winter adjustments demo with FRANCE active
-      await seedScenario('winter_adjustments_demo', 'proto_1901', 'FRANCE');
+      const board = await createSandbox('winter_adjustments_demo', 'FRANCE');
 
       // 2. Load sandbox view
-      await page.goto('/?view=sandbox');
+      await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
 
       // Verify chronicle indicates winter adjustments

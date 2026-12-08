@@ -103,10 +103,10 @@ def test_admin_jwt_tampered_signature():
     assert "Invalid authentication token" in res.json()["detail"]
 
 
-def test_admin_solo_sandbox_unauthenticated():
+def test_admin_solo_sandbox_unauthenticated(sandbox_id):
     client = TestClient(app)
     res = client.post(
-        "/api/admin/set-turn?game_id=proto_1901",
+        f"/api/admin/set-turn?game_id={sandbox_id}",
         json={"season": "Fall", "year": 1901, "phase": "Movement"},
     )
     assert res.status_code == 200

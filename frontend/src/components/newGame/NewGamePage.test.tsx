@@ -89,6 +89,7 @@ describe('NewGamePage', () => {
         start_unlock: 'two_players',
         inactive_powers: [],
         assignment: 'choose',
+        starting_forces: 'standard',
       },
     });
   });
@@ -272,6 +273,7 @@ describe('NewGamePage', () => {
         start_unlock: 'two_players',
         inactive_powers: [],
         assignment: 'choose',
+        starting_forces: 'standard',
       },
     });
     expect(sessionStorage.getItem(NEW_GAME_DRAFT_KEY)).toBeNull();

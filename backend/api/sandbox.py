@@ -25,7 +25,7 @@ from security.secrecy import (
     viewer_power_for,
     with_sanitized_admin_log,
 )
-from services.game_setup import leave_out_inactive_powers
+from services.game_setup import leave_out_inactive_powers, prepare_starting_board
 from services.order_guards import reject_if_not_started
 from services.turn_service import publish_game_state
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
@@ -101,7 +101,7 @@ async def close_private_sandbox(sandbox: GameState) -> GameState:
 )
 async def enter_sandbox_mode(
     req: SetPowerRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     check_game_capacity()
@@ -140,7 +140,7 @@ async def enter_sandbox_mode(
 )
 async def exit_sandbox_mode(
     req: SetPowerRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
@@ -189,7 +189,7 @@ async def exit_sandbox_mode(
 )
 async def clear_foreign_pre_moves(
     req: SetPowerRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
@@ -208,7 +208,7 @@ async def clear_foreign_pre_moves(
 )
 async def load_scenario(
     req: ScenarioRequest,
-    game_id: str | None = Query(default=None),
+    game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     current = await resolve_game(game_id)
@@ -242,7 +242,10 @@ async def load_scenario(
     # The rules and the pace were fixed when the match was created; a new board keeps them.
     new_game.rules = current.rules.model_copy(deep=True)
     new_game.timer_settings = current.timer_settings.model_copy(deep=True)
-    leave_out_inactive_powers(new_game)
+    if req.scenario_id in ("standard_1901", f"{target_map_id}_start"):
+        prepare_starting_board(new_game)
+    else:
+        leave_out_inactive_powers(new_game)
     new_game.state_revision = current.state_revision + 1
     new_game.board_revision = current.board_revision + 1
     GAMES[gid] = new_game

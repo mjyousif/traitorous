@@ -17,14 +17,14 @@ def test_jwt_alg_none_rejected(monkeypatch):
 
     token = jwt.encode({"sub": "attacker", "email": "attacker@test.com"}, "", algorithm="none")
     res = client.get(
-        "/api/admin/status?game_id=proto_1901",
+        "/api/admin/status?game_id=auth_probe",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert res.status_code == 401
 
 
 def _demo_status():
-    return client.get("/api/admin/status?game_id=proto_1901", headers=demo_sign_in_headers())
+    return client.get("/api/admin/status?game_id=auth_probe", headers=demo_sign_in_headers())
 
 
 def _clean_environment(monkeypatch):
@@ -81,7 +81,7 @@ def test_dev_sign_in_must_expire_over_http(monkeypatch):
         return {"Authorization": f"Bearer {part({'alg': 'none'})}.{part(claims)}."}
 
     for claims in ({"sub": "demo"}, {"sub": "demo", "exp": 1}):
-        res = client.get("/api/admin/status?game_id=proto_1901", headers=unsigned(claims))
+        res = client.get("/api/admin/status?game_id=auth_probe", headers=unsigned(claims))
         assert res.status_code == 401, claims
 
 
@@ -95,7 +95,7 @@ def test_jwt_tampered_signature_rejected():
         "attacker", "attacker@test.com", secret="wrong-secret-key-at-least-32-characters-123"
     )
     res = client.get(
-        "/api/admin/status?game_id=proto_1901",
+        "/api/admin/status?game_id=auth_probe",
         headers={"Authorization": f"Bearer {fake_token}"},
     )
     assert res.status_code == 401
@@ -104,7 +104,7 @@ def test_jwt_tampered_signature_rejected():
 def test_jwt_expired_token_rejected():
     expired_token = make_jwt("user", "user@test.com", exp_offset=-60)
     res = client.get(
-        "/api/admin/status?game_id=proto_1901",
+        "/api/admin/status?game_id=auth_probe",
         headers={"Authorization": f"Bearer {expired_token}"},
     )
     assert res.status_code == 401
@@ -134,7 +134,7 @@ def test_room_code_sanitization():
     assert is_valid_room_code("a" * 65) is False
 
 
-def test_security_headers_present():
+def test_security_headers_present(sandbox_id):
     """Verify that HTTP responses include standard defensive security headers."""
     res = client.get("/api/games")
     assert res.status_code == 200
@@ -144,7 +144,7 @@ def test_security_headers_present():
     assert res.headers.get("permissions-policy") == "geolocation=(), camera=(), microphone=()"
 
     # Also check game endpoint response
-    res_game = client.get("/api/game?game_id=proto_1901")
+    res_game = client.get(f"/api/game?game_id={sandbox_id}")
     assert res_game.status_code == 200
     assert res_game.headers.get("x-content-type-options") == "nosniff"
     assert res_game.headers.get("x-frame-options") == "DENY"
