@@ -1251,3 +1251,62 @@ begin
   delete from auth.users where id = kept;
 end
 $$;
+
+-- Stale draft sandboxes are reaped (#437): only unsaved DRAFT rows past their window, with their
+-- phases; saved sandboxes, matches and fresh drafts stay.
+do $$
+declare
+  owner uuid := '43743743-7437-4374-3743-743743743743';
+  old_guest uuid;
+  reaped integer;
+begin
+  if has_function_privilege('anon', 'public.reap_stale_drafts(integer, integer, integer)', 'execute')
+     or has_function_privilege('authenticated', 'public.reap_stale_drafts(integer, integer, integer)', 'execute') then
+    raise exception 'Clients must not be able to run the draft reaper';
+  end if;
+
+  insert into auth.users (id, email) values (owner, 'drafts@example.com');
+
+  insert into public.multiplayer_games (room_code, name, status, game_type, creator_guest_id, updated_at)
+  values
+    ('solo_reap_guest_old', 'Old guest draft', 'active', 'DRAFT', 'guest', now() - interval '40 days'),
+    ('solo_reap_guest_new', 'Fresh guest draft', 'active', 'DRAFT', 'guest', now() - interval '10 days');
+  insert into public.multiplayer_games (room_code, name, status, game_type, host_user_id, updated_at)
+  values
+    ('solo_reap_user_mid', 'User draft, 40 days', 'active', 'DRAFT', owner, now() - interval '40 days'),
+    ('solo_reap_user_old', 'User draft, 100 days', 'active', 'DRAFT', owner, now() - interval '100 days'),
+    ('saved_reap_old', 'Saved sandbox', 'active', 'SANDBOX', owner, now() - interval '400 days'),
+    ('mp_reap_old', 'Old match', 'completed', 'PUBLIC', owner, now() - interval '400 days');
+
+  select id into old_guest from public.multiplayer_games where room_code = 'solo_reap_guest_old';
+  insert into public.game_phases (game_id, phase_index, year, season, phase, snapshot)
+  values (old_guest, 0, 1901, 'Spring', 'Movement', '{}'::jsonb);
+
+  -- A batch of 1 still takes everything due, a row at a time.
+  reaped := public.reap_stale_drafts(30, 90, 1);
+  if reaped <> 2 then
+    raise exception 'Expected 2 stale drafts reaped, got %', reaped;
+  end if;
+  if exists (
+    select 1 from public.multiplayer_games
+    where room_code in ('solo_reap_guest_old', 'solo_reap_user_old')
+  ) then
+    raise exception 'A stale draft survived the reaper';
+  end if;
+  if (
+    select count(*) from public.multiplayer_games
+    where room_code in ('solo_reap_guest_new', 'solo_reap_user_mid', 'saved_reap_old', 'mp_reap_old')
+  ) <> 4 then
+    raise exception 'The reaper deleted a fresh draft, a saved sandbox or a match';
+  end if;
+  if exists (select 1 from public.game_phases where game_id = old_guest) then
+    raise exception 'A reaped draft left its phases behind';
+  end if;
+  if public.reap_stale_drafts() <> 0 then
+    raise exception 'A second run found more to reap';
+  end if;
+
+  delete from public.multiplayer_games where room_code like '%\_reap\_%';
+  delete from auth.users where id = owner;
+end
+$$;
