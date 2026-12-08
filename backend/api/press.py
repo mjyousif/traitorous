@@ -33,6 +33,7 @@ from security.auth import AuthUser, get_current_user
 from security.passcode import client_address
 from security.press import can_read, feed_for, number_for, spectator_feed, view_of
 from security.secrecy import require_view_access, viewer_power_for
+from services.moderation import moderate_message
 from services.order_guards import reject_if_not_started, validate_order_references
 from storage.press import add_press, next_press_seq, persist_press, press_of
 from storage.press_cursors import (
@@ -445,6 +446,8 @@ async def send_press(
                 detail="Referenced message was not found.",
             )
         reply_to_id = target.id
+    if body:
+        await moderate_message(body)
     # Checked after the last await, so the orders are for the turn the message is stamped with.
     orders = _suggested_orders(game, seat, recipients, req, topo)
     # No await between reading the next number and adding the message, so no two share one.

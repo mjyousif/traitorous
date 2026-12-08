@@ -6,6 +6,7 @@ import {
   BACKCHANNEL,
   buildChannels,
   channelOf,
+  containsUrl,
   destinationOf,
   loadReadMarks,
   MAX_READ_MARK_GAMES,
@@ -254,5 +255,18 @@ describe('read marks', () => {
     expect(loadReadMarks('legacy', 'FRANCE')).toEqual({});
     expect(loadReadMarks('g0', 'FRANCE')).toEqual({ public: 1 });
     expect(localStorage.getItem('unrelated')).toBe('keep');
+  });
+});
+
+describe('containsUrl', () => {
+  it('detects URLs and domain links without flagging normal Diplomacy prose', () => {
+    expect(containsUrl('https://example.com')).toBe(true);
+    expect(containsUrl('Check http://evil.org/phish')).toBe(true);
+    expect(containsUrl('Go to www.google.com')).toBe(true);
+    expect(containsUrl('Join discord.gg/abc123')).toBe(true);
+    expect(containsUrl('Visit example.com.')).toBe(true);
+    expect(containsUrl('Move to St. Petersburg.')).toBe(false);
+    expect(containsUrl('Spring 1901. Let us ally.')).toBe(false);
+    expect(containsUrl('U.S. player here.')).toBe(false);
   });
 });

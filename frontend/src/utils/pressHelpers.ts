@@ -311,3 +311,12 @@ export function saveReadMarks(
     // Ignore storage quota / privacy mode restrictions
   }
 }
+
+/** Mirrors `_URL_PATTERN` in `backend/services/moderation.py` for pre-send validation. */
+const URL_PATTERN =
+  /(?:https?:\/\/\S+|www\.\S+|(?<![a-z0-9-])(?:[a-z0-9-]+\.)+(?:com|org|net|io|co|gg|me|tv|dev|app|xyz|info|biz|edu|gov|uk|de|fr|ru|ca|au|ai|ly|to|cc|us|eu)(?::\d+)?(?:\/[^\s]*)?(?=$|[\s.,!?;:)>\]'"]))/i;
+
+/** Returns true if `text` appears to contain a web link or URL. */
+export function containsUrl(text: string): boolean {
+  return URL_PATTERN.test(text);
+}

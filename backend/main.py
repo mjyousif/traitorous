@@ -49,6 +49,7 @@ from runtime_mode import is_hosted
 from scenarios.presets import seed_dev_games
 from security.secrecy import saved_sandbox_guard
 from security.shared_board import shared_board_guard
+from services.moderation import close_moderation_client
 from storage import supabase
 from storage.profiles import PROFILE_NAMES
 from storage.store import (
@@ -91,6 +92,7 @@ async def lifespan(app: FastAPI):
             except Exception as ex:
                 logger.warning("Could not flush unsaved game '%s' on shutdown: %s", gid, ex)
         await supabase.close_http_client()
+        await close_moderation_client()
 
 
 # The interactive docs describe every route to anyone, so a hosted server does not serve them.

@@ -379,6 +379,95 @@ describe('PressSection', () => {
     expect(screen.getByTestId('press-input')).toHaveValue('Spam');
   });
 
+  it('shows the moderation error in chat when a message is flagged as harmful', async () => {
+    let rejectPending!: (value: unknown) => void;
+    authedFetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          rejectPending = resolve;
+        }),
+    );
+    render(<PressSection {...base()} />);
+    fill([]);
+    await userEvent.type(screen.getByTestId('press-input'), 'Harmful{Enter}');
+
+    // Optimistically shown with censored text right away and no timestamp until confirmed.
+    const pending = await screen.findByTestId('press-message-pending');
+    expect(pending).toHaveTextContent('Harmful');
+    expect(pending.querySelector('time')).toBeNull();
+    expect(screen.getByTestId('press-input')).toHaveValue('');
+
+    rejectPending({
+      ok: false,
+      status: 422,
+      json: async () => ({
+        detail:
+          'Your message was flagged by moderation as harmful (harassment) and cannot be sent.',
+      }),
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'flagged by moderation as harmful (harassment)',
+    );
+    expect(screen.queryByTestId('press-message-pending')).toBeNull();
+    expect(screen.getByTestId('press-input')).toHaveValue('Harmful');
+  });
+
+  it('hides the pending bubble immediately if WebSocket delivers the message before HTTP resolves', async () => {
+    let resolvePost!: (value: unknown) => void;
+    authedFetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePost = resolve;
+        }),
+    );
+    render(<PressSection {...base()} />);
+    fill([]);
+    await userEvent.type(
+      screen.getByTestId('press-input'),
+      'Hold Paris{Enter}',
+    );
+
+    expect(await screen.findByTestId('press-message-pending')).toBeTruthy();
+
+    // Simulate WebSocket broadcast arriving before POST /api/press resolves.
+    const liveMsg = msg(1, 'FRANCE', 'Hold Paris', [], {
+      sent_at: new Date().toISOString(),
+    });
+    act(() => {
+      pressStore.addMessages('g1', 'FRANCE', [liveMsg]);
+    });
+
+    expect(screen.queryByTestId('press-message-pending')).toBeNull();
+    expect(screen.getAllByTestId('press-message')).toHaveLength(1);
+
+    resolvePost({
+      ok: true,
+      json: async () => liveMsg,
+    });
+    await waitFor(() =>
+      expect(screen.getAllByTestId('press-message')).toHaveLength(1),
+    );
+  });
+
+  it('rejects URLs before adding a pending bubble or calling the server', async () => {
+    render(<PressSection {...base()} />);
+    fill([]);
+    const callsBefore = authedFetch.mock.calls.length;
+    await userEvent.type(
+      screen.getByTestId('press-input'),
+      'Check https://example.com{Enter}',
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Links and URLs are not allowed in press messages.',
+    );
+    expect(screen.queryByTestId('press-message-pending')).toBeNull();
+    expect(screen.getByTestId('press-input')).toHaveValue(
+      'Check https://example.com',
+    );
+    expect(authedFetch.mock.calls.length).toBe(callsBefore);
+  });
+
   it('keeps press visibility, anonymity, and private threads unchanged after game over', async () => {
     render(<PressSection {...base()} />);
     fill([

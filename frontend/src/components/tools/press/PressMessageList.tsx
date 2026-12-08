@@ -5,6 +5,7 @@ import { showsAbbreviations } from '../../../data/provinceAbbreviations';
 import { getPowerMeta } from '../../../map/mapPackStore';
 import type {
   GameParticipant,
+  Order,
   Power,
   PressMessage,
   ProvinceInfo,
@@ -28,8 +29,19 @@ import {
   type PressSuggestionContext,
 } from './PressSuggestionCard';
 
+export interface PendingPressMessage {
+  id: string;
+  channelKey: string;
+  body: string;
+  anonymous: boolean;
+  orders: Order[];
+  createdAt: number;
+}
+
 export interface PressMessageListProps {
   messages: PressMessage[];
+  /** Optimistic messages currently in flight for this channel. */
+  pendingMessages?: PendingPressMessage[];
   /** The reader's seat; null for a spectator, who wrote none of them and is sent no suggestion. */
   viewer: Power | null;
   provinces: Record<string, ProvinceInfo>;
@@ -108,6 +120,7 @@ const PressBody: React.FC<
 /** The messages of one channel, oldest first, with a divider wherever the turn changes. */
 export const PressMessageList: React.FC<PressMessageListProps> = ({
   messages,
+  pendingMessages = [],
   viewer,
   provinces,
   participants,
@@ -138,6 +151,9 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
   }, [messages, draw?.proposal]);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const lastId = messages.length ? messages[messages.length - 1].id : null;
+  const lastPendingId = pendingMessages.length
+    ? pendingMessages[pendingMessages.length - 1].id
+    : null;
 
   const messagesById = useMemo(() => {
     const map = new Map<string, PressMessage>();
@@ -162,8 +178,10 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
   // Follow the conversation: a new message, or another channel, shows its newest line.
   useEffect(() => {
     const el = scrollRef.current;
-    if (el && lastId !== null) el.scrollTop = el.scrollHeight;
-  }, [lastId]);
+    if (el && (lastId !== null || lastPendingId !== null)) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [lastId, lastPendingId]);
 
   return (
     <div
@@ -177,7 +195,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
         else if (listRef) listRef.current = el;
       }}
     >
-      {messages.length === 0 && (
+      {messages.length === 0 && pendingMessages.length === 0 && (
         <p
           className={styles.emptyText}
           data-loading={loading ? 'true' : undefined}
@@ -328,6 +346,55 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
                   draw={draw}
                   isLatestProposal={message.id === latestDrawMessageId}
                   onShowMap={onProvincePicked}
+                />
+              )}
+            </article>
+          </div>
+        );
+      })}
+      {pendingMessages.map((pending) => {
+        const color = viewer ? getPowerMeta(viewer)?.fillColor : undefined;
+        return (
+          <div key={pending.id} className={styles.messageWrap}>
+            <article
+              className={styles.message}
+              data-testid="press-message-pending"
+              data-surface="telegram"
+              data-mine="true"
+              data-pending="true"
+              data-anonymous={pending.anonymous ? 'true' : undefined}
+              style={color ? { borderLeftColor: color } : undefined}
+            >
+              <header className={styles.messageHeader}>
+                <span className={styles.messageAuthor}>
+                  {viewer ? (
+                    <PowerFlag
+                      power={viewer}
+                      width={17}
+                      height={12}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <VenetianMask size={13} aria-hidden="true" />
+                  )}
+                  <span data-testid="press-author">You</span>
+                  {pending.anonymous && (
+                    <span
+                      className={styles.anonymousTag}
+                      title="Sending anonymously"
+                    >
+                      <VenetianMask size={11} aria-hidden="true" />
+                      anonymously
+                    </span>
+                  )}
+                </span>
+              </header>
+              {pending.body && (
+                <PressBody
+                  body={pending.body}
+                  provinces={provinces}
+                  onHighlightProvinces={onHighlightProvinces}
+                  onProvincePicked={onProvincePicked}
                 />
               )}
             </article>
