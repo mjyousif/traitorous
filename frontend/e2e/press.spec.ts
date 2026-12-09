@@ -290,6 +290,23 @@ test.describe('Scenario: Press between three players', () => {
       const bob = await openAs(browser, BOB, matchName);
       recorder.attachListeners(alice);
       recorder.attachListeners(bob);
+      // Bob also has the match open on his phone, where Press is a sheet over the map.
+      const bobPhone = await openAs(browser, BOB, matchName, true);
+      recorder.attachListeners(bobPhone);
+      const viewOnPhone = async (button: string) => {
+        await bobPhone.locator('[data-testid="mobile-press-toggle"]').tap();
+        const sheet = bobPhone.locator('[data-testid="mobile-press-sheet"]');
+        await expect(sheet).toHaveAttribute('data-open', 'true');
+        await bobPhone
+          .locator('[data-testid="press-channel-FRANCE+GERMANY"]:visible')
+          .tap();
+        await messages(bobPhone)
+          .last()
+          .locator(`[data-testid="${button}"]`)
+          .tap();
+        // Viewing closes the sheet to show the map.
+        await expect(sheet).not.toHaveAttribute('data-open', 'true');
+      };
 
       // 1. The lamp button is offered in public press and private threads, and hidden in
       // anonymous group threads.
@@ -381,6 +398,12 @@ test.describe('Scenario: Press between three players', () => {
       await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toBeVisible();
       await recorder.recordStep(bob, 'recipient_views_suggestion_on_map');
+
+      // The same on the phone, while the turn is still being played.
+      await viewOnPhone('suggestion-show');
+      await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toBeVisible();
+      await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toBeVisible();
+      await recorder.recordStep(bobPhone, 'phone_views_current_suggestion');
       expect((await ordersOf(BOB, gameId)).GER_A_MUN.order_type).toBe('HOLD');
 
       // 5. Back on the live board, Bob takes it: his own unit gets the order, France's half
@@ -428,6 +451,20 @@ test.describe('Scenario: Press between three players', () => {
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toBeVisible();
       await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
       await recorder.recordStep(bob, 'past_suggestion_on_its_turn');
+
+      // The same on the phone: its draft of the current turn ended when the turn did. The
+      // turn's toast goes first, so it does not cover the pill.
+      await expect(bobPhone.getByText('Phase advanced')).toHaveCount(0, {
+        timeout: 20000,
+      });
+      await viewOnPhone('suggestion-show-past');
+      await expect(bobPhone.getByTestId('turn-history')).toContainText(
+        'Spring 1901',
+      );
+      await expect(bobPhone.getByTestId('suggestion-pill')).toBeVisible();
+      await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toBeVisible();
+      await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toBeVisible();
+      await recorder.recordStep(bobPhone, 'phone_past_suggestion_on_its_turn');
 
       // Closing it leaves Spring 1901 on show as it was really played.
       await bob.getByTestId('suggestion-close').click();
