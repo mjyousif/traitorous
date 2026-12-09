@@ -1,5 +1,5 @@
 // @scenario press
-// @description Press (chat) between three seated players: public box, a private thread a third player never receives, one-way anonymous DMs in the Backchannel inbox, anonymous messages in a group thread and the public box, province links lighting the map, unread badges, the phone drawer, and a move suggestion written on the map, shown to its recipient and taken into their orders.
+// @description Press (chat) between three seated players: public box, a private thread a third player never receives, one-way anonymous DMs in the Backchannel inbox, anonymous messages in a group thread and the public box, province links lighting the map, unread badges, the phone drawer, and a move suggestion written on the map, shown to its recipient, taken into their orders, and looked at again on its own turn years later.
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import {
   clickProvince,
@@ -290,6 +290,37 @@ test.describe('Scenario: Press between three players', () => {
       const bob = await openAs(browser, BOB, matchName);
       recorder.attachListeners(alice);
       recorder.attachListeners(bob);
+      // Bob also has the match open on his phone, where Press is a sheet over the map.
+      const bobPhone = await openAs(browser, BOB, matchName, true);
+      recorder.attachListeners(bobPhone);
+      const viewOnPhone = async (button: string) => {
+        await bobPhone.locator('[data-testid="mobile-press-toggle"]').tap();
+        const sheet = bobPhone.locator('[data-testid="mobile-press-sheet"]');
+        await expect(sheet).toHaveAttribute('data-open', 'true');
+        await bobPhone
+          .locator('[data-testid="press-channel-FRANCE+GERMANY"]:visible')
+          .tap();
+        await messages(bobPhone)
+          .last()
+          .locator(`[data-testid="${button}"]`)
+          .tap();
+        // Viewing closes the sheet to show the map.
+        await expect(sheet).not.toHaveAttribute('data-open', 'true');
+      };
+      // Hide stays in the sheet, so the sheet is closed afterwards to show the map.
+      const hideOnPhone = async (button: string) => {
+        await bobPhone.locator('[data-testid="mobile-press-toggle"]').tap();
+        const sheet = bobPhone.locator('[data-testid="mobile-press-sheet"]');
+        await expect(sheet).toHaveAttribute('data-open', 'true');
+        const hide = messages(bobPhone)
+          .last()
+          .locator(`[data-testid="${button}"]`);
+        await expect(hide).toHaveText('Hide');
+        await hide.tap();
+        await expect(hide).toHaveText('View');
+        await bobPhone.locator('[data-testid="press-sheet-close-btn"]').tap();
+        await expect(sheet).not.toHaveAttribute('data-open', 'true');
+      };
 
       // 1. The lamp button is offered in public press and private threads, and hidden in
       // anonymous group threads.
@@ -380,19 +411,128 @@ test.describe('Scenario: Press between three players', () => {
       await expect(bob.getByTestId('suggestion-draft-header')).toBeVisible();
       await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toBeVisible();
-      await recorder.recordStep(bob, 'recipient_views_suggestion_on_map');
+      await recorder.recordStep(bob, 'year_x_desktop_view');
+
+      // The same on the phone, while the turn is still being played.
+      await viewOnPhone('suggestion-show');
+      await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toBeVisible();
+      await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toBeVisible();
+      await recorder.recordStep(bobPhone, 'year_x_phone_view');
       expect((await ordersOf(BOB, gameId)).GER_A_MUN.order_type).toBe('HOLD');
+
+      // Hide puts the live board back, with Bob's real orders (all holds) on it.
+      await show.click();
+      await expect(show).toHaveText('View');
+      await expect(bob.getByTestId('suggestion-draft-header')).toHaveCount(0);
+      await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
+      await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toHaveCount(0);
+      await recorder.recordStep(bob, 'year_x_desktop_hide');
+      await hideOnPhone('suggestion-show');
+      await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
+      await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toHaveCount(0);
+      await recorder.recordStep(bobPhone, 'year_x_phone_hide');
 
       // 5. Back on the live board, Bob takes it: his own unit gets the order, France's half
       //    stays a claim.
-      await show.click();
-      await expect(bob.getByTestId('suggestion-draft-header')).toHaveCount(0);
       await card.locator('[data-testid="suggestion-use-orders"]').click();
       await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
       await recorder.recordStep(bob, 'recipient_took_the_orders');
       expect((await ordersOf(BOB, gameId)).GER_A_MUN.target).toBe('BUR');
       expect((await ordersOf(ALICE, gameId)).FRA_A_PAR.order_type).toBe('HOLD');
+
+      // 6. Years later the suggestion can no longer be used, but it can still be looked at on
+      //    the board of the turn it was for (#668). Every seated player finalizes each
+      //    movement phase until Spring 1904; Winters with nothing to build play out at once.
+      for (let guard = 0; guard < 12; guard += 1) {
+        const { state } = await api(
+          ALICE,
+          `/api/game?game_id=${gameId}&power=FRANCE`,
+        );
+        if (state.year >= 1904) break;
+        const turn = `${state.season} ${state.year} ${state.phase}`;
+        for (const [player, power] of [
+          [ALICE, 'FRANCE'],
+          [BOB, 'GERMANY'],
+          [CAROL, 'ENGLAND'],
+        ] as const) {
+          await api(player, `/api/finalize?game_id=${gameId}`, {
+            power,
+            force: true,
+            turn,
+          });
+        }
+      }
+      const live = await api(ALICE, `/api/game?game_id=${gameId}&power=FRANCE`);
+      expect(`${live.state.season} ${live.state.year}`).toBe('Spring 1904');
+      await expect(bob.getByTestId('turn-history')).toContainText('Spring 1904', {
+        timeout: 15000,
+      });
+      await expect(card.locator('[data-testid="suggestion-stale"]')).toBeVisible({
+        timeout: 15000,
+      });
+      await expect(card.locator('[data-testid="suggestion-show"]')).toHaveCount(0);
+      await expect(
+        card.locator('[data-testid="suggestion-use-orders"]'),
+      ).toHaveCount(0);
+      const showPast = card.locator('[data-testid="suggestion-show-past"]');
+      await expect(showPast).toBeEnabled();
+      await showPast.click();
+      await expect(showPast).toHaveAttribute('aria-pressed', 'true');
+      // The board is Spring 1901's, with France's suggested move in place of the hold it gave.
+      await expect(bob.getByTestId('turn-history')).toContainText('Spring 1901');
+      await expect(bob.getByTestId('history-lock-bar')).toContainText(
+        "France's suggestion, Spring 1901 Movement",
+      );
+      await expect(bob.getByTestId('suggestion-pill')).toBeVisible();
+      await expect(bob.getByTestId('suggestion-take')).toHaveCount(0);
+      await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toBeVisible();
+      await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
+      await recorder.recordStep(bob, 'year_x_plus_n_desktop_view');
+
+      // The same on the phone: its draft of the current turn ended when the turn did. The
+      // turn's toast goes first, so it does not cover the pill.
+      await expect(bobPhone.getByText('Phase advanced')).toHaveCount(0, {
+        timeout: 20000,
+      });
+      await viewOnPhone('suggestion-show-past');
+      await expect(bobPhone.getByTestId('turn-history')).toContainText(
+        'Spring 1901',
+      );
+      await expect(bobPhone.getByTestId('suggestion-pill')).toBeVisible();
+      await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toBeVisible();
+      await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toBeVisible();
+      await recorder.recordStep(bobPhone, 'year_x_plus_n_phone_view');
+
+      // Hide leaves Spring 1901 on show as it was really played: France held.
+      await showPast.click();
+      await expect(showPast).toHaveText('View');
+      await expect(bob.getByTestId('suggestion-pill')).toHaveCount(0);
+      await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
+      await expect(bob.getByTestId('turn-history')).toContainText('Spring 1901');
+      await recorder.recordStep(bob, 'year_x_plus_n_desktop_hide');
+      await hideOnPhone('suggestion-show-past');
+      await expect(bobPhone.getByTestId('suggestion-pill')).toHaveCount(0);
+      await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
+      await expect(bobPhone.getByTestId('turn-history')).toContainText(
+        'Spring 1901',
+      );
+      await recorder.recordStep(bobPhone, 'year_x_plus_n_phone_hide');
+
+      // The pill's close does the same.
+      await showPast.click();
+      await expect(bob.getByTestId('suggestion-pill')).toBeVisible();
+      await bob.getByTestId('suggestion-close').click();
+      await expect(bob.getByTestId('suggestion-pill')).toHaveCount(0);
+      await expect(showPast).toHaveText('View');
+
+      // The match is now waiting on Alice in Spring 1904, which would make it the lobby's
+      // featured game for the tests after this one, so it goes.
+      const deleted = await fetch(`${DEFAULT_E2E_API_URL}/api/games/${gameId}`, {
+        method: 'DELETE',
+        headers: demoHeaders(ALICE),
+      });
+      expect(deleted.ok).toBe(true);
 
       recorder.finalize('PASSED');
     } catch (error) {

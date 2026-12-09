@@ -63,5 +63,5 @@ Check these shared primitives before writing new component CSS, overlays, forms,
 
 1. `cd frontend; npx tsc --noEmit; npm test; npm run build`.
 2. Add or extend a Vitest test next to the component (`*.test.ts[x]`). Pure helpers in `utils/` are the easiest to cover. Hooks and clicks need a DOM: start the file with `// @vitest-environment jsdom` and use Testing Library (`renderHook`, `render`, `userEvent`). Mock `lib/supabase` with `vi.mock` instead of reaching the network.
-3. Visually inspect **both** desktop (`1440×900`) and mobile (`390×844`) whenever changing top-bar menus, shared sidebars, order controls, map HUD overlays, modals, or lobby layout—before opening or updating a PR. Run the matching desktop scenario **and** `python scripts/e2e_runner.py run mobile`, then open screenshots from both viewports.
+3. Visually inspect **both** desktop (`1440×900`) and mobile (`390×844`) for every UI change, before opening or updating a PR: the same states at both sizes, from the matching scenario's desktop and phone steps (or `python scripts/e2e_runner.py run mobile` when it reaches them). If no E2E step screenshots a state you introduced, add one at both sizes (`verify-change` section 6).
 4. Update the frontend docs listed in AGENTS.md section 5.1.

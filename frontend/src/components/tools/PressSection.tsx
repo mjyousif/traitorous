@@ -28,6 +28,7 @@ import {
   PressMessageList,
 } from './press/PressMessageList';
 import { PressRecipientBar } from './press/PressRecipientBar';
+import type { PastTurnOpener } from './press/PressSuggestionCard';
 import { SpectatorPress } from './press/SpectatorPress';
 
 export interface PressSectionProps {
@@ -64,6 +65,8 @@ export interface PressSectionProps {
   variant?: 'section' | 'sheet';
   /** Active draw proposal actions for private draw-proposal threads. */
   draw?: PressDrawContext;
+  /** Opens a passed turn so a suggestion made for it can be looked at; absent while the board is taken. */
+  pastTurns?: PastTurnOpener;
 }
 
 /**
@@ -99,6 +102,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   visible = true,
   variant = 'section',
   draw,
+  pastTurns,
 }) => {
   const press = usePressState();
   const { draft, viewing } = useSuggestionState();
@@ -369,6 +373,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
           turn,
           boardFree: suggestTurn !== null,
           viewingId: viewing?.id ?? draft?.sourceMessageId ?? null,
+          pastTurns,
         }}
         draw={draw}
       />
