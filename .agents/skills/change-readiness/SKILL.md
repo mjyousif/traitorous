@@ -1,9 +1,10 @@
 ---
 name: change-readiness
 description: >-
-  Use before writing code when starting a GitHub issue, a new feature or enhancement,
-  an architecture/refactor choice, or any request whose end state is not yet pinned down.
-  Skip for small, self-contained edits or clear bugs where the end state is already obvious.
+  Use before writing code when starting a GitHub issue, a bug report, a new feature or
+  enhancement, an architecture/refactor choice, or any request whose end state is not yet
+  pinned down. Clear bugs take a short path (reproduce, failing test, fix) with no questions.
+  Skip for small, self-contained edits where the end state is already obvious.
   Turns vague asks ("improve X", "texturing on maps", "should we switch to Y") into a
   concrete end state and acceptance criteria through a short, recommendation-led conversation.
   Triggers - "is this ready", "is this issue ready", "triage #123", "what would #123 need",
@@ -15,7 +16,7 @@ description: >-
 The goal is a **definite end state**: someone could implement it and a reviewer could say "yes, that's what was asked". Get there with as few questions as possible. Every question you ask carries your recommendation, grounded in how the code works today.
 
 - **Stop at the spec (section 5)** whenever the user asked to triage, spec, or evaluate a change, or whenever any row in section 3 is **open**. Building it is then a separate step once the user confirms.
-- **Skip the ceremony** when the user asked you to implement a small, self-contained change or a clear bug and every applicable row in section 3 is already **stated** or safely **inferred**: note any non-obvious assumptions briefly and proceed.
+- **Skip the ceremony** when the user asked you to implement a small, self-contained change or a clear bug and every applicable row in section 3 is already **stated** or safely **inferred**: note any non-obvious assumptions briefly and proceed. For a bug, skipping the questions never skips the repro (section 2, **Bug**).
 
 ## 1. Read the request and the code it touches
 
@@ -40,7 +41,7 @@ If starting from a GitHub issue, use its labels as a hint, not the truth; a `bug
 
 | Kind | Usually ready when |
 | :--- | :--- |
-| **Bug** (`bug`) | You can state observed vs expected behaviour and find (or reasonably guess) where it comes from. Expected behaviour is often implied by the rules, an invariant, or how the desktop/phone twin behaves. Missing repro steps are a reason to try reproducing, not to ask. |
+| **Bug** (`bug`) | You can state observed vs expected behaviour and find (or reasonably guess) where it comes from. Expected behaviour is often implied by the rules, an invariant, or how the desktop/phone twin behaves. Missing repro steps are a reason to try reproducing, not to ask. Then: reproduce it (a hosted report: the `gcloud logging read` recipes in `docs/guides/observability-and-dashboards.md`; a visual one: the matching E2E scenario), write the failing test first (two players if it crosses seats, `secrecy-review`), fix, and record the invariant it broke in `docs/`. |
 | **Polish** (`polish`) | The element and the desired look are named. Without a reference look, propose one that matches the neighbouring UI. |
 | **Enhancement** (`enhancement`) | The checklist in section 3 has an answer, stated or safely inferable, for every row that applies. |
 | **Architecture / refactor** (`architecture`, "evaluate X vs Y") | One option is chosen and the first PR's scope is fixed. Use the section 3 rows marked *internal* in place of the player-facing ones. |
@@ -55,7 +56,7 @@ Mark each row **stated** (the request or issue says it), **inferred** (you can s
 | End state | What a player sees or can do afterwards, in one or two sentences. "Improve X" is not an end state. |
 | Who | Which users: seated player, spectator, host/creator, guest, sandbox/Hypothetical Mode, Studio. |
 | Where | Which screen and control: top bar menu, Display Settings, macro sidebar, tools sidebar, lobby, new game page, waiting room, map. Desktop **and** phone (sheet / ≡ drawer). |
-| Scope of a setting | A personal display preference (`useDisplayPrefs`, never in `GameState`), a per-match rule the host picks (`GameRules`, fixed at creation, defaults to the old behaviour), a map pack / look property (`style.json`, `manifest.skins`), or server-wide (feature flag). This decides most of the design; ask if it is not obvious. |
+| Scope of a setting | A personal display preference (`useDisplayPrefs`, never in `GameState`), a per-match rule the host picks (`GameRules`, fixed at creation, defaults to the old behaviour; build it with [Adding an option](../../../docs/features/new-game.md#adding-an-option)), a map pack / look property (`style.json`, `manifest.skins`), or server-wide (feature flag). This decides most of the design; ask if it is not obvious. |
 | Default | What happens for existing players, saved games and old rows when nobody touches it. |
 | Secrecy | Does it show or send anything about other powers (orders, press, ids, seats)? If so, which viewers may see it (`secrecy-review`). |
 | Persistence | Lost on reload, saved per device (`localStorage`, `traitorous_` key), per account (`user_metadata`), or in the game (Supabase). |

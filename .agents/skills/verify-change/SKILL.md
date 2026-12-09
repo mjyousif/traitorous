@@ -17,7 +17,7 @@ In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the de
 | `backend/domain/*.py` or `frontend/src/types/diplomacy.ts` | Change **both** files together, then the backend and frontend checks |
 | `frontend/src/**` | `cd frontend; npm run lint; npx tsc --noEmit; npm test; npm run build` (run `npm run format` first after scripted/bulk edits, since Windows defaults to `CRLF`) |
 | `GameMap.tsx`, sidebars, modals, any `*.module.css`, `MapPiece.tsx`, phase-flow UI | The relevant E2E scenario (below) |
-| `supabase/migrations/**` | Read the `supabase` and `supabase-postgres-best-practices` skills, then see "Migrations" |
+| `supabase/migrations/**` | Read the `supabase`, `supabase-postgres-best-practices` and `db-persistence` skills, then see "Migrations" |
 | `backend/telemetry.py`, `scripts/sync_gcp_monitoring.py`, `terraform/monitoring.tf`, `terraform/dashboards.tf` | Run `python -m pytest backend/tests/unit/test_telemetry.py -v` and `python scripts/sync_gcp_monitoring.py --project test --dry-run`, and keep `docs/guides/observability-and-dashboards.md` updated |
 | `scripts/`, `Dockerfile`, `terraform/`, `.github/` | Re-read the matching section of `docs/guides/google-cloud-deployment.md` and run the script's dry or help mode if it has one |
 
@@ -85,9 +85,7 @@ Walk this checklist against `git diff --stat`. Docs describe **systems, features
 
 ## 4. Migrations
 
-- Never edit an applied migration. Add a new timestamped file in `supabase/migrations/`.
-- RLS stays closed on `multiplayer_games`. The backend uses the service role, and browsers never read the table.
-- Migrations must fail loudly in CI and deploys. Don't add `|| true` or swallow errors.
+Follow the Migrations rules in `.agents/skills/db-persistence/SKILL.md` (the single copy), and run `python -m pytest backend/tests/unit/test_migrations.py -v`.
 
 ## 5. Report
 

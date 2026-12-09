@@ -27,3 +27,6 @@ Use this alongside `supabase-postgres-best-practices` whenever changing DB paylo
 ## Migrations (`supabase/migrations/`)
 - **Full-replay idempotency**: CI and production deploy re-run all `supabase/migrations/*.sql` files in `--single-transaction`. Every migration must be 100% idempotent and safe when re-run against populated data.
 - **Timestamp prefix**: Name files `YYYYMMDDHHMMSS_<short_snake_case>.sql` (avoid duplicate timestamps).
+- **Never edit an applied migration**: add a new timestamped file instead.
+- **Fail loudly**: no `|| true` or swallowed errors in migrations, CI or deploys.
+- **RLS stays closed on `multiplayer_games`**: the backend uses the service role, and browsers never read the table.
