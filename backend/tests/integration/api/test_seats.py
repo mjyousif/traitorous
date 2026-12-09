@@ -196,6 +196,46 @@ def test_claim_surrendered_power_clears_surrender_status():
     assert data["summary"]["participants"]["GERMANY"]["display_name"] == "Wilhelm"
 
 
+def test_reentering_your_own_surrendered_seat_keeps_the_surrender():
+    """Opening the game again (a game link, Resume) re-enters the seat through join. A player who
+    surrendered and stayed to watch must not take their power back out of Civil Disorder."""
+    client = TestClient(app)
+    gid = "mp_concert_104"
+    surrendered = client.post(
+        f"/api/games/{gid}/surrender",
+        json={"power": "GERMANY", "user_id": "bot_bismarck", "leave": False},
+    ).json()["summary"]["participants"]["GERMANY"]
+
+    again = client.post(
+        f"/api/games/{gid}/join",
+        json={"power": "GERMANY", "user_id": "bot_bismarck", "display_name": "Bismarck"},
+    )
+    assert again.status_code == 200
+    data = again.json()
+    assert "GERMANY" in data["state"]["surrendered_powers"]
+    seat = data["summary"]["participants"]["GERMANY"]
+    assert seat["surrendered"] is True
+    assert seat["surrendered_at"] == surrendered["surrendered_at"]
+    assert seat["joined_at"] == surrendered["joined_at"]
+    assert "GERMANY" in GAMES[gid].surrendered_powers
+
+    unit = next(u for u in GAMES[gid].units if u.power == "GERMANY")
+    refused = client.post(
+        f"/api/order?game_id={gid}",
+        json={
+            "order": {
+                "unit_id": unit.id,
+                "power": "GERMANY",
+                "unit_type": unit.unit_type.value,
+                "origin": unit.province,
+                "order_type": "HOLD",
+                "is_explicit": True,
+            },
+        },
+    )
+    assert refused.status_code == 403
+
+
 def test_leave_saved_sandbox_deletes_it():
     client = TestClient(app)
 

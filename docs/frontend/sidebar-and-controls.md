@@ -225,7 +225,7 @@ Pieces must not be defined inside `MacroSidebar`: a component defined in a rende
 **Watching without a seat.** When `spectator` is set (from `useSpectate`), the panel lists the units of the power on screen as compact read-only rows under `macro/SpectatorBar.tsx` instead of the past-turn bar. The bar holds a flag per power (picking one changes only this screen, never the shared `active_power`), **Claim** for that power while its seat is free, and **Leave**. The list is `inert` but not dimmed (`data-spectating`), there is no Clear All and no footer, and the phone sheet's peek has no Finalize. Every order a spectator is sent is masked to `HOLD`, so the unconfirmed count is not shown. The compact preference itself lives in `macro/useCompactOrders.ts`.
 
 ### 1. Header & Phase-Aware Instructions
-- The header shows the active nation's short name (matching the left standings), and a status badge only when in `Civil Disorder`.
+- The header shows the active nation's short name (matching the left standings), and a status badge only when in `Civil Disorder`. A surrendered seat's panel is read-only like a spectator's: compact rows with no live order buttons, a map that takes no orders, and a disabled footer button reading **Units in Civil Disorder** (**Civil Disorder** in the phone sheet).
 - **Winter Adjustments**: Summarizes build allowances (`+X` home builds allowed, `Y/X` assigned) or disband requirements (`-X` units required to disband).
 - **Retreats**: Prompts for retreat destinations or disbands. Until the player picks, a dislodged unit's card reads `NO ORDER · Disbands unless it retreats` and neither button is pressed: the server's default DISBAND (`is_explicit: false`) is what happens if nobody acts, not a choice.
 

@@ -117,24 +117,29 @@ async def join_multiplayer_game(
         action="re-enter this claimed seat",
     )
 
-    for p_key, part in list(summary.participants.items()):
-        if part.user_id == effective_user_id and p_key != req.power:
-            del summary.participants[p_key]
-
-    now_iso = datetime.now(timezone.utc).isoformat()
+    # Opening the game again (a game link, Resume) re-enters a seat through here. A player who
+    # surrendered and stayed to watch keeps their seat as it is: still in Civil Disorder.
+    reentering_surrendered = bool(
+        existing and existing.surrendered and existing.user_id == effective_user_id
+    )
     await ensure_profile_loaded(effective_user_id)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
-    summary.participants[req.power] = GameParticipant(
-        user_id=effective_user_id,
-        display_name=display_name,
-        power=req.power,
-        joined_at=now_iso,
-    )
-    if len(summary.participants) >= 2 and summary.status == "waiting":
-        summary.status = "active"
+    if not reentering_surrendered:
+        for p_key, part in list(summary.participants.items()):
+            if part.user_id == effective_user_id and p_key != req.power:
+                del summary.participants[p_key]
+
+        summary.participants[req.power] = GameParticipant(
+            user_id=effective_user_id,
+            display_name=display_name,
+            power=req.power,
+            joined_at=datetime.now(timezone.utc).isoformat(),
+        )
+        if len(summary.participants) >= 2 and summary.status == "waiting":
+            summary.status = "active"
     refresh_timer(game_state)
 
-    if req.power in game_state.surrendered_powers:
+    if req.power in game_state.surrendered_powers and not reentering_surrendered:
         game_state.surrendered_powers.remove(req.power)
         game_state.turn_history.append(
             f"Envoy {display_name} has assumed sovereign command of {req.power} from Civil Disorder."

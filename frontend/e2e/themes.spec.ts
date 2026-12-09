@@ -1,0 +1,194 @@
+// @scenario themes
+// @alias map_looks
+// @description Interface themes and the map looks they pick: Display Settings' Theme choice on the Board Appearance tab, Frutiger Aero's glass bubbles over the Classic map, 1901's Kriegsspiel blocks over the Lamplit map, the theme kept after a reload (the lobby in 1901 too), and back to Default with the player's own piece style. Desktop and phone.
+import { type Browser, expect, type Page, test } from '@playwright/test';
+import { ScenarioRecorder } from './helpers';
+import { createSandbox, openSandbox, type SandboxBoard } from './sandbox';
+
+const LAMPLIT = /\/art\/skins\/lamplit\//;
+
+/** The map's background art: Classic's own image, or a look's. */
+function backgroundArt(page: Page) {
+  return page.locator('.authentic-background-layer image').first();
+}
+
+/** Pieces of one body (`block`, `bubble`) on the board. */
+function piecesOf(page: Page, body: string) {
+  return page.locator(`[data-testid="unit-token"] [data-piece-body="${body}"]`);
+}
+
+async function openBoardAppearance(page: Page, phone: boolean) {
+  const press = (selector: string) =>
+    phone
+      ? page.getByTestId(selector).tap()
+      : page.getByTestId(selector).click();
+  await press('account-menu-trigger');
+  await press('account-menu-display-settings');
+  const modal = page.getByTestId('display-settings-modal');
+  await expect(modal).toBeVisible();
+  await (phone
+    ? modal.getByTestId('display-category-board').tap()
+    : modal.getByTestId('display-category-board').click());
+  await expect(modal.getByText('Theme', { exact: true })).toBeVisible();
+  return modal;
+}
+
+async function pickTheme(page: Page, theme: 'default' | 'aero' | '1901') {
+  const radio = page.getByTestId(`display-theme-${theme}`);
+  await radio.scrollIntoViewIfNeeded();
+  await radio.check({ force: true });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+async function closeSettings(page: Page, phone: boolean) {
+  const done = page.getByTestId('display-settings-done');
+  await (phone ? done.tap() : done.click());
+  await expect(page.getByTestId('display-settings-modal')).toHaveCount(0);
+}
+
+async function openBoard(
+  browser: Browser,
+  board: SandboxBoard,
+  phone: boolean,
+) {
+  const context = await browser.newContext(
+    phone
+      ? {
+          viewport: { width: 390, height: 844 },
+          hasTouch: true,
+          isMobile: true,
+        }
+      : { viewport: { width: 1440, height: 900 } },
+  );
+  const page = await context.newPage();
+  await openSandbox(page, board);
+  await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
+  return page;
+}
+
+test.describe('Scenario: Themes and map looks', () => {
+  test('each theme restyles the app, its pieces and the map look, on desktop and phone', async ({
+    browser,
+  }) => {
+    const rec = new ScenarioRecorder('themes');
+    try {
+      const board = await createSandbox('standard_1901', 'FRANCE');
+      const page = await openBoard(browser, board, false);
+      rec.attachListeners(page);
+
+      // 1. Default: the player's own pieces on the Classic map.
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-theme',
+        'default',
+      );
+      await expect(backgroundArt(page)).toHaveAttribute(
+        'href',
+        /background\.webp/,
+      );
+      await expect(backgroundArt(page)).not.toHaveAttribute('href', LAMPLIT);
+      await expect(piecesOf(page, 'block')).toHaveCount(0);
+      await expect(piecesOf(page, 'bubble')).toHaveCount(0);
+      await rec.recordStep(page, '01_default_classic');
+
+      // 2. The Theme choice heads Board Appearance, each option drawn in its own theme.
+      const modal = await openBoardAppearance(page, false);
+      await expect(
+        modal.getByTestId('display-piece-style-select'),
+      ).toBeVisible();
+      await expect(modal.getByTestId('display-theme-pieces')).toHaveCount(0);
+      await rec.recordStep(page, '02_theme_choice');
+
+      // 3. Frutiger Aero: glass bubbles replace the piece style; Europe stays Classic.
+      await pickTheme(page, 'aero');
+      await expect(modal.getByTestId('display-theme-pieces')).toContainText(
+        'Frutiger Aero theme brings its own pieces',
+      );
+      await expect(modal.getByTestId('display-piece-style-select')).toHaveCount(
+        0,
+      );
+      await rec.recordStep(page, '03_aero_settings');
+      await closeSettings(page, false);
+      await expect(piecesOf(page, 'bubble')).toHaveCount(22);
+      await expect(backgroundArt(page)).not.toHaveAttribute('href', LAMPLIT);
+      await rec.recordStep(page, '04_aero_board');
+
+      // 4. 1901: Kriegsspiel blocks, and the map swaps to its Lamplit look.
+      await openBoardAppearance(page, false);
+      await pickTheme(page, '1901');
+      await rec.recordStep(page, '05_1901_settings_letter');
+      await closeSettings(page, false);
+      await expect(piecesOf(page, 'block')).toHaveCount(22);
+      await expect(piecesOf(page, 'bubble')).toHaveCount(0);
+      await expect(backgroundArt(page)).toHaveAttribute('href', LAMPLIT, {
+        timeout: 15000,
+      });
+      await rec.recordStep(page, '06_1901_lamplit_board');
+
+      // 5. A selected unit and its targets in 1901.
+      await page
+        .locator('[data-testid="unit-token"][data-province="PAR"]')
+        .click();
+      await expect(
+        page.locator('[data-testid="unit-token"][data-province="PAR"]'),
+      ).toHaveAttribute('data-selected', 'true');
+      await rec.recordStep(page, '07_1901_selected_unit');
+
+      // 6. The theme is kept: after a reload the lobby is in 1901, and so is the board.
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', '1901');
+      await rec.recordStep(page, '08_1901_lobby_after_reload');
+      await page.getByRole('button', { name: 'Open sandbox' }).click();
+      await page.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
+      await expect(piecesOf(page, 'block')).toHaveCount(22);
+      await expect(backgroundArt(page)).toHaveAttribute('href', LAMPLIT, {
+        timeout: 15000,
+      });
+
+      // 7. Back to Default: Classic again, and the piece style choice is back, untouched.
+      const again = await openBoardAppearance(page, false);
+      await pickTheme(page, 'default');
+      await expect(
+        again.getByTestId('display-piece-style-select'),
+      ).toBeVisible();
+      await closeSettings(page, false);
+      await expect(piecesOf(page, 'block')).toHaveCount(0);
+      await expect(backgroundArt(page)).not.toHaveAttribute('href', LAMPLIT, {
+        timeout: 15000,
+      });
+      await rec.recordStep(page, '09_back_to_default');
+
+      // 8. Phone: the same choice in the phone's Display Settings.
+      const phone = await openBoard(browser, board, true);
+      rec.attachListeners(phone);
+      await openBoardAppearance(phone, true);
+      await pickTheme(phone, '1901');
+      await rec.recordStep(phone, '10_phone_theme_choice');
+      await closeSettings(phone, true);
+      await expect(piecesOf(phone, 'block')).toHaveCount(22);
+      await expect(backgroundArt(phone)).toHaveAttribute('href', LAMPLIT, {
+        timeout: 15000,
+      });
+      await rec.recordStep(phone, '11_phone_1901_lamplit');
+      await openBoardAppearance(phone, true);
+      await pickTheme(phone, 'aero');
+      await closeSettings(phone, true);
+      await expect(piecesOf(phone, 'bubble')).toHaveCount(22);
+      await expect(backgroundArt(phone)).not.toHaveAttribute('href', LAMPLIT, {
+        timeout: 15000,
+      });
+      await rec.recordStep(phone, '12_phone_aero_classic');
+      await openBoardAppearance(phone, true);
+      await pickTheme(phone, 'default');
+      await closeSettings(phone, true);
+      await expect(piecesOf(phone, 'bubble')).toHaveCount(0);
+      await rec.recordStep(phone, '13_phone_back_to_default');
+
+      rec.finalize('PASSED');
+    } catch (err) {
+      rec.finalize('FAILED');
+      throw err;
+    }
+  });
+});

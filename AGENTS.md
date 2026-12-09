@@ -316,6 +316,7 @@ The game cycles through three standard phases per year:
 - Surrendered powers are marked in `surrendered_powers: List[Power]`.
 - Units belonging to surrendered powers enter **Civil Disorder**: they default to hold (`HOLD`), do not offer support, build nothing, and auto-disband if forced to retreat or if down in supply centers during Winter adjustments. `put_into_civil_disorder` also drops any retreat or build the player had already chosen.
 - Empty seats behave the same way, because nobody ever gave those powers orders.
+- **Invariant**: Only a different player taking the seat brings a power out of Civil Disorder. A player who surrendered and stayed to watch keeps the seat, and opening the game again (a game link, Resume) re-enters it through `join`, which leaves that seat surrendered (`surrendered`, `surrendered_at`, `joined_at` unchanged). On the client a surrendered seat's live board is read-only like a spectator's (`utils/workspaceReadOnly.ts`), and its Finalize button reads Civil Disorder; its Hypothetical Mode copy stays playable.
 
 ### 6. Turn Clock
 - `GameState.timer` is `None` until the clock starts, so matches without one are untimed. The host picks the pace on the new game page (`TimerSettings.mode`: `live` votes on each Movement phase, `long` runs every phase for whole days, `off` has no clock), and the clock starts at the waiting room's Start. The rules are in `backend/engine/phase_timer.py` and [docs/guides/rulebook-reference.md](docs/guides/rulebook-reference.md).
