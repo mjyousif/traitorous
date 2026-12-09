@@ -83,15 +83,17 @@ describe('applySkinStyle', () => {
 });
 
 describe('europe_1901 on disk', () => {
-  it('draws Lamplit for the 1901 theme and Classic for the others', () => {
+  it('draws Lamplit for 1901, Pearl for Aero and Classic for the others', () => {
     expect(europe.manifest.skins?.map((skin) => skin.id)).toEqual([
       'classic',
       'lamplit',
+      'pearl',
     ]);
     expect(loadMapPackFromDisk('europe_1901', '1901').activeSkin).toBe(
       'lamplit',
     );
-    for (const theme of ['default', 'aero', null]) {
+    expect(loadMapPackFromDisk('europe_1901', 'aero').activeSkin).toBe('pearl');
+    for (const theme of ['default', null]) {
       expect(loadMapPackFromDisk('europe_1901', theme).activeSkin).toBe(
         'classic',
       );
@@ -123,6 +125,22 @@ describe('europe_1901 on disk', () => {
         url: 'art/skins/lamplit/background.webp',
       });
       expect(look.art.overlay).toBeUndefined();
+    }
+  });
+
+  it("bakes Pearl's texture under its vivid fills, with no overlay", () => {
+    const look = loadMapPackFromDisk('europe_1901', 'aero');
+    expect(look.art.background).toEqual({
+      kind: 'image',
+      url: 'art/skins/pearl/background.webp',
+    });
+    expect(look.art.foreground?.kind).toBe('svg');
+    expect(look.art.overlay).toBeUndefined();
+    for (const [power, base] of Object.entries(europe.style.powers)) {
+      const styled = look.style.powers[power as keyof typeof look.style.powers];
+      expect(styled.color).toBe(base.color);
+      expect(styled.fillColor).not.toBe(base.fillColor);
+      expect(styled.fillOpacity).toBe(0.65);
     }
   });
 });
