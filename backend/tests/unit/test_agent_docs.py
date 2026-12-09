@@ -15,6 +15,19 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
 AGENTS_MD = REPO_ROOT / "AGENTS.md"
 
+# Keep root AGENTS.md comfortably inside every agent harness's prompt cap
+# (Antigravity truncates rule files at 24 KB; Codex caps project docs at 32 KiB;
+# Claude Code recommends <= 200 lines).
+MAX_AGENTS_MD_BYTES = 12_000
+MAX_AGENTS_MD_LINES = 180
+MAX_AGENTS_MD_LINE_BYTES = 600
+
+# Protective bounds for on-demand skills; bulky reference tables belong in
+# .agents/skills/<name>/references/ or docs/.
+MAX_SKILL_MD_BYTES = 20_000
+MAX_SKILL_MD_LINES = 250
+MAX_SKILL_DESC_CHARS = 1_024
+
 
 def _skill_names() -> set[str]:
     return {p.parent.name for p in SKILLS_DIR.glob("*/SKILL.md")}
@@ -43,6 +56,92 @@ def test_agents_md_lists_every_skill() -> None:
     stale_msg = f"AGENTS.md lists skills missing from .agents/skills/: {', '.join(stale)}"
     assert not missing, missing_msg
     assert not stale, stale_msg
+
+
+def test_agents_md_stays_within_size_budget() -> None:
+    raw = AGENTS_MD.read_bytes()
+    lines = raw.decode("utf-8").splitlines()
+    assert len(raw) <= MAX_AGENTS_MD_BYTES, (
+        f"AGENTS.md is {len(raw):,} bytes (limit {MAX_AGENTS_MD_BYTES:,}). "
+        "Put subsystem invariants in docs/ and task checklists in .agents/skills/."
+    )
+    assert len(lines) <= MAX_AGENTS_MD_LINES, (
+        f"AGENTS.md is {len(lines)} lines (limit {MAX_AGENTS_MD_LINES})."
+    )
+    long_lines = [
+        (idx + 1, len(line.encode("utf-8")))
+        for idx, line in enumerate(lines)
+        if len(line.encode("utf-8")) > MAX_AGENTS_MD_LINE_BYTES
+    ]
+    assert not long_lines, (
+        f"AGENTS.md has lines exceeding {MAX_AGENTS_MD_LINE_BYTES} bytes: {long_lines}"
+    )
+
+
+def test_agents_md_local_links_resolve() -> None:
+    text = AGENTS_MD.read_text(encoding="utf-8")
+    broken: list[str] = []
+    for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
+        if target.startswith(("http://", "https://", "mailto:", "#")):
+            continue
+        rel_path = target.split("#", 1)[0]
+        if rel_path and not (REPO_ROOT / rel_path).exists():
+            broken.append(target)
+    assert not broken, f"Broken relative links in AGENTS.md: {broken}"
+
+
+def _extract_skill_frontmatter(skill_md: Path) -> tuple[str, str]:
+    text = skill_md.read_text(encoding="utf-8")
+    parts = text.split("---", 2)
+    assert text.startswith("---") and len(parts) >= 3, f"{skill_md} missing YAML frontmatter"
+    fm = parts[1]
+    name_match = re.search(r"^name:\s*(.+)$", fm, re.M)
+    assert name_match, f"{skill_md} frontmatter missing name"
+    name = name_match.group(1).strip().strip("'\"")
+
+    desc_lines: list[str] = []
+    in_desc = False
+    for line in fm.splitlines():
+        if re.match(r"^description:\s*", line):
+            in_desc = True
+            rest = line.split(":", 1)[1].strip()
+            if rest in {">", ">-", "|", "|-"}:
+                continue
+            if rest:
+                assert " #" not in rest or rest.startswith(('"', "'")), (
+                    f"{skill_md}: unquoted '#' in YAML description truncates it as a comment"
+                )
+                desc_lines.append(rest.strip("'\""))
+        elif in_desc:
+            if line.startswith((" ", "\t")) or not line.strip():
+                if line.strip():
+                    desc_lines.append(line.strip())
+            else:
+                break
+    desc = " ".join(desc_lines).strip()
+    assert desc, f"{skill_md} frontmatter missing description"
+    return name, desc
+
+
+def test_project_skills_stay_within_hygiene_budget() -> None:
+    for skill_md in sorted(SKILLS_DIR.glob("*/SKILL.md")):
+        raw = skill_md.read_bytes()
+        lines = raw.decode("utf-8").splitlines()
+        skill_name = skill_md.parent.name
+        assert len(raw) <= MAX_SKILL_MD_BYTES, (
+            f"{skill_name}/SKILL.md is {len(raw):,} bytes (limit {MAX_SKILL_MD_BYTES:,}). "
+            "Move bulky reference tables to references/ or docs/."
+        )
+        assert len(lines) <= MAX_SKILL_MD_LINES, (
+            f"{skill_name}/SKILL.md is {len(lines)} lines (limit {MAX_SKILL_MD_LINES})."
+        )
+        fm_name, desc = _extract_skill_frontmatter(skill_md)
+        assert fm_name == skill_name, (
+            f"{skill_md}: frontmatter name {fm_name!r} != directory {skill_name!r}"
+        )
+        assert len(desc) <= MAX_SKILL_DESC_CHARS, (
+            f"{skill_name}/SKILL.md description is {len(desc)} chars (limit {MAX_SKILL_DESC_CHARS})."
+        )
 
 
 # --- .claude/skills link (scripts/link_skills.py) -----------------------------

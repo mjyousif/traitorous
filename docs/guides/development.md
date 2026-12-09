@@ -437,7 +437,7 @@ Each scenario exports a `summary.json` containing the execution status (`PASSED`
 
 ## Agent Skills (`.agents/skills/`)
 
-Project skills (playbooks for agents) live in one place, `.agents/skills/<name>/SKILL.md`, and are listed in the skills table in `AGENTS.md` section 5.7. Agents that scan `.agents/skills/` find them there.
+Project skills (playbooks for agents) live in one place, `.agents/skills/<name>/SKILL.md`, and are listed in the skills table in `AGENTS.md` section 4 (Project Skills). Agents that scan `.agents/skills/` find them there.
 
 Claude Code reads project skills from `.claude/skills/` instead. `scripts/link_skills.py` makes `.claude/skills` a link to `.agents/skills`, so both read the same files:
 

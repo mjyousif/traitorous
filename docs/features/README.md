@@ -103,7 +103,7 @@ These preferences change only one player's view. They never enter `GameState` or
 
 ## Writing a Feature Page
 
-- Add a page here when a user-facing feature is added, and update its page when the feature changes (see section 5.1 of [AGENTS.md](../../AGENTS.md#1-mandatory-documentation-freshness-check)).
+- Add a page here when a user-facing feature is added, and update its page when the feature changes (see `.agents/skills/verify-change/SKILL.md` §3 and [AGENTS.md](../../AGENTS.md)).
 - Open with a short paragraph on what the player sees, then a `## Contents` list linking every `##` section.
 - Describe the system: how the request, the server's checks, storage and the client fit together, with a Mermaid diagram where it helps. Don't list files or helpers one by one.
 - State the rules that must not break (secrecy, authorization, persistence) and link the matching page in [architecture/](../architecture/) instead of repeating it.

@@ -30,7 +30,7 @@ Body format that has worked well here:
 
 - **Summary**: one or two sentences on the problem and the user-visible effect.
 - **What changed**: a table or short list. For security or behavior fixes use a Before / Now table, one row per path.
-- **Why this approach**: the invariant it protects, with the AGENTS.md section if one applies.
+- **Why this approach**: the invariant it protects, referencing the matching `docs/architecture/`, `docs/features/`, or `AGENTS.md` §3 rule if one applies.
 - **Verification**: counts and commands actually run (pytest, `tsc`, vitest, build, E2E scenario and screenshots checked). If a run was skipped, say so.
 - **Screenshots inspected (Mandatory for visual/behavior changes)**: name the scenario, the steps you opened, and what each showed (for example, "step 2: modal lists the Burgundy self-bounce"). Opening and referencing the images is mandatory whenever user-facing UI, layout, map rendering, or diagnostics change.
 - **After Screenshots**: include or embed visual evidence of the new behavior in the PR description or task summary.
@@ -67,5 +67,5 @@ Squash merging rewrites history, so a branch that was cut from another open PR c
 - Push to `main`, force-push over a reviewed branch without saying so, or disable checks.
 - Push new work onto a branch whose PR is already `MERGED` or `CLOSED`.
 - Open or push a UI/visual PR without attaching after-screenshots, desktop and phone, via `gh pr comment --attach`.
-- Leave docs out of the PR. The docs checklist in `AGENTS.md` section 5.1 and `.agents/skills/verify-change/SKILL.md` section 3 is part of the change—confirm `docs/features/` and `docs/architecture/` reflect any new feature or invariant, and every touched doc has an up-to-date `## Contents` TOC.
+- Leave docs out of the PR. The docs & legal checklist in `.agents/skills/verify-change/SKILL.md` §3 is part of the change—confirm `docs/features/` and `docs/architecture/` reflect any new feature or invariant, and every touched doc has an up-to-date `## Contents` TOC.
 - Bundle unrelated fixes. Small single-topic PRs were reviewed and merged fastest.

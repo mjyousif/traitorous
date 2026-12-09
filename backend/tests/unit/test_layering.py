@@ -1,4 +1,4 @@
-"""Which way backend packages may import (AGENTS.md section 3).
+"""Which way backend packages may import (AGENTS.md section 2).
 
 domain <- engine <- storage / security / ws / scenarios <- services <- api <- main
 

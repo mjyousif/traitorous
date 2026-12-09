@@ -6,6 +6,8 @@ The validator package (`backend/engine/validator/`) runs in real time on every o
 
 The validator is **phase-aware**, adjusting its checks dynamically for **Movement**, **Retreats**, and **Winter Adjustments**.
 
+> **Pre-storage guard (`422`) vs. legality validation**: Before an order is stored, `services/order_guards.py` rejects orders whose type does not match the active phase (`validate_order_phase`, after authorization) or whose fields exceed 64 characters (`validate_order_lengths`) with HTTP `422`. Well-formed but tactically illegal orders are stored, surfaced here as `ValidationIssue` diagnostics, and resolved as `HOLD`.
+
 | Module | Checks |
 | :--- | :--- |
 | `orchestrator.py` | `validate_orders` runs the checks for the current phase, always in the same order |

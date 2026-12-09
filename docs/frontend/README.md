@@ -35,6 +35,9 @@ frontend/
     │   ├── profile/             # UserProfilePage, ProfileHeader, CareerStatsGrid, ProfileGameHistory, InviteToGameModal, useUserProfile
     │   ├── globalStats/         # The public /stats page (GlobalStatsView and its panels)
     │   ├── lobby/               # Map hero and strip of the player's games (MiniMap), public game browser (filters, rows with Watch and Join, pager, useLobbyBrowse), Host/Join/Map Studio buttons and their form dialogs (with custom map theater selector), power picker
+    │   ├── newGame/             # New game page (/new): essentials, pace, players, variants, live starting-board preview, and draft/remembered-settings hook
+    │   ├── waitingRoom/         # Pregame waiting room (WaitingRoomView): seat/pool lists, invite/passcode card, Start panel, and waiting-room chat
+    │   ├── legal/               # Public /privacy and /terms pages (incl. DMCA takedown notice)
     │   ├── studio/              # Interactive Map & Nation Creator Studio (MapStudioPage, StudioCanvas, StudioLibraryModal, hooks/, and 6 stage inspectors/)
     │   ├── admin/               # AdminSettingsMenu, TurnControlTab, and AdminActionWarningModal
     │   ├── auth/                # Sign-in / sign-up modal, account settings modal and its passkey section, passkey autofill hook
@@ -43,6 +46,7 @@ frontend/
     │   ├── modal/               # Generic modal primitives (Modal, ConfirmModal, PromptDialog styles)
     │   └── pieces/              # Map piece geometry, outlines, marks, and styles/ (classic, seated, compact, flag, nameplate)
     ├── data/                    # Shared typography metrics (mapTextMetrics) and territory abbreviation helpers
+    ├── gameOptions/             # Registry (registry.ts) and option definitions (options/) for GameRules on /new and At a glance
     ├── hooks/                   # App state hooks (session, sync, sandbox, match/seat actions, auth, layout, history, display prefs)
     ├── lib/                     # Shared API transport (api.ts, apiBase.ts), Supabase client singleton & auth helpers (passkeys in passkeys.ts), and the press/suggestion stores
     ├── map/                     # 4-layer Map Pack loader, layout builder, React provider/store, and cartography/layout tests
