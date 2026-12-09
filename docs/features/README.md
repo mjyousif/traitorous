@@ -4,6 +4,7 @@ Each page in this folder describes one thing a player can see or do in Traitorou
 
 ## Contents
 
+- [The Site at a Glance](#the-site-at-a-glance)
 - [A Match from Start to Finish](#a-match-from-start-to-finish)
 - [Hosting, Finding & Joining Games](#hosting-finding--joining-games)
 - [Playing a Match](#playing-a-match)
@@ -14,6 +15,29 @@ Each page in this folder describes one thing a player can see or do in Traitorou
 - [Writing a Feature Page](#writing-a-feature-page)
 
 ---
+
+## The Site at a Glance
+
+Everything starts at the lobby. From there a player hosts or joins a match, opens a sandbox, looks up a game or a player, or reads the public pages. The top bar's Display Settings change only that player's view, and the account menu holds the Statistics page and their account. A match itself is drawn in [the next chart](#a-match-from-start-to-finish).
+
+```mermaid
+flowchart LR
+    Lobby["Lobby /<br/>lobby-browse-and-filtering.md"]
+    Lobby -->|"Host · Join · Resume"| Match[["A match /game/{id}<br/>see the next chart"]]
+    Lobby -->|"Watch"| Watch["Spectating<br/>spectating.md"]
+    Watch -->|"Claim a seat"| Match
+    Lobby -->|"New Sandbox"| Sandbox["Sandbox<br/>sandbox-and-hypothetical-mode.md"]
+    Match -->|"Save Sandbox"| Sandbox
+    Lobby -->|"Cmd+K"| Search["Search & profiles<br/>/profile · /users/{name}<br/>search-and-profiles.md"]
+    Search --> Match
+    Lobby --> Menu["Account menu"]
+    Menu --> Stats["/stats<br/>game-stats.md"]
+    Lobby -->|"Top bar"| Display["Display Settings<br/>themes.md · map-looks.md<br/>map-options.md · territory-names.md"]
+    Menu --> Account["Account Settings<br/>account-deletion.md"]
+    Lobby --> Legal["/privacy · /terms<br/>privacy-policy.md · terms-of-service.md"]
+    Lobby -.->|"ENABLE_MAP_STUDIO"| Studio["Map Studio /studio<br/>../guides/custom-maps.md"]
+    Studio -.->|"Playtest"| Sandbox
+```
 
 ## A Match from Start to Finish
 
