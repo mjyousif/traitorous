@@ -83,7 +83,7 @@ Reply with this, filled in:
 
 If it is still "Needs decisions", list the open questions instead of acceptance criteria.
 
-## 6. Record it on the issue (only with permission)
+## 6. Record it on the issue and fix its labels (only with permission)
 
 Posting a comment or editing the issue is visible to others, so ask first, then:
 
@@ -91,4 +91,12 @@ Posting a comment or editing the issue is visible to others, so ask first, then:
 gh issue comment <n> --body-file "<scratch>\issue_spec.md"
 ```
 
-Always use `--body-file` (PowerShell mangles backticks in `--body`) and write the file in the session's scratchpad, not the repo. Prefer a comment over editing the author's body. If the user wants follow-up issues for out-of-scope items, draft them and ask before creating each.
+Always use `--body-file` (PowerShell mangles backticks in `--body`) and write the file in the session's scratchpad, not the repo. Prefer a comment over editing the author's body.
+
+Then make the labels match what the issue turned out to be, using only labels that exist (`gh label list`). A `question` whose finding became a bug or an enhancement swaps `question` for those; a mislabelled bug or enhancement swaps too; keep labels like `polish` or `high-priority` that still hold. Say which labels you will change when you ask to post, so one yes covers both:
+
+```powershell
+gh issue edit <n> --remove-label question --add-label bug,enhancement
+```
+
+If the user wants follow-up issues for out-of-scope items, draft them and ask before creating each.
