@@ -29,6 +29,7 @@ const FLAGS_AND_TANKS: DisplayPrefs = {
   territoryNames: 'full',
   orderButtons: 'symbols',
   cameraPosition: 'top-right',
+  smoothZoom: true,
   standingsSort: 'default',
   soundNotifications: true,
   soundEvents: { ...DEFAULT_DISPLAY_PREFS.soundEvents, admin: false },
@@ -43,6 +44,7 @@ const CLASSIC_LETTERS: DisplayPrefs = {
   territoryNames: 'abbreviated',
   orderButtons: 'letters',
   cameraPosition: 'top-left',
+  smoothZoom: false,
   standingsSort: 'score',
   soundNotifications: false,
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
@@ -50,6 +52,16 @@ const CLASSIC_LETTERS: DisplayPrefs = {
 };
 
 describe('sanitizeDisplayPrefs', () => {
+  it('keeps a smooth zoom choice and repairs anything but true or false', () => {
+    expect(sanitizeDisplayPrefs({ smoothZoom: false }).smoothZoom).toBe(false);
+    expect(sanitizeDisplayPrefs({ smoothZoom: true }).smoothZoom).toBe(true);
+    for (const junk of ['false', 0, null, {}]) {
+      expect(sanitizeDisplayPrefs({ smoothZoom: junk }).smoothZoom).toBe(
+        DEFAULT_DISPLAY_PREFS.smoothZoom,
+      );
+    }
+  });
+
   it('keeps valid settings', () => {
     expect(sanitizeDisplayPrefs(FLAGS_AND_TANKS)).toEqual(FLAGS_AND_TANKS);
     expect(sanitizeDisplayPrefs(CLASSIC_LETTERS)).toEqual(CLASSIC_LETTERS);
@@ -70,6 +82,7 @@ describe('sanitizeDisplayPrefs', () => {
             territoryNames: 'full',
             orderButtons: 'symbols',
             cameraPosition: 'top-left',
+            smoothZoom: true,
             standingsSort: 'score',
             soundNotifications: true,
             soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
@@ -98,6 +111,7 @@ describe('sanitizeDisplayPrefs', () => {
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
       orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
       cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
+      smoothZoom: DEFAULT_DISPLAY_PREFS.smoothZoom,
       standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
       soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
@@ -112,6 +126,7 @@ describe('sanitizeDisplayPrefs', () => {
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
       orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
       cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
+      smoothZoom: DEFAULT_DISPLAY_PREFS.smoothZoom,
       standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
       soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,

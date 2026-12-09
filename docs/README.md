@@ -47,6 +47,7 @@ docs/
 │   ├── terms-of-service.md                # Public /terms page, DMCA takedowns & why hosted Studio takes no art uploads
 │   ├── notifications-and-sound.md         # Tab title attention indicators & per-event match sounds
 │   ├── map-looks.md                       # Per-player choice among a map's looks (skins)
+│   ├── map-options.md                     # Map options panel: smooth zoom
 │   ├── territory-names.md                 # Full or abbreviated territory names on map, orders & press
 │   └── themes.md                          # Default, Aero & 1901 themes: packages, components & surfaces
 ├── backend/
@@ -121,6 +122,7 @@ flowchart TD
 - [Terms of Service & Copyright Takedowns](features/terms-of-service.md): The public `/terms` page (acceptable use, age, content licence, removal, disclaimers), the DMCA notice-and-takedown process, and why a hosted Map Studio refuses art uploads without a registered DMCA agent.
 - [Global Search & User Profiles](features/search-and-profiles.md): Unified `Cmd+K` search across Games and Users, privacy guarantees, career stats, and `/profile` / `/users/:username` pages.
 - [Notifications & Sound Effects](features/notifications-and-sound.md): Tab title attention indicators and distinct chimes for press, turns, clock votes and host actions.
+- [Map Options](features/map-options.md): The panel under Fit Map and the Display Settings Map group, starting with Smooth zoom, which eases the zoom buttons between levels.
 - [Territory Names](features/territory-names.md): Per-player choice of full names or upper-case three-letter abbreviations across the map, order panel and press links.
 - [Interface Themes](features/themes.md): Default, Frutiger Aero and 1901 themes for the app around the map, built from theme packages, shared components and surfaces (dialogs as letters, press as telegrams).
 

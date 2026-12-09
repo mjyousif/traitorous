@@ -181,7 +181,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       describePiece,
       occupiedProvinces,
       cameraRef,
-      zoomAboutCentre,
+      scaleZoom,
       stepZoom,
       resetCamera,
       gestures,
@@ -327,6 +327,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
 
           <g
             ref={cameraGroupRef}
+            data-testid="map-camera-group"
             className={styles.cameraSceneGroup}
             transform={`translate(${cameraRef.current.x}, ${cameraRef.current.y}) scale(${cameraRef.current.zoom})`}
             style={{ transformOrigin: `${centerX}px ${centerY}px` }}
@@ -484,8 +485,8 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
           rightSidebarCollapsed={props.rightSidebarCollapsed}
           onToggleLeftSidebar={props.onToggleLeftSidebar}
           onToggleRightSidebar={props.onToggleRightSidebar}
-          onCompactZoomIn={() => zoomAboutCentre(cameraRef.current.zoom * 1.5)}
-          onCompactZoomOut={() => zoomAboutCentre(cameraRef.current.zoom / 1.5)}
+          onCompactZoomIn={() => scaleZoom(1.5)}
+          onCompactZoomOut={() => scaleZoom(1 / 1.5)}
           onDesktopZoomIn={() => stepZoom(0.4)}
           onDesktopZoomOut={() => stepZoom(-0.4)}
           onResetCamera={resetCamera}

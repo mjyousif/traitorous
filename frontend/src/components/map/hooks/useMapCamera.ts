@@ -10,6 +10,7 @@ import {
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power } from '../../../types/diplomacy';
 import type { Point } from '../../../types/mapPack';
+import { prefersReducedMotion } from '../../../utils/cameraTween';
 import {
   type CameraBoundsOptions,
   type CameraState,
@@ -23,7 +24,9 @@ import {
   WIDE_CAMERA_OPTIONS,
   zoomAtPoint,
 } from '../../../utils/mapCameraHelpers';
+import { useMapOptions } from '../mapOptions';
 import { readMapInsets } from './mapInsets';
+import { useCameraTween } from './useCameraTween';
 
 /** How long the zoom must stay still before a phone's tap targets are resized for it. */
 const TOUCH_TARGET_SETTLE_MS = 150;
@@ -43,6 +46,8 @@ export interface UseMapCameraOptions {
   onZoomChange?: (zoomPercent: number) => void;
   /** Runs after every camera write, so anything placed in screen space (the floating unit menu) follows. */
   onCameraSync: () => void;
+  /** Ease between zoom levels on the buttons (#678). Defaults to the player's map option. */
+  smoothZoom?: boolean;
 }
 
 export interface MapCamera {
@@ -58,6 +63,8 @@ export interface MapCamera {
   reportZoom: () => void;
   clientToViewBox: (pt: Point) => Point;
   zoomAboutCentre: (newZoom: number) => void;
+  /** Multiplies the zoom about the middle of the view (a phone's buttons). */
+  scaleZoom: (factor: number) => void;
   stepZoom: (delta: number) => void;
   resetCamera: () => void;
 }
@@ -75,7 +82,11 @@ export function useMapCamera({
   ownUnitsCentre,
   onZoomChange,
   onCameraSync,
+  smoothZoom,
 }: UseMapCameraOptions): MapCamera {
+  const mapOptions = useMapOptions();
+  const smoothZoomRef = useRef(false);
+  smoothZoomRef.current = smoothZoom ?? mapOptions.smoothZoom;
   // Camera state stored in a mutable ref for zero-re-render 60fps+ pan & zoom via requestAnimationFrame
   const cameraRef = useRef<CameraState>({
     ...DEFAULT_CAMERA,
@@ -177,6 +188,31 @@ export function useMapCamera({
     };
   }, []);
 
+  // A pinch or a wheel spin already moves smoothly; only the buttons jump, so only they ease.
+  const tween = useCameraTween(cameraRef, syncCameraDOM, reportZoom);
+  const { animateTo, cancel: cancelTween, targetRef: tweenTargetRef } = tween;
+
+  /** Where the camera is headed: the end of a smooth zoom under way, or where it is. */
+  const headingCamera = useCallback(
+    () => tweenTargetRef.current ?? cameraRef.current,
+    [tweenTargetRef],
+  );
+
+  /** Moves the camera for a button: eased when the player wants smooth zoom, else at once. */
+  const moveCamera = useCallback(
+    (next: CameraState) => {
+      if (smoothZoomRef.current && !prefersReducedMotion()) {
+        animateTo(next);
+        return;
+      }
+      cancelTween();
+      cameraRef.current = next;
+      syncCameraDOM();
+      reportZoom();
+    },
+    [animateTo, cancelTween, syncCameraDOM, reportZoom],
+  );
+
   /** A client-space point in viewBox units, allowing for the letterbox around the board. */
   const clientToViewBox = useCallback(
     (pt: Point): Point => {
@@ -200,6 +236,7 @@ export function useMapCamera({
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      cancelTween();
       const current = cameraRef.current;
       const factor = Math.exp(-e.deltaY * 0.0014);
       const next = zoomAtPoint(
@@ -215,7 +252,7 @@ export function useMapCamera({
 
     svgEl.addEventListener('wheel', onWheel, { passive: false });
     return () => svgEl.removeEventListener('wheel', onWheel);
-  }, [svgRef, scheduleCameraSync, clientToViewBox]);
+  }, [svgRef, scheduleCameraSync, clientToViewBox, cancelTween]);
 
   /**
    * Zooms about the middle of the view, so whatever is in the middle stays there. On a wide
@@ -239,23 +276,24 @@ export function useMapCamera({
             : centerX,
         y: centerY,
       };
-      cameraRef.current = zoomAtPoint(
-        cameraRef.current,
-        anchor,
-        newZoom,
-        cameraOptionsRef.current,
+      moveCamera(
+        zoomAtPoint(headingCamera(), anchor, newZoom, cameraOptionsRef.current),
       );
-      syncCameraDOM();
-      reportZoom();
     },
-    [svgRef, clientToViewBox, syncCameraDOM, reportZoom, centerX, centerY],
+    [svgRef, clientToViewBox, moveCamera, headingCamera, centerX, centerY],
   );
 
+  // Both read the zoom a smooth zoom is headed for, so quick clicks add up.
   const stepZoom = useCallback(
     (delta: number) => {
-      zoomAboutCentre(Number((cameraRef.current.zoom + delta).toFixed(2)));
+      zoomAboutCentre(Number((headingCamera().zoom + delta).toFixed(2)));
     },
-    [zoomAboutCentre],
+    [zoomAboutCentre, headingCamera],
+  );
+
+  const scaleZoom = useCallback(
+    (factor: number) => zoomAboutCentre(headingCamera().zoom * factor),
+    [zoomAboutCentre, headingCamera],
   );
 
   const ownUnitsCentreRef = useRef(ownUnitsCentre);
@@ -281,14 +319,20 @@ export function useMapCamera({
     );
   }, [compact, svgRef]);
 
+  /** Fit Map: home, eased like the zoom buttons. */
   const resetCamera = useCallback(() => {
+    moveCamera(getHomeCamera());
+  }, [getHomeCamera, moveCamera]);
+
+  const jumpHome = useCallback(() => {
+    cancelTween();
     cameraRef.current = getHomeCamera();
     syncCameraDOM();
     reportZoom();
-  }, [getHomeCamera, syncCameraDOM, reportZoom]);
+  }, [getHomeCamera, cancelTween, syncCameraDOM, reportZoom]);
 
   // Opening the map, entering or leaving the phone layout, or switching powers on a phone, moves
-  // the camera home. On a wide screen home frames the board between the sidebars, which float
+  // the camera home, at once. On a wide screen home frames the board between the sidebars, which float
   // over the map; opening or collapsing one later never moves the camera (#272).
   const cameraHomeKeyRef = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -304,8 +348,8 @@ export function useMapCamera({
       home.zoom === current.zoom
     )
       return;
-    resetCamera();
-  }, [compact, activePower, getHomeCamera, resetCamera]);
+    jumpHome();
+  }, [compact, activePower, getHomeCamera, jumpHome]);
 
   useEffect(() => {
     // Tell App the starting zoom. Later reports read onZoomChange through its ref, so a new
@@ -324,6 +368,7 @@ export function useMapCamera({
     reportZoom,
     clientToViewBox,
     zoomAboutCentre,
+    scaleZoom,
     stepZoom,
     resetCamera,
   };

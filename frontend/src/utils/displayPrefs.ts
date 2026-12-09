@@ -79,6 +79,8 @@ export interface DisplayPrefs {
   orderButtons: OrderButtons;
   /** Where desktop map zoom controls sit, or 'hidden' to hide them. */
   cameraPosition: CameraPosition;
+  /** Ease the map between zoom levels on the zoom and fit buttons, instead of jumping. */
+  smoothZoom: boolean;
   /** How Great Powers are ordered in the standings list. */
   standingsSort: StandingsSort;
   /** The master sound switch: off silences every event below. */
@@ -99,6 +101,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   territoryNames: 'full',
   orderButtons: 'symbols',
   cameraPosition: 'top-left',
+  smoothZoom: true,
   standingsSort: 'score',
   soundNotifications: true,
   soundEvents: {
@@ -373,6 +376,10 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     cameraPosition: isCameraPosition(candidate.cameraPosition)
       ? candidate.cameraPosition
       : DEFAULT_DISPLAY_PREFS.cameraPosition,
+    smoothZoom:
+      typeof candidate.smoothZoom === 'boolean'
+        ? candidate.smoothZoom
+        : DEFAULT_DISPLAY_PREFS.smoothZoom,
     standingsSort: isStandingsSort(candidate.standingsSort)
       ? candidate.standingsSort
       : DEFAULT_DISPLAY_PREFS.standingsSort,

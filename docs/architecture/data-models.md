@@ -563,6 +563,7 @@ interface DisplayPrefs {
   territoryNames: TerritoryNames;
   orderButtons: OrderButtons;   // compact order rows: icons or H/M/S/C letters
   cameraPosition: CameraPosition;
+  smoothZoom: boolean;          // zoom buttons and Fit Map ease between zoom levels (default true)
   standingsSort: StandingsSort; // Diplomatic Standing order
   soundNotifications: boolean;  // master sound switch
   soundEvents: Record<SoundEvent, boolean>;

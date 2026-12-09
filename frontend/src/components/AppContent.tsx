@@ -22,6 +22,7 @@ import type { ViewMode } from '../utils/viewMode';
 import { LoadingScreen } from './AppStatusScreens';
 import { GameWorkspaceSkeleton } from './GameWorkspaceSkeleton';
 import { LobbyView } from './LobbyView';
+import { type MapOptions, MapOptionsContext } from './map/mapOptions';
 
 const AccountSettingsPage = lazy(() =>
   import('./auth/AccountSettingsPage').then((m) => ({
@@ -92,6 +93,8 @@ export interface AppContentProps {
   activePower: Power;
   lockedPower: Power | null;
   displayPrefs: DisplayPrefs;
+  /** The map's options and their saver, for the map and the panel beside its zoom controls. */
+  mapOptions: MapOptions;
   onToggleUiSpacing: () => void;
   selectedUnitId: string | null;
   setSelectedUnitId: Dispatch<SetStateAction<string | null>>;
@@ -141,6 +144,7 @@ export function AppContent({
   activePower,
   lockedPower,
   displayPrefs,
+  mapOptions,
   onToggleUiSpacing,
   selectedUnitId,
   setSelectedUnitId,
@@ -341,68 +345,70 @@ export function AppContent({
       fallback={workspaceSkeleton}
     >
       <Suspense fallback={workspaceSkeleton}>
-        <GameWorkspace
-          viewMode={viewMode}
-          isCompact={isCompact}
-          gameState={boardState}
-          provinces={shownProvinces}
-          activeGameSummary={activeGameSummary}
-          playerPower={activePower}
-          lockedPower={lockedPower}
-          leftSidebarCollapsed={layout.leftSidebarCollapsed}
-          setLeftSidebarCollapsed={layout.setLeftSidebarCollapsed}
-          rightSidebarCollapsed={layout.rightSidebarCollapsed}
-          setRightSidebarCollapsed={layout.setRightSidebarCollapsed}
-          leftSidebarWidth={layout.leftSidebarWidth}
-          setLeftSidebarWidth={layout.setLeftSidebarWidth}
-          rightSidebarWidth={layout.rightSidebarWidth}
-          setRightSidebarWidth={layout.setRightSidebarWidth}
-          sheetSnap={layout.sheetSnap}
-          setSheetSnap={layout.setSheetSnap}
-          toolsDrawerOpen={layout.toolsDrawerOpen}
-          closeToolsDrawer={layout.closeToolsDrawer}
-          handleDockedBarChange={layout.handleDockedBarChange}
-          turnHistory={turnHistory}
-          historyTurn={turnHistory.turn}
-          viewedEntry={turnHistory.viewedEntry}
-          displayPrefs={displayPrefs}
-          onToggleUiSpacing={onToggleUiSpacing}
-          selectedUnitId={selectedUnitId}
-          setSelectedUnitId={setSelectedUnitId}
-          hoveredUnitId={hoveredUnitId}
-          setHoveredUnitId={setHoveredUnitId}
-          highlightedProvinces={highlightedProvinces}
-          setHighlightedProvinces={setHighlightedProvinces}
-          simulationResult={simulationResult}
-          sandboxMode={sandbox.sandboxMode}
-          togglingSandbox={sandbox.togglingSandbox}
-          sandboxGameId={sandbox.sandboxGameId}
-          showSimulationOverlay={sandbox.showSimulationOverlay}
-          setShowSimulationOverlay={sandbox.setShowSimulationOverlay}
-          matchTimer={sandbox.matchTimer}
-          handleToggleSandboxMode={sandbox.handleToggleSandboxMode}
-          handleClearForeignPreMoves={sandbox.handleClearForeignPreMoves}
-          handleLoadScenario={sandbox.handleLoadScenario}
-          handleOpenSaveSandboxModal={sandbox.handleOpenSaveSandboxModal}
-          handleUpdateOrder={
-            directEditActive
-              ? directEdit.stageUnitOrder
-              : matchActions.handleUpdateOrder
-          }
-          handleClearAllOrders={matchActions.handleClearAllOrders}
-          handleFinalizeClick={matchActions.handleFinalizeClick}
-          handleUnfinalizeClick={matchActions.handleUnfinalizeClick}
-          handleAdjudicateTurn={matchActions.handleAdjudicateTurn}
-          orderPending={matchActions.orderPending}
-          postTimerAction={matchActions.postTimerAction}
-          handleTimerExpired={matchActions.handleTimerExpired}
-          handleSelectPower={spectate.handleSelectPower}
-          spectator={spectate.spectator}
-          isGameCreator={isGameCreator}
-          directEditActive={directEditActive}
-          directEdit={directEdit}
-          turnClockSettings={adminActions.turnClockSettings}
-        />
+        <MapOptionsContext.Provider value={mapOptions}>
+          <GameWorkspace
+            viewMode={viewMode}
+            isCompact={isCompact}
+            gameState={boardState}
+            provinces={shownProvinces}
+            activeGameSummary={activeGameSummary}
+            playerPower={activePower}
+            lockedPower={lockedPower}
+            leftSidebarCollapsed={layout.leftSidebarCollapsed}
+            setLeftSidebarCollapsed={layout.setLeftSidebarCollapsed}
+            rightSidebarCollapsed={layout.rightSidebarCollapsed}
+            setRightSidebarCollapsed={layout.setRightSidebarCollapsed}
+            leftSidebarWidth={layout.leftSidebarWidth}
+            setLeftSidebarWidth={layout.setLeftSidebarWidth}
+            rightSidebarWidth={layout.rightSidebarWidth}
+            setRightSidebarWidth={layout.setRightSidebarWidth}
+            sheetSnap={layout.sheetSnap}
+            setSheetSnap={layout.setSheetSnap}
+            toolsDrawerOpen={layout.toolsDrawerOpen}
+            closeToolsDrawer={layout.closeToolsDrawer}
+            handleDockedBarChange={layout.handleDockedBarChange}
+            turnHistory={turnHistory}
+            historyTurn={turnHistory.turn}
+            viewedEntry={turnHistory.viewedEntry}
+            displayPrefs={displayPrefs}
+            onToggleUiSpacing={onToggleUiSpacing}
+            selectedUnitId={selectedUnitId}
+            setSelectedUnitId={setSelectedUnitId}
+            hoveredUnitId={hoveredUnitId}
+            setHoveredUnitId={setHoveredUnitId}
+            highlightedProvinces={highlightedProvinces}
+            setHighlightedProvinces={setHighlightedProvinces}
+            simulationResult={simulationResult}
+            sandboxMode={sandbox.sandboxMode}
+            togglingSandbox={sandbox.togglingSandbox}
+            sandboxGameId={sandbox.sandboxGameId}
+            showSimulationOverlay={sandbox.showSimulationOverlay}
+            setShowSimulationOverlay={sandbox.setShowSimulationOverlay}
+            matchTimer={sandbox.matchTimer}
+            handleToggleSandboxMode={sandbox.handleToggleSandboxMode}
+            handleClearForeignPreMoves={sandbox.handleClearForeignPreMoves}
+            handleLoadScenario={sandbox.handleLoadScenario}
+            handleOpenSaveSandboxModal={sandbox.handleOpenSaveSandboxModal}
+            handleUpdateOrder={
+              directEditActive
+                ? directEdit.stageUnitOrder
+                : matchActions.handleUpdateOrder
+            }
+            handleClearAllOrders={matchActions.handleClearAllOrders}
+            handleFinalizeClick={matchActions.handleFinalizeClick}
+            handleUnfinalizeClick={matchActions.handleUnfinalizeClick}
+            handleAdjudicateTurn={matchActions.handleAdjudicateTurn}
+            orderPending={matchActions.orderPending}
+            postTimerAction={matchActions.postTimerAction}
+            handleTimerExpired={matchActions.handleTimerExpired}
+            handleSelectPower={spectate.handleSelectPower}
+            spectator={spectate.spectator}
+            isGameCreator={isGameCreator}
+            directEditActive={directEditActive}
+            directEdit={directEdit}
+            turnClockSettings={adminActions.turnClockSettings}
+          />
+        </MapOptionsContext.Provider>
       </Suspense>
     </MapPackProvider>
   );
