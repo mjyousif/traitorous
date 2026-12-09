@@ -11,7 +11,10 @@
 
   .main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 96px auto minmax(92px, auto);
+    grid-template-columns: minmax(0, 1fr) 96px minmax(192px, auto) minmax(
+        172px,
+        auto
+      );
     grid-template-areas: "name turn seats action";
     align-items: center;
     gap: 14px;
@@ -58,10 +61,20 @@
   .seats {
     grid-area: seats;
     display: flex;
+    justify-content: flex-end;
     gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .pool {
+    grid-area: seats;
+    justify-self: end;
+    color: var(--gold-text);
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
   .seat {
