@@ -449,6 +449,7 @@ Reusable playbooks live in `.agents/skills/` (Claude Code loads them through the
 
 | Skill | Use when |
 | :--- | :--- |
+| `issue-readiness` | Picking up a GitHub issue: decide whether it says enough to implement and, for vague enhancements, settle the end state with the user (recommendations first) before coding |
 | `verify-change` | Finishing any change: picks the right pytest / tsc / vitest / build / E2E checks and the docs checklist |
 | `codebase-modularity` | Adding, refactoring, or reviewing code to enforce file size ceilings and prevent monolithic files |
 | `secrecy-review` | Adding or changing an endpoint, WebSocket message, broadcast, save path, sandbox or admin action (fog of war and seat authorization) |
