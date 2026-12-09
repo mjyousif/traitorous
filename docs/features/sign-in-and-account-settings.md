@@ -1,0 +1,79 @@
+# Sign-In & Account Settings
+
+Anyone can watch a public match without an account. Hosting, taking a seat on the hosted site, opening a sandbox and keeping display settings across devices need one. A player signs up or in from the **Diplomatic Credentials** dialog with a password, an emailed sign-in link, Google or Discord, or a passkey, and then manages their public username, portrait, passkeys and the account itself on the **Account Settings** page (`/settings`). This page explains those flows and the rules that keep an account's email private. How the server verifies who a caller is lives in [Identity & Auth](../architecture/identity-and-auth.md).
+
+## Contents
+
+- [What the Player Sees](#what-the-player-sees)
+- [Signing Up and In](#signing-up-and-in)
+- [Choosing a Username](#choosing-a-username)
+- [Account Settings](#account-settings)
+- [Invariants](#invariants)
+- [Related Docs](#related-docs)
+
+## What the Player Sees
+
+- **Sign In** is in the account menu, in the lobby's My Games box for a guest, and wherever an action needs an account (claiming a seat, New Sandbox, hosting), which opens the dialog with a line saying why.
+- **The dialog** has three tabs, **Sign In**, **Create Account** and **Magic Link**, above **Continue with Google**, **Continue with Discord** and **Sign in with a passkey**. It links the [Privacy Policy](privacy-policy.md) and [Terms of Service](terms-of-service.md).
+- **Account Settings** (account menu, or **Edit Profile** on the player's own profile) has an **Identity** card (the email, which only the player sees, and the public username), **Profile Portrait**, **Passkeys**, a **Session** card with **Sign Out**, and **Delete Account** at the bottom. A guest who opens it is asked to sign in.
+
+## Signing Up and In
+
+```mermaid
+flowchart LR
+    D["Diplomatic Credentials dialog"] -->|"Sign In: email or username + password"| L["POST /api/account/login<br/>rate limited per address"]
+    D -->|"Magic Link: email or username"| M["POST /api/account/magic-link<br/>rate limited per address"]
+    D -->|"Create Account: email, password, username"| SU["Supabase Auth sign-up"]
+    D -->|"Google · Discord"| O["Supabase OAuth redirect"]
+    D -->|"Passkey"| PK["Supabase WebAuthn"]
+    L --> S["Supabase session (JWT)"]
+    M -->|"link in email"| S
+    SU --> S
+    O --> S
+    PK --> S
+    S --> APP["authedFetch sends the token<br/>on every request"]
+```
+
+- **Every way in ends in an ordinary Supabase session.** The backend verifies its token the same way whichever method was used, and finds the player's seats and sandboxes from it.
+- **A username works as well as an email** for a password sign-in or a magic link. The server looks the email up itself (`/api/account/login`, `/api/account/magic-link`) and never sends it back, so typing someone's username reveals nothing about their email. A magic link for an unknown username sends nothing and still says it was sent.
+- **Wrong guesses are limited.** Both routes allow 10 attempts per client address in 10 minutes, then answer `429`. A successful password sign-in clears the count.
+- **A magic link to a new email creates the account** (only for an email; a username must already exist).
+- **Passkeys** are added after signing in, under Account Settings. The dialog also offers saved passkeys in the email field's autofill. They work only on the site's own domain, and the dialog says so elsewhere ([Passkeys](../architecture/identity-and-auth.md#passkeys)).
+- **Local development** without Supabase signs in a demo player instead, with no password ([Local Demo Sign-In](../guides/development.md#local-demo-sign-in)).
+
+## Choosing a Username
+
+A player's public name is their **username** (a profile row keyed by their account id), never anything from their email.
+
+- **At sign-up** the dialog asks for one. A player who arrives without one (by Google, Discord or a magic link) is asked to choose it straight away (`AccountModal`); until then they show as "Envoy".
+- **Rules**: 2 to 24 characters after collapsing spaces, and no `@`, checked by the form, the server (`422`) and a database trigger.
+- **Changing it** (`PATCH /api/account/profile`) updates every match the player sits in, hosted or acted on as host, and pushes the new name to everyone watching them and to the lobby. Names are looked up by account id when a match is shown, so no match keeps the old one.
+
+## Account Settings
+
+| Card | What it does | Route |
+| :--- | :--- | :--- |
+| Identity | Shows the email (to the player alone) and edits the public username | `PATCH /api/account/profile` |
+| Profile Portrait | Picks one of the bundled public-domain portraits of First World War leaders, filtered by nation, or removes it; shown on the profile page and in search | `PUT /api/account/portrait` |
+| Passkeys | Adds, renames and removes passkeys | Supabase Auth |
+| Session | Signs out on this device | Supabase Auth |
+| Delete Account | Deletes the account after the player types `DELETE` | `DELETE /api/account` ([Account Deletion](account-deletion.md)) |
+
+- **A portrait is an id, not an upload.** The server takes only a name matching `^[a-z0-9_]{1,40}$` and stores the bundled image's path, so no player-supplied image is ever stored or served.
+- **Display settings** are saved to the account too, but they are changed from the Display Settings dialog, not this page ([Display Settings](display-settings.md)).
+
+## Invariants
+
+- **Who is calling comes only from the verified token.** Nothing reads a user id or email from a header or a request body.
+- **Names resolve by account id, never by email.** No public name is ever taken from an email address, and `@` is refused in usernames at sign-up, on change and in the database.
+- **Emails never leave the server to anyone else.** Sign-in by username never returns the email, and summaries, profiles, logs and game saves hold no email.
+- **A guest seat exists only in local mode.** On the hosted site, taking a seat needs an account ([Local mode and hosted](../architecture/identity-and-auth.md#local-mode-and-hosted)).
+- **A change to what an account stores** (a new field, a new sign-in provider) updates the [Privacy Policy](privacy-policy.md) in the same PR.
+
+## Related Docs
+
+- [Identity & Auth](../architecture/identity-and-auth.md): token verification, identity tiers, passkeys and profiles.
+- [Account Deletion](account-deletion.md): what deleting an account does.
+- [Global Search & User Profiles](search-and-profiles.md): the public profile page the username and portrait appear on.
+- [Display Settings](display-settings.md): the per-player view settings saved to the account.
+- [API Reference](../backend/api-reference.md): the account endpoints.

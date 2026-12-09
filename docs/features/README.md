@@ -32,8 +32,8 @@ flowchart LR
     Search --> Match
     Lobby --> Menu["Account menu"]
     Menu --> Stats["/stats<br/>game-stats.md"]
-    Lobby -->|"Top bar"| Display["Display Settings<br/>themes.md · map-looks.md<br/>map-options.md · territory-names.md"]
-    Menu --> Account["Account Settings<br/>account-deletion.md"]
+    Lobby -->|"Top bar"| Display["Display Settings<br/>display-settings.md · themes.md<br/>map-looks.md · map-options.md · territory-names.md"]
+    Menu --> Account["Account Settings<br/>sign-in-and-account-settings.md<br/>account-deletion.md"]
     Lobby --> Legal["/privacy · /terms<br/>privacy-policy.md · terms-of-service.md"]
     Lobby -.->|"ENABLE_MAP_STUDIO"| Studio["Map Studio /studio<br/>../guides/custom-maps.md"]
     Studio -.->|"Playtest"| Sandbox
@@ -47,12 +47,13 @@ The pages follow a match's life. A host creates it, players find and join it, th
 flowchart LR
     New["New game page<br/>new-game.md"] --> Room["Waiting room<br/>new-game.md"]
     Lobby["Lobby & browser<br/>lobby-browse-and-filtering.md"] --> Room
-    Room -->|"Host presses Start"| Play["Turns<br/>turn-clock.md · press-and-diplomacy.md<br/>openings.md"]
+    Room -->|"Host presses Start"| Play["Turns<br/>orders-and-finalizing.md · turn-clock.md<br/>press-and-diplomacy.md · openings.md"]
     Play --> Over["Game over & history<br/>game-over-and-history.md"]
     Over --> Ledger["War Ledger<br/>campaign-stats-and-awards.md"]
     Over --> Global["/stats<br/>game-stats.md"]
     Play -.-> Hypo["Hypothetical Mode<br/>sandbox-and-hypothetical-mode.md"]
     Play -.-> Admin["Host controls<br/>admin-and-creator-controls.md"]
+    Play -.-> Surrender["Surrender & leaving<br/>surrender-and-civil-disorder.md"]
     Lobby -.-> Watch["Spectating<br/>spectating.md"]
 ```
 
@@ -64,12 +65,14 @@ flowchart LR
 
 ## Playing a Match
 
+- [Giving & Finalizing Orders](orders-and-finalizing.md): Ordering on the map and the order panel, warnings, Finalize and when a turn resolves by itself.
 - [Turn Clock (Phase Timer)](turn-clock.md): Live and long-term paces, votes, extensions, pauses and how deadlines resolve without a background job.
 - [Press & Diplomacy](press-and-diplomacy.md): Public and private threads, anonymous messages, move suggestions and unread state.
 - [Spring 1901 Openings](openings.md): Book openings on the first turn, previewed on the map and usable as orders.
 - [Sandbox & Hypothetical Mode](sandbox-and-hypothetical-mode.md): Solo and saved sandboxes, and the private `sbx_` copy of a live match.
 - [Admin & Creator Controls](admin-and-creator-controls.md): Rollback, set-turn, board edits, the clock overrides and the audit log players acknowledge.
 - [Notifications & Sound Effects](notifications-and-sound.md): The tab title and the chime for each kind of match event.
+- [Surrender, Leaving & Civil Disorder](surrender-and-civil-disorder.md): Giving up or leaving a country, what its units do in Civil Disorder, and who can bring it back.
 
 ## After the Game
 
@@ -80,12 +83,14 @@ flowchart LR
 ## Players & Accounts
 
 - [Global Search & User Profiles](search-and-profiles.md): `Cmd+K` search over games and players, and profile pages with career stats.
+- [Sign-In & Account Settings](sign-in-and-account-settings.md): The ways to sign in, usernames, portraits, passkeys and the Account Settings page.
 - [Account Deletion](account-deletion.md): What deleting an account does to seats, games, sandboxes, logs and statistics.
 
 ## What Each Player Sees
 
 These preferences change only one player's view. They never enter `GameState` or reach the server's game logic.
 
+- [Display Settings](display-settings.md): The whole Display Settings dialog and how choices are saved.
 - [Interface Themes](themes.md): Default, Frutiger Aero and 1901 for the app around the map.
 - [Map Looks](map-looks.md): A map's art and colours, chosen by the player's theme.
 - [Map Options](map-options.md): The panel under Fit Map, starting with Smooth zoom.

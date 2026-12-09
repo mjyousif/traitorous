@@ -33,20 +33,24 @@ docs/
 ├── features/
 │   ├── README.md                          # Feature index: site map, a match's life & how to write a feature page
 │   ├── lobby-browse-and-filtering.md      # Public browser, paging/filters, My Games, Featured Hero & MiniMap
+│   ├── orders-and-finalizing.md           # Giving orders on the map & panel, diagnostics, Finalize & auto-resolve
 │   ├── turn-clock.md                      # Movement voting, fixed phases, extensions, pause & deadline enforcement
 │   ├── press-and-diplomacy.md             # Public/private threads, anonymous press, move suggestions & unread state
 │   ├── sandbox-and-hypothetical-mode.md   # Sandboxes, private sbx_* branches, checkpoints, AI & exports
 │   ├── openings.md                        # Spring 1901 book openings: list, map preview & Use these orders
 │   ├── admin-and-creator-controls.md      # Rollback, set-turn, atomic board-edit, audit log & authorization
 │   ├── spectating.md                      # Read-only match viewing, claim-seat transition & public press
+│   ├── surrender-and-civil-disorder.md    # Surrender, leaving a match, empty seats, Civil Disorder & coming back
 │   ├── game-over-and-history.md           # Victory, surrender, full-campaign history, past-turn view & ownership log
 │   ├── campaign-stats-and-awards.md       # War Ledger metrics, SC timeline, diplomatic support matrix & awards
 │   ├── search-and-profiles.md             # Cmd+K global search, privacy rules, career stats & player profiles
 │   ├── game-stats.md                      # Public /stats page: country results, common moves, hot spots, alliances
+│   ├── sign-in-and-account-settings.md    # Sign-in methods, usernames, portraits, passkeys & Account Settings
 │   ├── account-deletion.md                # Self-service Delete Account: what happens to seats, games, logs & stats
 │   ├── privacy-policy.md                  # Public /privacy page: what is stored, processors, retention & keeping it true
 │   ├── terms-of-service.md                # Public /terms page, DMCA takedowns & why hosted Studio takes no art uploads
 │   ├── notifications-and-sound.md         # Tab title attention indicators & per-event match sounds
+│   ├── display-settings.md                # Every Display Settings option & how choices are saved
 │   ├── map-looks.md                       # Per-player choice among a map's looks (skins)
 │   ├── map-options.md                     # Map options panel: smooth zoom
 │   ├── territory-names.md                 # Full or abbreviated territory names on map, orders & press
@@ -109,16 +113,20 @@ flowchart TD
 - [Features Index](features/README.md): A map of the whole site and of a match, every feature page grouped by area, and how to write a new one.
 - [New Game Page, Waiting Room & Game Options](features/new-game.md): Hosting a match at `/new` (essentials first, variants after, the starting board and At a glance beside them), the waiting room where players gather until the host presses Start (and the host can remove a player), game options (`GameRules`) and how to add one, press rules, and remembered settings.
 - [Lobby Browse, Filtering & Featured Games](features/lobby-browse-and-filtering.md): Public match browser, server-side filters/paging, My Games urgency sorting, Featured Hero, and MiniMap previews.
+- [Giving & Finalizing Orders](features/orders-and-finalizing.md): Ordering on the map and in the order panel, defaults for unordered units, errors and warnings, the sanity check, Finalize and Unlock, and when a turn resolves by itself.
 - [Turn Clock (Phase Timer)](features/turn-clock.md): Movement duration voting, fixed Retreats/Adjustments clocks, extensions, pause/ready-up, and request-driven expiry.
 - [Press & Diplomacy](features/press-and-diplomacy.md): Public and private threads, signed vs. anonymous messages, move suggestions, unread tracking, and independent storage.
 - [Sandbox & Hypothetical Mode](features/sandbox-and-hypothetical-mode.md): Opening and saving sandboxes (New Sandbox, Save Sandbox), ephemeral `sbx_*` multiplayer branches, checkpoints, and board-state export.
 - [Admin & Creator Controls](features/admin-and-creator-controls.md): Turn rollback, set-turn, atomic `board-edit` batches, audit log, and player acknowledgements.
+- [Display Settings](features/display-settings.md): Every option in the Display Settings dialog (spacing, zoom controls, standings order, theme, piece style, marks, unit size, names, sounds) and how choices are saved on the device and the account.
 - [Map Looks](features/map-looks.md): Each player picks one of a map's looks (art and colours over the same provinces) in Display Settings; looks are declared as `skins` in the pack manifest.
 - [Spring 1901 Openings](features/openings.md): Book openings for the power being ordered on the first turn, with strengths, weaknesses and zine sources, a map preview, and one-click use as the player's orders.
 - [Spectating](features/spectating.md): Read-only observation of public or passcode-unlocked matches, spectator bar, public press, and claiming an open seat.
+- [Surrender, Leaving & Civil Disorder](features/surrender-and-civil-disorder.md): Surrendering (staying to watch or leaving), leaving before, during and after a match, what Civil Disorder does to a power's units, and who can bring it back.
 - [Game Over & Turn History](features/game-over-and-history.md): 18-SC victory, surrender, full-campaign `GAME_HISTORY` inspection, past-turn arrows, and ownership-change log.
 - [Campaign Statistics & War Ledger](features/campaign-stats-and-awards.md): On-demand War Ledger metrics, Supply Center timeline, diplomatic support matrix, and campaign awards.
 - [Global Statistics Page](features/game-stats.md): The public `/stats` page across every finished multiplayer match (country results, common moves, hot spots, alliances and rivalries, openings after 300 games), its 3-game privacy floor and its cache.
+- [Sign-In & Account Settings](features/sign-in-and-account-settings.md): Password, magic link, Google, Discord and passkey sign-in, username rules and changes, profile portraits, and the Account Settings page.
 - [Account Deletion](features/account-deletion.md): Deleting your own account from Account Settings, what happens to live and finished seats, hosted games, sandboxes, admin logs and statistics, and the order the server does it in.
 - [Privacy Policy Page](features/privacy-policy.md): The public `/privacy` page, where it is linked (sign-in modal, account menu), what data it describes and the rule that it changes with what the app stores.
 - [Terms of Service & Copyright Takedowns](features/terms-of-service.md): The public `/terms` page (acceptable use, age, content licence, removal, disclaimers), the DMCA notice-and-takedown process, and why a hosted Map Studio refuses art uploads without a registered DMCA agent.
