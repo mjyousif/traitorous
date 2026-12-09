@@ -1,16 +1,21 @@
 @layer components {
   .mode-switch {
+    min-height: 46px;
     padding: 4px;
     gap: 4px;
     border-radius: var(--radius-lg);
   }
 
   .mode-option {
-    padding: 9px 20px;
-    font-size: 0.88rem;
+    flex: 1 1 0;
+    min-width: 116px;
+    min-height: 36px;
+    padding: 7px 20px;
+    font-size: 0.94rem;
     font-weight: 700;
     gap: 8px;
     border-radius: var(--radius-md);
+    white-space: nowrap;
   }
 
   .columns {
@@ -77,12 +82,15 @@
 @layer compact {
   :global([data-layout="compact"]) .mode-switch {
     width: 100%;
+    min-height: 46px;
   }
 
   :global([data-layout="compact"]) .mode-option {
     flex: 1 1 0;
+    min-width: 0;
+    min-height: 36px;
     padding: 8px 12px;
-    font-size: 0.84rem;
+    font-size: 0.9rem;
   }
 
   :global([data-layout="compact"]) .columns {

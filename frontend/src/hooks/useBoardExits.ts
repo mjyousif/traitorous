@@ -32,7 +32,7 @@ export interface BoardExitsOptions {
  * changes are still staged, and closes the admin tools.
  */
 export function useBoardExits({
-  viewMode,
+  viewMode: _viewMode,
   setViewMode,
   authUser,
   seats,
@@ -52,14 +52,12 @@ export function useBoardExits({
     fetchGamesList();
     return true;
   };
-  /** Signs out, which also drops a multiplayer board or settings view to the lobby. */
+  /** Signs out and returns to the login gate. */
   const handleSignOut = async () => {
     seats.clearPreviousGame();
     await signOutUser();
-    if (viewMode === 'multiplayer' || viewMode === 'settings') {
-      setViewMode('lobby');
-    }
-    triggerToast('Signed out — now in Guest Mode.');
+    setViewMode('lobby');
+    triggerToast('Signed out.');
   };
   /** After the account is deleted: sign out what is left and go back to the lobby. */
   const handleAccountDeleted = async () => {

@@ -1,33 +1,33 @@
 import {
+  BarChart2,
   FlaskConical,
-  KeyRound,
   Map as MapIcon,
-  PlusCircle,
   Swords,
+  User,
 } from 'lucide-react';
 import type React from 'react';
 import { Button } from '../ui/Button';
-import { CountBadge } from '../ui/CountBadge';
 import styles from './LobbyNavTabs.module.css';
 
 export type LobbyHomeTab = 'games' | 'sandboxes' | 'join';
-export type TopNavTab = LobbyHomeTab | 'host' | 'studio';
+export type TopNavTab = LobbyHomeTab | 'profile' | 'stats' | 'studio';
 export type JoinMode = 'public' | 'private';
 
 export interface LobbyNavTabsProps {
   activeTab: TopNavTab | null;
+  profileLabel?: string | null;
   sandboxCount?: number;
   showStudio?: boolean;
   onSelectTab: (tab: TopNavTab) => void;
 }
 
 /**
- * Top-bar navigation tabs for switching between Games, Sandboxes, Join,
- * Host (/new), and Map Studio (/studio).
+ * Top-bar navigation tabs for switching between Games, Sandboxes,
+ * Stats, Studio (/studio), and Profile (username) on the right.
  */
 export const LobbyNavTabs: React.FC<LobbyNavTabsProps> = ({
   activeTab,
-  sandboxCount = 0,
+  profileLabel = null,
   showStudio = false,
   onSelectTab,
 }) => {
@@ -62,40 +62,20 @@ export const LobbyNavTabs: React.FC<LobbyNavTabsProps> = ({
           onClick={() => onSelectTab('sandboxes')}
         >
           <FlaskConical size={16} aria-hidden="true" />
-          {sandboxCount > 0 ? (
-            <>
-              <span>Sandboxes</span>
-              <CountBadge count={sandboxCount} />
-            </>
-          ) : (
-            <span>Sandboxes</span>
-          )}
+          <span>Sandboxes</span>
         </Button>
 
         <Button
           variant="ghost"
           role="tab"
-          aria-selected={activeTab === 'join'}
-          data-active={activeTab === 'join' ? 'true' : undefined}
-          data-testid="lobby-tab-join"
+          aria-selected={activeTab === 'stats'}
+          data-active={activeTab === 'stats' ? 'true' : undefined}
+          data-testid="lobby-tab-stats"
           className={styles.navTabOption}
-          onClick={() => onSelectTab('join')}
+          onClick={() => onSelectTab('stats')}
         >
-          <KeyRound size={16} aria-hidden="true" />
-          <span>Join</span>
-        </Button>
-
-        <Button
-          variant="ghost"
-          role="tab"
-          aria-selected={activeTab === 'host'}
-          data-active={activeTab === 'host' ? 'true' : undefined}
-          data-testid="lobby-tab-host"
-          className={styles.navTabOption}
-          onClick={() => onSelectTab('host')}
-        >
-          <PlusCircle size={16} aria-hidden="true" />
-          <span>Host</span>
+          <BarChart2 size={16} aria-hidden="true" />
+          <span>Stats</span>
         </Button>
 
         {showStudio && (
@@ -109,7 +89,22 @@ export const LobbyNavTabs: React.FC<LobbyNavTabsProps> = ({
             onClick={() => onSelectTab('studio')}
           >
             <MapIcon size={16} aria-hidden="true" />
-            <span>Map Studio</span>
+            <span>Studio</span>
+          </Button>
+        )}
+
+        {profileLabel && (
+          <Button
+            variant="ghost"
+            role="tab"
+            aria-selected={activeTab === 'profile'}
+            data-active={activeTab === 'profile' ? 'true' : undefined}
+            data-testid="lobby-tab-profile"
+            className={styles.navTabOption}
+            onClick={() => onSelectTab('profile')}
+          >
+            <User size={16} aria-hidden="true" />
+            <span className={styles.profileLabel}>{profileLabel}</span>
           </Button>
         )}
       </div>

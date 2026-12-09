@@ -48,12 +48,11 @@ function LobbyHarness(props: Props) {
         activeTab={tab}
         showStudio={Boolean(props.onOpenStudio)}
         onSelectTab={(next) => {
-          if (next === 'host') {
-            props.onHostGame?.();
-            return;
-          }
           if (next === 'studio') {
             props.onOpenStudio?.();
+            return;
+          }
+          if (next === 'profile' || next === 'stats') {
             return;
           }
           setTab(next);
@@ -96,14 +95,20 @@ export function setup(over: Partial<Props> = {}) {
   };
 }
 
-/** Switches to Join -> Private in the top navigation and Private mode selector. */
+/** Opens /join -> Private from the Games header Join Game button. */
 export const openJoin = () => {
-  fireEvent.click(screen.getByTestId('lobby-tab-join'));
+  if (!screen.queryByTestId('btn-join-game')) {
+    fireEvent.click(screen.getByTestId('lobby-tab-games'));
+  }
+  fireEvent.click(screen.getByTestId('btn-join-game'));
   fireEvent.click(screen.getByTestId('join-mode-private'));
 };
-/** Switches to Join -> Public (Multiplayer Lobbies) in the top navigation. */
+/** Opens /join -> Public from the Games header Join Game button. */
 export const openJoinPublic = () => {
-  fireEvent.click(screen.getByTestId('lobby-tab-join'));
+  if (!screen.queryByTestId('btn-join-game')) {
+    fireEvent.click(screen.getByTestId('lobby-tab-games'));
+  }
+  fireEvent.click(screen.getByTestId('btn-join-game'));
   fireEvent.click(screen.getByTestId('join-mode-public'));
 };
 export const joinPanel = () => screen.queryByTestId('join-tab-panel');

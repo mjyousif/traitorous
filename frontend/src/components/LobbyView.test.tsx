@@ -38,40 +38,43 @@ describe('LobbyView layout', () => {
     expect(link).toHaveAttribute('href', '/terms');
   });
 
-  it('stacks the header, hero, empty my-games box, and footer in Games tab', () => {
+  it('stacks the header, 3 empty-games panes, and footer when there are no active games', () => {
     const { view } = setup();
     const lobbyRoot = view.container.children[1] as HTMLElement;
     expect(
       [...lobbyRoot.children].map(
         (c) => c.getAttribute('data-testid') ?? c.tagName,
       ),
-    ).toEqual(['games-tab-panel', 'lobby-footer']);
+    ).toEqual(['games-tab-panel']);
     expect(
       [...screen.getByTestId('games-tab-panel').children].map(
         (c) => c.getAttribute('data-testid') ?? c.tagName,
       ),
-    ).toEqual(['games-tab-header', 'lobby-hero', 'lobby-main-grid']);
-    const grid = screen.getByTestId('lobby-main-grid');
+    ).toEqual(['games-tab-header', 'empty-games-panes', 'lobby-footer']);
+    expect(screen.getByTestId('btn-join-game')).toBeInTheDocument();
+    expect(screen.getByTestId('btn-host-game')).toBeInTheDocument();
+    expect(screen.getByTestId('btn-new-sandbox')).toBeInTheDocument();
     expect(
-      [...grid.children].map((c) => c.getAttribute('data-testid')),
-    ).toEqual(['lobby-games-column']);
-    expect(
-      [...screen.getByTestId('lobby-games-column').children].map(
-        (c) => c.getAttribute('data-testid') ?? c.tagName,
+      within(screen.getByTestId('games-tab-header')).queryByTestId(
+        'btn-join-game',
       ),
-    ).toEqual(['SECTION']);
-    // Multiplayer Lobbies and Join Private live under Join, not Games.
+    ).toBeNull();
+    expect(
+      within(screen.getByTestId('games-tab-header')).queryByTestId(
+        'btn-host-game',
+      ),
+    ).toBeNull();
     expect(screen.queryByTestId('game-browser')).not.toBeInTheDocument();
     expect(screen.queryByTestId('join-with-code-card')).not.toBeInTheDocument();
   });
 
-  it('opens the new game page from the Host tab', async () => {
+  it('opens the new game page from the Host Game button', async () => {
     const { props, user } = setup();
-    await user.click(screen.getByTestId('lobby-tab-host'));
+    await user.click(screen.getByTestId('btn-host-game'));
     expect(props.onHostGame).toHaveBeenCalledTimes(1);
   });
 
-  it('divides Games into Your Move and Waiting For Next Turn and moves sandboxes to Sandboxes tab', async () => {
+  it('divides Games into Your Move and Waiting For Next Turn, and moves sandboxes to Sandboxes tab', async () => {
     const WAITING_GAME = game({
       game_id: 'mp_wait',
       name: 'Waiting Table',
@@ -87,7 +90,7 @@ describe('LobbyView layout', () => {
       [...lobbyRoot.children].map(
         (c) => c.getAttribute('data-testid') ?? c.tagName,
       ),
-    ).toEqual(['games-tab-panel', 'lobby-footer']);
+    ).toEqual(['games-tab-panel']);
     expect(
       [...screen.getByTestId('games-tab-panel').children].map(
         (c) => c.getAttribute('data-testid') ?? c.tagName,
@@ -96,6 +99,7 @@ describe('LobbyView layout', () => {
       'games-tab-header',
       'games-your-move-section',
       'games-waiting-section',
+      'lobby-footer',
     ]);
     expect(
       within(screen.getByTestId('games-your-move-section')).getByTestId(
@@ -140,16 +144,16 @@ describe('LobbyView layout', () => {
     ).toEqual(['Saved Study']);
   });
 
-  it('keeps the banner on Games tab for a player whose only game is a saved sandbox', () => {
+  it('keeps the 3 panes on Games tab for a player whose only game is a saved sandbox', () => {
     setup({ games: [SANDBOX] });
-    expect(screen.getByTestId('lobby-hero')).toBeInTheDocument();
+    expect(screen.getByTestId('empty-games-panes')).toBeInTheDocument();
     expect(screen.queryByTestId('featured-game-hero')).toBeNull();
     expect(screen.queryByTestId('my-game-name')).toBeNull();
   });
 
   it('enters the hero game through the seat-claim path', async () => {
     const { props, user } = setup({ games: [MINE] });
-    await user.click(screen.getByTestId('hero-enter-btn'));
+    await user.click(screen.getByTestId('featured-game-hero'));
     expect(props.onJoinOrEnterGame).toHaveBeenCalledExactlyOnceWith(
       'mp_mine',
       'AUSTRIA',
@@ -171,22 +175,22 @@ describe('LobbyView layout', () => {
     expect(within(layout).getByTestId('hero-game-name')).toHaveTextContent(
       'My Table',
     );
-    expect(
-      within(screen.getByTestId('more-moves-grid')).getByTestId('my-game-name'),
-    ).toHaveTextContent('Second Move Table');
+    expect(within(layout).getByTestId('my-game-name')).toHaveTextContent(
+      'Second Move Table',
+    );
   });
 
-  it('shows a guest the landing page and no "my games" for them', () => {
+  it('shows GuestLanding with no "my games" when user is null', () => {
     setup({ user: null, games: [MINE] });
-    expect(screen.getByTestId('guest-landing')).toBeInTheDocument();
     expect(screen.queryByTestId('featured-game-hero')).toBeNull();
     expect(screen.queryByTestId('my-game-card')).toBeNull();
-    expect(screen.queryByTestId('lobby-hero')).toBeNull();
+    expect(screen.queryByTestId('empty-games-panes')).toBeNull();
+    expect(screen.getByTestId('guest-landing')).toBeInTheDocument();
   });
 });
 
 describe('LobbyView refresh wiring', () => {
-  it('refreshes the game browser when Refresh is clicked', async () => {
+  it('refreshes in Join -> Public', async () => {
     const { props, user } = setup();
     openJoinPublic();
     await user.click(screen.getByRole('button', { name: /Refresh/ }));
@@ -201,17 +205,6 @@ describe('LobbyView refresh wiring', () => {
 });
 
 describe('LobbyView game browser', () => {
-  it('lets a guest spectate a public game without signing in', async () => {
-    stubBrowse([browseRow({ game_id: 'mp_open', name: 'Open Table' })]);
-    const { props, user } = setup({ user: null, games: [OPEN] });
-    openJoinPublic();
-    const row = await browserRow('mp_open');
-    expect(within(row).queryByRole('button', { name: 'Join' })).toBeNull();
-    await user.click(within(row).getByRole('button', { name: 'Spectate' }));
-    expect(props.onWatchGame).toHaveBeenCalledWith('mp_open');
-    expect(props.onOpenAuth).not.toHaveBeenCalled();
-  });
-
   it('joins an open game at once and marks the seat while it goes', async () => {
     stubBrowse([browseRow({ game_id: 'mp_open', name: 'Open Table' })]);
     let finish: () => void = () => {};
@@ -263,7 +256,7 @@ describe('LobbyView game browser', () => {
 describe('LobbyView my games', () => {
   it('lets a player already seated in a private game back in without a passcode', async () => {
     const { props, user } = setup({ games: [MINE] });
-    await user.click(screen.getByRole('button', { name: /Resume as Austria/ }));
+    await user.click(screen.getByTestId('featured-game-hero'));
     expect(props.onJoinOrEnterGame).toHaveBeenCalledExactlyOnceWith(
       'mp_mine',
       'AUSTRIA',

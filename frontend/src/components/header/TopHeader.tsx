@@ -190,6 +190,7 @@ export function TopHeader({
           <div className={styles.headerCenterTelemetry}>
             <LobbyNavTabs
               activeTab={topNavTab}
+              profileLabel={authUser?.displayName ?? null}
               sandboxCount={sandboxCount}
               showStudio={Boolean(onOpenStudio)}
               onSelectTab={onSelectTopNavTab}

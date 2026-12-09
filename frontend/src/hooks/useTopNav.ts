@@ -10,7 +10,10 @@ import type { ViewMode } from '../utils/viewMode';
 export function useTopNav(
   viewMode: ViewMode,
   mapStudioEnabled: boolean,
-  searchProfile: { openNewGame: () => Promise<unknown> },
+  searchProfile: {
+    openProfile: (username: string | null) => Promise<unknown>;
+    openStats: () => Promise<unknown>;
+  },
   studioNav: { openStudio: (mapId: string | null) => Promise<unknown> },
   exits: { handleBackToLobby: () => Promise<unknown> },
 ) {
@@ -20,15 +23,21 @@ export function useTopNav(
   const topNavTab: TopNavTab | null =
     viewMode === 'lobby'
       ? lobbyTab
-      : viewMode === 'newGame'
-        ? 'host'
-        : viewMode === 'studio'
-          ? 'studio'
-          : null;
+      : viewMode === 'profile'
+        ? 'profile'
+        : viewMode === 'stats'
+          ? 'stats'
+          : viewMode === 'studio'
+            ? 'studio'
+            : null;
 
   const selectTopNavTab = (tab: TopNavTab) => {
-    if (tab === 'host') {
-      void searchProfile.openNewGame();
+    if (tab === 'profile') {
+      void searchProfile.openProfile(null);
+      return;
+    }
+    if (tab === 'stats') {
+      void searchProfile.openStats();
       return;
     }
     if (tab === 'studio') {

@@ -92,7 +92,7 @@ test.describe('Unified Top Bar Dropdowns', () => {
       }, USER);
 
       await page.goto('/');
-      await page.getByTestId('hero-enter-btn').click();
+      await page.getByTestId('featured-game-hero').click();
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });

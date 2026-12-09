@@ -46,5 +46,13 @@ export function useAuthSession() {
     authModalReason,
     authModalTab,
     openAuthPrompt,
+    modalProps: {
+      authUser,
+      setAuthUser: applyAuthUser,
+      authModalOpen,
+      setAuthModalOpen,
+      authModalTab,
+      authModalReason,
+    },
   };
 }
