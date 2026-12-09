@@ -28,9 +28,11 @@ For `europe_1901`-grade coastlines, mountain-ridge borders, islands, and rivers,
    - Clean municipality-union sliver holes via `unary_union(geoms).buffer(1.0).buffer(-1.0)` and strip interior rings with `area < 30.0` px².
    - Compute sea zones as `sea_cell.difference(land_union)` so every sea polygon hugs coastlines and excludes islands cleanly.
    - Filter micro-islets (`area < 6.0` px²) **before** computing adjacency (`ga.boundary.buffer(0.6).intersection(gb.boundary.buffer(0.6)).area >= 4.0`), plus explicit narrow-strait crossings (e.g., Bosporus).
-4. **Generate 4-Layer Art & Flags**:
-   - `art/background.svg`: sea radial gradient, lat/lon graticule, Gaussian coastal drop shadow, parchment land fill, and clipped Natural Earth rivers.
-   - `art/foreground.svg`: crisp 10m ink coastlines, compass rose, and title cartouche.
+4. **Generate 4-Layer Art & Flags (Two-Slot Runtime Pattern)**:
+   - Use canonical slot filenames: `art/background.{svg,webp}`, `art/foreground.svg`, `art/flags/<power>.svg` (and for looks: `art/skins/<look>/background.{svg,webp}`, `art/skins/<look>/foreground.svg`).
+   - `art/background.svg` → bake to `art/background.webp`: author sea radial gradient, lat/lon graticule, Gaussian coastal drop shadow, parchment land fill, rivers, and any paper grain/vignette in `art/background.svg`, then bake it at 2× (`kind: "image"`, `asset: "art/background.webp"` in `manifest.json`). Keep `background.svg` as the source.
+   - `art/foreground.svg` (`kind: "svg"`): crisp 10m ink coastlines, compass rose, and title cartouche. Keep `foreground.svg` **free of `<filter>` elements** (`map_validator.py` rejects `LIVE_SVG_FILTER`) and vertex-lean (budget ≤ 18,000 path commands).
+   - Avoid full-board translucent `overlay` layers (`grain.webp` etc.): bake paper texture into `background.webp` instead, because a full-board alpha overlay forces per-frame software compositing in Firefox without a GPU. Keep rotated SVG `<pattern>` fills minimal (they add Chrome CPU cost).
    - `art/flags/<power>.svg`: custom SVG emblems referenced in `style.json` under `powers.<ID>.flag`.
 
 ## Recommended Workflow B: Fictional / Studio Mode A / B / C
@@ -52,13 +54,18 @@ For fictional theaters or quick prototypes:
    uv run python scripts/map_cli.py build-borders /tmp/my_map.json --mode C --silhouette /tmp/silhouette.svg --out /tmp/my_map_built.json
    ```
 
-## Validation & Visual Inspection (Both Workflows)
-4. **Validate DATC + Border Fidelity** (iterate on `fix_hints` until `valid: true`):
+## Validation, Baking & Visual Inspection (Both Workflows)
+4. **Bake static background art to 2× WebP**:
+   ```bash
+   python scripts/map_cli.py bake-art maps/<map_id>
+   ```
+   (Needs `numpy`, Pillow, and `frontend/node_modules/playwright` with Chrome via `scripts/rasterize_svg.mjs`. Point `manifest.json` `layers.art.background` at `{"kind": "image", "asset": "art/background.webp"}`.)
+5. **Validate DATC, Art Guardrails & Border Fidelity** (iterate on `fix_hints` until `valid: true`):
    ```bash
    uv run python scripts/map_cli.py validate maps/<map_id> --strict-borders --json
    ```
-   Check that `nodes_outside_polygon` is empty (pay attention to islands with deep bays like Lesbos).
-5. **Render & inspect**:
+   Check that `nodes_outside_polygon` is empty (pay attention to islands with deep bays like Lesbos) and zero `LIVE_SVG_FILTER` errors / art perf warnings remain.
+6. **Render & inspect**:
    ```bash
    uv run python scripts/map_cli.py render maps/<map_id> --out /tmp/my_map_preview.svg
    ```

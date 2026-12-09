@@ -45,9 +45,10 @@ maps/<map_id>/
 ├── style.json             # Layer 4: theme colors, typography, power palettes, canonical placements
 ├── openings.json          # Optional opening lines (defaults to {"openings": []} if omitted)
 ├── LICENSE, NOTICE        # Optional: the pack's own licence, when it differs from the repo's AGPL-3.0
-└── art/                   # Layer 3 (optional): self-contained SVGs or PNG/WebP overlays & flags
-    ├── background.svg
-    ├── foreground.svg
+└── art/                   # Layer 3 (optional): baked raster backgrounds, filter-free SVGs & flags
+    ├── background.svg     # Authoring source (with blurs/gradients/grain)
+    ├── background.webp    # Built 2x raster served in gameplay (map_cli.py bake-art)
+    ├── foreground.svg     # Live filter-free SVG borders/coastlines
     ├── defs.svg
     └── flags/
         └── <power>.svg
@@ -100,6 +101,7 @@ All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelMo
 ### Art Layer (`art/`, Optional)
 
 - Allowed extensions: `.svg`, `.png`, `.webp` only (strictly enforced by `map_store.py`, `supabase_map_store.py`, and the Supabase `map-assets` bucket's 5 MiB / MIME policy). Paths with `..` or `\` are rejected with `400`.
+- **Two-Slot Performance Rule**: Author `background.svg` with all gradients, blurs, rivers, and grain, then bake `art/background.webp` at 2× via `python scripts/map_cli.py bake-art maps/<map_id>` (or automatically in Map Studio when uploading an SVG background) and point `manifest.json` `layers.art.background` at `{"kind": "image", "asset": "art/background.webp"}`. Keep `art/foreground.svg` as filter-free live SVG (`map_validator.py` rejects `<filter>` elements with `LIVE_SVG_FILTER`). Avoid full-board `overlay` textures (`OVERLAY_ART_PERF` warning); bake texture into `background.webp` instead.
 - Standalone SVG files (`background.svg`, `foreground.svg`, `flags/*.svg`) must be self-contained XML-valid `<svg viewBox="...">` documents with any required `<defs>` embedded cleanly.
 - **Native Rendering Fallback**: When a Map Pack omits `art.background` / `art.foreground` (or sets `style.theme.renderNativeBorders: true`), `GameMap` automatically draws a solid `seaFill` backdrop (`StaticBackgroundLayer`), solid land borders / dashed sea borders (`ProvincePolygon`), and hatched `IMPASSABLE` terrain (`NativeImpassableLayer`).
 

@@ -49,6 +49,16 @@ def test_list_and_load_europe_1901_pack():
         assert root.tag == "{http://www.w3.org/2000/svg}svg"
         assert root.attrib.get("viewBox") == "0 0 1524 1357"
 
+    bg_webp, bg_mime = store.get_art_asset(DEFAULT_MAP_ID, "background.webp")
+    assert bg_mime == "image/webp"
+    assert bg_webp[:4] == b"RIFF"
+    assert bg_webp[8:12] == b"WEBP"
+
+    ag_webp, ag_mime = store.get_art_asset("ancient_greece", "background.webp")
+    assert ag_mime == "image/webp"
+    assert ag_webp[:4] == b"RIFF"
+    assert ag_webp[8:12] == b"WEBP"
+
     for pwr in nodes.powers:
         data, mime = store.get_art_asset(DEFAULT_MAP_ID, f"flags/{pwr.id.lower()}.svg")
         assert mime == "image/svg+xml"

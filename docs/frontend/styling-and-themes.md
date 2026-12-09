@@ -84,6 +84,22 @@ No stylesheet uses `backdrop-filter`. A browser drawing without a GPU (Firefox w
 
 A dialog was still slow to open after its own scrim stopped blurring, because the map's blurred overlays (the rail buttons, the camera bar, the unit popup) sat under it and were redrawn too. Dim with a dark, mostly opaque background instead: the scrims are 70–82% opaque and the map overlays 82–96%, so the blur barely showed. `styles/cssGuard.test.ts` fails on any `backdrop-filter`.
 
+### Nothing painted around the map
+
+Without a GPU, Firefox redraws everything under and over the board for every frame of a pan or zoom, even what the board hides. CSS gradients and blurred `box-shadow`s are the slow things to redraw, so none sits under or over the map:
+
+- **The desk** (the map container's background: wood grain, plank seams, a vignette, a dark inset shadow and a brass line) and **the shadow inside the frame** (`MapFrame`, over the board) are painted once into images by `components/map/desk/` and shown as background images. `useBakedBackground` paints again only when the element's size or the device pixel ratio settles on a new value. `deskPainting.ts` reproduces the CSS they replaced: a canvas shadow's `shadowBlur` is the same Gaussian as a CSS blur radius, and the vignette's stops are blended in premultiplied alpha first, because a canvas blends plain colours and came out lighter.
+- **A theme's page backdrop** (`--page-backdrop` on `html`, `body` and `#root`) is turned off while the board is open (`base.css`, `:has([data-map-viewport])`), since the board covers it.
+
+Pan, zoom, and panning at 3x zoom on the sandbox board, 1440×900 at a device pixel ratio of 1.25, frames per second (`scripts/bench_map_camera.mjs`, see [Measuring Map Pan and Zoom](../guides/development.md#measuring-map-pan-and-zoom)):
+
+| Firefox 161, hardware acceleration off | Before | After |
+| :--- | :--- | :--- |
+| Classic look (default theme): pan / zoom / pan at 3x | 18 / 22 / 13 | 204 / 153 / 81 |
+| Lamplit look (1901 theme): pan / zoom / pan at 3x | 12 / 15 / 9 | 130 / 83 / 87 |
+
+Chrome, with and without a GPU, and Firefox with one were already fast and are no slower. The map art itself was not the cost: hiding the Classic background art changed nothing.
+
 ---
 
 ## Brand Mark & Favicon Assets

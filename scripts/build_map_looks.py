@@ -1,32 +1,41 @@
-"""Bake the art of europe_1901's period look (Lamplit, the 1901 theme's map) from the classic art.
+"""Bake the background and look art of europe_1901 from its SVG sources.
 
     python scripts/build_map_looks.py
 
-Writes `maps/europe_1901/art/skins/<look>/` for each look:
+Follows the two-slot map-art pattern (#621): every pack and look uses canonical slot filenames
+(`background.{svg,webp}` + `foreground.svg`), `background.webp` is a 2x raster baked from its
+SVG source (with paper grain, vignette, and blurs baked in), and `foreground.svg` stays filter-free
+live SVG so coastlines and borders remain crisp at any zoom.
 
-- `paper.webp`: the look's paper as one image: sea, coast rings, land and a graticule.
-- `foreground.svg`: the coastline and the classic borders, re-inked in the look's colour and width.
-- `grain.webp`: the paper grain and wear, drawn over the province fills (the `overlay` slot).
+Writes:
+
+- `maps/europe_1901/art/background.webp`: Classic's background baked from `art/background.svg`
+  with its `#Shape` coastline styling.
+- `maps/europe_1901/art/skins/<look>/`:
+  - `background.svg`: the look's SVG source (sea, coast rings, land and a graticule).
+  - `background.webp`: `background.svg` rasterized to 2x with paper grain & vignette composited
+    into the background (avoiding a full-board translucent `overlay` layer at render time).
+  - `foreground.svg`: the coastline (sub-pixel simplified) and classic borders, wobbled and re-inked.
 
 Every line is "hand drawn" here, once: each point of the classic art is pushed by a smooth
 displacement field of `WOBBLE` map units. The field depends only on the point's position, so a
 border and the coastline it ends on move together and still meet. Nothing is filtered at run
-time (no SVG filters), and whatever never changes is one image, because Firefox redraws
-every vector on the map for each frame of a zoom or drag.
+time (no SVG filters), and whatever never changes is baked into `background.webp`.
 
 The looks' colours for fills, names and arrows live in `maps/europe_1901/manifest.json`; this
-script only makes the art. It needs numpy, Pillow and `rsvg-convert` (librsvg), which the app
-does not: they are only needed to rebuild the art. The output is deterministic, so a rebuild with no change to this
-file or the classic art changes no file.
+script only makes the art. It needs numpy, Pillow and the frontend's Playwright with Chrome (via
+`scripts/rasterize_svg.mjs`), which the app does not: they are only needed to rebuild the art.
+The output is deterministic, so a rebuild with no change to this file or the classic art changes
+no file.
 """
 
 from __future__ import annotations
 
-import io
 import math
 import re
 import shutil
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -42,6 +51,16 @@ WIDTH, HEIGHT = 1524, 1357
 WOBBLE = 0.8
 # The paper image's size, in pixels per map unit.
 PAPER_SCALE = 2
+# Classic's coastline outline styling, baked into `art/background.webp`.
+CLASSIC_BACKGROUND_CSS = """
+#Shape {
+  filter: none !important;
+  stroke: rgb(20, 14, 8) !important;
+  opacity: 0.26;
+  stroke-width: 7px !important;
+  stroke-linejoin: round !important;
+}
+""".strip()
 
 
 @dataclass(frozen=True)
@@ -266,19 +285,42 @@ def paper_svg(look: Look, coast: str, land: str) -> str:
     )
 
 
-def paper_webp(svg: str, out: Path) -> None:
-    """The paper at `PAPER_SCALE` times the map's size, so the rings stay sharp when zoomed."""
-    rsvg = shutil.which("rsvg-convert")
-    if rsvg is None:
-        raise SystemExit("rsvg-convert (librsvg) is needed to draw the paper")
-    # The input is this script's own SVG, not anything a user sent.
-    png = subprocess.run(  # noqa: S603
-        [rsvg, "--zoom", str(PAPER_SCALE), "--format", "png"],
-        input=svg.encode(),
-        capture_output=True,
-        check=True,
-    ).stdout
-    Image.open(io.BytesIO(png)).convert("RGB").save(out, "WEBP", quality=82, method=6)
+def rasterize_webp(
+    svg_path: Path,
+    out: Path,
+    extra_css: str = "",
+    overlay_rgba: Image.Image | None = None,
+) -> None:
+    """Rasterize `svg_path` at `PAPER_SCALE` via Playwright's Chrome, then save RGB WebP."""
+    node = shutil.which("node")
+    if node is None:
+        raise SystemExit("Node.js is needed to rasterize map art via scripts/rasterize_svg.mjs")
+    if not (ROOT / "frontend" / "node_modules" / "playwright").exists():
+        raise SystemExit(
+            "frontend/node_modules/playwright is needed (run `npm ci` in frontend/) to rasterize map art"
+        )
+    rasterizer = ROOT / "scripts" / "rasterize_svg.mjs"
+    with tempfile.TemporaryDirectory() as tmp:
+        png_path = Path(tmp) / "out.png"
+        cmd = [
+            node,
+            str(rasterizer),
+            "--in",
+            str(svg_path),
+            "--out",
+            str(png_path),
+            "--scale",
+            str(PAPER_SCALE),
+        ]
+        if extra_css:
+            cmd.extend(["--css", extra_css])
+        # The inputs are this script's own SVG paths and CSS, not user-supplied content.
+        subprocess.run(cmd, check=True)  # noqa: S603
+        img = Image.open(png_path).convert("RGBA")
+        if overlay_rgba is not None:
+            grain = overlay_rgba.resize(img.size, Image.Resampling.BICUBIC)
+            img = Image.alpha_composite(img, grain)
+        img.convert("RGB").save(out, "WEBP", quality=82, method=6)
 
 
 def blend(ink: str, paper: str, alpha: float) -> str:
@@ -296,8 +338,10 @@ def blend(ink: str, paper: str, alpha: float) -> str:
 
 
 def coastline_path(look: Look, coast: str) -> str:
+    lines = [simplify(line, 0.5) for line in flatten(parse_path(coast))]
+    moved = [[displace(px, py) for px, py in line] for line in lines if len(line) > 1]
     return (
-        f'<path id="look-coastline" d="{write_path(parse_path(coast))}" style="fill:none;'
+        f'<path id="look-coastline" d="{polyline_d(moved)}" style="fill:none;'
         f"stroke:{blend(look.ink, look.land, 0.85)};stroke-width:{look.coast_width};"
         'stroke-linejoin:round;stroke-linecap:round"/>'
     )
@@ -364,12 +408,8 @@ def smooth_noise(rng: np.random.Generator, cell: int) -> np.ndarray:
     return np.asarray(img, dtype=np.float32) / 255
 
 
-def grain_webp(look: Look, out: Path) -> None:
-    """Paper grain, foxing and worn edges as one translucent image.
-
-    Drawn at half the map's size (the map stretches it): per-pixel noise does not compress, and
-    at full size the file was over 2 MB.
-    """
+def grain_image(look: Look) -> Image.Image:
+    """Paper grain, foxing and worn edges as an RGBA image to composite into `background.webp`."""
     rng = np.random.default_rng(look.seed)
     fine = rng.random((GRAIN_H, GRAIN_W), dtype=np.float32)
     fibre = smooth_noise(rng, 2)
@@ -392,21 +432,31 @@ def grain_webp(look: Look, out: Path) -> None:
         + np.array(look.grain_light, np.float32) * mix
     )
     rgba = np.dstack([rgb, alpha * 255]).astype(np.uint8)
-    Image.fromarray(rgba, "RGBA").save(out, "WEBP", quality=45, method=6)
+    return Image.fromarray(rgba, "RGBA")
 
 
 def main() -> None:
-    background = (ART / "background.svg").read_text()
-    foreground = (ART / "foreground.svg").read_text()
+    background_path = ART / "background.svg"
+    background = background_path.read_text(encoding="utf-8")
+    foreground = (ART / "foreground.svg").read_text(encoding="utf-8")
     coast = classic_element(background, "Shape")
     land = classic_element(background, "path838")
+
+    classic_webp = ART / "background.webp"
+    rasterize_webp(background_path, classic_webp, extra_css=CLASSIC_BACKGROUND_CSS)
+    print(f"classic: background.webp {classic_webp.stat().st_size // 1024} KB")
+
     for look in LOOKS:
         out = ART / "skins" / look.id
         out.mkdir(parents=True, exist_ok=True)
-        (out / "background.svg").unlink(missing_ok=True)
-        paper_webp(paper_svg(look, coast, land), out / "paper.webp")
-        (out / "foreground.svg").write_text(foreground_svg(look, foreground, coast))
-        grain_webp(look, out / "grain.webp")
+        for stale in ("paper.svg", "paper.webp", "grain.webp"):
+            (out / stale).unlink(missing_ok=True)
+        bg_svg_path = out / "background.svg"
+        bg_svg_path.write_text(paper_svg(look, coast, land), encoding="utf-8", newline="\n")
+        rasterize_webp(bg_svg_path, out / "background.webp", overlay_rgba=grain_image(look))
+        (out / "foreground.svg").write_text(
+            foreground_svg(look, foreground, coast), encoding="utf-8", newline="\n"
+        )
         sizes = ", ".join(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(out.iterdir()))
         print(f"{look.id}: {sizes}")
 

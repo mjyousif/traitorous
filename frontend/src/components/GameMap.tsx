@@ -18,6 +18,7 @@ import { getActiveOrderButton } from '../utils/orderHelpers';
 import type { BoardPieceStyle, BoardUnitMark } from '../utils/themePieces';
 import styles from './GameMap.module.css';
 import { PieceLiftFilter } from './MapPiece';
+import { MapFrame, useMapDesk } from './map/desk/MapDesk';
 import { useGameMap } from './map/hooks/useGameMap';
 import { BuildMenu } from './map/hud/BuildMenu';
 import { CoastPicker } from './map/hud/CoastPicker';
@@ -212,6 +213,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       orderLayerContext,
       unitLayerContext,
     } = useGameMap(props, ref);
+    useMapDesk(containerRef);
 
     // Paint the map canvas and provinces first; defer labels, arrows, and pieces to a
     // transition so cold board mount doesn't block the main thread in a single long task.
@@ -488,6 +490,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
           onDesktopZoomOut={() => stepZoom(-0.4)}
           onResetCamera={resetCamera}
         />
+        <MapFrame />
       </div>
     );
   },

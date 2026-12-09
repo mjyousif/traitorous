@@ -15,6 +15,10 @@ from security.map_assets import validate_svg_fragment
 from storage.map_store import InvalidMapAssetError
 
 _MAP_ID_RE = re.compile(r"^[a-z0-9_-]{1,64}$")
+_LIVE_SVG_FILTER_RE = re.compile(r"<\s*(?:filter|fe[a-z]+)\b", re.IGNORECASE)
+_SVG_PATH_D_RE = re.compile(r'\bd="([^"]*)"')
+_SVG_PATH_CMD_RE = re.compile(r"[MLHVCQSTAZmlhvcqstaz]")
+_FOREGROUND_CMD_BUDGET = 18_000
 
 
 def _add_issue(
@@ -304,13 +308,62 @@ def _validate_diplomacy_compile(
         _add_issue(errors, "error", "DATC_MAP_ERROR", f"DATC engine error: {err}")
 
 
+def _validate_art_layers(
+    manifest: MapManifest,
+    art_svgs: dict[str, str] | None,
+    errors: list[MapValidationIssue],
+    warnings: list[MapValidationIssue],
+) -> None:
+    """Enforce the two-slot runtime art pattern (baked raster background, filter-free live SVG foreground)."""
+    art_sets = [("", manifest.layers.art)] + [(f"skin '{s.id}' ", s.art) for s in manifest.skins]
+    for prefix, art in art_sets:
+        if art.background is not None and art.background.kind == "svg":
+            _add_issue(
+                warnings,
+                "warning",
+                "SVG_BACKGROUND_ART",
+                f"{prefix}background art '{art.background.asset}' is live SVG; bake static backgrounds to 2x WebP ('kind': 'image') for smooth pan and zoom.",
+            )
+        if art.overlay is not None:
+            _add_issue(
+                warnings,
+                "warning",
+                "OVERLAY_ART_PERF",
+                f"{prefix}overlay art '{art.overlay.asset}' composites a full-board layer over province fills on every frame; bake textures into background.webp instead.",
+            )
+
+    if not art_svgs:
+        return
+    for slot, svg_text in art_svgs.items():
+        if _LIVE_SVG_FILTER_RE.search(svg_text):
+            _add_issue(
+                errors,
+                "error",
+                "LIVE_SVG_FILTER",
+                f"Live SVG art slot '{slot}' contains an SVG <filter>, which forces per-frame CPU rasterization; bake filter effects into background.webp.",
+            )
+        if slot == "foreground" or slot.endswith(" foreground"):
+            cmd_count = sum(
+                len(_SVG_PATH_CMD_RE.findall(m.group(1))) for m in _SVG_PATH_D_RE.finditer(svg_text)
+            )
+            if cmd_count > _FOREGROUND_CMD_BUDGET:
+                _add_issue(
+                    warnings,
+                    "warning",
+                    "LARGE_FOREGROUND_SVG",
+                    f"Live SVG '{slot}' has {cmd_count} path commands (budget {_FOREGROUND_CMD_BUDGET}); simplify vertices to keep zoom and pan smooth.",
+                )
+
+
 def validate_map_pack(
     manifest: MapManifest,
     nodes: NodeLayer,
     geometry: GeometryLayer,
     style: StyleLayer,
+    *,
+    art_svgs: dict[str, str] | None = None,
 ) -> MapValidationReport:
-    """Run structural, graph, geometry, style, and DATC compilation checks on a Map Pack."""
+    """Run structural, graph, geometry, style, art-perf, and DATC compilation checks on a Map Pack."""
     errors: list[MapValidationIssue] = []
     warnings: list[MapValidationIssue] = []
 
@@ -318,6 +371,7 @@ def validate_map_pack(
     _validate_starting_units(nodes, power_ids, errors)
     validate_topology_and_edges(nodes, errors, warnings)
     _validate_geometry_and_style(nodes, geometry, style, errors, warnings)
+    _validate_art_layers(manifest, art_svgs, errors, warnings)
     if not errors:
         _validate_diplomacy_compile(manifest, nodes, errors)
 

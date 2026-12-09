@@ -6,7 +6,6 @@ import {
   splitLongStrokes,
 } from '../../../map/splitLongStrokes';
 import type { LoadedArtAsset, MapViewBox } from '../../../types/mapPack';
-import styles from './StaticLayers.module.css';
 
 function renderArtContent(
   asset: LoadedArtAsset | undefined,
@@ -62,7 +61,7 @@ export const StaticBackgroundLayer = memo(() => {
   const { art, manifest, style } = useMapPack();
   if (!art.background) {
     return (
-      <g className={styles.authenticBackgroundLayer} pointerEvents="none">
+      <g className="authentic-background-layer" pointerEvents="none">
         <rect
           x={manifest.viewBox.x}
           y={manifest.viewBox.y}
@@ -75,7 +74,7 @@ export const StaticBackgroundLayer = memo(() => {
     );
   }
   return (
-    <g className={styles.authenticBackgroundLayer} pointerEvents="none">
+    <g className="authentic-background-layer" pointerEvents="none">
       {renderArtContent(art.background, manifest.viewBox)}
     </g>
   );

@@ -2,6 +2,7 @@
 
 from domain.board import ProvinceType, UnitType
 from domain.map_pack import (
+    ArtLayerRef,
     CoastTagDef,
     GeometryLayer,
     MapArtLayers,
@@ -209,3 +210,38 @@ def test_reserved_datc_keywords_and_3char_power_id_are_rejected():
     assert "RESERVED_PROVINCE_ID" in codes
     assert "RESERVED_PROVINCE_NAME" in codes
     assert "INVALID_POWER_ID_LENGTH" in codes
+
+
+def test_live_svg_filter_fails_validation():
+    manifest, nodes, geometry, style = _valid_pack()
+    report = validate_map_pack(
+        manifest,
+        nodes,
+        geometry,
+        style,
+        art_svgs={
+            "foreground": '<svg><defs><filter id="blur"><feGaussianBlur/></filter></defs></svg>'
+        },
+    )
+    assert report.valid is False
+    assert any(e.code == "LIVE_SVG_FILTER" for e in report.errors)
+
+
+def test_svg_background_overlay_and_large_foreground_emit_perf_warnings():
+    manifest, nodes, geometry, style = _valid_pack()
+    manifest.layers.art = MapArtLayers(
+        background=ArtLayerRef(kind="svg", asset="art/background.svg"),
+        overlay=ArtLayerRef(kind="image", asset="art/grain.webp"),
+        foreground=ArtLayerRef(kind="svg", asset="art/foreground.svg"),
+    )
+    heavy_d = "M0,0 " + "L1,1 " * 18_005
+    report = validate_map_pack(
+        manifest,
+        nodes,
+        geometry,
+        style,
+        art_svgs={"foreground": f'<svg><path d="{heavy_d}"/></svg>'},
+    )
+    assert report.valid is True
+    codes = {w.code for w in report.warnings}
+    assert {"SVG_BACKGROUND_ART", "OVERLAY_ART_PERF", "LARGE_FOREGROUND_SVG"} <= codes
