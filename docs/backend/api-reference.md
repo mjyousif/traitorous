@@ -35,6 +35,7 @@ flowchart LR
 - [Detailed Specifications: Administrator Controls](#detailed-specifications-administrator-controls)
 - [Detailed Specifications: Press](#detailed-specifications-press)
 - [Detailed Specifications: Real-Time WebSocket Synchronization](#detailed-specifications-real-time-websocket-synchronization)
+- [Detailed Specifications: Client Telemetry](#detailed-specifications-client-telemetry)
 
 ---
 
@@ -44,6 +45,11 @@ flowchart LR
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/features` | Return active runtime feature flags (`Cache-Control: no-store`; `ENABLE_MAP_STUDIO`, defaults `false`, and the registered DMCA agent) | *None* | `FeatureFlags` |
+
+### Client Telemetry
+| Method | Endpoint | Description | Request Body | Response Model |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/client-errors` | Accept a bounded, redacted browser error report and emit `client_error` structured telemetry (`202` accepted, `413` > 8 KiB, `429` rate-limited per IP) | `ClientErrorReport` | `{ status }` |
 
 ### Map Pack Resources
 | Method | Endpoint | Description | Request Body | Response Model |
@@ -1216,5 +1222,37 @@ Establishes a persistent WebSocket feed for the multiplayer match browser.
       "finalized_powers": ["GERMANY"]
     }
   ]
+}
+```
+
+---
+
+## Detailed Specifications: Client Telemetry
+
+### `POST /api/client-errors`
+Accepts a bounded, redacted client-side error report from React `ErrorBoundary`s or global `error` / `unhandledrejection` handlers and logs it as a structured `client_error` event via `backend/telemetry.py`.
+
+- **Limits**:
+  - Request body capped at `8192` bytes (`413 Content Too Large`).
+  - Rate-limited per client IP address (`10` reports per `60s` sliding window, returning `429 Too Many Requests`).
+- **Redaction**:
+  - `route` is collapsed to a parameter-free route template (`/game/:game_id`, `/users/:username`, `/studio/:map_id`, `/_other`, etc.) with query strings and hashes stripped.
+  - `message` (capped at `300` chars) and `component_stack` (capped at `1500` chars) have URL queries, UUIDs, game IDs, emails, and JWTs stripped. Any extra fields are ignored.
+
+#### Request Body (`ClientErrorReport`):
+```json
+{
+  "message": "Cannot read properties of undefined",
+  "component_stack": "at GameMap...",
+  "app_version": "abc1234",
+  "route": "/game/:game_id",
+  "source": "error_boundary"
+}
+```
+
+#### Response (`202 Accepted`):
+```json
+{
+  "status": "accepted"
 }
 ```

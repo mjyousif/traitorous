@@ -1,5 +1,7 @@
 """Request and response bodies for the HTTP API and WebSocket messages."""
 
+from typing import Literal
+
 from domain.board import PowerId, ProvinceInfo, Unit
 from domain.game_rules import GameRules
 from domain.game_state import (
@@ -287,3 +289,13 @@ class LoginRequest(BaseModel):
 class LoginResponse(BaseModel):
     access_token: str
     refresh_token: str
+
+
+class ClientErrorReport(BaseModel):
+    """Bounded client-side error report sent to POST /api/client-errors."""
+
+    message: str = Field(..., min_length=1, max_length=1000)
+    component_stack: str = Field(default="", max_length=4000)
+    app_version: str = Field(default="unknown", max_length=64)
+    route: str = Field(default="/", max_length=128)
+    source: Literal["error_boundary", "window_error", "unhandled_rejection"] = "error_boundary"
