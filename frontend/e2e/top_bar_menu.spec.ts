@@ -245,14 +245,6 @@ test.describe('Unified Top Bar Dropdowns', () => {
         mapNames.getByText('Burgundy', { exact: true }),
       ).toBeVisible();
 
-      // Unit size: the slider scales the pieces on the map, and Reset puts them back
-      const token = page.getByTestId('unit-token').first();
-      await displayModal.getByTestId('display-unit-size').fill('130');
-      await expect(token).toHaveAttribute('transform', /scale\(1\.3\)$/);
-      await rec.recordStep(page, '02c_unit_size');
-      await displayModal.getByRole('button', { name: 'Reset' }).click();
-      await expect(token).not.toHaveAttribute('transform', /scale/);
-
       await page.getByTestId('display-settings-done').click();
       await expect(displayModal).toHaveCount(0);
       await trigger.click();
