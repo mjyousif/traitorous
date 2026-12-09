@@ -13,10 +13,11 @@ Don't implement anything here. The output is a spec (section 5); building it is 
 
 ```powershell
 git fetch origin
-gh issue view <n> --comments --json number,title,body,labels,comments,author
+gh issue view <n> --json number,title,body,labels,comments,author --jq '{title,body,labels:[.labels[].name],author:.author.login,comments:[.comments[]|{a:.author.login,b:.body}]}'
 ```
 
-- Read comments too: decisions often live there, not in the body.
+- `gh issue view` refuses `--comments` together with `--json`; the `comments` field above carries them. Read them: decisions often live there, not in the body.
+- An empty body is common. The title alone may be enough for a bug or a question; for an enhancement it means every row in section 3 starts open.
 - Find the code and docs involved (`docs/features/`, `AGENTS.md` section 4, the components/routers named or implied) **before** forming questions. A question the code answers ("where is the toggle today?") is one you answer yourself. Look at linked issues and PRs (`gh issue view`, `gh pr view`) for earlier attempts or decisions.
 - Check it is not already done or duplicated: `gh issue list --search "<keywords>" --state all`, `git log origin/main --oneline -S "<key term>"`.
 
@@ -29,7 +30,7 @@ Use the labels as a hint, not the truth; a `bug` that asks for new behaviour is 
 | **Bug** (`bug`) | You can state observed vs expected behaviour and find (or reasonably guess) where it comes from. Expected behaviour is often implied by the rules, an invariant, or how the desktop/phone twin behaves. Missing repro steps are a reason to try reproducing, not to ask. |
 | **Polish** (`polish`) | The element and the desired look are named. Without a reference look, propose one that matches the neighbouring UI. |
 | **Enhancement** (`enhancement`) | The checklist in section 3 has an answer, stated or safely inferable, for every row that applies. |
-| **Question / investigation** (`question`) | The deliverable is a finding, not code. Say so and answer it (or offer to); no spec needed. |
+| **Question / investigation** (`question`) | The deliverable is a finding, not code: answer it from the code, citing files and lines. If the finding reveals a gap or a choice nobody has made ("it works this way, and nothing decided it should"), the issue has become a bug or an enhancement: say so and carry on with section 3 for it. |
 
 ## 3. Readiness checklist
 
