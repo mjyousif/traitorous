@@ -4,6 +4,7 @@ import { AppContent } from './components/AppContent';
 import { AppHeader } from './components/AppHeader';
 import { AppModals } from './components/AppModals';
 import { ErrorScreen, LoadingScreen } from './components/AppStatusScreens';
+import { useMapOptionsValue } from './components/map/mapOptions';
 import { useConfirm } from './components/modal/ConfirmModal';
 import { withTerritoryNames } from './data/provinceAbbreviations';
 import { useActiveMapSync } from './hooks/useActiveMapSync';
@@ -63,6 +64,7 @@ export function App() {
     saveState: displayPrefsSaveState,
     updatePrefs: updateDisplayPrefs,
   } = useDisplayPrefs(authUser);
+  const mapOptions = useMapOptionsValue(displayPrefs, updateDisplayPrefs);
   // Names as this player wants them shown (full or abbreviated). Game logic keeps `provinces`.
   const shownProvinces = withTerritoryNames(
     provinces,
@@ -399,6 +401,7 @@ export function App() {
           activePower={activePower}
           lockedPower={lockedPower}
           displayPrefs={displayPrefs}
+          mapOptions={mapOptions}
           onToggleUiSpacing={() =>
             updateDisplayPrefs(toggledUiSpacing(displayPrefs))
           }

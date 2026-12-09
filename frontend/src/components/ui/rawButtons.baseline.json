@@ -40,7 +40,7 @@
   "components/map/hud/AdminTileInspector.tsx": 4,
   "components/map/hud/BuildMenu.tsx": 5,
   "components/map/hud/CoastPicker.tsx": 2,
-  "components/map/hud/MapCameraBar.tsx": 4,
+  "components/map/hud/MapCameraBar.tsx": 1,
   "components/map/hud/MapZoomControls.tsx": 3,
   "components/map/hud/SimulationBanner.tsx": 2,
   "components/map/hud/SuggestionPill.tsx": 2,

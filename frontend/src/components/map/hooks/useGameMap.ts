@@ -101,7 +101,7 @@ export function useGameMap(
     cameraRef,
     touchPxPerUnit,
     scheduleCameraSync,
-    zoomAboutCentre,
+    scaleZoom,
     stepZoom,
     resetCamera,
   } = camera;
@@ -463,7 +463,7 @@ export function useGameMap(
     describePiece,
     occupiedProvinces,
     cameraRef,
-    zoomAboutCentre,
+    scaleZoom,
     stepZoom,
     resetCamera,
     gestures,
