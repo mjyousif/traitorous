@@ -9,6 +9,7 @@ import { Button } from '../ui/Button';
 import { LobbyGameCard } from './LobbyGameCard';
 import { LobbyPageShell } from './LobbyPageShell';
 import sectionStyles from './LobbySection.module.css';
+import { PastGamesList } from './PastGamesList';
 import styles from './SandboxesTab.module.css';
 
 export interface SandboxesTabProps {
@@ -20,6 +21,7 @@ export interface SandboxesTabProps {
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onEnterGame: (game: MultiplayerGameSummary, power: Power) => void;
   onOpenSurrenderModal: (game: MultiplayerGameSummary, power: Power) => void;
+  uiSpacing?: 'normal' | 'compact';
 }
 
 /**
@@ -34,6 +36,7 @@ export const SandboxesTab: React.FC<SandboxesTabProps> = ({
   onOpenAuth,
   onEnterGame,
   onOpenSurrenderModal,
+  uiSpacing = 'normal',
 }) => {
   return (
     <LobbyPageShell
@@ -92,6 +95,15 @@ export const SandboxesTab: React.FC<SandboxesTabProps> = ({
             </Button>
           )}
         </div>
+      ) : uiSpacing === 'compact' ? (
+        <PastGamesList
+          user={user}
+          games={sandboxes}
+          enteringGameId={enteringGameId}
+          testId="sandboxes-list"
+          wholeRowClickable
+          onEnterGame={onEnterGame}
+        />
       ) : (
         <div className={styles.grid} data-testid="sandboxes-grid">
           {sandboxes.map((game) => (

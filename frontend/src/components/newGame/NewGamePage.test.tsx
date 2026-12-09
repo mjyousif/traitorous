@@ -319,9 +319,11 @@ describe('NewGamePage', () => {
     fetchSpy.mockRestore();
   });
 
-  it('goes back to the lobby', async () => {
-    const { props, user } = setup();
-    await user.click(screen.getByTestId('new-game-back'));
-    expect(props.onBackToLobby).toHaveBeenCalledTimes(1);
+  it('renders inside the shared lobby page shell without a back button', () => {
+    setup();
+    expect(
+      screen.getByRole('heading', { name: 'Host Game' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('new-game-back')).toBeNull();
   });
 });

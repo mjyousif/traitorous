@@ -1,9 +1,10 @@
-import { ArrowLeft, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import type React from 'react';
 import { useId } from 'react';
 import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { NewGameDraft } from '../../utils/newGameDraft';
+import { LobbyPageShell } from '../lobby/LobbyPageShell';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { useNewGameDraft } from './hooks/useNewGameDraft';
@@ -19,7 +20,7 @@ export interface NewGamePageProps {
   /** A map picked in Map Studio, which the page opens on. */
   initialMapId: string | null;
   mapStudioEnabled: boolean;
-  onBackToLobby: () => void;
+  onBackToLobby?: () => void;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   /** Creates the match and opens its waiting room; throws with the server's reason when it cannot. */
   onCreateGame: (
@@ -35,7 +36,6 @@ export const NewGamePage: React.FC<NewGamePageProps> = ({
   user,
   initialMapId,
   mapStudioEnabled,
-  onBackToLobby,
   onOpenAuth,
   onCreateGame,
 }) => {
@@ -51,38 +51,24 @@ export const NewGamePage: React.FC<NewGamePageProps> = ({
 
   return (
     <main
-      className={cx(styles.page, scrollbarStyles.thin)}
+      className={cx(styles.newGamePage, scrollbarStyles.thin)}
       data-testid="new-game-page"
     >
-      <div className={styles.inner}>
-        <div className={styles.topRow}>
+      <LobbyPageShell
+        title="Host Game"
+        subtitle="Set up your match, then share it with your players."
+        headerActions={
           <Button
-            variant="ghost"
-            size="sm"
-            onClick={onBackToLobby}
-            data-testid="new-game-back"
-          >
-            <ArrowLeft size={14} />
-            <span>Back to Lobby</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
+            variant="secondary"
             onClick={page.reset}
             title="Forget your last settings and start from a classic game"
             data-testid="new-game-reset"
           >
-            <RotateCcw size={14} />
-            <span>Reset to defaults</span>
+            <RotateCcw size={16} aria-hidden="true" />
+            <span>Reset to Defaults</span>
           </Button>
-        </div>
-        <header className={styles.header}>
-          <h1 className={styles.title}>New game</h1>
-          <p className={styles.lead}>
-            Set up your match, then share it with your players.
-          </p>
-        </header>
-
+        }
+      >
         <div className={styles.columns}>
           <form
             id={formId}
@@ -127,7 +113,7 @@ export const NewGamePage: React.FC<NewGamePageProps> = ({
             formId={formId}
           />
         </div>
-      </div>
+      </LobbyPageShell>
     </main>
   );
 };

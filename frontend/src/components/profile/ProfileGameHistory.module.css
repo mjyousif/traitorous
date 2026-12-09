@@ -52,7 +52,7 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
   }
 
   .game-row {
@@ -161,6 +161,12 @@
     background: var(--gold-tint);
     border-color: var(--gold-primary);
     color: var(--gold-text);
+  }
+
+  .result-badge[data-result="your-move"] {
+    background: var(--success-tint);
+    border-color: var(--success-primary);
+    color: var(--success-text);
   }
 
   .result-badge[data-result="survived"] {

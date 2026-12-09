@@ -177,12 +177,11 @@ describe('GlobalStatsView', () => {
     ).toBeInTheDocument();
   });
 
-  it('goes back to the lobby', async () => {
+  it('renders inside the shared lobby page shell without a back button', () => {
     mockFetch({ body: page() });
-    const onBack = vi.fn();
-    render(<GlobalStatsView onBackToLobby={onBack} />);
-    await userEvent.click(screen.getByTestId('stats-back-lobby-btn'));
-    expect(onBack).toHaveBeenCalledTimes(1);
+    render(<GlobalStatsView onBackToLobby={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Stats' })).toBeInTheDocument();
+    expect(screen.queryByTestId('stats-back-lobby-btn')).toBeNull();
   });
 });
 

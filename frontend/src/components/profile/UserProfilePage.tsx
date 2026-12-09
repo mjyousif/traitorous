@@ -1,8 +1,9 @@
-import { ArrowLeft, LogIn, UserX } from 'lucide-react';
+import { Edit3, LogIn, UserPlus, UserX } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
+import { LobbyPageShell } from '../lobby/LobbyPageShell';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { Spinner } from '../ui/Spinner';
@@ -10,8 +11,17 @@ import { CareerStatsGrid } from './CareerStatsGrid';
 import { useUserProfile } from './hooks/useUserProfile';
 import { InviteToGameModal } from './InviteToGameModal';
 import { ProfileGameHistory } from './ProfileGameHistory';
-import { ProfileHeader } from './ProfileHeader';
 import styles from './UserProfilePage.module.css';
+
+function formatJoinDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    year: 'numeric',
+  }).format(parsed);
+}
 
 export interface UserProfilePageProps {
   username: string | null;
@@ -46,24 +56,52 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
       refreshKey,
     });
 
+  const joinLabel = profile ? formatJoinDate(profile.joined_at) : null;
+  const subtitle = profile
+    ? `@${profile.username}${joinLabel ? ` · Joined ${joinLabel}` : ''}`
+    : 'Envoy dossier, career record, and campaign history.';
+
+  const headerActions = profile ? (
+    profile.is_self ? (
+      <Button
+        variant="secondary"
+        onClick={onOpenAccount}
+        data-testid="profile-edit-btn"
+      >
+        <Edit3 size={15} />
+        <span>Edit Profile</span>
+      </Button>
+    ) : (
+      <Button
+        variant="primary"
+        onClick={() => {
+          if (!authUser) {
+            onOpenAuth(
+              `Sign in to invite ${profile.display_name} to a campaign.`,
+            );
+            return;
+          }
+          setInviteOpen(true);
+        }}
+        data-testid="profile-invite-btn"
+      >
+        <UserPlus size={15} />
+        <span>Invite to Game</span>
+      </Button>
+    )
+  ) : undefined;
+
   return (
     <main
       className={cx(styles.profilePage, scrollbarStyles.thin)}
       data-testid="user-profile-page"
     >
-      <div className={styles.profileInner}>
-        <div className={styles.topNavRow}>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onBackToLobby}
-            data-testid="profile-back-lobby-btn"
-          >
-            <ArrowLeft size={14} />
-            <span>Back to Lobby</span>
-          </Button>
-        </div>
-
+      <LobbyPageShell
+        title={profile ? profile.display_name : 'Profile'}
+        titleTestId={profile ? 'profile-display-name' : undefined}
+        subtitle={subtitle}
+        headerActions={headerActions}
+      >
         {loading && !profile ? (
           <div className={styles.stateCard} data-testid="profile-loading">
             <Spinner size={22} className={styles.spinner} />
@@ -108,20 +146,6 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
           </div>
         ) : (
           <>
-            <ProfileHeader
-              profile={profile}
-              onEditProfile={onOpenAccount}
-              onInviteToGame={() => {
-                if (!authUser) {
-                  onOpenAuth(
-                    `Sign in to invite ${profile.display_name} to a campaign.`,
-                  );
-                  return;
-                }
-                setInviteOpen(true);
-              }}
-            />
-
             <CareerStatsGrid stats={profile.stats} />
 
             <ProfileGameHistory
@@ -146,7 +170,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
             />
           </>
         )}
-      </div>
+      </LobbyPageShell>
     </main>
   );
 };

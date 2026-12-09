@@ -108,20 +108,12 @@ describe('OtherGamesStrip', () => {
 
   it('enters a game as the seat the player holds', () => {
     const { props } = setup();
-    fireEvent.click(
-      within(card('Balkan Powder Keg')).getByRole('button', {
-        name: 'Resume as Austria',
-      }),
-    );
+    fireEvent.click(card('Balkan Powder Keg'));
     expect(props.onEnterGame).toHaveBeenCalledExactlyOnceWith(
       WAITING,
       'AUSTRIA',
     );
-    fireEvent.click(
-      within(card('Saved Study')).getByRole('button', {
-        name: 'Open sandbox',
-      }),
-    );
+    fireEvent.click(card('Saved Study'));
     expect(props.onEnterGame).toHaveBeenLastCalledWith(SANDBOX, 'ITALY');
   });
 

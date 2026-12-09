@@ -38,7 +38,7 @@ describe('LobbyView layout', () => {
     expect(link).toHaveAttribute('href', '/terms');
   });
 
-  it('stacks the header, 3 empty-games panes, and footer when there are no active games', () => {
+  it('stacks the header, 3 empty-games panes, and footer in Games tab', () => {
     const { view } = setup();
     const lobbyRoot = view.container.children[1] as HTMLElement;
     expect(
@@ -54,27 +54,18 @@ describe('LobbyView layout', () => {
     expect(screen.getByTestId('btn-join-game')).toBeInTheDocument();
     expect(screen.getByTestId('btn-host-game')).toBeInTheDocument();
     expect(screen.getByTestId('btn-new-sandbox')).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId('games-tab-header')).queryByTestId(
-        'btn-join-game',
-      ),
-    ).toBeNull();
-    expect(
-      within(screen.getByTestId('games-tab-header')).queryByTestId(
-        'btn-host-game',
-      ),
-    ).toBeNull();
+    // Multiplayer Lobbies and Join Private live under Join, not Games.
     expect(screen.queryByTestId('game-browser')).not.toBeInTheDocument();
     expect(screen.queryByTestId('join-with-code-card')).not.toBeInTheDocument();
   });
 
-  it('opens the new game page from the Host Game button', async () => {
+  it('opens the new game page from the Host Game pane', async () => {
     const { props, user } = setup();
     await user.click(screen.getByTestId('btn-host-game'));
     expect(props.onHostGame).toHaveBeenCalledTimes(1);
   });
 
-  it('divides Games into Your Move and Waiting For Next Turn, and moves sandboxes to Sandboxes tab', async () => {
+  it('divides Games into Your Move and Waiting For Next Turn and moves sandboxes to Sandboxes tab', async () => {
     const WAITING_GAME = game({
       game_id: 'mp_wait',
       name: 'Waiting Table',
@@ -99,11 +90,12 @@ describe('LobbyView layout', () => {
       'games-tab-header',
       'games-your-move-section',
       'games-waiting-section',
+      'games-past-section',
       'lobby-footer',
     ]);
     expect(
       within(screen.getByTestId('games-your-move-section')).getByTestId(
-        'hero-game-name',
+        'my-game-name',
       ),
     ).toHaveTextContent('My Table');
     expect(
@@ -127,7 +119,7 @@ describe('LobbyView layout', () => {
       browseRow({ game_id: 'mp_mine', name: 'My Table' }),
     ]);
     const { user } = setup({ games: [OPEN, SANDBOX, MINE] });
-    expect(screen.getByTestId('hero-game-name')).toHaveTextContent('My Table');
+    expect(screen.getByTestId('my-game-name')).toHaveTextContent('My Table');
     expect(screen.queryByTestId('game-browser')).toBeNull();
 
     openJoinPublic();
@@ -151,9 +143,9 @@ describe('LobbyView layout', () => {
     expect(screen.queryByTestId('my-game-name')).toBeNull();
   });
 
-  it('enters the hero game through the seat-claim path', async () => {
+  it('enters a Your Move card through the seat-claim path', async () => {
     const { props, user } = setup({ games: [MINE] });
-    await user.click(screen.getByTestId('featured-game-hero'));
+    await user.click(screen.getByTestId('my-game-card'));
     expect(props.onJoinOrEnterGame).toHaveBeenCalledExactlyOnceWith(
       'mp_mine',
       'AUSTRIA',
@@ -161,7 +153,7 @@ describe('LobbyView layout', () => {
     expect(screen.queryByTestId('other-games-strip')).toBeNull();
   });
 
-  it('consolidates Your Move hero and side cards, and hides Waiting For Next Turn when empty', () => {
+  it('shows all Your Move games as uniform cards and hides Waiting For Next Turn when empty', () => {
     const SECOND_MOVE = game({
       game_id: 'mp_move2',
       name: 'Second Move Table',
@@ -172,25 +164,57 @@ describe('LobbyView layout', () => {
     expect(screen.queryByTestId('games-waiting-section')).toBeNull();
     expect(screen.queryByText('More Moves Needed')).toBeNull();
     const layout = screen.getByTestId('your-move-layout');
-    expect(within(layout).getByTestId('hero-game-name')).toHaveTextContent(
-      'My Table',
-    );
-    expect(within(layout).getByTestId('my-game-name')).toHaveTextContent(
-      'Second Move Table',
-    );
+    expect(
+      within(layout)
+        .getAllByTestId('my-game-name')
+        .map((n) => n.textContent),
+    ).toEqual(['My Table', 'Second Move Table']);
   });
 
-  it('shows GuestLanding with no "my games" when user is null', () => {
+  it('uses Compact spacing for separate Your Move and Waiting lists', () => {
+    const WAITING_GAME = game({
+      game_id: 'mp_wait',
+      name: 'Waiting Table',
+      status: 'active',
+      participants: { FRANCE: seat('FRANCE', 'me') },
+      finalized_powers: ['FRANCE'],
+    });
+    setup({ games: [MINE, WAITING_GAME], uiSpacing: 'compact' });
+    const allList = screen.getByTestId('all-games-list');
+    expect(allList).toBeInTheDocument();
+    expect(within(allList).getByText('My Table')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('waiting-games-list')).getByText(
+        'Waiting Table',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Waiting For Next Turn' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('games-waiting-section')).toBeInTheDocument();
+    expect(screen.getByTestId('games-past-section')).toBeInTheDocument();
+
+    expect(screen.queryByTestId('btn-view-all-games')).toBeNull();
+  });
+
+  it('shows cards in Normal display spacing', () => {
+    setup({ games: [MINE] });
+    expect(screen.getByTestId('your-move-layout')).toBeInTheDocument();
+    expect(screen.queryByTestId('all-games-list')).toBeNull();
+    expect(screen.queryByTestId('btn-view-all-games')).toBeNull();
+  });
+
+  it('shows a guest the landing page and no "my games" for them', () => {
     setup({ user: null, games: [MINE] });
+    expect(screen.getByTestId('guest-landing')).toBeInTheDocument();
     expect(screen.queryByTestId('featured-game-hero')).toBeNull();
     expect(screen.queryByTestId('my-game-card')).toBeNull();
-    expect(screen.queryByTestId('empty-games-panes')).toBeNull();
-    expect(screen.getByTestId('guest-landing')).toBeInTheDocument();
+    expect(screen.queryByTestId('lobby-hero')).toBeNull();
   });
 });
 
 describe('LobbyView refresh wiring', () => {
-  it('refreshes in Join -> Public', async () => {
+  it('refreshes the game browser when Refresh is clicked', async () => {
     const { props, user } = setup();
     openJoinPublic();
     await user.click(screen.getByRole('button', { name: /Refresh/ }));
@@ -205,6 +229,24 @@ describe('LobbyView refresh wiring', () => {
 });
 
 describe('LobbyView game browser', () => {
+  it('lets a player spectate an active public game without joining', async () => {
+    stubBrowse([
+      browseRow({
+        game_id: 'mp_open',
+        name: 'Open Table',
+        status: 'active',
+        open_powers: [],
+      }),
+    ]);
+    const { props, user } = setup({ games: [OPEN] });
+    openJoinPublic();
+    const row = await browserRow('mp_open');
+    expect(within(row).queryByRole('button', { name: 'Join' })).toBeNull();
+    await user.click(within(row).getByTestId('browser-row-watch'));
+    expect(props.onWatchGame).toHaveBeenCalledWith('mp_open');
+    expect(props.onOpenAuth).not.toHaveBeenCalled();
+  });
+
   it('joins an open game at once and marks the seat while it goes', async () => {
     stubBrowse([browseRow({ game_id: 'mp_open', name: 'Open Table' })]);
     let finish: () => void = () => {};
@@ -256,7 +298,7 @@ describe('LobbyView game browser', () => {
 describe('LobbyView my games', () => {
   it('lets a player already seated in a private game back in without a passcode', async () => {
     const { props, user } = setup({ games: [MINE] });
-    await user.click(screen.getByTestId('featured-game-hero'));
+    await user.click(screen.getByRole('button', { name: /Resume as Austria/ }));
     expect(props.onJoinOrEnterGame).toHaveBeenCalledExactlyOnceWith(
       'mp_mine',
       'AUSTRIA',

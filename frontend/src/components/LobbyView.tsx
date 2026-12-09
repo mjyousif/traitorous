@@ -1,4 +1,3 @@
-import { KeyRound, PlusCircle } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { PasscodeRequest } from '../hooks/useGameRoute';
@@ -8,20 +7,23 @@ import type {
   MultiplayerGameSummary,
   Power,
 } from '../types/diplomacy';
-import { filterAndSortMyGames, gameUrgency } from '../utils/heroGame';
+import {
+  filterAndSortMyGames,
+  gameUrgency,
+  myPowerIn,
+} from '../utils/heroGame';
 import type { JoinMode, LobbyHomeTab } from './header/LobbyNavTabs';
 import styles from './LobbyView.module.css';
 import { EmptyGamesPanes } from './lobby/EmptyGamesPanes';
-import { FeaturedGameHero } from './lobby/FeaturedGameHero';
 import { GuestLanding } from './lobby/GuestLanding';
 import { useJoinWithCodeForm } from './lobby/hooks/useJoinWithCodeForm';
 import { JoinGameTab } from './lobby/JoinGameTab';
 import { LobbyFooter } from './lobby/LobbyFooter';
 import { LobbyGameCard } from './lobby/LobbyGameCard';
 import { LobbyPageShell } from './lobby/LobbyPageShell';
-import { OtherGamesStrip } from './lobby/OtherGamesStrip';
+import { PastGamesList } from './lobby/PastGamesList';
+import { buildSamplePastGames } from './lobby/pastGamesPreview';
 import { SandboxesTab } from './lobby/SandboxesTab';
-import { Button } from './ui/Button';
 
 export type LobbyTab = LobbyHomeTab;
 
@@ -54,6 +56,7 @@ interface LobbyViewProps {
   onPasscodeRequestShown?: () => void;
   onOpenStudio?: () => void;
   onOpenSurrenderModal: (game: MultiplayerGameSummary, power: Power) => void;
+  uiSpacing?: 'normal' | 'compact';
 }
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
@@ -65,16 +68,17 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onOpenAuth,
   onAuthSuccess,
   onSkipUsernameSetup,
+  onHostGame,
   activeTab: controlledTab,
   onTabChange,
   joinMode: controlledJoinMode,
   onJoinModeChange,
-  onHostGame,
   onJoinOrEnterGame,
   onWatchGame,
   passcodeRequest = null,
   onPasscodeRequestShown,
   onOpenSurrenderModal,
+  uiSpacing = 'normal',
 }) => {
   const [uncontrolledTab, setUncontrolledTab] = useState<LobbyHomeTab>('games');
   const [uncontrolledJoinMode, setUncontrolledJoinMode] =
@@ -99,6 +103,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   };
 
   const [enteringGameId, setEnteringGameId] = useState<string | null>(null);
+  const viewAllGames = uiSpacing === 'compact';
   const join = useJoinWithCodeForm({
     user,
     onOpenAuth,
@@ -138,11 +143,19 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const yourMoveGames = myMultiplayerGames.filter(
     (g) => gameUrgency(g, user) === 'your-move',
   );
-  const waitingGames = myMultiplayerGames.filter(
-    (g) => gameUrgency(g, user) !== 'your-move',
+  const waitingGames = myMultiplayerGames.filter((g) => {
+    const urgency = gameUrgency(g, user);
+    return urgency !== 'your-move' && urgency !== 'finished';
+  });
+  const finishedGames = myMultiplayerGames.filter(
+    (g) => gameUrgency(g, user) === 'finished',
   );
-  const yourMoveHero = yourMoveGames[0] ?? null;
-  const moreYourMoveGames = yourMoveGames.slice(1);
+  const pastGames =
+    finishedGames.length > 0
+      ? finishedGames
+      : user
+        ? buildSamplePastGames(user)
+        : [];
 
   const handlePowerSlotClick = async (
     game: MultiplayerGameSummary,
@@ -156,10 +169,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       return;
     }
 
-    // Every game reaching here holds the player's seat, so no passcode is asked for.
+    // Every game reaching here holds the player's seat, or is hosted by them, so no passcode is
+    // asked for. A host without a seat opens the waiting room to pick one there.
     setEnteringGameId(game.game_id);
     try {
-      await onJoinOrEnterGame(game.game_id, power);
+      if (myPowerIn(game, user)) await onJoinOrEnterGame(game.game_id, power);
+      else await onWatchGame(game.game_id);
     } catch (err) {
       console.error(err);
     } finally {
@@ -192,72 +207,54 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         <>
           {activeTab === 'games' && (
             <LobbyPageShell
-              title="Games"
+              title="My Games"
               subtitle={
-                user ? (
-                  <>
-                    Welcome back, <strong>{user.displayName}</strong>. Jump into
-                    a match, host a new one, or join an open lobby.
-                  </>
-                ) : (
-                  'Jump into a match, host a new game, or join an open lobby.'
-                )
+                <>
+                  Welcome back, <strong>{user.displayName}</strong>. Jump into a
+                  match, host a new one, or join an open lobby.
+                </>
               }
               fillHeight={!hasActiveGames}
               testId="games-tab-panel"
               headerTestId="games-tab-header"
-              headerActions={
-                hasActiveGames ? (
-                  <>
-                    <Button
-                      variant="secondary"
-                      className={styles.headerCta}
-                      data-testid="btn-join-game"
-                      onClick={() => setActiveTab('join')}
-                    >
-                      <KeyRound size={18} aria-hidden="true" />
-                      <span>Join Game</span>
-                    </Button>
-                    {onHostGame && (
-                      <Button
-                        variant="primary"
-                        className={styles.headerCta}
-                        data-testid="btn-host-game"
-                        onClick={onHostGame}
-                      >
-                        <PlusCircle size={18} aria-hidden="true" />
-                        <span>Host Game</span>
-                      </Button>
-                    )}
-                  </>
-                ) : undefined
-              }
             >
-              {user && myMultiplayerGames.length > 0 ? (
+              {hasActiveGames ? (
                 <>
                   <section
                     className={styles.divisionSection}
                     data-testid="games-your-move-section"
                     aria-label="Your Move"
                   >
-                    <h2 className={styles.divisionHeading}>Your Move</h2>
-                    {yourMoveHero ? (
+                    <div className={styles.divisionHeaderRow}>
+                      <h2 className={styles.divisionHeading}>Your Move</h2>
+                    </div>
+                    {viewAllGames ? (
+                      yourMoveGames.length > 0 ? (
+                        <PastGamesList
+                          user={user}
+                          games={yourMoveGames}
+                          enteringGameId={enteringGameId}
+                          testId="all-games-list"
+                          wholeRowClickable
+                          onEnterGame={(targetGame, power) => {
+                            void handlePowerSlotClick(targetGame, power);
+                          }}
+                        />
+                      ) : (
+                        <div
+                          className={styles.divisionEmpty}
+                          data-testid="your-move-empty"
+                        >
+                          You&apos;re caught up — no games are waiting on your
+                          move.
+                        </div>
+                      )
+                    ) : yourMoveGames.length > 0 ? (
                       <div
                         className={styles.yourMoveLayout}
-                        data-solo={
-                          moreYourMoveGames.length === 0 ? 'true' : undefined
-                        }
                         data-testid="your-move-layout"
                       >
-                        <FeaturedGameHero
-                          user={user}
-                          game={yourMoveHero}
-                          entering={enteringGameId === yourMoveHero.game_id}
-                          className={styles.yourMoveHero}
-                          onEnterGame={handlePowerSlotClick}
-                          onOpenSurrenderModal={onOpenSurrenderModal}
-                        />
-                        {moreYourMoveGames.map((game) => (
+                        {yourMoveGames.map((game) => (
                           <LobbyGameCard
                             key={game.game_id}
                             user={user}
@@ -285,14 +282,54 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       data-testid="games-waiting-section"
                       aria-label="Waiting For Next Turn"
                     >
-                      <OtherGamesStrip
+                      <h2 className={styles.divisionHeading}>
+                        Waiting For Next Turn
+                      </h2>
+                      {viewAllGames ? (
+                        <PastGamesList
+                          user={user!}
+                          games={waitingGames}
+                          enteringGameId={enteringGameId}
+                          testId="waiting-games-list"
+                          wholeRowClickable
+                          onEnterGame={(targetGame, power) => {
+                            void handlePowerSlotClick(targetGame, power);
+                          }}
+                        />
+                      ) : (
+                        <div
+                          className={styles.yourMoveLayout}
+                          data-testid="waiting-games-layout"
+                        >
+                          {waitingGames.map((game) => (
+                            <LobbyGameCard
+                              key={game.game_id}
+                              user={user!}
+                              game={game}
+                              entering={enteringGameId === game.game_id}
+                              onEnterGame={handlePowerSlotClick}
+                              onOpenSurrenderModal={onOpenSurrenderModal}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  )}
+
+                  {pastGames.length > 0 && (
+                    <section
+                      className={styles.divisionSection}
+                      data-testid="games-past-section"
+                      aria-label="Past Games"
+                    >
+                      <h2 className={styles.divisionHeading}>Past Games</h2>
+                      <PastGamesList
                         user={user}
-                        games={waitingGames}
-                        heading="Waiting For Next Turn"
-                        testId="waiting-games-strip"
+                        games={pastGames}
                         enteringGameId={enteringGameId}
-                        onEnterGame={handlePowerSlotClick}
-                        onOpenSurrenderModal={onOpenSurrenderModal}
+                        onEnterGame={(targetGame, power) => {
+                          void handlePowerSlotClick(targetGame, power);
+                        }}
                       />
                     </section>
                   )}
@@ -316,6 +353,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               onOpenAuth={onOpenAuth}
               onEnterGame={handlePowerSlotClick}
               onOpenSurrenderModal={onOpenSurrenderModal}
+              uiSpacing={uiSpacing}
             />
           )}
 

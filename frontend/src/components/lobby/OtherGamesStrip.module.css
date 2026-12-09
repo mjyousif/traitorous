@@ -97,76 +97,14 @@
     }
   }
 
-  /* Not clipped: the ⋯ menu opens upward over the card. */
-  .card {
+  .shared-card {
     flex: 0 0 264px;
     scroll-snap-align: start;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 10px;
-    border-radius: var(--radius-xl);
-    background: var(--legacy-bg-1a1f29);
-    border: 1px solid var(--legacy-border-313846);
+    min-width: 0;
   }
 
-  .card[data-urgency="your-move"] {
-    border-color: var(--gold-primary);
-  }
-
-  .thumb {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    aspect-ratio: 1524 / 1357;
-    width: 100%;
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    background: var(--legacy-bg-b9c3b4);
-    color: var(--legacy-ink-4a3f33);
-  }
-
-  .body {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    padding: 0 4px;
-  }
-
-  .name {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--text-bright);
-  }
-
-  .meta {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    margin: 0;
-    color: var(--legacy-ink-9ca3af);
-    font-size: 0.8rem;
-  }
-
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: auto;
-  }
-
-  button.enter {
-    flex: 1;
-    height: 36px;
-    padding: 0 12px;
-    font-size: 0.8rem;
-  }
-
-  button.enter:hover {
-    background: var(--surface-active);
-    border-color: var(--gold-light);
+  .shared-card > article {
+    height: 100%;
   }
 
   .sandboxOutline {
@@ -215,18 +153,8 @@
     gap: 12px;
   }
 
-  :global([data-layout="compact"]) .card {
+  :global([data-layout="compact"]) .shared-card {
     flex: 0 0 min(74vw, 256px);
-  }
-
-  :global([data-layout="compact"]) button.enter {
-    height: 44px;
-  }
-
-  /* The wide hover state, restated so the phone rule above does not drop it. */
-  :global([data-layout="compact"]) button.enter:hover {
-    background: var(--surface-active);
-    border-color: var(--gold-light);
   }
 
   :global([data-layout="compact"]) .sandboxOutline {

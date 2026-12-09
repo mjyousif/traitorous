@@ -1,0 +1,16 @@
+@layer components {
+  .clickable-row {
+    cursor: pointer;
+    transition: border-color var(--transition-fast);
+  }
+
+  .clickable-row:hover,
+  .clickable-row:focus-visible {
+    border-color: var(--gold-primary);
+  }
+
+  .clickable-row:focus-visible {
+    outline: 2px solid var(--info-sky);
+    outline-offset: 2px;
+  }
+}

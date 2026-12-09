@@ -9,6 +9,7 @@ export interface LobbyPageShellProps {
   fillHeight?: boolean;
   testId?: string;
   headerTestId?: string;
+  titleTestId?: string;
   children: React.ReactNode;
 }
 
@@ -23,6 +24,7 @@ export const LobbyPageShell: React.FC<LobbyPageShellProps> = ({
   fillHeight = false,
   testId,
   headerTestId,
+  titleTestId,
   children,
 }) => (
   <div
@@ -32,7 +34,9 @@ export const LobbyPageShell: React.FC<LobbyPageShellProps> = ({
   >
     <header className={styles.header} data-testid={headerTestId}>
       <div className={styles.headerCopy}>
-        <h1 className={styles.title}>{title}</h1>
+        <h1 className={styles.title} data-testid={titleTestId}>
+          {title}
+        </h1>
         <p className={styles.lead}>{subtitle}</p>
       </div>
       {headerActions && <div className={styles.actions}>{headerActions}</div>}

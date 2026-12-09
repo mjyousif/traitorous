@@ -1,4 +1,17 @@
 @layer components {
+  .new-game-page {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 28px 36px;
+    background: radial-gradient(
+      circle at 50% 0%,
+      var(--legacy-bg-222834) 0%,
+      var(--surface-page) 70%
+    );
+  }
+
   .page {
     flex: 1;
     overflow-y: auto;
@@ -56,6 +69,10 @@
 }
 
 @layer compact {
+  :global([data-layout="compact"]) .new-game-page {
+    padding: 14px 12px 28px;
+  }
+
   :global([data-layout="compact"]) .page {
     padding: 12px 12px 0;
   }

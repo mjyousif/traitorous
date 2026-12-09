@@ -234,6 +234,7 @@ export function AppContent({
           mapStudioEnabled ? () => void studioNav.openStudio(null) : undefined
         }
         onOpenSurrenderModal={seats.handleOpenSurrenderModal}
+        uiSpacing={displayPrefs.uiSpacing}
       />
     );
   }

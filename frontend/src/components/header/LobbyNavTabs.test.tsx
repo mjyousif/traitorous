@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { LobbyNavTabs } from './LobbyNavTabs';
@@ -19,7 +19,7 @@ describe('LobbyNavTabs', () => {
     );
 
     const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
-    expect(tabs).toEqual(['Games', 'Sandboxes', 'Stats', 'Metternich']);
+    expect(tabs).toEqual(['My Games', 'Sandboxes', 'Stats', 'Metternich']);
 
     expect(screen.getByTestId('lobby-tab-games')).toHaveAttribute(
       'aria-selected',
@@ -56,7 +56,59 @@ describe('LobbyNavTabs', () => {
       'aria-selected',
       'true',
     );
+    expect(screen.getByTestId('lobby-tab-games')).toHaveTextContent('Games');
     await user.click(screen.getByTestId('lobby-tab-games'));
+    expect(onSelectTab).toHaveBeenCalledWith('games');
+
+    rerender(
+      <LobbyNavTabs
+        activeTab="join"
+        profileLabel="Metternich"
+        showStudio={false}
+        onSelectTab={onSelectTab}
+      />,
+    );
+    expect(screen.getByTestId('lobby-tab-games')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByTestId('lobby-tab-games')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
+    expect(screen.getByTestId('lobby-tab-games')).toHaveTextContent(
+      'Join Game',
+    );
+
+    rerender(
+      <LobbyNavTabs
+        activeTab="host"
+        profileLabel="Metternich"
+        showStudio={false}
+        onSelectTab={onSelectTab}
+      />,
+    );
+    expect(screen.getByTestId('lobby-tab-games')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByTestId('lobby-tab-games')).toHaveTextContent(
+      'Host Game',
+    );
+
+    const gamesBtn = screen.getByTestId('lobby-tab-games');
+    fireEvent.mouseEnter(gamesBtn.parentElement!);
+    expect(screen.getByTestId('lobby-games-dropdown')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lobby-games-menu-join'));
+    expect(onSelectTab).toHaveBeenCalledWith('join');
+    expect(screen.queryByTestId('lobby-games-dropdown')).toBeNull();
+
+    fireEvent.mouseEnter(gamesBtn.parentElement!);
+    fireEvent.click(screen.getByTestId('lobby-games-menu-host'));
+    expect(onSelectTab).toHaveBeenCalledWith('host');
+
+    fireEvent.mouseEnter(gamesBtn.parentElement!);
+    fireEvent.click(screen.getByTestId('lobby-games-menu-my-games'));
     expect(onSelectTab).toHaveBeenCalledWith('games');
   });
 });

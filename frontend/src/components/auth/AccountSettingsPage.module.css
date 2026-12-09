@@ -1,29 +1,15 @@
 @layer components {
   .settings-page {
     flex: 1;
+    display: flex;
+    flex-direction: column;
     overflow-y: auto;
-    padding: 24px 32px 48px;
+    padding: 28px 36px;
     background: radial-gradient(
       circle at 50% 0%,
       var(--legacy-bg-222834) 0%,
       var(--surface-page) 70%
     );
-  }
-
-  .settings-inner {
-    max-width: 960px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .top-nav-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
   }
 
   .state-card {
@@ -205,22 +191,9 @@
 
 @layer compact {
   :global([data-layout="compact"]) .settings-page {
-    padding: 14px 12px 32px;
+    padding: 14px 12px 28px;
   }
 
-  :global([data-layout="compact"]) .settings-inner {
-    gap: 14px;
-  }
-
-  :global([data-layout="compact"]) .top-nav-row {
-    justify-content: flex-end;
-  }
-
-  :global([data-layout="compact"]) [data-testid="settings-back-lobby-btn"] {
-    display: none;
-  }
-
-  :global([data-layout="compact"]) .header-card,
   :global([data-layout="compact"]) .section-card {
     padding: 16px;
   }

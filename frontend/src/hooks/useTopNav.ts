@@ -13,6 +13,7 @@ export function useTopNav(
   searchProfile: {
     openProfile: (username: string | null) => Promise<unknown>;
     openStats: () => Promise<unknown>;
+    openNewGame?: () => unknown;
   },
   studioNav: { openStudio: (mapId: string | null) => Promise<unknown> },
   exits: { handleBackToLobby: () => Promise<unknown> },
@@ -23,15 +24,21 @@ export function useTopNav(
   const topNavTab: TopNavTab | null =
     viewMode === 'lobby'
       ? lobbyTab
-      : viewMode === 'profile'
-        ? 'profile'
-        : viewMode === 'stats'
-          ? 'stats'
-          : viewMode === 'studio'
-            ? 'studio'
-            : null;
+      : viewMode === 'newGame'
+        ? 'host'
+        : viewMode === 'profile'
+          ? 'profile'
+          : viewMode === 'stats'
+            ? 'stats'
+            : viewMode === 'studio'
+              ? 'studio'
+              : null;
 
   const selectTopNavTab = (tab: TopNavTab) => {
+    if (tab === 'host') {
+      void searchProfile.openNewGame?.();
+      return;
+    }
     if (tab === 'profile') {
       void searchProfile.openProfile(null);
       return;

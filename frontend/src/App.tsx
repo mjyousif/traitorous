@@ -4,6 +4,7 @@ import { AppContent } from './components/AppContent';
 import { AppHeader } from './components/AppHeader';
 import { AppModals } from './components/AppModals';
 import { ErrorScreen, LoadingScreen } from './components/AppStatusScreens';
+import { useMapOptionsValue } from './components/map/mapOptions';
 import { useConfirm } from './components/modal/ConfirmModal';
 import { withTerritoryNames } from './data/provinceAbbreviations';
 import { useActiveMapSync } from './hooks/useActiveMapSync';
@@ -30,14 +31,12 @@ import { useTurnClockProps } from './hooks/useTurnClockProps';
 import { useTurnHistory } from './hooks/useTurnHistory';
 import { useAppWaitingRoom } from './hooks/useWaitingRoom';
 import { useWorkspaceLayout } from './hooks/useWorkspaceLayout';
-import type { Power, SimulationResult } from './types/diplomacy';
+import type { SimulationResult } from './types/diplomacy';
 import { resolvePlayerPower } from './utils/adminHelpers';
 import { toggledUiSpacing } from './utils/displayPrefs';
 import { initialViewMode } from './utils/gameRoute';
 import { turnLabel } from './utils/timerHelpers';
 import { isBoardView, type ViewMode } from './utils/viewMode';
-
-const NO_POWERS: readonly Power[] = [];
 
 export function App() {
   const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode);
@@ -53,6 +52,7 @@ export function App() {
     saveState: displayPrefsSaveState,
     updatePrefs: updateDisplayPrefs,
   } = useDisplayPrefs(authUser);
+  const mapOptions = useMapOptionsValue(displayPrefs, updateDisplayPrefs);
   // Names as this player wants them shown (full or abbreviated). Game logic keeps `provinces`.
   const shownProvinces = withTerritoryNames(
     session.provinces,
@@ -390,6 +390,7 @@ export function App() {
           activePower={activePower}
           lockedPower={session.lockedPower}
           displayPrefs={displayPrefs}
+          mapOptions={mapOptions}
           onToggleUiSpacing={() =>
             updateDisplayPrefs(toggledUiSpacing(displayPrefs))
           }
@@ -468,7 +469,6 @@ export function App() {
             void searchProfile.handleSelectSearchGame(hit)
           }
           onSelectSearchUser={searchProfile.handleSelectSearchUser}
-          onProfileUpdated={searchProfile.bumpProfileRefresh}
           displaySettingsOpen={displaySettingsOpen}
           onCloseDisplaySettings={() => setDisplaySettingsOpen(false)}
           displayPrefs={displayPrefs}

@@ -26,7 +26,10 @@ function authHeaders(user: DemoUser): Record<string, string> {
   const part = (value: object) =>
     Buffer.from(JSON.stringify(value)).toString('base64');
   const token = `${part({ alg: 'none', typ: 'JWT' })}.${part({ sub: user.id, email: user.email, exp: Math.floor(Date.now() / 1000) + 3600 })}.`;
-  return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  return {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  };
 }
 
 async function api<T>(user: DemoUser, path: string, body?: object): Promise<T> {
@@ -41,13 +44,21 @@ async function api<T>(user: DemoUser, path: string, body?: object): Promise<T> {
 
 /** Signs a browser context in as a local demo account before any page script runs. */
 async function signIn(context: BrowserContext, user: DemoUser) {
-  await context.addInitScript((stored) => {
-    localStorage.setItem('traitorous_local_auth_user', JSON.stringify(stored));
-  }, { ...user, isLocalDemo: true, needsUsernameSetup: false });
+  await context.addInitScript(
+    (stored) => {
+      localStorage.setItem(
+        'traitorous_local_auth_user',
+        JSON.stringify(stored),
+      );
+    },
+    { ...user, isLocalDemo: true, needsUsernameSetup: false },
+  );
 }
 
 test.describe('Scenario: Homepage map hero', () => {
-  test('features the game that needs the player, and shows a rival no board', async ({ browser }) => {
+  test('features the game that needs the player, and shows a rival no board', async ({
+    browser,
+  }) => {
     const recorder = new ScenarioRecorder('lobby_home');
 
     // The host has a public match already played a turn, and a private campaign.
@@ -70,62 +81,89 @@ test.describe('Scenario: Homepage map hero', () => {
       passcode: 'e2e-passcode',
     });
 
-    const hostContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    const rivalContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const hostContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const rivalContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
     try {
       // 1. The host's homepage opens on the map hero, not the banner.
       await signIn(hostContext, HOST);
       const page = await hostContext.newPage();
       recorder.attachListeners(page);
       await page.goto('/');
-      const hero = page.getByTestId('featured-game-hero');
+      const hero = page
+        .getByTestId('your-move-layout')
+        .getByTestId('my-game-card')
+        .first();
       await expect(hero).toBeVisible({ timeout: 15000 });
       await expect(page.getByTestId('lobby-hero')).toHaveCount(0);
       await expect(hero).toHaveAttribute('data-urgency', 'your-move');
-      await expect(hero.getByTestId('hero-status')).toHaveCount(0);
 
-      // The hero draws the board: owned provinces are coloured and the host's units are ringed.
+      // The card draws the board: owned provinces are coloured.
       const heroMap = hero.getByTestId('mini-map');
       await expect(heroMap).toHaveAttribute('data-has-board', 'true');
       expect(await heroMap.locator('[data-owner]').count()).toBeGreaterThan(20);
       // Land that is not a supply center shows who controls it: Burgundy is still French home
       // land, and Spain belongs to nobody.
-      await expect(heroMap.locator('[data-province-id="BUR"]')).toHaveAttribute('data-owner', 'FRANCE');
-      await expect(heroMap.locator('[data-province-id="UKR"]')).toHaveAttribute('data-owner', 'RUSSIA');
-      expect(await heroMap.locator('[data-province-id="SPA"]').getAttribute('data-owner')).toBeNull();
-      expect(await heroMap.locator('[data-testid="mini-map-unit"]').count()).toBe(22);
-      expect(await heroMap.locator('[data-mine="true"]').count()).toBe(3);
+      await expect(heroMap.locator('[data-province-id="BUR"]')).toHaveAttribute(
+        'data-owner',
+        'FRANCE',
+      );
+      await expect(heroMap.locator('[data-province-id="UKR"]')).toHaveAttribute(
+        'data-owner',
+        'RUSSIA',
+      );
+      expect(
+        await heroMap
+          .locator('[data-province-id="SPA"]')
+          .getAttribute('data-owner'),
+      ).toBeNull();
       // Impassable land (Iceland, Ireland, Switzerland) is drawn apart from neutral provinces.
-      await expect(heroMap.locator('[data-impassable-id="ireland"]').first()).toBeAttached();
+      await expect(
+        heroMap.locator('[data-impassable-id="ireland"]').first(),
+      ).toBeAttached();
       expect(await heroMap.locator('[data-province-id="SWI"]').count()).toBe(0);
-      // The seas are outlined, and fleets are pentagons while armies are circles.
+      // The seas are outlined.
       expect(await heroMap.locator('[data-sea="true"]').count()).toBe(19);
-      expect(await heroMap.locator('polygon[data-testid="mini-map-unit"]').count()).toBeGreaterThan(0);
-      expect(await heroMap.locator('circle[data-testid="mini-map-unit"]').count()).toBeGreaterThan(0);
 
-      // Both games wait on the host. The one that has resolved a turn takes the hero, and the
+      // Both games wait on the host. The one that has resolved a turn takes Your Move, and the
       // private campaign nobody has joined yet is still in its waiting room, in the strip.
-      await expect(hero.getByTestId('hero-game-name')).toHaveText(`Hero Table ${stamp}`);
-      await expect(hero.getByTestId('hero-seat')).toContainText('Movement');
+      await expect(hero.getByTestId('my-game-name')).toHaveText(
+        `Hero Table ${stamp}`,
+      );
+      await expect(hero).toContainText('Fall 1901 Movement');
       const strip = page.getByTestId('waiting-games-strip');
       await expect(strip.getByTestId('my-game-card')).toHaveCount(1);
-      await expect(strip.getByTestId('my-game-name')).toHaveText(`Hero Cabal ${stamp}`);
-      await expect(strip.getByTestId('my-game-status')).toHaveText('Not started');
-      await expect(strip.getByTestId('mini-map')).toHaveAttribute('data-has-board', 'true');
+      await expect(strip.getByTestId('my-game-name')).toHaveText(
+        `Hero Cabal ${stamp}`,
+      );
+      await expect(strip.getByTestId('my-game-status')).toHaveText(
+        'Not started',
+      );
+      await expect(strip.getByTestId('mini-map')).toHaveAttribute(
+        'data-has-board',
+        'true',
+      );
       await recorder.recordStep(page, '01_host_map_hero');
 
-      // The hero keeps its height in the lobby's flex column, so nothing below covers its
-      // buttons (it once shrank to its border and the strip took every click).
+      // The card keeps its height in the lobby's flex column, so nothing below covers it.
       const heroLayout = await page.evaluate(() => {
-        const heroBox = document
-          .querySelector('[data-testid="featured-game-hero"]')!
-          .getBoundingClientRect();
-        const btn = document.querySelector('[data-testid="hero-enter-btn"]')!;
-        const r = btn.getBoundingClientRect();
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return { height: heroBox.height, buttonOnTop: !!hit && btn.contains(hit) };
+        const heroEl = document.querySelector(
+          '[data-testid="your-move-layout"] [data-testid="my-game-card"]',
+        )!;
+        const heroBox = heroEl.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          heroBox.left + heroBox.width / 2,
+          heroBox.top + heroBox.height / 2,
+        );
+        return {
+          height: heroBox.height,
+          buttonOnTop: !!hit && heroEl.contains(hit),
+        };
       });
-      expect(heroLayout.height).toBeGreaterThan(300);
+      expect(heroLayout.height).toBeGreaterThan(200);
       expect(heroLayout.buttonOnTop).toBe(true);
 
       // 2. Leaving sits behind the ⋯ menu and only opens the surrender dialog.
@@ -137,7 +175,9 @@ test.describe('Scenario: Homepage map hero', () => {
 
       // 3. Clicking the hero card enters the game.
       await hero.click();
-      await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
+      await page.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
       await recorder.recordStep(page, '03_entered_from_hero');
 
       // 4. The rival sees the public match they are in, never the private one, and the public
@@ -145,7 +185,9 @@ test.describe('Scenario: Homepage map hero', () => {
       await signIn(rivalContext, RIVAL);
       const rivalPage = await rivalContext.newPage();
       const lobbyList = rivalPage.waitForResponse(
-        (res) => new URL(res.url()).pathname === '/api/games' && res.request().method() === 'GET',
+        (res) =>
+          new URL(res.url()).pathname === '/api/games' &&
+          res.request().method() === 'GET',
       );
       await rivalPage.goto('/');
       const listed = (await (await lobbyList).json()) as Array<{
@@ -154,22 +196,34 @@ test.describe('Scenario: Homepage map hero', () => {
       }>;
       expect(listed.some((g) => g.game_id === played.game_id)).toBe(true);
       expect(listed.some((g) => g.game_id === secret.game_id)).toBe(false);
-      expect(listed.every((g) => g.board === null || g.board === undefined)).toBe(true);
+      expect(
+        listed.every((g) => g.board === null || g.board === undefined),
+      ).toBe(true);
 
-      const rivalHero = rivalPage.getByTestId('featured-game-hero');
+      const rivalHero = rivalPage
+        .getByTestId('your-move-layout')
+        .getByTestId('my-game-card')
+        .first();
       await expect(rivalHero).toBeVisible({ timeout: 15000 });
-      await expect(rivalHero.getByTestId('hero-game-name')).toHaveText(`Hero Table ${stamp}`);
-      await expect(rivalHero.getByTestId('hero-seat')).toContainText('Fall 1901 Movement');
+      await expect(rivalHero.getByTestId('my-game-name')).toHaveText(
+        `Hero Table ${stamp}`,
+      );
+      await expect(rivalHero).toContainText('Fall 1901 Movement');
       await expect(rivalPage.getByText(`Hero Cabal ${stamp}`)).toHaveCount(0);
       await recorder.recordStep(rivalPage, '04_rival_sees_only_their_game');
 
-      // 5. On a phone the hero stacks the map over the panel and never scrolls sideways.
+      // 5. On a phone the card stacks the map over the panel and never scrolls sideways.
       await page.goto('/');
       await page.setViewportSize({ width: 390, height: 844 });
-      const phoneHero = page.getByTestId('featured-game-hero');
+      const phoneHero = page
+        .getByTestId('your-move-layout')
+        .getByTestId('my-game-card')
+        .first();
       await expect(phoneHero).toBeVisible({ timeout: 15000 });
       const phoneMap = await phoneHero.getByTestId('mini-map').boundingBox();
-      expect(phoneMap && phoneMap.width > 300 && phoneMap.height > 250).toBe(true);
+      expect(phoneMap && phoneMap.width > 300 && phoneMap.height > 250).toBe(
+        true,
+      );
       const widths = await page.evaluate(() => ({
         scroll: document.documentElement.scrollWidth,
         inner: window.innerWidth,

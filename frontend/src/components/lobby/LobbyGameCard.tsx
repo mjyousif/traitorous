@@ -1,12 +1,13 @@
-import { FlaskConical } from 'lucide-react';
+import { Clock, FlaskConical } from 'lucide-react';
 import type React from 'react';
 import type {
   AuthUser,
   MultiplayerGameSummary,
   Power,
 } from '../../types/diplomacy';
-import { describeMyGame } from '../../utils/heroGame';
+import { deadlineLabel, describeMyGame } from '../../utils/heroGame';
 import { PowerFlag } from '../ui/PowerFlag';
+import { StatusBadge } from '../ui/StatusBadge';
 import { GameActionsMenu } from './GameActionsMenu';
 import styles from './LobbyGameCard.module.css';
 import { MiniMap } from './MiniMap';
@@ -30,6 +31,7 @@ export const LobbyGameCard: React.FC<LobbyGameCardProps> = ({
   onOpenSurrenderModal,
 }) => {
   const copy = describeMyGame(game, user, nowMs);
+  const due = deadlineLabel(game.deadline, nowMs);
   const openCard = () => {
     if (!entering) onEnterGame(game, copy.power);
   };
@@ -52,7 +54,7 @@ export const LobbyGameCard: React.FC<LobbyGameCardProps> = ({
       }}
     >
       <div className={styles.thumb}>
-        {!game.board ? (
+        {game.is_sandbox && !game.board ? (
           <FlaskConical size={28} aria-hidden="true" />
         ) : (
           <MiniMap
@@ -67,6 +69,15 @@ export const LobbyGameCard: React.FC<LobbyGameCardProps> = ({
       </div>
       <div className={styles.panel}>
         <div className={styles.body}>
+          {copy.urgency !== 'your-move' && (
+            <StatusBadge
+              status={copy.urgency}
+              size="sm"
+              testId="my-game-status"
+            >
+              {copy.status}
+            </StatusBadge>
+          )}
           <h3 className={styles.name} data-testid="my-game-name">
             {game.name}
           </h3>
@@ -77,8 +88,14 @@ export const LobbyGameCard: React.FC<LobbyGameCardProps> = ({
               width={26}
               height={17}
             />
-            <span>{copy.turn.replace(' · ', ' ')}</span>
+            <span>{copy.turn}</span>
           </p>
+          {due && (
+            <p className={styles.meta} data-testid="my-game-due">
+              <Clock size={13} aria-hidden="true" />
+              <span>{due}</span>
+            </p>
+          )}
         </div>
         <div
           className={styles.actions}

@@ -214,7 +214,6 @@ export function AppHeader({
             >
               <LobbyNavTabs
                 activeTab={topNavTab}
-                profileLabel={authUser?.displayName ?? null}
                 sandboxCount={sandboxCount}
                 showStudio={Boolean(onOpenStudio)}
                 onSelectTab={onSelectTopNavTab}

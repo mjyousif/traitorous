@@ -52,6 +52,10 @@ function LobbyHarness(props: Props) {
             props.onOpenStudio?.();
             return;
           }
+          if (next === 'host') {
+            props.onHostGame?.();
+            return;
+          }
           if (next === 'profile' || next === 'stats') {
             return;
           }
@@ -95,20 +99,25 @@ export function setup(over: Partial<Props> = {}) {
   };
 }
 
-/** Opens /join -> Private from the Games header Join Game button. */
-export const openJoin = () => {
-  if (!screen.queryByTestId('btn-join-game')) {
-    fireEvent.click(screen.getByTestId('lobby-tab-games'));
+const openJoinTab = () => {
+  const joinBtn = screen.queryByTestId('btn-join-game');
+  if (joinBtn) {
+    fireEvent.click(joinBtn);
+    return;
   }
-  fireEvent.click(screen.getByTestId('btn-join-game'));
+  const gamesTab = screen.getByTestId('lobby-tab-games');
+  fireEvent.mouseEnter(gamesTab.parentElement!);
+  fireEvent.click(screen.getByTestId('lobby-games-menu-join'));
+};
+
+/** Opens /join -> Private from the Games Join pane or top-bar Games menu. */
+export const openJoin = () => {
+  openJoinTab();
   fireEvent.click(screen.getByTestId('join-mode-private'));
 };
-/** Opens /join -> Public from the Games header Join Game button. */
+/** Opens /join -> Public from the Games Join pane or top-bar Games menu. */
 export const openJoinPublic = () => {
-  if (!screen.queryByTestId('btn-join-game')) {
-    fireEvent.click(screen.getByTestId('lobby-tab-games'));
-  }
-  fireEvent.click(screen.getByTestId('btn-join-game'));
+  openJoinTab();
   fireEvent.click(screen.getByTestId('join-mode-public'));
 };
 export const joinPanel = () => screen.queryByTestId('join-tab-panel');

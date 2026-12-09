@@ -1,12 +1,4 @@
-import {
-  ArrowLeft,
-  Lock,
-  LogIn,
-  LogOut,
-  ShieldCheck,
-  UserCircle,
-  User as UserIcon,
-} from 'lucide-react';
+import { Lock, LogIn, LogOut, User as UserIcon } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { portraitIdFromUrl } from '../../data/leaderPortraits';
@@ -15,6 +7,7 @@ import { loadOwnAvatarUrl } from '../../lib/portraits';
 import { updateAccountDisplayName } from '../../lib/supabase';
 import type { AuthUser } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
+import { LobbyPageShell } from '../lobby/LobbyPageShell';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
@@ -44,8 +37,6 @@ function getInitials(name: string): string {
 
 export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
   user,
-  onBackToLobby,
-  onOpenProfile,
   onOpenAuth,
   onUpdated,
   onSignOut,
@@ -118,30 +109,14 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
       className={cx(styles.settingsPage, scrollbarStyles.thin)}
       data-testid="account-settings-page"
     >
-      <div className={styles.settingsInner}>
-        <div className={styles.topNavRow}>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onBackToLobby}
-            data-testid="settings-back-lobby-btn"
-          >
-            <ArrowLeft size={14} />
-            <span>Back to Lobby</span>
-          </Button>
-          {user && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onOpenProfile}
-              data-testid="settings-view-profile-btn"
-            >
-              <UserCircle size={14} />
-              <span>View My Profile</span>
-            </Button>
-          )}
-        </div>
-
+      <LobbyPageShell
+        title="Settings"
+        subtitle={
+          user
+            ? `Manage your Envoy identity, portrait, and passkeys for @${user.displayName}.`
+            : 'Sign in to manage your Envoy identity, portrait, and passkeys.'
+        }
+      >
         {!user ? (
           <div
             className={styles.stateCard}
@@ -165,7 +140,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
           </div>
         ) : (
           <>
-            <header className={styles.headerCard}>
+            <section className={styles.sectionCard} aria-label="Identity">
               <div className={styles.identityCluster}>
                 <div className={styles.avatarLarge} aria-hidden="true">
                   {avatarUrl ? (
@@ -179,23 +154,8 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
                     <span>{getInitials(user.displayName)}</span>
                   )}
                 </div>
-                <div className={styles.identityText}>
-                  <div className={styles.titleRow}>
-                    <ShieldCheck size={18} className={styles.goldAccent} />
-                    <h1>Account Settings</h1>
-                  </div>
-                  <div className={styles.handleRow}>
-                    <span className={styles.displayName}>
-                      {user.displayName}
-                    </span>
-                    <span className={styles.handle}>@{user.displayName}</span>
-                  </div>
-                </div>
+                <h2 className={styles.sectionTitle}>Identity</h2>
               </div>
-            </header>
-
-            <section className={styles.sectionCard} aria-label="Identity">
-              <h2 className={styles.sectionTitle}>Identity</h2>
               <form
                 className={styles.form}
                 onSubmit={handleSubmit}
@@ -298,7 +258,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
             />
           </>
         )}
-      </div>
+      </LobbyPageShell>
     </main>
   );
 };
