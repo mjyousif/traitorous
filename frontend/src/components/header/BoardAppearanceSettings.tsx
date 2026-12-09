@@ -32,6 +32,7 @@ import {
 import styles from './DisplaySettings.module.css';
 import { PiecePreviewCard } from './PiecePreviewCard';
 import { ThemeSettingsSection } from './ThemeSettingsSection';
+import { UnitSizeSlider } from './UnitSizeSlider';
 
 const ARMY_COLOR = '#2f6e49';
 const FLEET_COLOR = '#a8382c';
@@ -245,6 +246,7 @@ export function BoardAppearanceSettings({
               style={themePiece}
               mark={themePiece}
               names={prefs.territoryNames}
+              scale={prefs.unitSize / 100}
               label={`${THEME_PIECE_NAMES[themePiece]} preview`}
             />
             <fieldset
@@ -271,6 +273,7 @@ export function BoardAppearanceSettings({
               style={previewStyle}
               mark={previewMark}
               names={prefs.territoryNames}
+              scale={prefs.unitSize / 100}
               caption={PIECE_STYLE_LABELS[previewStyle]}
             />
 
@@ -310,6 +313,11 @@ export function BoardAppearanceSettings({
           </>
         )}
       </div>
+
+      <UnitSizeSlider
+        value={prefs.unitSize}
+        onChange={(unitSize) => onChange({ unitSize })}
+      />
 
       <fieldset className={styles.displaySettingsGroup}>
         <legend>Territory names</legend>

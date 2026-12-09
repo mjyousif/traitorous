@@ -27,6 +27,7 @@ import type { HistoryHighlightFocus } from './macro/HistoryTurnPanel';
 import { OrderButtonsContext } from './macro/orderButtonsContext';
 import { useDrawWorkspace } from './macro/useDrawPanel';
 import { SuggestionPill } from './map/hud/SuggestionPill';
+import { PieceScaleContext } from './pieces/pieceScale';
 import { ToolsSidebar } from './ToolsSidebar';
 import {
   MobilePressSheet,
@@ -286,76 +287,78 @@ export function GameWorkspace({
       )}
 
       {/* CENTER: Europe Map */}
-      <GameMap
-        compact={isCompact}
-        onDockedBarChange={handleDockedBarChange}
-        {...boardPieces(displayPrefs)}
-        cameraPosition={displayPrefs.cameraPosition}
-        leftSidebarCollapsed={leftSidebarCollapsed}
-        rightSidebarCollapsed={rightSidebarCollapsed}
-        onToggleLeftSidebar={() => setLeftSidebarCollapsed((prev) => !prev)}
-        onToggleRightSidebar={() => setRightSidebarCollapsed((prev) => !prev)}
-        provinces={provinces}
-        units={historyTurn?.units ?? gameState.units}
-        orders={suggestion?.orders ?? historyTurn?.orders ?? gameState.orders}
-        suggestion={suggestion?.map}
-        ownership={historyTurn?.ownership ?? gameState.ownership}
-        activePower={playerPower}
-        sandboxMode={sandboxMode}
-        commandAllPowers={!isMultiplayer}
-        showAllMoves={
-          directEditActive ||
-          ((!isMultiplayer || sandboxMode) && showAllSandboxMoves)
-        }
-        directEditActive={directEditActive}
-        directEdit={directEdit}
-        selectedUnitId={readOnly ? null : selectedUnitId}
-        hoveredUnitId={
-          viewingHistory
-            ? (activeHistoryFocus?.unitId ?? null)
-            : readOnly
-              ? null
-              : hoveredUnitId
-        }
-        highlightedProvinces={
-          viewingHistory
-            ? (activeHistoryFocus?.provinces ?? NO_PROVINCES)
-            : highlightedProvinces
-        }
-        issues={viewingHistory || suggestion ? NO_ISSUES : gameState.issues}
-        simulationResult={
-          suggestion ? null : (historyTurn?.resolution ?? simulationResult)
-        }
-        showSimulationOverlay={
-          !suggestion && (viewingHistory || showSimulationOverlay)
-        }
-        onSelectUnit={readOnly ? ignore : selectFromMap}
-        suppressUnitMenu={suppressUnitMenu}
-        onHoverUnit={readOnly ? ignore : setHoveredUnitId}
-        onUpdateOrder={
-          readOnly ? ignore : (suggestion?.stage ?? handleUpdateOrder)
-        }
-        historyView={readOnly}
-        historyPowers={suggestionView ? NO_POWERS : turnHistory.powers}
-        historyActions={suggestionView ? undefined : turnHistory.actions}
-        phase={historyTurn?.phase ?? gameState.phase}
-        season={historyTurn?.season ?? gameState.season}
-        builds={historyTurn ? (historyTurn.builds ?? null) : gameState.builds}
-        retreats={
-          historyTurn ? (historyTurn.retreats ?? null) : gameState.retreats
-        }
-        unitOptions={viewingHistory ? null : (gameState.unit_options ?? null)}
-        onClearSimulationOverlay={() => setShowSimulationOverlay(false)}
-        onAdjudicateTurn={handleAdjudicateTurn}
-        overlay={
-          suggestion && suggestionView ? (
-            <SuggestionPill
-              suggestion={suggestion}
-              onClose={suggestionStore.clear}
-            />
-          ) : undefined
-        }
-      />
+      <PieceScaleContext.Provider value={displayPrefs.unitSize / 100}>
+        <GameMap
+          compact={isCompact}
+          onDockedBarChange={handleDockedBarChange}
+          {...boardPieces(displayPrefs)}
+          cameraPosition={displayPrefs.cameraPosition}
+          leftSidebarCollapsed={leftSidebarCollapsed}
+          rightSidebarCollapsed={rightSidebarCollapsed}
+          onToggleLeftSidebar={() => setLeftSidebarCollapsed((prev) => !prev)}
+          onToggleRightSidebar={() => setRightSidebarCollapsed((prev) => !prev)}
+          provinces={provinces}
+          units={historyTurn?.units ?? gameState.units}
+          orders={suggestion?.orders ?? historyTurn?.orders ?? gameState.orders}
+          suggestion={suggestion?.map}
+          ownership={historyTurn?.ownership ?? gameState.ownership}
+          activePower={playerPower}
+          sandboxMode={sandboxMode}
+          commandAllPowers={!isMultiplayer}
+          showAllMoves={
+            directEditActive ||
+            ((!isMultiplayer || sandboxMode) && showAllSandboxMoves)
+          }
+          directEditActive={directEditActive}
+          directEdit={directEdit}
+          selectedUnitId={readOnly ? null : selectedUnitId}
+          hoveredUnitId={
+            viewingHistory
+              ? (activeHistoryFocus?.unitId ?? null)
+              : readOnly
+                ? null
+                : hoveredUnitId
+          }
+          highlightedProvinces={
+            viewingHistory
+              ? (activeHistoryFocus?.provinces ?? NO_PROVINCES)
+              : highlightedProvinces
+          }
+          issues={viewingHistory || suggestion ? NO_ISSUES : gameState.issues}
+          simulationResult={
+            suggestion ? null : (historyTurn?.resolution ?? simulationResult)
+          }
+          showSimulationOverlay={
+            !suggestion && (viewingHistory || showSimulationOverlay)
+          }
+          onSelectUnit={readOnly ? ignore : selectFromMap}
+          suppressUnitMenu={suppressUnitMenu}
+          onHoverUnit={readOnly ? ignore : setHoveredUnitId}
+          onUpdateOrder={
+            readOnly ? ignore : (suggestion?.stage ?? handleUpdateOrder)
+          }
+          historyView={readOnly}
+          historyPowers={suggestionView ? NO_POWERS : turnHistory.powers}
+          historyActions={suggestionView ? undefined : turnHistory.actions}
+          phase={historyTurn?.phase ?? gameState.phase}
+          season={historyTurn?.season ?? gameState.season}
+          builds={historyTurn ? (historyTurn.builds ?? null) : gameState.builds}
+          retreats={
+            historyTurn ? (historyTurn.retreats ?? null) : gameState.retreats
+          }
+          unitOptions={viewingHistory ? null : (gameState.unit_options ?? null)}
+          onClearSimulationOverlay={() => setShowSimulationOverlay(false)}
+          onAdjudicateTurn={handleAdjudicateTurn}
+          overlay={
+            suggestion && suggestionView ? (
+              <SuggestionPill
+                suggestion={suggestion}
+                onClose={suggestionStore.clear}
+              />
+            ) : undefined
+          }
+        />
+      </PieceScaleContext.Provider>
 
       {/* RIGHT SIDEBAR: Core Gameplay Orders & Unit Command */}
       {(isCompact || sidebarsReady) && (

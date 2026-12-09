@@ -24,6 +24,7 @@ const FLAGS_AND_TANKS: DisplayPrefs = {
   theme: 'aero',
   pieceStyle: 'flags',
   unitMark: 'vehicles',
+  unitSize: 125,
   uiSpacing: 'normal',
   territoryNames: 'full',
   orderButtons: 'symbols',
@@ -37,6 +38,7 @@ const CLASSIC_LETTERS: DisplayPrefs = {
   theme: '1901',
   pieceStyle: 'classic',
   unitMark: 'letters',
+  unitSize: 80,
   uiSpacing: 'compact',
   territoryNames: 'abbreviated',
   orderButtons: 'letters',
@@ -63,6 +65,7 @@ describe('sanitizeDisplayPrefs', () => {
             theme: 'default',
             pieceStyle,
             unitMark,
+            unitSize: 100,
             uiSpacing,
             territoryNames: 'full',
             orderButtons: 'symbols',
@@ -90,6 +93,7 @@ describe('sanitizeDisplayPrefs', () => {
       theme: DEFAULT_DISPLAY_PREFS.theme,
       pieceStyle: DEFAULT_DISPLAY_PREFS.pieceStyle,
       unitMark: 'vehicles',
+      unitSize: DEFAULT_DISPLAY_PREFS.unitSize,
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
       orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
@@ -103,6 +107,7 @@ describe('sanitizeDisplayPrefs', () => {
       theme: DEFAULT_DISPLAY_PREFS.theme,
       pieceStyle: 'flags',
       unitMark: DEFAULT_DISPLAY_PREFS.unitMark,
+      unitSize: DEFAULT_DISPLAY_PREFS.unitSize,
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
       orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
@@ -295,5 +300,28 @@ describe('resolveSignInPrefs', () => {
         editedDuringFetch: true,
       }),
     ).toEqual({ apply: null, upload: FLAGS_AND_TANKS });
+  });
+});
+
+describe('unit size', () => {
+  const sizeOf = (unitSize: unknown) =>
+    sanitizeDisplayPrefs({ unitSize }).unitSize;
+
+  it('keeps a size on the slider', () => {
+    expect(sizeOf(75)).toBe(75);
+    expect(sizeOf(125)).toBe(125);
+    expect(sizeOf(200)).toBe(200);
+  });
+
+  it('clamps to the range and rounds to a step', () => {
+    expect(sizeOf(0)).toBe(75);
+    expect(sizeOf(9000)).toBe(200);
+    expect(sizeOf(113)).toBe(115);
+  });
+
+  it('falls back to the default for anything but a finite number', () => {
+    for (const bad of [undefined, null, '120', Number.NaN, Infinity]) {
+      expect(sizeOf(bad)).toBe(100);
+    }
   });
 });

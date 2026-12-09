@@ -1,6 +1,11 @@
 import { getPowerMeta } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo } from '../../../types/diplomacy';
-import { PieceOutline, SupplyStar } from '../../MapPiece';
+import {
+  PieceOutline,
+  pieceTransform,
+  SupplyStar,
+  usePieceScale,
+} from '../../MapPiece';
 import type { PieceGeometry } from '../hooks/usePieceGeometry';
 
 interface AdminOwnershipChangesLayerProps {
@@ -27,6 +32,7 @@ export function AdminOwnershipChangesLayer({
   getProvincePoint,
   describePiece,
 }: AdminOwnershipChangesLayerProps) {
+  const pieceScale = usePieceScale();
   const allProvs = Array.from(
     new Set([...Object.keys(beforeOwnership), ...Object.keys(afterOwnership)]),
   ).sort();
@@ -71,7 +77,7 @@ export function AdminOwnershipChangesLayer({
         return (
           <g
             key={`admin_own_${prov}`}
-            transform={`translate(${pt.x}, ${pt.y})`}
+            transform={pieceTransform(pt, pieceScale)}
             data-testid="admin-ownership-change"
             data-province={prov}
             data-owner={newOwner ?? 'NEUTRAL'}

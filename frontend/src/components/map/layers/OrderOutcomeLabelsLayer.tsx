@@ -11,6 +11,7 @@ import {
   pieceObstacles,
 } from './orders/outcomeLabels';
 import { ThemedBadge, ThemedTag } from './orders/themedArrows';
+import { useScaledOrders } from './orders/useScaledOrders';
 
 interface OrderOutcomeLabelsLayerProps {
   units: Unit[];
@@ -27,8 +28,9 @@ const BADGE_TEAL = '#0f766e';
  */
 export function OrderOutcomeLabelsLayer({
   units,
-  ctx,
+  ctx: boardCtx,
 }: OrderOutcomeLabelsLayerProps) {
+  const { ctx, transform } = useScaledOrders(boardCtx);
   const { provinceGeometry } = useMapPack();
   const [raised, setRaised] = useState<string | null>(null);
   const markers = getPieceStyleSpec(ctx.pieceStyle).markers;
@@ -54,7 +56,11 @@ export function OrderOutcomeLabelsLayer({
   ];
 
   return (
-    <g className="order-outcome-labels-layer" data-testid="outcome-labels">
+    <g
+      className="order-outcome-labels-layer"
+      data-testid="outcome-labels"
+      transform={transform}
+    >
       {ordered.map(({ label, at }) => {
         const focused =
           label.unitId === selectedUnitId || label.unitId === hoveredUnitId;

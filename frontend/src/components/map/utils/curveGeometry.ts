@@ -5,9 +5,11 @@ export function resolveMoveTargetPoint(
   fromProv: string,
   targetProv: string,
   defaultPoint: Point,
+  /** The scale the arrow is drawn at (`useScaledOrders`), for the fixed point below. */
+  scale = 1,
 ): Point {
   if (fromProv === 'BEL' && targetProv === 'HOL') {
-    return { x: 544, y: 720 };
+    return { x: 544 / scale, y: 720 / scale };
   }
   return defaultPoint;
 }

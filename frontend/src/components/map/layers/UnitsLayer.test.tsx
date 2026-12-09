@@ -17,6 +17,7 @@ import {
   HOVER_RIM,
   OWN_RIM,
   PIECE_LIFT_FILTER_ID,
+  PieceScaleContext,
 } from '../../MapPiece';
 import { UnitsLayer } from './UnitsLayer';
 import type { UnitLayerContext } from './units/unitLayerContext';
@@ -30,7 +31,11 @@ const A_PAR = unitAt('FRANCE', 'A', 'PAR');
 const A_BUR_GER = unitAt('GERMANY', 'A', 'BUR');
 const A_MAR = unitAt('FRANCE', 'A', 'MAR');
 
-function draw(units: Unit[], ctx: Partial<UnitLayerContext> = {}) {
+function draw(
+  units: Unit[],
+  ctx: Partial<UnitLayerContext> = {},
+  pieceScale = 1,
+) {
   const unitsByProv: Record<string, Unit> = {};
   for (const u of units) if (!u.is_dislodged) unitsByProv[u.province] = u;
   const controlPower = 'controlPower' in ctx ? ctx.controlPower : 'FRANCE';
@@ -64,9 +69,11 @@ function draw(units: Unit[], ctx: Partial<UnitLayerContext> = {}) {
     ...ctx,
   };
   const { container } = render(
-    <svg>
-      <UnitsLayer units={units} ctx={full} />
-    </svg>,
+    <PieceScaleContext.Provider value={pieceScale}>
+      <svg>
+        <UnitsLayer units={units} ctx={full} />
+      </svg>
+    </PieceScaleContext.Provider>,
   );
   const token = (u: Unit) =>
     container.querySelector<SVGGElement>(
@@ -91,6 +98,14 @@ describe('UnitsLayer', () => {
     });
     expect(token(A_BUR_GER)).toHaveAttribute('data-locked', 'true');
     expect(token(A_BUR_GER).dataset.controllable).toBe('false');
+  });
+
+  it("draws each unit and what surrounds it at the player's unit size", () => {
+    const { token } = draw([A_PAR], {}, 1.25);
+    expect(token(A_PAR)).toHaveAttribute(
+      'transform',
+      'translate(560, 760) scale(1.25)',
+    );
   });
 
   it('lets the sandbox command a foreign unit', () => {

@@ -1,6 +1,11 @@
 import { getPowerMeta } from '../../../../map/mapPackStore';
 import type { Order, Unit } from '../../../../types/diplomacy';
-import { getPieceStyleSpec, MapPiece, PieceOutline } from '../../../MapPiece';
+import {
+  getPieceStyleSpec,
+  MapPiece,
+  PieceOutline,
+  pieceTransform,
+} from '../../../MapPiece';
 import {
   computeArrow,
   resolveMoveTargetPoint,
@@ -48,6 +53,7 @@ export function MoveArrow({
     unit.province,
     target,
     getProvincePoint(target, order.target_coast),
+    ctx.orderScale,
   );
 
   const unitIssues = issuesByUnit[unit.id] || [];
@@ -241,7 +247,7 @@ export function MoveArrow({
 
       {/* GHOST PREVIEW UNIT TOKEN AT DESTINATION WHEN MOVE SUCCEEDS */}
       {simActive && simRes && simRes.succeeded && (
-        <g transform={`translate(${p2.x}, ${p2.y})`} opacity="0.88">
+        <g transform={pieceTransform(p2, ctx.pieceFit ?? 1)} opacity="0.88">
           <PieceOutline
             frame={ghostPiece.frame}
             unitType={unit.unit_type}

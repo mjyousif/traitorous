@@ -10,6 +10,7 @@ import {
   getPieceStyleSpec,
   makePiecePill,
   type PieceFrame,
+  usePieceScale,
 } from '../../MapPiece';
 
 export interface UsePieceGeometryOptions {
@@ -25,7 +26,7 @@ export interface PieceGeometry {
   unitsById: Record<string, Unit>;
   /** Where each province's piece, star and name sit in the active style. */
   layout: MapLayout;
-  /** How far the active style pushes arrows off a piece. */
+  /** How far the active style pushes arrows off a piece, at the player's unit size. */
   arrowScale: number;
   getProvincePoint: (provCode: string, coast?: string | null) => Point;
   /** How a piece standing in this province is drawn in the active style. */
@@ -71,7 +72,8 @@ export function usePieceGeometry({
   const { layout, provinceGeometry, seaShortNames, centerX, centerY } =
     useMapPack();
   const spec = getPieceStyleSpec(pieceStyle);
-  const arrowScale = getPieceArrowScale(pieceStyle);
+  const pieceScale = usePieceScale();
+  const arrowScale = getPieceArrowScale(pieceStyle) * pieceScale;
 
   const getProvincePoint = useCallback(
     (provCode: string, coast?: string | null): Point => {
@@ -138,13 +140,13 @@ export function usePieceGeometry({
           unit.coast,
         ).frame;
         return {
-          x: basePt.x + dislodgeOffset.x,
-          y: basePt.y + dislodgeOffset.y,
+          x: basePt.x + dislodgeOffset.x * pieceScale,
+          y: basePt.y + dislodgeOffset.y * pieceScale,
         };
       }
       return basePt;
     },
-    [unitsByProv, getProvincePoint, describePiece, layout],
+    [unitsByProv, getProvincePoint, describePiece, layout, pieceScale],
   );
 
   // Where a phone's camera starts: the middle of the player's own units, if they have any.
