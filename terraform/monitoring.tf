@@ -103,6 +103,36 @@ resource "google_logging_metric" "diplomacy_api_request_latency_ms" {
   }
 }
 
+# 6. Client Error Count by Route & Source
+resource "google_logging_metric" "diplomacy_client_error_count" {
+  name        = "${var.service_name}_client_error_count"
+  description = "Count of frontend client_error reports grouped by normalized route and source"
+  filter      = "${local.telemetry_base_filter} AND jsonPayload.event_type=\"client_error\""
+  depends_on  = [google_project_service.logging, google_project_service.monitoring]
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "INT64"
+    unit        = "1"
+
+    labels {
+      key         = "route"
+      value_type  = "STRING"
+      description = "Normalized client route template"
+    }
+    labels {
+      key         = "source"
+      value_type  = "STRING"
+      description = "Error source (error_boundary, window_error, unhandled_rejection)"
+    }
+  }
+
+  label_extractors = {
+    route  = "EXTRACT(jsonPayload.route)"
+    source = "EXTRACT(jsonPayload.source)"
+  }
+}
+
 # 3. DATC Adjudication Engine Execution Latency Distribution (ms) by Phase
 resource "google_logging_metric" "diplomacy_engine_adjudicate_latency_ms" {
   name            = "${var.service_name}_engine_adjudicate_latency_ms"
@@ -202,5 +232,35 @@ resource "google_logging_metric" "diplomacy_supabase_query_latency_ms" {
       growth_factor      = 1.25
       scale              = 0.5
     }
+  }
+}
+
+# 6. Client Error Count by Route & Source
+resource "google_logging_metric" "diplomacy_client_error_count" {
+  name        = "${var.service_name}_client_error_count"
+  description = "Count of frontend client_error reports grouped by normalized route and source"
+  filter      = "${local.telemetry_base_filter} AND jsonPayload.event_type=\"client_error\""
+  depends_on  = [google_project_service.logging, google_project_service.monitoring]
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "INT64"
+    unit        = "1"
+
+    labels {
+      key         = "route"
+      value_type  = "STRING"
+      description = "Normalized client route template"
+    }
+    labels {
+      key         = "source"
+      value_type  = "STRING"
+      description = "Error source (error_boundary, window_error, unhandled_rejection)"
+    }
+  }
+
+  label_extractors = {
+    route  = "EXTRACT(jsonPayload.route)"
+    source = "EXTRACT(jsonPayload.source)"
   }
 }

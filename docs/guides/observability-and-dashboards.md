@@ -85,6 +85,14 @@ Cloud Run's built-in `run.googleapis.com/request_latencies` metric aggregates at
    - `status_code`: Upstream HTTP status (`0` on transport/timeout exception)
    - `latency_ms`: PostgREST round-trip duration in milliseconds
 
+4. **`client_error`** (`POST /api/client-errors` in [`backend/api/client_errors.py`](../../backend/api/client_errors.py), sent by frontend `ErrorBoundary`s and global `error` / `unhandledrejection` handlers):
+   - `source`: `"error_boundary"`, `"window_error"`, or `"unhandled_rejection"`
+   - `route`: Normalized parameter-free route template (`/`, `/game/:game_id`, `/users/:username`, `/_other`, etc.; never URL queries)
+   - `app_version`: Build commit stamp (`VITE_GIT_COMMIT` / `__COMMIT_HASH__`, sanitized and capped at 64 chars)
+   - `error_message`: Redacted, single-line error message (capped at 300 chars; UUIDs, game IDs, emails, JWTs, and URL queries stripped)
+   - `component_stack`: Redacted, trimmed React component stack or JS stack (capped at 1500 chars)
+   - `severity`: `"ERROR"`
+
 ### Log-Based Metrics Mapping
 
 | Metric Name (`logging.googleapis.com/user/...`) | Kind / Type | Source Event | Labels |
@@ -94,6 +102,7 @@ Cloud Run's built-in `run.googleapis.com/request_latencies` metric aggregates at
 | `${service_name}_engine_adjudicate_latency_ms` | `DELTA` `DISTRIBUTION` (ms) | `engine_adjudicate` | `phase` |
 | `${service_name}_supabase_query_count` | `DELTA` `INT64` | `supabase_query` | `operation`, `outcome` |
 | `${service_name}_supabase_query_latency_ms` | `DELTA` `DISTRIBUTION` (ms) | `supabase_query` | `operation`, `outcome` |
+| `${service_name}_client_error_count` | `DELTA` `INT64` | `client_error` | `route`, `source` |
 
 ---
 
@@ -136,6 +145,11 @@ gcloud logging read \
 gcloud logging read \
   'resource.type="cloud_run_revision" AND resource.labels.service_name="traitorous" AND jsonPayload.event_type="engine_adjudicate"' \
   --project=diplomacy-1901-prod --limit=20 --format="table(timestamp,jsonPayload.phase,jsonPayload.unit_count,jsonPayload.order_count,jsonPayload.latency_ms)"
+
+# 5. Recent frontend client errors
+gcloud logging read \
+  'resource.type="cloud_run_revision" AND resource.labels.service_name="traitorous" AND jsonPayload.event_type="client_error"' \
+  --project=diplomacy-1901-prod --limit=30 --format="table(timestamp,jsonPayload.source,jsonPayload.route,jsonPayload.app_version,jsonPayload.error_message)"
 ```
 
 ---

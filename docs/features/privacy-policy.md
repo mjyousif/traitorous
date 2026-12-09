@@ -35,6 +35,7 @@ flowchart LR
 | Browser storage | `localStorage`: the Supabase session, display preferences (`utils/displayPrefs.ts`), sidebar widths (`utils/sidebarWidth.ts`), compact order cards (`macro/useCompactOrders.ts`), press read marks (`utils/pressHelpers.ts`) | Keeps the player signed in and remembers settings; no advertising or tracking cookies. Nothing else is kept in the browser (the lobby's sandbox needs an account and lives in the database) |
 | Request logs (IP, URL, user agent) | Cloud Run / Cloud Logging | Kept 30 days (Cloud Logging's default `_Default` bucket) |
 | Endpoint telemetry | `backend/telemetry.py` | Route template, status and latency only; no user, game or address |
+| Client crash reports | `POST /api/client-errors` -> `backend/telemetry.py` (`client_error`) | Error message, trimmed component stack, app version and route template only; IDs, queries, emails, tokens, orders and press stripped |
 | Wrong-passcode counts | `security/passcode.py`, memory only | Counted by IP, never saved |
 | Finished-game statistics | `public.game_results` | No personal data, kept after the game is deleted |
 | Page assets, fonts included | This server (`frontend/src/styles/fonts.css`, Fontsource npm packages) | Nothing is loaded from a font, analytics or ad service, so a page view reaches no third party |

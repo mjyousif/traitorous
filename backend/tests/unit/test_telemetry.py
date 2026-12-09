@@ -282,6 +282,7 @@ def test_terraform_monitoring_and_dashboards_match_telemetry_schema():
         "diplomacy_engine_adjudicate_latency_ms",
         "diplomacy_supabase_query_count",
         "diplomacy_supabase_query_latency_ms",
+        "diplomacy_client_error_count",
     ]
     for metric_res in expected_metrics:
         assert f'resource "google_logging_metric" "{metric_res}"' in monitoring_tf
@@ -291,6 +292,7 @@ def test_terraform_monitoring_and_dashboards_match_telemetry_schema():
         'event_type=\\"api_request\\"',
         'event_type=\\"engine_adjudicate\\"',
         'event_type=\\"supabase_query\\"',
+        'event_type=\\"client_error\\"',
         "jsonPayload.latency_ms",
         "jsonPayload.route_key",
         "jsonPayload.endpoint",
@@ -300,6 +302,8 @@ def test_terraform_monitoring_and_dashboards_match_telemetry_schema():
         "jsonPayload.phase",
         "jsonPayload.operation",
         "jsonPayload.outcome",
+        "jsonPayload.route",
+        "jsonPayload.source",
     ):
         assert field in monitoring_tf
 
@@ -326,11 +330,12 @@ def test_sync_gcp_monitoring_script_matches_schema():
         "traitorous_engine_adjudicate_latency_ms",
         "traitorous_supabase_query_count",
         "traitorous_supabase_query_latency_ms",
+        "traitorous_client_error_count",
     }
 
     dashboards = build_dashboards("traitorous")
     assert len(dashboards) == 3
-    assert [len(d["mosaicLayout"]["tiles"]) for d in dashboards] == [8, 8, 6]
+    assert [len(d["mosaicLayout"]["tiles"]) for d in dashboards] == [9, 8, 6]
     for dash in dashboards:
         for tile in dash["mosaicLayout"]["tiles"]:
             for ds in tile["widget"]["xyChart"]["dataSets"]:

@@ -4,7 +4,7 @@ import { LEGAL_CONTACT_EMAIL, LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
 
 /** When the policy text last changed. Update it with every change to what the page says. */
-export const PRIVACY_POLICY_UPDATED = '8 December 2026';
+export const PRIVACY_POLICY_UPDATED = '9 December 2026';
 
 /** Where privacy questions, data requests and deletion help go. */
 export const PRIVACY_CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
@@ -80,6 +80,14 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
         performance measurements record only which kind of request it was,
         whether it worked and how long it took, with no user, game or address in
         them.
+      </li>
+      <li>
+        <strong>Client crash reports.</strong> If the page hits a JavaScript or
+        rendering error, your browser sends the error message, a trimmed
+        component stack, the app version and the page template (such as{' '}
+        <code>/game/:game_id</code>) to our server logs. We strip URL queries,
+        game IDs, user IDs, email addresses and tokens, and never include your
+        orders or press messages.
       </li>
     </ul>
 

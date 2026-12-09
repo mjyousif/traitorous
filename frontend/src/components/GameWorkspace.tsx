@@ -19,11 +19,11 @@ import {
 } from '../utils/sidebarWidth';
 import { boardPieces } from '../utils/themePieces';
 import { isBoardReadOnly, isSeatSurrendered } from '../utils/workspaceReadOnly';
+import { ErrorBoundary } from './ErrorBoundary';
 import { GameMap } from './GameMap';
 import styles from './GameWorkspace.module.css';
 import type { GameWorkspaceProps } from './gameWorkspaceProps';
 import { MacroSidebar } from './MacroSidebar';
-import type { HistoryHighlightFocus } from './macro/HistoryTurnPanel';
 import { OrderButtonsContext } from './macro/orderButtonsContext';
 import { useDrawWorkspace } from './macro/useDrawPanel';
 import { SuggestionPill } from './map/hud/SuggestionPill';
@@ -35,6 +35,7 @@ import {
 } from './tools/press/MobilePressSheet';
 import { buildPressSectionProps } from './tools/press/pressSectionProps';
 import { SidebarResizeHandle } from './ui/SidebarResizeHandle';
+import { useHistoryFocus } from './useHistoryFocus';
 import { useWorkspaceSuggestion } from './useWorkspaceSuggestion';
 
 export type { GameWorkspaceProps } from './gameWorkspaceProps';
@@ -116,26 +117,12 @@ export function GameWorkspace({
     '--right-sidebar-width': `${rightSidebarWidth}px`,
   } as CSSProperties;
   const [showAllSandboxMoves, setShowAllSandboxMoves] = useState<boolean>(true);
-  const [hoveredHistoryFocus, setHoveredHistoryFocus] =
-    useState<HistoryHighlightFocus | null>(null);
-  const [pinnedHistoryFocus, setPinnedHistoryFocus] =
-    useState<HistoryHighlightFocus | null>(null);
-  const [prevHistoryTurn, setPrevHistoryTurn] = useState(historyTurn);
-  const [prevHistoryPowers, setPrevHistoryPowers] = useState(
-    turnHistory.powers,
-  );
-  if (
-    prevHistoryTurn !== historyTurn ||
-    prevHistoryPowers !== turnHistory.powers
-  ) {
-    setPrevHistoryTurn(historyTurn);
-    setPrevHistoryPowers(turnHistory.powers);
-    setHoveredHistoryFocus(null);
-    setPinnedHistoryFocus(null);
-  }
-  const activeHistoryFocus = viewingHistory
-    ? (hoveredHistoryFocus ?? pinnedHistoryFocus)
-    : null;
+  const {
+    activeHistoryFocus,
+    pinnedHistoryFocus,
+    setHoveredHistoryFocus,
+    togglePinnedHistoryFocus,
+  } = useHistoryFocus(viewingHistory, historyTurn, turnHistory.powers);
   // On desktop, sidebars float over the map so deferring them to a transition keeps the
   // initial board mount well under 200 ms without shifting the map's layout.
   const [sidebarsReady, setSidebarsReady] = useState(isCompact);
@@ -238,225 +225,237 @@ export function GameWorkspace({
     >
       {/* LEFT SIDEBAR: Tools, Legend, Zoom, Standing, Sandbox & Admin */}
       {(isCompact || sidebarsReady) && (
-        <ToolsSidebar
-          collapsed={leftSidebarCollapsed}
-          onToggleCollapse={() => setLeftSidebarCollapsed((prev) => !prev)}
-          cameraPosition={displayPrefs.cameraPosition}
-          standingsSort={displayPrefs.standingsSort}
-          variant={isCompact ? 'drawer' : 'panel'}
-          open={toolsDrawerOpen}
-          onClose={closeToolsDrawer}
-          activePower={playerPower}
-          onSelectPower={handleSelectPower}
-          ownership={supplyCenterOwners(boardOwnership, provinces)}
-          units={boardUnits}
-          finalizedPowers={
-            viewingHistory ? NO_POWERS : gameState.finalized_powers
-          }
-          readyPowers={
-            !viewingHistory &&
-            isMultiplayer &&
-            matchTimer?.stage === 'paused' &&
-            !matchTimer.host_paused
-              ? matchTimer.ready_powers
-              : NO_POWERS
-          }
-          surrenderedPowers={
-            viewingHistory ? NO_POWERS : gameState.surrendered_powers
-          }
-          issues={viewingHistory ? NO_ISSUES : gameState.issues}
-          isMultiplayer={isMultiplayer}
-          participants={activeGameSummary?.participants}
-          showAllMoves={showAllSandboxMoves}
-          onChangeShowAllMoves={setShowAllSandboxMoves}
-          sandboxMode={sandboxMode}
-          togglingSandbox={togglingSandbox}
-          viewingHistory={viewingHistory}
-          onToggleSandboxMode={spectator ? undefined : handleToggleSandboxMode}
-          onClearForeignPreMoves={handleClearForeignPreMoves}
-          foreignModifiedOrdersCount={countForeignPlottedOrders(
-            gameState,
-            ownPower,
-          )}
-          onLoadScenario={handleLoadScenario}
-          onSaveSandboxClick={handleOpenSaveSandboxModal}
-          adminOverrideActive={directEditActive}
-          press={pressProps}
-          onOpenPress={isCompact && pressProps ? openPressSheet : undefined}
-        />
-      )}
-
-      {/* CENTER: Europe Map */}
-      <PieceScaleContext.Provider value={displayPrefs.unitSize / 100}>
-        <GameMap
-          compact={isCompact}
-          onDockedBarChange={handleDockedBarChange}
-          {...boardPieces(displayPrefs)}
-          cameraPosition={displayPrefs.cameraPosition}
-          leftSidebarCollapsed={leftSidebarCollapsed}
-          rightSidebarCollapsed={rightSidebarCollapsed}
-          onToggleLeftSidebar={() => setLeftSidebarCollapsed((prev) => !prev)}
-          onToggleRightSidebar={() => setRightSidebarCollapsed((prev) => !prev)}
-          provinces={provinces}
-          units={historyTurn?.units ?? gameState.units}
-          orders={suggestion?.orders ?? historyTurn?.orders ?? gameState.orders}
-          suggestion={suggestion?.map}
-          ownership={historyTurn?.ownership ?? gameState.ownership}
-          activePower={playerPower}
-          sandboxMode={sandboxMode}
-          commandAllPowers={!isMultiplayer}
-          showAllMoves={
-            directEditActive ||
-            ((!isMultiplayer || sandboxMode) && showAllSandboxMoves)
-          }
-          directEditActive={directEditActive}
-          directEdit={directEdit}
-          selectedUnitId={readOnly ? null : selectedUnitId}
-          hoveredUnitId={
-            viewingHistory
-              ? (activeHistoryFocus?.unitId ?? null)
-              : readOnly
-                ? null
-                : hoveredUnitId
-          }
-          highlightedProvinces={
-            viewingHistory
-              ? (activeHistoryFocus?.provinces ?? NO_PROVINCES)
-              : highlightedProvinces
-          }
-          issues={viewingHistory || suggestion ? NO_ISSUES : gameState.issues}
-          simulationResult={
-            suggestion ? null : (historyTurn?.resolution ?? simulationResult)
-          }
-          showSimulationOverlay={
-            !suggestion && (viewingHistory || showSimulationOverlay)
-          }
-          onSelectUnit={readOnly ? ignore : selectFromMap}
-          suppressUnitMenu={suppressUnitMenu}
-          onHoverUnit={readOnly ? ignore : setHoveredUnitId}
-          onUpdateOrder={
-            readOnly ? ignore : (suggestion?.stage ?? handleUpdateOrder)
-          }
-          historyView={readOnly}
-          historyPowers={suggestionView ? NO_POWERS : turnHistory.powers}
-          historyActions={suggestionView ? undefined : turnHistory.actions}
-          phase={historyTurn?.phase ?? gameState.phase}
-          season={historyTurn?.season ?? gameState.season}
-          builds={historyTurn ? (historyTurn.builds ?? null) : gameState.builds}
-          retreats={
-            historyTurn ? (historyTurn.retreats ?? null) : gameState.retreats
-          }
-          unitOptions={viewingHistory ? null : (gameState.unit_options ?? null)}
-          onClearSimulationOverlay={() => setShowSimulationOverlay(false)}
-          onAdjudicateTurn={handleAdjudicateTurn}
-          overlay={
-            suggestion && suggestionView ? (
-              <SuggestionPill
-                suggestion={suggestion}
-                onClose={suggestionStore.clear}
-              />
-            ) : undefined
-          }
-        />
-      </PieceScaleContext.Provider>
-
-      {/* RIGHT SIDEBAR: Core Gameplay Orders & Unit Command */}
-      {(isCompact || sidebarsReady) && (
-        <OrderButtonsContext.Provider value={displayPrefs.orderButtons}>
-          <MacroSidebar
-            collapsed={rightSidebarCollapsed}
-            onToggleCollapse={() => setRightSidebarCollapsed((prev) => !prev)}
+        <ErrorBoundary name="ToolsSidebar" variant="panel">
+          <ToolsSidebar
+            collapsed={leftSidebarCollapsed}
+            onToggleCollapse={() => setLeftSidebarCollapsed((prev) => !prev)}
             cameraPosition={displayPrefs.cameraPosition}
-            variant={isCompact ? 'sheet' : 'panel'}
-            sheetSnap={sheetSnap}
-            onSheetSnapChange={setSheetSnap}
-            historyTurn={sidebarHistoryTurn}
-            historyPowers={turnHistory.powers}
-            historyActions={turnHistory.actions}
-            unitMark={boardPieces(displayPrefs).unitMark}
-            uiSpacing={displayPrefs.uiSpacing}
-            onToggleUiSpacing={onToggleUiSpacing}
-            selectedHistoryOrderId={pinnedHistoryFocus?.id ?? null}
-            onSelectHistoryPowers={turnHistory.setPowers}
-            onSelectHistoryActions={turnHistory.setActions}
-            onHoverHistoryOrder={setHoveredHistoryFocus}
-            onTogglePinHistoryOrder={(focus) =>
-              setPinnedHistoryFocus((prev) =>
-                prev?.id === focus.id ? null : focus,
-              )
-            }
-            historyLabel={lockLabel}
-            historyIsAdmin={viewedEntry?.phase === 'Admin'}
-            onReturnToLive={onReturnToLive}
-            suggestionDraft={
-              suggestion?.mode === 'draft' && !viewingHistory
-                ? {
-                    label: suggestion.label,
-                    headerPrefix: suggestion.draftHeaderPrefix,
-                    hasChanges: suggestion.hasDraftChanges,
-                    editablePowers: suggestion.map.editablePowers ?? [],
-                    orders: suggestion.draftOrders,
-                    boardOrders: suggestion.orders,
-                    onStageOrder: suggestion.stage,
-                    onRemoveOrder: suggestionStore.removeOrder,
-                    onDiscard: suggestionStore.clear,
-                    onSend:
-                      pressGameId && lockedPower
-                        ? () => sendSuggestionDraft(pressGameId, lockedPower)
-                        : undefined,
-                  }
-                : undefined
-            }
-            provinces={provinces}
-            units={sidebarBoard.units}
-            orders={sidebarBoard.orders}
-            ownership={sidebarBoard.ownership}
+            standingsSort={displayPrefs.standingsSort}
+            variant={isCompact ? 'drawer' : 'panel'}
+            open={toolsDrawerOpen}
+            onClose={closeToolsDrawer}
             activePower={playerPower}
-            finalizedPowers={gameState.finalized_powers}
-            surrenderedPowers={gameState.surrendered_powers}
+            onSelectPower={handleSelectPower}
+            ownership={supplyCenterOwners(boardOwnership, provinces)}
+            units={boardUnits}
+            finalizedPowers={
+              viewingHistory ? NO_POWERS : gameState.finalized_powers
+            }
+            readyPowers={
+              !viewingHistory &&
+              isMultiplayer &&
+              matchTimer?.stage === 'paused' &&
+              !matchTimer.host_paused
+                ? matchTimer.ready_powers
+                : NO_POWERS
+            }
+            surrenderedPowers={
+              viewingHistory ? NO_POWERS : gameState.surrendered_powers
+            }
+            issues={viewingHistory ? NO_ISSUES : gameState.issues}
+            isMultiplayer={isMultiplayer}
+            participants={activeGameSummary?.participants}
+            showAllMoves={showAllSandboxMoves}
+            onChangeShowAllMoves={setShowAllSandboxMoves}
             sandboxMode={sandboxMode}
             togglingSandbox={togglingSandbox}
+            viewingHistory={viewingHistory}
             onToggleSandboxMode={
               spectator ? undefined : handleToggleSandboxMode
             }
-            selectedUnitId={selectedUnitId}
-            hoveredUnitId={hoveredUnitId}
-            issues={sidebarBoard.issues}
-            simulationResult={simulationResult}
-            showSimulationOverlay={showSimulationOverlay}
-            phase={sidebarBoard.phase}
-            season={sidebarBoard.season}
-            year={sidebarBoard.year}
-            builds={sidebarBoard.builds}
-            retreats={sidebarBoard.retreats}
-            unitOptions={sidebarBoard.unit_options}
-            isMultiplayer={viewMode === 'multiplayer'}
-            isGameCreator={isGameCreator}
-            gameOver={gameOver}
+            onClearForeignPreMoves={handleClearForeignPreMoves}
+            foreignModifiedOrdersCount={countForeignPlottedOrders(
+              gameState,
+              ownPower,
+            )}
+            onLoadScenario={handleLoadScenario}
+            onSaveSandboxClick={handleOpenSaveSandboxModal}
+            adminOverrideActive={directEditActive}
+            press={pressProps}
+            onOpenPress={isCompact && pressProps ? openPressSheet : undefined}
+          />
+        </ErrorBoundary>
+      )}
+
+      {/* CENTER: Europe Map */}
+      <ErrorBoundary name="GameMap" variant="panel">
+        <PieceScaleContext.Provider value={displayPrefs.unitSize / 100}>
+          <GameMap
+            compact={isCompact}
+            onDockedBarChange={handleDockedBarChange}
+            {...boardPieces(displayPrefs)}
+            cameraPosition={displayPrefs.cameraPosition}
+            leftSidebarCollapsed={leftSidebarCollapsed}
+            rightSidebarCollapsed={rightSidebarCollapsed}
+            onToggleLeftSidebar={() => setLeftSidebarCollapsed((prev) => !prev)}
+            onToggleRightSidebar={() =>
+              setRightSidebarCollapsed((prev) => !prev)
+            }
+            provinces={provinces}
+            units={historyTurn?.units ?? gameState.units}
+            orders={
+              suggestion?.orders ?? historyTurn?.orders ?? gameState.orders
+            }
+            suggestion={suggestion?.map}
+            ownership={historyTurn?.ownership ?? gameState.ownership}
+            activePower={playerPower}
+            sandboxMode={sandboxMode}
+            commandAllPowers={!isMultiplayer}
+            showAllMoves={
+              directEditActive ||
+              ((!isMultiplayer || sandboxMode) && showAllSandboxMoves)
+            }
             directEditActive={directEditActive}
             directEdit={directEdit}
-            turnClockSettings={turnClockSettings}
-            participants={activeGameSummary?.participants}
-            lobbyStatus={activeGameSummary?.status}
-            onSelectUnit={selectFromSidebar}
-            onSelectPower={handleSelectPower}
-            spectator={spectator}
-            draw={drawProps}
-            drawOpen={drawOpen}
-            onDrawOpenChange={setDrawOpen}
-            onOpenPress={isCompact && pressProps ? openPressSheet : undefined}
-            pressToggleRef={pressToggleRef}
-            onHoverUnit={setHoveredUnitId}
-            onHighlightProvinces={setHighlightedProvinces}
-            onUpdateOrder={handleUpdateOrder}
-            onClearAllOrders={handleClearAllOrders}
-            onFinalizeClick={() => handleFinalizeClick(false)}
-            onUnfinalizeClick={handleUnfinalizeClick}
+            selectedUnitId={readOnly ? null : selectedUnitId}
+            hoveredUnitId={
+              viewingHistory
+                ? (activeHistoryFocus?.unitId ?? null)
+                : readOnly
+                  ? null
+                  : hoveredUnitId
+            }
+            highlightedProvinces={
+              viewingHistory
+                ? (activeHistoryFocus?.provinces ?? NO_PROVINCES)
+                : highlightedProvinces
+            }
+            issues={viewingHistory || suggestion ? NO_ISSUES : gameState.issues}
+            simulationResult={
+              suggestion ? null : (historyTurn?.resolution ?? simulationResult)
+            }
+            showSimulationOverlay={
+              !suggestion && (viewingHistory || showSimulationOverlay)
+            }
+            onSelectUnit={readOnly ? ignore : selectFromMap}
+            suppressUnitMenu={suppressUnitMenu}
+            onHoverUnit={readOnly ? ignore : setHoveredUnitId}
+            onUpdateOrder={
+              readOnly ? ignore : (suggestion?.stage ?? handleUpdateOrder)
+            }
+            historyView={readOnly}
+            historyPowers={suggestionView ? NO_POWERS : turnHistory.powers}
+            historyActions={suggestionView ? undefined : turnHistory.actions}
+            phase={historyTurn?.phase ?? gameState.phase}
+            season={historyTurn?.season ?? gameState.season}
+            builds={
+              historyTurn ? (historyTurn.builds ?? null) : gameState.builds
+            }
+            retreats={
+              historyTurn ? (historyTurn.retreats ?? null) : gameState.retreats
+            }
+            unitOptions={
+              viewingHistory ? null : (gameState.unit_options ?? null)
+            }
+            onClearSimulationOverlay={() => setShowSimulationOverlay(false)}
             onAdjudicateTurn={handleAdjudicateTurn}
-            onSaveSandboxClick={handleOpenSaveSandboxModal}
-            orderPending={orderPending}
+            overlay={
+              suggestion && suggestionView ? (
+                <SuggestionPill
+                  suggestion={suggestion}
+                  onClose={suggestionStore.clear}
+                />
+              ) : undefined
+            }
           />
-        </OrderButtonsContext.Provider>
+        </PieceScaleContext.Provider>
+      </ErrorBoundary>
+
+      {/* RIGHT SIDEBAR: Core Gameplay Orders & Unit Command */}
+      {(isCompact || sidebarsReady) && (
+        <ErrorBoundary name="MacroSidebar" variant="panel">
+          <OrderButtonsContext.Provider value={displayPrefs.orderButtons}>
+            <MacroSidebar
+              collapsed={rightSidebarCollapsed}
+              onToggleCollapse={() => setRightSidebarCollapsed((prev) => !prev)}
+              cameraPosition={displayPrefs.cameraPosition}
+              variant={isCompact ? 'sheet' : 'panel'}
+              sheetSnap={sheetSnap}
+              onSheetSnapChange={setSheetSnap}
+              historyTurn={sidebarHistoryTurn}
+              historyPowers={turnHistory.powers}
+              historyActions={turnHistory.actions}
+              unitMark={boardPieces(displayPrefs).unitMark}
+              uiSpacing={displayPrefs.uiSpacing}
+              onToggleUiSpacing={onToggleUiSpacing}
+              selectedHistoryOrderId={pinnedHistoryFocus?.id ?? null}
+              onSelectHistoryPowers={turnHistory.setPowers}
+              onSelectHistoryActions={turnHistory.setActions}
+              onHoverHistoryOrder={setHoveredHistoryFocus}
+              onTogglePinHistoryOrder={togglePinnedHistoryFocus}
+              historyLabel={lockLabel}
+              historyIsAdmin={viewedEntry?.phase === 'Admin'}
+              onReturnToLive={onReturnToLive}
+              suggestionDraft={
+                suggestion?.mode === 'draft' && !viewingHistory
+                  ? {
+                      label: suggestion.label,
+                      headerPrefix: suggestion.draftHeaderPrefix,
+                      hasChanges: suggestion.hasDraftChanges,
+                      editablePowers: suggestion.map.editablePowers ?? [],
+                      orders: suggestion.draftOrders,
+                      boardOrders: suggestion.orders,
+                      onStageOrder: suggestion.stage,
+                      onRemoveOrder: suggestionStore.removeOrder,
+                      onDiscard: suggestionStore.clear,
+                      onSend:
+                        pressGameId && lockedPower
+                          ? () => sendSuggestionDraft(pressGameId, lockedPower)
+                          : undefined,
+                    }
+                  : undefined
+              }
+              provinces={provinces}
+              units={sidebarBoard.units}
+              orders={sidebarBoard.orders}
+              ownership={sidebarBoard.ownership}
+              activePower={playerPower}
+              finalizedPowers={gameState.finalized_powers}
+              surrenderedPowers={gameState.surrendered_powers}
+              sandboxMode={sandboxMode}
+              togglingSandbox={togglingSandbox}
+              onToggleSandboxMode={
+                spectator ? undefined : handleToggleSandboxMode
+              }
+              selectedUnitId={selectedUnitId}
+              hoveredUnitId={hoveredUnitId}
+              issues={sidebarBoard.issues}
+              simulationResult={simulationResult}
+              showSimulationOverlay={showSimulationOverlay}
+              phase={sidebarBoard.phase}
+              season={sidebarBoard.season}
+              year={sidebarBoard.year}
+              builds={sidebarBoard.builds}
+              retreats={sidebarBoard.retreats}
+              unitOptions={sidebarBoard.unit_options}
+              isMultiplayer={viewMode === 'multiplayer'}
+              isGameCreator={isGameCreator}
+              gameOver={gameOver}
+              directEditActive={directEditActive}
+              directEdit={directEdit}
+              turnClockSettings={turnClockSettings}
+              participants={activeGameSummary?.participants}
+              lobbyStatus={activeGameSummary?.status}
+              onSelectUnit={selectFromSidebar}
+              onSelectPower={handleSelectPower}
+              spectator={spectator}
+              draw={drawProps}
+              drawOpen={drawOpen}
+              onDrawOpenChange={setDrawOpen}
+              onOpenPress={isCompact && pressProps ? openPressSheet : undefined}
+              pressToggleRef={pressToggleRef}
+              onHoverUnit={setHoveredUnitId}
+              onHighlightProvinces={setHighlightedProvinces}
+              onUpdateOrder={handleUpdateOrder}
+              onClearAllOrders={handleClearAllOrders}
+              onFinalizeClick={() => handleFinalizeClick(false)}
+              onUnfinalizeClick={handleUnfinalizeClick}
+              onAdjudicateTurn={handleAdjudicateTurn}
+              onSaveSandboxClick={handleOpenSaveSandboxModal}
+              orderPending={orderPending}
+            />
+          </OrderButtonsContext.Provider>
+        </ErrorBoundary>
       )}
 
       {!isCompact && !leftSidebarCollapsed && setLeftSidebarWidth && (
@@ -486,11 +485,13 @@ export function GameWorkspace({
       )}
 
       {isCompact && pressProps && (
-        <MobilePressSheet
-          open={pressSheetOpen}
-          onClose={closePressSheet}
-          press={pressProps}
-        />
+        <ErrorBoundary name="MobilePressSheet" variant="panel">
+          <MobilePressSheet
+            open={pressSheetOpen}
+            onClose={closePressSheet}
+            press={pressProps}
+          />
+        </ErrorBoundary>
       )}
     </main>
   );
