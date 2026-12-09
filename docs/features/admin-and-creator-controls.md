@@ -15,7 +15,16 @@ Match creators (hosts) and sandbox owners have administrative tools to correct m
 
 ## Authorization & Scope
 
-- **Multiplayer matches**: `verify_admin_access()` ([`backend/security/secrecy.py`](../../backend/security/secrecy.py)) requires a valid Supabase JWT whose `user_id` matches the game's `creator_id` (`security.creator.is_creator`; there is no email fallback). Guests and non-creator players receive `401` or `403`.
+- **Multiplayer matches**: `verify_admin_access(game_id, user, tier)` ([`backend/security/admin_tiers.py`](../../backend/security/admin_tiers.py)) requires a valid Supabase JWT whose `user_id` matches the game's `creator_id` (`security.creator.is_creator`; there is no email fallback). Guests and non-creator players receive `401` or `403`. The creator check comes first, so a stranger learns nothing about the match's tiers.
+- **Admin tiers** (#524): every admin action has a tier, and a match's level decides which tiers its host may use. Anything above the level is `403` ("… is not available to the host of a public match").
+
+  | Tier | Actions | Private match (`full`) | Public match (`clock`) |
+  | :--- | :--- | :---: | :---: |
+  | `clock` | start, pause, resume, deadline, stop, clock lengths | ✅ | ✅ |
+  | `turn` | force-resolve (`/api/adjudicate`), rollback, set-turn | ✅ | ❌ |
+  | `board` | board-edit, scenario reset (`/api/scenario`) | ✅ | ❌ |
+
+  The level is worked out from the match (`admin_level`: `full` when `is_private`, else `clock`), never stored or sent by a client. Privacy is fixed at creation, so the level can't change either, and every existing match gets its level the same way (existing public matches are not grandfathered). `none` (no tiers) is reserved for matches nobody hosts, such as a future ranked mode. A public match's host who isn't playing has the same tiers as one who is. `/api/admin/status` and `/api/admin/acknowledge` are not tiered. The client mirrors the rule (`utils/adminTiers.ts`, `adminCan`): in a public match the Administrator menu disables Edit Board and Resolve Turn with "Not available in public matches.", and Turn and Clock Settings shows only the clock. The new game page's Public and Private tooltips say what the host may do.
 - **Sandboxes**: Solo sandboxes allow admin actions locally without creator restrictions (except private `sbx_*` hypothetical branches, which belong only to their owning player).
 - **Test seeding**: `POST /api/test/seed` is open only with `ENABLE_TEST_SEED_ENDPOINT=1` (or `true`) or `ENVIRONMENT=test` or `development`, and never on a hosted server (`403` otherwise).
 
@@ -66,6 +75,7 @@ Every board edit or turn override records an `AdminActionLogEntry` (`id`, `times
 
 ## Invariants
 
+- **Admin power follows the match, not the request**: a public match's host may only run the clock. The level comes from `admin_level(summary)`, and every admin route names its tier in `verify_admin_access`.
 - **Never leak identities**: `resolve_admin_actor()` records the verified caller's `actor_id` (a UUID); the `actor` name is resolved from `public.profiles` on the way out and `actor_id` is cleared. `acknowledged_by` stores user ids, seats or `guest`, and `sanitize_admin_log` (`security/secrecy.py`) keeps only the viewer's own id and the nameless tokens, so one player never sees another's.
 - **Ephemeral sandbox cleanup**: Any turn rollback or set-turn clears attached `sbx_*` hypothetical branches (`clear_ephemeral_sandboxes_for`) so no player's "what-if" branch survives across a reset.
 - **Press is untouched**: Admin rollbacks and board edits never modify or delete `GAME_PRESS`.

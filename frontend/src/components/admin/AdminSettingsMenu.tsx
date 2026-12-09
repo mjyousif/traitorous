@@ -1,6 +1,11 @@
 import { Clock, LogOut, Pencil, Play } from 'lucide-react';
 import type React from 'react';
 import type { ReactNode } from 'react';
+import {
+  type AdminLevel,
+  adminCan,
+  PUBLIC_MATCH_ADMIN_NOTE,
+} from '../../utils/adminTiers';
 import { cx } from '../../utils/cx';
 import displayStyles from '../header/DisplaySettings.module.css';
 import { Button } from '../ui/Button';
@@ -17,6 +22,8 @@ export interface AdminSettingsMenuProps {
   gameOver?: boolean;
   /** Leaves whichever admin mode is on (Edit Board asks first if edits are staged). */
   onExitAdmin?: () => void;
+  /** What the match lets its host do (#524); a public match's host only runs the clock. */
+  adminLevel?: AdminLevel;
 }
 
 interface AdminModeOption {
@@ -48,24 +55,32 @@ export function AdminSettingsOptions({
   gameOver = false,
   onExitAdmin,
   onActionSelected,
+  adminLevel = 'full',
 }: AdminSettingsOptionsProps) {
   const anyModeActive = adminOverrideActive || turnClockOpen;
+  const canEditBoard = adminCan(adminLevel, 'board');
+  const canTurn = adminCan(adminLevel, 'turn');
 
   const options: AdminModeOption[] = [
     {
       id: 'edit-board',
       testId: 'btn-toggle-direct-edit',
       name: 'Edit Board',
-      description: 'Move, spawn or destroy units and reassign territories.',
+      description: canEditBoard
+        ? 'Move, spawn or destroy units and reassign territories.'
+        : PUBLIC_MATCH_ADMIN_NOTE,
       icon: <Pencil size={18} />,
       active: adminOverrideActive,
+      disabled: !canEditBoard,
       onSelect: onToggleAdminOverride,
     },
     {
       id: 'turn-clock',
       testId: 'btn-open-admin-console',
       name: 'Turn and Clock Settings',
-      description: 'Revert a turn, set the season, or run the turn clock.',
+      description: canTurn
+        ? 'Revert a turn, set the season, or run the turn clock.'
+        : 'Run the turn clock.',
       icon: <Clock size={18} />,
       active: turnClockOpen,
       onSelect: onOpenAdminTools,
@@ -74,11 +89,12 @@ export function AdminSettingsOptions({
       id: 'resolve-turn',
       testId: 'btn-admin-resolve-turn',
       name: 'Resolve Turn',
-      description:
-        'Force-resolve the current phase and advance to the next turn.',
+      description: canTurn
+        ? 'Force-resolve the current phase and advance to the next turn.'
+        : PUBLIC_MATCH_ADMIN_NOTE,
       icon: <Play size={18} />,
       active: false,
-      disabled: gameOver,
+      disabled: gameOver || !canTurn,
       onSelect: onResolveTurn,
     },
   ];
@@ -87,7 +103,9 @@ export function AdminSettingsOptions({
     <>
       <h2 className={displayStyles.displaySettingsTitle}>Administrator</h2>
       <p className={displayStyles.displaySettingsNote}>
-        Board override and turn management tools.
+        {canTurn
+          ? 'Board override and turn management tools.'
+          : 'In a public match the host runs the clock only.'}
       </p>
 
       <div

@@ -1,6 +1,7 @@
 import type { AdminTurnClockSettings } from '../components/macro/AdminTurnClockSidebar';
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
 import type { AuthUser, GameState } from '../types/diplomacy';
+import { adminCan, PUBLIC_MATCH_ADMIN_NOTE } from '../utils/adminTiers';
 import { isGameOver } from '../utils/gameOver';
 import { turnLabel } from '../utils/turnFormat';
 import type { ViewMode } from '../utils/viewMode';
@@ -53,6 +54,7 @@ export function useAdminActions({
     setAdminModalOpen,
     setAdminOverrideActive,
     isGameCreator,
+    adminLevel,
     directEditActive,
     directEdit,
     handleAdminUpdateState,
@@ -71,6 +73,10 @@ export function useAdminActions({
     if (isCompact) layout.setSheetSnap('half');
   };
   const handleToggleEditBoard = () => {
+    if (!directEditActive && !adminCan(adminLevel, 'board')) {
+      triggerToast(`Edit Board: ${PUBLIC_MATCH_ADMIN_NOTE}`);
+      return;
+    }
     if (!directEditActive) turnHistory.goLive();
     setAdminModalOpen(false);
     layout.setRightSidebarCollapsed(false);
@@ -104,6 +110,10 @@ export function useAdminActions({
   };
   const handleAdminResolveTurn = async (event?: React.MouseEvent) => {
     if (!boardState || isGameOver(boardState)) return;
+    if (!adminCan(adminLevel, 'turn')) {
+      triggerToast(`Resolve Turn: ${PUBLIC_MATCH_ADMIN_NOTE}`);
+      return;
+    }
     if (!requireRealBoard('resolve the real turn')) return;
     const isMp = viewMode === 'multiplayer';
     const ok = await confirm(
@@ -131,6 +141,7 @@ export function useAdminActions({
           onStateUpdated: handleAdminUpdateState,
           onToast: triggerToast,
           hasTurnClock: viewMode === 'multiplayer',
+          turnTools: adminCan(adminLevel, 'turn'),
         }
       : undefined;
 

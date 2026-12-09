@@ -17,6 +17,7 @@ import { useId, useRef, useState } from 'react';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback';
 import { useDismissableLayer } from '../../hooks/useDismissableLayer';
 import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
+import { adminLevel } from '../../utils/adminTiers';
 import { cx } from '../../utils/cx';
 import { gameLink, isLinkableGameId } from '../../utils/gameRoute';
 import { AdminSettingsOptions } from '../admin/AdminSettingsMenu';
@@ -190,6 +191,7 @@ export function GameSettingsMenu({
                   gameOver={gameOver}
                   onExitAdmin={onExitAdmin}
                   onActionSelected={closeMenu}
+                  adminLevel={adminLevel(matchSummary, viewMode)}
                 />
               </div>
             </div>

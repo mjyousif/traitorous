@@ -13,6 +13,7 @@ from engine.order_utils import (
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, Query
 from scenarios.presets import SCENARIO_IDS, build_scenario
+from security.admin_tiers import verify_admin_access
 from security.auth import AuthUser, get_current_user
 from security.secrecy import (
     caller_holds_seat,
@@ -20,7 +21,6 @@ from security.secrecy import (
     require_own_seat,
     sanitize_admin_log,
     sanitize_game_state_for_viewer,
-    verify_admin_access,
     viewer_ack_ids,
     viewer_power_for,
     with_sanitized_admin_log,
@@ -229,7 +229,7 @@ async def load_scenario(
     ):
         raise HTTPException(status_code=400, detail=f"Unknown scenario '{req.scenario_id}'.")
 
-    verify_admin_access(gid, current_user)
+    verify_admin_access(gid, current_user, "board")
     reject_if_not_started(current)
     clear_ephemeral_sandboxes_for(gid)
     replace_all_phases(gid, [])

@@ -16,10 +16,10 @@ from engine.order_utils import (
 )
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, Query
+from security.admin_tiers import verify_admin_access
 from security.auth import AuthUser, get_current_user
 from security.secrecy import (
     sanitize_game_state_for_viewer,
-    verify_admin_access,
     viewer_ack_ids,
     viewer_power_for,
 )
@@ -72,7 +72,7 @@ async def admin_batch_board_edit(
     """Atomically apply staged Direct-Edit mutations with optimistic concurrency checking."""
     gid = game_id
     game = await resolve_game(gid)
-    verify_admin_access(gid, current_user)
+    verify_admin_access(gid, current_user, "board")
     reject_if_not_started(game)
     topo = get_topology(game.map_id)
     provinces = topo.provinces

@@ -51,15 +51,21 @@ async function api(player: Player, path: string, body?: object) {
   return res.json();
 }
 
+const MATCH_PASSCODE = 'e2e-host-tools';
+
 async function createMatch(name: string): Promise<string> {
+  // A private match: only its host may edit the board or resolve the turn (#524).
   const created = await api(ALICE, '/api/games', {
     name,
+    is_private: true,
+    passcode: MATCH_PASSCODE,
     creator_power: ALICE.power,
     user_id: ALICE.id,
     email: ALICE.email,
     display_name: ALICE.name,
   });
   await api(BOB, `/api/games/${created.game_id}/join`, {
+    passcode: MATCH_PASSCODE,
     power: BOB.power,
     user_id: BOB.id,
     email: BOB.email,

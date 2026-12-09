@@ -23,10 +23,10 @@ from domain.game_state import (
 from domain.requests import TimerDeadlineRequest
 from engine.phase_timer import host_pause, host_resume, host_set_deadline
 from fastapi import APIRouter, Depends, HTTPException, Query
+from security.admin_tiers import verify_admin_access
 from security.auth import AuthUser, get_current_user
 from security.secrecy import (
     sanitize_game_state_for_viewer,
-    verify_admin_access,
     viewer_ack_ids,
     viewer_power_for,
 )
@@ -45,7 +45,7 @@ MAX_SECONDS_LEFT = MAX_CLOCK_MINUTES * 60
 async def _host_match(game_id: str, current_user: AuthUser | None) -> GameState:
     """The match, once the caller is shown to be its host. Only a multiplayer match has a clock."""
     game = await resolve_game(game_id)
-    verify_admin_access(game.game_id, current_user)
+    verify_admin_access(game.game_id, current_user, "clock")
     summary = GAME_SUMMARIES.get(game.game_id)
     if not summary or summary.is_sandbox:
         raise HTTPException(status_code=409, detail="Only a multiplayer match has a turn clock.")

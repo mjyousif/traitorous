@@ -270,8 +270,8 @@ def test_nobody_orders_an_empty_seat():
 
 def test_admin_check_fails_closed_for_a_game_that_is_not_loaded():
     from fastapi import HTTPException
-    from security.secrecy import verify_admin_access
+    from security.admin_tiers import verify_admin_access
 
     with pytest.raises(HTTPException) as denied:
-        verify_admin_access("mp_never_loaded", None)
+        verify_admin_access("mp_never_loaded", None, "turn")
     assert denied.value.status_code == 404

@@ -1,4 +1,11 @@
 @layer components {
+  /* Why a public match's host has no turn tools here (#524). */
+  .admin-tier-note {
+    margin: 0 0 12px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
   .adminTurnClockSidebarBody {
     padding: 10px 12px 16px;
   }

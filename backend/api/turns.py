@@ -28,11 +28,11 @@ from engine.setup_turn import fill_unpicked_setup_slots, is_setup_turn
 from engine.topology.registry import get_topology
 from engine.validator.orchestrator import validate_orders
 from fastapi import APIRouter, Depends, HTTPException, Query
+from security.admin_tiers import verify_admin_access
 from security.auth import AuthUser, get_current_user
 from security.secrecy import (
     require_seat_holder,
     sanitize_game_state_for_viewer,
-    verify_admin_access,
     verify_power_authorization,
     viewer_power_for,
     with_sanitized_admin_log,
@@ -205,7 +205,7 @@ async def adjudicate_and_advance(
 
     admin_entry: AdminActionLogEntry | None = None
     # A game with no summary is refused here too.
-    verify_admin_access(gid, current_user)
+    verify_admin_access(gid, current_user, "turn")
     summary = GAME_SUMMARIES.get(gid)
     if summary and not summary.is_sandbox:
         actor_id = resolve_admin_actor(gid, current_user)
@@ -235,7 +235,7 @@ async def adjudicate_and_advance(
 )
 async def start_timer(game_id: str, current_user: AuthUser | None = Depends(get_current_user)):
     game = await resolve_game(game_id)
-    verify_admin_access(game.game_id, current_user)
+    verify_admin_access(game.game_id, current_user, "clock")
     reject_if_not_started(game)
     if game.timer:
         raise HTTPException(status_code=409, detail="The clock is already running.")

@@ -7,6 +7,7 @@ import type {
   ProvinceInfo,
 } from '../types/diplomacy';
 import { checkIsGameCreator } from '../utils/adminHelpers';
+import { adminLevel as levelFor } from '../utils/adminTiers';
 import type { ViewMode } from '../utils/viewMode';
 import { useAdminDirectEdit } from './useAdminDirectEdit';
 
@@ -49,6 +50,8 @@ export function useAdminMode({
     authUser,
     viewMode,
   );
+  // What this match lets its host do (#524): a public match's host runs only the clock.
+  const adminLevel = levelFor(activeGameSummary, viewMode);
   const directEditActive = isGameCreator && adminOverrideActive;
   const handleAdminUpdateState = (st: GameState | null) => {
     if (!st) return;
@@ -73,6 +76,7 @@ export function useAdminMode({
     setAdminModalOpen,
     setAdminOverrideActive,
     isGameCreator,
+    adminLevel,
     directEditActive,
     directEdit,
     handleAdminUpdateState,

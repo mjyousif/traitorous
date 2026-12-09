@@ -32,13 +32,13 @@ from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from runtime_mode import is_hosted, is_local_dev
 from scenarios.presets import SCENARIO_IDS, build_scenario, build_scenario_history
+from security.admin_tiers import verify_admin_access
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from security.secrecy import (
     caller_holds_seat,
     require_saved_sandbox_owner,
     sanitize_game_state_for_viewer,
-    verify_admin_access,
     viewer_ack_ids,
     viewer_power_for,
     with_sanitized_admin_log,
@@ -209,7 +209,7 @@ async def admin_rollback_turn(
     """Roll back to the previous turn snapshot in history (Creator Only)."""
     gid = game_id
     reject_if_not_started(await resolve_game(gid))
-    verify_admin_access(gid, current_user)
+    verify_admin_access(gid, current_user, "turn")
 
     history_stack = await ensure_history_loaded(gid)
     if not history_stack:
@@ -295,7 +295,7 @@ async def admin_set_turn(
     """Arbitrarily adjust season, year, or phase (Creator Only)."""
     gid = game_id
     game = await resolve_game(gid)
-    verify_admin_access(gid, current_user)
+    verify_admin_access(gid, current_user, "turn")
     reject_if_not_started(game)
 
     valid_seasons = ["Spring", "Fall", "Winter"]
