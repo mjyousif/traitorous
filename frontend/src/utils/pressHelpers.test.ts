@@ -6,6 +6,7 @@ import {
   BACKCHANNEL,
   buildChannels,
   channelOf,
+  containsUrl,
   destinationOf,
   loadReadMarks,
   MAX_READ_MARK_GAMES,
@@ -15,6 +16,7 @@ import {
   sameDivider,
   saveReadMarks,
   splitProvinceRefs,
+  splitTraitorousLinks,
   threadKey,
   totalUnread,
 } from './pressHelpers';
@@ -256,6 +258,49 @@ describe('read marks', () => {
     expect(loadReadMarks('legacy', 'FRANCE')).toEqual({});
     expect(loadReadMarks('g0', 'FRANCE')).toEqual({ public: 1 });
     expect(localStorage.getItem('unrelated')).toBe('keep');
+  });
+});
+
+describe('containsUrl', () => {
+  it('detects URLs and domain links without flagging normal Diplomacy prose', () => {
+    expect(containsUrl('https://example.com')).toBe(true);
+    expect(containsUrl('Check http://evil.org/phish')).toBe(true);
+    expect(containsUrl('Go to www.google.com')).toBe(true);
+    expect(containsUrl('Join discord.gg/abc123')).toBe(true);
+    expect(containsUrl('Visit example.com.')).toBe(true);
+    expect(containsUrl('https://traitoro.us@evil.com/phish')).toBe(true);
+    expect(containsUrl('https://nottraitoro.us/game/mp_123')).toBe(true);
+    expect(containsUrl('https://traitoro.us/game/mp_123')).toBe(false);
+    expect(containsUrl('Check out www.traitoro.us/game/mp_123!')).toBe(false);
+    expect(containsUrl('Join traitoro.us/game/mp_abc')).toBe(false);
+    expect(containsUrl('Move to St. Petersburg.')).toBe(false);
+    expect(containsUrl('Spring 1901. Let us ally.')).toBe(false);
+    expect(containsUrl('U.S. player here.')).toBe(false);
+  });
+});
+
+describe('splitTraitorousLinks', () => {
+  it('extracts Traitorous game links and general traitoro.us links', () => {
+    expect(
+      splitTraitorousLinks(
+        'Join https://traitoro.us/game/mp_abc123 or check traitoro.us/stats!',
+      ),
+    ).toEqual([
+      { kind: 'text', text: 'Join ' },
+      {
+        kind: 'gameLink',
+        text: 'https://traitoro.us/game/mp_abc123',
+        gameId: 'mp_abc123',
+        href: '/game/mp_abc123',
+      },
+      { kind: 'text', text: ' or check ' },
+      {
+        kind: 'link',
+        text: 'traitoro.us/stats',
+        href: 'https://traitoro.us/stats',
+      },
+      { kind: 'text', text: '!' },
+    ]);
   });
 });
 

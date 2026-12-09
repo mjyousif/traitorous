@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { withTerritoryNames } from '../../data/provinceAbbreviations';
+import { resetGameLinkCache } from '../../lib/gameLinkCache';
 import { pressStore } from '../../lib/pressStore';
 import { suggestionStore } from '../../lib/suggestionStore';
 import type { Power, PressMessage, ProvinceInfo } from '../../types/diplomacy';
@@ -77,6 +78,7 @@ const lastPost = () => {
 beforeEach(() => {
   localStorage.clear();
   pressStore.reset();
+  resetGameLinkCache();
   suggestionStore.reset();
   authedFetch.mockReset();
   authedFetch.mockImplementation(async (_url: string, init: RequestInit) => ({
@@ -377,6 +379,120 @@ describe('PressSection', () => {
     await userEvent.type(screen.getByTestId('press-input'), 'Spam{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent('too quickly');
     expect(screen.getByTestId('press-input')).toHaveValue('Spam');
+  });
+
+  it('shows the moderation error in chat when a message is flagged as harmful', async () => {
+    let rejectPending!: (value: unknown) => void;
+    authedFetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          rejectPending = resolve;
+        }),
+    );
+    render(<PressSection {...base()} />);
+    fill([]);
+    await userEvent.type(screen.getByTestId('press-input'), 'Harmful{Enter}');
+
+    // Optimistically shown with censored text right away and no timestamp until confirmed.
+    const pending = await screen.findByTestId('press-message-pending');
+    expect(pending).toHaveTextContent('Harmful');
+    expect(pending.querySelector('time')).toBeNull();
+    expect(screen.getByTestId('press-input')).toHaveValue('');
+
+    rejectPending({
+      ok: false,
+      status: 422,
+      json: async () => ({
+        detail:
+          'Your message was flagged by moderation as harmful (harassment) and cannot be sent.',
+      }),
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'flagged by moderation as harmful (harassment)',
+    );
+    expect(screen.queryByTestId('press-message-pending')).toBeNull();
+    expect(screen.getByTestId('press-input')).toHaveValue('Harmful');
+  });
+
+  it('hides the pending bubble immediately if WebSocket delivers the message before HTTP resolves', async () => {
+    let resolvePost!: (value: unknown) => void;
+    authedFetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePost = resolve;
+        }),
+    );
+    render(<PressSection {...base()} />);
+    fill([]);
+    await userEvent.type(
+      screen.getByTestId('press-input'),
+      'Hold Paris{Enter}',
+    );
+
+    expect(await screen.findByTestId('press-message-pending')).toBeTruthy();
+
+    // Simulate WebSocket broadcast arriving before POST /api/press resolves.
+    const liveMsg = msg(1, 'FRANCE', 'Hold Paris', [], {
+      sent_at: new Date().toISOString(),
+    });
+    act(() => {
+      pressStore.addMessages('g1', 'FRANCE', [liveMsg]);
+    });
+
+    expect(screen.queryByTestId('press-message-pending')).toBeNull();
+    expect(screen.getAllByTestId('press-message')).toHaveLength(1);
+
+    resolvePost({
+      ok: true,
+      json: async () => liveMsg,
+    });
+    await waitFor(() =>
+      expect(screen.getAllByTestId('press-message')).toHaveLength(1),
+    );
+  });
+
+  it('rejects URLs before adding a pending bubble or calling the server', async () => {
+    render(<PressSection {...base()} />);
+    fill([]);
+    const callsBefore = authedFetch.mock.calls.length;
+    await userEvent.type(
+      screen.getByTestId('press-input'),
+      'Check https://example.com{Enter}',
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Links and URLs are not allowed in press messages.',
+    );
+    expect(screen.queryByTestId('press-message-pending')).toBeNull();
+    expect(screen.getByTestId('press-input')).toHaveValue(
+      'Check https://example.com',
+    );
+    expect(authedFetch.mock.calls.length).toBe(callsBefore);
+  });
+
+  it('allows traitoro.us game links and richly formats them with the game name', async () => {
+    authedFetch.mockImplementation(async (path: string) => {
+      if (path.endsWith('/games/mp_abc123')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            game_id: 'mp_abc123',
+            name: 'European Showdown',
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+      };
+    });
+    render(<PressSection {...base()} />);
+    fill([msg(1, 'GERMANY', 'Join https://traitoro.us/game/mp_abc123')]);
+    const link = await screen.findByTestId('press-game-link');
+    expect(link).toHaveAttribute('href', '/game/mp_abc123');
+    await waitFor(() => expect(link).toHaveTextContent('European Showdown'));
   });
 
   it('keeps press visibility, anonymity, and private threads unchanged after game over', async () => {

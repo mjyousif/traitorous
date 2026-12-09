@@ -1,10 +1,12 @@
-import { VenetianMask } from 'lucide-react';
+import { Swords, VenetianMask } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { showsAbbreviations } from '../../../data/provinceAbbreviations';
+import { useGameLinkName } from '../../../lib/gameLinkCache';
 import { getPowerMeta } from '../../../map/mapPackStore';
 import type {
   GameParticipant,
+  Order,
   Power,
   PressMessage,
   ProvinceInfo,
@@ -15,6 +17,7 @@ import {
   pressAuthor,
   sameDivider,
   splitProvinceRefs,
+  splitTraitorousLinks,
 } from '../../../utils/pressHelpers';
 import { provinceName, turnMiddotLabel } from '../../../utils/turnFormat';
 import { Button } from '../../ui/Button';
@@ -32,8 +35,19 @@ import {
   type PressSuggestionContext,
 } from './PressSuggestionCard';
 
+export interface PendingPressMessage {
+  id: string;
+  channelKey: string;
+  body: string;
+  anonymous: boolean;
+  orders: Order[];
+  createdAt: number;
+}
+
 export interface PressMessageListProps {
   messages: PressMessage[];
+  /** Optimistic messages currently in flight for this channel. */
+  pendingMessages?: PendingPressMessage[];
   /** The reader's seat; null for a spectator, who wrote none of them and is sent no suggestion. */
   viewer: Power | null;
   provinces: Record<string, ProvinceInfo>;
@@ -61,7 +75,28 @@ function timeOf(sentAt: string): string {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-/** A message's text, with each province it names linked to the map. */
+const GameLinkChip: React.FC<{
+  gameId: string;
+  href: string;
+  fallback: string;
+}> = ({ gameId, href, fallback }) => {
+  const gameName = useGameLinkName(gameId);
+  return (
+    <a
+      className={styles.gameLink}
+      data-testid="press-game-link"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={fallback}
+    >
+      <Swords size={11} aria-hidden="true" />
+      <span>{gameName ?? fallback}</span>
+    </a>
+  );
+};
+
+/** A message's text, with each province and Traitorous game URL linked. */
 const PressBody: React.FC<
   Pick<
     PressMessageListProps,
@@ -72,41 +107,68 @@ const PressBody: React.FC<
   const pinned = useRef(false);
   return (
     <p className={styles.messageBody}>
-      {splitProvinceRefs(body, provinces).map((part, i) =>
-        part.kind === 'text' ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
-          <span key={i}>{part.text}</span>
-        ) : (
-          <button
+      {splitTraitorousLinks(body).map((segment, segIdx) => {
+        if (segment.kind === 'gameLink') {
+          return (
+            <GameLinkChip
+              // biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
+              key={segIdx}
+              gameId={segment.gameId}
+              href={segment.href}
+              fallback={segment.text}
+            />
+          );
+        }
+        if (segment.kind === 'link') {
+          return (
+            <a
+              // biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
+              key={segIdx}
+              className={styles.gameLink}
+              href={segment.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {segment.text}
+            </a>
+          );
+        }
+        return splitProvinceRefs(segment.text, provinces).map((part, i) =>
+          part.kind === 'text' ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
-            key={i}
-            type="button"
-            className={styles.provinceLink}
-            data-testid="press-province-link"
-            data-province={part.province}
-            title={`Show ${provinceName(provinces, part.province)} on the map`}
-            onPointerEnter={(e) => {
-              if (e.pointerType === 'touch') return;
-              pinned.current = false;
-              onHighlightProvinces([part.province]);
-            }}
-            onPointerLeave={(e) => {
-              if (e.pointerType === 'touch' || pinned.current) return;
-              onHighlightProvinces([]);
-            }}
-            onClick={() => {
-              pinned.current = true;
-              onHighlightProvinces([part.province]);
-              onProvincePicked?.();
-            }}
-          >
-            {/* As typed, unless this reader chose abbreviations. */}
-            {showsAbbreviations(provinces)
-              ? provinceName(provinces, part.province)
-              : part.text}
-          </button>
-        ),
-      )}
+            <span key={`${segIdx}-${i}`}>{part.text}</span>
+          ) : (
+            <button
+              // biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
+              key={`${segIdx}-${i}`}
+              type="button"
+              className={styles.provinceLink}
+              data-testid="press-province-link"
+              data-province={part.province}
+              title={`Show ${provinceName(provinces, part.province)} on the map`}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'touch') return;
+                pinned.current = false;
+                onHighlightProvinces([part.province]);
+              }}
+              onPointerLeave={(e) => {
+                if (e.pointerType === 'touch' || pinned.current) return;
+                onHighlightProvinces([]);
+              }}
+              onClick={() => {
+                pinned.current = true;
+                onHighlightProvinces([part.province]);
+                onProvincePicked?.();
+              }}
+            >
+              {/* As typed, unless this reader chose abbreviations. */}
+              {showsAbbreviations(provinces)
+                ? provinceName(provinces, part.province)
+                : part.text}
+            </button>
+          ),
+        );
+      })}
     </p>
   );
 };
@@ -114,6 +176,7 @@ const PressBody: React.FC<
 /** The messages of one channel, oldest first, with a divider wherever the turn changes. */
 export const PressMessageList: React.FC<PressMessageListProps> = ({
   messages,
+  pendingMessages = [],
   viewer,
   provinces,
   participants,
@@ -145,6 +208,9 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
   }, [messages, draw?.proposal]);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const lastId = messages.length ? messages[messages.length - 1].id : null;
+  const lastPendingId = pendingMessages.length
+    ? pendingMessages[pendingMessages.length - 1].id
+    : null;
 
   const messagesById = useMemo(() => {
     const map = new Map<string, PressMessage>();
@@ -169,8 +235,10 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
   // Follow the conversation: a new message, or another channel, shows its newest line.
   useEffect(() => {
     const el = scrollRef.current;
-    if (el && lastId !== null) el.scrollTop = el.scrollHeight;
-  }, [lastId]);
+    if (el && (lastId !== null || lastPendingId !== null)) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [lastId, lastPendingId]);
 
   return (
     <div
@@ -184,7 +252,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
         else if (listRef) listRef.current = el;
       }}
     >
-      {messages.length === 0 && (
+      {messages.length === 0 && pendingMessages.length === 0 && (
         <p
           className={styles.emptyText}
           data-loading={loading ? 'true' : undefined}
@@ -343,6 +411,55 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
                   draw={draw}
                   isLatestProposal={message.id === latestDrawMessageId}
                   onShowMap={onProvincePicked}
+                />
+              )}
+            </article>
+          </div>
+        );
+      })}
+      {pendingMessages.map((pending) => {
+        const color = viewer ? getPowerMeta(viewer)?.fillColor : undefined;
+        return (
+          <div key={pending.id} className={styles.messageWrap}>
+            <article
+              className={styles.message}
+              data-testid="press-message-pending"
+              data-surface="telegram"
+              data-mine="true"
+              data-pending="true"
+              data-anonymous={pending.anonymous ? 'true' : undefined}
+              style={color ? { borderLeftColor: color } : undefined}
+            >
+              <header className={styles.messageHeader}>
+                <span className={styles.messageAuthor}>
+                  {viewer ? (
+                    <PowerFlag
+                      power={viewer}
+                      width={17}
+                      height={12}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <VenetianMask size={13} aria-hidden="true" />
+                  )}
+                  <span data-testid="press-author">You</span>
+                  {pending.anonymous && (
+                    <span
+                      className={styles.anonymousTag}
+                      title="Sending anonymously"
+                    >
+                      <VenetianMask size={11} aria-hidden="true" />
+                      anonymously
+                    </span>
+                  )}
+                </span>
+              </header>
+              {pending.body && (
+                <PressBody
+                  body={pending.body}
+                  provinces={provinces}
+                  onHighlightProvinces={onHighlightProvinces}
+                  onProvincePicked={onProvincePicked}
                 />
               )}
             </article>

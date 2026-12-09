@@ -367,3 +367,84 @@ export function saveReadMarks(
     // Ignore storage quota / privacy mode restrictions
   }
 }
+
+/** Mirrors `_URL_PATTERN` in `backend/services/moderation.py` for pre-send validation. */
+const URL_PATTERN_SOURCE =
+  '(?:https?:\\/\\/\\S+|www\\.\\S+|(?<![a-z0-9-])(?:[a-z0-9-]+\\.)+(?:com|org|net|io|co|gg|me|tv|dev|app|xyz|info|biz|edu|gov|uk|de|fr|ru|ca|au|ai|ly|to|cc|us|eu)(?::\\d+)?(?:\\/\\S*)?(?=$|[\\s.,!?;:)>\\]\'"]))';
+
+const TRAILING_PUNCT_RE = /[.,!?;:)>\]'"]+$/;
+const GAME_PATH_RE = /^\/game\/(mp_[A-Za-z0-9_]+)\/?$/;
+
+function trimTrailingPunct(urlMatch: string): string {
+  return urlMatch.replace(TRAILING_PUNCT_RE, '');
+}
+
+function extractUrlHost(urlMatch: string): string {
+  const withoutScheme = trimTrailingPunct(urlMatch).replace(
+    /^https?:\/\//i,
+    '',
+  );
+  const authority = withoutScheme.split(/[/?#]/, 1)[0];
+  const hostPort = authority.includes('@')
+    ? authority.slice(authority.lastIndexOf('@') + 1)
+    : authority;
+  return hostPort.split(':', 1)[0].toLowerCase().replace(/\.+$/, '');
+}
+
+function isAllowedTraitorousUrl(urlMatch: string): boolean {
+  const host = extractUrlHost(urlMatch);
+  return host === 'traitoro.us' || host.endsWith('.traitoro.us');
+}
+
+/** Returns true if `text` contains a disallowed web link or URL (non-traitoro.us). */
+export function containsUrl(text: string): boolean {
+  const re = new RegExp(URL_PATTERN_SOURCE, 'gi');
+  for (const match of text.matchAll(re)) {
+    if (!isAllowedTraitorousUrl(match[0])) return true;
+  }
+  return false;
+}
+
+export type PressLinkPart =
+  | { kind: 'text'; text: string }
+  | { kind: 'gameLink'; text: string; gameId: string; href: string }
+  | { kind: 'link'; text: string; href: string };
+
+/** Splits `text` into plain text and `traitoro.us` links (highlighting `/game/mp_*` links). */
+export function splitTraitorousLinks(text: string): PressLinkPart[] {
+  const re = new RegExp(URL_PATTERN_SOURCE, 'gi');
+  const parts: PressLinkPart[] = [];
+  let cursor = 0;
+  for (const match of text.matchAll(re)) {
+    const raw = trimTrailingPunct(match[0]);
+    const start = match.index ?? 0;
+    if (!isAllowedTraitorousUrl(raw)) continue;
+    if (start > cursor) {
+      parts.push({ kind: 'text', text: text.slice(cursor, start) });
+    }
+    const withoutScheme = raw.replace(/^https?:\/\//i, '');
+    const slashIdx = withoutScheme.indexOf('/');
+    const pathname =
+      slashIdx === -1 ? '/' : withoutScheme.slice(slashIdx).split(/[?#]/, 1)[0];
+    const gameMatch = GAME_PATH_RE.exec(pathname);
+    if (gameMatch) {
+      parts.push({
+        kind: 'gameLink',
+        text: raw,
+        gameId: gameMatch[1],
+        href: `/game/${gameMatch[1]}`,
+      });
+    } else {
+      parts.push({
+        kind: 'link',
+        text: raw,
+        href: /^https?:\/\//i.test(raw) ? raw : `https://${raw}`,
+      });
+    }
+    cursor = start + raw.length;
+  }
+  if (cursor < text.length) {
+    parts.push({ kind: 'text', text: text.slice(cursor) });
+  }
+  return parts.length > 0 ? parts : [{ kind: 'text', text }];
+}

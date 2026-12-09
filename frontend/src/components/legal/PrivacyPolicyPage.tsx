@@ -4,7 +4,7 @@ import { LEGAL_CONTACT_EMAIL, LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
 
 /** When the policy text last changed. Update it with every change to what the page says. */
-export const PRIVACY_POLICY_UPDATED = '6 December 2026';
+export const PRIVACY_POLICY_UPDATED = '8 December 2026';
 
 /** Where privacy questions, data requests and deletion help go. */
 export const PRIVACY_CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
@@ -117,6 +117,11 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       <li>
         <strong>Google</strong> or <strong>Discord</strong>, only if you choose
         to sign in with them.
+      </li>
+      <li>
+        <strong>OpenAI</strong> checks non-empty press message text for hate
+        content via its Moderation API when enabled; no account, game, or IP
+        metadata is included in the request.
       </li>
     </ul>
     <p>
