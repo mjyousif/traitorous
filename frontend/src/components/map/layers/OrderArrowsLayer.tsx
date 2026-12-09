@@ -4,6 +4,7 @@ import { ConvoyChain } from './orders/ConvoyChain';
 import { MoveArrow } from './orders/MoveArrow';
 import type { OrderLayerContext } from './orders/orderLayerContext';
 import { SupportVector } from './orders/SupportVector';
+import { useScaledOrders } from './orders/useScaledOrders';
 
 interface OrderArrowsLayerProps {
   units: Unit[];
@@ -11,7 +12,11 @@ interface OrderArrowsLayerProps {
 }
 
 /** Every drawn order: convoy chains under support lines under move and retreat arrows. */
-export function OrderArrowsLayer({ units, ctx }: OrderArrowsLayerProps) {
+export function OrderArrowsLayer({
+  units,
+  ctx: boardCtx,
+}: OrderArrowsLayerProps) {
+  const { ctx, transform } = useScaledOrders(boardCtx);
   const { provinceGeometry } = useMapPack();
   const { orders, isUnitOrderVisible } = ctx;
   const activeUnitByProv = new Map<string, Unit>();
@@ -44,7 +49,7 @@ export function OrderArrowsLayer({ units, ctx }: OrderArrowsLayerProps) {
   const seenProjected = new Set<string>();
 
   return (
-    <g className="tactical-vectors-layer">
+    <g className="tactical-vectors-layer" transform={transform}>
       {/* 6A. CONVOY CHAINS */}
       {units.map((u) => {
         if (!isUnitOrderVisible(u) || u.is_dislodged) return null;

@@ -1,4 +1,28 @@
 @layer components {
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .slider {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--gold-warm);
+    cursor: pointer;
+  }
+
+  /* A tighter box than the shared small button, with the theme's own small text size. */
+  .slider-row .slider-reset[data-size="sm"] {
+    padding: 3px 8px;
+  }
+
+  .slider-value {
+    min-width: 3.2em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
   .display-settings-title {
     margin: 0;
     font-family: var(--font-display);

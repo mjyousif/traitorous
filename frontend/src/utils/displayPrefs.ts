@@ -39,6 +39,9 @@ export const CAMERA_POSITIONS = [
 ] as const;
 export type CameraPosition = (typeof CAMERA_POSITIONS)[number];
 
+/** How big unit pieces are drawn on the map, as a percentage of their style's own size. */
+export const UNIT_SIZE = { min: 75, max: 200, step: 5 } as const;
+
 /**
  * Theme packages. Each is one stylesheet in `styles/` (`theme-<id>.css`) that sets the design
  * tokens under `[data-theme='<id>']`; the app writes the choice on `<html>`.
@@ -67,6 +70,8 @@ export interface DisplayPrefs {
   theme: Theme;
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
+  /** Percentage scale of every unit piece on the map. See `UNIT_SIZE`. */
+  unitSize: number;
   uiSpacing: UiSpacing;
   /** Full territory names ("Budapest") or upper-case abbreviations ("BUD"). */
   territoryNames: TerritoryNames;
@@ -89,6 +94,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   theme: 'default',
   pieceStyle: 'seated',
   unitMark: 'icons',
+  unitSize: 100,
   uiSpacing: 'normal',
   territoryNames: 'full',
   orderButtons: 'symbols',
@@ -325,6 +331,15 @@ function sanitizeSoundEvents(raw: unknown): SoundEventPrefs {
   return result;
 }
 
+/** The nearest slider step inside the range, or the default for anything but a number. */
+function sanitizeUnitSize(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return DEFAULT_DISPLAY_PREFS.unitSize;
+  }
+  const stepped = Math.round(raw / UNIT_SIZE.step) * UNIT_SIZE.step;
+  return Math.min(UNIT_SIZE.max, Math.max(UNIT_SIZE.min, stepped));
+}
+
 /** The change that flips the screen between compact and normal spacing. */
 export function toggledUiSpacing(prefs: DisplayPrefs): Partial<DisplayPrefs> {
   return { uiSpacing: prefs.uiSpacing === 'compact' ? 'normal' : 'compact' };
@@ -345,6 +360,7 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     unitMark: isUnitMark(candidate.unitMark)
       ? candidate.unitMark
       : DEFAULT_DISPLAY_PREFS.unitMark,
+    unitSize: sanitizeUnitSize(candidate.unitSize),
     uiSpacing: isUiSpacing(candidate.uiSpacing)
       ? candidate.uiSpacing
       : DEFAULT_DISPLAY_PREFS.uiSpacing,

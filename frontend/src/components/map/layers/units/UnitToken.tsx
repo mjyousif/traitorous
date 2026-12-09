@@ -13,6 +13,8 @@ import {
   type PieceLiftState,
   pieceCarriesStar,
   pieceRim,
+  pieceTransform,
+  usePieceScale,
 } from '../../../MapPiece';
 import { UNIT_MARKERS } from './markers';
 import styles from './UnitToken.module.css';
@@ -56,6 +58,7 @@ export function UnitToken({
     handleSelectUnitOnMap,
     onHoverUnit,
   } = ctx;
+  const pieceScale = usePieceScale();
   const hasOwnershipData = Object.keys(ownership).length > 0;
   const getStarOwnerColor = (province: string): string | undefined => {
     const pInfo = provinces[province];
@@ -150,7 +153,7 @@ export function UnitToken({
 
   return (
     <g
-      transform={`translate(${pt.x}, ${pt.y})`}
+      transform={pieceTransform(pt, pieceScale)}
       className={styles.mapUnitToken}
       data-selected={isSelected ? 'true' : 'false'}
       data-hovered={isHovered ? 'true' : 'false'}

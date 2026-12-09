@@ -8,6 +8,7 @@ import {
   MapPiece,
   makePiecePill,
   type PieceUnitType,
+  pieceTransform,
   SupplyStar,
 } from '../MapPiece';
 import styles from './PiecePreviewCard.module.css';
@@ -98,11 +99,13 @@ function SamplePiece({
   style,
   mark,
   names,
+  scale,
 }: {
   province: SampleProvince;
   style: BoardPieceStyle;
   mark: BoardUnitMark;
   names: TerritoryNames;
+  scale: number;
 }) {
   const piece = province.piece;
   if (!piece) return null;
@@ -129,7 +132,7 @@ function SamplePiece({
   const starOwner = province.owner?.color;
   return (
     <g
-      transform={`translate(${at.x}, ${at.y})`}
+      transform={pieceTransform(at, scale)}
       data-testid="piece-preview-unit"
       data-unit-type={piece.type}
     >
@@ -159,6 +162,7 @@ export function PiecePreviewCard({
   caption,
   className,
   label,
+  scale = 1,
 }: {
   style: BoardPieceStyle;
   mark: BoardUnitMark;
@@ -167,6 +171,8 @@ export function PiecePreviewCard({
   className?: string;
   /** What the board shows, for a screen reader, when there is no caption to name it. */
   label?: string;
+  /** The player's unit size, so the preview shows pieces as big as the map will. */
+  scale?: number;
 }) {
   const spec = getPieceStyleSpec(style);
   const occupied = (p: SampleProvince) => Boolean(p.piece);
@@ -224,6 +230,7 @@ export function PiecePreviewCard({
             style={style}
             mark={mark}
             names={names}
+            scale={scale}
           />
         ))}
       </svg>

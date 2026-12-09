@@ -3,6 +3,7 @@ import {
   PieceOutline,
   type PieceUnitType,
   pieceCarriesStar,
+  pieceTransform,
 } from '../../../MapPiece';
 import type { OrderLayerContext } from './orderLayerContext';
 
@@ -45,7 +46,7 @@ export function PieceRingAt({
     ),
   );
   return (
-    <g transform={`translate(${point.x}, ${point.y})`}>
+    <g transform={pieceTransform(point, ctx.pieceFit ?? 1)}>
       <PieceOutline
         frame={frame}
         unitType={unitType}
