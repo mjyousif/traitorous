@@ -109,6 +109,7 @@ describe('useDisplayPrefs for a guest', () => {
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
       orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
       cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
+      smoothZoom: DEFAULT_DISPLAY_PREFS.smoothZoom,
       standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
       soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
       soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
