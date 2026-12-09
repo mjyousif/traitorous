@@ -31,6 +31,7 @@ docs/
 │   ├── data-models.md                     # Shared types, data contracts, schemas & serialization
 │   └── map-agnostic-engine.md             # Custom maps, MapDefinition, BoardTopology & style separation roadmap
 ├── features/
+│   ├── README.md                          # Feature index grouped by a match's life & how to write a feature page
 │   ├── lobby-browse-and-filtering.md      # Public browser, paging/filters, My Games, Featured Hero & MiniMap
 │   ├── turn-clock.md                      # Movement voting, fixed phases, extensions, pause & deadline enforcement
 │   ├── press-and-diplomacy.md             # Public/private threads, anonymous press, move suggestions & unread state
@@ -81,7 +82,7 @@ flowchart TD
     Start -->|"Touching saves or the database"| DB["architecture/consistency-and-persistence.md<br/>architecture/database.md"]
     Start -->|"Changing the UI"| FE["frontend/README.md → sidebar-and-controls.md<br/>map-renderer.md · styling-and-themes.md"]
     Start -->|"Changing client state or sync"| SM["frontend/state-management.md<br/>architecture/service-interactions.md"]
-    Start -->|"A user-facing feature"| Feat["features/*.md"]
+    Start -->|"A user-facing feature"| Feat["features/README.md"]
     Start -->|"A new map"| Maps["guides/custom-maps.md<br/>architecture/map-agnostic-engine.md"]
     Start -->|"Deploying or reading production"| Ops["guides/google-cloud-deployment.md<br/>guides/observability-and-dashboards.md"]
     API --> DM["architecture/data-models.md"]
@@ -105,6 +106,7 @@ flowchart TD
 
 ## 2. Features & User Workflows
 
+- [Features Index](features/README.md): Every feature page grouped by where it sits in a match's life, and how to write a new one.
 - [New Game Page, Waiting Room & Game Options](features/new-game.md): Hosting a match at `/new` (essentials first, variants after, the starting board and At a glance beside them), the waiting room where players gather until the host presses Start (and the host can remove a player), game options (`GameRules`) and how to add one, press rules, and remembered settings.
 - [Lobby Browse, Filtering & Featured Games](features/lobby-browse-and-filtering.md): Public match browser, server-side filters/paging, My Games urgency sorting, Featured Hero, and MiniMap previews.
 - [Turn Clock (Phase Timer)](features/turn-clock.md): Movement duration voting, fixed Retreats/Adjustments clocks, extensions, pause/ready-up, and request-driven expiry.

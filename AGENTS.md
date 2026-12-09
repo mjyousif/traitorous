@@ -402,7 +402,7 @@ The game cycles through three standard phases per year:
 - **Documentation Philosophy**: Document **systems, features, and cross-component interactions** (with Mermaid diagrams and invariants)—never file-by-file or helper-by-helper inventories. Every doc under `docs/` must include a `## Contents` table of contents linking its `##` sections.
 - **Before Completing Tasks**: Check whether any changed features, APIs, models, architecture invariants, or deployment scripts affect existing docs.
 - **Documentation Checklist**:
-  - **User-Facing Feature Added/Changed**: Update or add the matching high-level doc in `docs/features/` and index it in [docs/README.md](docs/README.md).
+  - **User-Facing Feature Added/Changed**: Update or add the matching high-level doc in `docs/features/` and index it in [docs/features/README.md](docs/features/README.md) and [docs/README.md](docs/README.md).
   - **Runtime, Persistence, Secrecy, or Auth Invariant Changed**: Update the matching cross-cutting doc in `docs/architecture/` ([runtime-and-infrastructure.md](docs/architecture/runtime-and-infrastructure.md), [consistency-and-persistence.md](docs/architecture/consistency-and-persistence.md), [secrecy-and-authorization.md](docs/architecture/secrecy-and-authorization.md), [identity-and-auth.md](docs/architecture/identity-and-auth.md)).
   - **API Endpoints Changed/Added**: Update both the Endpoint Summary table and detailed endpoint sections in [docs/backend/api-reference.md](docs/backend/api-reference.md).
   - **Data Models / Schemas Changed**: Update Pydantic and TypeScript definitions in [docs/architecture/data-models.md](docs/architecture/data-models.md).
