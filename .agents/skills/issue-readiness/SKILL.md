@@ -19,6 +19,7 @@ gh issue view <n> --json number,title,body,labels,comments,author --jq '{title,b
 - `gh issue view` refuses `--comments` together with `--json`; the `comments` field above carries them. Read them: decisions often live there, not in the body.
 - An empty body is common. The title alone may be enough for a bug or a question; for an enhancement it means every row in section 3 starts open.
 - Find the code and docs involved (`docs/features/`, `AGENTS.md` section 4, the components/routers named or implied) **before** forming questions. A question the code answers ("where is the toggle today?") is one you answer yourself. Look at linked issues and PRs (`gh issue view`, `gh pr view`) for earlier attempts or decisions.
+- If it points at earlier work (a branch, a commit, a closed PR), check it still exists and how far `main` has moved since (`git rev-list --count $(git merge-base <ref> origin/main)..origin/main`). A branch hundreds of commits behind is usually a source of parts to carry over, not something to rebase.
 - Check it is not already done or duplicated: `gh issue list --search "<keywords>" --state all`, `git log origin/main --oneline -S "<key term>"`.
 
 ## 2. Classify it
@@ -30,6 +31,7 @@ Use the labels as a hint, not the truth; a `bug` that asks for new behaviour is 
 | **Bug** (`bug`) | You can state observed vs expected behaviour and find (or reasonably guess) where it comes from. Expected behaviour is often implied by the rules, an invariant, or how the desktop/phone twin behaves. Missing repro steps are a reason to try reproducing, not to ask. |
 | **Polish** (`polish`) | The element and the desired look are named. Without a reference look, propose one that matches the neighbouring UI. |
 | **Enhancement** (`enhancement`) | The checklist in section 3 has an answer, stated or safely inferable, for every row that applies. |
+| **Architecture / refactor** (`architecture`, "evaluate X vs Y") | One option is chosen and the first PR's scope is fixed. Use the section 3 rows marked *internal* in place of the player-facing ones. |
 | **Question / investigation** (`question`) | The deliverable is a finding, not code: answer it from the code, citing files and lines. If the finding reveals a gap or a choice nobody has made ("it works this way, and nothing decided it should"), the issue has become a bug or an enhancement: say so and carry on with section 3 for it. |
 
 ## 3. Readiness checklist
@@ -47,6 +49,11 @@ Mark each row **stated** (the issue says it), **inferred** (you can safely decid
 | Persistence | Lost on reload, saved per device (`localStorage`, `traitorous_` key), per account (`user_metadata`), or in the game (Supabase). |
 | Edge cases | Past turns (history view), retreats/adjustments phases, game over, surrendered or empty seats, spectators, no-GPU performance on the map. |
 | Done when | Observable acceptance criteria, and which E2E scenario step will show it on desktop and phone. |
+| *Internal*: worth it | The problem it solves, with evidence from history (how often it bites, whether it ever caused a bug), against what it costs. "Not worth it" is a valid outcome: recommend closing it as not planned, with a comment saying why and how to pick it up again. |
+| *Internal*: cost | Lines and moving parts each option adds to what we maintain (generated or vendored code does not count; a custom generator does). |
+| *Internal*: dependencies | New packages, runtime or dev-only, and their licences against `scripts/license_policy.json`. |
+| *Internal*: migration | How many files move, whether in one PR or in slices, and how it is reviewed. |
+| *Internal*: no behaviour change | Which checks prove it (often `e2e_runner.py run --all` for a broad refactor) and which docs or AGENTS.md rules it retires. |
 
 An issue is **ready** when no row is open. Inferred rows are fine; list them so the user can veto them.
 
@@ -54,7 +61,9 @@ An issue is **ready** when no row is open. Inferred rows are fine; list them so 
 
 - **Lead with a recommendation.** For each open row, propose the option you would build and why, in one line, citing the code or convention behind it ("Display Settings already holds per-player looks, so a toggle there, saved like `unitSize`"). Offer one or two real alternatives, not a menu of everything possible.
 - **Ask with `AskUserQuestion`** when available: at most four questions per round, your pick first and labelled "(Recommended)", each question standing on its own. Otherwise ask in a short numbered list, recommendation first.
-- **Ask about outcomes, not implementation.** "Should spectators see it?" is the user's call; "React context or a store?" is yours.
+- **Measure, don't estimate.** When options differ in size or complexity, count it from the code or an earlier branch (`git diff --numstat`, `wc -l`) and put the numbers in the question.
+- **Make the call when asked.** If the user asks which option is the right or professional one, pick it, say why in a sentence or two, and record it as decided; don't re-ask the same question.
+- **Ask about outcomes, not implementation.** For architecture issues the outcome is the trade-off itself (less code, fewer dependencies, smaller PRs), so that is fair to ask. "Should spectators see it?" is the user's call; "React context or a store?" is yours.
 - **Shrink vague asks into a first slice.** For "improve the spectator experience" or "texturing on maps", propose a concrete, shippable first step plus what is deliberately left out, rather than trying to spec everything. Suggest splitting the rest into follow-up issues.
 - **Push back** when the request would break an invariant in `AGENTS.md` section 4 (secrecy, display prefs in `GameState`, a CSS gradient under the map, a hardcoded width, ...). Say which one and offer a version that keeps it.
 - Stop as soon as nothing is open. One round is the norm; more than two means the slice is too big.
