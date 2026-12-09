@@ -15,7 +15,8 @@ Hidden orders (fog of war) and seat ownership have broken repeatedly (PRs #90, #
 | Passcode & press secrecy | `backend/security/passcode.py`, `backend/security/press.py`, `backend/security/creator.py` | `require_passcode`, `check_passcode`, `can_read`, `view_of`, `spectator_feed`, `spectator_view`, `is_creator` |
 | Store & persistence | `backend/storage/store.py` | `resolve_game`, `resolve_game_with_summary`, `delete_game_everywhere`, `is_private_sandbox`, `is_multiplayer_match`, `lacks_summary`, `persist_game`, `sync_summary`, `evict_game` |
 | Turn lifecycle & publishing | `backend/services/turn_service.py`, `backend/api/turns.py` | `publish_game_state`, `execute_adjudication`, `tick_timer`, `refresh_timer`, `timer_players`, `require_timer_player` |
-| Order & turn guards | `backend/services/order_guards.py`, `backend/services/readiness.py`, `backend/engine/order_utils.py` | `reject_stale_turn`, `reject_if_game_over`, `reject_if_surrendered`, `validate_order_references`, `everyone_is_ready`, `turn_label`, `refresh_diagnostics_and_simulation` |
+| Order & turn guards | `backend/services/order_guards.py`, `backend/services/readiness.py`, `backend/engine/order_utils.py` | `reject_stale_turn`, `reject_if_game_over`, `reject_if_surrendered`, `validate_order_references`, `validate_build_slot`, `everyone_is_ready`, `turn_label`, `refresh_diagnostics_and_simulation`, `create_default_orders` |
+| Socket payloads & broadcasts | `backend/ws/connection_manager.py` | `build_game_update_payload`, `build_lobby_update_payload`, `broadcast_game_update`, `broadcast_lobby_update` |
 
 ## Reads: does anything return or broadcast state?
 

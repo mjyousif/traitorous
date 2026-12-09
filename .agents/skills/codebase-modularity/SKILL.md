@@ -34,14 +34,7 @@ This repository enforces strict modularity and separation of concerns to prevent
   - Maintain the clean separation between in-memory store (`store.py`) and external persistence (`supabase.py`).
 - **Security & Authorization (`backend/security/`)**:
   - Keep token validation (`auth.py`) and viewer state masking (`secrecy.py`) isolated and reusable.
-- **Backend Shared-Helpers Catalog**:
-  - `services/turn_service.py`: `publish_game_state`, `execute_adjudication`, `tick_timer`, `refresh_timer`, `timer_players`
-  - `engine/order_utils.py`: `turn_label`, `refresh_diagnostics_and_simulation`, `create_default_orders`
-  - `services/order_guards.py`: `reject_stale_turn`, `reject_if_game_over`, `reject_if_surrendered`, `validate_order_references`, `validate_build_slot`
-  - `services/readiness.py`: `everyone_is_ready`
-  - `storage/store.py`: `resolve_game`, `resolve_game_with_summary`, `delete_game_everywhere`, `is_private_sandbox`, `persist_game`, `sync_summary`, `evict_game`
-  - `security/secrecy.py`: `sanitize_game_state_for_viewer`, `sanitize_summary_for_viewer`, `require_seat_holder`, `require_own_seat`, `verify_power_authorization`, `verify_admin_access`, `require_view_access`
-  - `ws/connection_manager.py`: `build_game_update_payload`, `build_lobby_update_payload`, `broadcast_game_update`, `broadcast_lobby_update`
+- **Reuse shared helpers**: before writing a guard, store lookup, broadcast or turn helper, check the Backend Shared-Helpers Catalog in `.agents/skills/secrecy-review/SKILL.md` (the single copy; keep it current when you add one).
 
 ## 3. Frontend Modularity (`frontend/src/`)
 

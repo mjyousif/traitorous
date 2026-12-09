@@ -63,7 +63,7 @@ Read the matching `.agents/skills/<name>/SKILL.md` before starting that kind of 
 
 | Skill | Use when |
 | :--- | :--- |
-| `change-readiness` | Starting a GitHub issue, new feature, enhancement, refactor, or ambiguous request before coding |
+| `change-readiness` | Starting a GitHub issue, bug fix, new feature, enhancement, refactor, or ambiguous request before coding |
 | `verify-change` | Finishing any change: picks pytest / tsc / vitest / build / E2E checks and walks the docs & legal checklist |
 | `codebase-modularity` | Adding, refactoring, or reviewing code to enforce file size ceilings and prevent monoliths |
 | `secrecy-review` | Adding or changing an endpoint, WebSocket message, broadcast, save path, sandbox, press, or admin action |
@@ -91,7 +91,7 @@ Full index in [docs/README.md](docs/README.md). Every doc under `docs/` has a `#
 
 ## 6. Working Rules & PR Governance
 
-- **Fetch first**: `main` moves fast (`git fetch origin`, base on `origin/main`). Direct pushes to `main` are blocked; PRs require 1 approval, green CI (`Pytest`, `Frontend Tests & Build`, `Dependency Licences`), and squash merge.
+- **Fetch first**: `main` moves fast (`git fetch origin`, base on `origin/main`). Direct pushes to `main` are blocked; PRs require 1 approval, green CI (`Backend Tests (Pytest)`, `Frontend Tests & Build Check`, `Dependency Licences`), and squash merge.
 - **Reproduce & test the adversary**: Write a failing test before fixing a bug. For multiplayer changes, test with two players attempting to read or mutate each other's state.
 - **Keep checks and docs current**: Every UI/behavioral PR requires desktop + phone after-screenshots from `artifacts/e2e/` (`verify-change`, `open-pr`). Never hardcode counts in prose. Delete obsolete absence assertions when removing an element (keep leak guards).
 - **Where to record new invariants**: Put subsystem invariants in the matching `docs/architecture/*.md` or `docs/features/*.md` page (and recurring agent pitfalls in `.agents/skills/<name>/SKILL.md`). Only add to `AGENTS.md` §3 if it applies to *every* task across the repo.
