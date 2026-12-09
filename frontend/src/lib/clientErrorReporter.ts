@@ -1,4 +1,5 @@
 import { parseGameRoute } from '../utils/gameRoute';
+import { API_BASE } from './apiBase';
 
 export type ClientErrorSource =
   | 'error_boundary'
@@ -110,7 +111,7 @@ export function reportClientError({
   sentCount += 1;
 
   try {
-    void fetch('/api/client-errors', {
+    void fetch(`${API_BASE}/client-errors`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       keepalive: true,
