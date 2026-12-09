@@ -41,7 +41,7 @@ If starting from a GitHub issue, use its labels as a hint, not the truth; a `bug
 
 | Kind | Usually ready when |
 | :--- | :--- |
-| **Bug** (`bug`) | You can state observed vs expected behaviour and find (or reasonably guess) where it comes from. Expected behaviour is often implied by the rules, an invariant, or how the desktop/phone twin behaves. Missing repro steps are a reason to try reproducing, not to ask. Then: reproduce it (a hosted report: the `gcloud logging read` recipes in `docs/guides/observability-and-dashboards.md`; a visual one: the matching E2E scenario), write the failing test first (two players if it crosses seats, `secrecy-review`), fix, and record the invariant it broke in `docs/`. |
+| **Bug** (`bug`) | You can state observed vs expected behaviour and find (or reasonably guess) where it comes from. Expected behaviour is often implied by the rules, an invariant, or how the desktop/phone twin behaves. Missing repro steps are a reason to try reproducing, not to ask. Then: reproduce it locally (a test, or the matching E2E scenario for a visual one; never block on production logs), write the failing test first (two players if it crosses seats, `secrecy-review`), fix, and record the invariant it broke in `docs/`. |
 | **Polish** (`polish`) | The element and the desired look are named. Without a reference look, propose one that matches the neighbouring UI. |
 | **Enhancement** (`enhancement`) | The checklist in section 3 has an answer, stated or safely inferable, for every row that applies. |
 | **Architecture / refactor** (`architecture`, "evaluate X vs Y") | One option is chosen and the first PR's scope is fixed. Use the section 3 rows marked *internal* in place of the player-facing ones. |
