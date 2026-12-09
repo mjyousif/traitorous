@@ -4,7 +4,13 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { suggestionStore } from '../lib/suggestionStore';
 import { getAllPowers } from '../map/mapPackStore';
-import type { GameState, Order, PressMessage, Unit } from '../types/diplomacy';
+import type {
+  GameState,
+  Order,
+  PressMessage,
+  TurnRecord,
+  Unit,
+} from '../types/diplomacy';
 import {
   finishedOrders,
   type SuggestionBoardOptions,
@@ -287,6 +293,102 @@ describe('useSuggestionBoard', () => {
       ),
     );
     expect(result.current?.label).toBe('anonymous suggestion');
+  });
+});
+
+describe('useSuggestionBoard: a passed turn (#668)', () => {
+  const FALL = game({
+    season: 'Fall',
+    units: [unit('FRA_A_BUR', 'FRANCE', 'BUR')],
+  });
+  const SPRING_ENTRY = {
+    index: 0,
+    season: 'Spring',
+    year: 1901,
+    phase: 'Movement',
+  };
+  const SPRING_RECORD = {
+    ...SPRING_ENTRY,
+    units: UNITS,
+    orders: {},
+    ownership: {},
+    resolution: {} as TurnRecord['resolution'],
+  } as TurnRecord;
+
+  it("draws it on its own turn's board, with nothing to take", () => {
+    const { result } = board({
+      gameState: FALL,
+      history: { entry: SPRING_ENTRY, turn: SPRING_RECORD },
+    });
+    act(() => suggestionStore.view(message()));
+    const view = result.current;
+    expect(view?.past).toBe(true);
+    expect(view?.count).toBe(2);
+    expect(view?.orders.GER_A_MUN.target).toBe('RUH');
+    expect(view?.mine).toEqual([]);
+  });
+
+  it('waits for the record without ending', () => {
+    const { result, rerender } = board({
+      gameState: FALL,
+      history: { entry: SPRING_ENTRY, turn: null },
+    });
+    act(() => suggestionStore.view(message()));
+    expect(result.current).toBeNull();
+    expect(suggestionStore.getState().viewing).not.toBeNull();
+    rerender({
+      gameState: FALL,
+      power: 'FRANCE',
+      blocked: false,
+      history: { entry: SPRING_ENTRY, turn: SPRING_RECORD },
+    });
+    expect(result.current?.count).toBe(2);
+  });
+
+  it('ends when the turn selector leaves that turn', () => {
+    const { result, rerender } = board({
+      gameState: FALL,
+      history: { entry: SPRING_ENTRY, turn: SPRING_RECORD },
+    });
+    act(() => suggestionStore.view(message()));
+    expect(result.current).not.toBeNull();
+    rerender({
+      gameState: FALL,
+      power: 'FRANCE',
+      blocked: false,
+      history: { entry: null, turn: null },
+    });
+    expect(result.current).toBeNull();
+    expect(suggestionStore.getState().viewing).toBeNull();
+  });
+
+  it("is never drawn on a sandbox's stepped turn", () => {
+    const { result } = board({
+      gameState: FALL,
+      history: {
+        entry: { ...SPRING_ENTRY, hypothetical: true },
+        turn: SPRING_RECORD,
+      },
+    });
+    act(() => suggestionStore.view(message()));
+    expect(result.current).toBeNull();
+  });
+
+  it('can still be looked at once the game is over', () => {
+    const { result } = board({
+      gameState: { ...FALL, winner: 'FRANCE' },
+      history: { entry: SPRING_ENTRY, turn: SPRING_RECORD },
+    });
+    act(() => suggestionStore.view(message()));
+    expect(result.current?.past).toBe(true);
+  });
+
+  it('hides a live suggestion while a past turn is open', () => {
+    const { result } = board({
+      history: { entry: SPRING_ENTRY, turn: SPRING_RECORD },
+    });
+    act(() => suggestionStore.startDraft(['GERMANY'], TURN));
+    expect(result.current).toBeNull();
   });
 });
 

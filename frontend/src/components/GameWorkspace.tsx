@@ -7,7 +7,6 @@ import {
 } from 'react';
 import { sendSuggestionDraft, usePressSync } from '../hooks/usePress';
 import { useSidebarSelection } from '../hooks/useSidebarSelection';
-import { useSuggestionBoard } from '../hooks/useSuggestion';
 import { suggestionStore } from '../lib/suggestionStore';
 import type { Power, ValidationIssue } from '../types/diplomacy';
 import { isGameOver } from '../utils/gameOver';
@@ -19,7 +18,6 @@ import {
   SIDEBAR_RAIL_WIDTH,
 } from '../utils/sidebarWidth';
 import { boardPieces } from '../utils/themePieces';
-import { turnLabel } from '../utils/timerHelpers';
 import { GameMap } from './GameMap';
 import styles from './GameWorkspace.module.css';
 import type { GameWorkspaceProps } from './gameWorkspaceProps';
@@ -35,6 +33,7 @@ import {
 } from './tools/press/MobilePressSheet';
 import { buildPressSectionProps } from './tools/press/pressSectionProps';
 import { SidebarResizeHandle } from './ui/SidebarResizeHandle';
+import { useWorkspaceSuggestion } from './useWorkspaceSuggestion';
 
 export type { GameWorkspaceProps } from './gameWorkspaceProps';
 
@@ -167,26 +166,25 @@ export function GameWorkspace({
     power: lockedPower,
     passcode: spectator?.passcode,
   });
-  const suggestion = useSuggestionBoard({
+  const {
+    suggestion,
+    suggestionView,
+    sidebarHistoryTurn,
+    sidebarBoard,
+    lockLabel,
+    onReturnToLive,
+    pastTurns,
+  } = useWorkspaceSuggestion({
     gameState,
     power: pressGameId ? lockedPower : null,
-    blocked: directEditActive || viewingHistory,
+    directEditActive,
     sandboxMode,
+    turnHistory,
+    viewedEntry,
+    historyTurn,
+    rightSidebarCollapsed,
+    setRightSidebarCollapsed,
   });
-  const suggestionView =
-    suggestion?.mode !== undefined && suggestion.mode !== 'draft';
-  const prevSuggestionModeRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    const mode = suggestion?.mode;
-    if (
-      mode === 'draft' &&
-      prevSuggestionModeRef.current !== 'draft' &&
-      rightSidebarCollapsed
-    ) {
-      setRightSidebarCollapsed(false);
-    }
-    prevSuggestionModeRef.current = mode;
-  }, [suggestion?.mode, rightSidebarCollapsed, setRightSidebarCollapsed]);
   const readOnly = viewingHistory || suggestionView || Boolean(spectator);
   const { ownership: boardOwnership, units: boardUnits } = boardShown(
     historyTurn,
@@ -217,6 +215,7 @@ export function GameWorkspace({
     onHighlightProvinces: setHighlightedProvinces,
     onProvincePicked: isCompact ? closePressSheet : undefined,
     draw: pressDraw,
+    pastTurns,
   });
 
   return (
@@ -291,7 +290,7 @@ export function GameWorkspace({
         onToggleRightSidebar={() => setRightSidebarCollapsed((prev) => !prev)}
         provinces={provinces}
         units={historyTurn?.units ?? gameState.units}
-        orders={historyTurn?.orders ?? suggestion?.orders ?? gameState.orders}
+        orders={suggestion?.orders ?? historyTurn?.orders ?? gameState.orders}
         suggestion={suggestion?.map}
         ownership={historyTurn?.ownership ?? gameState.ownership}
         activePower={playerPower}
@@ -318,10 +317,10 @@ export function GameWorkspace({
         }
         issues={viewingHistory || suggestion ? NO_ISSUES : gameState.issues}
         simulationResult={
-          historyTurn?.resolution ?? (suggestion ? null : simulationResult)
+          suggestion ? null : (historyTurn?.resolution ?? simulationResult)
         }
         showSimulationOverlay={
-          viewingHistory || (showSimulationOverlay && !suggestion)
+          !suggestion && (viewingHistory || showSimulationOverlay)
         }
         onSelectUnit={readOnly ? ignore : selectFromMap}
         suppressUnitMenu={suppressUnitMenu}
@@ -342,7 +341,7 @@ export function GameWorkspace({
         onClearSimulationOverlay={() => setShowSimulationOverlay(false)}
         onAdjudicateTurn={handleAdjudicateTurn}
         overlay={
-          suggestion && suggestion.mode !== 'draft' && !viewingHistory ? (
+          suggestion && suggestionView ? (
             <SuggestionPill
               suggestion={suggestion}
               onClose={suggestionStore.clear}
@@ -361,7 +360,7 @@ export function GameWorkspace({
             variant={isCompact ? 'sheet' : 'panel'}
             sheetSnap={sheetSnap}
             onSheetSnapChange={setSheetSnap}
-            historyTurn={historyTurn}
+            historyTurn={sidebarHistoryTurn}
             historyPowers={turnHistory.powers}
             historyActions={turnHistory.actions}
             unitMark={boardPieces(displayPrefs).unitMark}
@@ -376,17 +375,9 @@ export function GameWorkspace({
                 prev?.id === focus.id ? null : focus,
               )
             }
-            historyLabel={
-              viewedEntry
-                ? turnLabel(viewedEntry)
-                : suggestion?.mode === 'view'
-                  ? suggestion.label
-                  : null
-            }
+            historyLabel={lockLabel}
             historyIsAdmin={viewedEntry?.phase === 'Admin'}
-            onReturnToLive={
-              viewedEntry ? turnHistory.goLive : suggestionStore.clear
-            }
+            onReturnToLive={onReturnToLive}
             suggestionDraft={
               suggestion?.mode === 'draft' && !viewingHistory
                 ? {
@@ -407,9 +398,9 @@ export function GameWorkspace({
                 : undefined
             }
             provinces={provinces}
-            units={gameState.units}
-            orders={gameState.orders}
-            ownership={gameState.ownership}
+            units={sidebarBoard.units}
+            orders={sidebarBoard.orders}
+            ownership={sidebarBoard.ownership}
             activePower={playerPower}
             finalizedPowers={gameState.finalized_powers}
             surrenderedPowers={gameState.surrendered_powers}
@@ -420,15 +411,15 @@ export function GameWorkspace({
             }
             selectedUnitId={selectedUnitId}
             hoveredUnitId={hoveredUnitId}
-            issues={gameState.issues}
+            issues={sidebarBoard.issues}
             simulationResult={simulationResult}
             showSimulationOverlay={showSimulationOverlay}
-            phase={gameState.phase}
-            season={gameState.season}
-            year={gameState.year}
-            builds={gameState.builds}
-            retreats={gameState.retreats}
-            unitOptions={gameState.unit_options}
+            phase={sidebarBoard.phase}
+            season={sidebarBoard.season}
+            year={sidebarBoard.year}
+            builds={sidebarBoard.builds}
+            retreats={sidebarBoard.retreats}
+            unitOptions={sidebarBoard.unit_options}
             isMultiplayer={viewMode === 'multiplayer'}
             isGameCreator={isGameCreator}
             gameOver={gameOver}

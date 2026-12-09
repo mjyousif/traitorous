@@ -7,7 +7,23 @@ import type {
   TurnRecord,
 } from '../types/diplomacy';
 
+import { sameTurn, type TurnLike } from './turnFormat';
+
 export { sameTurn } from './turnFormat';
+
+/**
+ * Where a turn of the real game sits in the turn selector's list, or null when it is not there
+ * (the list has not arrived, or a rollback dropped it). A sandbox's stepped turns never match.
+ */
+export function realTurnIndex(
+  entries: TurnHistoryEntry[],
+  turn: TurnLike,
+): number | null {
+  const found = entries.find(
+    (entry) => !entry.hypothetical && sameTurn(entry, turn),
+  );
+  return found ? found.index : null;
+}
 
 /**
  * The turn one step from `current` (null = the live turn, which sits after the newest entry).

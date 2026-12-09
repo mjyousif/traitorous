@@ -86,6 +86,8 @@ Public press (signed or anonymous), a signed private message, or a one-to-one an
 
 On the client, `useSuggestionBoard` swaps a suggestion onto the map the same way a past turn is shown, leaving the player's own orders untouched. The view ends automatically when the turn resolves, the game ends, or the board is needed for something else (Hypothetical Mode, Direct-Edit, a past turn). Units or build slots that have since moved or disappeared are dropped. In the message list a suggestion is a compact card ("<Power> has sent you suggested orders.") with **View**, which loads it onto the map and into the right sidebar, and **Use orders** when it holds orders for the viewer's own units or build slots, which copies those into the player's real orders in one batch (nothing finalized).
 
+A suggestion for a turn that has passed can still be looked at (#668): its **View** opens that turn in the turn selector, and the suggestion is drawn on that turn's board from the history in place of the orders actually given, read-only, with nothing to use. It closes when the selector leaves that turn, and it is never drawn on a turn stepped in Hypothetical Mode.
+
 **Replies.** A recipient can edit a suggestion and send it back. The new message carries `reply_to_id`, the id of the one it answers, and the list draws a reply link that jumps to the original. The server accepts the link only when every reader of the new message can read the original (`422` otherwise), so a reply never reveals a message to someone who could not see it.
 
 ## Flow across the stack

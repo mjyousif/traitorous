@@ -1,5 +1,5 @@
 // @scenario press
-// @description Press (chat) between three seated players: public box, a private thread a third player never receives, one-way anonymous DMs in the Backchannel inbox, anonymous messages in a group thread and the public box, province links lighting the map, unread badges, the phone drawer, and a move suggestion written on the map, shown to its recipient and taken into their orders.
+// @description Press (chat) between three seated players: public box, a private thread a third player never receives, one-way anonymous DMs in the Backchannel inbox, anonymous messages in a group thread and the public box, province links lighting the map, unread badges, the phone drawer, and a move suggestion written on the map, shown to its recipient, taken into their orders, and looked at again on its own turn once that turn has passed.
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import {
   clickProvince,
@@ -393,6 +393,56 @@ test.describe('Scenario: Press between three players', () => {
       await recorder.recordStep(bob, 'recipient_took_the_orders');
       expect((await ordersOf(BOB, gameId)).GER_A_MUN.target).toBe('BUR');
       expect((await ordersOf(ALICE, gameId)).FRA_A_PAR.order_type).toBe('HOLD');
+
+      // 6. Once the turn resolves the suggestion can no longer be used, but it can still be
+      //    looked at on the board of its own turn (#668).
+      for (const [player, power] of [
+        [ALICE, 'FRANCE'],
+        [BOB, 'GERMANY'],
+        [CAROL, 'ENGLAND'],
+      ] as const) {
+        await api(player, `/api/finalize?game_id=${gameId}`, {
+          power,
+          force: true,
+          turn: 'Spring 1901 Movement',
+        });
+      }
+      await expect(card.locator('[data-testid="suggestion-stale"]')).toBeVisible({
+        timeout: 15000,
+      });
+      await expect(card.locator('[data-testid="suggestion-show"]')).toHaveCount(0);
+      await expect(
+        card.locator('[data-testid="suggestion-use-orders"]'),
+      ).toHaveCount(0);
+      const showPast = card.locator('[data-testid="suggestion-show-past"]');
+      await expect(showPast).toBeEnabled();
+      await showPast.click();
+      await expect(showPast).toHaveAttribute('aria-pressed', 'true');
+      // The board is Spring 1901's, with France's suggested move in place of the hold it gave.
+      await expect(bob.getByTestId('turn-history')).toContainText('Spring 1901');
+      await expect(bob.getByTestId('history-lock-bar')).toContainText(
+        "France's suggestion, Spring 1901 Movement",
+      );
+      await expect(bob.getByTestId('suggestion-pill')).toBeVisible();
+      await expect(bob.getByTestId('suggestion-take')).toHaveCount(0);
+      await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toBeVisible();
+      await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
+      await recorder.recordStep(bob, 'past_suggestion_on_its_turn');
+
+      // Closing it leaves Spring 1901 on show as it was really played.
+      await bob.getByTestId('suggestion-close').click();
+      await expect(bob.getByTestId('suggestion-pill')).toHaveCount(0);
+      await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
+      await expect(bob.getByTestId('turn-history')).toContainText('Spring 1901');
+      await recorder.recordStep(bob, 'past_turn_as_played');
+
+      // The match is now waiting on Alice in Fall 1901, which would make it the lobby's
+      // featured game for the tests after this one, so it goes.
+      const deleted = await fetch(`${DEFAULT_E2E_API_URL}/api/games/${gameId}`, {
+        method: 'DELETE',
+        headers: demoHeaders(ALICE),
+      });
+      expect(deleted.ok).toBe(true);
 
       recorder.finalize('PASSED');
     } catch (error) {
