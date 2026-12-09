@@ -11,6 +11,8 @@ import {
   PieceHitArea,
   PieceLift,
   PieceOutline,
+  pieceTransform,
+  usePieceScale,
 } from '../../MapPiece';
 import type { PieceGeometry } from '../hooks/usePieceGeometry';
 import tokenStyles from './units/UnitToken.module.css';
@@ -52,6 +54,7 @@ export function BuildTokensLayer({
   onSelectUnit,
   onHoverUnit,
 }: BuildTokensLayerProps) {
+  const pieceScale = usePieceScale();
   return (
     <g className="build-tokens-layer">
       {Object.entries(buildHomes).map(([homeProv, pwr]) => {
@@ -69,7 +72,7 @@ export function BuildTokensLayer({
         return (
           <g
             key={bId}
-            transform={`translate(${pt.x}, ${pt.y})`}
+            transform={pieceTransform(pt, pieceScale)}
             className={tokenStyles.mapUnitToken}
             data-testid="build-token"
             data-build-id={bId}

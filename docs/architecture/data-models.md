@@ -558,6 +558,7 @@ interface DisplayPrefs {
   theme: Theme;                 // interface theme package; also picks the map look
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
+  unitSize: number;             // map piece size, percent (75-200, step 5)
   uiSpacing: UiSpacing;
   territoryNames: TerritoryNames;
   orderButtons: OrderButtons;   // compact order rows: icons or H/M/S/C letters

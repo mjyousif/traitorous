@@ -107,6 +107,7 @@ export function collectOutcomeLabels(
         u.province,
         o.target,
         getProvincePoint(o.target, o.target_coast),
+        ctx.orderScale,
       );
       const { mid } = computeQuadraticCurve(p1, p2, 0.14, arrowScale);
       const dir = { x: p2.x - p1.x, y: p2.y - p1.y };
@@ -160,6 +161,7 @@ export function pieceObstacles(
   ctx: OrderLayerContext,
 ): MapBox[] {
   const { getUnitPoint, describePiece, pieceStyle, provinces } = ctx;
+  const fit = ctx.pieceFit ?? 1;
   const resolutions = ctx.simulationResult?.resolutions ?? {};
   const held = new Set(
     units.filter((u) => !u.is_dislodged).map((u) => u.province),
@@ -176,19 +178,19 @@ export function pieceObstacles(
     const { frame } = describePiece(u.province, u.coast, carriesStar);
     const fp = pieceFootprint(frame, u.unit_type);
     boxes.push({
-      x0: pt.x + fp.x0,
-      y0: pt.y + fp.y0,
-      x1: pt.x + fp.x1,
-      y1: pt.y + fp.y1,
+      x0: pt.x + fp.x0 * fit,
+      y0: pt.y + fp.y0 * fit,
+      x1: pt.x + fp.x1 * fit,
+      y1: pt.y + fp.y1 * fit,
     });
     if (u.is_dislodged || resolutions[u.id]?.dislodged) {
-      const y =
-        pt.y + (steppedAside ? frame.steppedAsideBannerY : frame.bannerY);
+      const bannerY = steppedAside ? frame.steppedAsideBannerY : frame.bannerY;
+      const y = pt.y + bannerY * fit;
       boxes.push({
-        x0: pt.x - BANNER.width / 2,
-        y0: y - BANNER.height / 2,
-        x1: pt.x + BANNER.width / 2,
-        y1: y + BANNER.height / 2,
+        x0: pt.x - (BANNER.width / 2) * fit,
+        y0: y - (BANNER.height / 2) * fit,
+        x1: pt.x + (BANNER.width / 2) * fit,
+        y1: y + (BANNER.height / 2) * fit,
       });
     }
   }

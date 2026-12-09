@@ -159,6 +159,8 @@ The homepage draws a small, static picture of a game from the `board` on its sum
 
 Each player chooses how pieces look from the display settings menu in the top bar. This changes only what that player sees, so `pieceStyle` and `unitMark` are plain props on `GameMap`, and neither touches game state or the server. See [State Management](state-management.md#display-preferences-usedisplayprefs).
 
+**Unit size.** The player's `unitSize` scales whichever style is drawn, theme pieces included. `GameWorkspace` provides it as `PieceScaleContext` (`components/pieces/pieceScale.ts`), and every place that draws a piece or something fitted to one (unit and build tokens, admin ownership marks) uses `pieceTransform`, so rings, badges and banners grow with the body. Orders scale as whole layers: `useScaledOrders` wraps the order arrows and past-turn outcome labels in a scale that changes by a third as much as the pieces do (200% pieces, about 133% lines) and divides their board points by it, so lines, arrowheads, dashes and badges change a little while orders still start at the edge of a piece. Rings and ghosts fitted to a piece keep the full unit size (`ctx.pieceFit`). The geometry that is worked out in board units scales too: the arrow inset, the dislodged offset and a phone's tap radius. Supply stars, province names and layout slots do not change, so large pieces can cover neighbouring ones.
+
 | Style | Token | Supply center star | Names |
 | :--- | :--- | :--- | :--- |
 | `classic` | Full size (`r=17`) | Separate, in its canonical slot | Canonical placement |

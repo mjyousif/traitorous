@@ -41,6 +41,11 @@ export {
   pieceCarriesStar,
 } from './pieces/pieceFrame';
 export {
+  PieceScaleContext,
+  pieceTransform,
+  usePieceScale,
+} from './pieces/pieceScale';
+export {
   getPieceStyleSpec,
   PIECE_STYLE_SPECS,
   type PieceStyleSpec,
