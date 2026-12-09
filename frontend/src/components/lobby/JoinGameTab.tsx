@@ -19,7 +19,7 @@ export interface JoinGameTabProps extends JoinWithCodeCardProps {
 }
 
 /**
- * Full-page Join view on the homepage: switches between Public (Multiplayer Lobbies)
+ * Full-page Join view (/join): switches between Public (Multiplayer Lobbies)
  * and Private (Join with Game ID & passcode).
  */
 export const JoinGameTab: React.FC<JoinGameTabProps> = ({
@@ -52,13 +52,13 @@ export const JoinGameTab: React.FC<JoinGameTabProps> = ({
             {
               value: 'public',
               label: 'Public',
-              icon: <Globe size={16} aria-hidden="true" />,
+              icon: <Globe size={18} aria-hidden="true" />,
               testId: 'join-mode-public',
             },
             {
               value: 'private',
               label: 'Private',
-              icon: <KeyRound size={16} aria-hidden="true" />,
+              icon: <KeyRound size={18} aria-hidden="true" />,
               testId: 'join-mode-private',
             },
           ]}

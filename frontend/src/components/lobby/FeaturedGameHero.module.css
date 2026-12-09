@@ -5,18 +5,35 @@
     margin: 0;
     display: grid;
     /* The map column is as wide as the map itself, so the board is never letterboxed. */
-    grid-template-columns: minmax(0, 440px) minmax(250px, 1fr);
+    grid-template-columns: minmax(0, 440px) minmax(230px, 1fr);
+    align-items: stretch;
     background: var(--legacy-bg-1a1f29);
-    border: 1px solid var(--gold-primary);
+    border: 1.5px solid var(--border-slate-strong);
     border-radius: 14px;
     /* The ⋯ menu opens upward inside the panel, so nothing needs to escape the card. */
     overflow: hidden;
+    cursor: pointer;
+    transition: border-color var(--transition-fast);
+  }
+
+  .hero:hover {
+    border-color: var(--gold-primary);
+  }
+
+  .hero:focus-visible {
+    outline: 2px solid var(--info-sky);
+    outline-offset: 2px;
   }
 
   .map-pane {
     position: relative;
+    display: flex;
+    align-items: center;
     aspect-ratio: 1524 / 1357;
     width: 100%;
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
     background: var(--legacy-bg-b9c3b4);
   }
 
@@ -35,22 +52,32 @@
   }
 
   .panel {
+    position: relative;
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     justify-content: center;
-    gap: 9px;
-    padding: 22px 24px;
-    border-left: 1px solid var(--legacy-border-313846);
+    padding: 24px 24px 52px;
+    border-left: 1px solid var(--border-slate);
+  }
+
+  .copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 10px;
   }
 
   .name {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     flex-wrap: wrap;
     gap: 10px;
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.32rem;
+    font-size: 1.25rem;
     font-weight: 700;
     color: var(--legacy-ink-f7ebd2);
     line-height: 1.25;
@@ -72,29 +99,20 @@
   .line {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 8px;
     margin: 0;
-    color: var(--text-secondary);
-    font-size: 0.92rem;
+    color: var(--legacy-ink-9ca3af);
+    font-size: 0.88rem;
   }
 
   .actions {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-top: 12px;
-  }
-
-  button.enter {
-    flex: 1;
-    gap: 8px;
-    padding: 12px 18px;
-    font-size: 0.9rem;
-  }
-
-  button.enter:hover {
-    border-color: var(--gold-text);
-    box-shadow: 0 0 14px color-mix(in srgb, var(--gold-light) 30%, transparent);
+    justify-content: flex-end;
   }
 }
 
@@ -109,9 +127,9 @@
   }
 
   :global([data-layout="compact"]) .panel {
-    padding: 16px 14px;
+    padding: 20px 14px 52px;
     border-left: none;
-    border-top: 1px solid var(--legacy-border-313846);
+    border-top: 1px solid var(--border-slate);
   }
 
   :global([data-layout="compact"]) .name {

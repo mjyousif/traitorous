@@ -1,6 +1,6 @@
 import { Globe, RefreshCw } from 'lucide-react';
 import type React from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type {
   AuthUser,
@@ -8,6 +8,7 @@ import type {
   Power,
 } from '../../types/diplomacy';
 import {
+  DEFAULT_BROWSE_FILTERS,
   hasActiveFilters,
   myPowerIn,
   pageCount,
@@ -32,6 +33,8 @@ export interface GameBrowserProps {
   onJoinOrEnterGame: (gameId: string, power: Power) => Promise<void>;
   /** Watches a game without a seat. Signed-out visitors may watch too. */
   onWatchGame: (gameId: string) => Promise<void>;
+  /** Simplified guest spectating view: no filters, auto-refreshes every 10s, Spectate only. */
+  spectateOnly?: boolean;
 }
 
 /** The public games, paged and filtered: open seats first, then most recently played. */
@@ -44,9 +47,22 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
   onOpenAuth,
   onJoinOrEnterGame,
   onWatchGame,
+  spectateOnly = false,
 }) => {
+  const [autoTick, setAutoTick] = useState(0);
+  useEffect(() => {
+    if (!spectateOnly) return;
+    const id = window.setInterval(() => setAutoTick((t) => t + 1), 10_000);
+    return () => window.clearInterval(id);
+  }, [spectateOnly]);
+
   const { filters, setFilters, page, setPage, result, loading, error } =
-    useLobbyBrowse(refreshSignal);
+    useLobbyBrowse(
+      spectateOnly ? autoTick : refreshSignal,
+      spectateOnly
+        ? { ...DEFAULT_BROWSE_FILTERS, seats: 'all' }
+        : DEFAULT_BROWSE_FILTERS,
+    );
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [joiningKey, setJoiningKey] = useState<string | null>(null);
   const [watchingGameId, setWatchingGameId] = useState<string | null>(null);
@@ -91,7 +107,11 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
       <div className={sectionStyles.lobbySectionHeader}>
         <div className={sectionStyles.lobbySectionTitle}>
           <Globe size={18} />
-          <h2>Multiplayer Lobbies — Pick Your Country</h2>
+          <h2>
+            {spectateOnly
+              ? 'Spectate a Public Game'
+              : 'Multiplayer Lobbies — Pick Your Country'}
+          </h2>
           {busy && (
             <Spinner
               size={15}
@@ -101,25 +121,29 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
             />
           )}
         </div>
-        <button
-          type="button"
-          className={styles.refresh}
-          onClick={onRefreshGames}
-          disabled={busy}
-          aria-busy={busy || undefined}
-          data-testid="game-browser-refresh"
-        >
-          <RefreshCw
-            size={14}
-            className={busy ? spinIconClass : undefined}
-            data-spinning={busy ? 'true' : undefined}
-            aria-hidden="true"
-          />
-          <span>Refresh</span>
-        </button>
+        {!spectateOnly && (
+          <button
+            type="button"
+            className={styles.refresh}
+            onClick={onRefreshGames}
+            disabled={busy}
+            aria-busy={busy || undefined}
+            data-testid="game-browser-refresh"
+          >
+            <RefreshCw
+              size={14}
+              className={busy ? spinIconClass : undefined}
+              data-spinning={busy ? 'true' : undefined}
+              aria-hidden="true"
+            />
+            <span>Refresh</span>
+          </button>
+        )}
       </div>
 
-      <GameBrowserFilters filters={filters} onChange={setFilters} />
+      {!spectateOnly && (
+        <GameBrowserFilters filters={filters} onChange={setFilters} />
+      )}
 
       {error && rows.length === 0 ? (
         <div className={sectionStyles.lobbyEmptyBox} role="alert">
@@ -174,6 +198,7 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
                 watching={watchingGameId === row.game_id}
                 onClaim={(power) => claim(row.game_id, row.name, power)}
                 onWatch={() => void watch(row.game_id)}
+                spectateOnly={spectateOnly}
               />
             ))}
           </ul>

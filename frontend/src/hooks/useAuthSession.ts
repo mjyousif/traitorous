@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { getInitialAuthUser, subscribeToAuthChanges } from '../lib/supabase';
 import type { AuthUser } from '../types/diplomacy';
 
 export type AuthModalTab = 'signin' | 'signup';
 
 /**
- * Who is signed in, the sign-in modal, and the first-time username onboarding modal.
+ * Who is signed in and the sign-in modal.
  * The user is read once on mount and then follows every sign-in and sign-out, from this
  * tab or (through Supabase) another one.
  */
@@ -16,18 +16,9 @@ export function useAuthSession() {
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authModalReason, setAuthModalReason] = useState<string | null>(null);
   const [authModalTab, setAuthModalTab] = useState<AuthModalTab>('signin');
-  const [accountModalOpen, setAccountModalOpen] = useState<boolean>(false);
-  const promptedUserIdRef = useRef<string | null>(null);
 
   const applyAuthUser = useCallback((u: AuthUser | null) => {
     setAuthUserState(u);
-    if (u?.needsUsernameSetup && promptedUserIdRef.current !== u.id) {
-      promptedUserIdRef.current = u.id;
-      setAccountModalOpen(true);
-    } else if (!u) {
-      promptedUserIdRef.current = null;
-      setAccountModalOpen(false);
-    }
   }, []);
 
   useEffect(() => {
@@ -55,7 +46,13 @@ export function useAuthSession() {
     authModalReason,
     authModalTab,
     openAuthPrompt,
-    accountModalOpen,
-    setAccountModalOpen,
+    modalProps: {
+      authUser,
+      setAuthUser: applyAuthUser,
+      authModalOpen,
+      setAuthModalOpen,
+      authModalTab,
+      authModalReason,
+    },
   };
 }

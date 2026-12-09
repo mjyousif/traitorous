@@ -193,9 +193,13 @@ export function AppHeader({
     onSelectTopNavTab,
   };
 
+  // The signed-out landing page carries its own brand, so it shows no top bar.
+  const hideTopBar =
+    viewMode === 'lobby' && (!authUser || Boolean(authUser.needsUsernameSetup));
+
   return (
     <>
-      {isCompact ? (
+      {hideTopBar ? null : isCompact ? (
         <>
           <CompactTopBar
             {...headerProps}
@@ -210,6 +214,7 @@ export function AppHeader({
             >
               <LobbyNavTabs
                 activeTab={topNavTab}
+                profileLabel={authUser?.displayName ?? null}
                 sandboxCount={sandboxCount}
                 showStudio={Boolean(onOpenStudio)}
                 onSelectTab={onSelectTopNavTab}

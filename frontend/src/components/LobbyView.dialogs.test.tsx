@@ -2,21 +2,16 @@
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LobbyView } from './LobbyView';
-import {
-  joinPanel,
-  openJoin,
-  openJoinPublic,
-  resetLobbyEnv,
-  setup,
-} from './LobbyView.testkit';
+import { joinPanel, openJoin, resetLobbyEnv, setup } from './LobbyView.testkit';
 
 beforeEach(resetLobbyEnv);
 
-describe('LobbyView Join tab', () => {
-  it('shows Public (Multiplayer Lobbies) and Private (Join with code) under Join', async () => {
+describe('LobbyView Join page', () => {
+  it('shows Public (Multiplayer Lobbies) and Private (Join with code) on /join', async () => {
     const { user } = setup();
     expect(joinPanel()).not.toBeInTheDocument();
-    openJoinPublic();
+    await user.click(screen.getByTestId('btn-join-game'));
+    expect(joinPanel()).toBeInTheDocument();
     expect(screen.getByTestId('game-browser')).toBeVisible();
     expect(screen.queryByTestId('join-with-code-card')).not.toBeInTheDocument();
 
@@ -26,7 +21,7 @@ describe('LobbyView Join tab', () => {
     expect(screen.queryByTestId('game-browser')).not.toBeInTheDocument();
   });
 
-  it('keeps what was typed when switching away from Join and back', async () => {
+  it('keeps what was typed when switching away to Games and back', async () => {
     const { user } = setup();
     openJoin();
     await user.type(screen.getByLabelText('Game ID'), 'mp_1');
@@ -36,7 +31,7 @@ describe('LobbyView Join tab', () => {
     expect(screen.getByLabelText('Game ID')).toHaveValue('mp_1');
   });
 
-  it('drops an old error when returning to the Join tab', async () => {
+  it('drops an old error when returning to /join', async () => {
     const onJoinOrEnterGame = vi.fn().mockRejectedValue(new Error('No seat'));
     const { user } = setup({ onJoinOrEnterGame });
     openJoin();
@@ -50,7 +45,7 @@ describe('LobbyView Join tab', () => {
     expect(screen.queryByTestId('join-code-error')).not.toBeInTheDocument();
   });
 
-  it('switches to Join (Private) with the Game ID from a link, asking for the passcode', async () => {
+  it('switches to Private on /join with the Game ID from a link, asking for the passcode', async () => {
     const onPasscodeRequestShown = vi.fn();
     const onWatchGame = vi.fn(async () => {});
     const { user, view, props } = setup({

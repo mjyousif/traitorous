@@ -45,9 +45,7 @@ describe('useBoardExits', () => {
     await result.current.handleSignOut();
     expect(opts.seats.clearPreviousGame).toHaveBeenCalled();
     expect(opts.setViewMode).toHaveBeenCalledWith('lobby');
-    expect(opts.triggerToast).toHaveBeenCalledWith(
-      'Signed out — now in Guest Mode.',
-    );
+    expect(opts.triggerToast).toHaveBeenCalledWith('Signed out.');
   });
 
   it('goes back to the lobby once the account is deleted, and says so', async () => {

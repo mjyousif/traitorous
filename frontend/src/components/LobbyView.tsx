@@ -1,4 +1,4 @@
-import { Clock, Play } from 'lucide-react';
+import { KeyRound, PlusCircle } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { PasscodeRequest } from '../hooks/useGameRoute';
@@ -8,30 +8,20 @@ import type {
   MultiplayerGameSummary,
   Power,
 } from '../types/diplomacy';
-import {
-  deadlineLabel,
-  describeMyGame,
-  filterAndSortMyGames,
-  gameUrgency,
-} from '../utils/heroGame';
-import { PRIVACY_PATH, TERMS_PATH } from '../utils/viewMode';
+import { filterAndSortMyGames, gameUrgency } from '../utils/heroGame';
 import type { JoinMode, LobbyHomeTab } from './header/LobbyNavTabs';
-import { VersionBadge } from './header/VersionBadge';
 import styles from './LobbyView.module.css';
+import { EmptyGamesPanes } from './lobby/EmptyGamesPanes';
 import { FeaturedGameHero } from './lobby/FeaturedGameHero';
-import { GameActionsMenu } from './lobby/GameActionsMenu';
+import { GuestLanding } from './lobby/GuestLanding';
 import { useJoinWithCodeForm } from './lobby/hooks/useJoinWithCodeForm';
 import { JoinGameTab } from './lobby/JoinGameTab';
-import { LobbyHero } from './lobby/LobbyHero';
+import { LobbyFooter } from './lobby/LobbyFooter';
+import { LobbyGameCard } from './lobby/LobbyGameCard';
 import { LobbyPageShell } from './lobby/LobbyPageShell';
-import { MiniMap } from './lobby/MiniMap';
-import { MyGamesSection } from './lobby/MyGamesSection';
 import { OtherGamesStrip } from './lobby/OtherGamesStrip';
 import { SandboxesTab } from './lobby/SandboxesTab';
 import { Button } from './ui/Button';
-import { PowerFlag } from './ui/PowerFlag';
-import { Spinner } from './ui/Spinner';
-import { StatusBadge } from './ui/StatusBadge';
 
 export type LobbyTab = LobbyHomeTab;
 
@@ -42,6 +32,8 @@ interface LobbyViewProps {
   onRefreshGames: () => void;
   onNewSandbox?: () => void;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
+  onAuthSuccess?: (user: AuthUser, message?: string) => void;
+  onSkipUsernameSetup?: () => void;
   /** Controlled active homepage tab (from the top bar); defaults to 'games'. */
   activeTab?: LobbyHomeTab;
   onTabChange?: (tab: LobbyHomeTab) => void;
@@ -71,10 +63,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onRefreshGames,
   onNewSandbox,
   onOpenAuth,
+  onAuthSuccess,
+  onSkipUsernameSetup,
   activeTab: controlledTab,
   onTabChange,
   joinMode: controlledJoinMode,
   onJoinModeChange,
+  onHostGame,
   onJoinOrEnterGame,
   onWatchGame,
   passcodeRequest = null,
@@ -133,6 +128,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const myGames = filterAndSortMyGames(games, user);
   const myMultiplayerGames = myGames.filter((g) => !g.is_sandbox);
   const mySandboxes = myGames.filter((g) => g.is_sandbox);
+  const showGuestLanding = !user || Boolean(user.needsUsernameSetup);
+  const hasActiveGames = Boolean(
+    user && !user.needsUsernameSetup && myMultiplayerGames.length > 0,
+  );
+  const emptyGamesView =
+    !showGuestLanding && activeTab === 'games' && !hasActiveGames;
 
   const yourMoveGames = myMultiplayerGames.filter(
     (g) => gameUrgency(g, user) === 'your-move',
@@ -169,238 +170,175 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   };
 
   return (
-    <div className={styles.lobbyContainer}>
-      {activeTab === 'games' && (
-        <LobbyPageShell
-          title="My Games"
-          subtitle="Resume your active campaigns or check on games waiting for the next turn."
-          testId="games-tab-panel"
-          headerTestId="games-tab-header"
-        >
-          {user && myMultiplayerGames.length > 0 ? (
-            <>
-              <section
-                className={styles.divisionSection}
-                data-testid="games-your-move-section"
-                aria-label="Your Move"
-              >
-                <h2 className={styles.divisionHeading}>Your Move</h2>
-                {yourMoveHero ? (
-                  <div
-                    className={styles.yourMoveLayout}
-                    data-solo={
-                      moreYourMoveGames.length === 0 ? 'true' : undefined
-                    }
-                    data-testid="your-move-layout"
-                  >
-                    <FeaturedGameHero
-                      user={user}
-                      game={yourMoveHero}
-                      entering={enteringGameId === yourMoveHero.game_id}
-                      onEnterGame={handlePowerSlotClick}
-                      onOpenSurrenderModal={onOpenSurrenderModal}
-                    />
-                    {moreYourMoveGames.length > 0 && (
-                      <div
-                        className={styles.moreMovesGrid}
-                        data-testid="more-moves-grid"
+    <div
+      className={styles.lobbyContainer}
+      data-empty-games={emptyGamesView ? 'true' : undefined}
+    >
+      {showGuestLanding ? (
+        <>
+          <GuestLanding
+            pendingUser={user?.needsUsernameSetup ? user : null}
+            onSkipUsernameSetup={onSkipUsernameSetup}
+            loadingGames={loadingGames}
+            onRefreshGames={onRefreshGames}
+            onOpenAuth={onOpenAuth}
+            onAuthSuccess={onAuthSuccess}
+            onJoinOrEnterGame={onJoinOrEnterGame}
+            onWatchGame={onWatchGame}
+          />
+          <LobbyFooter />
+        </>
+      ) : (
+        <>
+          {activeTab === 'games' && (
+            <LobbyPageShell
+              title="Games"
+              subtitle={
+                user ? (
+                  <>
+                    Welcome back, <strong>{user.displayName}</strong>. Jump into
+                    a match, host a new one, or join an open lobby.
+                  </>
+                ) : (
+                  'Jump into a match, host a new game, or join an open lobby.'
+                )
+              }
+              fillHeight={!hasActiveGames}
+              testId="games-tab-panel"
+              headerTestId="games-tab-header"
+              headerActions={
+                hasActiveGames ? (
+                  <>
+                    <Button
+                      variant="secondary"
+                      className={styles.headerCta}
+                      data-testid="btn-join-game"
+                      onClick={() => setActiveTab('join')}
+                    >
+                      <KeyRound size={18} aria-hidden="true" />
+                      <span>Join Game</span>
+                    </Button>
+                    {onHostGame && (
+                      <Button
+                        variant="primary"
+                        className={styles.headerCta}
+                        data-testid="btn-host-game"
+                        onClick={onHostGame}
                       >
-                        {moreYourMoveGames.map((game) => {
-                          const copy = describeMyGame(game, user);
-                          const due = deadlineLabel(game.deadline, Date.now());
-                          return (
-                            <article
-                              key={game.game_id}
-                              className={styles.moreMovesCard}
-                              data-testid="my-game-card"
-                              data-urgency={copy.urgency}
-                            >
-                              <div className={styles.moreMovesThumb}>
-                                <MiniMap
-                                  mapId={game.map_id}
-                                  board={game.board}
-                                  viewerPower={copy.power}
-                                  showUnits={false}
-                                  label={`Board of ${game.name}`}
-                                />
-                              </div>
-                              <div className={styles.moreMovesBody}>
-                                <StatusBadge
-                                  status={copy.urgency}
-                                  size="sm"
-                                  testId="my-game-status"
-                                >
-                                  {copy.status}
-                                </StatusBadge>
-                                <h3
-                                  className={styles.moreMovesName}
-                                  data-testid="my-game-name"
-                                >
-                                  {game.name}
-                                </h3>
-                                <p className={styles.moreMovesMeta}>
-                                  <PowerFlag
-                                    power={copy.power}
-                                    mapId={game.map_id}
-                                    width={18}
-                                    height={12}
-                                  />
-                                  <span>{copy.turn}</span>
-                                </p>
-                                {due && (
-                                  <p
-                                    className={styles.moreMovesMeta}
-                                    data-testid="my-game-due"
-                                  >
-                                    <Clock size={13} aria-hidden="true" />
-                                    <span>{due}</span>
-                                  </p>
-                                )}
-                              </div>
-                              <div className={styles.moreMovesActions}>
-                                <Button
-                                  variant="secondary"
-                                  className={styles.moreMovesEnter}
-                                  disabled={enteringGameId === game.game_id}
-                                  onClick={() =>
-                                    handlePowerSlotClick(game, copy.power)
-                                  }
-                                >
-                                  {enteringGameId === game.game_id ? (
-                                    <Spinner size={13} />
-                                  ) : (
-                                    <Play size={13} />
-                                  )}
-                                  <span>
-                                    {enteringGameId === game.game_id
-                                      ? 'Entering...'
-                                      : copy.enterLabel}
-                                  </span>
-                                </Button>
-                                <GameActionsMenu
-                                  gameName={game.name}
-                                  leaveLabel={copy.leaveLabel}
-                                  onLeave={() =>
-                                    onOpenSurrenderModal(game, copy.power)
-                                  }
-                                />
-                              </div>
-                            </article>
-                          );
-                        })}
+                        <PlusCircle size={18} aria-hidden="true" />
+                        <span>Host Game</span>
+                      </Button>
+                    )}
+                  </>
+                ) : undefined
+              }
+            >
+              {user && myMultiplayerGames.length > 0 ? (
+                <>
+                  <section
+                    className={styles.divisionSection}
+                    data-testid="games-your-move-section"
+                    aria-label="Your Move"
+                  >
+                    <h2 className={styles.divisionHeading}>Your Move</h2>
+                    {yourMoveHero ? (
+                      <div
+                        className={styles.yourMoveLayout}
+                        data-solo={
+                          moreYourMoveGames.length === 0 ? 'true' : undefined
+                        }
+                        data-testid="your-move-layout"
+                      >
+                        <FeaturedGameHero
+                          user={user}
+                          game={yourMoveHero}
+                          entering={enteringGameId === yourMoveHero.game_id}
+                          className={styles.yourMoveHero}
+                          onEnterGame={handlePowerSlotClick}
+                          onOpenSurrenderModal={onOpenSurrenderModal}
+                        />
+                        {moreYourMoveGames.map((game) => (
+                          <LobbyGameCard
+                            key={game.game_id}
+                            user={user}
+                            game={game}
+                            entering={enteringGameId === game.game_id}
+                            onEnterGame={handlePowerSlotClick}
+                            onOpenSurrenderModal={onOpenSurrenderModal}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div
+                        className={styles.divisionEmpty}
+                        data-testid="your-move-empty"
+                      >
+                        You&apos;re caught up — no games are waiting on your
+                        move.
                       </div>
                     )}
-                  </div>
-                ) : (
-                  <div
-                    className={styles.divisionEmpty}
-                    data-testid="your-move-empty"
-                  >
-                    You&apos;re caught up — no games are waiting on your move.
-                  </div>
-                )}
-              </section>
+                  </section>
 
-              {waitingGames.length > 0 && (
-                <section
-                  className={styles.divisionSection}
-                  data-testid="games-waiting-section"
-                  aria-label="Waiting For Next Turn"
-                >
-                  <OtherGamesStrip
-                    user={user}
-                    games={waitingGames}
-                    heading="Waiting For Next Turn"
-                    testId="waiting-games-strip"
-                    enteringGameId={enteringGameId}
-                    onEnterGame={handlePowerSlotClick}
-                    onOpenSurrenderModal={onOpenSurrenderModal}
-                  />
-                </section>
+                  {waitingGames.length > 0 && (
+                    <section
+                      className={styles.divisionSection}
+                      data-testid="games-waiting-section"
+                      aria-label="Waiting For Next Turn"
+                    >
+                      <OtherGamesStrip
+                        user={user}
+                        games={waitingGames}
+                        heading="Waiting For Next Turn"
+                        testId="waiting-games-strip"
+                        enteringGameId={enteringGameId}
+                        onEnterGame={handlePowerSlotClick}
+                        onOpenSurrenderModal={onOpenSurrenderModal}
+                      />
+                    </section>
+                  )}
+                </>
+              ) : (
+                <EmptyGamesPanes
+                  onJoinGame={() => setActiveTab('join')}
+                  onHostGame={onHostGame}
+                  onNewSandbox={onNewSandbox}
+                />
               )}
-            </>
-          ) : (
-            <>
-              <LobbyHero
-                user={user}
-                onNewSandbox={onNewSandbox}
-                onOpenAuth={onOpenAuth}
-              />
-              <div
-                className={styles.lobbyMainGrid}
-                data-testid="lobby-main-grid"
-              >
-                <div
-                  className={styles.lobbyGamesColumn}
-                  data-testid="lobby-games-column"
-                >
-                  <MyGamesSection user={user} onOpenAuth={onOpenAuth} />
-                </div>
-              </div>
-            </>
+            </LobbyPageShell>
           )}
-        </LobbyPageShell>
-      )}
 
-      {activeTab === 'sandboxes' && (
-        <SandboxesTab
-          user={user}
-          sandboxes={mySandboxes}
-          enteringGameId={enteringGameId}
-          onNewSandbox={onNewSandbox}
-          onOpenAuth={onOpenAuth}
-          onEnterGame={handlePowerSlotClick}
-          onOpenSurrenderModal={onOpenSurrenderModal}
-        />
-      )}
+          {activeTab === 'sandboxes' && (
+            <SandboxesTab
+              user={user}
+              sandboxes={mySandboxes}
+              enteringGameId={enteringGameId}
+              onNewSandbox={onNewSandbox}
+              onOpenAuth={onOpenAuth}
+              onEnterGame={handlePowerSlotClick}
+              onOpenSurrenderModal={onOpenSurrenderModal}
+            />
+          )}
 
-      {activeTab === 'join' && (
-        <JoinGameTab
-          user={user}
-          joinMode={joinMode}
-          onJoinModeChange={setJoinMode}
-          gameBrowserProps={{
-            user,
-            myGames: myMultiplayerGames,
-            refreshSignal: games,
-            loadingGames,
-            onRefreshGames,
-            onOpenAuth,
-            onJoinOrEnterGame,
-            onWatchGame,
-          }}
-          {...join.card}
-        />
+          {activeTab === 'join' && (
+            <JoinGameTab
+              user={user}
+              joinMode={joinMode}
+              onJoinModeChange={setJoinMode}
+              gameBrowserProps={{
+                user,
+                myGames: myMultiplayerGames,
+                refreshSignal: games,
+                loadingGames,
+                onRefreshGames,
+                onOpenAuth,
+                onJoinOrEnterGame,
+                onWatchGame,
+              }}
+              {...join.card}
+            />
+          )}
+        </>
       )}
-
-      {/* FOOTER BAR */}
-      <footer className={styles.lobbyFooterBar} data-testid="lobby-footer">
-        <div className={styles.lobbyFooterCopy}>
-          <span className={styles.lobbyFooterTagline}>Traitorous</span>
-          <span className={styles.lobbyFooterDisclaimer}>
-            Independent fan project. Diplomacy is a registered trademark of
-            Hasbro, Inc. Not affiliated with Hasbro, Inc. or Renegade Game
-            Studios.
-          </span>
-        </div>
-        <div className={styles.lobbyFooterLinks}>
-          <a
-            href={PRIVACY_PATH}
-            className={styles.lobbyFooterLink}
-            data-testid="lobby-footer-privacy"
-          >
-            Privacy Policy
-          </a>
-          <a
-            href={TERMS_PATH}
-            className={styles.lobbyFooterLink}
-            data-testid="lobby-footer-terms"
-          >
-            Terms of Service
-          </a>
-          <VersionBadge />
-        </div>
-      </footer>
     </div>
   );
 };

@@ -82,7 +82,7 @@ test.describe('Scenario: Homepage map hero', () => {
       await expect(hero).toBeVisible({ timeout: 15000 });
       await expect(page.getByTestId('lobby-hero')).toHaveCount(0);
       await expect(hero).toHaveAttribute('data-urgency', 'your-move');
-      await expect(hero.getByTestId('hero-status')).toHaveText('Your move');
+      await expect(hero.getByTestId('hero-status')).toHaveCount(0);
 
       // The hero draws the board: owned provinces are coloured and the host's units are ringed.
       const heroMap = hero.getByTestId('mini-map');
@@ -106,7 +106,7 @@ test.describe('Scenario: Homepage map hero', () => {
       // Both games wait on the host. The one that has resolved a turn takes the hero, and the
       // private campaign nobody has joined yet is still in its waiting room, in the strip.
       await expect(hero.getByTestId('hero-game-name')).toHaveText(`Hero Table ${stamp}`);
-      await expect(hero.getByTestId('hero-seat')).toContainText('You are France · 3 centers');
+      await expect(hero.getByTestId('hero-seat')).toContainText('Movement');
       const strip = page.getByTestId('waiting-games-strip');
       await expect(strip.getByTestId('my-game-card')).toHaveCount(1);
       await expect(strip.getByTestId('my-game-name')).toHaveText(`Hero Cabal ${stamp}`);
@@ -121,8 +121,8 @@ test.describe('Scenario: Homepage map hero', () => {
       await page.keyboard.press('Escape');
       await expect(hero.getByRole('menu')).toHaveCount(0);
 
-      // 3. The hero's button enters the game.
-      await hero.getByTestId('hero-enter-btn').click();
+      // 3. Clicking the hero card enters the game.
+      await hero.click();
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
       await recorder.recordStep(page, '03_entered_from_hero');
 
@@ -145,7 +145,7 @@ test.describe('Scenario: Homepage map hero', () => {
       const rivalHero = rivalPage.getByTestId('featured-game-hero');
       await expect(rivalHero).toBeVisible({ timeout: 15000 });
       await expect(rivalHero.getByTestId('hero-game-name')).toHaveText(`Hero Table ${stamp}`);
-      await expect(rivalHero.getByTestId('hero-seat')).toContainText('You are Germany');
+      await expect(rivalHero.getByTestId('hero-seat')).toContainText('Fall 1901 Movement');
       await expect(rivalPage.getByText(`Hero Cabal ${stamp}`)).toHaveCount(0);
       await recorder.recordStep(rivalPage, '04_rival_sees_only_their_game');
 

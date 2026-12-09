@@ -29,6 +29,15 @@ import { Spinner } from '../ui/Spinner';
 import styles from './AuthModal.module.css';
 import { useConditionalPasskey } from './useConditionalPasskey';
 
+export interface AuthFormProps {
+  isOpen: boolean;
+  onClose?: () => void;
+  onSuccess: (user: AuthUser, message?: string) => void;
+  initialTab?: 'signin' | 'signup' | 'magic';
+  reasonBanner?: string | null;
+  headingId?: string;
+}
+
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -37,12 +46,13 @@ interface AuthModalProps {
   reasonBanner?: string | null;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({
+export const AuthForm: React.FC<AuthFormProps> = ({
   isOpen,
   onClose,
   onSuccess,
   initialTab = 'signin',
   reasonBanner,
+  headingId = 'auth-modal-title',
 }) => {
   const [tab, setTab] = useState<'signin' | 'signup' | 'magic'>(initialTab);
   const [email, setEmail] = useState('');
@@ -59,7 +69,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const finishPasskeySignIn = (user: AuthUser) => {
     onSuccess(user, `Welcome back, ${user.displayName}!`);
-    onClose();
+    onClose?.();
   };
 
   // Offer saved passkeys in the email field's autofill while signing in. Paused during the
@@ -105,7 +115,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           setError(res.error);
         } else if (res.user) {
           onSuccess(res.user, `Welcome back, ${res.user.displayName}!`);
-          onClose();
+          onClose?.();
         }
       } else if (tab === 'signup') {
         const res = await signUpWithEmailPassword(email, password, displayName);
@@ -119,7 +129,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               res.user,
               `Account created! Welcome to the Diplomatic Corps, ${res.user.displayName}.`,
             );
-            onClose();
+            onClose?.();
           }
         }
       } else if (tab === 'magic') {
@@ -132,7 +142,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               `Magic sign-in link sent to ${email}. Check your inbox!`,
             );
           } else {
-            onClose();
+            onClose?.();
           }
         }
       }
@@ -166,7 +176,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       if (res.error) {
         setError(res.error);
       } else if (!isSupabaseConfigured) {
-        onClose();
+        onClose?.();
       }
     } finally {
       setBusyAction(null);
@@ -174,27 +184,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <Modal
-      onBackdropClick={submitting ? undefined : onClose}
-      onEscape={submitting ? undefined : onClose}
-      cardClassName={styles.authModalCard}
-      cardProps={{
-        role: 'dialog',
-        'aria-modal': true,
-        'aria-labelledby': 'auth-modal-title',
-      }}
-    >
+    <>
       <div className={styles.authModalHeader}>
         <div className={styles.authModalTitleRow}>
           <ShieldCheck size={20} className={styles.authShieldIcon} />
-          <h2 id="auth-modal-title">Diplomatic Credentials</h2>
+          <h2 id={headingId}>Diplomatic Credentials</h2>
         </div>
-        <ModalCloseButton
-          onClick={onClose}
-          aria-label="Close authentication modal"
-        >
-          <X size={18} />
-        </ModalCloseButton>
+        {onClose && (
+          <ModalCloseButton
+            onClick={onClose}
+            aria-label="Close authentication modal"
+          >
+            <X size={18} />
+          </ModalCloseButton>
+        )}
       </div>
 
       {reasonBanner && (
@@ -380,16 +383,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </Button>
       </form>
 
-      <div className={styles.authFooterNote}>
-        <span>Just want to experiment with moves?</span>
-        <button
-          type="button"
-          className={styles.authGuestLink}
-          onClick={onClose}
-        >
-          Continue in Guest Sandbox Mode →
-        </button>
-      </div>
+      {onClose && (
+        <div className={styles.authFooterNote}>
+          <span>Just want to experiment with moves?</span>
+          <button
+            type="button"
+            className={styles.authGuestLink}
+            onClick={onClose}
+          >
+            Continue in Guest Sandbox Mode →
+          </button>
+        </div>
+      )}
 
       <p className={styles.authPrivacyNote}>
         By signing in you agree to our{' '}
@@ -412,6 +417,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </a>
         .
       </p>
+    </>
+  );
+};
+
+export const AuthModal: React.FC<AuthModalProps> = (props) => {
+  if (!props.isOpen) return null;
+  return (
+    <Modal
+      onBackdropClick={props.onClose}
+      onEscape={props.onClose}
+      cardClassName={styles.authModalCard}
+      cardProps={{
+        role: 'dialog',
+        'aria-modal': true,
+        'aria-labelledby': 'auth-modal-title',
+      }}
+    >
+      <AuthForm {...props} />
     </Modal>
   );
 };

@@ -56,7 +56,7 @@ test.describe('Scenario: New game page', () => {
 
       // 1. Host game in the lobby opens the page, with a suggested name and classic rules.
       await page.goto('/');
-      await page.getByTestId('lobby-tab-host').click();
+      await page.getByTestId('btn-host-game').click();
       await expect(page).toHaveURL(/\/new$/);
       const name = page.getByLabel('Game name');
       await expect(name).toHaveValue(/^Talleyrand's /);

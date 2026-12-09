@@ -8,17 +8,6 @@ beforeEach(resetLobbyEnv);
 describe('LobbyView joining with a code', () => {
   const idField = () => screen.getByLabelText('Game ID');
 
-  it('asks a guest to sign in', async () => {
-    const { props } = setup({ user: null });
-    openJoin();
-    fireEvent.submit(idField().closest('form') as Element);
-    expect(props.onOpenAuth).toHaveBeenCalledWith(
-      'Sign in or create an account to join a campaign.',
-      'signin',
-    );
-    expect(joinPanel()).not.toBeInTheDocument();
-  });
-
   it('ignores a blank Game ID', () => {
     const { props } = setup();
     openJoin();

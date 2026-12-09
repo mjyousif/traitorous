@@ -14,7 +14,7 @@ import {
   seatState,
   shortTurn,
 } from '../../utils/lobbyBrowse';
-import { turnMiddotLabel } from '../../utils/turnFormat';
+import { turnLabel, turnMiddotLabel } from '../../utils/turnFormat';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import { Spinner } from '../ui/Spinner';
@@ -39,6 +39,8 @@ export interface GameBrowserRowProps {
   onClaim: (power: Power) => void;
   /** Opens the game to watch without a seat. Not offered in a game the player is in. */
   onWatch?: () => void;
+  /** Simplified guest spectating mode: full turn label, no flags or join button. */
+  spectateOnly?: boolean;
   now: number;
 }
 
@@ -56,6 +58,7 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
   watching = false,
   onClaim,
   onWatch,
+  spectateOnly = false,
   now,
 }) => {
   const activePack = useOptionalMapPack();
@@ -65,7 +68,7 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
     (p) => row.claimed_powers.includes(p) || row.open_powers.includes(p),
   );
   const joinable = isRowJoinable(row);
-  const showSeats = expanded && !myPower && joinable;
+  const showSeats = !spectateOnly && expanded && !myPower && joinable;
   const resuming = Boolean(
     myPower && joiningKey === `${row.game_id}_${myPower}`,
   );
@@ -74,6 +77,7 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
     <li
       className={styles.row}
       data-expanded={showSeats}
+      data-spectate={spectateOnly || undefined}
       data-testid={`browser-row-${row.game_id}`}
     >
       <div className={styles.main}>
@@ -96,38 +100,42 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
           </span>
         ) : (
           <span className={styles.turn} title={turnMiddotLabel(row)}>
-            {shortTurn(row.season, row.year, row.phase)}
+            {spectateOnly
+              ? turnLabel(row)
+              : shortTurn(row.season, row.year, row.phase)}
           </span>
         )}
-        <ul className={styles.seats} aria-label="Seats">
-          {rowPowers.map((power) => {
-            const state = seatState(row, power, myPower);
-            const meta = getPowerMeta(power, row.map_id);
-            const label = `${meta.shortName}: ${SEAT_WORD[state]}`;
-            return (
-              <li
-                key={power}
-                className={styles.seat}
-                data-seat={state}
-                data-testid={`seat-${power}`}
-                title={label}
-                aria-label={label}
-                style={
-                  {
-                    '--seat-color': meta.color,
-                  } as React.CSSProperties
-                }
-              >
-                <PowerFlag
-                  power={power}
-                  mapId={row.map_id}
-                  width={18}
-                  height={12}
-                />
-              </li>
-            );
-          })}
-        </ul>
+        {!spectateOnly && (
+          <ul className={styles.seats} aria-label="Seats">
+            {rowPowers.map((power) => {
+              const state = seatState(row, power, myPower);
+              const meta = getPowerMeta(power, row.map_id);
+              const label = `${meta.shortName}: ${SEAT_WORD[state]}`;
+              return (
+                <li
+                  key={power}
+                  className={styles.seat}
+                  data-seat={state}
+                  data-testid={`seat-${power}`}
+                  title={label}
+                  aria-label={label}
+                  style={
+                    {
+                      '--seat-color': meta.color,
+                    } as React.CSSProperties
+                  }
+                >
+                  <PowerFlag
+                    power={power}
+                    mapId={row.map_id}
+                    width={18}
+                    height={12}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <span className={styles.action}>
           {myPower ? (
             <Button
@@ -150,34 +158,42 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
                   data-testid="browser-row-watch"
                   disabled={watching}
                   onClick={onWatch}
-                  title={`Watch "${row.name}" without a seat`}
+                  title={`Spectate "${row.name}" without a seat`}
                 >
                   {watching ? <Spinner size={12} /> : <Eye size={12} />}
-                  <span>{watching ? 'Opening...' : 'Watch'}</span>
+                  <span>
+                    {watching
+                      ? 'Opening...'
+                      : spectateOnly
+                        ? 'Spectate'
+                        : 'Watch'}
+                  </span>
                 </Button>
               )}
-              <button
-                type="button"
-                className={styles.button}
-                data-variant="join"
-                aria-expanded={joinable ? showSeats : undefined}
-                disabled={!joinable}
-                onClick={onToggle}
-              >
-                <span>
-                  {joinable
-                    ? 'Join'
-                    : row.status === 'completed'
-                      ? 'Finished'
-                      : 'Full'}
-                </span>
-                {joinable &&
-                  (showSeats ? (
-                    <ChevronUp size={13} />
-                  ) : (
-                    <ChevronDown size={13} />
-                  ))}
-              </button>
+              {!spectateOnly && (
+                <button
+                  type="button"
+                  className={styles.button}
+                  data-variant="join"
+                  aria-expanded={joinable ? showSeats : undefined}
+                  disabled={!joinable}
+                  onClick={onToggle}
+                >
+                  <span>
+                    {joinable
+                      ? 'Join'
+                      : row.status === 'completed'
+                        ? 'Finished'
+                        : 'Full'}
+                  </span>
+                  {joinable &&
+                    (showSeats ? (
+                      <ChevronUp size={13} />
+                    ) : (
+                      <ChevronDown size={13} />
+                    ))}
+                </button>
+              )}
             </>
           )}
         </span>

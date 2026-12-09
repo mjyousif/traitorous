@@ -6,6 +6,7 @@ import {
   type WaitingRoomActions,
 } from '../hooks/useWaitingRoom';
 import type { CopyrightAgent } from '../lib/featureFlags';
+import { signOutUser } from '../lib/supabase';
 import { DEFAULT_MAP_ID } from '../map/mapPackLoader';
 import { MapPackProvider } from '../map/mapPackStore';
 import type {
@@ -203,6 +204,14 @@ export function AppContent({
         onRefreshGames={fetchGamesList}
         onNewSandbox={sandbox.handleOpenNewSandboxModal}
         onOpenAuth={openAuthPrompt}
+        onAuthSuccess={(u, msg) => {
+          setAuthUser(u);
+          if (msg) triggerToast(msg);
+          void fetchGamesList();
+        }}
+        onSkipUsernameSetup={() => {
+          void signOutUser().finally(() => setAuthUser(null));
+        }}
         activeTab={lobbyTab}
         onTabChange={onLobbyTabChange}
         joinMode={joinMode}

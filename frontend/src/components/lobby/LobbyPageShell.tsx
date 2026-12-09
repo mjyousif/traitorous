@@ -1,10 +1,12 @@
 import type React from 'react';
+import { LobbyFooter } from './LobbyFooter';
 import styles from './LobbyPageShell.module.css';
 
 export interface LobbyPageShellProps {
   title: string;
-  subtitle: string;
+  subtitle: React.ReactNode;
   headerActions?: React.ReactNode;
+  fillHeight?: boolean;
   testId?: string;
   headerTestId?: string;
   children: React.ReactNode;
@@ -12,17 +14,22 @@ export interface LobbyPageShellProps {
 
 /**
  * Shared page shell for the top-level homepage sections (Games, Sandboxes, Join),
- * keeping container width, header typography, and action alignment consistent.
+ * keeping container width, header typography, action alignment, and bottom footer consistent.
  */
 export const LobbyPageShell: React.FC<LobbyPageShellProps> = ({
   title,
   subtitle,
   headerActions,
+  fillHeight = false,
   testId,
   headerTestId,
   children,
 }) => (
-  <div className={styles.container} data-testid={testId}>
+  <div
+    className={styles.container}
+    data-fill={fillHeight ? 'true' : undefined}
+    data-testid={testId}
+  >
     <header className={styles.header} data-testid={headerTestId}>
       <div className={styles.headerCopy}>
         <h1 className={styles.title}>{title}</h1>
@@ -31,5 +38,6 @@ export const LobbyPageShell: React.FC<LobbyPageShellProps> = ({
       {headerActions && <div className={styles.actions}>{headerActions}</div>}
     </header>
     {children}
+    <LobbyFooter />
   </div>
 );

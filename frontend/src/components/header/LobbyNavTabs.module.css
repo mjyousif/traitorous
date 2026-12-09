@@ -40,6 +40,12 @@
     border-color: transparent;
   }
 
+  .profile-label {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .compact-strip {
     display: flex;
     align-items: center;

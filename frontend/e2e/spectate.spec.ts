@@ -203,9 +203,10 @@ test.describe('Scenario: Spectate', () => {
       await guest.getByTestId('spectator-leave').click();
       await expect(guest.getByTestId('game-browser')).toBeVisible();
 
-      // 5. A private game is watched through the Join tab: a wrong passcode is refused,
+      // 5. A private game is watched through /join (Private): a wrong passcode is refused,
       //    the right one opens it.
-      await guest.getByTestId('lobby-tab-join').click();
+      await guest.getByTestId('btn-join-game').click();
+      await guest.getByTestId('join-mode-private').click();
       const dialog = guest.getByTestId('join-tab-panel');
       await dialog.getByLabel('Game ID').fill(secret);
       await dialog.getByLabel('Lobby Passcode').fill('wrong');
@@ -316,7 +317,7 @@ test.describe('Scenario: Spectate', () => {
       // 12. Hosting a private game opens its waiting room, whose invite card holds its link
       //     and passcode.
       await seated.goto('/');
-      await seated.getByTestId('lobby-tab-host').click();
+      await seated.getByTestId('btn-host-game').click();
       await expect(seated.getByTestId('new-game-page')).toBeVisible();
       await seated.getByLabel('Game name').fill(`Linked Private ${tag}`);
       await seated.getByRole('button', { name: 'Private', exact: true }).click();

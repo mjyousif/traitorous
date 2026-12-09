@@ -114,7 +114,6 @@ export function App() {
     admin.setAdminModalOpen(false);
     admin.setAdminOverrideActive(false);
   };
-
   // In multiplayer Hypothetical Mode, Standings and unit selection can switch the commanded power on the ephemeral branch.
   const activePower = resolvePlayerPower(
     viewMode,
@@ -123,7 +122,6 @@ export function App() {
     sandbox.sandboxMode,
     session.spectatorPower,
   );
-
   // The live socket, the first load, the fallback poll, turn alerts and sandbox exit.
   const { handleTimerExpired, gameOver } = useAppSync({
     viewMode,
@@ -135,7 +133,6 @@ export function App() {
     setSelectedUnitId,
     setSimulationResult,
   });
-
   // Orders, finalizing, resolving the turn and the turn clock.
   const matchActions = useMatchActions({
     viewMode,
@@ -157,7 +154,6 @@ export function App() {
     clearPendingOrders: session.clearPendingOrders,
     fetchGamesList: session.fetchGamesList,
   });
-
   const seats = useSeatActions({
     viewMode,
     setViewMode,
@@ -255,12 +251,15 @@ export function App() {
     exits,
   );
 
-  // The address bar: `/game/<id>`, `/profile`, `/users/<username>`, `/new`, `/studio`, Back/Forward, and `?view=sandbox`.
+  // When signed out on a non-legal route, keep the URL at `/` (the GuestLanding page).
+  const signedOutGate =
+    authReady && !authUser && viewMode !== 'privacy' && viewMode !== 'terms';
   const route = useGameRoute({
-    viewMode,
-    ...topNav.routeProps,
+    viewMode: signedOutGate ? 'lobby' : viewMode,
+    lobbyTab: signedOutGate ? undefined : topNav.routeProps.lobbyTab,
+    onLobbyTabRoute: topNav.routeProps.onLobbyTabRoute,
+    ...searchProfile.routeProps,
     activeGameId,
-    profileUsername: searchProfile.profileUsername,
     studioMapId: studioNav.studioMapId,
     authUser,
     authReady,
@@ -268,12 +267,6 @@ export function App() {
     enterSeat: seats.handleJoinOrEnterMultiplayerGame,
     watchGame: spectate.watchGame,
     leaveToLobby: exits.handleBackToLobby,
-    openProfile: searchProfile.openProfile,
-    openSettings: searchProfile.openSettings,
-    openStats: searchProfile.openStats,
-    openPrivacy: searchProfile.openPrivacy,
-    openNewGame: () => searchProfile.openNewGame(),
-    openTerms: searchProfile.openTerms,
     openStudio: studioNav.openStudio,
     featuresReady,
     mapStudioEnabled,
@@ -383,7 +376,6 @@ export function App() {
           }
           turnClock={turnClock}
         />
-
         <AppContent
           viewMode={viewMode}
           isCompact={isCompact}
@@ -459,14 +451,7 @@ export function App() {
           unacknowledgedAdminEntries={directEdit.unacknowledgedAdminEntries}
           onAcknowledgeAdminEntries={directEdit.handleAcknowledgeAdminEntries}
           acknowledgingAdminEntries={directEdit.acknowledgingAdminEntries}
-          authUser={authUser}
-          setAuthUser={setAuthUser}
-          authModalOpen={auth.authModalOpen}
-          setAuthModalOpen={auth.setAuthModalOpen}
-          authModalTab={auth.authModalTab}
-          authModalReason={auth.authModalReason}
-          accountModalOpen={auth.accountModalOpen}
-          setAccountModalOpen={auth.setAccountModalOpen}
+          {...auth.modalProps}
           confirmModal={confirmModal}
           viewMode={viewMode}
           provinces={shownProvinces}
