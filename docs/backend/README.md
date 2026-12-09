@@ -17,9 +17,10 @@ The backend service is located in the `backend/` directory. It is built with **F
 ```
 backend/
 ├── main.py                  # FastAPI app instance, CORS/security headers, router inclusion
-├── features.py              # Runtime feature flags read from env vars (fail-closed defaults)
+├── runtime_mode.py          # Single local-dev vs. hosted gate (is_hosted, is_local_dev, guest_seats_allowed)
+├── features.py              # Runtime feature flags read from env vars (fail-closed defaults) & DMCA agent config
 ├── telemetry.py             # Structured JSON telemetry emitter & /api/* endpoint timing middleware
-├── api/                     # Domain-partitioned FastAPI routers (account, features, games, lobby, maps, studio, seats, draws, orders, turns, sandbox, admin*, history, press, stats, search, users, internal, websocket)
+├── api/                     # Domain-partitioned FastAPI routers (account, features, games, lobby, maps, studio, seats, waiting_room, draws, orders, turns, sandbox, admin*, history, press, stats, search, users, internal, websocket)
 ├── domain/                  # Pydantic models (board, orders, issues, game state, map_pack, map_skins, studio, press, stats, global_stats, game_record, profile, search, request/WS DTOs)
 ├── engine/                  # Pure rules & simulation (phase timer, campaign stats, game over and draws, order/default helpers); reads only domain and the map_store port
 │   ├── adjudicator/         # DATC turn adjudication over python 'diplomacy', one module per phase
