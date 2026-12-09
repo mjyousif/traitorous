@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Clock,
   Eraser,
+  Flag,
   Lock,
   Play,
   Unlock,
@@ -204,6 +205,9 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
   const finalizeText = compactLabels
     ? 'Finalize Orders'
     : `Finalize ${powerMeta.shortName} Orders`;
+  const surrenderedText = compactLabels
+    ? 'Civil Disorder'
+    : 'Units in Civil Disorder';
   const unfinalizeText = 'Orders Finalized';
   const resolveText = gameOver
     ? 'Game Over'
@@ -223,7 +227,13 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
     <>
       {!isFinalized ? (
         <Button
-          variant={blockingIssueCount > 0 ? 'caution' : 'confirm'}
+          variant={
+            isSurrendered
+              ? 'neutral'
+              : blockingIssueCount > 0
+                ? 'caution'
+                : 'confirm'
+          }
           size="footer"
           data-testid="btn-finalize-orders"
           disabled={isSurrendered || finalizing}
@@ -234,6 +244,12 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
             <>
               <Spinner size={15} />
               <span>Finalizing…</span>
+            </>
+          ) : isSurrendered ? (
+            // The seat surrendered: its units hold in Civil Disorder, so there is nothing to finalize.
+            <>
+              <Flag size={15} />
+              <span>{surrenderedText}</span>
             </>
           ) : blockingIssueCount > 0 ? (
             <>

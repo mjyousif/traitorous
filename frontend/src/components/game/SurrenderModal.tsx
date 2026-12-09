@@ -75,6 +75,7 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
       onBackdropClick={loading ? undefined : onClose}
       onEscape={loading ? undefined : onClose}
       cardClassName={styles.surrenderModalCard}
+      cardProps={{ 'data-testid': 'surrender-modal' }}
     >
       {/* Modal Header */}
       <div className={styles.surrenderModalHeader}>

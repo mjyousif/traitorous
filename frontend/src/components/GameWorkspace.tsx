@@ -18,6 +18,7 @@ import {
   SIDEBAR_RAIL_WIDTH,
 } from '../utils/sidebarWidth';
 import { boardPieces } from '../utils/themePieces';
+import { isBoardReadOnly, isSeatSurrendered } from '../utils/workspaceReadOnly';
 import { GameMap } from './GameMap';
 import styles from './GameWorkspace.module.css';
 import type { GameWorkspaceProps } from './gameWorkspaceProps';
@@ -185,7 +186,13 @@ export function GameWorkspace({
     rightSidebarCollapsed,
     setRightSidebarCollapsed,
   });
-  const readOnly = viewingHistory || suggestionView || Boolean(spectator);
+  const readOnly = isBoardReadOnly({
+    viewingHistory,
+    suggestionView,
+    spectating: Boolean(spectator),
+    seatSurrendered: isSeatSurrendered(gameState, lockedPower),
+    sandboxMode,
+  });
   const { ownership: boardOwnership, units: boardUnits } = boardShown(
     historyTurn,
     gameState,

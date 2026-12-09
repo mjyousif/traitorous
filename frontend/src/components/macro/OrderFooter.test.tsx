@@ -82,6 +82,28 @@ describe('ClearAllButton', () => {
 });
 
 describe('OrderFooter', () => {
+  it('tells a surrendered seat why it cannot finalize, in place of Finalize', () => {
+    const { onFinalizeClick } = footer({
+      isSurrendered: true,
+      isMultiplayer: true,
+    });
+    const btn = screen.getByTestId('btn-finalize-orders');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveTextContent('Units in Civil Disorder');
+    expect(btn).not.toHaveTextContent('Finalize');
+    // Drawn neutral, so it reads as off in every theme (a disabled confirm button stays bright).
+    expect(btn).toHaveAttribute('data-variant', 'neutral');
+    fireEvent.click(btn);
+    expect(onFinalizeClick).not.toHaveBeenCalled();
+  });
+
+  it('shortens the surrendered label on the phone sheet', () => {
+    footer({ isSurrendered: true, isMultiplayer: true, compactLabels: true });
+    expect(screen.getByTestId('btn-finalize-orders')).toHaveTextContent(
+      'Civil Disorder',
+    );
+  });
+
   it('is a fragment, so the sheet can style its buttons as direct children', () => {
     const { container } = footer();
     for (const child of Array.from(container.children)) {

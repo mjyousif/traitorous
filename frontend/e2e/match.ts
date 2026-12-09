@@ -35,11 +35,15 @@ export async function api(player: Player, path: string, body?: object) {
   return res.json();
 }
 
-/** A match hosted by `host`, with each of `others` seated. Returns its game id. */
+/**
+ * A match hosted by `host`, with each of `others` seated. Returns its game id. `options` adds
+ * fields of the create request, such as `clock` (the pace, which starts at Start).
+ */
 export async function createMatch(
   name: string,
   host: Player,
   others: Player[],
+  options: Record<string, unknown> = {},
 ): Promise<string> {
   const created = await api(host, '/api/games', {
     name,
@@ -47,6 +51,7 @@ export async function createMatch(
     user_id: host.id,
     email: host.email,
     display_name: host.name,
+    ...options,
   });
   for (const player of others) {
     await api(player, `/api/games/${created.game_id}/join`, {
