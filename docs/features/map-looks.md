@@ -1,12 +1,13 @@
 # Map Looks
 
-A map can ship more than one look: the same provinces, placements and rules drawn with different art and colours (for `europe_1901`: Classic and Lamplit). The look follows the player's [Theme](themes.md): each look names the themes it is drawn for, so the 1901 theme draws Europe in Lamplit and the Default and Frutiger Aero themes in Classic. The look never changes the game, and two players in one match can see different looks.
+A map can ship more than one look: the same provinces, placements and rules drawn with different art and colours (for `europe_1901`: Classic, Lamplit and Pearl). The look follows the player's [Theme](themes.md): each look names the themes it is drawn for, so the 1901 theme draws Europe in Lamplit, Frutiger Aero in Pearl, and Default in Classic. The look never changes the game, and two players in one match can see different looks.
 
 ## Contents
 
 - [User-facing behavior](#user-facing-behavior)
 - [What a look is](#what-a-look-is)
 - [Europe's looks](#europes-looks)
+- [Relief layer](#relief-layer)
 - [How a look reaches the map](#how-a-look-reaches-the-map)
 - [Invariants](#invariants)
 - [Related docs](#related-docs)
@@ -55,22 +56,49 @@ A look is an entry in the pack's `manifest.json` under `skins` (`MapSkinDef`):
 
 ## Europe's looks
 
-`europe_1901` ships two looks: **Classic** for the Default and Frutiger Aero themes (`defaultSkin`), and **Lamplit** for the 1901 theme.
+`europe_1901` ships three looks: **Classic** for the Default theme (`defaultSkin`), **Lamplit** for the 1901 theme, and **Pearl** for the Frutiger Aero theme.
 
 | Look | Paper and sea | Borders and coast | Territory | Names | Order arrows |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Classic | `art/background.webp` (2× raster baked from `art/background.svg` with the `#Shape` coastline shadow) and `style.json`, unchanged | `art/foreground.svg` in black ink | The game colours, tinted | Libre Baskerville | The standard arrows |
-| Lamplit | The 1901 theme's umber desk: umber land, near-black sea with coast rings, a gilt graticule, and baked paper grain/vignette (`background.webp` from `background.svg`) | The theme's gold ink, hand-drawn and simplified (`foreground.svg`) | Lighter muted hues for the dark paper, tinted and hatched | EB Garamond (the 1901 theme's body font) in the theme's ivory, with a dark halo | Chalk: each power's colour mixed toward cream, hand-drawn, no halo |
+| Lamplit | The 1901 theme's umber desk: umber land, near-black sea with coast rings, real relief drawn as brass survey contours (every 250 m, heavier every 1000 m) with north-west hill shading, a gilt graticule, and baked paper grain/vignette (`background.webp` from `background.svg`) | The theme's gold ink, hand-drawn and simplified (`foreground.svg`) | Lighter muted hues for the dark paper, tinted and hatched | EB Garamond (the 1901 theme's body font) in the theme's ivory, with a dark halo | Chalk: each power's colour mixed toward cream, hand-drawn, no halo |
+| Pearl | Made for the Aero theme's soap-bubble pieces: pearl-white land with a faint iridescent film and a rainbow rim at every coast, on a deep glossy blue sea with a glare and sparkles. Baked over it, so it shows through the fills: the real relief in white and navy (hill shading and contours every 500 m), a pearl shimmer (soap-film sheen, fine grain, sparkles; lighter on the sea) and a glaze (a bright band under each north shore, a dark lip on the south, a glossy rim and diagonal window reflections). Painted in Python (`map_look_pearl.py`), no `background.svg` | Blue-grey ink, hand-drawn (`foreground.svg`) | Vivid candy colours (sky blue, royal blue, slate, emerald, red, violet, saffron) at 65%, untextured, so the baked texture breaks them up | Libre Baskerville in deep navy with a white halo; sea names pale blue | The standard arrows |
 
 - Only the territory fill changes colour (`fillColor` and `pattern`). Each power's `color`, `lightBg` and flag stay the same in every look, so pieces, sidebar flags and standings read the same whichever look a player picks.
 - Lamplit takes its colours from the 1901 theme's palette (`styles/theme-1901.css`: surfaces, gold, ivory), so the board and the panels around it read as one desk. Its fonts are self-hosted with the app's other fonts (`styles/fonts.css`). The theme's other faces were measured for the names too: IM Fell English SC and Special Elite (the theme's telegram face) have many-node glyphs that made Firefox's renderer work about a quarter to a third harder on every zoom and drag, while EB Garamond costs no more than Classic's Libre Baskerville.
 - **Two-slot pattern for every pack and look (#621):** author art as SVG using canonical slot filenames (`background.{svg,webp}`, `foreground.svg`). Under the province fills (`background`), ship a 2× WebP image baked from that SVG (including blurs, gradients, paper grain, and vignette). Over the fills (`foreground`), keep filter-free live SVG so lines stay crisp at any zoom. Avoid full-board translucent `overlay` textures—a separate RGBA overlay layer cuts Firefox no-GPU frame rates by 30–35%, whereas baking grain into `background.webp` shows through translucent fills at zero compositing cost.
 - `scripts/build_map_looks.py` (invoked directly or via `python scripts/map_cli.py bake-art --all`) builds `maps/europe_1901/art/` deterministically:
   - **Classic**: rasterizes `art/background.svg` (applying the `#Shape` coastline CSS) into `art/background.webp`, keeping `art/background.svg` as the source and `art/foreground.svg` as live SVG.
-  - **Lamplit** (`art/skins/lamplit/`): writes `background.svg` (sea, coast rings, land, graticule), composites the deterministic paper grain and vignette into `background.webp` at twice the map's size, and writes `foreground.svg` (hand-drawn borders and a sub-pixel simplified coastline).
-  - Rasterization runs through `scripts/rasterize_svg.mjs` using the frontend's Playwright with Chrome (`deviceScaleFactor: 2`) and saves WebP via Pillow (`quality=82, method=6, RGB`). The script needs `numpy`, Pillow and the frontend's Playwright with Chrome, which the app does not; rebuilding with no change to the script or classic art produces byte-identical files.
+  - **Lamplit** (`art/skins/lamplit/`): writes `background.svg` (sea, coast rings, land, relief contours, graticule), composites the hill shading, then the deterministic paper grain and vignette, into `background.webp` at twice the map's size, and writes `foreground.svg` (hand-drawn borders and a sub-pixel simplified coastline).
+  - **Pearl** (`art/skins/pearl/`): `map_look_pearl.py` paints the land, sea and texture with numpy (seeded) at one cell per map unit, scales them to twice the map's size and saves `background.webp`; `foreground.svg` is made like Lamplit's in Pearl's ink. It needs no browser.
+  - The shared helpers (path parsing, the wobble, rasterizing, the land mask, province centroids and `foreground_svg`) are in `scripts/map_art.py`.
+  - Rasterization runs through `scripts/rasterize_svg.mjs` using the frontend's Playwright with Chrome (`deviceScaleFactor: 2`) and saves WebP via Pillow (`quality=82, method=6, RGB`). The script needs `numpy`, Pillow, `contourpy`, the frontend's Playwright with Chrome and (the first time) the network for the terrain tiles, none of which the app needs; rebuilding with no change to the script or classic art produces byte-identical files.
+- **Shared relief layer (`scripts/map_topo.py`)**: one height and sea-depth field for `europe_1901`, which any look can draw through a `TopoInk` on its `Look` (contour colour, widths, levels in metres, index-line spacing, shading colours and strength, optional sea soundings). Lamplit draws it as brass contours and shading; Pearl reads the same `TopoField` and draws its own white-and-navy shading and contours. See [Relief layer](#relief-layer).
 - `map_validator.py` rejects any live SVG `<filter>` (`LIVE_SVG_FILTER`) and warns on un-baked SVG backgrounds (`SVG_BACKGROUND_ART`), full-board overlays (`OVERLAY_ART_PERF`), and oversized foregrounds (`LARGE_FOREGROUND_SVG`). Every line in `foreground.svg` is hand-drawn once by a smooth displacement field that depends only on position, so a border still meets the coastline it ends on, and every ink is opaque, pre-blended with the paper, since a translucent outline is drawn in pieces inside a group of its own.
 - The looks' colours, fonts and arrows are the `style` patches in `manifest.json`, so they can be tuned without rebuilding the art.
+- A texture meant to break up strong fills (Pearl's) is baked into `background.webp` and the fills kept translucent enough (65%) for it to show, rather than drawn in an `overlay` over them: the overlay looked the same at 80% fills but costs Firefox without a GPU 30–35% of its frame rate (#621).
+
+---
+
+## Relief layer
+
+The terrain under a look is measured, not drawn by hand. `scripts/map_topo.py` builds it once per bake, and every look that sets a `topo` ink draws the same ground its own way, so the 1901 desk and any other theme's look show one Europe.
+
+```mermaid
+flowchart LR
+    Tiles["AWS Terrain Tiles<br/>zoom 5, about 5 km a pixel<br/>(cached on disk)"] --> Warp
+    Anchors["ANCHORS: each province's<br/>real place ↔ its board centroid<br/>+ island anchors"] --> Warp["thin-plate spline<br/>board point → real point<br/>refined by coast matching"]
+    Warp --> Field["TopoField<br/>height 0..1, metres, depth 0..1"]
+    Mask["board land mask<br/>(classic land + islands)"] --> Field
+    Field --> Contours["contours_svg<br/>(in background.svg)"]
+    Field --> Shade["shade_image<br/>(composited into background.webp)"]
+    Field --> Pearl["map_look_pearl.relief<br/>(Pearl's baked texture)"]
+```
+
+- **Data**: the AWS Open Data Terrain Tiles (Mapzen "terrarium" PNGs) at zoom 5, tiles x 14–20 and y 6–13 (Iceland to the Caspian, the Sahara's edge to the North Cape). The bake downloads them once into `TERRAIN_TILE_CACHE` (default `~/.cache/traitorous-terrain`); nothing from them is committed except the baked art. Attribution is in `ATTRIBUTION.md`.
+- **Fitting it to the board**: the board's Europe is bent so every province is clickable, so the real terrain is bent to match. `ANCHORS` pairs each province's area centroid on the board (from `geometry.json`) with the real place the province stands for, and `ISLAND_ANCHORS` adds islands no province holds (Iceland, Ireland, Corsica, Sardinia, Sicily, Crete, Cyprus and others). A smoothed thin-plate spline through those pairs places each province roughly. Then the coasts are matched: each stretch of the board's coast is paired with the nearest real coast that faces the same way (so the far shore of a strait never counts), each real coast with the nearest board coast, and the spline is fitted again through the anchors and those pairs, five times with a shrinking reach (`COAST_REACH`). This took the land on which the board and the real map disagree from about 17% to about 8%; most of the rest is the far east, past the tiles, and the White Sea. The fit takes a minute or two, so it is cached beside the tiles, keyed by everything it depends on. The board's own land mask still decides what is land: real relief that falls in the board's sea is dropped, board land the real coast does not reach takes the height of the real land around it, and the ground fades to sea level within a few map units of the board's coast. Board points past the tiles' edge are open ocean at sea and take the surrounding (or typical lowland) height on land, so the edge of the data leaves no seam.
+- **Heights**: `height` is 0..1 (`elevation_to_height`: 200 m ≈ 0.15, 1000 m ≈ 0.45, 4000 m ≈ 0.95) so lowland hills still get a contour; `metre_levels(step)` gives contour levels in real metres. Hill shading reads true `metres` with a fixed vertical exaggeration, so plains stay flat and only real slopes catch the light. `depth` is 0..1 down to 5000 m (`sounding_levels`).
+- To tune the fit, edit `ANCHORS` / `ISLAND_ANCHORS` or the coast-matching constants and rebake; a check that overlays the warped real coastline on the board's land is the quickest way to see a misplaced anchor.
 
 ---
 
@@ -98,7 +126,7 @@ flowchart LR
 - A look follows the player's theme, a display preference. It never enters `GameState`, orders, or any request to the backend other than fetching the map's files.
 - Every manifest field a look needs must reach `public.map_packs`: local dev, the tests and E2E read `maps/` straight from disk, so only the Supabase round trip (`test_supabase_map_store.py`, `test_postgrest_live_map_packs.py`) shows a field production drops.
 - A look changes art and style only, never placements, nodes, geometry or rules, so every look of a map shares one layout and one game.
-- **Two-slot art rule:** author pack and look art as SVG using canonical filenames (`background.{svg,webp}`, `foreground.svg`); ship the static `background` under province fills as a built 2× WebP image (`kind: "image"` with blurs/grain baked in), keep `foreground` borders and coastlines as filter-free live SVG (`kind: "svg"`), and avoid full-board `overlay` layers.
+- **Two-slot art rule:** author pack and look art as SVG using canonical filenames (`background.{svg,webp}`, `foreground.svg`); ship the static `background` under province fills as a built 2× WebP image (`kind: "image"` with blurs/grain baked in), keep `foreground` borders and coastlines as filter-free live SVG (`kind: "svg"`), and avoid full-board `overlay` layers. A look painted in code (Pearl) bakes to the same 2× WebP, with its script as the source in place of `background.svg`.
 - A theme is only a request to a map: a map with no look for it shows its default look.
 - The Map Studio works on a map's own art and style. A Studio bundle carries no looks (`StudioMapBundle` drops them), so a copied pack never points at look art it does not have.
 

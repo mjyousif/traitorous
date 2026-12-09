@@ -187,6 +187,95 @@
           }
         }
       }
+    },
+    {
+      "id": "pearl",
+      "name": "Pearl",
+      "themes": [
+        "aero"
+      ],
+      "art": {
+        "background": {
+          "kind": "image",
+          "asset": "art/skins/pearl/background.webp"
+        },
+        "foreground": {
+          "kind": "svg",
+          "asset": "art/skins/pearl/foreground.svg"
+        }
+      },
+      "style": {
+        "theme": {
+          "parchment": "#eef2fb",
+          "neutralFill": "#f7f9fe",
+          "neutralHoverFill": "#ffffff",
+          "seaFill": "#0c3b8f",
+          "defaultFillOpacity": 0.65,
+          "defaultHoverOpacity": 0.85,
+          "defaultShiftOpacity": 0.72
+        },
+        "typography": {
+          "LAND": {
+            "color": "#13234d",
+            "haloColor": "rgba(255, 255, 255, 0.92)"
+          },
+          "COAST": {
+            "color": "#13234d",
+            "haloColor": "rgba(255, 255, 255, 0.92)"
+          },
+          "IMPASSABLE": {
+            "color": "#13234d",
+            "haloColor": "rgba(255, 255, 255, 0.92)"
+          },
+          "SEA": {
+            "color": "#d8ecff"
+          }
+        },
+        "powers": {
+          "FRANCE": {
+            "fillColor": "#22b4ff",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "ENGLAND": {
+            "fillColor": "#2f47f0",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "GERMANY": {
+            "fillColor": "#4a5468",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "ITALY": {
+            "fillColor": "#1fd46a",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "AUSTRIA": {
+            "fillColor": "#ff2f4b",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "RUSSIA": {
+            "fillColor": "#b13ee6",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "TURKEY": {
+            "fillColor": "#ffb20f",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          }
+        }
+      }
     }
   ],
   "defaultSkin": "classic"
