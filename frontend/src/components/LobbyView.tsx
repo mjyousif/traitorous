@@ -1,3 +1,4 @@
+import { KeyRound, PlusCircle } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { PasscodeRequest } from '../hooks/useGameRoute';

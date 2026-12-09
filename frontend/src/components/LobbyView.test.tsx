@@ -298,7 +298,7 @@ describe('LobbyView game browser', () => {
 describe('LobbyView my games', () => {
   it('lets a player already seated in a private game back in without a passcode', async () => {
     const { props, user } = setup({ games: [MINE] });
-    await user.click(screen.getByRole('button', { name: /Resume as Austria/ }));
+    await user.click(screen.getByTestId('featured-game-hero'));
     expect(props.onJoinOrEnterGame).toHaveBeenCalledExactlyOnceWith(
       'mp_mine',
       'AUSTRIA',
