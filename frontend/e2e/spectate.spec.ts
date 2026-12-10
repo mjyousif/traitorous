@@ -1,5 +1,5 @@
 // @scenario spectate
-// @description Watching a match without a seat: a signed-out visitor watches a public game from the lobby browser (units shown, the host's secret move hidden, nothing to order, public press read live but no private press and no composer), picks another power to look at and leaves; a private game is refused on a wrong passcode and watched through Join with code; and a phone visitor watches from the pull-up sheet. Game links: a signed-out visitor opening /game/<id> watches, a reload keeps the game and Back returns to the lobby, the menu copies the link, a private game's link opens Join with code with the Game ID filled in (the passcode never enters the address), and a seated player's link takes them into their seat.
+// @description Watching a match without a seat: a signed-out visitor watches a public game from the lobby browser (units shown, the host's secret move hidden, nothing to order, public press read live but no private press and no composer), picks another power to look at and leaves; a private game is refused on a wrong passcode and watched through Join with code by a signed-in player without a seat; and a phone visitor watches from the pull-up sheet. Game links: a signed-out visitor opening /game/<id> watches, a reload keeps the game and Back returns to the lobby, the menu copies the link, a private game's link opens Join with code with the Game ID filled in (the passcode never enters the address), and a seated player's link takes them into their seat.
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
@@ -18,6 +18,11 @@ const BOB: Player = {
   id: 'local_watch_bob',
   email: 'watch.bob@example.com',
   name: 'Bob',
+};
+const CAROL: Player = {
+  id: 'local_watch_carol',
+  email: 'watch.carol@example.com',
+  name: 'Carol',
 };
 const PASSCODE = 'e2e-watch';
 
@@ -203,10 +208,16 @@ test.describe('Scenario: Spectate', () => {
       await guest.getByTestId('spectator-leave').click();
       await expect(guest.getByTestId('game-browser')).toBeVisible();
 
-      // 5. A private game is watched through Join with code: a wrong passcode is refused,
-      //    the right one opens it.
-      await guest.getByRole('button', { name: /Join with code/ }).click();
-      const dialog = guest.getByTestId('join-with-code-dialog');
+      // 5. A private game is watched through Join with code, which the lobby offers a signed-in
+      //    player without a seat: a wrong passcode is refused, the right one opens it.
+      const outsider = await openAt(browser, '/', { player: CAROL });
+      last = outsider;
+      recorder.attachListeners(outsider);
+      await expect(outsider.getByTestId('game-browser')).toBeVisible({
+        timeout: 15000,
+      });
+      await outsider.getByRole('button', { name: /Join with code/ }).click();
+      const dialog = outsider.getByTestId('join-with-code-dialog');
       await dialog.getByLabel('Game ID').fill(secret);
       await dialog.getByLabel('Lobby Passcode').fill('wrong');
       await dialog.getByTestId('join-code-watch').click();
@@ -216,10 +227,10 @@ test.describe('Scenario: Spectate', () => {
       await recorder.recordStep(guest, '04_private_wrong_passcode');
       await dialog.getByLabel('Lobby Passcode').fill(PASSCODE);
       await dialog.getByTestId('join-code-watch').click();
-      await expect(guest.getByTestId('spectator-bar')).toBeVisible({
+      await expect(outsider.getByTestId('spectator-bar')).toBeVisible({
         timeout: 15000,
       });
-      await expect(guest.locator(secretArrow)).toHaveCount(0);
+      await expect(outsider.locator(secretArrow)).toHaveCount(0);
       await recorder.recordStep(guest, '05_watching_private_game');
 
       // 6. On a phone the order sheet's peek holds the Watching bar and no Finalize.
@@ -319,7 +330,9 @@ test.describe('Scenario: Spectate', () => {
       await seated.getByRole('button', { name: 'Host game' }).click();
       await expect(seated.getByTestId('new-game-page')).toBeVisible();
       await seated.getByLabel('Game name').fill(`Linked Private ${tag}`);
-      await seated.getByRole('button', { name: 'Private', exact: true }).click();
+      await seated
+        .getByRole('button', { name: 'Private', exact: true })
+        .click();
       await seated.getByLabel('Passcode').fill(PASSCODE);
       await seated.getByTestId('new-game-create').click();
       const created = seated.getByTestId('waiting-room-link');

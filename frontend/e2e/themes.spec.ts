@@ -1,5 +1,4 @@
 // @scenario themes
-// @alias map_looks
 // @description Interface themes and the map looks they pick: Display Settings' Theme choice on the Board Appearance tab, Frutiger Aero's glass bubbles over the Classic map, 1901's Kriegsspiel blocks over the Lamplit map, the theme kept after a reload (the lobby in 1901 too), and back to Default with the player's own piece style. Desktop and phone.
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { ScenarioRecorder } from './helpers';
