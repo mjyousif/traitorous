@@ -244,6 +244,27 @@
     margin-top: 8px;
   }
 
+  .forgot-password-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 2px;
+  }
+
+  button.forgot-password-link {
+    background: transparent;
+    border-color: transparent;
+    padding: 2px 4px;
+    color: var(--gold-text);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  button.forgot-password-link:hover {
+    text-decoration: underline;
+    background: transparent;
+    border-color: transparent;
+  }
+
   .signup-prompt-row {
     display: flex;
     align-items: center;
@@ -307,5 +328,10 @@
 
   :global([data-layout="compact"]) button.pill-btn {
     min-height: 46px;
+  }
+
+  :global([data-layout="compact"]) button.forgot-password-link {
+    min-height: 36px;
+    padding: 6px 4px;
   }
 }
