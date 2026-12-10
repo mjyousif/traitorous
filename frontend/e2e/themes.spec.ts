@@ -1,10 +1,14 @@
 // @scenario themes
-// @description Interface themes and the map looks they pick: Display Settings' Theme choice on the Board Appearance tab, Frutiger Aero's glass bubbles over the Classic map, 1901's Kriegsspiel blocks over the Lamplit map, the theme kept after a reload (the lobby in 1901 too), and back to Default with the player's own piece style. Desktop and phone.
+// @description Interface themes and the map looks they pick: Display Settings' Theme choice on the Board Appearance tab, Frutiger Aero's glass bubbles over the Pearl map (vivid countries over pearl land, a deep blue sea), 1901's Kriegsspiel blocks over the Lamplit map (brass relief on the umber desk), Default on Classic, the theme kept after a reload (the lobby in 1901 too), and back to Default with the player's own piece style. Desktop and phone.
+// @alias map_looks
 import { type Browser, expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox, type SandboxBoard } from './sandbox';
 
 const LAMPLIT = /\/art\/skins\/lamplit\//;
+const PEARL = /\/art\/skins\/pearl\//;
+/** A map step waits this long for the look's art to paint before its picture. */
+const ART = { settleMs: 800 };
 
 /** The map's background art: Classic's own image, or a look's. */
 function backgroundArt(page: Page) {
@@ -87,7 +91,7 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(backgroundArt(page)).not.toHaveAttribute('href', LAMPLIT);
       await expect(piecesOf(page, 'block')).toHaveCount(0);
       await expect(piecesOf(page, 'bubble')).toHaveCount(0);
-      await rec.recordStep(page, '01_default_classic');
+      await rec.recordStep(page, '01_default_classic', ART);
 
       // 2. The Theme choice heads Board Appearance, each option drawn in its own theme.
       const modal = await openBoardAppearance(page, false);
@@ -108,8 +112,10 @@ test.describe('Scenario: Themes and map looks', () => {
       await rec.recordStep(page, '03_aero_settings');
       await closeSettings(page, false);
       await expect(piecesOf(page, 'bubble')).toHaveCount(22);
-      await expect(backgroundArt(page)).not.toHaveAttribute('href', LAMPLIT);
-      await rec.recordStep(page, '04_aero_board');
+      await expect(backgroundArt(page)).toHaveAttribute('href', PEARL, {
+        timeout: 15000,
+      });
+      await rec.recordStep(page, '04_aero_pearl_board', ART);
 
       // 4. 1901: Kriegsspiel blocks, and the map swaps to its Lamplit look.
       await openBoardAppearance(page, false);
@@ -126,7 +132,7 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(backgroundArt(page)).toHaveAttribute('href', LAMPLIT, {
         timeout: 15000,
       });
-      await rec.recordStep(page, '06_1901_lamplit_board');
+      await rec.recordStep(page, '06_1901_lamplit_board', ART);
 
       // 5. A selected unit and its targets in 1901.
       await page
@@ -161,7 +167,7 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(backgroundArt(page)).not.toHaveAttribute('href', LAMPLIT, {
         timeout: 15000,
       });
-      await rec.recordStep(page, '09_back_to_default');
+      await rec.recordStep(page, '09_back_to_default', ART);
 
       // 8. Phone: the same choice in the phone's Display Settings.
       const phone = await openBoard(browser, board, true);
@@ -174,20 +180,20 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(backgroundArt(phone)).toHaveAttribute('href', LAMPLIT, {
         timeout: 15000,
       });
-      await rec.recordStep(phone, '11_phone_1901_lamplit');
+      await rec.recordStep(phone, '11_phone_1901_lamplit', ART);
       await openBoardAppearance(phone, true);
       await pickTheme(phone, 'aero');
       await closeSettings(phone, true);
       await expect(piecesOf(phone, 'bubble')).toHaveCount(22);
-      await expect(backgroundArt(phone)).not.toHaveAttribute('href', LAMPLIT, {
+      await expect(backgroundArt(phone)).toHaveAttribute('href', PEARL, {
         timeout: 15000,
       });
-      await rec.recordStep(phone, '12_phone_aero_classic');
+      await rec.recordStep(phone, '12_phone_aero_pearl', ART);
       await openBoardAppearance(phone, true);
       await pickTheme(phone, 'default');
       await closeSettings(phone, true);
       await expect(piecesOf(phone, 'bubble')).toHaveCount(0);
-      await rec.recordStep(phone, '13_phone_back_to_default');
+      await rec.recordStep(phone, '13_phone_back_to_default', ART);
 
       rec.finalize('PASSED');
     } catch (err) {
