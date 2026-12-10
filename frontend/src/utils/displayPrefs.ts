@@ -419,6 +419,8 @@ export interface SignInPrefsInput {
   devicePrefs: DisplayPrefs | null;
   /** True if the player changed a setting while the account was being read. */
   editedDuringFetch: boolean;
+  /** True if this device holds a change for this account that never reached it (a quick reload). */
+  unsavedOnDevice?: boolean;
 }
 
 export interface SignInPrefsResult {
@@ -437,9 +439,10 @@ export function resolveSignInPrefs({
   accountPrefs,
   devicePrefs,
   editedDuringFetch,
+  unsavedOnDevice = false,
 }: SignInPrefsInput): SignInPrefsResult {
-  // A change made while waiting is newer than whatever the account holds
-  if (editedDuringFetch) {
+  // A change made while waiting, or one the account never received, is newer than what it holds
+  if (editedDuringFetch || (unsavedOnDevice && devicePrefs)) {
     return { apply: null, upload: devicePrefs };
   }
   if (accountPrefs !== null && accountPrefs !== undefined) {

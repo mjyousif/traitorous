@@ -52,8 +52,9 @@ sequenceDiagram
 
     P->>H: change a setting
     H->>H: apply at once
-    H->>LS: save on this device
-    H-->>SB: save to the account after a short pause (signed in)
+    H->>LS: save on this device (marked unsaved for the account)
+    H-->>SB: save to the account after a short pause, or at once when the page is hidden (signed in)
+    H->>LS: clear the unsaved mark once the account has it
     Note over H,SB: On sign-in or account switch
     H->>SB: read the account's choice
     alt read failed
@@ -61,14 +62,15 @@ sequenceDiagram
     else account has a choice
         SB-->>H: prefs
         H->>LS: apply and store them
-    else account is empty, or the player changed something while waiting
+    else account is empty, the device's copy is marked unsaved for this account, or the player changed something while waiting
         H->>SB: upload the device's choice
     end
 ```
 
 - **On the device first.** Every change is written to `localStorage` straight away, so a guest keeps their choice on that browser.
 - **Then to the account.** A signed-in player's choice is saved to their Supabase Auth `user_metadata` after a short delay, so clicking through options sends one request, not one per click. It never goes to the game server.
-- **Signing in** loads the account's choice. An account with none takes the device's, and a change made while the read was in flight wins over what the account held.
+- **Before the account has it.** Until the delayed save lands, `traitorous_unsaved_display_prefs` names the account the device's copy is ahead of, and hiding or leaving the page (`pagehide`, `visibilitychange`) sends the waiting save at once. A reload in that window would otherwise bring back the account's older choice.
+- **Signing in** loads the account's choice. An account with none takes the device's, and a change made while the read was in flight, or one marked unsaved for this account, wins over what the account held.
 - **Everything read back is checked.** Both stores can be edited by the player, so every value passes through `sanitizeDisplayPrefs`, which replaces any value it does not recognise with the default and keeps the unit size in range.
 
 ## Invariants
@@ -76,6 +78,7 @@ sequenceDiagram
 - **Display preferences change only what one player sees.** They never enter `GameState` or reach the FastAPI backend.
 - **Everything read from `localStorage` or `user_metadata` goes through `sanitizeDisplayPrefs`.**
 - **A failed account read is never treated as "no saved value"**, because the upload that follows would overwrite the player's choice.
+- **The unsaved mark names one account.** A device change is pushed only to the account it was made under, never onto another account that signs in on the same browser.
 - **Every piece style shares one layout**, built from the map pack's `style.json`, and everything that draws or measures a piece applies the player's unit size.
 
 ## Not Yet

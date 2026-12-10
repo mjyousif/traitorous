@@ -34,6 +34,16 @@ describe('account deletion', () => {
     ]);
   });
 
+  it('clears the unsaved-display-settings marker only when it names this account', () => {
+    localStorage.setItem('traitorous_unsaved_display_prefs', 'user-1');
+    clearAccountStorage('user-2');
+    expect(localStorage.getItem('traitorous_unsaved_display_prefs')).toBe(
+      'user-1',
+    );
+    clearAccountStorage('user-1');
+    expect(localStorage.getItem('traitorous_unsaved_display_prefs')).toBeNull();
+  });
+
   it('sends a bare DELETE and drops the local session once it succeeds', async () => {
     localStorage.setItem('traitorous_display_prefs_user-1', '{}');
     authedFetch.mockResolvedValue(

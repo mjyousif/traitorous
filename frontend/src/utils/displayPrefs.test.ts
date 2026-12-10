@@ -316,6 +316,28 @@ describe('resolveSignInPrefs', () => {
       }),
     ).toEqual({ apply: null, upload: FLAGS_AND_TANKS });
   });
+
+  it('keeps a change the account never received (a quick reload) over what the account held', () => {
+    expect(
+      resolveSignInPrefs({
+        accountPrefs: CLASSIC_LETTERS,
+        devicePrefs: FLAGS_AND_TANKS,
+        editedDuringFetch: false,
+        unsavedOnDevice: true,
+      }),
+    ).toEqual({ apply: null, upload: FLAGS_AND_TANKS });
+  });
+
+  it('lets the account win when the unsaved device copy is gone', () => {
+    expect(
+      resolveSignInPrefs({
+        accountPrefs: CLASSIC_LETTERS,
+        devicePrefs: null,
+        editedDuringFetch: false,
+        unsavedOnDevice: true,
+      }).apply,
+    ).toEqual(CLASSIC_LETTERS);
+  });
 });
 
 describe('unit size', () => {

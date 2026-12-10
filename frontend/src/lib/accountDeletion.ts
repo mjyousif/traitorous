@@ -11,8 +11,9 @@ export interface DeleteAccountResponse {
 
 /**
  * Browser storage that belongs to one account rather than to this device: the account's copy of
- * its display settings and the press read marks of its seats. Device settings (the guest's display
- * settings, sidebar widths, compact orders) stay.
+ * its display settings, the mark saying this device's settings have yet to reach it, and the
+ * press read marks of its seats. Device settings (the guest's display settings, sidebar widths,
+ * compact orders) stay.
  */
 const ACCOUNT_KEY_PREFIXES = ['traitorous_press_read_'];
 
@@ -24,6 +25,8 @@ export function clearAccountStorage(userId: string): void {
       if (!key) continue;
       if (
         key === `traitorous_display_prefs_${userId}` ||
+        (key === 'traitorous_unsaved_display_prefs' &&
+          localStorage.getItem(key) === userId) ||
         ACCOUNT_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
       ) {
         doomed.push(key);

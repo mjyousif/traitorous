@@ -236,6 +236,111 @@ describe('useDisplayPrefs for a signed-in player', () => {
   });
 });
 
+describe('useDisplayPrefs when the page closes before the account save', () => {
+  it('keeps a change made just before a reload over the older account copy, and uploads it', async () => {
+    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
+      prefs: SEATED,
+      error: null,
+    });
+    const first = renderHook(() => useDisplayPrefs(ALICE));
+    await waitFor(() => expect(first.result.current.saveState).toBe('account'));
+
+    // Pick a theme and reload before the delayed account save runs
+    vi.useFakeTimers();
+    act(() => first.result.current.updatePrefs({ theme: '1901' }));
+    first.unmount();
+    vi.useRealTimers();
+    expect(supabase.saveAccountDisplayPrefs).not.toHaveBeenCalled();
+
+    const second = renderHook(() => useDisplayPrefs(ALICE));
+    await waitFor(() =>
+      expect(second.result.current.saveState).toBe('account'),
+    );
+    expect(second.result.current.prefs).toEqual({ ...SEATED, theme: '1901' });
+    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledWith(ALICE, {
+      ...SEATED,
+      theme: '1901',
+    });
+  });
+
+  it("lets the account win once the device's change has reached it", async () => {
+    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
+      prefs: SEATED,
+      error: null,
+    });
+    const first = renderHook(() => useDisplayPrefs(ALICE));
+    await waitFor(() => expect(first.result.current.saveState).toBe('account'));
+    vi.useFakeTimers();
+    act(() => first.result.current.updatePrefs({ theme: '1901' }));
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    vi.useRealTimers();
+    first.unmount();
+
+    // Another device has since saved FLAGS to the account
+    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
+      prefs: FLAGS,
+      error: null,
+    });
+    supabase.saveAccountDisplayPrefs.mockClear();
+    const second = renderHook(() => useDisplayPrefs(ALICE));
+    await waitFor(() => expect(second.result.current.prefs).toEqual(FLAGS));
+    expect(supabase.saveAccountDisplayPrefs).not.toHaveBeenCalled();
+  });
+
+  it("does not push one account's unsaved change onto another account", async () => {
+    const BOB: AuthUser = {
+      id: 'user-bob',
+      email: 'bob@example.test',
+      displayName: 'Bob',
+    };
+    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
+      prefs: SEATED,
+      error: null,
+    });
+    const first = renderHook(() => useDisplayPrefs(ALICE));
+    await waitFor(() => expect(first.result.current.saveState).toBe('account'));
+    vi.useFakeTimers();
+    act(() => first.result.current.updatePrefs({ theme: '1901' }));
+    first.unmount();
+    vi.useRealTimers();
+
+    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
+      prefs: FLAGS,
+      error: null,
+    });
+    const second = renderHook(() => useDisplayPrefs(BOB));
+    await waitFor(() => expect(second.result.current.prefs).toEqual(FLAGS));
+    expect(supabase.saveAccountDisplayPrefs).not.toHaveBeenCalled();
+  });
+
+  it('sends the pending save at once when the page is hidden', async () => {
+    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
+      prefs: SEATED,
+      error: null,
+    });
+    const { result } = renderHook(() => useDisplayPrefs(ALICE));
+    await waitFor(() => expect(result.current.saveState).toBe('account'));
+
+    vi.useFakeTimers();
+    act(() => result.current.updatePrefs({ theme: '1901' }));
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledTimes(1);
+    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledWith(ALICE, {
+      ...SEATED,
+      theme: '1901',
+    });
+    // The delayed save does not send it a second time
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('useDisplayPrefs when the player signs in or out', () => {
   const BOB: AuthUser = {
     id: 'user-bob',
