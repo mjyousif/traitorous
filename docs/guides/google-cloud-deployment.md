@@ -57,6 +57,18 @@ flowchart LR
    - Every file is safe to run again, and every run applies all of them. No file grants the anon key access to `multiplayer_games`, even partway through a run.
    - They provision `profiles`, `multiplayer_games`, `game_participants`, `game_phases`, `press_threads`, `press_thread_members`, `press_messages`, `press_read_cursors`, `game_results`, `game_power_results` and `map_packs`, plus the `map-assets` storage bucket and the deadline `pg_cron` job. On every game, participant, phase, press and results table, select, insert, update and delete are all `TO service_role` only. The anon and authenticated keys read no rows, and the browser reads games through the backend.
 4. (Optional) In **Authentication → Providers**, enable **Google** or **Discord** OAuth for 1-click login.
+5. (Optional) **Auth Email Templates**: Version-controlled HTML templates live in [`supabase/templates/`](../../supabase/templates/) (`confirmation.html`, `magic_link.html`, `recovery.html`, `email_change.html`, also wired into [`supabase/config.toml`](../../supabase/config.toml) for local `--full` runs). To sync them automatically on deploy (or once from your machine):
+   - In the Supabase Dashboard, open **Account → Access Tokens** and generate a Personal Access Token.
+   - Add it as the `SUPABASE_ACCESS_TOKEN` GitHub Actions repository secret (alongside `VITE_SUPABASE_URL` or `SUPABASE_PROJECT_REF`), or run locally:
+     ```bash
+     # Preview keys without modifying Supabase:
+     uv run python scripts/sync_supabase_email_templates.py --dry-run
+     # Apply to your hosted project:
+     SUPABASE_ACCESS_TOKEN=sbp_... SUPABASE_URL=https://<project-ref>.supabase.co \
+       uv run python scripts/sync_supabase_email_templates.py
+     ```
+   - The script sends a partial `PATCH /v1/projects/{ref}/config/auth` updating **only** `mailer_subjects_*` and `mailer_templates_*_content` for those four templates—it never touches OAuth secrets, Passkeys, redirect URLs, or custom SMTP settings.
+   - *(Note on sender name & footer)*: Customizing the `From` name (`Traitorous <noreply@traitoro.us>`) or removing Supabase's *"powered by Supabase"* footer requires enabling **Custom SMTP** under **Authentication → Notifications → SMTP Settings**.
 
 ---
 
@@ -108,7 +120,8 @@ flowchart TD
     Gate -->|yes| Mig["Apply migrations<br/>(if DATABASE_URL)"]
     Mig --> Img["Buildx → Artifact Registry<br/>(gha layer cache)"]
     Img --> Maps["seed_maps.py<br/>(if Supabase keys)"]
-    Maps --> Dep["gcloud run deploy<br/>--max-instances 1 --update-env-vars"]
+    Maps --> Tpl["sync_supabase_email_templates.py<br/>(if SUPABASE_ACCESS_TOKEN)"]
+    Tpl --> Dep["gcloud run deploy<br/>--max-instances 1 --update-env-vars"]
     Dep --> Mon["sync_gcp_monitoring.py<br/>metrics + dashboards"]
     Mon --> Sum["Job summary with live URL"]
 ```
@@ -118,7 +131,7 @@ flowchart TD
 2. **Conditional Deployment**: The deploy job needs every quality gate and runs only on a push to `main` (or `master`) or a manual `workflow_dispatch`, never for a pull request.
 3. **Migrations**: When `DATABASE_URL` (or `SUPABASE_DB_URL`) is set, runs every migration with `psql -v ON_ERROR_STOP=1 --single-transaction`. A failing migration rolls back the whole run and stops the deploy. Without the secret the step is skipped.
 4. **Direct Docker Build & Artifact Registry**: Builds the multi-stage container, stamped with the full `github.sha` as `VITE_GIT_COMMIT` (a pushed commit, so the version badge's source link always resolves), directly on GitHub Actions runners with Docker Buildx and GitHub Actions layer caching (`type=gha`), pushing directly to GCP Artifact Registry without consuming Google Cloud Build minutes or Cloud Storage staging quotas.
-5. **Map Pack Sync**: Whenever `VITE_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured, runs [`scripts/seed_maps.py`](../../scripts/seed_maps.py) to idempotently upsert repo-bundled Map Packs (`maps/europe_1901`) and art assets into `public.map_packs` and the `map-assets` bucket before deploying the revision.
+5. **Map Pack & Email Template Sync**: Whenever `VITE_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured, runs [`scripts/seed_maps.py`](../../scripts/seed_maps.py) to idempotently upsert repo-bundled Map Packs (`maps/europe_1901`) and art assets into `public.map_packs` and the `map-assets` bucket before deploying the revision. When `SUPABASE_ACCESS_TOKEN` is set, runs [`scripts/sync_supabase_email_templates.py`](../../scripts/sync_supabase_email_templates.py) to push the four Auth email templates from `supabase/templates/`.
 6. **Cloud Run Deployment**: Deploys a new revision to Google Cloud Run with `--no-default-url`, `--update-env-vars`, `--cpu-throttling`, and `--cpu-boost`.
 7. **Monitoring Sync**: Runs [`scripts/sync_gcp_monitoring.py`](../../scripts/sync_gcp_monitoring.py) to idempotently create/update the 5 Cloud Logging log-based metrics and 3 Cloud Monitoring dashboards, posting direct Console links into the GitHub Actions job summary.
 8. **Summary**: Posts the verified public live URL to the GitHub Actions job summary.
@@ -131,6 +144,8 @@ Add the following **Repository Secrets** under **Settings > Secrets and variable
 - `VITE_SUPABASE_URL`: *(Optional)* Supabase project URL.
 - `VITE_SUPABASE_ANON_KEY`: *(Optional)* Supabase anon public key.
 - `SUPABASE_SERVICE_ROLE_KEY`: *(Optional)* Supabase service role key. Without it game persistence stays off.
+- `SUPABASE_ACCESS_TOKEN`: *(Optional)* Supabase Personal Access Token used by `scripts/sync_supabase_email_templates.py` to sync `supabase/templates/*.html` on deploy.
+- `SUPABASE_PROJECT_REF`: *(Optional)* Explicit 20-character Supabase project ref if `VITE_SUPABASE_URL` is a custom domain rather than `https://<ref>.supabase.co`.
 - `DATABASE_URL` or `SUPABASE_DB_URL`: *(Optional)* Postgres connection string for running migrations. Use the IPv4 Connection Pooler URI (`aws-0-<region>.pooler.supabase.com:6543`), because GitHub Actions runners have no IPv6.
 - `SUPABASE_JWT_SECRET`: *(Optional)* Supabase JWT secret for cryptographic admin token authorization.
 - `INTERNAL_TICK_SECRET`: *(Optional)* Bearer token that `POST /api/internal/tick-deadlines` accepts. Store the same value in Supabase Vault as `internal_tick_secret` so the `pg_cron` job can resolve overdue turn clocks while no browser is connected (see [Runtime & Infrastructure](../architecture/runtime-and-infrastructure.md)). Without it the endpoint answers `503` and deadlines resolve only when someone opens the game.
