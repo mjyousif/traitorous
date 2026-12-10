@@ -442,7 +442,7 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | `waiting_room` | The host's Remove in a waiting room: the seat freed, the phone player told live, claiming it back, a second removal and the rejoin refused (alias: `remove_player`) | `artifacts/e2e/waiting_room/` |
 | `surrender` | Surrender from Game Settings: England stays to watch in Civil Disorder (its orders refused, press read-only), Germany on a phone keeps the position, then surrenders and leaves, and the host sees both marked CD | `artifacts/e2e/surrender/` |
 
-CI does not run the suite for now. The `E2E Tests (Playwright)` job in `.github/workflows/ci.yml` (`e2e_runner.py run --all` with bundled Chromium, uploading `artifacts/e2e/` when it fails) is switched off with `if: false` until the scenarios are stable on CI runners, and the deploy no longer waits for it. Run the scenarios your change touches locally.
+CI runs the whole suite on every PR: the `E2E Tests (Playwright)` job in `.github/workflows/ci.yml` runs `e2e_runner.py run --all --built --no-screenshots` with bundled Chromium and uploads `artifacts/e2e/` and `frontend/test-results/` when it fails. The deploy does not wait for it. Run the scenarios your change touches locally before pushing.
 
 Each scenario exports a `summary.json` containing the execution status (`PASSED`/`FAILED`), step-by-step screenshot paths, and any browser console or uncaught page runtime errors.
 
