@@ -5,6 +5,13 @@ import { supabase } from './supabase';
 
 export const MIN_PASSWORD_LEN = 6;
 
+export function hasPasswordIdentity(user: AuthUser): boolean {
+  if (user.authProviders && user.authProviders.length > 0) {
+    return user.authProviders.includes('email');
+  }
+  return !user.id.startsWith('local_oauth_');
+}
+
 export function validateNewPassword(
   newPassword: string,
   confirmPassword: string,

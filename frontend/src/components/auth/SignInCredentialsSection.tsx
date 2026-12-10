@@ -2,6 +2,7 @@ import { KeyRound, Mail } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import {
+  hasPasswordIdentity,
   MIN_PASSWORD_LEN,
   updateAccountEmail,
   updateAccountPassword,
@@ -20,6 +21,7 @@ export interface SignInCredentialsSectionProps {
 export const SignInCredentialsSection: React.FC<
   SignInCredentialsSectionProps
 > = ({ user, onUpdated }) => {
+  const showPasswordChange = hasPasswordIdentity(user);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
@@ -82,77 +84,78 @@ export const SignInCredentialsSection: React.FC<
     >
       <h2 className={styles.sectionTitle}>Sign-in</h2>
 
-      <form
-        className={styles.subBlock}
-        onSubmit={handlePasswordSubmit}
-        autoComplete="off"
-        data-testid="settings-change-password-form"
-      >
-        <h3 className={styles.subTitle}>
-          <KeyRound size={14} /> Change Password
-        </h3>
-        <p className={styles.hint}>
-          Set a new password (or add one if you signed up with a magic link or
-          OAuth).
-        </p>
+      {showPasswordChange && (
+        <form
+          className={styles.subBlock}
+          onSubmit={handlePasswordSubmit}
+          autoComplete="off"
+          data-testid="settings-change-password-form"
+        >
+          <h3 className={styles.subTitle}>
+            <KeyRound size={14} /> Change Password
+          </h3>
+          <p className={styles.hint}>
+            Set a new password (or add one if you signed in with a magic link).
+          </p>
 
-        <div className={fieldStyles.field}>
-          <label htmlFor="settings-new-password">New Password</label>
-          <input
-            id="settings-new-password"
-            name="new_password"
-            type="password"
-            autoComplete="new-password"
-            placeholder={`Minimum ${MIN_PASSWORD_LEN} characters`}
-            required
-            minLength={MIN_PASSWORD_LEN}
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            disabled={passwordBusy}
-          />
-        </div>
-
-        <div className={fieldStyles.field}>
-          <label htmlFor="settings-confirm-password">
-            Confirm New Password
-          </label>
-          <input
-            id="settings-confirm-password"
-            name="confirm_password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Re-enter your new password"
-            required
-            minLength={MIN_PASSWORD_LEN}
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            disabled={passwordBusy}
-          />
-        </div>
-
-        {passwordError && (
-          <div className={fieldStyles.errorAlert} role="alert">
-            {passwordError}
+          <div className={fieldStyles.field}>
+            <label htmlFor="settings-new-password">New Password</label>
+            <input
+              id="settings-new-password"
+              name="new_password"
+              type="password"
+              autoComplete="new-password"
+              placeholder={`Minimum ${MIN_PASSWORD_LEN} characters`}
+              required
+              minLength={MIN_PASSWORD_LEN}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              disabled={passwordBusy}
+            />
           </div>
-        )}
-        {passwordNotice && (
-          <div className={styles.notice} role="status">
-            {passwordNotice}
-          </div>
-        )}
 
-        <div className={styles.formActions}>
-          <Button
-            type="submit"
-            variant="secondary"
-            disabled={passwordBusy}
-            data-testid="settings-update-password-btn"
-          >
-            {passwordBusy ? <Spinner size={15} /> : <KeyRound size={15} />}
-            <span>{passwordBusy ? 'Updating...' : 'Update Password'}</span>
-          </Button>
-        </div>
-      </form>
+          <div className={fieldStyles.field}>
+            <label htmlFor="settings-confirm-password">
+              Confirm New Password
+            </label>
+            <input
+              id="settings-confirm-password"
+              name="confirm_password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Re-enter your new password"
+              required
+              minLength={MIN_PASSWORD_LEN}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              disabled={passwordBusy}
+            />
+          </div>
+
+          {passwordError && (
+            <div className={fieldStyles.errorAlert} role="alert">
+              {passwordError}
+            </div>
+          )}
+          {passwordNotice && (
+            <div className={styles.notice} role="status">
+              {passwordNotice}
+            </div>
+          )}
+
+          <div className={styles.formActions}>
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={passwordBusy}
+              data-testid="settings-update-password-btn"
+            >
+              {passwordBusy ? <Spinner size={15} /> : <KeyRound size={15} />}
+              <span>{passwordBusy ? 'Updating...' : 'Update Password'}</span>
+            </Button>
+          </div>
+        </form>
+      )}
 
       <form
         className={styles.subBlock}

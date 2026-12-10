@@ -9,11 +9,16 @@ import {
 import type { AuthUser } from '../../types/diplomacy';
 import { SignInCredentialsSection } from './SignInCredentialsSection';
 
-vi.mock('../../lib/accountCredentials', () => ({
-  MIN_PASSWORD_LEN: 6,
-  updateAccountPassword: vi.fn(),
-  updateAccountEmail: vi.fn(),
-}));
+vi.mock('../../lib/accountCredentials', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../lib/accountCredentials')>();
+  return {
+    MIN_PASSWORD_LEN: 6,
+    hasPasswordIdentity: actual.hasPasswordIdentity,
+    updateAccountPassword: vi.fn(),
+    updateAccountEmail: vi.fn(),
+  };
+});
 
 const baseUser: AuthUser = {
   id: 'u1',
@@ -104,5 +109,31 @@ describe('SignInCredentialsSection', () => {
     expect(alerts[1]).toHaveTextContent(
       'Please enter a different email address.',
     );
+  });
+
+  it('hides Change Password for OAuth-only accounts while keeping Change Email', () => {
+    const oauthUser: AuthUser = {
+      ...baseUser,
+      authProviders: ['google'],
+    };
+    const { rerender } = render(
+      <SignInCredentialsSection user={oauthUser} onUpdated={vi.fn()} />,
+    );
+    expect(
+      screen.queryByTestId('settings-change-password-form'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByTestId('settings-change-email-form'),
+    ).toBeInTheDocument();
+
+    rerender(
+      <SignInCredentialsSection
+        user={{ ...baseUser, authProviders: ['google', 'email'] }}
+        onUpdated={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByTestId('settings-change-password-form'),
+    ).toBeInTheDocument();
   });
 });

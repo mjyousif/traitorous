@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  hasPasswordIdentity,
   requestPasswordReset,
   updateAccountEmail,
   updateAccountPassword,
@@ -149,5 +150,38 @@ describe('accountCredentials', () => {
       { email: 'new@eu.test' },
       { emailRedirectTo: 'http://localhost:5173' },
     );
+  });
+
+  it('detects password-capable vs OAuth-only accounts', () => {
+    expect(
+      hasPasswordIdentity({
+        id: 'u1',
+        email: 'a@b.eu',
+        displayName: 'Talleyrand',
+        authProviders: ['google'],
+      }),
+    ).toBe(false);
+    expect(
+      hasPasswordIdentity({
+        id: 'u1',
+        email: 'a@b.eu',
+        displayName: 'Talleyrand',
+        authProviders: ['google', 'email'],
+      }),
+    ).toBe(true);
+    expect(
+      hasPasswordIdentity({
+        id: 'local_oauth_discord',
+        email: 'commander.discord@diplomacy.local',
+        displayName: 'Envoy',
+      }),
+    ).toBe(false);
+    expect(
+      hasPasswordIdentity({
+        id: 'u1',
+        email: 'a@b.eu',
+        displayName: 'Talleyrand',
+      }),
+    ).toBe(true);
   });
 });
