@@ -467,6 +467,8 @@ export function App() {
           setAuthModalOpen={auth.setAuthModalOpen}
           authModalTab={auth.authModalTab}
           authModalReason={auth.authModalReason}
+          passwordRecoveryOpen={auth.passwordRecoveryOpen}
+          onClosePasswordRecovery={auth.closePasswordRecovery}
           confirmModal={confirmModal}
           viewMode={viewMode}
           provinces={shownProvinces}

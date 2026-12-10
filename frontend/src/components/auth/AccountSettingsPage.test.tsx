@@ -9,6 +9,7 @@ import type { AuthUser } from '../../types/diplomacy';
 import { AccountSettingsPage } from './AccountSettingsPage';
 
 vi.mock('../../lib/supabase', () => ({
+  supabase: null,
   updateAccountDisplayName: vi.fn(),
 }));
 
@@ -149,5 +150,6 @@ describe('AccountSettingsPage', () => {
       />,
     );
     expect(screen.getByTestId('account-passkeys')).toBeInTheDocument();
+    expect(screen.getByTestId('account-signin-section')).toBeInTheDocument();
   });
 });

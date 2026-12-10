@@ -2,6 +2,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { requestPasswordReset } from '../../lib/accountCredentials';
 import {
   conditionalPasskeyAvailable,
   passkeysSupported,
@@ -12,6 +13,7 @@ import { AuthModal } from './AuthModal';
 let supabaseConfigured = false;
 
 vi.mock('../../lib/supabase', () => ({
+  supabase: null,
   get isSupabaseConfigured() {
     return supabaseConfigured;
   },
@@ -22,6 +24,10 @@ vi.mock('../../lib/supabase', () => ({
   })),
   signInWithOAuthProvider: vi.fn(),
   signUpWithEmailPassword: vi.fn(),
+}));
+
+vi.mock('../../lib/accountCredentials', () => ({
+  requestPasswordReset: vi.fn(async () => ({ sent: true, error: null })),
 }));
 
 vi.mock('../../lib/passkeys', () => ({
@@ -251,5 +257,69 @@ describe('AuthModal passkeys', () => {
       expect.objectContaining({ conditional: true }),
     );
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('AuthModal forgot password', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(passkeysSupported).mockReturnValue(false);
+    vi.mocked(requestPasswordReset).mockResolvedValue({
+      sent: true,
+      error: null,
+    });
+  });
+
+  it('opens the reset form from Sign In, sends reset, and returns to Sign In', async () => {
+    const user = userEvent.setup();
+    render(<AuthModal isOpen={true} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/Email Address/), 'alice@b.eu');
+    await user.click(screen.getByTestId('auth-forgot-password-btn'));
+
+    expect(screen.getByTestId('auth-forgot-password-form')).toBeInTheDocument();
+    expect(screen.getByTestId('auth-reset-identifier-input')).toHaveValue(
+      'alice@b.eu',
+    );
+
+    await user.clear(screen.getByTestId('auth-reset-identifier-input'));
+    await user.type(
+      screen.getByTestId('auth-reset-identifier-input'),
+      'Metternich',
+    );
+    await user.click(screen.getByTestId('auth-reset-submit-btn'));
+
+    expect(requestPasswordReset).toHaveBeenCalledWith('Metternich');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'If an account matches that email or username, a password reset link has been sent.',
+    );
+
+    await user.click(screen.getByTestId('auth-reset-back-btn'));
+    expect(
+      screen.queryByTestId('auth-forgot-password-form'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Sign In to Chancellery' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows rate-limit or server errors on password reset', async () => {
+    const user = userEvent.setup();
+    vi.mocked(requestPasswordReset).mockResolvedValue({
+      sent: false,
+      error: 'Too many password reset requests.',
+    });
+    render(<AuthModal isOpen={true} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+    await user.click(screen.getByTestId('auth-forgot-password-btn'));
+    await user.type(
+      screen.getByTestId('auth-reset-identifier-input'),
+      'nobody',
+    );
+    await user.click(screen.getByTestId('auth-reset-submit-btn'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many password reset requests.',
+    );
   });
 });

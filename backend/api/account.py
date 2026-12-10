@@ -8,6 +8,8 @@ from domain.requests import (
     LoginResponse,
     MagicLinkRequest,
     MagicLinkResponse,
+    PasswordResetRequest,
+    PasswordResetResponse,
     UpdatePortraitRequest,
     UpdatePortraitResponse,
     UpdateProfileRequest,
@@ -15,7 +17,12 @@ from domain.requests import (
 )
 from fastapi import APIRouter, Depends, HTTPException, Request
 from security.auth import AuthUser, get_current_user
-from security.auth_rate_limit import LOGIN_LIMITER, MAGIC_LINK_LIMITER, AuthRateLimited
+from security.auth_rate_limit import (
+    LOGIN_LIMITER,
+    MAGIC_LINK_LIMITER,
+    PASSWORD_RESET_LIMITER,
+    AuthRateLimited,
+)
 from security.creator import is_creator
 from security.passcode import client_address
 from services.account_deletion import delete_account
@@ -57,6 +64,15 @@ def normalize_display_name(raw: str) -> str:
     return clean
 
 
+def _normalize_email_or_username(raw: str) -> str:
+    clean = " ".join((raw or "").split())
+    if not clean or ("@" in clean and len(clean) < 3):
+        raise HTTPException(
+            status_code=422, detail="Please enter a valid email address or username."
+        )
+    return clean
+
+
 @router.post(
     "/api/account/magic-link",
     response_model=MagicLinkResponse,
@@ -72,18 +88,37 @@ async def send_account_magic_link(req: MagicLinkRequest, request: Request):
             detail="Too many sign-in link requests. Please wait a few minutes and try again.",
         ) from ex
 
-    clean_identifier = " ".join((req.identifier or "").split())
-    if not clean_identifier or ("@" in clean_identifier and len(clean_identifier) < 3):
-        raise HTTPException(
-            status_code=422, detail="Please enter a valid email address or username."
-        )
-
+    clean_identifier = _normalize_email_or_username(req.identifier)
     MAGIC_LINK_LIMITER.record(client_ip)
     try:
         await supabase.send_magic_link_for_identifier(clean_identifier, req.redirect_to)
     except supabase.SupabaseUnavailable as ex:
         raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
     return MagicLinkResponse(sent=True)
+
+
+@router.post(
+    "/api/account/password-reset",
+    response_model=PasswordResetResponse,
+    summary="Send a password recovery link by email or username without revealing the email",
+)
+async def send_account_password_reset(req: PasswordResetRequest, request: Request):
+    client_ip = client_address(request)
+    try:
+        PASSWORD_RESET_LIMITER.check(client_ip)
+    except AuthRateLimited as ex:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many password reset requests. Please wait a few minutes and try again.",
+        ) from ex
+
+    clean_identifier = _normalize_email_or_username(req.identifier)
+    PASSWORD_RESET_LIMITER.record(client_ip)
+    try:
+        await supabase.send_password_reset_for_identifier(clean_identifier, req.redirect_to)
+    except supabase.SupabaseUnavailable as ex:
+        raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
+    return PasswordResetResponse(sent=True)
 
 
 @router.post(

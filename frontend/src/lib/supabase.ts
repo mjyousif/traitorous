@@ -134,13 +134,19 @@ export async function getInitialAuthUser(): Promise<AuthUser | null> {
   return getLocalStoredUser() ?? devSignIn();
 }
 
-export function subscribeToAuthChanges(callback: AuthListener): () => void {
+export function subscribeToAuthChanges(
+  callback: AuthListener,
+  onPasswordRecovery?: () => void,
+): () => void {
   if (supabase) {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
         callback(mapSupabaseUser(session.user));
       } else {
         callback(null);
+      }
+      if (event === 'PASSWORD_RECOVERY') {
+        onPasswordRecovery?.();
       }
     });
     return () => data.subscription.unsubscribe();

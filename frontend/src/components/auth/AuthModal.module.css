@@ -153,6 +153,34 @@
     font-size: 0.75rem;
     cursor: pointer;
   }
+
+  .forgot-password-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 2px;
+  }
+
+  button.forgot-password-link {
+    background: transparent;
+    border-color: transparent;
+    padding: 2px 4px;
+    color: var(--gold-text);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  button.forgot-password-link:hover {
+    text-decoration: underline;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .forgot-hint {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--legacy-ink-9ca3af);
+  }
 }
 
 @layer compact {
@@ -166,5 +194,10 @@
 
   :global([data-layout="compact"]) .auth-tabs button {
     min-height: 40px;
+  }
+
+  :global([data-layout="compact"]) button.forgot-password-link {
+    min-height: 36px;
+    padding: 6px 4px;
   }
 }

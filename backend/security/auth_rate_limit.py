@@ -1,4 +1,4 @@
-"""Per-client-address rate limiting for unauthenticated auth endpoints (`/api/account/magic-link`, `/api/account/login`)."""
+"""Per-client-address rate limiting for unauthenticated auth endpoints (`/api/account/magic-link`, `/api/account/login`, `/api/account/password-reset`)."""
 
 import time
 from collections import deque
@@ -58,9 +58,11 @@ class SlidingWindowLimiter:
 
 MAGIC_LINK_LIMITER = SlidingWindowLimiter()
 LOGIN_LIMITER = SlidingWindowLimiter()
+PASSWORD_RESET_LIMITER = SlidingWindowLimiter()
 
 
 def reset_auth_rate_limits() -> None:
     """Clear all tracked auth rate-limit buckets (for tests)."""
     MAGIC_LINK_LIMITER.reset()
     LOGIN_LIMITER.reset()
+    PASSWORD_RESET_LIMITER.reset()

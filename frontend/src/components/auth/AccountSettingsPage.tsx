@@ -23,6 +23,7 @@ import styles from './AccountSettingsPage.module.css';
 import { DeleteAccountSection } from './DeleteAccountSection';
 import { PasskeysSection } from './PasskeysSection';
 import { PortraitPicker } from './PortraitPicker';
+import { SignInCredentialsSection } from './SignInCredentialsSection';
 
 export interface AccountSettingsPageProps {
   user: AuthUser | null;
@@ -265,6 +266,10 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
                   onUpdated(user, msg);
                 }}
               />
+            </div>
+
+            <div className={styles.sectionCard}>
+              <SignInCredentialsSection user={user} onUpdated={onUpdated} />
             </div>
 
             {passkeysSupported() && (

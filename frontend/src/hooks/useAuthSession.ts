@@ -16,9 +16,15 @@ export function useAuthSession() {
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authModalReason, setAuthModalReason] = useState<string | null>(null);
   const [authModalTab, setAuthModalTab] = useState<AuthModalTab>('signin');
+  const [passwordRecoveryOpen, setPasswordRecoveryOpen] =
+    useState<boolean>(false);
 
   const applyAuthUser = useCallback((u: AuthUser | null) => {
     setAuthUserState(u);
+  }, []);
+
+  const closePasswordRecovery = useCallback(() => {
+    setPasswordRecoveryOpen(false);
   }, []);
 
   useEffect(() => {
@@ -26,7 +32,9 @@ export function useAuthSession() {
       .then(applyAuthUser)
       .catch(() => {})
       .finally(() => setAuthReady(true));
-    const unsub = subscribeToAuthChanges(applyAuthUser);
+    const unsub = subscribeToAuthChanges(applyAuthUser, () =>
+      setPasswordRecoveryOpen(true),
+    );
     return () => unsub();
   }, [applyAuthUser]);
 
@@ -46,5 +54,7 @@ export function useAuthSession() {
     authModalReason,
     authModalTab,
     openAuthPrompt,
+    passwordRecoveryOpen,
+    closePasswordRecovery,
   };
 }

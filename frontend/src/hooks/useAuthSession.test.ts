@@ -5,6 +5,7 @@ import type { AuthUser } from '../types/diplomacy';
 import { useAuthSession } from './useAuthSession';
 
 type Listener = (user: AuthUser | null) => void;
+type RecoveryListener = () => void;
 
 const supabase = vi.hoisted(() => ({
   getInitialAuthUser: vi.fn(),
@@ -24,21 +25,27 @@ const BOB: AuthUser = {
 };
 
 let listeners: Set<Listener>;
+let recoveryListeners: Set<RecoveryListener>;
 let unsubscribe: () => void;
 
 beforeEach(() => {
   listeners = new Set();
+  recoveryListeners = new Set();
   unsubscribe = vi.fn();
   supabase.getInitialAuthUser.mockReset();
   supabase.getInitialAuthUser.mockResolvedValue(null);
   supabase.subscribeToAuthChanges.mockReset();
-  supabase.subscribeToAuthChanges.mockImplementation((cb: Listener) => {
-    listeners.add(cb);
-    return () => {
-      listeners.delete(cb);
-      unsubscribe();
-    };
-  });
+  supabase.subscribeToAuthChanges.mockImplementation(
+    (cb: Listener, onRecovery?: RecoveryListener) => {
+      listeners.add(cb);
+      if (onRecovery) recoveryListeners.add(onRecovery);
+      return () => {
+        listeners.delete(cb);
+        if (onRecovery) recoveryListeners.delete(onRecovery);
+        unsubscribe();
+      };
+    },
+  );
 });
 
 const emit = (user: AuthUser | null) => {
@@ -144,5 +151,19 @@ describe('useAuthSession: the sign-in modal', () => {
     act(() => result.current.openAuthPrompt());
     act(() => result.current.setAuthModalOpen(false));
     expect(result.current.authModalOpen).toBe(false);
+  });
+
+  it('opens and closes password recovery when PASSWORD_RECOVERY fires', async () => {
+    const { result } = renderHook(() => useAuthSession());
+    await waitFor(() => expect(recoveryListeners.size).toBe(1));
+    expect(result.current.passwordRecoveryOpen).toBe(false);
+
+    act(() => {
+      for (const cb of recoveryListeners) cb();
+    });
+    expect(result.current.passwordRecoveryOpen).toBe(true);
+
+    act(() => result.current.closePasswordRecovery());
+    expect(result.current.passwordRecoveryOpen).toBe(false);
   });
 });
