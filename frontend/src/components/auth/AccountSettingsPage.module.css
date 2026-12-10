@@ -147,7 +147,8 @@
     padding: 8px 12px;
     overflow-x: auto;
     background: var(--surface-panel);
-    border-bottom: 1px solid var(--border-slate);
+    border: 1px solid var(--border-slate);
+    border-radius: var(--radius-xl);
   }
 
   .group {
@@ -198,8 +199,6 @@
 @layer compact {
   :global([data-layout="compact"]) .section-nav {
     top: -14px;
-    margin: 0 -12px;
-    padding: 8px 12px;
   }
 
   :global([data-layout="compact"]) .group {
