@@ -50,7 +50,7 @@ For any user-facing UI or visual change (layout, sidebars, top bar, modals, map,
 Needs `gh` 2.99+ and write access:
 
 ```powershell
-gh pr comment <n> --body-file .pr_comment.md --attach "artifacts/e2e/<desktop_scenario>/step_02_<name>.png#Desktop: what it shows" --attach "artifacts/e2e/mobile_compact_hud/step_07_<name>.png#Mobile: what it shows"
+gh pr comment <n> --body-file .pr_comment.md --attach "artifacts/e2e/<desktop_scenario>/step_02_<name>.png#Desktop: what it shows" --attach "artifacts/e2e/<phone_scenario>/step_07_<name>.png#Mobile: what it shows"
 ```
 Alt text goes after `#`. If the comment body references the file as `![alt](./path.png)`, the link is rewritten to the uploaded asset. Never commit `artifacts/`.
 
