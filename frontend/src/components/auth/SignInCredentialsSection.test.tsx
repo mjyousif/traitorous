@@ -111,20 +111,43 @@ describe('SignInCredentialsSection', () => {
     );
   });
 
-  it('hides Change Password for OAuth-only accounts while keeping Change Email', () => {
+  it('shows Set a Traitorous Password with Google/Discord note for OAuth-only accounts', async () => {
+    const user = userEvent.setup();
+    const onUpdated = vi.fn();
+    vi.mocked(updateAccountPassword).mockResolvedValue({ error: null });
     const oauthUser: AuthUser = {
       ...baseUser,
       authProviders: ['google'],
     };
     const { rerender } = render(
-      <SignInCredentialsSection user={oauthUser} onUpdated={vi.fn()} />,
+      <SignInCredentialsSection user={oauthUser} onUpdated={onUpdated} />,
     );
     expect(
-      screen.queryByTestId('settings-change-password-form'),
-    ).not.toBeInTheDocument();
+      screen.getByTestId('settings-change-password-form'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Set a Traitorous Password' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/does not affect your Google or Discord password/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('settings-update-password-btn'),
+    ).toHaveTextContent('Set Password');
     expect(
       screen.getByTestId('settings-change-email-form'),
     ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('New Password'), 'secret123');
+    await user.type(screen.getByLabelText('Confirm New Password'), 'secret123');
+    await user.click(screen.getByTestId('settings-update-password-btn'));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Traitorous password set.',
+    );
+    expect(onUpdated).toHaveBeenCalledWith(
+      oauthUser,
+      'Traitorous password set.',
+    );
 
     rerender(
       <SignInCredentialsSection
@@ -133,7 +156,10 @@ describe('SignInCredentialsSection', () => {
       />,
     );
     expect(
-      screen.getByTestId('settings-change-password-form'),
+      screen.getByRole('heading', { name: 'Change Password' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('settings-update-password-btn'),
+    ).toHaveTextContent('Update Password');
   });
 });

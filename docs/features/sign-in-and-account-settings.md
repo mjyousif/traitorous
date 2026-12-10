@@ -59,7 +59,7 @@ A player's public name is their **username** (a profile row keyed by their accou
 | :--- | :--- | :--- |
 | Identity | Shows the email (to the player alone) and edits the public username | `PATCH /api/account/profile` |
 | Profile Portrait | Picks one of the bundled public-domain portraits of First World War leaders, filtered by nation, or removes it; shown on the profile page and in search | `PUT /api/account/portrait` |
-| Sign-in | Changes the password (for email/magic-link accounts; hidden for OAuth-only accounts) or starts an email change, which Supabase confirms by emailing both the old and new addresses | Supabase Auth (`updateUser`) |
+| Sign-in | Changes the password (or lets OAuth/magic-link accounts add a Traitorous password without affecting Google/Discord) and starts an email change, which Supabase confirms by emailing both the old and new addresses | Supabase Auth (`updateUser`) |
 | Passkeys | Adds, renames and removes passkeys | Supabase Auth |
 | Session | Signs out on this device | Supabase Auth |
 | Delete Account | Deletes the account after the player types `DELETE` | `DELETE /api/account` ([Account Deletion](account-deletion.md)) |

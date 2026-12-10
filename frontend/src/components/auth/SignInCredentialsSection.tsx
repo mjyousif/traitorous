@@ -21,7 +21,7 @@ export interface SignInCredentialsSectionProps {
 export const SignInCredentialsSection: React.FC<
   SignInCredentialsSectionProps
 > = ({ user, onUpdated }) => {
-  const showPasswordChange = hasPasswordIdentity(user);
+  const hasEmailPassword = hasPasswordIdentity(user);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
@@ -46,7 +46,9 @@ export const SignInCredentialsSection: React.FC<
       }
       setNewPassword('');
       setConfirmPassword('');
-      const msg = 'Password updated.';
+      const msg = hasEmailPassword
+        ? 'Password updated.'
+        : 'Traitorous password set.';
       setPasswordNotice(msg);
       onUpdated(user, msg);
     } finally {
@@ -84,78 +86,87 @@ export const SignInCredentialsSection: React.FC<
     >
       <h2 className={styles.sectionTitle}>Sign-in</h2>
 
-      {showPasswordChange && (
-        <form
-          className={styles.subBlock}
-          onSubmit={handlePasswordSubmit}
-          autoComplete="off"
-          data-testid="settings-change-password-form"
-        >
-          <h3 className={styles.subTitle}>
-            <KeyRound size={14} /> Change Password
-          </h3>
-          <p className={styles.hint}>
-            Set a new password (or add one if you signed in with a magic link).
-          </p>
+      <form
+        className={styles.subBlock}
+        onSubmit={handlePasswordSubmit}
+        autoComplete="off"
+        data-testid="settings-change-password-form"
+      >
+        <h3 className={styles.subTitle}>
+          <KeyRound size={14} />{' '}
+          {hasEmailPassword ? 'Change Password' : 'Set a Traitorous Password'}
+        </h3>
+        <p className={styles.hint}>
+          {hasEmailPassword
+            ? 'Set a new password (or add one if you signed in with a magic link).'
+            : 'Optional: add a Traitorous password so you can also sign in with email and password. This does not affect your Google or Discord password.'}
+        </p>
 
-          <div className={fieldStyles.field}>
-            <label htmlFor="settings-new-password">New Password</label>
-            <input
-              id="settings-new-password"
-              name="new_password"
-              type="password"
-              autoComplete="new-password"
-              placeholder={`Minimum ${MIN_PASSWORD_LEN} characters`}
-              required
-              minLength={MIN_PASSWORD_LEN}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              disabled={passwordBusy}
-            />
+        <div className={fieldStyles.field}>
+          <label htmlFor="settings-new-password">New Password</label>
+          <input
+            id="settings-new-password"
+            name="new_password"
+            type="password"
+            autoComplete="new-password"
+            placeholder={`Minimum ${MIN_PASSWORD_LEN} characters`}
+            required
+            minLength={MIN_PASSWORD_LEN}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            disabled={passwordBusy}
+          />
+        </div>
+
+        <div className={fieldStyles.field}>
+          <label htmlFor="settings-confirm-password">
+            Confirm New Password
+          </label>
+          <input
+            id="settings-confirm-password"
+            name="confirm_password"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Re-enter your new password"
+            required
+            minLength={MIN_PASSWORD_LEN}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            disabled={passwordBusy}
+          />
+        </div>
+
+        {passwordError && (
+          <div className={fieldStyles.errorAlert} role="alert">
+            {passwordError}
           </div>
-
-          <div className={fieldStyles.field}>
-            <label htmlFor="settings-confirm-password">
-              Confirm New Password
-            </label>
-            <input
-              id="settings-confirm-password"
-              name="confirm_password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="Re-enter your new password"
-              required
-              minLength={MIN_PASSWORD_LEN}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              disabled={passwordBusy}
-            />
+        )}
+        {passwordNotice && (
+          <div className={styles.notice} role="status">
+            {passwordNotice}
           </div>
+        )}
 
-          {passwordError && (
-            <div className={fieldStyles.errorAlert} role="alert">
-              {passwordError}
-            </div>
-          )}
-          {passwordNotice && (
-            <div className={styles.notice} role="status">
-              {passwordNotice}
-            </div>
-          )}
-
-          <div className={styles.formActions}>
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={passwordBusy}
-              data-testid="settings-update-password-btn"
-            >
-              {passwordBusy ? <Spinner size={15} /> : <KeyRound size={15} />}
-              <span>{passwordBusy ? 'Updating...' : 'Update Password'}</span>
-            </Button>
-          </div>
-        </form>
-      )}
+        <div className={styles.formActions}>
+          <Button
+            type="submit"
+            variant="secondary"
+            disabled={passwordBusy}
+            data-testid="settings-update-password-btn"
+          >
+            {passwordBusy ? <Spinner size={15} /> : <KeyRound size={15} />}
+            <span>
+              {passwordBusy
+                ? hasEmailPassword
+                  ? 'Updating...'
+                  : 'Saving...'
+                : hasEmailPassword
+                  ? 'Update Password'
+                  : 'Set Password'}
+            </span>
+          </Button>
+        </div>
+      </form>
 
       <form
         className={styles.subBlock}
