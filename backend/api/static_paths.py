@@ -1,6 +1,11 @@
 """Safe lookup of a file the single-page app serves from its static build directory."""
 
+import mimetypes
 from pathlib import Path
+
+# python:3.11-slim has no /etc/mime.types, so FileResponse would serve the web app
+# manifest as text/plain. Register its type so browsers get application/manifest+json.
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 
 def resolve_static_path(static_root: str, requested: str) -> str | None:

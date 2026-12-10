@@ -2,6 +2,7 @@
  * Generates Traitorous brand icon assets in frontend/public/:
  *   - favicon.ico (16x16 + 32x32 PNG-in-ICO)
  *   - apple-touch-icon.png (180x180)
+ *   - icon-192.png, icon-512.png, icon-maskable-512.png (web app manifest)
  *   - og-image.png (1200x630)
  *
  * Usage (from frontend/):
@@ -115,6 +116,33 @@ async function main() {
       </body></html>`;
     const applePng = await renderPng(page, 180, 180, appleTouchHtml);
     fs.writeFileSync(path.join(publicDir, 'apple-touch-icon.png'), applePng);
+
+    // Web app manifest icons (manifest.webmanifest). "any" icons are the gold
+    // badge on a transparent ground; the maskable icon fills the square with
+    // the badge's gold and keeps the logo inside the central 80% safe zone,
+    // so launchers can crop it to any shape without clipping the gun.
+    const badgeIconHtml = (size) => {
+      const radius = Math.round(size * 0.22);
+      const logo = Math.round(size * 0.74);
+      return `<!doctype html>
+      <html><body style="margin:0;width:${size}px;height:${size}px;background:transparent;">
+        <div style="width:${size}px;height:${size}px;border-radius:${radius}px;background:linear-gradient(135deg,#c8963e 0%,#8f6319 100%);display:flex;align-items:center;justify-content:center;">
+          ${logoImg(logo)}
+        </div>
+      </body></html>`;
+    };
+    for (const size of [192, 512]) {
+      const png = await renderPng(page, size, size, badgeIconHtml(size), {
+        omitBackground: true,
+      });
+      fs.writeFileSync(path.join(publicDir, `icon-${size}.png`), png);
+    }
+    const maskableHtml = `<!doctype html>
+      <html><body style="margin:0;width:512px;height:512px;background:linear-gradient(135deg,#c8963e 0%,#8f6319 100%);display:flex;align-items:center;justify-content:center;">
+        ${logoImg(300)}
+      </body></html>`;
+    const maskablePng = await renderPng(page, 512, 512, maskableHtml);
+    fs.writeFileSync(path.join(publicDir, 'icon-maskable-512.png'), maskablePng);
 
     const ogHtml = `<!doctype html>
       <html>
