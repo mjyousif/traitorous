@@ -92,6 +92,8 @@ Infrastructure is provisioned declaratively in `terraform/` and deployed via Git
 
 **Invariant**: The live site always runs a public commit. The version badge is the AGPL-3.0 section 13 source offer, so every build is stamped with the commit it came from (`github.sha` in `.github/workflows/ci.yml`).
 
+**Invariant**: The site installs as an app (`frontend/public/manifest.webmanifest`, see [Brand Mark & Favicon Assets](../frontend/styling-and-themes.md#brand-mark--favicon-assets)) but registers no caching service worker, so every launch loads the current build from Cloud Run and never runs a stale bundle against a newer API. A future push-only worker must not cache the app shell. The SPA route serves `.webmanifest` as `application/manifest+json` (`backend/api/static_paths.py` registers the type, since the slim Python image has no system MIME table).
+
 ---
 
 ## Related Docs
