@@ -102,10 +102,8 @@ test.describe('Account deletion', () => {
         page.getByText('Your account has been deleted.'),
       ).toBeVisible();
       await expect(page.getByTestId('account-settings-page')).toHaveCount(0);
-      await expect(page.getByTestId('account-menu-trigger')).toHaveAttribute(
-        'data-signed-in',
-        'false',
-      );
+      await expect(page.getByTestId('guest-landing')).toBeVisible();
+      await expect(page.getByTestId('account-menu-trigger')).toHaveCount(0);
       await rec.recordStep(page, 'deleted_back_in_lobby_signed_out');
 
       // The deleted account's token is refused from now on.

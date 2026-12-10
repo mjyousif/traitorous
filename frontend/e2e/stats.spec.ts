@@ -110,6 +110,21 @@ async function winMatch(n: number): Promise<string> {
   return gameId;
 }
 
+/** Signs a page in as the local demo host (the account menu is for signed-in players). */
+async function signInAsHost(page: Page) {
+  await page.context().addInitScript((user) => {
+    localStorage.setItem(
+      'traitorous_local_auth_user',
+      JSON.stringify({
+        id: user.id,
+        email: user.email,
+        displayName: user.name,
+        isLocalDemo: true,
+      }),
+    );
+  }, HOST);
+}
+
 async function openStatsFromMenu(page: Page) {
   await page.getByTestId('account-menu-trigger').first().click();
   const item = page.getByTestId('account-menu-stats');
@@ -149,6 +164,7 @@ test.describe('Scenario: Public Statistics page', () => {
       expect(text).not.toContain(HOST.name);
 
       // 1. Desktop: open Statistics from the account menu.
+      await signInAsHost(page);
       await page.goto('/');
       await openStatsFromMenu(page);
       const totals = page.getByTestId('global-stats-totals');
@@ -199,6 +215,7 @@ test.describe('Scenario: Public Statistics page', () => {
       // 4. Phone: the same page through the account menu.
       const phone = await phonePage(browser);
       recorder.attachListeners(phone);
+      await signInAsHost(phone);
       await phone.goto('/');
       await openStatsFromMenu(phone);
       await expect(phone.getByTestId('global-stats-totals')).toBeVisible({
