@@ -109,9 +109,10 @@ The logo is one drawing, `frontend/public/favicon.svg`: a shaded `64×64` 1900s 
 - **Browser tab**: `favicon.svg` itself, and `frontend/public/favicon.ico`, a 16×16 and 32×32 PNG-in-ICO fallback rendered from it.
 - **Top bar crest**: `BrandEmblem` (`frontend/src/components/ui/`) puts `BrandMark`, an `<img>` of `/favicon.svg`, on the gold badge, on the desktop top bar and the phone top bar.
 - **Home screen**: `frontend/public/apple-touch-icon.png`, 180×180, the logo on the gold badge over `--surface-page` (`#14171c`).
+- **Installed app**: `frontend/public/manifest.webmanifest`, linked from `index.html`, makes the site installable as a standalone app (no browser bar) that opens on the lobby (`start_url` `/`), with `theme_color` and `background_color` set to `--surface-page`. Its icons are `icon-192.png` and `icon-512.png` (the gold badge on a transparent ground) and `icon-maskable-512.png` (full-bleed gold with the logo inside the central 80% safe zone, so Android launchers can crop it to any shape). There is deliberately no service worker and no offline mode: the game needs the server, and a caching worker could serve a stale build against a newer API. `webAppManifest.test.ts` checks the link, the fields and every icon's real size.
 - **Link previews**: `frontend/public/og-image.png`, the 1200×630 OpenGraph / Twitter card with the badge and the `TRAITOROUS` Cinzel wordmark.
 
-To regenerate `favicon.ico`, `apple-touch-icon.png`, and `og-image.png` after editing `favicon.svg`:
+To regenerate `favicon.ico`, `apple-touch-icon.png`, the manifest icons, and `og-image.png` after editing `favicon.svg`:
 
 ```bash
 cd frontend
@@ -221,7 +222,7 @@ The app has two layouts. `useCompactLayout()` (`hooks/useCompactLayout.ts`) deci
   - Header: a `60px` row with the brand, the turn, Game Settings, display settings and the account.
   - Workspace: the Left Tools Sidebar (`290px`, or a `44px` rail), the map (`flex: 1`), and the Right Tactical Sidebar (`360px`, between `340px` and `380px`, or a `44px` rail). Mid-width / tablet viewports auto-collapse the sidebars (`< 1200px` left collapsed; `< 960px` both collapsed) via `useWorkspaceLayout` so the map stays unobstructed without changing wide desktop (`>= 1200px`).
 - **Compact (phones)**: every phone rule lives in the `compact` layer, in the `@layer compact` block of a component's `*.module.css` (the shell's are in `src/App.module.css`), and starts with `[data-layout='compact']`. None of them writes its own width `@media` rule, so the breakpoint is defined only in `COMPACT_LAYOUT_QUERY`. Nothing in them changes the wide layout.
-  - **Viewport**: the shell is `100dvh` tall (falling back to the `100vh` of the wide rule in `App.module.css`), so mobile browser toolbars don't hide the bottom edge. `index.html` sets `viewport-fit=cover`, and the shell pads itself with `env(safe-area-inset-*)`.
+  - **Viewport**: the shell is `100dvh` tall (falling back to the `100vh` of the wide rule in `App.module.css`), so mobile browser toolbars don't hide the bottom edge. `index.html` sets `viewport-fit=cover`, and the shell pads itself with `env(safe-area-inset-*)`. The same padding covers the installed app (`display: standalone` in `manifest.webmanifest`), where there is no browser bar at all.
   - **Top bar**: `CompactTopBar.tsx` shares `TurnChronicle`, `GameSettingsMenu`, and `AccountDropdownMenu` with desktop (anchored full-width below the bar on `@layer compact`). See [Phone Top Bar](sidebar-and-controls.md#phone-top-bar-compacttopbartsx).
   - **Lobby**: one column (`LobbyHero` / `FeaturedGameHero` at `order: 0` so guests see the headline and the sign-in CTA (New Sandbox for a signed-in player) above the fold, followed by your games, Host/Join buttons, collapsible `GameBrowserFilters` under `Filters (N)`, and the public browser). Power slots wrap cleanly with zero horizontal overflow.
   - **Modals**: cards fit the visible height and scroll. Footers stack into full-width buttons, with the main action on top and Cancel at the bottom. Close buttons are `44px` square. The admin console's tabs scroll sideways and its forms use one column.
