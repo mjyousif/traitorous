@@ -154,6 +154,8 @@ export function GameWorkspace({
     gameId: pressGameId,
     power: lockedPower,
     passcode: spectator?.passcode,
+    seatJoinedAt:
+      activeGameSummary?.participants?.[lockedPower ?? '']?.joined_at,
   });
   const {
     suggestion,

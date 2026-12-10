@@ -13,6 +13,7 @@ from storage.press_cursors import (
     clear_press_cursors,
     cursors_for_power,
     load_press_cursors_from_db,
+    reset_press_cursors_for_power,
     save_press_cursors_to_db,
 )
 from storage.supabase import GAME_DB_IDS, SupabaseUnavailable
@@ -197,6 +198,51 @@ def test_save_reports_failure_when_game_missing_or_supabase_refuses():
             run(save_press_cursors_to_db("room_1", {"FRANCE": {"public": 2}}, client=refused))
             is False
         )
+    finally:
+        GAME_DB_IDS.pop("room_1", None)
+        clear_press_cursors("room_1")
+
+
+def test_reset_press_cursors_for_power_clears_memory_and_deletes_db_rows():
+    GAME_DB_IDS["room_1"] = DB_UUID
+    clear_press_cursors("room_1")
+    try:
+        save_client = client_answering("post", httpx.Response(201))
+        assert (
+            run(
+                save_press_cursors_to_db(
+                    "room_1",
+                    {"FRANCE": {"public": 5, "FRANCE+GERMANY": 2}, "GERMANY": {"public": 3}},
+                    client=save_client,
+                )
+            )
+            is True
+        )
+        advance_press_cursor("room_1", "FRANCE", "public", 5)
+        advance_press_cursor("room_1", "FRANCE", "FRANCE+GERMANY", 2)
+        advance_press_cursor("room_1", "GERMANY", "public", 3)
+
+        delete_client = client_answering("delete", httpx.Response(204))
+        assert run(reset_press_cursors_for_power("room_1", "FRANCE", client=delete_client)) is True
+        assert cursors_for_power("room_1", "FRANCE") == {}
+        assert cursors_for_power("room_1", "GERMANY") == {"public": 3}
+        delete_url = delete_client.delete.call_args.args[0]
+        assert "/rest/v1/press_read_cursors" in delete_url
+        assert f"game_id=eq.{DB_UUID}" in delete_url
+        assert "power=eq.FRANCE" in delete_url
+
+        # Subsequent lower cursor save for the reset power is not skipped by persisted cache.
+        resave_client = client_answering("post", httpx.Response(201))
+        assert (
+            run(save_press_cursors_to_db("room_1", {"FRANCE": {"public": 1}}, client=resave_client))
+            is True
+        )
+        assert resave_client.post.call_count == 1
+        assert resave_client.post.call_args.kwargs["json"][0]["last_read_seq"] == 1
+
+        # Supabase failure returns False without breaking.
+        err_client = client_answering("delete", httpx.Response(503, text="down"))
+        assert run(reset_press_cursors_for_power("room_1", "GERMANY", client=err_client)) is False
     finally:
         GAME_DB_IDS.pop("room_1", None)
         clear_press_cursors("room_1")

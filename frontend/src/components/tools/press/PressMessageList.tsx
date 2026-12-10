@@ -278,6 +278,9 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
         const repliedTo = message.reply_to_id
           ? messagesById.get(message.reply_to_id)
           : undefined;
+        const repliedToMine = repliedTo
+          ? pressAuthor(repliedTo, viewer, participants, drawnSeats).mine
+          : false;
         const isDrawReply = Boolean(
           message.draw_action ||
             (repliedTo?.draw_powers && repliedTo.draw_powers.length > 0),
@@ -286,12 +289,12 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
           ? isDrawReply
             ? repliedTo.sender === null
               ? 'Response to draw proposal'
-              : repliedTo.sender === viewer
+              : repliedToMine
                 ? 'Response to your draw proposal'
                 : `Response to ${powerShortName(repliedTo.sender)}'s draw proposal`
             : repliedTo.sender === null
               ? 'Counter-suggestion to anonymous orders'
-              : repliedTo.sender === viewer
+              : repliedToMine
                 ? 'Counter-suggestion to your orders'
                 : `Counter-suggestion to ${powerShortName(repliedTo.sender)}'s orders`
           : isDrawReply

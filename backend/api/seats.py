@@ -34,6 +34,7 @@ from services.turn_service import (
     publish_game_state,
     refresh_timer,
 )
+from storage.press_cursors import reset_press_cursors_for_power
 from storage.profiles import (
     ensure_profile_loaded,
     resolve_display_name,
@@ -133,8 +134,12 @@ async def join_multiplayer_game(
             user_id=effective_user_id,
             display_name=display_name,
             power=req.power,
-            joined_at=datetime.now(timezone.utc).isoformat(),
+            joined_at=existing.joined_at
+            if existing is not None
+            else datetime.now(timezone.utc).isoformat(),
         )
+        if existing is None and not summary.is_sandbox:
+            await reset_press_cursors_for_power(game_state.game_id, req.power)
         if len(summary.participants) >= 2 and summary.status == "waiting":
             summary.status = "active"
     refresh_timer(game_state)

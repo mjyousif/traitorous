@@ -183,6 +183,42 @@ def advance_press_cursor(game_id: str, power: PowerId, channel: str, seq: int) -
     return True
 
 
+async def reset_press_cursors_for_power(
+    game_id: str,
+    power: PowerId,
+    client: httpx.AsyncClient | None = None,
+) -> bool:
+    """Clear `power`'s read cursors in memory and in Supabase so inherited press is unread."""
+    by_power = GAME_PRESS_CURSORS.get(game_id)
+    if by_power is not None:
+        by_power.pop(power, None)
+    persisted = _PERSISTED_CURSORS.get(game_id)
+    if persisted is not None:
+        for key in [k for k in persisted if k[0] == power]:
+            del persisted[key]
+    if not _is_saved_game(game_id):
+        return True
+    try:
+        db_id = await supabase.resolve_game_db_id(game_id, client=client)
+    except SupabaseUnavailable:
+        return False
+    if not db_id:
+        return True
+    url = (
+        f"{supabase.get_supabase_url()}/rest/v1/press_read_cursors"
+        f"?game_id=eq.{quote(db_id, safe='')}&power=eq.{quote(power, safe='')}"
+    )
+    return await supabase._execute_write_op(
+        "reset_press_cursors",
+        "delete",
+        url,
+        supabase.get_headers(),
+        (200, 204),
+        f"press_read_cursors reset for '{game_id}' ({power})",
+        client=client,
+    )
+
+
 async def persist_press_cursors(game_id: str) -> None:
     """Save read cursors incrementally with per-game coalescing."""
     from storage.store import GAMES, PRIVATE_SANDBOXES, UNSAVED_GAMES, persist_game

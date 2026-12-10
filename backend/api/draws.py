@@ -28,6 +28,7 @@ from services.turn_service import publish_game_state
 from storage.completed_stats import record_completion
 from storage.press import add_press, next_press_seq, persist_press, press_of
 from storage.store import (
+    GAME_SUMMARIES,
     adjudication_lock,
     clear_ephemeral_sandboxes_for,
     resolve_game_with_summary,
@@ -133,6 +134,7 @@ async def _announce_draw_in_press(
         None if action == "propose" else _find_proposal_message_id(messages, game, powers, proposer)
     )
     recipients = [p for p in powers if p != actor]
+    summary = GAME_SUMMARIES.get(game.game_id)
     message = PressMessage(
         id=str(uuid.uuid4()),
         seq=next_press_seq(game.game_id),
@@ -147,6 +149,9 @@ async def _announce_draw_in_press(
         draw_powers=list(powers),
         draw_action=action,
         reply_to_id=reply_to_id,
+        seat_since=summary.participants[actor].joined_at
+        if summary and actor in summary.participants
+        else None,
     )
     add_press(game.game_id, message, all_powers=topo.powers)
     await manager.broadcast_press(game.game_id, message)

@@ -32,6 +32,12 @@ const CAROL: Player = {
   name: 'Carol',
   power: 'ENGLAND',
 };
+const DAVE: Player = {
+  id: 'local_press_dave',
+  email: 'press.dave@example.com',
+  name: 'Dave',
+  power: 'FRANCE',
+};
 
 /** The unsigned token the app sends for a local demo sign-in (see lib/supabase.ts). */
 function demoHeaders(player: Player): Record<string, string> {
@@ -716,6 +722,149 @@ test.describe('Scenario: Press between three players', () => {
         mobilePressBtn.locator('[data-testid="press-unread-badge"]'),
       ).toHaveCount(0);
       await recorder.recordStep(mobile, 'mobile_cleared_live_when_desktop_reads');
+
+      recorder.finalize('PASSED');
+    } catch (error) {
+      recorder.finalize('FAILED');
+      throw error;
+    }
+  });
+
+  test('replacement player inherits private press as unread and sees former player labels', async ({
+    browser,
+  }) => {
+    const recorder = new ScenarioRecorder('press_takeover');
+    const matchName = `Press takeover ${Date.now()}`;
+    try {
+      const gameId = await createMatch(matchName);
+      // Alice (France) and Bob (Germany) exchange public, private, and anonymous press.
+      await api(ALICE, `/api/press?game_id=${gameId}`, {
+        power: ALICE.power,
+        recipients: [],
+        anonymous: false,
+        body: 'France public treaty.',
+      });
+      await api(ALICE, `/api/press?game_id=${gameId}`, {
+        power: ALICE.power,
+        recipients: [BOB.power],
+        anonymous: false,
+        body: 'France private pact.',
+      });
+      await api(ALICE, `/api/press?game_id=${gameId}`, {
+        power: ALICE.power,
+        recipients: [BOB.power],
+        anonymous: true,
+        body: 'Anonymous tip from France.',
+      });
+      await api(BOB, `/api/press?game_id=${gameId}`, {
+        power: BOB.power,
+        recipients: [ALICE.power],
+        anonymous: false,
+        body: 'Germany agrees to pact.',
+      });
+      // Alice marks everything read before surrendering and leaving.
+      await api(ALICE, `/api/press/read?game_id=${gameId}`, {
+        power: ALICE.power,
+        channel: 'public',
+        seq: 1,
+      });
+      await api(ALICE, `/api/press/read?game_id=${gameId}`, {
+        power: ALICE.power,
+        channel: 'FRANCE+GERMANY',
+        seq: 4,
+      });
+      await api(ALICE, `/api/games/${gameId}/surrender`, {
+        power: ALICE.power,
+        user_id: ALICE.id,
+        leave: true,
+      });
+
+      // Dave takes over France.
+      await api(DAVE, `/api/games/${gameId}/join`, {
+        power: DAVE.power,
+        user_id: DAVE.id,
+        email: DAVE.email,
+        display_name: DAVE.name,
+      });
+
+      // Phone: Dave sees the inherited press as unread before opening Press.
+      const davePhone = await openAs(browser, DAVE, matchName, true);
+      recorder.attachListeners(davePhone);
+      const mobilePressBtn = davePhone.locator('[data-testid="mobile-press-toggle"]');
+      await expect(mobilePressBtn.locator('[data-testid="press-unread-badge"]')).toHaveText('4');
+      await recorder.recordStep(davePhone, 'phone_replacement_unread_badge');
+
+      // Desktop: Dave sees unread private thread count (public auto-marks read once scrolled into view),
+      // opens the inherited thread, sees former player labels, and replies.
+      const daveDesktop = await openAs(browser, DAVE, matchName, false);
+      recorder.attachListeners(daveDesktop);
+      await daveDesktop.locator('[data-testid="press-section"]').scrollIntoViewIfNeeded();
+      await expect(daveDesktop.locator('[data-testid="press-unread-total"]')).toHaveText('3');
+      const daveThread = daveDesktop.locator('[data-testid="press-channel-FRANCE+GERMANY"]');
+      await expect(daveThread.locator('[data-testid="press-unread"]')).toHaveText('3');
+      await recorder.recordStep(daveDesktop, 'desktop_replacement_unread_badge');
+
+      await daveThread.click();
+      await expect(messages(daveDesktop)).toHaveCount(3);
+      await expect(messages(daveDesktop).nth(0).locator('[data-testid="press-author"]')).toHaveText(
+        'France',
+      );
+      await expect(
+        messages(daveDesktop).nth(0).locator('[data-testid="press-player-name"]'),
+      ).toHaveText('· former player');
+      await expect(messages(daveDesktop).nth(0)).not.toHaveAttribute('data-mine', 'true');
+      await expect(messages(daveDesktop).nth(1).locator('[data-testid="press-author"]')).toHaveText(
+        'France',
+      );
+      await expect(
+        messages(daveDesktop).nth(1).locator('[data-testid="press-player-name"]'),
+      ).toHaveText('· former player');
+      await expect(messages(daveDesktop).nth(1)).toContainText('anonymously');
+      await expect(messages(daveDesktop).nth(2).locator('[data-testid="press-author"]')).toHaveText(
+        'Germany',
+      );
+      await expect(
+        messages(daveDesktop).nth(2).locator('[data-testid="press-player-name"]'),
+      ).toHaveText(`· ${BOB.name}`);
+
+      await send(daveDesktop, 'New France envoy reporting in.');
+      await expect(messages(daveDesktop)).toHaveCount(4);
+      await expect(messages(daveDesktop).nth(3).locator('[data-testid="press-author"]')).toHaveText(
+        'You',
+      );
+      await expect(messages(daveDesktop).nth(3)).toHaveAttribute('data-mine', 'true');
+      await recorder.recordStep(daveDesktop, 'desktop_replacement_thread_former_player');
+
+      // Phone: open the Press sheet and thread, verifying former player labels and Dave's new message.
+      await mobilePressBtn.tap();
+      const pressSheet = davePhone.locator('[data-testid="mobile-press-sheet"]');
+      await expect(pressSheet).toHaveAttribute('data-open', 'true');
+      await pressSheet.locator('[data-testid="press-channel-FRANCE+GERMANY"]').tap();
+      await expect(messages(davePhone)).toHaveCount(4);
+      await expect(
+        messages(davePhone).nth(0).locator('[data-testid="press-player-name"]'),
+      ).toHaveText('· former player');
+      await expect(
+        messages(davePhone).nth(1).locator('[data-testid="press-player-name"]'),
+      ).toHaveText('· former player');
+      await expect(messages(davePhone).nth(3).locator('[data-testid="press-author"]')).toHaveText(
+        'You',
+      );
+      await recorder.recordStep(davePhone, 'phone_replacement_thread_former_player');
+
+      // Bob sees Alice's old signed message as former player and Dave's new message under Dave's name.
+      const bobDesktop = await openAs(browser, BOB, matchName, false);
+      recorder.attachListeners(bobDesktop);
+      await bobDesktop.locator('[data-testid="press-section"]').scrollIntoViewIfNeeded();
+      await bobDesktop.locator('[data-testid="press-channel-FRANCE+GERMANY"]').click();
+      await expect(messages(bobDesktop)).toHaveCount(3);
+      await expect(
+        messages(bobDesktop).nth(0).locator('[data-testid="press-player-name"]'),
+      ).toHaveText('· former player');
+      await expect(
+        messages(bobDesktop).nth(2).locator('[data-testid="press-player-name"]'),
+      ).toHaveText(`· ${DAVE.name}`);
+      await recorder.recordStep(bobDesktop, 'desktop_bob_sees_former_and_new_holder');
 
       recorder.finalize('PASSED');
     } catch (error) {

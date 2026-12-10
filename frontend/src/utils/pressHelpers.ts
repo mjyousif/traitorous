@@ -76,6 +76,8 @@ export function buildChannels(
   viewer: Power | null,
   lastRead: Record<string, number>,
   keep?: string,
+  /** When the current holder took `viewer`'s seat, so inherited messages count as unread. */
+  viewerJoinedAt?: string | null,
 ): PressChannel[] {
   const byKey = new Map<string, PressMessage[]>([[PUBLIC_CHANNEL, []]]);
   if (keep) byKey.set(keep, []);
@@ -92,7 +94,9 @@ export function buildChannels(
       kind: kindOf(key),
       members: kindOf(key) === 'thread' ? threadMembers(key) : [],
       messages: list,
-      unread: list.filter((m) => m.seq > read && !isOwn(m, viewer)).length,
+      unread: list.filter(
+        (m) => m.seq > read && !isMessageOwn(m, viewer, viewerJoinedAt),
+      ).length,
       lastSeq: list.length ? list[list.length - 1].seq : 0,
     };
   });
@@ -108,15 +112,39 @@ export function totalUnread(
   messages: PressMessage[],
   viewer: Power | null,
   lastRead: Record<string, number>,
+  viewerJoinedAt?: string | null,
 ): number {
   return messages.filter(
-    (m) => !isOwn(m, viewer) && m.seq > (lastRead[channelOf(m)] ?? 0),
+    (m) =>
+      !isMessageOwn(m, viewer, viewerJoinedAt) &&
+      m.seq > (lastRead[channelOf(m)] ?? 0),
   ).length;
 }
 
-/** The viewer wrote it. A spectator (no seat) wrote nothing, anonymous messages included. */
-function isOwn(message: PressMessage, viewer: Power | null): boolean {
-  return viewer !== null && message.sender === viewer;
+function isSameSeatHolder(
+  message: PressMessage,
+  holderJoinedAt: string | undefined,
+): boolean {
+  if (message.seat_since) return holderJoinedAt === message.seat_since;
+  if (message.waiting_room) return false;
+  if (!holderJoinedAt) return true;
+  const sentMs = Date.parse(message.sent_at);
+  const joinedMs = Date.parse(holderJoinedAt);
+  if (!Number.isNaN(sentMs) && !Number.isNaN(joinedMs)) {
+    return sentMs >= joinedMs;
+  }
+  return true;
+}
+
+/** The viewer wrote it from their current tenure in the seat. A spectator wrote nothing. */
+export function isMessageOwn(
+  message: PressMessage,
+  viewer: Power | null,
+  viewerJoinedAt?: string | null,
+): boolean {
+  if (viewer === null || message.sender !== viewer) return false;
+  if (viewerJoinedAt == null) return true;
+  return isSameSeatHolder(message, viewerJoinedAt);
 }
 
 /** Adds messages to a list, skipping ones already there, and keeps it oldest first. */
@@ -172,8 +200,9 @@ export function pressAuthor(
   }
   const holder = participants?.[message.sender];
   const sameHolder =
-    !message.waiting_room ||
-    (holder !== undefined && holder.joined_at === message.seat_since);
+    participants === undefined
+      ? !message.waiting_room
+      : holder !== undefined && isSameSeatHolder(message, holder.joined_at);
   const mine = viewer !== null && message.sender === viewer && sameHolder;
   if (mine) return { mine };
   return {
