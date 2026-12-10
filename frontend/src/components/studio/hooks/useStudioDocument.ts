@@ -18,7 +18,8 @@ import type {
   StudioMapDetailResponse,
   StudioMapListResponse,
 } from '../../../utils/studio/studioTypes';
-import { buildStudioPreviewPack, fileToBase64 } from './studioPreviewPack';
+import { encodeArtUpload } from './studioArtUpload';
+import { buildStudioPreviewPack } from './studioPreviewPack';
 
 const MAX_HISTORY = 40;
 
@@ -38,7 +39,21 @@ export function useStudioDocument({
   const [redoStack, setRedoStack] = useState<StudioDraft[]>([]);
   const [inlineSvgs, setInlineSvgs] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
-  const [loadingMap, setLoadingMap] = useState(false);
+  // A studio opened on an existing map (e.g. "Return to Studio" after a
+  // playtest) starts on a placeholder starter draft until that map loads.
+  // Mutating actions are refused meanwhile so they never save or publish the
+  // placeholder as a new map.
+  const [loadingMap, setLoadingMapState] = useState(Boolean(initialMapId));
+  const loadingMapRef = useRef(Boolean(initialMapId));
+  const setLoadingMap = useCallback((value: boolean) => {
+    loadingMapRef.current = value;
+    setLoadingMapState(value);
+  }, []);
+  const refuseWhileLoading = useCallback((): boolean => {
+    if (!loadingMapRef.current) return false;
+    triggerToast?.('Still loading the map. Try again in a moment.');
+    return true;
+  }, [triggerToast]);
   const [saving, setSaving] = useState(false);
   const [validating, setValidating] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -169,7 +184,7 @@ export function useStudioDocument({
         setLoadingMap(false);
       }
     },
-    [triggerToast],
+    [setLoadingMap, triggerToast],
   );
 
   useEffect(() => {
@@ -205,6 +220,7 @@ export function useStudioDocument({
 
   const saveDraft = useCallback(
     async (overrideDraft?: StudioDraft): Promise<StudioDraft | null> => {
+      if (refuseWhileLoading()) return null;
       const target = overrideDraft ?? draft;
       setSaving(true);
       try {
@@ -260,7 +276,7 @@ export function useStudioDocument({
         setSaving(false);
       }
     },
-    [draft, fetchLibrary, triggerToast],
+    [draft, fetchLibrary, refuseWhileLoading, triggerToast],
   );
 
   const runServerValidation =
@@ -300,6 +316,7 @@ export function useStudioDocument({
     }, [draft, triggerToast]);
 
   const publishMap = useCallback(async () => {
+    if (refuseWhileLoading()) return;
     setPublishing(true);
     try {
       const ensured = dirty || draft.isNewUnsaved ? await saveDraft() : draft;
@@ -326,13 +343,14 @@ export function useStudioDocument({
     dirty,
     draft,
     fetchLibrary,
+    refuseWhileLoading,
     runServerValidation,
     saveDraft,
     triggerToast,
   ]);
 
   const unpublishMap = useCallback(async () => {
-    if (draft.isNewUnsaved) return;
+    if (draft.isNewUnsaved || refuseWhileLoading()) return;
     setPublishing(true);
     try {
       const res = await apiFetch(
@@ -356,9 +374,16 @@ export function useStudioDocument({
     } finally {
       setPublishing(false);
     }
-  }, [draft.isNewUnsaved, draft.manifest.id, fetchLibrary, triggerToast]);
+  }, [
+    draft.isNewUnsaved,
+    draft.manifest.id,
+    fetchLibrary,
+    refuseWhileLoading,
+    triggerToast,
+  ]);
 
   const deleteCurrentMap = useCallback(async () => {
+    if (refuseWhileLoading()) return;
     if (draft.isNewUnsaved) {
       startTemplate('aegean');
       return;
@@ -379,6 +404,7 @@ export function useStudioDocument({
     draft.isNewUnsaved,
     draft.manifest.id,
     fetchLibrary,
+    refuseWhileLoading,
     startTemplate,
     triggerToast,
   ]);
@@ -388,29 +414,12 @@ export function useStudioDocument({
       assetPath: string,
       fileOrSvg: File | { svgText: string; name?: string },
     ): Promise<ArtLayerRef | null> => {
+      if (refuseWhileLoading()) return null;
       const ensured = draft.isNewUnsaved ? await saveDraft() : draft;
       if (!ensured) return null;
 
-      let contentType: 'image/svg+xml' | 'image/png' | 'image/webp' =
-        'image/svg+xml';
-      let contentBase64 = '';
-      let inlineSvgText: string | null = null;
-
-      if (fileOrSvg instanceof File) {
-        const lower = fileOrSvg.name.toLowerCase();
-        if (lower.endsWith('.png') || fileOrSvg.type === 'image/png') {
-          contentType = 'image/png';
-        } else if (lower.endsWith('.webp') || fileOrSvg.type === 'image/webp') {
-          contentType = 'image/webp';
-        } else {
-          contentType = 'image/svg+xml';
-          inlineSvgText = await fileOrSvg.text();
-        }
-        contentBase64 = await fileToBase64(fileOrSvg);
-      } else {
-        inlineSvgText = fileOrSvg.svgText;
-        contentBase64 = btoa(unescape(encodeURIComponent(fileOrSvg.svgText)));
-      }
+      const { contentType, contentBase64, inlineSvgText } =
+        await encodeArtUpload(fileOrSvg);
 
       const res = await apiFetch(
         `/studio/maps/${encodeURIComponent(ensured.manifest.id)}/assets`,
@@ -438,7 +447,7 @@ export function useStudioDocument({
       invalidateMapPack(ensured.manifest.id);
       return { kind: uploaded.kind, asset: uploaded.url };
     },
-    [draft, saveDraft, triggerToast],
+    [draft, refuseWhileLoading, saveDraft, triggerToast],
   );
 
   const clientReport = useMemo(() => analyzeDraftClient(draft), [draft]);

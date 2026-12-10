@@ -101,15 +101,15 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
 
       // Return to Studio, Publish to Lobby, and Host Match with This Map
       await page.getByTestId('return-to-studio-btn').click();
-      await expect(page.getByTestId('map-studio-page')).toBeVisible({
+      const studioPage = page.getByTestId('map-studio-page');
+      await expect(studioPage).toBeVisible({ timeout: 10000 });
+      // The Studio reopens on a placeholder draft until the playtested map
+      // loads; Publish stays disabled until then and must act on that map.
+      await expect(studioPage).toHaveAttribute('data-map-id', customMapId, {
         timeout: 10000,
       });
-      // The studio opens on a starter template while it loads the map back. Publishing before
-      // the load lands would publish that template as a new map.
-      await expect(page.getByTestId('map-studio-page')).toHaveAttribute(
-        'data-map-id',
-        customMapId,
-      );
+      await expect(studioPage).toHaveAttribute('data-loading', 'false');
+      await expect(studioPage).toHaveAttribute('data-map-id', customMapId);
       await page
         .getByRole('tablist', { name: 'Map Studio stages' })
         .getByRole('tab', { name: 'Publish' })
