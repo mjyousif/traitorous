@@ -175,7 +175,7 @@ jobs:
         run: uv run --locked python scripts/e2e_runner.py run --all --built --no-screenshots
 
       - name: Upload E2E artifacts on failure
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-artifacts

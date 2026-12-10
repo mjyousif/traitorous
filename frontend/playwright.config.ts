@@ -31,6 +31,9 @@ export default defineConfig({
   // A retry on CI keeps a one-off timing blip from failing the build; the report still lists
   // the test as flaky.
   retries: process.env.CI ? 1 : 0,
+  // When something breaks the whole environment, every test times out in turn and the job hits
+  // its time limit before the reporter prints a single error. Stopping early prints them.
+  maxFailures: process.env.CI ? 6 : 0,
   reporter: [
     ['list'],
     ['json', { outputFile: '../artifacts/e2e/test-results.json' }],

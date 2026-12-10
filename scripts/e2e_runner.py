@@ -119,6 +119,12 @@ def list_scenarios():
     print("  python scripts/e2e_runner.py run --all\n")
 
 
+def server_log(name: str):
+    """A file for a server's output, kept with the run's artifacts (CI uploads them on failure)."""
+    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    return open(ARTIFACTS_DIR / f"{name}.log", "w", encoding="utf-8")  # noqa: SIM115
+
+
 def print_scenario_artifacts(scenario_name: str):
     target_dir = ARTIFACTS_DIR / scenario_name
     summary_file = target_dir / "summary.json"
@@ -211,8 +217,8 @@ def run_scenario(
                 backend_cmd,
                 cwd=str(BACKEND_DIR),
                 env=backend_env,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stdout=server_log("backend"),
+                stderr=subprocess.STDOUT,
             )
             if not wait_for_service(backend_url, "FastAPI Backend"):
                 print_colored(f"[FAIL] FastAPI backend failed to start on :{api_port}", Colors.RED)
@@ -243,8 +249,8 @@ def run_scenario(
                 fe_cmd,
                 cwd=str(FRONTEND_DIR),
                 env=fe_env,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stdout=server_log("frontend"),
+                stderr=subprocess.STDOUT,
             )
             if not wait_for_service(frontend_url, "Vite Frontend"):
                 print_colored(f"[FAIL] Vite frontend failed to start on {frontend_url}", Colors.RED)
