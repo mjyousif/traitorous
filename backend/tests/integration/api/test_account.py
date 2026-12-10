@@ -409,3 +409,37 @@ def test_login_with_identifier_returns_tokens_and_rate_limits(monkeypatch):
     )
     assert blocked.status_code == 429
     reset_auth_rate_limits()
+
+
+def test_send_account_password_reset_returns_generic_sent_and_rate_limits(monkeypatch):
+    from security.auth_rate_limit import MAX_AUTH_ATTEMPTS, reset_auth_rate_limits
+    from storage.supabase_http import SupabaseUnavailable
+
+    reset_auth_rate_limits()
+    bad_req = client.post("/api/account/password-reset", json={"identifier": " @ "})
+    assert bad_req.status_code == 422
+
+    monkeypatch.setattr(
+        "storage.supabase.send_password_reset_for_identifier",
+        AsyncMock(side_effect=SupabaseUnavailable("down")),
+    )
+    down = client.post("/api/account/password-reset", json={"identifier": "Metternich"})
+    assert down.status_code == 503
+
+    reset_auth_rate_limits()
+    monkeypatch.setattr("storage.supabase.send_password_reset_for_identifier", AsyncMock())
+    for identifier in ("Metternich", "unknown_user@example.com"):
+        res = client.post(
+            "/api/account/password-reset",
+            json={"identifier": identifier, "redirect_to": "http://localhost:5173"},
+        )
+        assert res.status_code == 200
+        assert res.json() == {"sent": True}
+
+    for _ in range(MAX_AUTH_ATTEMPTS - 2):
+        res = client.post("/api/account/password-reset", json={"identifier": "Metternich"})
+        assert res.status_code == 200
+
+    blocked = client.post("/api/account/password-reset", json={"identifier": "Metternich"})
+    assert blocked.status_code == 429
+    reset_auth_rate_limits()

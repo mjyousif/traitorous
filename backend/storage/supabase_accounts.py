@@ -7,6 +7,8 @@ from stored admin logs, and the Auth admin delete itself.
 """
 
 import time
+from collections.abc import Callable
+from typing import Any
 from urllib.parse import quote
 
 import httpx
@@ -128,12 +130,16 @@ async def _resolve_email_for_username(
     )
 
 
-async def send_magic_link_for_identifier(
+async def _send_identifier_auth_email(
     identifier: str,
-    redirect_to: str | None = None,
+    endpoint: str,
+    redirect_to: str | None,
+    telemetry_op: str,
+    log_label: str,
+    build_payload: Callable[[str, bool], dict[str, Any]],
     client: httpx.AsyncClient | None = None,
 ) -> None:
-    """Send a Supabase OTP magic link for an email or username without returning the email."""
+    """Resolve an email or username server-side and POST a Supabase Auth email action."""
     clean = " ".join((identifier or "").split())
     if not clean or not is_persistence_enabled():
         return
@@ -144,30 +150,64 @@ async def send_magic_link_for_identifier(
         is_email = "@" in clean
         email = clean.lower() if is_email else await _resolve_email_for_username(clean, client)
         if not email:
-            record_supabase_query("magic_link_identifier", "ok", 200, _elapsed_ms(start))
+            record_supabase_query(telemetry_op, "ok", 200, _elapsed_ms(start))
             return
 
-        otp_url = f"{base}/auth/v1/otp"
+        url = f"{base}{endpoint}"
         if redirect_to and redirect_to.startswith(("http://", "https://")):
-            otp_url = f"{otp_url}?redirect_to={quote(redirect_to, safe='')}"
+            url = f"{url}?redirect_to={quote(redirect_to, safe='')}"
         resp = await _execute_http(
             "post",
-            otp_url,
+            url,
             get_headers(),
-            json_payload={"email": email, "create_user": is_email},
+            json_payload=build_payload(email, is_email),
             client=client,
         )
         status_code = resp.status_code
         if resp.status_code not in (200, 204):
             raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        record_supabase_query("magic_link_identifier", "ok", status_code, _elapsed_ms(start))
+        record_supabase_query(telemetry_op, "ok", status_code, _elapsed_ms(start))
     except SupabaseUnavailable:
-        record_supabase_query("magic_link_identifier", "error", status_code, _elapsed_ms(start))
+        record_supabase_query(telemetry_op, "error", status_code, _elapsed_ms(start))
         raise
     except Exception as ex:
-        record_supabase_query("magic_link_identifier", "error", status_code, _elapsed_ms(start))
-        logger.warning("Supabase exception sending identifier magic link: %s", ex)
+        record_supabase_query(telemetry_op, "error", status_code, _elapsed_ms(start))
+        logger.warning("Supabase exception %s: %s", log_label, ex)
         raise SupabaseUnavailable(str(ex)) from ex
+
+
+async def send_magic_link_for_identifier(
+    identifier: str,
+    redirect_to: str | None = None,
+    client: httpx.AsyncClient | None = None,
+) -> None:
+    """Send a Supabase OTP magic link for an email or username without returning the email."""
+    await _send_identifier_auth_email(
+        identifier,
+        "/auth/v1/otp",
+        redirect_to,
+        "magic_link_identifier",
+        "sending identifier magic link",
+        lambda email, is_email: {"email": email, "create_user": is_email},
+        client=client,
+    )
+
+
+async def send_password_reset_for_identifier(
+    identifier: str,
+    redirect_to: str | None = None,
+    client: httpx.AsyncClient | None = None,
+) -> None:
+    """Send a Supabase password recovery email for an email or username without returning the email."""
+    await _send_identifier_auth_email(
+        identifier,
+        "/auth/v1/recover",
+        redirect_to,
+        "password_reset_identifier",
+        "sending identifier password reset",
+        lambda email, _is_email: {"email": email},
+        client=client,
+    )
 
 
 async def sign_in_with_identifier(

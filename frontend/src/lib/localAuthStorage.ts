@@ -31,6 +31,21 @@ export function setLocalStoredUser(user: AuthUser | null) {
   notifyLocalListeners(user);
 }
 
+export function extractAuthProviders(sbUser: any): string[] {
+  const appProviders = Array.isArray(sbUser?.app_metadata?.providers)
+    ? sbUser.app_metadata.providers
+    : [];
+  const identityProviders = Array.isArray(sbUser?.identities)
+    ? sbUser.identities.map((id: any) => id?.provider)
+    : [];
+  const raw = [
+    ...appProviders,
+    ...identityProviders,
+    sbUser?.app_metadata?.provider,
+  ].filter((p): p is string => typeof p === 'string' && p.length > 0);
+  return [...new Set(raw)];
+}
+
 export function subscribeLocalAuth(callback: AuthListener): () => void {
   localListeners.add(callback);
   return () => {

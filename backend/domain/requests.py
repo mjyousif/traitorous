@@ -281,6 +281,15 @@ class MagicLinkResponse(BaseModel):
     sent: bool = True
 
 
+class PasswordResetRequest(BaseModel):
+    identifier: str
+    redirect_to: str | None = None
+
+
+class PasswordResetResponse(BaseModel):
+    sent: bool = True
+
+
 class LoginRequest(BaseModel):
     identifier: str
     password: str

@@ -15,18 +15,21 @@ Anyone can watch a public match without an account. Hosting, taking a seat on th
 
 - **Sign In** is in the account menu, in the lobby's My Games box for a guest, and wherever an action needs an account (claiming a seat, New Sandbox, hosting), which opens the dialog with a line saying why.
 - **The dialog** has three tabs, **Sign In**, **Create Account** and **Magic Link**, above **Continue with Google**, **Continue with Discord** and **Sign in with a passkey**. It links the [Privacy Policy](privacy-policy.md) and [Terms of Service](terms-of-service.md).
-- **Account Settings** (account menu, or **Edit Profile** on the player's own profile) has an **Identity** card (the email, which only the player sees, and the public username), **Profile Portrait**, **Passkeys**, a **Session** card with **Sign Out**, and **Delete Account** at the bottom. A guest who opens it is asked to sign in.
+- **Account Settings** (account menu, or **Edit Profile** on the player's own profile) has an **Identity** card (the email, which only the player sees, and the public username), **Profile Portrait**, **Sign-in** (change password and change email), **Passkeys**, a **Session** card with **Sign Out**, and **Delete Account** at the bottom. A guest who opens it is asked to sign in.
 
 ## Signing Up and In
 
 ```mermaid
 flowchart LR
     D["Diplomatic Credentials dialog"] -->|"Sign In: email or username + password"| L["POST /api/account/login<br/>rate limited per address"]
+    D -->|"Forgot password?: email or username"| PR["POST /api/account/password-reset<br/>rate limited per address"]
     D -->|"Magic Link: email or username"| M["POST /api/account/magic-link<br/>rate limited per address"]
     D -->|"Create Account: email, password, username"| SU["Supabase Auth sign-up"]
     D -->|"Google · Discord"| O["Supabase OAuth redirect"]
     D -->|"Passkey"| PK["Supabase WebAuthn"]
     L --> S["Supabase session (JWT)"]
+    PR -->|"recovery link in email"| R["Set a new password modal<br/>(PASSWORD_RECOVERY → updateUser)"]
+    R --> S
     M -->|"link in email"| S
     SU --> S
     O --> S
@@ -35,8 +38,9 @@ flowchart LR
 ```
 
 - **Every way in ends in an ordinary Supabase session.** The backend verifies its token the same way whichever method was used, and finds the player's seats and sandboxes from it.
-- **A username works as well as an email** for a password sign-in or a magic link. The server looks the email up itself (`/api/account/login`, `/api/account/magic-link`) and never sends it back, so typing someone's username reveals nothing about their email. A magic link for an unknown username sends nothing and still says it was sent.
-- **Wrong guesses are limited.** Both routes allow 10 attempts per client address in 10 minutes, then answer `429`. A successful password sign-in clears the count.
+- **A username works as well as an email** for a password sign-in, a password reset or a magic link. The server looks the email up itself (`/api/account/login`, `/api/account/password-reset`, `/api/account/magic-link`) and never sends it back, so typing someone's username reveals nothing about their email. A magic link or password reset for an unknown username or email sends nothing and answers with the same generic confirmation.
+- **Wrong guesses and reset requests are limited.** All three routes allow 10 attempts per client address in 10 minutes, then answer `429`. A successful password sign-in clears the login count.
+- **Recovery landing.** Opening the emailed reset link fires Supabase's `PASSWORD_RECOVERY` auth event and opens the **Set a New Password** modal (`updateUser({ password })`).
 - **A magic link to a new email creates the account** (only for an email; a username must already exist).
 - **Passkeys** are added after signing in, under Account Settings. The dialog also offers saved passkeys in the email field's autofill. They work only on the site's own domain, and the dialog says so elsewhere ([Passkeys](../architecture/identity-and-auth.md#passkeys)).
 - **Local development** without Supabase signs in a demo player instead, with no password ([Local Demo Sign-In](../guides/development.md#local-demo-sign-in)).
@@ -55,6 +59,7 @@ A player's public name is their **username** (a profile row keyed by their accou
 | :--- | :--- | :--- |
 | Identity | Shows the email (to the player alone) and edits the public username | `PATCH /api/account/profile` |
 | Profile Portrait | Picks one of the bundled public-domain portraits of First World War leaders, filtered by nation, or removes it; shown on the profile page and in search | `PUT /api/account/portrait` |
+| Sign-in | Changes or sets the account password, and starts an email change, which Supabase confirms by emailing both the old and new addresses | Supabase Auth (`updateUser`) |
 | Passkeys | Adds, renames and removes passkeys | Supabase Auth |
 | Session | Signs out on this device | Supabase Auth |
 | Delete Account | Deletes the account after the player types `DELETE` | `DELETE /api/account` ([Account Deletion](account-deletion.md)) |

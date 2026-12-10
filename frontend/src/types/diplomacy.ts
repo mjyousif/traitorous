@@ -324,6 +324,7 @@ export interface AuthUser {
   fullName?: string;
   isLocalDemo?: boolean;
   needsUsernameSetup?: boolean;
+  authProviders?: string[];
 }
 export interface AdminStatusResponse {
   is_creator: boolean;

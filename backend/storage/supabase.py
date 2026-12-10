@@ -23,6 +23,9 @@ from storage.supabase_accounts import (
     send_magic_link_for_identifier as send_magic_link_for_identifier,
 )
 from storage.supabase_accounts import (
+    send_password_reset_for_identifier as send_password_reset_for_identifier,
+)
+from storage.supabase_accounts import (
     sign_in_with_identifier as sign_in_with_identifier,
 )
 from storage.supabase_codec import (

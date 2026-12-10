@@ -15,6 +15,7 @@ from storage.supabase import (
     forget_account_in_db,
     load_account_game_ids,
     send_magic_link_for_identifier,
+    send_password_reset_for_identifier,
     serialize_participant_for_rpc,
     sign_in_with_identifier,
 )
@@ -155,5 +156,47 @@ def test_sign_in_with_identifier_resolves_username_server_side():
             "email": "m@example.com",
             "password": "secret123",
         }
+
+    asyncio.run(run())
+
+
+def test_send_password_reset_for_identifier_resolves_username_and_hides_unknown():
+    async def run():
+        mock = AsyncMock(spec=httpx.AsyncClient)
+        mock.get.side_effect = [
+            httpx.Response(200, json=[{"id": UID, "display_name": "Metternich"}]),
+            httpx.Response(200, json={"id": UID, "email": "m@example.com"}),
+        ]
+        mock.post.return_value = httpx.Response(200, json={})
+        with patch.dict(os.environ, ENV):
+            await send_password_reset_for_identifier(
+                "Metternich", "http://localhost:5173", client=mock
+            )
+        assert mock.post.call_args.args[0].startswith("https://proj.supabase.co/auth/v1/recover")
+        assert "redirect_to=http%3A%2F%2Flocalhost%3A5173" in mock.post.call_args.args[0]
+        assert mock.post.call_args.kwargs["json"] == {"email": "m@example.com"}
+
+        # Unknown username does not call /auth/v1/recover
+        unknown_mock = AsyncMock(spec=httpx.AsyncClient)
+        unknown_mock.get.return_value = httpx.Response(200, json=[])
+        with patch.dict(os.environ, ENV):
+            await send_password_reset_for_identifier(
+                "Nobody", "http://localhost:5173", client=unknown_mock
+            )
+        assert unknown_mock.post.await_count == 0
+
+        # Direct email skips profile lookup and posts directly
+        direct_mock = AsyncMock(spec=httpx.AsyncClient)
+        direct_mock.post.return_value = httpx.Response(200, json={})
+        with patch.dict(os.environ, ENV):
+            await send_password_reset_for_identifier("M@Example.com", client=direct_mock)
+        assert direct_mock.get.await_count == 0
+        assert direct_mock.post.call_args.kwargs["json"] == {"email": "m@example.com"}
+
+        # Failed upstream raises SupabaseUnavailable
+        err_mock = AsyncMock(spec=httpx.AsyncClient)
+        err_mock.post.return_value = httpx.Response(503, text="down")
+        with patch.dict(os.environ, ENV), pytest.raises(SupabaseUnavailable):
+            await send_password_reset_for_identifier("m@example.com", client=err_mock)
 
     asyncio.run(run())

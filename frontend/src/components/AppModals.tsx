@@ -33,6 +33,11 @@ const AuthModal = lazy(() =>
     default: m.AuthModal,
   })),
 );
+const PasswordRecoveryModal = lazy(() =>
+  import('./auth/PasswordRecoveryModal').then((m) => ({
+    default: m.PasswordRecoveryModal,
+  })),
+);
 const GameOverModal = lazy(() =>
   import('./game/GameOverModal').then((m) => ({
     default: m.GameOverModal,
@@ -106,6 +111,8 @@ export interface AppModalsProps {
   setAuthModalOpen: Dispatch<SetStateAction<boolean>>;
   authModalTab: AuthModalTab;
   authModalReason: string | null;
+  passwordRecoveryOpen?: boolean;
+  onClosePasswordRecovery?: () => void;
   fetchGamesList: () => Promise<void>;
   triggerToast: (msg: string) => void;
   /** From `useConfirm`. */
@@ -165,6 +172,8 @@ export function AppModals({
   setAuthModalOpen,
   authModalTab,
   authModalReason,
+  passwordRecoveryOpen = false,
+  onClosePasswordRecovery,
   fetchGamesList,
   triggerToast,
   confirmModal,
@@ -286,6 +295,19 @@ export function AppModals({
                 if (msg) triggerToast(msg);
                 fetchGamesList();
               }}
+            />
+          </ErrorBoundary>
+        )}
+        {passwordRecoveryOpen && onClosePasswordRecovery && (
+          <ErrorBoundary
+            name="PasswordRecoveryModal"
+            variant="modal"
+            onReset={onClosePasswordRecovery}
+          >
+            <PasswordRecoveryModal
+              isOpen={passwordRecoveryOpen}
+              onClose={onClosePasswordRecovery}
+              onSuccess={(msg) => triggerToast(msg)}
             />
           </ErrorBoundary>
         )}

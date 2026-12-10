@@ -4,6 +4,7 @@ import { getLocalKnownName, rememberLocalEmail } from './accountEmail';
 import { apiUrl, readErrorDetail } from './api';
 import {
   type AuthListener,
+  extractAuthProviders,
   getLocalStoredUser,
   setLocalStoredUser,
   subscribeLocalAuth,
@@ -36,6 +37,7 @@ export function mapSupabaseUser(sbUser: any): AuthUser {
         ? sbUser.user_metadata.name.trim()
         : '';
   const needsUsernameSetup = !explicitName;
+  const authProviders = extractAuthProviders(sbUser);
   return {
     id: sbUser.id,
     user_id: sbUser.id,
@@ -44,6 +46,7 @@ export function mapSupabaseUser(sbUser: any): AuthUser {
     ...(rawFullName ? { fullName: rawFullName } : {}),
     isLocalDemo: false,
     needsUsernameSetup,
+    ...(authProviders.length > 0 ? { authProviders } : {}),
   };
 }
 
@@ -134,13 +137,19 @@ export async function getInitialAuthUser(): Promise<AuthUser | null> {
   return getLocalStoredUser() ?? devSignIn();
 }
 
-export function subscribeToAuthChanges(callback: AuthListener): () => void {
+export function subscribeToAuthChanges(
+  callback: AuthListener,
+  onPasswordRecovery?: () => void,
+): () => void {
   if (supabase) {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
         callback(mapSupabaseUser(session.user));
       } else {
         callback(null);
+      }
+      if (event === 'PASSWORD_RECOVERY') {
+        onPasswordRecovery?.();
       }
     });
     return () => data.subscription.unsubscribe();
@@ -320,6 +329,7 @@ export async function signInWithOAuthProvider(
     displayName: savedName || 'Envoy',
     isLocalDemo: true,
     needsUsernameSetup: !savedName,
+    authProviders: [provider],
   };
   setLocalStoredUser(demoUser);
   rememberLocalEmail(email, savedName || 'Envoy', provider);
