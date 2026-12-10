@@ -1,8 +1,9 @@
 // @scenario convoy_scenarios
 // @order 8
-// @description Backend-authoritative convoy reachability: fleet-in-port guard, ocean-blue chained vs solid-green active highlights, outline-only convoys through another power's fleet, no convoy highlights on Hold, dead-end path filtering, Fog of War isolation, broken chains, 4-ship Trans-Med convoy, British Isles unlocking, and bicoastal landing.
+// @description Backend-authoritative convoy reachability: fleet-in-port guard, a convoy ordered on the map with sea zones never lit or orderable as landings (#142), ocean-blue chained vs solid-green active highlights, outline-only convoys through another power's fleet, no convoy highlights on Hold, dead-end path filtering, Fog of War isolation, broken chains, 4-ship Trans-Med convoy, British Isles unlocking, and bicoastal landing.
 import { expect, test } from './fixtures';
 import {
+  clickProvince,
   postOrder,
   ScenarioRecorder,
   seedScenario,
@@ -76,11 +77,24 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       await expect(
         page.locator('[data-testid="province-path"][data-province-id="NWY"]'),
       ).toHaveAttribute('data-reachable-color', 'blue');
+      // Sea zones are never lit as convoy landings (#142), and clicking one orders nothing.
+      const maoPath = page.locator(
+        '[data-testid="province-path"][data-province-id="MAO"]',
+      );
+      await expect(maoPath).not.toHaveAttribute('data-reachable-color');
+      await expect(maoPath).not.toHaveAttribute('fill', '#4ade80');
       await recorder.recordStep(
         page,
         '03_convoy_step2_pick_target_destinations',
       );
-      await page.locator('[data-testid="floating-close-btn"]').click();
+      await clickProvince(page, 'MAO');
+      await expect(
+        page.locator(
+          '[data-testid="order-arrow"][data-order-unit="FRA_F_ENG"][data-order-type="CONVOY"]',
+        ),
+      ).toHaveCount(0);
+      // The stray click leaves the convoy menu; Escape clears whatever is still selected.
+      await page.keyboard.press('Escape');
 
       // 4. Select A PIC in Move mode: unconfirmed convoy coasts (WAL, LON, NWY) are ocean blue
       await armyPic.click();
@@ -92,23 +106,23 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         '04_army_move_mode_potential_convoy_targets',
       );
 
-      // 5. Order F ENG C A PIC -> WAL: WAL turns solid green, with no reticle drawn over it!
-      await postOrder({
-        unit_id: 'FRA_F_ENG',
-        power: 'FRANCE',
-        unit_type: 'F',
-        origin: 'ENG',
-        order_type: 'CONVOY',
-        aux_unit_origin: 'PIC',
-        target: 'WAL',
-      }, board.gameId);
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      // 5. Order F ENG C A PIC -> WAL on the map (Wales picked by clicking inside its own
+      //    shape): the convoy arrow is drawn, and WAL turns solid green for the army, with no
+      //    reticle drawn over it!
+      await page.keyboard.press('Escape');
+      await fleetEng.click();
       await page
-        .locator('[data-testid="unit-token"][data-unit-id="FRA_A_PIC"]')
+        .locator('[data-testid="unit-floating-menu"]')
+        .getByRole('button', { name: 'Convoy' })
         .click();
+      await armyPic.click();
+      await clickProvince(page, 'WAL');
+      await expect(
+        page.locator(
+          '[data-testid="order-arrow"][data-order-unit="FRA_F_ENG"][data-order-type="CONVOY"][data-order-target="WAL"]',
+        ),
+      ).toBeVisible();
+      await armyPic.click();
       await expect(
         page.locator('[data-testid="province-path"][data-province-id="WAL"]'),
       ).toHaveAttribute('data-reachable-color', 'green');
