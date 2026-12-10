@@ -204,7 +204,7 @@ describe('OrderArrowsLayer', () => {
     );
   });
 
-  it('thickens a supported move and badges it +N', () => {
+  it('badges a supported move +N without making its arrow any thicker', () => {
     const orders = { [A_PAR.id]: moveOf(A_PAR, 'BUR') };
     const plain = draw([A_PAR], orders);
     expect(plain.arrow(A_PAR).querySelectorAll('path')[1]).toHaveAttribute(
@@ -213,12 +213,18 @@ describe('OrderArrowsLayer', () => {
     );
     const supported = draw([A_PAR], orders, {
       supportCountByUnitId: { [A_PAR.id]: 2 },
+    });
+    expect(supported.arrow(A_PAR).querySelectorAll('path')[1]).toHaveAttribute(
+      'stroke-width',
+      '4.5',
+    );
+    // Selecting still emphasises the arrow, the same as with no support.
+    const selected = draw([A_PAR], orders, {
+      supportCountByUnitId: { [A_PAR.id]: 2 },
       selectedUnitId: A_PAR.id,
     });
-    const line = supported.arrow(A_PAR).querySelectorAll('path')[1];
-    expect(Number(line.getAttribute('stroke-width'))).toBeCloseTo(
-      4.5 + 2 * 1.8 + 1.2,
-    );
+    const line = selected.arrow(A_PAR).querySelectorAll('path')[1];
+    expect(Number(line.getAttribute('stroke-width'))).toBeCloseTo(4.5 + 1.2);
     expect(supported.arrow(A_PAR)).toHaveTextContent('+2');
   });
 
@@ -350,7 +356,7 @@ describe('OrderArrowsLayer', () => {
     });
     expect(container).not.toHaveTextContent('BOUNCED');
     expect(container).not.toHaveTextContent('CUT');
-    // A successful move's support shows only in its width.
+    // A successful move's support gets no in-arrow badge in a past turn.
     expect(arrow(A_PAR)).not.toHaveTextContent('+1');
     expect(arrow(A_PAR)).toHaveAttribute('opacity', '1');
     expect(arrow(A_BRE)).toHaveAttribute('opacity', '0.45');

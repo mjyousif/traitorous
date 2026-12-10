@@ -113,6 +113,17 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
       await expect(supportArrow).toBeVisible();
       await recorder.recordStep(page, '05_move_and_support_vectors_rendered');
 
+      // 5b. The supported move keeps its normal width (#660): the +N badge, not a fatter arrow,
+      // shows the support. The same on a phone.
+      const supportedShaft = page
+        .locator('[data-testid="order-arrow"][data-order-unit="FRA_A_PAR"][data-order-type="MOVE"] path')
+        .nth(1); // the pale halo is drawn first, then the shaft
+      await expect(supportedShaft).toHaveAttribute('stroke-width', /^4\.5/);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(supportArrow).toBeVisible();
+      await recorder.recordStep(page, '05b_supported_move_arrow_on_phone');
+      await page.setViewportSize({ width: 1440, height: 900 });
+
       // 6b. Moving into a province held by one of the player's own units (#391): the fleet's token
       // stands in Brest, lit as a target, and clicking it orders A PAR - BRE instead of picking up the fleet.
       await page.locator('[data-testid="unit-token"][data-unit-id="FRA_A_PAR"]').click();

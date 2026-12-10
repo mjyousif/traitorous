@@ -15,7 +15,7 @@ import type { OrderLayerContext } from './orderLayerContext';
 import { GlassTube, pathStart, ThemedBadge, ThemedTag } from './themedArrows';
 
 /**
- * A move or retreat arrow, thicker for each support it receives, coloured by its issues or simulated
+ * A move or retreat arrow, a constant width however many supports it receives, coloured by its issues or simulated
  * outcome, with a +N support badge, a BOUNCED tag and a ghost piece where a simulated move lands.
  */
 export function MoveArrow({
@@ -100,9 +100,7 @@ export function MoveArrow({
   }
 
   const strokeWidth =
-    (4.5 +
-      supCount * 1.8 +
-      (isSelectedOrHovered ? (historyView ? 2.2 : 1.2) : 0)) *
+    (4.5 + (isSelectedOrHovered ? (historyView ? 2.2 : 1.2) : 0)) *
     look.widthScale;
   const arrow = computeArrow(p1, p2, strokeWidth, 0.14, arrowScale);
   const { head, mid } = arrow;
