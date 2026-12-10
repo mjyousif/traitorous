@@ -20,6 +20,32 @@
     color: var(--text-ivory);
   }
 
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .gallery {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .current-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .current-img {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-pill);
+    object-fit: cover;
+    border: 2px solid var(--gold-primary);
+  }
+
   .subtitle {
     margin: 4px 0 0;
     font-size: 0.82rem;
