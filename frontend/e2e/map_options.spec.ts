@@ -1,6 +1,6 @@
 // @scenario map_options
 // @description The map options button under Fit Map: its panel, smooth zoom easing the zoom buttons (#678), the choice kept after a reload, and the same option in Display settings on desktop and phone.
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 

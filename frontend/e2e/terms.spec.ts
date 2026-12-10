@@ -1,6 +1,6 @@
 // @scenario terms
 // @description The Terms of Service (/terms): linked from the lobby footer, from the sign-in modal ("By signing in you agree to...") and the account menu in a new tab, read on desktop down to the copyright takedown section, left for the lobby and reopened with Back, then read on the phone layout.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { type Player, signInAs } from './match';
 

@@ -1,6 +1,6 @@
 // @scenario sidebar_reveal
 // @description Verify that opening a collapsed sidebar reveals its panel without re-wrapping it (#555).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 

@@ -1,6 +1,6 @@
 // @scenario map_looks
 // @description Each interface theme draws Europe in its own map look, on desktop and phone: Default in Classic, 1901 in Lamplit (brass relief contours on the umber desk) and Frutiger Aero in Pearl (vivid countries over pearl land with baked relief and shimmer, a deep blue sea).
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox, type SandboxBoard } from './sandbox';
 
@@ -52,10 +52,11 @@ test.describe('Map looks', () => {
           recorder.attachListeners(page);
           // The look's background art is the one under the fills.
           await expect(page.locator(`image[href*="${art}"]`)).toHaveCount(1);
-          await page.waitForTimeout(800);
+          // Give the art time to paint before the picture (skipped when pictures are off).
           await recorder.recordStep(
             page,
             `${phone ? 'phone' : 'desktop'}_${theme}_${look.toLowerCase()}`,
+            { settleMs: 800 },
           );
           await page.context().close();
         }

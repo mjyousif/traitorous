@@ -1,6 +1,6 @@
 // @scenario search_and_profiles
 // @description Global search (Ctrl+K, filter chips, private invite code) and User Profile pages (/users/:username and /profile).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
 const SUFFIX = Date.now().toString(36);

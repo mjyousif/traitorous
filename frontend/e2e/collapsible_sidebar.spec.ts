@@ -1,7 +1,7 @@
 // @scenario collapsible_sidebar
 // @order 8
 // @description Verify collapsible sections for Sandbox and Creator Admin Tools in ToolsSidebar.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 

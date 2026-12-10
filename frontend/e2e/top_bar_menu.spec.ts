@@ -1,6 +1,6 @@
 // @scenario top_bar_menu
 // @description Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
 const USER = {
@@ -263,6 +263,8 @@ test.describe('Unified Top Bar Dropdowns', () => {
       ).toBeVisible();
       await expect(page.getByTestId('account-passkeys')).toHaveCount(0);
       await expect(page.getByTestId('portrait-picker')).toBeVisible();
+      // The gallery starts folded behind its toggle.
+      await page.getByTestId('portrait-toggle').click();
       await page.getByTestId('portrait-option-pershing').click();
       await expect(
         page.getByTestId('portrait-option-pershing'),

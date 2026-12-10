@@ -1,6 +1,6 @@
 // @scenario lobby_home
 // @description Homepage for a player with games: the map hero of the game that needs them, the other-games strip, the ⋯ leave menu, and a second player who gets no board and no private game.
-import { type BrowserContext, expect, test } from '@playwright/test';
+import { type BrowserContext, expect, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
 interface DemoUser {

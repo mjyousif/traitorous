@@ -2,8 +2,11 @@
 // @alias clock
 // @alias timer
 // @description Issue #393: the host overrides the turn clock from Turn and Clock Settings. Starts the clock, ends the vote with a set time, nudges it, sets two days (players see the end time, not a ticking clock), pauses it (players see "Paused by the Host" with no ready-up and get the admin warning), resumes, saves new clock lengths that the next vote offers, and turns the clock off. Desktop and phone.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
 
 interface Player {
   id: string;
@@ -13,14 +16,14 @@ interface Player {
 }
 
 const HOST: Player = {
-  id: 'local_clock_host',
+  id: `local_clock_host_${RUN_TAG}`,
   email: 'clock.host@example.com',
   name: 'Hana',
   power: 'FRANCE',
 };
 
 const GUEST: Player = {
-  id: 'local_clock_guest',
+  id: `local_clock_guest_${RUN_TAG}`,
   email: 'clock.guest@example.com',
   name: 'Gus',
   power: 'ENGLAND',
@@ -249,14 +252,12 @@ test.describe('Scenario: Host overrides the turn clock', () => {
       await phone.getByTestId('btn-open-admin-console').click();
       // Raise the sheet all the way, then bring the Turn Clock card into view inside it.
       const handle = phone.getByTestId('bottom-sheet-handle');
+      const sheet = phone.locator('[data-snap]').first();
       for (let i = 0; i < 2; i += 1) {
-        const snap = await phone
-          .locator('[data-snap]')
-          .first()
-          .getAttribute('data-snap');
+        const snap = await sheet.getAttribute('data-snap');
         if (snap === 'full') break;
         await handle.tap();
-        await phone.waitForTimeout(400);
+        await expect(sheet).not.toHaveAttribute('data-snap', snap ?? '');
       }
       await phone
         .getByTestId('admin-phase-clock')

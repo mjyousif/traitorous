@@ -1,7 +1,7 @@
 // @scenario retreats
 // @order 4
 // @description Spring dislodgement detection, retreat destination validation, and retreat resolution.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 

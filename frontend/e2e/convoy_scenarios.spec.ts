@@ -1,7 +1,7 @@
 // @scenario convoy_scenarios
 // @order 8
 // @description Backend-authoritative convoy reachability: fleet-in-port guard, ocean-blue chained vs solid-green active highlights, outline-only convoys through another power's fleet, no convoy highlights on Hold, dead-end path filtering, Fog of War isolation, broken chains, 4-ship Trans-Med convoy, British Isles unlocking, and bicoastal landing.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import {
   postOrder,
   ScenarioRecorder,

@@ -1,6 +1,6 @@
 // @scenario themes
 // @description Interface themes and the map looks they pick: Display Settings' Theme choice on the Board Appearance tab, Frutiger Aero's glass bubbles over the Classic map, 1901's Kriegsspiel blocks over the Lamplit map, the theme kept after a reload (the lobby in 1901 too), and back to Default with the player's own piece style. Desktop and phone.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox, type SandboxBoard } from './sandbox';
 
@@ -114,6 +114,11 @@ test.describe('Scenario: Themes and map looks', () => {
       // 4. 1901: Kriegsspiel blocks, and the map swaps to its Lamplit look.
       await openBoardAppearance(page, false);
       await pickTheme(page, '1901');
+      // The account copy is saved a moment after the pick, and a reload before it lands brings
+      // back the account's older theme, so let the save finish (the reload below depends on it).
+      await expect(
+        page.getByTestId('display-settings-modal').locator('[role="status"][data-state]'),
+      ).toHaveAttribute('data-state', 'account');
       await rec.recordStep(page, '05_1901_settings_letter');
       await closeSettings(page, false);
       await expect(piecesOf(page, 'block')).toHaveCount(22);

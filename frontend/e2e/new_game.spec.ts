@@ -1,6 +1,6 @@
 // @scenario new_game
 // @description The new game page at /new and its waiting room: the essentials, the starting-board preview and At a glance, countries left out of play, a press rule, the pace (live vote lengths, and a long-term clock that runs from Start with +1 Day and Pause), a random draw (the pool, Start dealing the countries out and the note of what each player drew), players picking their starting forces in a Setup turn (a fleet, a waive, and an undecided country getting its usual units), creating the game into the waiting room (only the countries in play) where the host picks a country, a second player joining live, the seated players' chat and its carry-over into press, the host's Start, remembered settings and Reset, and the phone layout with the preview first.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 import { api, type Player, signInAs } from './match';
 

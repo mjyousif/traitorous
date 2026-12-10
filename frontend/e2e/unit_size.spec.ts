@@ -1,6 +1,6 @@
 // @scenario unit_size
 // @description Display Settings' unit size slider resizes pieces and orders on desktop and phone, and Reset undoes it.
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 import { postOrder, ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 

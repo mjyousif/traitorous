@@ -1,7 +1,7 @@
 // @scenario clock_votes
 // @alias votes
 // @description The players' side of the turn clock, with four players: a live match's vote on the turn's length (a vote changed, a tie going to the longer length, the clock starting once everyone has voted), asking for 5 more minutes and taking it back until a supermajority adds them, and a long-term match paused by a supermajority's request and resumed once every player has readied up with the top bar's clock button (a ready-up undone first), keeping the time it had left. Desktop and phone.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { api, createMatch, openMatchIn, type Player } from './match';
 

@@ -1,6 +1,6 @@
 // @scenario privacy
 // @description The privacy policy (/privacy): linked from the lobby footer, and in a new tab from the sign-in modal and the account menu, read on desktop, left for the lobby and reopened with Back, then read on the phone layout.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { type Player, signInAs } from './match';
 

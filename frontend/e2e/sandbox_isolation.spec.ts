@@ -1,7 +1,7 @@
 // @scenario sandbox
 // @order 2
 // @description The guest landing page, the new game page's sign-up prompt, the signed-in lobby's dialogs, then a Saved Sandbox: every nation ordered from one list, and the orders kept when it is reopened from the lobby.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { type Player, signInAs } from './match';
 

@@ -19,8 +19,18 @@ export default defineConfig({
   expect: {
     timeout: 10000,
   },
+  // Spec files run in parallel, each in its own worker; the tests inside one file still run in
+  // order, since they share that file's players. Every spec makes its own games and users, so
+  // files never touch each other's state.
   fullyParallel: false,
-  workers: 1, // Deterministic serial execution for game state scenarios
+  workers: process.env.E2E_WORKERS
+    ? Number(process.env.E2E_WORKERS)
+    : process.env.CI
+      ? 2
+      : '50%',
+  // A retry on CI keeps a one-off timing blip from failing the build; the report still lists
+  // the test as flaky.
+  retries: process.env.CI ? 1 : 0,
   reporter: [
     ['list'],
     ['json', { outputFile: '../artifacts/e2e/test-results.json' }],
@@ -30,8 +40,12 @@ export default defineConfig({
     ...(browserChannel ? { channel: browserChannel } : {}),
     viewport: { width: 1440, height: 900 },
     ignoreHTTPSErrors: true,
+    // Motion stays on: reduced motion makes the camera jump, which changes when the app moves
+    // on (the next build slot opens before a tap that would otherwise come first). Wait for an
+    // element to settle with `waitForSettled` instead of a fixed sleep.
     video: 'off',
-    trace: 'off',
+    screenshot: 'only-on-failure',
+    trace: 'retain-on-first-failure',
   },
   projects: [
     {

@@ -1,6 +1,6 @@
 // @scenario account_deletion
 // @description Account Settings' Delete Account card: typed DELETE confirmation, deletion, back to the lobby signed out; the other player's live match carries on. Desktop and phone.
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
 function player(tag: string, displayName: string) {

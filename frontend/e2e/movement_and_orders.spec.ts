@@ -1,8 +1,8 @@
 // @scenario movement
 // @order 1
 // @description Map province Move, Support vector, Hold toggle, Sea-Fleet Convoy guard (#142), adjudication, and Admin Console turn rollback.
-import { test, expect } from '@playwright/test';
-import { clickProvince, ScenarioRecorder, spawnUnit } from './helpers';
+import { test, expect } from './fixtures';
+import { clickProvince, ScenarioRecorder, spawnUnit, waitForSettled } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollback', () => {
@@ -22,12 +22,11 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
       // The map's top-left controls carry the sidebar's collapse button. Folded, they blend into
       // the rail below them as one bar.
       await page.locator('[data-testid="tools-sidebar-collapse-btn"]').click();
-      await expect(page.locator('[data-testid="tools-sidebar-collapsed"]')).toBeVisible();
-      await page.waitForTimeout(400);
+      await waitForSettled(page.locator('[data-testid="tools-sidebar-collapsed"]'));
       await recorder.recordStep(page, '01b_sidebar_collapsed_blends_with_controls');
       await page.locator('[data-testid="tools-sidebar-expand-btn"]').click();
-      await expect(page.locator('[data-testid="tools-sidebar"]')).toBeVisible();
-      await page.waitForTimeout(400);
+      // The map below shifts while the sidebar slides open, so let it land before clicking.
+      await waitForSettled(page.locator('[data-testid="tools-sidebar"]'));
 
       // 3. Select French Army in Paris on the map and click Burgundy, lit as a target, directly on the map
       const parisArmy = page.locator('[data-testid="unit-token"][data-unit-id="FRA_A_PAR"]');

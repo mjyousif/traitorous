@@ -1,7 +1,7 @@
 // @scenario mobile
 // @order 6
 // @description Phone (390x844, touch): full-width map, order sheet, ≡ tools drawer, unified top bar (TurnChronicle, GameSettingsMenu, AccountDropdownMenu), docked unit bar, card-to-map selection, a move by tap, a winter build, past-turn history from the top bar, the new game page and the Join dialog from the lobby, and back to the lobby.
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page } from './fixtures';
 import { clickProvince, ScenarioRecorder, playBurgundyBounce } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 import {
@@ -12,14 +12,17 @@ import {
   signInAs,
 } from './match';
 
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
+
 const FRANCE: Player = {
-  id: 'local_phone_france',
+  id: `local_phone_france_${RUN_TAG}`,
   email: 'phone.france@example.com',
   name: 'Faye',
   power: 'FRANCE',
 };
 const ENGLAND: Player = {
-  id: 'local_phone_england',
+  id: `local_phone_england_${RUN_TAG}`,
   email: 'phone.england@example.com',
   name: 'Elliot',
   power: 'ENGLAND',

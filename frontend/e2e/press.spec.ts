@@ -1,11 +1,14 @@
 // @scenario press
 // @description Press (chat) between three seated players: public box, a private thread a third player never receives, one-way anonymous DMs in the Backchannel inbox, anonymous messages in a group thread and the public box, province links lighting the map, unread badges, the phone drawer, and a move suggestion written on the map, shown to its recipient, taken into their orders, and looked at again on its own turn years later.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import {
   clickProvince,
   DEFAULT_E2E_API_URL,
   ScenarioRecorder,
 } from './helpers';
+
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
 
 interface Player {
   id: string;
@@ -15,25 +18,25 @@ interface Player {
 }
 
 const ALICE: Player = {
-  id: 'local_press_alice',
+  id: `local_press_alice_${RUN_TAG}`,
   email: 'press.alice@example.com',
   name: 'Alice',
   power: 'FRANCE',
 };
 const BOB: Player = {
-  id: 'local_press_bob',
+  id: `local_press_bob_${RUN_TAG}`,
   email: 'press.bob@example.com',
   name: 'Bob',
   power: 'GERMANY',
 };
 const CAROL: Player = {
-  id: 'local_press_carol',
+  id: `local_press_carol_${RUN_TAG}`,
   email: 'press.carol@example.com',
   name: 'Carol',
   power: 'ENGLAND',
 };
 const DAVE: Player = {
-  id: 'local_press_dave',
+  id: `local_press_dave_${RUN_TAG}`,
   email: 'press.dave@example.com',
   name: 'Dave',
   power: 'FRANCE',

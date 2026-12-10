@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -54,14 +54,23 @@ export class ScenarioRecorder {
     });
   }
 
-  async recordStep(page: Page, stepName: string): Promise<string> {
+  /**
+   * Saves a screenshot of the step. `E2E_SCREENSHOTS=0` (the runner's `--no-screenshots`, used on
+   * CI) skips the picture and its settle time, since Playwright captures one on failure anyway.
+   */
+  async recordStep(
+    page: Page,
+    stepName: string,
+    { settleMs = 300 }: { settleMs?: number } = {},
+  ): Promise<string> {
     this.stepCount += 1;
     const sanitizedName = stepName.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
     const filename = `step_${String(this.stepCount).padStart(2, '0')}_${sanitizedName}.png`;
     const fullPath = path.join(this.artifactDir, filename);
+    if (process.env.E2E_SCREENSHOTS === '0') return fullPath;
 
-    // Wait for animations and network idle
-    await page.waitForTimeout(300);
+    // Let the last paint (and any transition the app does not drop under reduced motion) settle.
+    await page.waitForTimeout(settleMs);
     await page.screenshot({ path: fullPath, fullPage: false });
 
     this.telemetry.steps.push({
@@ -92,6 +101,28 @@ export class ScenarioRecorder {
       );
     }
   }
+}
+
+/**
+ * Waits until an element stops moving: its box is the same on two animation frames in a row.
+ * Use it after a slide or resize instead of a fixed sleep, before clicking by position.
+ */
+export async function waitForSettled(locator: Locator) {
+  await locator.waitFor({ state: 'visible' });
+  await expect
+    .poll(() =>
+      locator.evaluate(
+        (el) =>
+          new Promise<boolean>((resolve) => {
+            const box = () => JSON.stringify(el.getBoundingClientRect());
+            const before = box();
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => resolve(box() === before)),
+            );
+          }),
+      ),
+    )
+    .toBe(true);
 }
 
 export const DEFAULT_E2E_API_URL =

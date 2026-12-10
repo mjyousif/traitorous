@@ -1,7 +1,7 @@
 // @scenario history
 // @order 7
 // @description Turn history: step through or pick a resolved turn from the unified top-bar turn chronicle, filter by nations right under Viewing [turn] in the right sidebar, and go back to live.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { playBurgundyBounce, ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 

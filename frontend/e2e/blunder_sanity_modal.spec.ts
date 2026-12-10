@@ -2,19 +2,22 @@
 // @alias blunder_sanity
 // @order 3
 // @description Tactical blunder diagnostics, illegal order detection, and pre-finalization sanity check modal.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 import { createMatch, openMatch, type Player, postSeatOrder } from './match';
 
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
+
 const FRANCE: Player = {
-  id: 'local_blunder_france',
+  id: `local_blunder_france_${RUN_TAG}`,
   email: 'blunder.france@example.com',
   name: 'Fiona',
   power: 'FRANCE',
 };
 const ENGLAND: Player = {
-  id: 'local_blunder_england',
+  id: `local_blunder_england_${RUN_TAG}`,
   email: 'blunder.england@example.com',
   name: 'Edgar',
   power: 'ENGLAND',

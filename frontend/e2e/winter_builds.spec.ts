@@ -1,7 +1,7 @@
 // @scenario builds
 // @order 5
 // @description Winter adjustments, Army/Fleet builds, bicoastal STP/NC Fleet build, deficit disband, and advance to 1902.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 
@@ -71,7 +71,14 @@ test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit
       await expect(vieUnitCard).toBeVisible();
       const disbandBtn = vieUnitCard.locator('[data-testid="btn-adjustment-disband"]');
       await expect(disbandBtn).toBeVisible();
+      // Resolving before the server has the disband would let it pick the deficit's unit itself.
+      const disbandSaved = page.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === '/api/order' &&
+          res.request().method() === 'POST',
+      );
       await disbandBtn.click();
+      expect((await disbandSaved).ok()).toBe(true);
       await recorder.recordStep(page, '04_austria_deficit_disband_selected');
 
       // 6. Resolve adjustments

@@ -381,7 +381,19 @@ python scripts/e2e_runner.py run movement --headed
 
 # Run the complete E2E scenario suite:
 python scripts/e2e_runner.py run --all
+
+# The suite as CI runs it: a production build (served by `vite preview` on :4173), no step screenshots:
+python scripts/e2e_runner.py run --all --built --no-screenshots
 ```
+
+**Parallel runs.** Spec files run in parallel (`workers`: half the CPU cores locally, 2 on CI, or `--workers N` / `E2E_WORKERS`), while the tests inside one file run in order, because they share that file's players. Keep specs independent of each other:
+
+- Make every game, sandbox and user a spec needs (`createSandbox`, `createMatch`, ids with `Date.now()`), never reuse a fixed game id, and give each file its own player ids.
+- Never assert on global lists as a whole (the lobby browser, search results): other workers' games show up there. Filter to the test's own rows.
+- Wait on a state (`expect(...)`, `expect.poll`, `waitForSettled` for an element that slides) instead of `waitForTimeout`. `recordStep` keeps its short settle only when it takes a picture.
+- Motion stays on (no `reducedMotion`): the camera tween decides when some flows move on, so turning it off changes behavior, not just timing.
+
+On CI a failed test is retried once and reported as flaky. Its screenshot, trace (`npx playwright show-trace`) and page snapshot are in the job's `e2e-artifacts` upload.
 
 ### Adding a Scenario
 Add `frontend/e2e/<topic>.spec.ts` that starts with two header comments, and the runner picks it up for `list`, `run <name>` and `run --all` with no other registration:

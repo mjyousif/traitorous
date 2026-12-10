@@ -1,7 +1,10 @@
 // @scenario spectate
 // @description Watching a match without a seat: a signed-out visitor watches a public game from the lobby browser (units shown, the host's secret move hidden, nothing to order, public press read live but no private press and no composer), picks another power to look at and leaves; a private game is refused on a wrong passcode and watched through Join with code by a signed-in player without a seat; and a phone visitor watches from the pull-up sheet. Game links: a signed-out visitor opening /game/<id> watches, a reload keeps the game and Back returns to the lobby, the menu copies the link, a private game's link opens Join with code with the Game ID filled in (the passcode never enters the address), and a seated player's link takes them into their seat.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
 
 interface Player {
   id: string;
@@ -10,17 +13,17 @@ interface Player {
 }
 
 const HOST: Player = {
-  id: 'local_watch_host',
+  id: `local_watch_host_${RUN_TAG}`,
   email: 'watch.host@example.com',
   name: 'Hostess',
 };
 const BOB: Player = {
-  id: 'local_watch_bob',
+  id: `local_watch_bob_${RUN_TAG}`,
   email: 'watch.bob@example.com',
   name: 'Bob',
 };
 const CAROL: Player = {
-  id: 'local_watch_carol',
+  id: `local_watch_carol_${RUN_TAG}`,
   email: 'watch.carol@example.com',
   name: 'Carol',
 };

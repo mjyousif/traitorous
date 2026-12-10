@@ -1,7 +1,7 @@
 // @scenario foreign_support
 // @order 99
 // @description Demonstrates the non-leaking INFO diagnostic when supporting a foreign unit.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ScenarioRecorder, postOrder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 
