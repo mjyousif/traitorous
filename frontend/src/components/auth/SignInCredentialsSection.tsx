@@ -46,9 +46,7 @@ export const SignInCredentialsSection: React.FC<
       }
       setNewPassword('');
       setConfirmPassword('');
-      const msg = hasEmailPassword
-        ? 'Password updated.'
-        : 'Traitorous password set.';
+      const msg = hasEmailPassword ? 'Password updated.' : 'Password set.';
       setPasswordNotice(msg);
       onUpdated(user, msg);
     } finally {
@@ -94,12 +92,12 @@ export const SignInCredentialsSection: React.FC<
       >
         <h3 className={styles.subTitle}>
           <KeyRound size={14} />{' '}
-          {hasEmailPassword ? 'Change Password' : 'Set a Traitorous Password'}
+          {hasEmailPassword ? 'Change Password' : 'Set Password'}
         </h3>
         <p className={styles.hint}>
           {hasEmailPassword
             ? 'Set a new password (or add one if you signed in with a magic link).'
-            : 'Optional: add a Traitorous password so you can also sign in with email and password. This does not affect your Google or Discord password.'}
+            : 'Add a password to also sign in with email and password.'}
         </p>
 
         <div className={fieldStyles.field}>

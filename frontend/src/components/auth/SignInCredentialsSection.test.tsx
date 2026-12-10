@@ -111,7 +111,7 @@ describe('SignInCredentialsSection', () => {
     );
   });
 
-  it('shows Set a Traitorous Password with Google/Discord note for OAuth-only accounts', async () => {
+  it('shows Set Password for OAuth-only accounts', async () => {
     const user = userEvent.setup();
     const onUpdated = vi.fn();
     vi.mocked(updateAccountPassword).mockResolvedValue({ error: null });
@@ -126,10 +126,12 @@ describe('SignInCredentialsSection', () => {
       screen.getByTestId('settings-change-password-form'),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Set a Traitorous Password' }),
+      screen.getByRole('heading', { name: 'Set Password' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/does not affect your Google or Discord password/i),
+      screen.getByText(
+        /Add a password to also sign in with email and password/i,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByTestId('settings-update-password-btn'),
@@ -142,12 +144,9 @@ describe('SignInCredentialsSection', () => {
     await user.type(screen.getByLabelText('Confirm New Password'), 'secret123');
     await user.click(screen.getByTestId('settings-update-password-btn'));
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Traitorous password set.',
+      'Password set.',
     );
-    expect(onUpdated).toHaveBeenCalledWith(
-      oauthUser,
-      'Traitorous password set.',
-    );
+    expect(onUpdated).toHaveBeenCalledWith(oauthUser, 'Password set.');
 
     rerender(
       <SignInCredentialsSection
