@@ -152,3 +152,40 @@ export const MagicLinkSentCard: React.FC<MagicLinkSentCardProps> = ({
     </div>
   </div>
 );
+
+interface PasswordResetSentCardProps {
+  onBack: () => void;
+}
+
+export const PasswordResetSentCard: React.FC<PasswordResetSentCardProps> = ({
+  onBack,
+}) => (
+  <div
+    className={styles.magicSentCard}
+    role="status"
+    data-testid="landing-reset-sent"
+  >
+    <AuthStepHeader
+      title="Check your email"
+      backLabel="Back to sign in"
+      backTestId="landing-reset-header-back-btn"
+      onBack={onBack}
+    />
+    <p className={styles.magicSentCopy}>
+      If an account matches that email or username, a password reset link has
+      been sent. Check your inbox.
+    </p>
+    <div className={styles.magicSentActions}>
+      <Button
+        type="button"
+        variant="secondary"
+        fullWidth
+        className={styles.pillBtn}
+        onClick={onBack}
+        data-testid="landing-reset-back-btn"
+      >
+        Back to sign in
+      </Button>
+    </div>
+  </div>
+);

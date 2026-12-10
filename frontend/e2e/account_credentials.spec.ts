@@ -51,6 +51,23 @@ async function exerciseCredentialsFlow(
   await page.getByRole('button', { name: 'Sign Out' }).click();
   await expect(page.getByRole('heading', { name: 'TRAITOROUS' })).toBeVisible();
 
+  await page.getByTestId('landing-email-input').fill('Metternich');
+  await page.getByTestId('landing-submit-btn').click();
+  await page.getByTestId('landing-password-mode-btn').click();
+  await expect(page.getByTestId('landing-forgot-password-btn')).toBeVisible();
+  await rec.recordStep(page, `${prefix}_landing_password_with_forgot_link`);
+
+  await page.getByTestId('landing-forgot-password-btn').click();
+  await expect(page.getByTestId('landing-reset-header')).toBeVisible();
+  await page.getByTestId('landing-submit-btn').click();
+  await expect(page.getByTestId('landing-reset-sent')).toContainText(
+    'If an account matches that email or username, a password reset link has been sent.',
+  );
+  await rec.recordStep(page, `${prefix}_landing_forgot_password_sent`);
+
+  await page.getByTestId('landing-reset-back-btn').click();
+  await expect(page.getByTestId('landing-password-header')).toBeVisible();
+
   await page.goto('/settings');
   await expect(page.getByTestId('settings-auth-required')).toBeVisible();
   await page.getByRole('button', { name: /Sign In \/ Register/i }).click();

@@ -1,6 +1,7 @@
 import { LogIn } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
+import { requestPasswordReset } from '../../lib/accountCredentials';
 import {
   loginWithIdentifier,
   sendIdentifierMagicLink,
@@ -18,7 +19,11 @@ import { Spinner } from '../ui/Spinner';
 import { AuthStepHeader } from './AuthStepHeader';
 import { GameBrowser } from './GameBrowser';
 import styles from './GuestLanding.module.css';
-import { ChooseAuthMethodCard, MagicLinkSentCard } from './GuestMagicLinkCards';
+import {
+  ChooseAuthMethodCard,
+  MagicLinkSentCard,
+  PasswordResetSentCard,
+} from './GuestMagicLinkCards';
 import { GuestProviderStack } from './GuestProviderStack';
 import { GuestUsernameSetup } from './GuestUsernameSetup';
 
@@ -33,7 +38,13 @@ export interface GuestLandingProps {
   onWatchGame: (gameId: string) => Promise<void>;
 }
 
-type AuthStep = 'entry' | 'choose' | 'sent' | 'password';
+type AuthStep =
+  | 'entry'
+  | 'choose'
+  | 'sent'
+  | 'password'
+  | 'reset'
+  | 'reset-sent';
 type BusyAction = 'passkey' | 'google' | 'discord' | 'submit' | null;
 
 /**
@@ -138,6 +149,21 @@ export const GuestLanding: React.FC<GuestLandingProps> = ({
       return;
     }
 
+    if (step === 'reset') {
+      setBusyAction('submit');
+      try {
+        const res = await requestPasswordReset(email);
+        if (res.error) {
+          setError(res.error);
+        } else if (res.sent) {
+          setStep('reset-sent');
+        }
+      } finally {
+        setBusyAction(null);
+      }
+      return;
+    }
+
     if (step !== 'password') return;
     setBusyAction('submit');
     try {
@@ -212,6 +238,20 @@ export const GuestLanding: React.FC<GuestLandingProps> = ({
                 />
               )}
 
+              {step === 'reset' && (
+                <AuthStepHeader
+                  title="Reset password"
+                  disabled={submitting}
+                  headerTestId="landing-reset-header"
+                  backTestId="landing-reset-step-back-btn"
+                  onBack={() => {
+                    setStep('password');
+                    setPassword('');
+                    setError(null);
+                  }}
+                />
+              )}
+
               {step === 'choose' ? (
                 <ChooseAuthMethodCard
                   identifier={email}
@@ -249,6 +289,14 @@ export const GuestLanding: React.FC<GuestLandingProps> = ({
                     setStep('password');
                   }}
                 />
+              ) : step === 'reset-sent' ? (
+                <PasswordResetSentCard
+                  onBack={() => {
+                    setError(null);
+                    setPassword('');
+                    setStep('password');
+                  }}
+                />
               ) : (
                 <>
                   <div className={fieldStyles.field}>
@@ -282,6 +330,23 @@ export const GuestLanding: React.FC<GuestLandingProps> = ({
                         className={styles.input}
                         data-testid="landing-password-input"
                       />
+                      <div className={styles.forgotPasswordRow}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className={styles.forgotPasswordLink}
+                          disabled={submitting}
+                          onClick={() => {
+                            setError(null);
+                            setPassword('');
+                            setStep('reset');
+                          }}
+                          data-testid="landing-forgot-password-btn"
+                        >
+                          Forgot password?
+                        </Button>
+                      </div>
                     </div>
                   )}
 
@@ -317,6 +382,8 @@ export const GuestLanding: React.FC<GuestLandingProps> = ({
                         <LogIn size={16} />
                         <span>Sign in</span>
                       </>
+                    ) : step === 'reset' ? (
+                      'Send reset link'
                     ) : (
                       'Continue'
                     )}

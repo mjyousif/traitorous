@@ -38,7 +38,7 @@ flowchart LR
 ```
 
 - **Every way in ends in an ordinary Supabase session.** The backend verifies its token the same way whichever method was used, and finds the player's seats and sandboxes from it.
-- **A username works as well as an email** for a password sign-in, a password reset or a magic link. The server looks the email up itself (`/api/account/login`, `/api/account/password-reset`, `/api/account/magic-link`) and never sends it back, so typing someone's username reveals nothing about their email. A magic link or password reset for an unknown username or email sends nothing and answers with the same generic confirmation.
+- **A username works as well as an email** for a password sign-in, a password reset or a magic link (both on the signed-out landing page and in the **Diplomatic Credentials** dialog). The server looks the email up itself (`/api/account/login`, `/api/account/password-reset`, `/api/account/magic-link`) and never sends it back, so typing someone's username reveals nothing about their email. A magic link or password reset for an unknown username or email sends nothing and answers with the same generic confirmation.
 - **Wrong guesses and reset requests are limited.** All three routes allow 10 attempts per client address in 10 minutes, then answer `429`. A successful password sign-in clears the login count.
 - **Recovery landing.** Opening the emailed reset link fires Supabase's `PASSWORD_RECOVERY` auth event and opens the **Set a New Password** modal (`updateUser({ password })`).
 - **A magic link to a new email creates the account** (only for an email; a username must already exist).
