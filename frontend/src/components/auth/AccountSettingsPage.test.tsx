@@ -152,4 +152,25 @@ describe('AccountSettingsPage', () => {
     expect(screen.getByTestId('account-passkeys')).toBeInTheDocument();
     expect(screen.getByTestId('account-signin-section')).toBeInTheDocument();
   });
+
+  it('groups settings into Profile, Security and Account with a jump nav', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    render(
+      <AccountSettingsPage
+        user={baseUser}
+        onBackToLobby={vi.fn()}
+        onOpenProfile={vi.fn()}
+        onOpenAuth={vi.fn()}
+        onUpdated={vi.fn()}
+        onSignOut={vi.fn()}
+        onAccountDeleted={vi.fn()}
+      />,
+    );
+    for (const id of ['profile', 'security', 'account']) {
+      expect(screen.getByTestId(`account-section-${id}`)).toBeInTheDocument();
+    }
+    await userEvent.click(screen.getByTestId('account-nav-security'));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
 });

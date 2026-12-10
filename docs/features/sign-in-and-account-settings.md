@@ -15,7 +15,7 @@ Anyone can watch a public match without an account. Hosting, taking a seat on th
 
 - **Sign In** is in the account menu, in the lobby's My Games box for a guest, and wherever an action needs an account (claiming a seat, New Sandbox, hosting), which opens the dialog with a line saying why.
 - **The dialog** has three tabs, **Sign In**, **Create Account** and **Magic Link**, above **Continue with Google**, **Continue with Discord** and **Sign in with a passkey**. It links the [Privacy Policy](privacy-policy.md) and [Terms of Service](terms-of-service.md).
-- **Account Settings** (account menu, or **Edit Profile** on the player's own profile) has an **Identity** card (the email, which only the player sees, and the public username), **Profile Portrait**, **Sign-in** (change password and change email), **Passkeys**, a **Session** card with **Sign Out**, and **Delete Account** at the bottom. A guest who opens it is asked to sign in.
+- **Account Settings** (account menu, or **Edit Profile** on the player's own profile) is grouped into **Profile** (public username, portrait), **Security** (change password, change email with the private current email shown, passkeys) and **Account** (sign out, delete account), with a sticky jump nav at the top. The portrait gallery stays collapsed behind **Change Portrait**. A guest who opens it is asked to sign in.
 
 ## Signing Up and In
 
@@ -57,7 +57,7 @@ A player's public name is their **username** (a profile row keyed by their accou
 
 | Card | What it does | Route |
 | :--- | :--- | :--- |
-| Identity | Shows the email (to the player alone) and edits the public username | `PATCH /api/account/profile` |
+| Identity | Edits the public username | `PATCH /api/account/profile` |
 | Profile Portrait | Picks one of the bundled public-domain portraits of First World War leaders, filtered by nation, or removes it; shown on the profile page and in search | `PUT /api/account/portrait` |
 | Sign-in | Changes or sets the account password, and starts an email change, which Supabase confirms by emailing both the old and new addresses | Supabase Auth (`updateUser`) |
 | Passkeys | Adds, renames and removes passkeys | Supabase Auth |

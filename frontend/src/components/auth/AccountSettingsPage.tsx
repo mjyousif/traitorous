@@ -1,6 +1,5 @@
 import {
   ArrowLeft,
-  Lock,
   LogIn,
   LogOut,
   ShieldCheck,
@@ -34,6 +33,18 @@ export interface AccountSettingsPageProps {
   onSignOut: () => void;
   /** Called after the account was deleted and its session dropped. */
   onAccountDeleted: () => void;
+}
+
+const SECTIONS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'security', label: 'Security' },
+  { id: 'account', label: 'Account' },
+] as const;
+
+function jumpTo(id: string) {
+  document
+    .getElementById(`account-section-${id}`)
+    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function getInitials(name: string): string {
@@ -189,118 +200,148 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
                     <span className={styles.displayName}>
                       {user.displayName}
                     </span>
-                    <span className={styles.handle}>@{user.displayName}</span>
                   </div>
                 </div>
               </div>
             </header>
 
-            <section className={styles.sectionCard} aria-label="Identity">
-              <h2 className={styles.sectionTitle}>Identity</h2>
-              <form
-                className={styles.form}
-                onSubmit={handleSubmit}
-                autoComplete="off"
-              >
-                <div className={fieldStyles.field}>
-                  <span className={styles.fieldLabel}>
-                    Signed-in Email (Private)
-                  </span>
-                  <div
-                    className={styles.readonlyValue}
-                    data-testid="account-email"
+            <nav
+              className={styles.sectionNav}
+              aria-label="Account sections"
+              data-testid="account-section-nav"
+            >
+              {SECTIONS.map((sec) => (
+                <Button
+                  key={sec.id}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => jumpTo(sec.id)}
+                  data-testid={`account-nav-${sec.id}`}
+                >
+                  {sec.label}
+                </Button>
+              ))}
+            </nav>
+
+            <section
+              id="account-section-profile"
+              className={styles.group}
+              aria-label="Profile"
+              data-testid="account-section-profile"
+            >
+              <section className={styles.sectionCard} aria-label="Identity">
+                <h2 className={styles.sectionTitle}>Identity</h2>
+                <form
+                  className={styles.form}
+                  onSubmit={handleSubmit}
+                  autoComplete="off"
+                >
+                  <div className={fieldStyles.field}>
+                    <label htmlFor="account-handle">Public Username</label>
+                    <input
+                      id="account-handle"
+                      name="public_handle"
+                      type="text"
+                      autoComplete="off"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
+                      data-bwignore="true"
+                      data-form-type="other"
+                      placeholder="e.g. Metternich, IronChancellor"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      minLength={2}
+                      maxLength={24}
+                      required
+                    />
+                    <span>
+                      2–24 characters. Shown in lobbies, room cards, and game
+                      standings.
+                    </span>
+                  </div>
+
+                  {error && (
+                    <div className={fieldStyles.errorAlert} role="alert">
+                      {error}
+                    </div>
+                  )}
+
+                  <div className={styles.formActions}>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      disabled={submitting}
+                    >
+                      {submitting ? (
+                        <Spinner size={15} />
+                      ) : (
+                        <UserIcon size={15} />
+                      )}
+                      <span>{submitting ? 'Saving...' : 'Save Username'}</span>
+                    </Button>
+                  </div>
+                </form>
+              </section>
+
+              <div className={styles.sectionCard}>
+                <PortraitPicker
+                  collapsible
+                  selectedId={portraitIdFromUrl(avatarUrl)}
+                  onChanged={(msg, nextUrl) => {
+                    setAvatarUrl(nextUrl);
+                    onUpdated(user, msg);
+                  }}
+                />
+              </div>
+            </section>
+
+            <section
+              id="account-section-security"
+              className={styles.group}
+              aria-label="Security"
+              data-testid="account-section-security"
+            >
+              <div className={styles.sectionCard}>
+                <SignInCredentialsSection user={user} onUpdated={onUpdated} />
+              </div>
+
+              {passkeysSupported() && (
+                <div className={styles.sectionCard}>
+                  <PasskeysSection />
+                </div>
+              )}
+            </section>
+
+            <section
+              id="account-section-account"
+              className={styles.group}
+              aria-label="Account"
+              data-testid="account-section-account"
+            >
+              <section className={styles.sectionCard} aria-label="Session">
+                <div className={styles.sessionRow}>
+                  <div>
+                    <h2 className={styles.sectionTitle}>Session</h2>
+                    <p className={styles.sessionHint}>
+                      Signing out returns you to Guest Mode on this browser.
+                    </p>
+                  </div>
+                  <Button
+                    variant="danger-soft"
+                    onClick={onSignOut}
+                    disabled={submitting}
                   >
-                    <Lock size={13} />
-                    <span>{user.email ?? 'No email on file'}</span>
-                  </div>
-                </div>
-
-                <div className={fieldStyles.field}>
-                  <label htmlFor="account-handle">Public Username</label>
-                  <input
-                    id="account-handle"
-                    name="public_handle"
-                    type="text"
-                    autoComplete="off"
-                    data-lpignore="true"
-                    data-1p-ignore="true"
-                    data-bwignore="true"
-                    data-form-type="other"
-                    placeholder="e.g. Metternich, IronChancellor"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    minLength={2}
-                    maxLength={24}
-                    required
-                  />
-                  <span>
-                    2–24 characters. Shown in lobbies, room cards, and game
-                    standings.
-                  </span>
-                </div>
-
-                {error && (
-                  <div className={fieldStyles.errorAlert} role="alert">
-                    {error}
-                  </div>
-                )}
-
-                <div className={styles.formActions}>
-                  <Button type="submit" variant="primary" disabled={submitting}>
-                    {submitting ? (
-                      <Spinner size={15} />
-                    ) : (
-                      <UserIcon size={15} />
-                    )}
-                    <span>{submitting ? 'Saving...' : 'Save Username'}</span>
+                    <LogOut size={14} />
+                    <span>Sign Out</span>
                   </Button>
                 </div>
-              </form>
-            </section>
+              </section>
 
-            <div className={styles.sectionCard}>
-              <PortraitPicker
-                selectedId={portraitIdFromUrl(avatarUrl)}
-                onChanged={(msg, nextUrl) => {
-                  setAvatarUrl(nextUrl);
-                  onUpdated(user, msg);
-                }}
+              <DeleteAccountSection
+                userId={user.id}
+                onDeleted={onAccountDeleted}
               />
-            </div>
-
-            <div className={styles.sectionCard}>
-              <SignInCredentialsSection user={user} onUpdated={onUpdated} />
-            </div>
-
-            {passkeysSupported() && (
-              <div className={styles.sectionCard}>
-                <PasskeysSection />
-              </div>
-            )}
-
-            <section className={styles.sectionCard} aria-label="Session">
-              <div className={styles.sessionRow}>
-                <div>
-                  <h2 className={styles.sectionTitle}>Session</h2>
-                  <p className={styles.sessionHint}>
-                    Signing out returns you to Guest Mode on this browser.
-                  </p>
-                </div>
-                <Button
-                  variant="danger-soft"
-                  onClick={onSignOut}
-                  disabled={submitting}
-                >
-                  <LogOut size={14} />
-                  <span>Sign Out</span>
-                </Button>
-              </div>
             </section>
-
-            <DeleteAccountSection
-              userId={user.id}
-              onDeleted={onAccountDeleted}
-            />
           </>
         )}
       </div>

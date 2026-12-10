@@ -1,5 +1,5 @@
 // @scenario account_credentials
-// @description Account Settings Sign-in card (change password & email) and Sign-In dialog Forgot password? flow. Desktop and phone.
+// @description Account Settings section nav, collapsible portrait gallery, Sign-in card (change password & email) and Sign-In dialog Forgot password? flow. Desktop and phone.
 import { expect, type Page, test } from '@playwright/test';
 import { ScenarioRecorder } from './helpers';
 
@@ -25,11 +25,39 @@ async function openSettingsSignedIn(page: Page, tag: string) {
   return user;
 }
 
+async function exerciseSectionNav(
+  page: Page,
+  rec: ScenarioRecorder,
+  prefix: string,
+) {
+  await expect(page.getByTestId('account-section-nav')).toBeVisible();
+  await expect(page.getByTestId('portrait-toggle')).toHaveText(
+    'Change Portrait',
+  );
+  await rec.recordStep(page, `${prefix}_settings_top_nav`);
+
+  await page.getByTestId('portrait-toggle').click();
+  await expect(
+    page.locator('[data-testid^="portrait-option-"]').first(),
+  ).toBeVisible();
+  await rec.recordStep(page, `${prefix}_portrait_gallery_open`);
+  await page.getByTestId('portrait-toggle').click();
+  await expect(page.locator('[data-testid^="portrait-option-"]')).toHaveCount(
+    0,
+  );
+  await rec.recordStep(page, `${prefix}_portrait_gallery_closed`);
+
+  await page.getByTestId('account-nav-account').click();
+  await expect(page.getByTestId('account-section-account')).toBeInViewport();
+  await rec.recordStep(page, `${prefix}_nav_jump_account`);
+}
+
 async function exerciseCredentialsFlow(
   page: Page,
   rec: ScenarioRecorder,
   prefix: string,
 ) {
+  await exerciseSectionNav(page, rec, prefix);
   const section = page.getByTestId('account-signin-section');
   await section.scrollIntoViewIfNeeded();
   await expect(section).toBeVisible();
@@ -80,13 +108,10 @@ async function exerciseCredentialsFlow(
   await page.getByTestId('auth-reset-identifier-input').fill('Metternich');
   await page.getByTestId('auth-reset-submit-btn').click();
   await expect(
-    page
-      .getByTestId('auth-forgot-password-form')
-      .getByRole('status')
-      .filter({
-        hasText:
-          'If an account matches that email or username, a password reset link has been sent.',
-      }),
+    page.getByTestId('auth-forgot-password-form').getByRole('status').filter({
+      hasText:
+        'If an account matches that email or username, a password reset link has been sent.',
+    }),
   ).toBeVisible();
   await rec.recordStep(page, `${prefix}_forgot_password_sent`);
 

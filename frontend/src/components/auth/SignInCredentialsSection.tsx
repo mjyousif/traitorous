@@ -176,6 +176,12 @@ export const SignInCredentialsSection: React.FC<
           <Mail size={14} /> Change Email
         </h3>
         <p className={styles.hint}>
+          Current email (private):{' '}
+          <strong data-testid="account-email">
+            {user.email ?? 'none on file'}
+          </strong>
+        </p>
+        <p className={styles.hint}>
           Supabase sends a confirmation link to both your current email and the
           new address before switching.
         </p>

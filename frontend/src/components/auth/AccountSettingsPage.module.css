@@ -137,8 +137,25 @@
     color: var(--text-primary);
   }
 
-  .handle {
-    color: var(--text-muted);
+  .section-nav {
+    position: sticky;
+    top: -24px;
+    z-index: 2;
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 12px;
+    overflow-x: auto;
+    background: var(--surface-panel);
+    border: 1px solid var(--border-slate);
+    border-radius: var(--radius-xl);
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scroll-margin-top: 64px;
   }
 
   .section-title {
@@ -153,30 +170,6 @@
     flex-direction: column;
     gap: 14px;
     max-width: 480px;
-  }
-
-  .field-label {
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--text-secondary);
-  }
-
-  .readonly-value {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border-radius: var(--radius-md);
-    background: var(--legacy-bg-0f172a-a50);
-    border: 1px dashed var(--legacy-border-2e3545);
-    color: var(--text-muted);
-    font-size: 0.84rem;
-    user-select: text;
-  }
-
-  .readonly-value svg {
-    flex-shrink: 0;
-    color: var(--text-dim);
   }
 
   .form-actions {
@@ -204,6 +197,14 @@
 }
 
 @layer compact {
+  :global([data-layout="compact"]) .section-nav {
+    top: -14px;
+  }
+
+  :global([data-layout="compact"]) .group {
+    gap: 14px;
+  }
+
   :global([data-layout="compact"]) .settings-page {
     padding: 14px 12px 32px;
   }
