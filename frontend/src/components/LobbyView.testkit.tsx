@@ -33,8 +33,10 @@ export type Props = React.ComponentProps<typeof LobbyView>;
 export function setup(over: Partial<Props> = {}) {
   const props: Props = {
     user: ME,
+    authReady: true,
     games: [],
     loadingGames: false,
+    myGamesLoaded: true,
     onRefreshGames: vi.fn(),
     onOpenAuth: vi.fn(),
     onWatchGame: vi.fn(async () => {}),

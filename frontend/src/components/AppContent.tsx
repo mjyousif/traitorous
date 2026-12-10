@@ -86,6 +86,9 @@ export interface AppContentProps {
   openAuthPrompt: (reason?: string, tab?: AuthModalTab) => void;
   gamesList: MultiplayerGameSummary[];
   loadingGames: boolean;
+  /** Lobby gates (#715): the first auth read is done; the player's own games have loaded. */
+  authReady: boolean;
+  myGamesLoaded: boolean;
   fetchGamesList: () => Promise<void>;
   boardState: GameState | null;
   shownProvinces: Record<string, ProvinceInfo>;
@@ -137,6 +140,8 @@ export function AppContent({
   openAuthPrompt,
   gamesList,
   loadingGames,
+  authReady,
+  myGamesLoaded,
   fetchGamesList,
   boardState,
   shownProvinces,
@@ -194,8 +199,10 @@ export function AppContent({
     return (
       <LobbyView
         user={authUser}
+        authReady={authReady}
         games={gamesList}
         loadingGames={loadingGames}
+        myGamesLoaded={myGamesLoaded}
         onRefreshGames={fetchGamesList}
         onNewSandbox={sandbox.handleOpenNewSandboxModal}
         onOpenAuth={openAuthPrompt}
