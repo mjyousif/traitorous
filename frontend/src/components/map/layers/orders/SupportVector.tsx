@@ -54,7 +54,6 @@ export function SupportVector({
     sandboxMode,
     simulationResult,
     pieceStyle,
-    supportCountByUnitId,
   } = ctx;
   const markers = getPieceStyleSpec(pieceStyle).markers;
   const glass = markers === 'glass';
@@ -116,10 +115,7 @@ export function SupportVector({
       : edgeStart(supporterPt, targetPoint, arrowScale);
   // It also stops short of what it supports: at the edge of a holding piece, or at the side
   // of the move it backs, so it never runs on under a piece or an arrow.
-  const moveWidth =
-    (4.5 +
-      (supportedUnit ? supportCountByUnitId[supportedUnit.id] || 0 : 0) * 1.8) *
-    look.widthScale;
+  const moveWidth = 4.5 * look.widthScale;
   const lineEnd =
     markers === 'standard'
       ? targetPoint
