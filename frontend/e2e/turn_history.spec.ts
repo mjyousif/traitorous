@@ -1,8 +1,14 @@
 // @scenario history
 // @order 7
-// @description Turn history: step through or pick a resolved turn from the unified top-bar turn chronicle, filter by nations right under Viewing [turn] in the right sidebar, and go back to live.
+// @description Turn history: step through or pick a resolved turn from the unified top-bar turn chronicle, filter by nations right under Viewing [turn] in the right sidebar, and go back to live; and on a phone, from the top-bar chronicle: the past turn locked, the sheet's filters and order log, an order pinned at peek, and back to live.
 import { expect, test } from './fixtures';
-import { playBurgundyBounce, ScenarioRecorder } from './helpers';
+import {
+  expectNoSidewaysScroll,
+  PHONE,
+  playBurgundyBounce,
+  ScenarioRecorder,
+  sheetSnap,
+} from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario 07: Turn history', () => {
@@ -255,6 +261,104 @@ test.describe('Scenario 07: Turn history', () => {
       await expect(germanMove).toHaveCount(0);
       expect(await prev.boundingBox()).toEqual(prevBoxLive);
       expect(await pill.boundingBox()).toEqual(pillBoxLive);
+      await recorder.recordStep(page, '04_back_to_live');
+
+      recorder.finalize('PASSED');
+    } catch (err) {
+      recorder.finalize('FAILED');
+      throw err;
+    }
+  });
+});
+
+test.describe('On a phone', () => {
+  // Touch, so taps arrive as touch pointer events the way they do on a real phone.
+  test.use(PHONE);
+
+  test('looks back at a past turn from the top-bar chronicle', async ({ page }) => {
+    const recorder = new ScenarioRecorder('turn_history_phone');
+    recorder.attachListeners(page);
+
+    try {
+      const board = await createSandbox();
+      await playBurgundyBounce(board.gameId);
+      await openSandbox(page, board);
+      await page.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
+
+      // The unified turn chronicle sits in the phone top bar; the drawer has no duplicate selector.
+      const topBarChronicle = page.locator('[data-testid="compact-top-bar"] [data-testid="turn-history"]');
+      await expect(topBarChronicle).toBeVisible();
+      await expect(
+        page.locator('[data-testid="tools-drawer"] [data-testid="turn-history"]'),
+      ).toHaveCount(0);
+
+      // Open the top-bar turn dropdown and pick Spring 1901 Movement.
+      await topBarChronicle.locator('[data-testid="turn-history-select"]').tap();
+      const optionZero = page.locator('[data-testid="turn-history-option-0"]');
+      await expect(optionZero).toBeVisible();
+      await expectNoSidewaysScroll(page);
+      await recorder.recordStep(page, '01_history_dropdown_in_topbar');
+      await optionZero.tap();
+
+      await expect(
+        page.locator('[data-testid="turn-chronicle-pill"]'),
+      ).toHaveAttribute('data-viewing-past', 'true');
+      const liveBtn = page.locator('[data-testid="turn-history-live"]');
+      await expect(liveBtn).toBeVisible();
+      await expect(
+        page.locator(
+          '[data-testid="outcome-label"][data-label-key="move:GER_A_MUN"]',
+        ),
+      ).toHaveText('✕ 1 vs 1');
+      await expect(
+        page.locator('[data-testid="history-lock-bar"]'),
+      ).toBeVisible();
+      await expectNoSidewaysScroll(page);
+
+      // Nothing on a past turn can be picked up.
+      await page
+        .locator('[data-testid="unit-token"][data-unit-id="FRA_A_PAR"]')
+        .tap();
+      await expect(page.locator('[data-testid="unit-docked-bar"]')).toHaveCount(
+        0,
+      );
+      await recorder.recordStep(page, '02_past_turn_with_topbar_chronicle');
+
+      // Raise the sheet on the past turn to inspect the Nation/Action filter rows and order log.
+      await page.locator('[data-testid="bottom-sheet-handle"]').tap();
+      await expect.poll(() => sheetSnap(page)).toBe('half');
+      await expect(
+        page.locator('[data-testid="turn-history-clear-powers"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-testid="turn-history-clear-actions"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-testid="history-orders-section"]'),
+      ).toBeVisible();
+      await expectNoSidewaysScroll(page);
+      await recorder.recordStep(page, '03_past_turn_sheet_raised');
+
+      // Tapping an order row pins it on the map and drops the sheet to peek with a compact summary.
+      await page.locator('[data-testid="history-order-item"]').first().tap();
+      await expect.poll(() => sheetSnap(page)).toBe('peek');
+      const peekPin = page.locator('[data-testid="history-peek-selection"]');
+      await expect(peekPin).toBeVisible();
+      await expectNoSidewaysScroll(page);
+      await recorder.recordStep(page, '03b_past_turn_order_pinned_peek');
+      await page.locator('[data-testid="history-peek-clear-pin"]').tap();
+      await expect(peekPin).toHaveCount(0);
+
+      await liveBtn.tap();
+      await expect(liveBtn).toHaveCount(0);
+      await expect(
+        page.locator('[data-testid="history-lock-bar"]'),
+      ).toHaveCount(0);
+      await expect(
+        topBarChronicle.locator('[data-testid="turn-history-select"]'),
+      ).toContainText('Fall 1901');
       await recorder.recordStep(page, '04_back_to_live');
 
       recorder.finalize('PASSED');

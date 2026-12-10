@@ -125,6 +125,29 @@ export async function waitForSettled(locator: Locator) {
     .toBe(true);
 }
 
+/** The page fits its viewport: nothing scrolls sideways. */
+export async function expectNoSidewaysScroll(page: Page) {
+  const widths = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    inner: window.innerWidth,
+  }));
+  expect(widths.scroll).toBe(widths.inner);
+}
+
+/** Where the phone's order sheet stands: `peek`, `half` or `full`. */
+export async function sheetSnap(page: Page): Promise<string | null> {
+  return page
+    .locator('[data-testid="macro-sidebar"]')
+    .getAttribute('data-snap');
+}
+
+/** A phone browser context (390×844, touch), as every phone step uses. */
+export const PHONE = {
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  isMobile: true,
+};
+
 export const DEFAULT_E2E_API_URL =
   process.env.E2E_API_URL || 'http://localhost:8000';
 
