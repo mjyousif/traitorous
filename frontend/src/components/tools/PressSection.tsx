@@ -128,6 +128,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
     setBrowseKey(null);
   }
   const activeKey = browseKey ?? destinationOf(recipients, power);
+  const viewerJoinedAt = participants?.[power]?.joined_at ?? press.seatJoinedAt;
   const channels = useMemo(
     () =>
       buildChannels(
@@ -135,8 +136,9 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
         power,
         press.lastRead,
         activeKey,
+        viewerJoinedAt,
       ),
-    [ready, press.messages, press.lastRead, power, activeKey],
+    [ready, press.messages, press.lastRead, power, activeKey, viewerJoinedAt],
   );
   const active = channels.find((c) => c.key === activeKey) ?? channels[0];
   const unread = channels.reduce((sum, c) => sum + c.unread, 0);

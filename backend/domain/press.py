@@ -68,9 +68,9 @@ class PressMessage(BaseModel):
     # Sent in the waiting room, before the host started the game. Such a message is public and
     # signed, and spectators read it only once the game has started.
     waiting_room: bool = False
-    # When the sender took the seat they wrote from (`GameParticipant.joined_at`), for a waiting
-    # room message. Seats change hands before the start, so a client names the author only while
-    # the seat's holder joined at this moment.
+    # When the sender took the seat they wrote from (`GameParticipant.joined_at`), stamped on
+    # every press message so clients can tell a former holder's messages from the current one's
+    # (and in a drawn waiting room, identify the sign-up that wrote each message).
     seat_since: str | None = None
 
     def readers(self, all_powers: Collection[PowerId]) -> set[PowerId]:

@@ -400,3 +400,83 @@ describe('waiting room messages of a drawn game', () => {
     });
   });
 });
+
+describe('seat takeover and replacement player attribution', () => {
+  const seat = (name: string, power: Power, joinedAt: string) => ({
+    user_id: name,
+    email: '',
+    display_name: name,
+    power,
+    joined_at: joinedAt,
+  });
+
+  it('credits in-game messages to the current holder only when seat_since matches', () => {
+    const participants = {
+      FRANCE: seat('Carol', 'FRANCE', '2026-12-01T12:00:00+00:00'),
+    };
+    const oldSigned = msg(1, 'FRANCE', ['GERMANY'], {
+      seat_since: '2026-11-01T00:00:00+00:00',
+    });
+    const oldAnon = msg(2, 'FRANCE', ['GERMANY'], {
+      anonymous: true,
+      seat_since: '2026-11-01T00:00:00+00:00',
+    });
+    const legacyOld = msg(3, 'FRANCE', [], {
+      sent_at: '2026-11-15T00:00:00+00:00',
+    });
+    const newMsg = msg(4, 'FRANCE', ['GERMANY'], {
+      sent_at: '2026-12-01T12:05:00+00:00',
+      seat_since: '2026-12-01T12:00:00+00:00',
+    });
+
+    expect(pressAuthor(oldSigned, 'FRANCE', participants)).toEqual({
+      mine: false,
+      playerName: 'former player',
+    });
+    expect(pressAuthor(oldSigned, 'GERMANY', participants)).toEqual({
+      mine: false,
+      playerName: 'former player',
+    });
+    expect(pressAuthor(oldAnon, 'FRANCE', participants)).toEqual({
+      mine: false,
+      playerName: 'former player',
+    });
+    expect(pressAuthor(legacyOld, 'FRANCE', participants)).toEqual({
+      mine: false,
+      playerName: 'former player',
+    });
+    expect(pressAuthor(oldSigned, 'GERMANY', {})).toEqual({
+      mine: false,
+      playerName: 'former player',
+    });
+
+    expect(pressAuthor(newMsg, 'FRANCE', participants)).toEqual({
+      mine: true,
+    });
+    expect(pressAuthor(newMsg, 'GERMANY', participants)).toEqual({
+      mine: false,
+      playerName: 'Carol',
+    });
+  });
+
+  it('counts inherited messages from the former holder as unread for the replacement', () => {
+    const joinedAt = '2026-12-01T12:00:00+00:00';
+    const messages = [
+      msg(1, 'FRANCE', [], { seat_since: '2026-11-01T00:00:00+00:00' }),
+      msg(2, 'FRANCE', ['GERMANY'], {
+        anonymous: true,
+        seat_since: '2026-11-01T00:00:00+00:00',
+      }),
+      msg(3, 'GERMANY', ['FRANCE'], {
+        seat_since: '2026-11-01T00:00:00+00:00',
+      }),
+      msg(4, 'FRANCE', ['GERMANY'], { seat_since: joinedAt }),
+    ];
+    const channels = buildChannels(messages, 'FRANCE', {}, undefined, joinedAt);
+    const publicBox = channels.find((c) => c.key === PUBLIC_CHANNEL);
+    const thread = channels.find((c) => c.key === 'FRANCE+GERMANY');
+    expect(publicBox?.unread).toBe(1);
+    expect(thread?.unread).toBe(2);
+    expect(totalUnread(messages, 'FRANCE', {}, joinedAt)).toBe(3);
+  });
+});

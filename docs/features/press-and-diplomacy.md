@@ -68,6 +68,7 @@ Details that are easy to miss:
 - **Visibility never changes at game over.** Private threads stay private, anonymous authors stay hidden, and per-reader numbering stays unchanged after a winner is declared.
 - A spectator never reads a private message, even after the game ends.
 - **Before Start** a spectator reads nothing at all (`403`, and no socket push), and a waiting-room message names its author only while the same player still holds the seat (`seat_since` against the seat's `joined_at`).
+- **Seat takeover.** A replacement player who claims an open or vacated seat inherits all of that country's earlier press (private threads and sent anonymous messages included, with `sender` shown for messages that country sent). Every press message carries `seat_since` (the author's `joined_at`, withheld from other readers and spectators on anonymous messages), so messages written under an earlier holder are labelled **former player** for all readers (never the replacement's name, and never "You"). A fresh seat claim resets the seat's read cursors so inherited press appears unread; re-entering one's own active or surrendered seat preserves `joined_at` and existing read marks.
 
 ## Move suggestions
 
@@ -141,6 +142,7 @@ The client keeps press in a small store outside React (`frontend/src/lib/pressSt
 - Suggestions never mutate real orders.
 - The match's press rule is enforced on the server (`_refuse_by_press_rule` in `api/press.py`); the client only mirrors it.
 - A press sound is decided only from the viewer's copy, so an anonymous message always plays the `anon` chime and the sound never hints at its author.
+- A fresh seat claim resets that seat's press read cursors, and messages from an earlier holder (`seat_since` different from the current holder's `joined_at`) are never attributed to the replacement player.
 
 ## Related docs
 

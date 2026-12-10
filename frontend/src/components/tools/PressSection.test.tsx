@@ -129,9 +129,63 @@ describe('PressSection', () => {
       msg(4, 'ENGLAND', 'An empty seat'),
       msg(5, 'GERMANY', 'For your eyes', ['FRANCE']),
     ]);
-    expect(names()).toEqual(['· Bob', null, null, null]);
+    expect(names()).toEqual(['· Bob', null, null, '· former player']);
     await tick('GERMANY');
     expect(names()).toEqual(['· Bob']);
+  });
+
+  it('labels a former holder as former player for the replacement, signed or anonymous', async () => {
+    const participants = {
+      FRANCE: {
+        user_id: 'u-new',
+        display_name: 'Dave',
+        power: 'FRANCE' as Power,
+        joined_at: '2026-12-01T12:00:00+00:00',
+      },
+      GERMANY: {
+        user_id: 'u-bob',
+        display_name: 'Bob',
+        power: 'GERMANY' as Power,
+        joined_at: '2026-11-01T00:00:00+00:00',
+      },
+    };
+    render(<PressSection {...base({ participants })} />);
+    fill([
+      msg(1, 'FRANCE', 'Old signed DM', ['GERMANY'], {
+        seat_since: '2026-11-01T00:00:00+00:00',
+      }),
+      msg(2, 'FRANCE', 'Old anonymous DM', ['GERMANY'], {
+        anonymous: true,
+        seat_since: '2026-11-01T00:00:00+00:00',
+      }),
+      msg(3, 'FRANCE', 'New reply', ['GERMANY'], {
+        seat_since: '2026-12-01T12:00:00+00:00',
+      }),
+    ]);
+    await tick('GERMANY');
+    const items = screen.getAllByTestId('press-message');
+    expect(within(items[0]).getByTestId('press-author')).toHaveTextContent(
+      'France',
+    );
+    expect(within(items[0]).getByTestId('press-player-name')).toHaveTextContent(
+      '· former player',
+    );
+    expect(items[0]).not.toHaveAttribute('data-mine');
+
+    expect(within(items[1]).getByTestId('press-author')).toHaveTextContent(
+      'France',
+    );
+    expect(within(items[1]).getByTestId('press-player-name')).toHaveTextContent(
+      '· former player',
+    );
+    expect(items[1]).toHaveTextContent('anonymously');
+    expect(items[1]).not.toHaveAttribute('data-mine');
+
+    expect(within(items[2]).getByTestId('press-author')).toHaveTextContent(
+      'You',
+    );
+    expect(within(items[2]).queryByTestId('press-player-name')).toBeNull();
+    expect(items[2]).toHaveAttribute('data-mine', 'true');
   });
 
   it('posts to the public box, signed, when nothing is ticked', async () => {

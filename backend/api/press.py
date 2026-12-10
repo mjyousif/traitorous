@@ -334,7 +334,9 @@ async def send_press(
         orders=orders,
         reply_to_id=reply_to_id,
         waiting_room=waiting_room,
-        seat_since=summary.participants[seat].joined_at if waiting_room and summary else None,
+        seat_since=summary.participants[seat].joined_at
+        if summary and seat in summary.participants
+        else None,
     )
     add_press(gid, message, all_powers=topo.powers)
 
