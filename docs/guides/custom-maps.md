@@ -208,6 +208,8 @@ The browser-based **Map & Nation Creator Studio** (`/studio` and `/studio/<map_i
 5. **Custom Nations & Flags (`Nations`)**: Define custom powers (`PowerId`, names, colors), design procedural SVG flags or upload custom flag files, configure `startSeason` / `startYear` / `victoryCenters`, and assign starting units.
 6. **DATC Validation, Playtest & Publish (`Publish`)**: Run full server DATC map compilation (`POST /api/studio/maps/validate`), launch a live Solo Sandbox playtest (`POST /api/studio/maps/{map_id}/playtest`), publish to the Lobby (`POST /api/studio/maps/{map_id}/publish`), and host multiplayer matches directly on published custom maps from the **Host New Multiplayer Game** dialog.
 
+Opening `/studio/<map_id>` (including **Return to Studio** after a playtest) shows a placeholder starter draft until that map loads. Until the load settles, Save, Playtest, Validate, Publish, Host, Revert and Delete stay disabled and the document hook refuses saves, publishes and uploads, so none of them can create or publish the placeholder as a new map.
+
 ### Manual Modes (A / B / C) vs. File / AI Workspace
 
 The Studio toolbar provides two dedicated modes:

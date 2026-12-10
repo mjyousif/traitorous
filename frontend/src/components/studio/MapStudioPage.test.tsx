@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAegeanStarterDraft } from '../../utils/studio/studioTemplates';
 import { MapStudioPage } from './MapStudioPage';
 
 describe('MapStudioPage', () => {
@@ -136,5 +143,64 @@ describe('MapStudioPage', () => {
     expect(screen.getByTestId('studio-prov-inline-errors')).toHaveTextContent(
       /reserved order keyword/i,
     );
+  });
+
+  it('keeps Save, Playtest and Publish disabled while the map being returned to loads', async () => {
+    const user = userEvent.setup();
+    const base = createAegeanStarterDraft();
+    let releaseLoad: () => void = () => {};
+    const loaded = new Promise<void>((resolve) => {
+      releaseLoad = resolve;
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith('/studio/maps/my_real_map')) {
+          await loaded;
+          const detail = {
+            manifest: { ...base.manifest, id: 'my_real_map' },
+            nodes: base.nodes,
+            geometry: base.geometry,
+            style: base.style,
+            openings: base.openings,
+            meta: base.meta,
+          };
+          return new Response(JSON.stringify(detail), { status: 200 });
+        }
+        return new Response(JSON.stringify({ myMaps: [], templates: [] }), {
+          status: 200,
+        });
+      }),
+    );
+    render(
+      <MapStudioPage
+        authUser={{
+          id: 'u_alice',
+          user_id: 'u_alice',
+          displayName: 'Alice',
+          email: null,
+        }}
+        initialMapId="my_real_map"
+        onOpenAuth={vi.fn()}
+        onPlaytestMap={vi.fn(async () => {})}
+        onHostWithMap={vi.fn()}
+        triggerToast={vi.fn()}
+      />,
+    );
+    const studioRoot = screen.getByTestId('map-studio-page');
+    expect(studioRoot).toHaveAttribute('data-loading', 'true');
+    const tablist = screen.getByRole('tablist', { name: 'Map Studio stages' });
+    await user.click(within(tablist).getByRole('tab', { name: 'Publish' }));
+    expect(screen.getByTestId('studio-save-btn')).toBeDisabled();
+    expect(screen.getByTestId('studio-toolbar-playtest-btn')).toBeDisabled();
+    expect(screen.getByTestId('studio-publish-btn')).toBeDisabled();
+
+    releaseLoad();
+    await waitFor(() =>
+      expect(studioRoot).toHaveAttribute('data-map-id', 'my_real_map'),
+    );
+    expect(studioRoot).toHaveAttribute('data-loading', 'false');
+    expect(screen.getByTestId('studio-publish-btn')).toBeEnabled();
+    expect(screen.getByTestId('studio-save-btn')).toBeEnabled();
   });
 });
