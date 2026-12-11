@@ -1,5 +1,5 @@
 // @scenario display_settings
-// @description Display Settings, every section once on desktop and phone: the map options button under Fit Map with smooth zoom easing the zoom buttons (#678) and the choice kept after a reload, Spacing, the Notifications tab's sound switches (#552), the piece style preview (#521), territory names as abbreviations, and the unit size slider resizing pieces and orders with Reset.
+// @description Display Settings, every section once on desktop and phone: the map options button under Fit Map with smooth zoom easing the zoom buttons (#678) and the choice kept after a reload, Spacing, the Notifications tab's sound switches (#552), the army and fleet mark tiles beside the piece preview (#521), territory names as abbreviations, and the unit size slider resizing pieces and orders with Reset.
 // @alias unit_size
 // @alias map_options
 import { expect, type Page, test } from './fixtures';
@@ -192,16 +192,15 @@ test.describe('Display Settings', () => {
         .click();
       await alwaysRadio.click();
 
-      // 4. Board Appearance: the preview card shows the unit mark under the pointer before
-      //    it is chosen, and abbreviations relabel the map's land and sea names.
+      // 4. Board Appearance: every unit mark is a tile, the preview card shows the chosen one,
+      //    and abbreviations relabel the map's land and sea names.
       await modal.getByTestId('display-category-board').click();
-      await modal.getByTestId('display-unit-mark-select').click();
       const piecePreview = modal
         .getByTestId('piece-preview-card')
         .getByRole('img');
-      await modal.getByTestId('display-unit-mark-vehicles').hover();
+      await modal.getByTestId('display-unit-mark-vehicles').click();
       await expect(piecePreview).toHaveAttribute('data-unit-mark', 'vehicles');
-      await rec.recordStep(page, 'unit_mark_preview');
+      await rec.recordStep(page, 'unit_mark_tiles');
       await modal.getByTestId('display-unit-mark-icons').click();
       await expect(piecePreview).toHaveAttribute('data-unit-mark', 'icons');
       await modal.getByRole('radio', { name: /Abbreviations/ }).click();
@@ -262,6 +261,17 @@ test.describe('Display Settings', () => {
         await soundSwitch.scrollIntoViewIfNeeded();
         await expect(soundSwitch).toBeVisible();
         await rec.recordStep(page, 'phone_sound_settings');
+
+        // The unit mark tiles stack under the preview and take a tap.
+        await modal.getByTestId('display-category-board').tap();
+        const tankTile = modal.getByTestId('display-unit-mark-vehicles');
+        await tankTile.scrollIntoViewIfNeeded();
+        await tankTile.tap();
+        await expect(
+          modal.getByTestId('piece-preview-card').getByRole('img'),
+        ).toHaveAttribute('data-unit-mark', 'vehicles');
+        await rec.recordStep(page, 'phone_unit_mark_tiles');
+        await modal.getByTestId('display-unit-mark-icons').tap();
         await page.getByTestId('display-settings-done').tap();
         await expect(modal).toHaveCount(0);
 
