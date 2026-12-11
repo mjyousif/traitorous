@@ -30,7 +30,8 @@
   .macro-sidebar[data-clearing-locked="true"]
     [data-testid="sidebar-body"]
     > [inert],
-  .macro-sheet-peek[data-history-locked="true"] > [inert],
+  /* Any depth: Finalize sits inside the peek's action bar, next to Press (#672). */
+  .macro-sheet-peek[data-history-locked="true"] [inert],
   .macro-sheet-body[data-history-locked="true"],
   .macro-sheet-body[data-clearing-locked="true"] {
     opacity: 0.4;
@@ -40,7 +41,7 @@
 
   /* A spectator's cards are read-only, not a turn they left: shown at full strength. */
   .macro-sidebar[data-spectating="true"] [data-testid="sidebar-body"] > [inert],
-  .macro-sheet-peek[data-spectating="true"] > [inert],
+  .macro-sheet-peek[data-spectating="true"] [inert],
   .macro-sheet-body[data-spectating="true"] {
     opacity: 1;
     filter: none;
