@@ -379,6 +379,29 @@ def test_send_account_magic_link_returns_generic_sent_and_rate_limits(monkeypatc
     reset_auth_rate_limits()
 
 
+@pytest.mark.parametrize(
+    ("path", "sender"),
+    [
+        ("/api/account/magic-link", "send_magic_link_for_identifier"),
+        ("/api/account/password-reset", "send_password_reset_for_identifier"),
+    ],
+)
+def test_an_auth_email_cooldown_says_wait_instead_of_unavailable(monkeypatch, path, sender):
+    from security.auth_rate_limit import reset_auth_rate_limits
+    from storage.supabase_http import SupabaseRateLimited
+
+    reset_auth_rate_limits()
+    monkeypatch.setattr(
+        f"storage.supabase.{sender}", AsyncMock(side_effect=SupabaseRateLimited("HTTP 429"))
+    )
+    res = client.post(path, json={"identifier": "m@example.com"})
+    assert res.status_code == 429
+    detail = res.json()["detail"]
+    assert "unavailable" not in detail.lower()
+    assert "wait a minute" in detail
+    reset_auth_rate_limits()
+
+
 def test_login_with_identifier_returns_tokens_and_rate_limits(monkeypatch):
     from security.auth_rate_limit import MAX_AUTH_ATTEMPTS, reset_auth_rate_limits
 

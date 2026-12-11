@@ -52,6 +52,7 @@ from storage.supabase_http import (
     ROOM_CODE_REGEX as ROOM_CODE_REGEX,
 )
 from storage.supabase_http import (
+    SupabaseRateLimited,
     SupabaseUnavailable,
     _elapsed_ms,
     _execute_http,
@@ -454,6 +455,7 @@ __all__ = [
     "LOBBY_COLUMNS",
     "ROOM_CODE_REGEX",
     "LoadedGame",
+    "SupabaseRateLimited",
     "SupabaseUnavailable",
     "_serialize_state_for_db",
     "build_summary_from_row",

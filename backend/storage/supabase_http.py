@@ -28,6 +28,12 @@ class SupabaseUnavailable(Exception):
     """Supabase gave no usable answer, so nothing can be concluded about what it holds."""
 
 
+class SupabaseRateLimited(SupabaseUnavailable):
+    """Supabase refused with HTTP 429: the caller asked too soon (e.g. the per-address email
+    cooldown), not an outage. A subclass, so callers that only know `SupabaseUnavailable` still fail
+    closed."""
+
+
 def is_valid_room_code(code: str | None) -> bool:
     """Verify that a game_id / room_code conforms to safe alphanumeric syntax."""
     return bool(code and ROOM_CODE_REGEX.match(code))
