@@ -1,11 +1,4 @@
 @layer components {
-  .lobby-create-card {
-    background: var(--surface-card-alt);
-    border: 1px solid var(--border-slate);
-    border-radius: var(--radius-xl);
-    padding: 20px 22px;
-  }
-
   .lobby-create-header {
     display: flex;
     align-items: center;
@@ -21,7 +14,7 @@
   }
 
   .lobby-create-desc {
-    color: var(--legacy-ink-9ca3af);
+    color: var(--text-muted);
     font-size: 0.8rem;
     line-height: 1.5;
     margin: 0 0 16px;
@@ -99,10 +92,6 @@
 }
 
 @layer compact {
-  :global([data-layout="compact"]) .lobby-create-card {
-    padding: 16px 14px;
-  }
-
   :global([data-layout="compact"]) .lobby-join-submit-btn,
   :global([data-layout="compact"]) .privacy-toggle-btn {
     min-height: 44px;

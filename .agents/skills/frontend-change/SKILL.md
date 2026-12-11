@@ -15,6 +15,7 @@ Check these shared primitives before writing new component CSS, overlays, forms,
 | :--- | :--- | :--- |
 | `<Button>` | `components/ui/Button.tsx` (`Button.module.css`) | Standard `primary` (brass CTA), `secondary` (slate), `danger` (crimson), `danger-soft`, and `ghost` (sky-hover outline) buttons (`size="md" \| "sm"`, `fullWidth`, 44px compact target) |
 | `<IconButton>` | `components/ui/IconButton.tsx` (`IconButton.module.css`) | Square icon-only actions: `tone` (`neutral`, `danger`, `info`, `success`, `gold`, `warning`, `overlay`), `size` (`xs`–`lg`), `pressed` for toggles, `emphasis="solid"` for a banner's exit; owns its phone size and touch target |
+| `<Panel>` | `components/ui/Panel.tsx` (`Panel.module.css`) | A page section's surface (`tone` `default` / `inset` / `featured`, `padding`, `as`); never hand-write a section's background, border and corner |
 | `<Modal>` / `<ModalCloseButton>` / `<ModalFooter>` | `components/modal/Modal.tsx` (`Modal.module.css`) | All dialogs: backdrop scrims (`standard`, `raised`, `emphatic`, `blocking`), `onEscape` LIFO stack, desktop + 44px compact close button, and stacked phone footers |
 | `Scrollbars.module.css` | `components/ui/Scrollbars.module.css` | Thin dark scrollbars (`scrollbarStyles.thin`) on scrollable containers |
 | `FormField.module.css` | `components/ui/FormField.module.css` | `.field`, `.errorAlert`, `.inputWithIcon` / `.inputIcon` with gold focus rings and 16px/44px compact touch rules |

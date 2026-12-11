@@ -39,7 +39,7 @@
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: 0.08em;
-    color: var(--legacy-ink-f7ebd2);
+    color: var(--text-parchment);
     margin: 0;
   }
 
@@ -212,7 +212,7 @@
     margin: 0;
     font-size: 0.94rem;
     font-weight: 700;
-    color: var(--legacy-ink-f7ebd2);
+    color: var(--text-parchment);
   }
 
   .magic-sent-copy {

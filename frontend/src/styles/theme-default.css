@@ -362,6 +362,15 @@
   --hero-divider: 1px solid var(--surface-active);
   --hero-shadow: none;
 
+  /* ---- Panel (ui/Panel.module.css): a section of a page, and the inset well inside one. ---- */
+  --panel-bg: var(--surface-card-alt);
+  --panel-border: var(--surface-active);
+  --panel-radius: var(--radius-xl);
+  --panel-shadow: none;
+  --panel-inset-bg: color-mix(in srgb, var(--surface-page) 55%, transparent);
+  --panel-inset-border: var(--border-mid);
+  --panel-inset-radius: calc(9px * var(--corner-scale));
+
   /* ---- IconButton (ui/IconButton.module.css): a square icon action. Each tone is one colour
      and the ink on it; rest, hover and pressed tint that colour by the shared mixes. ---- */
   --icon-button-radius: var(--radius-sm);
