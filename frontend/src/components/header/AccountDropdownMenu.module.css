@@ -1,8 +1,4 @@
 @layer components {
-  .menu-link {
-    text-decoration: none;
-  }
-
   button.account-menu-trigger[data-signed-in="true"] {
     background: color-mix(in srgb, var(--success-strong) 14%, transparent);
     border-color: color-mix(in srgb, var(--success-strong) 40%, transparent);

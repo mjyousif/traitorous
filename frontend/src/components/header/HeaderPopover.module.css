@@ -109,36 +109,6 @@
     border-top: var(--popover-list-rule);
   }
 
-  .menu-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 8px 10px;
-    border-radius: var(--popover-item-radius);
-    border: 1px solid transparent;
-    border-bottom-color: var(--popover-item-rule);
-    background: transparent;
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.78rem;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-    transition: var(--transition-fast);
-  }
-
-  .menu-item:hover {
-    background: var(--surface-raised);
-    border-color: var(--surface-active);
-    color: var(--color-white);
-  }
-
-  .menu-item-icon {
-    flex: none;
-    color: var(--text-secondary);
-  }
-
   .menu-item-chevron {
     margin-left: auto;
     flex: none;
@@ -193,9 +163,8 @@
     border-radius: var(--popover-radius-compact);
   }
 
-  :global([data-layout="compact"]) .menu-item,
   :global([data-layout="compact"]) .subview-back-btn {
-    min-height: 44px;
+    min-height: var(--touch-target);
     font-size: 0.88rem;
   }
 }

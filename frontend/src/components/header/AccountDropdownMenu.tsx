@@ -26,6 +26,7 @@ import {
   type ViewMode,
 } from '../../utils/viewMode';
 import { Button } from '../ui/Button';
+import { MenuItem } from '../ui/MenuItem';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import styles from './AccountDropdownMenu.module.css';
@@ -194,122 +195,100 @@ export function AccountDropdownMenu({
 
             <div className={popoverStyles.menuList}>
               {authUser && onOpenProfile && (
-                <button
-                  type="button"
+                <MenuItem
                   data-testid="account-menu-my-profile"
-                  className={popoverStyles.menuItem}
                   onClick={() => {
                     closeMenu();
                     onOpenProfile();
                   }}
                 >
-                  <UserCircle
-                    size={15}
-                    className={popoverStyles.menuItemIcon}
-                  />
+                  <UserCircle size={15} />
                   <span>My Profile</span>
-                </button>
+                </MenuItem>
               )}
 
               {authUser && onOpenAccount && (
-                <button
-                  type="button"
+                <MenuItem
                   data-testid="account-menu-account-settings"
-                  className={popoverStyles.menuItem}
                   onClick={() => {
                     closeMenu();
                     onOpenAccount();
                   }}
                 >
-                  <UserCog size={15} className={popoverStyles.menuItemIcon} />
+                  <UserCog size={15} />
                   <span>Account Settings</span>
-                </button>
+                </MenuItem>
               )}
 
               {onOpenStats && (
-                <button
-                  type="button"
+                <MenuItem
                   data-testid="account-menu-stats"
-                  className={popoverStyles.menuItem}
                   onClick={() => {
                     closeMenu();
                     onOpenStats();
                   }}
                 >
-                  <BarChart3 size={15} className={popoverStyles.menuItemIcon} />
+                  <BarChart3 size={15} />
                   <span>Statistics</span>
-                </button>
+                </MenuItem>
               )}
 
-              <a
+              <MenuItem
                 href={PRIVACY_PATH}
                 target="_blank"
                 rel="noopener"
                 data-testid="account-menu-privacy"
-                className={cx(popoverStyles.menuItem, styles.menuLink)}
                 onClick={closeMenu}
               >
-                <ShieldCheck size={15} className={popoverStyles.menuItemIcon} />
+                <ShieldCheck size={15} />
                 <span>Privacy Policy</span>
-              </a>
+              </MenuItem>
 
-              <a
+              <MenuItem
                 href={TERMS_PATH}
                 target="_blank"
                 rel="noopener"
                 data-testid="account-menu-terms"
-                className={cx(popoverStyles.menuItem, styles.menuLink)}
                 onClick={closeMenu}
               >
-                <ScrollText size={15} className={popoverStyles.menuItemIcon} />
+                <ScrollText size={15} />
                 <span>Terms of Service</span>
-              </a>
+              </MenuItem>
 
               {onOpenDisplaySettings && (
-                <button
-                  type="button"
+                <MenuItem
                   data-testid="account-menu-display-settings"
-                  className={popoverStyles.menuItem}
                   onClick={() => {
                     closeMenu();
                     onOpenDisplaySettings?.();
                   }}
                 >
-                  <SlidersHorizontal
-                    size={15}
-                    className={popoverStyles.menuItemIcon}
-                  />
+                  <SlidersHorizontal size={15} />
                   <span>Display Settings</span>
-                </button>
+                </MenuItem>
               )}
 
               {onOpenStudio && (
-                <button
-                  type="button"
+                <MenuItem
                   data-testid="account-menu-studio"
-                  className={popoverStyles.menuItem}
                   onClick={() => {
                     closeMenu();
                     onOpenStudio();
                   }}
                 >
-                  <MapIcon size={15} className={popoverStyles.menuItemIcon} />
+                  <MapIcon size={15} />
                   <span>Map Creator Studio</span>
-                </button>
+                </MenuItem>
               )}
 
-              <button
-                type="button"
+              <MenuItem
                 data-testid="account-menu-change-game"
-                className={cx(popoverStyles.menuItem, styles.accountMenuItem)}
+                className={styles.accountMenuItem}
                 data-expanded={changeGameOpen}
                 aria-expanded={changeGameOpen}
                 onClick={() => setChangeGameOpen((isOpen) => !isOpen)}
               >
-                <ArrowLeftRight
-                  size={15}
-                  className={popoverStyles.menuItemIcon}
-                />
+                <ArrowLeftRight size={15} />
                 <span className={styles.menuItemTitle}>Switch Game</span>
                 <span
                   className={styles.menuItemSubtext}
@@ -324,7 +303,7 @@ export function AccountDropdownMenu({
                     styles.accountMenuChevron,
                   )}
                 />
-              </button>
+              </MenuItem>
 
               {changeGameOpen && (
                 <div
