@@ -62,6 +62,7 @@ Each public browser row shows a seat strip with one flag per power (`mine`, `fre
 ## Invariants
 
 - **Privacy of listings**: Private matches (`is_private`), drafts (`is_draft`), sandboxes (`is_sandbox`), and completed games never appear in `GET /api/games/browse`.
+- **No guessed layout on load**: A fresh load never shows a signed-in player the sign-in page or the no-games banner before their session and own games have loaded; placeholders the size of the hero and strip stand in until then ([state management](../frontend/state-management.md#lobby--match-management-flow)).
 - **No PII in public rows**: Public rows expose only display names (never email addresses or raw user IDs of other players).
 
 ---

@@ -12,6 +12,11 @@
     );
   }
 
+  /* Holds the page open (the footer stays at the bottom) during the first auth read. */
+  .lobby-auth-pending {
+    flex: 1;
+  }
+
   .lobby-main-grid {
     width: 100%;
     max-width: 1280px;

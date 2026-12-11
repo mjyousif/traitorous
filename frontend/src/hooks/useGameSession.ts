@@ -27,6 +27,7 @@ import {
   rebasePendingOrders,
 } from '../utils/optimisticOrders';
 import { turnLabel } from '../utils/timerHelpers';
+import { bearerSubject } from '../utils/tokenSubject';
 import type { ViewMode } from '../utils/viewMode';
 
 export interface GameSessionOptions {
@@ -62,6 +63,9 @@ export function useGameSession({
   const [gamesList, setGamesList] = useState<MultiplayerGameSummary[]>([]);
   const [myGamesList, setMyGamesList] = useState<MultiplayerGameSummary[]>([]);
   const [loadingGames, setLoadingGames] = useState<boolean>(false);
+  // Whose own games `myGamesList` holds: undefined until the first read finishes, null for a
+  // guest. The lobby waits for the signed-in player's list before choosing its layout (#715).
+  const [myGamesOwner, setMyGamesOwner] = useState<string | null>();
   const lobbyGames = useMemo(
     () => mergeGames(myGamesList, gamesList),
     [myGamesList, gamesList],
@@ -185,8 +189,10 @@ export function useGameSession({
 
   /** The signed-in player's own games. A guest has none, and a failed read keeps the last list. */
   const fetchMyGames = async () => {
+    let owner: string | null = null;
     try {
       const authHeaders = await getAuthHeaders();
+      owner = bearerSubject(authHeaders.Authorization);
       if (!authHeaders.Authorization) {
         setMyGamesList([]);
         return;
@@ -201,6 +207,9 @@ export function useGameSession({
       }
     } catch (e) {
       console.error('Failed to fetch your games:', e);
+    } finally {
+      // Even a failed read ends the wait, so the lobby never stays a placeholder.
+      setMyGamesOwner(owner);
     }
   };
 
@@ -291,6 +300,7 @@ export function useGameSession({
     setGamesList,
     fetchMyGames,
     loadingGames,
+    myGamesOwner,
     gameState,
     setGameState,
     provinces,

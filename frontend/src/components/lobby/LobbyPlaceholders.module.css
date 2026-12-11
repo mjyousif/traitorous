@@ -1,0 +1,56 @@
+@layer components {
+  /* A dark board-sized block, not the pale land colour, so it reads as "loading" rather than
+     as a map that failed to draw. Flat colour only: no gradient or blur under the map. The
+     extra class beats the borrowed `.thumb` / `.map-pane` background whatever the load order. */
+  .map-blank.map-blank {
+    background: var(--surface-raised);
+  }
+
+  .cards-still {
+    overflow: hidden;
+  }
+
+  /* The belt's scroll buttons set the real header's height. */
+  .strip-header {
+    min-height: 32px;
+  }
+
+  .bar {
+    display: inline-block;
+    max-width: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--surface-raised);
+    color: transparent;
+  }
+
+  /* Padding, font size and border as `StatusBadge`, so the blank is its height. */
+  .badge {
+    width: 96px;
+    border: var(--badge-border-width) solid transparent;
+  }
+
+  .badge[data-size="md"] {
+    align-self: flex-start;
+    padding: 4px 0;
+    font-size: 0.76rem;
+  }
+
+  .badge[data-size="sm"] {
+    width: 72px;
+    padding: 2px 0;
+    font-size: 0.7rem;
+  }
+
+  .button {
+    flex: 1;
+    border-radius: var(--radius-md);
+  }
+
+  .button[data-size="md"] {
+    height: 44px;
+  }
+
+  .button[data-size="sm"] {
+    height: 36px;
+  }
+}

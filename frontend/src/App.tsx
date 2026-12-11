@@ -49,8 +49,6 @@ export function App() {
     lockedPower,
     matchPasscodes,
     playerPower,
-    gamesList,
-    loadingGames,
     gameState,
     provinces,
     errorMsg,
@@ -334,7 +332,7 @@ export function App() {
           gameState={boardState}
           activeGameId={activeGameId}
           activeGameSummary={activeGameSummary}
-          games={gamesList}
+          games={session.gamesList}
           playerPower={activePower}
           lockedPower={lockedPower}
           sandboxMode={sandbox.sandboxMode}
@@ -392,8 +390,10 @@ export function App() {
           authUser={authUser}
           setAuthUser={setAuthUser}
           openAuthPrompt={openAuthPrompt}
-          gamesList={gamesList}
-          loadingGames={loadingGames}
+          gamesList={session.gamesList}
+          loadingGames={session.loadingGames}
+          authReady={authReady}
+          myGamesLoaded={session.myGamesOwner === (authUser?.id ?? null)}
           fetchGamesList={fetchGamesList}
           boardState={boardState}
           shownProvinces={shownProvinces}

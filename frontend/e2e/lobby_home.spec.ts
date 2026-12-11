@@ -1,6 +1,6 @@
 // @scenario lobby_home
-// @description Homepage for a player with games: the map hero of the game that needs them, the other-games strip, the ⋯ leave menu, and a second player who gets no board and no private game; and a new player's lobby on a phone, with New sandbox above the fold and the Join with code dialog.
-import { type BrowserContext, expect, test } from './fixtures';
+// @description Homepage for a player with games: the map hero of the game that needs them, the other-games strip, the ⋯ leave menu, a second player who gets no board and no private game, and a fresh load that goes from placeholders to the real lobby without flashing the sign-in page; and a new player's lobby on a phone, with New sandbox above the fold and the Join with code dialog.
+import { type BrowserContext, expect, type Page, test } from './fixtures';
 import {
   DEFAULT_E2E_API_URL,
   expectNoSidewaysScroll,
@@ -50,6 +50,34 @@ async function signIn(context: BrowserContext, user: DemoUser) {
   await context.addInitScript((stored) => {
     localStorage.setItem('traitorous_local_auth_user', JSON.stringify(stored));
   }, { ...user, isLocalDemo: true, needsUsernameSetup: false });
+}
+
+/**
+ * Records every `data-testid` that enters the page from its first paint, so a screen shown
+ * for a single frame is still caught. Read it back with `seenTestIds`.
+ */
+async function watchTestIds(context: BrowserContext) {
+  await context.addInitScript(() => {
+    const seen = new Set<string>();
+    (window as unknown as { __seenTestIds: Set<string> }).__seenTestIds = seen;
+    const note = (node: Node) => {
+      if (!(node instanceof Element)) return;
+      const own = node.getAttribute('data-testid');
+      if (own) seen.add(own);
+      for (const el of node.querySelectorAll('[data-testid]')) {
+        seen.add(el.getAttribute('data-testid')!);
+      }
+    };
+    new MutationObserver((records) => {
+      for (const r of records) r.addedNodes.forEach(note);
+    }).observe(document, { childList: true, subtree: true });
+  });
+}
+
+async function seenTestIds(page: Page): Promise<string[]> {
+  return page.evaluate(() => [
+    ...(window as unknown as { __seenTestIds: Set<string> }).__seenTestIds,
+  ]);
 }
 
 test.describe('Scenario: Homepage map hero', () => {
@@ -182,6 +210,71 @@ test.describe('Scenario: Homepage map hero', () => {
       }));
       expect(widths.scroll).toBe(widths.inner);
       await recorder.recordStep(page, '05_phone_map_hero');
+
+      // 6-9. A fresh load goes straight from placeholders to the real lobby (#715): the sign-in
+      //      page and the new-player layout never render, not even for a frame, while the auth
+      //      read and the player's games are still on their way. Held open to screenshot it.
+      const freshContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      try {
+        await signIn(freshContext, HOST);
+        await watchTestIds(freshContext);
+        const fresh = await freshContext.newPage();
+        recorder.attachListeners(fresh);
+        for (const [step, loadedStep, viewport] of [
+          ['06_phone_games_placeholder', '07_phone_games_loaded', { width: 390, height: 844 }],
+          ['08_desktop_games_placeholder', '09_desktop_games_loaded', { width: 1440, height: 900 }],
+        ] as const) {
+          await fresh.setViewportSize(viewport);
+          let release!: () => void;
+          const held = new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          await fresh.route('**/api/games/mine', async (route) => {
+            await held;
+            await route.continue();
+          });
+          await fresh.goto('/');
+          const placeholder = fresh.getByTestId('hero-placeholder');
+          await expect(placeholder).toBeVisible({ timeout: 15000 });
+          await expect(fresh.getByTestId('other-games-placeholder')).toBeVisible();
+          await expect(fresh.getByTestId('lobby-action-row')).toBeVisible();
+          const placeholderHeight = (await placeholder.boundingBox())!.height;
+          await recorder.recordStep(fresh, step);
+
+          release();
+          const realHero = fresh.getByTestId('featured-game-hero');
+          await expect(realHero).toBeVisible({ timeout: 15000 });
+          await expect(fresh.getByTestId('hero-placeholder')).toHaveCount(0);
+          // Same box, so the real hero takes the placeholder's place without the page jumping.
+          expect(Math.abs((await realHero.boundingBox())!.height - placeholderHeight)).toBeLessThan(2);
+          expect(await seenTestIds(fresh)).not.toEqual(
+            expect.arrayContaining(['guest-landing']),
+          );
+          expect(await seenTestIds(fresh)).not.toEqual(expect.arrayContaining(['lobby-hero']));
+          await recorder.recordStep(fresh, loadedStep);
+          await fresh.unroute('**/api/games/mine');
+        }
+
+        // A refresh of a loaded lobby keeps it: no placeholder comes back.
+        await fresh.evaluate(() =>
+          (window as unknown as { __seenTestIds: Set<string> }).__seenTestIds.clear(),
+        );
+        const refreshed = fresh.waitForResponse((res) => res.url().endsWith('/api/games/mine'));
+        await fresh.getByRole('button', { name: /Refresh/ }).click();
+        await refreshed;
+        await expect(fresh.getByTestId('featured-game-hero')).toBeVisible();
+        expect(await seenTestIds(fresh)).not.toEqual(expect.arrayContaining(['hero-placeholder']));
+
+        // 10. A deep link to the game, opened in a fresh tab, never flashes the sign-in page.
+        const deep = await freshContext.newPage();
+        recorder.attachListeners(deep);
+        await deep.goto(`/game/${played.game_id}`);
+        await deep.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
+        expect(await seenTestIds(deep)).not.toEqual(expect.arrayContaining(['guest-landing']));
+        await recorder.recordStep(deep, '10_deep_link_no_sign_in_flash');
+      } finally {
+        await freshContext.close();
+      }
 
       recorder.finalize('PASSED');
     } catch (err) {

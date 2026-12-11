@@ -41,7 +41,7 @@ In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the de
 - Game Over modal, victory conclusion, winner pill → `game_over`
 - press (chat), its section in the tools sidebar, `/api/press` → `press`
 - Spring 1901 openings (a map pack's `openings.json`, `macro/OpeningsList.tsx`, the opening preview in `suggestionStore`) → `openings`
-- homepage for a player with games: map hero, mini map, other-games strip, `board` on `/api/games/mine` → `lobby_home`
+- homepage for a player with games: map hero, mini map, other-games strip, `board` on `/api/games/mine`, the placeholders a fresh load shows before auth and the player's games are in → `lobby_home`
 - the lobby's public game browser, its filters, rows and seat claims, `/api/games/browse` → `lobby_browser`
 - Account Settings' Delete Account card, `DELETE /api/account`, account deletion's effect on a rival's live match → `account_deletion` (desktop and phone)
 - Account Settings' Sign-in card (change password & email) and Sign-In modal's Forgot password? flow → `account_credentials` (desktop and phone)

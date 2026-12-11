@@ -237,6 +237,46 @@ describe('useGameSession: the player’s own games', () => {
     expect(result.current.gamesList).toEqual([PRIVATE, SUMMARY]);
   });
 
+  it('says whose list it holds only once the first read is done', async () => {
+    const claims = btoa(JSON.stringify({ sub: 'user-1' }));
+    supabase.getAuthHeaders.mockResolvedValue({
+      Authorization: `Bearer e30.${claims}.sig`,
+    });
+    const pending = deferred();
+    fetchMock.mockImplementation((url: string) =>
+      url === '/api/games/mine'
+        ? pending.promise
+        : Promise.resolve(reply(200, [])),
+    );
+    const { result } = renderSession();
+    expect(result.current.myGamesOwner).toBeUndefined();
+    let done!: Promise<void>;
+    act(() => {
+      done = result.current.fetchGamesList();
+    });
+    expect(result.current.myGamesOwner).toBeUndefined();
+    await act(async () => {
+      pending.resolve(reply(200, [PRIVATE]));
+      await done;
+    });
+    expect(result.current.myGamesOwner).toBe('user-1');
+  });
+
+  it('ends the wait on a failed read, and marks a guest’s list as null', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const claims = btoa(JSON.stringify({ sub: 'user-1' }));
+    supabase.getAuthHeaders.mockResolvedValue({
+      Authorization: `Bearer e30.${claims}.sig`,
+    });
+    fetchMock.mockRejectedValue(new Error('offline'));
+    const { result } = renderSession();
+    await act(() => result.current.fetchMyGames());
+    expect(result.current.myGamesOwner).toBe('user-1');
+    supabase.getAuthHeaders.mockResolvedValue({});
+    await act(() => result.current.fetchMyGames());
+    expect(result.current.myGamesOwner).toBeNull();
+  });
+
   it('a socket update replaces only the public part', async () => {
     fetchMock.mockImplementation(byUrl(reply(200, [PRIVATE]), reply(200, [])));
     const { result } = renderSession();
