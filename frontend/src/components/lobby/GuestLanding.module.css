@@ -306,14 +306,23 @@
 }
 
 @layer compact {
+  /* `minmax(0, 1fr)`, not `1fr`: a bare `1fr` never shrinks below its widest unbreakable word,
+     so a raised phone text size widened the whole column past the screen (#712). */
   :global([data-layout="compact"]) .guest-landing {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     padding: 10px 0 0;
   }
 
+  /* The wordmark is one word that cannot wrap: size it to the space beside the emblem
+     (the word is about 8.2em wide with its letter-spacing), up to its normal size. */
+  :global([data-layout="compact"]) .brand-copy {
+    flex: 1;
+    container-type: inline-size;
+  }
+
   :global([data-layout="compact"]) .title {
-    font-size: 1.75rem;
+    font-size: min(1.75rem, 12cqi);
   }
 
   :global([data-layout="compact"]) .subtitle {

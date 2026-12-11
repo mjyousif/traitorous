@@ -1,7 +1,12 @@
 // @scenario lobby_browser
-// @description Lobby game browser with two players: open-seat, country, turn and full filters, a private campaign never listed, a signed-in player claiming a seat from an opened row and then seeing Resume, and a guest on a phone seeing a spectate-only browser (Watch, no seats, filters or Join).
+// @description Lobby game browser with two players: open-seat, country, turn and full filters, a private campaign never listed, a signed-in player claiming a seat from an opened row and then seeing Resume, and a guest on a phone seeing a spectate-only browser (Watch, no seats, filters or Join), with the guest landing still fitting the screen at 150% text size.
 import { type Browser, expect, type Page, test } from './fixtures';
-import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+import {
+  DEFAULT_E2E_API_URL,
+  expectNothingPastSideEdges,
+  ScenarioRecorder,
+  setTextScale,
+} from './helpers';
 
 // A run's own players: a reused local server still holds the games of earlier runs.
 const RUN_TAG = Date.now().toString(36);
@@ -279,7 +284,17 @@ test.describe('Scenario: Lobby game browser', () => {
         inner: window.innerWidth,
       }));
       expect(width.scroll).toBeLessThanOrEqual(width.inner);
+      await expectNothingPastSideEdges(guest, 'guest-landing');
+      await expectNothingPastSideEdges(guest, 'lobby-footer');
       await recorder.recordStep(guest, '06_phone_guest_spectate_only');
+      // With the phone's text size raised to 150%, the wordmark and the sign-in column shrink
+      // to the screen instead of widening the page past it (#712).
+      await scrollToTop(guest, 'guest-landing');
+      await setTextScale(guest, 1.5);
+      await expectNothingPastSideEdges(guest, 'guest-landing');
+      await expectNothingPastSideEdges(guest, 'lobby-footer');
+      await recorder.recordStep(guest, '06b_phone_guest_text_150');
+      await setTextScale(guest, 1);
 
       // 8. Back in the lobby, Bob's row offers Resume and marks Italy his.
       await bob.goto('/');

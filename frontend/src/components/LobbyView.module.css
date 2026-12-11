@@ -108,6 +108,13 @@
     flex-wrap: wrap;
   }
 
+  /* The links wrap under each other rather than pushing the footer past the screen (#712). */
+  :global([data-layout="compact"]) .lobby-footer-links {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+
   :global([data-layout="compact"]) .lobby-footer-tagline {
     font-size: 0.75rem;
   }

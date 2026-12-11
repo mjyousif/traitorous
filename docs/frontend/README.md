@@ -95,7 +95,7 @@ export default defineConfig({
   css: {
     modules: { localsConvention: 'camelCaseOnly' }, // `.sanity-modal-card` is `styles.sanityModalCard`
   },
-  define: { __COMMIT_HASH__: JSON.stringify(commitHash) }, // VITE_GIT_COMMIT or `git rev-parse --short HEAD`
+  define: { __COMMIT_HASH__: JSON.stringify(commitHash) }, // VITE_GIT_COMMIT or the full `git rev-parse HEAD`, as long as CI's stamp
   server: {
     port: Number(process.env.VITE_PORT || 5173),
     proxy: {
