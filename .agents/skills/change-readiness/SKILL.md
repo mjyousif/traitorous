@@ -59,7 +59,7 @@ Mark each row **stated** (the request or issue says it), **inferred** (you can s
 | Scope of a setting | A personal display preference (`useDisplayPrefs`, never in `GameState`), a per-match rule the host picks (`GameRules`, fixed at creation, defaults to the old behaviour; build it with [Adding an option](../../../docs/features/new-game.md#adding-an-option)), a map pack / look property (`style.json`, `manifest.skins`), or server-wide (feature flag). This decides most of the design; ask if it is not obvious. |
 | Default | What happens for existing players, saved games and old rows when nobody touches it. |
 | Secrecy | Does it show or send anything about other powers (orders, press, ids, seats)? If so, which viewers may see it (`secrecy-review`). |
-| Persistence | Lost on reload, saved per device (`localStorage`, `traitorous_` key), per account (`user_metadata`), or in the game (Supabase). |
+| Persistence | Lost on reload, saved per browser (`localStorage`, `traitorous_` key; where display settings live), per account (a Supabase table, not `user_metadata`, which rides in every token), or in the game (Supabase). |
 | Edge cases | Past turns (history view), retreats/adjustments phases, game over, surrendered or empty seats, spectators, no-GPU performance on the map. |
 | Done when | Observable acceptance criteria, and which E2E scenario step will show it on desktop and phone. |
 | *Internal*: worth it | The problem it solves, with evidence from history (how often it bites, whether it ever caused a bug), against what it costs. "Not worth it" is a valid outcome: recommend skipping it (or closing the issue as not planned, with a comment saying why and how to pick it up again). |

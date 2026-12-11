@@ -12,7 +12,6 @@ function renderModal(overrides: Partial<DisplaySettingsModalProps> = {}) {
   const props: DisplaySettingsModalProps = {
     isOpen: true,
     prefs: DEFAULT_DISPLAY_PREFS,
-    saveState: 'device',
     onChange: vi.fn(),
     onClose: vi.fn(),
     ...overrides,
@@ -30,7 +29,7 @@ describe('DisplaySettingsModal', () => {
   });
 
   it('defaults to Interface category and switches to Board Appearance', async () => {
-    renderModal({ saveState: 'account' });
+    renderModal();
 
     expect(
       screen.getByRole('dialog', { name: 'Display Settings' }),
@@ -66,9 +65,11 @@ describe('DisplaySettingsModal', () => {
     expect(screen.getByRole('radio', { name: 'Normal' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Compact' })).not.toBeChecked();
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Saved to your account.',
-    );
+    expect(
+      screen.getByText(
+        'Saved in this browser. Other devices keep their own settings.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('updates Interface preferences (spacing order, zoom dropdown + toggle, sound)', async () => {

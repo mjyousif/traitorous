@@ -44,7 +44,7 @@ flowchart LR
 
 ## Where the choice lives
 
-- The choice is the `smoothZoom` display preference, saved like every other one: on the device at once, then to the account (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)). It never reaches the game state or the backend.
+- The choice is the `smoothZoom` display preference, saved like every other one: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)). It never reaches the game state or the backend.
 - App turns the player's preferences into `MapOptionsContext` (`components/map/mapOptions.ts`, provided by `AppContent` around the game workspace), which the camera (`useMapCamera`) and the camera bar read without props through every layer between. `MapOptionsFields` draws the list once for both the panel and Display Settings.
 
 ---

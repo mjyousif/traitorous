@@ -9,7 +9,6 @@ import {
   PIECE_STYLE_LABELS,
   PIECE_STYLES,
   readStoredDisplayPrefs,
-  resolveSignInPrefs,
   sanitizeDisplayPrefs,
   THEME_LABELS,
   THEME_UNIT_MARKS,
@@ -265,6 +264,27 @@ describe('device storage', () => {
     expect(readStoredDisplayPrefs()).toEqual(FLAGS_AND_TANKS);
   });
 
+  it('merges a change into what is saved, keeping settings it does not know', () => {
+    localStorage.setItem(
+      'traitorous_display_prefs',
+      JSON.stringify({ theme: 'aero', futureSetting: 'x' }),
+    );
+    writeStoredDisplayPrefs({ pieceStyle: 'flags' });
+    expect(
+      JSON.parse(localStorage.getItem('traitorous_display_prefs') ?? ''),
+    ).toEqual({
+      theme: 'aero',
+      futureSetting: 'x',
+      pieceStyle: 'flags',
+    });
+  });
+
+  it('starts afresh over saved data that is not an object', () => {
+    localStorage.setItem('traitorous_display_prefs', '[1,2]');
+    writeStoredDisplayPrefs({ pieceStyle: 'flags' });
+    expect(readStoredDisplayPrefs()?.pieceStyle).toBe('flags');
+  });
+
   it('reports nothing saved as null, which is different from choosing the default', () => {
     expect(readStoredDisplayPrefs()).toBeNull();
   });
@@ -282,58 +302,6 @@ describe('device storage', () => {
 
     expect(readStoredDisplayPrefs()).toBeNull();
     expect(() => writeStoredDisplayPrefs(FLAGS_AND_TANKS)).not.toThrow();
-  });
-});
-
-describe('resolveSignInPrefs', () => {
-  it('lets the account win when it has a saved choice', () => {
-    expect(
-      resolveSignInPrefs({
-        accountPrefs: FLAGS_AND_TANKS,
-        devicePrefs: CLASSIC_LETTERS,
-        editedDuringFetch: false,
-      }),
-    ).toEqual({ apply: FLAGS_AND_TANKS, upload: null });
-  });
-
-  it('cleans what the account holds, since players can edit their own metadata', () => {
-    expect(
-      resolveSignInPrefs({
-        accountPrefs: { pieceStyle: 'hologram' },
-        devicePrefs: null,
-        editedDuringFetch: false,
-      }).apply,
-    ).toEqual(DEFAULT_DISPLAY_PREFS);
-  });
-
-  it('uploads the device choice to an account with none', () => {
-    expect(
-      resolveSignInPrefs({
-        accountPrefs: null,
-        devicePrefs: FLAGS_AND_TANKS,
-        editedDuringFetch: false,
-      }),
-    ).toEqual({ apply: null, upload: FLAGS_AND_TANKS });
-  });
-
-  it('pins nothing for someone who never chose, so they keep following the default', () => {
-    expect(
-      resolveSignInPrefs({
-        accountPrefs: null,
-        devicePrefs: null,
-        editedDuringFetch: false,
-      }),
-    ).toEqual({ apply: null, upload: null });
-  });
-
-  it('keeps a change made while the account was loading, over what the account held', () => {
-    expect(
-      resolveSignInPrefs({
-        accountPrefs: CLASSIC_LETTERS,
-        devicePrefs: FLAGS_AND_TANKS,
-        editedDuringFetch: true,
-      }),
-    ).toEqual({ apply: null, upload: FLAGS_AND_TANKS });
   });
 });
 

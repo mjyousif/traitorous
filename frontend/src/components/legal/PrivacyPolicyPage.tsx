@@ -4,7 +4,7 @@ import { LEGAL_CONTACT_EMAIL, LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
 
 /** When the policy text last changed. Update it with every change to what the page says. */
-export const PRIVACY_POLICY_UPDATED = '9 December 2026';
+export const PRIVACY_POLICY_UPDATED = '10 December 2026';
 
 /** Where privacy questions, data requests and deletion help go. */
 export const PRIVACY_CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
@@ -71,7 +71,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       </li>
       <li>
         <strong>Display settings.</strong> Your piece style and similar
-        preferences, saved to your account so they follow you between devices.
+        preferences are kept in your browser, not on your account. Earlier
+        versions also saved them to your account; we read that copy once, to
+        bring your settings into your browser, and no longer update it.
       </li>
       <li>
         <strong>Server logs.</strong> Our hosting provider (Google Cloud)
