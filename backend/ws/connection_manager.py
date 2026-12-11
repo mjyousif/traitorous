@@ -38,7 +38,7 @@ async def send_or_report(ws: WebSocket, payload: dict) -> bool:
     except RuntimeError as ex:
         # Starlette raises this for a send on a socket that has already closed.
         logger.debug("Socket no longer accepts sends: %s", ex)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.warning(
             "Dropping a socket that did not accept a send within %ss.", SEND_TIMEOUT_SECONDS
         )

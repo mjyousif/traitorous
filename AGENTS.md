@@ -11,7 +11,7 @@
   - Cross-platform: `python scripts/quickstart.py` (or `./scripts/dev.sh`)
 - **Run locally — Tier 2 (Docker + Supabase CLI: Postgres, Auth, Storage, Studio `54323`, Mailpit `54324`)**:
   - `.\scripts\dev.ps1 -Full` (`-ResetDb`, `-StopFull`) · `./scripts/dev.sh --full` · `python scripts/quickstart.py --full`
-- **Backend** (Python 3.11+, `uv` venv at `.venv/`):
+- **Backend** (Python 3.13+, `uv` venv at `.venv/`):
   - `uv sync` (add `--no-dev` for runtime only) · `uv add <pkg>` (commit `pyproject.toml` + `uv.lock`)
   - `python -m pytest backend/ -v` (every test file must also pass standalone)
   - `ruff check backend/` · `ruff format --check backend/`

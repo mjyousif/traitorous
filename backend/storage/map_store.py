@@ -5,7 +5,7 @@ import json
 import os
 import re
 import shutil
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
@@ -325,7 +325,7 @@ class LocalFileMapStore:
             author_id=author_id,
             is_public=is_public,
             is_bundled=False,
-            updated_at=datetime.now(timezone.utc).isoformat(),
+            updated_at=datetime.now(UTC).isoformat(),
         )
         (target_dir / "manifest.json").write_text(
             normalized_manifest.model_dump_json(by_alias=True, exclude_none=True, indent=2),
@@ -379,7 +379,7 @@ class LocalFileMapStore:
             raise MapNotFoundError(f"Map pack '{map_id}' not found.")
         current = self.get_pack_meta(safe_id)
         updated = current.model_copy(
-            update={"is_public": is_public, "updated_at": datetime.now(timezone.utc).isoformat()}
+            update={"is_public": is_public, "updated_at": datetime.now(UTC).isoformat()}
         )
         (cdir / ".meta.json").write_text(
             updated.model_dump_json(by_alias=True, indent=2),

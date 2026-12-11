@@ -5,7 +5,7 @@ board on screen) end here, so a saved sandbox is always made the same way.
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
 from scenarios.presets import build_scenario
@@ -37,7 +37,7 @@ async def file_saved_sandbox(
 ) -> MultiplayerGameSummary:
     """Store `state` (already under its new `saved_` id) as a sandbox owned by `owner_id`."""
     gid = state.game_id
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     state.timer = None
     GAMES[gid] = state
     SANDBOX_CHECKPOINTS[gid] = None

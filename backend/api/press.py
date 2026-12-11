@@ -3,7 +3,7 @@
 import time
 import uuid
 from collections import defaultdict, deque
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId, validate_power_id
 from domain.game_state import GameState
@@ -327,7 +327,7 @@ async def send_press(
         anonymous=req.anonymous,
         recipients=recipients,
         body=body,
-        sent_at=datetime.now(timezone.utc).isoformat(),
+        sent_at=datetime.now(UTC).isoformat(),
         season=game.season,
         year=game.year,
         phase=game.phase,

@@ -1,7 +1,7 @@
 """Supabase PostgREST queries for `public.profiles`."""
 
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import quote
 
 import httpx
@@ -127,7 +127,7 @@ async def upsert_profile_display_name(
     payload = {
         "id": user_id,
         "display_name": display_name,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(UTC).isoformat(),
     }
     return await _execute_write_op(
         "upsert_profile",
@@ -149,7 +149,7 @@ async def update_profile_avatar(
         return False
     url = f"{get_supabase_url()}/rest/v1/profiles?id=eq.{quote(user_id, safe='')}"
     headers = {**get_headers(), "Prefer": "return=minimal"}
-    payload = {"avatar_url": avatar_url, "updated_at": datetime.now(timezone.utc).isoformat()}
+    payload = {"avatar_url": avatar_url, "updated_at": datetime.now(UTC).isoformat()}
     return await _execute_write_op(
         "update_profile_avatar",
         "patch",

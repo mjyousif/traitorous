@@ -3,7 +3,7 @@
 import asyncio
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from api.saved_sandbox_helpers import file_saved_sandbox, fresh_sandbox_board, new_saved_sandbox_id
 from api.solo_sandbox_helpers import collect_export_history, create_or_resume_solo_sandbox
@@ -234,7 +234,7 @@ async def create_multiplayer_game(
     game_setup.check_new_game(req, topo)
 
     gid = f"mp_{uuid.uuid4().hex[:6]}"
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     game_state = game_setup.new_game_state(req, gid, topo)
     GAMES[gid] = game_state
     SANDBOX_CHECKPOINTS[gid] = None
@@ -326,7 +326,7 @@ async def save_sandbox_to_account(
     check_game_capacity()
     source_game = await resolve_game(game_id)
     gid = source_game.game_id
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
 
     effective_user_id = resolve_seat_user(current_user, req.user_id)
     # A copy shows the board and its history, so it needs the same access as viewing the source.

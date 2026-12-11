@@ -2,7 +2,7 @@
 
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from api.admin_utils import (
     create_admin_log_entry,
@@ -135,7 +135,7 @@ async def seed_test_scenario(
             name=f"Seeded {req.scenario_id}",
             map_id=new_game.map_id,
             status="active",
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
             is_sandbox=True,
             is_draft=True,
         )

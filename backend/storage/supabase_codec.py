@@ -4,7 +4,7 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from domain.board import PowerId, UnitType, validate_power_id
@@ -124,7 +124,7 @@ def parse_iso_timestamp_to_epoch(val: Any) -> float | None:
         try:
             dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
             if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+                dt = dt.replace(tzinfo=UTC)
             return dt.timestamp()
         except ValueError:
             return None
@@ -135,7 +135,7 @@ def epoch_to_iso_timestamp(val: float | None) -> str | None:
     """Convert a Unix epoch float to an ISO8601 UTC timestamp string."""
     if val is None:
         return None
-    return datetime.fromtimestamp(float(val), tz=timezone.utc).isoformat()
+    return datetime.fromtimestamp(float(val), tz=UTC).isoformat()
 
 
 def build_board_preview_from_raw(
@@ -210,7 +210,7 @@ def _decode_normalized_participants(
             user_id=effective_uid,
             display_name=display_name,
             power=pwr,
-            joined_at=str(item.get("joined_at") or datetime.now(timezone.utc).isoformat()),
+            joined_at=str(item.get("joined_at") or datetime.now(UTC).isoformat()),
             surrendered=bool(item.get("surrendered", False)),
             surrendered_at=item.get("surrendered_at"),
             game_over_seen_at=item.get("game_over_seen_at"),
@@ -275,7 +275,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             phase=row.get("phase", "Movement"),
             created_by="",
             creator_id=creator_id,
-            created_at=row.get("created_at") or datetime.now(timezone.utc).isoformat(),
+            created_at=row.get("created_at") or datetime.now(UTC).isoformat(),
             last_moved_at=row.get("last_moved_at"),
             participants=participants,
             finalized_powers=finalized,

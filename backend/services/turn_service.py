@@ -2,7 +2,7 @@
 
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_state import AdminActionLogEntry, GameState, TimerStage
@@ -185,13 +185,13 @@ async def _resolve_phase(game: GameState, admin_entry: AdminActionLogEntry | Non
             summary.winner = result.winner
             summary.status = "completed"
             if not summary.completed_at:
-                summary.completed_at = datetime.now(timezone.utc).isoformat()
+                summary.completed_at = datetime.now(UTC).isoformat()
         # Stored once, from the same pass that fills the War Ledger (best effort).
         await record_completion(game)
     if game.timer:
         start_phase_clock(game, timer_players(game), time.time())
     if summary := GAME_SUMMARIES.get(gid):
-        summary.last_moved_at = datetime.now(timezone.utc).isoformat()
+        summary.last_moved_at = datetime.now(UTC).isoformat()
     if gid not in PRIVATE_SANDBOXES and SANDBOX_CHECKPOINTS.get(gid) is None:
         clear_ephemeral_sandboxes_for(gid)
     await publish_game_state(game, lobby=True)

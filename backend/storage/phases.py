@@ -2,7 +2,7 @@
 
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -305,7 +305,7 @@ async def upsert_phases_to_db(
     resolved_id = db_id or await supabase.resolve_game_db_id(game_id, client=client)
     if not resolved_id:
         return False
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     rows = [
         {
             "game_id": resolved_id,

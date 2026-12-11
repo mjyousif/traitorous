@@ -2,7 +2,7 @@
 
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -104,7 +104,7 @@ async def save_press_cursors_to_db(
         return False
 
     persisted = _PERSISTED_CURSORS.get(game_id, {})
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     dirty_rows: list[dict[str, Any]] = []
     dirty_pairs: list[tuple[PowerId, str, int]] = []
     for power, channels in cursors.items():
