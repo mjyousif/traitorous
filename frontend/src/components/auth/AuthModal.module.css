@@ -3,11 +3,11 @@
     max-width: 440px;
     max-height: 90vh;
     overflow-y: auto;
-    background: var(--legacy-bg-1b202b);
-    border: 1px solid var(--legacy-border-434d63);
+    background: var(--surface-card-alt);
+    border: 1px solid var(--border-slate-strong);
     border-radius: var(--modal-radius);
     padding: 24px;
-    color: var(--legacy-ink-f3efe6);
+    color: var(--text-ivory);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     /* @keyframes live in styles/base.css, so global() keeps their name. */
     /* biome-ignore lint/correctness/noUnknownFunction: global() is CSS Modules syntax */
@@ -126,7 +126,7 @@
   .auth-footer-note {
     margin-top: 16px;
     padding-top: 12px;
-    border-top: 1px solid var(--legacy-border-2e3545);
+    border-top: 1px solid var(--surface-hover);
     display: flex;
     align-items: center;
     justify-content: space-between;

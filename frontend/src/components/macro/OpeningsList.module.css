@@ -84,7 +84,7 @@
   }
 
   .row {
-    border: 1px solid var(--legacy-border-2c3442);
+    border: 1px solid var(--surface-hover);
     border-radius: var(--radius-md);
     background: var(--surface-card);
     overflow: hidden;
@@ -154,8 +154,8 @@
   .approach {
     padding: 1px 7px;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--legacy-border-3a4352);
-    background: var(--legacy-bg-262d3a);
+    border: 1px solid var(--border-mid);
+    background: var(--surface-raised);
     color: var(--text-secondary);
     font-size: 0.62rem;
     font-weight: 600;
@@ -188,8 +188,8 @@
     gap: 3px;
     padding: 1px 5px;
     border-radius: var(--radius-pill);
-    background: var(--legacy-bg-1f2530);
-    border: 1px solid var(--legacy-border-323a49);
+    background: var(--surface-card);
+    border: 1px solid var(--surface-active);
   }
 
   .relation[data-kind="against"] > svg:first-child {

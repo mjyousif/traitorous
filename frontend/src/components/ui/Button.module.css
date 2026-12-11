@@ -338,6 +338,6 @@
 
 @layer compact {
   :global([data-layout="compact"]) .button {
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }

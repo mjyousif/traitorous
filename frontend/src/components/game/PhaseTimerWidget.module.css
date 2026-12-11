@@ -86,7 +86,7 @@
   }
 
   .phase-timer-widget button[data-selected="true"] {
-    color: var(--legacy-ink-1c0b06);
+    color: var(--ink-on-accent);
     background: var(--gold-bright);
     border-color: var(--gold-bright);
   }
@@ -95,7 +95,7 @@
     margin: 0;
     font-size: 0.72rem;
     line-height: 1.35;
-    color: var(--legacy-ink-d8c6a3);
+    color: color-mix(in srgb, var(--text-parchment) 85%, var(--surface-page));
   }
 
   .phase-timer-note strong {

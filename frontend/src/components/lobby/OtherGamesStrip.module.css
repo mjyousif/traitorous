@@ -106,8 +106,8 @@
     gap: 10px;
     padding: 10px;
     border-radius: var(--radius-xl);
-    background: var(--legacy-bg-1a1f29);
-    border: 1px solid var(--legacy-border-313846);
+    background: var(--surface-card-alt);
+    border: 1px solid var(--surface-active);
   }
 
   .card[data-urgency="your-move"] {
@@ -122,8 +122,8 @@
     width: 100%;
     border-radius: var(--radius-md);
     overflow: hidden;
-    background: var(--legacy-bg-b9c3b4);
-    color: var(--legacy-ink-4a3f33);
+    background: var(--board-placeholder-bg);
+    color: var(--board-placeholder-ink);
   }
 
   .body {

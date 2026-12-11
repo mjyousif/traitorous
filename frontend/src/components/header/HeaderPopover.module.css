@@ -15,7 +15,7 @@
     padding: 0;
     border-radius: calc(7px * var(--corner-scale));
     background: var(--surface-raised);
-    border: 1px solid var(--legacy-border-3f4859);
+    border: 1px solid var(--border-mid);
     color: var(--text-primary);
     font-family: inherit;
     cursor: pointer;
@@ -24,7 +24,7 @@
 
   .trigger:hover,
   .trigger[data-open="true"] {
-    background: var(--legacy-bg-313949);
+    background: var(--surface-active);
     border-color: var(--gold-warm);
     color: var(--color-white);
   }
@@ -39,10 +39,10 @@
     overflow-y: auto;
     padding: 14px;
     border-radius: var(--popover-radius);
-    background: var(--legacy-bg-1a1f28);
+    background: var(--surface-card-alt);
     /* A theme's paper laid over the panel, as --modal-paper is over a dialog. */
     background-image: var(--popover-paper);
-    border: 1px solid var(--legacy-border-3f4859);
+    border: 1px solid var(--border-mid);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
     color: var(--text-primary);
     transform-origin: top right;
@@ -99,7 +99,7 @@
   .divider {
     height: 1px;
     margin: 10px 0;
-    background: var(--legacy-bg-2c3342);
+    background: var(--surface-hover);
   }
 
   .menu-list {
@@ -130,7 +130,7 @@
 
   .menu-item:hover {
     background: var(--surface-raised);
-    border-color: var(--legacy-border-353d4e);
+    border-color: var(--surface-active);
     color: var(--color-white);
   }
 

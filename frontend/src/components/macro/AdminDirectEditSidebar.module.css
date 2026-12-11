@@ -101,11 +101,11 @@
     padding: 5px 12px;
     margin-left: auto;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--legacy-border-4ade80);
+    border: 1px solid var(--success-primary);
     background: linear-gradient(
       135deg,
       var(--success-green) 0%,
-      var(--legacy-bg-15803d) 100%
+      var(--success-green) 100%
     );
     color: var(--color-white);
     font-size: 0.72rem;
@@ -118,7 +118,7 @@
   .admin-apply-btn:hover:not(:disabled) {
     background: linear-gradient(
       135deg,
-      var(--legacy-bg-22c55e) 0%,
+      var(--success-strong) 0%,
       var(--success-green) 100%
     );
   }

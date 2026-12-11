@@ -7,7 +7,7 @@
     padding: 12px 14px;
     border-radius: calc(9px * var(--corner-scale));
     background: var(--legacy-bg-0f1218-a55);
-    border: 1px solid var(--legacy-border-313846);
+    border: 1px solid var(--surface-active);
   }
 
   .row {
@@ -79,14 +79,14 @@
   }
 
   .chip[data-active="true"] {
-    background: var(--legacy-bg-2f3646);
+    background: var(--surface-hover);
     color: var(--text-bright);
   }
 
   .field {
     padding: 5px 8px;
     border-radius: var(--radius-sm);
-    background: var(--legacy-bg-171b24);
+    background: var(--surface-subtle);
     border: 1px solid var(--border-mid);
     color: var(--text-primary);
     font-size: 0.75rem;
@@ -183,7 +183,7 @@
     flex-direction: column;
     gap: 10px;
     padding-top: 8px;
-    border-top: 1px solid var(--legacy-border-262e3d);
+    border-top: 1px solid var(--border-subtle);
   }
 
   :global([data-layout="compact"]) .segment button {
