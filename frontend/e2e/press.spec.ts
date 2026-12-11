@@ -5,6 +5,7 @@ import {
   clickProvince,
   DEFAULT_E2E_API_URL,
   ScenarioRecorder,
+  standingRowHeights,
 } from './helpers';
 
 // A run's own players: a reused local server still holds the games of earlier runs.
@@ -150,6 +151,8 @@ test.describe('Scenario: Press between three players', () => {
       await expect(alice.locator('[data-testid="press-recipient-GERMANY"]:visible')).toBeEnabled();
       await expect(alice.locator('[data-testid="press-recipient-ITALY"]:visible')).toBeDisabled();
       await expect(alice.locator('[data-testid="press-recipient-FRANCE"]')).toHaveCount(0);
+      // The own row, with no button, is as tall as the rest.
+      expect(new Set(await standingRowHeights(alice)).size).toBe(1);
       await recorder.recordStep(alice, 'empty_public_box_under_standings');
 
       // 2. Public press reaches the other players live, over the game socket.

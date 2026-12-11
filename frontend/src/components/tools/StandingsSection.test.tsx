@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -221,7 +224,9 @@ describe('StandingsSection: players and status', () => {
       within(card('FRANCE')).getByTitle('Civil Disorder'),
     ).toHaveTextContent('CD');
     expect(within(card('ENGLAND')).getByTitle('Finalized')).toBeInTheDocument();
-    const germanyIssueBadge = within(card('GERMANY')).getByTitle('1 issues');
+    const germanyIssueBadge = within(card('GERMANY')).getByTitle(
+      '1 order problem',
+    );
     expect(germanyIssueBadge).toHaveTextContent('1');
     expect(germanyIssueBadge.querySelector('svg')).toBeInTheDocument();
     // A power still drafting has no mark: the row's tooltip says so instead.
@@ -241,7 +246,9 @@ describe('StandingsSection: players and status', () => {
         })}
       />,
     );
-    expect(within(card('FRANCE')).getByTitle('2 issues')).toBeInTheDocument();
+    expect(
+      within(card('FRANCE')).getByTitle('2 order problems'),
+    ).toBeInTheDocument();
   });
 
   it("hides another power's issues unless sandbox or admin override is on", () => {
@@ -249,15 +256,21 @@ describe('StandingsSection: players and status', () => {
     const { rerender } = render(<StandingsSection {...base({ issues })} />);
     expect(card('ENGLAND').querySelector('[data-status]')).toBeNull();
     rerender(<StandingsSection {...base({ issues, sandboxMode: true })} />);
-    expect(within(card('ENGLAND')).getByTitle('1 issues')).toBeInTheDocument();
+    expect(
+      within(card('ENGLAND')).getByTitle('1 order problem'),
+    ).toBeInTheDocument();
     rerender(
       <StandingsSection {...base({ issues, adminOverrideActive: true })} />,
     );
-    expect(within(card('ENGLAND')).getByTitle('1 issues')).toBeInTheDocument();
+    expect(
+      within(card('ENGLAND')).getByTitle('1 order problem'),
+    ).toBeInTheDocument();
     rerender(
       <StandingsSection {...base({ issues, activePower: 'ENGLAND' })} />,
     );
-    expect(within(card('ENGLAND')).getByTitle('1 issues')).toBeInTheDocument();
+    expect(
+      within(card('ENGLAND')).getByTitle('1 order problem'),
+    ).toBeInTheDocument();
   });
 });
 
@@ -366,5 +379,37 @@ describe('StandingsSection: press recipients', () => {
     expect(
       within(pick('GERMANY')).queryByTestId('press-pick-unread'),
     ).toBeNull();
+  });
+});
+
+describe('StandingsSection: row height', () => {
+  // jsdom lays nothing out, so read the rule: the status slot keeps the letter button's
+  // height, so the player's own row (no button) is as tall as the others on desktop and phone.
+  const css = readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      'StandingsSection.module.css',
+    ),
+    'utf8',
+  );
+  const rule = (selector: string) =>
+    css.match(
+      new RegExp(`${selector.replace(/[.[\]()"=]/g, '\\$&')}\\s*\\{([^}]*)\\}`),
+    )?.[1] ?? '';
+
+  it('gives the status slot the letter button height on every layout', () => {
+    expect(rule('.power-card-status')).toMatch(
+      /min-height:\s*var\(--press-pick-height\)/,
+    );
+    expect(rule('.press-pick-btn')).toMatch(
+      /height:\s*var\(--press-pick-height\)/,
+    );
+    // The phone sets the height once, on the token, not on the button.
+    expect(
+      rule(':global([data-layout="compact"]) .powers-standing-list'),
+    ).toMatch(/--press-pick-height:\s*34px/);
+    expect(
+      rule(':global([data-layout="compact"]) .press-pick-btn'),
+    ).not.toMatch(/height/);
   });
 });

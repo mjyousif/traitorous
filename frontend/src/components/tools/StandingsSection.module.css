@@ -18,6 +18,9 @@
   }
 
   .powers-standing-list {
+    /* The letter button's height, which every row's status slot also keeps, so the
+       player's own row (a status tag at most, never a button) lines up with the rest. */
+    --press-pick-height: 24px;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -136,6 +139,7 @@
   .power-card-status {
     display: flex;
     align-items: center;
+    min-height: var(--press-pick-height);
     gap: 5px;
     flex-shrink: 0;
     margin-left: 6px;
@@ -143,7 +147,7 @@
 
   .press-pick-btn {
     width: 28px;
-    height: 24px;
+    height: var(--press-pick-height);
     flex-shrink: 0;
   }
 
@@ -216,8 +220,11 @@
 
 @layer compact {
   /* A finger needs a bigger target than a pointer. */
+  :global([data-layout="compact"]) .powers-standing-list {
+    --press-pick-height: 34px;
+  }
+
   :global([data-layout="compact"]) .press-pick-btn {
     width: 40px;
-    height: 34px;
   }
 }

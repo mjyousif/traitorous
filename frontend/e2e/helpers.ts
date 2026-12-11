@@ -368,3 +368,10 @@ export async function clickProvince(
   if (tap) await page.touchscreen.tap(point.x, point.y);
   else await page.mouse.click(point.x, point.y);
 }
+
+/** Heights of the visible Diplomatic Standing rows, rounded to whole pixels. */
+export async function standingRowHeights(page: Page): Promise<number[]> {
+  return page
+    .locator('[data-testid="power-standing-card"]:visible')
+    .evaluateAll((cards) => cards.map((c) => Math.round(c.getBoundingClientRect().height)));
+}
