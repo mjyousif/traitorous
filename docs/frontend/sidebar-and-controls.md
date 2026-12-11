@@ -287,5 +287,5 @@ Desktop only. When either sidebar is collapsed:
 
 ### 8. Version Revision Badge (`VersionBadge.tsx`)
 - Sits in the main lobby footer (`LobbyView.tsx`).
-- Displays the build revision as a 7-character SHA (`rev <sha>`, `parseBuildRevision().short` in `utils/buildRevision.ts`) with one-click clipboard copy of the full stamp and a direct link to the full commit on GitHub. CI stamps the full 40-character `github.sha`, so the badge must shorten it: shown whole, it ran off a phone's screen and let the lobby drag sideways (#712). On a phone the badge can also shrink with an ellipsis and the footer links wrap, so no stamp can widen the page.
+- Displays the build revision as a 7-character SHA (`rev <sha>`, `parseBuildRevision().short` in `utils/buildRevision.ts`) with one-click clipboard copy and a link to the commit on GitHub. The app never shows, announces or copies the full hash: the tooltip, the screen-reader labels and the copied text all use the short one, and the full hash appears only in the link's URL. CI stamps the full 40-character `github.sha`, so the badge must shorten it: shown whole, it ran off a phone's screen and let the lobby drag sideways (#712). On a phone the badge can also shrink with an ellipsis and the footer links wrap, so no stamp can widen the page.
 

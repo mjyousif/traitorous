@@ -16,6 +16,8 @@ export interface BuildRevision {
   short: string;
   /** The commit part of the stamp. */
   commit: string;
+  /** `commit` shortened to `SHORT_COMMIT_LENGTH` characters, for text the player sees. */
+  shortCommit: string;
   /** The build carried changes that are not in `commit`. */
   dirty: boolean;
   /** The commit on GitHub, or undefined when the build names no commit. */
@@ -34,6 +36,7 @@ export function parseBuildRevision(
     label,
     short: dirty ? `${shortCommit}${DIRTY_SUFFIX}` : shortCommit,
     commit,
+    shortCommit,
     dirty,
     url: isCommit ? `${REPO_URL}/commit/${commit}` : undefined,
   };

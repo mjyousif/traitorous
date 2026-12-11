@@ -7,6 +7,7 @@ describe('parseBuildRevision', () => {
       label: 'abc1234',
       short: 'abc1234',
       commit: 'abc1234',
+      shortCommit: 'abc1234',
       dirty: false,
       url: 'https://github.com/mjyousif/traitorous/commit/abc1234',
     });

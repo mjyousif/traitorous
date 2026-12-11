@@ -9,26 +9,29 @@ import styles from './VersionBadge.module.css';
 interface VersionBadgeProps {
   className?: string;
   showExternalLink?: boolean;
+  /** The build stamp; defaults to the one this build was made with. */
+  stamp?: string;
 }
 
 export const VersionBadge: React.FC<VersionBadgeProps> = ({
   className = '',
   showExternalLink = true,
+  stamp = typeof __COMMIT_HASH__ !== 'undefined' ? __COMMIT_HASH__ : undefined,
 }) => {
   const [copyState, setCopyState] = useState<'copied' | 'failed' | null>(null);
   const copied = copyState === 'copied';
-  const revision = parseBuildRevision(
-    typeof __COMMIT_HASH__ !== 'undefined' ? __COMMIT_HASH__ : undefined,
-  );
-  const commit = revision.label;
+  const revision = parseBuildRevision(stamp);
+  // The app only ever shows, announces or copies the short hash; the full one stays in the
+  // GitHub link's URL (#712).
+  const shown = revision.short;
   const commitUrl = revision.url;
   const linkTitle = revision.dirty
-    ? `Built from local changes on top of commit ${revision.commit}; view that commit on GitHub`
-    : `View commit ${commit} on GitHub`;
+    ? `Built from local changes on top of commit ${revision.shortCommit}; view that commit on GitHub`
+    : `View commit ${shown} on GitHub`;
 
   const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const ok = await copyText(commit);
+    const ok = await copyText(shown);
     setCopyState(ok ? 'copied' : 'failed');
     setTimeout(() => setCopyState(null), 2000);
   };
@@ -36,13 +39,13 @@ export const VersionBadge: React.FC<VersionBadgeProps> = ({
   return (
     <div
       className={cx(styles.versionBadgeContainer, className)}
-      title={`Build revision: ${commit}`}
+      title={`Build revision: ${shown}`}
     >
       <button
         type="button"
         className={styles.versionBadgeCopyBtn}
         onClick={handleCopy}
-        aria-label={`Copy revision hash ${commit}`}
+        aria-label={`Copy revision hash ${shown}`}
         title="Click to copy commit hash"
       >
         {copied ? (
@@ -55,7 +58,7 @@ export const VersionBadge: React.FC<VersionBadgeProps> = ({
             ? 'copied'
             : copyState === 'failed'
               ? 'copy failed'
-              : `rev ${revision.short}`}
+              : `rev ${shown}`}
         </span>
       </button>
 
