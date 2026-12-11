@@ -134,6 +134,40 @@ export async function expectNoSidewaysScroll(page: Page) {
   expect(widths.scroll).toBe(widths.inner);
 }
 
+/**
+ * Sets the page's text size to `scale` of normal, as Android's font-size setting does
+ * (1.5 for 150%; 1 restores it), and waits for the layout to settle.
+ */
+export async function setTextScale(page: Page, scale: number) {
+  await page.evaluate(async (scale) => {
+    document.documentElement.style.fontSize =
+      scale === 1 ? '' : `${scale * 100}%`;
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  }, scale);
+}
+
+/**
+ * Nothing inside `testId` runs past the viewport's left or right edge. Reads element boxes
+ * rather than `scrollWidth`, which a clipping ancestor can keep at the viewport width while
+ * a phone's visual viewport still pans sideways (#712).
+ */
+export async function expectNothingPastSideEdges(page: Page, testId: string) {
+  const overflowing = await page.evaluate((testId) => {
+    const width = document.documentElement.clientWidth;
+    const scope = document.querySelector(`[data-testid="${testId}"]`);
+    return [...(scope?.querySelectorAll('*') ?? [])]
+      .map((el) => ({ el, box: el.getBoundingClientRect() }))
+      .filter(({ box }) => box.right > width + 0.5 || box.left < -0.5)
+      .map(({ el, box }) => {
+        const id = el.getAttribute('data-testid');
+        return `${el.tagName.toLowerCase()}${id ? `[${id}]` : ''} ${Math.round(box.left)}–${Math.round(box.right)}px`;
+      });
+  }, testId);
+  expect(overflowing).toEqual([]);
+}
+
 /** Where the phone's order sheet stands: `peek`, `half` or `full`. */
 export async function sheetSnap(page: Page): Promise<string | null> {
   return page

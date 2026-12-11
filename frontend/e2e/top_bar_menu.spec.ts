@@ -1,7 +1,13 @@
 // @scenario top_bar_menu
-// @description Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings entry, Account Settings, Switch Game, Sign Out). Display Settings' own sections are in display_settings.
+// @description Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings entry, Account Settings, Switch Game, Sign Out, and Sign Out on a phone at 150% text size). Display Settings' own sections are in display_settings.
 import { expect, test } from './fixtures';
-import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+import {
+  DEFAULT_E2E_API_URL,
+  expectNothingPastSideEdges,
+  PHONE,
+  ScenarioRecorder,
+  setTextScale,
+} from './helpers';
 
 const USER = {
   id: `local_topbar_${Date.now().toString(36)}`,
@@ -34,6 +40,7 @@ test.describe('Unified Top Bar Dropdowns', () => {
   test('shows Game Settings (Saved Sandbox + Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out)', async ({
     page,
     context,
+    browser,
   }) => {
     const rec = new ScenarioRecorder('top_bar_menu');
     rec.attachListeners(page);
@@ -287,6 +294,34 @@ test.describe('Unified Top Bar Dropdowns', () => {
       await expect(page.getByTestId('guest-landing')).toBeVisible();
       await expect(trigger).toHaveCount(0);
       await rec.recordStep(page, '06_signed_out_guest_mode');
+
+      // The same sign-out on a phone with its text size raised to 150%: the guest landing,
+      // under the Signed out toast, fits the screen and cannot be dragged sideways (#712).
+      const phone = await browser.newContext(PHONE);
+      try {
+        await phone.addInitScript((stored) => {
+          localStorage.setItem(
+            'traitorous_local_auth_user',
+            JSON.stringify(stored),
+          );
+        }, USER);
+        const phonePage = await phone.newPage();
+        rec.attachListeners(phonePage);
+        await phonePage.goto('/');
+        await expect(phonePage.locator('[data-layout="compact"]')).toHaveCount(
+          1,
+        );
+        await setTextScale(phonePage, 1.5);
+        const phoneTrigger = phonePage.getByTestId('account-menu-trigger');
+        await phoneTrigger.click();
+        await phonePage.getByTestId('account-menu-signout').click();
+        await expect(phonePage.getByTestId('guest-landing')).toBeVisible();
+        await expect(phonePage.getByText(/Signed out/)).toBeVisible();
+        await expectNothingPastSideEdges(phonePage, 'guest-landing');
+        await rec.recordStep(phonePage, '07_phone_signed_out_text_150');
+      } finally {
+        await phone.close();
+      }
 
       rec.finalize('PASSED');
     } catch (err) {
