@@ -10,6 +10,7 @@ import {
   ActionFilterChips,
   PowerFilterChips,
 } from '../tools/TurnHistorySelector';
+import { IconButton } from '../ui/IconButton';
 import styles from './PowerHeader.module.css';
 import { SidebarExitButton, SidebarModeHeader } from './SidebarModeHeader';
 import suggestionStyles from './SuggestionDraftSidebar.module.css';
@@ -109,8 +110,8 @@ export const HistoryFilterSection: React.FC<{
               className={styles.historyLockFilterChips}
               chipClassName={styles.historyLockFilterChip}
             />
-            <button
-              type="button"
+            <IconButton
+              size="xs"
               className={styles.historyLockFilterClearBtn}
               data-testid="turn-history-clear-powers"
               disabled={historyPowers.length === 0}
@@ -119,7 +120,7 @@ export const HistoryFilterSection: React.FC<{
               onClick={() => onSelectHistoryPowers([])}
             >
               <X size={12} />
-            </button>
+            </IconButton>
           </div>
         )}
         {showActions && onSelectHistoryActions && availableActions && (
@@ -132,8 +133,8 @@ export const HistoryFilterSection: React.FC<{
               className={styles.historyLockFilterChips}
               chipClassName={styles.historyLockActionChip}
             />
-            <button
-              type="button"
+            <IconButton
+              size="xs"
               className={styles.historyLockFilterClearBtn}
               data-testid="turn-history-clear-actions"
               disabled={historyActions.length === 0}
@@ -142,7 +143,7 @@ export const HistoryFilterSection: React.FC<{
               onClick={() => onSelectHistoryActions([])}
             >
               <X size={12} />
-            </button>
+            </IconButton>
           </div>
         )}
       </div>
@@ -201,7 +202,13 @@ export const HistoryLockBar: React.FC<{
     actions={
       onReturnToLive && (
         <SidebarExitButton
-          className={styles.historyLockLiveBtn}
+          tone={
+            historyIsAdmin
+              ? 'danger'
+              : historyIsHypothetical
+                ? 'success'
+                : 'warning'
+          }
           data-testid="history-lock-live-btn"
           aria-label="Back to live"
           title="Back to live"

@@ -1,37 +1,4 @@
 @layer components {
-  /* Right-aligned icon button in the power header row; gold while the list is open. */
-  .openings-btn {
-    flex: 0 0 auto;
-    width: 28px;
-    height: 28px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border-radius: var(--radius-sm);
-    border: 1px solid color-mix(in srgb, var(--gold-primary) 45%, transparent);
-    background: color-mix(in srgb, var(--gold-primary) 10%, transparent);
-    color: var(--gold-text);
-    cursor: pointer;
-  }
-
-  .openings-btn[data-compact="true"] {
-    width: 26px;
-    height: 26px;
-  }
-
-  .openings-btn:hover {
-    background: color-mix(in srgb, var(--gold-primary) 22%, transparent);
-    border-color: var(--gold-primary);
-    color: var(--color-white);
-  }
-
-  .openings-btn[aria-pressed="true"] {
-    background: var(--gold-tint);
-    border-color: var(--gold-primary);
-    color: var(--color-white);
-  }
-
   .list {
     display: flex;
     flex-direction: column;

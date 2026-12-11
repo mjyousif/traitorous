@@ -58,7 +58,7 @@ export const DrawSidebar: React.FC<DrawSidebarProps> = ({
 
   const exitButton = (
     <SidebarExitButton
-      className={styles.drawExitBtn}
+      tone="info"
       data-testid="draw-exit-btn"
       onClick={onClose}
       aria-label="Return to orders"

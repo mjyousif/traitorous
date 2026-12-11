@@ -38,7 +38,7 @@ export const ClearAllBar: React.FC<{
         <div className={styles.clearAllHeaderActions}>
           <SidebarExitButton
             ref={cancelRef}
-            className={styles.clearAllExitBtn}
+            tone="danger"
             data-testid="btn-clear-all-cancel"
             aria-label="Cancel and keep orders"
             title="Keep the orders"

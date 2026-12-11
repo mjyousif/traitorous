@@ -5,6 +5,7 @@ import { cx } from '../../utils/cx';
 import { PowerFilterChips } from '../tools/TurnHistorySelector';
 import turnHistoryStyles from '../tools/TurnHistorySelector.module.css';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
 import powerHeaderStyles from './PowerHeader.module.css';
 import styles from './SuggestionDraftSidebar.module.css';
 import { UnitSearchInput } from './UnitSearchInput';
@@ -92,8 +93,8 @@ export const SuggestionDraftFilters: React.FC<SuggestionDraftFiltersProps> = ({
             className={powerHeaderStyles.historyLockFilterChips}
             chipClassName={powerHeaderStyles.historyLockFilterChip}
           />
-          <Button
-            variant="ghost"
+          <IconButton
+            size="xs"
             className={powerHeaderStyles.historyLockFilterClearBtn}
             data-testid="suggestion-clear-powers"
             disabled={selectedPowers.length === 0}
@@ -102,7 +103,7 @@ export const SuggestionDraftFilters: React.FC<SuggestionDraftFiltersProps> = ({
             onClick={() => onSelectPowers([])}
           >
             <X size={12} />
-          </Button>
+          </IconButton>
         </div>
       )}
 
@@ -149,8 +150,8 @@ export const SuggestionDraftFilters: React.FC<SuggestionDraftFiltersProps> = ({
               );
             })}
           </fieldset>
-          <Button
-            variant="ghost"
+          <IconButton
+            size="xs"
             className={powerHeaderStyles.historyLockFilterClearBtn}
             data-testid="suggestion-clear-unit-types"
             disabled={selectedUnitTypes.length === 0}
@@ -159,7 +160,7 @@ export const SuggestionDraftFilters: React.FC<SuggestionDraftFiltersProps> = ({
             onClick={() => onSelectUnitTypes([])}
           >
             <X size={12} />
-          </Button>
+          </IconButton>
         </div>
       )}
     </div>

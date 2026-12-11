@@ -14,6 +14,7 @@ import type { Power } from '../../types/diplomacy';
 import type { OpeningApproach, OpeningRelation } from '../../types/mapPack';
 import { powerShortName } from '../../utils/powerHelpers';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
 import { PowerFlag } from '../ui/PowerFlag';
 import { Spinner } from '../ui/Spinner';
 import styles from './OpeningsList.module.css';
@@ -90,18 +91,17 @@ export const OpeningsButton: React.FC<{
       ? 'Book openings for Spring 1901, from the UK Diplomacy Zine Archive'
       : `Book openings for ${manifest.startSeason} ${manifest.startYear}`;
   return (
-    <button
-      type="button"
-      className={styles.openingsBtn}
+    <IconButton
+      tone="gold"
+      size={compact ? 'sm' : 'md'}
       data-testid="btn-openings"
-      data-compact={compact ? 'true' : undefined}
-      aria-pressed={panel.open}
+      pressed={panel.open}
       aria-label="Openings"
       title={title}
       onClick={panel.toggle}
     >
       <BookOpen size={compact ? 13 : 14} aria-hidden="true" />
-    </button>
+    </IconButton>
   );
 };
 
