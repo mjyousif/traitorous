@@ -453,9 +453,8 @@
 }
 
 /* ---- Letters: every dialog is a sheet of cream writing paper in sepia ink. The palette above is
-   swapped for an ink-on-paper one inside it, so every control in a dialog follows. Top-bar menus
-   (card surfaces) take the same ink on paper, as index cards. ---- */
-[data-theme="1901"] :is([data-surface="letter"], [data-surface="card"]) {
+   swapped for an ink-on-paper one inside it, so every control in a dialog follows. ---- */
+[data-theme="1901"] [data-surface="letter"] {
   color-scheme: light;
   color: var(--text-ivory);
   --text-ivory: #2b1d10;
@@ -595,17 +594,6 @@
   --badge-urgent-ink: #a3302a;
   --badge-done-border: #2d5786;
   --badge-done-ink: #2d5786;
-}
-
-/* ---- Index cards: a top-bar menu is a square-cornered card, a red double rule under its heading
-   and a faint blue line under each entry. ---- */
-[data-theme="1901"] [data-surface="card"] {
-  --popover-radius: 2px;
-  --popover-radius-compact: 2px;
-  --popover-paper: linear-gradient(180deg, #fbf3dc 0%, #efe0b9 100%);
-  --popover-list-rule: 3px double rgba(163, 48, 42, 0.6);
-  --popover-item-rule: rgba(45, 87, 134, 0.22);
-  --popover-item-radius: 0;
 }
 
 /* ---- Telegrams: press messages and the toast are typed on a buff telegraph form ---- */
