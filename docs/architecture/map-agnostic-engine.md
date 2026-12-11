@@ -81,8 +81,8 @@ All map data lives under `maps/<map_id>/` (with [`maps/europe_1901/`](../../maps
 
 Map authors define **one** canonical coordinate layout in `style.json` rather than tuning separate presets per piece style:
 
-- **One Canonical Style Layout (`style.json` + `buildMapLayout.ts`)**: All piece styles (`compact`, `seated`, and theme pieces `kriegsspiel` / `bubble`) bind onto one canonical placement table (`unit`, `star`, `name`, `coasts`). Switching piece styles changes visuals without moving labels or stars.
-- **Declarative `PieceStyleSpec` (`frontend/src/components/pieces/pieceStyleSpec.ts`)**: Each style declares `body` (`'disc' | 'block' | 'bubble'`), `starAnchor` (`'star'` vs. `'unit'`), `pieceCarriesStar` (`seated`), shared `baseSize` (`0.65`, scaled by the player's Unit size slider), and `markers` (`'standard' | 'inkBrass' | 'glass'`).
+- **One Canonical Style Layout (`style.json` + `buildMapLayout.ts`)**: All pieces (`compact` in the Default theme, and theme pieces `kriegsspiel` / `bubble`) bind onto one canonical placement table (`unit`, `star`, `name`, `coasts`).
+- **Declarative `PieceStyleSpec` (`frontend/src/components/pieces/pieceStyleSpec.ts`)**: Each style declares `body` (`'disc' | 'block' | 'bubble'`), shared `baseSize` (`0.65`, scaled by the player's Unit size slider), and `markers` (`'standard' | 'inkBrass' | 'glass'`).
 - **Retired Hardcoded Modules**: `europeMapGeometry.ts`, `mapLayouts.ts`, `openings.ts`, `mapNameTypography.ts`, `impassableShapes.ts`, `AUTHENTIC_NAMES_SVG`, and Python's hardcoded `PROVINCES` table have all been retired into `maps/europe_1901/`.
 
 ---

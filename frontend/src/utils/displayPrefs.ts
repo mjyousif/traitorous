@@ -8,7 +8,7 @@
  * it reaches the map.
  */
 
-export const PIECE_STYLES = ['compact', 'seated'] as const;
+export const PIECE_STYLES = ['compact'] as const;
 export type PieceStyle = (typeof PIECE_STYLES)[number];
 
 export const UNIT_MARKS = ['icons', 'vehicles', 'letters'] as const;
@@ -64,12 +64,7 @@ export type SoundEventPrefs = Record<SoundEvent, boolean>;
 export const SOUND_WHENS = ['always', 'background'] as const;
 export type SoundWhen = (typeof SOUND_WHENS)[number];
 
-/** Version of the saved DisplayPrefs schema; bumped when stored defaults/scales migrate. */
-export const DISPLAY_PREFS_VERSION = 2;
-
 export interface DisplayPrefs {
-  /** Schema version so one-time preference migrations (like v1 -> v2 unitSize) are idempotent. */
-  version: number;
   /** The theme package that styles the app around the map. */
   theme: Theme;
   pieceStyle: PieceStyle;
@@ -99,7 +94,6 @@ export interface DisplayPrefs {
 
 /** What a player sees until they choose: Piece at Classic size with separate stars. */
 export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
-  version: DISPLAY_PREFS_VERSION,
   theme: 'default',
   pieceStyle: 'compact',
   unitMark: 'icons',
@@ -183,20 +177,6 @@ export const SOUND_WHEN_LABELS: Record<
   background: {
     name: 'Only in a background tab',
     description: 'Only when you are looking at another tab or window.',
-  },
-};
-
-export const PIECE_STYLE_LABELS: Record<
-  PieceStyle,
-  { name: string; description: string }
-> = {
-  compact: {
-    name: 'Piece',
-    description: 'Tokens with a separate supply-center star.',
-  },
-  seated: {
-    name: 'Star seat',
-    description: 'A token that carries the supply-center star on its rim.',
   },
 };
 
@@ -354,20 +334,15 @@ const V1_STYLE_RATIOS: Record<string, number> = {
 function migratePiecePrefs(
   candidate: Partial<Record<keyof DisplayPrefs, unknown>>,
 ): { pieceStyle: PieceStyle; unitSize: number } {
-  const ver = typeof candidate.version === 'number' ? candidate.version : 1;
   const rawStyle = candidate.pieceStyle;
-  if (
-    ver < DISPLAY_PREFS_VERSION &&
-    typeof rawStyle === 'string' &&
-    rawStyle in V1_STYLE_RATIOS
-  ) {
+  if (typeof rawStyle === 'string' && rawStyle in V1_STYLE_RATIOS) {
     const v1Size =
       typeof candidate.unitSize === 'number' &&
       Number.isFinite(candidate.unitSize)
         ? candidate.unitSize
         : V1_DEFAULT_UNIT_SIZE;
     return {
-      pieceStyle: rawStyle === 'seated' ? 'seated' : 'compact',
+      pieceStyle: 'compact',
       unitSize: snapAndClampUnitSize(v1Size * V1_STYLE_RATIOS[rawStyle]),
     };
   }
@@ -384,14 +359,13 @@ export function toggledUiSpacing(prefs: DisplayPrefs): Partial<DisplayPrefs> {
   return { uiSpacing: prefs.uiSpacing === 'compact' ? 'normal' : 'compact' };
 }
 
-/** Keeps each valid setting, migrates retired v1 piece options, and falls back to defaults. */
+/** Keeps each valid setting, migrates retired piece options, and falls back to defaults. */
 export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
   const candidate = (raw && typeof raw === 'object' ? raw : {}) as Partial<
     Record<keyof DisplayPrefs, unknown>
   >;
   const { pieceStyle, unitSize } = migratePiecePrefs(candidate);
   return {
-    version: DISPLAY_PREFS_VERSION,
     theme: isTheme(candidate.theme)
       ? candidate.theme
       : DEFAULT_DISPLAY_PREFS.theme,
@@ -457,32 +431,22 @@ function readRawStoredPrefs(): Record<string, unknown> {
   }
 }
 
-const V1_RETIRED_STYLES = new Set(['classic', 'seated', 'flags', 'nameplate']);
-
 /**
  * Saves the settings that changed, merged into what is saved. Writing only the change means a
  * tab that has not yet heard of another tab's choice, or an older version that does not know a
- * setting, cannot put back its own stale copy of everything else. Migrates retired v1 piece
- * fields once and stamps `version` so subsequent reads never re-scale `unitSize`.
+ * setting, cannot put back its own stale copy of everything else. Migrates retired scaled styles
+ * once so subsequent reads never re-scale `unitSize`.
  */
 export function writeStoredDisplayPrefs(change: Partial<DisplayPrefs>): void {
   try {
     const raw = readRawStoredPrefs();
-    const ver = typeof raw.version === 'number' ? raw.version : 1;
     const migrated =
-      ver < DISPLAY_PREFS_VERSION &&
-      typeof raw.pieceStyle === 'string' &&
-      V1_RETIRED_STYLES.has(raw.pieceStyle)
+      typeof raw.pieceStyle === 'string' && raw.pieceStyle in V1_STYLE_RATIOS
         ? migratePiecePrefs(raw)
         : {};
     localStorage.setItem(
       DISPLAY_PREFS_STORAGE_KEY,
-      JSON.stringify({
-        ...raw,
-        ...migrated,
-        ...change,
-        version: DISPLAY_PREFS_VERSION,
-      }),
+      JSON.stringify({ ...raw, ...migrated, ...change }),
     );
   } catch {
     // Private windows can refuse storage. The choice still applies for this visit.

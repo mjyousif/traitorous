@@ -23,8 +23,6 @@ interface DrawOptions {
   unitType?: PieceUnitType;
   variant?: PieceVariant;
   rim?: string;
-  showStar?: boolean;
-  starOwnerColor?: string;
 }
 
 function draw(options: DrawOptions = {}) {
@@ -38,8 +36,6 @@ function draw(options: DrawOptions = {}) {
         color="#336699"
         variant={options.variant}
         rim={options.rim}
-        showStar={options.showStar}
-        starOwnerColor={options.starOwnerColor}
       />
     </svg>,
   );
@@ -71,7 +67,7 @@ describe('MapPiece: every style, mark, unit type and variant', () => {
   }
 });
 
-describe('MapPiece: discs (compact, seated)', () => {
+describe('MapPiece: discs (compact)', () => {
   it('draws a disc army as a circle with a shadow at the shared baseSize', () => {
     const svg = draw();
     const g = svg.querySelector(':scope > g') as SVGGElement;
@@ -121,11 +117,6 @@ describe('MapPiece: discs (compact, seated)', () => {
     expect(svg.querySelector('text')?.textContent).toBe('+F');
   });
 
-  it('carries no star unless asked, even in the seated style', () => {
-    const svg = draw({ style: 'seated' });
-    expect(svg.querySelector('g[transform="translate(9.4, 9.4)"]')).toBeNull();
-  });
-
   it('shapes ghost and build fleets smaller than a live one', () => {
     const points = (variant: PieceVariant) =>
       draw({ unitType: 'F', variant })
@@ -144,23 +135,6 @@ describe('MapPiece: discs (compact, seated)', () => {
       'stroke',
       '#ff0000',
     );
-  });
-
-  it('carries the supply star only in the seated style, and only when asked', () => {
-    const star = (style: PieceStyle, showStar: boolean) =>
-      draw({ style, showStar, starOwnerColor: '#abcdef' }).querySelector(
-        'g[transform="translate(9.4, 9.4)"]',
-      );
-    expect(star('seated', true)).not.toBeNull();
-    expect(
-      star('seated', true)?.querySelector('g')?.getAttribute('transform'),
-    ).toBe('scale(0.53)');
-    expect(star('seated', true)?.querySelector('circle')).toHaveAttribute(
-      'fill',
-      '#abcdef',
-    );
-    expect(star('seated', false)).toBeNull();
-    expect(star('compact', true)).toBeNull();
   });
 });
 

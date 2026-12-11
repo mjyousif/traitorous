@@ -179,7 +179,6 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       isRetreatPhase,
       getProvincePoint,
       describePiece,
-      occupiedProvinces,
       cameraRef,
       scaleZoom,
       stepZoom,
@@ -410,7 +409,6 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
               provinces={provinces}
               ownership={displayOwnership}
               pieceStyle={pieceStyle}
-              occupied={occupiedProvinces}
             />
 
             {/* 6. TACTICAL ORDER VECTORS LAYER */}

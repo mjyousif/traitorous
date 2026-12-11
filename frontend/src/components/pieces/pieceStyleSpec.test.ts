@@ -23,19 +23,7 @@ describe('PIECE_STYLE_SPECS', () => {
     }
   });
 
-  it('uses distinct star anchors and pieceCarriesStar flags', () => {
-    expect(
-      PIECE_STYLES.filter((s) => getPieceStyleSpec(s).starAnchor === 'unit'),
-    ).toEqual(['seated']);
-    expect(
-      PIECE_STYLES.filter((s) => getPieceStyleSpec(s).starAnchor === 'star'),
-    ).toEqual(['compact']);
-    expect(
-      PIECE_STYLES.filter((s) => getPieceStyleSpec(s).pieceCarriesStar),
-    ).toEqual(['seated']);
-  });
-
-  it('gives the theme pieces their own bodies and markers and the player styles discs', () => {
+  it('gives the theme pieces their own bodies and markers and the player style discs', () => {
     for (const style of PIECE_STYLES) {
       expect(getPieceStyleSpec(style).body).toBe('disc');
       expect(getPieceStyleSpec(style).markers).toBe('standard');

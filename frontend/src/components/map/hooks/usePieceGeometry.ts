@@ -36,8 +36,6 @@ export interface PieceGeometry {
   getUnitPoint: (unit: Unit) => Point;
   /** Where a phone's camera starts: the middle of the player's own units, if they have any. */
   ownUnitsCentre: Point | null;
-  /** Provinces a unit stands in, sorted and joined, so the static layers can skip re-rendering. */
-  occupiedProvinces: string;
 }
 
 /** Where pieces stand on the board and how they are drawn, in the player's piece style. */
@@ -119,14 +117,6 @@ export function usePieceGeometry({
     };
   }, [units, activePower, getUnitPoint]);
 
-  // Provinces whose star a unit is standing on, as a string so the static layers can skip re-rendering
-  const occupiedProvinces = Object.keys({
-    ...unitsByProv,
-    ...dislodgedByProv,
-  })
-    .sort()
-    .join(',');
-
   return {
     unitsByProv,
     dislodgedByProv,
@@ -137,6 +127,5 @@ export function usePieceGeometry({
     describePiece,
     getUnitPoint,
     ownUnitsCentre,
-    occupiedProvinces,
   };
 }

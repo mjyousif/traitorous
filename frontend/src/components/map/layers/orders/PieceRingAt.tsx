@@ -2,7 +2,6 @@ import type { Point } from '../../../../types/mapPack';
 import {
   PieceOutline,
   type PieceUnitType,
-  pieceCarriesStar,
   pieceTransform,
 } from '../../../MapPiece';
 import type { OrderLayerContext } from './orderLayerContext';
@@ -36,15 +35,7 @@ export function PieceRingAt({
   strokeDasharray?: string;
   strokeLinecap?: 'butt' | 'round' | 'square';
 }) {
-  // The same frame the units layer draws the piece with, so a plate's ring is as wide as it.
-  const { frame } = ctx.describePiece(
-    province,
-    coast,
-    pieceCarriesStar(
-      ctx.pieceStyle,
-      Boolean(ctx.provinces[province]?.is_supply_center),
-    ),
-  );
+  const { frame } = ctx.describePiece(province, coast);
   return (
     <g transform={pieceTransform(point, ctx.pieceFit ?? 1)}>
       <PieceOutline

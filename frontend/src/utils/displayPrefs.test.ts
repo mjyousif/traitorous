@@ -3,11 +3,9 @@ import {
   CAMERA_POSITION_LABELS,
   CAMERA_POSITIONS,
   DEFAULT_DISPLAY_PREFS,
-  DISPLAY_PREFS_VERSION,
   type DisplayPrefs,
   ORDER_BUTTON_LABELS,
   ORDER_BUTTONS,
-  PIECE_STYLE_LABELS,
   PIECE_STYLES,
   readStoredDisplayPrefs,
   sanitizeDisplayPrefs,
@@ -21,10 +19,9 @@ import {
   writeStoredDisplayPrefs,
 } from './displayPrefs';
 
-const SEATED_AND_TANKS: DisplayPrefs = {
-  version: DISPLAY_PREFS_VERSION,
+const COMPACT_AND_TANKS: DisplayPrefs = {
   theme: 'aero',
-  pieceStyle: 'seated',
+  pieceStyle: 'compact',
   unitMark: 'vehicles',
   themeUnitMark: 'letters',
   unitSize: 125,
@@ -39,7 +36,6 @@ const SEATED_AND_TANKS: DisplayPrefs = {
   soundWhen: 'always',
 };
 const COMPACT_LETTERS: DisplayPrefs = {
-  version: DISPLAY_PREFS_VERSION,
   theme: '1901',
   pieceStyle: 'compact',
   unitMark: 'letters',
@@ -68,7 +64,7 @@ describe('sanitizeDisplayPrefs', () => {
   });
 
   it('keeps valid settings', () => {
-    expect(sanitizeDisplayPrefs(SEATED_AND_TANKS)).toEqual(SEATED_AND_TANKS);
+    expect(sanitizeDisplayPrefs(COMPACT_AND_TANKS)).toEqual(COMPACT_AND_TANKS);
     expect(sanitizeDisplayPrefs(COMPACT_LETTERS)).toEqual(COMPACT_LETTERS);
   });
 
@@ -78,13 +74,11 @@ describe('sanitizeDisplayPrefs', () => {
         for (const uiSpacing of UI_SPACINGS) {
           expect(
             sanitizeDisplayPrefs({
-              version: DISPLAY_PREFS_VERSION,
               pieceStyle,
               unitMark,
               uiSpacing,
             }),
           ).toEqual({
-            version: DISPLAY_PREFS_VERSION,
             theme: 'default',
             pieceStyle,
             unitMark,
@@ -133,12 +127,12 @@ describe('sanitizeDisplayPrefs', () => {
     });
     expect(sanitizeDisplayPrefs({ pieceStyle: 'seated' })).toEqual({
       ...DEFAULT_DISPLAY_PREFS,
-      pieceStyle: 'seated',
+      pieceStyle: 'compact',
       unitSize: 115,
     });
   });
 
-  it('migrates retired v1 piece styles and nato marks idempotently', () => {
+  it('migrates retired piece styles and nato marks idempotently', () => {
     const classic = sanitizeDisplayPrefs({ pieceStyle: 'classic' });
     expect(classic.pieceStyle).toBe('compact');
     expect(classic.unitSize).toBe(155);
@@ -155,7 +149,7 @@ describe('sanitizeDisplayPrefs', () => {
       pieceStyle: 'seated',
       unitSize: 80,
     });
-    expect(seated.pieceStyle).toBe('seated');
+    expect(seated.pieceStyle).toBe('compact');
     expect(seated.unitSize).toBe(95);
     expect(sanitizeDisplayPrefs(seated)).toEqual(seated);
 
@@ -261,16 +255,13 @@ describe('sanitizeDisplayPrefs', () => {
 
   it('drops fields it does not recognise', () => {
     expect(
-      sanitizeDisplayPrefs({ ...SEATED_AND_TANKS, extra: 'value' }),
-    ).toEqual(SEATED_AND_TANKS);
+      sanitizeDisplayPrefs({ ...COMPACT_AND_TANKS, extra: 'value' }),
+    ).toEqual(COMPACT_AND_TANKS);
   });
 });
 
 describe('option labels', () => {
   it('names every option', () => {
-    expect(Object.keys(PIECE_STYLE_LABELS).sort()).toEqual(
-      [...PIECE_STYLES].sort(),
-    );
     expect(Object.keys(UNIT_MARK_LABELS).sort()).toEqual(
       [...UNIT_MARKS].sort(),
     );
@@ -296,8 +287,8 @@ describe('device storage', () => {
   });
 
   it('reads back what was saved', () => {
-    writeStoredDisplayPrefs(SEATED_AND_TANKS);
-    expect(readStoredDisplayPrefs()).toEqual(SEATED_AND_TANKS);
+    writeStoredDisplayPrefs(COMPACT_AND_TANKS);
+    expect(readStoredDisplayPrefs()).toEqual(COMPACT_AND_TANKS);
   });
 
   it('merges a change into what is saved, keeping settings it does not know', () => {
@@ -305,18 +296,17 @@ describe('device storage', () => {
       'traitorous_display_prefs',
       JSON.stringify({ theme: 'aero', futureSetting: 'x' }),
     );
-    writeStoredDisplayPrefs({ pieceStyle: 'seated' });
+    writeStoredDisplayPrefs({ unitMark: 'vehicles' });
     expect(
       JSON.parse(localStorage.getItem('traitorous_display_prefs') ?? ''),
     ).toEqual({
       theme: 'aero',
       futureSetting: 'x',
-      pieceStyle: 'seated',
-      version: DISPLAY_PREFS_VERSION,
+      unitMark: 'vehicles',
     });
   });
 
-  it('migrates a v1 seated blob once when writing a partial change and preserves unknown fields', () => {
+  it('migrates a retired seated blob once when writing a partial change and preserves unknown fields', () => {
     localStorage.setItem(
       'traitorous_display_prefs',
       JSON.stringify({
@@ -329,11 +319,10 @@ describe('device storage', () => {
     expect(
       JSON.parse(localStorage.getItem('traitorous_display_prefs') ?? ''),
     ).toEqual({
-      pieceStyle: 'seated',
+      pieceStyle: 'compact',
       unitSize: 95,
       futureSetting: 'x',
       theme: '1901',
-      version: DISPLAY_PREFS_VERSION,
     });
     expect(readStoredDisplayPrefs()?.unitSize).toBe(95);
   });
@@ -349,14 +338,13 @@ describe('device storage', () => {
     ).toEqual({
       pieceStyle: 'compact',
       unitSize: 130,
-      version: DISPLAY_PREFS_VERSION,
     });
   });
 
   it('starts afresh over saved data that is not an object', () => {
     localStorage.setItem('traitorous_display_prefs', '[1,2]');
-    writeStoredDisplayPrefs({ pieceStyle: 'seated' });
-    expect(readStoredDisplayPrefs()?.pieceStyle).toBe('seated');
+    writeStoredDisplayPrefs({ unitMark: 'letters' });
+    expect(readStoredDisplayPrefs()?.unitMark).toBe('letters');
   });
 
   it('reports nothing saved as null, which is different from choosing the default', () => {
@@ -375,7 +363,7 @@ describe('device storage', () => {
     vi.stubGlobal('localStorage', { getItem: refuse, setItem: refuse });
 
     expect(readStoredDisplayPrefs()).toBeNull();
-    expect(() => writeStoredDisplayPrefs(SEATED_AND_TANKS)).not.toThrow();
+    expect(() => writeStoredDisplayPrefs(COMPACT_AND_TANKS)).not.toThrow();
   });
 });
 

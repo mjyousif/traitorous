@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthUser } from '../types/diplomacy';
 import {
   DEFAULT_DISPLAY_PREFS,
-  DISPLAY_PREFS_VERSION,
   type DisplayPrefs,
 } from '../utils/displayPrefs';
 import { useDisplayPrefs } from './useDisplayPrefs';
@@ -26,7 +25,6 @@ const BOB: AuthUser = {
   displayName: 'Bob',
 };
 const VEHICLES: DisplayPrefs = {
-  version: DISPLAY_PREFS_VERSION,
   theme: 'default',
   pieceStyle: 'compact',
   unitMark: 'vehicles',
@@ -42,10 +40,9 @@ const VEHICLES: DisplayPrefs = {
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
   soundWhen: 'background',
 };
-const SEATED: DisplayPrefs = {
-  version: DISPLAY_PREFS_VERSION,
+const LETTERS: DisplayPrefs = {
   theme: 'default',
-  pieceStyle: 'seated',
+  pieceStyle: 'compact',
   unitMark: 'letters',
   themeUnitMark: 'theme',
   unitSize: 80,
@@ -118,11 +115,10 @@ describe('useDisplayPrefs in this browser', () => {
 
   it('applies a change at once and saves only that setting in this browser', () => {
     const { result } = renderHook(() => useDisplayPrefs(null));
-    act(() => result.current.updatePrefs({ pieceStyle: 'seated' }));
-    expect(result.current.prefs.pieceStyle).toBe('seated');
+    act(() => result.current.updatePrefs({ unitMark: 'letters' }));
+    expect(result.current.prefs.unitMark).toBe('letters');
     expect(storedPrefs()).toEqual({
-      version: DISPLAY_PREFS_VERSION,
-      pieceStyle: 'seated',
+      unitMark: 'letters',
     });
   });
 
@@ -134,7 +130,6 @@ describe('useDisplayPrefs in this browser', () => {
     const { result } = renderHook(() => useDisplayPrefs(null));
     act(() => result.current.updatePrefs({ unitMark: 'letters' }));
     expect(storedPrefs()).toEqual({
-      version: DISPLAY_PREFS_VERSION,
       pieceStyle: 'hologram',
       futureSetting: 7,
       unitMark: 'letters',
@@ -143,15 +138,11 @@ describe('useDisplayPrefs in this browser', () => {
 
   it("does not overwrite another tab's change with this tab's stale copy", () => {
     const { result } = renderHook(() => useDisplayPrefs(null));
-    // Another tab picks seated; this tab, which has not heard yet, changes the theme
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ version: DISPLAY_PREFS_VERSION, pieceStyle: 'seated' }),
-    );
+    // Another tab picks vehicles; this tab, which has not heard yet, changes the theme
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ unitMark: 'vehicles' }));
     act(() => result.current.updatePrefs({ theme: 'aero' }));
     expect(storedPrefs()).toEqual({
-      version: DISPLAY_PREFS_VERSION,
-      pieceStyle: 'seated',
+      unitMark: 'vehicles',
       theme: 'aero',
     });
   });
@@ -229,10 +220,10 @@ describe('carrying settings over from the account, once', () => {
   });
 
   it('does not read the account when this browser already has settings', () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(SEATED));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(LETTERS));
     const { result } = renderHook(() => useDisplayPrefs(ALICE));
     expect(supabase.fetchLegacyAccountDisplayPrefs).not.toHaveBeenCalled();
-    expect(result.current.prefs).toEqual(SEATED);
+    expect(result.current.prefs).toEqual(LETTERS);
   });
 
   it('carries over when the player signs in after the page has loaded', async () => {
@@ -266,13 +257,14 @@ describe('carrying settings over from the account, once', () => {
     const read = deferred<{ prefs: unknown; error: string | null }>();
     supabase.fetchLegacyAccountDisplayPrefs.mockReturnValue(read.promise);
     const { result } = renderHook(() => useDisplayPrefs(ALICE));
-    act(() => result.current.updatePrefs({ pieceStyle: 'compact' }));
+    act(() => result.current.updatePrefs({ unitMark: 'letters' }));
     await act(async () => read.resolve({ prefs: VEHICLES, error: null }));
-    expect(result.current.prefs.pieceStyle).toBe('compact');
-    expect(result.current.prefs.unitMark).toBe(DEFAULT_DISPLAY_PREFS.unitMark);
+    expect(result.current.prefs.unitMark).toBe('letters');
+    expect(result.current.prefs.pieceStyle).toBe(
+      DEFAULT_DISPLAY_PREFS.pieceStyle,
+    );
     expect(storedPrefs()).toEqual({
-      version: DISPLAY_PREFS_VERSION,
-      pieceStyle: 'compact',
+      unitMark: 'letters',
     });
   });
 

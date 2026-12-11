@@ -4,11 +4,7 @@ import {
   bounceLabel,
   opposingStrength,
 } from '../../../../utils/battleStrength';
-import {
-  getPieceStyleSpec,
-  pieceCarriesStar,
-  pieceFootprint,
-} from '../../../MapPiece';
+import { getPieceStyleSpec, pieceFootprint } from '../../../MapPiece';
 import {
   computeQuadraticCurve,
   resolveMoveTargetPoint,
@@ -160,7 +156,7 @@ export function pieceObstacles(
   units: readonly Unit[],
   ctx: OrderLayerContext,
 ): MapBox[] {
-  const { getUnitPoint, describePiece, pieceStyle, provinces } = ctx;
+  const { getUnitPoint, describePiece } = ctx;
   const fit = ctx.pieceFit ?? 1;
   const resolutions = ctx.simulationResult?.resolutions ?? {};
   const held = new Set(
@@ -170,12 +166,7 @@ export function pieceObstacles(
   for (const u of units) {
     const pt = getUnitPoint(u);
     const steppedAside = Boolean(u.is_dislodged && held.has(u.province));
-    const carriesStar =
-      pieceCarriesStar(
-        pieceStyle,
-        Boolean(provinces[u.province]?.is_supply_center),
-      ) && !steppedAside;
-    const { frame } = describePiece(u.province, u.coast, carriesStar);
+    const { frame } = describePiece(u.province, u.coast);
     const fp = pieceFootprint(frame, u.unit_type);
     boxes.push({
       x0: pt.x + fp.x0 * fit,

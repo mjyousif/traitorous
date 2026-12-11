@@ -102,10 +102,6 @@ function SamplePiece({
 }) {
   const piece = province.piece;
   if (!piece) return null;
-  const spec = getPieceStyleSpec(style);
-  const isCenter = Boolean(province.star);
-  const carriesStar = isCenter && spec.pieceCarriesStar;
-  const starOwner = province.owner?.color;
   return (
     <g
       transform={pieceTransform(province.unit, scale)}
@@ -117,8 +113,6 @@ function SamplePiece({
         mark={mark}
         unitType={piece.type}
         color={piece.power.color}
-        showStar={carriesStar}
-        starOwnerColor={starOwner}
       />
     </g>
   );
@@ -148,7 +142,6 @@ export function PiecePreviewCard({
   scale?: number;
 }) {
   const spec = getPieceStyleSpec(style);
-  const occupied = (p: SampleProvince) => Boolean(p.piece);
   return (
     <figure
       className={cx(styles.card, className)}
@@ -185,11 +178,9 @@ export function PiecePreviewCard({
           <SampleLabel key={p.code} province={p} names={names} />
         ))}
         {SAMPLE.map((p) => {
-          // Same rule as the map's supply-centre layer: a carried star is drawn on the piece.
-          if (!p.star || (spec.pieceCarriesStar && occupied(p))) return null;
-          const at = spec.starAnchor === 'unit' ? p.unit : p.star;
+          if (!p.star) return null;
           return (
-            <g key={p.code} transform={`translate(${at.x}, ${at.y})`}>
+            <g key={p.code} transform={`translate(${p.star.x}, ${p.star.y})`}>
               <SupplyStar
                 ownerColor={p.owner?.color}
                 scale={spec.baseSize * scale}

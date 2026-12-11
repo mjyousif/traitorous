@@ -192,36 +192,19 @@ test.describe('Display Settings', () => {
         .click();
       await alwaysRadio.click();
 
-      // 4. Board Appearance: the preview card shows the piece style under the pointer before
+      // 4. Board Appearance: the preview card shows the unit mark under the pointer before
       //    it is chosen, and abbreviations relabel the map's land and sea names.
       await modal.getByTestId('display-category-board').click();
-      await modal.getByTestId('display-piece-style-select').click();
+      await modal.getByTestId('display-unit-mark-select').click();
       const piecePreview = modal
         .getByTestId('piece-preview-card')
         .getByRole('img');
-      await modal.getByTestId('display-piece-style-seated').hover();
-      await expect(piecePreview).toHaveAttribute(
-        'data-piece-style',
-        'seated',
-      );
-      await rec.recordStep(page, 'piece_style_preview');
-      await modal.getByTestId('display-piece-style-seated').click();
-      await expect(piecePreview).toHaveAttribute('data-piece-style', 'seated');
-      await page.getByTestId('display-settings-done').click();
-      await expect(
-        page.locator(
-          '[data-testid="unit-token"][data-province="PAR"] g[transform="translate(9.4, 9.4)"]',
-        ),
-      ).toHaveCount(1);
-      await rec.recordStep(page, 'desktop_star_seat_map');
-      const reopened = await openDisplaySettings(page);
-      await reopened.getByTestId('display-category-board').click();
-      await reopened.getByTestId('display-piece-style-select').click();
-      await reopened.getByTestId('display-piece-style-compact').click();
-      await expect(
-        reopened.getByTestId('piece-preview-card').getByRole('img'),
-      ).toHaveAttribute('data-piece-style', 'compact');
-      await reopened.getByRole('radio', { name: /Abbreviations/ }).click();
+      await modal.getByTestId('display-unit-mark-vehicles').hover();
+      await expect(piecePreview).toHaveAttribute('data-unit-mark', 'vehicles');
+      await rec.recordStep(page, 'unit_mark_preview');
+      await modal.getByTestId('display-unit-mark-icons').click();
+      await expect(piecePreview).toHaveAttribute('data-unit-mark', 'icons');
+      await modal.getByRole('radio', { name: /Abbreviations/ }).click();
       const mapNames = page.locator('.authentic-names-layer');
       await expect(mapNames.getByText('MAO', { exact: true })).toBeVisible();
       await expect(mapNames.getByText('BUR', { exact: true })).toBeVisible();
@@ -229,7 +212,7 @@ test.describe('Display Settings', () => {
         0,
       );
       await rec.recordStep(page, 'territory_names_abbreviated');
-      await reopened.getByRole('radio', { name: /Full names/ }).click();
+      await modal.getByRole('radio', { name: /Full names/ }).click();
       await expect(
         mapNames.getByText('Burgundy', { exact: true }),
       ).toBeVisible();
@@ -295,19 +278,6 @@ test.describe('Display Settings', () => {
 
         // 4. Unit size.
         await checkUnitSize(page, rec, 'phone');
-
-        // 5. Star seat on the phone map.
-        const boardModal = await openDisplaySettings(page);
-        await boardModal.getByTestId('display-category-board').tap();
-        await boardModal.getByTestId('display-piece-style-select').click();
-        await boardModal.getByTestId('display-piece-style-seated').click();
-        await page.getByTestId('display-settings-done').tap();
-        await expect(
-          page.locator(
-            '[data-testid="unit-token"][data-province="PAR"] g[transform="translate(9.4, 9.4)"]',
-          ),
-        ).toHaveCount(1);
-        await rec.recordStep(page, 'phone_star_seat_map');
 
         rec.finalize('PASSED');
       } catch (err) {

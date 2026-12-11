@@ -3,7 +3,7 @@ import { boardPieces, isThemePiece, themePieceFor } from './themePieces';
 
 describe('boardPieces', () => {
   const picks = {
-    pieceStyle: 'seated',
+    pieceStyle: 'compact',
     unitMark: 'vehicles',
     themeUnitMark: 'theme',
   } as const;
@@ -11,7 +11,7 @@ describe('boardPieces', () => {
   it("uses the player's own style and marks in the Default theme", () => {
     expect(
       boardPieces({ theme: 'default', ...picks, themeUnitMark: 'letters' }),
-    ).toEqual({ pieceStyle: 'seated', unitMark: 'vehicles' });
+    ).toEqual({ pieceStyle: 'compact', unitMark: 'vehicles' });
   });
 
   it('draws the theme pieces in 1901 and Aero, with their own marks by default', () => {

@@ -7,17 +7,6 @@ export type PieceUnitType = 'A' | 'F';
 /** A live unit, the simulation's preview at a destination, or a planned winter build. */
 export type PieceVariant = 'unit' | 'ghost' | 'build';
 
-/**
- * Whether a piece in a supply centre carries the centre's star itself (`seated`).
- * Elsewhere the star stays on the map.
- */
-export function pieceCarriesStar(
-  style: BoardPieceStyle,
-  isSupplyCenter: boolean,
-): boolean {
-  return isSupplyCenter && getPieceStyleSpec(style).pieceCarriesStar;
-}
-
 /** A rectangle in the piece's own coordinates, its unit point at the origin. */
 export interface PieceBox {
   x0: number;

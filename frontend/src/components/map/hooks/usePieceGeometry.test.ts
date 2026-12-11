@@ -48,13 +48,11 @@ describe('usePieceGeometry', () => {
 
   it("puts a piece where the active style's layout says", () => {
     const { layout, provinceGeometry } = getLoadedMapPack();
-    for (const style of ['compact', 'seated'] as const) {
-      const g = geometry([], style);
-      expect(g.getProvincePoint('PAR')).toEqual(
-        layout.PAR?.unit ?? provinceGeometry.PAR.unitPos,
-      );
-      expect(g.arrowScale).toBe(getPieceArrowScale(style));
-    }
+    const g = geometry([], 'compact');
+    expect(g.getProvincePoint('PAR')).toEqual(
+      layout.PAR?.unit ?? provinceGeometry.PAR.unitPos,
+    );
+    expect(g.arrowScale).toBe(getPieceArrowScale('compact'));
   });
 
   it("puts a fleet on its coast's own point, and an unknown province mid-map", () => {
@@ -89,11 +87,5 @@ describe('usePieceGeometry', () => {
       y: (par.y + mar.y) / 2,
     });
     expect(geometry([A_BUR_GER]).ownUnitsCentre).toBeNull();
-  });
-
-  it('lists the occupied provinces sorted, dislodged units included', () => {
-    expect(geometry([A_PAR, A_MAR, A_BUR_OUT]).occupiedProvinces).toBe(
-      'BUR,MAR,PAR',
-    );
   });
 });

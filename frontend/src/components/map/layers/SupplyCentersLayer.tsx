@@ -8,29 +8,18 @@ export const SupplyCentersLayer = memo<{
   provinces: Record<string, ProvinceInfo>;
   ownership: Record<string, Power>;
   pieceStyle: BoardPieceStyle;
-  occupied: string;
-}>(({ provinces, ownership, pieceStyle, occupied }) => {
+}>(({ provinces, ownership, pieceStyle }) => {
   const { allProvinceGeometries, layout, powerMeta } = useMapPack();
   const spec = getPieceStyleSpec(pieceStyle);
   const pieceScale = usePieceScale();
-  const usesUnitPoint = spec.starAnchor === 'unit';
-  // In styles that carry the star on the piece, only empty centers are drawn here
-  const carried = spec.pieceCarriesStar ? new Set(occupied.split(',')) : null;
   const hasOwnershipData = Object.keys(ownership).length > 0;
 
   return (
     <g className="supply-centers-layer" pointerEvents="none">
       {allProvinceGeometries.map((geom) => {
         const pInfo = provinces[geom.id];
-        const entry = layout[geom.id];
-        const point = usesUnitPoint ? entry?.unit : entry?.star;
-        if (
-          !pInfo ||
-          !pInfo.is_supply_center ||
-          !point ||
-          carried?.has(geom.id)
-        )
-          return null;
+        const point = layout[geom.id]?.star;
+        if (!pInfo || !pInfo.is_supply_center || !point) return null;
         const owner =
           ownership[geom.id] ||
           (hasOwnershipData ? undefined : pInfo.home_power);

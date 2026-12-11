@@ -9,7 +9,7 @@ const draw = (node: React.ReactNode) =>
 
 describe('PieceOutline', () => {
   it('draws a ring scaled to the style, around a token', () => {
-    const frame = getPieceFrame('seated');
+    const frame = getPieceFrame('compact');
     const ring = draw(
       <PieceOutline
         frame={frame}
@@ -49,7 +49,7 @@ describe('PieceHoldOutline', () => {
 
 describe('PieceHitArea', () => {
   it('draws a transparent target as big as the frame asks', () => {
-    const frame = getPieceFrame('seated');
+    const frame = getPieceFrame('compact');
     const circle = draw(<PieceHitArea frame={frame} />).querySelector('circle');
     expect(circle).toHaveAttribute('r', String(frame.hitRadius));
     expect(circle).toHaveAttribute('fill', 'transparent');

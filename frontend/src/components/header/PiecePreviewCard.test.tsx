@@ -33,15 +33,15 @@ describe('PiecePreviewCard', () => {
   it('shows the caption it is given', () => {
     render(
       <PiecePreviewCard
-        style="seated"
+        style="compact"
         mark="icons"
         names="full"
-        caption={{ name: 'Star seat', description: 'Star on its rim.' }}
+        caption={{ name: 'Piece', description: 'Tokens with separate stars.' }}
       />,
     );
     expect(
-      screen.getByRole('img', { name: 'Star seat preview' }),
+      screen.getByRole('img', { name: 'Piece preview' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Star on its rim.')).toBeInTheDocument();
+    expect(screen.getByText('Tokens with separate stars.')).toBeInTheDocument();
   });
 });
