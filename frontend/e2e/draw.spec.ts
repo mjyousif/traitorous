@@ -1,7 +1,10 @@
 // @scenario draw
 // @description Unanimous draw: France proposes a draw from the right sidebar, which lists every power still in the game; England sees who still has to answer, Germany accepts on a phone, and the game ends with the Draw modal and the DRAW top-bar pill only once England accepts too.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
 
 interface Player {
   id: string;
@@ -11,19 +14,19 @@ interface Player {
 }
 
 const ALICE: Player = {
-  id: 'local_draw_alice',
+  id: `local_draw_alice_${RUN_TAG}`,
   email: 'draw.alice@example.com',
   name: 'Alice',
   power: 'FRANCE',
 };
 const BOB: Player = {
-  id: 'local_draw_bob',
+  id: `local_draw_bob_${RUN_TAG}`,
   email: 'draw.bob@example.com',
   name: 'Bob',
   power: 'GERMANY',
 };
 const CAROL: Player = {
-  id: 'local_draw_carol',
+  id: `local_draw_carol_${RUN_TAG}`,
   email: 'draw.carol@example.com',
   name: 'Carol',
   power: 'ENGLAND',
@@ -156,14 +159,12 @@ test.describe('Scenario: Unanimous draw', () => {
       await bob.locator('[data-testid="draw-propose-btn"]').click();
       // Raise the sheet to its full height so the footer's buttons are on screen.
       const handle = bob.getByTestId('bottom-sheet-handle');
+      const sheet = bob.locator('[data-snap]').first();
       for (let i = 0; i < 2; i += 1) {
-        const snap = await bob
-          .locator('[data-snap]')
-          .first()
-          .getAttribute('data-snap');
+        const snap = await sheet.getAttribute('data-snap');
         if (snap === 'full') break;
         await handle.tap();
-        await bob.waitForTimeout(400);
+        await expect(sheet).not.toHaveAttribute('data-snap', snap ?? '');
       }
       const bobAccept = bob.locator('[data-testid="draw-accept-btn"]');
       await expect(bobAccept).toBeVisible();

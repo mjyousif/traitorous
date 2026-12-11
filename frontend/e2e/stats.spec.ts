@@ -1,7 +1,10 @@
 // @scenario stats
 // @description The public Statistics page (/stats): three multiplayer matches are won through the API, then Statistics is opened from the account menu and checked on desktop (country results, common moves, hot spots, the hot spots heatmap with each measure, the alliances/rivalries matrix, openings locked until 300 games) and on the phone layout.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
 
 interface Player {
   id: string;
@@ -10,12 +13,12 @@ interface Player {
 }
 
 const HOST: Player = {
-  id: 'local_stats_host',
+  id: `local_stats_host_${RUN_TAG}`,
   email: 'stats.host@example.com',
   name: 'Statistician',
 };
 const BOB: Player = {
-  id: 'local_stats_bob',
+  id: `local_stats_bob_${RUN_TAG}`,
   email: 'stats.bob@example.com',
   name: 'Bob',
 };

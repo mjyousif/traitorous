@@ -92,7 +92,7 @@ On a wide screen the map element fills the whole workspace and both sidebars flo
 - **Limits.** `WIDE_CAMERA_OPTIONS` lowers the zoom floor to `0.5` and widens the sideways pan margin, so a board edge can be brought out from under an open sidebar.
 - **Zoom buttons** zoom about the middle of the strip, not the middle of the element. The floating unit menu is kept inside the strip (`useUnitMenuPlacement`).
 
-The browser pane sends mouse events. The `mobile` E2E scenario turns on Playwright's touch emulation, so its taps arrive as touch, but neither can drag or pinch: those have unit tests (`mapCameraHelpers.test.ts`, `map/hooks/useMapCamera.test.ts`, `map/hooks/useMapGestures.test.ts`, `sheetHelpers.test.ts`) and need a real phone to check by hand.
+The browser pane sends mouse events. The E2E phone tests turn on Playwright's touch emulation, so its taps arrive as touch, but neither can drag or pinch: those have unit tests (`mapCameraHelpers.test.ts`, `map/hooks/useMapCamera.test.ts`, `map/hooks/useMapGestures.test.ts`, `sheetHelpers.test.ts`) and need a real phone to check by hand.
 
 ---
 

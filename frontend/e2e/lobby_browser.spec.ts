@@ -1,7 +1,10 @@
 // @scenario lobby_browser
 // @description Lobby game browser with two players: open-seat, country, turn and full filters, a private campaign never listed, a signed-in player claiming a seat from an opened row and then seeing Resume, and a guest on a phone seeing a spectate-only browser (Watch, no seats, filters or Join).
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
 
 interface Player {
   id: string;
@@ -10,12 +13,12 @@ interface Player {
 }
 
 const HOST: Player = {
-  id: 'local_browser_host',
+  id: `local_browser_host_${RUN_TAG}`,
   email: 'browser.host@example.com',
   name: 'Hostess',
 };
 const BOB: Player = {
-  id: 'local_browser_bob',
+  id: `local_browser_bob_${RUN_TAG}`,
   email: 'browser.bob@example.com',
   name: 'Bob',
 };
@@ -167,9 +170,19 @@ test.describe('Scenario: Lobby game browser', () => {
       ).toHaveText('Not started');
       await expect(row(bob, full)).toHaveCount(0);
       await expect(row(bob, secret)).toHaveCount(0);
-      await expect(
-        bob.getByTestId('browser-list').locator('> li').first(),
-      ).toHaveAttribute('data-testid', `browser-row-${moved}`);
+      // Other specs' public games can share the list when files run in parallel, so compare
+      // the order of this test's own rows only.
+      const ours = [open, italian, moved].map((id) => `browser-row-${id}`);
+      await expect
+        .poll(async () =>
+          (
+            await bob!
+              .getByTestId('browser-list')
+              .locator('> li')
+              .evaluateAll((rows) => rows.map((r) => r.dataset.testid ?? ''))
+          ).find((id) => ours.includes(id)),
+        )
+        .toBe(`browser-row-${moved}`);
       await expect(seat(bob, open, 'FRANCE')).toHaveAttribute(
         'data-seat',
         'taken',
@@ -286,13 +299,17 @@ test.describe('Scenario: Lobby game browser', () => {
       const browseHeld = new Promise<void>((resolve) => {
         releaseBrowse = resolve;
       });
+      const refreshBtn = bob.getByTestId('game-browser-refresh');
+      await expect(refreshBtn).toBeEnabled();
       await bob.route('**/api/games/browse**', async (route) => {
         await browseHeld;
         await route.continue();
       });
-      await bob.getByTestId('game-browser-refresh').click();
+      // Other specs' new games can refresh the lobby by themselves, and that load is held too,
+      // leaving Refresh disabled. So press it without waiting for it to be enabled: either the
+      // press or that refresh puts the lobby in the loading state checked below.
+      await refreshBtn.dispatchEvent('click');
       await expect(bob.getByTestId('game-browser-spinner')).toBeVisible();
-      const refreshBtn = bob.getByTestId('game-browser-refresh');
       await expect(refreshBtn).toBeDisabled();
       const refreshIcon = refreshBtn.locator('[data-spinning="true"]');
       await expect(refreshIcon).toBeVisible();
