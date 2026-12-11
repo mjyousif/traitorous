@@ -1,6 +1,6 @@
 // @scenario map_studio
 // @description Interactive Map & Nation Creator Studio: author nodes/borders/style/nations, save draft, run DATC validation, playtest in live Sandbox, return to Studio, publish, host multiplayer match with custom map, and verify mobile layout.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 
 const stamp = Date.now().toString(36);
@@ -109,6 +109,7 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
         timeout: 10000,
       });
       await expect(studioPage).toHaveAttribute('data-loading', 'false');
+      await expect(studioPage).toHaveAttribute('data-map-id', customMapId);
       await page
         .getByRole('tablist', { name: 'Map Studio stages' })
         .getByRole('tab', { name: 'Publish' })

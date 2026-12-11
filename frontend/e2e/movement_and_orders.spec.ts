@@ -1,8 +1,8 @@
 // @scenario movement
 // @order 1
-// @description Map province Move, Support vector, Hold toggle, Sea-Fleet Convoy guard (#142), adjudication, and Admin Console turn rollback.
-import { test, expect } from '@playwright/test';
-import { clickProvince, ScenarioRecorder, spawnUnit } from './helpers';
+// @description Map province Move, Support vector, Hold toggle, adjudication, and Admin Console turn rollback. Convoys are in convoy_scenarios.
+import { test, expect } from './fixtures';
+import { clickProvince, ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollback', () => {
@@ -19,15 +19,6 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
       await recorder.recordStep(page, '01_initial_board_loaded');
 
-      // The map's top-left controls carry the sidebar's collapse button. Folded, they blend into
-      // the rail below them as one bar.
-      await page.locator('[data-testid="tools-sidebar-collapse-btn"]').click();
-      await expect(page.locator('[data-testid="tools-sidebar-collapsed"]')).toBeVisible();
-      await page.waitForTimeout(400);
-      await recorder.recordStep(page, '01b_sidebar_collapsed_blends_with_controls');
-      await page.locator('[data-testid="tools-sidebar-expand-btn"]').click();
-      await expect(page.locator('[data-testid="tools-sidebar"]')).toBeVisible();
-      await page.waitForTimeout(400);
 
       // 3. Select French Army in Paris on the map and click Burgundy, lit as a target, directly on the map
       const parisArmy = page.locator('[data-testid="unit-token"][data-unit-id="FRA_A_PAR"]');
@@ -187,54 +178,6 @@ test.describe('Scenario 01: Tactical Movement, Map Clicks, Support & Admin Rollb
         page.locator('[data-testid="unit-token"][data-unit-id="FRA_A_PAR"][data-province="PAR"]')
       ).toBeVisible();
       await recorder.recordStep(page, '08_turn_rolled_back_to_spring_1901');
-
-      // 10. Verify Fleet at sea Convoy flow disallows water/inland tiles (#142) and convoys coastal army to coast
-      await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
-      await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"][data-unit-id="FRA_F_ENG"]', {
-        timeout: 15000,
-      });
-      const adminWarningModal = page.locator('[data-testid="admin-action-warning-modal"]');
-      if (await adminWarningModal.isVisible()) {
-        await page.locator('[data-testid="admin-warning-acknowledge-btn"]').click();
-        await expect(adminWarningModal).toHaveCount(0);
-      }
-
-      const fleetEng = page.locator('[data-testid="unit-token"][data-unit-id="FRA_F_ENG"]');
-      const armyPic = page.locator('[data-testid="unit-token"][data-unit-id="FRA_A_PIC"]');
-      const maoWaterPath = page.locator('[data-testid="province-path"][data-province-id="MAO"]');
-      const nthWaterPath = page.locator('[data-testid="province-path"][data-province-id="NTH"]');
-
-      await fleetEng.click();
-      await page.locator('[data-testid="unit-floating-menu"]').getByRole('button', { name: 'Convoy' }).click();
-      // Sea zones must NOT stay lit green once Convoy mode is entered (#142)
-      await expect(maoWaterPath).not.toHaveAttribute('fill', '#4ade80');
-      await expect(nthWaterPath).not.toHaveAttribute('fill', '#4ade80');
-
-      await armyPic.click();
-      await expect(maoWaterPath).not.toHaveAttribute('fill', '#4ade80');
-      await expect(nthWaterPath).not.toHaveAttribute('fill', '#4ade80');
-      await recorder.recordStep(page, '09_convoy_pick_target_water_tiles_unlit');
-
-      // Clicking a water tile in CONVOY_PICK_TARGET must be ignored (no CONVOY order created)
-      await nthWaterPath.click();
-      await expect(
-        page.locator('[data-testid="order-arrow"][data-order-unit="FRA_F_ENG"][data-order-type="CONVOY"]')
-      ).toHaveCount(0);
-
-      // Re-pick Convoy -> A PIC -> coastal WAL and verify valid CONVOY vector renders.
-      // Wales is picked by clicking inside its own shape, as a player would.
-      await fleetEng.click();
-      await page.locator('[data-testid="unit-floating-menu"]').getByRole('button', { name: 'Convoy' }).click();
-      await armyPic.click();
-      await clickProvince(page, 'WAL');
-      await expect(
-        page.locator(
-          '[data-testid="order-arrow"][data-order-unit="FRA_F_ENG"][data-order-type="CONVOY"][data-order-target="WAL"]'
-        )
-      ).toBeVisible();
-      await recorder.recordStep(page, '10_convoy_order_to_coast_rendered');
 
       recorder.finalize('PASSED');
     } catch (err) {

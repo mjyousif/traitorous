@@ -1,7 +1,7 @@
 // @scenario waiting_room
 // @alias remove_player
 // @description The host's Remove in a waiting room: the host frees a player's seat, the player (on a phone) is told and sees the seat open, claims it back, is removed a second time and can no longer rejoin before the start, while the host's own seat has no Remove. Desktop host, phone player.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { api, createMatch, type Player, signInAs } from './match';
 

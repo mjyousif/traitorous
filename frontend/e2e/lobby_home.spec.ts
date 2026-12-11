@@ -1,7 +1,13 @@
 // @scenario lobby_home
-// @description Homepage for a player with games: the map hero of the game that needs them, the other-games strip, the ⋯ leave menu, a second player who gets no board and no private game, and a fresh load that goes from placeholders to the real lobby without flashing the sign-in page.
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+// @description Homepage for a player with games: the map hero of the game that needs them, the other-games strip, the ⋯ leave menu, a second player who gets no board and no private game, and a fresh load that goes from placeholders to the real lobby without flashing the sign-in page; and a new player's lobby on a phone, with New sandbox above the fold and the Join with code dialog.
+import { type BrowserContext, expect, type Page, test } from './fixtures';
+import {
+  DEFAULT_E2E_API_URL,
+  expectNoSidewaysScroll,
+  PHONE,
+  ScenarioRecorder,
+} from './helpers';
+import { signInAs } from './match';
 
 interface DemoUser {
   id: string;
@@ -277,6 +283,62 @@ test.describe('Scenario: Homepage map hero', () => {
     } finally {
       await hostContext.close();
       await rivalContext.close();
+    }
+  });
+});
+
+test.describe('On a phone', () => {
+  // Touch, so taps arrive as touch pointer events the way they do on a real phone.
+  test.use(PHONE);
+
+  test('a new player\'s lobby and Join with code fit the phone', async ({ page }) => {
+    const recorder = new ScenarioRecorder('lobby_home_newcomer_phone');
+    recorder.attachListeners(page);
+
+    try {
+      // A new player's lobby: the hero and its New sandbox button sit above the fold and
+      // above the public game browser. (A guest now sees the guest landing page, #641.)
+      await signInAs(page, {
+        id: `local_newcomer_${Date.now().toString(36)}`,
+        email: 'newcomer@slop.eu',
+        name: 'Newcomer',
+        power: 'FRANCE',
+      });
+      await page.goto('/');
+      const newSandboxBtn = page.locator('[data-testid="btn-new-sandbox"]');
+      await expect(newSandboxBtn).toBeVisible({ timeout: 15000 });
+      const lobbyLayout = await page.evaluate(() => {
+        const hero = document
+          .querySelector('[data-testid="lobby-hero"]')!
+          .getBoundingClientRect();
+        const browser = document
+          .querySelector('[data-testid="game-browser"]')!
+          .getBoundingClientRect();
+        const cta = document
+          .querySelector('[data-testid="btn-new-sandbox"]')!
+          .getBoundingClientRect();
+        return {
+          heroAboveBrowser: hero.top < browser.top,
+          ctaBottom: cta.bottom,
+          innerHeight: window.innerHeight,
+        };
+      });
+      expect(lobbyLayout.heroAboveBrowser).toBe(true);
+      expect(lobbyLayout.ctaBottom).toBeLessThanOrEqual(
+        lobbyLayout.innerHeight,
+      );
+      await expectNoSidewaysScroll(page);
+      await recorder.recordStep(page, '00_new_player_lobby');
+
+      await page.getByRole('button', { name: 'Join with code' }).tap();
+      await expect(page.getByRole('dialog', { name: 'Join with code' })).toBeVisible();
+      await expectNoSidewaysScroll(page);
+      await recorder.recordStep(page, '01_join_with_code_dialog');
+
+      recorder.finalize('PASSED');
+    } catch (err) {
+      recorder.finalize('FAILED');
+      throw err;
     }
   });
 });

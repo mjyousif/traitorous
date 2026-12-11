@@ -116,12 +116,11 @@ jobs:
       - name: Check the build ships its third-party notices
         run: test -s dist/third-party-notices/frontend.txt
 
-  # Disabled until the scenarios are stable on CI runners: they fail intermittently.
-  # Run them locally with `python scripts/e2e_runner.py run <scenario>`. To turn the job back
-  # on, delete the `if: false` line and add `e2e-tests` back to the deploy job's `needs`.
+  # The whole suite against a production build, spec files in parallel, without the step
+  # screenshots (Playwright keeps a screenshot and trace of any failure). Not in the deploy
+  # job's `needs` yet: add it there once it has stayed green on CI runners.
   e2e-tests:
     name: E2E Tests (Playwright)
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -148,21 +147,41 @@ jobs:
         run: npm ci
         working-directory: frontend
 
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        working-directory: frontend
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
       - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Install Playwright system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
         working-directory: frontend
 
       - name: Run Playwright E2E suite
         env:
           PLAYWRIGHT_CHANNEL: chromium
-        run: uv run --locked python scripts/e2e_runner.py run --all
+        run: uv run --locked python scripts/e2e_runner.py run --all --built --no-screenshots
 
       - name: Upload E2E artifacts on failure
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-artifacts
-          path: artifacts/e2e/
+          path: |
+            artifacts/e2e/
+            frontend/test-results/
           retention-days: 7
 
   test-migrations:

@@ -1,6 +1,6 @@
 // @scenario surrender
 // @description Surrendering a seat in a live match: England surrenders from Game Settings and stays to watch (units in Civil Disorder taking no orders on the map or from the server, Finalize replaced by a Civil Disorder note, press read-only, no Surrender in the menu; the same seat on a phone), Germany on a phone opens the dialog and keeps the position, then surrenders and leaves for the lobby, and the host sees both countries marked CD in the standings.
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { createMatch, openMatchIn, type Player, postSeatOrder } from './match';
 

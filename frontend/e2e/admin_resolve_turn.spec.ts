@@ -2,12 +2,15 @@
 // @alias admin
 // @alias admin_board_edit
 // @description Demonstrates both Issue #362 branches: (1) admin board-edit succeeds alongside concurrent player orders + finalization, resetting only impacted unit orders while preserving unimpacted orders and Fog of War; (2) turn advancing while admin has staged edits triggers 409 Conflict and Discard Draft & Reload; then force-resolves turn with AdminActionWarningModal.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import {
   clickProvince,
   DEFAULT_E2E_API_URL,
   ScenarioRecorder,
 } from './helpers';
+
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
 
 interface Player {
   id: string;
@@ -17,14 +20,14 @@ interface Player {
 }
 
 const ALICE: Player = {
-  id: 'local_admin_alice',
+  id: `local_admin_alice_${RUN_TAG}`,
   email: 'admin.alice@example.com',
   name: 'Alice',
   power: 'FRANCE',
 };
 
 const BOB: Player = {
-  id: 'local_admin_bob',
+  id: `local_admin_bob_${RUN_TAG}`,
   email: 'admin.bob@example.com',
   name: 'Bob',
   power: 'ENGLAND',

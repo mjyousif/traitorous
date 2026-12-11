@@ -1,43 +1,37 @@
 // @scenario mobile
 // @order 6
-// @description Phone (390x844, touch): full-width map, order sheet, ≡ tools drawer, unified top bar (TurnChronicle, GameSettingsMenu, AccountDropdownMenu), docked unit bar, card-to-map selection, a move by tap, a winter build, past-turn history from the top bar, the new game page and the Join dialog from the lobby, and back to the lobby.
-import { test, expect, Page } from '@playwright/test';
-import { clickProvince, ScenarioRecorder, playBurgundyBounce } from './helpers';
-import { createSandbox, openSandbox } from './sandbox';
+// @description The phone game screen (390x844, touch) in a match: full-width map, the order sheet at peek with Finalize and the order check, the top bar's menus, the ≡ tools drawer, card-to-map selection in the docked unit bar, a move by tap, and back to the lobby. Each feature's own spec covers its phone layout (winter builds, turn history, display settings, the lobby, sidebars).
+import { test, expect } from './fixtures';
+import {
+  clickProvince,
+  expectNoSidewaysScroll,
+  ScenarioRecorder,
+  sheetSnap,
+} from './helpers';
 import {
   createMatch,
   openMatch,
   type Player,
   postSeatOrder,
-  signInAs,
 } from './match';
 
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
+
 const FRANCE: Player = {
-  id: 'local_phone_france',
+  id: `local_phone_france_${RUN_TAG}`,
   email: 'phone.france@example.com',
   name: 'Faye',
   power: 'FRANCE',
 };
 const ENGLAND: Player = {
-  id: 'local_phone_england',
+  id: `local_phone_england_${RUN_TAG}`,
   email: 'phone.england@example.com',
   name: 'Elliot',
   power: 'ENGLAND',
 };
 
 /** The page never scrolls sideways, the most common way a phone layout breaks. */
-async function expectNoSidewaysScroll(page: Page) {
-  const widths = await page.evaluate(() => ({
-    scroll: document.documentElement.scrollWidth,
-    inner: window.innerWidth,
-  }));
-  expect(widths.scroll).toBe(widths.inner);
-}
-
-async function sheetSnap(page: Page): Promise<string | null> {
-  return page.locator('[data-testid="macro-sidebar"]').getAttribute('data-snap');
-}
-
 test.describe('Scenario 06: Phone game screen', () => {
   // Touch, so taps arrive as touch pointer events: the hover rules and the map's pointer code
   // run the way they do on a real phone.
@@ -313,255 +307,6 @@ test.describe('Scenario 06: Phone game screen', () => {
     } catch (err) {
       recorder.finalize('FAILED');
       throw err;
-    }
-  });
-
-  test('opens the new game page and Join with code, both fitting the phone', async ({ page }) => {
-    const recorder = new ScenarioRecorder('mobile_lobby_dialogs');
-    recorder.attachListeners(page);
-
-    try {
-      // A new player's lobby: the hero and its New sandbox button sit above the fold and
-      // above the public game browser. (A guest now sees the guest landing page, #641.)
-      await signInAs(page, {
-        id: `local_newcomer_${Date.now().toString(36)}`,
-        email: 'newcomer@slop.eu',
-        name: 'Newcomer',
-        power: 'FRANCE',
-      });
-      await page.goto('/');
-      const newSandboxBtn = page.locator('[data-testid="btn-new-sandbox"]');
-      await expect(newSandboxBtn).toBeVisible({ timeout: 15000 });
-      const lobbyLayout = await page.evaluate(() => {
-        const hero = document
-          .querySelector('[data-testid="lobby-hero"]')!
-          .getBoundingClientRect();
-        const browser = document
-          .querySelector('[data-testid="game-browser"]')!
-          .getBoundingClientRect();
-        const cta = document
-          .querySelector('[data-testid="btn-new-sandbox"]')!
-          .getBoundingClientRect();
-        return {
-          heroAboveBrowser: hero.top < browser.top,
-          ctaBottom: cta.bottom,
-          innerHeight: window.innerHeight,
-        };
-      });
-      expect(lobbyLayout.heroAboveBrowser).toBe(true);
-      expect(lobbyLayout.ctaBottom).toBeLessThanOrEqual(
-        lobbyLayout.innerHeight,
-      );
-      await expectNoSidewaysScroll(page);
-      await recorder.recordStep(page, '00_new_player_lobby');
-      await page.getByRole('button', { name: 'Host game' }).tap();
-      await expect(page).toHaveURL(/\/new$/);
-      await expect(page.getByTestId('new-game-page')).toBeVisible();
-      // The starting board leads the phone page, and Create stays in reach at its foot.
-      const newGameLayout = await page.evaluate(() => {
-        const rect = (id: string) =>
-          document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
-        return {
-          previewFirst: rect('new-game-preview').top < rect('new-game-basics').top,
-          createBottom: rect('new-game-create').bottom,
-          innerHeight: window.innerHeight,
-        };
-      });
-      expect(newGameLayout.previewFirst).toBe(true);
-      expect(newGameLayout.createBottom).toBeLessThanOrEqual(newGameLayout.innerHeight);
-      await expectNoSidewaysScroll(page);
-      await recorder.recordStep(page, '01_new_game_page');
-      await page.getByTestId('new-game-back').tap();
-      await expect(newSandboxBtn).toBeVisible();
-
-      await page.getByRole('button', { name: 'Join with code' }).tap();
-      await expect(page.getByRole('dialog', { name: 'Join with code' })).toBeVisible();
-      await expectNoSidewaysScroll(page);
-      await recorder.recordStep(page, '02_join_with_code_dialog');
-
-      recorder.finalize('PASSED');
-    } catch (err) {
-      recorder.finalize('FAILED');
-      throw err;
-    }
-  });
-
-  test('builds an army in a winter adjustment through the docked bar', async ({ page }) => {
-    const recorder = new ScenarioRecorder('mobile_winter_build');
-    recorder.attachListeners(page);
-
-    try {
-      const board = await createSandbox('winter_adjustments_demo', 'FRANCE');
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="build-token"]', { timeout: 15000 });
-      const turnSelect = page.locator('[data-testid="turn-history-select"]');
-      await expect(turnSelect).toContainText('Winter 1901');
-      await expect(turnSelect).toContainText('Adjustments');
-      await expectNoSidewaysScroll(page);
-
-      // Tap the open home centre in Paris on the map.
-      await page.locator('[data-testid="build-token"][data-home-province="PAR"]').tap();
-      const dockedBar = page.locator('[data-testid="unit-docked-bar"]');
-      await expect(dockedBar).toBeVisible();
-      await expect(dockedBar).toContainText('Build in Paris');
-      expect(await sheetSnap(page)).toBe('peek');
-      await recorder.recordStep(page, '01_build_slot_in_docked_bar');
-
-      await dockedBar.getByRole('button', { name: '+ Army' }).tap();
-      await expect(dockedBar).toHaveCount(0);
-
-      // The build shows on the sheet's card once it is raised.
-      await page.locator('[data-testid="bottom-sheet-handle"]').tap();
-      await expect.poll(() => sheetSnap(page)).toBe('half');
-      const parBuild = page.locator('[data-testid="build-macro-card"][data-home-province="PAR"]');
-      await expect(
-        parBuild.locator('[data-testid="btn-build-army"]'),
-      ).toHaveAttribute('data-active', 'true');
-      await recorder.recordStep(page, '02_army_built_in_paris');
-
-      recorder.finalize('PASSED');
-    } catch (err) {
-      recorder.finalize('FAILED');
-      throw err;
-    }
-  });
-
-  test('looks back at a past turn from the top-bar chronicle', async ({ page }) => {
-    const recorder = new ScenarioRecorder('mobile_turn_history');
-    recorder.attachListeners(page);
-
-    try {
-      const board = await createSandbox();
-      await playBurgundyBounce(board.gameId);
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
-
-      // The unified turn chronicle sits in the phone top bar; the drawer has no duplicate selector.
-      const topBarChronicle = page.locator('[data-testid="compact-top-bar"] [data-testid="turn-history"]');
-      await expect(topBarChronicle).toBeVisible();
-      await expect(
-        page.locator('[data-testid="tools-drawer"] [data-testid="turn-history"]'),
-      ).toHaveCount(0);
-
-      // Open the top-bar turn dropdown and pick Spring 1901 Movement.
-      await topBarChronicle.locator('[data-testid="turn-history-select"]').tap();
-      const optionZero = page.locator('[data-testid="turn-history-option-0"]');
-      await expect(optionZero).toBeVisible();
-      await expectNoSidewaysScroll(page);
-      await recorder.recordStep(page, '01_history_dropdown_in_topbar');
-      await optionZero.tap();
-
-      await expect(
-        page.locator('[data-testid="turn-chronicle-pill"]'),
-      ).toHaveAttribute('data-viewing-past', 'true');
-      const liveBtn = page.locator('[data-testid="turn-history-live"]');
-      await expect(liveBtn).toBeVisible();
-      await expect(
-        page.locator(
-          '[data-testid="outcome-label"][data-label-key="move:GER_A_MUN"]',
-        ),
-      ).toHaveText('✕ 1 vs 1');
-      await expect(
-        page.locator('[data-testid="history-lock-bar"]'),
-      ).toBeVisible();
-      await expectNoSidewaysScroll(page);
-
-      // Nothing on a past turn can be picked up.
-      await page
-        .locator('[data-testid="unit-token"][data-unit-id="FRA_A_PAR"]')
-        .tap();
-      await expect(page.locator('[data-testid="unit-docked-bar"]')).toHaveCount(
-        0,
-      );
-      await recorder.recordStep(page, '02_past_turn_with_topbar_chronicle');
-
-      // Raise the sheet on the past turn to inspect the Nation/Action filter rows and order log.
-      await page.locator('[data-testid="bottom-sheet-handle"]').tap();
-      await expect.poll(() => sheetSnap(page)).toBe('half');
-      await expect(
-        page.locator('[data-testid="turn-history-clear-powers"]'),
-      ).toBeVisible();
-      await expect(
-        page.locator('[data-testid="turn-history-clear-actions"]'),
-      ).toBeVisible();
-      await expect(
-        page.locator('[data-testid="history-orders-section"]'),
-      ).toBeVisible();
-      await expectNoSidewaysScroll(page);
-      await recorder.recordStep(page, '03_past_turn_sheet_raised');
-
-      // Tapping an order row pins it on the map and drops the sheet to peek with a compact summary.
-      await page.locator('[data-testid="history-order-item"]').first().tap();
-      await expect.poll(() => sheetSnap(page)).toBe('peek');
-      const peekPin = page.locator('[data-testid="history-peek-selection"]');
-      await expect(peekPin).toBeVisible();
-      await expectNoSidewaysScroll(page);
-      await recorder.recordStep(page, '03b_past_turn_order_pinned_peek');
-      await page.locator('[data-testid="history-peek-clear-pin"]').tap();
-      await expect(peekPin).toHaveCount(0);
-
-      await liveBtn.tap();
-      await expect(liveBtn).toHaveCount(0);
-      await expect(
-        page.locator('[data-testid="history-lock-bar"]'),
-      ).toHaveCount(0);
-      await expect(
-        topBarChronicle.locator('[data-testid="turn-history-select"]'),
-      ).toContainText('Fall 1901');
-      await recorder.recordStep(page, '04_back_to_live');
-
-      recorder.finalize('PASSED');
-    } catch (err) {
-      recorder.finalize('FAILED');
-      throw err;
-    }
-  });
-});
-
-test.describe('Scenario 06b: Tablet workspace auto-collapse', () => {
-  test('collapses left sidebar at 1024x768 and both sidebars at 820x1180', async ({ browser }) => {
-    const recorder = new ScenarioRecorder('tablet_workspace');
-    const landscapeCtx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
-    const portraitCtx = await browser.newContext({ viewport: { width: 820, height: 1180 } });
-
-    try {
-      const board = await createSandbox('standard_1901', 'FRANCE');
-
-      const landscape = await landscapeCtx.newPage();
-      recorder.attachListeners(landscape);
-      await openSandbox(landscape, board);
-      await landscape.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
-      await expect(landscape.locator('[data-layout]')).toHaveAttribute('data-layout', 'wide');
-      await expect(landscape.locator('[data-testid="game-workspace"]')).toHaveAttribute('data-left-collapsed', 'true');
-      await expect(landscape.locator('[data-testid="tools-sidebar-collapsed"]')).toBeVisible();
-      await expect(landscape.locator('[data-testid="macro-sidebar"]')).toHaveAttribute('data-expanded', 'true');
-      await expectNoSidewaysScroll(landscape);
-      await recorder.recordStep(landscape, '01_tablet_1024x768_left_collapsed');
-
-      const portrait = await portraitCtx.newPage();
-      recorder.attachListeners(portrait);
-      await openSandbox(portrait, board);
-      await portrait.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
-      await expect(portrait.locator('[data-layout]')).toHaveAttribute('data-layout', 'wide');
-      const portraitWorkspace = portrait.locator('[data-testid="game-workspace"]');
-      await expect(portraitWorkspace).toHaveAttribute('data-left-collapsed', 'true');
-      await expect(portraitWorkspace).toHaveAttribute('data-right-collapsed', 'true');
-      await expect(portrait.locator('[data-testid="tools-sidebar-collapsed"]')).toBeVisible();
-      await expect(portrait.locator('[data-testid="macro-sidebar-collapsed"]')).toBeVisible();
-      const mapBox = await portrait.locator('[data-testid="map-viewport-container"]').boundingBox();
-      expect(mapBox && mapBox.width >= 720).toBe(true);
-      await expectNoSidewaysScroll(portrait);
-      await recorder.recordStep(portrait, '02_tablet_820x1180_both_collapsed');
-
-      recorder.finalize('PASSED');
-    } catch (err) {
-      recorder.finalize('FAILED');
-      throw err;
-    } finally {
-      await landscapeCtx.close();
-      await portraitCtx.close();
     }
   });
 });

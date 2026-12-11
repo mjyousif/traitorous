@@ -1,6 +1,6 @@
 // @scenario account_credentials
 // @description Account Settings section nav, collapsible portrait gallery, Sign-in card (change password & email) and Sign-In dialog Forgot password? flow. Desktop and phone.
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 
 function demoPlayer(tag: string) {

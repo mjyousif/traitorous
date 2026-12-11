@@ -1,20 +1,24 @@
 // @scenario blunder
 // @alias blunder_sanity
+// @alias foreign_support
 // @order 3
-// @description Tactical blunder diagnostics, illegal order detection, and pre-finalization sanity check modal.
-import { test, expect } from '@playwright/test';
-import { ScenarioRecorder } from './helpers';
+// @description Tactical blunder diagnostics, illegal order detection, and pre-finalization sanity check modal; and the INFO note on supporting another power's unit, which never reveals that unit's order.
+import { test, expect } from './fixtures';
+import { postOrder, ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 import { createMatch, openMatch, type Player, postSeatOrder } from './match';
 
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
+
 const FRANCE: Player = {
-  id: 'local_blunder_france',
+  id: `local_blunder_france_${RUN_TAG}`,
   email: 'blunder.france@example.com',
   name: 'Fiona',
   power: 'FRANCE',
 };
 const ENGLAND: Player = {
-  id: 'local_blunder_england',
+  id: `local_blunder_england_${RUN_TAG}`,
   email: 'blunder.england@example.com',
   name: 'Edgar',
   power: 'ENGLAND',
@@ -144,6 +148,51 @@ test.describe('Scenario 03: Tactical Blunder Detection & Sanity Check Modal', ()
       await expect(bounceArrows).toHaveCount(0);
       await expect(finalizeBtn).not.toContainText('Warning');
       await recorder.recordStep(page, '05_orders_cleared');
+
+      recorder.finalize('PASSED');
+    } catch (err) {
+      recorder.finalize('FAILED');
+      throw err;
+    }
+  });
+
+  test('shows info badge for foreign support without leaking foreign orders', async ({ page }) => {
+    const recorder = new ScenarioRecorder('foreign_support');
+    recorder.attachListeners(page);
+
+    try {
+      const board = await createSandbox('standard_1901', 'ITALY');
+
+      // Supporting another power's unit gets an INFO note, worded so it never reveals what
+      // that unit was ordered. Italy orders A VEN to support Austrian Army in Vienna to Tyrolia
+      await postOrder({
+        unit_id: 'ITA_A_VEN',
+        power: 'ITALY',
+        unit_type: 'A',
+        origin: 'VEN',
+        order_type: 'SUPPORT',
+        aux_unit_origin: 'VIE',
+        target: 'TYR',
+      }, board.gameId);
+
+      await openSandbox(page, board);
+      await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
+      await recorder.recordStep(page, '01_foreign_support_board_view');
+
+      const card = page.locator(
+        '[data-testid="unit-macro-card"][data-unit-id="ITA_A_VEN"]',
+      );
+      const toggle = card.locator(
+        '[data-testid="btn-unit-warning-toggle"][data-severity="info"]',
+      );
+      await expect(toggle).toBeVisible({ timeout: 5000 });
+      await toggle.click();
+
+      const alert = card.locator(
+        '[data-testid="unit-diagnostic-alert"][data-severity="info"]',
+      );
+      await expect(alert).toBeVisible({ timeout: 5000 });
+      await recorder.recordStep(page, '02_info_alert_detail');
 
       recorder.finalize('PASSED');
     } catch (err) {

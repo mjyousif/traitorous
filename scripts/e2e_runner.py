@@ -119,6 +119,12 @@ def list_scenarios():
     print("  python scripts/e2e_runner.py run --all\n")
 
 
+def server_log(name: str):
+    """A file for a server's output, kept with the run's artifacts (CI uploads them on failure)."""
+    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    return open(ARTIFACTS_DIR / f"{name}.log", "w", encoding="utf-8")  # noqa: SIM115
+
+
 def print_scenario_artifacts(scenario_name: str):
     target_dir = ARTIFACTS_DIR / scenario_name
     summary_file = target_dir / "summary.json"
@@ -170,6 +176,10 @@ def run_scenario(
     headed: bool = False,
     base_url: str = "http://localhost:5173",
     api_url: str = "http://localhost:8000",
+    built: bool = False,
+    workers: str | None = None,
+    shard: str | None = None,
+    screenshots: bool = True,
 ) -> int:
     from urllib.parse import urlparse
 
@@ -207,8 +217,8 @@ def run_scenario(
                 backend_cmd,
                 cwd=str(BACKEND_DIR),
                 env=backend_env,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stdout=server_log("backend"),
+                stderr=subprocess.STDOUT,
             )
             if not wait_for_service(backend_url, "FastAPI Backend"):
                 print_colored(f"[FAIL] FastAPI backend failed to start on :{api_port}", Colors.RED)
@@ -218,18 +228,29 @@ def run_scenario(
         # Check frontend
         frontend_url = base_url
         if not is_service_ready(frontend_url):
-            print_colored(f"--> Starting Vite frontend on {base_url}...", Colors.CYAN)
             fe_env = os.environ.copy()
             fe_env["VITE_PORT"] = fe_port
             fe_env["VITE_API_TARGET"] = api_url
             # The specs start signed out (or seed their own user), so skip the dev auto sign-in.
             fe_env["VITE_DEV_LOGIN"] = "0"
+            if built:
+                # A production bundle loads in one round trip instead of Vite compiling each
+                # module on first request, which is most of a cold page load on CI.
+                print_colored("--> Building the frontend bundle...", Colors.CYAN)
+                build = subprocess.run([NPM_CMD, "run", "build"], cwd=str(FRONTEND_DIR), env=fe_env)
+                if build.returncode != 0:
+                    print_colored("[FAIL] Frontend build failed", Colors.RED)
+                    return build.returncode
+                fe_cmd = [NPM_CMD, "run", "preview", "--", "--host", fe_host, "--port", fe_port, "--strictPort"]
+            else:
+                fe_cmd = [NPM_CMD, "run", "dev", "--", "--host", fe_host, "--port", fe_port, "--strictPort"]
+            print_colored(f"--> Starting Vite {'preview' if built else 'frontend'} on {base_url}...", Colors.CYAN)
             frontend_proc = subprocess.Popen(
-                [NPM_CMD, "run", "dev", "--", "--host", fe_host, "--port", fe_port, "--strictPort"],
+                fe_cmd,
                 cwd=str(FRONTEND_DIR),
                 env=fe_env,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stdout=server_log("frontend"),
+                stderr=subprocess.STDOUT,
             )
             if not wait_for_service(frontend_url, "Vite Frontend"):
                 print_colored(f"[FAIL] Vite frontend failed to start on {frontend_url}", Colors.RED)
@@ -257,10 +278,16 @@ def run_scenario(
         cmd = [NPX_CMD, "playwright", "test"] + spec_args
         if headed:
             cmd.append("--headed")
+        if workers:
+            cmd.append(f"--workers={workers}")
+        if shard:
+            cmd.append(f"--shard={shard}")
 
         env = os.environ.copy()
         env["E2E_BASE_URL"] = base_url
         env["E2E_API_URL"] = api_url
+        if not screenshots:
+            env["E2E_SCREENSHOTS"] = "0"
 
         ret = subprocess.run(cmd, cwd=str(FRONTEND_DIR), env=env)
 
@@ -304,8 +331,20 @@ def main():
     run_parser.add_argument("scenario", nargs="?", default="movement", help="Scenario name (or 'all' / '--all')")
     run_parser.add_argument("--headed", action="store_true", help="Launch real visible browser")
     run_parser.add_argument("--all", action="store_true", help="Run all available scenarios")
-    run_parser.add_argument("--base-url", default="http://localhost:5173", help="Base URL of the frontend")
+    run_parser.add_argument("--base-url", default=None, help="Base URL of the frontend")
     run_parser.add_argument("--api-url", default="http://localhost:8000", help="Base URL of the FastAPI backend")
+    run_parser.add_argument(
+        "--built",
+        action="store_true",
+        help="Test a production build served by `vite preview` (default port 4173) instead of the dev server",
+    )
+    run_parser.add_argument("--workers", help="Playwright workers (spec files run in parallel; default from config)")
+    run_parser.add_argument("--shard", help="Run one shard of the suite, e.g. 1/3")
+    run_parser.add_argument(
+        "--no-screenshots",
+        action="store_true",
+        help="Skip the step screenshots (Playwright still captures a screenshot and trace on failure)",
+    )
 
     args = parser.parse_args()
 
@@ -315,7 +354,17 @@ def main():
 
     if args.command == "run":
         target = "all" if args.all else args.scenario
-        return run_scenario(target, headed=args.headed, base_url=args.base_url, api_url=args.api_url)
+        base_url = args.base_url or ("http://localhost:4173" if args.built else "http://localhost:5173")
+        return run_scenario(
+            target,
+            headed=args.headed,
+            base_url=base_url,
+            api_url=args.api_url,
+            built=args.built,
+            workers=args.workers,
+            shard=args.shard,
+            screenshots=not args.no_screenshots,
+        )
 
     return 0
 
