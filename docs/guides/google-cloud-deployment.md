@@ -11,6 +11,7 @@ This guide outlines how to deploy the **Traitorous** using **Google Cloud Platfo
 - [5. Single-Container Multi-Stage Dockerfile](#5-single-container-multi-stage-dockerfile)
 - [6. Runtime Feature Flags (Instant Toggles Without Rebuild)](#6-runtime-feature-flags-instant-toggles-without-rebuild)
 - [7. Cloud Monitoring Dashboards & Endpoint Observability](#7-cloud-monitoring-dashboards--endpoint-observability)
+- [8. Turn Emails (Resend)](#8-turn-emails-resend)
 
 ---
 
@@ -149,9 +150,12 @@ Add the following **Repository Secrets** under **Settings > Secrets and variable
 - `DATABASE_URL` or `SUPABASE_DB_URL`: *(Optional)* Postgres connection string for running migrations. Use the IPv4 Connection Pooler URI (`aws-0-<region>.pooler.supabase.com:6543`), because GitHub Actions runners have no IPv6.
 - `SUPABASE_JWT_SECRET`: *(Optional)* Supabase JWT secret for cryptographic admin token authorization.
 - `INTERNAL_TICK_SECRET`: *(Optional)* Bearer token that `POST /api/internal/tick-deadlines` accepts. Store the same value in Supabase Vault as `internal_tick_secret` so the `pg_cron` job can resolve overdue turn clocks while no browser is connected (see [Runtime & Infrastructure](../architecture/runtime-and-infrastructure.md)). Without it the endpoint answers `503` and deadlines resolve only when someone opens the game.
+- `RESEND_API_KEY`: *(Optional)* Resend API key for turn emails. Turn emails stay off without it (see [8. Turn Emails](#8-turn-emails-resend)).
 - `GCP_REGION`: *(Optional, defaults to `us-central1`)*
 
 Add the following optional **Repository Variables** under **Settings > Secrets and variables > Actions > Variables**:
+- `PUBLIC_APP_URL`: The site's public URL (e.g. `https://traitoro.us`), used for the links in turn emails. Turn emails stay off without it.
+- `TURN_EMAIL_FROM`: *(Optional)* Sender of turn emails; unset means `Traitorous <turns@mail.traitoro.us>`.
 - `ENABLE_MAP_STUDIO`: Set to `true` or `false` to control the Map & Nation Creator Studio across CI deployments. Leave unset to preserve whatever value is configured directly on the Cloud Run service (`--update-env-vars` omits empty variables).
 
 ---
@@ -202,3 +206,17 @@ Both the automated CI/CD deploy job (`.github/workflows/ci.yml`), manual deploy 
   3. **Sloplomacy — Game Engine & Supabase Persistence**: DATC adjudication latency and throughput by phase, plus Supabase query latency, throughput, and error rates by operation.
 
 See the [Observability, Cloud Monitoring Dashboards & Telemetry Maintenance Guide](observability-and-dashboards.md) for live Console URLs, full event schemas, performance baselines, `gcloud logging read` triage recipes, and telemetry invariants.
+
+---
+
+## 8. Turn Emails (Resend)
+
+Long matches email their players when a turn resolves ([Turn Emails](../features/notifications-and-sound.md#turn-emails)). The backend sends them itself through Resend's HTTPS batch API (`POST https://api.resend.com/emails/batch`), not SMTP, which Cloud Run restricts, and not Supabase Auth's mailer, which is rate limited. Nothing is sent until all of the following are done:
+
+1. **Resend account and sending domain.** In Resend, add the domain `mail.traitoro.us`. A subdomain keeps turn-email reputation apart from the root domain's own mail.
+2. **DNS at Porkbun.** Add the records `resend domains get <id>` (or the Resend dashboard) lists for `mail.traitoro.us`: DKIM (`TXT` `resend._domainkey.mail`), SPF (`TXT` and feedback `MX` on `send.mail`) and the `CNAME` on `rsend.mail`. Porkbun's Host field takes the part before `traitoro.us`. traitoro.us had no DMARC record, so add `TXT` `_dmarc` = `v=DMARC1; p=none; rua=mailto:privacy@traitoro.us` with them (it covers the subdomain too), and tighten it to `p=quarantine` once the reports are clean. Then run `resend domains verify <id>` and wait for `verified`.
+3. **API key.** Create a Resend API key with sending access only, and store it as the `RESEND_API_KEY` repository secret (or `resend_api_key` in `terraform.tfvars`).
+4. **Site URL.** Set the `PUBLIC_APP_URL` repository variable (or `public_app_url`) to `https://traitoro.us`. Links in the emails, the unsubscribe link included, point there.
+5. **Check it.** Deploy, start a long match with a second signed-in account, finalize both powers and confirm one email arrives, passes SPF, DKIM and DMARC (the message's *Authentication-Results* header), and that its unsubscribe link turns the Account Settings switch off. Each send is logged as an `email_batch` telemetry event with its HTTP status only.
+
+**Supabase Auth's own emails** (sign-up confirmation, password reset) can go through the same verified domain: in the Supabase dashboard, **Authentication → Notifications → SMTP Settings**, set Resend's SMTP host (`smtp.resend.com`, port 465, user `resend`, password: a Resend API key) and the sender `Traitorous <noreply@mail.traitoro.us>`. That replaces the default sender and footer and lifts Supabase's mailer rate limit. It is set in the dashboard, not by this repository.

@@ -22,6 +22,12 @@ vi.mock('../../lib/portraits', () => ({
   saveAccountPortrait: vi.fn(),
 }));
 
+vi.mock('./EmailNotificationsSection', () => ({
+  EmailNotificationsSection: () => (
+    <div data-testid="account-email-notifications" />
+  ),
+}));
+
 vi.mock('./PasskeysSection', () => ({
   PasskeysSection: () => <div data-testid="account-passkeys" />,
 }));
@@ -153,7 +159,7 @@ describe('AccountSettingsPage', () => {
     expect(screen.getByTestId('account-signin-section')).toBeInTheDocument();
   });
 
-  it('groups settings into Profile, Security and Account with a jump nav', async () => {
+  it('groups settings into Profile, Security, Notifications and Account with a jump nav', async () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     render(
@@ -167,9 +173,12 @@ describe('AccountSettingsPage', () => {
         onAccountDeleted={vi.fn()}
       />,
     );
-    for (const id of ['profile', 'security', 'account']) {
+    for (const id of ['profile', 'security', 'notifications', 'account']) {
       expect(screen.getByTestId(`account-section-${id}`)).toBeInTheDocument();
     }
+    expect(
+      screen.getByTestId('account-email-notifications'),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('account-nav-security'));
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });

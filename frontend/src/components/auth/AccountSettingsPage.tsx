@@ -20,6 +20,7 @@ import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { Spinner } from '../ui/Spinner';
 import styles from './AccountSettingsPage.module.css';
 import { DeleteAccountSection } from './DeleteAccountSection';
+import { EmailNotificationsSection } from './EmailNotificationsSection';
 import { PasskeysSection } from './PasskeysSection';
 import { PortraitPicker } from './PortraitPicker';
 import { SignInCredentialsSection } from './SignInCredentialsSection';
@@ -38,6 +39,7 @@ export interface AccountSettingsPageProps {
 const SECTIONS = [
   { id: 'profile', label: 'Profile' },
   { id: 'security', label: 'Security' },
+  { id: 'notifications', label: 'Notifications' },
   { id: 'account', label: 'Account' },
 ] as const;
 
@@ -310,6 +312,15 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
                   <PasskeysSection />
                 </div>
               )}
+            </section>
+
+            <section
+              id="account-section-notifications"
+              className={styles.group}
+              aria-label="Notifications"
+              data-testid="account-section-notifications"
+            >
+              <EmailNotificationsSection userId={user.id} />
             </section>
 
             <section

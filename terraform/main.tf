@@ -162,6 +162,22 @@ resource "google_cloud_run_v2_service" "diplomacy_service" {
         value = var.internal_tick_secret
       }
 
+      # Turn emails (#494) stay off until both the Resend key and the public site URL are set.
+      env {
+        name  = "RESEND_API_KEY"
+        value = var.resend_api_key
+      }
+
+      env {
+        name  = "PUBLIC_APP_URL"
+        value = var.public_app_url
+      }
+
+      env {
+        name  = "TURN_EMAIL_FROM"
+        value = var.turn_email_from
+      }
+
       env {
         name  = "ENABLE_MAP_STUDIO"
         value = tostring(var.enable_map_studio)

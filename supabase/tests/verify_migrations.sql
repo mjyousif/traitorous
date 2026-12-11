@@ -13,7 +13,9 @@ grant select, insert, update, delete on
   public.press_read_cursors,
   public.map_packs,
   public.game_results,
-  public.game_power_results
+  public.game_power_results,
+  public.notification_settings,
+  public.notification_log
 to anon, authenticated;
 
 do $$
@@ -1308,5 +1310,59 @@ begin
 
   delete from public.multiplayer_games where room_code like '%\_reap\_%';
   delete from auth.users where id = owner;
+end
+$$;
+
+-- Issue #494: turn emails. The two tables are the backend's alone, a turn is logged once per
+-- account, and deleting the account or the match removes its rows.
+do $$
+declare
+  member uuid := '49449449-4944-4944-4944-494494494494';
+  cnt integer;
+  token uuid;
+begin
+  insert into auth.users (id, email, raw_user_meta_data)
+  values (member, 'turns@example.com', '{"display_name": "Turns"}'::jsonb);
+  insert into public.multiplayer_games (room_code, name, status, game_type, host_user_id)
+  values ('mp_turn_email', 'Turn email match', 'active', 'PUBLIC', member);
+
+  insert into public.notification_settings (user_id) values (member);
+  select unsubscribe_token into token from public.notification_settings where user_id = member;
+  if token is null then
+    raise exception 'notification_settings gave no unsubscribe token';
+  end if;
+  if not (select email_on_adjudication from public.notification_settings where user_id = member) then
+    raise exception 'Turn emails should default to on';
+  end if;
+
+  insert into public.notification_log (game_code, turn_label, user_id)
+  values ('mp_turn_email', 'Spring 1901 Movement', member)
+  on conflict do nothing;
+  insert into public.notification_log (game_code, turn_label, user_id)
+  values ('mp_turn_email', 'Spring 1901 Movement', member)
+  on conflict do nothing;
+  select count(*) into cnt from public.notification_log where user_id = member;
+  if cnt <> 1 then
+    raise exception 'A turn was logged % times for one account', cnt;
+  end if;
+
+  perform set_config('request.jwt.claim.sub', member::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  set local role authenticated;
+  -- The grants at the top of this file mirror Supabase's defaults, so this proves RLS blocks it.
+  select count(*) into cnt from public.notification_settings;
+  if cnt <> 0 then raise exception 'authenticated saw % notification_settings rows', cnt; end if;
+  select count(*) into cnt from public.notification_log;
+  if cnt <> 0 then raise exception 'authenticated saw % notification_log rows', cnt; end if;
+  reset role;
+
+  delete from public.multiplayer_games where room_code = 'mp_turn_email';
+  if exists (select 1 from public.notification_log where game_code = 'mp_turn_email') then
+    raise exception 'Deleting a match left its notification_log rows';
+  end if;
+  delete from auth.users where id = member;
+  if exists (select 1 from public.notification_settings where user_id = member) then
+    raise exception 'Deleting an account left its notification_settings row';
+  end if;
 end
 $$;

@@ -61,6 +61,7 @@ A player's public name is their **username** (a profile row keyed by their accou
 | Profile Portrait | Picks one of the bundled public-domain portraits of First World War leaders, filtered by nation, or removes it; shown on the profile page and in search | `PUT /api/account/portrait` |
 | Sign-in | Changes or sets the account password, and starts an email change, which Supabase confirms by emailing both the old and new addresses | Supabase Auth (`updateUser`) |
 | Passkeys | Adds, renames and removes passkeys | Supabase Auth |
+| Turn Emails | Turns turn emails on or off: in long matches, an email when a turn resolves and the player has orders to give ([Turn Emails](notifications-and-sound.md#turn-emails)) | `GET`/`PUT /api/notifications/settings` |
 | Session | Signs out on this device | Supabase Auth |
 | Delete Account | Deletes the account after the player types `DELETE` | `DELETE /api/account` ([Account Deletion](account-deletion.md)) |
 

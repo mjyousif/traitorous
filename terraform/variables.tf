@@ -73,6 +73,25 @@ variable "internal_tick_secret" {
   sensitive   = true
 }
 
+variable "resend_api_key" {
+  description = "Resend API key for turn emails (#494). Empty leaves turn emails off."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "public_app_url" {
+  description = "The site's public URL, used for links in turn emails (e.g. https://traitoro.us). Empty leaves turn emails off."
+  type        = string
+  default     = ""
+}
+
+variable "turn_email_from" {
+  description = "Sender of turn emails. Empty uses Traitorous <turns@mail.traitoro.us>."
+  type        = string
+  default     = ""
+}
+
 variable "enable_map_studio" {
   description = "Enable the Map & Nation Creator Studio UI and /api/studio/maps/* endpoints"
   type        = bool
