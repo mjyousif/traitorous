@@ -5,6 +5,7 @@ import { MapPiece } from '../MapPiece';
 import { DEFAULT_RIM, OWN_RIM } from './marks';
 import { PieceHoldOutline, PieceOutline } from './PieceOutlines';
 import { getPieceFrame } from './pieceFrame';
+import { BLOCK_INK } from './themeMarks';
 
 const draw = (node: React.ReactNode) =>
   render(<svg>{node}</svg>).container.querySelector('svg') as SVGSVGElement;
@@ -14,12 +15,12 @@ describe('theme pieces', () => {
     ['kriegsspiel', 'block'],
     ['bubble', 'bubble'],
   ] as const)(
-    'draws %s pieces with their own body, whatever the mark',
+    'draws %s pieces with their own body and marks',
     (style, body) => {
       const svg = draw(
         <MapPiece
           style={style}
-          mark="letters"
+          mark={style}
           unitType="A"
           color="#123456"
           frame={getPieceFrame(style)}
@@ -27,6 +28,37 @@ describe('theme pieces', () => {
       );
       expect(svg.querySelector(`[data-piece-body="${body}"]`)).not.toBeNull();
       expect(svg.querySelector('text')).toBeNull();
+    },
+  );
+
+  // The player's own marks on a theme's piece: ivory ink on a block, the power's colour in a
+  // bubble, so they read like the theme's own.
+  it.each([
+    ['kriegsspiel', 'block', BLOCK_INK],
+    ['bubble', 'bubble', '#123456'],
+  ] as const)(
+    "draws the player's marks on %s pieces when they pick them",
+    (style, body, ink) => {
+      const svg = draw(
+        (['A', 'F'] as const).map((unitType) => (
+          <MapPiece
+            key={unitType}
+            style={style}
+            mark="letters"
+            unitType={unitType}
+            color="#123456"
+            frame={getPieceFrame(style)}
+          />
+        )),
+      );
+      expect(svg.querySelectorAll(`[data-piece-body="${body}"]`)).toHaveLength(
+        2,
+      );
+      const letters = [...svg.querySelectorAll('text')];
+      expect(letters.map((t) => t.textContent)).toEqual(['A', 'F']);
+      for (const letter of letters) {
+        expect(letter.getAttribute('fill')).toBe(ink);
+      }
     },
   );
 

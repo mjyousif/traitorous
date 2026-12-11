@@ -189,7 +189,7 @@ Because every style now binds onto the single canonical placement in `style.json
 
 ## Theme Pieces & Markers
 
-The 1901 and Frutiger Aero themes bring pieces of their own, which the map draws whatever piece style and marks the player picked. Only the Default theme uses the player's choices, and Display Settings shows the theme's pieces in their place (see [Interface Themes](../features/themes.md)).
+The 1901 and Frutiger Aero themes bring pieces of their own, which the map draws whatever piece style the player picked. They carry the theme's marks below, or the player's `themeUnitMark` when they pick one. Only the Default theme uses the player's piece style, and Display Settings shows the theme's pieces in its place (see [Interface Themes](../features/themes.md)).
 
 | Theme | Piece (`BoardPieceStyle`) | Army | Fleet | Markers |
 | :--- | :--- | :--- | :--- | :--- |
@@ -198,7 +198,7 @@ The 1901 and Frutiger Aero themes bring pieces of their own, which the map draws
 
 ```mermaid
 flowchart LR
-  P["DisplayPrefs<br/>theme, pieceStyle, unitMark"] --> B["boardPieces()<br/>utils/themePieces.ts"]
+  P["DisplayPrefs<br/>theme, pieceStyle, unitMark, themeUnitMark"] --> B["boardPieces()<br/>utils/themePieces.ts"]
   B -->|"pieceStyle, unitMark"| M["GameMap / MacroSidebar"]
   M --> S["PIECE_STYLE_SPECS[style]<br/>.markers"]
   S --> U["UnitToken → UNIT_MARKERS<br/>(rings, badges, banners)"]
@@ -206,7 +206,7 @@ flowchart LR
   M --> F["MapPiece → BlockPiece / BubblePiece<br/>frame from getPieceFrame"]
 ```
 
-- **Bodies.** `MapPiece` dispatches a theme piece to its body before anything else, so it never reaches the disc, flag or plate bodies. The marks live in `pieces/themeMarks.tsx`; `UnitMarkGlyph` can still draw them in white on any other body. Icons outside the map (`UnitTypeIcon`, the history list) draw the theme's piece through `UnitMarkPiece`.
+- **Bodies.** `MapPiece` dispatches a theme piece to its body before anything else, so it never reaches the disc, flag or plate bodies. A body draws its theme's marks (`pieces/themeMarks.tsx`) when the mark is its own, and otherwise the player's through `UnitMarkGlyph` with an `ink` (ivory on a block, the power's colour in a bubble); `UnitMarkGlyph` can also draw a theme's marks in white on any other body. Icons outside the map (`UnitTypeIcon`, the history list) take their body from `ThemePieceContext` (`pieces/themePieceContext.ts`, provided around the game screen by `AppContent`), so an icon with the player's marks still sits on the theme's piece, as on the board.
 - **Frames.** A block's frame carries its `block` scale, so `PieceOutline` and `PieceHoldOutline` follow the block's own shape (a rectangle, or the fleet's bow, kept pointed). A bubble's frame is a circle like a token's.
 - **Markers.** `UnitToken` takes its rings, badges and banners from `UNIT_MARKERS[spec.markers]` (`map/layers/units/markers/`). `standard` is the map's own set. `inkBrass` (1901): a hold is a double gold frame, a dislodged block gets a broken hand-inked red frame and a crack, a disbanding one an X, their tag is a torn scorched paper slip, supports a brass coin, trouble a drop of red wax, a convoy a dotted ivory ring. `glass` (Aero): a hold is a ring of glass beads, a dislodged bubble an orange glass ring, a disbanding one pops (a dashed red ring, burst lines, the bubble faded), badges and banners are glossy, a convoy a ring of white beads.
 - **Arrows.** Every order line in a theme starts and stops at a piece's edge, never under a piece or an arrow: a move starts just off its piece (`arrowScale`), a support leaves from the supporter's edge and stops at the edge of the piece it holds or beside the move it backs (supports are drawn before moves), and a convoy breaks at the fleet. Aero draws a move as a glass tube from a glass bead on the bubble's edge, with a solid head drawn last so nothing shows through it; a support for a move nobody ordered is a faint dashed tube; supports and convoys are chains of small bubbles (sky blue for a convoy). 1901 keeps the Lamplit arrows and draws a convoy as a dotted ivory line, like the fleet's ring. Support counts use each set's hold badge, and Bounced and Cut use its `Tag` (a paper slip, a glossy pill).

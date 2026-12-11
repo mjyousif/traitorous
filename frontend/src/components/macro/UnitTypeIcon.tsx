@@ -1,16 +1,17 @@
-import { type BoardUnitMark, isThemePiece } from '../../utils/themePieces';
+import type { BoardUnitMark } from '../../utils/themePieces';
 import { getPieceFrame, MapPiece } from '../MapPiece';
+import { useUnitIconStyle } from '../pieces/themePieceContext';
 
-const CLASSIC_FRAME = getPieceFrame('classic');
-
-/** The viewBox a unit icon with these marks is drawn in. */
-export function unitMarkViewBox(mark: BoardUnitMark): string {
-  return isThemePiece(mark) ? '-19 -19 38 38' : '-21 -21 42 42';
+/** The viewBox a unit icon with these marks is drawn in: tighter around a theme's pieces. */
+export function useUnitMarkViewBox(mark: BoardUnitMark): string {
+  return useUnitIconStyle(mark) === 'classic'
+    ? '-21 -21 42 42'
+    : '-19 -19 38 38';
 }
 
 /**
  * A unit's piece for an icon: a classic token with these marks, or a theme's own piece (a
- * 1901 block, an Aero bubble) when the marks are a theme's, as on the map.
+ * 1901 block, an Aero bubble) while that theme is on or the marks are a theme's, as on the map.
  */
 export function UnitMarkPiece({
   unitType,
@@ -21,13 +22,14 @@ export function UnitMarkPiece({
   mark: BoardUnitMark;
   color: string;
 }) {
+  const style = useUnitIconStyle(mark);
   return (
     <MapPiece
-      style={isThemePiece(mark) ? mark : 'classic'}
+      style={style}
       mark={mark}
       unitType={unitType}
       color={color}
-      frame={isThemePiece(mark) ? getPieceFrame(mark) : CLASSIC_FRAME}
+      frame={getPieceFrame(style)}
     />
   );
 }
@@ -51,6 +53,7 @@ export function UnitTypeIcon({
   title?: string;
   testId?: string;
 }) {
+  const viewBox = useUnitMarkViewBox(unitMark);
   return (
     <span
       data-testid={testId}
@@ -64,12 +67,7 @@ export function UnitTypeIcon({
         flexShrink: 0,
       }}
     >
-      <svg
-        width={size}
-        height={size}
-        viewBox={unitMarkViewBox(unitMark)}
-        aria-hidden="true"
-      >
+      <svg width={size} height={size} viewBox={viewBox} aria-hidden="true">
         <UnitMarkPiece unitType={unitType} mark={unitMark} color={color} />
       </svg>
     </span>

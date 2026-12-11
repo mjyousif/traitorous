@@ -37,7 +37,7 @@ Every change applies to the board behind the dialog at once. A status line says 
 | Territory names | Full names, Abbreviations | Map labels, the order panel and press links | [Territory Names](territory-names.md) |
 | Sound effects | On, Off; a switch per event; Always or Only in a background tab | Chimes for direct messages, public and anonymous press, turns, clock votes and host actions | [Notifications & Sound](notifications-and-sound.md) |
 
-- **A theme with pieces of its own wins.** The 1901 theme draws blocks and Frutiger Aero draws bubbles, whatever Piece style and marks say. The saved choices are kept for when the player goes back to the Default theme.
+- **A theme with pieces of its own wins.** The 1901 theme draws blocks and Frutiger Aero draws bubbles, whatever Piece style says. Their Army and fleet marks dropdown offers the theme's own marks (the default) and the four marks above; that choice is saved apart from the Default theme's, so switching themes keeps both.
 - **The piece preview** shows the option under the pointer in either dropdown before it is picked: a stretch of board with an army on a supply centre, an empty centre and a fleet at sea, drawn with the map's own pieces.
 - **Phones** use the same settings. Spacing and the piece settings apply there too; the phone's zoom buttons sit in the bottom-right corner unless Hidden is picked.
 
