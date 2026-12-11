@@ -79,7 +79,6 @@ sequenceDiagram
 | :--- | :--- | :--- |
 | `traitorous_display_prefs` | `localStorage` | This browser: every display setting |
 | `traitorous_sidebar_widths` | `localStorage` | This browser: desktop sidebar widths |
-| `traitorous_compact_orders` | `localStorage` | Unused: `MacroSidebar` always follows the Spacing setting |
 | `traitorous_press_read_*` | `localStorage` | One game and power; cleared when the account is deleted |
 | `user_metadata.display_prefs` | Supabase Auth (and the session's copy of it) | Old copy, read only for the carry-over; nothing writes it |
 | `traitorous_display_prefs_<userId>` | `localStorage`, local demo mode only | The same old copy for demo accounts; cleared when the account is deleted |

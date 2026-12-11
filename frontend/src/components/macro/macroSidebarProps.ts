@@ -87,7 +87,7 @@ export interface MacroSidebarProps {
   historyActions?: readonly HistoryActionType[];
   /** Unit icon display setting so the history log matches the map's pieces. */
   unitMark?: BoardUnitMark;
-  /** UI spacing preference from Display Settings ('compact' | 'normal'). */
+  /** UI spacing preference from Display Settings ('compact' | 'normal'). Order cards are compact only when it is 'compact'. */
   uiSpacing?: UiSpacing;
   onToggleUiSpacing?: () => void;
   selectedHistoryOrderId?: string | null;

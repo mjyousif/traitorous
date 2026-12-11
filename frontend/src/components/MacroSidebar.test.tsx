@@ -916,6 +916,15 @@ describe('MacroSidebar: auto-scroll and compact orders', () => {
     ).toBe(480 - 300 + 8);
   });
 
+  it('ignores an old compact-orders choice left in storage and follows Spacing alone', () => {
+    localStorage.setItem('traitorous_compact_orders', '1');
+    const { container } = sidebar({});
+    expect(
+      container.querySelector('[data-testid="unit-compact-row"]'),
+    ).toBeNull();
+    localStorage.removeItem('traitorous_compact_orders');
+  });
+
   it('renders detailed or compact one-line order rows based on uiSpacing', () => {
     const onUpdateOrder = vi.fn();
     const orderMap = {

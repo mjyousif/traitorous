@@ -39,7 +39,6 @@ import {
 import { SpectatorBar } from './macro/SpectatorBar';
 import { SuggestionDraftSidebar } from './macro/SuggestionDraftSidebar';
 import { UnitOrderList } from './macro/UnitOrderList';
-import { useCompactOrders } from './macro/useCompactOrders';
 import { useOpeningsPanel } from './macro/useOpeningsPanel';
 import { useOrderConsensus } from './macro/useOrderConsensus';
 import { usePanelCardScroll } from './macro/usePanelCardScroll';
@@ -145,8 +144,8 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
   const progress = spectator ? { ...computed, unconfirmedCount: 0 } : computed;
   const { myBlockingIssues, unconfirmedCount } = progress;
   const isSheet = variant === 'sheet';
-  const { compactOrders, toggleCompactOrders: handleToggleCompactOrders } =
-    useCompactOrders(uiSpacing, onToggleUiSpacing);
+  // Order cards follow the Spacing display setting; there is no separate choice
+  const compactOrders = uiSpacing === 'compact';
 
   const panelScrollRef = usePanelCardScroll({
     enabled: !isSheet && !collapsed,
@@ -349,7 +348,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         historyTurn={historyTurn}
         historyLabel={historyLabel ?? ''}
         compactOrders={compactOrders}
-        onToggleCompactOrders={handleToggleCompactOrders}
+        onToggleCompactOrders={onToggleUiSpacing}
         selectedOrderId={selectedHistoryOrderId}
         onHoverOrder={onHoverHistoryOrder}
         onTogglePinOrder={onTogglePinHistoryOrder}
