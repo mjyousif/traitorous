@@ -212,7 +212,7 @@ Hovering a province brightens a reachable one, and hovering a unit lifts it and 
 
 ## Map Overlay
 
-`GameMap` renders its `overlay` prop inside `.map-top-overlays` (`data-testid="map-top-overlays"`), outside the SVG, so panning and zooming do not move it and it does not trigger map gestures. Today the only overlay is `SuggestionPill` (a received suggestion or an opening on show, from `GameWorkspace`). On wide viewports `.map-top-overlays` uses `display: contents`, so an overlay keeps its own position (top-center). The turn clock is no longer over the map: it is `TopBarTurnClock` in the top bar. `map/hud/SimulationBanner.tsx` is still in the tree but nothing renders it. On compact phones `.map-top-overlays` becomes a flex column at the top of the map so multiple active overlays stack cleanly with 8px gaps without colliding. Toasts are centered at the bottom of the window to keep clear of it.
+`GameMap` renders its `overlay` prop inside `.map-top-overlays` (`data-testid="map-top-overlays"`), outside the SVG, so panning and zooming do not move it and it does not trigger map gestures. Today the only overlay is `SuggestionPill` (a received suggestion or an opening on show, from `GameWorkspace`). On wide viewports `.map-top-overlays` uses `display: contents`, so an overlay keeps its own position (top-center). The turn clock is no longer over the map: it is `TopBarTurnClock` in the top bar. On compact phones `.map-top-overlays` becomes a flex column at the top of the map so multiple active overlays stack cleanly with 8px gaps without colliding. Toasts are centered at the bottom of the window to keep clear of it.
 
 ---
 

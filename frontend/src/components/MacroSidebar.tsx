@@ -40,7 +40,6 @@ import { SpectatorBar } from './macro/SpectatorBar';
 import { SuggestionDraftSidebar } from './macro/SuggestionDraftSidebar';
 import { UnitOrderList } from './macro/UnitOrderList';
 import { useOpeningsPanel } from './macro/useOpeningsPanel';
-import { useOrderConsensus } from './macro/useOrderConsensus';
 import { usePanelCardScroll } from './macro/usePanelCardScroll';
 import chromeStyles from './ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from './ui/SidebarCornerToggle';
@@ -70,7 +69,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     retreats = null,
     unitOptions = null,
     isMultiplayer = false,
-    isGameCreator = false,
     gameOver = false,
     onSelectPower,
     onSelectUnit,
@@ -83,7 +81,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     onAdjudicateTurn,
     orderPending,
     participants,
-    lobbyStatus,
     collapsed = false,
     onToggleCollapse,
     cameraPosition = 'top-left',
@@ -113,21 +110,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
   const isSurrendered = surrenderedPowers.includes(activePower);
   const isAdjustmentPhase = phase === 'Adjustments' || season === 'Winter';
   const isRetreatPhase = phase === 'Retreats';
-
-  const consensusInfo = useOrderConsensus({
-    isMultiplayer,
-    lobbyStatus,
-    participants,
-    surrenderedPowers,
-    finalizedPowers,
-    isGameCreator,
-    gameOver,
-    isAdjustmentPhase,
-    isRetreatPhase,
-    builds,
-    retreats,
-    units,
-  });
 
   const computed = computeOrderProgress({
     units,
@@ -269,7 +251,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       gameOver={gameOver}
       isAdjustmentPhase={isAdjustmentPhase}
       isRetreatPhase={isRetreatPhase}
-      consensusInfo={consensusInfo}
       orderPending={orderPending}
       onFinalizeClick={onFinalizeClick}
       onUnfinalizeClick={onUnfinalizeClick}
@@ -414,7 +395,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         gameOver={gameOver}
         isAdjustmentPhase={isAdjustmentPhase}
         isRetreatPhase={isRetreatPhase}
-        consensusInfo={consensusInfo}
         locked={locked}
         spectating={Boolean(spectator)}
         lockBar={lockBar}

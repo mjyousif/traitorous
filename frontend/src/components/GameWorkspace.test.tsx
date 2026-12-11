@@ -152,7 +152,6 @@ function props(over: Partial<GameWorkspaceProps> = {}): GameWorkspaceProps {
     postTimerAction: vi.fn(),
     handleTimerExpired: vi.fn(),
     handleSelectPower: vi.fn(),
-    isGameCreator: false,
     directEditActive: false,
     ...over,
   };

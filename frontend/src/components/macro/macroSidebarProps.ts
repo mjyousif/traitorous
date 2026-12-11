@@ -43,7 +43,6 @@ export interface MacroSidebarProps {
   retreats?: Record<Power, Record<string, string[]>> | null;
   unitOptions?: Record<string, UnitMoveOptions> | null;
   isMultiplayer?: boolean;
-  isGameCreator?: boolean;
   gameOver?: boolean;
   onOpenAdminTools?: () => void;
   adminOverrideActive?: boolean;
@@ -66,7 +65,6 @@ export interface MacroSidebarProps {
   onSaveSandboxClick?: () => void;
   surrenderedPowers?: Power[];
   participants?: Record<string, GameParticipant>;
-  lobbyStatus?: string;
   // Collapsible Props
   collapsed?: boolean;
   onToggleCollapse?: () => void;

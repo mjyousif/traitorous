@@ -24,8 +24,3 @@ def is_game_over(game: _HasResult) -> bool:
 def result_key(game: _HasResult) -> tuple[PowerId | None, tuple[PowerId, ...]]:
     """How the game ended, for cache keys: changes whenever the result does."""
     return (game.winner, tuple(game.draw_powers))
-
-
-def shares_result(game: _HasResult, power: PowerId) -> bool:
-    """Whether `power` won the game outright or is one of the powers sharing its draw."""
-    return game.winner == power or power in game.draw_powers

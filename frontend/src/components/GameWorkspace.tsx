@@ -102,7 +102,6 @@ export function GameWorkspace({
   orderPending,
   handleSelectPower,
   spectator,
-  isGameCreator,
   directEditActive,
   directEdit,
   turnClockSettings,
@@ -431,13 +430,11 @@ export function GameWorkspace({
               retreats={sidebarBoard.retreats}
               unitOptions={sidebarBoard.unit_options}
               isMultiplayer={viewMode === 'multiplayer'}
-              isGameCreator={isGameCreator}
               gameOver={gameOver}
               directEditActive={directEditActive}
               directEdit={directEdit}
               turnClockSettings={turnClockSettings}
               participants={activeGameSummary?.participants}
-              lobbyStatus={activeGameSummary?.status}
               onSelectUnit={selectFromSidebar}
               onSelectPower={handleSelectPower}
               spectator={spectator}

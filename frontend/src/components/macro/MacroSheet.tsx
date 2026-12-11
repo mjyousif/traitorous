@@ -4,7 +4,6 @@ import { useState } from 'react';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
 import type { Order, Power, PowerMeta, Unit } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
 import type { OrderProgress } from '../../utils/orderProgress';
 import type { SheetSnap } from '../../utils/sheetHelpers';
 import macroStyles from '../MacroSidebar.module.css';
@@ -36,7 +35,6 @@ export interface MacroSheetProps {
   gameOver: boolean;
   isAdjustmentPhase: boolean;
   isRetreatPhase: boolean;
-  consensusInfo: ConsensusStatusInfo;
   locked: boolean;
   /** Watching without a seat: no Finalize, and the inert cards are not dimmed. */
   spectating?: boolean;
@@ -83,7 +81,6 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
   gameOver,
   isAdjustmentPhase,
   isRetreatPhase,
-  consensusInfo,
   locked,
   spectating = false,
   lockBar,
@@ -183,8 +180,6 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
                     gameOver={gameOver}
                     isAdjustmentPhase={isAdjustmentPhase}
                     isRetreatPhase={isRetreatPhase}
-                    consensusInfo={consensusInfo}
-                    showConsensusCard={false}
                     compactLabels={true}
                     orderPending={orderPending}
                     onFinalizeClick={onFinalizeClick}

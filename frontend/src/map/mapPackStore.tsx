@@ -137,13 +137,6 @@ export function setLoadedMapPack(pack: LoadedMapPack): void {
   emitChange();
 }
 
-export function clearLoadedMapPack(): void {
-  packsById.clear();
-  pendingMapRequests.clear();
-  activeMapId = DEFAULT_MAP_ID;
-  emitChange();
-}
-
 export function getMapTheme(): Theme {
   return mapTheme;
 }

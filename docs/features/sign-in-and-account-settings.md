@@ -49,7 +49,7 @@ flowchart LR
 
 A player's public name is their **username** (a profile row keyed by their account id), never anything from their email.
 
-- **At sign-up** the dialog asks for one. A player who arrives without one (by Google, Discord or a magic link) is asked to choose it straight away (`AccountModal`); until then they show as "Envoy".
+- **At sign-up** the dialog asks for one. A player who arrives without one (by Google, Discord or a magic link) is asked to choose it straight away (`GuestUsernameSetup` on the lobby landing); until then they show as "Envoy".
 - **Rules**: 2 to 24 characters after collapsing spaces, and no `@`, checked by the form, the server (`422`) and a database trigger.
 - **Changing it** (`PATCH /api/account/profile`) updates every match the player sits in, hosted or acted on as host, and pushes the new name to everyone watching them and to the lobby. Names are looked up by account id when a match is shown, so no match keeps the old one.
 

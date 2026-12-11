@@ -82,7 +82,6 @@ export interface GameWorkspaceProps {
   /** Set while watching the match without a seat: nothing on the board can be ordered. */
   spectator?: SpectatorControls;
   /** The host's tools. */
-  isGameCreator: boolean;
   directEditActive: boolean;
   directEdit?: DirectEditMapHandlers;
   turnClockSettings?: AdminTurnClockSettings;

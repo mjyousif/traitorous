@@ -189,30 +189,6 @@ def _parse_profile_rows(rows: object) -> list[dict[str, str | None]]:
     return out
 
 
-async def load_profiles_metadata_from_db(
-    client: httpx.AsyncClient | None = None,
-) -> list[dict[str, str | None]]:
-    """Load id, display_name, avatar_url, and created_at from public.profiles."""
-    if not is_persistence_enabled():
-        return []
-    url = f"{get_supabase_url()}/rest/v1/profiles?select=id,display_name,avatar_url,created_at"
-    start = time.perf_counter()
-    try:
-        resp = await _execute_http("get", url, get_headers(), client=client)
-        if resp.status_code != 200:
-            record_supabase_query(
-                "load_profiles_meta", "error", resp.status_code, _elapsed_ms(start)
-            )
-            return []
-        parsed = _parse_profile_rows(resp.json())
-        record_supabase_query("load_profiles_meta", "ok", resp.status_code, _elapsed_ms(start))
-        return parsed
-    except Exception as ex:
-        record_supabase_query("load_profiles_meta", "error", 0, _elapsed_ms(start))
-        logger.warning("Supabase exception loading profiles metadata: %s", ex)
-        return []
-
-
 async def search_profiles_in_db(
     query: str,
     *,

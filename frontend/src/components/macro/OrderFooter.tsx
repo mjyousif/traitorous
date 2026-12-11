@@ -1,19 +1,9 @@
-import {
-  AlertTriangle,
-  Clock,
-  Eraser,
-  Flag,
-  Lock,
-  Play,
-  Unlock,
-  Users,
-} from 'lucide-react';
+import { AlertTriangle, Eraser, Flag, Lock, Play, Unlock } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
 import type { PowerMeta } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
 import { Button } from '../ui/Button';
 import { Spinner } from '../ui/Spinner';
 import styles from './OrderFooter.module.css';
@@ -125,34 +115,6 @@ export const ClearAllButton: React.FC<{
   );
 };
 
-/** Multiplayer resolution / consensus progress card. */
-export const MultiplayerConsensusCard: React.FC<{
-  consensusInfo: ConsensusStatusInfo;
-}> = ({ consensusInfo }) => (
-  <div
-    className={styles.mpResolutionControls}
-    data-testid="mp-resolution-controls"
-  >
-    <div
-      className={styles.mpConsensusStatusCard}
-      data-testid="mp-consensus-status-card"
-      data-waiting={consensusInfo.isWaitingForPlayers ? 'true' : undefined}
-    >
-      <div className={styles.mpConsensusHeader}>
-        {consensusInfo.isWaitingForPlayers ? (
-          <Users size={14} className={styles.consensusIcon} />
-        ) : (
-          <Clock size={13} className={styles.consensusIcon} />
-        )}
-        <span data-testid="consensus-title">{consensusInfo.title}</span>
-      </div>
-      <div className={styles.mpConsensusDesc} data-testid="mp-consensus-desc">
-        {consensusInfo.description}
-      </div>
-    </div>
-  </div>
-);
-
 interface OrderFooterProps {
   powerMeta: PowerMeta;
   isFinalized: boolean;
@@ -164,9 +126,6 @@ interface OrderFooterProps {
   gameOver: boolean;
   isAdjustmentPhase: boolean;
   isRetreatPhase: boolean;
-  consensusInfo: ConsensusStatusInfo;
-  /** Desktop renders the consensus card right after Finalize; phone sheet moves it into the body. */
-  showConsensusCard?: boolean;
   /** Phone sheet peek uses shorter button labels to fit on one row. */
   compactLabels?: boolean;
   orderPending?: OrderPendingState;
@@ -189,8 +148,6 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
   gameOver,
   isAdjustmentPhase,
   isRetreatPhase,
-  consensusInfo: _consensusInfo,
-  showConsensusCard: _showConsensusCard = true,
   compactLabels = false,
   orderPending,
   onFinalizeClick,
