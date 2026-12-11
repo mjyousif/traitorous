@@ -1,6 +1,6 @@
 // @scenario top_bar_menu
-// @description Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out).
-import { expect, test } from '@playwright/test';
+// @description Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings entry, Account Settings, Switch Game, Sign Out). Display Settings' own sections are in display_settings.
+import { expect, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
 const USER = {
@@ -169,82 +169,15 @@ test.describe('Unified Top Bar Dropdowns', () => {
 
       await rec.recordStep(page, '01_dropdown_main_profile');
 
-      // Display Settings modal (opens from Account menu, closes dropdown)
+      // Display Settings opens from the Account menu and closes the dropdown. Its sections are
+      // covered by the display_settings scenario.
       await page.getByTestId('account-menu-display-settings').click();
       await expect(panel).toHaveCount(0);
       const displayModal = page.getByTestId('display-settings-modal');
-      await expect(displayModal).toBeVisible();
       await expect(
         displayModal.getByRole('heading', { name: 'Display Settings' }),
       ).toBeVisible();
-      await expect(
-        displayModal.getByText('Spacing', { exact: true }),
-      ).toBeVisible();
-      await displayModal
-        .getByRole('radio', { name: 'Compact', exact: true })
-        .click();
-      await expect(
-        page.locator('[data-testid="unit-compact-row"]').first(),
-      ).toBeVisible();
       await rec.recordStep(page, '02_display_settings_open');
-      await displayModal
-        .getByRole('radio', { name: 'Normal', exact: true })
-        .click();
-
-      // Sound settings (Notifications tab): a master switch, one switch per match event, and when they play (#552)
-      await displayModal.getByTestId('display-category-notifications').click();
-      const soundMaster = displayModal.getByRole('checkbox', {
-        name: /Sound effects/,
-      });
-      const anonSwitch = displayModal.getByRole('checkbox', {
-        name: /Anonymous message/,
-      });
-      await soundMaster.scrollIntoViewIfNeeded();
-      await expect(soundMaster).toBeChecked();
-      await expect(anonSwitch).toBeEnabled();
-      const alwaysRadio = displayModal.getByRole('radio', { name: /^Always/ });
-      await alwaysRadio.scrollIntoViewIfNeeded();
-      await expect(alwaysRadio).toBeChecked();
-      await rec.recordStep(page, '02a_sound_settings');
-      await soundMaster.click();
-      await expect(anonSwitch).toBeDisabled();
-      await soundMaster.click();
-      await displayModal
-        .getByRole('radio', { name: /^Only in a background tab/ })
-        .click();
-      await displayModal.getByRole('radio', { name: /^Always/ }).click();
-
-      // Territory names under Board Appearance: abbreviations relabel the map's land and sea names, full names restore them
-      await displayModal.getByTestId('display-category-board').click();
-      await displayModal.getByTestId('display-piece-style-select').click();
-      // The preview card beside the dropdown shows the style under the pointer before it is chosen (#521)
-      const piecePreview = displayModal
-        .getByTestId('piece-preview-card')
-        .getByRole('img');
-      await displayModal.getByTestId('display-piece-style-nameplate').hover();
-      await expect(piecePreview).toHaveAttribute(
-        'data-piece-style',
-        'nameplate',
-      );
-      await rec.recordStep(page, '02a2_piece_style_preview');
-      await displayModal.getByTestId('display-piece-style-flags').click();
-      await expect(piecePreview).toHaveAttribute('data-piece-style', 'flags');
-      await expect(
-        displayModal.getByText('Territory names', { exact: true }),
-      ).toBeVisible();
-      await displayModal.getByRole('radio', { name: /Abbreviations/ }).click();
-      const mapNames = page.locator('.authentic-names-layer');
-      await expect(mapNames.getByText('MAO', { exact: true })).toBeVisible();
-      await expect(mapNames.getByText('BUR', { exact: true })).toBeVisible();
-      await expect(mapNames.getByText('Burgundy', { exact: true })).toHaveCount(
-        0,
-      );
-      await rec.recordStep(page, '02b_territory_names_abbreviated');
-      await displayModal.getByRole('radio', { name: /Full names/ }).click();
-      await expect(
-        mapNames.getByText('Burgundy', { exact: true }),
-      ).toBeVisible();
-
       await page.getByTestId('display-settings-done').click();
       await expect(displayModal).toHaveCount(0);
       await trigger.click();
@@ -263,6 +196,8 @@ test.describe('Unified Top Bar Dropdowns', () => {
       ).toBeVisible();
       await expect(page.getByTestId('account-passkeys')).toHaveCount(0);
       await expect(page.getByTestId('portrait-picker')).toBeVisible();
+      // The gallery starts folded behind its toggle.
+      await page.getByTestId('portrait-toggle').click();
       await page.getByTestId('portrait-option-pershing').click();
       await expect(
         page.getByTestId('portrait-option-pershing'),

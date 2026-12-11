@@ -1,6 +1,6 @@
 // @scenario game_over
 // @description Game Over modal triggered by 18+ supply centers, final board inspection, and re-opening from the top-bar winner pill.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 

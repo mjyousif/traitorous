@@ -1,8 +1,13 @@
 // @scenario builds
 // @order 5
-// @description Winter adjustments, Army/Fleet builds, bicoastal STP/NC Fleet build, deficit disband, and advance to 1902.
-import { test, expect } from '@playwright/test';
-import { ScenarioRecorder } from './helpers';
+// @description Winter adjustments, Army/Fleet builds, bicoastal STP/NC Fleet build, deficit disband, and advance to 1902; and the same on a phone: a build slot tapped on the map opens the docked unit bar, and the build shows on the raised sheet's card.
+import { test, expect } from './fixtures';
+import {
+  expectNoSidewaysScroll,
+  PHONE,
+  ScenarioRecorder,
+  sheetSnap,
+} from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit Disbands', () => {
@@ -71,7 +76,14 @@ test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit
       await expect(vieUnitCard).toBeVisible();
       const disbandBtn = vieUnitCard.locator('[data-testid="btn-adjustment-disband"]');
       await expect(disbandBtn).toBeVisible();
+      // Resolving before the server has the disband would let it pick the deficit's unit itself.
+      const disbandSaved = page.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === '/api/order' &&
+          res.request().method() === 'POST',
+      );
       await disbandBtn.click();
+      expect((await disbandSaved).ok()).toBe(true);
       await recorder.recordStep(page, '04_austria_deficit_disband_selected');
 
       // 6. Resolve adjustments
@@ -94,6 +106,51 @@ test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit
         page.locator('[data-testid="unit-token"][data-unit-power="AUSTRIA"][data-province="VIE"]')
       ).toHaveCount(0);
       await recorder.recordStep(page, '05_spring_1902_advanced');
+
+      recorder.finalize('PASSED');
+    } catch (err) {
+      recorder.finalize('FAILED');
+      throw err;
+    }
+  });
+});
+
+test.describe('On a phone', () => {
+  // Touch, so taps arrive as touch pointer events the way they do on a real phone.
+  test.use(PHONE);
+
+  test('builds an army in a winter adjustment through the docked bar', async ({ page }) => {
+    const recorder = new ScenarioRecorder('winter_builds_phone');
+    recorder.attachListeners(page);
+
+    try {
+      const board = await createSandbox('winter_adjustments_demo', 'FRANCE');
+      await openSandbox(page, board);
+      await page.waitForSelector('[data-testid="build-token"]', { timeout: 15000 });
+      const turnSelect = page.locator('[data-testid="turn-history-select"]');
+      await expect(turnSelect).toContainText('Winter 1901');
+      await expect(turnSelect).toContainText('Adjustments');
+      await expectNoSidewaysScroll(page);
+
+      // Tap the open home centre in Paris on the map.
+      await page.locator('[data-testid="build-token"][data-home-province="PAR"]').tap();
+      const dockedBar = page.locator('[data-testid="unit-docked-bar"]');
+      await expect(dockedBar).toBeVisible();
+      await expect(dockedBar).toContainText('Build in Paris');
+      expect(await sheetSnap(page)).toBe('peek');
+      await recorder.recordStep(page, '01_build_slot_in_docked_bar');
+
+      await dockedBar.getByRole('button', { name: '+ Army' }).tap();
+      await expect(dockedBar).toHaveCount(0);
+
+      // The build shows on the sheet's card once it is raised.
+      await page.locator('[data-testid="bottom-sheet-handle"]').tap();
+      await expect.poll(() => sheetSnap(page)).toBe('half');
+      const parBuild = page.locator('[data-testid="build-macro-card"][data-home-province="PAR"]');
+      await expect(
+        parBuild.locator('[data-testid="btn-build-army"]'),
+      ).toHaveAttribute('data-active', 'true');
+      await recorder.recordStep(page, '02_army_built_in_paris');
 
       recorder.finalize('PASSED');
     } catch (err) {
