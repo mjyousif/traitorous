@@ -1,6 +1,6 @@
 # Sign-In & Account Settings
 
-Anyone can watch a public match without an account. Hosting, taking a seat on the hosted site, opening a sandbox and keeping display settings across devices need one. A player signs up or in from the **Diplomatic Credentials** dialog with a password, an emailed sign-in link, Google or Discord, or a passkey, and then manages their public username, portrait, passkeys and the account itself on the **Account Settings** page (`/settings`). This page explains those flows and the rules that keep an account's email private. How the server verifies who a caller is lives in [Identity & Auth](../architecture/identity-and-auth.md).
+Anyone can watch a public match without an account. Hosting, taking a seat on the hosted site, and opening a sandbox need one. A player signs up or in from the **Diplomatic Credentials** dialog with a password, an emailed sign-in link, Google or Discord, or a passkey, and then manages their public username, portrait, passkeys and the account itself on the **Account Settings** page (`/settings`). This page explains those flows and the rules that keep an account's email private. How the server verifies who a caller is lives in [Identity & Auth](../architecture/identity-and-auth.md).
 
 ## Contents
 

@@ -16,7 +16,7 @@ Each player chooses whether territories are shown by their full name ("Budapest"
 ## User-facing behavior
 
 - The toggle is **Territory names** in the top bar's account menu, under **Display Settings**: **Full names** (the default) or **Abbreviations**. It works the same on desktop and in the phone menu.
-- The choice is saved like every other display preference: on the device at once, then to the account (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
+- The choice is saved like every other display preference: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
 - With **Abbreviations** on:
   - **Map**: land names, sea names and the **Name as piece** pills show abbreviations. A sea abbreviation sits at the centre of its sea's name placement, at the same angle, on one line.
   - **Orders panel**: unit cards, order lines ("Defending PAR"), move, support, convoy and retreat targets, and the build and coast menus.

@@ -9,10 +9,9 @@ import {
 } from 'vitest';
 import type { AuthUser } from '../types/diplomacy';
 import {
-  fetchAccountDisplayPrefs,
+  fetchLegacyAccountDisplayPrefs,
   getAuthHeaders,
   getInitialAuthUser,
-  saveAccountDisplayPrefs,
   signInWithEmailPassword,
   signOutUser,
   signUpWithEmailPassword,
@@ -193,7 +192,7 @@ describe('supabase auth & local fallback helper', () => {
   });
 });
 
-describe('display preferences on an account', () => {
+describe('display preferences older versions saved on an account', () => {
   const prefs = { pieceStyle: 'flags', unitMark: 'vehicles' };
   const demoUser = (id: string): AuthUser => ({
     id,
@@ -203,14 +202,17 @@ describe('display preferences on an account', () => {
   });
 
   describe('local demo accounts', () => {
-    it("keeps each account's choice separate", async () => {
-      await saveAccountDisplayPrefs(demoUser('one'), prefs);
-
-      expect((await fetchAccountDisplayPrefs(demoUser('one'))).prefs).toEqual(
-        prefs,
+    it("reads each account's old copy separately", async () => {
+      localStorage.setItem(
+        'traitorous_display_prefs_one',
+        JSON.stringify(prefs),
       );
+
       expect(
-        (await fetchAccountDisplayPrefs(demoUser('two'))).prefs,
+        (await fetchLegacyAccountDisplayPrefs(demoUser('one'))).prefs,
+      ).toEqual(prefs);
+      expect(
+        (await fetchLegacyAccountDisplayPrefs(demoUser('two'))).prefs,
       ).toBeNull();
     });
   });
@@ -238,7 +240,7 @@ describe('display preferences on an account', () => {
         error: null,
       });
 
-      expect(await api.fetchAccountDisplayPrefs(account)).toEqual({
+      expect(await api.fetchLegacyAccountDisplayPrefs(account)).toEqual({
         prefs,
         error: null,
       });
@@ -250,7 +252,7 @@ describe('display preferences on an account', () => {
         error: null,
       });
 
-      expect(await api.fetchAccountDisplayPrefs(account)).toEqual({
+      expect(await api.fetchLegacyAccountDisplayPrefs(account)).toEqual({
         prefs: null,
         error: null,
       });
@@ -261,39 +263,18 @@ describe('display preferences on an account', () => {
         data: { user: null },
         error: { message: 'offline' },
       });
-      expect((await api.fetchAccountDisplayPrefs(account)).error).toBe(
+      expect((await api.fetchLegacyAccountDisplayPrefs(account)).error).toBe(
         'offline',
       );
 
       supabaseAuth.getUser.mockRejectedValue(new Error('network down'));
-      expect((await api.fetchAccountDisplayPrefs(account)).error).toBe(
+      expect((await api.fetchLegacyAccountDisplayPrefs(account)).error).toBe(
         'network down',
       );
     });
 
-    it('saves into user metadata', async () => {
-      supabaseAuth.updateUser.mockResolvedValue({ error: null });
-
-      expect(await api.saveAccountDisplayPrefs(account, prefs)).toEqual({
-        error: null,
-      });
-      expect(supabaseAuth.updateUser).toHaveBeenCalledWith({
-        data: { display_prefs: prefs },
-      });
-    });
-
-    it('reports a failed save', async () => {
-      supabaseAuth.updateUser.mockResolvedValue({
-        error: { message: 'rejected' },
-      });
-      expect((await api.saveAccountDisplayPrefs(account, prefs)).error).toBe(
-        'rejected',
-      );
-
-      supabaseAuth.updateUser.mockRejectedValue(new Error('network down'));
-      expect((await api.saveAccountDisplayPrefs(account, prefs)).error).toBe(
-        'network down',
-      );
+    it('offers no way to save display settings to the account any more', () => {
+      expect('saveAccountDisplayPrefs' in api).toBe(false);
     });
   });
 });

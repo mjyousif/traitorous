@@ -540,7 +540,7 @@ class AuthUser(BaseModel):
 ```
 
 ### `DisplayPrefs`
-A player's own map display choice. It's frontend only, so it has no counterpart in `backend/domain/`. It's stored in `localStorage` and in Supabase `user_metadata.display_prefs`, and is defined in `frontend/src/utils/displayPrefs.ts`:
+A player's own map display choice. It's frontend only, so it has no counterpart in `backend/domain/`. It's stored in this browser's `localStorage` only (older versions also saved it to Supabase `user_metadata.display_prefs`, now read once to carry it over), and is defined in `frontend/src/utils/displayPrefs.ts`:
 
 ```typescript
 type Theme = 'default' | 'aero' | '1901';

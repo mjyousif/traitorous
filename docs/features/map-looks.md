@@ -18,7 +18,7 @@ A map can ship more than one look: the same provinces, placements and rules draw
 
 - There is no separate look setting. **Theme** sits at the top of the **Board Appearance** tab of **Display Settings** (top bar account menu), on desktop and phone alike, and picking a theme restyles both the app and the map.
 - A map draws the look that names the player's theme (`themes`), else its default look (`defaultSkin`), else its own art and style. A map with no look for the 1901 theme simply stays in its default.
-- The theme saves like every other display preference: on the device at once, then to the account (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
+- The theme saves like every other display preference: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
 - Switching to a theme with another look keeps the board on screen and swaps the new look in once it has loaded. If it cannot load, the board stays in the look it had.
 - The lobby's mini maps take the colours of the look the theme draws.
 

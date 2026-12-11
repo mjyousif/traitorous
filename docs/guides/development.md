@@ -290,7 +290,7 @@ cd frontend
 npm test
 ```
 
-Tests run in node by default. A hook or component test that needs a DOM starts with `// @vitest-environment jsdom` and uses Testing Library (`renderHook`, `render`, `screen` and `userEvent`). `src/test/setup.ts` loads the jest-dom matchers and cleans up after each test. `src/hooks/useDisplayPrefs.test.ts` is a worked example that mocks `lib/supabase` and uses fake timers. See [docs/frontend/README.md](../frontend/README.md#unit-testing-vitest).
+Tests run in node by default. A hook or component test that needs a DOM starts with `// @vitest-environment jsdom` and uses Testing Library (`renderHook`, `render`, `screen` and `userEvent`). `src/test/setup.ts` loads the jest-dom matchers and cleans up after each test. `src/hooks/useDisplayPrefs.test.ts` is a worked example that mocks `lib/supabase` and drives `renderHook`'s `rerender` and `storage` events. See [docs/frontend/README.md](../frontend/README.md#unit-testing-vitest).
 
 ### Running Frontend Typechecks & Build Verification
 Ensure zero type regressions or API model drifts exist:

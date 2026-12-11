@@ -144,13 +144,6 @@ test.describe('Scenario: Themes and map looks', () => {
       // 4. 1901: Kriegsspiel blocks, and the map swaps to its Lamplit look.
       await openBoardAppearance(page, false);
       await pickTheme(page, '1901');
-      // The account copy is saved a moment after the pick, and a reload before it lands brings
-      // back the account's older theme, so let the save finish (the reload below depends on it).
-      await expect(
-        page
-          .getByTestId('display-settings-modal')
-          .locator('[role="status"][data-state]'),
-      ).toHaveAttribute('data-state', 'account');
       await rec.recordStep(page, '05_1901_settings_letter');
       await closeSettings(page, false);
       await expect(piecesOf(page, 'block')).toHaveCount(22);
@@ -180,11 +173,6 @@ test.describe('Scenario: Themes and map looks', () => {
       await rec.recordStep(page, '07c_1901_letters_board', ART);
       await openBoardAppearance(page, false);
       await pickThemeMarks(page, 'theme', false);
-      await expect(
-        page
-          .getByTestId('display-settings-modal')
-          .locator('[role="status"][data-state]'),
-      ).toHaveAttribute('data-state', 'account');
       await closeSettings(page, false);
       await expect(letteredPiecesOf(page, 'block')).toHaveCount(0);
       await rec.recordStep(page, '07d_1901_theme_marks_again', ART);
