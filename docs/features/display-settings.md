@@ -16,7 +16,7 @@ Display Settings let each player choose how the app and the board look to them: 
 **Display Settings** is in the account menu whenever a board is open. It opens a dialog with three categories (a sidebar on a wide screen, tabs on a phone):
 
 - **Interface**: Spacing (and Order buttons under Compact), Zoom controls, Map, Standings order.
-- **Board Appearance**: Theme, Piece style, Army and fleet marks, Unit size, Territory names, with a small piece preview.
+- **Board Appearance**: Theme, Army and fleet marks, Unit size, Territory names, with a small piece preview.
 - **Notifications**: Sound effects, a switch per kind of event, and when sounds play.
 
 Every change applies to the board behind the dialog at once. A status line says where the choice is saved: "Saved to your account", or "Saved on this device. Sign in to keep it across devices". The controls are described in [Sidebar & Controls](../frontend/sidebar-and-controls.md#top-bar-display-settings).
@@ -36,8 +36,9 @@ Every change applies to the board behind the dialog at once. A status line says 
 | Territory names | Full names, Abbreviations | Map labels, the order panel and press links | [Territory Names](territory-names.md) |
 | Sound effects | On, Off; a switch per event; Always or Only in a background tab | Chimes for direct messages, public and anonymous press, turns, clock votes and host actions | [Notifications & Sound](notifications-and-sound.md) |
 
-- **A theme with pieces of its own wins.** The 1901 theme draws blocks and Frutiger Aero draws bubbles in place of the Default disc piece. Their Army and fleet marks dropdown offers the theme's own marks (the default) and the three marks above; that choice is saved apart from the Default theme's, so switching themes keeps both.
-- **The piece preview** shows the option under the pointer in either dropdown before it is picked: a stretch of board with an army on a supply centre, an empty centre and a fleet at sea, drawn with the map's own pieces.
+- **A theme with pieces of its own wins.** The 1901 theme draws blocks and Frutiger Aero draws bubbles in place of the Default disc piece. Their Army and fleet marks offer the theme's own marks (the default) and the three marks above; that choice is saved apart from the Default theme's, so switching themes keeps both.
+- **Army and fleet marks are picture tiles**, every choice on show as an army and a fleet, so one click picks a mark.
+- **The piece preview** shows the chosen marks: a stretch of board with an army on a supply centre, an empty centre and a fleet at sea, drawn with the map's own pieces.
 - **Phones** use the same settings. Spacing and the piece settings apply there too; the phone's zoom buttons sit in the bottom-right corner unless Hidden is picked.
 
 ## How Choices Are Saved

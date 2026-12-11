@@ -195,10 +195,6 @@
     margin-bottom: 8px;
   }
 
-  .dropdown-field {
-    max-width: 280px;
-  }
-
   .zoom-dropdown-wrap {
     max-width: 240px;
     margin-top: 6px;
@@ -220,7 +216,7 @@
     color: var(--text-muted);
   }
 
-  /* Piece style and marks on the left, the preview of either on the right. */
+  /* The marks on the left, the preview of the chosen ones on the right. */
   .pieces-layout {
     display: grid;
     grid-template-columns: minmax(0, 228px) minmax(0, 1fr);
@@ -238,21 +234,18 @@
     grid-row: 1 / span 2;
   }
 
-  .dropdown-preview-wrap {
-    display: inline-flex;
-    flex: none;
+  /* Every mark on show as a tile, so none hides behind a list that could cover the pane. */
+  .unit-mark-tiles {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
 
-  /* An army and a fleet side by side, big enough to tell the styles apart (#521). */
-  .dropdown-preview-wrap .display-option-preview {
+  /* An army and a fleet side by side, big enough to tell the marks apart (#521). */
+  .unit-mark-tiles .display-option-preview {
     width: 80px;
     height: 37px;
     border-radius: 4px;
-  }
-
-  .preview-select-trigger .dropdown-preview-wrap .display-option-preview {
-    width: 56px;
-    height: 26px;
   }
 
   .compact-option-icon {
@@ -327,7 +320,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  :global([data-layout="compact"]) .dropdown-field,
   :global([data-layout="compact"]) .zoom-dropdown-wrap {
     max-width: 100%;
     padding-left: 0;

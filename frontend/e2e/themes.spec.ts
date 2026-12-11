@@ -50,9 +50,8 @@ async function pickThemeMarks(page: Page, mark: string, phone: boolean) {
       ? page.getByTestId(selector).tap()
       : page.getByTestId(selector).click();
   await page
-    .getByTestId('display-theme-unit-mark-select')
+    .getByTestId(`display-theme-unit-mark-${mark}`)
     .scrollIntoViewIfNeeded();
-  await press('display-theme-unit-mark-select');
   await press(`display-theme-unit-mark-${mark}`);
   await expect(
     page.getByTestId('piece-preview-card').getByRole('img'),
@@ -119,20 +118,16 @@ test.describe('Scenario: Themes and map looks', () => {
 
       // 2. The Theme choice heads Board Appearance, each option drawn in its own theme.
       const modal = await openBoardAppearance(page, false);
-      await expect(
-        modal.getByTestId('display-unit-mark-select'),
-      ).toBeVisible();
+      await expect(modal.getByTestId('display-unit-mark-icons')).toBeVisible();
       await expect(modal.getByTestId('display-theme-pieces')).toHaveCount(0);
       await rec.recordStep(page, '02_theme_choice');
 
       // 3. Frutiger Aero: glass bubbles replace the standard pieces; Europe stays Classic.
       await pickTheme(page, 'aero');
       await expect(modal.getByTestId('display-theme-pieces')).toContainText(
-        'Frutiger Aero theme brings its own pieces',
+        'Frutiger Aero theme draws soap bubbles',
       );
-      await expect(modal.getByTestId('display-unit-mark-select')).toHaveCount(
-        0,
-      );
+      await expect(modal.getByTestId('display-unit-mark-icons')).toHaveCount(0);
       await rec.recordStep(page, '03_aero_settings');
       await closeSettings(page, false);
       await expect(piecesOf(page, 'bubble')).toHaveCount(22);
@@ -193,9 +188,7 @@ test.describe('Scenario: Themes and map looks', () => {
       // 7. Back to Default: Classic again, and the standard unit-mark choice is back, untouched.
       const again = await openBoardAppearance(page, false);
       await pickTheme(page, 'default');
-      await expect(
-        again.getByTestId('display-unit-mark-select'),
-      ).toBeVisible();
+      await expect(again.getByTestId('display-unit-mark-icons')).toBeVisible();
       await closeSettings(page, false);
       await expect(piecesOf(page, 'block')).toHaveCount(0);
       await expect(backgroundArt(page)).not.toHaveAttribute('href', LAMPLIT, {

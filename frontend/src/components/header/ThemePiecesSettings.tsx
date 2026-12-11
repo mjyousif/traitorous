@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   type DisplayPrefs,
   THEME_LABELS,
@@ -7,20 +6,22 @@ import {
   UNIT_MARK_LABELS,
 } from '../../utils/displayPrefs';
 import type { ThemePiece } from '../../utils/themePieces';
-import {
-  IconSelectDropdown,
-  type IconSelectOption,
-} from '../ui/IconSelectDropdown';
 import styles from './DisplaySettings.module.css';
 import { PiecePreviewCard } from './PiecePreviewCard';
-import { UnitMarkPreview } from './UnitMarkPreview';
+import { type UnitMarkTile, UnitMarkTiles } from './UnitMarkTiles';
 
 const THEME_PIECE_NAMES: Record<ThemePiece, string> = {
   kriegsspiel: 'Kriegsspiel blocks',
   bubble: 'Soap bubbles',
 };
 
-/** The marks each theme's pieces come with, named in the marks list. */
+/** The same pieces mid-sentence, in the note above the marks. */
+const THEME_PIECE_PHRASES: Record<ThemePiece, string> = {
+  kriegsspiel: 'Kriegsspiel blocks',
+  bubble: 'soap bubbles',
+};
+
+/** The marks each theme's pieces come with, named on the first tile. */
 const THEME_MARK_NAMES: Record<ThemePiece, string> = {
   kriegsspiel: 'Field gun and dreadnought',
   bubble: 'Palm tree and dolphin',
@@ -34,71 +35,45 @@ export function ThemePiecesSettings({
   piece,
   prefs,
   onChange,
-  dropdownClassNames,
 }: {
   piece: ThemePiece;
   prefs: DisplayPrefs;
   onChange: (change: Partial<DisplayPrefs>) => void;
-  dropdownClassNames: { trigger: string };
 }) {
-  // The marks under the pointer or keyboard focus in the open list, previewed before chosen.
-  const [hoveredMark, setHoveredMark] = useState<ThemeUnitMark | null>(null);
-  const shown = hoveredMark ?? prefs.themeUnitMark;
   const boardMark = (mark: ThemeUnitMark) => (mark === 'theme' ? piece : mark);
-
-  const options: IconSelectOption<ThemeUnitMark>[] = THEME_UNIT_MARKS.map(
-    (mark) => ({
-      value: mark,
-      label:
-        mark === 'theme' ? THEME_MARK_NAMES[piece] : UNIT_MARK_LABELS[mark],
-      icon: (
-        <span className={styles.dropdownPreviewWrap}>
-          <UnitMarkPreview mark={boardMark(mark)} style={piece} />
-        </span>
-      ),
-      testId: `display-theme-unit-mark-${mark}`,
-    }),
-  );
+  const tiles: UnitMarkTile<ThemeUnitMark>[] = THEME_UNIT_MARKS.map((mark) => ({
+    value: mark,
+    label: mark === 'theme' ? THEME_MARK_NAMES[piece] : UNIT_MARK_LABELS[mark],
+    mark: boardMark(mark),
+  }));
 
   return (
     <>
       <PiecePreviewCard
         className={styles.piecesPreview}
         style={piece}
-        mark={boardMark(shown)}
+        mark={boardMark(prefs.themeUnitMark)}
         names={prefs.territoryNames}
         scale={prefs.unitSize / 100}
         label={`${THEME_PIECE_NAMES[piece]} preview`}
       />
-      <fieldset
-        className={styles.displaySettingsGroup}
-        data-testid="display-theme-pieces"
-      >
-        <legend>Pieces</legend>
-        <span className={styles.displayOptionText}>
-          <span className={styles.displayOptionName}>
-            {THEME_PIECE_NAMES[piece]}
-          </span>
-          <span className={styles.displayOptionDescription}>
-            The {THEME_LABELS[prefs.theme].name} theme brings its own pieces.
-          </span>
-        </span>
-      </fieldset>
       <fieldset className={styles.displaySettingsGroup}>
         <legend>Army and fleet marks</legend>
-        <div className={styles.dropdownField}>
-          <IconSelectDropdown
-            testId="display-theme-unit-mark-select"
-            ariaLabel="Army and fleet marks"
-            value={prefs.themeUnitMark}
-            options={options}
-            classNames={dropdownClassNames}
-            onHoverOption={setHoveredMark}
-            onChange={(next) => {
-              if (next) onChange({ themeUnitMark: next });
-            }}
-          />
-        </div>
+        <span
+          className={styles.displayOptionDescription}
+          data-testid="display-theme-pieces"
+        >
+          The {THEME_LABELS[prefs.theme].name} theme draws{' '}
+          {THEME_PIECE_PHRASES[piece]}. Pick the marks they carry.
+        </span>
+        <UnitMarkTiles
+          name="display-theme-unit-mark"
+          value={prefs.themeUnitMark}
+          tiles={tiles}
+          pieceStyle={piece}
+          testIdPrefix="display-theme-unit-mark"
+          onChange={(themeUnitMark) => onChange({ themeUnitMark })}
+        />
       </fieldset>
     </>
   );
