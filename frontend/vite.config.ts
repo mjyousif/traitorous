@@ -2,10 +2,12 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execSync } from 'child_process';
 
+// CI stamps the full `github.sha`; a local build stamps the same full hash so the footer's
+// version badge is as long here as it is in production (a short local stamp hid #712).
 let commitHash = process.env.VITE_GIT_COMMIT || '';
 if (!commitHash) {
   try {
-    commitHash = execSync('git rev-parse --short HEAD').toString().trim();
+    commitHash = execSync('git rev-parse HEAD').toString().trim();
   } catch {
     commitHash = 'dev';
   }

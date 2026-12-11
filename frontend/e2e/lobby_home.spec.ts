@@ -4,6 +4,7 @@ import { type BrowserContext, expect, type Page, test } from './fixtures';
 import {
   DEFAULT_E2E_API_URL,
   expectNoSidewaysScroll,
+  expectNothingPastSideEdges,
   PHONE,
   ScenarioRecorder,
 } from './helpers';
@@ -209,6 +210,9 @@ test.describe('Scenario: Homepage map hero', () => {
         inner: window.innerWidth,
       }));
       expect(widths.scroll).toBe(widths.inner);
+      // The footer's version badge carries the full build hash, as CI stamps it, and still
+      // fits (#712).
+      await expectNothingPastSideEdges(page, 'lobby-footer');
       await recorder.recordStep(page, '05_phone_map_hero');
 
       // 6-9. A fresh load goes straight from placeholders to the real lobby (#715): the sign-in

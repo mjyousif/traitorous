@@ -55,7 +55,7 @@ export const VersionBadge: React.FC<VersionBadgeProps> = ({
             ? 'copied'
             : copyState === 'failed'
               ? 'copy failed'
-              : `rev ${commit}`}
+              : `rev ${revision.short}`}
         </span>
       </button>
 

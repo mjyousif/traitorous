@@ -318,6 +318,7 @@ test.describe('Unified Top Bar Dropdowns', () => {
         await expect(phonePage.getByTestId('guest-landing')).toBeVisible();
         await expect(phonePage.getByText(/Signed out/)).toBeVisible();
         await expectNothingPastSideEdges(phonePage, 'guest-landing');
+        await expectNothingPastSideEdges(phonePage, 'lobby-footer');
         await rec.recordStep(phonePage, '07_phone_signed_out_text_150');
       } finally {
         await phone.close();

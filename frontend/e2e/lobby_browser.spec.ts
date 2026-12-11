@@ -285,12 +285,14 @@ test.describe('Scenario: Lobby game browser', () => {
       }));
       expect(width.scroll).toBeLessThanOrEqual(width.inner);
       await expectNothingPastSideEdges(guest, 'guest-landing');
+      await expectNothingPastSideEdges(guest, 'lobby-footer');
       await recorder.recordStep(guest, '06_phone_guest_spectate_only');
       // With the phone's text size raised to 150%, the wordmark and the sign-in column shrink
       // to the screen instead of widening the page past it (#712).
       await scrollToTop(guest, 'guest-landing');
       await setTextScale(guest, 1.5);
       await expectNothingPastSideEdges(guest, 'guest-landing');
+      await expectNothingPastSideEdges(guest, 'lobby-footer');
       await recorder.recordStep(guest, '06b_phone_guest_text_150');
       await setTextScale(guest, 1);
 

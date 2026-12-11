@@ -11,6 +11,10 @@
     font-size: 0.72rem;
     color: var(--text-muted);
     transition: all 0.15s ease-in-out;
+    /* Never wider than its row: an unexpected long stamp is cut with an ellipsis rather than
+       widening the page (#712). */
+    max-width: 100%;
+    min-width: 0;
   }
 
   .version-badge-container:hover {
@@ -28,6 +32,7 @@
     padding: 0;
     cursor: pointer;
     font: inherit;
+    min-width: 0;
   }
 
   .version-badge-copy-btn:hover {
@@ -45,6 +50,10 @@
   .version-badge-text {
     font-weight: 500;
     letter-spacing: 0.02em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .version-badge-link {
