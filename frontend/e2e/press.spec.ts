@@ -511,6 +511,18 @@ test.describe('Scenario: Press between three players', () => {
       await expect(bobPhone.getByTestId('suggestion-pill')).toBeVisible();
       await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toBeVisible();
       await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toBeVisible();
+      // Finalize is greyed with the rest of the locked peek, as the desktop panel is (#672);
+      // Press stays at full strength, since it still works.
+      const opacityOf = (testId: string) =>
+        bobPhone
+          .getByTestId(testId)
+          .evaluate((el) => Number(getComputedStyle(el).opacity));
+      await expect(bobPhone.getByTestId('macro-sheet-controls')).toHaveAttribute(
+        'inert',
+        '',
+      );
+      await expect.poll(() => opacityOf('macro-sheet-controls')).toBeLessThan(0.5);
+      expect(await opacityOf('mobile-press-toggle')).toBe(1);
       await recorder.recordStep(bobPhone, 'year_x_plus_n_phone_view');
 
       // Hide leaves Spring 1901 on show as it was really played: France held.
