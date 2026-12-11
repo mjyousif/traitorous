@@ -31,30 +31,29 @@ def format_deadline(deadline: float) -> str:
     return f"{moment:%a} {moment.day} {moment:%b}, {moment:%H:%M} UTC"
 
 
-def _lines(email: TurnEmail) -> tuple[str, list[str]]:
-    """The subject and the body's paragraphs, as plain text."""
+def _lines(email: TurnEmail) -> tuple[str, list[str], str]:
+    """The subject, the body's paragraphs (plain text) and the label of the link to the match."""
     if email.winner_name:
         subject = f"{email.game_name}: {email.winner_name} has won"
         body = [
             f"{email.resolved} has resolved in {email.game_name}, and {email.winner_name} has "
-            "won the game.",
-            "Open the match to see the final board.",
+            "won the game."
         ]
-        return subject, body
+        return subject, body, "See the final board"
     subject = f"{email.game_name}: {email.resolved} resolved"
     due = f"{email.next_turn} orders for {email.power_name} are due"
     due += f" by {format_deadline(email.deadline)}." if email.deadline else "."
-    return subject, [f"{email.resolved} has resolved in {email.game_name}.", due]
+    return subject, [f"{email.resolved} has resolved in {email.game_name}.", due], "Open the match"
 
 
 def build_message(email: TurnEmail, sender: str, to: str) -> dict[str, Any]:
     """The Resend email object for one reader, with one-click unsubscribe headers (RFC 8058)."""
-    subject, paragraphs = _lines(email)
+    subject, paragraphs, link_label = _lines(email)
     footer = "You get these emails because you play in this match on Traitorous."
     text = "\n\n".join(
         [
             *paragraphs,
-            f"Open the match: {email.game_link}",
+            f"{link_label}: {email.game_link}",
             f"{footer}\nStop turn emails: {email.unsubscribe_link}",
         ]
     )
@@ -63,7 +62,7 @@ def build_message(email: TurnEmail, sender: str, to: str) -> dict[str, Any]:
     page = (
         '<div style="font-family:Georgia,serif;font-size:16px;line-height:1.5;color:#222">'
         f"{body_html}"
-        f'<p><a href="{esc(email.game_link)}">Open the match</a></p>'
+        f'<p><a href="{esc(email.game_link)}">{esc(link_label)}</a></p>'
         f'<p style="font-size:13px;color:#666">{esc(footer)} '
         f'<a href="{esc(email.unsubscribe_link)}">Stop turn emails</a>.</p>'
         "</div>"

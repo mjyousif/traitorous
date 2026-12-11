@@ -156,7 +156,8 @@ def test_the_game_ending_emails_everyone_seated_with_the_winner(mail):
     assert mail.recipients() == ["player-1@example.com", "player-2@example.com"]
     message = mail.batches[0][0][0]
     assert message["subject"] == "Regression: French Republic has won"
-    assert "orders" not in message["text"].split("Open the match")[0]
+    assert "orders" not in message["text"].split("See the final board")[0]
+    assert f"See the final board: https://traitoro.us/game/{game_id}" in message["text"]
 
 
 def test_sandboxes_and_draft_games_never_email(mail):
