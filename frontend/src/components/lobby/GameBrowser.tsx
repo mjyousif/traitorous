@@ -13,6 +13,7 @@ import {
   myPowerIn,
   pageCount,
 } from '../../utils/lobbyBrowse';
+import { Panel } from '../ui/Panel';
 import { Spinner, spinIconClass } from '../ui/Spinner';
 import styles from './GameBrowser.module.css';
 import { GameBrowserFilters } from './GameBrowserFilters';
@@ -103,7 +104,7 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
   const filtered = hasActiveFilters(filters);
 
   return (
-    <section className={sectionStyles.lobbySection} data-testid="game-browser">
+    <Panel data-testid="game-browser">
       <div className={sectionStyles.lobbySectionHeader}>
         <div className={sectionStyles.lobbySectionTitle}>
           <Globe size={18} />
@@ -146,9 +147,15 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
       )}
 
       {error && rows.length === 0 ? (
-        <div className={sectionStyles.lobbyEmptyBox} role="alert">
+        <Panel
+          as="div"
+          tone="inset"
+          padding="none"
+          className={sectionStyles.lobbyEmptyBox}
+          role="alert"
+        >
           Could not load games: {error}
-        </div>
+        </Panel>
       ) : busy && rows.length === 0 ? (
         <div
           className={sectionStyles.lobbyEmptyBox}
@@ -159,7 +166,13 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
           <span>Loading multiplayer lobbies…</span>
         </div>
       ) : rows.length === 0 && result ? (
-        <div className={sectionStyles.lobbyEmptyBox} data-variant="no-lobbies">
+        <Panel
+          as="div"
+          tone="inset"
+          padding="none"
+          className={sectionStyles.lobbyEmptyBox}
+          data-variant="no-lobbies"
+        >
           <Globe size={28} className={styles.emptyIcon} />
           <div>
             <strong>
@@ -173,7 +186,7 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
                 : "Host a new public or private match with Host game, or join a friend's game with Join with code."}
             </p>
           </div>
-        </div>
+        </Panel>
       ) : (
         <>
           <ul
@@ -207,6 +220,6 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
           )}
         </>
       )}
-    </section>
+    </Panel>
   );
 };
