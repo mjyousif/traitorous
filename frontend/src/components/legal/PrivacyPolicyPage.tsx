@@ -1,13 +1,10 @@
 import { ShieldCheck } from 'lucide-react';
 import type React from 'react';
-import { LEGAL_CONTACT_EMAIL, LegalContactLink } from './LegalContactLink';
+import { LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
 
 /** When the policy text last changed. Update it with every change to what the page says. */
 export const PRIVACY_POLICY_UPDATED = '10 December 2026';
-
-/** Where privacy questions, data requests and deletion help go. */
-export const PRIVACY_CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
 
 const ContactLink = LegalContactLink;
 

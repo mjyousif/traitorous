@@ -58,50 +58,6 @@
     gap: 5px;
   }
 
-  /* Multiplayer Resolution & Consensus Controls */
-  .mp-resolution-controls {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 100%;
-  }
-
-  .mp-consensus-status-card {
-    padding: 9px 12px;
-    border-radius: 7px;
-    background: var(--legacy-bg-1e293b-a70);
-    border: 1px solid color-mix(in srgb, var(--text-dim) 35%, transparent);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .mp-consensus-status-card[data-waiting="true"] {
-    border-color: color-mix(in srgb, var(--info-sky) 40%, transparent);
-    background: var(--legacy-bg-0f172a-a85);
-  }
-
-  .mp-consensus-header {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--text-muted);
-    font-size: 0.76rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .consensus-icon {
-    color: var(--info-sky);
-  }
-
-  .mp-consensus-desc {
-    font-size: 0.72rem;
-    color: var(--text-secondary);
-    line-height: 1.35;
-  }
-
   /* The turn buttons are Buttons (confirm, caution, confirmed, neutral), which bring their look
      and footer layout from Button[data-size="footer"]. Only font-size / adjudicate sizing overrides
      are set here: `button.x` outranks Button's own `.button` rules. */

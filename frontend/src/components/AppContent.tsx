@@ -120,7 +120,6 @@ export interface AppContentProps {
   exits: any;
   directEditActive: boolean;
   directEdit: any;
-  isGameCreator: boolean;
   adminActions: any;
   searchProfile: any;
   routePasscodeRequest: GameRouteOptions extends never ? never : any;
@@ -171,7 +170,6 @@ export function AppContent({
   exits,
   directEditActive,
   directEdit,
-  isGameCreator,
   adminActions,
   searchProfile,
   routePasscodeRequest,
@@ -413,7 +411,6 @@ export function AppContent({
               handleTimerExpired={matchActions.handleTimerExpired}
               handleSelectPower={spectate.handleSelectPower}
               spectator={spectate.spectator}
-              isGameCreator={isGameCreator}
               directEditActive={directEditActive}
               directEdit={directEdit}
               turnClockSettings={adminActions.turnClockSettings}

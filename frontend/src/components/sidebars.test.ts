@@ -252,7 +252,6 @@ describe('MacroSidebar', () => {
     phase: 'Movement',
     season: 'Spring',
     isMultiplayer: true,
-    isGameCreator: false,
     gameOver: false,
     onSelectPower: vi.fn(),
     onSelectUnit: vi.fn(),
@@ -307,21 +306,17 @@ describe('MacroSidebar', () => {
       expect(body).toContain('data-unit-id="A_PAR"');
     });
 
-    it('keeps the consensus card out of the multiplayer sheet and shows a Press launcher in the peek', () => {
+    it('shows a Press launcher in the multiplayer sheet peek', () => {
       const html = sheet({
         isMultiplayer: true,
-        lobbyStatus: 'active',
         onOpenPress: vi.fn(),
       });
       const peek = html.slice(
         html.indexOf('bottom-sheet-peek'),
         html.indexOf('bottom-sheet-body'),
       );
-      const body = html.slice(html.indexOf('bottom-sheet-body'));
       expect(peek).not.toContain('data-testid="sheet-power-switcher-trigger"');
-      expect(peek).not.toContain('data-testid="mp-resolution-controls"');
       expect(peek).toContain('data-testid="mobile-press-toggle"');
-      expect(body).not.toContain('data-testid="mp-resolution-controls"');
     });
 
     it('keeps the unit cards in the body, and never shows a rail', () => {
@@ -456,14 +451,11 @@ describe('MacroSidebar', () => {
         }),
       );
 
-    it('omits consensus card and solo Resolve button from the multiplayer footer', () => {
+    it('omits the solo Resolve button from the multiplayer footer', () => {
       const html = match({
-        lobbyStatus: 'waiting',
         participants: { FRANCE: seat('FRANCE') },
         finalizedPowers: ['FRANCE'],
       });
-      expect(html).not.toContain('Waiting for Players');
-      expect(html).not.toContain('Resolution Progress:');
       expect(html).not.toContain('Resolving phase');
     });
   });

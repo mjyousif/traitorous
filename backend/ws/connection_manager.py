@@ -104,12 +104,6 @@ class ConnectionManager:
         # Who each game socket is, as the admin-log tokens it may be shown (`viewer_ack_ids`).
         self.socket_viewers: dict[WebSocket, tuple[str, ...]] = {}
 
-    async def connect_game(
-        self, game_id: str, websocket: WebSocket, power: PowerId | None = None
-    ) -> None:
-        await websocket.accept()
-        self.game_connections[game_id][websocket] = power
-
     def register_game(
         self,
         game_id: str,

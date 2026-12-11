@@ -3,15 +3,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getPowerMeta } from '../../map/mapPackStore';
-
-import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
 import { ClearAllButton, OrderFooter } from './OrderFooter';
-
-const CONSENSUS: ConsensusStatusInfo = {
-  isWaitingForPlayers: false,
-  title: 'Resolution Progress: 1/2 Finalized',
-  description: 'Waiting on: England',
-};
 
 const footer = (over: Partial<Parameters<typeof OrderFooter>[0]> = {}) => {
   const fns = {
@@ -29,7 +21,6 @@ const footer = (over: Partial<Parameters<typeof OrderFooter>[0]> = {}) => {
       gameOver={false}
       isAdjustmentPhase={false}
       isRetreatPhase={false}
-      consensusInfo={CONSENSUS}
       {...fns}
       {...over}
     />,
@@ -172,11 +163,9 @@ describe('OrderFooter', () => {
   });
 
   describe('multiplayer', () => {
-    it('omits both the solo Resolve button and the consensus card (moved to turn clock)', () => {
+    it('omits the solo Resolve button', () => {
       footer({ isMultiplayer: true });
       expect(screen.queryByTestId('btn-adjudicate-phase')).toBeNull();
-      expect(screen.queryByTestId('mp-resolution-controls')).toBeNull();
-      expect(screen.queryByTestId('mp-consensus-status-card')).toBeNull();
     });
 
     it('does not render a host override button in the multiplayer footer', () => {

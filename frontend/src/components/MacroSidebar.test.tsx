@@ -146,21 +146,6 @@ describe('MacroSidebar panel', () => {
     expect(props.onSelectUnit).toHaveBeenCalledWith(null);
   });
 
-  it('in multiplayer omits the consensus card from the right sidebar (moved to turn clock)', () => {
-    const { container } = sidebar({
-      isMultiplayer: true,
-      participants: participantsFor(['FRANCE', 'ENGLAND']),
-      lobbyStatus: 'active',
-      finalizedPowers: ['FRANCE'],
-    });
-    expect(
-      container.querySelector('[data-testid="consensus-title"]'),
-    ).toBeNull();
-    expect(
-      container.querySelector('[data-testid="mp-resolution-controls"]'),
-    ).toBeNull();
-  });
-
   it('puts the phase context in the banner during winter and retreats', () => {
     const winter = sidebar({ season: 'Winter', phase: 'Adjustments' });
     expect(
@@ -211,23 +196,6 @@ describe('MacroSidebar panel', () => {
   it('does not highlight provinces by itself outside the phone sheet', () => {
     const { props } = sidebar({ selectedUnitId: A_PAR.id });
     expect(props.onHighlightProvinces).not.toHaveBeenCalled();
-  });
-
-  describe('the powers the match waits on', () => {
-    it('never renders consensus controls inside MacroSidebar', () => {
-      const { container } = render(
-        <MacroSidebar
-          {...baseProps()}
-          isMultiplayer
-          lobbyStatus="active"
-          surrenderedPowers={[]}
-          participants={participantsFor(['FRANCE', 'ENGLAND'])}
-        />,
-      );
-      expect(
-        container.querySelector('[data-testid="mp-resolution-controls"]'),
-      ).toBeNull();
-    });
   });
 
   describe('a past turn', () => {
@@ -510,26 +478,16 @@ describe('MacroSidebar sheet', () => {
     ).toHaveLength(3);
   });
 
-  it('puts Press in the multiplayer peek bar and omits the consensus card from the sheet', () => {
+  it('puts Press in the multiplayer peek bar', () => {
     const onOpenPress = vi.fn();
     const { container } = sheet({
       isMultiplayer: true,
-      lobbyStatus: 'active',
       participants: participantsFor(['FRANCE', 'ENGLAND']),
       onOpenPress,
     });
     const peek = container.querySelector(
       '[data-testid="macro-sheet-peek"]',
     ) as HTMLElement;
-    const body = container.querySelector(
-      '[data-testid="macro-sheet-body"]',
-    ) as HTMLElement;
-    expect(
-      peek.querySelector('[data-testid="mp-resolution-controls"]'),
-    ).toBeNull();
-    expect(
-      body.querySelector('[data-testid="mp-resolution-controls"]'),
-    ).toBeNull();
     const pressBtn = screen.getByTestId('mobile-press-toggle');
     expect(peek).toContainElement(pressBtn);
     fireEvent.click(pressBtn);

@@ -30,7 +30,7 @@ Check these shared primitives before writing new component CSS, overlays, forms,
 | `<Spinner>` / `spinIconClass` | `components/ui/Spinner.tsx` (`Spinner.module.css`) | Consistent spinning `Loader2` indicator (and shared `@keyframes spin` class for `RefreshCw` / `Compass`) on async buttons, modals, and data fetches |
 | `useOverlayFocusEscape` | `hooks/useOverlayFocusEscape.ts` | Focuses close control on open and dismisses on `Escape` for mounted mobile overlays (`ToolsSidebar` drawer, `MobilePressSheet`) |
 
-*Non-goals (keep separate)*: Do **not** force domain-specific tactical controls into `<Button>` (`OrderFooter` finalize/unfinalize & `ClearAllButton`, `SandboxToolsSection` sky Hypothetical Mode toggle, `PhaseTimerWidget` bronze countdown pill, `PressSuggestion` amber cards); do **not** build a universal `<PowerSelector>` across power-picking surfaces; do **not** merge `OrderTypeTabs` into `<SegmentedControl>`; and do **not** merge `<BottomSheet>`, `ToolsSidebar` drawer, and `MobilePressSheet`.
+*Non-goals (keep separate)*: Do **not** force domain-specific tactical controls into `<Button>` (`OrderFooter` finalize/unfinalize & `ClearAllButton`, `PhaseTimerWidget` bronze countdown pill, `PressSuggestion` amber cards); do **not** build a universal `<PowerSelector>` across power-picking surfaces; do **not** merge `OrderTypeTabs` into `<SegmentedControl>`; and do **not** merge `<BottomSheet>`, `ToolsSidebar` drawer, and `MobilePressSheet`.
 
 ## Rules that have bitten before
 

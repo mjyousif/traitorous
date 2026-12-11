@@ -25,7 +25,6 @@ PHASE_UNIT_ORDER_TYPES: dict[str, set[OrderType]] = {
     "Adjustments": {OrderType.DISBAND},
 }
 BUILD_SLOT_ORDER_TYPES = {OrderType.BUILD, OrderType.WAIVE}
-SUGGESTABLE_ORDER_TYPES = set().union(*PHASE_UNIT_ORDER_TYPES.values()) | BUILD_SLOT_ORDER_TYPES
 
 
 def build_suggested_orders(

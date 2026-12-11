@@ -420,7 +420,6 @@ export function App() {
           exits={exits}
           directEditActive={directEditActive}
           directEdit={directEdit}
-          isGameCreator={isGameCreator}
           adminActions={adminActions}
           searchProfile={searchProfile}
           routePasscodeRequest={route.passcodeRequest}
