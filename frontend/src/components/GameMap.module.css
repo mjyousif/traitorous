@@ -31,8 +31,14 @@
     cursor: not-allowed !important;
   }
 
+  /* Its own GPU layer, so a pan or zoom moves the painted board instead of repainting it.
+     Chrome lays SVG text out at its on-screen size unless told to scale it like a shape, so
+     without `geometricPrecision` every frame of a zoom lays out every name again, and Chrome
+     splits the board into new layers each time the zoom crosses a size. A phone shows the frame
+     before those layers are painted: the pieces, stars and arrows blink out (#714). */
   .camera-scene-group {
     will-change: transform;
+    text-rendering: geometricPrecision;
   }
 
   /* On wide screens the wrapper creates no layout box so each overlay keeps its own desktop spot. */
