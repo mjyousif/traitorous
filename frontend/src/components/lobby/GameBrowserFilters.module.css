@@ -37,50 +37,14 @@
     min-width: 0;
   }
 
-  .segment {
-    gap: 0;
-    border: 1px solid var(--border-mid);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-  }
-
-  .segment button {
-    padding: 5px 12px;
-    background: var(--surface-raised);
-    border: none;
-    border-right: 1px solid var(--border-mid);
-    color: var(--text-secondary);
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .segment button:last-child {
-    border-right: none;
-  }
-
-  .segment button[data-active="true"] {
-    background: color-mix(in srgb, var(--gold-primary) 22%, transparent);
-    color: var(--gold-text);
-  }
-
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 5px;
     padding: 3px 8px;
-    border-radius: var(--radius-pill);
-    background: var(--surface-raised);
-    border: 1px solid var(--border-mid);
-    color: var(--text-muted);
     font-size: 0.7rem;
     font-weight: 700;
     cursor: pointer;
-  }
-
-  .chip[data-active="true"] {
-    background: var(--surface-hover);
-    color: var(--text-bright);
   }
 
   .field {

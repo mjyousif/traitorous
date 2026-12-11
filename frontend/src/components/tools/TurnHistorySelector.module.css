@@ -8,8 +8,9 @@
     border: none;
   }
 
+  /* Layout only: the All and action chips are ToggleButtons, which bring their look; the flag
+     chips draw just the flag. */
   .turn-history-chip {
-    --chip-color: var(--text-muted);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -17,11 +18,6 @@
     min-width: 30px;
     height: 21px;
     padding: 0 5px;
-    border: 1px solid var(--surface-hover);
-    border-bottom: 2px solid var(--chip-color);
-    border-radius: var(--radius-xs);
-    background: var(--surface-card);
-    color: var(--text-muted);
     font-family: var(--font-mono);
     font-size: 0.6rem;
     font-weight: 700;
@@ -33,10 +29,6 @@
     outline-offset: 1px;
   }
 
-  .turn-history-chip:hover:not(:disabled) {
-    color: var(--color-white);
-  }
-
   .turn-history-powers:disabled {
     opacity: 0.35;
   }
@@ -45,18 +37,13 @@
     cursor: default;
   }
 
-  .turn-history-chip[data-active="true"] {
-    background: var(--surface-hover);
-    border-color: var(--chip-color);
-    color: var(--color-white);
-  }
-
   .turn-history-flag-chip {
     flex: 0 0 auto;
     min-width: 0;
     padding: 0 2px;
     border: none;
     background: transparent;
+    color: inherit;
     transition:
       opacity 0.12s ease,
       filter 0.12s ease;
@@ -98,12 +85,7 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    border-bottom: 1px solid var(--surface-hover);
     font-family: inherit;
     min-width: 0;
-  }
-
-  .turn-history-action-chip[data-active="true"] {
-    border-color: var(--gold-bright);
   }
 }

@@ -22,6 +22,8 @@ import {
   powerShortName,
 } from '../../utils/powerHelpers';
 import { PowerFlag } from '../ui/PowerFlag';
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { ToggleButton } from '../ui/ToggleButton';
 import styles from './GameBrowserFilters.module.css';
 
 const SEAT_OPTIONS: { value: SeatFilter; label: string }[] = [
@@ -100,32 +102,24 @@ export const GameBrowserFilters: React.FC<GameBrowserFiltersProps> = ({
         data-open={expandedOnCompact ? 'true' : undefined}
       >
         <div className={styles.row}>
-          <fieldset className={styles.segment} aria-label="Seats">
-            {SEAT_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                aria-pressed={filters.seats === opt.value}
-                data-active={filters.seats === opt.value}
-                onClick={() => set({ seats: opt.value })}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </fieldset>
+          <SegmentedControl
+            ariaLabel="Seats"
+            size="sm"
+            value={filters.seats}
+            options={SEAT_OPTIONS}
+            onChange={(seats) => set({ seats })}
+          />
 
           <fieldset className={styles.countries} aria-label="Countries open">
             <span className={styles.label}>Countries open</span>
             {allPowers.map((power) => {
               const on = filters.countries.includes(power);
               return (
-                <button
+                <ToggleButton
                   key={power}
-                  type="button"
-                  aria-pressed={on}
+                  active={on}
                   title={`${powerShortName(power)} must be unclaimed`}
                   className={styles.chip}
-                  data-active={on}
                   style={
                     on
                       ? { borderColor: accessiblePowerColor(power) }
@@ -137,7 +131,7 @@ export const GameBrowserFilters: React.FC<GameBrowserFiltersProps> = ({
                 >
                   <PowerFlag power={power} width={16} height={11} />
                   <span>{powerCode(power)}</span>
-                </button>
+                </ToggleButton>
               );
             })}
           </fieldset>
