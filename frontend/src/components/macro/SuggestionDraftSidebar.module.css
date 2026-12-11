@@ -181,7 +181,7 @@
 
   :global([data-layout="compact"]) .draft-sheet-filters {
     padding: 8px 12px;
-    border-bottom: 1px solid var(--legacy-border-6b5426);
+    border-bottom: 1px solid var(--gold-deep);
     background: var(--surface-page);
   }
 

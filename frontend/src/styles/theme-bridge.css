@@ -26,8 +26,6 @@
   --legacy-bg-1a0808-a98: rgba(26, 8, 8, 0.98);
   --legacy-bg-1e293b-a85: rgba(30, 41, 59, 0.85);
   --legacy-bg-1f120c-a94: rgba(31, 18, 12, 0.94);
-  --legacy-bg-241417: #241417;
-  --legacy-bg-242117: #242117;
   --legacy-bg-2d0e0e-a96: rgba(45, 14, 14, 0.96);
   --legacy-bg-2f2c24: #2f2c24;
   --legacy-bg-8f6319: #8f6319;
@@ -36,26 +34,16 @@
   --legacy-bg-e11d48-a18: rgba(225, 29, 72, 0.18);
   --legacy-bg-ea580c-a15: rgba(234, 88, 12, 0.15);
   --legacy-bg-facc15-a10: rgba(250, 204, 21, 0.1);
-  --legacy-border-6b5426: #6b5426;
-  --legacy-border-7c5a16: #7c5a16;
-  --legacy-border-9a742c: #9a742c;
   --legacy-border-e11d48-a50: rgba(225, 29, 72, 0.5);
   --legacy-border-ea580c-a35: rgba(234, 88, 12, 0.35);
   --legacy-border-facc15-a45: rgba(250, 204, 21, 0.45);
-  --legacy-ink-5b6779: #5b6779;
   --legacy-ink-9ca3af: #9ca3af;
-  --legacy-ink-b99345: #b99345;
   --legacy-ink-bae6fd: #bae6fd;
-  --legacy-ink-dbeafe: #dbeafe;
   --legacy-ink-e0f2fe: #e0f2fe;
-  --legacy-ink-e2d5b8: #e2d5b8;
   --legacy-ink-f7ebd2: #f7ebd2;
-  --legacy-ink-fde047: #fde047;
-  --legacy-ink-fecdd3: #fecdd3;
   --legacy-ink-fee2e2: #fee2e2;
   --legacy-ink-fef08a: #fef08a;
   --legacy-ink-fef3c7: #fef3c7;
-  --legacy-ink-fffbeb: #fffbeb;
 }
 
 [data-theme]:not([data-theme="default"]),
@@ -151,8 +139,6 @@
     var(--surface-page) 94%,
     transparent
   );
-  --legacy-bg-241417: var(--surface-page);
-  --legacy-bg-242117: var(--surface-page);
   --legacy-bg-2d0e0e-a96: color-mix(
     in srgb,
     var(--surface-page) 96%,
@@ -185,9 +171,6 @@
     var(--amber-text) 10%,
     transparent
   );
-  --legacy-border-6b5426: var(--gold-deep);
-  --legacy-border-7c5a16: var(--gold-deep);
-  --legacy-border-9a742c: var(--gold-dark);
   --legacy-border-e11d48-a50: color-mix(
     in srgb,
     var(--danger-primary) 50%,
@@ -203,18 +186,11 @@
     var(--amber-text) 45%,
     transparent
   );
-  --legacy-ink-5b6779: var(--text-dim);
   --legacy-ink-9ca3af: var(--text-muted);
-  --legacy-ink-b99345: var(--gold-primary);
   --legacy-ink-bae6fd: var(--info-pale);
-  --legacy-ink-dbeafe: var(--text-primary);
   --legacy-ink-e0f2fe: var(--text-primary);
-  --legacy-ink-e2d5b8: var(--text-parchment);
   --legacy-ink-f7ebd2: var(--text-parchment);
-  --legacy-ink-fde047: var(--gold-soft);
-  --legacy-ink-fecdd3: var(--danger-text-soft);
   --legacy-ink-fee2e2: var(--text-ivory);
   --legacy-ink-fef08a: var(--gold-text);
   --legacy-ink-fef3c7: var(--text-parchment);
-  --legacy-ink-fffbeb: var(--text-ivory);
 }

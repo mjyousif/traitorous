@@ -33,7 +33,6 @@
   "components/macro/SheetPowerSwitcher.tsx": 1,
   "components/macro/SpectatorBar.tsx": 1,
   "components/macro/UnitIssueToggle.tsx": 1,
-  "components/macro/UnitOrderList.tsx": 1,
   "components/map/hud/AdminTileInspector.tsx": 4,
   "components/map/hud/BuildMenu.tsx": 5,
   "components/map/hud/CoastPicker.tsx": 2,

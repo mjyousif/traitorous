@@ -8,7 +8,7 @@
     border-bottom: 1px solid
       color-mix(in srgb, var(--info-strong) 40%, var(--surface-page));
     background: var(--surface-subtle);
-    color: var(--legacy-ink-bae6fd);
+    color: var(--info-pale);
     font-size: 0.72rem;
   }
 
@@ -32,7 +32,7 @@
   }
 
   .label strong {
-    color: var(--legacy-ink-e0f2fe);
+    color: var(--text-primary);
   }
 
   .controls {
