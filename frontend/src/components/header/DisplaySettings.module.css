@@ -216,22 +216,23 @@
     color: var(--text-muted);
   }
 
-  /* The marks on the left, the preview of the chosen ones on the right. */
+  /* Under the group's heading (and a theme's note), the mark tiles on the left and the preview
+     of the chosen ones on the right, both starting at the first tile. */
   .pieces-layout {
     display: grid;
     grid-template-columns: minmax(0, 228px) minmax(0, 1fr);
     column-gap: 16px;
-    row-gap: 14px;
     align-items: start;
   }
 
-  .pieces-layout .display-settings-group {
+  .pieces-layout .unit-mark-tiles {
     grid-column: 1;
+    grid-row: 1;
   }
 
   .pieces-preview {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1;
   }
 
   /* Every mark on show as a tile, so none hides behind a list that could cover the pane. */
@@ -325,11 +326,13 @@
     padding-left: 0;
   }
 
+  /* The preview first, then the tiles under it. */
   :global([data-layout="compact"]) .pieces-layout {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
   }
 
-  :global([data-layout="compact"]) .pieces-layout .display-settings-group,
+  :global([data-layout="compact"]) .pieces-layout .unit-mark-tiles,
   :global([data-layout="compact"]) .pieces-preview {
     grid-column: 1;
     grid-row: auto;

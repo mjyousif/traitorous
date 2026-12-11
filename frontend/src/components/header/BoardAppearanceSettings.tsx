@@ -38,8 +38,9 @@ export function BoardAppearanceSettings({
     <div className={styles.categoryPane}>
       <ThemeSettingsSection prefs={prefs} onChange={onChange} />
 
-      {/* The preview sits beside the marks (stacked on phones). */}
-      <div className={styles.piecesLayout}>
+      {/* The heading spans the tiles and the preview beside them (stacked on phones). */}
+      <fieldset className={styles.displaySettingsGroup}>
+        <legend>Army and fleet marks</legend>
         {themePiece ? (
           <ThemePiecesSettings
             piece={themePiece}
@@ -47,7 +48,7 @@ export function BoardAppearanceSettings({
             onChange={onChange}
           />
         ) : (
-          <>
+          <div className={styles.piecesLayout}>
             <PiecePreviewCard
               className={styles.piecesPreview}
               style="compact"
@@ -55,21 +56,17 @@ export function BoardAppearanceSettings({
               names={prefs.territoryNames}
               scale={prefs.unitSize / 100}
             />
-
-            <fieldset className={styles.displaySettingsGroup}>
-              <legend>Army and fleet marks</legend>
-              <UnitMarkTiles
-                name="display-unit-mark"
-                value={prefs.unitMark}
-                tiles={UNIT_MARK_TILES}
-                pieceStyle="compact"
-                testIdPrefix="display-unit-mark"
-                onChange={(unitMark) => onChange({ unitMark })}
-              />
-            </fieldset>
-          </>
+            <UnitMarkTiles
+              name="display-unit-mark"
+              value={prefs.unitMark}
+              tiles={UNIT_MARK_TILES}
+              pieceStyle="compact"
+              testIdPrefix="display-unit-mark"
+              onChange={(unitMark) => onChange({ unitMark })}
+            />
+          </div>
         )}
-      </div>
+      </fieldset>
 
       <UnitSizeSlider
         value={prefs.unitSize}

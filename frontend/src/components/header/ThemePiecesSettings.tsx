@@ -28,8 +28,9 @@ const THEME_MARK_NAMES: Record<ThemePiece, string> = {
 };
 
 /**
- * The pieces part of Board Appearance while a theme brings its own (1901, Frutiger Aero): the
- * theme's pieces are fixed, but the player may put their own army and fleet marks on them.
+ * The Army and fleet marks group of Board Appearance while a theme brings its own pieces (1901,
+ * Frutiger Aero): the theme's pieces are fixed, but the player may put their own marks on them.
+ * Rendered inside the group's fieldset, under its heading.
  */
 export function ThemePiecesSettings({
   piece,
@@ -49,23 +50,22 @@ export function ThemePiecesSettings({
 
   return (
     <>
-      <PiecePreviewCard
-        className={styles.piecesPreview}
-        style={piece}
-        mark={boardMark(prefs.themeUnitMark)}
-        names={prefs.territoryNames}
-        scale={prefs.unitSize / 100}
-        label={`${THEME_PIECE_NAMES[piece]} preview`}
-      />
-      <fieldset className={styles.displaySettingsGroup}>
-        <legend>Army and fleet marks</legend>
-        <span
-          className={styles.displayOptionDescription}
-          data-testid="display-theme-pieces"
-        >
-          The {THEME_LABELS[prefs.theme].name} theme draws{' '}
-          {THEME_PIECE_PHRASES[piece]}. Pick the marks they carry.
-        </span>
+      <span
+        className={styles.displayOptionDescription}
+        data-testid="display-theme-pieces"
+      >
+        The {THEME_LABELS[prefs.theme].name} theme draws{' '}
+        {THEME_PIECE_PHRASES[piece]}. Pick the marks they carry.
+      </span>
+      <div className={styles.piecesLayout}>
+        <PiecePreviewCard
+          className={styles.piecesPreview}
+          style={piece}
+          mark={boardMark(prefs.themeUnitMark)}
+          names={prefs.territoryNames}
+          scale={prefs.unitSize / 100}
+          label={`${THEME_PIECE_NAMES[piece]} preview`}
+        />
         <UnitMarkTiles
           name="display-theme-unit-mark"
           value={prefs.themeUnitMark}
@@ -74,7 +74,7 @@ export function ThemePiecesSettings({
           testIdPrefix="display-theme-unit-mark"
           onChange={(themeUnitMark) => onChange({ themeUnitMark })}
         />
-      </fieldset>
+      </div>
     </>
   );
 }
