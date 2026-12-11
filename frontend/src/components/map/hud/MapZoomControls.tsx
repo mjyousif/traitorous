@@ -1,4 +1,5 @@
 import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { IconButton } from '../../ui/IconButton';
 import styles from './MapZoomControls.module.css';
 
 interface MapZoomControlsProps {
@@ -16,30 +17,33 @@ export function MapZoomControls({
 }: MapZoomControlsProps) {
   return (
     <div className={styles.mapZoomControls} role="group" aria-label="Map zoom">
-      <button
-        type="button"
+      <IconButton
+        tone="overlay"
+        size="lg"
         className={styles.mapZoomBtn}
         aria-label="Zoom in"
         onClick={onZoomIn}
       >
         <ZoomIn size={20} />
-      </button>
-      <button
-        type="button"
+      </IconButton>
+      <IconButton
+        tone="overlay"
+        size="lg"
         className={styles.mapZoomBtn}
         aria-label="Zoom out"
         onClick={onZoomOut}
       >
         <ZoomOut size={20} />
-      </button>
-      <button
-        type="button"
+      </IconButton>
+      <IconButton
+        tone="overlay"
+        size="lg"
         className={styles.mapZoomBtn}
         aria-label="Back to my units"
         onClick={onReset}
       >
         <Maximize2 size={18} />
-      </button>
+      </IconButton>
     </div>
   );
 }

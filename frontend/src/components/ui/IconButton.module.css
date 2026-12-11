@@ -45,6 +45,7 @@
   }
 
   .icon-button[aria-pressed="true"],
+  .icon-button[aria-expanded="true"],
   .icon-button[data-emphasis="solid"] {
     background: color-mix(
       in srgb,
@@ -61,6 +62,14 @@
       var(--_tone) var(--icon-button-solid-hover-mix),
       var(--surface-panel)
     );
+  }
+
+  .icon-button[data-emphasis="ghost"]:not([aria-pressed="true"]):not(
+    [aria-expanded="true"]
+  ):not(:hover) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--icon-button-ghost-ink);
   }
 
   .icon-button:disabled {
@@ -116,6 +125,8 @@
     --_ink: var(--icon-button-overlay-ink);
     background: var(--icon-button-overlay-bg);
     border-color: var(--icon-button-overlay-border);
+    border-radius: var(--icon-button-overlay-radius);
+    box-shadow: var(--icon-button-overlay-shadow);
   }
 
   .icon-button[data-tone="overlay"]:hover:not(:disabled),
