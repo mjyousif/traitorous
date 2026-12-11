@@ -4,7 +4,7 @@ import { useMatchRules } from '../../hooks/useMatchRules';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power, ValidationIssue } from '../../types/diplomacy';
 import type { OrderProgress } from '../../utils/orderProgress';
-import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
 import { PowerFlag } from '../ui/PowerFlag';
 import { Spinner } from '../ui/Spinner';
 import styles from './PowerHeader.module.css';
@@ -101,18 +101,17 @@ export const DrawButton: React.FC<{
   compact: boolean;
   onClick: () => void;
 }> = ({ hasProposal, compact, onClick }) => (
-  <Button
-    variant="ghost"
+  <IconButton
+    tone={hasProposal ? 'warning' : 'info'}
+    size={compact ? 'sm' : 'md'}
     data-testid="draw-propose-btn"
-    data-compact={compact ? 'true' : undefined}
     data-proposed={hasProposal ? 'true' : undefined}
     aria-label={hasProposal ? 'View draw proposal' : 'Propose draw'}
     title={hasProposal ? 'Draw proposed — click to respond' : 'Propose draw'}
-    className={styles.drawHeaderBtn}
     onClick={onClick}
   >
     <Handshake size={compact ? 13 : 14} aria-hidden="true" />
-  </Button>
+  </IconButton>
 );
 
 /** Eye toggle button for entering/exiting Hypothetical Mode in multiplayer. */
@@ -122,12 +121,11 @@ export const HypotheticalButton: React.FC<{
   compact: boolean;
   onToggle: () => void;
 }> = ({ sandboxMode, togglingSandbox, compact, onToggle }) => (
-  <Button
-    variant="ghost"
+  <IconButton
+    tone="success"
+    size={compact ? 'sm' : 'md'}
     data-testid="btn-toggle-sandbox"
-    data-compact={compact ? 'true' : undefined}
-    data-active={sandboxMode ? 'true' : undefined}
-    aria-pressed={sandboxMode}
+    pressed={sandboxMode}
     aria-label={
       sandboxMode ? 'Exit Hypothetical Mode' : 'Enter Hypothetical Mode'
     }
@@ -140,7 +138,6 @@ export const HypotheticalButton: React.FC<{
           ? 'Exit Hypothetical Mode (Discard Guesses)'
           : 'Enter Hypothetical Mode'
     }
-    className={styles.hypotheticalHeaderBtn}
     disabled={togglingSandbox}
     onClick={onToggle}
   >
@@ -149,7 +146,7 @@ export const HypotheticalButton: React.FC<{
     ) : (
       <Eye size={compact ? 13 : 14} aria-hidden="true" />
     )}
-  </Button>
+  </IconButton>
 );
 
 interface PowerHeaderProps {

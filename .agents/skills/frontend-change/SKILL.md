@@ -14,6 +14,7 @@ Check these shared primitives before writing new component CSS, overlays, forms,
 | Primitive | Location | Use for |
 | :--- | :--- | :--- |
 | `<Button>` | `components/ui/Button.tsx` (`Button.module.css`) | Standard `primary` (brass CTA), `secondary` (slate), `danger` (crimson), `danger-soft`, and `ghost` (sky-hover outline) buttons (`size="md" \| "sm"`, `fullWidth`, 44px compact target) |
+| `<IconButton>` | `components/ui/IconButton.tsx` (`IconButton.module.css`) | Square icon-only actions: `tone` (`neutral`, `danger`, `info`, `success`, `gold`, `warning`, `overlay`), `size` (`xs`–`lg`), `pressed` for toggles, `emphasis="solid"` for a banner's exit; owns its phone size and touch target |
 | `<Modal>` / `<ModalCloseButton>` / `<ModalFooter>` | `components/modal/Modal.tsx` (`Modal.module.css`) | All dialogs: backdrop scrims (`standard`, `raised`, `emphatic`, `blocking`), `onEscape` LIFO stack, desktop + 44px compact close button, and stacked phone footers |
 | `Scrollbars.module.css` | `components/ui/Scrollbars.module.css` | Thin dark scrollbars (`scrollbarStyles.thin`) on scrollable containers |
 | `FormField.module.css` | `components/ui/FormField.module.css` | `.field`, `.errorAlert`, `.inputWithIcon` / `.inputIcon` with gold focus rings and 16px/44px compact touch rules |
@@ -30,7 +31,7 @@ Check these shared primitives before writing new component CSS, overlays, forms,
 | `<Spinner>` / `spinIconClass` | `components/ui/Spinner.tsx` (`Spinner.module.css`) | Consistent spinning `Loader2` indicator (and shared `@keyframes spin` class for `RefreshCw` / `Compass`) on async buttons, modals, and data fetches |
 | `useOverlayFocusEscape` | `hooks/useOverlayFocusEscape.ts` | Focuses close control on open and dismisses on `Escape` for mounted mobile overlays (`ToolsSidebar` drawer, `MobilePressSheet`) |
 
-*Non-goals (keep separate)*: Do **not** force domain-specific tactical controls into `<Button>` (`OrderFooter` finalize/unfinalize & `ClearAllButton`, `PhaseTimerWidget` bronze countdown pill, `PressSuggestion` amber cards); do **not** build a universal `<PowerSelector>` across power-picking surfaces; do **not** merge `OrderTypeTabs` into `<SegmentedControl>`; and do **not** merge `<BottomSheet>`, `ToolsSidebar` drawer, and `MobilePressSheet`.
+*Non-goals (keep separate)*: Do **not** force domain-specific tactical controls into `<Button>` (`PhaseTimerWidget` bronze countdown pill, `PressSuggestion` amber cards); an icon-only action is an `<IconButton>`, never a hand-made square; do **not** build a universal `<PowerSelector>` across power-picking surfaces; do **not** merge `OrderTypeTabs` into `<SegmentedControl>`; and do **not** merge `<BottomSheet>`, `ToolsSidebar` drawer, and `MobilePressSheet`.
 
 ## Rules that have bitten before
 

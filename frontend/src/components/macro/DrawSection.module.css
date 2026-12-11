@@ -37,27 +37,6 @@
     line-height: 1.45;
   }
 
-  button.draw-exit-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border: 1px solid var(--info-primary);
-    border-radius: calc(5px * var(--corner-scale));
-    background: color-mix(in srgb, var(--info-blue) 45%, var(--surface-panel));
-    color: var(--text-bright);
-    cursor: pointer;
-    transition: var(--transition-fast);
-  }
-
-  button.draw-exit-btn:hover {
-    background: color-mix(in srgb, var(--info-blue) 65%, var(--surface-panel));
-    color: var(--color-white);
-  }
-
   .draw-scroll-area {
     flex: 1;
     min-height: 0;

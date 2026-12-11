@@ -1,0 +1,149 @@
+/* Every colour and shape comes from the --icon-button-* tokens a theme package sets
+   (styles/theme-*.css). A tone names one colour (--icon-button-<tone>) and the ink on it
+   (--icon-button-<tone>-ink); rest, hover and pressed tint that colour by the shared mixes, so a
+   theme restyles every icon action by changing a handful of tokens. */
+@layer components {
+  .icon-button {
+    --_size: 28px;
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--_size);
+    height: var(--_size);
+    padding: 0;
+    border-radius: var(--icon-button-radius);
+    border: 1px solid
+      color-mix(
+        in srgb,
+        var(--_tone) var(--icon-button-border-mix),
+        transparent
+      );
+    background: color-mix(
+      in srgb,
+      var(--_tone) var(--icon-button-rest-mix),
+      transparent
+    );
+    color: var(--_ink);
+    cursor: pointer;
+    transition: var(--transition-fast);
+  }
+
+  :where(.icon-button) {
+    box-shadow: var(--icon-button-shadow);
+  }
+
+  .icon-button:hover:not(:disabled) {
+    background: color-mix(
+      in srgb,
+      var(--_tone) var(--icon-button-hover-mix),
+      transparent
+    );
+    border-color: var(--_tone);
+    color: var(--icon-button-hover-ink);
+  }
+
+  .icon-button[aria-pressed="true"],
+  .icon-button[data-emphasis="solid"] {
+    background: color-mix(
+      in srgb,
+      var(--_tone) var(--icon-button-pressed-mix),
+      var(--surface-panel)
+    );
+    border-color: var(--_tone);
+    color: var(--icon-button-hover-ink);
+  }
+
+  .icon-button[data-emphasis="solid"]:hover:not(:disabled) {
+    background: color-mix(
+      in srgb,
+      var(--_tone) var(--icon-button-solid-hover-mix),
+      var(--surface-panel)
+    );
+  }
+
+  .icon-button:disabled {
+    opacity: var(--button-disabled-opacity);
+    cursor: default;
+  }
+
+  .icon-button[data-size="xs"] {
+    --_size: 22px;
+  }
+
+  .icon-button[data-size="sm"] {
+    --_size: 26px;
+  }
+
+  .icon-button[data-size="lg"] {
+    --_size: 36px;
+  }
+
+  .icon-button[data-tone="neutral"] {
+    --_tone: var(--icon-button-neutral);
+    --_ink: var(--icon-button-neutral-ink);
+  }
+
+  .icon-button[data-tone="danger"] {
+    --_tone: var(--icon-button-danger);
+    --_ink: var(--icon-button-danger-ink);
+  }
+
+  .icon-button[data-tone="info"] {
+    --_tone: var(--icon-button-info);
+    --_ink: var(--icon-button-info-ink);
+  }
+
+  .icon-button[data-tone="success"] {
+    --_tone: var(--icon-button-success);
+    --_ink: var(--icon-button-success-ink);
+  }
+
+  .icon-button[data-tone="gold"] {
+    --_tone: var(--icon-button-gold);
+    --_ink: var(--icon-button-gold-ink);
+  }
+
+  .icon-button[data-tone="warning"] {
+    --_tone: var(--icon-button-warning);
+    --_ink: var(--icon-button-warning-ink);
+  }
+
+  /* Over the map: an opaque chip, since the board under it changes colour. */
+  .icon-button[data-tone="overlay"] {
+    --_tone: var(--icon-button-overlay);
+    --_ink: var(--icon-button-overlay-ink);
+    background: var(--icon-button-overlay-bg);
+    border-color: var(--icon-button-overlay-border);
+  }
+
+  .icon-button[data-tone="overlay"]:hover:not(:disabled),
+  .icon-button[data-tone="overlay"][aria-pressed="true"] {
+    background: var(--icon-button-overlay-active-bg);
+    border-color: var(--icon-button-overlay-border);
+  }
+}
+
+@layer compact {
+  /* One phone size for every icon action, and a tap area of at least the touch target around
+     it, without making the row taller. */
+  :global([data-layout="compact"]) .icon-button {
+    --_size: 40px;
+  }
+
+  /* A clear button inside a filter row stays small; its tap area still reaches the target. */
+  :global([data-layout="compact"]) .icon-button[data-size="xs"] {
+    --_size: 28px;
+  }
+
+  :global([data-layout="compact"]) .icon-button[data-size="lg"] {
+    --_size: var(--touch-target);
+  }
+
+  :global([data-layout="compact"]) .icon-button::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((var(--_size) - var(--touch-target)) / 2));
+  }
+}

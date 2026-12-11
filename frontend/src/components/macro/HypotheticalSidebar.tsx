@@ -236,8 +236,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
   const exitButton =
     isHypothetical && onToggleSandboxMode ? (
       <SidebarExitButton
-        variant="confirm"
-        className={styles.exitBtn}
+        tone="success"
         data-testid="hypothetical-exit-btn"
         disabled={togglingSandbox}
         onClick={onToggleSandboxMode}
