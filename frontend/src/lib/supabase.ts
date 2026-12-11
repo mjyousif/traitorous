@@ -365,10 +365,11 @@ export interface AccountPrefsRead {
 }
 
 /**
- * Reads display preferences from the account. This asks the server rather than
- * the cached session, so a choice made on another device shows up here.
+ * Reads the display preferences older versions saved on the account, for the one-time carry-over
+ * into a browser that has none (`useDisplayPrefs`). Nothing writes them any more (#724). This asks
+ * the server rather than the cached session, whose copy can be older.
  */
-export async function fetchAccountDisplayPrefs(
+export async function fetchLegacyAccountDisplayPrefs(
   user: AuthUser,
 ): Promise<AccountPrefsRead> {
   if (supabase) {
@@ -387,41 +388,13 @@ export async function fetchAccountDisplayPrefs(
     }
   }
 
-  // Local dev mode fallback: each demo account keeps its own copy on this device
+  // Local dev mode: older versions kept each demo account's copy under its own key here
   try {
     const raw = localStorage.getItem(`${LOCAL_ACCOUNT_PREFS_PREFIX}${user.id}`);
     return { prefs: raw ? JSON.parse(raw) : null, error: null };
   } catch {
     return { prefs: null, error: null };
   }
-}
-
-export async function saveAccountDisplayPrefs(
-  user: AuthUser,
-  prefs: unknown,
-): Promise<{ error: string | null }> {
-  if (supabase) {
-    try {
-      const { error } = await supabase.auth.updateUser({
-        data: { [DISPLAY_PREFS_METADATA_KEY]: prefs },
-      });
-      return { error: error ? error.message : null };
-    } catch (err) {
-      return {
-        error: err instanceof Error ? err.message : 'Account unavailable.',
-      };
-    }
-  }
-
-  try {
-    localStorage.setItem(
-      `${LOCAL_ACCOUNT_PREFS_PREFIX}${user.id}`,
-      JSON.stringify(prefs),
-    );
-  } catch {
-    // ignore storage errors
-  }
-  return { error: null };
 }
 
 export async function updateAccountDisplayName(

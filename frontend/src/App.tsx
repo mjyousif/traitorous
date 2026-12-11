@@ -57,11 +57,8 @@ export function App() {
   } = session;
   const auth = useAuthSession();
   const { authUser, authReady, setAuthUser, openAuthPrompt } = auth;
-  const {
-    prefs: displayPrefs,
-    saveState: displayPrefsSaveState,
-    updatePrefs: updateDisplayPrefs,
-  } = useDisplayPrefs(authUser);
+  const { prefs: displayPrefs, updatePrefs: updateDisplayPrefs } =
+    useDisplayPrefs(authUser);
   const mapOptions = useMapOptionsValue(displayPrefs, updateDisplayPrefs);
   // Names as this player wants them shown (full or abbreviated). Game logic keeps `provinces`.
   const shownProvinces = withTerritoryNames(
@@ -489,7 +486,6 @@ export function App() {
           displaySettingsOpen={displaySettingsOpen}
           onCloseDisplaySettings={() => setDisplaySettingsOpen(false)}
           displayPrefs={displayPrefs}
-          displayPrefsSaveState={displayPrefsSaveState}
           onChangeDisplayPrefs={updateDisplayPrefs}
         />
       </div>

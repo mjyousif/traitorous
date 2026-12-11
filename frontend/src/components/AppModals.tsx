@@ -6,7 +6,6 @@ import {
   Suspense,
 } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
-import type { DisplayPrefsSaveState } from '../hooks/useDisplayPrefs';
 import { getPowerMeta } from '../map/mapPackStore';
 import type {
   AdminActionLogEntry,
@@ -134,7 +133,6 @@ export interface AppModalsProps {
   displaySettingsOpen?: boolean;
   onCloseDisplaySettings?: () => void;
   displayPrefs?: DisplayPrefs;
-  displayPrefsSaveState?: DisplayPrefsSaveState;
   onChangeDisplayPrefs?: (change: Partial<DisplayPrefs>) => void;
 }
 
@@ -191,7 +189,6 @@ export function AppModals({
   displaySettingsOpen = false,
   onCloseDisplaySettings,
   displayPrefs,
-  displayPrefsSaveState = 'device',
   onChangeDisplayPrefs,
 }: AppModalsProps) {
   return (
@@ -362,7 +359,6 @@ export function AppModals({
               <DisplaySettingsModal
                 isOpen={displaySettingsOpen}
                 prefs={displayPrefs}
-                saveState={displayPrefsSaveState}
                 onChange={onChangeDisplayPrefs}
                 onClose={onCloseDisplaySettings}
               />

@@ -64,16 +64,14 @@ A suggestion is held the same way (`lib/suggestionStore.ts`): a draft being writ
 | Situation | What happens |
 | :--- | :--- |
 | Page load | The copy in `localStorage` applies at once, so the wrong style never flashes. Anyone with none gets `DEFAULT_DISPLAY_PREFS`. |
-| Changing a setting | Applies immediately and saves on the device, then saves to the account after 600ms, so clicking through options doesn't send a request per click. |
-| Signing in, account has a saved value | The account wins, and the device copy is updated. |
-| Signing in, account has none | The device's choice is uploaded. Someone who never chose uploads nothing, so they keep following the default. |
-| Changing a setting while the account is loading | The newer change is kept and saved over what the account held. |
-| An account read or save fails | The local value stays, and the menu says so. **A failed read is never treated as an empty account**, because the upload that follows would overwrite the player's saved choice. |
-| Signing out | The device keeps its last choice. |
+| Changing a setting | Applies immediately, and only the changed settings are merged into `localStorage` (`writeStoredDisplayPrefs`), so a stale tab or older version can't overwrite the rest. Nothing goes to the account. |
+| Another tab changes a setting | The `storage` event applies it here too. |
+| Signing in, out or switching accounts | Nothing changes: the settings belong to the browser. |
+| Signing in on a browser with nothing saved | The copy older versions saved in `user_metadata.display_prefs` is read once (`fetchLegacyAccountDisplayPrefs`) and stored here, unless the read fails, the account has none, or a setting was changed while it loaded. |
 
-Accounts store the value in Supabase `user_metadata.display_prefs`, next to `display_name`. It needs no table, migration or backend route. `fetchAccountDisplayPrefs` calls `supabase.auth.getUser()` rather than reading the cached session, so a choice made on another device appears on the next page load. Tabs already open pick up a change on their next load.
+Display settings used to be saved to the account as well; #724 removed that, because the two copies drifted (devices, tabs and app versions overwrote one another, and a device's copy was uploaded to whichever account signed in next). See [Display Settings](../features/display-settings.md#how-choices-are-saved).
 
-Players can edit their own metadata, so everything read back goes through `sanitizeDisplayPrefs` before it reaches the map. It repairs each setting on its own, down to each sound switch, so one corrupted value never resets the rest; an old saved value with only `soundNotifications` keeps that choice as the master switch. Local demo accounts use a per-user `localStorage` key instead, so the same flow works without Supabase.
+The player can edit both stores, so everything read back goes through `sanitizeDisplayPrefs` before it reaches the map. It repairs each setting on its own, down to each sound switch, so one corrupted value never resets the rest; an old saved value with only `soundNotifications` keeps that choice as the master switch. Local demo accounts kept their old copy under a per-user `localStorage` key, which the carry-over reads instead of Supabase.
 
 ---
 

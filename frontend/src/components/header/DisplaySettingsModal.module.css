@@ -141,14 +141,6 @@
     font-size: 0.76rem;
     color: var(--text-muted);
   }
-
-  .display-modal-status[data-state="account"] {
-    color: var(--success-text);
-  }
-
-  .display-modal-status[data-state="failed"] {
-    color: var(--amber-text);
-  }
 }
 
 @layer compact {

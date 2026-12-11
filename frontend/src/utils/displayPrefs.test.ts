@@ -10,7 +10,6 @@ import {
   PIECE_STYLE_LABELS,
   PIECE_STYLES,
   readStoredDisplayPrefs,
-  resolveSignInPrefs,
   sanitizeDisplayPrefs,
   THEME_LABELS,
   THEME_UNIT_MARKS,
@@ -301,6 +300,65 @@ describe('device storage', () => {
     expect(readStoredDisplayPrefs()).toEqual(SEATED_AND_TANKS);
   });
 
+  it('merges a change into what is saved, keeping settings it does not know', () => {
+    localStorage.setItem(
+      'traitorous_display_prefs',
+      JSON.stringify({ theme: 'aero', futureSetting: 'x' }),
+    );
+    writeStoredDisplayPrefs({ pieceStyle: 'seated' });
+    expect(
+      JSON.parse(localStorage.getItem('traitorous_display_prefs') ?? ''),
+    ).toEqual({
+      theme: 'aero',
+      futureSetting: 'x',
+      pieceStyle: 'seated',
+      version: DISPLAY_PREFS_VERSION,
+    });
+  });
+
+  it('migrates a v1 seated blob once when writing a partial change and preserves unknown fields', () => {
+    localStorage.setItem(
+      'traitorous_display_prefs',
+      JSON.stringify({
+        pieceStyle: 'seated',
+        unitSize: 80,
+        futureSetting: 'x',
+      }),
+    );
+    writeStoredDisplayPrefs({ theme: '1901' });
+    expect(
+      JSON.parse(localStorage.getItem('traitorous_display_prefs') ?? ''),
+    ).toEqual({
+      pieceStyle: 'seated',
+      unitSize: 95,
+      futureSetting: 'x',
+      theme: '1901',
+      version: DISPLAY_PREFS_VERSION,
+    });
+    expect(readStoredDisplayPrefs()?.unitSize).toBe(95);
+  });
+
+  it('lets an explicit unitSize change override v1 migration while still migrating pieceStyle', () => {
+    localStorage.setItem(
+      'traitorous_display_prefs',
+      JSON.stringify({ pieceStyle: 'classic', unitSize: 100 }),
+    );
+    writeStoredDisplayPrefs({ unitSize: 130 });
+    expect(
+      JSON.parse(localStorage.getItem('traitorous_display_prefs') ?? ''),
+    ).toEqual({
+      pieceStyle: 'compact',
+      unitSize: 130,
+      version: DISPLAY_PREFS_VERSION,
+    });
+  });
+
+  it('starts afresh over saved data that is not an object', () => {
+    localStorage.setItem('traitorous_display_prefs', '[1,2]');
+    writeStoredDisplayPrefs({ pieceStyle: 'seated' });
+    expect(readStoredDisplayPrefs()?.pieceStyle).toBe('seated');
+  });
+
   it('reports nothing saved as null, which is different from choosing the default', () => {
     expect(readStoredDisplayPrefs()).toBeNull();
   });
@@ -318,58 +376,6 @@ describe('device storage', () => {
 
     expect(readStoredDisplayPrefs()).toBeNull();
     expect(() => writeStoredDisplayPrefs(SEATED_AND_TANKS)).not.toThrow();
-  });
-});
-
-describe('resolveSignInPrefs', () => {
-  it('lets the account win when it has a saved choice', () => {
-    expect(
-      resolveSignInPrefs({
-        accountPrefs: SEATED_AND_TANKS,
-        devicePrefs: COMPACT_LETTERS,
-        editedDuringFetch: false,
-      }),
-    ).toEqual({ apply: SEATED_AND_TANKS, upload: null });
-  });
-
-  it('cleans what the account holds, since players can edit their own metadata', () => {
-    expect(
-      resolveSignInPrefs({
-        accountPrefs: { pieceStyle: 'hologram' },
-        devicePrefs: null,
-        editedDuringFetch: false,
-      }).apply,
-    ).toEqual(DEFAULT_DISPLAY_PREFS);
-  });
-
-  it('uploads the device choice to an account with none', () => {
-    expect(
-      resolveSignInPrefs({
-        accountPrefs: null,
-        devicePrefs: SEATED_AND_TANKS,
-        editedDuringFetch: false,
-      }),
-    ).toEqual({ apply: null, upload: SEATED_AND_TANKS });
-  });
-
-  it('pins nothing for someone who never chose, so they keep following the default', () => {
-    expect(
-      resolveSignInPrefs({
-        accountPrefs: null,
-        devicePrefs: null,
-        editedDuringFetch: false,
-      }),
-    ).toEqual({ apply: null, upload: null });
-  });
-
-  it('keeps a change made while the account was loading, over what the account held', () => {
-    expect(
-      resolveSignInPrefs({
-        accountPrefs: COMPACT_LETTERS,
-        devicePrefs: SEATED_AND_TANKS,
-        editedDuringFetch: true,
-      }),
-    ).toEqual({ apply: null, upload: SEATED_AND_TANKS });
   });
 });
 

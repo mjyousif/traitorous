@@ -1,10 +1,11 @@
 /**
- * Per-player display preferences. They change only what this player sees on
- * their own map, so they never touch game state or the backend.
+ * Display preferences. They change only what is drawn in this browser, so they never touch game
+ * state or the backend, and they are kept in this browser only (`localStorage`), shared by whoever
+ * uses it. The one exception is a one-time carry-over from the account copy older versions saved
+ * in Supabase `user_metadata` (`useDisplayPrefs`).
  *
- * Saved values come from localStorage and from Supabase `user_metadata`, both of
- * which the player can edit, so everything read back goes through
- * `sanitizeDisplayPrefs` before it reaches the map.
+ * The player can edit both, so everything read back goes through `sanitizeDisplayPrefs` before
+ * it reaches the map.
  */
 
 export const PIECE_STYLES = ['compact', 'seated'] as const;
@@ -287,7 +288,7 @@ export const CAMERA_POSITION_LABELS: Record<
   },
 };
 
-const STORAGE_KEY = 'traitorous_display_prefs';
+export const DISPLAY_PREFS_STORAGE_KEY = 'traitorous_display_prefs';
 
 const isTheme = (value: unknown): value is Theme =>
   THEMES.includes(value as Theme);
@@ -432,57 +433,58 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
   };
 }
 
-/** Returns the choice saved on this device, or null if nothing was ever chosen here. */
+/** Returns the choice saved in this browser, or null if nothing was ever chosen here. */
 export function readStoredDisplayPrefs(): DisplayPrefs | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(DISPLAY_PREFS_STORAGE_KEY);
     return raw ? sanitizeDisplayPrefs(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
 }
 
-export function writeStoredDisplayPrefs(prefs: DisplayPrefs): void {
+/** What is saved, as written, so settings this version does not know are kept. */
+function readRawStoredPrefs(): Record<string, unknown> {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    const parsed: unknown = JSON.parse(
+      localStorage.getItem(DISPLAY_PREFS_STORAGE_KEY) ?? 'null',
+    );
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+const V1_RETIRED_STYLES = new Set(['classic', 'seated', 'flags', 'nameplate']);
+
+/**
+ * Saves the settings that changed, merged into what is saved. Writing only the change means a
+ * tab that has not yet heard of another tab's choice, or an older version that does not know a
+ * setting, cannot put back its own stale copy of everything else. Migrates retired v1 piece
+ * fields once and stamps `version` so subsequent reads never re-scale `unitSize`.
+ */
+export function writeStoredDisplayPrefs(change: Partial<DisplayPrefs>): void {
+  try {
+    const raw = readRawStoredPrefs();
+    const ver = typeof raw.version === 'number' ? raw.version : 1;
+    const migrated =
+      ver < DISPLAY_PREFS_VERSION &&
+      typeof raw.pieceStyle === 'string' &&
+      V1_RETIRED_STYLES.has(raw.pieceStyle)
+        ? migratePiecePrefs(raw)
+        : {};
+    localStorage.setItem(
+      DISPLAY_PREFS_STORAGE_KEY,
+      JSON.stringify({
+        ...raw,
+        ...migrated,
+        ...change,
+        version: DISPLAY_PREFS_VERSION,
+      }),
+    );
   } catch {
     // Private windows can refuse storage. The choice still applies for this visit.
   }
-}
-
-export interface SignInPrefsInput {
-  /** The raw value saved on the account, or null if the account has none. */
-  accountPrefs: unknown | null;
-  /** The choice saved on this device, or null if nothing was chosen here. */
-  devicePrefs: DisplayPrefs | null;
-  /** True if the player changed a setting while the account was being read. */
-  editedDuringFetch: boolean;
-}
-
-export interface SignInPrefsResult {
-  /** The value to apply, or null to leave the current display alone. */
-  apply: DisplayPrefs | null;
-  /** The value to save to the account, or null if the account is already right. */
-  upload: DisplayPrefs | null;
-}
-
-/**
- * Decides what happens once an account's saved value has been read. Only call
- * this after a successful read: a failed read says nothing about the account,
- * and treating it as empty would overwrite the player's saved choice.
- */
-export function resolveSignInPrefs({
-  accountPrefs,
-  devicePrefs,
-  editedDuringFetch,
-}: SignInPrefsInput): SignInPrefsResult {
-  // A change made while waiting is newer than whatever the account holds
-  if (editedDuringFetch) {
-    return { apply: null, upload: devicePrefs };
-  }
-  if (accountPrefs !== null && accountPrefs !== undefined) {
-    return { apply: sanitizeDisplayPrefs(accountPrefs), upload: null };
-  }
-  // Someone who never chose keeps following the default, so nothing is pinned for them
-  return { apply: null, upload: devicePrefs };
 }

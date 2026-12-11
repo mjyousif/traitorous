@@ -84,7 +84,7 @@ To prevent interface bloat and preserve a clean, focused tactical workspace, adh
 - **Unit size**: a slider from 75% to 200% in steps of 5 (default 100%), with the value and a **Reset** button (`UnitSizeSlider.tsx`). It applies to every piece style and to a theme's own pieces, and, by a third as much, to the order lines, arrows and badges, and the piece preview follows it.
 - **Zoom controls**: Top left (default), Top right, Bottom left, Bottom right, or Hidden (hides the zoom controls while keeping the floating sidebar collapse buttons).
 - **Map**: the map options (`MapOptionsFields`, the same list as the panel under Fit Map): **Smooth zoom**, on by default, eases the zoom buttons and Fit Map between zoom levels. See [Map Options](../features/map-options.md).
-- **Status line**: says where the choice is saved, such as "Saved to your account" or "Saved on this device. Sign in to keep it across devices".
+- **Footer note**: "Saved in this browser. Other devices keep their own settings." Display settings are never saved to the account (see [Display Settings](../features/display-settings.md#how-choices-are-saved)).
 
 ### Top Bar Administrator Menu (`AdminSettingsMenu.tsx`)
 
