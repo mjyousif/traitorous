@@ -8,34 +8,9 @@
     gap: 4px;
     height: 52px;
     padding: 0 6px;
-    background: linear-gradient(
-      180deg,
-      var(--surface-card) 0%,
-      var(--surface-subtle) 100%
-    );
-    border-bottom: 1px solid var(--surface-active);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-  }
-
-  .compact-bar-icon-btn {
-    position: relative;
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 44px;
-    padding: 0;
-    border: none;
-    border-radius: var(--radius-lg);
-    background: transparent;
-    color: var(--text-primary);
-    cursor: pointer;
-  }
-
-  .compact-bar-icon-btn:active,
-  .compact-bar-icon-btn[data-open="true"] {
-    background: var(--surface-raised);
+    background: var(--topbar-bg);
+    border-bottom: 1px solid var(--topbar-edge);
+    box-shadow: var(--topbar-shadow);
   }
 
   .compact-brand {
@@ -58,25 +33,10 @@
     font-size: 1rem;
     font-weight: 800;
     letter-spacing: 0.08em;
-    color: var(--legacy-ink-f7ebd2);
+    color: var(--topbar-title);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .compact-winner-badge {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 40px;
-    padding: 0;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--gold-primary);
-    background: var(--gold-tint);
-    color: var(--gold-text);
-    cursor: pointer;
   }
 
   .compact-right-actions {
@@ -84,24 +44,5 @@
     align-items: center;
     gap: 4px;
     flex-shrink: 0;
-  }
-
-  .compact-search-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 40px;
-    padding: 0;
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
-    border: 1px solid var(--border-mid);
-    color: var(--text-primary);
-    cursor: pointer;
-  }
-
-  .compact-search-btn:active {
-    background: var(--surface-active);
-    border-color: var(--gold-primary);
   }
 }

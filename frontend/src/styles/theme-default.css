@@ -254,10 +254,6 @@
   --hud-control-hover-ink: var(--text-soft);
   --hud-control-active-bg: var(--border-slate);
   --hud-separator: #262e3c;
-  /* The phone's zoom buttons on the map (map/hud/MapZoomControls.module.css). */
-  --map-zoom-bg: rgba(15, 23, 42, 0.92);
-  --map-zoom-border: rgba(148, 163, 184, 0.35);
-  --map-zoom-active-bg: rgba(51, 65, 85, 0.95);
 
   /* ---- Top bar (components/header/TopHeader.module.css and the controls on it) ---- */
   --topbar-bg: linear-gradient(180deg, #1f242d 0%, #171b22 100%);
@@ -376,6 +372,7 @@
   --icon-button-pressed-mix: 55%;
   --icon-button-solid-hover-mix: 70%;
   --icon-button-hover-ink: var(--text-bright);
+  --icon-button-ghost-ink: var(--text-primary);
   --icon-button-neutral: var(--text-muted);
   --icon-button-neutral-ink: var(--text-secondary);
   --icon-button-danger: var(--danger-primary);
@@ -394,4 +391,6 @@
   --icon-button-overlay-bg: var(--hud-bg);
   --icon-button-overlay-border: var(--hud-border);
   --icon-button-overlay-active-bg: var(--hud-control-active-bg);
+  --icon-button-overlay-radius: var(--radius-xl);
+  --icon-button-overlay-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }

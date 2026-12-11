@@ -14,22 +14,9 @@
     gap: 8px;
   }
 
+  /* IconButton tone="overlay" draws the chip; the map only adds that a tap never zooms the
+     page. */
   :global([data-layout="compact"]) .map-zoom-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border-radius: var(--radius-xl);
-    border: 1px solid var(--map-zoom-border);
-    background: var(--map-zoom-bg);
-    color: var(--text-primary);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     touch-action: manipulation;
-  }
-
-  :global([data-layout="compact"]) .map-zoom-btn:active {
-    background: var(--map-zoom-active-bg);
   }
 }

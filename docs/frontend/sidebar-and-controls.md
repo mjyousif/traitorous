@@ -113,7 +113,7 @@ On a wide screen the header is `TopHeader.tsx`. `AppHeader.tsx` picks it (or `Co
 
 ## Phone Top Bar (`CompactTopBar.tsx`)
 
-In the compact layout (see [Responsive & Layout Specifications](styling-and-themes.md#responsive--layout-specifications)) the header becomes one `52px` row reusing the shared top-bar pieces:
+In the compact layout (see [Responsive & Layout Specifications](styling-and-themes.md#responsive--layout-specifications)) the header becomes one `52px` row reusing the shared top-bar pieces, drawn from the same `--topbar-*` tokens as the wide bar; its icon actions are `IconButton`s (`←` and `≡` `emphasis="ghost"`, search `neutral`, the winner and Map Studio buttons `gold`):
 
 - **Left**: in a game, a `←` button back to the lobby, then `≡`, which opens the [tools drawer](#phone-game-screen). In the lobby, the brand.
 - **Center**, in a game: the shared `TurnChronicle.tsx` in a two-line compact layout (`Spring 1901` over `Movement`), keeping step arrows, the dropdown turn picker, and the Back to live button inline without a duplicate map pill. Once someone has won, an icon-only gold `Crown` button (`data-testid="game-over-pill"`) sits beside it to reopen `GameOverModal`.

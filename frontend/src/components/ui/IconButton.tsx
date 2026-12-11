@@ -13,8 +13,9 @@ export type IconButtonTone =
   | 'overlay';
 
 /** `soft` is a tinted chip; `solid` a filled one with bright ink, for the one action that
- * leaves a mode (the sidebar banners' exit buttons). */
-export type IconButtonEmphasis = 'soft' | 'solid';
+ * leaves a mode (the sidebar banners' exit buttons); `ghost` shows no chip until hovered,
+ * pressed or open (a bar's navigation icons). */
+export type IconButtonEmphasis = 'soft' | 'solid' | 'ghost';
 
 /** Square sizes on the wide layout: 22, 26, 28 and 36 px. On the phone layout xs is 28 px, sm
  * and md are 40 px and lg is the touch target, and every size reaches the touch target around

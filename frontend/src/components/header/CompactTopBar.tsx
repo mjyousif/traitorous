@@ -11,6 +11,7 @@ import { getPowerMeta } from '../../map/mapPackStore';
 import { isBoardView } from '../../utils/viewMode';
 
 import { BrandEmblem } from '../ui/BrandEmblem';
+import { IconButton } from '../ui/IconButton';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import styles from './CompactTopBar.module.css';
 import { GameSettingsMenu } from './GameSettingsMenu';
@@ -92,29 +93,26 @@ export function CompactTopBar({
     <header className={styles.compactTopBar} data-testid="compact-top-bar">
       {inGame ? (
         <>
-          <button
-            type="button"
+          <IconButton
+            emphasis="ghost"
             data-testid="compact-back-lobby-btn"
-            className={styles.compactBarIconBtn}
             onClick={onBackToLobby}
             aria-label="Back to lobby"
           >
             <ArrowLeft size={20} />
-          </button>
+          </IconButton>
 
           {onToggleTools && (
-            <button
+            <IconButton
               ref={toolsToggleRef}
-              type="button"
+              emphasis="ghost"
               data-testid="compact-tools-toggle"
-              className={styles.compactBarIconBtn}
-              data-open={toolsOpen}
               onClick={onToggleTools}
               aria-label={toolsOpen ? 'Close tools' : 'Tools'}
               aria-expanded={toolsOpen}
             >
               <Menu size={20} />
-            </button>
+            </IconButton>
           )}
 
           {turn && (
@@ -132,11 +130,10 @@ export function CompactTopBar({
           {!gameOver && turnClock && <TopBarTurnClock {...turnClock} />}
 
           {gameOver && (
-            <button
-              type="button"
+            <IconButton
+              tone="gold"
               data-testid="game-over-pill"
               data-result={winner ? 'solo' : 'draw'}
-              className={styles.compactWinnerBadge}
               onClick={onOpenGameOverModal}
               aria-label={
                 winner
@@ -150,7 +147,7 @@ export function CompactTopBar({
               }
             >
               {winner ? <Crown size={15} /> : <Handshake size={15} />}
-            </button>
+            </IconButton>
           )}
         </>
       ) : inProfile ||
@@ -162,15 +159,14 @@ export function CompactTopBar({
         inNewGame ||
         inWaitingRoom ? (
         <>
-          <button
-            type="button"
+          <IconButton
+            emphasis="ghost"
             data-testid="compact-back-lobby-btn"
-            className={styles.compactBarIconBtn}
             onClick={onBackToLobby}
             aria-label="Back to lobby"
           >
             <ArrowLeft size={20} />
-          </button>
+          </IconButton>
           <div className={styles.compactBrand} data-testid="compact-brand">
             <span className={styles.compactBrandTitle}>
               {inSettings
@@ -204,27 +200,24 @@ export function CompactTopBar({
 
       <div className={styles.compactRightActions}>
         {viewMode === 'sandbox' && playtestReturnMapId && onReturnToStudio && (
-          <button
-            type="button"
+          <IconButton
+            tone="gold"
             data-testid="return-to-studio-btn"
-            className={styles.compactWinnerBadge}
             onClick={onReturnToStudio}
             aria-label="Back to Map Studio"
             title="Back to Map Studio"
           >
             <MapIcon size={15} />
-          </button>
+          </IconButton>
         )}
         {onOpenSearch && (
-          <button
-            type="button"
+          <IconButton
             data-testid="navbar-search-trigger"
-            className={styles.compactSearchBtn}
             onClick={onOpenSearch}
             aria-label="Search games and players"
           >
             <Search size={17} />
-          </button>
+          </IconButton>
         )}
         {inGame && (
           <GameSettingsMenu
