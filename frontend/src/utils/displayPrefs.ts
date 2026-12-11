@@ -19,6 +19,10 @@ export type PieceStyle = (typeof PIECE_STYLES)[number];
 export const UNIT_MARKS = ['icons', 'vehicles', 'nato', 'letters'] as const;
 export type UnitMark = (typeof UNIT_MARKS)[number];
 
+/** The marks on a theme's own pieces (`themePieces.ts`): the theme's own, or one the player picks. */
+export const THEME_UNIT_MARKS = ['theme', ...UNIT_MARKS] as const;
+export type ThemeUnitMark = (typeof THEME_UNIT_MARKS)[number];
+
 export const UI_SPACINGS = ['compact', 'normal'] as const;
 export type UiSpacing = (typeof UI_SPACINGS)[number];
 
@@ -70,6 +74,8 @@ export interface DisplayPrefs {
   theme: Theme;
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
+  /** The marks drawn on a theme's own pieces, while a theme that has them is on. */
+  themeUnitMark: ThemeUnitMark;
   /** Percentage scale of every unit piece on the map. See `UNIT_SIZE`. */
   unitSize: number;
   uiSpacing: UiSpacing;
@@ -96,6 +102,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   theme: 'default',
   pieceStyle: 'seated',
   unitMark: 'icons',
+  themeUnitMark: 'theme',
   unitSize: 100,
   uiSpacing: 'normal',
   territoryNames: 'full',
@@ -304,6 +311,9 @@ const isPieceStyle = (value: unknown): value is PieceStyle =>
 const isUnitMark = (value: unknown): value is UnitMark =>
   UNIT_MARKS.includes(value as UnitMark);
 
+const isThemeUnitMark = (value: unknown): value is ThemeUnitMark =>
+  THEME_UNIT_MARKS.includes(value as ThemeUnitMark);
+
 const isUiSpacing = (value: unknown): value is UiSpacing =>
   UI_SPACINGS.includes(value as UiSpacing);
 
@@ -363,6 +373,9 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     unitMark: isUnitMark(candidate.unitMark)
       ? candidate.unitMark
       : DEFAULT_DISPLAY_PREFS.unitMark,
+    themeUnitMark: isThemeUnitMark(candidate.themeUnitMark)
+      ? candidate.themeUnitMark
+      : DEFAULT_DISPLAY_PREFS.themeUnitMark,
     unitSize: sanitizeUnitSize(candidate.unitSize),
     uiSpacing: isUiSpacing(candidate.uiSpacing)
       ? candidate.uiSpacing

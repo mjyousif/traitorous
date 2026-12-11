@@ -267,6 +267,34 @@ describe('DisplaySettingsModal', () => {
     ).not.toBeInTheDocument();
   });
 
+  it("lets the player put their own marks on the theme's pieces", async () => {
+    const { props } = renderModal({
+      prefs: { ...DEFAULT_DISPLAY_PREFS, theme: '1901', unitMark: 'nato' },
+    });
+    await userEvent.click(
+      screen.getByRole('tab', { name: 'Board Appearance' }),
+    );
+    const board = () =>
+      within(screen.getByTestId('piece-preview-card')).getByRole('img');
+    // The theme's own marks until the player picks others; the Default theme's pick stays apart.
+    expect(board()).toHaveAttribute('data-unit-mark', 'kriegsspiel');
+    const select = screen.getByTestId('display-theme-unit-mark-select');
+    expect(select).toHaveTextContent('Field gun and dreadnought');
+
+    await userEvent.click(select);
+    await userEvent.hover(
+      screen.getByTestId('display-theme-unit-mark-letters'),
+    );
+    expect(board()).toHaveAttribute('data-unit-mark', 'letters');
+    expect(board()).toHaveAttribute('data-piece-style', 'kriegsspiel');
+    expect(props.onChange).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      screen.getByTestId('display-theme-unit-mark-letters'),
+    );
+    expect(props.onChange).toHaveBeenCalledWith({ themeUnitMark: 'letters' });
+  });
+
   it('closes via Done button, close button, backdrop click, and Escape', async () => {
     const { props } = renderModal();
 

@@ -12,6 +12,7 @@ import {
   resolveSignInPrefs,
   sanitizeDisplayPrefs,
   THEME_LABELS,
+  THEME_UNIT_MARKS,
   THEMES,
   UI_SPACING_LABELS,
   UI_SPACINGS,
@@ -24,6 +25,7 @@ const FLAGS_AND_TANKS: DisplayPrefs = {
   theme: 'aero',
   pieceStyle: 'flags',
   unitMark: 'vehicles',
+  themeUnitMark: 'nato',
   unitSize: 125,
   uiSpacing: 'normal',
   territoryNames: 'full',
@@ -39,6 +41,7 @@ const CLASSIC_LETTERS: DisplayPrefs = {
   theme: '1901',
   pieceStyle: 'classic',
   unitMark: 'letters',
+  themeUnitMark: 'theme',
   unitSize: 80,
   uiSpacing: 'compact',
   territoryNames: 'abbreviated',
@@ -77,6 +80,7 @@ describe('sanitizeDisplayPrefs', () => {
             theme: 'default',
             pieceStyle,
             unitMark,
+            themeUnitMark: 'theme',
             unitSize: 100,
             uiSpacing,
             territoryNames: 'full',
@@ -99,6 +103,19 @@ describe('sanitizeDisplayPrefs', () => {
     }
   });
 
+  it("keeps the marks picked for a theme's pieces, and the theme's own by default", () => {
+    for (const themeUnitMark of THEME_UNIT_MARKS) {
+      expect(sanitizeDisplayPrefs({ themeUnitMark }).themeUnitMark).toBe(
+        themeUnitMark,
+      );
+    }
+    // Saved before the choice existed, or a theme's own mark name: the theme's marks.
+    expect(sanitizeDisplayPrefs({}).themeUnitMark).toBe('theme');
+    expect(
+      sanitizeDisplayPrefs({ themeUnitMark: 'kriegsspiel' }).themeUnitMark,
+    ).toBe('theme');
+  });
+
   it('repairs a bad setting without losing the good one', () => {
     expect(
       sanitizeDisplayPrefs({ pieceStyle: 'hologram', unitMark: 'vehicles' }),
@@ -106,6 +123,7 @@ describe('sanitizeDisplayPrefs', () => {
       theme: DEFAULT_DISPLAY_PREFS.theme,
       pieceStyle: DEFAULT_DISPLAY_PREFS.pieceStyle,
       unitMark: 'vehicles',
+      themeUnitMark: DEFAULT_DISPLAY_PREFS.themeUnitMark,
       unitSize: DEFAULT_DISPLAY_PREFS.unitSize,
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
@@ -121,6 +139,7 @@ describe('sanitizeDisplayPrefs', () => {
       theme: DEFAULT_DISPLAY_PREFS.theme,
       pieceStyle: 'flags',
       unitMark: DEFAULT_DISPLAY_PREFS.unitMark,
+      themeUnitMark: DEFAULT_DISPLAY_PREFS.themeUnitMark,
       unitSize: DEFAULT_DISPLAY_PREFS.unitSize,
       uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
       territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,

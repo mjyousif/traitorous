@@ -34,16 +34,20 @@ export function SupplyStar({
 interface UnitMarkGlyphProps {
   unitType: PieceUnitType;
   mark: BoardUnitMark;
-  /** The piece's colour, for the details cut out of the tank's tracks. */
+  /** The colour of the details cut out of a mark (the tank's wheels, a ship's waterline). */
   color: string;
+  /** The colour the mark itself is drawn in: white, except on a theme's own pieces. */
+  ink?: string;
   fontSize?: number;
   textY?: number;
   letterPrefix?: string;
 }
 
-function CrossedSwords() {
+type Ink = { ink: string };
+
+function CrossedSwords({ ink }: Ink) {
   return (
-    <g stroke="#ffffff" strokeLinecap="round" pointerEvents="none">
+    <g stroke={ink} strokeLinecap="round" pointerEvents="none">
       <line x1="-7" y1="-7" x2="7" y2="7" strokeWidth="2.6" />
       <line x1="7" y1="-7" x2="-7" y2="7" strokeWidth="2.6" />
       <line x1="-7.5" y1="3" x2="-3" y2="7.5" strokeWidth="2.2" />
@@ -52,9 +56,9 @@ function CrossedSwords() {
   );
 }
 
-function SailingShip() {
+function SailingShip({ ink }: Ink) {
   return (
-    <g fill="#ffffff" pointerEvents="none">
+    <g fill={ink} pointerEvents="none">
       <path d="M-10 3L10 3L6.5 9L-6.5 9Z" />
       <rect x="-1" y="-10" width="2" height="13" />
       <path d="M1.8 -9.5L8.5 1.5L1.8 1.5Z" />
@@ -63,9 +67,9 @@ function SailingShip() {
   );
 }
 
-function Tank({ color }: { color: string }) {
+function Tank({ color, ink }: Ink & { color: string }) {
   return (
-    <g fill="#ffffff" pointerEvents="none">
+    <g fill={ink} pointerEvents="none">
       <rect x="-12" y="1.5" width="24" height="7.5" rx="3.75" />
       <rect x="-9.5" y="-3" width="19" height="5" rx="1" />
       <rect x="-5" y="-8" width="10" height="6" rx="1.8" />
@@ -80,9 +84,9 @@ function Tank({ color }: { color: string }) {
   );
 }
 
-function Warship() {
+function Warship({ ink }: Ink) {
   return (
-    <g fill="#ffffff" pointerEvents="none">
+    <g fill={ink} pointerEvents="none">
       <path d="M-14 2.5L14 2.5L10.5 8.5L-10 8.5Z" />
       <rect x="-6.5" y="-2.5" width="9.5" height="5.5" />
       <rect x="-3.5" y="-7" width="4" height="5" />
@@ -95,9 +99,9 @@ function Warship() {
 }
 
 /** The NATO map symbol for armour: a land unit's box around a tracked vehicle's oval. */
-function NatoArmour() {
+function NatoArmour({ ink }: Ink) {
   return (
-    <g fill="none" stroke="#ffffff" strokeWidth="2.3" pointerEvents="none">
+    <g fill="none" stroke={ink} strokeWidth="2.3" pointerEvents="none">
       <rect x="-12.5" y="-8.5" width="25" height="17" />
       <ellipse rx="7.5" ry="4.2" />
     </g>
@@ -105,9 +109,9 @@ function NatoArmour() {
 }
 
 /** Inspired by NATO naval symbols: the round frame used at sea, around an anchor. */
-function NatoNaval() {
+function NatoNaval({ ink }: Ink) {
   return (
-    <g fill="none" stroke="#ffffff" strokeLinecap="round" pointerEvents="none">
+    <g fill="none" stroke={ink} strokeLinecap="round" pointerEvents="none">
       <circle r="10.5" strokeWidth="2.3" />
       <circle cy="-5" r="1.5" strokeWidth="1.6" />
       <path d="M0 -3.5L0 6.5M-3.5 -1.5L3.5 -1.5" strokeWidth="1.8" />
@@ -123,6 +127,7 @@ export function UnitMarkGlyph({
   unitType,
   mark,
   color,
+  ink = '#ffffff',
   fontSize = 14.5,
   textY = 5.5,
   letterPrefix = '',
@@ -132,7 +137,7 @@ export function UnitMarkGlyph({
       <text
         y={textY}
         textAnchor="middle"
-        fill="#ffffff"
+        fill={ink}
         fontSize={fontSize}
         fontWeight="800"
         fontFamily="Cinzel, serif"
@@ -144,20 +149,28 @@ export function UnitMarkGlyph({
     );
   }
   if (mark === 'vehicles') {
-    return unitType === 'A' ? <Tank color={color} /> : <Warship />;
+    return unitType === 'A' ? (
+      <Tank color={color} ink={ink} />
+    ) : (
+      <Warship ink={ink} />
+    );
   }
   if (mark === 'nato') {
-    return unitType === 'A' ? <NatoArmour /> : <NatoNaval />;
+    return unitType === 'A' ? (
+      <NatoArmour ink={ink} />
+    ) : (
+      <NatoNaval ink={ink} />
+    );
   }
   // A theme's marks belong on its own pieces (`BlockPiece`, `BubblePiece`), which draw them
-  // themselves; on any other body they are drawn in white, like the rest.
+  // themselves; on any other body they are drawn in `ink`, like the rest.
   if (mark === 'kriegsspiel') {
     return (
       <g transform="scale(0.8)">
         {unitType === 'A' ? (
-          <FieldGun cut={color} ink="#ffffff" />
+          <FieldGun cut={color} ink={ink} />
         ) : (
-          <Dreadnought cut={color} ink="#ffffff" />
+          <Dreadnought cut={color} ink={ink} />
         )}
       </g>
     );
@@ -165,13 +178,17 @@ export function UnitMarkGlyph({
   if (mark === 'bubble') {
     return unitType === 'A' ? (
       <g transform="scale(0.85)">
-        <PalmTree color="#ffffff" />
+        <PalmTree color={ink} />
       </g>
     ) : (
       <g transform="scale(0.8)">
-        <Dolphin color="#ffffff" />
+        <Dolphin color={ink} />
       </g>
     );
   }
-  return unitType === 'A' ? <CrossedSwords /> : <SailingShip />;
+  return unitType === 'A' ? (
+    <CrossedSwords ink={ink} />
+  ) : (
+    <SailingShip ink={ink} />
+  );
 }

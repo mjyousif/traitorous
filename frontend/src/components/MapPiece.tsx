@@ -86,12 +86,13 @@ export function MapPiece({
   starOwnerColor,
 }: MapPieceProps) {
   const spec = getPieceStyleSpec(style);
-  // A theme's pieces come with their own marks, whatever mark the player picked.
+  // A theme's pieces draw its own marks, or the player's if they chose theirs instead.
   if (style === 'kriegsspiel' || style === 'bubble') {
     const Body = style === 'kriegsspiel' ? BlockPiece : BubblePiece;
     return (
       <Body
         unitType={unitType}
+        mark={mark}
         color={color}
         rim={rim}
         variant={variant}

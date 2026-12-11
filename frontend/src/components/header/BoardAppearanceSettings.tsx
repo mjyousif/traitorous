@@ -7,16 +7,11 @@ import {
   type PieceStyle,
   TERRITORY_NAME_LABELS,
   TERRITORY_NAMES,
-  THEME_LABELS,
   UNIT_MARK_LABELS,
   UNIT_MARKS,
   type UnitMark,
 } from '../../utils/displayPrefs';
-import {
-  type BoardUnitMark,
-  isThemePiece,
-  themePieceFor,
-} from '../../utils/themePieces';
+import { themePieceFor } from '../../utils/themePieces';
 import {
   getPieceFrame,
   getPieceStyleSpec,
@@ -31,13 +26,17 @@ import {
 } from '../ui/IconSelectDropdown';
 import styles from './DisplaySettings.module.css';
 import { PiecePreviewCard } from './PiecePreviewCard';
+import { ThemePiecesSettings } from './ThemePiecesSettings';
 import { ThemeSettingsSection } from './ThemeSettingsSection';
+import {
+  ARMY_COLOR,
+  FLEET_COLOR,
+  PREVIEW_LAND,
+  PREVIEW_SEA,
+  UnitMarkPreview,
+} from './UnitMarkPreview';
 import { UnitSizeSlider } from './UnitSizeSlider';
 
-const ARMY_COLOR = '#2f6e49';
-const FLEET_COLOR = '#a8382c';
-const PREVIEW_LAND = '#d8c9a3';
-const PREVIEW_SEA = '#9ec5d6';
 /** The chosen option's thumbnail is smaller in the closed control than in the open list. */
 const PREVIEW_SELECT = { trigger: styles.previewSelectTrigger };
 
@@ -148,46 +147,6 @@ function PieceStylePreview({
   );
 }
 
-/** An army and a fleet with these marks, on a classic token or on a theme's own pieces. */
-function UnitMarkPreview({ mark }: { mark: BoardUnitMark }) {
-  const style = isThemePiece(mark) ? mark : 'classic';
-  const frame = getPieceFrame(style);
-  return (
-    <svg
-      className={styles.displayOptionPreview}
-      viewBox="-70 -32 140 64"
-      aria-hidden="true"
-      data-unit-mark={mark}
-    >
-      <rect x="-70" y="-32" width="140" height="64" fill={PREVIEW_SEA} />
-      <path d="M-70 -32H4L-4 0L6 32H-70Z" fill={PREVIEW_LAND} />
-      <g transform="translate(-34, 0)">
-        <MapPiece
-          style={style}
-          mark={mark}
-          unitType="A"
-          color={ARMY_COLOR}
-          frame={frame}
-        />
-      </g>
-      <g transform="translate(36, 0)">
-        <MapPiece
-          style={style}
-          mark={mark}
-          unitType="F"
-          color={FLEET_COLOR}
-          frame={frame}
-        />
-      </g>
-    </svg>
-  );
-}
-
-const THEME_PIECE_NAMES = {
-  kriegsspiel: 'Kriegsspiel blocks',
-  bubble: 'Soap bubbles',
-} as const;
-
 /**
  * The Board Appearance pane: theme, piece style and marks with a live preview of the hovered or
  * chosen option, and territory names.
@@ -204,7 +163,8 @@ export function BoardAppearanceSettings({
   const [hoveredMark, setHoveredMark] = useState<UnitMark | null>(null);
   const previewStyle = hoveredStyle ?? prefs.pieceStyle;
   const previewMark = hoveredMark ?? prefs.unitMark;
-  // 1901 and Aero bring their own pieces, so the piece style and marks wait for Default.
+  // 1901 and Aero bring their own pieces, so the piece style waits for Default; the theme's
+  // pieces take marks of their own (`ThemePiecesSettings`).
   const themePiece = themePieceFor(prefs.theme);
 
   const pieceStyleOptions: IconSelectOption<PieceStyle>[] = PIECE_STYLES.map(
@@ -226,7 +186,7 @@ export function BoardAppearanceSettings({
       label: UNIT_MARK_LABELS[mark],
       icon: (
         <span className={styles.dropdownPreviewWrap}>
-          <UnitMarkPreview mark={mark} />
+          <UnitMarkPreview mark={mark} style="classic" />
         </span>
       ),
       testId: `display-unit-mark-${mark}`,
@@ -240,32 +200,12 @@ export function BoardAppearanceSettings({
       {/* Beside the two dropdowns, so an open list never covers it (stacked on phones). */}
       <div className={styles.piecesLayout}>
         {themePiece ? (
-          <>
-            <PiecePreviewCard
-              className={styles.piecesPreview}
-              style={themePiece}
-              mark={themePiece}
-              names={prefs.territoryNames}
-              scale={prefs.unitSize / 100}
-              label={`${THEME_PIECE_NAMES[themePiece]} preview`}
-            />
-            <fieldset
-              className={styles.displaySettingsGroup}
-              data-testid="display-theme-pieces"
-            >
-              <legend>Pieces</legend>
-              <span className={styles.displayOptionText}>
-                <span className={styles.displayOptionName}>
-                  {THEME_PIECE_NAMES[themePiece]}
-                </span>
-                <span className={styles.displayOptionDescription}>
-                  The {THEME_LABELS[prefs.theme].name} theme brings its own
-                  pieces. Switch to the Default theme to pick a piece style and
-                  marks.
-                </span>
-              </span>
-            </fieldset>
-          </>
+          <ThemePiecesSettings
+            piece={themePiece}
+            prefs={prefs}
+            onChange={onChange}
+            dropdownClassNames={PREVIEW_SELECT}
+          />
         ) : (
           <>
             <PiecePreviewCard

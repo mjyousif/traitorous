@@ -1,5 +1,5 @@
 // @scenario themes
-// @description Interface themes and the map looks they pick: Display Settings' Theme choice on the Board Appearance tab, Frutiger Aero's glass bubbles over the Pearl map (vivid countries over pearl land, a deep blue sea), 1901's Kriegsspiel blocks over the Lamplit map (brass relief on the umber desk), Default on Classic, the theme kept after a reload (the lobby in 1901 too), and back to Default with the player's own piece style. Desktop and phone.
+// @description Interface themes and the map looks they pick: Display Settings' Theme choice on the Board Appearance tab, Frutiger Aero's glass bubbles over the Pearl map (vivid countries over pearl land, a deep blue sea), 1901's Kriegsspiel blocks over the Lamplit map (brass relief on the umber desk), the player's own army and fleet marks on the theme's pieces, Default on Classic, the theme kept after a reload (the lobby in 1901 too), and back to Default with the player's own piece style. Desktop and phone.
 // @alias map_looks
 import { type Browser, expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
@@ -41,6 +41,30 @@ async function pickTheme(page: Page, theme: 'default' | 'aero' | '1901') {
   await radio.scrollIntoViewIfNeeded();
   await radio.check({ force: true });
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+/** Picks the army and fleet marks for a theme's own pieces in the open Board Appearance tab. */
+async function pickThemeMarks(page: Page, mark: string, phone: boolean) {
+  const press = (selector: string) =>
+    phone
+      ? page.getByTestId(selector).tap()
+      : page.getByTestId(selector).click();
+  await page
+    .getByTestId('display-theme-unit-mark-select')
+    .scrollIntoViewIfNeeded();
+  await press('display-theme-unit-mark-select');
+  await press(`display-theme-unit-mark-${mark}`);
+  await expect(
+    page.getByTestId('piece-preview-card').getByRole('img'),
+  ).toHaveAttribute(
+    'data-unit-mark',
+    mark === 'theme' ? /kriegsspiel|bubble/ : mark,
+  );
+}
+
+/** Theme pieces carrying the player's letters in place of the theme's own marks. */
+function letteredPiecesOf(page: Page, body: string) {
+  return piecesOf(page, body).locator('text');
 }
 
 async function closeSettings(page: Page, phone: boolean) {
@@ -123,7 +147,9 @@ test.describe('Scenario: Themes and map looks', () => {
       // The account copy is saved a moment after the pick, and a reload before it lands brings
       // back the account's older theme, so let the save finish (the reload below depends on it).
       await expect(
-        page.getByTestId('display-settings-modal').locator('[role="status"][data-state]'),
+        page
+          .getByTestId('display-settings-modal')
+          .locator('[role="status"][data-state]'),
       ).toHaveAttribute('data-state', 'account');
       await rec.recordStep(page, '05_1901_settings_letter');
       await closeSettings(page, false);
@@ -142,6 +168,26 @@ test.describe('Scenario: Themes and map looks', () => {
         page.locator('[data-testid="unit-token"][data-province="PAR"]'),
       ).toHaveAttribute('data-selected', 'true');
       await rec.recordStep(page, '07_1901_selected_unit');
+
+      // 5b. The player's own marks on the 1901 blocks, and back to the theme's own.
+      await page.keyboard.press('Escape');
+      await openBoardAppearance(page, false);
+      await pickThemeMarks(page, 'letters', false);
+      await rec.recordStep(page, '07b_1901_letters_settings');
+      await closeSettings(page, false);
+      await expect(piecesOf(page, 'block')).toHaveCount(22);
+      await expect(letteredPiecesOf(page, 'block')).toHaveCount(22);
+      await rec.recordStep(page, '07c_1901_letters_board', ART);
+      await openBoardAppearance(page, false);
+      await pickThemeMarks(page, 'theme', false);
+      await expect(
+        page
+          .getByTestId('display-settings-modal')
+          .locator('[role="status"][data-state]'),
+      ).toHaveAttribute('data-state', 'account');
+      await closeSettings(page, false);
+      await expect(letteredPiecesOf(page, 'block')).toHaveCount(0);
+      await rec.recordStep(page, '07d_1901_theme_marks_again', ART);
 
       // 6. The theme is kept: after a reload the lobby is in 1901, and so is the board.
       await page.reload();
@@ -181,6 +227,12 @@ test.describe('Scenario: Themes and map looks', () => {
         timeout: 15000,
       });
       await rec.recordStep(phone, '11_phone_1901_lamplit', ART);
+      // The player's NATO marks on the blocks, then in Aero's bubbles: one choice for both.
+      await openBoardAppearance(phone, true);
+      await pickThemeMarks(phone, 'nato', true);
+      await rec.recordStep(phone, '11b_phone_theme_marks_settings');
+      await closeSettings(phone, true);
+      await rec.recordStep(phone, '11c_phone_1901_nato_board', ART);
       await openBoardAppearance(phone, true);
       await pickTheme(phone, 'aero');
       await closeSettings(phone, true);
@@ -189,6 +241,10 @@ test.describe('Scenario: Themes and map looks', () => {
         timeout: 15000,
       });
       await rec.recordStep(phone, '12_phone_aero_pearl', ART);
+      await openBoardAppearance(phone, true);
+      await pickThemeMarks(phone, 'theme', true);
+      await closeSettings(phone, true);
+      await rec.recordStep(phone, '12b_phone_aero_theme_marks_again', ART);
       await openBoardAppearance(phone, true);
       await pickTheme(phone, 'default');
       await closeSettings(phone, true);
