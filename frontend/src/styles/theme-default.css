@@ -113,6 +113,12 @@
   --button-confirm-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
   --button-confirm-text-shadow: initial;
   --button-confirm-decor: initial;
+  /* Unset, so a footer Finalize draws --button-confirm-decor like every other confirm button. */
+  --button-confirm-footer-decor: initial;
+  /* The footer button's start padding, widened when a theme sets a footer decoration. */
+  --button-confirm-footer-decor-space: initial;
+  /* Room at the end of a footer label (both ends of a narrow one), for a theme's edge details. */
+  --button-confirm-footer-end-space: initial;
   --button-confirm-decor-border: initial;
   --button-confirm-hover-bg: initial;
   --button-confirm-hover-border: initial;
@@ -248,6 +254,10 @@
   --hud-control-hover-ink: var(--text-soft);
   --hud-control-active-bg: var(--border-slate);
   --hud-separator: #262e3c;
+  /* The phone's zoom buttons on the map (map/hud/MapZoomControls.module.css). */
+  --map-zoom-bg: rgba(15, 23, 42, 0.92);
+  --map-zoom-border: rgba(148, 163, 184, 0.35);
+  --map-zoom-active-bg: rgba(51, 65, 85, 0.95);
 
   /* ---- Top bar (components/header/TopHeader.module.css and the controls on it) ---- */
   --topbar-bg: linear-gradient(180deg, #1f242d 0%, #171b22 100%);
@@ -338,6 +348,21 @@
      message (tools/PressSection.module.css) or the toast (AppHeader.module.css) ---- */
   --modal-radius: 14px;
   --modal-paper: none;
+  /* A top-bar menu (a card surface): its corners on desktop and phone, and a theme's paper. */
+  --popover-radius: var(--radius-lg);
+  --popover-radius-compact: var(--radius-xl);
+  --popover-paper: none;
+  /* A rule over each list of entries, and one under each entry, in its corners. */
+  --popover-list-rule: none;
+  --popover-item-rule: transparent;
+  --popover-item-radius: var(--radius-md);
   --press-message-paper: none;
   --toast-paper: none;
+
+  /* ---- The lobby's featured game (lobby/FeaturedGameHero.module.css): its frame, the rule
+     between the map and its caption, and a shadow a theme may cast. ---- */
+  --hero-radius: calc(14px * var(--corner-scale));
+  --hero-border: 1px solid var(--gold-primary);
+  --hero-divider: 1px solid var(--legacy-border-313846);
+  --hero-shadow: none;
 }

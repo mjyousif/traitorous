@@ -16,7 +16,7 @@
 
   .field input {
     padding: 9px 12px;
-    border-radius: 7px;
+    border-radius: calc(7px * var(--corner-scale));
     border: 1px solid var(--legacy-border-3b4456);
     background: var(--surface-deep);
     color: var(--text-bright);

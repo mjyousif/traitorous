@@ -46,7 +46,7 @@
     height: 26px;
     padding: 0;
     border: 1px solid var(--info-primary);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: color-mix(in srgb, var(--info-blue) 45%, var(--surface-panel));
     color: var(--text-bright);
     cursor: pointer;

@@ -1,14 +1,96 @@
 // @scenario themes
-// @description Interface themes and the map looks they pick: Display Settings' Theme choice on the Board Appearance tab, Frutiger Aero's glass bubbles over the Pearl map (vivid countries over pearl land, a deep blue sea), 1901's Kriegsspiel blocks over the Lamplit map (brass relief on the umber desk), the player's own army and fleet marks on the theme's pieces, Default on Classic, the theme kept after a reload (the lobby in 1901 too), and back to Default with the player's own piece style. Desktop and phone.
+// @description Interface themes and the map looks they pick: Display Settings' Theme choice on the Board Appearance tab, Frutiger Aero's glass bubbles over the Pearl map (vivid countries over pearl land, a deep blue sea), 1901's Kriegsspiel blocks over the Lamplit map (brass relief on the umber desk), the player's own army and fleet marks on the theme's pieces, Default on Classic, the theme kept after a reload (the lobby in 1901 too), and back to Default with the player's own piece style; then in a 1901 match, the wax seal on Finalize (gone once finalized, back on unlock), the lobby card framed in brass over the Lamplit look (dark sea, dark impassable stone), and Default left as it was. Desktop and phone.
 // @alias map_looks
 import { type Browser, expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
+import { createMatch, openMatch, type Player, postSeatOrder } from './match';
 import { createSandbox, openSandbox, type SandboxBoard } from './sandbox';
 
 const LAMPLIT = /\/art\/skins\/lamplit\//;
 const PEARL = /\/art\/skins\/pearl\//;
 /** A map step waits this long for the look's art to paint before its picture. */
 const ART = { settleMs: 800 };
+
+/** The lobby card's sea under its wash: Lamplit's `seaBackdrop`, or the mini map's own sage. */
+const LAMPLIT_SEA = 'rgb(29, 23, 17)';
+const CLASSIC_SAGE = 'rgb(185, 195, 180)';
+/** Impassable land on a thumbnail: Lamplit's dark stone, or the mini map's own pale stone. */
+const LAMPLIT_STONE = 'rgb(74, 65, 52)';
+const CLASSIC_STONE = 'rgb(200, 194, 173)';
+const LAMPLIT_CARD = {
+  frame: 'double',
+  sea: LAMPLIT_SEA,
+  stone: LAMPLIT_STONE,
+};
+
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
+const FRANCE: Player = {
+  id: `local_theme_france_${RUN_TAG}`,
+  email: 'theme.france@example.com',
+  name: 'Fleur',
+  power: 'FRANCE',
+};
+const ENGLAND: Player = {
+  id: `local_theme_england_${RUN_TAG}`,
+  email: 'theme.england@example.com',
+  name: 'Edmund',
+  power: 'ENGLAND',
+};
+
+/** France's seat in the match, in a desktop or phone browser already set to `theme`. */
+async function openMatchInTheme(
+  browser: Browser,
+  gameId: string,
+  theme: 'default' | '1901',
+  phone: boolean,
+) {
+  const context = await browser.newContext(
+    phone
+      ? {
+          viewport: { width: 390, height: 844 },
+          hasTouch: true,
+          isMobile: true,
+        }
+      : { viewport: { width: 1440, height: 900 } },
+  );
+  await context.addInitScript((picked) => {
+    localStorage.setItem(
+      'traitorous_display_prefs',
+      JSON.stringify({ theme: picked }),
+    );
+  }, theme);
+  const page = await context.newPage();
+  await openMatch(page, FRANCE, gameId);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  return page;
+}
+
+/** The decoration a button draws behind its label: 1901's wax seal is an SVG image there. */
+function sealOf(page: Page, testId: string): Promise<string> {
+  return page
+    .getByTestId(testId)
+    .evaluate((el) => getComputedStyle(el, '::before').backgroundImage);
+}
+
+/** The lobby's featured game: its frame, its mini map's sea and its impassable stone. */
+async function expectLobbyCard(
+  page: Page,
+  look: { frame: string; sea: string; stone: string },
+) {
+  await expect(page.getByTestId('featured-game-hero')).toHaveCSS(
+    'border-top-style',
+    look.frame,
+  );
+  await expect(lobbyMiniMap(page)).toHaveCSS('background-color', look.sea);
+  await expect(
+    lobbyMiniMap(page).locator('[data-impassable-id]').first(),
+  ).toHaveCSS('fill', look.stone);
+}
+
+function lobbyMiniMap(page: Page) {
+  return page.getByTestId('mini-map').first();
+}
 
 /** The map's background art: Classic's own image, or a look's. */
 function backgroundArt(page: Page) {
@@ -207,6 +289,8 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(backgroundArt(phone)).toHaveAttribute('href', LAMPLIT, {
         timeout: 15000,
       });
+      // The sheet's Resolve shrinks to its label beside the sandbox's name: no room, so no seal.
+      await expect(sealOf(phone, 'btn-adjudicate-phase')).resolves.toBe('none');
       await rec.recordStep(phone, '11_phone_1901_lamplit', ART);
       // The player's own vehicle marks on the blocks, then in Aero's bubbles: one choice for both.
       await openBoardAppearance(phone, true);
@@ -231,6 +315,85 @@ test.describe('Scenario: Themes and map looks', () => {
       await closeSettings(phone, true);
       await expect(piecesOf(phone, 'bubble')).toHaveCount(0);
       await rec.recordStep(phone, '13_phone_back_to_default', ART);
+
+      rec.finalize('PASSED');
+    } catch (err) {
+      rec.finalize('FAILED');
+      throw err;
+    }
+  });
+
+  test('1901 seals Finalize and frames the lobby card in brass over the Lamplit look', async ({
+    browser,
+  }) => {
+    // Its own recorder, so this test's summary does not replace the one above.
+    const rec = new ScenarioRecorder('themes_match');
+    try {
+      const gameId = await createMatch(`1901 match ${RUN_TAG}`, FRANCE, [
+        ENGLAND,
+      ]);
+      // Every French unit holds on purpose, so Finalize seals the orders without the order check.
+      for (const [type, origin] of [
+        ['A', 'PAR'],
+        ['A', 'MAR'],
+        ['F', 'BRE'],
+      ]) {
+        await postSeatOrder(FRANCE, gameId, {
+          unit_id: `FRA_${type}_${origin}`,
+          unit_type: type,
+          origin,
+          order_type: 'HOLD',
+        });
+      }
+      const desktop = await openMatchInTheme(browser, gameId, '1901', false);
+      rec.attachListeners(desktop);
+
+      // 1. The turn footer's Finalize carries the wax seal; once finalized it is gone, and
+      //    unlocking brings it back.
+      await expect(sealOf(desktop, 'btn-finalize-orders')).resolves.toContain(
+        'data:image/svg+xml',
+      );
+      await rec.recordStep(desktop, '01_1901_finalize_seal', ART);
+      await desktop.getByTestId('btn-finalize-orders').click();
+      await expect(desktop.getByTestId('btn-unfinalize-orders')).toBeVisible();
+      await expect(sealOf(desktop, 'btn-unfinalize-orders')).resolves.toBe(
+        'none',
+      );
+      await rec.recordStep(desktop, '02_1901_orders_finalized');
+      await desktop.getByTestId('btn-unfinalize-orders').click();
+      await expect(sealOf(desktop, 'btn-finalize-orders')).resolves.toContain(
+        'data:image/svg+xml',
+      );
+
+      // 2. The lobby's featured game in a double brass frame, its map in the Lamplit look: the
+      //    sea dark like the board's, impassable land in dark stone.
+      await desktop.goto('/');
+      await expectLobbyCard(desktop, LAMPLIT_CARD);
+      await rec.recordStep(desktop, '03_1901_lobby_lamplit_card', ART);
+
+      // 3. Phone: the same seal and lobby card.
+      const phone = await openMatchInTheme(browser, gameId, '1901', true);
+      rec.attachListeners(phone);
+      await expect(sealOf(phone, 'btn-finalize-orders')).resolves.toContain(
+        'data:image/svg+xml',
+      );
+      await rec.recordStep(phone, '04_phone_1901_finalize_seal', ART);
+      await phone.goto('/');
+      await expectLobbyCard(phone, LAMPLIT_CARD);
+      await rec.recordStep(phone, '05_phone_1901_lobby_lamplit_card', ART);
+
+      // 4. Default keeps its look: no seal, the Classic card's gold hairline, sage sea and stone.
+      const plain = await openMatchInTheme(browser, gameId, 'default', false);
+      rec.attachListeners(plain);
+      await expect(sealOf(plain, 'btn-finalize-orders')).resolves.toBe('none');
+      await rec.recordStep(plain, '06_default_no_seal');
+      await plain.goto('/');
+      await expectLobbyCard(plain, {
+        frame: 'solid',
+        sea: CLASSIC_SAGE,
+        stone: CLASSIC_STONE,
+      });
+      await rec.recordStep(plain, '07_default_lobby_classic_card');
 
       rec.finalize('PASSED');
     } catch (err) {

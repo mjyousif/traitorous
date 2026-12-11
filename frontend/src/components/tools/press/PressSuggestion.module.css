@@ -7,7 +7,7 @@
     margin-top: 4px;
     padding: 6px 8px;
     border: 1px solid var(--legacy-border-5b4a1e);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: color-mix(in srgb, var(--amber-deep) 10%, transparent);
   }
 
@@ -52,7 +52,7 @@
     flex-shrink: 0;
     padding: 3px 10px;
     border: 1px solid var(--legacy-border-7c5a16);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: var(--surface-panel);
     color: var(--gold-text);
     font: inherit;

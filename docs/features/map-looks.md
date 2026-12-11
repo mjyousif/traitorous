@@ -20,7 +20,7 @@ A map can ship more than one look: the same provinces, placements and rules draw
 - A map draws the look that names the player's theme (`themes`), else its default look (`defaultSkin`), else its own art and style. A map with no look for the 1901 theme simply stays in its default.
 - The theme saves like every other display preference: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
 - Switching to a theme with another look keeps the board on screen and swaps the new look in once it has loaded. If it cannot load, the board stays in the look it had.
-- The lobby's mini maps take the colours of the look the theme draws.
+- The lobby's mini maps take the colours of the look the theme draws. A thumbnail leaves out the look's background art, so the look's `seaBackdrop` (the art's open-sea colour) stands in under the sea wash; a look without one keeps the mini map's own sage. Impassable land, which the board shows in the look's art, takes the look's `impassableFill` (and its stripe colour) on a thumbnail; without one it keeps the mini map's pale stone.
 
 ---
 

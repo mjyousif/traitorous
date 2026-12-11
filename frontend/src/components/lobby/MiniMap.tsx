@@ -165,6 +165,13 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
     return (
       <svg
         className={styles.miniMap}
+        // The sea is a wash over the look's background art, which a thumbnail leaves out: the
+        // art's own sea colour stands in for it.
+        style={
+          style.theme.seaBackdrop
+            ? { background: style.theme.seaBackdrop }
+            : undefined
+        }
         viewBox={viewBoxString}
         role="img"
         aria-label={label}
@@ -200,7 +207,17 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
             />
           );
         })}
-        <ImpassableLand shapes={resolvedImpassables} striped={stripedLand} />
+        <ImpassableLand
+          shapes={resolvedImpassables}
+          striped={stripedLand}
+          fill={style.theme.impassableFill}
+          stripeColor={style.theme.impassableStripeColor}
+          stripeOpacity={
+            style.theme.impassableFill
+              ? style.theme.impassableStripeOpacity
+              : undefined
+          }
+        />
         {showUnits &&
           board?.units.map((unit) => {
             const at = layout[unit.province]?.unit;

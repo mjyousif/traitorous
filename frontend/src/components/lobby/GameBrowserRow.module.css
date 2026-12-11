@@ -1,6 +1,6 @@
 @layer components {
   .row {
-    border-radius: 9px;
+    border-radius: calc(9px * var(--corner-scale));
     background: var(--legacy-bg-212734);
     border: 1px solid var(--legacy-border-374051);
   }

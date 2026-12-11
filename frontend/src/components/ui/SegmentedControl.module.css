@@ -18,7 +18,7 @@
   .track[data-size="sm"] {
     gap: 2px;
     padding: 2px;
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     border-color: var(--segmented-border-sm);
     background: var(--segmented-bg-sm);
     flex-wrap: nowrap;

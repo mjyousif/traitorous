@@ -45,7 +45,7 @@
     justify-content: center;
     gap: 6px;
     padding: 8px 10px;
-    border-radius: 7px;
+    border-radius: calc(7px * var(--corner-scale));
     border: 1px solid var(--legacy-border-353e4f);
     background: var(--surface-deep);
     color: var(--text-muted);

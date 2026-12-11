@@ -112,7 +112,7 @@
 
   .auth-info-box {
     padding: 8px 11px;
-    border-radius: 7px;
+    border-radius: calc(7px * var(--corner-scale));
     background: color-mix(in srgb, var(--success-strong) 16%, transparent);
     border: 1px solid var(--success-strong);
     color: var(--success-soft);

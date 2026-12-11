@@ -366,7 +366,7 @@
     height: 26px;
     padding: 0;
     border: 1px solid var(--amber-deep);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: var(--legacy-bg-78350f);
     color: var(--gold-text);
     cursor: pointer;
@@ -520,7 +520,7 @@
     height: 26px;
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--danger-primary) 55%, transparent);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: color-mix(
       in srgb,
       var(--danger-primary) 30%,
@@ -549,6 +549,15 @@
 }
 
 @layer compact {
+  /* The sheet's icon actions (Clear all, Openings, Draw, Hypothetical) come from three
+     components, and the Button primitive's phone touch height stretched only some of them: one
+     square touch target for the whole row. */
+  :global([data-layout="compact"]) .power-banner-actions-right > button {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+
   :global([data-layout="compact"]) .macro-sheet-status-row {
     display: flex;
     align-items: center;

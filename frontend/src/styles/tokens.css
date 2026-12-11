@@ -116,12 +116,15 @@
   --z-modal-emphatic: 120;
   --z-modal-blocking: 160;
 
-  /* Radii, Transitions & Elevation */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
+  /* Radii, Transitions & Elevation. A theme sets its shape with --corner-scale alone: every
+     eased corner, on this scale or written in a component, is multiplied by it (pills and
+     circles are not). */
+  --corner-scale: 1;
+  --radius-xs: calc(4px * var(--corner-scale));
+  --radius-sm: calc(6px * var(--corner-scale));
+  --radius-md: calc(8px * var(--corner-scale));
+  --radius-lg: calc(10px * var(--corner-scale));
+  --radius-xl: calc(12px * var(--corner-scale));
   --radius-pill: 999px;
 
   --transition-fast: all 0.12s ease;

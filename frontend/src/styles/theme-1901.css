@@ -15,6 +15,10 @@
   --font-display:
     "IM Fell English SC", "Palatino Linotype", "Book Antiqua", Georgia, serif;
 
+  /* ---- Shape: paper, card and brass are cut square, so every eased corner is a quarter of
+     Default's. Pills (chips, badges) and circles keep their round ends. ---- */
+  --corner-scale: 0.25;
+
   /* ---- Palette: dark umber, cream ink, brass and oxblood ---- */
   color-scheme: dark;
   --text-ivory: #efe2c4;
@@ -254,6 +258,14 @@
   --button-confirm-text-shadow: var(--button-primary-text-shadow);
   --button-confirm-hover-filter: brightness(1.07);
   --button-confirm-disabled-opacity: 0.55;
+  /* Finalize presses a wax seal, its crown embossed, onto the brass plate's left end, clear of
+     its screw head. Only the full-width turn footer has room for it. */
+  --button-confirm-footer-decor:
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 42 42%22%3E%3Cdefs%3E%3CradialGradient id=%22w%22 cx=%2238%25%22 cy=%2232%25%22 r=%2270%25%22%3E%3Cstop offset=%220%22 stop-color=%22%23d0564c%22/%3E%3Cstop offset=%22.6%22 stop-color=%22%23a3302a%22/%3E%3Cstop offset=%221%22 stop-color=%22%236a1712%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d=%22M21 2c4 0 5 2 8 3s5 3 6 6 3 5 3 9-2 6-3 9-3 5-6 6-4 3-8 3-5-2-8-3-5-3-6-6-3-5-3-9 2-6 3-9 3-5 6-6 4-3 8-3z%22 fill=%22url(%23w)%22/%3E%3Ccircle cx=%2221%22 cy=%2221%22 r=%2211.5%22 fill=%22none%22 stroke=%22%236a1712%22 stroke-width=%221.2%22/%3E%3Ccircle cx=%2220.4%22 cy=%2220.4%22 r=%2211.5%22 fill=%22none%22 stroke=%22%23e58a7e%22 stroke-width=%22.6%22 opacity=%22.7%22/%3E%3Cg fill=%22none%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 27h14M14.6 27l-.8-8.6 3.9 3.8L21 15.8l3.3 6.4 3.9-3.8-.8 8.6%22 stroke=%22%23e58a7e%22 stroke-width=%221%22 opacity=%22.6%22 transform=%22translate(-.6 -.6)%22/%3E%3Cpath d=%22M14 27h14M14.6 27l-.8-8.6 3.9 3.8L21 15.8l3.3 6.4 3.9-3.8-.8 8.6%22 stroke=%22%235a120e%22 stroke-width=%221.4%22/%3E%3C/g%3E%3Cg fill=%22%235a120e%22%3E%3Ccircle cx=%2213.8%22 cy=%2217.4%22 r=%221.2%22/%3E%3Ccircle cx=%2221%22 cy=%2214.6%22 r=%221.2%22/%3E%3Ccircle cx=%2228.2%22 cy=%2217.4%22 r=%221.2%22/%3E%3C/g%3E%3C/svg%3E")
+    no-repeat left 16px center / auto 30px;
+  --button-confirm-footer-decor-space: 52px;
+  /* A footer label's room at each end clear of the plate's screw heads. */
+  --button-confirm-footer-end-space: 20px;
 
   /* Amber sealing wax. */
   --button-caution-bg:
@@ -380,6 +392,9 @@
   --hud-control-hover-ink: var(--text-bright);
   --hud-control-active-bg: #503b25;
   --hud-separator: #4d3923;
+  --map-zoom-bg: var(--hud-bg);
+  --map-zoom-border: var(--hud-border);
+  --map-zoom-active-bg: var(--hud-control-active-bg);
 
   /* ---- Top bar: a dark leather band with brass-edged plates ---- */
   --topbar-bg: linear-gradient(180deg, #3a2716 0%, #26190e 100%);
@@ -430,6 +445,14 @@
   /* ---- Order kinds: --info-blue-strong is a pale ink for text on the dark desk, too light to
      carry white text, so a move tag gets a faded ink blue of its own. ---- */
   --order-move: #47698c;
+
+  /* ---- The lobby's featured game: a map mounted in a square brass frame, a double rule round
+     it and a single one between the map and its caption. ---- */
+  --hero-border: 3px double var(--gold-primary);
+  --hero-divider: 1px solid
+    color-mix(in srgb, var(--gold-primary) 55%, transparent);
+  --hero-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 /* ---- Letters: every dialog is a sheet of cream writing paper in sepia ink. The palette above is

@@ -237,6 +237,9 @@ class MapThemeDef(_CamelModel):
     neutral_hover_fill: str = "#fffbeb"
     sea_fill: str = "#9ec5d6"
     void_fill: str | None = None
+    # The open sea's colour in the look's background art, for drawings made without that art
+    # (the lobby's mini-maps). None keeps the mini-map's own sage.
+    sea_backdrop: str | None = None
     default_fill_opacity: float = 0.48
     default_hover_opacity: float = 0.68
     default_shift_opacity: float = 0.54
@@ -248,6 +251,9 @@ class MapThemeDef(_CamelModel):
     sea_border_dasharray: str = "5 4"
     impassable_stripe_color: str = "#000000"
     impassable_stripe_opacity: float = 0.14
+    # The flat stone a thumbnail paints impassable land in, where the board shows the look's
+    # art. None keeps the mini map's own pale stone.
+    impassable_fill: str | None = None
     # How order arrows are drawn; None keeps the standard arrows.
     arrows: ArrowStyleDef | None = None
 

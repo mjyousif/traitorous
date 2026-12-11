@@ -18,7 +18,7 @@
     height: 24px;
     padding: 0;
     border: 1px solid var(--amber-deep);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: var(--legacy-bg-78350f);
     color: var(--gold-text);
     cursor: pointer;
@@ -62,7 +62,7 @@
     height: 34px;
     padding: 0;
     border: 1px solid var(--topbar-control-border);
-    border-radius: 7px;
+    border-radius: calc(7px * var(--corner-scale));
     background: var(--topbar-control-bg);
     color: var(--topbar-step-ink);
     cursor: pointer;
@@ -95,7 +95,7 @@
     height: 34px;
     padding: 0 10px;
     border: 1px solid var(--topbar-control-border);
-    border-radius: 7px;
+    border-radius: calc(7px * var(--corner-scale));
     background: var(--topbar-control-bg);
     color: var(--topbar-control-ink);
     font-size: 0.84rem;

@@ -146,7 +146,7 @@
 @layer compact {
   :global([data-layout="compact"]) .display-modal-card {
     height: auto;
-    border-radius: 12px;
+    border-radius: calc(12px * var(--corner-scale));
   }
 
   :global([data-layout="compact"]) .display-modal-header {

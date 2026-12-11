@@ -13,7 +13,8 @@
     flex-direction: column;
     background: var(--legacy-bg-171b22);
     border-top: 1px solid var(--legacy-border-2f3746);
-    border-radius: 14px 14px 0 0;
+    border-radius: calc(14px * var(--corner-scale))
+      calc(14px * var(--corner-scale)) 0 0;
     box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.55);
     overflow: hidden;
     will-change: transform;

@@ -7,16 +7,19 @@ function Shapes({
   shapes,
   fill,
   className,
+  style,
 }: {
   shapes: readonly ImpassableShape[];
   fill?: string;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   return shapes.map((shape) => {
     const common = {
       transform: shape.transform,
       className,
       fill,
+      style,
       'data-impassable-id': shape.id,
     };
     return shape.kind === 'path' ? (
@@ -35,7 +38,18 @@ function Shapes({
 export const ImpassableLand: React.FC<{
   shapes: readonly ImpassableShape[];
   striped: boolean;
-}> = ({ shapes, striped }) => {
+  /** The look's stone (`impassableFill`); absent keeps the sheet's pale stone. */
+  fill?: string;
+  /** The look's stripe ink and strength, as the board draws them. */
+  stripeColor?: string;
+  stripeOpacity?: number;
+}> = ({
+  shapes,
+  striped,
+  fill,
+  stripeColor = '#000000',
+  stripeOpacity = 0.1,
+}) => {
   const pattern = `mini-map-stripes-${useId().replace(/:/g, '')}`;
   return (
     <g data-testid="mini-map-impassable">
@@ -54,14 +68,18 @@ export const ImpassableLand: React.FC<{
               y1="0"
               x2="0"
               y2="16"
-              stroke="#000000"
-              strokeOpacity="0.1"
+              stroke={stripeColor}
+              strokeOpacity={stripeOpacity}
               strokeWidth="18"
             />
           </pattern>
         </defs>
       )}
-      <Shapes shapes={shapes} className={styles.impassable} />
+      <Shapes
+        shapes={shapes}
+        className={styles.impassable}
+        style={fill ? { fill } : undefined}
+      />
       {striped && (
         <Shapes
           shapes={shapes}

@@ -29,7 +29,7 @@
 
   .lobby-empty-box {
     padding: 18px;
-    border-radius: 9px;
+    border-radius: calc(9px * var(--corner-scale));
     background: var(--legacy-bg-0f1218-a55);
     border: 1px dashed var(--legacy-border-3b4354);
     color: var(--legacy-ink-9ca3af);
