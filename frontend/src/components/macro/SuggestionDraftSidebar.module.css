@@ -95,7 +95,7 @@
     width: 26px;
     height: 26px;
     padding: 0;
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     cursor: pointer;
     transition: var(--transition-fast);
   }

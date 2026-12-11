@@ -15,6 +15,10 @@
   --font-display:
     "IM Fell English SC", "Palatino Linotype", "Book Antiqua", Georgia, serif;
 
+  /* ---- Shape: paper, card and brass are cut square, so every eased corner is a quarter of
+     Default's. Pills (chips, badges) and circles keep their round ends. ---- */
+  --corner-scale: 0.25;
+
   /* ---- Palette: dark umber, cream ink, brass and oxblood ---- */
   color-scheme: dark;
   --text-ivory: #efe2c4;
@@ -385,6 +389,9 @@
   --hud-control-hover-ink: var(--text-bright);
   --hud-control-active-bg: #503b25;
   --hud-separator: #4d3923;
+  --map-zoom-bg: var(--hud-bg);
+  --map-zoom-border: var(--hud-border);
+  --map-zoom-active-bg: var(--hud-control-active-bg);
 
   /* ---- Top bar: a dark leather band with brass-edged plates ---- */
   --topbar-bg: linear-gradient(180deg, #3a2716 0%, #26190e 100%);
@@ -435,6 +442,14 @@
   /* ---- Order kinds: --info-blue-strong is a pale ink for text on the dark desk, too light to
      carry white text, so a move tag gets a faded ink blue of its own. ---- */
   --order-move: #47698c;
+
+  /* ---- The lobby's featured game: a map mounted in a square brass frame, a double rule round
+     it and a single one between the map and its caption. ---- */
+  --hero-border: 3px double var(--gold-primary);
+  --hero-divider: 1px solid
+    color-mix(in srgb, var(--gold-primary) 55%, transparent);
+  --hero-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 /* ---- Letters: every dialog is a sheet of cream writing paper in sepia ink. The palette above is

@@ -10,8 +10,9 @@
     /* The map column is as wide as the map itself, so the board is never letterboxed. */
     grid-template-columns: minmax(0, 640px) minmax(300px, 1fr);
     background: var(--legacy-bg-1a1f29);
-    border: 1px solid var(--gold-primary);
-    border-radius: 14px;
+    border: var(--hero-border);
+    border-radius: var(--hero-radius);
+    box-shadow: var(--hero-shadow);
     /* The ⋯ menu opens upward inside the panel, so nothing needs to escape the card. */
     overflow: hidden;
   }
@@ -43,7 +44,7 @@
     justify-content: center;
     gap: 10px;
     padding: 28px 30px;
-    border-left: 1px solid var(--legacy-border-313846);
+    border-left: var(--hero-divider);
   }
 
   .name {
@@ -111,7 +112,7 @@
   :global([data-layout="compact"]) .panel {
     padding: 16px 14px;
     border-left: none;
-    border-top: 1px solid var(--legacy-border-313846);
+    border-top: var(--hero-divider);
   }
 
   :global([data-layout="compact"]) .name {

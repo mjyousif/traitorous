@@ -1,7 +1,7 @@
 @layer components {
   .lobby-inline-auth-btn {
     padding: 8px 16px;
-    border-radius: 7px;
+    border-radius: calc(7px * var(--corner-scale));
     background: var(--gold-primary);
     border: none;
     color: var(--surface-page);

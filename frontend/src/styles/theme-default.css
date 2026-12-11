@@ -250,6 +250,10 @@
   --hud-control-hover-ink: var(--text-soft);
   --hud-control-active-bg: var(--border-slate);
   --hud-separator: #262e3c;
+  /* The phone's zoom buttons on the map (map/hud/MapZoomControls.module.css). */
+  --map-zoom-bg: rgba(15, 23, 42, 0.92);
+  --map-zoom-border: rgba(148, 163, 184, 0.35);
+  --map-zoom-active-bg: rgba(51, 65, 85, 0.95);
 
   /* ---- Top bar (components/header/TopHeader.module.css and the controls on it) ---- */
   --topbar-bg: linear-gradient(180deg, #1f242d 0%, #171b22 100%);
@@ -350,4 +354,11 @@
   --popover-item-radius: var(--radius-md);
   --press-message-paper: none;
   --toast-paper: none;
+
+  /* ---- The lobby's featured game (lobby/FeaturedGameHero.module.css): its frame, the rule
+     between the map and its caption, and a shadow a theme may cast. ---- */
+  --hero-radius: calc(14px * var(--corner-scale));
+  --hero-border: 1px solid var(--gold-primary);
+  --hero-divider: 1px solid var(--legacy-border-313846);
+  --hero-shadow: none;
 }

@@ -207,7 +207,17 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
             />
           );
         })}
-        <ImpassableLand shapes={resolvedImpassables} striped={stripedLand} />
+        <ImpassableLand
+          shapes={resolvedImpassables}
+          striped={stripedLand}
+          fill={style.theme.impassableFill}
+          stripeColor={style.theme.impassableStripeColor}
+          stripeOpacity={
+            style.theme.impassableFill
+              ? style.theme.impassableStripeOpacity
+              : undefined
+          }
+        />
         {showUnits &&
           board?.units.map((unit) => {
             const at = layout[unit.province]?.unit;

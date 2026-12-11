@@ -148,6 +148,11 @@ export interface MapTheme {
   seaBorderDasharray?: string;
   impassableStripeColor?: string;
   impassableStripeOpacity?: number;
+  /**
+   * The flat stone a thumbnail (the lobby's mini map) paints land nobody can enter, where the
+   * board shows the look's art. Absent keeps the pale stone that suits Classic.
+   */
+  impassableFill?: string;
   /** How order arrows are drawn; absent keeps the standard arrows. */
   arrows?: ArrowStyleDef | null;
 }

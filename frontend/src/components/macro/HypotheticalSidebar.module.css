@@ -73,7 +73,7 @@
     height: 26px;
     padding: 0;
     border: 1px solid var(--border-slate-strong);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: var(--surface-card);
     color: var(--text-primary);
     cursor: pointer;
@@ -95,7 +95,7 @@
     height: 26px;
     padding: 0;
     border: 1px solid var(--success-primary);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: color-mix(
       in srgb,
       var(--success-strong) 55%,

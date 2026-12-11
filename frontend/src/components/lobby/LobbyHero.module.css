@@ -6,7 +6,7 @@
     grid-template-columns: 1.35fr 1fr;
     gap: 24px;
     padding: 28px 32px;
-    border-radius: 14px;
+    border-radius: calc(14px * var(--corner-scale));
     background: linear-gradient(
       135deg,
       var(--legacy-bg-1e2430) 0%,
@@ -69,7 +69,7 @@
   button.lobby-primary-cta {
     gap: 9px;
     padding: 11px 20px;
-    border-radius: 9px;
+    border-radius: calc(9px * var(--corner-scale));
     font-size: 0.86rem;
     box-shadow: 0 4px 14px
       color-mix(in srgb, var(--gold-primary) 30%, transparent);
@@ -82,7 +82,7 @@
   button.lobby-secondary-cta {
     gap: 8px;
     padding: 11px 18px;
-    border-radius: 9px;
+    border-radius: calc(9px * var(--corner-scale));
     font-size: 0.84rem;
   }
 

@@ -366,7 +366,7 @@
     height: 26px;
     padding: 0;
     border: 1px solid var(--amber-deep);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: var(--legacy-bg-78350f);
     color: var(--gold-text);
     cursor: pointer;
@@ -520,7 +520,7 @@
     height: 26px;
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--danger-primary) 55%, transparent);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: color-mix(
       in srgb,
       var(--danger-primary) 30%,

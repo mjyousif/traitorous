@@ -175,6 +175,25 @@ describe('MiniMap', () => {
       );
       expect(province('NTH')).toHaveAttribute('fill', '#1b1611');
     });
+
+    it("paints impassable land in the look's stone, and the stylesheet's pale stone without one", () => {
+      const stone = () =>
+        screen
+          .getByTestId('mini-map-impassable')
+          .querySelector<SVGElement>('[data-impassable-id]');
+      const { unmount } = render(<MiniMap board={BOARD} label="Board" />);
+      expect(stone()?.style.fill).toBe('');
+      unmount();
+      setLoadedMapPack({
+        ...europePack,
+        style: {
+          ...europePack.style,
+          theme: { ...europePack.style.theme, impassableFill: '#4a4134' },
+        },
+      });
+      render(<MiniMap board={BOARD} label="Board" />);
+      expect(stone()?.style.fill).toBe('rgb(74, 65, 52)');
+    });
   });
 
   describe('Multi-map MiniMap rendering', () => {

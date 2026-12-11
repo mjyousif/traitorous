@@ -51,7 +51,7 @@
     align-items: center;
     gap: 4px;
     padding: 2px 7px;
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     border: 1px solid var(--legacy-border-353f52);
     background: var(--legacy-bg-1d222c);
     color: var(--text-muted);

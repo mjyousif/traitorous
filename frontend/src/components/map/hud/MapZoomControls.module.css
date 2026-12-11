@@ -22,14 +22,14 @@
     height: 44px;
     padding: 0;
     border-radius: var(--radius-xl);
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid var(--map-zoom-border);
+    background: var(--map-zoom-bg);
     color: var(--text-primary);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     touch-action: manipulation;
   }
 
   :global([data-layout="compact"]) .map-zoom-btn:active {
-    background: rgba(51, 65, 85, 0.95);
+    background: var(--map-zoom-active-bg);
   }
 }

@@ -24,7 +24,7 @@
     gap: 10px;
     padding: 20px;
     margin: 12px;
-    border-radius: 10px;
+    border-radius: calc(10px * var(--corner-scale));
     border: 1px solid var(--border-slate);
     background: var(--surface-panel);
     color: var(--text-primary);

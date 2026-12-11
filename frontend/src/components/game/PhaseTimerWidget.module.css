@@ -12,7 +12,7 @@
       var(--legacy-bg-140b07-a96) 100%
     );
     border: 1px solid var(--gold-deep);
-    border-radius: 9px;
+    border-radius: calc(9px * var(--corner-scale));
     color: var(--text-parchment);
   }
 

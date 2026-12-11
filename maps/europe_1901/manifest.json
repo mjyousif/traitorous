@@ -60,6 +60,7 @@
           "defaultHoverOpacity": 0.54,
           "defaultShiftOpacity": 0.42,
           "impassableStripeColor": "#c9a04a",
+          "impassableFill": "#4a4134",
           "arrows": {
             "widthScale": 0.9,
             "wobble": 1.2,
