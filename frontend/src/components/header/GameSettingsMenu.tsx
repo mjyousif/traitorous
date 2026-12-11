@@ -20,6 +20,7 @@ import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { gameLink, isLinkableGameId } from '../../utils/gameRoute';
 import { AdminSettingsOptions } from '../admin/AdminSettingsMenu';
+import { MenuItem } from '../ui/MenuItem';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import displayStyles from './DisplaySettings.module.css';
@@ -241,29 +242,11 @@ export function GameSettingsMenu({
 
               <div className={cx(popoverStyles.menuList, styles.gameMenuList)}>
                 {linkGameId && (
-                  <button
-                    type="button"
+                  <MenuItem
                     data-testid="game-settings-copy-link"
-                    className={cx(popoverStyles.menuItem, styles.gameMenuItem)}
                     onClick={() => copy(gameLink(linkGameId), 'link')}
                   >
-                    {linkCopied ? (
-                      <Check
-                        size={15}
-                        className={cx(
-                          popoverStyles.menuItemIcon,
-                          styles.gameMenuItemIcon,
-                        )}
-                      />
-                    ) : (
-                      <Link
-                        size={15}
-                        className={cx(
-                          popoverStyles.menuItemIcon,
-                          styles.gameMenuItemIcon,
-                        )}
-                      />
-                    )}
+                    {linkCopied ? <Check size={15} /> : <Link size={15} />}
                     <span aria-live="polite">
                       {linkCopied
                         ? 'Link copied'
@@ -271,24 +254,18 @@ export function GameSettingsMenu({
                           ? 'Copy failed'
                           : 'Copy game link'}
                     </span>
-                  </button>
+                  </MenuItem>
                 )}
 
                 {showAdmin && (
-                  <button
-                    type="button"
+                  <MenuItem
                     data-testid="game-settings-admin-settings"
-                    className={cx(popoverStyles.menuItem, styles.gameMenuItem)}
                     data-admin-active={anyAdminModeActive}
+                    tone={anyAdminModeActive ? 'danger' : 'default'}
+                    active={anyAdminModeActive}
                     onClick={() => setMenuView('admin')}
                   >
-                    <Wrench
-                      size={15}
-                      className={cx(
-                        popoverStyles.menuItemIcon,
-                        styles.gameMenuItemIcon,
-                      )}
-                    />
+                    <Wrench size={15} />
                     <span>Administrator</span>
                     {anyAdminModeActive && (
                       <span
@@ -305,92 +282,60 @@ export function GameSettingsMenu({
                         styles.gameMenuChevron,
                       )}
                     />
-                  </button>
+                  </MenuItem>
                 )}
 
                 {showSaveSandbox && (
-                  <button
-                    type="button"
+                  <MenuItem
                     data-testid="game-settings-save-sandbox"
-                    className={cx(popoverStyles.menuItem, styles.gameMenuItem)}
                     onClick={() => {
                       closeMenu();
                       onSaveSandbox?.();
                     }}
                   >
-                    <Save
-                      size={15}
-                      className={cx(
-                        popoverStyles.menuItemIcon,
-                        styles.gameMenuItemIcon,
-                      )}
-                    />
+                    <Save size={15} />
                     <span>{saveSandboxLabel}</span>
-                  </button>
+                  </MenuItem>
                 )}
 
                 {showResetSandbox && (
-                  <button
-                    type="button"
+                  <MenuItem
                     data-testid="game-settings-reset-sandbox"
-                    className={cx(popoverStyles.menuItem, styles.gameMenuItem)}
                     onClick={(event) => {
                       closeMenu();
                       onResetSandbox?.(event);
                     }}
                   >
-                    <RotateCcw
-                      size={15}
-                      className={cx(
-                        popoverStyles.menuItemIcon,
-                        styles.gameMenuItemIcon,
-                      )}
-                    />
+                    <RotateCcw size={15} />
                     <span>Reset Sandbox</span>
-                  </button>
+                  </MenuItem>
                 )}
 
                 {showDeleteSandbox && (
-                  <button
-                    type="button"
+                  <MenuItem
                     data-testid="game-settings-delete-sandbox"
-                    data-variant="danger"
-                    className={cx(popoverStyles.menuItem, styles.gameMenuItem)}
+                    tone="danger"
                     onClick={(event) => {
                       closeMenu();
                       onDeleteSandbox?.(event);
                     }}
                   >
-                    <Trash2
-                      size={15}
-                      className={cx(
-                        popoverStyles.menuItemIcon,
-                        styles.gameMenuItemIcon,
-                      )}
-                    />
+                    <Trash2 size={15} />
                     <span>Delete Sandbox</span>
-                  </button>
+                  </MenuItem>
                 )}
 
                 {showReturnPrevious && (
-                  <button
-                    type="button"
+                  <MenuItem
                     data-testid="game-settings-return-previous"
-                    className={cx(popoverStyles.menuItem, styles.gameMenuItem)}
                     onClick={() => {
                       closeMenu();
                       onReturnToPreviousGame?.();
                     }}
                   >
-                    <Undo2
-                      size={15}
-                      className={cx(
-                        popoverStyles.menuItemIcon,
-                        styles.gameMenuItemIcon,
-                      )}
-                    />
+                    <Undo2 size={15} />
                     <span>Return to Previous Game</span>
-                  </button>
+                  </MenuItem>
                 )}
 
                 {showSurrender && (
@@ -403,28 +348,17 @@ export function GameSettingsMenu({
                         )}
                       />
                     )}
-                    <button
-                      type="button"
+                    <MenuItem
                       data-testid="game-settings-surrender"
-                      data-variant="danger"
-                      className={cx(
-                        popoverStyles.menuItem,
-                        styles.gameMenuItem,
-                      )}
+                      tone="danger"
                       onClick={() => {
                         closeMenu();
                         onSurrenderClick?.();
                       }}
                     >
-                      <Flag
-                        size={15}
-                        className={cx(
-                          popoverStyles.menuItemIcon,
-                          styles.gameMenuItemIcon,
-                        )}
-                      />
+                      <Flag size={15} />
                       <span>Surrender</span>
-                    </button>
+                    </MenuItem>
                   </>
                 )}
               </div>

@@ -25,88 +25,6 @@
     gap: 8px;
   }
 
-  button.hypothetical-header-btn {
-    flex: 0 0 auto;
-    width: 28px;
-    height: 28px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border-radius: var(--radius-sm);
-    border: 1px solid
-      color-mix(in srgb, var(--success-primary) 45%, transparent);
-    background: color-mix(in srgb, var(--success-strong) 12%, transparent);
-    color: var(--success-text);
-    cursor: pointer;
-    transition: var(--transition-fast);
-  }
-
-  button.hypothetical-header-btn[data-compact="true"] {
-    width: 26px;
-    height: 26px;
-  }
-
-  button.hypothetical-header-btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--success-strong) 24%, transparent);
-    border-color: var(--success-primary);
-    color: var(--text-bright);
-  }
-
-  button.hypothetical-header-btn[data-active="true"] {
-    background: color-mix(
-      in srgb,
-      var(--success-strong) 55%,
-      var(--surface-panel)
-    );
-    border-color: var(--success-primary);
-    color: var(--text-bright);
-  }
-
-  button.hypothetical-header-btn:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-
-  button.draw-header-btn {
-    flex: 0 0 auto;
-    width: 28px;
-    height: 28px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border-radius: var(--radius-sm);
-    border: 1px solid color-mix(in srgb, var(--info-primary) 45%, transparent);
-    background: color-mix(in srgb, var(--info-blue) 10%, transparent);
-    color: var(--info-text);
-    cursor: pointer;
-    transition: var(--transition-fast);
-  }
-
-  button.draw-header-btn[data-compact="true"] {
-    width: 26px;
-    height: 26px;
-  }
-
-  button.draw-header-btn:hover {
-    background: color-mix(in srgb, var(--info-blue) 22%, transparent);
-    border-color: var(--info-primary);
-    color: var(--text-bright);
-  }
-
-  button.draw-header-btn[data-proposed="true"] {
-    border-color: color-mix(in srgb, var(--amber-primary) 65%, transparent);
-    background: color-mix(in srgb, var(--amber-primary) 16%, transparent);
-    color: var(--amber-text);
-  }
-
-  button.draw-header-btn[data-proposed="true"]:hover {
-    border-color: var(--amber-primary);
-    background: color-mix(in srgb, var(--amber-primary) 26%, transparent);
-    color: var(--text-bright);
-  }
-
   .power-banner-top[data-clearing="true"] .power-banner-actions-right,
   .macro-sheet-status-row[data-clearing="true"] .power-banner-actions-right {
     flex: 1;
@@ -177,7 +95,7 @@
     gap: 10px;
     flex-shrink: 0;
     padding: 10px 10px 10px;
-    border-bottom: 1px solid var(--legacy-border-6b5426);
+    border-bottom: 1px solid var(--gold-deep);
     background: var(--surface-page);
     color: var(--amber-primary);
     font-size: 0.72rem;
@@ -313,41 +231,10 @@
     color: var(--color-white);
   }
 
-  button.history-lock-filter-clear-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border-radius: var(--radius-xs);
-    border: 1px solid var(--surface-hover);
-    background: var(--surface-card);
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: var(--transition-fast);
-  }
-
-  button.history-lock-filter-clear-btn:hover:not(:disabled) {
-    background: var(--border-subtle);
-    border-color: var(--border-slate-strong);
-    color: var(--color-white);
-  }
-
-  button.history-lock-filter-clear-btn:disabled {
-    opacity: 0.25;
-    cursor: default;
-  }
-
-  button.history-lock-filter-clear-btn:focus-visible {
-    outline: 2px solid var(--info-sky);
-    outline-offset: 1px;
-  }
-
   .history-lock-label {
     flex: 1;
     min-width: 0;
-    color: var(--legacy-ink-e2d5b8);
+    color: var(--text-parchment);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -357,30 +244,13 @@
     color: var(--gold-text);
   }
 
-  button.history-lock-live-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border: 1px solid var(--amber-deep);
-    border-radius: calc(5px * var(--corner-scale));
-    background: var(--amber-darkest);
-    color: var(--gold-text);
-    cursor: pointer;
-    transition: var(--transition-fast);
-  }
-
-  button.history-lock-live-btn:hover {
-    background: var(--amber-darkest);
-    color: var(--color-white);
-  }
-
   .history-lock-bar[data-admin-phase="true"] {
     border-bottom-color: var(--danger-deep);
-    background: var(--legacy-bg-241417);
+    background: color-mix(
+      in srgb,
+      var(--danger-darkest) 22%,
+      var(--surface-page)
+    );
     color: var(--danger-light);
   }
 
@@ -389,7 +259,7 @@
   }
 
   .history-lock-bar[data-admin-phase="true"] .history-lock-label strong {
-    color: var(--legacy-ink-fee2e2);
+    color: var(--text-ivory);
   }
 
   .history-lock-bar[data-admin-phase="true"] .history-lock-icon,
@@ -403,17 +273,6 @@
   .history-lock-filter-section[data-admin-phase="true"]
     .history-lock-filter-header {
     color: var(--danger-text);
-  }
-
-  .history-lock-bar[data-admin-phase="true"] button.history-lock-live-btn {
-    border-color: var(--danger-strong);
-    background: var(--danger-darkest);
-    color: var(--danger-text-soft);
-  }
-
-  .history-lock-bar[data-admin-phase="true"]
-    button.history-lock-live-btn:hover {
-    background: var(--danger-deep);
   }
 
   .history-lock-bar[data-hypothetical="true"] {
@@ -449,25 +308,6 @@
   .history-lock-filter-section[data-hypothetical="true"]
     .history-lock-filter-header {
     color: var(--success-text);
-  }
-
-  .history-lock-bar[data-hypothetical="true"] button.history-lock-live-btn {
-    border-color: var(--success-primary);
-    background: color-mix(
-      in srgb,
-      var(--success-strong) 55%,
-      var(--surface-panel)
-    );
-    color: var(--text-bright);
-  }
-
-  .history-lock-bar[data-hypothetical="true"]
-    button.history-lock-live-btn:hover {
-    background: color-mix(
-      in srgb,
-      var(--success-strong) 70%,
-      var(--surface-panel)
-    );
   }
 
   .history-lock-bar[data-clearing="true"] {
@@ -511,35 +351,6 @@
     flex-shrink: 0;
   }
 
-  button.clear-all-exit-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border: 1px solid color-mix(in srgb, var(--danger-primary) 55%, transparent);
-    border-radius: calc(5px * var(--corner-scale));
-    background: color-mix(
-      in srgb,
-      var(--danger-primary) 30%,
-      var(--surface-panel)
-    );
-    color: var(--text-bright);
-    cursor: pointer;
-    transition: var(--transition-fast);
-  }
-
-  button.clear-all-exit-btn:hover {
-    background: color-mix(
-      in srgb,
-      var(--danger-primary) 48%,
-      var(--surface-panel)
-    );
-    color: var(--color-white);
-  }
-
   .clear-all-warning {
     margin: 4px 0 0;
     font-size: 0.72rem;
@@ -549,15 +360,6 @@
 }
 
 @layer compact {
-  /* The sheet's icon actions (Clear all, Openings, Draw, Hypothetical) come from three
-     components, and the Button primitive's phone touch height stretched only some of them: one
-     square touch target for the whole row. */
-  :global([data-layout="compact"]) .power-banner-actions-right > button {
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
-  }
-
   :global([data-layout="compact"]) .macro-sheet-status-row {
     display: flex;
     align-items: center;
@@ -647,7 +449,7 @@
   :global([data-layout="compact"]) .history-lock-bar {
     padding: 8px 10px 9px;
     margin: -2px 0 6px;
-    border: 1px solid var(--legacy-border-6b5426);
+    border: 1px solid var(--gold-deep);
     border-radius: var(--radius-md);
   }
 
@@ -691,14 +493,6 @@
   }
 
   :global([data-layout="compact"]) .history-lock-filter-clear-btn {
-    width: 28px;
-    height: 28px;
     margin-top: 2px;
-  }
-
-  :global([data-layout="compact"]) button.history-lock-live-btn {
-    width: 40px;
-    height: 40px;
-    padding: 0;
   }
 }

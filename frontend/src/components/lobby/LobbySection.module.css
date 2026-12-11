@@ -1,11 +1,4 @@
 @layer components {
-  .lobby-section {
-    background: var(--surface-card-alt);
-    border: 1px solid var(--surface-active);
-    border-radius: var(--radius-xl);
-    padding: 20px 24px;
-  }
-
   .lobby-section-header {
     display: flex;
     align-items: center;
@@ -17,7 +10,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    color: var(--legacy-ink-f7ebd2);
+    color: var(--text-parchment);
   }
 
   .lobby-section-title h2 {
@@ -29,10 +22,7 @@
 
   .lobby-empty-box {
     padding: 18px;
-    border-radius: calc(9px * var(--corner-scale));
-    background: var(--legacy-bg-0f1218-a55);
-    border: 1px dashed var(--border-mid);
-    color: var(--legacy-ink-9ca3af);
+    color: var(--text-muted);
     font-size: 0.84rem;
   }
 
@@ -53,18 +43,10 @@
     align-items: center;
     gap: 16px;
     padding: 24px;
-    background: var(--surface-card-alt);
-    border: 1px dashed var(--border-slate);
-    border-radius: var(--radius-lg);
-    color: var(--text-muted);
   }
 }
 
 @layer compact {
-  :global([data-layout="compact"]) .lobby-section {
-    padding: 16px 14px;
-  }
-
   :global([data-layout="compact"]) .lobby-section-header {
     flex-wrap: wrap;
     gap: 8px;

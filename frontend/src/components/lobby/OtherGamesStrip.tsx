@@ -15,6 +15,7 @@ import type {
 import { cx } from '../../utils/cx';
 import { deadlineLabel, describeMyGame } from '../../utils/heroGame';
 import { Button } from '../ui/Button';
+import { Panel } from '../ui/Panel';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { Spinner } from '../ui/Spinner';
@@ -141,8 +142,11 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
               copy.urgency === 'your-move' || copy.urgency === 'waiting';
             const due = live ? deadlineLabel(game.deadline, nowMs) : null;
             return (
-              <article
+              <Panel
+                as="article"
                 key={game.game_id}
+                tone={copy.urgency === 'your-move' ? 'featured' : 'default'}
+                padding="none"
                 className={styles.card}
                 data-testid="my-game-card"
                 data-urgency={copy.urgency}
@@ -217,7 +221,7 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
                     />
                   )}
                 </div>
-              </article>
+              </Panel>
             );
           })}
           {onNewSandbox && (

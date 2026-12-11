@@ -292,7 +292,7 @@
   .province-link:hover,
   .province-link:focus-visible {
     background: color-mix(in srgb, var(--info-primary) 34%, transparent);
-    color: var(--legacy-ink-dbeafe);
+    color: var(--text-primary);
     outline: none;
   }
 
@@ -344,7 +344,7 @@
   }
 
   .composer-input::placeholder {
-    color: var(--legacy-ink-5b6779);
+    color: var(--text-dim);
   }
 
   .composer-input:focus {

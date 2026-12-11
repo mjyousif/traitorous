@@ -3,8 +3,8 @@ import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
 import type { PowerMeta } from '../../types/diplomacy';
-import { cx } from '../../utils/cx';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
 import { Spinner } from '../ui/Spinner';
 import styles from './OrderFooter.module.css';
 
@@ -51,16 +51,15 @@ export const ClearAllButton: React.FC<{
 
   if (!confirming) {
     return (
-      <button
+      <IconButton
         ref={(el) => {
           clearRef.current = el;
           if (typeof buttonRef === 'function') buttonRef(el);
           else if (buttonRef) buttonRef.current = el;
         }}
-        type="button"
-        className={cx(styles.quickActionBtn, styles.clearAllBtn)}
+        tone="danger"
+        size={compact ? 'sm' : 'md'}
         data-testid="btn-clear-all"
-        data-compact={compact ? 'true' : undefined}
         aria-label={clearing ? 'Clearing orders' : 'Clear all orders'}
         title="Clear all orders and return every unit to its default"
         disabled={clearing}
@@ -71,7 +70,7 @@ export const ClearAllButton: React.FC<{
         ) : (
           <Eraser size={compact ? 13 : 14} aria-hidden="true" />
         )}
-      </button>
+      </IconButton>
     );
   }
 
@@ -88,9 +87,10 @@ export const ClearAllButton: React.FC<{
       }}
     >
       <div className={styles.clearAllChoices}>
-        <button
-          type="button"
-          className={cx(styles.quickActionBtn, styles.clearAllBtn)}
+        <Button
+          variant="danger-soft"
+          size="sm"
+          className={styles.clearAllChoice}
           data-testid="btn-clear-all-confirm"
           title="Yes, clear all orders"
           onClick={() => {
@@ -99,17 +99,17 @@ export const ClearAllButton: React.FC<{
           }}
         >
           <Eraser size={12} aria-hidden="true" /> Clear All
-        </button>
-        <button
+        </Button>
+        <Button
           ref={cancelRef}
-          type="button"
-          className={styles.quickActionBtn}
+          size="sm"
+          className={styles.clearAllChoice}
           data-testid="btn-clear-all-cancel"
           title="Keep the orders"
           onClick={() => swap(false)}
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );

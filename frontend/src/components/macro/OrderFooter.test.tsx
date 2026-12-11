@@ -56,10 +56,10 @@ describe('ClearAllButton', () => {
     expect(screen.getByTestId('btn-clear-all')).toBeInTheDocument();
   });
 
-  it('sets data-compact in compact mode', () => {
+  it('is the small icon button in compact mode', () => {
     render(<ClearAllButton onClearAllOrders={vi.fn()} compact={true} />);
     const btn = screen.getByTestId('btn-clear-all');
-    expect(btn).toHaveAttribute('data-compact', 'true');
+    expect(btn).toHaveAttribute('data-size', 'sm');
     expect(btn).toHaveAccessibleName('Clear all orders');
   });
 

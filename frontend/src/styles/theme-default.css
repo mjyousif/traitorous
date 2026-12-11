@@ -254,10 +254,6 @@
   --hud-control-hover-ink: var(--text-soft);
   --hud-control-active-bg: var(--border-slate);
   --hud-separator: #262e3c;
-  /* The phone's zoom buttons on the map (map/hud/MapZoomControls.module.css). */
-  --map-zoom-bg: rgba(15, 23, 42, 0.92);
-  --map-zoom-border: rgba(148, 163, 184, 0.35);
-  --map-zoom-active-bg: rgba(51, 65, 85, 0.95);
 
   /* ---- Top bar (components/header/TopHeader.module.css and the controls on it) ---- */
   --topbar-bg: linear-gradient(180deg, #1f242d 0%, #171b22 100%);
@@ -365,4 +361,65 @@
   --hero-border: 1px solid var(--gold-primary);
   --hero-divider: 1px solid var(--surface-active);
   --hero-shadow: none;
+
+  /* ---- MenuItem (ui/MenuItem.module.css): a row of a top-bar or context menu. Its corner and
+     rule are the --popover-item-* tokens above. ---- */
+  --menu-item-ink: var(--text-primary);
+  --menu-item-icon-ink: var(--text-secondary);
+  --menu-item-trailing-ink: var(--text-muted);
+  --menu-item-hover-bg: var(--surface-raised);
+  --menu-item-hover-border: var(--surface-active);
+  --menu-item-hover-ink: var(--color-white);
+  --menu-item-danger-ink: var(--danger-text);
+  --menu-item-danger-hover-bg: color-mix(
+    in srgb,
+    var(--danger-primary) 14%,
+    transparent
+  );
+  --menu-item-danger-hover-border: color-mix(
+    in srgb,
+    var(--danger-primary) 40%,
+    transparent
+  );
+
+  /* ---- Panel (ui/Panel.module.css): a section of a page, and the inset well inside one. ---- */
+  --panel-bg: var(--surface-card-alt);
+  --panel-border: var(--surface-active);
+  --panel-radius: var(--radius-xl);
+  --panel-shadow: none;
+  --panel-inset-bg: color-mix(in srgb, var(--surface-page) 55%, transparent);
+  --panel-inset-border: var(--border-mid);
+  --panel-inset-radius: calc(9px * var(--corner-scale));
+
+  /* ---- IconButton (ui/IconButton.module.css): a square icon action. Each tone is one colour
+     and the ink on it; rest, hover and pressed tint that colour by the shared mixes. ---- */
+  --icon-button-radius: var(--radius-sm);
+  --icon-button-shadow: none;
+  --icon-button-rest-mix: 12%;
+  --icon-button-border-mix: 45%;
+  --icon-button-hover-mix: 24%;
+  --icon-button-pressed-mix: 55%;
+  --icon-button-solid-hover-mix: 70%;
+  --icon-button-hover-ink: var(--text-bright);
+  --icon-button-ghost-ink: var(--text-primary);
+  --icon-button-neutral: var(--text-muted);
+  --icon-button-neutral-ink: var(--text-secondary);
+  --icon-button-danger: var(--danger-primary);
+  --icon-button-danger-ink: var(--danger-text);
+  --icon-button-info: var(--info-primary);
+  --icon-button-info-ink: var(--info-text);
+  --icon-button-success: var(--success-primary);
+  --icon-button-success-ink: var(--success-text);
+  --icon-button-gold: var(--gold-primary);
+  --icon-button-gold-ink: var(--gold-text);
+  --icon-button-warning: var(--amber-primary);
+  --icon-button-warning-ink: var(--amber-text);
+  /* Over the map: an opaque chip, so the board under it never shows through. */
+  --icon-button-overlay: var(--text-muted);
+  --icon-button-overlay-ink: var(--text-primary);
+  --icon-button-overlay-bg: var(--hud-bg);
+  --icon-button-overlay-border: var(--hud-border);
+  --icon-button-overlay-active-bg: var(--hud-control-active-bg);
+  --icon-button-overlay-radius: var(--radius-xl);
+  --icon-button-overlay-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }

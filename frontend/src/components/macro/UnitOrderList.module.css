@@ -70,7 +70,7 @@
   .macro-density-toggle[aria-pressed="true"] {
     background: color-mix(in srgb, var(--yellow-primary) 15%, transparent);
     border-color: color-mix(in srgb, var(--yellow-primary) 55%, transparent);
-    color: var(--legacy-ink-fde047);
+    color: var(--gold-soft);
   }
 
   .unit-filter-bar {
@@ -140,22 +140,6 @@
     border: 1px dashed var(--border-slate);
     color: var(--text-muted);
     font-size: 0.76rem;
-  }
-
-  button.unit-filter-reset-btn {
-    padding: 3px 8px;
-    border-radius: var(--radius-xs);
-    border: 1px solid var(--border-slate);
-    background: var(--surface-card);
-    color: var(--text-primary);
-    font-size: 0.7rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  button.unit-filter-reset-btn:hover {
-    background: var(--border-subtle);
-    border-color: var(--text-dim);
   }
 }
 

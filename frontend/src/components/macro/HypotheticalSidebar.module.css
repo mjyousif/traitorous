@@ -86,40 +86,6 @@
     color: var(--color-white);
   }
 
-  button.exit-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border: 1px solid var(--success-primary);
-    border-radius: calc(5px * var(--corner-scale));
-    background: color-mix(
-      in srgb,
-      var(--success-strong) 55%,
-      var(--surface-panel)
-    );
-    color: var(--text-bright);
-    cursor: pointer;
-    transition: var(--transition-fast);
-  }
-
-  button.exit-btn:hover:not(:disabled) {
-    background: color-mix(
-      in srgb,
-      var(--success-strong) 70%,
-      var(--surface-panel)
-    );
-    color: var(--color-white);
-  }
-
-  button.exit-btn:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-
   .hypothetical-scroll-panel {
     flex: 1;
     min-height: 0;
@@ -194,13 +160,6 @@
     align-items: center;
     gap: 8px;
     flex-shrink: 0;
-  }
-
-  :global([data-layout="compact"]) button.save-btn,
-  :global([data-layout="compact"]) button.exit-btn {
-    width: 40px;
-    height: 40px;
-    padding: 0;
   }
 
   :global([data-layout="compact"]) button.sheet-resolve-btn {
