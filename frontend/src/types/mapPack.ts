@@ -134,6 +134,9 @@ export interface MapTheme {
   neutralHoverFill: string;
   seaFill: string;
   voidFill?: string;
+  /** The open sea's colour in the look's background art, for drawings made without that art
+   * (the lobby's mini-maps). */
+  seaBackdrop?: string;
   defaultFillOpacity: number;
   defaultHoverOpacity: number;
   defaultShiftOpacity: number;

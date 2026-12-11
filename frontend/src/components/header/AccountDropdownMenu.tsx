@@ -139,6 +139,7 @@ export function AccountDropdownMenu({
         <div
           id={panelId}
           className={cx(popoverStyles.panel, scrollbarStyles.thin)}
+          data-surface="card"
           data-testid="account-menu-panel"
           role="dialog"
           aria-label={authUser ? 'Account and settings' : 'Guest menu'}

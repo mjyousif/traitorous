@@ -113,6 +113,8 @@
   --button-confirm-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
   --button-confirm-text-shadow: initial;
   --button-confirm-decor: initial;
+  /* Unset, so a footer Finalize draws --button-confirm-decor like every other confirm button. */
+  --button-confirm-footer-decor: initial;
   --button-confirm-decor-border: initial;
   --button-confirm-hover-bg: initial;
   --button-confirm-hover-border: initial;
@@ -338,6 +340,14 @@
      message (tools/PressSection.module.css) or the toast (AppHeader.module.css) ---- */
   --modal-radius: 14px;
   --modal-paper: none;
+  /* A top-bar menu (a card surface): its corners on desktop and phone, and a theme's paper. */
+  --popover-radius: var(--radius-lg);
+  --popover-radius-compact: var(--radius-xl);
+  --popover-paper: none;
+  /* A rule over each list of entries, and one under each entry, in its corners. */
+  --popover-list-rule: none;
+  --popover-item-rule: transparent;
+  --popover-item-radius: var(--radius-md);
   --press-message-paper: none;
   --toast-paper: none;
 }

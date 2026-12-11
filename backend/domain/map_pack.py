@@ -237,6 +237,9 @@ class MapThemeDef(_CamelModel):
     neutral_hover_fill: str = "#fffbeb"
     sea_fill: str = "#9ec5d6"
     void_fill: str | None = None
+    # The open sea's colour in the look's background art, for drawings made without that art
+    # (the lobby's mini-maps). None keeps the mini-map's own sage.
+    sea_backdrop: str | None = None
     default_fill_opacity: float = 0.48
     default_hover_opacity: float = 0.68
     default_shift_opacity: float = 0.54

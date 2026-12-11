@@ -248,6 +248,12 @@
     );
   }
 
+  /* A full-width turn-footer button has room at its edge for a decoration a small one doesn't
+     (1901's wax seal), so it may take one of its own. */
+  .button[data-variant="confirm"][data-size="footer"] {
+    --_decor: var(--button-confirm-footer-decor, var(--button-confirm-decor));
+  }
+
   .button[data-variant="caution"] {
     --_bg: var(--button-caution-bg);
     --_border: var(--button-caution-border);

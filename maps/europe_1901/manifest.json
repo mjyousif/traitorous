@@ -55,6 +55,7 @@
           "neutralFill": "#3a2a1c",
           "neutralHoverFill": "#45331f",
           "seaFill": "#1b1611",
+          "seaBackdrop": "#1d1711",
           "defaultFillOpacity": 0.36,
           "defaultHoverOpacity": 0.54,
           "defaultShiftOpacity": 0.42,
@@ -210,6 +211,7 @@
           "neutralFill": "#f7f9fe",
           "neutralHoverFill": "#ffffff",
           "seaFill": "#0c3b8f",
+          "seaBackdrop": "#1f4d9a",
           "defaultFillOpacity": 0.65,
           "defaultHoverOpacity": 0.85,
           "defaultShiftOpacity": 0.72

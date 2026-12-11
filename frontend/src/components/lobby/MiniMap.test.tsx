@@ -140,6 +140,43 @@ describe('MiniMap', () => {
     expect(screen.queryByTestId('mini-map-unit')).toBeNull();
   });
 
+  describe('a map look', () => {
+    const europePack = getLoadedMapPack('europe_1901');
+
+    afterEach(() => {
+      setLoadedMapPack(europePack);
+    });
+
+    it('keeps its own sage under the seas when the look names no sea backdrop', () => {
+      render(<MiniMap board={BOARD} label="Board" />);
+      expect(screen.getByTestId('mini-map').style.background).toBe('');
+      // Each sea carries the look's own sea colour, which the stylesheet no longer overrides.
+      expect(province('NTH')).toHaveAttribute(
+        'fill',
+        europePack.style.theme.seaFill,
+      );
+    });
+
+    it("lays the seas over the look's sea backdrop, as the board lays them over its art", () => {
+      setLoadedMapPack({
+        ...europePack,
+        style: {
+          ...europePack.style,
+          theme: {
+            ...europePack.style.theme,
+            seaFill: '#1b1611',
+            seaBackdrop: '#1d1711',
+          },
+        },
+      });
+      render(<MiniMap board={BOARD} label="Board" />);
+      expect(screen.getByTestId('mini-map').style.background).toBe(
+        'rgb(29, 23, 17)',
+      );
+      expect(province('NTH')).toHaveAttribute('fill', '#1b1611');
+    });
+  });
+
   describe('Multi-map MiniMap rendering', () => {
     const europePack = getLoadedMapPack('europe_1901');
 

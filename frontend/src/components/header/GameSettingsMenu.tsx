@@ -162,6 +162,7 @@ export function GameSettingsMenu({
             styles.gameSettingsPanel,
             scrollbarStyles.thin,
           )}
+          data-surface="card"
           data-testid="game-settings-panel"
           role="dialog"
           aria-label="Game Settings"
