@@ -362,6 +362,26 @@
   --hero-divider: 1px solid var(--surface-active);
   --hero-shadow: none;
 
+  /* ---- MenuItem (ui/MenuItem.module.css): a row of a top-bar or context menu. Its corner and
+     rule are the --popover-item-* tokens above. ---- */
+  --menu-item-ink: var(--text-primary);
+  --menu-item-icon-ink: var(--text-secondary);
+  --menu-item-trailing-ink: var(--text-muted);
+  --menu-item-hover-bg: var(--surface-raised);
+  --menu-item-hover-border: var(--surface-active);
+  --menu-item-hover-ink: var(--color-white);
+  --menu-item-danger-ink: var(--danger-text);
+  --menu-item-danger-hover-bg: color-mix(
+    in srgb,
+    var(--danger-primary) 14%,
+    transparent
+  );
+  --menu-item-danger-hover-border: color-mix(
+    in srgb,
+    var(--danger-primary) 40%,
+    transparent
+  );
+
   /* ---- Panel (ui/Panel.module.css): a section of a page, and the inset well inside one. ---- */
   --panel-bg: var(--surface-card-alt);
   --panel-border: var(--surface-active);

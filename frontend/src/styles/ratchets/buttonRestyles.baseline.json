@@ -5,7 +5,7 @@
   "components/auth/AuthModal.module.css": 5,
   "components/game/SanityCheckModal.module.css": 1,
   "components/header/AccountDropdownMenu.module.css": 4,
-  "components/header/GameSettingsMenu.module.css": 11,
+  "components/header/GameSettingsMenu.module.css": 4,
   "components/lobby/FeaturedGameHero.module.css": 3,
   "components/lobby/GameBrowserPager.module.css": 1,
   "components/lobby/GameBrowserRow.module.css": 5,

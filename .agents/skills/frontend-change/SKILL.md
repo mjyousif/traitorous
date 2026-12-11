@@ -19,7 +19,7 @@ Check these shared primitives before writing new component CSS, overlays, forms,
 | `<Modal>` / `<ModalCloseButton>` / `<ModalFooter>` | `components/modal/Modal.tsx` (`Modal.module.css`) | All dialogs: backdrop scrims (`standard`, `raised`, `emphatic`, `blocking`), `onEscape` LIFO stack, desktop + 44px compact close button, and stacked phone footers |
 | `Scrollbars.module.css` | `components/ui/Scrollbars.module.css` | Thin dark scrollbars (`scrollbarStyles.thin`) on scrollable containers |
 | `FormField.module.css` | `components/ui/FormField.module.css` | `.field`, `.errorAlert`, `.inputWithIcon` / `.inputIcon` with gold focus rings and 16px/44px compact touch rules |
-| `HeaderPopover.module.css` + `useDismissableLayer` | `components/header/HeaderPopover.module.css`, `hooks/useDismissableLayer.ts` | Top-bar dropdown popovers, subview navigation, and outside-click/`Escape` dismissal with focus restoration |
+| `HeaderPopover.module.css` + `useDismissableLayer` | `components/header/HeaderPopover.module.css`, `hooks/useDismissableLayer.ts` | Top-bar dropdown popovers, subview navigation, and outside-click/`Escape` dismissal with focus restoration; every row is a `<MenuItem>` (`components/ui/MenuItem.tsx`, `tone="danger"`, `active`, `href` for links) |
 | `<BottomSheet>` | `components/ui/BottomSheet.tsx` | Phone pull-up panel (`peek` / `half` / `full`) |
 | `<CollapsibleSection>` | `components/ui/CollapsibleSection.tsx` | Sidebar collapsible sections |
 | `<ConfirmModal>` / `useConfirm` | `components/modal/ConfirmModal.tsx` | In-app confirmation for destructive actions |

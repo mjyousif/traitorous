@@ -8,7 +8,6 @@
   "components/header/AccountDropdownMenu.module.css": 1,
   "components/header/DisplaySettings.module.css": 1,
   "components/header/DisplaySettingsModal.module.css": 1,
-  "components/header/HeaderPopover.module.css": 1,
   "components/header/TurnChronicle.module.css": 1,
   "components/lobby/FeaturedGameHero.module.css": 1,
   "components/lobby/GameActionsMenu.module.css": 1,
