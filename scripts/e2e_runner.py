@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import platform
+import signal
 import subprocess
 import sys
 import time
@@ -119,6 +120,23 @@ def list_scenarios():
     print("  python scripts/e2e_runner.py run --all\n")
 
 
+def dump_backend_state(backend_url: str, proxied_url: str, backend_proc) -> None:
+    """After a failed run: does the backend still answer, directly and through the frontend's
+    proxy, and what is each of its threads doing?"""
+    for label, url in (("Backend", backend_url), ("Backend via the frontend proxy", proxied_url)):
+        started = time.time()
+        answered = is_service_ready(url, timeout=5.0)
+        print_colored(
+            f"--> {label} {'answered' if answered else 'did NOT answer'} {url} "
+            f"({time.time() - started:.1f}s)",
+            Colors.CYAN if answered else Colors.RED,
+        )
+    if backend_proc and backend_proc.poll() is None and not IS_WINDOWS:
+        os.kill(backend_proc.pid, signal.SIGUSR1)
+        time.sleep(1)
+        print_colored("--> Backend thread stacks written to artifacts/e2e/backend.log", Colors.CYAN)
+
+
 def server_log(name: str):
     """A file for a server's output, kept with the run's artifacts (CI uploads them on failure)."""
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -197,22 +215,29 @@ def run_scenario(
         backend_url = f"{api_url.rstrip('/')}/api/features"
         if not is_service_ready(backend_url):
             print_colored(f"--> Starting FastAPI backend on {api_host}:{api_port}...", Colors.CYAN)
-            backend_cmd = [
-                sys.executable,
-                "-m",
-                "uvicorn",
-                "main:app",
-                "--host",
-                api_host,
-                "--port",
-                api_port,
-            ]
+            uvicorn_args = ["main:app", "--host", api_host, "--port", api_port]
+            if IS_WINDOWS:
+                backend_cmd = [sys.executable, "-m", "uvicorn", *uvicorn_args]
+            else:
+                # SIGUSR1 makes the backend print every thread's stack into its log, so a hung run
+                # shows where it is stuck (see dump_backend_state).
+                backend_cmd = [
+                    sys.executable,
+                    "-c",
+                    "import faulthandler, signal, sys; "
+                    "faulthandler.register(signal.SIGUSR1, all_threads=True); "
+                    "sys.argv = ['uvicorn', *sys.argv[1:]]; "
+                    "import uvicorn.main; uvicorn.main.main()",
+                    *uvicorn_args,
+                ]
             backend_env = os.environ.copy()
             if not backend_env.get("ENVIRONMENT"):
                 backend_env["ENVIRONMENT"] = "development"
             backend_env.setdefault("ALLOW_INSECURE_DEV_AUTH", "true")
             backend_env.setdefault("SEED_DEV_GAMES", "0")
             backend_env.setdefault("ENABLE_MAP_STUDIO", "true")
+            # Unbuffered, so the log still holds the last requests when the process is killed.
+            backend_env["PYTHONUNBUFFERED"] = "1"
             backend_proc = subprocess.Popen(
                 backend_cmd,
                 cwd=str(BACKEND_DIR),
@@ -290,6 +315,8 @@ def run_scenario(
             env["E2E_SCREENSHOTS"] = "0"
 
         ret = subprocess.run(cmd, cwd=str(FRONTEND_DIR), env=env)
+        if ret.returncode != 0:
+            dump_backend_state(backend_url, f"{base_url.rstrip('/')}/api/features", backend_proc)
 
         for sc in target_scenarios:
             print_scenario_artifacts(sc)

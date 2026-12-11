@@ -357,3 +357,48 @@ def test_invalid_power_ids_rejected(bad_power: str):
         validate_power_id(bad_power)
     with pytest.raises(ValidationError):
         _PowerHolder(power=bad_power)
+
+
+def _canonical_convoy_paths(buckets) -> dict[int, list]:
+    """Convoy-path buckets with their sets sorted, so two builds compare equal."""
+    return {
+        size: sorted((start, sorted(fleets), sorted(dests)) for start, fleets, dests in paths)
+        for size, paths in buckets.items()
+        if paths
+    }
+
+
+def test_europe_1901_convoy_paths_match_the_librarys_standard_cache():
+    """The in-process build finds exactly the paths `diplomacy` ships for the standard map."""
+    from diplomacy.utils.convoy_paths import MAX_CONVOY_LENGTH
+    from engine.topology.diplomacy_map import build_convoy_paths
+
+    standard = Map("standard")
+    assert _canonical_convoy_paths(
+        build_convoy_paths(standard, MAX_CONVOY_LENGTH)
+    ) == _canonical_convoy_paths(standard.convoy_paths)
+
+
+def test_registering_a_map_starts_no_processes_or_threads(monkeypatch):
+    """A forked worker can hang forever in a threaded server, so the build must stay in-process."""
+    import multiprocessing
+    import threading
+
+    from engine.topology import diplomacy_map
+    from storage import map_store
+
+    def refuse(*_args, **_kwargs):
+        raise AssertionError("registering a map must not start processes or threads")
+
+    monkeypatch.setattr(multiprocessing, "Pool", refuse)
+    monkeypatch.setattr(multiprocessing, "Manager", refuse)
+    monkeypatch.setattr(threading.Thread, "start", refuse)
+    # Fresh caches, so the map is really built rather than found.
+    monkeypatch.setattr(diplomacy_map, "MAP_CACHE", {})
+    monkeypatch.setattr(diplomacy_map, "CONVOYS_PATH_CACHE", {})
+
+    store = map_store.get_map_store()
+    key = diplomacy_map.register_diplomacy_map(
+        store.get_manifest(DEFAULT_MAP_ID), store.get_nodes(DEFAULT_MAP_ID)
+    )
+    assert diplomacy_map.MAP_CACHE[key].convoy_paths[1]
