@@ -1,6 +1,6 @@
 # Notifications & Sound Effects
 
-Traitorous tells players what is happening in their match without them looking: the browser tab title shows when their orders or a clock vote are due, and a short synthesized chime plays for each kind of match event, each one different enough to tell apart by ear.
+Traitorous tells players what is happening in their match without them looking: the browser tab title shows when their orders or a clock vote are due, and a short synthesized chime plays for each kind of match event, each one different enough to tell apart by ear. Away from the app, players of long matches get an email when a turn resolves and they have orders to give.
 
 ## Contents
 
@@ -9,6 +9,7 @@ Traitorous tells players what is happening in their match without them looking: 
 - [Sound Events](#sound-events)
 - [How a Sound Is Decided](#how-a-sound-is-decided)
 - [User Controls & Browser Autoplay Rules](#user-controls--browser-autoplay-rules)
+- [Turn Emails](#turn-emails)
 - [Invariants](#invariants)
 - [Related Docs](#related-docs)
 
@@ -85,6 +86,19 @@ flowchart LR
 
 ---
 
+## Turn Emails
+
+When a turn resolves in a match whose pace is **long** (`TimerSettings.mode`, [Turn Clock](turn-clock.md)), the players who must act in the phase now open get one email: the turn that resolved, their power, the next deadline in UTC, a link to `/game/<id>` and a one-click unsubscribe link (#494). When the resolution ends the match, every seated player gets one naming the winner. Live and untimed matches never email, so a fast game cannot flood an inbox.
+
+- **Where it happens.** `execute_adjudication` (`services/turn_service.py`) calls `notify_turn_resolved` (`services/notifications/adjudication.py`) after its resolution loop and outside the game's lock. A Movement phase that runs straight through Retreats and Adjustments nobody waits for is one email, named after the turn that started it. Both paths that resolve a turn go through it: a live finalize and the offline `pg_cron` tick ([Runtime & Infrastructure](../architecture/runtime-and-infrastructure.md)). It is awaited before the request returns, because Cloud Run gives a revision no CPU after the response.
+- **Who.** Signed-in seats only (a guest has no address), not surrendered, whose power `get_required_finalizing_powers` says must act next; everyone seated at the end. A player who turned emails off, or whose Supabase Auth address is not confirmed, is skipped.
+- **Once per turn.** Before sending, the backend inserts a `notification_log` row per (match, turn, account) and emails only the rows it inserted, so a retried tick or a second caller never sends a turn twice. Resend also gets an `Idempotency-Key` of `adj-<game_id>-<turn>`. A failed claim sends nothing: at most once, never at least once.
+- **Never in the way.** A Supabase or Resend failure is logged by status code (never an address or a body) and the turn stands. Each batch is reported as an `email_batch` telemetry event.
+- **The setting.** Account Settings' **Turn Emails** card switches it (`GET`/`PUT /api/notifications/settings`); it is on by default and is saved on the account, not the browser. Every email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers (RFC 8058). Opening the link shows a confirm button rather than unsubscribing at once, because mail scanners open links on their own; a mail client's one-click unsubscribe POSTs to the same address.
+- **Off until configured.** Turn emails need `RESEND_API_KEY`, `PUBLIC_APP_URL` and Supabase ([Google Cloud Deployment](../guides/google-cloud-deployment.md)). Without them nothing is sent and the card says the server is not sending emails yet.
+
+---
+
 ## Invariants
 
 - **No chime on initial load or game switch**: each trigger compares against what it saw last for the same game, and the press store never reports the first read of a feed.
@@ -92,6 +106,8 @@ flowchart LR
 - **Your own actions never chime you**: neither your own press (signed or anonymous) nor your own host actions.
 - **No chime for turns you step through yourself**: solo sandboxes and Hypothetical Mode (`sbx_`) never play the turn chime.
 - **Client only**: sound settings are display preferences and never enter `GameState` or reach the backend.
+- **A turn email says only what every player can see**: the match name, the turn, the reader's own power, the deadline and the winner. Never orders, press, other players' names or a passcode.
+- **Addresses are read, never kept**: they come from Supabase Auth with the service role key at send time and are not stored, cached or logged ([Identity and Auth](../architecture/identity-and-auth.md#pii-stripping)).
 
 ---
 

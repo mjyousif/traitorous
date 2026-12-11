@@ -21,6 +21,7 @@ from engine.phase_timer import (
 )
 from engine.topology.registry import get_topology
 from fastapi import BackgroundTasks
+from services.notifications.adjudication import notify_turn_resolved
 from services.order_guards import reject_if_game_over
 from services.readiness import everyone_is_ready
 from storage import store
@@ -119,6 +120,9 @@ async def execute_adjudication(
       board when it called). A caller that waited for the lock while another resolved that turn
       finds the board has moved on and does nothing, rather than resolving the next turn too.
       A caller that awaits anything between deciding and calling passes the label it decided on.
+
+    Once the loop is done the players who must act next are emailed, once for the whole run
+    (`services.notifications.adjudication`, #494). That happens outside the lock and never raises.
     """
     expected = expected_turn or turn_label(game)
     async with adjudication_lock(game.game_id):
@@ -127,6 +131,7 @@ async def execute_adjudication(
         await _resolve_phase(game, admin_entry)
         while everyone_is_ready(game):
             await _resolve_phase(game)
+    await notify_turn_resolved(game, expected)
     return game
 
 

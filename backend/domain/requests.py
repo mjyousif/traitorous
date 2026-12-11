@@ -272,6 +272,17 @@ class DeleteAccountResponse(BaseModel):
     deleted_games: int = 0
 
 
+class NotificationSettingsResponse(BaseModel):
+    """The caller's turn-email setting (#494), and whether this server sends turn emails at all."""
+
+    email_on_adjudication: bool = True
+    delivery_enabled: bool = False
+
+
+class UpdateNotificationSettingsRequest(BaseModel):
+    email_on_adjudication: bool
+
+
 class MagicLinkRequest(BaseModel):
     identifier: str
     redirect_to: str | None = None

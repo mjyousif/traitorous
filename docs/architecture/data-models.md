@@ -481,6 +481,7 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 - `SetPowerRequest`: `{ power }` (pick the active power in a sandbox)
 - `UpdateProfileRequest`: `{ display_name }`, answered by `UpdateProfileResponse` `{ status, display_name, updated_games }`
 - `UpdatePortraitRequest`: `{ portrait_id }`, answered by `UpdatePortraitResponse` `{ status, avatar_url }`
+- `GET`/`PUT /api/notifications/settings` answer `NotificationSettingsResponse` `{ email_on_adjudication, delivery_enabled }`; `PUT` takes `UpdateNotificationSettingsRequest` `{ email_on_adjudication }` (`NotificationSettings` in `frontend/src/lib/notificationSettings.ts`)
 - `DELETE /api/account` takes no body (the account is the token's) and answers `DeleteAccountResponse` `{ status, vacated_games, detached_games, deleted_games }` (`DeleteAccountResponse` in `frontend/src/lib/accountDeletion.ts`)
 
 ### Response Models:

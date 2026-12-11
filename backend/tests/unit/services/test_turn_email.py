@@ -1,0 +1,128 @@
+"""What a turn email says, and how it reaches Resend (#494)."""
+
+import asyncio
+import logging
+from datetime import UTC, datetime
+
+import httpx
+import pytest
+from services.notifications import resend
+from services.notifications.resend import EmailConfig, send_batch
+from services.notifications.turn_email import TurnEmail, build_message, format_deadline
+
+CONFIG = EmailConfig(api_key="re_test", app_url="https://traitoro.us", sender="T <t@example.com>")
+
+
+def _email(**overrides):
+    fields = {
+        "game_name": "Cafe <b>Diplomats</b>",
+        "resolved": "Spring 1901 Movement",
+        "power_name": "French Republic",
+        "game_link": "https://traitoro.us/game/mp_abc",
+        "unsubscribe_link": "https://traitoro.us/api/notifications/unsubscribe/tok",
+        "next_turn": "Fall 1901 Movement",
+        "deadline": datetime(2026, 12, 12, 18, 0, tzinfo=UTC).timestamp(),
+    }
+    fields.update(overrides)
+    return TurnEmail(**fields)
+
+
+def test_the_deadline_is_given_in_utc():
+    assert format_deadline(_email().deadline) == "Sat 12 Dec, 18:00 UTC"
+
+
+def test_a_message_names_the_turn_the_power_and_the_deadline():
+    msg = build_message(_email(), CONFIG.sender, "a@example.com")
+    assert msg["to"] == ["a@example.com"]
+    assert msg["subject"] == "Cafe <b>Diplomats</b>: Spring 1901 Movement resolved"
+    assert (
+        "Fall 1901 Movement orders for French Republic are due by Sat 12 Dec, 18:00 UTC."
+        in (msg["text"])
+    )
+
+
+def test_the_html_escapes_the_match_name():
+    msg = build_message(_email(), CONFIG.sender, "a@example.com")
+    assert "<b>Diplomats</b>" not in msg["html"]
+    assert "Cafe &lt;b&gt;Diplomats&lt;/b&gt;" in msg["html"]
+
+
+def test_every_message_carries_one_click_unsubscribe_headers():
+    msg = build_message(_email(), CONFIG.sender, "a@example.com")
+    assert msg["headers"] == {
+        "List-Unsubscribe": "<https://traitoro.us/api/notifications/unsubscribe/tok>",
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    }
+
+
+def test_a_match_without_a_running_clock_gives_no_deadline():
+    msg = build_message(_email(deadline=None), CONFIG.sender, "a@example.com")
+    assert "orders for French Republic are due." in msg["text"]
+
+
+def _transport(monkeypatch, handler):
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(resend, "get_http_client", lambda: client)
+
+
+def test_send_batch_posts_with_the_key_and_an_idempotency_key(monkeypatch):
+    seen: list[httpx.Request] = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(200, json={"data": [{"id": "1"}]})
+
+    _transport(monkeypatch, handler)
+    msg = build_message(_email(), CONFIG.sender, "a@example.com")
+
+    sent = asyncio.run(send_batch(CONFIG, [msg], "adj-mp_abc-Spring-1901-Movement"))
+
+    assert sent == 1
+    assert str(seen[0].url) == "https://api.resend.com/emails/batch"
+    assert seen[0].headers["Authorization"] == "Bearer re_test"
+    assert seen[0].headers["Idempotency-Key"] == "adj-mp_abc-Spring-1901-Movement"
+
+
+def test_a_large_batch_is_split_with_one_key_per_chunk(monkeypatch):
+    keys: list[str] = []
+
+    def handler(request):
+        keys.append(request.headers["Idempotency-Key"])
+        return httpx.Response(200, json={"data": []})
+
+    _transport(monkeypatch, handler)
+    msg = build_message(_email(), CONFIG.sender, "a@example.com")
+
+    assert asyncio.run(send_batch(CONFIG, [msg] * 101, "k")) == 101
+    assert keys == ["k", "k-1"]
+
+
+@pytest.mark.parametrize("failure", ["status", "network"])
+def test_a_failed_send_returns_zero_and_logs_no_address(monkeypatch, caplog, failure):
+    def handler(request):
+        if failure == "network":
+            raise httpx.ConnectError("down")
+        return httpx.Response(500, text="boom a@example.com")
+
+    _transport(monkeypatch, handler)
+    msg = build_message(_email(), CONFIG.sender, "a@example.com")
+
+    with caplog.at_level(logging.INFO):
+        assert asyncio.run(send_batch(CONFIG, [msg], "k")) == 0
+    assert "a@example.com" not in caplog.text
+
+
+def test_turn_emails_need_the_key_the_site_url_and_supabase(monkeypatch):
+    monkeypatch.setattr(resend, "is_persistence_enabled", lambda: True)
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setenv("PUBLIC_APP_URL", "https://traitoro.us/")
+    config = resend.email_config()
+    assert config is not None
+    assert config.app_url == "https://traitoro.us"
+    assert config.sender == resend.DEFAULT_FROM
+
+    monkeypatch.delenv("PUBLIC_APP_URL")
+    assert resend.email_config() is None
+    monkeypatch.setenv("PUBLIC_APP_URL", "https://traitoro.us")
+    monkeypatch.setattr(resend, "is_persistence_enabled", lambda: False)
+    assert resend.email_config() is None

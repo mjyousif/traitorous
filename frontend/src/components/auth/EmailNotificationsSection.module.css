@@ -1,0 +1,60 @@
+@layer components {
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px 24px;
+    border-radius: var(--radius-xl);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-slate);
+  }
+
+  .title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: var(--text-ivory);
+  }
+
+  .row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .input {
+    margin: 3px 0 0;
+    width: 16px;
+    height: 16px;
+    flex: none;
+    accent-color: var(--gold-warm);
+    cursor: pointer;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-soft);
+  }
+
+  .description {
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+    max-width: 560px;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .card {
+    padding: 16px;
+  }
+}

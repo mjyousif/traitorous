@@ -27,8 +27,8 @@ backend/
 │   ├── validator/           # Pre-flight tactical blunder & legality checker (Movement, Retreats, Builds)
 │   ├── reachability/        # Authoritative move, convoy chain, and support options per unit
 │   └── topology/            # Per-map immutable BoardTopology, dynamic dpjudge .map compiler, and graph rules
-├── services/                # Orchestration over engine + storage + ws: turn lifecycle, readiness, order, turn and draw request guards, search, profiles, map pack validation
-├── storage/                 # In-memory room store, phase history, MapStore (local / Supabase), lobby queries, press and read cursors, game results, profiles, Supabase PostgREST persistence
+├── services/                # Orchestration over engine + storage + ws: turn lifecycle, readiness, order, turn and draw request guards, search, profiles, map pack validation, turn emails (`notifications/`)
+├── storage/                 # In-memory room store, phase history, MapStore (local / Supabase), lobby queries, press and read cursors, game results, profiles, turn-email settings and log, Supabase PostgREST persistence
 ├── security/                # JWT verification, viewer secrecy masking, creator check, passcode limits, press authorization, map asset sanitizing
 ├── scenarios/               # Historical scenario presets & multiplayer lobby seeding
 ├── ws/                      # Thread-safe WebSocket connection tracking & broadcast dispatch
@@ -126,6 +126,7 @@ When `SUPABASE_URL` and the service role key (`SUPABASE_SERVICE_ROLE_KEY`, or `S
 - Each process keeps its own copy of a loaded game, so running several instances against one database lets them overwrite each other's turns. Every deploy path therefore sets a maximum of one instance.
 - Press is saved by `storage/press.py` in its own tables (`press_threads`, `press_thread_members`, `press_messages`), appending only the messages past the last saved `seq`, so a game save and a press save cannot overwrite each other. It is read the first time a game's press is asked for; a failed read raises `SupabaseUnavailable` (a `503`), because treating it as empty would let the next message be numbered over the saved press. Memory keeps at most `MAX_PRESS_MESSAGES` per game. Per-seat read marks are in `public.press_read_cursors` (`storage/press_cursors.py`).
 - A finished game's stats record goes to `public.game_results` / `public.game_power_results` (`storage/game_results.py`), flushed after the game row.
+- Turn-email settings and the sent log live in `public.notification_settings` / `public.notification_log` (`storage/notifications.py`); without Supabase the settings stay in memory and no email is sent.
 - If credentials are not supplied (e.g. offline local development), the server gracefully falls back to ephemeral in-memory mode.
 - The anon key never enables persistence. RLS on `multiplayer_games` allows only `service_role`, so with the anon key every read would succeed with zero rows and the lobby would drop every saved game. `get_supabase_key` refuses a key that equals `VITE_SUPABASE_ANON_KEY` or `SUPABASE_ANON_KEY`, a `sb_publishable_` key, or a JWT whose `role` claim is not `service_role`, and logs an error once. A missing key with `SUPABASE_URL` set is logged the same way.
 

@@ -4,7 +4,7 @@ import { LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
 
 /** When the policy text last changed. Update it with every change to what the page says. */
-export const PRIVACY_POLICY_UPDATED = '10 December 2026';
+export const PRIVACY_POLICY_UPDATED = '11 December 2026';
 
 const ContactLink = LegalContactLink;
 
@@ -67,6 +67,13 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
         game, but we never show your name to anyone else.
       </li>
       <li>
+        <strong>Turn emails.</strong> In matches with a long clock, we email you
+        when a turn resolves and you have orders to give, and when the game
+        ends. We keep whether you want these emails and which turns we have
+        already emailed you about. You can turn them off in Account Settings or
+        with the link in any of them.
+      </li>
+      <li>
         <strong>Display settings.</strong> Your piece style and similar
         preferences are kept in your browser, not on your account. Earlier
         versions also saved them to your account; we read that copy once, to
@@ -94,6 +101,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
     <ul>
       <li>To run your games, show your profile and deliver your messages.</li>
       <li>
+        To email you when a turn resolves in your long matches, unless you turn
+        that off. We send no marketing email.
+      </li>
+      <li>
         To keep the service secure, for example by limiting repeated wrong
         passcodes for a private match. We count those attempts by IP address in
         memory and do not save them.
@@ -120,6 +131,11 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       </li>
       <li>
         <strong>Google Cloud</strong> runs our servers and keeps their logs.
+      </li>
+      <li>
+        <strong>Resend</strong> delivers turn emails. It receives your email
+        address and the email's text (the match name, the turn and its
+        deadline), never your orders or messages.
       </li>
       <li>
         <strong>Google</strong> or <strong>Discord</strong>, only if you choose

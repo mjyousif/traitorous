@@ -101,6 +101,10 @@ flowchart LR
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token) | `UpdateProfileRequest` | `UpdateProfileResponse` |
 | `DELETE` | `/api/account` | Delete the signed-in caller's account: live seats fall into civil disorder, finished seats stay under a deleted-account id, owned sandboxes are deleted (`401` without a token or for a deleted account, `503` when the account's games cannot be read, `502` when Supabase Auth refuses; nothing changes on an error) | — | `DeleteAccountResponse` |
 | `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
+| `GET` | `/api/notifications/settings` | The signed-in caller's turn-email setting and whether this server sends turn emails (`401` without an account, `503` when Supabase does not answer) | *None* | `NotificationSettingsResponse` |
+| `PUT` | `/api/notifications/settings` | Turn the caller's turn emails on or off; who is changed comes only from the token | `UpdateNotificationSettingsRequest` | `NotificationSettingsResponse` |
+| `GET` | `/api/notifications/unsubscribe/{token}` | No sign-in. An HTML page with a confirm button (opening the link changes nothing; `404` for a malformed token) | *None* | HTML |
+| `POST` | `/api/notifications/unsubscribe/{token}` | No sign-in. Turns off turn emails for the account holding `token` (RFC 8058 one-click target; `404` for an unknown token, `503` when Supabase does not answer) | *None* | HTML |
 | `GET` | `/api/search` | Unified global search (`q`, `type`, `limit`) across Games, Users, and extensible Maps with private-game filtering | Query: `q`, `type`, `limit` | `GlobalSearchResponse` |
 | `GET` | `/api/users/me/profile` | Signed-in caller's own profile with career stats and paginated historical games (`401` without a token; `shared_games` omitted) | Query: `page`, `page_size` | `UserProfileResponse` |
 | `GET` | `/api/users/{username}/profile` | Public or viewer-aware user profile with career stats, shared games (`!is_self`), and paginated historical games (`404` if missing) | Query: `page`, `page_size` | `UserProfileResponse` |
@@ -576,6 +580,21 @@ Each answers `403` for a power that is not playing, and `409` if the clock is in
 - **`settings`** (`PUT`): Body `TimerSettings` `{ "mode": "live", "vote_minutes": [10, 45], "movement_minutes": 4320, "retreat_minutes": 5, "adjustment_minutes": 5, "vote_window_seconds": 60 }`. `mode` is `off`, `live` or `long`, `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `movement_minutes`, `retreat_minutes` and `adjustment_minutes` 1 minute to 30 days each, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
 
 While players are connected, the game WebSocket and `GET /api/game` evaluate deadlines immediately (with clients sending a WebSocket `refresh` on countdown expiry, or the fallback HTTP poll when there is no socket). When all players are offline, `POST /api/internal/tick-deadlines` (authenticated with a constant-time `Authorization: Bearer <INTERNAL_TICK_SECRET>` check; `503` if unconfigured, `401` if invalid) is invoked by Supabase `pg_cron` + `pg_net` only when `multiplayer_games.next_timer_at <= now()`. It resolves up to 25 overdue active matches and returns only aggregate counts (`checked`, `advanced`, `skipped`, `errors`)—never exposing room IDs, orders, or masked state.
+
+---
+
+### `GET` / `PUT /api/notifications/settings`
+The caller's turn-email setting ([Turn Emails](../features/notifications-and-sound.md#turn-emails)). Needs a signed-in account (`401` for a guest or no token). An account with no stored row reads as on, and the first read makes its row. `delivery_enabled` is false while the server has no `RESEND_API_KEY` or `PUBLIC_APP_URL`; the setting is kept either way.
+
+#### Request (`UpdateNotificationSettingsRequest`, `PUT` only):
+```json
+{ "email_on_adjudication": false }
+```
+
+#### Response (`NotificationSettingsResponse`):
+```json
+{ "email_on_adjudication": false, "delivery_enabled": true }
+```
 
 ---
 

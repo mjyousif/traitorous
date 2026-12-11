@@ -1,5 +1,5 @@
 // @scenario account_credentials
-// @description Account Settings section nav, collapsible portrait gallery, Sign-in card (change password & email) and Sign-In dialog Forgot password? flow. Desktop and phone.
+// @description Account Settings section nav, collapsible portrait gallery, Turn Emails card (off and on), Sign-in card (change password & email) and Sign-In dialog Forgot password? flow. Desktop and phone.
 import { expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 
@@ -50,6 +50,39 @@ async function exerciseSectionNav(
   await page.getByTestId('account-nav-account').click();
   await expect(page.getByTestId('account-section-account')).toBeInViewport();
   await rec.recordStep(page, `${prefix}_nav_jump_account`);
+
+  await exerciseEmailCard(page, rec, prefix);
+}
+
+async function exerciseEmailCard(
+  page: Page,
+  rec: ScenarioRecorder,
+  prefix: string,
+) {
+  await page.getByTestId('account-nav-notifications').click();
+  const card = page.getByTestId('email-notifications-section');
+  await expect(card).toBeInViewport();
+  const toggle = page.getByTestId('email-on-adjudication-toggle');
+  await expect(toggle).toBeChecked();
+  // The dev server has no Resend key, so the card says no emails go out yet.
+  await expect(page.getByTestId('email-delivery-off')).toBeVisible();
+  await rec.recordStep(page, `${prefix}_email_card_on`);
+
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(toggle).toBeEnabled();
+  await page.reload();
+  await expect(
+    page.getByTestId('email-on-adjudication-toggle'),
+  ).not.toBeChecked();
+  await page
+    .getByTestId('email-notifications-section')
+    .scrollIntoViewIfNeeded();
+  await rec.recordStep(page, `${prefix}_email_card_off_after_reload`);
+
+  await page.getByTestId('email-on-adjudication-toggle').click();
+  await expect(page.getByTestId('email-on-adjudication-toggle')).toBeChecked();
+  await rec.recordStep(page, `${prefix}_email_card_back_on`);
 }
 
 async function exerciseCredentialsFlow(
