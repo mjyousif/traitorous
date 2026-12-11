@@ -1,7 +1,7 @@
 """Helpers for the persistence tests: normalized FakeSupabase, players, and container restarts."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_record import GameRecord, PowerLine
@@ -66,7 +66,7 @@ class FakeSupabase:
         state: GameState,
         phase_index: int,
     ) -> None:
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         rows = self.participants.setdefault(game_id, [])
         desired = summary.participants
         finalized = set(state.finalized_powers)

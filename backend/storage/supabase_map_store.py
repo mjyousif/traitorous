@@ -5,7 +5,7 @@ import json
 import logging
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -341,7 +341,7 @@ class SupabaseMapStore(SupabaseMapAssetsMixin):
         _validate_map_id(manifest.id)
         sc_count = sum(1 for p in nodes.provinces.values() if p.is_supply_center)
         has_openings = bool(openings and openings.openings)
-        updated_at = datetime.now(timezone.utc).isoformat()
+        updated_at = datetime.now(UTC).isoformat()
         row = {
             "id": manifest.id,
             "schema_version": manifest.schema_version,
@@ -404,7 +404,7 @@ class SupabaseMapStore(SupabaseMapAssetsMixin):
         safe_id = _validate_map_id(map_id)
         if self.is_bundled(safe_id):
             raise InvalidMapAssetError(f"Bundled map '{safe_id}' visibility cannot be changed.")
-        updated_at = datetime.now(timezone.utc).isoformat()
+        updated_at = datetime.now(UTC).isoformat()
         url = f"{get_supabase_url()}/rest/v1/map_packs?id=eq.{quote(safe_id, safe='')}"
         headers = {**get_headers(), "Prefer": "return=representation"}
         resp = self._client.patch(

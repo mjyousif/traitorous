@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
@@ -52,7 +52,7 @@ def _build_solo_draft_summary(
     active_power: PowerId,
     current_user: AuthUser | None,
 ) -> MultiplayerGameSummary:
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     effective_user_id = current_user.user_id if current_user else "guest"
     display_name = resolve_display_name(effective_user_id)
     return MultiplayerGameSummary(

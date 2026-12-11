@@ -3,7 +3,7 @@
 import mimetypes
 from pathlib import Path
 
-# python:3.11-slim has no /etc/mime.types, so FileResponse would serve the web app
+# python:3.13-slim has no /etc/mime.types, so FileResponse would serve the web app
 # manifest as text/plain. Register its type so browsers get application/manifest+json.
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 

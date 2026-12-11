@@ -167,7 +167,7 @@ flowchart TD
 
 | Layer | Technologies | Purpose |
 | :--- | :--- | :--- |
-| **Backend API** | Python 3.11+, FastAPI, Pydantic v2, `diplomacy`, Uvicorn | Authoritative state, validation engine, and DATC adjudicator |
+| **Backend API** | Python 3.13+, FastAPI, Pydantic v2, `diplomacy`, Uvicorn | Authoritative state, validation engine, and DATC adjudicator |
 | **Frontend UI** | React 19, TypeScript, Vite, Lucide React | Cartographic SVG map, reactive sidebars, press, and sanity checks |
 | **Auth & Database** | Supabase Auth, PostgreSQL (JSONB + RLS) | Multi-user JWT auth, profiles, durable game state, history, and press |
 | **Deployment & Ops** | Docker, Google Cloud Run (`max-instances=1`), Terraform, Cloud Monitoring | Scale-to-zero single-container hosting and log-based observability |

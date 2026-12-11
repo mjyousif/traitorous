@@ -21,8 +21,8 @@ This guide covers developer workflows, running the local development environment
 
 ## Prerequisites
 
-- **Python**: Version 3.11 or newer, and [uv](https://docs.astral.sh/uv/) (it installs and locks the Python dependencies and can fetch Python itself).
-- **Node.js**: Version 20.19 / 22.12 or newer (with `npm`); Vite 8 needs it. CI and the Docker image use Node 22.
+- **Python**: Version 3.13 or newer, and [uv](https://docs.astral.sh/uv/) (it installs and locks the Python dependencies and can fetch Python itself).
+- **Node.js**: Version 20.19 / 22.12 or newer (with `npm`); Vite 8 needs it. CI and the Docker image use Node 24.
 - **Docker Desktop / Docker Engine** *(optional — only needed for Tier 2 Full Offline Local)*.
 - **Git** (optional).
 
@@ -167,7 +167,7 @@ uv add --dev <package>       # add a dev tool
 uv lock --upgrade            # newest versions the ranges allow
 uv lock --upgrade-package X  # move one package
 ```
-Commit `pyproject.toml` and `uv.lock` together. The image is Python 3.11, so keep `requires-python` at `>=3.11`.
+Commit `pyproject.toml` and `uv.lock` together. The image is Python 3.13, so keep `requires-python` at `>=3.13`.
 
 ### 2. Frontend Application (`frontend/`)
 ```bash

@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from domain.board import PowerId
@@ -231,7 +231,7 @@ def sync_summary(game_id: str) -> None:
             summary.winner = st.winner
             summary.draw_powers = list(st.draw_powers)
             if not summary.completed_at:
-                summary.completed_at = datetime.now(timezone.utc).isoformat()
+                summary.completed_at = datetime.now(UTC).isoformat()
         elif summary.status == "completed":
             summary.status = "active" if len(summary.participants) >= 2 else "waiting"
             summary.winner = None

@@ -1,6 +1,6 @@
 """Seats in a match: joining, leaving, surrendering, and picking which of your powers to play."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
@@ -134,9 +134,7 @@ async def join_multiplayer_game(
             user_id=effective_user_id,
             display_name=display_name,
             power=req.power,
-            joined_at=existing.joined_at
-            if existing is not None
-            else datetime.now(timezone.utc).isoformat(),
+            joined_at=existing.joined_at if existing is not None else datetime.now(UTC).isoformat(),
         )
         if existing is None and not summary.is_sandbox:
             await reset_press_cursors_for_power(game_state.game_id, req.power)
@@ -277,7 +275,7 @@ async def _hide_finished_game(
         raise HTTPException(
             status_code=400, detail="User is not an active participant in this game."
         )
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     for part in seats:
         part.hidden_at = now_iso
     await publish_game_state(game_state, refresh=False, lobby=True)
@@ -342,7 +340,7 @@ async def surrender_power(
     else:
         if part:
             part.surrendered = True
-            part.surrendered_at = datetime.now(timezone.utc).isoformat()
+            part.surrendered_at = datetime.now(UTC).isoformat()
 
     refresh_timer(game_state)
     await publish_game_state(game_state, lobby=True, bump_revision=True)
@@ -426,7 +424,7 @@ async def acknowledge_game_over(
             "summary": sanitize_summary_for_viewer(summary),
         }
 
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     seen_at: str | None = None
     for part in matched:
         if not part.game_over_seen_at:

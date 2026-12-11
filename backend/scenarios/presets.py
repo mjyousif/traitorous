@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId, Unit, UnitType
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
@@ -264,7 +264,7 @@ def seed_initial_multiplayer_lobbies() -> None:
         SANDBOX_CHECKPOINTS,
     )
 
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
 
     g1_id = "mp_concert_104"
     g1_state = build_scenario("standard_1901", "FRANCE", g1_id)

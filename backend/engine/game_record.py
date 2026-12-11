@@ -1,6 +1,6 @@
 """Build the War Ledger and a finished game's statistics record in one pass over its history."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_record import GameRecord, PowerLine, PowerOutcome, PowerRecord
@@ -159,7 +159,7 @@ def build_game_record(
         start_year=first.year,
         end_year=last.year,
         end_season=last.season,
-        completed_at=summary.completed_at or datetime.now(timezone.utc).isoformat(),
+        completed_at=summary.completed_at or datetime.now(UTC).isoformat(),
         province_stats={p: v for p, v in collector.provinces.items() if any(v)},
         ledger=ledger,
         powers=powers,
