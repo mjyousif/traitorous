@@ -14,6 +14,7 @@ from urllib.parse import quote
 import httpx
 from storage.supabase_codec import is_valid_uuid
 from storage.supabase_http import (
+    SupabaseRateLimited,
     SupabaseUnavailable,
     _elapsed_ms,
     _execute_http,
@@ -164,6 +165,8 @@ async def _send_identifier_auth_email(
             client=client,
         )
         status_code = resp.status_code
+        if resp.status_code == 429:
+            raise SupabaseRateLimited(f"HTTP 429 {resp.text}")
         if resp.status_code not in (200, 204):
             raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
         record_supabase_query(telemetry_op, "ok", status_code, _elapsed_ms(start))

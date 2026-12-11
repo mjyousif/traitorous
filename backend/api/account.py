@@ -40,6 +40,12 @@ from ws.connection_manager import broadcast_game_update, broadcast_lobby_update
 
 router = APIRouter(tags=["Account"])
 
+# Supabase allows one auth email per address about once a minute; asking sooner is a 429, not an outage.
+EMAIL_COOLDOWN_DETAIL = (
+    "A sign-in email was sent to this account moments ago. "
+    "Check your inbox (and spam), or wait a minute before asking for another."
+)
+
 MIN_USERNAME_LEN = 2
 MAX_USERNAME_LEN = 24
 
@@ -92,6 +98,8 @@ async def send_account_magic_link(req: MagicLinkRequest, request: Request):
     MAGIC_LINK_LIMITER.record(client_ip)
     try:
         await supabase.send_magic_link_for_identifier(clean_identifier, req.redirect_to)
+    except supabase.SupabaseRateLimited as ex:
+        raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
     except supabase.SupabaseUnavailable as ex:
         raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
     return MagicLinkResponse(sent=True)
@@ -116,6 +124,8 @@ async def send_account_password_reset(req: PasswordResetRequest, request: Reques
     PASSWORD_RESET_LIMITER.record(client_ip)
     try:
         await supabase.send_password_reset_for_identifier(clean_identifier, req.redirect_to)
+    except supabase.SupabaseRateLimited as ex:
+        raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
     except supabase.SupabaseUnavailable as ex:
         raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
     return PasswordResetResponse(sent=True)

@@ -9,6 +9,7 @@ import pytest
 from domain.game_state import GameParticipant
 from domain.ids import DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from storage.supabase import (
+    SupabaseRateLimited,
     SupabaseUnavailable,
     build_summary_from_row,
     delete_auth_user,
@@ -135,6 +136,23 @@ def test_send_magic_link_for_identifier_resolves_username_server_side():
             "email": "m@example.com",
             "create_user": False,
         }
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "send", [send_magic_link_for_identifier, send_password_reset_for_identifier]
+)
+def test_an_auth_email_cooldown_is_rate_limited_not_unavailable(send):
+    """Supabase answers 429 when the same address asks again within its cooldown (~60 s)."""
+
+    async def run():
+        mock = AsyncMock(spec=httpx.AsyncClient)
+        mock.post.return_value = httpx.Response(
+            429, json={"error_code": "over_email_send_rate_limit"}
+        )
+        with patch.dict(os.environ, ENV), pytest.raises(SupabaseRateLimited):
+            await send("m@example.com", client=mock)
 
     asyncio.run(run())
 
