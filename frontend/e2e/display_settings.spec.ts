@@ -63,10 +63,11 @@ async function openBoardWithOrder(page: Page): Promise<SandboxBoard> {
   return board;
 }
 
-/** Unit size: each size scales the pieces and the orders layer, and Reset undoes it. */
+/** Unit size: each size scales the pieces, stars and the orders layer, and Reset undoes it. */
 async function checkUnitSize(page: Page, rec: ScenarioRecorder, label: string) {
   const paris = page.locator('[data-testid="unit-token"][data-province="PAR"]');
   const orders = page.locator('.tactical-vectors-layer');
+  const emptyStar = page.locator('.supply-centers-layer > g > g').first();
   const openBoardTab = async () => {
     const modal = await openDisplaySettings(page);
     await modal.getByTestId('display-category-board').click();
@@ -81,14 +82,19 @@ async function checkUnitSize(page: Page, rec: ScenarioRecorder, label: string) {
       new RegExp(`scale\\(${size / 100}\\)$`),
     );
     await expect(orders).toHaveAttribute('transform', /^scale\(/);
+    await expect(emptyStar).toHaveAttribute(
+      'transform',
+      `scale(${0.65 * (size / 100)})`,
+    );
     await rec.recordStep(page, `${label}_unit_size_${size}_settings`);
     await page.getByTestId('display-settings-done').click();
     await rec.recordStep(page, `${label}_unit_size_${size}_map`);
   }
   const modal = await openBoardTab();
   await modal.getByRole('button', { name: 'Reset' }).click();
-  await expect(paris).not.toHaveAttribute('transform', /scale/);
-  await expect(orders).not.toHaveAttribute('transform', /scale/);
+  await expect(paris).toHaveAttribute('transform', /scale\(1\.55\)$/);
+  await expect(orders).toHaveAttribute('transform', /^scale\(/);
+  await expect(emptyStar).toHaveAttribute('transform', `scale(${0.65 * 1.55})`);
   await rec.recordStep(page, `${label}_unit_size_reset_settings`);
   await page.getByTestId('display-settings-done').click();
   await rec.recordStep(page, `${label}_unit_size_reset_map`);
@@ -186,21 +192,18 @@ test.describe('Display Settings', () => {
         .click();
       await alwaysRadio.click();
 
-      // 4. Board Appearance: the preview card shows the piece style under the pointer before
+      // 4. Board Appearance: the preview card shows the unit mark under the pointer before
       //    it is chosen, and abbreviations relabel the map's land and sea names.
       await modal.getByTestId('display-category-board').click();
-      await modal.getByTestId('display-piece-style-select').click();
+      await modal.getByTestId('display-unit-mark-select').click();
       const piecePreview = modal
         .getByTestId('piece-preview-card')
         .getByRole('img');
-      await modal.getByTestId('display-piece-style-nameplate').hover();
-      await expect(piecePreview).toHaveAttribute(
-        'data-piece-style',
-        'nameplate',
-      );
-      await rec.recordStep(page, 'piece_style_preview');
-      await modal.getByTestId('display-piece-style-flags').click();
-      await expect(piecePreview).toHaveAttribute('data-piece-style', 'flags');
+      await modal.getByTestId('display-unit-mark-vehicles').hover();
+      await expect(piecePreview).toHaveAttribute('data-unit-mark', 'vehicles');
+      await rec.recordStep(page, 'unit_mark_preview');
+      await modal.getByTestId('display-unit-mark-icons').click();
+      await expect(piecePreview).toHaveAttribute('data-unit-mark', 'icons');
       await modal.getByRole('radio', { name: /Abbreviations/ }).click();
       const mapNames = page.locator('.authentic-names-layer');
       await expect(mapNames.getByText('MAO', { exact: true })).toBeVisible();

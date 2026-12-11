@@ -81,7 +81,6 @@ export function ThemePiecesSettings({
           </span>
           <span className={styles.displayOptionDescription}>
             The {THEME_LABELS[prefs.theme].name} theme brings its own pieces.
-            Switch to the Default theme to pick a piece style.
           </span>
         </span>
       </fieldset>

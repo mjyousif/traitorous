@@ -10,7 +10,7 @@ const body = (node: React.ReactNode) =>
     ?.getAttribute('data-piece-body') ?? null;
 
 describe('UnitTypeIcon', () => {
-  it('draws a classic token in the Default theme', () => {
+  it('draws a standard disc token in the Default theme', () => {
     expect(
       body(<UnitTypeIcon unitType="A" unitMark="letters" color="#123" />),
     ).toBeNull();
@@ -31,7 +31,7 @@ describe('UnitTypeIcon', () => {
     expect(container.querySelector('[data-piece-body="block"]')).not.toBeNull();
     expect(container.querySelector('text')?.textContent).toBe('A');
     expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe(
-      '-19 -19 38 38',
+      '-16 -16 32 32',
     );
   });
 });

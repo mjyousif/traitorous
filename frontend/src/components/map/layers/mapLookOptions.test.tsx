@@ -42,10 +42,9 @@ function drawArrows(units: Unit[], orders: Record<string, Order>) {
     getUnitPoint: (u) => POINTS[u.province],
     getProvincePoint: (p) => POINTS[p],
     describePiece: () => ({
-      flagDirection: 1,
-      frame: getPieceFrame('classic'),
+      frame: getPieceFrame('compact'),
     }),
-    pieceStyle: 'classic',
+    pieceStyle: 'compact',
     unitMark: 'letters',
     arrowScale: 1,
     selectedUnitId: null,
@@ -185,7 +184,6 @@ describe('map look renderer options', () => {
     const { container } = render(
       <svg>
         <MapNamesLayer
-          pieceStyle="classic"
           provinces={{
             ...FRANCE_PROVINCES,
             NTH: {
@@ -195,7 +193,6 @@ describe('map look renderer options', () => {
               type: 'SEA',
             },
           }}
-          occupied=""
         />
       </svg>,
     );
@@ -210,11 +207,7 @@ describe('map look renderer options', () => {
   function drawNames() {
     return render(
       <svg>
-        <MapNamesLayer
-          pieceStyle="classic"
-          provinces={FRANCE_PROVINCES}
-          occupied=""
-        />
+        <MapNamesLayer provinces={FRANCE_PROVINCES} />
       </svg>,
     ).container;
   }

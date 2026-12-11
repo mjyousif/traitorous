@@ -1,16 +1,16 @@
 import type { BoardUnitMark } from '../../utils/themePieces';
-import { getPieceFrame, MapPiece } from '../MapPiece';
+import { MapPiece } from '../MapPiece';
 import { useUnitIconStyle } from '../pieces/themePieceContext';
 
-/** The viewBox a unit icon with these marks is drawn in: tighter around a theme's pieces. */
+/** The viewBox a unit icon with these marks is drawn in: sized around the shared `baseSize`. */
 export function useUnitMarkViewBox(mark: BoardUnitMark): string {
-  return useUnitIconStyle(mark) === 'classic'
-    ? '-21 -21 42 42'
-    : '-19 -19 38 38';
+  return useUnitIconStyle(mark) === 'compact'
+    ? '-15 -15 30 30'
+    : '-16 -16 32 32';
 }
 
 /**
- * A unit's piece for an icon: a classic token with these marks, or a theme's own piece (a
+ * A unit's piece for an icon: a standard disc token with these marks, or a theme's own piece (a
  * 1901 block, an Aero bubble) while that theme is on or the marks are a theme's, as on the map.
  */
 export function UnitMarkPiece({
@@ -24,13 +24,7 @@ export function UnitMarkPiece({
 }) {
   const style = useUnitIconStyle(mark);
   return (
-    <MapPiece
-      style={style}
-      mark={mark}
-      unitType={unitType}
-      color={color}
-      frame={getPieceFrame(style)}
-    />
+    <MapPiece style={style} mark={mark} unitType={unitType} color={color} />
   );
 }
 

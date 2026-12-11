@@ -31,13 +31,12 @@ Every change applies to the board behind the dialog at once. A status line says 
 | Map | Smooth zoom on/off | The map options, the same list as the panel under Fit Map | [Map Options](map-options.md) |
 | Standings order | By Score, Default | Standings sorted by centres and units with ranks, or in the standard order of the Great Powers | |
 | Theme | Default, Frutiger Aero, 1901 | The app's look, and which of a map's looks is drawn | [Themes](themes.md), [Map Looks](map-looks.md) |
-| Piece style | Star seat, Classic, Compact pieces, Command flags, Name as piece | How a unit is drawn on the map | [Map Renderer](../frontend/map-renderer.md#piece-styles--layouts) |
-| Army and fleet marks | Swords and ship, Tank and warship, NATO symbols, A and F letters | The mark on each piece, and the unit icons in the order panel | |
-| Unit size | 100%, from 75% to 200% in steps of 5 | Every piece, and by a third as much the order arrows and badges | |
+| Army and fleet marks | Swords and ship, Tank and warship, A and F letters | The mark on each piece, and the unit icons in the order panel | |
+| Unit size | 155%, from 75% to 200% in steps of 5 | Every piece, supply-center star, and by a third as much the order arrows and badges | |
 | Territory names | Full names, Abbreviations | Map labels, the order panel and press links | [Territory Names](territory-names.md) |
 | Sound effects | On, Off; a switch per event; Always or Only in a background tab | Chimes for direct messages, public and anonymous press, turns, clock votes and host actions | [Notifications & Sound](notifications-and-sound.md) |
 
-- **A theme with pieces of its own wins.** The 1901 theme draws blocks and Frutiger Aero draws bubbles, whatever Piece style says. Their Army and fleet marks dropdown offers the theme's own marks (the default) and the four marks above; that choice is saved apart from the Default theme's, so switching themes keeps both.
+- **A theme with pieces of its own wins.** The 1901 theme draws blocks and Frutiger Aero draws bubbles in place of the Default disc piece. Their Army and fleet marks dropdown offers the theme's own marks (the default) and the three marks above; that choice is saved apart from the Default theme's, so switching themes keeps both.
 - **The piece preview** shows the option under the pointer in either dropdown before it is picked: a stretch of board with an army on a supply centre, an empty centre and a fleet at sea, drawn with the map's own pieces.
 - **Phones** use the same settings. Spacing and the piece settings apply there too; the phone's zoom buttons sit in the bottom-right corner unless Hidden is picked.
 

@@ -544,8 +544,8 @@ A player's own map display choice. It's frontend only, so it has no counterpart 
 
 ```typescript
 type Theme = 'default' | 'aero' | '1901';
-type PieceStyle = 'classic' | 'seated' | 'compact' | 'flags' | 'nameplate';
-type UnitMark = 'icons' | 'vehicles' | 'nato' | 'letters';
+type PieceStyle = 'compact';
+type UnitMark = 'icons' | 'vehicles' | 'letters';
 type UiSpacing = 'compact' | 'normal';
 type TerritoryNames = 'full' | 'abbreviated';
 type OrderButtons = 'symbols' | 'letters';
@@ -556,10 +556,10 @@ type SoundWhen = 'always' | 'background';
 
 interface DisplayPrefs {
   theme: Theme;                 // interface theme package; also picks the map look
-  pieceStyle: PieceStyle;
+  pieceStyle: PieceStyle;       // Default theme piece style ('compact')
   unitMark: UnitMark;
   themeUnitMark: 'theme' | UnitMark; // marks on a theme's own pieces ('theme': the theme's own)
-  unitSize: number;             // map piece size, percent (75-200, step 5)
+  unitSize: number;             // map piece size, percent (75-200, step 5, default 155)
   uiSpacing: UiSpacing;
   territoryNames: TerritoryNames;
   orderButtons: OrderButtons;   // compact order rows: icons or H/M/S/C letters

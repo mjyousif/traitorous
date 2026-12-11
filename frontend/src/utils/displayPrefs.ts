@@ -8,16 +8,10 @@
  * it reaches the map.
  */
 
-export const PIECE_STYLES = [
-  'classic',
-  'seated',
-  'compact',
-  'flags',
-  'nameplate',
-] as const;
+export const PIECE_STYLES = ['compact'] as const;
 export type PieceStyle = (typeof PIECE_STYLES)[number];
 
-export const UNIT_MARKS = ['icons', 'vehicles', 'nato', 'letters'] as const;
+export const UNIT_MARKS = ['icons', 'vehicles', 'letters'] as const;
 export type UnitMark = (typeof UNIT_MARKS)[number];
 
 /** The marks on a theme's own pieces (`themePieces.ts`): the theme's own, or one the player picks. */
@@ -98,13 +92,13 @@ export interface DisplayPrefs {
   soundWhen: SoundWhen;
 }
 
-/** What a player sees until they choose. Star seat clears the most names without any action. */
+/** What a player sees until they choose: Piece at Classic size with separate stars. */
 export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   theme: 'default',
-  pieceStyle: 'seated',
+  pieceStyle: 'compact',
   unitMark: 'icons',
   themeUnitMark: 'theme',
-  unitSize: 100,
+  unitSize: 155,
   uiSpacing: 'normal',
   territoryNames: 'full',
   orderButtons: 'symbols',
@@ -186,36 +180,9 @@ export const SOUND_WHEN_LABELS: Record<
   },
 };
 
-export const PIECE_STYLE_LABELS: Record<
-  PieceStyle,
-  { name: string; description: string }
-> = {
-  classic: {
-    name: 'Classic',
-    description: 'The original large tokens and separate stars.',
-  },
-  seated: {
-    name: 'Star seat',
-    description: 'A smaller token that carries the star on its rim.',
-  },
-  compact: {
-    name: 'Compact pieces',
-    description: 'The smallest tokens, with a small separate star.',
-  },
-  flags: {
-    name: 'Command flags',
-    description: 'A flag on a pole that can fly over borders and sea.',
-  },
-  nameplate: {
-    name: 'Name as piece',
-    description: 'The province name lights up in the unit’s colour.',
-  },
-};
-
 export const UNIT_MARK_LABELS: Record<UnitMark, string> = {
   icons: 'Swords and ship',
   vehicles: 'Tank and warship',
-  nato: 'NATO symbols',
   letters: 'A and F letters',
 };
 
@@ -345,13 +312,46 @@ function sanitizeSoundEvents(raw: unknown): SoundEventPrefs {
   return result;
 }
 
+function snapAndClampUnitSize(value: number): number {
+  const stepped = Math.round(value / UNIT_SIZE.step) * UNIT_SIZE.step;
+  return Math.min(UNIT_SIZE.max, Math.max(UNIT_SIZE.min, stepped));
+}
+
 /** The nearest slider step inside the range, or the default for anything but a number. */
 function sanitizeUnitSize(raw: unknown): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) {
     return DEFAULT_DISPLAY_PREFS.unitSize;
   }
-  const stepped = Math.round(raw / UNIT_SIZE.step) * UNIT_SIZE.step;
-  return Math.min(UNIT_SIZE.max, Math.max(UNIT_SIZE.min, stepped));
+  return snapAndClampUnitSize(raw);
+}
+
+const V1_DEFAULT_UNIT_SIZE = 100;
+const V1_STYLE_RATIOS: Record<string, number> = {
+  classic: 1 / 0.65,
+  seated: 0.76 / 0.65,
+};
+
+function migratePiecePrefs(
+  candidate: Partial<Record<keyof DisplayPrefs, unknown>>,
+): { pieceStyle: PieceStyle; unitSize: number } {
+  const rawStyle = candidate.pieceStyle;
+  if (typeof rawStyle === 'string' && rawStyle in V1_STYLE_RATIOS) {
+    const v1Size =
+      typeof candidate.unitSize === 'number' &&
+      Number.isFinite(candidate.unitSize)
+        ? candidate.unitSize
+        : V1_DEFAULT_UNIT_SIZE;
+    return {
+      pieceStyle: 'compact',
+      unitSize: snapAndClampUnitSize(v1Size * V1_STYLE_RATIOS[rawStyle]),
+    };
+  }
+  return {
+    pieceStyle: isPieceStyle(rawStyle)
+      ? rawStyle
+      : DEFAULT_DISPLAY_PREFS.pieceStyle,
+    unitSize: sanitizeUnitSize(candidate.unitSize),
+  };
 }
 
 /** The change that flips the screen between compact and normal spacing. */
@@ -359,25 +359,24 @@ export function toggledUiSpacing(prefs: DisplayPrefs): Partial<DisplayPrefs> {
   return { uiSpacing: prefs.uiSpacing === 'compact' ? 'normal' : 'compact' };
 }
 
-/** Keeps each valid setting and falls back to the default for anything else. */
+/** Keeps each valid setting, migrates retired piece options, and falls back to defaults. */
 export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
   const candidate = (raw && typeof raw === 'object' ? raw : {}) as Partial<
     Record<keyof DisplayPrefs, unknown>
   >;
+  const { pieceStyle, unitSize } = migratePiecePrefs(candidate);
   return {
     theme: isTheme(candidate.theme)
       ? candidate.theme
       : DEFAULT_DISPLAY_PREFS.theme,
-    pieceStyle: isPieceStyle(candidate.pieceStyle)
-      ? candidate.pieceStyle
-      : DEFAULT_DISPLAY_PREFS.pieceStyle,
+    pieceStyle,
     unitMark: isUnitMark(candidate.unitMark)
       ? candidate.unitMark
       : DEFAULT_DISPLAY_PREFS.unitMark,
     themeUnitMark: isThemeUnitMark(candidate.themeUnitMark)
       ? candidate.themeUnitMark
       : DEFAULT_DISPLAY_PREFS.themeUnitMark,
-    unitSize: sanitizeUnitSize(candidate.unitSize),
+    unitSize,
     uiSpacing: isUiSpacing(candidate.uiSpacing)
       ? candidate.uiSpacing
       : DEFAULT_DISPLAY_PREFS.uiSpacing,
@@ -435,13 +434,19 @@ function readRawStoredPrefs(): Record<string, unknown> {
 /**
  * Saves the settings that changed, merged into what is saved. Writing only the change means a
  * tab that has not yet heard of another tab's choice, or an older version that does not know a
- * setting, cannot put back its own stale copy of everything else.
+ * setting, cannot put back its own stale copy of everything else. Migrates retired scaled styles
+ * once so subsequent reads never re-scale `unitSize`.
  */
 export function writeStoredDisplayPrefs(change: Partial<DisplayPrefs>): void {
   try {
+    const raw = readRawStoredPrefs();
+    const migrated =
+      typeof raw.pieceStyle === 'string' && raw.pieceStyle in V1_STYLE_RATIOS
+        ? migratePiecePrefs(raw)
+        : {};
     localStorage.setItem(
       DISPLAY_PREFS_STORAGE_KEY,
-      JSON.stringify({ ...readRawStoredPrefs(), ...change }),
+      JSON.stringify({ ...raw, ...migrated, ...change }),
     );
   } catch {
     // Private windows can refuse storage. The choice still applies for this visit.

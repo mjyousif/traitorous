@@ -127,7 +127,7 @@ function props(over: Partial<GameWorkspaceProps> = {}): GameWorkspaceProps {
     turnHistory: history(),
     historyTurn: null,
     viewedEntry: null,
-    displayPrefs: { pieceStyle: 'classic', unitMark: 'letters' } as any,
+    displayPrefs: { pieceStyle: 'compact', unitMark: 'letters' } as any,
     selectedUnitId: 'F1',
     setSelectedUnitId: vi.fn(),
     hoveredUnitId: 'G1',
@@ -216,7 +216,7 @@ describe('GameWorkspace: the live turn', () => {
     expect(m.builds).toBe(LIVE.builds);
     expect(m.retreats).toBe(LIVE.retreats);
     expect(m.unitOptions).toBe(LIVE.unit_options);
-    expect(m.pieceStyle).toBe('classic');
+    expect(m.pieceStyle).toBe('compact');
     expect(m.unitMark).toBe('letters');
   });
 

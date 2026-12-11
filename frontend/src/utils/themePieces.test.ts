@@ -3,15 +3,15 @@ import { boardPieces, isThemePiece, themePieceFor } from './themePieces';
 
 describe('boardPieces', () => {
   const picks = {
-    pieceStyle: 'flags',
-    unitMark: 'nato',
+    pieceStyle: 'compact',
+    unitMark: 'vehicles',
     themeUnitMark: 'theme',
   } as const;
 
   it("uses the player's own style and marks in the Default theme", () => {
     expect(
       boardPieces({ theme: 'default', ...picks, themeUnitMark: 'letters' }),
-    ).toEqual({ pieceStyle: 'flags', unitMark: 'nato' });
+    ).toEqual({ pieceStyle: 'compact', unitMark: 'vehicles' });
   });
 
   it('draws the theme pieces in 1901 and Aero, with their own marks by default', () => {
@@ -37,6 +37,6 @@ describe('boardPieces', () => {
   it('knows which values are theme pieces', () => {
     expect(themePieceFor('default')).toBeNull();
     expect(isThemePiece('bubble')).toBe(true);
-    expect(isThemePiece('classic')).toBe(false);
+    expect(isThemePiece('compact')).toBe(false);
   });
 });

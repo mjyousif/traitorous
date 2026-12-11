@@ -186,7 +186,7 @@ Power colours must stay apart: `frontend/src/map/powerColors.test.ts` fails when
 - **Font Family**: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif.
 - **Monospace Code/Provinces**: "JetBrains Mono", Menlo, Monaco, Consolas, monospace (used for 3-letter province codes and symbolic order strings).
 - **Cartographic Overlines**: `uppercase`, letter spacing `0.08em`, font-weight `600` (used for section headers and pre-flight badges).
-- **Map Labels**: Libre Baskerville. The non-classic piece styles place land names at the placements in the map pack's `style.json`, at up to `16px` with a parchment halo (`.map-province-name`). In the Classic style, every land province uses one style, bold upright at `16px`; only Liverpool is smaller, at `12px` under its abbreviation. Sea names use italic capitals, sized to fit inside their zone clear of coastlines and dashed borders, and star markers show supply centers. The map-layout tests in `src/map/` enforce this.
+- **Map Labels**: Libre Baskerville. Province names sit at the placements in the map pack's `style.json` (at up to `16px` with a parchment halo, `.map-province-name`). Sea names use italic capitals, sized to fit inside their zone clear of coastlines and dashed borders, and star markers show supply centers. The map-layout tests in `src/map/` enforce this.
 
 ---
 

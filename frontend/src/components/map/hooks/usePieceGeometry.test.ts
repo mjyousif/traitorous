@@ -18,7 +18,7 @@ const PROVINCES: Record<string, ProvinceInfo> = {
   },
 };
 
-function geometry(units: Unit[], pieceStyle: PieceStyle = 'classic') {
+function geometry(units: Unit[], pieceStyle: PieceStyle = 'compact') {
   return renderHook(() =>
     usePieceGeometry({
       units,
@@ -48,13 +48,11 @@ describe('usePieceGeometry', () => {
 
   it("puts a piece where the active style's layout says", () => {
     const { layout, provinceGeometry } = getLoadedMapPack();
-    for (const style of ['classic', 'seated', 'flags'] as const) {
-      const g = geometry([], style);
-      expect(g.getProvincePoint('PAR')).toEqual(
-        layout.PAR?.unit ?? provinceGeometry.PAR.unitPos,
-      );
-      expect(g.arrowScale).toBe(getPieceArrowScale(style));
-    }
+    const g = geometry([], 'compact');
+    expect(g.getProvincePoint('PAR')).toEqual(
+      layout.PAR?.unit ?? provinceGeometry.PAR.unitPos,
+    );
+    expect(g.arrowScale).toBe(getPieceArrowScale('compact'));
   });
 
   it("puts a fleet on its coast's own point, and an unknown province mid-map", () => {
@@ -80,25 +78,6 @@ describe('usePieceGeometry', () => {
     expect(alone.getUnitPoint(A_BUR_OUT)).toEqual(base);
   });
 
-  it('names a Name as piece pill after its province and anchors it on the name, keeping split coasts on their coast', () => {
-    const { layout, provinceGeometry } = getLoadedMapPack();
-    const g = geometry([], 'nameplate');
-    const parName = layout.PAR.name!;
-    expect(g.getProvincePoint('PAR')).toEqual({ x: parName.x, y: parName.y });
-    expect(g.getProvincePoint('STP', 'NC')).toEqual(
-      provinceGeometry.STP.coastPositions?.NC,
-    );
-    expect(g.describePiece('PAR', null).frame.pill?.name).toBe('Paris');
-    expect(g.describePiece('PAR', null).frame.pill?.hasStar).toBe(false);
-    expect(g.describePiece('PAR', null, true).frame.pill?.hasStar).toBe(true);
-    expect(g.describePiece('STP', 'NC').frame.pill?.name).toBe(
-      'St. Petersburg NC',
-    );
-    expect(
-      geometry([], 'classic').describePiece('PAR', null).frame.pill,
-    ).toBeNull();
-  });
-
   it("centres a phone's camera on the player's own units", () => {
     const g = geometry([A_PAR, A_MAR, A_BUR_GER]);
     const par = g.getProvincePoint('PAR');
@@ -108,11 +87,5 @@ describe('usePieceGeometry', () => {
       y: (par.y + mar.y) / 2,
     });
     expect(geometry([A_BUR_GER]).ownUnitsCentre).toBeNull();
-  });
-
-  it('lists the occupied provinces sorted, dislodged units included', () => {
-    expect(geometry([A_PAR, A_MAR, A_BUR_OUT]).occupiedProvinces).toBe(
-      'BUR,MAR,PAR',
-    );
   });
 });

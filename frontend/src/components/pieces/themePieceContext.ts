@@ -15,9 +15,9 @@ export const ThemePieceContext = createContext<ThemePiece | null>(null);
 
 /**
  * The piece a unit icon draws these marks on: a theme's own marks come on its piece; any other
- * marks sit on the theme's piece while one is on, and on a classic token otherwise.
+ * marks sit on the theme's piece while one is on, and on a standard disc token otherwise.
  */
 export function useUnitIconStyle(mark: BoardUnitMark): BoardPieceStyle {
   const themePiece = useContext(ThemePieceContext);
-  return isThemePiece(mark) ? mark : (themePiece ?? 'classic');
+  return isThemePiece(mark) ? mark : (themePiece ?? 'compact');
 }

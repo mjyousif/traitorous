@@ -120,17 +120,17 @@ test.describe('Scenario: Themes and map looks', () => {
       // 2. The Theme choice heads Board Appearance, each option drawn in its own theme.
       const modal = await openBoardAppearance(page, false);
       await expect(
-        modal.getByTestId('display-piece-style-select'),
+        modal.getByTestId('display-unit-mark-select'),
       ).toBeVisible();
       await expect(modal.getByTestId('display-theme-pieces')).toHaveCount(0);
       await rec.recordStep(page, '02_theme_choice');
 
-      // 3. Frutiger Aero: glass bubbles replace the piece style; Europe stays Classic.
+      // 3. Frutiger Aero: glass bubbles replace the standard pieces; Europe stays Classic.
       await pickTheme(page, 'aero');
       await expect(modal.getByTestId('display-theme-pieces')).toContainText(
         'Frutiger Aero theme brings its own pieces',
       );
-      await expect(modal.getByTestId('display-piece-style-select')).toHaveCount(
+      await expect(modal.getByTestId('display-unit-mark-select')).toHaveCount(
         0,
       );
       await rec.recordStep(page, '03_aero_settings');
@@ -190,11 +190,11 @@ test.describe('Scenario: Themes and map looks', () => {
         timeout: 15000,
       });
 
-      // 7. Back to Default: Classic again, and the piece style choice is back, untouched.
+      // 7. Back to Default: Classic again, and the standard unit-mark choice is back, untouched.
       const again = await openBoardAppearance(page, false);
       await pickTheme(page, 'default');
       await expect(
-        again.getByTestId('display-piece-style-select'),
+        again.getByTestId('display-unit-mark-select'),
       ).toBeVisible();
       await closeSettings(page, false);
       await expect(piecesOf(page, 'block')).toHaveCount(0);
@@ -215,12 +215,12 @@ test.describe('Scenario: Themes and map looks', () => {
         timeout: 15000,
       });
       await rec.recordStep(phone, '11_phone_1901_lamplit', ART);
-      // The player's NATO marks on the blocks, then in Aero's bubbles: one choice for both.
+      // The player's own vehicle marks on the blocks, then in Aero's bubbles: one choice for both.
       await openBoardAppearance(phone, true);
-      await pickThemeMarks(phone, 'nato', true);
+      await pickThemeMarks(phone, 'vehicles', true);
       await rec.recordStep(phone, '11b_phone_theme_marks_settings');
       await closeSettings(phone, true);
-      await rec.recordStep(phone, '11c_phone_1901_nato_board', ART);
+      await rec.recordStep(phone, '11c_phone_1901_vehicles_board', ART);
       await openBoardAppearance(phone, true);
       await pickTheme(phone, 'aero');
       await closeSettings(phone, true);

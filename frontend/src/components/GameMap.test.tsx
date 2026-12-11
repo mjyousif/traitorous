@@ -39,7 +39,7 @@ function MapWithSelection(props: Partial<GameMapProps>) {
       onUpdateOrder={() => {}}
       onClearSimulationOverlay={() => {}}
       onAdjudicateTurn={() => {}}
-      pieceStyle="classic"
+      pieceStyle="compact"
       unitMark="letters"
       {...props}
     />

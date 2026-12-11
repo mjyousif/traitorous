@@ -79,9 +79,9 @@ describe('UnitMacroCard header', () => {
     const badge = (r: HTMLElement) =>
       r.querySelector('[data-testid="unit-type-badge"]') as HTMLElement;
     expect(badge(card().root)).toHaveAttribute('data-unit-mark', 'icons');
-    expect(badge(card({ unitMark: 'nato' }).root)).toHaveAttribute(
+    expect(badge(card({ unitMark: 'vehicles' }).root)).toHaveAttribute(
       'data-unit-mark',
-      'nato',
+      'vehicles',
     );
     const dislodged = unitAt('FRANCE', 'A', 'BRE', { is_dislodged: true });
     const d = card({ unit: dislodged });

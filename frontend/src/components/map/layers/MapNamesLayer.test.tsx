@@ -3,7 +3,6 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { withTerritoryNames } from '../../../data/provinceAbbreviations';
 import type { ProvinceInfo, ProvinceType } from '../../../types/diplomacy';
-import { PIECE_STYLES } from '../../../utils/displayPrefs';
 import { MapNamesLayer } from './MapNamesLayer';
 
 const info = (id: string, name: string, type: ProvinceType): ProvinceInfo => ({
@@ -24,14 +23,10 @@ const PROVINCES = {
   SWI: info('SWI', 'Switzerland', 'IMPASSABLE'),
 };
 
-function lines(provinces: Record<string, ProvinceInfo>, occupied = '') {
+function lines(provinces: Record<string, ProvinceInfo>) {
   const { container } = render(
     <svg>
-      <MapNamesLayer
-        pieceStyle="classic"
-        provinces={provinces}
-        occupied={occupied}
-      />
+      <MapNamesLayer provinces={provinces} />
     </svg>,
   );
   return container;
@@ -133,30 +128,14 @@ describe('MapNamesLayer', () => {
     expect(code).toBe(full + 15);
   });
 
-  it('keeps coast tags for every style', () => {
-    for (const style of PIECE_STYLES) {
-      const { container } = render(
-        <svg>
-          <MapNamesLayer pieceStyle={style} provinces={PROVINCES} occupied="" />
-        </svg>,
-      );
-      expect(
-        texts(container).filter((t) => ['NC', 'SC', 'EC'].includes(t ?? '')),
-      ).toHaveLength(6);
-    }
-  });
-
-  it('hides an occupied land name when the piece stands in for it, but never a sea name', () => {
+  it('keeps coast tags', () => {
     const { container } = render(
       <svg>
-        <MapNamesLayer
-          pieceStyle="nameplate"
-          provinces={PROVINCES}
-          occupied="PAR,NTH"
-        />
+        <MapNamesLayer provinces={PROVINCES} />
       </svg>,
     );
-    expect(texts(container)).not.toContain('Paris');
-    expect(texts(container)).toContain('NORTH SEA');
+    expect(
+      texts(container).filter((t) => ['NC', 'SC', 'EC'].includes(t ?? '')),
+    ).toHaveLength(6);
   });
 });

@@ -21,29 +21,9 @@ describe('PiecePreviewCard', () => {
     }
   }
 
-  it('puts the province name on the piece in Name as piece', () => {
-    const { rerender } = render(
-      <PiecePreviewCard style="classic" mark="icons" names="full" />,
-    );
-    const board = screen.getByRole('img');
-    // Classic keeps every name on the map.
-    expect(within(board).getAllByText('Venice')).toHaveLength(1);
-    expect(within(board).getByText('Trieste')).toBeInTheDocument();
-
-    rerender(<PiecePreviewCard style="nameplate" mark="icons" names="full" />);
-    const [army] = screen.getAllByTestId('piece-preview-unit');
-    expect(within(army).getByText('Venice')).toBeInTheDocument();
-    expect(within(board).getAllByText('Venice')).toHaveLength(1);
-    // An empty province and the sea keep their map names; the fleet's plate is the short name.
-    expect(within(board).getByText('Adriatic Sea')).toBeInTheDocument();
-    const fleet = screen.getAllByTestId('piece-preview-unit')[1];
-    expect(within(fleet).getByText('Adriatic')).toBeInTheDocument();
-    expect(within(board).getByText('Trieste')).toBeInTheDocument();
-  });
-
   it('follows the territory names preference', () => {
     render(
-      <PiecePreviewCard style="classic" mark="icons" names="abbreviated" />,
+      <PiecePreviewCard style="compact" mark="icons" names="abbreviated" />,
     );
     const board = screen.getByRole('img');
     expect(within(board).getByText('VEN')).toBeInTheDocument();
@@ -53,15 +33,15 @@ describe('PiecePreviewCard', () => {
   it('shows the caption it is given', () => {
     render(
       <PiecePreviewCard
-        style="flags"
+        style="compact"
         mark="icons"
         names="full"
-        caption={{ name: 'Command flags', description: 'A flag on a pole.' }}
+        caption={{ name: 'Piece', description: 'Tokens with separate stars.' }}
       />,
     );
     expect(
-      screen.getByRole('img', { name: 'Command flags preview' }),
+      screen.getByRole('img', { name: 'Piece preview' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('A flag on a pole.')).toBeInTheDocument();
+    expect(screen.getByText('Tokens with separate stars.')).toBeInTheDocument();
   });
 });

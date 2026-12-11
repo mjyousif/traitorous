@@ -1,6 +1,6 @@
 import type React from 'react';
 import { getPowerMeta } from '../../../map/mapPackStore';
-import type { Order, Power, ProvinceInfo } from '../../../types/diplomacy';
+import type { Order, Power } from '../../../types/diplomacy';
 import type {
   BoardPieceStyle,
   BoardUnitMark,
@@ -21,7 +21,6 @@ interface BuildTokensLayerProps {
   /** Home centres with a build slot drawn this winter, with the power that builds there. */
   buildHomes: Record<string, Power>;
   orders: Record<string, Order>;
-  provinces: Record<string, ProvinceInfo>;
   selectedUnitId: string | null;
   hoveredUnitId: string | null;
   pieceStyle: BoardPieceStyle;
@@ -42,7 +41,6 @@ interface BuildTokensLayerProps {
 export function BuildTokensLayer({
   buildHomes,
   orders,
-  provinces,
   selectedUnitId,
   hoveredUnitId,
   pieceStyle,
@@ -129,9 +127,6 @@ export function BuildTokensLayer({
                     color={meta.color}
                     variant="build"
                     rim="#4ade80"
-                    frame={buildPiece.frame}
-                    flagDirection={buildPiece.flagDirection}
-                    hasStar={Boolean(provinces[homeProv]?.is_supply_center)}
                   />
                 </PieceLift>
                 <g transform={`translate(0, ${buildPiece.frame.bannerY})`}>

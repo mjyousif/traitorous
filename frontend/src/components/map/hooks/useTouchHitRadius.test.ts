@@ -19,7 +19,7 @@ const POINTS: Record<string, Point> = {
 };
 const A_PAR = unitAt('FRANCE', 'A', 'PAR');
 const A_BUR = unitAt('FRANCE', 'A', 'BUR');
-const FRAME = getPieceFrame('classic');
+const FRAME = getPieceFrame('compact');
 
 const radius = (opts: Partial<UseTouchHitRadiusOptions>) =>
   renderHook(() =>

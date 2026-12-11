@@ -11,7 +11,6 @@ import {
   PieceHitArea,
   PieceLift,
   type PieceLiftState,
-  pieceCarriesStar,
   pieceRim,
   pieceTransform,
   usePieceScale,
@@ -35,8 +34,6 @@ export function UnitToken({
 }) {
   const {
     orders,
-    provinces,
-    ownership,
     unitsByProv,
     controlPower,
     canControl,
@@ -59,16 +56,6 @@ export function UnitToken({
     onHoverUnit,
   } = ctx;
   const pieceScale = usePieceScale();
-  const hasOwnershipData = Object.keys(ownership).length > 0;
-  const getStarOwnerColor = (province: string): string | undefined => {
-    const pInfo = provinces[province];
-    const owner =
-      ownership[province] ||
-      (pInfo?.is_supply_center && hasOwnershipData
-        ? undefined
-        : pInfo?.home_power);
-    return owner ? getPowerMeta(owner).color : undefined;
-  };
 
   const pt = getUnitPoint(unit);
   const meta = getPowerMeta(unit.power);
@@ -127,17 +114,7 @@ export function UnitToken({
   );
 
   const steppedAside = Boolean(unit.is_dislodged && unitsByProv[unit.province]);
-  // A dislodged unit stepped aside, so the star stays with the unit holding the province
-  const carriesStar =
-    pieceCarriesStar(
-      pieceStyle,
-      Boolean(provinces[unit.province]?.is_supply_center),
-    ) && !steppedAside;
-  const { frame, flagDirection } = describePiece(
-    unit.province,
-    unit.coast,
-    carriesStar,
-  );
+  const { frame } = describePiece(unit.province, unit.coast);
   const holdRing = isExplicitHold && !unit.is_dislodged;
   // Each piece style marks state its own way: the themes' pieces have their own markers.
   const markers = UNIT_MARKERS[getPieceStyleSpec(pieceStyle).markers];
@@ -195,11 +172,6 @@ export function UnitToken({
               lift,
               own: unit.power === activePower,
             })}
-            frame={frame}
-            flagDirection={flagDirection}
-            hasStar={Boolean(provinces[unit.province]?.is_supply_center)}
-            showStar={carriesStar}
-            starOwnerColor={getStarOwnerColor(unit.province)}
           />
         </g>
         {markers.Over && <markers.Over {...ringProps} />}

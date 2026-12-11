@@ -24,10 +24,10 @@ const BOB: AuthUser = {
   email: 'bob@example.test',
   displayName: 'Bob',
 };
-const FLAGS: DisplayPrefs = {
+const VEHICLES: DisplayPrefs = {
   theme: 'default',
-  pieceStyle: 'flags',
-  unitMark: 'nato',
+  pieceStyle: 'compact',
+  unitMark: 'vehicles',
   themeUnitMark: 'theme',
   unitSize: 80,
   uiSpacing: 'normal',
@@ -40,9 +40,9 @@ const FLAGS: DisplayPrefs = {
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
   soundWhen: 'background',
 };
-const SEATED: DisplayPrefs = {
+const LETTERS: DisplayPrefs = {
   theme: 'default',
-  pieceStyle: 'seated',
+  pieceStyle: 'compact',
   unitMark: 'letters',
   themeUnitMark: 'theme',
   unitSize: 80,
@@ -96,28 +96,30 @@ describe('useDisplayPrefs in this browser', () => {
   });
 
   it("starts on this browser's saved choice", () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
     const { result } = renderHook(() => useDisplayPrefs(null));
-    expect(result.current.prefs).toEqual(FLAGS);
+    expect(result.current.prefs).toEqual(VEHICLES);
   });
 
   it('replaces an edited or corrupt saved value setting by setting', () => {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ pieceStyle: '3d', unitMark: 'nato' }),
+      JSON.stringify({ pieceStyle: '3d', unitMark: 'vehicles' }),
     );
     const { result } = renderHook(() => useDisplayPrefs(null));
     expect(result.current.prefs).toEqual({
       ...DEFAULT_DISPLAY_PREFS,
-      unitMark: 'nato',
+      unitMark: 'vehicles',
     });
   });
 
   it('applies a change at once and saves only that setting in this browser', () => {
     const { result } = renderHook(() => useDisplayPrefs(null));
-    act(() => result.current.updatePrefs({ pieceStyle: 'compact' }));
-    expect(result.current.prefs.pieceStyle).toBe('compact');
-    expect(storedPrefs()).toEqual({ pieceStyle: 'compact' });
+    act(() => result.current.updatePrefs({ unitMark: 'letters' }));
+    expect(result.current.prefs.unitMark).toBe('letters');
+    expect(storedPrefs()).toEqual({
+      unitMark: 'letters',
+    });
   });
 
   it('keeps settings this version does not know, so an older tab cannot erase them', () => {
@@ -136,23 +138,26 @@ describe('useDisplayPrefs in this browser', () => {
 
   it("does not overwrite another tab's change with this tab's stale copy", () => {
     const { result } = renderHook(() => useDisplayPrefs(null));
-    // Another tab picks flags; this tab, which has not heard yet, changes the theme
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ pieceStyle: 'flags' }));
+    // Another tab picks vehicles; this tab, which has not heard yet, changes the theme
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ unitMark: 'vehicles' }));
     act(() => result.current.updatePrefs({ theme: 'aero' }));
-    expect(storedPrefs()).toEqual({ pieceStyle: 'flags', theme: 'aero' });
+    expect(storedPrefs()).toEqual({
+      unitMark: 'vehicles',
+      theme: 'aero',
+    });
   });
 
   it('follows a change made in another tab', () => {
     const { result } = renderHook(() => useDisplayPrefs(null));
     act(() => {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
       window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
     });
-    expect(result.current.prefs).toEqual(FLAGS);
+    expect(result.current.prefs).toEqual(VEHICLES);
   });
 
   it('goes back to the defaults when another tab clears site storage', () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
     const { result } = renderHook(() => useDisplayPrefs(null));
     act(() => {
       localStorage.clear();
@@ -162,7 +167,7 @@ describe('useDisplayPrefs in this browser', () => {
   });
 
   it('ignores other keys changing in another tab', () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
     const { result } = renderHook(() => useDisplayPrefs(null));
     const before = result.current.prefs;
     act(() => {
@@ -176,7 +181,7 @@ describe('useDisplayPrefs in this browser', () => {
 
 describe('useDisplayPrefs for a signed-in player', () => {
   it('keeps the same settings when a player signs in, switches or signs out', () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
     const { result, rerender } = renderHook(
       ({ user }: { user: AuthUser | null }) => useDisplayPrefs(user),
       { initialProps: { user: null as AuthUser | null } },
@@ -184,7 +189,7 @@ describe('useDisplayPrefs for a signed-in player', () => {
     rerender({ user: ALICE });
     rerender({ user: BOB });
     rerender({ user: null });
-    expect(result.current.prefs).toEqual(FLAGS);
+    expect(result.current.prefs).toEqual(VEHICLES);
     expect(supabase.fetchLegacyAccountDisplayPrefs).not.toHaveBeenCalled();
   });
 });
@@ -192,38 +197,38 @@ describe('useDisplayPrefs for a signed-in player', () => {
 describe('carrying settings over from the account, once', () => {
   it("copies the account's old choice into a browser that has none", async () => {
     supabase.fetchLegacyAccountDisplayPrefs.mockResolvedValue({
-      prefs: FLAGS,
+      prefs: VEHICLES,
       error: null,
     });
     const { result } = renderHook(() => useDisplayPrefs(ALICE));
-    await waitFor(() => expect(result.current.prefs).toEqual(FLAGS));
+    await waitFor(() => expect(result.current.prefs).toEqual(VEHICLES));
     expect(supabase.fetchLegacyAccountDisplayPrefs).toHaveBeenCalledWith(ALICE);
-    expect(storedPrefs()).toEqual(FLAGS);
+    expect(storedPrefs()).toEqual(VEHICLES);
   });
 
   it('cleans what the account held, since players can edit their own metadata', async () => {
     supabase.fetchLegacyAccountDisplayPrefs.mockResolvedValue({
-      prefs: { pieceStyle: 'hologram', unitMark: 'nato' },
+      prefs: { pieceStyle: 'hologram', unitMark: 'vehicles' },
       error: null,
     });
     const { result } = renderHook(() => useDisplayPrefs(ALICE));
-    await waitFor(() => expect(result.current.prefs.unitMark).toBe('nato'));
+    await waitFor(() => expect(result.current.prefs.unitMark).toBe('vehicles'));
     expect(result.current.prefs).toEqual({
       ...DEFAULT_DISPLAY_PREFS,
-      unitMark: 'nato',
+      unitMark: 'vehicles',
     });
   });
 
   it('does not read the account when this browser already has settings', () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(SEATED));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(LETTERS));
     const { result } = renderHook(() => useDisplayPrefs(ALICE));
     expect(supabase.fetchLegacyAccountDisplayPrefs).not.toHaveBeenCalled();
-    expect(result.current.prefs).toEqual(SEATED);
+    expect(result.current.prefs).toEqual(LETTERS);
   });
 
   it('carries over when the player signs in after the page has loaded', async () => {
     supabase.fetchLegacyAccountDisplayPrefs.mockResolvedValue({
-      prefs: FLAGS,
+      prefs: VEHICLES,
       error: null,
     });
     const { result, rerender } = renderHook(
@@ -232,7 +237,7 @@ describe('carrying settings over from the account, once', () => {
     );
     expect(supabase.fetchLegacyAccountDisplayPrefs).not.toHaveBeenCalled();
     rerender({ user: ALICE });
-    await waitFor(() => expect(result.current.prefs).toEqual(FLAGS));
+    await waitFor(() => expect(result.current.prefs).toEqual(VEHICLES));
   });
 
   it('keeps the defaults when the account has nothing or cannot be read', async () => {
@@ -252,11 +257,15 @@ describe('carrying settings over from the account, once', () => {
     const read = deferred<{ prefs: unknown; error: string | null }>();
     supabase.fetchLegacyAccountDisplayPrefs.mockReturnValue(read.promise);
     const { result } = renderHook(() => useDisplayPrefs(ALICE));
-    act(() => result.current.updatePrefs({ pieceStyle: 'compact' }));
-    await act(async () => read.resolve({ prefs: FLAGS, error: null }));
-    expect(result.current.prefs.pieceStyle).toBe('compact');
-    expect(result.current.prefs.unitMark).toBe(DEFAULT_DISPLAY_PREFS.unitMark);
-    expect(storedPrefs()).toEqual({ pieceStyle: 'compact' });
+    act(() => result.current.updatePrefs({ unitMark: 'letters' }));
+    await act(async () => read.resolve({ prefs: VEHICLES, error: null }));
+    expect(result.current.prefs.unitMark).toBe('letters');
+    expect(result.current.prefs.pieceStyle).toBe(
+      DEFAULT_DISPLAY_PREFS.pieceStyle,
+    );
+    expect(storedPrefs()).toEqual({
+      unitMark: 'letters',
+    });
   });
 
   it("does not carry Alice's settings over once Bob has signed in instead", async () => {
@@ -272,7 +281,7 @@ describe('carrying settings over from the account, once', () => {
       { initialProps: { user: ALICE as AuthUser | null } },
     );
     rerender({ user: BOB });
-    await act(async () => aliceRead.resolve({ prefs: FLAGS, error: null }));
+    await act(async () => aliceRead.resolve({ prefs: VEHICLES, error: null }));
     expect(result.current.prefs).toEqual(DEFAULT_DISPLAY_PREFS);
     expect(storedPrefs()).toBeNull();
   });

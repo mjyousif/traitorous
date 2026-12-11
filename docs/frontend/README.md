@@ -44,7 +44,7 @@ frontend/
     │   ├── game/                # PhaseTimerWidget and match-lifecycle modals (surrender, game over, sanity check)
     │   ├── stats/               # Tabbed War Ledger & Campaign Statistics views (table, awards, SC timeline SVG, diplomatic matrix) embedded in GameOverModal
     │   ├── modal/               # Generic modal primitives (Modal, ConfirmModal, PromptDialog styles)
-    │   └── pieces/              # Map piece geometry, outlines, marks, and styles/ (classic, seated, compact, flag, nameplate)
+    │   └── pieces/              # Map piece geometry, outlines, marks, and styles/ (disc, 1901 block, Aero bubble)
     ├── data/                    # Shared typography metrics (mapTextMetrics) and territory abbreviation helpers
     ├── gameOptions/             # Registry (registry.ts) and option definitions (options/) for GameRules on /new and At a glance
     ├── hooks/                   # App state hooks (session, sync, sandbox, match/seat actions, auth, layout, history, display prefs)

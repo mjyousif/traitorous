@@ -83,7 +83,6 @@ export function useGameMap(
     describePiece,
     getUnitPoint,
     ownUnitsCentre,
-    occupiedProvinces,
   } = usePieceGeometry({ units, provinces, pieceStyle, activePower });
 
   const camera = useMapCamera({
@@ -461,7 +460,6 @@ export function useGameMap(
     isRetreatPhase,
     getProvincePoint,
     describePiece,
-    occupiedProvinces,
     cameraRef,
     scaleZoom,
     stepZoom,

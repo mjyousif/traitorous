@@ -45,7 +45,6 @@ export function MoveArrow({
     describePiece,
     pieceStyle,
     unitMark,
-    provinces,
   } = ctx;
   const look = useArrowStyle();
   const p1 = getUnitPoint(unit);
@@ -262,9 +261,6 @@ export function MoveArrow({
             color={meta.color}
             variant="ghost"
             rim="#34d399"
-            frame={ghostPiece.frame}
-            flagDirection={ghostPiece.flagDirection}
-            hasStar={Boolean(provinces[target]?.is_supply_center)}
           />
         </g>
       )}
