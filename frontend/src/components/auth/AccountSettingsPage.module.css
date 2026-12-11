@@ -5,7 +5,7 @@
     padding: 24px 32px 48px;
     background: radial-gradient(
       circle at 50% 0%,
-      var(--legacy-bg-222834) 0%,
+      var(--surface-elevated) 0%,
       var(--surface-page) 70%
     );
   }

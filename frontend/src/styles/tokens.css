@@ -97,6 +97,13 @@
 
   --violet-text: #c4b5fd;
   --violet-primary: #a78bfa;
+  /* A strong violet fill under white ink (the anonymous-press toggle when on). */
+  --violet-strong: #6d28d9;
+  /* Dark ink on a bright accent fill: an amber count badge, a gold selected chip. */
+  --ink-on-accent: #14171c;
+  /* A board thumbnail before its image loads looks like the board in every theme. */
+  --board-placeholder-bg: #b9c3b4;
+  --board-placeholder-ink: #4a3f33;
 
   /* Z-index Layering */
   --z-map-timer: 10;
@@ -126,6 +133,10 @@
   --radius-lg: calc(10px * var(--corner-scale));
   --radius-xl: calc(12px * var(--corner-scale));
   --radius-pill: 999px;
+
+  /* The smallest tap target on the phone layout. Primitives own it: a text control is at
+     least this tall, and an icon button keeps its square but reaches this far around it. */
+  --touch-target: 44px;
 
   --transition-fast: all 0.12s ease;
   --transition-base: all 0.15s ease;

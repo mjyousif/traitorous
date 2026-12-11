@@ -9,7 +9,7 @@
     display: grid;
     /* The map column is as wide as the map itself, so the board is never letterboxed. */
     grid-template-columns: minmax(0, 640px) minmax(300px, 1fr);
-    background: var(--legacy-bg-1a1f29);
+    background: var(--surface-card-alt);
     border: var(--hero-border);
     border-radius: var(--hero-radius);
     box-shadow: var(--hero-shadow);
@@ -21,7 +21,7 @@
     position: relative;
     aspect-ratio: 1524 / 1357;
     width: 100%;
-    background: var(--legacy-bg-b9c3b4);
+    background: var(--board-placeholder-bg);
   }
 
   .no-board {

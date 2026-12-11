@@ -5,8 +5,9 @@
     gap: 8px;
     flex-shrink: 0;
     padding: 10px;
-    border-bottom: 1px solid var(--legacy-border-1e4b66);
-    background: var(--legacy-bg-121c26);
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--info-strong) 40%, var(--surface-page));
+    background: var(--surface-subtle);
     color: var(--legacy-ink-bae6fd);
     font-size: 0.72rem;
   }

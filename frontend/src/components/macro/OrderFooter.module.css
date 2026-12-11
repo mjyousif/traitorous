@@ -8,8 +8,8 @@
     justify-content: center;
     padding: 0;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--legacy-border-394253);
-    background: var(--legacy-bg-282f3d);
+    border: 1px solid var(--border-mid);
+    background: var(--border-subtle);
     color: var(--text-secondary);
     font-size: 0.72rem;
     font-weight: 600;
@@ -22,7 +22,7 @@
   }
 
   .quick-action-btn:hover {
-    background: var(--legacy-bg-333c4e);
+    background: var(--surface-active);
     color: var(--color-white);
   }
 

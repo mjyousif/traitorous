@@ -20,7 +20,7 @@
     border: 1px solid var(--surface-hover);
     border-bottom: 2px solid var(--chip-color);
     border-radius: var(--radius-xs);
-    background: var(--legacy-bg-1c222d);
+    background: var(--surface-card);
     color: var(--text-muted);
     font-family: var(--font-mono);
     font-size: 0.6rem;
@@ -46,7 +46,7 @@
   }
 
   .turn-history-chip[data-active="true"] {
-    background: var(--legacy-bg-2d3648);
+    background: var(--surface-hover);
     border-color: var(--chip-color);
     color: var(--color-white);
   }

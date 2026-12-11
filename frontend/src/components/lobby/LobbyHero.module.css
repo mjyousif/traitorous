@@ -9,10 +9,10 @@
     border-radius: calc(14px * var(--corner-scale));
     background: linear-gradient(
       135deg,
-      var(--legacy-bg-1e2430) 0%,
-      var(--legacy-bg-171b24) 100%
+      var(--surface-card) 0%,
+      var(--surface-subtle) 100%
     );
-    border: 1px solid var(--legacy-border-363e4d);
+    border: 1px solid var(--surface-active);
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
   }
 
@@ -96,7 +96,7 @@
     padding: 16px;
     border-radius: var(--radius-lg);
     background: var(--legacy-bg-0f1218-a65);
-    border: 1px solid var(--legacy-border-323946);
+    border: 1px solid var(--surface-active);
   }
 
   .mode-card[data-variant="mp"] {

@@ -363,6 +363,6 @@
      between the map and its caption, and a shadow a theme may cast. ---- */
   --hero-radius: calc(14px * var(--corner-scale));
   --hero-border: 1px solid var(--gold-primary);
-  --hero-divider: 1px solid var(--legacy-border-313846);
+  --hero-divider: 1px solid var(--surface-active);
   --hero-shadow: none;
 }

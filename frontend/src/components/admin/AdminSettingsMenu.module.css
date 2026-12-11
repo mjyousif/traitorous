@@ -16,8 +16,8 @@
   }
 
   button.admin-mode-card:hover:not(:disabled) {
-    background: var(--legacy-bg-2a3140);
-    border-color: var(--legacy-border-4b5568);
+    background: var(--border-subtle);
+    border-color: var(--border-slate-strong);
   }
 
   button.admin-mode-card:disabled {
@@ -43,8 +43,8 @@
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-sm);
-    background: var(--legacy-bg-1a1f28);
-    border: 1px solid var(--legacy-border-353b47);
+    background: var(--surface-card-alt);
+    border: 1px solid var(--surface-active);
     color: var(--danger-muted);
   }
 

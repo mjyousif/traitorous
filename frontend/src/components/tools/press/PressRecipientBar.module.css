@@ -23,7 +23,7 @@
     min-height: 34px;
     padding: 4px 8px;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--legacy-border-303a4b);
+    border: 1px solid var(--surface-active);
     background: var(--surface-panel);
     color: var(--text-secondary);
     font-family: inherit;
@@ -37,7 +37,7 @@
   }
 
   .recipient-chip[data-active="true"] {
-    background: var(--legacy-bg-263143);
+    background: var(--border-subtle);
     border-color: var(--info-primary);
     color: var(--text-bright);
   }

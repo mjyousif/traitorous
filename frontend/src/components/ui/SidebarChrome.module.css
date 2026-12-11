@@ -235,19 +235,19 @@
 
   .sidebar-rail-btn.rail-toggle-btn {
     background: var(--surface-card);
-    border-color: var(--legacy-border-2e3848);
+    border-color: var(--surface-hover);
     color: var(--text-secondary);
   }
 
   .sidebar-rail-btn.rail-toggle-btn:hover {
-    background: var(--legacy-bg-2b3544);
-    border-color: var(--legacy-border-4b586e);
+    background: var(--surface-hover);
+    border-color: var(--border-slate-strong);
   }
 
   .rail-divider {
     width: 22px;
     height: 1px;
-    background: var(--legacy-bg-262e3c);
+    background: var(--border-subtle);
     margin: 6px 0;
   }
 

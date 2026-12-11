@@ -39,13 +39,13 @@
 
   .game-settings-subtitle-flag {
     flex: none;
-    border-radius: 2px;
+    border-radius: calc(2px * var(--corner-scale));
   }
 
   .game-settings-type {
     margin: 4px 0 10px;
     padding: 0 11px 10px;
-    border-bottom: 1px solid var(--legacy-border-2c3342);
+    border-bottom: 1px solid var(--surface-hover);
     display: flex;
     align-items: center;
     gap: 11px;
