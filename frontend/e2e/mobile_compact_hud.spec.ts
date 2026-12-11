@@ -7,6 +7,7 @@ import {
   expectNoSidewaysScroll,
   ScenarioRecorder,
   sheetSnap,
+  standingRowHeights,
 } from './helpers';
 import {
   createMatch,
@@ -166,6 +167,9 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(page.locator('[data-testid="tools-drawer"]')).toBeVisible();
       await expect(page.locator('[data-testid="tools-drawer"] [data-testid="turn-history"]')).toHaveCount(0);
       await expect(page.getByRole('group', { name: 'Map zoom' })).toHaveCount(1);
+      // Every standings row is as tall as the rest, the player's own row (no letter button) too.
+      await expect(page.locator('[data-testid^="press-recipient-"]:visible').first()).toBeVisible();
+      expect(new Set(await standingRowHeights(page)).size).toBe(1);
       await recorder.recordStep(page, '04_tools_drawer_open');
 
       // Opening the account menu while ≡ is open must render the popover above the drawer, not underneath it.

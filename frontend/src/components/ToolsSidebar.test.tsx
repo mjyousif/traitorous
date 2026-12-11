@@ -104,14 +104,14 @@ describe('ToolsSidebar panel', () => {
       />,
     );
     // England's issue is hidden from France's player...
-    expect(screen.queryByTitle('1 issues')).toBeNull();
+    expect(screen.queryByTitle('1 order problem')).toBeNull();
     // ...until the host's direct-edit override is on
     rerender(
       <ToolsSidebar
         {...props({ issues: [issue], adminOverrideActive: true })}
       />,
     );
-    expect(screen.getByTitle('1 issues')).toBeInTheDocument();
+    expect(screen.getByTitle('1 order problem')).toBeInTheDocument();
   });
 });
 
