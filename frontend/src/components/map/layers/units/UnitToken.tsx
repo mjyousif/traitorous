@@ -133,11 +133,7 @@ export function UnitToken({
       pieceStyle,
       Boolean(provinces[unit.province]?.is_supply_center),
     ) && !steppedAside;
-  const { frame, flagDirection } = describePiece(
-    unit.province,
-    unit.coast,
-    carriesStar,
-  );
+  const { frame } = describePiece(unit.province, unit.coast, carriesStar);
   const holdRing = isExplicitHold && !unit.is_dislodged;
   // Each piece style marks state its own way: the themes' pieces have their own markers.
   const markers = UNIT_MARKERS[getPieceStyleSpec(pieceStyle).markers];
@@ -195,9 +191,6 @@ export function UnitToken({
               lift,
               own: unit.power === activePower,
             })}
-            frame={frame}
-            flagDirection={flagDirection}
-            hasStar={Boolean(provinces[unit.province]?.is_supply_center)}
             showStar={carriesStar}
             starOwnerColor={getStarOwnerColor(unit.province)}
           />

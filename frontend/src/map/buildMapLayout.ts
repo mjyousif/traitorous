@@ -1,72 +1,17 @@
-import { measureMapName } from '../data/mapTextMetrics';
 import type { Power, PowerMeta } from '../types/diplomacy';
 import type {
-  FlagDirection,
   GeometryLayer,
   LoadedArtAsset,
   LoadedFlagAsset,
   LoadedMapPack,
   MapLayout,
   MapManifest,
-  MapNamePlacement,
   NodeLayer,
   OpeningsLayer,
   Point,
   ProvinceGeometry,
   StyleLayer,
 } from '../types/mapPack';
-
-const FLAG_EDGE_MARGIN = 48;
-
-/**
- * Picks whether a flag flies right (`1`) or flips left (`-1`) so the cloth avoids
- * covering its own province name or running off the right edge of the map.
- */
-export function computeFlagDirection(
-  unit: Point,
-  name: MapNamePlacement | undefined,
-  provinceName: string | undefined,
-  mapWidth: number,
-): FlagDirection {
-  if (unit.x + FLAG_EDGE_MARGIN > mapWidth) return -1;
-  if (!name || !provinceName) return 1;
-
-  const width = measureMapName(provinceName, name.size);
-  const height = name.size * 0.8;
-  const cos = Math.cos((name.angle * Math.PI) / 180);
-  const sin = Math.sin((name.angle * Math.PI) / 180);
-  const samples = Math.max(6, Math.round(width / 4));
-  const points: Point[] = [];
-  for (let i = 0; i <= samples; i++) {
-    for (const v of [-0.5, 0, 0.5]) {
-      const localX = (i / samples - 0.5) * width;
-      const localY = v * height;
-      points.push({
-        x: name.x + cos * localX - sin * localY,
-        y: name.y + sin * localX + cos * localY,
-      });
-    }
-  }
-
-  const hits = (dir: FlagDirection) => {
-    const xMin = Math.min(unit.x, unit.x + 45 * dir) - 2;
-    const xMax = Math.max(unit.x, unit.x + 45 * dir) + 2;
-    let count = 0;
-    for (const p of points) {
-      if (
-        p.x >= xMin &&
-        p.x <= xMax &&
-        p.y >= unit.y - 43.5 - 2 &&
-        p.y <= unit.y - 22.5 + 2
-      ) {
-        count++;
-      }
-    }
-    return count;
-  };
-
-  return hits(1) > hits(-1) ? -1 : 1;
-}
 
 const toPoint = ([x, y]: [number, number]): Point => ({ x, y });
 
@@ -120,7 +65,6 @@ export function buildLoadedMapPack({
   const provinceGeometry: Record<string, ProvinceGeometry> = {};
   const layout: MapLayout = {};
   const seaIds = new Set<string>();
-  const seaShortNames: Record<string, string> = {};
 
   for (const [id, border] of Object.entries(geometry.provinces)) {
     const pStyle = style.provinces[id];
@@ -149,26 +93,15 @@ export function buildLoadedMapPack({
       ...(border.coastPaths && { coastPaths: border.coastPaths }),
     };
 
-    const isNonSeaNamed =
-      pNode && pNode.type !== 'SEA' && pNode.type !== 'IMPASSABLE';
     layout[id] = {
       unit,
       star,
       ...(dislodged && { dislodged }),
       name: pStyle?.name,
-      flagDirection: computeFlagDirection(
-        unit,
-        pStyle?.name,
-        isNonSeaNamed ? pNode.name : undefined,
-        vb.width,
-      ),
     };
 
     if (pNode?.type === 'SEA') {
       seaIds.add(id);
-    }
-    if (pStyle?.shortName) {
-      seaShortNames[id] = pStyle.shortName;
     }
   }
 
@@ -187,7 +120,6 @@ export function buildLoadedMapPack({
     allProvinceGeometries: Object.values(provinceGeometry),
     layout,
     seaIds,
-    seaShortNames,
     impassableShapes: geometry.impassableShapes ?? [],
     art,
     flags,

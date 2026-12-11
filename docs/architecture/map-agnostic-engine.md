@@ -81,9 +81,8 @@ All map data lives under `maps/<map_id>/` (with [`maps/europe_1901/`](../../maps
 
 Map authors define **one** canonical coordinate layout in `style.json` rather than tuning separate presets per piece style:
 
-- **One Canonical Style Layout (`style.json` + `buildMapLayout.ts`)**: All five piece styles (`classic`, `seated`, `compact`, `flags`, `nameplate`) bind onto one canonical placement table (`unit`, `star`, `name`, `coasts`, `shortName`). Switching piece styles changes visuals without moving labels or stars.
-- **Declarative `PieceStyleSpec` (`frontend/src/components/pieces/pieceStyleSpec.ts`)**: Each style declares `unitAnchor` (`'unit'` vs. `'name'`, with split-coast fleets using `coastPositions`), `starAnchor` (`'star'` vs. `'unit'`), `pieceCarriesStar` (`seated`, `nameplate`), scales, and `replacesOccupiedName`.
-- **Derived Flag Orientation (`computeFlagDirection`)**: Derives right (`1`) vs. left (`-1`) per unit anchor dynamically at load time from `(unit, name, viewBox.width)` so flags avoid overlapping province labels or overflowing the map edge.
+- **One Canonical Style Layout (`style.json` + `buildMapLayout.ts`)**: All piece styles (`compact`, `seated`, and theme pieces `kriegsspiel` / `bubble`) bind onto one canonical placement table (`unit`, `star`, `name`, `coasts`). Switching piece styles changes visuals without moving labels or stars.
+- **Declarative `PieceStyleSpec` (`frontend/src/components/pieces/pieceStyleSpec.ts`)**: Each style declares `body` (`'disc' | 'block' | 'bubble'`), `starAnchor` (`'star'` vs. `'unit'`), `pieceCarriesStar` (`seated`), shared `baseSize` (`0.65`, scaled by the player's Unit size slider), and `markers` (`'standard' | 'inkBrass' | 'glass'`).
 - **Retired Hardcoded Modules**: `europeMapGeometry.ts`, `mapLayouts.ts`, `openings.ts`, `mapNameTypography.ts`, `impassableShapes.ts`, `AUTHENTIC_NAMES_SVG`, and Python's hardcoded `PROVINCES` table have all been retired into `maps/europe_1901/`.
 
 ---

@@ -1,17 +1,11 @@
-import type { FlagDirection, Point } from '../types/mapPack';
+import type { Point } from '../types/mapPack';
 import type { BoardPieceStyle, BoardUnitMark } from '../utils/themePieces';
 import { DEFAULT_RIM, HOVER_RIM, OWN_RIM, SupplyStar } from './pieces/marks';
-import type {
-  PieceFrame,
-  PieceUnitType,
-  PieceVariant,
-} from './pieces/pieceFrame';
+import type { PieceUnitType, PieceVariant } from './pieces/pieceFrame';
 import { getPieceStyleSpec } from './pieces/pieceStyleSpec';
 import { BlockPiece } from './pieces/styles/BlockPiece';
 import { BubblePiece } from './pieces/styles/BubblePiece';
 import { DiscPiece } from './pieces/styles/DiscPiece';
-import { FlagPiece } from './pieces/styles/FlagPiece';
-import { PillPiece } from './pieces/styles/PillPiece';
 
 export {
   liftTransform,
@@ -32,10 +26,8 @@ export { pieceFootprint } from './pieces/pieceFootprint';
 export {
   getPieceArrowScale,
   getPieceFrame,
-  makePiecePill,
   type PieceBox,
   type PieceFrame,
-  type PiecePill,
   type PieceUnitType,
   type PieceVariant,
   pieceCarriesStar,
@@ -47,13 +39,15 @@ export {
 } from './pieces/pieceScale';
 export {
   getPieceStyleSpec,
+  PIECE_BASE_SIZE,
   PIECE_STYLE_SPECS,
+  type PieceBody,
   type PieceStyleSpec,
 } from './pieces/pieceStyleSpec';
 export { DEFAULT_RIM, HOVER_RIM, OWN_RIM, SupplyStar };
 
-const SEATED_STAR_OFFSET: Point = { x: 11, y: 11 };
-const SEATED_STAR_SCALE = 0.62;
+const SEATED_STAR_OFFSET: Point = { x: 9.4, y: 9.4 };
+const SEATED_STAR_SCALE = 0.53;
 
 interface MapPieceProps {
   style: BoardPieceStyle;
@@ -62,10 +56,6 @@ interface MapPieceProps {
   color: string;
   variant?: PieceVariant;
   rim?: string;
-  frame: PieceFrame;
-  flagDirection?: FlagDirection;
-  /** A flag's pole rises from the star when the province has one. */
-  hasStar?: boolean;
   /** The star carried on the piece, in styles where it sits on the unit. */
   showStar?: boolean;
   starOwnerColor?: string;
@@ -79,16 +69,12 @@ export function MapPiece({
   color,
   variant = 'unit',
   rim = DEFAULT_RIM,
-  frame,
-  flagDirection = 1,
-  hasStar = false,
   showStar = false,
   starOwnerColor,
 }: MapPieceProps) {
   const spec = getPieceStyleSpec(style);
-  // A theme's pieces draw its own marks, or the player's if they chose theirs instead.
-  if (style === 'kriegsspiel' || style === 'bubble') {
-    const Body = style === 'kriegsspiel' ? BlockPiece : BubblePiece;
+  if (spec.body === 'block' || spec.body === 'bubble') {
+    const Body = spec.body === 'block' ? BlockPiece : BubblePiece;
     return (
       <Body
         unitType={unitType}
@@ -96,31 +82,7 @@ export function MapPiece({
         color={color}
         rim={rim}
         variant={variant}
-        scale={spec.discScale ?? 1}
-      />
-    );
-  }
-  if (frame.pill) {
-    return (
-      <PillPiece
-        pill={frame.pill}
-        mark={mark}
-        unitType={unitType}
-        color={color}
-        rim={rim}
-        starOwnerColor={starOwnerColor}
-      />
-    );
-  }
-  if (style === 'flags') {
-    return (
-      <FlagPiece
-        mark={mark}
-        unitType={unitType}
-        color={color}
-        rim={rim}
-        direction={flagDirection}
-        hasStar={hasStar}
+        scale={spec.baseSize}
       />
     );
   }
@@ -132,7 +94,7 @@ export function MapPiece({
         color={color}
         rim={rim}
         variant={variant}
-        scale={spec.discScale ?? 1}
+        scale={spec.baseSize}
       />
       {spec.pieceCarriesStar && showStar && (
         <g

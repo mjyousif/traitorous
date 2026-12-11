@@ -1,14 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo, Unit } from '../../../types/diplomacy';
-import type { FlagDirection, MapLayout, Point } from '../../../types/mapPack';
+import type { MapLayout, Point } from '../../../types/mapPack';
 import type { BoardPieceStyle } from '../../../utils/themePieces';
-import { provinceName } from '../../../utils/turnFormat';
 import {
   getPieceArrowScale,
   getPieceFrame,
-  getPieceStyleSpec,
-  makePiecePill,
   type PieceFrame,
   usePieceScale,
 } from '../../MapPiece';
@@ -31,10 +28,10 @@ export interface PieceGeometry {
   getProvincePoint: (provCode: string, coast?: string | null) => Point;
   /** How a piece standing in this province is drawn in the active style. */
   describePiece: (
-    province: string,
+    province?: string,
     coast?: string | null,
     showStar?: boolean,
-  ) => { flagDirection: FlagDirection; frame: PieceFrame };
+  ) => { frame: PieceFrame };
   /** A unit's point, stepped aside if it was dislodged by a unit now in its province. */
   getUnitPoint: (unit: Unit) => Point;
   /** Where a phone's camera starts: the middle of the player's own units, if they have any. */
@@ -46,7 +43,6 @@ export interface PieceGeometry {
 /** Where pieces stand on the board and how they are drawn, in the player's piece style. */
 export function usePieceGeometry({
   units,
-  provinces,
   pieceStyle,
   activePower,
 }: UsePieceGeometryOptions): PieceGeometry {
@@ -69,9 +65,7 @@ export function usePieceGeometry({
     };
   }, [units]);
 
-  const { layout, provinceGeometry, seaShortNames, centerX, centerY } =
-    useMapPack();
-  const spec = getPieceStyleSpec(pieceStyle);
+  const { layout, provinceGeometry, centerX, centerY } = useMapPack();
   const pieceScale = usePieceScale();
   const arrowScale = getPieceArrowScale(pieceStyle) * pieceScale;
 
@@ -82,49 +76,17 @@ export function usePieceGeometry({
       if (coast && geom.coastPositions && geom.coastPositions[coast]) {
         return geom.coastPositions[coast];
       }
-      // A fleet's piece stays on the sea's unit slot; only land is seated on its name.
-      if (
-        spec.unitAnchor === 'name' &&
-        layout[provCode]?.name &&
-        provinces[provCode]?.type !== 'SEA'
-      ) {
-        return { x: layout[provCode].name.x, y: layout[provCode].name.y };
-      }
       return layout[provCode]?.unit ?? geom.unitPos;
     },
-    [layout, provinceGeometry, centerX, centerY, provinces, spec.unitAnchor],
+    [layout, provinceGeometry, centerX, centerY],
   );
 
   /** How a piece standing in this province is drawn in the active style. */
   const describePiece = useCallback(
-    (province: string, coast?: string | null, showStar = false) => {
-      const entry = layout[province];
-      const flagDirection = entry?.flagDirection ?? 1;
-      if (pieceStyle !== 'nameplate') {
-        return {
-          flagDirection,
-          frame: getPieceFrame(pieceStyle, flagDirection),
-        };
-      }
-      // An abbreviation ("NTH") already fits; only full sea names need the shorter form.
-      const shown = provinceName(provinces, province);
-      // A sea name is set along the water, not the pill, so the pill ignores it.
-      const landName =
-        provinces[province]?.type === 'SEA' ? undefined : entry?.name;
-      const baseName =
-        shown.length <= 3 ? shown : (seaShortNames[province] ?? shown);
-      const pill = makePiecePill(
-        coast ? `${baseName} ${coast}` : baseName,
-        landName?.size ?? 12.5,
-        coast ? 0 : (landName?.angle ?? 0),
-        showStar,
-      );
-      return {
-        flagDirection,
-        frame: getPieceFrame(pieceStyle, flagDirection, pill),
-      };
-    },
-    [layout, pieceStyle, provinces, seaShortNames],
+    () => ({
+      frame: getPieceFrame(pieceStyle),
+    }),
+    [pieceStyle],
   );
 
   const getUnitPoint = useCallback(
@@ -135,10 +97,7 @@ export function usePieceGeometry({
         if (customDislodged) {
           return customDislodged;
         }
-        const { dislodgeOffset } = describePiece(
-          unit.province,
-          unit.coast,
-        ).frame;
+        const { dislodgeOffset } = describePiece().frame;
         return {
           x: basePt.x + dislodgeOffset.x * pieceScale,
           y: basePt.y + dislodgeOffset.y * pieceScale,
@@ -160,7 +119,7 @@ export function usePieceGeometry({
     };
   }, [units, activePower, getUnitPoint]);
 
-  // Provinces whose star or name a unit is standing on, as a string so the static layers can skip re-rendering
+  // Provinces whose star a unit is standing on, as a string so the static layers can skip re-rendering
   const occupiedProvinces = Object.keys({
     ...unitsByProv,
     ...dislodgedByProv,

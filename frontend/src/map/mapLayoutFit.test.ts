@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { getPieceFrame } from '../components/MapPiece';
 import { measureMapName } from '../data/mapTextMetrics';
 import type { Point } from '../types/mapPack';
 import { getLoadedMapPack } from './mapPackStore';
@@ -18,11 +17,9 @@ const MIN_NAME_SIZE = 12;
 const NAME_SPILL_EXCEPTIONS = ['DEN'];
 const STEEPEST_NAME_ANGLE = 85;
 
-// Largest canonical token reach (Star seat is 14, Compact pieces is 12)
-const TOKEN_REACH = 14;
+// Largest canonical token reach (baseSize 0.65)
+const TOKEN_REACH = 12;
 const STAR_REACH = 6.5;
-const BASE_REACH = 5;
-const MAP_RIGHT_EDGE = pack.manifest.viewBox.width;
 
 /** Turns an SVG path into polygons, covering every command the map geometry uses. */
 function flattenPath(path: string): Point[][] {
@@ -377,41 +374,6 @@ describe('map layouts', () => {
         );
       });
       expect(covered).toEqual([]);
-    });
-
-    it('keeps every flag base off its name, inside the right board edge, and oriented toward fewer name overlaps', () => {
-      const clothHits = (unit: Point, box: Point[], dir: 1 | -1) => {
-        const xMin = Math.min(unit.x, unit.x + 45 * dir) - 2;
-        const xMax = Math.max(unit.x, unit.x + 45 * dir) + 2;
-        return box.filter(
-          (point) =>
-            point.x >= xMin &&
-            point.x <= xMax &&
-            point.y >= unit.y - 43.5 - 2 &&
-            point.y <= unit.y - 22.5 + 2,
-        ).length;
-      };
-
-      const badBaseOrEdge = failing(LAND, (id) => {
-        const { unit, flagDirection } = pack.layout[id];
-        const frame = getPieceFrame('flags', flagDirection);
-        const box = nameBox(id);
-        const offRightEdge =
-          flagDirection === 1 && unit.x + (frame.box?.x1 ?? 0) > MAP_RIGHT_EDGE;
-        return offRightEdge || nearestDistance(box, unit) < BASE_REACH;
-      });
-      expect(badBaseOrEdge).toEqual([]);
-
-      const badDirection = failing(LAND, (id) => {
-        const { unit, flagDirection } = pack.layout[id];
-        if (unit.x + 48 > MAP_RIGHT_EDGE) return flagDirection !== -1;
-        const box = nameBox(id);
-        const other: 1 | -1 = flagDirection === 1 ? -1 : 1;
-        return (
-          clothHits(unit, box, flagDirection) > clothHits(unit, box, other)
-        );
-      });
-      expect(badDirection).toEqual([]);
     });
   });
 });

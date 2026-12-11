@@ -18,7 +18,7 @@ const PROVINCES: Record<string, ProvinceInfo> = {
   },
 };
 
-function geometry(units: Unit[], pieceStyle: PieceStyle = 'classic') {
+function geometry(units: Unit[], pieceStyle: PieceStyle = 'compact') {
   return renderHook(() =>
     usePieceGeometry({
       units,
@@ -48,7 +48,7 @@ describe('usePieceGeometry', () => {
 
   it("puts a piece where the active style's layout says", () => {
     const { layout, provinceGeometry } = getLoadedMapPack();
-    for (const style of ['classic', 'seated', 'flags'] as const) {
+    for (const style of ['compact', 'seated'] as const) {
       const g = geometry([], style);
       expect(g.getProvincePoint('PAR')).toEqual(
         layout.PAR?.unit ?? provinceGeometry.PAR.unitPos,
@@ -78,25 +78,6 @@ describe('usePieceGeometry', () => {
 
     const alone = geometry([A_BUR_OUT]);
     expect(alone.getUnitPoint(A_BUR_OUT)).toEqual(base);
-  });
-
-  it('names a Name as piece pill after its province and anchors it on the name, keeping split coasts on their coast', () => {
-    const { layout, provinceGeometry } = getLoadedMapPack();
-    const g = geometry([], 'nameplate');
-    const parName = layout.PAR.name!;
-    expect(g.getProvincePoint('PAR')).toEqual({ x: parName.x, y: parName.y });
-    expect(g.getProvincePoint('STP', 'NC')).toEqual(
-      provinceGeometry.STP.coastPositions?.NC,
-    );
-    expect(g.describePiece('PAR', null).frame.pill?.name).toBe('Paris');
-    expect(g.describePiece('PAR', null).frame.pill?.hasStar).toBe(false);
-    expect(g.describePiece('PAR', null, true).frame.pill?.hasStar).toBe(true);
-    expect(g.describePiece('STP', 'NC').frame.pill?.name).toBe(
-      'St. Petersburg NC',
-    );
-    expect(
-      geometry([], 'classic').describePiece('PAR', null).frame.pill,
-    ).toBeNull();
   });
 
   it("centres a phone's camera on the player's own units", () => {

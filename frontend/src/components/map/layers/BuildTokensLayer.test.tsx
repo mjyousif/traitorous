@@ -2,7 +2,6 @@
 
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FRANCE_PROVINCES } from '../../../test/mapFixtures';
 import type { Order, Power } from '../../../types/diplomacy';
 import type { Point } from '../../../types/mapPack';
 import { buildOrder, waiveOrder } from '../../../utils/orderBuilders';
@@ -34,15 +33,13 @@ function draw(
       <BuildTokensLayer
         buildHomes={buildHomes}
         orders={orders}
-        provinces={FRANCE_PROVINCES}
         selectedUnitId={extra.selectedUnitId ?? null}
         hoveredUnitId={extra.hoveredUnitId ?? null}
-        pieceStyle="classic"
+        pieceStyle="compact"
         unitMark="letters"
         getProvincePoint={getProvincePoint}
         describePiece={() => ({
-          flagDirection: 1,
-          frame: getPieceFrame('classic'),
+          frame: getPieceFrame('compact'),
         })}
         touchHitRadius={() => 0}
         dragMovedRef={{ current: extra.dragMoved ?? false }}

@@ -3,6 +3,7 @@ import {
   CAMERA_POSITION_LABELS,
   CAMERA_POSITIONS,
   DEFAULT_DISPLAY_PREFS,
+  DISPLAY_PREFS_VERSION,
   type DisplayPrefs,
   ORDER_BUTTON_LABELS,
   ORDER_BUTTONS,
@@ -21,11 +22,12 @@ import {
   writeStoredDisplayPrefs,
 } from './displayPrefs';
 
-const FLAGS_AND_TANKS: DisplayPrefs = {
+const SEATED_AND_TANKS: DisplayPrefs = {
+  version: DISPLAY_PREFS_VERSION,
   theme: 'aero',
-  pieceStyle: 'flags',
+  pieceStyle: 'seated',
   unitMark: 'vehicles',
-  themeUnitMark: 'nato',
+  themeUnitMark: 'letters',
   unitSize: 125,
   uiSpacing: 'normal',
   territoryNames: 'full',
@@ -37,9 +39,10 @@ const FLAGS_AND_TANKS: DisplayPrefs = {
   soundEvents: { ...DEFAULT_DISPLAY_PREFS.soundEvents, admin: false },
   soundWhen: 'always',
 };
-const CLASSIC_LETTERS: DisplayPrefs = {
+const COMPACT_LETTERS: DisplayPrefs = {
+  version: DISPLAY_PREFS_VERSION,
   theme: '1901',
-  pieceStyle: 'classic',
+  pieceStyle: 'compact',
   unitMark: 'letters',
   themeUnitMark: 'theme',
   unitSize: 80,
@@ -66,8 +69,8 @@ describe('sanitizeDisplayPrefs', () => {
   });
 
   it('keeps valid settings', () => {
-    expect(sanitizeDisplayPrefs(FLAGS_AND_TANKS)).toEqual(FLAGS_AND_TANKS);
-    expect(sanitizeDisplayPrefs(CLASSIC_LETTERS)).toEqual(CLASSIC_LETTERS);
+    expect(sanitizeDisplayPrefs(SEATED_AND_TANKS)).toEqual(SEATED_AND_TANKS);
+    expect(sanitizeDisplayPrefs(COMPACT_LETTERS)).toEqual(COMPACT_LETTERS);
   });
 
   it('accepts every option the menu offers', () => {
@@ -75,13 +78,19 @@ describe('sanitizeDisplayPrefs', () => {
       for (const unitMark of UNIT_MARKS) {
         for (const uiSpacing of UI_SPACINGS) {
           expect(
-            sanitizeDisplayPrefs({ pieceStyle, unitMark, uiSpacing }),
+            sanitizeDisplayPrefs({
+              version: DISPLAY_PREFS_VERSION,
+              pieceStyle,
+              unitMark,
+              uiSpacing,
+            }),
           ).toEqual({
+            version: DISPLAY_PREFS_VERSION,
             theme: 'default',
             pieceStyle,
             unitMark,
             themeUnitMark: 'theme',
-            unitSize: 100,
+            unitSize: DEFAULT_DISPLAY_PREFS.unitSize,
             uiSpacing,
             territoryNames: 'full',
             orderButtons: 'symbols',
@@ -120,37 +129,64 @@ describe('sanitizeDisplayPrefs', () => {
     expect(
       sanitizeDisplayPrefs({ pieceStyle: 'hologram', unitMark: 'vehicles' }),
     ).toEqual({
-      theme: DEFAULT_DISPLAY_PREFS.theme,
-      pieceStyle: DEFAULT_DISPLAY_PREFS.pieceStyle,
+      ...DEFAULT_DISPLAY_PREFS,
       unitMark: 'vehicles',
-      themeUnitMark: DEFAULT_DISPLAY_PREFS.themeUnitMark,
-      unitSize: DEFAULT_DISPLAY_PREFS.unitSize,
-      uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
-      territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
-      orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
-      cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
-      smoothZoom: DEFAULT_DISPLAY_PREFS.smoothZoom,
-      standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
-      soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
-      soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
-      soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
     });
-    expect(sanitizeDisplayPrefs({ pieceStyle: 'flags' })).toEqual({
-      theme: DEFAULT_DISPLAY_PREFS.theme,
+    expect(sanitizeDisplayPrefs({ pieceStyle: 'seated' })).toEqual({
+      ...DEFAULT_DISPLAY_PREFS,
+      pieceStyle: 'seated',
+      unitSize: 115,
+    });
+  });
+
+  it('migrates retired v1 piece styles and nato marks idempotently', () => {
+    const classic = sanitizeDisplayPrefs({ pieceStyle: 'classic' });
+    expect(classic.pieceStyle).toBe('compact');
+    expect(classic.unitSize).toBe(155);
+    expect(sanitizeDisplayPrefs(classic)).toEqual(classic);
+
+    const largeClassic = sanitizeDisplayPrefs({
+      pieceStyle: 'classic',
+      unitSize: 150,
+    });
+    expect(largeClassic.pieceStyle).toBe('compact');
+    expect(largeClassic.unitSize).toBe(200);
+
+    const seated = sanitizeDisplayPrefs({
+      pieceStyle: 'seated',
+      unitSize: 80,
+    });
+    expect(seated.pieceStyle).toBe('seated');
+    expect(seated.unitSize).toBe(95);
+    expect(sanitizeDisplayPrefs(seated)).toEqual(seated);
+
+    const flags = sanitizeDisplayPrefs({
       pieceStyle: 'flags',
-      unitMark: DEFAULT_DISPLAY_PREFS.unitMark,
-      themeUnitMark: DEFAULT_DISPLAY_PREFS.themeUnitMark,
-      unitSize: DEFAULT_DISPLAY_PREFS.unitSize,
-      uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
-      territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
-      orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
-      cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
-      smoothZoom: DEFAULT_DISPLAY_PREFS.smoothZoom,
-      standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
-      soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
-      soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
-      soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
+      unitSize: 120,
     });
+    expect(flags.pieceStyle).toBe('compact');
+    expect(flags.unitSize).toBe(120);
+
+    const nameplate = sanitizeDisplayPrefs({
+      pieceStyle: 'nameplate',
+      unitSize: 90,
+    });
+    expect(nameplate.pieceStyle).toBe('compact');
+    expect(nameplate.unitSize).toBe(90);
+
+    const compact = sanitizeDisplayPrefs({
+      pieceStyle: 'compact',
+      unitSize: 100,
+    });
+    expect(compact.pieceStyle).toBe('compact');
+    expect(compact.unitSize).toBe(100);
+
+    const nato = sanitizeDisplayPrefs({
+      unitMark: 'nato',
+      themeUnitMark: 'nato',
+    });
+    expect(nato.unitMark).toBe('icons');
+    expect(nato.themeUnitMark).toBe('theme');
   });
 
   it('keeps every theme and falls back to the default for an unknown one', () => {
@@ -226,8 +262,8 @@ describe('sanitizeDisplayPrefs', () => {
 
   it('drops fields it does not recognise', () => {
     expect(
-      sanitizeDisplayPrefs({ ...FLAGS_AND_TANKS, extra: 'value' }),
-    ).toEqual(FLAGS_AND_TANKS);
+      sanitizeDisplayPrefs({ ...SEATED_AND_TANKS, extra: 'value' }),
+    ).toEqual(SEATED_AND_TANKS);
   });
 });
 
@@ -261,8 +297,8 @@ describe('device storage', () => {
   });
 
   it('reads back what was saved', () => {
-    writeStoredDisplayPrefs(FLAGS_AND_TANKS);
-    expect(readStoredDisplayPrefs()).toEqual(FLAGS_AND_TANKS);
+    writeStoredDisplayPrefs(SEATED_AND_TANKS);
+    expect(readStoredDisplayPrefs()).toEqual(SEATED_AND_TANKS);
   });
 
   it('reports nothing saved as null, which is different from choosing the default', () => {
@@ -281,7 +317,7 @@ describe('device storage', () => {
     vi.stubGlobal('localStorage', { getItem: refuse, setItem: refuse });
 
     expect(readStoredDisplayPrefs()).toBeNull();
-    expect(() => writeStoredDisplayPrefs(FLAGS_AND_TANKS)).not.toThrow();
+    expect(() => writeStoredDisplayPrefs(SEATED_AND_TANKS)).not.toThrow();
   });
 });
 
@@ -289,11 +325,11 @@ describe('resolveSignInPrefs', () => {
   it('lets the account win when it has a saved choice', () => {
     expect(
       resolveSignInPrefs({
-        accountPrefs: FLAGS_AND_TANKS,
-        devicePrefs: CLASSIC_LETTERS,
+        accountPrefs: SEATED_AND_TANKS,
+        devicePrefs: COMPACT_LETTERS,
         editedDuringFetch: false,
       }),
-    ).toEqual({ apply: FLAGS_AND_TANKS, upload: null });
+    ).toEqual({ apply: SEATED_AND_TANKS, upload: null });
   });
 
   it('cleans what the account holds, since players can edit their own metadata', () => {
@@ -310,10 +346,10 @@ describe('resolveSignInPrefs', () => {
     expect(
       resolveSignInPrefs({
         accountPrefs: null,
-        devicePrefs: FLAGS_AND_TANKS,
+        devicePrefs: SEATED_AND_TANKS,
         editedDuringFetch: false,
       }),
-    ).toEqual({ apply: null, upload: FLAGS_AND_TANKS });
+    ).toEqual({ apply: null, upload: SEATED_AND_TANKS });
   });
 
   it('pins nothing for someone who never chose, so they keep following the default', () => {
@@ -329,11 +365,11 @@ describe('resolveSignInPrefs', () => {
   it('keeps a change made while the account was loading, over what the account held', () => {
     expect(
       resolveSignInPrefs({
-        accountPrefs: CLASSIC_LETTERS,
-        devicePrefs: FLAGS_AND_TANKS,
+        accountPrefs: COMPACT_LETTERS,
+        devicePrefs: SEATED_AND_TANKS,
         editedDuringFetch: true,
       }),
-    ).toEqual({ apply: null, upload: FLAGS_AND_TANKS });
+    ).toEqual({ apply: null, upload: SEATED_AND_TANKS });
   });
 });
 
@@ -355,7 +391,7 @@ describe('unit size', () => {
 
   it('falls back to the default for anything but a finite number', () => {
     for (const bad of [undefined, null, '120', Number.NaN, Infinity]) {
-      expect(sizeOf(bad)).toBe(100);
+      expect(sizeOf(bad)).toBe(DEFAULT_DISPLAY_PREFS.unitSize);
     }
   });
 });

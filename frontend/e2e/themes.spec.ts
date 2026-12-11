@@ -227,12 +227,12 @@ test.describe('Scenario: Themes and map looks', () => {
         timeout: 15000,
       });
       await rec.recordStep(phone, '11_phone_1901_lamplit', ART);
-      // The player's NATO marks on the blocks, then in Aero's bubbles: one choice for both.
+      // The player's own vehicle marks on the blocks, then in Aero's bubbles: one choice for both.
       await openBoardAppearance(phone, true);
-      await pickThemeMarks(phone, 'nato', true);
+      await pickThemeMarks(phone, 'vehicles', true);
       await rec.recordStep(phone, '11b_phone_theme_marks_settings');
       await closeSettings(phone, true);
-      await rec.recordStep(phone, '11c_phone_1901_nato_board', ART);
+      await rec.recordStep(phone, '11c_phone_1901_vehicles_board', ART);
       await openBoardAppearance(phone, true);
       await pickTheme(phone, 'aero');
       await closeSettings(phone, true);

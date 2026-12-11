@@ -18,13 +18,7 @@ describe('theme pieces', () => {
     'draws %s pieces with their own body and marks',
     (style, body) => {
       const svg = draw(
-        <MapPiece
-          style={style}
-          mark={style}
-          unitType="A"
-          color="#123456"
-          frame={getPieceFrame(style)}
-        />,
+        <MapPiece style={style} mark={style} unitType="A" color="#123456" />,
       );
       expect(svg.querySelector(`[data-piece-body="${body}"]`)).not.toBeNull();
       expect(svg.querySelector('text')).toBeNull();
@@ -47,7 +41,6 @@ describe('theme pieces', () => {
             mark="letters"
             unitType={unitType}
             color="#123456"
-            frame={getPieceFrame(style)}
           />
         )),
       );
@@ -64,21 +57,18 @@ describe('theme pieces', () => {
 
   it('uses no filters, and paints each piece with gradients it defines itself', () => {
     const svg = draw(
-      <>
-        {(['kriegsspiel', 'bubble'] as const).flatMap((style) =>
-          (['A', 'F'] as const).map((unitType) => (
-            <MapPiece
-              key={style + unitType}
-              style={style}
-              mark={style}
-              unitType={unitType}
-              color="#123456"
-              rim={OWN_RIM}
-              frame={getPieceFrame(style)}
-            />
-          )),
-        )}
-      </>,
+      (['kriegsspiel', 'bubble'] as const).flatMap((style) =>
+        (['A', 'F'] as const).map((unitType) => (
+          <MapPiece
+            key={style + unitType}
+            style={style}
+            mark={style}
+            unitType={unitType}
+            color="#123456"
+            rim={OWN_RIM}
+          />
+        )),
+      ),
     );
     expect(svg.querySelector('filter, [filter]')).toBeNull();
     const ids = [...svg.querySelectorAll('linearGradient, radialGradient')].map(
@@ -109,7 +99,6 @@ describe('theme pieces', () => {
         unitType="A"
         color="#123"
         rim={OWN_RIM}
-        frame={getPieceFrame('bubble')}
       />,
     );
     const theirs = draw(
@@ -119,7 +108,6 @@ describe('theme pieces', () => {
         unitType="A"
         color="#123"
         rim={DEFAULT_RIM}
-        frame={getPieceFrame('bubble')}
       />,
     );
     expect(own.querySelectorAll('path').length).toBeGreaterThan(

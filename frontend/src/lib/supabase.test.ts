@@ -194,7 +194,7 @@ describe('supabase auth & local fallback helper', () => {
 });
 
 describe('display preferences on an account', () => {
-  const prefs = { pieceStyle: 'flags', unitMark: 'vehicles' };
+  const prefs = { pieceStyle: 'seated', unitMark: 'vehicles' };
   const demoUser = (id: string): AuthUser => ({
     id,
     email: `${id}@local.test`,

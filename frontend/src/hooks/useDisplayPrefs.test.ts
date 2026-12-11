@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthUser } from '../types/diplomacy';
 import {
   DEFAULT_DISPLAY_PREFS,
+  DISPLAY_PREFS_VERSION,
   type DisplayPrefs,
 } from '../utils/displayPrefs';
 import { useDisplayPrefs } from './useDisplayPrefs';
@@ -20,10 +21,11 @@ const ALICE: AuthUser = {
   email: 'alice@example.test',
   displayName: 'Alice',
 };
-const FLAGS: DisplayPrefs = {
+const VEHICLES: DisplayPrefs = {
+  version: DISPLAY_PREFS_VERSION,
   theme: 'default',
-  pieceStyle: 'flags',
-  unitMark: 'nato',
+  pieceStyle: 'compact',
+  unitMark: 'vehicles',
   themeUnitMark: 'theme',
   unitSize: 80,
   uiSpacing: 'normal',
@@ -37,6 +39,7 @@ const FLAGS: DisplayPrefs = {
   soundWhen: 'background',
 };
 const SEATED: DisplayPrefs = {
+  version: DISPLAY_PREFS_VERSION,
   theme: 'default',
   pieceStyle: 'seated',
   unitMark: 'letters',
@@ -91,43 +94,31 @@ describe('useDisplayPrefs for a guest', () => {
   });
 
   it("starts on this device's saved choice", () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
     const { result } = renderHook(() => useDisplayPrefs(null));
-    expect(result.current.prefs).toEqual(FLAGS);
+    expect(result.current.prefs).toEqual(VEHICLES);
   });
 
   it('replaces an edited or corrupt saved value setting by setting', () => {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ pieceStyle: '3d', unitMark: 'nato' }),
+      JSON.stringify({ pieceStyle: '3d', unitMark: 'vehicles' }),
     );
     const { result } = renderHook(() => useDisplayPrefs(null));
     expect(result.current.prefs).toEqual({
-      theme: DEFAULT_DISPLAY_PREFS.theme,
-      pieceStyle: DEFAULT_DISPLAY_PREFS.pieceStyle,
-      unitMark: 'nato',
-      themeUnitMark: DEFAULT_DISPLAY_PREFS.themeUnitMark,
-      unitSize: DEFAULT_DISPLAY_PREFS.unitSize,
-      uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
-      territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
-      orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
-      cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
-      smoothZoom: DEFAULT_DISPLAY_PREFS.smoothZoom,
-      standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
-      soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
-      soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
-      soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
+      ...DEFAULT_DISPLAY_PREFS,
+      unitMark: 'vehicles',
     });
   });
 
   it('applies a change at once, saves it on the device and never on an account', () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useDisplayPrefs(null));
-    act(() => result.current.updatePrefs({ pieceStyle: 'compact' }));
-    expect(result.current.prefs.pieceStyle).toBe('compact');
+    act(() => result.current.updatePrefs({ pieceStyle: 'seated' }));
+    expect(result.current.prefs.pieceStyle).toBe('seated');
     expect(storedPrefs()).toEqual({
       ...DEFAULT_DISPLAY_PREFS,
-      pieceStyle: 'compact',
+      pieceStyle: 'seated',
     });
     act(() => {
       vi.advanceTimersByTime(5000);
@@ -140,7 +131,7 @@ describe('useDisplayPrefs for a guest', () => {
 
 describe('useDisplayPrefs for a signed-in player', () => {
   it("applies the account's choice and keeps a copy on the device", async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
     supabase.fetchAccountDisplayPrefs.mockResolvedValue({
       prefs: SEATED,
       error: null,
@@ -155,19 +146,22 @@ describe('useDisplayPrefs for a signed-in player', () => {
   });
 
   it("uploads this device's choice to an account that has none", async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
     supabase.fetchAccountDisplayPrefs.mockResolvedValue({
       prefs: null,
       error: null,
     });
     const { result } = renderHook(() => useDisplayPrefs(ALICE));
     await waitFor(() => expect(result.current.saveState).toBe('account'));
-    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledWith(ALICE, FLAGS);
-    expect(result.current.prefs).toEqual(FLAGS);
+    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledWith(
+      ALICE,
+      VEHICLES,
+    );
+    expect(result.current.prefs).toEqual(VEHICLES);
   });
 
   it('treats a failed account read as unknown, so nothing is overwritten', async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
     supabase.fetchAccountDisplayPrefs.mockResolvedValue({
       prefs: null,
       error: 'network down',
@@ -175,7 +169,7 @@ describe('useDisplayPrefs for a signed-in player', () => {
     const { result } = renderHook(() => useDisplayPrefs(ALICE));
     await waitFor(() => expect(result.current.saveState).toBe('failed'));
     expect(supabase.saveAccountDisplayPrefs).not.toHaveBeenCalled();
-    expect(result.current.prefs).toEqual(FLAGS);
+    expect(result.current.prefs).toEqual(VEHICLES);
   });
 
   it('keeps a change made while the account was being read, and uploads it', async () => {
@@ -203,10 +197,10 @@ describe('useDisplayPrefs for a signed-in player', () => {
     await waitFor(() => expect(result.current.saveState).toBe('account'));
 
     vi.useFakeTimers();
-    act(() => result.current.updatePrefs({ pieceStyle: 'flags' }));
-    act(() => result.current.updatePrefs({ unitMark: 'nato' }));
+    act(() => result.current.updatePrefs({ pieceStyle: 'compact' }));
+    act(() => result.current.updatePrefs({ unitMark: 'vehicles' }));
     expect(result.current.saveState).toBe('saving');
-    expect(storedPrefs()).toEqual(FLAGS);
+    expect(storedPrefs()).toEqual(VEHICLES);
     act(() => {
       vi.advanceTimersByTime(599);
     });
@@ -215,7 +209,10 @@ describe('useDisplayPrefs for a signed-in player', () => {
       vi.advanceTimersByTime(1);
     });
     expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledTimes(1);
-    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledWith(ALICE, FLAGS);
+    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledWith(
+      ALICE,
+      VEHICLES,
+    );
     expect(result.current.saveState).toBe('account');
   });
 
@@ -266,7 +263,7 @@ describe('useDisplayPrefs when the player signs in or out', () => {
   it('reads the new account when the player switches accounts', async () => {
     supabase.fetchAccountDisplayPrefs.mockImplementation(
       async (user: AuthUser) => ({
-        prefs: user.id === ALICE.id ? SEATED : FLAGS,
+        prefs: user.id === ALICE.id ? SEATED : VEHICLES,
         error: null,
       }),
     );
@@ -277,7 +274,7 @@ describe('useDisplayPrefs when the player signs in or out', () => {
     await waitFor(() => expect(result.current.prefs).toEqual(SEATED));
 
     rerender({ user: BOB });
-    await waitFor(() => expect(result.current.prefs).toEqual(FLAGS));
+    await waitFor(() => expect(result.current.prefs).toEqual(VEHICLES));
     expect(supabase.fetchAccountDisplayPrefs).toHaveBeenLastCalledWith(BOB);
   });
 
@@ -304,16 +301,16 @@ describe('useDisplayPrefs when the player signs in or out', () => {
     supabase.fetchAccountDisplayPrefs.mockImplementation((user: AuthUser) =>
       user.id === ALICE.id
         ? aliceRead.promise
-        : Promise.resolve({ prefs: FLAGS, error: null }),
+        : Promise.resolve({ prefs: VEHICLES, error: null }),
     );
     const { result, rerender } = renderHook(
       ({ user }) => useDisplayPrefs(user),
       { initialProps: { user: ALICE as AuthUser | null } },
     );
     rerender({ user: BOB });
-    await waitFor(() => expect(result.current.prefs).toEqual(FLAGS));
+    await waitFor(() => expect(result.current.prefs).toEqual(VEHICLES));
 
     await act(async () => aliceRead.resolve({ prefs: SEATED, error: null }));
-    expect(result.current.prefs).toEqual(FLAGS);
+    expect(result.current.prefs).toEqual(VEHICLES);
   });
 });

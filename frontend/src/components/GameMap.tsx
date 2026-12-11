@@ -403,13 +403,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
               )}
 
             {/* 4. AUTHENTIC HAND-TYPESET PROVINCE & SEA ZONE NAMES */}
-            {layersReady && (
-              <MapNamesLayer
-                pieceStyle={pieceStyle}
-                provinces={provinces}
-                occupied={occupiedProvinces}
-              />
-            )}
+            {layersReady && <MapNamesLayer provinces={provinces} />}
 
             {/* 5. SUPPLY CENTER STAR EMBLEMS (34 Supply Centers) */}
             <SupplyCentersLayer
@@ -431,7 +425,6 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
                 <BuildTokensLayer
                   buildHomes={controllableBuildHomes}
                   orders={orders}
-                  provinces={provinces}
                   selectedUnitId={selectedUnitId}
                   hoveredUnitId={hoveredUnitId}
                   pieceStyle={pieceStyle}

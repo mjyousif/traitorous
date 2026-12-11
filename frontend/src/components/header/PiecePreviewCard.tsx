@@ -3,10 +3,8 @@ import { cx } from '../../utils/cx';
 import type { TerritoryNames } from '../../utils/displayPrefs';
 import type { BoardPieceStyle, BoardUnitMark } from '../../utils/themePieces';
 import {
-  getPieceFrame,
   getPieceStyleSpec,
   MapPiece,
-  makePiecePill,
   type PieceUnitType,
   pieceTransform,
   SupplyStar,
@@ -29,8 +27,6 @@ const HEIGHT = 120;
 interface SampleProvince {
   code: string;
   name: string;
-  /** The shorter name a sea's plate shows in Name as piece. */
-  shortName?: string;
   sea?: boolean;
   /** The layout slots the map's style layer gives every province. */
   unit: Point;
@@ -38,7 +34,7 @@ interface SampleProvince {
   label: Point;
   owner?: typeof GREEN;
   shape?: string;
-  piece?: { type: PieceUnitType; power: typeof GREEN; flagDirection: 1 | -1 };
+  piece?: { type: PieceUnitType; power: typeof GREEN };
 }
 
 /** A small stretch of board: an army on its home centre, a neighbour's empty centre, a fleet at sea. */
@@ -51,7 +47,7 @@ const SAMPLE: SampleProvince[] = [
     label: { x: 42, y: 18 },
     unit: { x: 62, y: 66 },
     star: { x: 94, y: 44 },
-    piece: { type: 'A', power: GREEN, flagDirection: 1 },
+    piece: { type: 'A', power: GREEN },
   },
   {
     code: 'TRI',
@@ -65,11 +61,10 @@ const SAMPLE: SampleProvince[] = [
   {
     code: 'ADR',
     name: 'Adriatic Sea',
-    shortName: 'Adriatic',
     sea: true,
     label: { x: 100, y: 112 },
     unit: { x: 168, y: 92 },
-    piece: { type: 'F', power: RED, flagDirection: -1 },
+    piece: { type: 'F', power: RED },
   },
 ];
 
@@ -98,13 +93,11 @@ function SamplePiece({
   province,
   style,
   mark,
-  names,
   scale,
 }: {
   province: SampleProvince;
   style: BoardPieceStyle;
   mark: BoardUnitMark;
-  names: TerritoryNames;
   scale: number;
 }) {
   const piece = province.piece;
@@ -112,27 +105,10 @@ function SamplePiece({
   const spec = getPieceStyleSpec(style);
   const isCenter = Boolean(province.star);
   const carriesStar = isCenter && spec.pieceCarriesStar;
-  const pill =
-    style === 'nameplate'
-      ? makePiecePill(
-          names === 'abbreviated'
-            ? province.code
-            : (province.shortName ?? province.name),
-          12.5,
-          0,
-          carriesStar,
-        )
-      : null;
-  const frame = getPieceFrame(style, piece.flagDirection, pill);
-  // Name as piece sits where a land name was; a sea keeps its name and the fleet its unit slot.
-  const at =
-    spec.unitAnchor === 'name' && !province.sea
-      ? province.label
-      : province.unit;
   const starOwner = province.owner?.color;
   return (
     <g
-      transform={pieceTransform(at, scale)}
+      transform={pieceTransform(province.unit, scale)}
       data-testid="piece-preview-unit"
       data-unit-type={piece.type}
     >
@@ -141,9 +117,6 @@ function SamplePiece({
         mark={mark}
         unitType={piece.type}
         color={piece.power.color}
-        frame={frame}
-        flagDirection={piece.flagDirection}
-        hasStar={isCenter}
         showStar={carriesStar}
         starOwnerColor={starOwner}
       />
@@ -208,18 +181,19 @@ export function PiecePreviewCard({
               </g>
             ),
         )}
-        {SAMPLE.map((p) =>
-          spec.replacesOccupiedName && occupied(p) && !p.sea ? null : (
-            <SampleLabel key={p.code} province={p} names={names} />
-          ),
-        )}
+        {SAMPLE.map((p) => (
+          <SampleLabel key={p.code} province={p} names={names} />
+        ))}
         {SAMPLE.map((p) => {
           // Same rule as the map's supply-centre layer: a carried star is drawn on the piece.
           if (!p.star || (spec.pieceCarriesStar && occupied(p))) return null;
           const at = spec.starAnchor === 'unit' ? p.unit : p.star;
           return (
             <g key={p.code} transform={`translate(${at.x}, ${at.y})`}>
-              <SupplyStar ownerColor={p.owner?.color} scale={spec.starScale} />
+              <SupplyStar
+                ownerColor={p.owner?.color}
+                scale={spec.baseSize * scale}
+              />
             </g>
           );
         })}
@@ -229,7 +203,6 @@ export function PiecePreviewCard({
             province={p}
             style={style}
             mark={mark}
-            names={names}
             scale={scale}
           />
         ))}

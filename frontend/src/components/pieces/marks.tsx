@@ -98,31 +98,6 @@ function Warship({ ink }: Ink) {
   );
 }
 
-/** The NATO map symbol for armour: a land unit's box around a tracked vehicle's oval. */
-function NatoArmour({ ink }: Ink) {
-  return (
-    <g fill="none" stroke={ink} strokeWidth="2.3" pointerEvents="none">
-      <rect x="-12.5" y="-8.5" width="25" height="17" />
-      <ellipse rx="7.5" ry="4.2" />
-    </g>
-  );
-}
-
-/** Inspired by NATO naval symbols: the round frame used at sea, around an anchor. */
-function NatoNaval({ ink }: Ink) {
-  return (
-    <g fill="none" stroke={ink} strokeLinecap="round" pointerEvents="none">
-      <circle r="10.5" strokeWidth="2.3" />
-      <circle cy="-5" r="1.5" strokeWidth="1.6" />
-      <path d="M0 -3.5L0 6.5M-3.5 -1.5L3.5 -1.5" strokeWidth="1.8" />
-      <path
-        d="M-6 1.5C-5.5 5 -3 6.5 0 6.5C3 6.5 5.5 5 6 1.5"
-        strokeWidth="1.8"
-      />
-    </g>
-  );
-}
-
 export function UnitMarkGlyph({
   unitType,
   mark,
@@ -153,13 +128,6 @@ export function UnitMarkGlyph({
       <Tank color={color} ink={ink} />
     ) : (
       <Warship ink={ink} />
-    );
-  }
-  if (mark === 'nato') {
-    return unitType === 'A' ? (
-      <NatoArmour ink={ink} />
-    ) : (
-      <NatoNaval ink={ink} />
     );
   }
   // A theme's marks belong on its own pieces (`BlockPiece`, `BubblePiece`), which draw them

@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo } from '../../../types/diplomacy';
 import type { BoardPieceStyle } from '../../../utils/themePieces';
-import { getPieceStyleSpec, SupplyStar } from '../../MapPiece';
+import { getPieceStyleSpec, SupplyStar, usePieceScale } from '../../MapPiece';
 
 export const SupplyCentersLayer = memo<{
   provinces: Record<string, ProvinceInfo>;
@@ -12,6 +12,7 @@ export const SupplyCentersLayer = memo<{
 }>(({ provinces, ownership, pieceStyle, occupied }) => {
   const { allProvinceGeometries, layout, powerMeta } = useMapPack();
   const spec = getPieceStyleSpec(pieceStyle);
+  const pieceScale = usePieceScale();
   const usesUnitPoint = spec.starAnchor === 'unit';
   // In styles that carry the star on the piece, only empty centers are drawn here
   const carried = spec.pieceCarriesStar ? new Set(occupied.split(',')) : null;
@@ -40,7 +41,7 @@ export const SupplyCentersLayer = memo<{
           >
             <SupplyStar
               ownerColor={owner ? powerMeta[owner]?.color : undefined}
-              scale={spec.starScale}
+              scale={spec.baseSize * pieceScale}
             />
           </g>
         );

@@ -67,10 +67,9 @@ function draw(
     getUnitPoint: (u) => POINTS[u.province],
     getProvincePoint: (p) => POINTS[p],
     describePiece: () => ({
-      flagDirection: 1,
-      frame: getPieceFrame('classic'),
+      frame: getPieceFrame('compact'),
     }),
-    pieceStyle: 'classic',
+    pieceStyle: 'compact',
     unitMark: 'letters',
     arrowScale: 1,
     selectedUnitId: null,
@@ -260,7 +259,9 @@ describe('OrderArrowsLayer', () => {
       'transform',
       'translate(560, 760)',
     );
-    expect(ring).toHaveAttribute('r', '24');
+    expect(Number(ring.getAttribute('r'))).toBeCloseTo(
+      24 * getPieceFrame('compact').ringScale,
+    );
     expect(ring).toHaveAttribute('fill', 'none');
   });
 
@@ -383,46 +384,9 @@ describe('OrderArrowsLayer', () => {
       'd',
       'M 420,720 L 430,600 L 560,680',
     );
-    expect(arrow(F_ENG).querySelector('circle')).toHaveAttribute('r', '26');
-  });
-
-  it('fits the support-to-hold and convoy rings around a whole flag', () => {
-    const flags = {
-      pieceStyle: 'flags' as const,
-      describePiece: () => ({
-        flagDirection: 1 as const,
-        frame: getPieceFrame('flags', 1),
-      }),
-    };
-    const toHold = draw(
-      [A_BUR],
-      {
-        [A_BUR.id]: orderFor(A_BUR, 'SUPPORT', {
-          aux_unit_origin: 'PAR',
-          target: 'PAR',
-        }),
-      },
-      flags,
-    );
-    // A box around pole, cloth and foot, not a circle around the cloth.
-    expect(toHold.arrow(A_BUR).querySelector('circle')).toBeNull();
-    const box = toHold.arrow(A_BUR).querySelector('rect')!;
-    expect(Number(box.getAttribute('x'))).toBeLessThan(-7);
-    expect(Number(box.getAttribute('y'))).toBeLessThan(-30);
-
-    const convoy = draw(
-      [F_ENG],
-      {
-        [F_ENG.id]: orderFor(F_ENG, 'CONVOY', {
-          aux_unit_origin: 'BRE',
-          target: 'PIC',
-        }),
-      },
-      flags,
-    );
-    expect(convoy.arrow(F_ENG).querySelector('rect')).toHaveAttribute(
-      'stroke-dasharray',
-      '5 4',
+    expect(arrow(F_ENG).querySelector('circle')).toHaveAttribute(
+      'r',
+      String(26 * getPieceFrame('compact').ringScale),
     );
   });
 

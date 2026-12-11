@@ -1,5 +1,5 @@
 import type { BoardPieceStyle, BoardUnitMark } from '../../utils/themePieces';
-import { getPieceFrame, MapPiece } from '../MapPiece';
+import { MapPiece } from '../MapPiece';
 import styles from './DisplaySettings.module.css';
 
 /** The sample powers, land and sea of the Board Appearance dropdown thumbnails. */
@@ -16,7 +16,6 @@ export function UnitMarkPreview({
   mark: BoardUnitMark;
   style: BoardPieceStyle;
 }) {
-  const frame = getPieceFrame(style);
   return (
     <svg
       className={styles.displayOptionPreview}
@@ -26,23 +25,11 @@ export function UnitMarkPreview({
     >
       <rect x="-70" y="-32" width="140" height="64" fill={PREVIEW_SEA} />
       <path d="M-70 -32H4L-4 0L6 32H-70Z" fill={PREVIEW_LAND} />
-      <g transform="translate(-34, 0)">
-        <MapPiece
-          style={style}
-          mark={mark}
-          unitType="A"
-          color={ARMY_COLOR}
-          frame={frame}
-        />
+      <g transform="translate(-34, 0) scale(1.5)">
+        <MapPiece style={style} mark={mark} unitType="A" color={ARMY_COLOR} />
       </g>
-      <g transform="translate(36, 0)">
-        <MapPiece
-          style={style}
-          mark={mark}
-          unitType="F"
-          color={FLEET_COLOR}
-          frame={frame}
-        />
+      <g transform="translate(36, 0) scale(1.5)">
+        <MapPiece style={style} mark={mark} unitType="F" color={FLEET_COLOR} />
       </g>
     </svg>
   );

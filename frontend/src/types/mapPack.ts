@@ -302,14 +302,11 @@ export interface ProvinceGeometry {
   coastPaths?: Record<string, string>;
 }
 
-export type FlagDirection = 1 | -1;
-
 export interface ProvinceLayout {
   unit: Point;
   star?: Point;
   dislodged?: Point;
   name?: MapNamePlacement;
-  flagDirection: FlagDirection;
 }
 
 export type MapLayout = Record<string, ProvinceLayout>;
@@ -335,7 +332,6 @@ export interface LoadedMapPack {
   allProvinceGeometries: ProvinceGeometry[];
   layout: MapLayout;
   seaIds: Set<string>;
-  seaShortNames: Record<string, string>;
   impassableShapes: ImpassableShape[];
   art: {
     defs?: LoadedArtAsset;

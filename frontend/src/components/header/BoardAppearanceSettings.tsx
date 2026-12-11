@@ -13,11 +13,10 @@ import {
 } from '../../utils/displayPrefs';
 import { themePieceFor } from '../../utils/themePieces';
 import {
-  getPieceFrame,
   getPieceStyleSpec,
   MapPiece,
-  makePiecePill,
   type PieceUnitType,
+  pieceTransform,
   SupplyStar,
 } from '../MapPiece';
 import {
@@ -40,32 +39,11 @@ import { UnitSizeSlider } from './UnitSizeSlider';
 /** The chosen option's thumbnail is smaller in the closed control than in the open list. */
 const PREVIEW_SELECT = { trigger: styles.previewSelectTrigger };
 
-/** Where the army, its centre's star and the fleet sit in a thumbnail, per style. */
-function thumbLayout(style: PieceStyle): {
-  army: Point;
-  star: Point;
-  fleet: Point;
-} {
-  if (style === 'flags') {
-    return {
-      army: { x: -52, y: 22 },
-      star: { x: -52, y: 22 },
-      fleet: { x: 58, y: 22 },
-    };
-  }
-  if (style === 'nameplate') {
-    return {
-      army: { x: -34, y: 0 },
-      star: { x: -34, y: 0 },
-      fleet: { x: 36, y: 0 },
-    };
-  }
-  return {
-    army: { x: -42, y: -2 },
-    star: { x: -14, y: 14 },
-    fleet: { x: 36, y: 0 },
-  };
-}
+/** Scale applied inside the style dropdown thumbnails so pieces fill the preview box. */
+const THUMB_SCALE = 1.4;
+const THUMB_ARMY: Point = { x: -42, y: -2 };
+const THUMB_STAR: Point = { x: -14, y: 14 };
+const THUMB_FLEET: Point = { x: 36, y: 0 };
 
 function ThumbPiece({
   style,
@@ -82,22 +60,14 @@ function ThumbPiece({
 }) {
   const spec = getPieceStyleSpec(style);
   const army = unitType === 'A';
-  const direction = army ? 1 : -1;
   const carriesStar = onCenter && spec.pieceCarriesStar;
-  const pill =
-    style === 'nameplate'
-      ? makePiecePill(army ? 'Rome' : 'Ion', 12, 0, carriesStar)
-      : null;
   return (
-    <g transform={`translate(${at.x}, ${at.y})`}>
+    <g transform={pieceTransform(at, THUMB_SCALE)}>
       <MapPiece
         style={style}
         mark={mark}
         unitType={unitType}
         color={army ? ARMY_COLOR : FLEET_COLOR}
-        frame={getPieceFrame(style, direction, pill)}
-        flagDirection={direction}
-        hasStar={onCenter}
         showStar={carriesStar}
         starOwnerColor={ARMY_COLOR}
       />
@@ -114,7 +84,6 @@ function PieceStylePreview({
   mark: UnitMark;
 }) {
   const spec = getPieceStyleSpec(style);
-  const layout = thumbLayout(style);
   return (
     <svg
       className={styles.displayOptionPreview}
@@ -125,22 +94,25 @@ function PieceStylePreview({
       <rect x="-70" y="-32" width="140" height="64" fill={PREVIEW_SEA} />
       <path d="M-70 -32H4L-4 0L6 32H-70Z" fill={PREVIEW_LAND} />
       {!spec.pieceCarriesStar && (
-        <g transform={`translate(${layout.star.x}, ${layout.star.y})`}>
-          <SupplyStar ownerColor={ARMY_COLOR} scale={spec.starScale} />
+        <g transform={`translate(${THUMB_STAR.x}, ${THUMB_STAR.y})`}>
+          <SupplyStar
+            ownerColor={ARMY_COLOR}
+            scale={spec.baseSize * THUMB_SCALE}
+          />
         </g>
       )}
       <ThumbPiece
         style={style}
         mark={mark}
         unitType="A"
-        at={layout.army}
+        at={THUMB_ARMY}
         onCenter
       />
       <ThumbPiece
         style={style}
         mark={mark}
         unitType="F"
-        at={layout.fleet}
+        at={THUMB_FLEET}
         onCenter={false}
       />
     </svg>
@@ -186,7 +158,7 @@ export function BoardAppearanceSettings({
       label: UNIT_MARK_LABELS[mark],
       icon: (
         <span className={styles.dropdownPreviewWrap}>
-          <UnitMarkPreview mark={mark} style="classic" />
+          <UnitMarkPreview mark={mark} style="compact" />
         </span>
       ),
       testId: `display-unit-mark-${mark}`,

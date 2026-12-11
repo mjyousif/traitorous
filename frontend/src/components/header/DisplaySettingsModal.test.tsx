@@ -56,7 +56,7 @@ describe('DisplaySettingsModal', () => {
 
     // Selected dropdown values match defaults after switching tabs.
     expect(screen.getByTestId('display-piece-style-select')).toHaveTextContent(
-      'Star seat',
+      'Piece',
     );
     expect(screen.getByTestId('display-unit-mark-select')).toHaveTextContent(
       'Swords and ship',
@@ -193,8 +193,8 @@ describe('DisplaySettingsModal', () => {
     expect(props.onChange).toHaveBeenCalledWith({ theme: '1901' });
 
     await userEvent.click(screen.getByTestId('display-piece-style-select'));
-    await userEvent.click(screen.getByTestId('display-piece-style-classic'));
-    expect(props.onChange).toHaveBeenCalledWith({ pieceStyle: 'classic' });
+    await userEvent.click(screen.getByTestId('display-piece-style-seated'));
+    expect(props.onChange).toHaveBeenCalledWith({ pieceStyle: 'seated' });
 
     await userEvent.click(screen.getByTestId('display-unit-mark-select'));
     await userEvent.click(screen.getByTestId('display-unit-mark-letters'));
@@ -215,33 +215,33 @@ describe('DisplaySettingsModal', () => {
     );
     const board = () =>
       within(screen.getByTestId('piece-preview-card')).getByRole('img');
-    expect(board()).toHaveAttribute('data-piece-style', 'seated');
+    expect(board()).toHaveAttribute('data-piece-style', 'compact');
 
     await userEvent.click(screen.getByTestId('display-piece-style-select'));
-    await userEvent.hover(screen.getByTestId('display-piece-style-flags'));
-    expect(board()).toHaveAttribute('data-piece-style', 'flags');
+    await userEvent.hover(screen.getByTestId('display-piece-style-seated'));
+    expect(board()).toHaveAttribute('data-piece-style', 'seated');
     expect(screen.getByTestId('piece-preview-card')).toHaveTextContent(
-      'Command flags',
+      'Star seat',
     );
 
     // Leaving the list, or closing it without choosing, goes back to the saved style.
     await userEvent.unhover(screen.getByRole('listbox'));
-    expect(board()).toHaveAttribute('data-piece-style', 'seated');
+    expect(board()).toHaveAttribute('data-piece-style', 'compact');
     await userEvent.click(screen.getByTestId('display-piece-style-select'));
 
     // From the keyboard: opening lands on the saved style, the arrows move the preview.
     screen.getByTestId('display-piece-style-select').focus();
     await userEvent.keyboard('{ArrowDown}');
-    expect(board()).toHaveAttribute('data-piece-style', 'seated');
-    await userEvent.keyboard('{ArrowDown}');
     expect(board()).toHaveAttribute('data-piece-style', 'compact');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(board()).toHaveAttribute('data-piece-style', 'seated');
     expect(props.onChange).not.toHaveBeenCalled();
     await userEvent.click(screen.getByTestId('display-piece-style-select'));
-    expect(board()).toHaveAttribute('data-piece-style', 'seated');
+    expect(board()).toHaveAttribute('data-piece-style', 'compact');
 
     await userEvent.click(screen.getByTestId('display-unit-mark-select'));
-    await userEvent.hover(screen.getByTestId('display-unit-mark-nato'));
-    expect(board()).toHaveAttribute('data-unit-mark', 'nato');
+    await userEvent.hover(screen.getByTestId('display-unit-mark-vehicles'));
+    expect(board()).toHaveAttribute('data-unit-mark', 'vehicles');
   });
 
   it('previews the theme pieces in place of the piece style and marks', async () => {
@@ -269,7 +269,7 @@ describe('DisplaySettingsModal', () => {
 
   it("lets the player put their own marks on the theme's pieces", async () => {
     const { props } = renderModal({
-      prefs: { ...DEFAULT_DISPLAY_PREFS, theme: '1901', unitMark: 'nato' },
+      prefs: { ...DEFAULT_DISPLAY_PREFS, theme: '1901', unitMark: 'vehicles' },
     });
     await userEvent.click(
       screen.getByRole('tab', { name: 'Board Appearance' }),
