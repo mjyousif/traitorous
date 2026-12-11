@@ -74,7 +74,7 @@ Each Map Pack compiles once into an immutable `BoardTopology` dataclass (`backen
 
 Instead of relying only on `diplomacy`'s built-in `"standard"` file, `backend/engine/topology/diplomacy_map.py`:
 1. **`compile_map_text(manifest, nodes)`**: Synthesizes dpjudge `.map` text (`VICTORY`, `BEGIN <SEASON> <YEAR> MOVEMENT`, power rosters + home SCs + starting units, `UNOWNED` neutral centers, province/coast aliases, and `WATER`/`LAND`/`SHUT`/`COAST ABUTS` adjacency lines).
-2. **`register_diplomacy_map(manifest, nodes)`**: Computes a SHA-256 content key `traitorous:<manifest.id>:<sha256[:12]>`, constructs `diplomacy.engine.map.Map`, rejects invalid graphs if `map_obj.error` is non-empty, builds convoy path caches (`_build_convoy_paths_cache`), and registers the map in `MAP_CACHE` and `CONVOYS_PATH_CACHE`.
+2. **`register_diplomacy_map(manifest, nodes)`**: Computes a SHA-256 content key `traitorous:<manifest.id>:<sha256[:12]>`, constructs `diplomacy.engine.map.Map`, rejects invalid graphs if `map_obj.error` is non-empty, builds the convoy path cache in-process (`build_convoy_paths`, the library's per-coast search; never the library's `_build_convoy_paths_cache`, whose forked process pool can hang a threaded server on Linux), and registers the map in `MAP_CACHE` and `CONVOYS_PATH_CACHE`.
 3. **Pre-1000 AD Years**: `backend/engine/adjudicator/translator.py` formats turn history keys as `f"{s_abbr}{year:04d}{p_abbr}"` so historical maps (e.g. `431` -> `S0431M`) match `diplomacy.Game.result_history`.
 
 ---
