@@ -549,6 +549,15 @@
 }
 
 @layer compact {
+  /* The sheet's icon actions (Clear all, Openings, Draw, Hypothetical) come from three
+     components, and the Button primitive's phone touch height stretched only some of them: one
+     square touch target for the whole row. */
+  :global([data-layout="compact"]) .power-banner-actions-right > button {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+
   :global([data-layout="compact"]) .macro-sheet-status-row {
     display: flex;
     align-items: center;

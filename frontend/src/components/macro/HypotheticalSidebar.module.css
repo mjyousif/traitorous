@@ -206,7 +206,11 @@
   :global([data-layout="compact"]) button.sheet-resolve-btn {
     flex: 0 0 auto;
     min-height: 40px;
-    padding: 0 12px;
+    /* Clear of the plate's screw heads at both ends, where a theme has them. */
+    padding: 0 var(--button-confirm-footer-end-space, 12px);
+    /* Shrunk to its label beside the sandbox's name, it has no room for a theme's footer
+       decoration (1901's seal), so it drops it. */
+    --button-confirm-footer-decor: initial;
     font-size: 0.76rem;
   }
 

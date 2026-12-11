@@ -252,6 +252,9 @@
      (1901's wax seal), so it may take one of its own. */
   .button[data-variant="confirm"][data-size="footer"] {
     --_decor: var(--button-confirm-footer-decor, var(--button-confirm-decor));
+    /* Room at the start for that decoration, so a narrow button's label never runs under it. */
+    padding-inline-start: var(--button-confirm-footer-decor-space, 14px);
+    padding-inline-end: var(--button-confirm-footer-end-space, 14px);
   }
 
   .button[data-variant="caution"] {

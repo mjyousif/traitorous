@@ -289,6 +289,8 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(backgroundArt(phone)).toHaveAttribute('href', LAMPLIT, {
         timeout: 15000,
       });
+      // The sheet's Resolve shrinks to its label beside the sandbox's name: no room, so no seal.
+      await expect(sealOf(phone, 'btn-adjudicate-phase')).resolves.toBe('none');
       await rec.recordStep(phone, '11_phone_1901_lamplit', ART);
       // The player's own vehicle marks on the blocks, then in Aero's bubbles: one choice for both.
       await openBoardAppearance(phone, true);

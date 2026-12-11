@@ -115,6 +115,10 @@
   --button-confirm-decor: initial;
   /* Unset, so a footer Finalize draws --button-confirm-decor like every other confirm button. */
   --button-confirm-footer-decor: initial;
+  /* The footer button's start padding, widened when a theme sets a footer decoration. */
+  --button-confirm-footer-decor-space: initial;
+  /* Room at the end of a footer label (both ends of a narrow one), for a theme's edge details. */
+  --button-confirm-footer-end-space: initial;
   --button-confirm-decor-border: initial;
   --button-confirm-hover-bg: initial;
   --button-confirm-hover-border: initial;
