@@ -54,7 +54,7 @@
     border-radius: var(--radius-pill);
     border: 1px solid var(--gold-metal);
     background: color-mix(in srgb, var(--gold-metal) 14%, transparent);
-    color: var(--legacy-ink-f5e6b3);
+    color: var(--text-parchment);
     font-size: 0.74rem;
     font-weight: 700;
     letter-spacing: 0.06em;

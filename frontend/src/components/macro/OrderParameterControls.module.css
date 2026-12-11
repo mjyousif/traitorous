@@ -53,8 +53,8 @@
     line-height: 28px;
     padding: 0 8px;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--legacy-border-353f52);
-    background: var(--legacy-bg-191d25);
+    border: 1px solid var(--border-slate);
+    background: var(--surface-subtle);
     color: var(--text-primary);
     font-size: 0.76rem;
     font-weight: 600;

@@ -140,7 +140,7 @@
   }
 
   .status-badge[data-status="drafting"] {
-    background: var(--legacy-bg-2d3544);
+    background: var(--surface-hover);
     color: var(--text-secondary);
   }
 
@@ -167,7 +167,7 @@
   .macro-phase-context-box[data-phase="retreat"] {
     background: var(--legacy-bg-ea580c-a15);
     border: 1px solid var(--legacy-border-ea580c-a35);
-    color: var(--legacy-ink-fdba74);
+    color: var(--gold-light);
   }
 
   /* The orders panel while the map shows a past turn: read-only under a bar back to live. */
@@ -178,7 +178,7 @@
     flex-shrink: 0;
     padding: 10px 10px 10px;
     border-bottom: 1px solid var(--legacy-border-6b5426);
-    background: var(--legacy-bg-1b1a16);
+    background: var(--surface-page);
     color: var(--amber-primary);
     font-size: 0.72rem;
   }
@@ -210,7 +210,7 @@
     gap: 6px;
     font-size: 0.7rem;
     font-weight: 500;
-    color: var(--legacy-ink-d6c39a);
+    color: color-mix(in srgb, var(--text-parchment) 85%, var(--surface-page));
     letter-spacing: 0.02em;
   }
 
@@ -295,20 +295,20 @@
   .history-lock-filter-section
     button.history-lock-action-chip:hover:not(:disabled) {
     border-color: var(--surface-hover);
-    background: var(--legacy-bg-1c222d);
+    background: var(--surface-card);
     color: var(--color-white);
   }
 
   .history-lock-filter-section
     button.history-lock-action-chip[data-active="true"] {
-    background: var(--legacy-bg-2d3648);
+    background: var(--surface-hover);
     border-color: var(--gold-bright);
     color: var(--color-white);
   }
 
   .history-lock-filter-section
     button.history-lock-action-chip[data-active="true"]:hover:not(:disabled) {
-    background: var(--legacy-bg-2d3648);
+    background: var(--surface-hover);
     border-color: var(--gold-bright);
     color: var(--color-white);
   }
@@ -322,14 +322,14 @@
     padding: 0;
     border-radius: var(--radius-xs);
     border: 1px solid var(--surface-hover);
-    background: var(--legacy-bg-1c222d);
+    background: var(--surface-card);
     color: var(--text-muted);
     cursor: pointer;
     transition: var(--transition-fast);
   }
 
   button.history-lock-filter-clear-btn:hover:not(:disabled) {
-    background: var(--legacy-bg-293242);
+    background: var(--border-subtle);
     border-color: var(--border-slate-strong);
     color: var(--color-white);
   }
@@ -367,7 +367,7 @@
     padding: 0;
     border: 1px solid var(--amber-deep);
     border-radius: calc(5px * var(--corner-scale));
-    background: var(--legacy-bg-78350f);
+    background: var(--amber-darkest);
     color: var(--gold-text);
     cursor: pointer;
     transition: var(--transition-fast);

@@ -52,8 +52,8 @@
     gap: 4px;
     padding: 2px 7px;
     border-radius: calc(5px * var(--corner-scale));
-    border: 1px solid var(--legacy-border-353f52);
-    background: var(--legacy-bg-1d222c);
+    border: 1px solid var(--border-slate);
+    background: var(--surface-card);
     color: var(--text-muted);
     font-size: 0.66rem;
     font-weight: 600;
@@ -123,7 +123,7 @@
 
   button.unit-search-clear:hover {
     color: var(--color-white);
-    background: var(--legacy-bg-282f3d);
+    background: var(--border-subtle);
   }
 
   .unit-type-segmented {
@@ -137,7 +137,7 @@
     gap: 8px;
     padding: 10px 12px;
     border-radius: var(--radius-sm);
-    border: 1px dashed var(--legacy-border-353f52);
+    border: 1px dashed var(--border-slate);
     color: var(--text-muted);
     font-size: 0.76rem;
   }
@@ -145,8 +145,8 @@
   button.unit-filter-reset-btn {
     padding: 3px 8px;
     border-radius: var(--radius-xs);
-    border: 1px solid var(--legacy-border-353f52);
-    background: var(--legacy-bg-1d222c);
+    border: 1px solid var(--border-slate);
+    background: var(--surface-card);
     color: var(--text-primary);
     font-size: 0.7rem;
     font-weight: 600;
@@ -154,7 +154,7 @@
   }
 
   button.unit-filter-reset-btn:hover {
-    background: var(--legacy-bg-282f3d);
+    background: var(--border-subtle);
     border-color: var(--text-dim);
   }
 }

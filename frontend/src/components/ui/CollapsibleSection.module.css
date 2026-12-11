@@ -1,7 +1,7 @@
 @layer components {
   .sidebar-section {
     padding: 10px 14px;
-    border-bottom: 1px solid var(--legacy-border-232936);
+    border-bottom: 1px solid var(--surface-elevated);
   }
 
   .sidebar-section[data-open="false"] {

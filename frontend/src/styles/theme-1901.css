@@ -94,6 +94,8 @@
 
   --violet-text: #c9b1e6;
   --violet-primary: #9a7cc4;
+  --violet-strong: #6e4f9c;
+  --ink-on-accent: #3a2606;
 
   --shadow-popover: 0 8px 22px rgba(0, 0, 0, 0.55);
   --page-backdrop:
@@ -501,6 +503,8 @@
   --info-blue: #2d5786;
   --violet-text: #472d6a;
   --violet-primary: #66478c;
+  --violet-strong: #4d3270;
+  --ink-on-accent: #3a2606;
   --surface-page: #ead9b3;
   --surface-panel: #f1e4c4;
   --surface-deep: #e6d3a9;
@@ -648,6 +652,8 @@
   --info-blue: #2d5786;
   --violet-text: #472d6a;
   --violet-primary: #66478c;
+  --violet-strong: #4d3270;
+  --ink-on-accent: #3a2606;
   --surface-card: #efdfae;
   --surface-card-alt: #e9d59e;
   --surface-raised: #f3e6bd;

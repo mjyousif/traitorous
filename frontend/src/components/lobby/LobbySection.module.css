@@ -1,7 +1,7 @@
 @layer components {
   .lobby-section {
-    background: var(--legacy-bg-1a1f29);
-    border: 1px solid var(--legacy-border-313846);
+    background: var(--surface-card-alt);
+    border: 1px solid var(--surface-active);
     border-radius: var(--radius-xl);
     padding: 20px 24px;
   }
@@ -31,7 +31,7 @@
     padding: 18px;
     border-radius: calc(9px * var(--corner-scale));
     background: var(--legacy-bg-0f1218-a55);
-    border: 1px dashed var(--legacy-border-3b4354);
+    border: 1px dashed var(--border-mid);
     color: var(--legacy-ink-9ca3af);
     font-size: 0.84rem;
   }
@@ -53,8 +53,8 @@
     align-items: center;
     gap: 16px;
     padding: 24px;
-    background: var(--legacy-bg-1a1f29);
-    border: 1px dashed var(--legacy-border-363f52);
+    background: var(--surface-card-alt);
+    border: 1px dashed var(--border-slate);
     border-radius: var(--radius-lg);
     color: var(--text-muted);
   }

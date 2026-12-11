@@ -102,7 +102,7 @@
 
   button.discard-btn {
     border: 1px solid var(--amber-deep);
-    background: var(--legacy-bg-78350f);
+    background: var(--amber-darkest);
     color: var(--gold-text);
   }
 
@@ -113,8 +113,9 @@
   }
 
   button.send-btn {
-    border: 1px solid var(--legacy-border-315a9b);
-    background: var(--legacy-bg-1d4ed8);
+    border: 1px solid
+      color-mix(in srgb, var(--info-blue-strong) 60%, var(--surface-card));
+    background: color-mix(in srgb, var(--info-blue-strong) 85%, black);
     color: var(--color-white);
   }
 
@@ -127,7 +128,7 @@
   button.send-btn:disabled {
     border-color: var(--border-subtle);
     background: var(--surface-card);
-    color: var(--legacy-ink-4b586e);
+    color: var(--text-dim);
     cursor: not-allowed;
   }
 
@@ -181,7 +182,7 @@
   :global([data-layout="compact"]) .draft-sheet-filters {
     padding: 8px 12px;
     border-bottom: 1px solid var(--legacy-border-6b5426);
-    background: var(--legacy-bg-1b1a16);
+    background: var(--surface-page);
   }
 
   :global([data-layout="compact"]) .discard-btn,

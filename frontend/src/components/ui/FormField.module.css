@@ -17,7 +17,7 @@
   .field input {
     padding: 9px 12px;
     border-radius: calc(7px * var(--corner-scale));
-    border: 1px solid var(--legacy-border-3b4456);
+    border: 1px solid var(--border-mid);
     background: var(--surface-deep);
     color: var(--text-bright);
     font-size: 0.84rem;
@@ -70,8 +70,8 @@
     box-sizing: border-box;
     padding: 11px 14px 11px 38px;
     border-radius: var(--radius-md);
-    border: 1px solid var(--legacy-border-3b4456);
-    background: var(--legacy-bg-0f131a);
+    border: 1px solid var(--border-mid);
+    background: var(--surface-page);
     color: var(--text-bright);
     font-size: 0.9rem;
     transition:
@@ -96,6 +96,6 @@
   :global([data-layout="compact"]) .field input,
   :global([data-layout="compact"]) .input-with-icon input {
     font-size: 16px;
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 }

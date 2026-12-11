@@ -104,7 +104,7 @@
     padding: 6px;
     border-radius: var(--radius-md);
     background: var(--surface-deep);
-    border: 1px solid var(--legacy-border-2b3342);
+    border: 1px solid var(--surface-hover);
     max-height: 220px;
     overflow-y: auto;
     animation: accountSwitchExpand 0.14s cubic-bezier(0.16, 1, 0.3, 1);
@@ -118,7 +118,7 @@
     padding: 7px 8px;
     border-radius: var(--radius-sm);
     border: 1px solid transparent;
-    background: var(--legacy-bg-1c222d);
+    background: var(--surface-card);
     color: var(--text-primary);
     font-family: inherit;
     text-align: left;
@@ -128,7 +128,7 @@
 
   .change-game-item:hover {
     background: var(--surface-raised);
-    border-color: var(--legacy-border-3f4859);
+    border-color: var(--border-mid);
   }
 
   .change-game-item[data-current="true"] {
