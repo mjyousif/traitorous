@@ -21,6 +21,7 @@ import {
 import type { OrderProgress } from '../../utils/orderProgress';
 import type { BoardUnitMark } from '../../utils/themePieces';
 import { provinceName, unitTypeName } from '../../utils/turnFormat';
+import { Button } from '../ui/Button';
 import { BuildSlotCard } from './BuildSlotCard';
 import { UnitListFilterBar, type UnitTypeFilter } from './UnitListFilterBar';
 import { UnitMacroCard } from './UnitMacroCard';
@@ -216,9 +217,8 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
       {myUnits.length > 0 && filteredUnits.length === 0 && (
         <div className={styles.unitFilterEmpty} data-testid="unit-filter-empty">
           <span>No units match your filter.</span>
-          <button
-            type="button"
-            className={styles.unitFilterResetBtn}
+          <Button
+            size="sm"
             data-testid="unit-filter-reset"
             onClick={() => {
               setSearchQuery('');
@@ -226,7 +226,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
             }}
           >
             Clear
-          </button>
+          </Button>
         </div>
       )}
 

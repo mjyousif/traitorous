@@ -51,7 +51,7 @@
     gap: 4px;
     flex-shrink: 0;
     padding: 3px 10px;
-    border: 1px solid var(--legacy-border-7c5a16);
+    border: 1px solid var(--gold-deep);
     border-radius: calc(5px * var(--corner-scale));
     background: var(--surface-panel);
     color: var(--gold-text);
@@ -64,7 +64,7 @@
   button.card-btn:hover:not(:disabled) {
     border-color: var(--amber-hover);
     background: var(--surface-panel);
-    color: var(--legacy-ink-fffbeb);
+    color: var(--text-ivory);
   }
 
   button.card-btn[aria-pressed="true"] {
@@ -74,7 +74,7 @@
   button.card-btn[data-adopt="true"] {
     border-color: var(--amber-deep);
     background: var(--amber-deep);
-    color: var(--legacy-ink-fffbeb);
+    color: var(--text-ivory);
   }
 
   button.card-btn[data-adopt="true"]:hover:not(:disabled) {
