@@ -2,7 +2,7 @@
 
 import copy
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId, Unit
 from domain.game_state import AdminActionLogEntry, GameState
@@ -226,7 +226,7 @@ def create_admin_log_entry(
 
     return AdminActionLogEntry(
         id=str(uuid.uuid4()),
-        timestamp=datetime.now(timezone.utc).isoformat(),
+        timestamp=datetime.now(UTC).isoformat(),
         actor_id=actor_id,
         actor=actor,
         season=season,

@@ -57,7 +57,7 @@ async def receive_socket_identity(websocket: WebSocket) -> tuple[AuthUser | None
     """
     try:
         data = await asyncio.wait_for(websocket.receive_json(), timeout=SOCKET_AUTH_TIMEOUT_SECONDS)
-    except (asyncio.TimeoutError, ValueError, KeyError, WebSocketDisconnect):
+    except (TimeoutError, ValueError, KeyError, WebSocketDisconnect):
         return None, None
     if not isinstance(data, dict) or data.get("type") != "auth":
         return None, None

@@ -5,7 +5,7 @@ The rules are in `engine/draws.py` and the request guards in `services/draw_guar
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary
@@ -142,7 +142,7 @@ async def _announce_draw_in_press(
         anonymous=False,
         recipients=recipients,
         body="",
-        sent_at=datetime.now(timezone.utc).isoformat(),
+        sent_at=datetime.now(UTC).isoformat(),
         season=game.season,
         year=game.year,
         phase=game.phase,

@@ -1,6 +1,6 @@
 """Realistic multi-year dev campaign scenarios and local database seeders."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId, ProvinceType, Unit, UnitType
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
@@ -409,7 +409,7 @@ async def seed_dev_games() -> None:
         persist_game,
     )
 
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
 
     if "dev_one_turn_win" not in GAME_SUMMARIES and "dev_one_turn_win" not in GAMES:
         gid = "dev_one_turn_win"

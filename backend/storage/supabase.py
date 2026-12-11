@@ -1,7 +1,7 @@
 """Supabase PostgREST client for normalized `multiplayer_games` and `game_participants`."""
 
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -335,7 +335,7 @@ async def save_game_to_db(
         "state_revision": int(state.state_revision),
         "passcode": clean_passcode,
         "game_state": _serialize_state_for_db(state),
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(UTC).isoformat(),
     }
     if current_phase_index is not None:
         payload["current_phase_index"] = phase_idx
