@@ -20,6 +20,7 @@ import {
 } from '../../utils/historyHelpers';
 import { accessiblePowerColor, powerCode } from '../../utils/powerHelpers';
 import { PowerFlag } from '../ui/PowerFlag';
+import { ToggleButton } from '../ui/ToggleButton';
 import styles from './TurnHistorySelector.module.css';
 
 export { powerCode };
@@ -58,17 +59,15 @@ export const PowerFilterChips: React.FC<PowerFilterChipsProps> = ({
       title={disabled ? 'Filter by nation' : undefined}
     >
       {showAllChip && (
-        <button
-          type="button"
+        <ToggleButton
           className={cx(styles.turnHistoryChip, chipClassName)}
           data-testid="turn-history-power"
           data-power="ALL"
-          data-active={powers.length === 0 ? 'true' : undefined}
-          aria-pressed={powers.length === 0}
+          active={powers.length === 0}
           onClick={() => onSelectPowers([])}
         >
           All
-        </button>
+        </ToggleButton>
       )}
       {powerList.map((p) => {
         const selected = powers.includes(p);
@@ -147,9 +146,8 @@ export const ActionFilterChips: React.FC<ActionFilterChipsProps> = ({
       const selected = actions.includes(action);
       const { label, Icon } = ACTION_META[action];
       return (
-        <button
+        <ToggleButton
           key={action}
-          type="button"
           className={cx(
             styles.turnHistoryChip,
             styles.turnHistoryActionChip,
@@ -157,8 +155,7 @@ export const ActionFilterChips: React.FC<ActionFilterChipsProps> = ({
           )}
           data-testid="turn-history-action"
           data-action={action}
-          data-active={selected ? 'true' : undefined}
-          aria-pressed={selected}
+          active={selected}
           onClick={() =>
             onSelectActions(
               toggleHistoryAction(actions, action, availableActions),
@@ -167,7 +164,7 @@ export const ActionFilterChips: React.FC<ActionFilterChipsProps> = ({
         >
           <Icon size={11} />
           <span>{label}</span>
-        </button>
+        </ToggleButton>
       );
     })}
   </fieldset>
