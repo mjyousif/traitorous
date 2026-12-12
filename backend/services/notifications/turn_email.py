@@ -66,28 +66,93 @@ def _lines(email: TurnEmail) -> tuple[str, list[str], str]:
     return _due_subject(email), [due, resolved], "Open the match"
 
 
+_FOOTER = "You get these emails because you play in this match on Traitorous."
+
+# The HTML is the 1901 theme's telegram: typed in capitals on a buff telegraph form, on the umber
+# desk, with the deadline in a red rubber stamp. Email-safe: tables, inline styles, fonts every
+# machine has (no web fonts), and no gradients. text-transform does the capitals, so a client
+# that drops it still shows the sentence in normal case.
+_TYPED = "font-family:'Courier New',Courier,monospace;text-transform:uppercase;letter-spacing:.02em"
+_CELL = "padding:{pad};font-family:Georgia,'Times New Roman',serif"
+
+
+def _stamp(label: str, ink: str, border: str) -> str:
+    return (
+        f'<span style="display:inline-block;margin:6px 0 2px;padding:2px 8px;'
+        f'border:2px solid {border};color:{ink};font-weight:bold;white-space:nowrap">'
+        f"{html.escape(label)}</span>"
+    )
+
+
+def _telegram_body(email: TurnEmail, paragraphs: list[str]) -> str:
+    """The typed lines: the due line (deadline stamped in red), then what resolved; or, at the
+    end of the match, a green GAME OVER stamp and the winner."""
+    esc = html.escape
+    lead = f"padding:18px 22px 6px;{_TYPED};font-size:16px;line-height:1.7;color:#1f140a"
+    after = f"padding:6px 22px 8px;{_TYPED};font-size:14px;line-height:1.7;color:#47341d"
+    if email.winner_name:
+        stamp = _stamp("Game over", "#275a33", "#3a7547")
+        return f'<tr><td style="{lead}">{stamp}<br>{esc(paragraphs[0])}</td></tr>'
+    due = f"{email.next_turn} orders for {email.power_name} are due"
+    due = (
+        f"{esc(due)} by {_stamp(format_deadline(email.deadline), '#861b16', '#a3302a')}."
+        if email.deadline
+        else f"{esc(due)}."
+    )
+    resolved = esc(paragraphs[1])
+    return f'<tr><td style="{lead}">{due}</td></tr><tr><td style="{after}">{resolved}</td></tr>'
+
+
+def _telegram(email: TurnEmail, paragraphs: list[str], link_label: str) -> str:
+    esc = html.escape
+    link = "color:#6a4a10"
+    field = "padding:8px 0;border-bottom:1px solid #c9ad6c"
+    return (
+        # Inbox previews read the top of the message: the due line comes first, unseen.
+        '<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">'
+        f"{esc(paragraphs[0])}</div>"
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+        'style="background:#2a1d12"><tr><td align="center" style="padding:24px 8px">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+        'style="max-width:560px;background:#efdfae;border:1px solid #8c7142">'
+        f'<tr><td style="{_CELL.format(pad="14px 22px 10px")};border-bottom:3px double #8c7142;'
+        'font-variant:small-caps;letter-spacing:.2em;font-size:18px;color:#3a2606">'
+        "Traitorous Telegraph</td></tr>"
+        '<tr><td style="padding:0 22px">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+        f'style="{_TYPED};font-size:12px;color:#47341d"><tr>'
+        f'<td style="{field};width:45%"><span style="color:#877152">To:</span> '
+        f"{esc(email.power_name)}</td>"
+        f'<td style="{field}"><span style="color:#877152">Match:</span> '
+        f"{esc(email.game_name)}</td>"
+        "</tr></table></td></tr>"
+        f"{_telegram_body(email, paragraphs)}"
+        '<tr><td style="padding:14px 22px 22px">'
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+        '<td style="background:#3a2a1c;border:1px solid #1f140a">'
+        f'<a href="{esc(email.game_link)}" style="display:inline-block;padding:10px 22px;'
+        f'{_TYPED};font-size:14px;letter-spacing:.1em;color:#f1d68c;text-decoration:none">'
+        f"{esc(link_label)}</a></td></tr></table></td></tr>"
+        f'<tr><td style="{_CELL.format(pad="12px 22px 14px")};background:#e6d29c;'
+        'border-top:1px dashed #a88a4e;font-size:12px;line-height:1.5;color:#65502f">'
+        f'{esc(_FOOTER)} <a href="{esc(email.unsubscribe_link)}" style="{link}">'
+        "Stop turn emails</a>.<br>"
+        f'Questions? <a href="mailto:{CONTACT_EMAIL}" style="{link}">{CONTACT_EMAIL}</a>'
+        "</td></tr></table></td></tr></table>"
+    )
+
+
 def build_message(email: TurnEmail, sender: str, to: str) -> dict[str, Any]:
     """The Resend email object for one reader, with one-click unsubscribe headers (RFC 8058)."""
     subject, paragraphs, link_label = _lines(email)
-    footer = "You get these emails because you play in this match on Traitorous."
     text = "\n\n".join(
         [
             *paragraphs,
             f"{link_label}: {email.game_link}",
-            f"{footer}\nStop turn emails: {email.unsubscribe_link}\nQuestions? {CONTACT_EMAIL}",
+            f"{_FOOTER}\nStop turn emails: {email.unsubscribe_link}\nQuestions? {CONTACT_EMAIL}",
         ]
     )
-    esc = html.escape
-    body_html = "".join(f"<p>{esc(p)}</p>" for p in paragraphs)
-    page = (
-        '<div style="font-family:Georgia,serif;font-size:16px;line-height:1.5;color:#222">'
-        f"{body_html}"
-        f'<p><a href="{esc(email.game_link)}">{esc(link_label)}</a></p>'
-        f'<p style="font-size:13px;color:#666">{esc(footer)} '
-        f'<a href="{esc(email.unsubscribe_link)}">Stop turn emails</a>.<br>'
-        f'Questions? <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></p>'
-        "</div>"
-    )
+    page = _telegram(email, paragraphs, link_label)
     return {
         "from": sender,
         "to": [to],

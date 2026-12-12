@@ -87,7 +87,37 @@ def test_every_footer_gives_a_contact_address(winner):
     email = _email(winner_name=winner) if winner else _email()
     msg = build_message(email, CONFIG.sender, "a@example.com")
     assert msg["text"].endswith("Questions? privacy@traitoro.us")
-    assert '<a href="mailto:privacy@traitoro.us">privacy@traitoro.us</a>' in msg["html"]
+    assert 'href="mailto:privacy@traitoro.us"' in msg["html"]
+    assert ">privacy@traitoro.us</a>" in msg["html"]
+
+
+def test_the_html_preview_text_is_the_due_line():
+    """The telegram opens with its form header, so a hidden preheader keeps the due line first
+    in the inbox preview."""
+    msg = build_message(_email(), CONFIG.sender, "a@example.com")
+    first_text = msg["html"].split(">", 1)[1].split("<", 1)[0]
+    assert first_text == msg["text"].split("\n\n")[0]
+    assert msg["html"].startswith('<div style="display:none')
+
+
+def test_the_deadline_is_stamped_and_absent_without_a_clock():
+    stamped = build_message(_email(), CONFIG.sender, "a@example.com")["html"]
+    assert "border:2px solid #a3302a" in stamped
+    assert "Sat 12 Dec, 18:00 UTC</span>." in stamped
+    unclocked = build_message(_email(deadline=None), CONFIG.sender, "a@example.com")["html"]
+    assert "#a3302a" not in unclocked
+    assert "are due.</td>" in unclocked
+
+
+def test_the_game_over_telegram_is_stamped_and_links_to_the_final_board():
+    msg = build_message(
+        _email(next_turn=None, deadline=None, winner_name="French Republic"),
+        CONFIG.sender,
+        "a@example.com",
+    )
+    assert ">Game over</span>" in msg["html"]
+    assert ">See the final board</a>" in msg["html"]
+    assert "are due" not in msg["html"]
 
 
 def test_the_html_escapes_the_match_name():
