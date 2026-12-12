@@ -1,5 +1,5 @@
 // @scenario legal
-// @description The Privacy Policy (/privacy) and Terms of Service (/terms): both linked from the lobby footer, the guest landing's sign-in note, the sign-in modal and the account menu (new tabs from the modal and the menu); each read on desktop (Terms down to the copyright takedown section), left for the lobby and reopened with Back, then read on the phone layout.
+// @description The Privacy Policy (/privacy) and Terms of Service (/terms): both linked from the lobby footer, the guest landing's sign-in note, the sign-in modal and the account menu (new tabs from the modal and the menu); each read on desktop (Privacy down to who processes data, Terms down to the copyright takedown section), left for the lobby and reopened with Back, then read on the phone layout.
 // @alias privacy
 // @alias terms
 import { expect, type Page, test } from './fixtures';
@@ -41,6 +41,16 @@ async function expectLinks(
     await expect(link).toHaveAttribute('href', path);
     if (newTab) await expect(link).toHaveAttribute('target', '_blank');
   }
+}
+
+/** Scrolls the Privacy Policy's processor list into view and checks Resend's entry. */
+async function showProcessors(page: Page) {
+  await page
+    .getByRole('heading', { level: 2, name: 'Who processes your data' })
+    .scrollIntoViewIfNeeded();
+  const resend = page.getByRole('listitem').filter({ hasText: 'Resend' });
+  await expect(resend).toContainText('sign-in links');
+  await expect(resend).toContainText('turn emails');
 }
 
 test.describe('Scenario: Legal pages', () => {
@@ -96,6 +106,12 @@ test.describe('Scenario: Legal pages', () => {
         ).toBeVisible();
         await recorder.recordStep(page, `desktop_${key}_top`);
 
+        if (key === 'privacy') {
+          // Resend is named for sign-in emails (Supabase Auth SMTP) as well as turn emails.
+          await showProcessors(page);
+          await recorder.recordStep(page, 'desktop_privacy_processors');
+        }
+
         if (key === 'terms') {
           // With no agent registered, copyright notices go to the contact address.
           await page
@@ -136,6 +152,10 @@ test.describe('Scenario: Legal pages', () => {
           await expect(phone.getByTestId('compact-brand')).toHaveText(heading);
         }
         await recorder.recordStep(phone, `phone_${key}_top`);
+        if (key === 'privacy') {
+          await showProcessors(phone);
+          await recorder.recordStep(phone, 'phone_privacy_processors');
+        }
       }
       recorder.finalize('PASSED');
     } catch (err) {
