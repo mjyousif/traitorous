@@ -5,10 +5,35 @@ import { test, expect } from './fixtures';
 import {
   expectNoSidewaysScroll,
   PHONE,
+  postOrder,
   ScenarioRecorder,
   sheetSnap,
 } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
+
+/**
+ * Sends the build #776 reported straight to the API: a Russian fleet on St. Petersburg with no
+ * coast. Returns the HTTP status, so a step can screenshot the board before asserting on it.
+ */
+async function postCoastlessStpFleet(gameId: string): Promise<number> {
+  try {
+    await postOrder(
+      {
+        unit_id: 'BUILD_RUSSIA_STP',
+        power: 'RUSSIA',
+        order_type: 'BUILD',
+        unit_type: 'F',
+        origin: 'STP',
+        origin_coast: null,
+      },
+      gameId,
+    );
+    return 200;
+  } catch (err) {
+    const status = /\((\d{3})\)/.exec(String(err))?.[1];
+    return status ? Number(status) : 0;
+  }
+}
 
 test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit Disbands', () => {
   test('places French Army/Fleet builds, Russian bicoastal STP/NC Fleet build, Austrian deficit disband, and advances to Spring 1902', async ({ page }) => {
@@ -70,6 +95,17 @@ test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit
       await stpNorthCoastFleetBtn.click();
       await expect(page.locator('[data-testid="build-token"][data-home-province="STP"]')).toBeVisible();
       await recorder.recordStep(page, '03_russia_bicoastal_fleet_stp_nc_placed');
+
+      // 4b. The same build sent straight to the API with no coast is refused, so the north coast
+      //     the player chose stays chosen; the server never picks a coast for them (#776).
+      const coastlessStatus = await postCoastlessStpFleet(board.gameId);
+      // Reopen, so the card shows the build the server holds now, not the page's last copy.
+      await openSandbox(page, board);
+      await expect(stpBuildCard).toBeVisible({ timeout: 15000 });
+      await stpBuildCard.scrollIntoViewIfNeeded();
+      await recorder.recordStep(page, '03b_coastless_stp_fleet_refused_nc_kept');
+      expect(coastlessStatus).toBe(422);
+      await expect(stpNorthCoastFleetBtn).toHaveAttribute('data-active', 'true');
 
       // 5. AUSTRIA (2 SCs, 3 units -> -1 deficit): explicitly order A VIE to DISBAND
       const vieUnitCard = page.locator('[data-testid="unit-macro-card"][data-unit-id="AUS_A_VIE"]');
@@ -151,6 +187,28 @@ test.describe('On a phone', () => {
         parBuild.locator('[data-testid="btn-build-army"]'),
       ).toHaveAttribute('data-active', 'true');
       await recorder.recordStep(page, '02_army_built_in_paris');
+
+      // A fleet on St. Petersburg's north coast from its card, then the same build with no
+      // coast sent straight to the API: refused, so the card keeps the north coast (#776).
+      const stpBuild = page.locator('[data-testid="build-macro-card"][data-home-province="STP"]');
+      await stpBuild.scrollIntoViewIfNeeded();
+      const stpNorth = stpBuild.locator('[data-testid="btn-build-fleet-NC"]');
+      await stpNorth.tap();
+      await expect(stpNorth).toHaveAttribute('data-active', 'true');
+      const coastlessStatus = await postCoastlessStpFleet(board.gameId);
+      // Reopen, so the card shows the build the server holds now, not the page's last copy, on
+      // the sheet raised all the way (half, then full) so the card is not cut off at its foot.
+      await openSandbox(page, board);
+      await page.waitForSelector('[data-testid="build-token"]', { timeout: 15000 });
+      const handle = page.locator('[data-testid="bottom-sheet-handle"]');
+      await handle.tap();
+      await expect.poll(() => sheetSnap(page)).toBe('half');
+      await handle.tap();
+      await expect.poll(() => sheetSnap(page)).toBe('full');
+      await stpBuild.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await recorder.recordStep(page, '03_coastless_stp_fleet_refused_nc_kept');
+      expect(coastlessStatus).toBe(422);
+      await expect(stpNorth).toHaveAttribute('data-active', 'true');
 
       recorder.finalize('PASSED');
     } catch (err) {
