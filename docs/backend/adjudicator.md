@@ -109,6 +109,7 @@ The internal Pydantic `Order` model is serialized into standard DATC order notat
 | `MOVE` (split coast) | `origin: "BAR", target: "STP", target_coast: "NC"` | `F BAR - STP/NC` |
 | `SUPPORT` (hold) | `origin: "BER", aux_unit_origin: "MUN", target: "MUN"` | `A BER S A MUN` |
 | `SUPPORT` (move) | `origin: "NTH", aux_unit_origin: "BEL", target: "HOL"` | `F NTH S A BEL - HOL` |
+| `SUPPORT` (no target) | `origin: "BER", aux_unit_origin: "MUN"` | none: an incomplete draft, so the unit holds |
 | `CONVOY` | `origin: "ENG", aux_unit_origin: "LON", target: "BEL"` | `F ENG C A LON - BEL` |
 | `RETREAT` | `origin: "LON", target: "WAL"` | `A LON R WAL` |
 | `DISBAND` | `origin: "PAR"` | `A PAR D` |
@@ -157,5 +158,5 @@ Before a commit, `execute_adjudication` saves a snapshot of the phase as it bega
 2. **Support Cutting Exception ("Don't Cut via Target")**: An attack by Province B against Province A does not cut Province A's support into Province B unless Province A is dislodged.
 3. **Civil Disorder for Surrendered Powers**: Units belonging to surrendered powers hold passively, never provide support, build nothing, and auto-disband if dislodged or down in supply centers. Any retreat or build chosen before surrendering is dropped.
 4. **The Engine Owns the Board**: The engine silently drops orders it finds illegal, with no result code, and the unit holds. `adjudicate_turn` checks each order against `game.get_orders()`, so a dropped order is reported with `succeeded: false` and a "rejected" reason and is never applied. `test_final_positions_always_match_the_engine` compares final positions against the bare engine over random turns.
-5. **Incomplete Orders**: `order_to_diplomacy_str` returns `None` for a move with no target, or a support or convoy with no subject, because the engine raises on those. They follow the same rejected path, so drafting one cannot break a game.
+5. **Incomplete Orders**: `order_to_diplomacy_str` returns `None` for a move with no target, a support or convoy with no subject, and a support or convoy with no target, so the unit holds. The engine raises on some of these, and a support draft naming only the supported unit would otherwise run as a support to hold the validator never accepted. They follow the same rejected path, so drafting one cannot break a game or a deadline, and the campaign statistics do not count such a draft as a support given.
 6. **Game End**: When a power reaches the map's `victoryCenters` (18 on the standard map) the engine's phase becomes the bare word `COMPLETED`, which is not a real phase. `adjudicate_turn` sets `winner` and keeps `next_season`, `next_year` and `next_phase` on the deciding phase. Committing it sets `GameState.winner`, after which `POST /api/adjudicate` returns `409`. A rollback or scenario reset reopens the game.

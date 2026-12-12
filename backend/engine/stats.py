@@ -113,7 +113,13 @@ def _accumulate_movement_stats(
                     if sc_owner and sc_owner != u.power:
                         attack_matrix[u.power][sc_owner] += 1
 
-        elif ord_obj and ord_obj.order_type == OrderType.SUPPORT and ord_obj.aux_unit_origin:
+        elif (
+            ord_obj
+            and ord_obj.order_type == OrderType.SUPPORT
+            and ord_obj.aux_unit_origin
+            # A support with no target was an incomplete draft and the unit held (#771).
+            and ord_obj.target
+        ):
             supported_u = units_by_prov.get(ord_obj.aux_unit_origin)
             if supported_u and supported_u.power != u.power:
                 stats[u.power].foreign_supports_given += 1
