@@ -87,7 +87,7 @@ Inside a sandbox or hypothetical branch, players can use these tools:
 
 - **`POST /api/adjudicate`** (on the `sbx_` or sandbox id): Adjudicates the current phase and steps the turn forward.
 - **`POST /api/sandbox/clear-foreign`**: Resets all non-selected powers' orders back to defaults. The endpoint and `useSandboxSession.handleClearForeignPreMoves` remain, but no control calls them since the Hypothetical tools moved into the right sidebar.
-- **`POST /api/scenario`**: Resets a sandbox (or a live match, creator-only) to a named preset (`standard_1901`, `tactical_blunders_demo`, `spring_retreats_demo`, `winter_adjustments_demo`, `one_turn_from_win`).
+- **`POST /api/scenario`**: Resets a sandbox (or a live match, creator-only) to a named preset (`standard_1901`, `tactical_blunders_demo`, `spring_retreats_demo`, `winter_adjustments_demo`, `one_turn_from_win`). The new board keeps the match's rules, clock lengths and surrenders: a power that surrendered stays in Civil Disorder.
 
 ---
 

@@ -247,6 +247,72 @@ def test_rollback_hands_every_player_their_orders_back():
     assert GAMES[game_id].season == "Spring"
 
 
+def _match_where_germany_surrendered():
+    """A three-player match in Fall 1901: Germany ordered Berlin to Silesia in Spring, then Bob
+    surrendered Germany and stayed to watch."""
+    game_id = _seated_game()
+    joined = client.post(
+        f"/api/games/{game_id}/join",
+        json={"power": "ENGLAND", "user_id": "carol", "email": "carol@test.com"},
+    )
+    assert joined.status_code == 200
+    _germany_moves_to_silesia(game_id)
+    client.post(f"/api/adjudicate?game_id={game_id}", headers=_auth_headers())
+    assert GAMES[game_id].season == "Fall"
+    surrendered = client.post(
+        f"/api/games/{game_id}/surrender",
+        json={"power": "GERMANY", "user_id": "bob", "leave": False},
+        headers=_auth_headers("bob", "bob@test.com"),
+    )
+    assert surrendered.status_code == 200
+    return game_id
+
+
+def _assert_germany_stays_surrendered(game_id, state):
+    """Germany is still in Civil Disorder: its units hold, and Bob's new orders are refused."""
+    assert state["surrendered_powers"] == ["GERMANY"]
+    assert GAME_SUMMARIES[game_id].participants["GERMANY"].surrendered is True
+    assert state["orders"]["GER_A_BER"]["order_type"] == "HOLD"
+    order = {
+        "unit_id": "GER_A_MUN",
+        "power": "GERMANY",
+        "unit_type": "A",
+        "origin": "MUN",
+        "order_type": "MOVE",
+        "target": "RUH",
+    }
+    res = client.post(
+        f"/api/order?game_id={game_id}",
+        json={"order": order},
+        headers=_auth_headers("bob", "bob@test.com"),
+    )
+    assert res.status_code == 403
+
+
+def test_rollback_does_not_undo_a_surrender():
+    game_id = _match_where_germany_surrendered()
+
+    state = client.post(f"/api/admin/rollback?game_id={game_id}", headers=_auth_headers()).json()
+
+    # The surrender is Bob's decision, not part of the board the host rolled back, so Berlin's
+    # old move to Silesia is not handed back.
+    assert state["season"] == "Spring"
+    _assert_germany_stays_surrendered(game_id, state)
+
+
+def test_loading_a_scenario_does_not_undo_a_surrender():
+    game_id = _match_where_germany_surrendered()
+
+    res = client.post(
+        f"/api/scenario?game_id={game_id}",
+        json={"scenario_id": "standard_1901"},
+        headers=_auth_headers(),
+    )
+
+    assert res.status_code == 200
+    _assert_germany_stays_surrendered(game_id, res.json())
+
+
 def test_rollback_recomputes_what_a_snapshot_leaves_out():
     game_id = _seated_game()
     client.post(f"/api/adjudicate?game_id={game_id}", headers=_auth_headers())
