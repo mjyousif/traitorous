@@ -80,6 +80,8 @@ On top of that, the Vite dev server (and only it, never a production build or Vi
 
 With Supabase configured, sign-in is real Supabase Auth (email/password, magic link, OAuth, passkeys), and the session's access token becomes the Bearer token.
 
+Hosted Supabase Auth sends its emails (magic link, password reset, confirmation, email change) through Resend SMTP from `mail.traitoro.us`, never the built-in testing mailer, whose project-wide hourly cap would refuse real players with 429. The deploy job sets this from `scripts/configure_supabase_auth_smtp.py`, along with the project-wide hourly limit and the per-address cooldown (values in the [deployment guide](../guides/google-cloud-deployment.md#auth-emails-through-resend-smtp)). Local `--full` runs send them to Mailpit instead (`[local_smtp]` in `supabase/config.toml`).
+
 ## Passkeys
 
 Passkeys use Supabase Auth's built-in WebAuthn support (beta). A passkey sign-in ends in an ordinary Supabase session, so the backend verifies its token like any other and has no passkey code of its own.

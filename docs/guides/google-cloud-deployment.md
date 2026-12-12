@@ -69,7 +69,7 @@ flowchart LR
        uv run python scripts/sync_supabase_email_templates.py
      ```
    - The script sends a partial `PATCH /v1/projects/{ref}/config/auth` updating **only** `mailer_subjects_*` and `mailer_templates_*_content` for those four templates—it never touches OAuth secrets, Passkeys, redirect URLs, or custom SMTP settings.
-   - *(Note on sender name & footer)*: Customizing the `From` name (`Traitorous <noreply@traitoro.us>`) or removing Supabase's *"powered by Supabase"* footer requires enabling **Custom SMTP** under **Authentication → Notifications → SMTP Settings**.
+   - *(Note on sender name & footer)*: The `From` name and the removal of Supabase's *"powered by Supabase"* footer come from custom SMTP, which [Auth Emails Through Resend SMTP](#auth-emails-through-resend-smtp) sets up.
 
 ---
 
@@ -121,7 +121,8 @@ flowchart TD
     Gate -->|yes| Mig["Apply migrations<br/>(if DATABASE_URL)"]
     Mig --> Img["Buildx → Artifact Registry<br/>(gha layer cache)"]
     Img --> Maps["seed_maps.py<br/>(if Supabase keys)"]
-    Maps --> Tpl["sync_supabase_email_templates.py<br/>(if SUPABASE_ACCESS_TOKEN)"]
+    Maps --> Smtp["configure_supabase_auth_smtp.py<br/>(if SUPABASE_ACCESS_TOKEN + RESEND_AUTH_SMTP_KEY)"]
+    Smtp --> Tpl["sync_supabase_email_templates.py<br/>(if SUPABASE_ACCESS_TOKEN)"]
     Tpl --> Dep["gcloud run deploy<br/>--max-instances 1 --update-env-vars"]
     Dep --> Mon["sync_gcp_monitoring.py<br/>metrics + dashboards"]
     Mon --> Sum["Job summary with live URL"]
@@ -132,7 +133,7 @@ flowchart TD
 2. **Conditional Deployment**: The deploy job needs every quality gate and runs only on a push to `main` (or `master`) or a manual `workflow_dispatch`, never for a pull request.
 3. **Migrations**: When `DATABASE_URL` (or `SUPABASE_DB_URL`) is set, runs every migration with `psql -v ON_ERROR_STOP=1 --single-transaction`. A failing migration rolls back the whole run and stops the deploy. Without the secret the step is skipped.
 4. **Direct Docker Build & Artifact Registry**: Builds the multi-stage container, stamped with the full `github.sha` as `VITE_GIT_COMMIT` (a pushed commit, so the version badge's source link always resolves), directly on GitHub Actions runners with Docker Buildx and GitHub Actions layer caching (`type=gha`), pushing directly to GCP Artifact Registry without consuming Google Cloud Build minutes or Cloud Storage staging quotas.
-5. **Map Pack & Email Template Sync**: Whenever `VITE_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured, runs [`scripts/seed_maps.py`](../../scripts/seed_maps.py) to idempotently upsert repo-bundled Map Packs (`maps/europe_1901`) and art assets into `public.map_packs` and the `map-assets` bucket before deploying the revision. When `SUPABASE_ACCESS_TOKEN` is set, runs [`scripts/sync_supabase_email_templates.py`](../../scripts/sync_supabase_email_templates.py) to push the four Auth email templates from `supabase/templates/`.
+5. **Map Pack & Email Template Sync**: Whenever `VITE_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured, runs [`scripts/seed_maps.py`](../../scripts/seed_maps.py) to idempotently upsert repo-bundled Map Packs (`maps/europe_1901`) and art assets into `public.map_packs` and the `map-assets` bucket before deploying the revision. When `SUPABASE_ACCESS_TOKEN` and `RESEND_AUTH_SMTP_KEY` are set, it first runs [`scripts/configure_supabase_auth_smtp.py`](../../scripts/configure_supabase_auth_smtp.py) to point Supabase Auth's emails at Resend SMTP (see [Auth Emails Through Resend SMTP](#auth-emails-through-resend-smtp)). Then, when `SUPABASE_ACCESS_TOKEN` is set, it runs [`scripts/sync_supabase_email_templates.py`](../../scripts/sync_supabase_email_templates.py) to push the four Auth email templates from `supabase/templates/`. SMTP goes first because hosted Supabase refuses custom templates while the project still uses the built-in mailer, so `SUPABASE_ACCESS_TOKEN` without `RESEND_AUTH_SMTP_KEY` fails the template step.
 6. **Cloud Run Deployment**: Deploys a new revision to Google Cloud Run with `--no-default-url`, `--update-env-vars`, `--cpu-throttling`, and `--cpu-boost`.
 7. **Monitoring Sync**: Runs [`scripts/sync_gcp_monitoring.py`](../../scripts/sync_gcp_monitoring.py) to idempotently create/update the 5 Cloud Logging log-based metrics and 3 Cloud Monitoring dashboards, posting direct Console links into the GitHub Actions job summary.
 8. **Summary**: Posts the verified public live URL to the GitHub Actions job summary.
@@ -145,17 +146,20 @@ Add the following **Repository Secrets** under **Settings > Secrets and variable
 - `VITE_SUPABASE_URL`: *(Optional)* Supabase project URL.
 - `VITE_SUPABASE_ANON_KEY`: *(Optional)* Supabase anon public key.
 - `SUPABASE_SERVICE_ROLE_KEY`: *(Optional)* Supabase service role key. Without it game persistence stays off.
-- `SUPABASE_ACCESS_TOKEN`: *(Optional)* Supabase Personal Access Token used by `scripts/sync_supabase_email_templates.py` to sync `supabase/templates/*.html` on deploy.
+- `SUPABASE_ACCESS_TOKEN`: *(Optional)* Supabase access token used by `scripts/configure_supabase_auth_smtp.py` and `scripts/sync_supabase_email_templates.py` on deploy. A token scoped to the one project with **Project admin** and **Auth config** set to Read and write, everything else No access, works. Set it together with `RESEND_AUTH_SMTP_KEY`, because the template sync fails while Auth still uses the built-in mailer.
 - `SUPABASE_PROJECT_REF`: *(Optional)* Explicit 20-character Supabase project ref if `VITE_SUPABASE_URL` is a custom domain rather than `https://<ref>.supabase.co`.
 - `DATABASE_URL` or `SUPABASE_DB_URL`: *(Optional)* Postgres connection string for running migrations. Use the IPv4 Connection Pooler URI (`aws-0-<region>.pooler.supabase.com:6543`), because GitHub Actions runners have no IPv6.
 - `SUPABASE_JWT_SECRET`: *(Optional)* Supabase JWT secret for cryptographic admin token authorization.
 - `INTERNAL_TICK_SECRET`: *(Optional)* Bearer token that `POST /api/internal/tick-deadlines` accepts. Store the same value in Supabase Vault as `internal_tick_secret` so the `pg_cron` job can resolve overdue turn clocks while no browser is connected (see [Runtime & Infrastructure](../architecture/runtime-and-infrastructure.md)). Without it the endpoint answers `503` and deadlines resolve only when someone opens the game.
 - `RESEND_API_KEY`: *(Optional)* Resend API key for turn emails. Turn emails stay off without it (see [8. Turn Emails](#8-turn-emails-resend)).
+- `RESEND_AUTH_SMTP_KEY`: *(Optional)* A second, sending-only Resend API key that Supabase Auth uses as its SMTP password. Without it Auth keeps Supabase's built-in, rate-limited mailer (see [Auth Emails Through Resend SMTP](#auth-emails-through-resend-smtp)).
 - `GCP_REGION`: *(Optional, defaults to `us-central1`)*
 
 Add the following optional **Repository Variables** under **Settings > Secrets and variables > Actions > Variables**:
 - `PUBLIC_APP_URL`: The site's public URL (e.g. `https://traitoro.us`), used for the links in turn emails. Turn emails stay off without it.
 - `TURN_EMAIL_FROM`: *(Optional)* Sender of turn emails; unset means `Traitorous <turns@mail.traitoro.us>`.
+- `AUTH_EMAIL_SENDER`: *(Optional)* From address of Supabase Auth emails; unset means `noreply@mail.traitoro.us` (sender name `Traitorous`).
+- `AUTH_EMAILS_PER_HOUR`: *(Optional)* Project-wide limit on Supabase Auth emails per hour; unset means 30.
 - `ENABLE_MAP_STUDIO`: Set to `true` or `false` to control the Map & Nation Creator Studio across CI deployments. Leave unset to preserve whatever value is configured directly on the Cloud Run service (`--update-env-vars` omits empty variables).
 
 ---
@@ -219,4 +223,29 @@ Long matches email their players when a turn resolves ([Turn Emails](../features
 4. **Site URL.** Set the `PUBLIC_APP_URL` repository variable (or `public_app_url`) to `https://traitoro.us`. Links in the emails, the unsubscribe link included, point there.
 5. **Check it.** Deploy, start a long match with a second signed-in account, finalize both powers and confirm one email arrives, passes SPF, DKIM and DMARC (the message's *Authentication-Results* header), and that its unsubscribe link turns the Account Settings switch off. Each send is logged as an `email_batch` telemetry event with its HTTP status only.
 
-**Supabase Auth's own emails** (sign-up confirmation, password reset) can go through the same verified domain: in the Supabase dashboard, **Authentication → Notifications → SMTP Settings**, set Resend's SMTP host (`smtp.resend.com`, port 465, user `resend`, password: a Resend API key) and the sender `Traitorous <noreply@mail.traitoro.us>`. That replaces the default sender and footer and lifts Supabase's mailer rate limit. It is set in the dashboard, not by this repository.
+### Auth Emails Through Resend SMTP
+
+Supabase Auth's built-in mailer is for testing: it sends only a couple of auth emails an hour for the **whole project**, then refuses the rest with HTTP 429. Separately, one address must wait about 60 s between auth emails; the auth modal shows that 429 as "wait a minute". So magic-link, password-reset, confirmation and email-change emails go through Resend SMTP from the same verified `mail.traitoro.us` domain as turn emails:
+
+1. **A second Resend key.** In Resend, create another API key with sending access only, restricted to `mail.traitoro.us`, and store it as the `RESEND_AUTH_SMTP_KEY` repository secret. Keeping it apart from `RESEND_API_KEY` means either one can be revoked alone.
+2. **Deploy.** With `SUPABASE_ACCESS_TOKEN` also set, the deploy job runs, before the template sync (Supabase refuses custom templates until custom SMTP is on), [`scripts/configure_supabase_auth_smtp.py`](../../scripts/configure_supabase_auth_smtp.py). It sends one partial `PATCH /v1/projects/{ref}/config/auth` with only these fields, so the setup is reproducible rather than set by hand in the dashboard:
+
+   | Field | Value |
+   | :--- | :--- |
+   | `smtp_host` / `smtp_port` / `smtp_user` | `smtp.resend.com` / `465` / `resend` |
+   | `smtp_pass` | `RESEND_AUTH_SMTP_KEY` (read from the environment only, never printed) |
+   | `smtp_admin_email` / `smtp_sender_name` | `noreply@mail.traitoro.us` (`AUTH_EMAIL_SENDER`) / `Traitorous` |
+   | `rate_limit_email_sent` | **30 auth emails per hour** for the project (`AUTH_EMAILS_PER_HOUR`); Supabase lets you change it only once custom SMTP is on. It stays well under Resend's own sending quota. |
+   | `smtp_max_frequency` | 60 s between auth emails to one address |
+
+   To run it once from your machine:
+   ```bash
+   # Validate and print the settings, key redacted, without calling Supabase:
+   RESEND_AUTH_SMTP_KEY=re_... uv run python scripts/configure_supabase_auth_smtp.py --dry-run
+   # Apply to the hosted project:
+   RESEND_AUTH_SMTP_KEY=re_... SUPABASE_ACCESS_TOKEN=sbp_... SUPABASE_URL=https://<project-ref>.supabase.co \
+     uv run python scripts/configure_supabase_auth_smtp.py
+   ```
+3. **Check it.** Request a magic link, a password reset and a sign-up confirmation on the live site. Each should come from `Traitorous <noreply@mail.traitoro.us>` without the Supabase footer and pass SPF and DKIM (the *Authentication-Results* header), and Resend's dashboard should list it.
+
+Local Tier 2 (`--full`) is unaffected: `supabase/config.toml` keeps sending every auth email to Mailpit (`[local_smtp]`, port `54324`).

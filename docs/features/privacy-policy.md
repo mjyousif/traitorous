@@ -28,6 +28,7 @@ flowchart LR
 | Data | Where it lives | What the page says |
 | :--- | :--- | :--- |
 | Email, OAuth name, passkey public key | Supabase Auth | Stored for the account; email never shown to others |
+| Auth emails (magic link, password reset, confirmation, email change) | Supabase Auth sends them through Resend SMTP (`scripts/configure_supabase_auth_smtp.py`, [deployment guide](../guides/google-cloud-deployment.md#auth-emails-through-resend-smtp)) | Resend is named as the processor for sign-in emails as well as turn emails; it gets the address and the email text |
 | Display name, portrait, career stats | `public.profiles`, game records | Public, so players can see who they play |
 | Games, seats, orders, history | `multiplayer_games`, `game_participants`, `game_phases` | Orders hidden until their turn resolves, then public |
 | Press | `press_threads`, `press_messages`, OpenAI Moderation API (when enabled) | Private threads only for their members; anonymous authors stored but never shown; non-empty message text only (no user, game, or IP metadata) checked via OpenAI Moderation |
