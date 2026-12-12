@@ -61,7 +61,7 @@ An empty seat that nobody ever claimed behaves the same way, because nobody ever
 
 ## Coming Back
 
-- **Only a different player taking the seat brings a power out of Civil Disorder.** Claiming a free seat (from the lobby, a game link, or the Watching bar's **Claim**) removes the power from `surrendered_powers`, and its new player gives orders from the next click.
+- **Only a different player taking the seat brings a power out of Civil Disorder.** Claiming a free seat (from the lobby, a game link, or the Watching bar's **Claim**) removes the power from `surrendered_powers`, and its new player gives orders from the next click and shares a running clock at once (votes, extensions, pauses and ready-ups).
 - **A player who surrendered and stayed keeps the seat as it is.** Opening the game again (a game link, Resume) re-enters it through `join`, which leaves `surrendered`, `surrendered_at` and `joined_at` unchanged, so surrendering cannot be undone by reloading.
 - A surrendered power has no vote in a draw and no say in the clock's votes, and it never blocks the turn.
 

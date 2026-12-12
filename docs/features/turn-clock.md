@@ -111,6 +111,7 @@ The clock still never holds a phase back: a host-set deadline resolves like any 
 - **Lengths are settings, not turn state**: a rollback and a scenario reset keep the current `timer_settings` rather than the snapshot's.
 - **The clock starts at Start**: a match is created with its pace but no `timer`; the waiting room's Start calls `start_phase_clock` unless the pace is No clock.
 - **A paused long-term clock keeps its time**: every pause (players' or host's) stores `seconds_left`, and resuming gives it back. Setting a time clears it.
+- **Seat changes settle the clock last**: `timer_players` reads both the seats and `surrendered_powers`, so join, leave and surrender call `refresh_timer` only after they have changed both. A player who takes over a surrendered power is a clock player from the moment they join (#767); refreshed any earlier, `timer.players` would leave them out for the rest of the phase and the clock routes would answer `403`.
 - **Resilient expiry**: If auto-adjudication fails when a deadline expires, `tick_timer()` pauses the clock rather than looping on errors.
 
 ---
