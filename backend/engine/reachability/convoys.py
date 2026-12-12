@@ -18,6 +18,25 @@ def _is_coastal(province: str, topology: BoardTopology) -> bool:
     return bool(prov and prov.type == ProvinceType.COAST)
 
 
+def army_convoy_reach(
+    army: Unit,
+    sea_fleets: set[str],
+    topology: BoardTopology | None = None,
+) -> set[str]:
+    """
+    Coastal provinces a chain through the fleets in `sea_fleets` could carry a coastal army to.
+
+    Pass `sea_fleets` without a fleet's sea zone to ask where the army could go if that fleet
+    did not convoy, as when the fleet would be supporting the move instead (a fleet cannot both
+    convoy an army and support it).
+    """
+    topo = topology or get_topology()
+    starts = set(topo.seas_by_coast.get(army.province, frozenset()))
+    reachable = coasts_touching(connected_seas(starts, sea_fleets, topology=topo), topology=topo)
+    reachable.discard(army.province)
+    return reachable
+
+
 def army_convoy_destinations(
     army: Unit,
     units: list[Unit],
@@ -32,9 +51,7 @@ def army_convoy_destinations(
     if army.unit_type != UnitType.ARMY or army.is_dislodged or not _is_coastal(army.province, topo):
         return [], []
 
-    starts = set(topo.seas_by_coast.get(army.province, frozenset()))
-    reachable = coasts_touching(connected_seas(starts, sea_fleets, topology=topo), topology=topo)
-    reachable.discard(army.province)
+    reachable = army_convoy_reach(army, sea_fleets, topology=topo)
 
     ordered_targets = {
         o.target

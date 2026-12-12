@@ -138,7 +138,7 @@ flowchart TD
     Typ -->|Army| AC["convoys.army_convoy_destinations<br/>active (fleets ordered to convoy it) · potential (any stationed fleets)"]
     AC --> Own["own_fleet_convoy_destinations ∩ potential"]
     Typ -->|Fleet| FC["convoys.fleet_convoy_options<br/>convoyable_armies · convoy_targets"]
-    Dir --> Sup["supports.valid_supports<br/>every other unit it can support to hold or into a province it reaches"]
+    Dir --> Sup["supports.valid_supports<br/>every other unit it can support to hold or into a province it reaches<br/>(a sea fleet: convoy reach recomputed without its own sea)"]
     AC --> Sup
     FC --> Sup
     Sup --> Out["UnitMoveOptions per unit id"]
@@ -147,6 +147,8 @@ flowchart TD
 | Module | Holds |
 | :--- | :--- |
 | `moves.py` | `direct_move_codes` (adjacent provinces, with `/NC`, `/SC`, `/EC` for fleets) and `retreat_codes` |
-| `convoys.py` | Army destinations through active and potential convoy chains, the subset the army's own fleets can carry, and a fleet's convoy options |
+| `convoys.py` | Army destinations through active and potential convoy chains (`army_convoy_reach` for a given set of fleets), the subset the army's own fleets can carry, and a fleet's convoy options |
 | `sea_graph.py` | Sea-zone connectivity: stationed sea fleets, connected seas, coasts each sea touches, and `has_sea_path_through` (whether a chain through a given fleet joins two coasts, using a two-disjoint-paths check so the path is simple) |
 | `supports.py` | `valid_supports`: for each other unit, whether this unit can support it to hold and which of its moves it can support |
+
+A fleet cannot both convoy an army and support that army's move, since the engine voids the support. So when the supporter is a fleet at sea, the army's convoy reach it sees is worked out again without that fleet's sea zone (`army_convoy_reach` with the fleet left out): `F MAO` alone beside `A SPA` is offered `S A SPA - GAS` and `- POR`, but not `- NAF` or `- BRE`, which only its own convoy could make. Only armies a convoy could carry into a province the fleet supports into are recomputed. The army's own convoy options still count every fleet.
