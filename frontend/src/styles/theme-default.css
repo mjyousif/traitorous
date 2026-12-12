@@ -341,7 +341,7 @@
   --heat-none: #5c5f66;
 
   /* ---- Paper: what a theme lays over a dialog (components/modal/Modal.module.css), a press
-     message (tools/PressSection.module.css) or the toast (AppHeader.module.css) ---- */
+     message (tools/PressSection.module.css) or the toast (ui/Toast.module.css) ---- */
   --modal-radius: 14px;
   --modal-paper: none;
   /* A top-bar menu (a card surface): its corners on desktop and phone, and a theme's paper. */

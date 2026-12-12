@@ -1,5 +1,6 @@
 // @scenario top_bar_menu
-// @description Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings entry, Account Settings, Switch Game, Sign Out, and Sign Out on a phone at 150% text size). Display Settings' own sections are in display_settings.
+// @description Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings entry, Account Settings, Switch Game, Sign Out with its toast clear of the guest landing's brand and closed by a tap, and Sign Out on a phone at 150% text size). Display Settings' own sections are in display_settings.
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
   DEFAULT_E2E_API_URL,
@@ -23,6 +24,34 @@ const RIVAL = {
   id: `local_topbar_rival_${Date.now().toString(36)}`,
   email: 'metternich@diplomacy.test',
 };
+
+/** The toast and the guest landing's wordmark and tagline never overlap (#713). */
+async function expectToastClearOfBrand(page: Page) {
+  const toast = await page.getByTestId('toast-banner').boundingBox();
+  expect(toast).not.toBeNull();
+  for (const brand of [
+    page.locator('#guest-landing-title'),
+    page.getByText('The Chancellery of Europe'),
+  ]) {
+    const box = await brand.boundingBox();
+    expect(box).not.toBeNull();
+    if (!toast || !box) return;
+    const overlaps =
+      toast.x < box.x + box.width &&
+      box.x < toast.x + toast.width &&
+      toast.y < box.y + box.height &&
+      box.y < toast.y + toast.height;
+    expect(overlaps).toBe(false);
+  }
+}
+
+/** A tap on the toast closes it at once, long before its own timer (#713). */
+async function dismissToast(page: Page) {
+  await page.getByTestId('toast-banner').click();
+  await expect(page.getByTestId('toast-banner')).toHaveCount(0, {
+    timeout: 1000,
+  });
+}
 
 function demoHeaders(
   user: { id: string; email: string } = USER,
@@ -293,7 +322,11 @@ test.describe('Unified Top Bar Dropdowns', () => {
       // Signed out, the lobby is the guest landing page, which has no account menu (#641).
       await expect(page.getByTestId('guest-landing')).toBeVisible();
       await expect(trigger).toHaveCount(0);
+      await expect(page.getByText(/Signed out/)).toBeVisible();
+      await expectToastClearOfBrand(page);
       await rec.recordStep(page, '06_signed_out_guest_mode');
+      await dismissToast(page);
+      await rec.recordStep(page, '06b_toast_dismissed');
 
       // The same sign-out on a phone with its text size raised to 150%: the guest landing,
       // under the Signed out toast, fits the screen and cannot be dragged sideways (#712).
@@ -319,7 +352,11 @@ test.describe('Unified Top Bar Dropdowns', () => {
         await expect(phonePage.getByText(/Signed out/)).toBeVisible();
         await expectNothingPastSideEdges(phonePage, 'guest-landing');
         await expectNothingPastSideEdges(phonePage, 'lobby-footer');
+        // With no top bar to drop from, the toast rises from the bottom, clear of the brand.
+        await expectToastClearOfBrand(phonePage);
         await rec.recordStep(phonePage, '07_phone_signed_out_text_150');
+        await dismissToast(phonePage);
+        await rec.recordStep(phonePage, '08_phone_toast_dismissed');
       } finally {
         await phone.close();
       }

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState, MultiplayerGameSummary } from '../types/diplomacy';
 import { AppHeader, type AppHeaderProps } from './AppHeader';
@@ -61,6 +62,7 @@ function props(over: Partial<AppHeaderProps> = {}): AppHeaderProps {
     openAdminTools: vi.fn(),
     onToggleDirectEdit: vi.fn(),
     toastBanner: null,
+    onDismissToast: vi.fn(),
     ...over,
   };
 }
@@ -297,5 +299,49 @@ describe('AppHeader: the toast', () => {
     expect(toast).toHaveTextContent('Left campaign.');
     expect(container.lastElementChild).toBe(toast);
     expect(container.firstElementChild?.textContent).toBe('top header');
+  });
+
+  it('is a button that dismisses the toast on a click', async () => {
+    const p = props({ toastBanner: 'Signed out — now in Guest Mode.' });
+    render(<AppHeader {...p} />);
+    const toast = screen.getByRole('button', {
+      name: 'Dismiss: Signed out — now in Guest Mode.',
+    });
+    expect(toast).toBe(screen.getByTestId('toast-banner'));
+    await userEvent.click(toast);
+    expect(p.onDismissToast).toHaveBeenCalledTimes(1);
+  });
+
+  it('dismisses the toast with Enter or Space', async () => {
+    const p = props({ toastBanner: 'Left campaign.' });
+    render(<AppHeader {...p} />);
+    screen.getByTestId('toast-banner').focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
+    expect(p.onDismissToast).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops the toast under the top bar, or to the bottom on the guest landing', () => {
+    const { rerender } = render(
+      <AppHeader {...props({ toastBanner: 'Phase advanced' })} />,
+    );
+    expect(screen.getByTestId('toast-banner')).toHaveAttribute(
+      'data-anchor',
+      'top-bar',
+    );
+    // Signed out, the lobby is the guest landing: no top bar, and its brand at the top.
+    rerender(
+      <AppHeader
+        {...props({
+          viewMode: 'lobby',
+          authUser: null,
+          toastBanner: 'Signed out — now in Guest Mode.',
+        })}
+      />,
+    );
+    expect(screen.getByTestId('toast-banner')).toHaveAttribute(
+      'data-anchor',
+      'bottom',
+    );
   });
 });

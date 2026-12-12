@@ -1,6 +1,6 @@
 @layer components {
-  /* Toast Notification */
-  .imperial-toast-banner {
+  /* The one toast: a message that closes itself, or at once on a tap, click, Enter or Space. */
+  .toast {
     position: fixed;
     bottom: 24px;
     left: 50%;
@@ -21,19 +21,48 @@
     font-size: 0.8rem;
     font-weight: 600;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    /* A button (a tap closes it), so undo the browser's button look. */
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .toast:focus-visible {
+    outline: 2px solid var(--gold-primary);
+    outline-offset: 2px;
+  }
+
+  .message {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .close {
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+
+  .toast:hover .close {
+    opacity: 1;
   }
 }
 
 @layer compact {
   /* Toasts drop from under the top bar: the bottom of a game belongs to the order sheet, and a
-   toast there would sit on Finalize. They only inform, so taps pass through them. */
-  :global([data-layout="compact"]) .imperial-toast-banner {
+   toast there would sit on Finalize. A tap closes one at once. */
+  :global([data-layout="compact"]) .toast {
     top: calc(64px + env(safe-area-inset-top));
     bottom: auto;
     left: 16px;
     right: 16px;
     transform: none;
     max-width: none;
-    pointer-events: none;
+  }
+
+  /* A page with no top bar (the guest landing) has its brand where the toast would drop, so
+   the toast rises from the bottom instead, as on desktop. */
+  :global([data-layout="compact"]) .toast[data-anchor="bottom"] {
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom));
   }
 }
