@@ -5,7 +5,7 @@ import styles from './MapZoomControls.module.css';
 interface MapZoomControlsProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
-  /** Back to the camera's home: the player's own units. */
+  /** Fit the whole board on screen. */
   onReset: () => void;
 }
 
@@ -39,7 +39,7 @@ export function MapZoomControls({
         tone="overlay"
         size="lg"
         className={styles.mapZoomBtn}
-        aria-label="Back to my units"
+        aria-label="Fit Map"
         onClick={onReset}
       >
         <Maximize2 size={18} />
