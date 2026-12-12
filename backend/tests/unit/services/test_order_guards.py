@@ -4,12 +4,13 @@ import pytest
 from domain.board import UnitType
 from domain.game_state import GameState
 from domain.orders import Order, OrderType
-from engine.order_utils import create_default_orders
+from engine.order_utils import create_default_orders, default_build_slot
 from engine.topology.provinces import get_initial_1901_units
 from fastapi import HTTPException
 from services.order_guards import (
     reject_if_surrendered,
     reject_stale_turn,
+    validate_build_slot,
     validate_order_references,
 )
 
@@ -116,3 +117,40 @@ def test_reject_if_surrendered_enforces_only_in_multiplayer(monkeypatch):
     # Sandboxes allow orders even if a power is marked surrendered.
     GAME_SUMMARIES[gid].is_sandbox = True
     reject_if_surrendered(g, "FRANCE")
+
+
+def winter_with_slot(power: str, home: str) -> GameState:
+    game = board(season="Winter", phase="Adjustments")
+    game.units = []
+    game.orders = {f"BUILD_{power}_{home}": default_build_slot(power, home)}
+    return game
+
+
+def fleet_build(power: str, home: str, **coast) -> Order:
+    return Order(
+        unit_id=f"BUILD_{power}_{home}",
+        power=power,
+        unit_type=UnitType.FLEET,
+        origin=home,
+        order_type=OrderType.BUILD,
+        **coast,
+    )
+
+
+@pytest.mark.parametrize(
+    ("power", "home", "coasts"),
+    [("RUSSIA", "STP", "NC, SC"), ("FRANCE", "SPA", "NC, SC"), ("TURKEY", "BUL", "EC, SC")],
+)
+def test_a_fleet_build_on_a_split_coast_centre_must_name_its_coast(power, home, coasts):
+    # The server never picks a coast the player did not choose (#776).
+    with pytest.raises(HTTPException) as exc:
+        validate_build_slot(winter_with_slot(power, home), fleet_build(power, home))
+    assert exc.value.status_code == 422
+    assert coasts in exc.value.detail
+
+
+def test_a_fleet_build_naming_its_coast_or_on_a_single_coast_centre_passes():
+    validate_build_slot(
+        winter_with_slot("RUSSIA", "STP"), fleet_build("RUSSIA", "STP", origin_coast="SC")
+    )
+    validate_build_slot(winter_with_slot("FRANCE", "BRE"), fleet_build("FRANCE", "BRE"))

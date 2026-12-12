@@ -96,7 +96,8 @@ def validate_build_slot(game: GameState, order: Order) -> None:
                 status_code=422, detail=f"A fleet cannot be built in {home}: it has no coast."
             )
         coast = order.origin_coast or order.target_coast
-        if info.coasts and coast and coast not in info.coasts:
+        # A split-coast centre needs a coast named: the server never picks one for the player.
+        if info.coasts and coast not in info.coasts:
             raise HTTPException(
                 status_code=422,
                 detail=f"A fleet built in {home} needs one of its coasts: {', '.join(info.coasts)}.",

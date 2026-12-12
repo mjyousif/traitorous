@@ -113,6 +113,7 @@ The internal Pydantic `Order` model is serialized into standard DATC order notat
 | `RETREAT` | `origin: "LON", target: "WAL"` | `A LON R WAL` |
 | `DISBAND` | `origin: "PAR"` | `A PAR D` |
 | `BUILD` | `target: "BUD", unit_type: "A"` | `A BUD B` |
+| `BUILD` (split coast) | `origin: "STP", unit_type: "F", origin_coast: "SC"` | `F STP/SC B` (no coast is never guessed: `F STP B` is voided, and `validate_build_slot` refuses it first) |
 | `WAIVE` | `target: "BUD"` | `WAIVE` |
 
 ---

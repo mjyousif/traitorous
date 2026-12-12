@@ -76,9 +76,8 @@ def order_to_diplomacy_str(
             return f"A {order.origin} B"
         provinces = (topology or get_topology()).provinces
         prov_info = provinces.get(order.origin)
+        # No default coast: a build that names none is voided, never placed on a guessed coast.
         coast = order.origin_coast or order.target_coast
-        if not coast and prov_info and prov_info.coasts:
-            coast = prov_info.coasts[0]
         loc = (
             f"{order.origin}/{coast}"
             if (prov_info and prov_info.coasts and coast)

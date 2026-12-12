@@ -106,7 +106,8 @@ def test_orders_translate_to_engine_strings(the_order, expected):
         # A fleet built on a split coast needs one; without a choice it takes the first.
         (order(F, "STP", OrderType.BUILD, origin_coast="NC"), "F STP/NC B"),
         (order(F, "STP", OrderType.BUILD, target_coast="SC"), "F STP/SC B"),
-        (order(F, "STP", OrderType.BUILD), "F STP/NC B"),
+        # No coast chosen: no coast guessed, so the engine voids the build (#776).
+        (order(F, "STP", OrderType.BUILD), "F STP B"),
         # An army ignores any coast it was given.
         (order(A, "STP", OrderType.BUILD, origin_coast="NC"), "A STP B"),
     ],
