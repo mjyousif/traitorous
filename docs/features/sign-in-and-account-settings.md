@@ -8,6 +8,7 @@ Anyone can watch a public match without an account. Hosting, taking a seat on th
 - [Signing Up and In](#signing-up-and-in)
 - [Choosing a Username](#choosing-a-username)
 - [Account Settings](#account-settings)
+- [Download My Data](#download-my-data)
 - [Invariants](#invariants)
 - [Related Docs](#related-docs)
 
@@ -64,10 +65,26 @@ A player's public name is their **username** (a profile row keyed by their accou
 | Passkeys | Adds, renames and removes passkeys | Supabase Auth |
 | Turn Emails | Turns turn emails on or off: in long matches, an email when a turn resolves and the player has orders to give ([Turn Emails](notifications-and-sound.md#turn-emails)) | `GET`/`PUT /api/notifications/settings` |
 | Session | Signs out on this device | Supabase Auth |
+| Your Data | Downloads one JSON file of the player's own data ([Download My Data](#download-my-data)) | `GET /api/account/export` |
 | Delete Account | Deletes the account after the player types `DELETE` | `DELETE /api/account` ([Account Deletion](account-deletion.md)) |
 
 - **A portrait is an id, not an upload.** The server takes only a name matching `^[a-z0-9_]{1,40}$` and stores the bundled image's path, so no player-supplied image is ever stored or served.
 - **Display settings** are saved to the account too, but they are changed from the Display Settings dialog, not this page ([Display Settings](display-settings.md)).
+
+## Download My Data
+
+The **Your Data** card (`components/auth/DownloadDataSection.tsx`) answers a player's access request without anyone doing it by hand (#693). **Download My Data** fetches `GET /api/account/export` and saves it as `traitorous-my-data.json` (`lib/accountExport.ts`). The file holds:
+
+- **The account**: id, email, username, portrait, created date and Supabase Auth `user_metadata`. The browser adds the passkeys' names and dates (`account.passkeys`), since only Supabase Auth's client lists them; no key material.
+- **Every game the account holds a seat in or hosts**, hidden finished ones included: name, map, rules, status, result, and per seat the power, joined/surrendered/hidden dates and outcome (`won`, `drew`, `lost`, `surrendered`, `in_progress`).
+- **Per seat, the press that seat reads**, exactly as the press panel shows it (`security.press.feed_for`), and **the orders the seat gave in resolved phases**.
+- **The admin actions the player took as host**, as the admin log shows them.
+- **The boards of the sandboxes the player saved.**
+
+A seat the player left is no longer on record, so it is not in the file. Mutes (#692) join the file once they exist.
+
+- **Invariant**: the export holds only what the player could already see in the app, built by the same sanitizers (`feed_for`, `sanitize_admin_log`, `sanitize_game_state_for_viewer`). It never holds another account's email or id, another seat's press or orders, the orders of the turn being played (the player's own included), or an anonymous author.
+- **Invariant**: a failed read (the Supabase Auth account, the account's games, press or history) answers `503` rather than a partial file, and does not count against the limit of one export per account every three minutes (`ACCOUNT_EXPORT_LIMITER`, `429` inside the window).
 
 ## Invariants
 

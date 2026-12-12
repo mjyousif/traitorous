@@ -99,6 +99,7 @@ flowchart LR
 | `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<8-hex>`), or export `?source_game_id=` into a fresh draft (backs Studio playtest; the lobby no longer calls it) | *None* | `GameBootstrapResponse` |
 | `POST` | `/api/account/password-reset` | Send a Supabase password recovery link by email or username without revealing the email or whether the account exists (unauthenticated; `429` past the per-address rate limit or inside Supabase's per-email cooldown) | `PasswordResetRequest` | `PasswordResetResponse` |
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token) | `UpdateProfileRequest` | `UpdateProfileResponse` |
+| `GET` | `/api/account/export` | Download the signed-in caller's own data as one JSON file: account, seats, the press each seat reads, resolved orders, admin actions as host, saved sandboxes (`401` without a token, `429` inside the per-account limit, `503` when any read fails; never a partial file) | — | `AccountExport` |
 | `DELETE` | `/api/account` | Delete the signed-in caller's account: live seats fall into civil disorder, finished seats stay under a deleted-account id, owned sandboxes are deleted (`401` without a token or for a deleted account, `503` when the account's games cannot be read, `502` when Supabase Auth refuses; nothing changes on an error) | — | `DeleteAccountResponse` |
 | `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
 | `GET` | `/api/notifications/settings` | The signed-in caller's turn-email setting and whether this server sends turn emails (`401` without an account, `503` when Supabase does not answer) | *None* | `NotificationSettingsResponse` |
@@ -535,6 +536,31 @@ Sets or clears the signed-in caller's profile `avatar_url` using a bundled publi
 {
   "status": "ok",
   "avatar_url": "/portraits/pershing.jpg"
+}
+```
+
+### `GET /api/account/export`
+The signed-in caller's own data ([Download My Data](../features/sign-in-and-account-settings.md#download-my-data), #693), sent as an attachment (`Content-Disposition: attachment; filename="traitorous-my-data.json"`, `Cache-Control: no-store`). Requires a valid Bearer token (`401` otherwise). **Whose data comes only from the token**; the route takes no parameters.
+
+The server reads the Supabase Auth account first, then every game the account holds a seat in or hosts (the same lookup as `DELETE /api/account`). Any failed read answers `503` (*nothing was exported*) rather than a partial file. One export per account every three minutes (`429` inside the window); a failed export does not count.
+
+**Masking**: everything goes through the app's own sanitizers. Press per seat is `security.press.feed_for(messages, seat)`, so threads the seat is not in never appear and an anonymous author stays hidden. Orders come only from resolved phases, for the caller's own seats; the turn being played is never included. Admin log entries are only those the caller took, through `sanitize_admin_log` (no `actor_id`, no other account's acknowledgements). No other player's seat, email or account id is included.
+
+#### Response (`AccountExport`, abridged):
+```json
+{
+  "format_version": 1,
+  "exported_at": "2026-12-12T09:00:00+00:00",
+  "account": { "user_id": "…", "email": "…", "username": "Metternich", "portrait_url": null, "created_at": "…", "user_metadata": {} },
+  "games": [
+    {
+      "game_id": "mp_ab12", "name": "Spring Campaign", "map_id": "standard", "status": "active", "is_host": true,
+      "rules": { }, "winner": null, "draw_powers": [],
+      "seats": [{ "power": "FRANCE", "joined_at": "…", "result": "in_progress", "press": [], "orders": [] }],
+      "admin_actions": []
+    }
+  ],
+  "sandboxes": [{ "game_id": "…", "name": "My Plan", "units": [], "ownership": {}, "orders": {} }]
 }
 ```
 

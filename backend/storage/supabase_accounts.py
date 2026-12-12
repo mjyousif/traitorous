@@ -1,4 +1,5 @@
-"""Supabase calls for deleting an account (#591): finding its games, forgetting it, removing it.
+"""Supabase calls for deleting an account (#591): finding its games, forgetting it, removing it;
+and reading its Auth record for the player's own data export (#693).
 
 Deleting the Auth user cascades in the database (`profiles` is deleted; `game_participants`,
 `multiplayer_games.host_user_id` and `map_packs.author_id` are set null), so the only calls the
@@ -272,3 +273,36 @@ async def delete_auth_user(user_id: str, client: httpx.AsyncClient | None = None
         "auth user delete",
         client=client,
     )
+
+
+async def load_auth_user(user_id: str, client: httpx.AsyncClient | None = None) -> dict[str, Any]:
+    """The account's Supabase Auth record, for the player's own data export (#693).
+
+    Empty when persistence is off or `user_id` names no account. Raises `SupabaseUnavailable` on a
+    failed read, so an export never goes out without the account it belongs to.
+    """
+    if not is_persistence_enabled() or not is_valid_uuid(user_id):
+        return {}
+    start, status_code = time.perf_counter(), 0
+    try:
+        resp = await _execute_http(
+            "get",
+            f"{get_supabase_url()}/auth/v1/admin/users/{quote(user_id, safe='')}",
+            get_headers(),
+            client=client,
+        )
+        status_code = resp.status_code
+        if status_code != 200:
+            raise SupabaseUnavailable(f"HTTP {status_code}")
+        user = resp.json()
+        if not isinstance(user, dict):
+            raise SupabaseUnavailable("Unexpected auth user response")
+        record_supabase_query("load_auth_user", "ok", status_code, _elapsed_ms(start))
+        return user
+    except SupabaseUnavailable:
+        record_supabase_query("load_auth_user", "error", status_code, _elapsed_ms(start))
+        raise
+    except Exception as ex:
+        record_supabase_query("load_auth_user", "error", status_code, _elapsed_ms(start))
+        logger.warning("Supabase exception reading an auth user: %s", ex)
+        raise SupabaseUnavailable(str(ex)) from ex

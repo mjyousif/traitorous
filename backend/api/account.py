@@ -1,7 +1,9 @@
-"""Account management: the public username, the portrait, and deleting the account."""
+"""Account management: the public username, the portrait, exporting the account's data, and
+deleting the account."""
 
 import re
 
+from domain.account_export import AccountExport
 from domain.requests import (
     DeleteAccountResponse,
     LoginRequest,
@@ -16,8 +18,10 @@ from domain.requests import (
     UpdateProfileResponse,
 )
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
 from security.auth import AuthUser, get_current_user
 from security.auth_rate_limit import (
+    ACCOUNT_EXPORT_LIMITER,
     LOGIN_LIMITER,
     MAGIC_LINK_LIMITER,
     PASSWORD_RESET_LIMITER,
@@ -26,6 +30,7 @@ from security.auth_rate_limit import (
 from security.creator import is_creator
 from security.passcode import client_address
 from services.account_deletion import delete_account
+from services.account_export import build_account_export
 from storage import supabase
 from storage.lobby import is_public_listing
 from storage.profiles import PROFILE_META, PROFILE_NAMES
@@ -239,6 +244,43 @@ async def update_account_portrait(
     meta["avatar_url"] = avatar_url
     await supabase.update_profile_avatar(current_user.user_id, avatar_url)
     return UpdatePortraitResponse(status="ok", avatar_url=avatar_url)
+
+
+@router.get(
+    "/api/account/export",
+    response_model=AccountExport,
+    summary="Download the caller's own data as JSON",
+)
+async def export_own_account(current_user: AuthUser | None = Depends(get_current_user)):
+    """Everything of the signed-in caller's account they could already see in the app (#693).
+
+    Whose data comes only from the token. One export per account every few minutes; a failed read
+    answers 503 rather than a partial file.
+    """
+    if not current_user or not current_user.is_authenticated:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    user_id = current_user.user_id
+    try:
+        ACCOUNT_EXPORT_LIMITER.check(user_id)
+    except AuthRateLimited as ex:
+        raise HTTPException(
+            status_code=429,
+            detail="Your data was exported moments ago. Wait a few minutes before asking again.",
+        ) from ex
+    ACCOUNT_EXPORT_LIMITER.record(user_id)
+    try:
+        export = await build_account_export(user_id)
+    except Exception:
+        # A failed export does not use up the player's turn.
+        ACCOUNT_EXPORT_LIMITER.clear(user_id)
+        raise
+    return JSONResponse(
+        content=export.model_dump(mode="json"),
+        headers={
+            "Content-Disposition": 'attachment; filename="traitorous-my-data.json"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.delete(

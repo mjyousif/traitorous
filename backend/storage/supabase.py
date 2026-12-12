@@ -20,6 +20,9 @@ from storage.supabase_accounts import (
     load_account_game_ids as load_account_game_ids,
 )
 from storage.supabase_accounts import (
+    load_auth_user as load_auth_user,
+)
+from storage.supabase_accounts import (
     send_magic_link_for_identifier as send_magic_link_for_identifier,
 )
 from storage.supabase_accounts import (

@@ -20,6 +20,8 @@ The **Delete Account** card sits at the bottom of Account Settings (`components/
 
 On failure the panel shows the server's message and nothing was changed, so the player can try again.
 
+The panel suggests using **Download My Data** first ([Download My Data](sign-in-and-account-settings.md#download-my-data)): once the account is gone, its data can no longer be downloaded. Both start from the same lookup of the account's games (`load_account_games` in `services/account_deletion.py`).
+
 ## What happens to each record
 
 | Record | What happens | Done by |

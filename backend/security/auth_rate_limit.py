@@ -1,4 +1,6 @@
-"""Per-client-address rate limiting for unauthenticated auth endpoints (`/api/account/magic-link`, `/api/account/login`, `/api/account/password-reset`)."""
+"""Sliding-window rate limits for the account endpoints: per client address for the unauthenticated
+auth endpoints (`/api/account/magic-link`, `/api/account/login`, `/api/account/password-reset`),
+and per account for the data export (`/api/account/export`)."""
 
 import time
 from collections import deque
@@ -59,6 +61,9 @@ class SlidingWindowLimiter:
 MAGIC_LINK_LIMITER = SlidingWindowLimiter()
 LOGIN_LIMITER = SlidingWindowLimiter()
 PASSWORD_RESET_LIMITER = SlidingWindowLimiter()
+# Keyed by account id, not address: one data export (#693) per account every few minutes.
+EXPORT_WINDOW_SECONDS = 180.0
+ACCOUNT_EXPORT_LIMITER = SlidingWindowLimiter(limit=1, window=EXPORT_WINDOW_SECONDS)
 
 
 def reset_auth_rate_limits() -> None:
@@ -66,3 +71,4 @@ def reset_auth_rate_limits() -> None:
     MAGIC_LINK_LIMITER.reset()
     LOGIN_LIMITER.reset()
     PASSWORD_RESET_LIMITER.reset()
+    ACCOUNT_EXPORT_LIMITER.reset()

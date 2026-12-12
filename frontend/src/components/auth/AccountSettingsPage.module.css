@@ -194,6 +194,11 @@
     font-size: 0.82rem;
     color: var(--text-muted);
   }
+
+  /* What happened after a card's action (the data export's done or failed line). */
+  .card-feedback {
+    margin-top: 12px;
+  }
 }
 
 @layer compact {

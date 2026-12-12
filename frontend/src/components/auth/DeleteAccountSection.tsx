@@ -94,6 +94,10 @@ export const DeleteAccountSection: React.FC<DeleteAccountSectionProps> = ({
               envoy", so other players' histories and statistics stay whole.
             </li>
             <li>Sandboxes you saved are deleted.</li>
+            <li>
+              To keep a copy of your games and messages, use Download My Data
+              first.
+            </li>
           </ul>
 
           <div className={fieldStyles.field}>

@@ -55,9 +55,15 @@ def _touches(summary: MultiplayerGameSummary, user_id: str) -> bool:
     )
 
 
-async def _load_account_games(
+async def load_account_games(
     user_id: str,
+    unavailable_detail: str = "Your games could not be read just now, so nothing was deleted. Try again.",
 ) -> list[tuple[GameState, MultiplayerGameSummary]]:
+    """Every game the account holds a seat in or hosts, in memory and in Supabase, each loaded.
+
+    A failed read answers 503 with `unavailable_detail`: it is never taken for an account with no
+    games. Deleting an account and exporting its data (#693) both start here.
+    """
     game_ids = {gid for gid, s in GAME_SUMMARIES.items() if _touches(s, user_id)}
     try:
         if supabase.is_persistence_enabled():
@@ -72,10 +78,7 @@ async def _load_account_games(
                 # Deleted since the read: nothing of the account's is left in it.
         return loaded
     except SupabaseUnavailable as ex:
-        raise HTTPException(
-            status_code=503,
-            detail="Your games could not be read just now, so nothing was deleted. Try again.",
-        ) from ex
+        raise HTTPException(status_code=503, detail=unavailable_detail) from ex
 
 
 def _scrub_admin_log(game: GameState, user_id: str) -> bool:
@@ -147,7 +150,7 @@ async def _detach_finished_game(
 
 async def delete_account(user_id: str) -> DeletionTally:
     """Delete the account `user_id` and detach it from every game. See the module docstring."""
-    games = await _load_account_games(user_id)
+    games = await load_account_games(user_id)
 
     if not await supabase.forget_account_in_db(user_id):
         raise HTTPException(

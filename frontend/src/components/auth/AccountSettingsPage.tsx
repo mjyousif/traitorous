@@ -20,6 +20,7 @@ import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { Spinner } from '../ui/Spinner';
 import styles from './AccountSettingsPage.module.css';
 import { DeleteAccountSection } from './DeleteAccountSection';
+import { DownloadDataSection } from './DownloadDataSection';
 import { EmailNotificationsSection } from './EmailNotificationsSection';
 import { PasskeysSection } from './PasskeysSection';
 import { PortraitPicker } from './PortraitPicker';
@@ -347,6 +348,8 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
                   </Button>
                 </div>
               </section>
+
+              <DownloadDataSection />
 
               <DeleteAccountSection
                 userId={user.id}
