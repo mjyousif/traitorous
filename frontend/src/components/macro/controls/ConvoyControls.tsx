@@ -19,6 +19,8 @@ interface ConvoyControlsProps {
   order: Order;
   provinces: Record<string, ProvinceInfo>;
   units: Unit[];
+  /** Orders the client can see, keyed by unit id; foreign ones are masked to HOLD. */
+  orders: Record<string, Order>;
   unitOptions?: UnitMoveOptions | null;
   compact?: boolean;
   useNativeSelect?: boolean;
@@ -31,6 +33,7 @@ export const ConvoyControls: React.FC<ConvoyControlsProps> = ({
   order,
   provinces,
   units,
+  orders,
   unitOptions = null,
   compact = false,
   useNativeSelect = false,
@@ -69,10 +72,26 @@ export const ConvoyControls: React.FC<ConvoyControlsProps> = ({
       : Object.values(provinces)
           .filter((p) => p.type === 'COAST' && p.id !== nextOrigin)
           .map((p) => p.id);
-    const nextTarget =
-      order.target && allowedNext.includes(order.target)
+    // The destination is where the army is already ordered to go, when this fleet can take it
+    // there. Re-picking the same army keeps the current destination. Otherwise it stays empty
+    // ("To…"): guessing the first option would look like an order the player meant.
+    const army = units.find(
+      (u2) =>
+        u2.province === nextOrigin && u2.unit_type === 'A' && !u2.is_dislodged,
+    );
+    const armyOrder = army ? orders[army.id] : undefined;
+    const armyMove =
+      armyOrder?.order_type === 'MOVE' && armyOrder.target
+        ? armyOrder.target
+        : null;
+    const keptTarget =
+      nextOrigin === order.aux_unit_origin &&
+      order.target &&
+      allowedNext.includes(order.target)
         ? order.target
-        : (allowedNext[0] ?? null);
+        : null;
+    const nextTarget =
+      armyMove && allowedNext.includes(armyMove) ? armyMove : keptTarget;
     onUpdateOrder({
       ...order,
       aux_unit_origin: nextOrigin,
