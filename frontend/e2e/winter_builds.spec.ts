@@ -86,6 +86,20 @@ test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit
       await page.getByTestId('display-settings-modal').getByRole('radio', { name: 'Normal', exact: true }).click();
       await page.getByTestId('display-settings-done').click();
 
+      // 3b. Clicking St. Petersburg's open slot on the map opens its build menu, with a fleet
+      //     button for each coast (+ F (NC), + F (SC)) beside + Army and Waive; closing it
+      //     leaves the slot undecided.
+      await page.locator('[data-testid="build-token"][data-home-province="STP"]').click();
+      const stpMenu = page.locator('[data-testid="unit-floating-menu"]');
+      await expect(stpMenu).toContainText('Build in St. Petersburg');
+      for (const name of ['+ Army', '+ F (NC)', '+ F (SC)', 'Waive']) {
+        await expect(stpMenu.getByRole('button', { name, exact: true })).toBeVisible();
+      }
+      await recorder.recordStep(page, '02c_stp_build_menu_one_fleet_per_coast');
+      await stpMenu.getByTestId('floating-close-btn').click();
+      await expect(stpMenu).toHaveCount(0);
+      await recorder.recordStep(page, '02d_stp_build_menu_closed');
+
       // 4. The sandbox lists every nation: place Russia's bicoastal Fleet build on St. Petersburg
       //    North Coast (STP/NC) from its card, and its slot is drawn on the map like France's.
       const stpBuildCard = page.locator('[data-testid="build-macro-card"][data-home-province="STP"]');
@@ -167,6 +181,24 @@ test.describe('On a phone', () => {
       await expect(turnSelect).toContainText('Winter 1901');
       await expect(turnSelect).toContainText('Adjustments');
       await expectNoSidewaysScroll(page);
+
+      // Fit Map first: the phone opens on western Europe, with St. Petersburg off screen.
+      await page.getByRole('button', { name: 'Fit Map' }).tap();
+      await expect(
+        page.locator('[data-testid="build-token"][data-home-province="STP"]'),
+      ).toBeInViewport();
+      // St. Petersburg's open slot opens the docked bar with a fleet button for each coast
+      // beside + Army and Waive; closing it leaves the slot undecided.
+      await page.locator('[data-testid="build-token"][data-home-province="STP"]').tap();
+      const stpBar = page.locator('[data-testid="unit-docked-bar"]');
+      await expect(stpBar).toContainText('Build in St. Petersburg');
+      for (const name of ['+ Army', '+ F (NC)', '+ F (SC)', 'Waive']) {
+        await expect(stpBar.getByRole('button', { name, exact: true })).toBeVisible();
+      }
+      await recorder.recordStep(page, '00_stp_build_bar_one_fleet_per_coast');
+      await stpBar.getByTestId('floating-close-btn').tap();
+      await expect(stpBar).toHaveCount(0);
+      await recorder.recordStep(page, '00b_stp_build_bar_closed');
 
       // Tap the open home centre in Paris on the map.
       await page.locator('[data-testid="build-token"][data-home-province="PAR"]').tap();
