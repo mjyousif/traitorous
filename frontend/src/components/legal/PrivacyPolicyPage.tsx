@@ -4,7 +4,7 @@ import { LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
 
 /** When the policy text last changed. Update it with every change to what the page says. */
-export const PRIVACY_POLICY_UPDATED = '11 December 2026';
+export const PRIVACY_POLICY_UPDATED = '12 December 2026';
 
 const ContactLink = LegalContactLink;
 
@@ -181,9 +181,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       at any time, and delete your account yourself from Account Settings. You
       can also ask us for a copy of your data, ask us to correct it, or ask us
       to delete your account if you cannot sign in (see Contact below).
-      Depending on where you live (for example in the EU, the UK or California),
-      you may also have the right to object to or restrict how we use your data,
-      and to complain to your local data protection authority.
+      Depending on where you live (for example in the EU or the UK), you may
+      also have the right to object to or restrict how we use your data, and to
+      complain to your local data protection authority.
     </p>
 
     <h2>Children</h2>
