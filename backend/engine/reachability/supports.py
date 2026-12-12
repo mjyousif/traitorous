@@ -2,7 +2,9 @@
 
 A unit supports into a province it could move to directly, ignoring which coast a fleet
 would land on. It can support a hold where the other unit stands, and a move wherever that
-unit could go, by land or by a convoy fleets on the board could form.
+unit could go, by land or by a convoy fleets on the board could form. A fleet cannot convoy
+the army it supports, so `compute_unit_options` hands a sea fleet a `reach_by_unit` whose
+convoy reach leaves that fleet out.
 """
 
 from domain.board import Unit
