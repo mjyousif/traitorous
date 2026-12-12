@@ -459,6 +459,34 @@ def test_sc_timeline_captures_losses_elimination_surrender_and_awards():
     assert kingmaker.count == 1
 
 
+def test_support_with_no_destination_is_not_counted_as_a_support():
+    """A support draft with no target holds at adjudication, so it gave no support (#771)."""
+    units = [
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="GER_A_BUR", power="GERMANY", unit_type=UnitType.ARMY, province="BUR"),
+    ]
+    ownership = {"PAR": "FRANCE", "MUN": "GERMANY"}
+    orders = {
+        "GER_A_BUR": Order(
+            unit_id="GER_A_BUR",
+            power="GERMANY",
+            unit_type=UnitType.ARMY,
+            origin="BUR",
+            order_type=OrderType.SUPPORT,
+            aux_unit_origin="PAR",
+            is_explicit=True,
+        ),
+    }
+    snap = _state(units=units, orders=orders, ownership=ownership)
+    res = adjudicate_turn(snap.units, snap.orders, snap.ownership, "Spring", 1901, "Movement")
+    current = _state(season="Fall", units=res.new_units, ownership=res.new_ownership)
+
+    ledger = compute_campaign_stats([snap], current)
+    assert ledger.powers["GERMANY"].foreign_supports_given == 0
+    assert ledger.powers["FRANCE"].foreign_supports_received == 0
+    assert ledger.support_matrix["GERMANY"]["FRANCE"] == 0
+
+
 def test_secrecy_invariant_ignores_live_unresolved_orders():
     units = [
         Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),

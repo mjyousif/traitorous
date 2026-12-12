@@ -50,6 +50,30 @@ def test_incomplete_order_holds_instead_of_crashing_the_engine(
     assert res.resolutions[unit.id].succeeded is False
 
 
+def test_support_with_no_destination_holds_and_adds_no_strength():
+    """A draft that names the supported unit but no destination is not a support to hold (#771)."""
+    paris = _unit("FRA_A_PAR", "FRANCE", UnitType.ARMY, "PAR")
+    burgundy = _unit("FRA_A_BUR", "FRANCE", UnitType.ARMY, "BUR")
+    picardy = _unit("GER_A_PIC", "GERMANY", UnitType.ARMY, "PIC")
+    gascony = _unit("GER_A_GAS", "GERMANY", UnitType.ARMY, "GAS")
+    orders = {
+        paris.id: _order(paris, OrderType.HOLD),
+        burgundy.id: _order(burgundy, OrderType.SUPPORT, aux="PAR"),
+        picardy.id: _order(picardy, OrderType.MOVE, "PAR"),
+        gascony.id: _order(gascony, OrderType.SUPPORT, "PAR", aux="PIC"),
+    }
+
+    res = adjudicate_turn([paris, burgundy, picardy, gascony], orders, {})
+
+    # Two against one: Paris falls, as it would with Burgundy simply holding.
+    assert res.resolutions[paris.id].dislodged is True
+    assert res.resolutions[picardy.id].succeeded is True
+    support = res.resolutions[burgundy.id]
+    assert support.succeeded is False
+    assert "held" in support.reason.lower()
+    assert {u.id: u.province for u in res.new_units if not u.is_dislodged}["FRA_A_BUR"] == "BUR"
+
+
 def test_army_cannot_cross_water_with_no_fleet_on_the_board():
     """The UI sends via_convoy for any non-adjacent army move, and the validator only warns."""
     army = _unit("ENG_A_LON", "ENGLAND", UnitType.ARMY, "LON")

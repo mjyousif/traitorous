@@ -50,7 +50,9 @@ def order_to_diplomacy_str(
             return f"{u_type} {orig} - {dest} VIA"
         return f"{u_type} {orig} - {dest}"
     elif order.order_type == OrderType.SUPPORT:
-        if not order.aux_unit_origin:
+        # A support to hold names the supported unit's own province as its target. A draft with
+        # no target is incomplete and the unit holds, never a support to hold (#771).
+        if not order.aux_unit_origin or not order.target:
             return None
         aux_prov = order.aux_unit_origin
         aux_unit = units_by_prov.get(aux_prov)
@@ -58,7 +60,7 @@ def order_to_diplomacy_str(
             aux_unit.unit_type.value if (aux_unit and hasattr(aux_unit.unit_type, "value")) else "A"
         )
         aux_orig = f"{aux_prov}/{aux_unit.coast}" if (aux_unit and aux_unit.coast) else aux_prov
-        target_prov = order.target or aux_prov
+        target_prov = order.target
         if target_prov == aux_prov:
             return f"{u_type} {orig} S {aux_type} {aux_orig}"
         return f"{u_type} {orig} S {aux_type} {aux_orig} - {target_prov}"

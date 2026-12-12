@@ -68,7 +68,6 @@ def test_parsing_engine_phase_names(engine_phase, parsed):
         (order(F, "MAO", OrderType.MOVE, target="SPA", target_coast="NC"), "F MAO - SPA/NC"),
         (order(F, "STP", OrderType.MOVE, origin_coast="SC", target="BOT"), "F STP/SC - BOT"),
         # Support to hold names only the supported unit; support to move adds its destination.
-        (order(A, "BUR", OrderType.SUPPORT, aux_unit_origin="PAR"), "A BUR S A PAR"),
         (
             order(A, "BUR", OrderType.SUPPORT, aux_unit_origin="PAR", target="PAR"),
             "A BUR S A PAR",
@@ -78,10 +77,13 @@ def test_parsing_engine_phase_names(engine_phase, parsed):
             "A GAS S A PAR - BUR",
         ),
         # The supported unit's type and coast come from the board.
-        (order(F, "MAO", OrderType.SUPPORT, aux_unit_origin="BRE"), "F MAO S F BRE"),
-        (order(F, "BOT", OrderType.SUPPORT, aux_unit_origin="STP"), "F BOT S F STP/SC"),
+        (order(F, "MAO", OrderType.SUPPORT, aux_unit_origin="BRE", target="BRE"), "F MAO S F BRE"),
+        (
+            order(F, "BOT", OrderType.SUPPORT, aux_unit_origin="STP", target="STP"),
+            "F BOT S F STP/SC",
+        ),
         # With nothing on the board there, the engine is told it is an army.
-        (order(F, "MAO", OrderType.SUPPORT, aux_unit_origin="POR"), "F MAO S A POR"),
+        (order(F, "MAO", OrderType.SUPPORT, aux_unit_origin="POR", target="POR"), "F MAO S A POR"),
         (
             order(F, "ENG", OrderType.CONVOY, aux_unit_origin="WAL", target="BRE"),
             "F ENG C A WAL - BRE",
@@ -121,6 +123,8 @@ def test_builds_translate_with_the_right_coast(the_order, expected):
     [
         order(A, "PAR", OrderType.MOVE),
         order(A, "BUR", OrderType.SUPPORT, target="PAR"),
+        # A support with no destination is a draft, never a support to hold (#771).
+        order(A, "BUR", OrderType.SUPPORT, aux_unit_origin="PAR"),
         order(F, "ENG", OrderType.CONVOY, aux_unit_origin="WAL"),
         order(F, "ENG", OrderType.CONVOY, target="BRE"),
     ],
