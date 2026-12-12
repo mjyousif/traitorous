@@ -139,6 +139,12 @@ test.describe('Display Settings', () => {
       await bar.getByRole('button', { name: 'Zoom Out' }).click();
       expect(await cameraZoom(page)).toBeCloseTo(fromZoom - 0.4, 2);
 
+      // Fit Map goes back to the desktop home it started at (the phone's Fit is in mobile, #731).
+      await bar.getByRole('button', { name: 'Zoom In' }).click();
+      await bar.getByRole('button', { name: 'Fit Map' }).click();
+      await expect.poll(() => cameraZoom(page)).toBeCloseTo(before, 3);
+      await rec.recordStep(page, 'fit_map_home');
+
       // The choice is saved: after a reload Display Settings shows it off, and turning it
       // on there turns it on in the panel too.
       await page.reload();

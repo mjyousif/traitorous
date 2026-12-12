@@ -9,6 +9,7 @@ import {
   elementPointToViewBox,
   getCameraBounds,
   getPhoneDefaultCamera,
+  getPhoneFitCamera,
   getViewportFit,
   getWideHomeCamera,
   halfNearestDistances,
@@ -250,6 +251,14 @@ describe('touch camera helpers (issue #54)', () => {
   it('getPhoneDefaultCamera keeps the usual view on a wide screen or with no size', () => {
     expect(getPhoneDefaultCamera(812, 330, null)).toEqual(DEFAULT_CAMERA);
     expect(getPhoneDefaultCamera(0, 0, null)).toEqual(DEFAULT_CAMERA);
+  });
+
+  it('getPhoneFitCamera shows the whole board, not the fill-height crop (#731)', () => {
+    const options = { maxZoom: COMPACT_MAX_ZOOM };
+    expect(getPhoneFitCamera(options)).toEqual(DEFAULT_CAMERA);
+    expect(getPhoneFitCamera(options).zoom).toBeLessThan(
+      getPhoneDefaultCamera(375, 700, null, options).zoom,
+    );
   });
 });
 

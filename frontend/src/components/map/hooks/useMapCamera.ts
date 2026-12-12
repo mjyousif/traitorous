@@ -18,6 +18,7 @@ import {
   DEFAULT_CAMERA,
   elementPointToViewBox,
   getPhoneDefaultCamera,
+  getPhoneFitCamera,
   getViewportFit,
   getWideHomeCamera,
   keepPointInView,
@@ -319,10 +320,15 @@ export function useMapCamera({
     );
   }, [compact, svgRef]);
 
-  /** Fit Map: home, eased like the zoom buttons. */
+  /**
+   * Fit Map, eased like the zoom buttons. A wide screen goes home; a phone shows the whole
+   * board, since its home fills the height and crops the sides (#731).
+   */
   const resetCamera = useCallback(() => {
-    moveCamera(getHomeCamera());
-  }, [getHomeCamera, moveCamera]);
+    moveCamera(
+      compact ? getPhoneFitCamera(cameraOptionsRef.current) : getHomeCamera(),
+    );
+  }, [compact, getHomeCamera, moveCamera]);
 
   const jumpHome = useCallback(() => {
     cancelTween();

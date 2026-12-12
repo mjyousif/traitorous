@@ -1,6 +1,6 @@
 // @scenario mobile
 // @order 6
-// @description The phone game screen (390x844, touch) in a match: full-width map, the order sheet at peek with Finalize and the order check, the top bar's menus, the ≡ tools drawer, card-to-map selection in the docked unit bar, a move by tap, and back to the lobby. Each feature's own spec covers its phone layout (winter builds, turn history, display settings, the lobby, sidebars).
+// @description The phone game screen (390x844, touch) in a match: full-width map, the order sheet at peek with Finalize and the order check, the top bar's menus, the ≡ tools drawer, card-to-map selection in the docked unit bar, a move by tap, Fit Map showing the whole board, and back to the lobby. Each feature's own spec covers its phone layout (winter builds, turn history, display settings, the lobby, sidebars).
 import { test, expect } from './fixtures';
 import {
   clickProvince,
@@ -286,6 +286,30 @@ test.describe('Scenario 06: Phone game screen', () => {
       await page.locator('[data-testid="account-menu-display-settings"]').tap();
       await spacingFieldset.locator('label', { hasText: 'Normal' }).tap();
       await page.locator('[data-testid="display-settings-done"]').tap();
+
+      // 6c. Fit Map shows the whole board, both sides included, not the fill-height start that
+      //     crops them (#731). The handle cycles the sheet half, full, peek.
+      const sheetHandle = page.locator('[data-testid="bottom-sheet-handle"]');
+      await sheetHandle.tap();
+      await expect.poll(() => sheetSnap(page)).toBe('full');
+      await sheetHandle.tap();
+      await expect.poll(() => sheetSnap(page)).toBe('peek');
+      const boardOverhang = () =>
+        page.evaluate(() => {
+          const board = document
+            .querySelector('[data-testid="map-camera-group"]')!
+            .getBoundingClientRect();
+          const map = document
+            .querySelector('[data-testid="map-viewport-container"]')!
+            .getBoundingClientRect();
+          return Math.round(
+            Math.max(0, map.left - board.left) + Math.max(0, board.right - map.right),
+          );
+        });
+      expect(await boardOverhang()).toBeGreaterThan(0);
+      await page.getByRole('button', { name: 'Fit Map' }).tap();
+      await expect.poll(boardOverhang).toBeLessThanOrEqual(1);
+      await recorder.recordStep(page, '07c_fit_map_whole_board');
 
       // 7. Back to the lobby: the match is featured above the public game browser.
       await page.locator('[data-testid="compact-back-lobby-btn"]').tap();

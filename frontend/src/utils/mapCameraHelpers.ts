@@ -237,6 +237,15 @@ export function getPhoneDefaultCamera(
 }
 
 /**
+ * A phone's Fit: the whole board in view, edge to edge across the width and top to bottom
+ * (#731). The element letterboxes the board to fit both ways, so this is the plain default.
+ * The phone still starts at `getPhoneDefaultCamera`, around the player's units.
+ */
+export function getPhoneFitCamera(options?: CameraBoundsOptions): CameraState {
+  return clampCamera({ ...DEFAULT_CAMERA }, options);
+}
+
+/**
  * The wide layout's camera limits. The sidebars float over the map, so the board can be zoomed
  * out further and panned further sideways than the whole element needs, to bring an edge out
  * from under a sidebar.
