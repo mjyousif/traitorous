@@ -1,4 +1,3 @@
-import { CheckCircle2 } from 'lucide-react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
 import { isWaitingRoom } from '../hooks/useWaitingRoom';
@@ -12,10 +11,10 @@ import type {
 import { drawPowersOf } from '../utils/gameOver';
 import { filterAndSortMyGames } from '../utils/heroGame';
 import type { ViewMode } from '../utils/viewMode';
-import styles from './AppHeader.module.css';
 import { CompactTopBar } from './header/CompactTopBar';
 import type { TopBarTurnClockProps } from './header/TopBarTurnClock';
 import { TopHeader, type TopHeaderProps } from './header/TopHeader';
+import { Toast } from './ui/Toast';
 
 export interface AppHeaderProps {
   viewMode: ViewMode;
@@ -52,6 +51,8 @@ export interface AppHeaderProps {
   onResolveTurn?: (event?: React.MouseEvent) => void;
   onExitAdmin?: () => void;
   toastBanner: string | null;
+  /** Clears the toast at once, from a tap, click, Enter or Space on it. */
+  onDismissToast: () => void;
   historyEntries?: TurnHistoryEntry[];
   historyViewIndex?: number | null;
   historyLocked?: boolean;
@@ -104,6 +105,7 @@ export function AppHeader({
   onResolveTurn,
   onExitAdmin,
   toastBanner,
+  onDismissToast,
   historyEntries,
   historyViewIndex,
   historyLocked = false,
@@ -194,16 +196,13 @@ export function AppHeader({
         <TopHeader {...headerProps} />
       )}
 
-      {/* TOAST NOTIFICATION */}
+      {/* Under the top bar, or at the bottom where there is none, clear of the page's title. */}
       {toastBanner && (
-        <div
-          className={styles.imperialToastBanner}
-          data-testid="toast-banner"
-          data-surface="telegram"
-        >
-          <CheckCircle2 size={16} />
-          <span>{toastBanner}</span>
-        </div>
+        <Toast
+          message={toastBanner}
+          anchor={hideTopBar ? 'bottom' : 'top-bar'}
+          onDismiss={onDismissToast}
+        />
       )}
     </>
   );

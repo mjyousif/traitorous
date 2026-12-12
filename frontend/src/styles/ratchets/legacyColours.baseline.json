@@ -1,5 +1,4 @@
 {
-  "components/AppHeader.module.css": 1,
   "components/ToolsSidebar.module.css": 1,
   "components/auth/AuthModal.module.css": 4,
   "components/auth/PasskeysSection.module.css": 1,
@@ -21,5 +20,6 @@
   "components/modal/Modal.module.css": 4,
   "components/stats/CampaignStats.module.css": 1,
   "components/ui/BrandEmblem.module.css": 1,
+  "components/ui/Toast.module.css": 1,
   "styles/theme-default.css": 1
 }
