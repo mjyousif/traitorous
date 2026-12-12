@@ -2,6 +2,7 @@
 
 import uuid
 
+from api.admin_utils import keep_match_fields
 from domain.board import PowerId
 from domain.game_state import GameState
 from domain.ids import DEFAULT_MAP_ID
@@ -239,9 +240,8 @@ async def load_scenario(
         else (current.active_power if current.active_power in topo.power_set else topo.powers[0])
     )
     new_game = build_scenario(req.scenario_id, power, gid, map_id=target_map_id)
-    # The rules and the pace were fixed when the match was created; a new board keeps them.
-    new_game.rules = current.rules.model_copy(deep=True)
-    new_game.timer_settings = current.timer_settings.model_copy(deep=True)
+    # The rules, the pace and the players' surrenders belong to the match: a new board keeps them.
+    keep_match_fields(new_game, current)
     if req.scenario_id in ("standard_1901", f"{target_map_id}_start"):
         prepare_starting_board(new_game)
     else:

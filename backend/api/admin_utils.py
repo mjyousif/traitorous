@@ -40,13 +40,14 @@ def resolve_admin_actor(
 
 
 # Fields that belong to the live match rather than to any one turn: the host's clock lengths, the
-# match's rules, and the players' surrenders. A rollback restores a turn, never these.
+# match's rules, and the players' surrenders. A rollback or a new scenario replaces the board,
+# never these.
 MATCH_FIELDS_KEPT_ON_ROLLBACK = ("timer_settings", "rules", "surrendered_powers")
 
 
 def keep_match_fields(restored: GameState, current: GameState | None) -> None:
-    """Carry the live match's fields onto a restored turn and keep surrendered powers in Civil
-    Disorder, so the restored turn does not hand them their old orders back."""
+    """Carry the live match's fields onto a restored turn or rebuilt board, and keep surrendered
+    powers in Civil Disorder so the new board does not hand them orders back."""
     if current:
         for field in MATCH_FIELDS_KEPT_ON_ROLLBACK:
             setattr(restored, field, copy.deepcopy(getattr(current, field)))
