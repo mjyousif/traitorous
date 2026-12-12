@@ -143,3 +143,23 @@ def test_deadline_is_set_only_while_the_phase_clock_runs(match):
 
     state.timer = PhaseTimer(stage=TimerStage.VOTING, deadline=time.time() + 60)
     assert _mine(HOST, match)["deadline"] is None
+
+
+def test_board_leaves_an_absent_countrys_home_land_neutral():
+    """A country the match leaves out tints none of its home land on the preview (#750)."""
+    gid = client.post(
+        "/api/games",
+        headers=auth_headers(*HOST),
+        json={
+            "name": "Two Seats",
+            "creator_power": "FRANCE",
+            "rules": {"inactive_powers": ["RUSSIA"]},
+        },
+    ).json()["game_id"]
+    try:
+        board = _mine(HOST, gid)["board"]
+        assert "RUSSIA" not in board["ownership"].values()
+        assert board["ownership"]["BUR"] == "FRANCE"
+    finally:
+        GAME_SUMMARIES.pop(gid, None)
+        GAMES.pop(gid, None)

@@ -3,6 +3,7 @@
 import logging
 import re
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -141,6 +142,7 @@ def epoch_to_iso_timestamp(val: float | None) -> str | None:
 def build_board_preview_from_raw(
     raw: Any,
     map_id: str = DEFAULT_MAP_ID,
+    inactive_powers: Iterable[PowerId] = (),
 ) -> BoardPreview | None:
     """Build a BoardPreview from Postgres `board_preview(g)` output (or None when absent)."""
     if raw is None:
@@ -171,7 +173,8 @@ def build_board_preview_from_raw(
             )
         )
     topo = get_topology(map_id)
-    return BoardPreview(ownership=displayed_owners(ownership, topology=topo), units=units)
+    shown = displayed_owners(ownership, topology=topo, inactive_powers=inactive_powers)
+    return BoardPreview(ownership=shown, units=units)
 
 
 def _decode_normalized_participants(
@@ -248,7 +251,11 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
         participants, finalized, surrendered = _decode_normalized_participants(
             row.get("game_participants")
         )
-        board = build_board_preview_from_raw(row.get("board_preview"), map_id=map_id)
+        # A row saved before the column existed reads `{}`: a classic game.
+        rules = GameRules.model_validate(row.get("rules") or {})
+        board = build_board_preview_from_raw(
+            row.get("board_preview"), map_id=map_id, inactive_powers=rules.inactive_powers
+        )
         raw_winner = row.get("winner")
         parsed_winner = validate_power_id(str(raw_winner)) if raw_winner else None
         draw_powers = [validate_power_id(str(p)) for p in (row.get("draw_powers") or [])]
@@ -286,8 +293,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             has_passcode=has_pw,
             board=board,
             deadline=parse_iso_timestamp_to_epoch(row.get("deadline")),
-            # A row saved before the column existed reads `{}`: a classic game.
-            rules=GameRules.model_validate(row.get("rules") or {}),
+            rules=rules,
             lobby_removals={
                 str(uid): int(count) for uid, count in (row.get("lobby_removals") or {}).items()
             },

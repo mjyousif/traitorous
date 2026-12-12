@@ -138,3 +138,17 @@ def test_displayed_owners_falls_back_to_home_centers_before_any_ownership_is_kno
     assert shown["PAR"] == "FRANCE"
     assert shown["BUR"] == "FRANCE"
     assert "SPA" not in shown
+
+
+def test_displayed_owners_leaves_out_absent_countries_home_land():
+    """A country that sits out (`inactive_powers`) tints nothing; a claim on its land still does."""
+    ownership = {prov: pwr for prov, pwr in get_initial_ownership().items() if pwr != "RUSSIA"}
+    ownership["LVN"] = "GERMANY"
+    shown = displayed_owners(ownership, inactive_powers=["RUSSIA"])
+
+    assert "RUSSIA" not in shown.values()
+    assert "FIN" not in shown and "UKR" not in shown
+    assert shown["LVN"] == "GERMANY"
+    assert shown["BUR"] == "FRANCE"
+    # Before any ownership is known, its home centers stay neutral too.
+    assert "MOS" not in displayed_owners({}, inactive_powers=["RUSSIA"])

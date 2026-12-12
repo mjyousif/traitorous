@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useMatchRules } from '../../../hooks/useMatchRules';
 import type {
   Order,
   Power,
@@ -6,6 +7,7 @@ import type {
   Unit,
   UnitMoveOptions,
 } from '../../../types/diplomacy';
+import { displayedOwner } from '../../../utils/displayedOwner';
 import { splitProvinceCode } from '../../../utils/orderHelpers';
 import { provinceName } from '../../../utils/turnFormat';
 import {
@@ -128,14 +130,16 @@ export const MoveControls: React.FC<MoveControlsProps> = ({
   const hasOwnershipData = Boolean(
     ownership && Object.keys(ownership).length > 0,
   );
+  const { inactive } = useMatchRules();
   const ownerFlag = (provId: string) => {
     const pInfo = provinces[provId];
-    const owner =
-      ownership?.[provId] ||
-      (pInfo?.is_supply_center && hasOwnershipData
-        ? null
-        : pInfo?.home_power) ||
-      null;
+    const owner = displayedOwner(
+      provId,
+      pInfo,
+      ownership,
+      hasOwnershipData,
+      inactive,
+    );
     if (owner) {
       return <PowerFlag power={owner} width={14} height={10} />;
     }

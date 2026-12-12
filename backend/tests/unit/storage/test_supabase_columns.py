@@ -417,6 +417,20 @@ def test_a_row_without_rules_is_a_classic_game(stored):
     assert loaded.rules == GameRules()
 
 
+def test_a_lobby_board_leaves_absent_countries_home_land_neutral():
+    """The stored preview's home-land fallback skips the countries a match leaves out (#750)."""
+    row = _lobby_row(
+        rules={"inactive_powers": ["RUSSIA"]},
+        board_preview={"ownership": {"PAR": "FRANCE", "LVN": "GERMANY"}, "units": []},
+    )
+    loaded = build_summary_from_row(row)
+    assert loaded is not None and loaded.board is not None
+    shown = loaded.board.ownership
+    assert "RUSSIA" not in shown.values()
+    assert shown["LVN"] == "GERMANY"
+    assert shown["BUR"] == "FRANCE"
+
+
 def test_a_row_with_unreadable_rules_is_withheld():
     """Like any unreadable summary: never shown as a game with other rules than it has."""
     assert build_summary_from_row(_lobby_row(rules={"press": "whispers"})) is None
