@@ -347,6 +347,12 @@ def run_scenario(
 
 
 def main():
+    # Windows consoles and pipes default to cp1252, which cannot encode some
+    # characters in scenario descriptions; replace them instead of crashing.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
     parser = argparse.ArgumentParser(description="Traitorous LLM-Driven E2E Interactive Test Runner")
     subparsers = parser.add_subparsers(dest="command")
 
