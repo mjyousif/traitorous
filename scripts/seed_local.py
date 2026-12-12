@@ -27,7 +27,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -37,7 +37,7 @@ BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from domain.board import Power, UnitType  # noqa: E402
+from domain.board import UnitType  # noqa: E402
 from domain.game_state import GameState, MultiplayerGameSummary  # noqa: E402
 from domain.orders import Order, OrderType  # noqa: E402
 from engine.order_utils import (  # noqa: E402
@@ -54,8 +54,6 @@ from scenarios.presets import (  # noqa: E402
     build_scenario_history,
 )
 from storage import supabase  # noqa: E402
-
-POWERS = list(Power)
 
 
 def _load_dotenv_if_present() -> None:
@@ -77,7 +75,7 @@ def _load_dotenv_if_present() -> None:
 def build_game_state(preset: str, game_id: str) -> GameState:
     """Construct the GameState for the requested preset."""
     if preset == "all_pieces":
-        state = build_scenario("standard_1901", game_id=game_id)
+        state = build_scenario("standard_1901", None, game_id=game_id)
         units = build_all_pieces_units()
         state.units = units
         state.orders = create_default_orders(units, state.phase)
@@ -89,7 +87,7 @@ def build_game_state(preset: str, game_id: str) -> GameState:
         available = ", ".join(["all_pieces", *sorted(SCENARIO_IDS)])
         raise ValueError(f"Unknown preset '{preset}'. Available: {available}")
 
-    return build_scenario(preset, game_id=game_id)
+    return build_scenario(preset, None, game_id=game_id)
 
 
 def _dev_auth_headers(user_id: str, email: str) -> dict[str, str]:
@@ -99,7 +97,9 @@ def _dev_auth_headers(user_id: str, email: str) -> dict[str, str]:
         .decode()
     )
     payload = (
-        base64.urlsafe_b64encode(json.dumps({"sub": user_id, "email": email, "exp": int(time.time()) + 3600}).encode())
+        base64.urlsafe_b64encode(
+            json.dumps({"sub": user_id, "email": email, "exp": int(time.time()) + 3600}).encode()
+        )
         .rstrip(b"=")
         .decode()
     )
@@ -171,7 +171,7 @@ def _seed_one_turn_from_win_lobby(client: httpx.Client, base: str, state: GameSt
             "expected_year": turn_state["year"],
             "expected_phase": turn_state["phase"],
             "units": [u.model_dump(mode="json") for u in state.units],
-            "ownership": {k: v.value for k, v in state.ownership.items()},
+            "ownership": dict(state.ownership),
             "orders": {k: v.model_dump(mode="json") for k, v in state.orders.items()},
             "summary_lines": [
                 "Seeded 17-SC endgame board via scripts/seed_local.py (one_turn_from_win)"
@@ -217,7 +217,7 @@ def seed_api(base_url: str, game_id: str, preset: str, state: GameState) -> None
                 "expected_year": seeded["year"],
                 "expected_phase": seeded["phase"],
                 "units": [u.model_dump(mode="json") for u in state.units],
-                "ownership": {k: v.value for k, v in state.ownership.items()},
+                "ownership": dict(state.ownership),
                 "orders": {k: v.model_dump(mode="json") for k, v in state.orders.items()},
                 "summary_lines": [
                     f"Seeded {len(state.units)} units via scripts/seed_local.py (all_pieces)"
@@ -255,7 +255,7 @@ async def seed_supabase(game_id: str, preset: str, state: GameState) -> None:
         phase=state.phase,
         season=state.season,
         year=state.year,
-        created_at=datetime.now(timezone.utc).isoformat(),
+        created_at=datetime.now(UTC).isoformat(),
         is_sandbox=not game_id.startswith("mp_"),
         is_private=False,
     )
