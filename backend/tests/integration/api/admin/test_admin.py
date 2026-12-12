@@ -247,6 +247,47 @@ def test_rollback_hands_every_player_their_orders_back():
     assert GAMES[game_id].season == "Spring"
 
 
+def test_rollback_does_not_undo_a_surrender():
+    game_id = _seated_game()
+    joined = client.post(
+        f"/api/games/{game_id}/join",
+        json={"power": "ENGLAND", "user_id": "carol", "email": "carol@test.com"},
+    )
+    assert joined.status_code == 200
+    _germany_moves_to_silesia(game_id)
+    client.post(f"/api/adjudicate?game_id={game_id}", headers=_auth_headers())
+    assert GAMES[game_id].season == "Fall"
+    surrendered = client.post(
+        f"/api/games/{game_id}/surrender",
+        json={"power": "GERMANY", "user_id": "bob", "leave": False},
+        headers=_auth_headers("bob", "bob@test.com"),
+    )
+    assert surrendered.status_code == 200
+
+    state = client.post(f"/api/admin/rollback?game_id={game_id}", headers=_auth_headers()).json()
+
+    # The surrender is Bob's decision, not part of the board the host rolled back.
+    assert state["season"] == "Spring"
+    assert state["surrendered_powers"] == ["GERMANY"]
+    assert GAME_SUMMARIES[game_id].participants["GERMANY"].surrendered is True
+    # Germany stays in Civil Disorder: its old orders are not handed back, and it takes no new ones.
+    assert state["orders"]["GER_A_BER"]["order_type"] == "HOLD"
+    order = {
+        "unit_id": "GER_A_MUN",
+        "power": "GERMANY",
+        "unit_type": "A",
+        "origin": "MUN",
+        "order_type": "MOVE",
+        "target": "RUH",
+    }
+    res = client.post(
+        f"/api/order?game_id={game_id}",
+        json={"order": order},
+        headers=_auth_headers("bob", "bob@test.com"),
+    )
+    assert res.status_code == 403
+
+
 def test_rollback_recomputes_what_a_snapshot_leaves_out():
     game_id = _seated_game()
     client.post(f"/api/adjudicate?game_id={game_id}", headers=_auth_headers())

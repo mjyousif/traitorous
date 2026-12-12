@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 from api.admin_utils import (
     create_admin_log_entry,
+    keep_match_fields,
     record_admin_history_and_log,
     resolve_admin_actor,
 )
@@ -240,11 +241,7 @@ async def admin_rollback_turn(
         prev_state.admin_resolution = None
 
     prev_state.finalized_powers = []
-    if current:
-        # The host's clock lengths and the match's rules are match settings, not part of the
-        # turn being rolled back.
-        prev_state.timer_settings = current.timer_settings.model_copy(deep=True)
-        prev_state.rules = current.rules.model_copy(deep=True)
+    keep_match_fields(prev_state, current)
     if current and current.timer:
         prev_state.timer = current.timer
         start_phase_clock(prev_state, timer_players(prev_state), time.time())

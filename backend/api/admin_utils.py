@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from domain.board import PowerId, Unit
 from domain.game_state import AdminActionLogEntry, GameState
 from domain.orders import Order, OrderType, SimulationResult
+from engine.order_utils import put_into_civil_disorder
 from security.auth import AuthUser
 from services.turn_service import publish_game_state
 from storage.phases import (
@@ -36,6 +37,21 @@ def resolve_admin_actor(
     return (current_user.user_id if current_user else None) or (
         summary.creator_id if summary else None
     )
+
+
+# Fields that belong to the live match rather than to any one turn: the host's clock lengths, the
+# match's rules, and the players' surrenders. A rollback restores a turn, never these.
+MATCH_FIELDS_KEPT_ON_ROLLBACK = ("timer_settings", "rules", "surrendered_powers")
+
+
+def keep_match_fields(restored: GameState, current: GameState | None) -> None:
+    """Carry the live match's fields onto a restored turn and keep surrendered powers in Civil
+    Disorder, so the restored turn does not hand them their old orders back."""
+    if current:
+        for field in MATCH_FIELDS_KEPT_ON_ROLLBACK:
+            setattr(restored, field, copy.deepcopy(getattr(current, field)))
+    for power in restored.surrendered_powers:
+        put_into_civil_disorder(restored, power)
 
 
 def compute_admin_orders(
