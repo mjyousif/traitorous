@@ -95,6 +95,7 @@ When a turn resolves in a match whose pace is **long** (`TimerSettings.mode`, [T
 - **Once per turn.** Before sending, the backend inserts a `notification_log` row per (match, turn, account) and emails only the rows it inserted, so a retried tick or a second caller never sends a turn twice. Resend also gets an `Idempotency-Key` of `adj-<game_id>-<turn>`. A failed claim sends nothing: at most once, never at least once.
 - **Never in the way.** A Supabase or Resend failure is logged by status code (never an address or a body) and the turn stands. Each batch is reported as an `email_batch` telemetry event.
 - **The setting.** Account Settings' **Turn Emails** card switches it (`GET`/`PUT /api/notifications/settings`); it is on by default and is saved on the account, not the browser. Every email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers (RFC 8058). Opening the link shows a confirm button rather than unsubscribing at once, because mail scanners open links on their own; a mail client's one-click unsubscribe POSTs to the same address.
+- **Seeing a change.** `scripts/render_turn_emails.py` renders each kind of email at desktop and phone sizes, before and after a change ([Development](../guides/development.md#rendering-turn-emails)).
 - **Off until configured.** Turn emails need `RESEND_API_KEY`, `PUBLIC_APP_URL` and Supabase ([Google Cloud Deployment](../guides/google-cloud-deployment.md)). Without them nothing is sent and the card says the server is not sending emails yet.
 
 ---

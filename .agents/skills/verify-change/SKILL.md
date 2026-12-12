@@ -19,6 +19,7 @@ In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the de
 | `GameMap.tsx`, sidebars, modals, any `*.module.css`, `MapPiece.tsx`, phase-flow UI | The relevant E2E scenario (below) |
 | `supabase/migrations/**` | Read the `supabase`, `supabase-postgres-best-practices` and `db-persistence` skills, then see "Migrations" |
 | `backend/telemetry.py`, `scripts/sync_gcp_monitoring.py`, `terraform/monitoring.tf`, `terraform/dashboards.tf` | Run `python -m pytest backend/tests/unit/test_telemetry.py -v` and `python scripts/sync_gcp_monitoring.py --project test --dry-run`, and keep `docs/guides/observability-and-dashboards.md` updated |
+| What an email says (`backend/services/notifications/turn_email.py`, its subject, body or footer) | The backend checks, then `python scripts/render_turn_emails.py --ref origin/main` and `python scripts/render_turn_emails.py` (needs `npm ci` in `frontend/`). Open the before and after renders at both sizes in `artifacts/e2e/turn_email/`. An email is user-facing, so its screenshots go on the PR like any UI change |
 | `scripts/`, `Dockerfile`, `terraform/`, `.github/` | Re-read the matching section of `docs/guides/google-cloud-deployment.md` and run the script's dry or help mode if it has one |
 
 `scripts/test.ps1` / `scripts/test.sh` run pytest, vitest, and the build in one go (`-E2E` / `--e2e` adds the browser scenarios).

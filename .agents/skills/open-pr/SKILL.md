@@ -40,7 +40,7 @@ Body format that has worked well here:
 
 ## Attaching screenshots (mandatory for UI / visual changes)
 
-For any user-facing UI or visual change (layout, sidebars, top bar, modals, map, piece styles, lobby, phone layout), you **must** attach after-screenshots from `artifacts/e2e/<scenario>/` as a PR comment immediately when opening or updating the PR—never wait for a reviewer to ask. Backend-only or pure logic changes don't need images. The set:
+For any user-facing UI or visual change (layout, sidebars, top bar, modals, map, piece styles, lobby, phone layout), you **must** attach after-screenshots from `artifacts/e2e/<scenario>/` as a PR comment immediately when opening or updating the PR—never wait for a reviewer to ask. A change to what an email says counts too: attach before and after renders from `scripts/render_turn_emails.py` (`verify-change` §1). Other backend-only or pure logic changes don't need images. The set:
 
 - **Always desktop (`1440×900`) and phone (`390×844`)** for every state shown, whatever the change touches.
 - **The issue's own scenario**, each new action **and its undo** (View and Hide, open and close). Planned before running E2E (`verify-change` section 2, step 7).
