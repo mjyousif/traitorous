@@ -444,6 +444,17 @@ CI runs the whole suite on every PR: the `E2E Tests (Playwright)` job in `.githu
 
 Each scenario exports a `summary.json` containing the execution status (`PASSED`/`FAILED`), step-by-step screenshot paths, and any browser console or uncaught page runtime errors.
 
+### Rendering Turn Emails
+
+Emails are not screens, so no E2E scenario covers them. `scripts/render_turn_emails.py` builds one sample of each kind of turn email (a running clock, retreats, Adjustments with no clock, game over) with the real `build_message`, wraps it in a plain inbox frame showing the sender and subject, and screenshots it at desktop and phone sizes with Playwright's Chrome from `frontend/node_modules`:
+
+```powershell
+python scripts/render_turn_emails.py --ref origin/main
+python scripts/render_turn_emails.py
+```
+
+The first writes `before_*` files from `turn_email.py` as of the ref, the second `after_*` files from the checkout, into `artifacts/e2e/turn_email/`. `--no-screenshots` writes only the HTML pages. The frame is not any real mail client: it shows the email's own HTML and subject, not how Gmail or Outlook will style or summarize them.
+
 ---
 
 ## Agent Skills (`.agents/skills/`)

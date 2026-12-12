@@ -3,12 +3,18 @@
 import asyncio
 import logging
 from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 import pytest
 from services.notifications import resend
 from services.notifications.resend import EmailConfig, send_batch
-from services.notifications.turn_email import TurnEmail, build_message, format_deadline
+from services.notifications.turn_email import (
+    CONTACT_EMAIL,
+    TurnEmail,
+    build_message,
+    format_deadline,
+)
 
 CONFIG = EmailConfig(api_key="re_test", app_url="https://traitoro.us", sender="T <t@example.com>")
 
@@ -31,14 +37,57 @@ def test_the_deadline_is_given_in_utc():
     assert format_deadline(_email().deadline) == "Sat 12 Dec, 18:00 UTC"
 
 
-def test_a_message_names_the_turn_the_power_and_the_deadline():
+def test_a_message_leads_with_what_is_due_then_what_resolved():
     msg = build_message(_email(), CONFIG.sender, "a@example.com")
     assert msg["to"] == ["a@example.com"]
-    assert msg["subject"] == "Cafe <b>Diplomats</b>: Spring 1901 Movement resolved"
+    first, second = msg["text"].split("\n\n")[:2]
     assert (
-        "Fall 1901 Movement orders for French Republic are due by Sat 12 Dec, 18:00 UTC."
-        in (msg["text"])
+        first == "Fall 1901 Movement orders for French Republic are due by Sat 12 Dec, 18:00 UTC."
     )
+    assert second == "Spring 1901 Movement has resolved in Cafe <b>Diplomats</b>."
+    assert msg["html"].index("are due by") < msg["html"].index("has resolved")
+
+
+@pytest.mark.parametrize(
+    ("next_turn", "running", "subject"),
+    [
+        ("Fall 1901 Movement", True, "Fall 1901 orders due Sat 12 Dec"),
+        ("Fall 1901 Movement", False, "Fall 1901 orders due"),
+        ("Fall 1901 Retreats", True, "Fall 1901 retreats due Sat 12 Dec"),
+        ("Fall 1901 Retreats", False, "Fall 1901 retreats due"),
+        ("Winter 1901 Adjustments", True, "Winter 1901 builds due Sat 12 Dec"),
+        ("Winter 1901 Adjustments", False, "Winter 1901 builds due"),
+    ],
+)
+def test_the_subject_says_what_is_due_and_by_which_day(next_turn, running, subject):
+    email = _email(next_turn=next_turn) if running else _email(next_turn=next_turn, deadline=None)
+    msg = build_message(email, CONFIG.sender, "a@example.com")
+    assert msg["subject"] == f"Cafe <b>Diplomats</b>: {subject}"
+
+
+def test_the_deadline_day_is_the_utc_day():
+    late = datetime(2026, 12, 12, 23, 30, tzinfo=UTC).timestamp()
+    msg = build_message(_email(deadline=late), CONFIG.sender, "a@example.com")
+    assert msg["subject"].endswith("orders due Sat 12 Dec")
+
+
+def test_the_game_over_email_keeps_its_subject_and_body():
+    msg = build_message(
+        _email(next_turn=None, deadline=None, winner_name="French Republic"),
+        CONFIG.sender,
+        "a@example.com",
+    )
+    assert msg["subject"] == "Cafe <b>Diplomats</b>: French Republic has won"
+    assert msg["text"].startswith("Spring 1901 Movement has resolved in Cafe <b>Diplomats</b>, and")
+    assert "See the final board" in msg["text"]
+
+
+@pytest.mark.parametrize("winner", [None, "French Republic"])
+def test_every_footer_gives_a_contact_address(winner):
+    email = _email(winner_name=winner) if winner else _email()
+    msg = build_message(email, CONFIG.sender, "a@example.com")
+    assert msg["text"].endswith("Questions? privacy@traitoro.us")
+    assert '<a href="mailto:privacy@traitoro.us">privacy@traitoro.us</a>' in msg["html"]
 
 
 def test_the_html_escapes_the_match_name():
@@ -58,6 +107,12 @@ def test_every_message_carries_one_click_unsubscribe_headers():
 def test_a_match_without_a_running_clock_gives_no_deadline():
     msg = build_message(_email(deadline=None), CONFIG.sender, "a@example.com")
     assert "orders for French Republic are due." in msg["text"]
+
+
+def test_the_contact_address_matches_the_legal_pages():
+    root = Path(__file__).resolve().parents[4]
+    tsx = root / "frontend/src/components/legal/LegalContactLink.tsx"
+    assert f"LEGAL_CONTACT_EMAIL = '{CONTACT_EMAIL}'" in tsx.read_text(encoding="utf-8")
 
 
 def _transport(monkeypatch, handler):

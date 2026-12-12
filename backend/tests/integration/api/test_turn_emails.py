@@ -84,7 +84,7 @@ def test_a_chained_resolution_sends_one_batch_to_everyone_who_must_move(mail):
     messages, key = mail.batches[0]
     assert key == f"adj-{game_id}-Spring-1901-Movement"
     assert mail.recipients() == ["player-1@example.com", "player-2@example.com"]
-    assert all(m["subject"] == "Regression: Spring 1901 Movement resolved" for m in messages)
+    assert all(m["subject"].startswith("Regression: Fall 1901 orders due") for m in messages)
     assert "Fall 1901 Movement orders for French Republic are due" in messages[0]["text"]
     assert f"https://traitoro.us/game/{game_id}" in messages[0]["text"]
 
