@@ -48,6 +48,7 @@ A host may instead let the players pick their starting units (*Starting forces: 
   - Example: `F IRI` can support `F MAO -> ENG` because `IRI` touches `ENG`, even though `IRI` also touches `MAO`.
 - **Engine Behavior**:
   - If a unit orders support into a province it cannot legally reach, the validator raises `ILLEGAL_SUPPORT` (severity: `error`).
+  - A support must also name a unit that is there and a move it could make (directly, or an army by convoy through fleets on the board other than the supporter). Otherwise the engine drops the support and the validator raises `ILLEGAL_SUPPORT` (severity: `error`).
 
 ### 4. Support Cutting Mechanics
 - **Standard Cut**: An attack on a supporting unit cuts its support, reducing the support contribution to 0.
