@@ -140,13 +140,15 @@ async def join_multiplayer_game(
             await reset_press_cursors_for_power(game_state.game_id, req.power)
         if len(summary.participants) >= 2 and summary.status == "waiting":
             summary.status = "active"
-    refresh_timer(game_state)
 
     if req.power in game_state.surrendered_powers and not reentering_surrendered:
         game_state.surrendered_powers.remove(req.power)
         game_state.turn_history.append(
             f"Envoy {display_name} has assumed sovereign command of {req.power} from Civil Disorder."
         )
+    # After the power leaves Civil Disorder: the clock counts only powers not surrendered, so a
+    # replacement settled in before then is shut out of the clock for the rest of the phase (#767).
+    refresh_timer(game_state)
 
     if summary.is_sandbox:
         game_state.active_power = req.power
