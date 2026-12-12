@@ -1,6 +1,8 @@
 import { memo } from 'react';
+import { useMatchRules } from '../../../hooks/useMatchRules';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo } from '../../../types/diplomacy';
+import { displayedOwner } from '../../../utils/displayedOwner';
 import type { BoardPieceStyle } from '../../../utils/themePieces';
 import { getPieceStyleSpec, SupplyStar, usePieceScale } from '../../MapPiece';
 
@@ -13,6 +15,7 @@ export const SupplyCentersLayer = memo<{
   const spec = getPieceStyleSpec(pieceStyle);
   const pieceScale = usePieceScale();
   const hasOwnershipData = Object.keys(ownership).length > 0;
+  const { inactive } = useMatchRules();
 
   return (
     <g className="supply-centers-layer" pointerEvents="none">
@@ -20,9 +23,13 @@ export const SupplyCentersLayer = memo<{
         const pInfo = provinces[geom.id];
         const point = layout[geom.id]?.star;
         if (!pInfo || !pInfo.is_supply_center || !point) return null;
-        const owner =
-          ownership[geom.id] ||
-          (hasOwnershipData ? undefined : pInfo.home_power);
+        const owner = displayedOwner(
+          geom.id,
+          pInfo,
+          ownership,
+          hasOwnershipData,
+          inactive,
+        );
         return (
           <g
             key={`sc_${geom.id}`}

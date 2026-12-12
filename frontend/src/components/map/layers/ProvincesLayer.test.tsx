@@ -2,6 +2,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import type React from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { MatchRulesContext } from '../../../hooks/useMatchRules';
 import { FRANCE_PROVINCES, unitAt } from '../../../test/mapFixtures';
 import type { ProvinceInfo } from '../../../types/diplomacy';
 import { ProvincesLayer } from './ProvincesLayer';
@@ -456,5 +457,67 @@ describe('ProvincesLayer', () => {
       fireEvent.pointerEnter(hit!, { pointerType: 'mouse' });
       expect(onHoverProvince).toHaveBeenCalledWith(id);
     }
+  });
+
+  describe('home land of a country that sits out (#750)', () => {
+    const provinces = {
+      ...PROVINCES,
+      BUR: { ...PROVINCES.BUR, home_power: 'FRANCE' as const },
+    };
+    const owners = (
+      ownership: Record<string, 'FRANCE' | 'GERMANY'>,
+      inactive: ('FRANCE' | 'GERMANY')[],
+    ) => {
+      const { container } = render(
+        <MatchRulesContext.Provider
+          value={{ inactive, customStart: false, setupTurn: false }}
+        >
+          <svg>
+            <ProvincesLayer
+              provinces={provinces}
+              ownership={ownership}
+              isAdjustmentPhase={false}
+              buildHomes={{}}
+              selectedUnit={null}
+              selectedBuildProv={null}
+              reachableMap={{}}
+              interactionMode="MOVE"
+              hoveredProv={null}
+              highlightedProvinces={[]}
+              issuesByProvince={{}}
+              onClickProvince={vi.fn()}
+              onHoverProvince={vi.fn()}
+            />
+          </svg>
+        </MatchRulesContext.Provider>,
+      );
+      return Object.fromEntries(
+        Array.from(
+          container.querySelectorAll<SVGElement>(
+            '[data-testid="province-path"][data-owner]',
+          ),
+        ).map((el) => [el.dataset.provinceId, el.dataset.owner]),
+      );
+    };
+
+    it('tints unclaimed home land for a country in play', () => {
+      expect(owners({ PAR: 'FRANCE' }, [])).toEqual({
+        PAR: 'FRANCE',
+        BUR: 'FRANCE',
+      });
+    });
+
+    it("draws an absent country's home land neutral, before and after ownership is known", () => {
+      expect(owners({ PAR: 'GERMANY' }, ['FRANCE'])).toEqual({
+        PAR: 'GERMANY',
+      });
+      expect(owners({}, ['FRANCE'])).toEqual({});
+    });
+
+    it("lets a playing country claim an absent country's home land", () => {
+      expect(owners({ BUR: 'GERMANY' }, ['FRANCE'])).toEqual({
+        BUR: 'GERMANY',
+      });
+    });
   });
 });

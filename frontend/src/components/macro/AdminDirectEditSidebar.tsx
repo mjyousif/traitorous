@@ -6,9 +6,11 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useMatchRules } from '../../hooks/useMatchRules';
 import type { Order, Power, ProvinceInfo, Unit } from '../../types/diplomacy';
 import type { StagedChangeEntry } from '../../utils/adminHelpers';
 import { cx } from '../../utils/cx';
+import { displayedOwner } from '../../utils/displayedOwner';
 import type { CameraPosition } from '../../utils/displayPrefs';
 import type { OrderProgress } from '../../utils/orderProgress';
 import type { SheetSnap } from '../../utils/sheetHelpers';
@@ -85,12 +87,15 @@ export function AdminDirectEditSidebar({
     ? provinces[inspectedProvince]
     : undefined;
   const hasOwnershipData = Object.keys(ownership).length > 0;
+  const { inactive } = useMatchRules();
   const effectiveOwner: Power | null = inspectedProvince
-    ? ownership[inspectedProvince] ||
-      (inspectedProvInfo?.is_supply_center && hasOwnershipData
-        ? null
-        : inspectedProvInfo?.home_power) ||
-      null
+    ? displayedOwner(
+        inspectedProvince,
+        inspectedProvInfo,
+        ownership,
+        hasOwnershipData,
+        inactive,
+      )
     : null;
 
   const stagedActionsRow = (

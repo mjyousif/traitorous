@@ -7,6 +7,8 @@ that ends a movement or retreat phase in it, Spring or Fall, and keeps that owne
 leaves until another power's unit ends a phase there (issue #258).
 """
 
+from collections.abc import Iterable
+
 from domain.board import PowerId, ProvinceType, Unit
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
@@ -54,12 +56,18 @@ def claim_occupied_territory(
 def displayed_owners(
     ownership: dict[str, PowerId],
     topology: BoardTopology | None = None,
+    inactive_powers: Iterable[PowerId] = (),
 ) -> dict[str, PowerId]:
-    """Who each land province is drawn for on a map: `ownership`, plus home territory."""
+    """Who each land province is drawn for on a map: `ownership`, plus home territory.
+
+    A country the match leaves out (`GameRules.inactive_powers`) gets no home territory: its land
+    draws neutral until a playing country claims it (issue #750).
+    """
     provinces = (topology or get_topology()).provinces
+    left_out = set(inactive_powers)
     shown = dict(ownership)
     for prov, info in provinces.items():
-        if prov in shown or not info.home_power:
+        if prov in shown or not info.home_power or info.home_power in left_out:
             continue
         if info.type in (ProvinceType.SEA, ProvinceType.IMPASSABLE):
             continue

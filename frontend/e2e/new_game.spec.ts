@@ -354,6 +354,17 @@ test.describe('Scenario: New game page', () => {
       await expect(drawPress.getByTestId('press-author')).toHaveText(
         'Metternich',
       );
+      // The five countries that sit out tint none of their home land (#750).
+      for (const prov of ['FIN', 'UKR', 'PRU', 'BOH', 'PIE', 'ARM']) {
+        await expect(
+          page.locator(
+            `[data-testid="province-path"][data-province-id="${prov}"]`,
+          ),
+        ).not.toHaveAttribute('data-owner');
+      }
+      await expect(
+        page.locator('[data-testid="province-path"][data-province-id="BUR"]'),
+      ).toHaveAttribute('data-owner', 'FRANCE');
       await recorder.recordStep(page, '08d_random_draw_started');
 
       // 8e. Starting forces (#293): the game opens on an empty board in a Setup turn, where each
@@ -431,6 +442,18 @@ test.describe('Scenario: New game page', () => {
       const phone = await hostPage(browser, true);
       page = phone;
       recorder.attachListeners(phone);
+      // The two-country draw on a phone: the countries that sit out tint nothing (#750).
+      await phone.goto(`/game/${drawId}`);
+      await phone.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
+      await expect(
+        phone.locator('[data-testid="province-path"][data-province-id="UKR"]'),
+      ).not.toHaveAttribute('data-owner');
+      await expect(
+        phone.locator('[data-testid="province-path"][data-province-id="BUR"]'),
+      ).toHaveAttribute('data-owner', 'FRANCE');
+      await recorder.recordStep(phone, '09_phone_random_draw_board');
       await phone.goto('/new');
       await expect(phone.getByTestId('new-game-page')).toBeVisible({
         timeout: 15000,

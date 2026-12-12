@@ -192,6 +192,7 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
           }
           data-testid="province-path"
           data-province-id={geom.id}
+          data-owner={owner ?? undefined}
           data-reachable-color={isReachable ? reachableColor : undefined}
           data-ownership-changed={changePatternId ? 'true' : undefined}
           onClick={() => onClickProvince(geom.id)}

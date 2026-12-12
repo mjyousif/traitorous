@@ -1,6 +1,7 @@
 import { LayoutList, Rows3 } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
+import { useMatchRules } from '../../hooks/useMatchRules';
 import type { Power, ProvinceInfo, TurnRecord } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { CameraPosition } from '../../utils/displayPrefs';
@@ -251,6 +252,7 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
     () => availableHistoryFilters(historyTurn, provinces),
     [historyTurn, provinces],
   );
+  const { inactive } = useMatchRules();
   const rawLog = useMemo(
     () =>
       buildHistoryTurnLog(
@@ -258,8 +260,9 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
         provinces,
         historyPowers,
         historyActions,
+        inactive,
       ),
-    [historyTurn, provinces, historyPowers, historyActions],
+    [historyTurn, provinces, historyPowers, historyActions, inactive],
   );
   const trimmedSearch = searchQuery.trim().toLowerCase();
   const log = useMemo<HistoryTurnLog>(() => {

@@ -214,7 +214,9 @@ def sync_summary(game_id: str) -> None:
         summary.surrendered_powers = list(st.surrendered_powers)
         summary.rules = st.rules.model_copy(deep=True)
         summary.board = BoardPreview(
-            ownership=displayed_owners(st.ownership, topology=topo),
+            ownership=displayed_owners(
+                st.ownership, topology=topo, inactive_powers=st.rules.inactive_powers
+            ),
             units=[
                 PreviewUnit(
                     power=u.power, unit_type=u.unit_type, province=u.province, coast=u.coast

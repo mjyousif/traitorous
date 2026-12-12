@@ -153,6 +153,7 @@ The waiting room's chat (`WaitingRoomChat`, under Start) is the match's public p
 A host may leave countries out (`GameRules.inactive_powers`, #551). This is not an empty seat. A country nobody has claimed yet keeps its units in Civil Disorder. A country left out has none:
 
 - `new_game_state` (`services/game_setup.leave_out_inactive_powers`) removes its units and orders and drops its centres from `ownership`, so its home centres start as neutral stars anyone may take. A scenario reset does the same again, since the rules outlive the board.
+- It tints nothing. The home-land fallback that colours unclaimed non-centre land for its home power skips a country left out, on the server (`displayed_owners(..., inactive_powers=...)` for the homepage board) and on the client (`utils/displayedOwner.ts`, fed `MatchRulesContext.inactive`, for the live map, past turns, ownership changes and the province inspectors). Its land draws neutral until a playing country claims it (#750).
 - Its seat cannot be taken: `join` answers `409`. The lobby (`storage/lobby.open_powers`, `to_row`) and search count only countries in play, as open or claimed seats and in `max_players`.
 - Nothing waits on it. Readiness waits only on claimed seats whose power has units, orders or adjustments, and a country left out has none of these. Press refuses a recipient nobody holds.
 - Victory still needs the map's usual number of centres.
