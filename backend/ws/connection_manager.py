@@ -2,16 +2,19 @@ import asyncio
 import logging
 from collections import defaultdict
 from collections.abc import Collection
+from dataclasses import dataclass
 
 from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary
 from domain.press import PressMessage
 from fastapi import WebSocket
+from security.auth import AuthUser
 from security.press import can_read, spectator_view, view_of
 from security.secrecy import (
     sanitize_admin_log,
     sanitize_game_state_for_viewer,
     sanitize_summary_for_viewer,
+    viewer_power_for,
 )
 from starlette.websockets import WebSocketDisconnect
 from storage.lobby import public_summaries
@@ -95,6 +98,12 @@ def build_lobby_update_payload() -> dict:
     }
 
 
+@dataclass(slots=True)
+class _SocketBinding:
+    current_user: AuthUser | None = None
+    requested_power: PowerId | None = None
+
+
 class ConnectionManager:
     """Manages active WebSocket connections for game rooms and lobby."""
 
@@ -103,6 +112,7 @@ class ConnectionManager:
         self.lobby_connections: set[WebSocket] = set()
         # Who each game socket is, as the admin-log tokens it may be shown (`viewer_ack_ids`).
         self.socket_viewers: dict[WebSocket, tuple[str, ...]] = {}
+        self.socket_bindings: dict[WebSocket, _SocketBinding] = {}
 
     def register_game(
         self,
@@ -110,16 +120,42 @@ class ConnectionManager:
         websocket: WebSocket,
         power: PowerId | None = None,
         viewer_ids: tuple[str, ...] = (),
+        *,
+        current_user: AuthUser | None = None,
+        requested_power: PowerId | None = None,
+        dynamic_seat: bool = False,
     ) -> None:
         """Add a socket that has already been accepted."""
         self.game_connections[game_id][websocket] = power
         self.socket_viewers[websocket] = viewer_ids
+        if dynamic_seat:
+            self.socket_bindings[websocket] = _SocketBinding(
+                current_user=current_user, requested_power=requested_power
+            )
 
     def disconnect_game(self, game_id: str, websocket: WebSocket) -> None:
         self.game_connections[game_id].pop(websocket, None)
         self.socket_viewers.pop(websocket, None)
+        self.socket_bindings.pop(websocket, None)
         if not self.game_connections[game_id]:
             self.game_connections.pop(game_id, None)
+
+    def _resolve_socket_power(
+        self,
+        game_id: str,
+        ws: WebSocket,
+        fallback_power: PowerId | None,
+        summary: MultiplayerGameSummary | None = None,
+    ) -> PowerId | None:
+        binding = self.socket_bindings.get(ws)
+        if binding is None:
+            return fallback_power
+        resolved = viewer_power_for(
+            game_id, binding.current_user, binding.requested_power, summary=summary
+        )
+        if game_id in self.game_connections and ws in self.game_connections[game_id]:
+            self.game_connections[game_id][ws] = resolved
+        return resolved
 
     async def connect_lobby(self, websocket: WebSocket) -> None:
         await websocket.accept()
@@ -160,7 +196,8 @@ class ConnectionManager:
         payload_by_power: dict[PowerId | None, dict] = {}
         payload_by_viewer: dict[tuple[PowerId | None, tuple[str, ...]], dict] = {}
         sends: list[tuple[WebSocket, dict]] = []
-        for ws, ws_power in list(connections.items()):
+        for ws, cached_power in list(connections.items()):
+            ws_power = self._resolve_socket_power(game_id, ws, cached_power, summary=summary)
             if ws_power not in payload_by_power:
                 payload_by_power[ws_power] = build_game_update_payload(
                     game_id,
@@ -206,8 +243,10 @@ class ConnectionManager:
         if not connections:
             return
 
+        summary = GAME_SUMMARIES.get(game_id)
         sends: list[tuple[WebSocket, dict]] = []
-        for ws, ws_power in list(connections.items()):
+        for ws, cached_power in list(connections.items()):
+            ws_power = self._resolve_socket_power(game_id, ws, cached_power, summary=summary)
             if ws_power is None:
                 # The waiting room's chat is for its seated players until the game starts.
                 if message.recipients or message.waiting_room:
@@ -242,7 +281,12 @@ class ConnectionManager:
             "power": power,
             "last_read": dict(last_read),
         }
-        sends = [(ws, payload) for ws, ws_power in list(connections.items()) if ws_power == power]
+        summary = GAME_SUMMARIES.get(game_id)
+        sends = [
+            (ws, payload)
+            for ws, cached_power in list(connections.items())
+            if self._resolve_socket_power(game_id, ws, cached_power, summary=summary) == power
+        ]
         if not sends:
             return
         for ws in await send_to_all(sends):

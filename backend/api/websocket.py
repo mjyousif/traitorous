@@ -132,14 +132,23 @@ async def ws_game_endpoint(
             return
 
     viewer_ids = viewer_ack_ids(current_user)
-    manager.register_game(game_id, websocket, power=power_enum, viewer_ids=viewer_ids)
+    manager.register_game(
+        game_id,
+        websocket,
+        power=power_enum,
+        viewer_ids=viewer_ids,
+        current_user=current_user,
+        requested_power=requested,
+        dynamic_seat=True,
+    )
     sync_summary(game_id)
     game = GAMES[game_id]
     try:
         await turn_service.tick_timer(game)
         summary = GAME_SUMMARIES.get(game_id)
+        current_power = viewer_power_for(game_id, current_user, requested, summary=summary)
         await websocket.send_json(
-            build_game_update_payload(game_id, game, summary, power_enum, viewer_ids)
+            build_game_update_payload(game_id, game, summary, current_power, viewer_ids)
         )
         while True:
             data = await websocket.receive_json()
@@ -152,8 +161,11 @@ async def ws_game_endpoint(
                     s = GAME_SUMMARIES.get(game_id)
                     if g:
                         await turn_service.tick_timer(g)
+                        current_power = viewer_power_for(
+                            game_id, current_user, requested, summary=s
+                        )
                         await websocket.send_json(
-                            build_game_update_payload(game_id, g, s, power_enum, viewer_ids)
+                            build_game_update_payload(game_id, g, s, current_power, viewer_ids)
                         )
     except WebSocketDisconnect:
         manager.disconnect_game(game_id, websocket)

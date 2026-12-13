@@ -97,7 +97,7 @@ beforeEach(() => {
   board = null;
   socket.connected = false;
   socket.idleDisconnected = false;
-  socket.sendRefresh = vi.fn();
+  socket.sendRefresh = vi.fn(() => true);
   socket.useDiplomacyWebSocket.mockReset();
   socket.useDiplomacyWebSocket.mockImplementation((o: unknown) => {
     socket.options = o;
@@ -157,6 +157,30 @@ describe('useGameSync: the socket', () => {
     const { result } = renderSync();
     result.current.handleTimerExpired();
     expect(socket.sendRefresh).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('falls back to HTTP state fetch when timer expires while WebSocket is disconnected', async () => {
+    socket.sendRefresh.mockReturnValue(false);
+    const next = state({ season: 'Fall' });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ state: next, summary: SUMMARY }),
+    } as Response);
+
+    const { result } = renderSync();
+    await act(async () => {
+      result.current.handleTimerExpired();
+      await Promise.resolve();
+    });
+
+    expect(socket.sendRefresh).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      '/api/game?game_id=mp_1&power=FRANCE',
+    );
+    expect(opts.applyServerState).toHaveBeenCalledWith(next);
+    expect(opts.setActiveGameSummary).toHaveBeenCalledWith(SUMMARY);
   });
 });
 

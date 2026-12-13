@@ -196,12 +196,60 @@ export function useGameSync({
     fetchMyGames();
   }, [authKey]);
 
+  const activeGameIdRef = useRef(activeGameId);
+  activeGameIdRef.current = activeGameId;
+
+  const fetchLiveGameState = useCallback(
+    async (isAbandoned?: () => boolean) => {
+      const requestedGameId = activeGameId;
+      if (!requestedGameId) return;
+      try {
+        const res = await apiFetch('/game', {
+          query: {
+            game_id: requestedGameId,
+            power: playerPower || undefined,
+          },
+          passcode: matchPasscodes[requestedGameId],
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        // A reply still in flight must not repaint a board the player has since left.
+        if (
+          isAbandoned?.() ||
+          activeGameIdRef.current !== requestedGameId ||
+          !data?.state
+        ) {
+          return;
+        }
+        if (sandboxGameId) {
+          // The poll also runs the clock, and clears Hypothetical Mode if the real turn ended.
+          syncBehindPrivateSandboxRef.current(data.state);
+        } else {
+          applyServerState(data.state);
+        }
+        if (data.summary) setActiveGameSummary(data.summary);
+      } catch {
+        // Fallback polling network errors are silently ignored
+      }
+    },
+    [
+      activeGameId,
+      playerPower,
+      matchPasscodes,
+      sandboxGameId,
+      applyServerState,
+      setActiveGameSummary,
+    ],
+  );
+
   // Only a `refresh` makes the server run the clock; a `ping` is just a heartbeat.
-  // Without a socket the fallback poll below runs the clock every few seconds, and
-  // it also knows to leave the board alone while a private sandbox is open.
+  // Without a socket (e.g., idle-disconnected), fall back to an HTTP state fetch so
+  // expiring clocks still resolve immediately rather than waiting up to 60s.
   const handleTimerExpired = useCallback(() => {
-    sendWsRefresh();
-  }, [sendWsRefresh]);
+    if (!sendWsRefresh() && viewMode === 'multiplayer' && activeGameId) {
+      void fetchLiveGameState();
+    }
+  }, [sendWsRefresh, viewMode, activeGameId, fetchLiveGameState]);
 
   // Fallback poll game state in multiplayer mode ONLY when WebSocket is disconnected,
   // so turn advancements and timers continue to work if a network drops WS connections.
@@ -214,29 +262,7 @@ export function useGameSync({
     const pollState = async () => {
       // Pause polling when browser tab is in background to allow Cloud Run to scale to zero
       if (typeof document !== 'undefined' && document.hidden) return;
-
-      try {
-        const res = await apiFetch('/game', {
-          query: {
-            game_id: activeGameId,
-            power: playerPower || undefined,
-          },
-          passcode: matchPasscodes[activeGameId],
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        // A reply still in flight must not repaint a board the player has since left.
-        if (abandoned || !data?.state) return;
-        if (sandboxGameId) {
-          // The poll also runs the clock, and clears Hypothetical Mode if the real turn ended.
-          syncBehindPrivateSandboxRef.current(data.state);
-        } else {
-          applyServerState(data.state);
-        }
-        if (data.summary) setActiveGameSummary(data.summary);
-      } catch {
-        // Fallback polling network errors are silently ignored
-      }
+      await fetchLiveGameState(() => abandoned);
     };
 
     const interval = setInterval(

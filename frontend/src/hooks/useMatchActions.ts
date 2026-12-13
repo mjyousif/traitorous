@@ -85,7 +85,24 @@ export function useMatchActions({
   const [finalizing, setFinalizing] = useState<boolean>(false);
   const [adjudicating, setAdjudicating] = useState<boolean>(false);
 
-  const handleUpdateOrder = async (order: Order) => {
+  const inFlightOrdersRef = useRef<
+    Set<{ gameId: string; promise: Promise<boolean> }>
+  >(new Set());
+
+  const awaitPendingOrders = async (targetGameId: string): Promise<boolean> => {
+    while (true) {
+      const pending = Array.from(inFlightOrdersRef.current).filter(
+        (entry) => entry.gameId === targetGameId,
+      );
+      if (pending.length === 0) return true;
+      const results = await Promise.all(pending.map((entry) => entry.promise));
+      if (results.some((ok) => !ok)) {
+        return false;
+      }
+    }
+  };
+
+  const handleUpdateOrder = (order: Order) => {
     // In multiplayer mode without Sandbox Pre-Move active, only allow ordering own power's units
     if (
       viewMode === 'multiplayer' &&
@@ -97,36 +114,49 @@ export function useMatchActions({
       triggerToast(
         `Enable "Sandbox Pre-Moves" to plot hypothetical orders for foreign powers.`,
       );
-      return;
+      return Promise.resolve();
     }
     const targetGameId = draftGameId;
     const optimisticSeq = beginOptimisticOrder?.(targetGameId, order) ?? null;
-    try {
-      const res = await apiFetch('/order', {
-        method: 'POST',
-        query: { game_id: targetGameId },
-        json: {
-          order,
-          turn: gameState ? turnLabel(gameState) : undefined,
-        },
-      });
-      if (res.ok) {
-        const st: GameState = await res.json();
-        if (settleOptimisticOrder) {
-          settleOptimisticOrder(optimisticSeq, st);
-        } else {
-          applyServerState(st);
+    const orderPromise: Promise<boolean> = (async () => {
+      try {
+        const res = await apiFetch('/order', {
+          method: 'POST',
+          query: { game_id: targetGameId },
+          json: {
+            order,
+            turn: gameState ? turnLabel(gameState) : undefined,
+          },
+        });
+        if (res.ok) {
+          const st: GameState = await res.json();
+          if (settleOptimisticOrder) {
+            settleOptimisticOrder(optimisticSeq, st);
+          } else {
+            applyServerState(st);
+          }
+          return true;
         }
-      } else {
         settleOptimisticOrder?.(optimisticSeq);
         triggerToast(
           await readErrorDetail(res, 'That order was not accepted.'),
         );
+        return false;
+      } catch (e) {
+        settleOptimisticOrder?.(optimisticSeq);
+        console.error(e);
+        triggerToast('Could not save that order. Please try again.');
+        return false;
       }
-    } catch (e) {
-      settleOptimisticOrder?.(optimisticSeq);
-      console.error(e);
-    }
+    })();
+
+    const entry = { gameId: targetGameId, promise: orderPromise };
+    inFlightOrdersRef.current.add(entry);
+    return orderPromise
+      .finally(() => {
+        inFlightOrdersRef.current.delete(entry);
+      })
+      .then(() => undefined);
   };
 
   // Taking a move suggestion from press: the player's own part of it replaces those units'
@@ -243,6 +273,8 @@ export function useMatchActions({
     finalizingRef.current = true;
     setFinalizing(true);
     try {
+      const ordersOk = await awaitPendingOrders(activeGameId);
+      if (!ordersOk) return;
       const res = await apiFetch('/finalize', {
         method: 'POST',
         query: { game_id: activeGameId },
@@ -344,6 +376,8 @@ export function useMatchActions({
     setAdjudicating(true);
     try {
       const targetGameId = sandboxMode ? draftGameId : activeGameId;
+      const ordersOk = await awaitPendingOrders(targetGameId);
+      if (!ordersOk) return;
       const res = await apiFetch('/adjudicate', {
         method: 'POST',
         query: {
