@@ -15,6 +15,7 @@ from domain.game_state import (
 )
 from engine.adjudicator.territory import displayed_owners
 from engine.game_over import is_game_over
+from engine.order_utils import get_required_finalizing_powers
 from engine.reachability import compute_unit_options
 from engine.topology.registry import get_topology
 from fastapi import HTTPException, status
@@ -241,6 +242,11 @@ def sync_summary(game_id: str) -> None:
             summary.completed_at = None
             # Rollback, scenario reset: a game that is no longer won has no stats record.
             mark_result_removed(game_id)
+        summary.required_powers = (
+            []
+            if is_game_over(st) or summary.status == "pregame"
+            else get_required_finalizing_powers(st, summary)
+        )
 
 
 async def persist_game(game_id: str) -> None:
@@ -329,6 +335,11 @@ def cache_loaded_game(game_id: str, loaded: LoadedGame) -> GameState:
     GAMES[game_id] = state
     if summary:
         hydrate_summary_profiles(summary)
+        summary.required_powers = (
+            []
+            if is_game_over(state) or summary.status == "pregame"
+            else get_required_finalizing_powers(state, summary)
+        )
         GAME_SUMMARIES[game_id] = summary
         _LAST_PARTICIPANTS_SIG[game_id] = _participants_signature(summary, state)
     set_loaded_phase_state(game_id, phase_count=phase_count, history=history)

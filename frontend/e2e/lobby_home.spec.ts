@@ -289,6 +289,115 @@ test.describe('Scenario: Homepage map hero', () => {
       await rivalContext.close();
     }
   });
+
+  test('does not show Your move when the player has nothing to do in Winter (#782)', async ({ browser }) => {
+    const recorder = new ScenarioRecorder('lobby_home_required_powers');
+    const eqHost: DemoUser = {
+      id: `local_eq_host_${stamp}`,
+      email: `eq.host.${stamp}@e2e.test`,
+      displayName: 'Talleyrand',
+    };
+    const eqRival: DemoUser = {
+      id: `local_eq_rival_${stamp}`,
+      email: `eq.rival.${stamp}@e2e.test`,
+      displayName: 'Bismarck',
+    };
+
+    // Match A: Germany takes Denmark in 1901 while France stays at 3/3 centers, so Winter 1901
+    // Adjustments requires only Germany to act.
+    const winterEq = await api<{ game_id: string }>(eqHost, '/api/games', {
+      name: `Winter Eq ${stamp}`,
+      creator_power: 'FRANCE',
+      display_name: eqHost.displayName,
+    });
+    await api(eqRival, `/api/games/${winterEq.game_id}/join`, {
+      power: 'GERMANY',
+      display_name: eqRival.displayName,
+    });
+    await api(eqHost, `/api/games/${winterEq.game_id}/start`, {});
+    await api(eqRival, `/api/order?game_id=${winterEq.game_id}`, {
+      order: {
+        unit_id: 'GER_F_KIE',
+        power: 'GERMANY',
+        unit_type: 'F',
+        origin: 'KIE',
+        order_type: 'MOVE',
+        target: 'DEN',
+        is_explicit: true,
+      },
+    });
+    await api(eqHost, `/api/adjudicate?game_id=${winterEq.game_id}`);
+    await api(eqHost, `/api/adjudicate?game_id=${winterEq.game_id}`);
+
+    // Match B: Spring 1901 Movement where both France and Germany must act.
+    const springDue = await api<{ game_id: string }>(eqHost, '/api/games', {
+      name: `Spring Due ${stamp}`,
+      creator_power: 'FRANCE',
+      display_name: eqHost.displayName,
+    });
+    await api(eqRival, `/api/games/${springDue.game_id}/join`, {
+      power: 'GERMANY',
+      display_name: eqRival.displayName,
+    });
+    await api(eqHost, `/api/games/${springDue.game_id}/start`, {});
+
+    const hostContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const rivalContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      // France sees Spring Due as Hero ("Your move", "0 of 2 finalized") and Winter Eq in the
+      // strip ("Waiting on others", "Winter 1901 · Adjustments").
+      await signIn(hostContext, eqHost);
+      const hostPage = await hostContext.newPage();
+      recorder.attachListeners(hostPage);
+      await hostPage.goto('/');
+      const hostHero = hostPage.getByTestId('featured-game-hero');
+      await expect(hostHero).toBeVisible({ timeout: 15000 });
+      await expect(hostHero).toHaveAttribute('data-urgency', 'your-move');
+      await expect(hostHero.getByTestId('hero-game-name')).toHaveText(`Spring Due ${stamp}`);
+      await expect(hostHero.getByTestId('hero-status')).toHaveText('Your move');
+      await expect(hostHero.getByTestId('hero-progress')).toContainText('0 of 2 finalized');
+
+      const hostCard = hostPage.getByTestId('other-games-strip').getByTestId('my-game-card');
+      await expect(hostCard).toHaveCount(1);
+      await expect(hostCard).toHaveAttribute('data-urgency', 'waiting');
+      await expect(hostCard.getByTestId('my-game-name')).toHaveText(`Winter Eq ${stamp}`);
+      await expect(hostCard.getByTestId('my-game-status')).toHaveText('Waiting on others');
+      await expect(hostCard).toContainText('Winter 1901 · Adjustments');
+      await recorder.recordStep(hostPage, '11_desktop_host_equilibrium_waiting');
+
+      await hostPage.setViewportSize({ width: 390, height: 844 });
+      await expect(hostHero).toHaveAttribute('data-urgency', 'your-move');
+      await expectNoSidewaysScroll(hostPage);
+      await recorder.recordStep(hostPage, '12_phone_host_equilibrium_waiting');
+
+      // Germany must build in Winter Eq, so Winter Eq is their Hero ("Your move", "0 of 1 finalized").
+      await signIn(rivalContext, eqRival);
+      const rivalPage = await rivalContext.newPage();
+      recorder.attachListeners(rivalPage);
+      await rivalPage.goto('/');
+      const rivalHero = rivalPage.getByTestId('featured-game-hero');
+      await expect(rivalHero).toBeVisible({ timeout: 15000 });
+      await expect(rivalHero).toHaveAttribute('data-urgency', 'your-move');
+      await expect(rivalHero.getByTestId('hero-game-name')).toHaveText(`Winter Eq ${stamp}`);
+      await expect(rivalHero.getByTestId('hero-status')).toHaveText('Your move');
+      await expect(rivalHero.getByTestId('hero-progress')).toContainText('0 of 1 finalized');
+      await expect(rivalHero).toContainText('Winter 1901 · Adjustments');
+      await recorder.recordStep(rivalPage, '13_desktop_rival_winter_your_move');
+
+      await rivalPage.setViewportSize({ width: 390, height: 844 });
+      await expect(rivalHero).toHaveAttribute('data-urgency', 'your-move');
+      await expectNoSidewaysScroll(rivalPage);
+      await recorder.recordStep(rivalPage, '14_phone_rival_winter_your_move');
+
+      recorder.finalize('PASSED');
+    } catch (err) {
+      recorder.finalize('FAILED');
+      throw err;
+    } finally {
+      await hostContext.close();
+      await rivalContext.close();
+    }
+  });
 });
 
 test.describe('On a phone', () => {

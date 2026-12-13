@@ -259,6 +259,15 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
         raw_winner = row.get("winner")
         parsed_winner = validate_power_id(str(raw_winner)) if raw_winner else None
         draw_powers = [validate_power_id(str(p)) for p in (row.get("draw_powers") or [])]
+        app_status = to_app_status(raw_status)
+        raw_required = row.get("required_powers")
+        if raw_required is not None:
+            required_powers = [validate_power_id(str(p)) for p in raw_required]
+        elif is_sandbox or app_status in ("pregame", "completed") or parsed_winner or draw_powers:
+            required_powers = []
+        else:
+            surrendered_set = set(surrendered)
+            required_powers = [p for p in participants if p not in surrendered_set]
         creator_id = (
             str(row["host_user_id"])
             if row.get("host_user_id")
@@ -273,7 +282,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             game_id=room_code,
             name=row.get("name") or f"Match {room_code}",
             map_id=map_id,
-            status=to_app_status(raw_status),
+            status=app_status,
             winner=parsed_winner,
             draw_powers=draw_powers,
             completed_at=row.get("completed_at"),
@@ -286,6 +295,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             last_moved_at=row.get("last_moved_at"),
             participants=participants,
             finalized_powers=finalized,
+            required_powers=required_powers,
             surrendered_powers=surrendered,
             is_sandbox=is_sandbox,
             is_draft=is_draft,

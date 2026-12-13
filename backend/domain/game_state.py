@@ -319,6 +319,9 @@ class MultiplayerGameSummary(BaseModel):
     last_moved_at: str | None = None
     participants: dict[str, GameParticipant] = Field(default_factory=dict)
     finalized_powers: list[PowerId] = Field(default_factory=list)
+    # Powers that must act this phase (`engine.order_utils.get_required_finalizing_powers`).
+    # Defaults to empty so stored rows from before the column load cleanly.
+    required_powers: list[PowerId] = Field(default_factory=list)
     surrendered_powers: list[PowerId] = Field(default_factory=list)
     is_sandbox: bool = False
     is_draft: bool = False

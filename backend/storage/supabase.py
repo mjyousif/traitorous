@@ -97,7 +97,7 @@ GAME_DB_IDS: dict[str, str] = {}
 # What the lobby reads for each game: metadata, virtual computed `has_passcode` & `board_preview`,
 # and active seats via embedded FK join (filtering out soft-left former players).
 LOBBY_COLUMNS = (
-    "id,room_code,name,game_type,status,map_id,scenario_id,winner,draw_powers,"
+    "id,room_code,name,game_type,status,map_id,scenario_id,winner,draw_powers,required_powers,"
     "host_user_id,creator_guest_id,phase,season,year,"
     "current_phase_index,state_revision,"
     "deadline,created_at,completed_at,last_moved_at,has_passcode,board_preview,rules,lobby_removals,"
@@ -324,6 +324,7 @@ async def save_game_to_db(
         "scenario_id": state.scenario_id or "standard_1901",
         "winner": state.winner if state.winner else None,
         "draw_powers": list(state.draw_powers),
+        "required_powers": list(summary.required_powers) if summary else [],
         "rules": state.rules.model_dump(mode="json"),
         "lobby_removals": dict(summary.lobby_removals) if summary else {},
         "completed_at": summary.completed_at if summary else None,
