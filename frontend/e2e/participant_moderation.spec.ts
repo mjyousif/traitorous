@@ -31,7 +31,7 @@ async function dismissAdminWarning(page: Page) {
 async function openParticipantsAdmin(page: Page, phone = false) {
   await page.getByTestId('game-settings-trigger').click();
   await page.getByTestId('game-settings-admin-settings').click();
-  await page.getByTestId('btn-open-admin-console').click();
+  await page.getByTestId('btn-open-player-management').click();
   if (phone) {
     const sheet = page.locator('[data-snap]').first();
     const handle = page.getByTestId('bottom-sheet-handle');
@@ -41,7 +41,6 @@ async function openParticipantsAdmin(page: Page, phone = false) {
     }
   }
   const section = page.getByTestId('admin-participants-section');
-  await section.scrollIntoViewIfNeeded();
   await expect(section).toBeVisible({ timeout: 10000 });
 }
 

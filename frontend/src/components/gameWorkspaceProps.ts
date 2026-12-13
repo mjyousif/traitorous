@@ -16,6 +16,7 @@ import type {
 import type { DisplayPrefs } from '../utils/displayPrefs';
 import type { SheetSnap } from '../utils/sheetHelpers';
 import type { DirectEditMapHandlers } from './GameMap';
+import type { AdminParticipantsSettings } from './macro/AdminParticipantsSidebar';
 import type { AdminTurnClockSettings } from './macro/AdminTurnClockSidebar';
 
 export interface GameWorkspaceProps {
@@ -85,4 +86,5 @@ export interface GameWorkspaceProps {
   directEditActive: boolean;
   directEdit?: DirectEditMapHandlers;
   turnClockSettings?: AdminTurnClockSettings;
+  playerManagementSettings?: AdminParticipantsSettings;
 }

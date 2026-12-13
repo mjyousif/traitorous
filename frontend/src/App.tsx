@@ -116,11 +116,8 @@ export function App() {
     triggerToast,
     confirm,
   });
-  const { isGameCreator, directEditActive, directEdit } = admin;
-  const closeAdminTools = () => {
-    admin.setAdminModalOpen(false);
-    admin.setAdminOverrideActive(false);
-  };
+  const { isGameCreator, directEditActive, directEdit, closeAdminTools } =
+    admin;
 
   // In multiplayer Hypothetical Mode, Standings and unit selection can switch the commanded power on the ephemeral branch.
   const activePower = resolvePlayerPower(
@@ -131,7 +128,6 @@ export function App() {
     session.spectatorPower,
   );
 
-  // The live socket, the first load, the fallback poll, turn alerts and sandbox exit.
   const { handleTimerExpired, gameOver } = useAppSync({
     viewMode,
     session,
@@ -143,7 +139,6 @@ export function App() {
     setSimulationResult,
   });
 
-  // Orders, finalizing, resolving the turn and the turn clock.
   const matchActions = useMatchActions({
     viewMode,
     activeGameId,
@@ -354,8 +349,14 @@ export function App() {
           isGameCreator={isGameCreator}
           directEditActive={directEditActive}
           openAdminTools={adminActions.openAdminTools}
+          openPlayerManagement={
+            viewMode === 'multiplayer' && !activeGameSummary?.is_sandbox
+              ? adminActions.openPlayerManagement
+              : undefined
+          }
           onToggleDirectEdit={adminActions.handleToggleEditBoard}
           turnClockOpen={isGameCreator && admin.adminModalOpen}
+          playerManagementOpen={isGameCreator && admin.playerManagementOpen}
           onResolveTurn={adminActions.handleAdminResolveTurn}
           onExitAdmin={adminActions.handleExitAdmin}
           toastBanner={toastBanner}
@@ -383,7 +384,6 @@ export function App() {
           }
           turnClock={turnClock}
         />
-
         <AppContent
           viewMode={viewMode}
           isCompact={isCompact}
@@ -433,7 +433,6 @@ export function App() {
           mapArtUploads={featureFlags.mapArtUploads}
           triggerToast={triggerToast}
         />
-
         <AppModals
           gameState={gameState}
           playerPower={activePower}

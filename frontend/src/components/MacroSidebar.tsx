@@ -13,6 +13,11 @@ const AdminDirectEditSidebar = lazy(() =>
     default: m.AdminDirectEditSidebar,
   })),
 );
+const AdminParticipantsSidebar = lazy(() =>
+  import('./macro/AdminParticipantsSidebar').then((m) => ({
+    default: m.AdminParticipantsSidebar,
+  })),
+);
 const AdminTurnClockSidebar = lazy(() =>
   import('./macro/AdminTurnClockSidebar').then((m) => ({
     default: m.AdminTurnClockSidebar,
@@ -99,6 +104,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     directEditActive = false,
     directEdit,
     turnClockSettings,
+    playerManagementSettings,
     suggestionDraft,
     spectator,
     draw,
@@ -279,12 +285,21 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       )
     );
 
-  if ((directEditActive && directEdit) || turnClockSettings?.isOpen) {
+  if (
+    (directEditActive && directEdit) ||
+    turnClockSettings?.isOpen ||
+    playerManagementSettings?.isOpen
+  ) {
     const shared = { ...props, variant, sheetSnap, collapsed, progress };
     return (
       <Suspense fallback={null}>
         {directEditActive && directEdit ? (
           <AdminDirectEditSidebar {...shared} directEdit={directEdit} />
+        ) : playerManagementSettings?.isOpen ? (
+          <AdminParticipantsSidebar
+            {...shared}
+            settings={playerManagementSettings}
+          />
         ) : (
           <AdminTurnClockSidebar {...shared} settings={turnClockSettings!} />
         )}

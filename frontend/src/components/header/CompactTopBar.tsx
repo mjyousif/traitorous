@@ -52,9 +52,11 @@ export function CompactTopBar({
   onOpenDisplaySettings,
   isGameCreator = false,
   onOpenAdminTools,
+  onOpenPlayerManagement,
   adminOverrideActive = false,
   onToggleAdminOverride,
   turnClockOpen = false,
+  playerManagementOpen = false,
   onResolveTurn,
   onExitAdmin,
   authUser,
@@ -235,9 +237,11 @@ export function CompactTopBar({
             isSurrendered={isSurrendered}
             isGameCreator={isGameCreator}
             onOpenAdminTools={onOpenAdminTools}
+            onOpenPlayerManagement={onOpenPlayerManagement}
             adminOverrideActive={adminOverrideActive}
             onToggleAdminOverride={onToggleAdminOverride}
             turnClockOpen={turnClockOpen}
+            playerManagementOpen={playerManagementOpen}
             onResolveTurn={onResolveTurn}
             gameOver={gameOver}
             onExitAdmin={onExitAdmin}

@@ -17,6 +17,7 @@ import type { HistoryActionType } from '../../utils/historyHelpers';
 import type { SheetSnap } from '../../utils/sheetHelpers';
 import type { BoardUnitMark } from '../../utils/themePieces';
 import type { DirectEditMapHandlers } from '../GameMap';
+import type { AdminParticipantsSettings } from './AdminParticipantsSidebar';
 import type { AdminTurnClockSettings } from './AdminTurnClockSidebar';
 import type { DrawSectionProps } from './DrawSection';
 import type { HistoryHighlightFocus } from './HistoryTurnPanel';
@@ -106,6 +107,8 @@ export interface MacroSidebarProps {
   directEdit?: DirectEditMapHandlers;
   /** Repurposes the right sidebar into the Turn and Clock Settings panel. */
   turnClockSettings?: AdminTurnClockSettings;
+  /** Repurposes the right sidebar into the Player Management panel. */
+  playerManagementSettings?: AdminParticipantsSettings;
   /** Repurposes the right sidebar into the Press suggestion draft panel while writing one. */
   suggestionDraft?: SuggestionDraftSidebarData;
   /** Phone sheet only: opens the full-width Press sheet from the peek bar. */

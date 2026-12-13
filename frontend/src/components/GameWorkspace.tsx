@@ -105,6 +105,7 @@ export function GameWorkspace({
   directEditActive,
   directEdit,
   turnClockSettings,
+  playerManagementSettings,
 }: GameWorkspaceProps) {
   const viewingHistory = historyTurn !== null;
   const ignore = () => {};
@@ -434,6 +435,7 @@ export function GameWorkspace({
               directEditActive={directEditActive}
               directEdit={directEdit}
               turnClockSettings={turnClockSettings}
+              playerManagementSettings={playerManagementSettings}
               participants={activeGameSummary?.participants}
               onSelectUnit={selectFromSidebar}
               onSelectPower={handleSelectPower}

@@ -42,6 +42,8 @@ export function useAdminMode({
   confirm,
 }: UseAdminModeOptions) {
   const [adminModalOpen, setAdminModalOpen] = useState<boolean>(false);
+  const [playerManagementOpen, setPlayerManagementOpen] =
+    useState<boolean>(false);
   const [adminOverrideActive, setAdminOverrideActive] =
     useState<boolean>(false);
   const isGameCreator = checkIsGameCreator(
@@ -68,10 +70,18 @@ export function useAdminMode({
     showToast: triggerToast,
     confirm,
   });
+  const closeAdminTools = () => {
+    setAdminModalOpen(false);
+    setPlayerManagementOpen(false);
+    setAdminOverrideActive(false);
+  };
   return {
     adminModalOpen,
     setAdminModalOpen,
+    playerManagementOpen,
+    setPlayerManagementOpen,
     setAdminOverrideActive,
+    closeAdminTools,
     isGameCreator,
     directEditActive,
     directEdit,

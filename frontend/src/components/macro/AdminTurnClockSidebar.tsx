@@ -6,7 +6,6 @@ import type {
   AdminStatusResponse,
   AuthUser,
   GameState,
-  MultiplayerGameSummary,
   Power,
   TurnHistoryEntry,
 } from '../../types/diplomacy';
@@ -15,7 +14,6 @@ import type { CameraPosition } from '../../utils/displayPrefs';
 import type { OrderProgress } from '../../utils/orderProgress';
 import type { SheetSnap } from '../../utils/sheetHelpers';
 import { turnLabel } from '../../utils/turnFormat';
-import { ParticipantsAdminSection } from '../admin/ParticipantsAdminSection';
 import { PhaseClockSection } from '../admin/PhaseClockSection';
 import { TurnControlTab } from '../admin/TurnControlTab';
 import macroStyles from '../MacroSidebar.module.css';
@@ -34,10 +32,8 @@ export interface AdminTurnClockSettings {
   onClose?: () => void;
   gameId: string;
   gameState: GameState;
-  summary?: MultiplayerGameSummary | null;
   user: AuthUser | null;
   onStateUpdated: (newState: GameState) => void;
-  onSummaryUpdated?: (summary: MultiplayerGameSummary) => void;
   onToast: (msg: string) => void;
   /** A multiplayer match, which has a turn clock the host can override. */
   hasTurnClock?: boolean;
@@ -70,16 +66,8 @@ export function AdminTurnClockSidebar({
   progress,
   settings,
 }: AdminTurnClockSidebarProps) {
-  const {
-    isOpen,
-    gameId,
-    gameState,
-    summary,
-    onStateUpdated,
-    onSummaryUpdated,
-    onToast,
-    hasTurnClock,
-  } = settings;
+  const { isOpen, gameId, gameState, onStateUpdated, onToast, hasTurnClock } =
+    settings;
 
   const [historyEntries, setHistoryEntries] = useState<TurnHistoryEntry[]>([]);
   const [selectedSnapshotIndex, setSelectedSnapshotIndex] = useState<
@@ -247,17 +235,6 @@ export function AdminTurnClockSidebar({
           onStateUpdated={onStateUpdated}
           onToast={onToast}
           onError={setActionError}
-        />
-      )}
-      {hasTurnClock && summary && !summary.is_sandbox && (
-        <ParticipantsAdminSection
-          gameId={gameId}
-          summary={summary}
-          onStateUpdated={onStateUpdated}
-          onSummaryUpdated={onSummaryUpdated}
-          onToast={onToast}
-          onError={setActionError}
-          confirm={confirm}
         />
       )}
       {confirmModal}
