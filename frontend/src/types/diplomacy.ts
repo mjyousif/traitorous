@@ -276,6 +276,8 @@ export interface MultiplayerGameSummary {
   last_moved_at?: string | null;
   participants: Record<string, GameParticipant>;
   finalized_powers: Power[];
+  /** Powers that must act this phase; omitted on legacy rows saved before the field existed. */
+  required_powers?: Power[];
   surrendered_powers?: Power[];
   is_sandbox: boolean;
   is_draft?: boolean;

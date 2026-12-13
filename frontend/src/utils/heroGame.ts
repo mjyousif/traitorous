@@ -39,6 +39,17 @@ export function myPowerIn(
   return getMyParticipant(game, user)?.power ?? null;
 }
 
+/** Powers that must act this phase, falling back to seated unsurrendered powers when omitted. */
+function requiredPowersFor(game: MultiplayerGameSummary): Power[] {
+  if (game.required_powers !== undefined) {
+    return game.required_powers;
+  }
+  const surrendered = new Set(game.surrendered_powers ?? []);
+  return Object.values(game.participants || {})
+    .filter((p) => !surrendered.has(p.power))
+    .map((p) => p.power);
+}
+
 export function gameUrgency(
   game: MultiplayerGameSummary,
   user: AuthUser | null,
@@ -50,6 +61,7 @@ export function gameUrgency(
   if (!power || game.status === 'pregame') return 'waiting';
   // A surrendered power is in civil disorder: there is nothing left for its player to order.
   if (game.surrendered_powers?.includes(power)) return 'waiting';
+  if (!requiredPowersFor(game).includes(power)) return 'waiting';
   return game.finalized_powers?.includes(power) ? 'waiting' : 'your-move';
 }
 
@@ -152,16 +164,12 @@ export function deadlineLabel(
   return `Due in ${Math.floor(hours / 24)} days`;
 }
 
-/** How many of the seated, unsurrendered powers have finalized: "2 of 5 finalized". */
+/** How many of the powers that must act this phase have finalized: "1 of 2 finalized". */
 export function finalizedLabel(game: MultiplayerGameSummary): string {
-  const surrendered = new Set(game.surrendered_powers ?? []);
-  const playing = Object.values(game.participants || {}).filter(
-    (p) => !surrendered.has(p.power),
-  );
-  const done = playing.filter((p) =>
-    game.finalized_powers?.includes(p.power),
-  ).length;
-  return `${done} of ${playing.length} finalized`;
+  const required = requiredPowersFor(game);
+  const finalized = new Set(game.finalized_powers ?? []);
+  const done = required.filter((p) => finalized.has(p)).length;
+  return `${done} of ${required.length} finalized`;
 }
 
 /** The words the homepage puts on one of a player's own games. */

@@ -53,6 +53,7 @@ classDiagram
       game_id
       status
       creator_id
+      required_powers
       is_private / is_sandbox / is_draft
     }
     class GameParticipant
@@ -376,6 +377,7 @@ interface MultiplayerGameSummary {
   last_moved_at?: string | null; // when a phase last resolved; null until one does
   participants: Record<string, GameParticipant>;
   finalized_powers: Power[];
+  required_powers?: Power[];   // Powers that must act this phase (column multiplayer_games.required_powers)
   surrendered_powers?: Power[];
   is_sandbox: boolean;
   is_draft?: boolean;

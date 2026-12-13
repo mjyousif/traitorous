@@ -143,3 +143,64 @@ def test_retreat_consensus_is_read_from_dislodged_units():
     game.retreats = None
 
     assert get_required_finalizing_powers(game, GAME_SUMMARIES[game_id]) == ["GERMANY"]
+
+
+def test_summary_required_powers_for_equilibrium_winter_and_mine_endpoint():
+    game_id = _seated_game()
+    _set_turn(game_id, "Fall", "Movement")
+    _remove_unit(game_id, "GER_A_BER")  # Germany now has 2 units / 3 centers; France is 3 / 3
+
+    _finalize(game_id, "FRANCE")
+    state = _finalize(game_id, "GERMANY")["state"]
+    assert (state["season"], state["phase"]) == ("Winter", "Adjustments")
+
+    summary_res = client.get(f"/api/games/{game_id}")
+    assert summary_res.status_code == 200
+    assert summary_res.json()["required_powers"] == ["GERMANY"]
+
+    mine_res = client.get("/api/games/mine", headers=_auth_headers())
+    assert mine_res.status_code == 200
+    mine = next(g for g in mine_res.json() if g["game_id"] == game_id)
+    assert mine["required_powers"] == ["GERMANY"]
+
+
+def test_summary_required_powers_is_empty_for_pregame_completed_sandbox_and_redacted():
+    from security.secrecy import redact_private_summary
+
+    # Pregame waiting room
+    pregame_res = client.post(
+        "/api/games",
+        json={
+            "name": "Pregame",
+            "creator_power": "FRANCE",
+            "user_id": "host",
+            "email": "host@test.com",
+        },
+    )
+    assert pregame_res.status_code == 200
+    assert pregame_res.json()["required_powers"] == []
+
+    # Completed match
+    game_id = _seated_game()
+    GAMES[game_id].winner = "FRANCE"
+    summary_res = client.get(f"/api/games/{game_id}")
+    assert summary_res.status_code == 200
+    assert summary_res.json()["required_powers"] == []
+
+    # Redacted private match never leaks required_powers to an outsider
+    private_id = _seated_game()
+    GAME_SUMMARIES[private_id].is_private = True
+    GAME_SUMMARIES[private_id].has_passcode = True
+    outsider_res = client.get(f"/api/games/{private_id}")
+    assert outsider_res.status_code == 200
+    assert outsider_res.json()["required_powers"] == []
+    assert redact_private_summary(GAME_SUMMARIES[private_id]).required_powers == []
+
+    # Saved sandbox
+    sbx_res = client.post(
+        "/api/games/new-sandbox",
+        json={"name": "Study"},
+        headers=_auth_headers(),
+    )
+    assert sbx_res.status_code == 200
+    assert sbx_res.json()["required_powers"] == []

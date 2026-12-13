@@ -316,6 +316,7 @@ def redact_private_summary(summary: MultiplayerGameSummary) -> MultiplayerGameSu
         created_at=summary.created_at,
         participants={},
         finalized_powers=[],
+        required_powers=[],
         is_sandbox=summary.is_sandbox,
         is_private=summary.is_private,
         has_passcode=summary.has_passcode,

@@ -475,3 +475,62 @@ def test_a_row_from_before_the_waiting_room_has_no_removals():
     loaded = build_summary_from_row(_lobby_row())
     assert loaded is not None
     assert loaded.lobby_removals == {}
+
+
+def test_lobby_reads_and_saves_required_powers():
+    assert "required_powers" in LOBBY_COLUMNS.split(",")
+    loaded = build_summary_from_row(_lobby_row(status="active", required_powers=["GERMANY"]))
+    assert loaded is not None
+    assert loaded.required_powers == ["GERMANY"]
+
+    empty = build_summary_from_row(_lobby_row(status="active", required_powers=[]))
+    assert empty is not None
+    assert empty.required_powers == []
+
+    async def run_test():
+        game = build_scenario("standard_1901", "ENGLAND", "req_save")
+        summary = MultiplayerGameSummary(
+            game_id="req_save",
+            name="Required",
+            status="active",
+            created_at="2026-12-15T00:00:00Z",
+            required_powers=["ENGLAND", "FRANCE"],
+        )
+        mock_client = AsyncMock(spec=httpx.AsyncClient)
+        mock_client.post.return_value = httpx.Response(status_code=201, json=[])
+        env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
+        with patch.dict(os.environ, env):
+            await save_game_to_db(
+                "req_save", game, summary=summary, client=mock_client, sync_participants=False
+            )
+        payload = mock_client.post.call_args.kwargs["json"]
+        assert payload["required_powers"] == ["ENGLAND", "FRANCE"]
+
+    asyncio.run(run_test())
+
+
+def test_legacy_row_without_required_powers_falls_back_sensibly():
+    parts = [
+        {
+            "power": "FRANCE",
+            "user_id": None,
+            "guest_id": "host",
+            "joined_at": "2026-11-05T00:00:00Z",
+            "surrendered": False,
+        },
+        {
+            "power": "GERMANY",
+            "user_id": None,
+            "guest_id": "bob",
+            "joined_at": "2026-11-05T00:00:00Z",
+            "surrendered": True,
+        },
+    ]
+    active = build_summary_from_row(_lobby_row(status="active", game_participants=parts))
+    assert active is not None
+    assert active.required_powers == ["FRANCE"]
+
+    for status_name in ("pregame", "completed"):
+        inactive = build_summary_from_row(_lobby_row(status=status_name, game_participants=parts))
+        assert inactive is not None
+        assert inactive.required_powers == []

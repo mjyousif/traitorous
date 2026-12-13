@@ -50,6 +50,45 @@ describe('gameUrgency', () => {
     expect(gameUrgency(game({ status: 'active' }), ME)).toBe('waiting');
   });
 
+  it('is waiting when the player has nothing to order this phase', () => {
+    // Equilibrium Winter: only Italy must build/disband.
+    const winter = mine({
+      season: 'Winter',
+      year: 1902,
+      phase: 'Adjustments',
+      required_powers: ['ITALY'],
+    });
+    expect(gameUrgency(winter, ME)).toBe('waiting');
+    expect(
+      gameUrgency(
+        {
+          ...winter,
+          participants: {
+            FRANCE: seat('FRANCE', 'u2'),
+            ITALY: seat('ITALY', 'me'),
+          },
+        },
+        ME,
+      ),
+    ).toBe('your-move');
+
+    // Retreats with nothing dislodged for France (or nobody at all).
+    expect(
+      gameUrgency(mine({ phase: 'Retreats', required_powers: ['ITALY'] }), ME),
+    ).toBe('waiting');
+    expect(
+      gameUrgency(mine({ phase: 'Retreats', required_powers: [] }), ME),
+    ).toBe('waiting');
+
+    // Movement where France is required: still your move.
+    expect(
+      gameUrgency(
+        mine({ phase: 'Movement', required_powers: ['FRANCE', 'ITALY'] }),
+        ME,
+      ),
+    ).toBe('your-move');
+  });
+
   it('calls a won or completed game finished, and a sandbox a sandbox', () => {
     expect(gameUrgency(mine({ status: 'completed' }), ME)).toBe('finished');
     expect(gameUrgency(mine({ winner: 'ITALY' }), ME)).toBe('finished');
@@ -140,6 +179,31 @@ describe('sortMyGames and pickHeroGame', () => {
     expect(pickHeroGame([sandbox], ME)).toBeNull();
     expect(pickHeroGame([], ME)).toBeNull();
   });
+
+  it('ranks a real move due ahead of an equilibrium Winter even with a closer deadline', () => {
+    const equilibriumWinter = mine({
+      game_id: 'winter_eq',
+      season: 'Winter',
+      year: 1902,
+      phase: 'Adjustments',
+      required_powers: ['ITALY'],
+      last_moved_at: '2026-11-15T00:00:00Z',
+      deadline: inSeconds(60),
+    });
+    const springMove = mine({
+      game_id: 'spring_move',
+      season: 'Spring',
+      year: 1902,
+      phase: 'Movement',
+      required_powers: ['FRANCE', 'ITALY'],
+    });
+    expect(
+      sortMyGames([equilibriumWinter, springMove], ME).map((g) => g.game_id),
+    ).toEqual(['spring_move', 'winter_eq']);
+    expect(pickHeroGame([equilibriumWinter, springMove], ME)?.game_id).toBe(
+      'spring_move',
+    );
+  });
 });
 
 describe('supplyCenterCount', () => {
@@ -182,6 +246,24 @@ describe('finalizedLabel', () => {
     expect(finalizedLabel(three)).toBe('1 of 3 finalized');
     expect(finalizedLabel({ ...three, surrendered_powers: ['RUSSIA'] })).toBe(
       '1 of 2 finalized',
+    );
+  });
+
+  it('counts only required powers when required_powers is provided', () => {
+    const winter = mine({
+      season: 'Winter',
+      year: 1902,
+      phase: 'Adjustments',
+      participants: {
+        FRANCE: seat('FRANCE', 'me'),
+        ITALY: seat('ITALY', 'u2'),
+      },
+      required_powers: ['ITALY'],
+      finalized_powers: [],
+    });
+    expect(finalizedLabel(winter)).toBe('0 of 1 finalized');
+    expect(finalizedLabel({ ...winter, finalized_powers: ['ITALY'] })).toBe(
+      '1 of 1 finalized',
     );
   });
 });
