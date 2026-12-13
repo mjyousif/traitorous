@@ -373,20 +373,61 @@ def serialize_participant_for_rpc(part: GameParticipant, *, is_finalized: bool) 
 def build_sync_participants_payload(
     summary: MultiplayerGameSummary, finalized_powers: Iterable[PowerId]
 ) -> list[dict[str, Any]]:
-    """Build `p_seats` for `public.sync_game_participants` (active seats + surrendered history)."""
+    """Build `p_seats` for `public.sync_game_participants` (active seats only)."""
     finalized_set = set(finalized_powers)
-    active = [
-        {
-            **serialize_participant_for_rpc(part, is_finalized=part.power in finalized_set),
-            "is_surrendered_history": False,
-        }
+    return [
+        serialize_participant_for_rpc(part, is_finalized=part.power in finalized_set)
         for part in summary.participants.values()
     ]
-    surrendered = [
-        {**serialize_participant_for_rpc(part, is_finalized=False), "is_surrendered_history": True}
+
+
+def build_surrendered_participants_payload(
+    summary: MultiplayerGameSummary,
+) -> list[dict[str, Any]]:
+    """Build `p_surrendered` for `public.sync_surrendered_participants`."""
+    return [
+        serialize_participant_for_rpc(part, is_finalized=False)
         for part in summary.surrendered_participants
     ]
-    return [*active, *surrendered]
+
+
+def build_participant_rpc_calls(
+    game_db_id: str,
+    summary: MultiplayerGameSummary,
+    finalized_powers: Iterable[PowerId],
+    surrendered_powers: Iterable[PowerId],
+    *,
+    phase_index: int = 0,
+) -> list[tuple[str, str, str, dict[str, Any]]]:
+    """Build `(op_name, rpc_name, description, json_payload)` tuples for participant sync."""
+    phase_idx = max(0, int(phase_index))
+    calls: list[tuple[str, str, str, dict[str, Any]]] = [
+        (
+            "sync_participants",
+            "sync_game_participants",
+            f"participant sync for '{summary.game_id}'",
+            {
+                "p_game_id": game_db_id,
+                "p_seats": build_sync_participants_payload(summary, finalized_powers),
+                "p_surrendered_powers": list(surrendered_powers),
+                "p_phase_index": phase_idx,
+            },
+        )
+    ]
+    if surrendered_payload := build_surrendered_participants_payload(summary):
+        calls.append(
+            (
+                "sync_surrendered_participants",
+                "sync_surrendered_participants",
+                f"surrendered participant sync for '{summary.game_id}'",
+                {
+                    "p_game_id": game_db_id,
+                    "p_surrendered": surrendered_payload,
+                    "p_phase_index": phase_idx,
+                },
+            )
+        )
+    return calls
 
 
 def _scrub_state_dict(data: dict[str, Any]) -> dict[str, Any]:
