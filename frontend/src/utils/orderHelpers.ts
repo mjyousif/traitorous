@@ -337,7 +337,7 @@ export function getConsensusStatusInfo({
 }): ConsensusStatusInfo {
   const activeEnvoys = participants
     ? Object.values(participants).filter(
-        (p) => !p.surrendered && !surrenderedPowers.includes(p.power),
+        (p) => !surrenderedPowers.includes(p.power),
       )
     : [];
 

@@ -1,4 +1,4 @@
--- Migration: 20261215000000_summary_required_powers.sql
+-- Migration: 20261215010000_summary_required_powers.sql
 -- Issue #782: store which powers must act in the current phase so the lobby does not show
 -- "Your move" when a player has nothing to order (equilibrium Winter, empty Retreats).
 --

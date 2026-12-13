@@ -202,7 +202,7 @@ def test_leaving_a_drawn_game_keeps_the_seat():
     _respond(gid, "accept", "bob", "ENGLAND")
     _respond(gid, "accept", "carol", "TURKEY")
     res = client.post(
-        f"/api/games/{gid}/leave",
+        f"/api/games/{gid}/hide",
         json={"power": "TURKEY", "user_id": "carol"},
         headers=_headers("carol"),
     )

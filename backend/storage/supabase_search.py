@@ -58,7 +58,7 @@ async def search_games_in_db(
         f"{get_supabase_url()}/rest/v1/multiplayer_games"
         f"?game_type=in.(PUBLIC,PRIVATE)"
         f"&or={quote(or_expr, safe='(),.*')}"
-        f"&select={LOBBY_COLUMNS}&game_participants.left_at=is.null"
+        f"&select={LOBBY_COLUMNS}&game_participants.or=(left_at.is.null,surrendered.eq.true)"
         f"&limit={safe_limit}"
     )
     start = time.perf_counter()
@@ -98,7 +98,7 @@ async def load_user_game_ids_from_db(
     url = (
         f"{get_supabase_url()}/rest/v1/game_participants"
         f"?user_id=eq.{quote(user_id, safe='')}"
-        f"&left_at=is.null"
+        f"&or=(left_at.is.null,surrendered.eq.true)"
         f"&select=multiplayer_games(room_code)"
     )
     start = time.perf_counter()

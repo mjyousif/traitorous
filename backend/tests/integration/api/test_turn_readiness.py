@@ -105,7 +105,10 @@ def test_turn_resolves_when_the_last_unready_player_leaves():
     _finalize(game_id, "FRANCE")
     _finalize(game_id, "RUSSIA")
 
-    res = client.post(f"/api/games/{game_id}/leave", json={"user_id": "bob"})
+    res = client.post(
+        f"/api/games/{game_id}/surrender",
+        json={"power": "GERMANY", "user_id": "bob"},
+    )
 
     assert res.status_code == 200
     assert GAMES[game_id].season == "Fall"

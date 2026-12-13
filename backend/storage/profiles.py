@@ -164,6 +164,9 @@ def collect_summary_user_ids(summaries: Iterable[MultiplayerGameSummary | None])
         for part in summary.participants.values():
             if is_valid_uuid(part.user_id) and part.user_id:
                 uids.add(part.user_id)
+        for part in summary.surrendered_participants:
+            if is_valid_uuid(part.user_id) and part.user_id:
+                uids.add(part.user_id)
     return uids
 
 

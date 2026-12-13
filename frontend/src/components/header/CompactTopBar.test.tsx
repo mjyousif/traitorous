@@ -337,7 +337,9 @@ describe('SurrenderModal on a phone', () => {
         game: summary,
         power: 'FRANCE',
         onSurrender: async () => {},
-        onLeave: async () => {},
+        onReleaseSeat: async () => {},
+        onHideGame: async () => {},
+        onDeleteSandbox: async () => {},
       }),
     );
 
@@ -351,7 +353,7 @@ describe('SurrenderModal on a phone', () => {
   });
 
   it('has no such note before the match starts', () => {
-    expect(renderModal({ ...MATCH, status: 'waiting' })).not.toContain(
+    expect(renderModal({ ...MATCH, status: 'pregame' })).not.toContain(
       'data-testid="surrender-choice-note"',
     );
   });

@@ -190,20 +190,23 @@ def build_board_preview_from_raw(
 
 def _decode_normalized_participants(
     raw_parts: Any,
-) -> tuple[dict[str, GameParticipant], list[PowerId], list[PowerId]]:
-    """Decode embedded `game_participants` rows into summary participants and status lists."""
+) -> tuple[dict[str, GameParticipant], list[PowerId], list[PowerId], list[GameParticipant]]:
+    """Decode embedded `game_participants` rows into active seats, status lists, and surrendered history."""
     if raw_parts is None:
-        return {}, [], []
+        return {}, [], [], []
     if not isinstance(raw_parts, list):
         raise ValueError("game_participants must be a list")
 
     participants: dict[str, GameParticipant] = {}
     finalized: list[PowerId] = []
     surrendered: list[PowerId] = []
+    surrendered_participants: list[GameParticipant] = []
     for item in raw_parts:
         if not isinstance(item, dict):
             raise ValueError("participant row must be an object")
-        if item.get("left_at") is not None:
+        is_left = item.get("left_at") is not None
+        is_surrendered = bool(item.get("surrendered", False))
+        if is_left and not is_surrendered:
             continue
         pwr = validate_power_id(str(item["power"]))
         uid_val = item.get("user_id")
@@ -225,17 +228,23 @@ def _decode_normalized_participants(
             display_name=display_name,
             power=pwr,
             joined_at=str(item.get("joined_at") or datetime.now(UTC).isoformat()),
-            surrendered=bool(item.get("surrendered", False)),
+            surrendered=is_surrendered,
             surrendered_at=item.get("surrendered_at"),
+            ban_lifted_at=item.get("ban_lifted_at"),
             game_over_seen_at=item.get("game_over_seen_at"),
             hidden_at=item.get("hidden_at"),
         )
+        if is_surrendered:
+            surrendered_participants.append(part)
+            # Legacy surrendered-and-staying rows (`left_at is null` + `surrendered = true`)
+            # load as surrendered-and-out so their seats are claimable.
+            if not is_left and pwr not in surrendered:
+                surrendered.append(pwr)
+            continue
         participants[pwr] = part
         if item.get("is_finalized"):
             finalized.append(pwr)
-        if part.surrendered:
-            surrendered.append(pwr)
-    return participants, finalized, surrendered
+    return participants, finalized, surrendered, surrendered_participants
 
 
 def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None:
@@ -259,8 +268,8 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             raise ValueError(f"Unknown status {raw_status!r}")
 
         map_id = str(row.get("map_id") or DEFAULT_MAP_ID).strip() or DEFAULT_MAP_ID
-        participants, finalized, surrendered = _decode_normalized_participants(
-            row.get("game_participants")
+        participants, finalized, surrendered, surrendered_participants = (
+            _decode_normalized_participants(row.get("game_participants"))
         )
         # A row saved before the column existed reads `{}`: a classic game.
         rules = GameRules.model_validate(row.get("rules") or {})
@@ -305,6 +314,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             created_at=row.get("created_at") or datetime.now(UTC).isoformat(),
             last_moved_at=row.get("last_moved_at"),
             participants=participants,
+            surrendered_participants=surrendered_participants,
             finalized_powers=finalized,
             required_powers=required_powers,
             surrendered_powers=surrendered,
@@ -353,10 +363,71 @@ def serialize_participant_for_rpc(part: GameParticipant, *, is_finalized: bool) 
         "joined_at": part.joined_at,
         "surrendered": bool(part.surrendered),
         "surrendered_at": part.surrendered_at,
+        "ban_lifted_at": part.ban_lifted_at,
         "game_over_seen_at": part.game_over_seen_at,
         "hidden_at": part.hidden_at,
         "is_finalized": bool(is_finalized),
     }
+
+
+def build_sync_participants_payload(
+    summary: MultiplayerGameSummary, finalized_powers: Iterable[PowerId]
+) -> list[dict[str, Any]]:
+    """Build `p_seats` for `public.sync_game_participants` (active seats only)."""
+    finalized_set = set(finalized_powers)
+    return [
+        serialize_participant_for_rpc(part, is_finalized=part.power in finalized_set)
+        for part in summary.participants.values()
+    ]
+
+
+def build_surrendered_participants_payload(
+    summary: MultiplayerGameSummary,
+) -> list[dict[str, Any]]:
+    """Build `p_surrendered` for `public.sync_surrendered_participants`."""
+    return [
+        serialize_participant_for_rpc(part, is_finalized=False)
+        for part in summary.surrendered_participants
+    ]
+
+
+def build_participant_rpc_calls(
+    game_db_id: str,
+    summary: MultiplayerGameSummary,
+    finalized_powers: Iterable[PowerId],
+    surrendered_powers: Iterable[PowerId],
+    *,
+    phase_index: int = 0,
+) -> list[tuple[str, str, str, dict[str, Any]]]:
+    """Build `(op_name, rpc_name, description, json_payload)` tuples for participant sync."""
+    phase_idx = max(0, int(phase_index))
+    calls: list[tuple[str, str, str, dict[str, Any]]] = [
+        (
+            "sync_participants",
+            "sync_game_participants",
+            f"participant sync for '{summary.game_id}'",
+            {
+                "p_game_id": game_db_id,
+                "p_seats": build_sync_participants_payload(summary, finalized_powers),
+                "p_surrendered_powers": list(surrendered_powers),
+                "p_phase_index": phase_idx,
+            },
+        )
+    ]
+    if surrendered_payload := build_surrendered_participants_payload(summary):
+        calls.append(
+            (
+                "sync_surrendered_participants",
+                "sync_surrendered_participants",
+                f"surrendered participant sync for '{summary.game_id}'",
+                {
+                    "p_game_id": game_db_id,
+                    "p_surrendered": surrendered_payload,
+                    "p_phase_index": phase_idx,
+                },
+            )
+        )
+    return calls
 
 
 def _scrub_state_dict(data: dict[str, Any]) -> dict[str, Any]:

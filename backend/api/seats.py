@@ -6,8 +6,10 @@ from domain.board import PowerId
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
 from domain.requests import (
     GameBootstrapResponse,
+    HideGameRequest,
     JoinGameRequest,
-    LeaveGameRequest,
+    LiftSurrenderBanRequest,
+    ReleaseSeatRequest,
     SetPowerRequest,
     SurrenderRequest,
 )
@@ -24,11 +26,16 @@ from security.secrecy import (
     resolve_seat_user,
     sanitize_game_state_for_viewer,
     sanitize_summary_for_viewer,
+    verify_admin_access,
     viewer_power_for,
 )
 from services import waiting_room
 from services.readiness import everyone_is_ready
-from services.seat_vacancy import put_vacated_powers_into_civil_disorder
+from services.seat_vacancy import (
+    evict_seat_private_sandboxes,
+    is_surrender_banned,
+    record_surrender_participant,
+)
 from services.turn_service import (
     execute_adjudication,
     publish_game_state,
@@ -96,6 +103,12 @@ async def join_multiplayer_game(
         if not is_already_participant:
             require_passcode(game_id, req.passcode, client_address(request))
 
+    if not summary.is_sandbox and is_surrender_banned(summary, effective_user_id):
+        raise HTTPException(
+            status_code=403,
+            detail="You have surrendered from this match and cannot reclaim a seat.",
+        )
+
     if waiting_room.in_waiting_room(summary) and waiting_room.is_blocked(
         summary, effective_user_id
     ):
@@ -118,36 +131,30 @@ async def join_multiplayer_game(
         action="re-enter this claimed seat",
     )
 
-    # Opening the game again (a game link, Resume) re-enters a seat through here. A player who
-    # surrendered and stayed to watch keeps their seat as it is: still in Civil Disorder.
-    reentering_surrendered = bool(
-        existing and existing.surrendered and existing.user_id == effective_user_id
-    )
     await ensure_profile_loaded(effective_user_id)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
-    if not reentering_surrendered:
-        for p_key, part in list(summary.participants.items()):
-            if part.user_id == effective_user_id and p_key != req.power:
-                del summary.participants[p_key]
+    for p_key, part in list(summary.participants.items()):
+        if part.user_id == effective_user_id and p_key != req.power:
+            del summary.participants[p_key]
 
-        summary.participants[req.power] = GameParticipant(
-            user_id=effective_user_id,
-            display_name=display_name,
-            power=req.power,
-            joined_at=existing.joined_at if existing is not None else datetime.now(UTC).isoformat(),
-        )
-        if existing is None and not summary.is_sandbox:
-            await reset_press_cursors_for_power(game_state.game_id, req.power)
-        if len(summary.participants) >= 2 and summary.status == "waiting":
-            summary.status = "active"
+    summary.participants[req.power] = GameParticipant(
+        user_id=effective_user_id,
+        display_name=display_name,
+        power=req.power,
+        joined_at=existing.joined_at if existing is not None else datetime.now(UTC).isoformat(),
+    )
+    if existing is None and not summary.is_sandbox:
+        await reset_press_cursors_for_power(game_state.game_id, req.power)
+    if len(summary.participants) >= 2 and summary.status == "waiting":
+        summary.status = "active"
 
-    if req.power in game_state.surrendered_powers and not reentering_surrendered:
+    if req.power in game_state.surrendered_powers:
         game_state.surrendered_powers.remove(req.power)
         game_state.turn_history.append(
             f"Envoy {display_name} has assumed sovereign command of {req.power} from Civil Disorder."
         )
     # After the power leaves Civil Disorder: the clock counts only powers not surrendered, so a
-    # replacement settled in before then is shut out of the clock for the rest of the phase (#767).
+    # replacement settled in before then joins the clock at once (#767, #790).
     refresh_timer(game_state)
 
     if summary.is_sandbox:
@@ -164,15 +171,16 @@ async def join_multiplayer_game(
 
 
 @router.post(
-    "/api/games/{game_id}/leave",
+    "/api/games/{game_id}/release-seat",
     response_model=GameBootstrapResponse,
-    summary="Leave Game",
+    summary="Release Seat in Waiting Room",
 )
-async def leave_game(
+async def release_seat(
     game_id: str,
-    req: LeaveGameRequest,
+    req: ReleaseSeatRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
+    """Free the caller's claimed seat in a waiting room before the match starts."""
     game_state, summary = await resolve_game_with_summary(game_id)
     topo = get_topology(game_state.map_id)
 
@@ -181,6 +189,22 @@ async def leave_game(
             status_code=403, detail="Cannot vacate a seat claimed by another player."
         )
     effective_user_id = resolve_seat_user(current_user, req.user_id)
+
+    if summary.is_sandbox:
+        raise HTTPException(
+            status_code=409,
+            detail="Delete a sandbox instead of releasing a seat.",
+        )
+    if is_game_over(game_state) or summary.status == "completed":
+        raise HTTPException(
+            status_code=409,
+            detail="This game has already finished; hide it from your list instead.",
+        )
+    if not waiting_room.in_waiting_room(summary):
+        raise HTTPException(
+            status_code=409,
+            detail="This match has already started; use surrender to leave a live match.",
+        )
 
     if req.power:
         require_seat_holder(
@@ -191,71 +215,64 @@ async def leave_game(
             action=f"vacate {req.power}",
         )
 
-    if summary.is_sandbox:
-        if is_creator(summary, effective_user_id):
-            await delete_game_everywhere(game_id)
-            await broadcast_lobby_update()
-            return GameBootstrapResponse(
-                state=game_state,
-                provinces=topo.provinces,
-                summary=None,
-            )
-
-    if is_game_over(game_state) or summary.status == "completed":
-        return await _hide_finished_game(game_state, summary, effective_user_id, req.power)
-
     leaving_powers: list[PowerId] = []
     for p_key, part in list(summary.participants.items()):
         if part.user_id == effective_user_id and (req.power is None or part.power == req.power):
             leaving_powers.append(part.power)
             del summary.participants[p_key]
 
-    if not leaving_powers and req.power:
-        p_val = req.power
-        if (
-            p_val in summary.participants
-            and summary.participants[p_val].user_id == effective_user_id
-        ):
-            leaving_powers.append(summary.participants[p_val].power)
-            del summary.participants[p_val]
-
     if not leaving_powers:
         raise HTTPException(
             status_code=400, detail="User is not an active participant in this game."
         )
 
-    # Before the start there is no game to leave units behind in, only a seat to free.
-    pregame = waiting_room.in_waiting_room(summary)
-    if not pregame:
-        put_vacated_powers_into_civil_disorder(game_state, leaving_powers)
-
-    # A host may wait in the waiting room without a seat, so a player leaving it empty leaves the
-    # game to its host; it goes only when the host is the one who leaves.
     leaver_is_host = is_creator(summary, effective_user_id)
-    if len(summary.participants) == 0 and (leaver_is_host or not pregame):
+    if len(summary.participants) == 0 and leaver_is_host:
         await delete_game_everywhere(game_id)
         await broadcast_lobby_update()
-        return GameBootstrapResponse(
-            state=game_state,
-            provinces=topo.provinces,
-            summary=None,
-        )
+        return GameBootstrapResponse(state=game_state, provinces=topo.provinces, summary=None)
 
-    if pregame and leaver_is_host:
+    if leaver_is_host:
         waiting_room.pass_host_on(summary)
-    if len(summary.participants) < 2 and summary.status == "active":
-        summary.status = "waiting"
 
-    refresh_timer(game_state)
-    expected_turn = turn_label(game_state)
     await publish_game_state(game_state, lobby=True, bump_revision=True)
-    if everyone_is_ready(game_state):
-        await execute_adjudication(game_state, expected_turn=expected_turn, require_ready=True)
     return GameBootstrapResponse(
         state=sanitize_game_state_for_viewer(game_state),
         provinces=topo.provinces,
         summary=sanitize_summary_for_viewer(summary),
     )
+
+
+@router.post(
+    "/api/games/{game_id}/hide",
+    response_model=GameBootstrapResponse,
+    summary="Hide Finished Game",
+)
+async def hide_finished_game(
+    game_id: str,
+    req: HideGameRequest,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    """Hide a finished match from the caller's My Games list without removing the seat or record."""
+    game_state, summary = await resolve_game_with_summary(game_id)
+    if current_user and req.user_id and req.user_id != current_user.user_id:
+        raise HTTPException(status_code=403, detail="Cannot hide a game for another player.")
+    effective_user_id = resolve_seat_user(current_user, req.user_id)
+    if summary.is_sandbox:
+        raise HTTPException(status_code=409, detail="Delete a sandbox instead of hiding it.")
+    if not (is_game_over(game_state) or summary.status == "completed"):
+        raise HTTPException(
+            status_code=409, detail="Only finished matches can be hidden from My Games."
+        )
+    if req.power:
+        require_seat_holder(
+            summary,
+            req.power,
+            current_user,
+            guest_user_id=req.user_id,
+            action=f"hide {req.power}",
+        )
+    return await _hide_finished_game(game_state, summary, effective_user_id, req.power)
 
 
 async def _hide_finished_game(
@@ -264,11 +281,7 @@ async def _hide_finished_game(
     user_id: str,
     power: PowerId | None,
 ) -> GameBootstrapResponse:
-    """Leaving a finished game only takes it out of the player's own list (#527).
-
-    The seat stays, stamped `hidden_at`, so the game is never deleted when its last player
-    leaves, keeps counting in each player's history and career stats, and its board is untouched.
-    """
+    """Hiding a finished game only takes it out of the player's own list (#527)."""
     seats = [
         part
         for part in summary.participants.values()
@@ -302,15 +315,20 @@ async def surrender_power(
     game_state, summary = await resolve_game_with_summary(game_id)
     topo = get_topology(game_state.map_id)
 
+    if summary.is_sandbox:
+        raise HTTPException(status_code=409, detail="Cannot surrender a sandbox.")
+    if waiting_room.in_waiting_room(summary):
+        raise HTTPException(
+            status_code=409,
+            detail="The game has not started yet: release your seat instead of surrendering.",
+        )
+    if is_game_over(game_state) or summary.status == "completed":
+        raise HTTPException(status_code=409, detail="Cannot surrender a finished match.")
+
     p_val = req.power
     part = summary.participants.get(p_val)
     if not part:
         raise HTTPException(status_code=403, detail=f"Nobody holds {p_val}'s seat to surrender.")
-    if waiting_room.in_waiting_room(summary):
-        raise HTTPException(
-            status_code=409,
-            detail="The game has not started yet: leave your seat instead of surrendering.",
-        )
     if not current_user:
         resolve_seat_user(None, req.user_id)
     require_seat_holder(
@@ -335,15 +353,10 @@ async def surrender_power(
         f"{p_val} ({disp}) has formally surrendered! Sovereign forces have entered Civil Disorder."
     )
 
-    if req.leave:
-        if p_val in summary.participants:
-            del summary.participants[p_val]
-        if len(summary.participants) < 2 and summary.status == "active":
-            summary.status = "waiting"
-    else:
-        if part:
-            part.surrendered = True
-            part.surrendered_at = datetime.now(UTC).isoformat()
+    record_surrender_participant(summary, part, p_val)
+    evict_seat_private_sandboxes(game_id, p_val)
+    if len(summary.participants) < 2 and summary.status == "active":
+        summary.status = "waiting"
 
     refresh_timer(game_state)
     expected_turn = turn_label(game_state)
@@ -353,6 +366,45 @@ async def surrender_power(
     return GameBootstrapResponse(
         state=sanitize_game_state_for_viewer(game_state),
         provinces=topo.provinces,
+        summary=sanitize_summary_for_viewer(summary),
+    )
+
+
+@router.post(
+    "/api/games/{game_id}/lift-surrender-ban",
+    response_model=GameBootstrapResponse,
+    summary="Lift Surrender Ban",
+)
+async def lift_surrender_ban(
+    game_id: str,
+    req: LiftSurrenderBanRequest,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    """Allow the match host to lift a surrendered player's ban so they may claim a free seat."""
+    game_state, summary = await resolve_game_with_summary(game_id)
+    if summary.is_sandbox:
+        raise HTTPException(status_code=409, detail="Sandboxes do not have surrender bans.")
+    verify_admin_access(game_id, current_user)
+
+    matches = [
+        sp
+        for sp in summary.surrendered_participants
+        if sp.user_id == req.user_id and sp.ban_lifted_at is None
+    ]
+    if not matches:
+        raise HTTPException(
+            status_code=404,
+            detail="No active surrender ban found for that player in this match.",
+        )
+
+    now_iso = datetime.now(UTC).isoformat()
+    for sp in matches:
+        sp.ban_lifted_at = now_iso
+
+    await publish_game_state(game_state, refresh=False, lobby=True)
+    return GameBootstrapResponse(
+        state=sanitize_game_state_for_viewer(game_state, viewer_power_for(game_id, current_user)),
+        provinces=get_topology(game_state.map_id).provinces,
         summary=sanitize_summary_for_viewer(summary),
     )
 

@@ -34,8 +34,8 @@ export interface UseWaitingRoomOptions {
   setActiveGameSummary: (summary: MultiplayerGameSummary | null) => void;
   applyServerState: (state: GameState) => void;
   triggerToast: (msg: string) => void;
-  /** Frees the player's own seat (`useSeatActions.handleLeaveGame`). */
-  leaveGame: (gameId: string, power: Power) => Promise<void>;
+  /** Frees the player's own seat (`useSeatActions.handleReleaseSeat`). */
+  releaseSeat: (gameId: string, power: Power) => Promise<void>;
 }
 
 /**
@@ -50,7 +50,7 @@ export function useWaitingRoom({
   setActiveGameSummary,
   applyServerState,
   triggerToast,
-  leaveGame,
+  releaseSeat,
 }: UseWaitingRoomOptions) {
   const [pending, setPending] = useState<'start' | Power | null>(null);
   const inRoom = isWaitingRoom(summary);
@@ -137,7 +137,7 @@ export function useWaitingRoom({
       if (!gameId) return;
       leaving.current = true;
       try {
-        await leaveGame(gameId, power);
+        await releaseSeat(gameId, power);
       } finally {
         leaving.current = false;
       }
@@ -166,7 +166,7 @@ export function useAppWaitingRoom({
   viewMode,
   session,
   ...rest
-}: Pick<UseWaitingRoomOptions, 'authUser' | 'triggerToast' | 'leaveGame'> & {
+}: Pick<UseWaitingRoomOptions, 'authUser' | 'triggerToast' | 'releaseSeat'> & {
   viewMode: ViewMode;
   session: WaitingRoomSession;
 }) {

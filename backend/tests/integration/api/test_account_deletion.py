@@ -9,7 +9,7 @@ import asyncio
 
 import pytest
 from domain.game_state import AdminActionLogEntry
-from domain.ids import DELETED_ACCOUNT_ID
+from domain.ids import DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from security.auth import DELETED_ACCOUNT_IDS as DELETED_USER_IDS
 from storage.profiles import PROFILE_NAMES
 from storage.store import GAME_SUMMARIES, GAMES
@@ -145,7 +145,7 @@ def test_deleted_seat_cannot_be_claimed_by_a_guest():
     )
     assert res.status_code in (401, 403)
     res = client.post(
-        f"/api/games/{gid}/leave", json={"user_id": DELETED_ACCOUNT_ID, "power": "FRANCE"}
+        f"/api/games/{gid}/hide", json={"user_id": DELETED_ACCOUNT_ID, "power": "FRANCE"}
     )
     assert res.status_code in (401, 403)
 
@@ -233,3 +233,37 @@ def test_failed_auth_delete_changes_nothing(monkeypatch):
     assert res.status_code == 502
     assert GAME_SUMMARIES[gid].participants["FRANCE"].user_id == "alice"
     assert client.get("/api/games/mine", headers=ALICE).status_code == 200
+
+
+def test_surrendered_player_deleting_account_scrubs_surrendered_history():
+    from storage.supabase_codec import serialize_participant_for_rpc
+
+    gid = _match()
+    _join(gid)
+    assert (
+        client.post(
+            f"/api/games/{gid}/join",
+            json={"power": "ITALY", "user_id": "carol", "display_name": "Carol"},
+            headers=_auth_headers("carol", "carol@test.com"),
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            f"/api/games/{gid}/surrender",
+            json={"power": "FRANCE", "user_id": "alice"},
+            headers=ALICE,
+        ).status_code
+        == 200
+    )
+
+    res = client.delete("/api/account", headers=ALICE)
+    assert res.status_code == 200
+    assert gid in GAMES
+    surrendered = GAME_SUMMARIES[gid].surrendered_participants
+    assert len(surrendered) == 1
+    assert surrendered[0].user_id == DELETED_ACCOUNT_ID
+    assert surrendered[0].display_name == DELETED_ACCOUNT_NAME
+    rpc_row = serialize_participant_for_rpc(surrendered[0], is_finalized=False)
+    assert rpc_row["user_id"] is None
+    assert rpc_row["guest_id"] is None

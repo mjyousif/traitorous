@@ -22,6 +22,8 @@ from tests.integration.api.turn_clock.helpers import (
     vote,
 )
 
+pytestmark = pytest.mark.usefixtures("forget_games_made_by_test")
+
 # A new match's Retreats and Adjustments length, before the host changes it.
 FIXED_MINUTES = TimerSettings().retreat_minutes
 
@@ -291,8 +293,8 @@ def test_leaving_can_complete_a_ready_up_and_lowers_the_extension_bar(client):
     ready(client, gid, "ENGLAND")
 
     res = client.post(
-        f"/api/games/{gid}/leave",
-        json={"user_id": "user_GERMANY", "email": "GERMANY@example.com", "power": "GERMANY"},
+        f"/api/games/{gid}/surrender",
+        json={"user_id": "user_GERMANY", "power": "GERMANY"},
     )
     assert res.status_code == 200
     assert GAMES[gid].timer.stage == TimerStage.VOTING
@@ -316,8 +318,8 @@ def test_clock_stops_when_the_match_drops_to_one_player(client):
     start_clock(client, gid)
     run_vote(client, gid)
     client.post(
-        f"/api/games/{gid}/leave",
-        json={"user_id": "user_ENGLAND", "email": "ENGLAND@example.com", "power": "ENGLAND"},
+        f"/api/games/{gid}/surrender",
+        json={"user_id": "user_ENGLAND", "power": "ENGLAND"},
     )
     assert GAME_SUMMARIES[gid].status == "waiting"
     assert GAMES[gid].timer is None

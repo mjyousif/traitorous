@@ -32,7 +32,7 @@ function options(over: Partial<UseWaitingRoomOptions> = {}) {
     setActiveGameSummary: vi.fn(),
     applyServerState: vi.fn(),
     triggerToast: vi.fn(),
-    leaveGame: vi.fn(async () => {}),
+    releaseSeat: vi.fn(async () => {}),
     ...over,
   } satisfies UseWaitingRoomOptions;
 }
@@ -59,7 +59,9 @@ describe('useWaitingRoom', () => {
   it('says nothing when the player leaves their own seat', async () => {
     let finishLeave = () => {};
     const o = options({
-      leaveGame: vi.fn(() => new Promise<void>((done) => (finishLeave = done))),
+      releaseSeat: vi.fn(
+        () => new Promise<void>((done) => (finishLeave = done)),
+      ),
     });
     const view = renderRoom(o);
     let leaving: Promise<void> = Promise.resolve();
@@ -72,7 +74,7 @@ describe('useWaitingRoom', () => {
       finishLeave();
       await leaving;
     });
-    expect(o.leaveGame).toHaveBeenCalledWith('mp_1', 'GERMANY');
+    expect(o.releaseSeat).toHaveBeenCalledWith('mp_1', 'GERMANY');
     expect(o.triggerToast).not.toHaveBeenCalled();
   });
 

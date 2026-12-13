@@ -113,6 +113,7 @@ class FakeSupabase:
                         "left_phase_index": None,
                         "surrendered": is_surr,
                         "surrendered_at": seat["surrendered_at"] or (now_iso if is_surr else None),
+                        "ban_lifted_at": seat["ban_lifted_at"],
                         "game_over_seen_at": seat["game_over_seen_at"],
                         "hidden_at": seat["hidden_at"],
                         "is_finalized": bool(seat["is_finalized"]),
@@ -121,10 +122,52 @@ class FakeSupabase:
             else:
                 active["surrendered"] = is_surr
                 active["surrendered_at"] = seat["surrendered_at"] or active["surrendered_at"]
+                active["ban_lifted_at"] = seat["ban_lifted_at"]
                 active["game_over_seen_at"] = seat["game_over_seen_at"]
                 active["hidden_at"] = seat["hidden_at"]
                 active["is_finalized"] = bool(seat["is_finalized"])
                 active["guest_display_name"] = seat["guest_display_name"]
+
+        for spart in summary.surrendered_participants:
+            s_seat = serialize_participant_for_rpc(spart, is_finalized=False)
+            left_match = next(
+                (
+                    r
+                    for r in rows
+                    if r["left_at"] is not None
+                    and r["power"] == spart.power
+                    and r.get("user_id") == s_seat["user_id"]
+                    and r.get("guest_id") == s_seat["guest_id"]
+                ),
+                None,
+            )
+            if left_match is not None:
+                left_match["surrendered"] = True
+                left_match["surrendered_at"] = (
+                    s_seat["surrendered_at"] or left_match.get("surrendered_at") or now_iso
+                )
+                left_match["ban_lifted_at"] = s_seat["ban_lifted_at"]
+            else:
+                rows.append(
+                    {
+                        "id": str(uuid.uuid4()),
+                        "game_id": db_id,
+                        "power": spart.power,
+                        "user_id": s_seat["user_id"],
+                        "guest_id": s_seat["guest_id"],
+                        "guest_display_name": s_seat["guest_display_name"],
+                        "joined_at": s_seat["joined_at"],
+                        "joined_phase_index": phase_index,
+                        "left_at": s_seat["surrendered_at"] or now_iso,
+                        "left_phase_index": phase_index,
+                        "surrendered": True,
+                        "surrendered_at": s_seat["surrendered_at"] or now_iso,
+                        "ban_lifted_at": s_seat["ban_lifted_at"],
+                        "game_over_seen_at": s_seat["game_over_seen_at"],
+                        "hidden_at": s_seat["hidden_at"],
+                        "is_finalized": False,
+                    }
+                )
 
     async def resolve_db_id(self, game_id: str, client=None):
         self._require_reads()

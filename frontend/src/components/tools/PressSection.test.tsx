@@ -567,14 +567,6 @@ describe('PressSection', () => {
     expect(authors()).toEqual(['Germany', 'Anonymous']);
   });
 
-  it('lets a surrendered player read but not write', () => {
-    render(<PressSection {...base({ surrendered: true })} />);
-    fill([msg(1, 'GERMANY', 'Farewell')]);
-    expect(bodies()).toEqual(['Farewell']);
-    expect(screen.getByTestId('press-input')).toBeDisabled();
-    expect(destination()).toContain('You surrendered');
-  });
-
   it('uses only the country name as the hover title on private thread flag tabs (#317)', () => {
     render(<PressSection {...base({ power: 'FRANCE' })} />);
     fill([msg(1, 'ITALY', 'Ciao', ['FRANCE', 'ITALY'])]);

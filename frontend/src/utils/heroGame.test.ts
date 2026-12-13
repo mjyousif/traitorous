@@ -278,7 +278,7 @@ describe('describeMyGame', () => {
     expect(describeMyGame(hosted, ME)).toMatchObject({
       status: 'Ready to start',
       enterLabel: 'Open waiting room',
-      leaveLabel: 'Leave',
+      leaveLabel: 'Release Seat',
       pool: false,
       seatless: false,
     });
@@ -326,9 +326,11 @@ describe('describeMyGame', () => {
     });
   });
 
-  it('words a lobby that has not started, a waiting game, and a sandbox', () => {
+  it('words a started waiting match, a waiting game, a finished game, and a sandbox', () => {
     const lobby = describeMyGame(mine({ status: 'waiting' }), ME, NOW);
-    expect(lobby.leaveLabel).toBe('Leave');
+    expect(lobby.leaveLabel).toBe('Surrender & Leave');
+    const finished = describeMyGame(mine({ status: 'completed' }), ME, NOW);
+    expect(finished.leaveLabel).toBe('Hide');
     const waiting = describeMyGame(
       mine({ finalized_powers: ['FRANCE'] }),
       ME,

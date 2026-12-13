@@ -163,11 +163,10 @@ def test_sandbox_orders_do_not_return_after_the_player_left_the_seat():
     _germany_moves_to_silesia(sandbox_id)
     client.post(
         f"/api/games/{game_id}/surrender",
-        json={"power": "GERMANY", "user_id": "bob", "leave": True},
+        json={"power": "GERMANY", "user_id": "bob"},
     )
 
-    _exit_sandbox(sandbox_id, "GERMANY")
-
+    assert sandbox_id not in GAMES
     assert GAMES[game_id].orders["GER_A_BER"].order_type == OrderType.HOLD
 
 

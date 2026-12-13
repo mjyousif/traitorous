@@ -189,9 +189,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
     active.kind !== 'thread' || active.members.includes(power);
   const rule = pressRuleNote(pressRule, gameOver);
   let blocked: string | null = null;
-  if (surrendered)
-    blocked = 'You surrendered, so you can read press but not send it.';
-  else if (!rule.anyAllowed) blocked = rule.note;
+  if (!rule.anyAllowed) blocked = rule.note;
   else if (!rule.privateAllowed && recipients.length > 0)
     blocked = 'This match allows public press only.';
   else if (active.kind === 'backchannel')

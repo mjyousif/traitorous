@@ -89,7 +89,9 @@ export interface AppModalsProps {
     power: Power,
     leave: boolean,
   ) => Promise<void>;
-  handleLeaveGame: (gameId: string, power: Power) => Promise<void>;
+  handleReleaseSeat: (gameId: string, power: Power) => Promise<void>;
+  handleHideGame: (gameId: string, power: Power) => Promise<void>;
+  handleDeleteSavedSandbox: (gameId: string) => Promise<void>;
   /** The Save Sandbox modal, from `useSandboxSession`. */
   saveSandboxModalOpen: boolean;
   setSaveSandboxModalOpen: Dispatch<SetStateAction<boolean>>;
@@ -155,7 +157,9 @@ export function AppModals({
   surrenderModalGame,
   surrenderModalPower,
   handleSurrenderPower,
-  handleLeaveGame,
+  handleReleaseSeat,
+  handleHideGame,
+  handleDeleteSavedSandbox,
   saveSandboxModalOpen,
   setSaveSandboxModalOpen,
   savingSandbox,
@@ -232,7 +236,9 @@ export function AppModals({
               game={surrenderModalGame}
               power={surrenderModalPower}
               onSurrender={handleSurrenderPower}
-              onLeave={handleLeaveGame}
+              onReleaseSeat={handleReleaseSeat}
+              onHideGame={handleHideGame}
+              onDeleteSandbox={handleDeleteSavedSandbox}
             />
           </ErrorBoundary>
         )}

@@ -14,34 +14,29 @@ A player can give up their country in the middle of a match, either staying to w
 
 ## What the Player Sees
 
-- **Surrender** is in the game settings menu in the top bar (desktop and phone). It opens a dialog naming the country and match, saying that its units will stand down to `HOLD` and its seat will be freed, with two choices: **Surrender (Spectate)** and **Surrender & Leave Game**.
-- **Leave** is in a game's menu in the lobby (the featured game and the other games strip). Before Start it simply frees the seat ("Vacate & Leave Lobby"); there is nothing to surrender.
-- **A surrendered seat that stays** sees a read-only board, like a spectator's: compact rows, a map that takes no orders, and a disabled footer button reading **Units in Civil Disorder** (**Civil Disorder** on a phone). Its [Hypothetical Mode](sandbox-and-hypothetical-mode.md) copy is still theirs to play with.
-- **Everyone else** sees a line in the turn history ("… has formally surrendered! … Civil Disorder", or "… has vacated their seat …"), and the standings mark the power **Civil Disorder**.
+- **Surrender** is in the game settings menu in the top bar (desktop and phone). It opens a dialog naming the country and match, saying that its units will stand down to `HOLD`, its seat will be freed, and surrender is final (the surrenderer cannot take a seat in that match again unless the host lifts the ban), with two UI choices: **Surrender (Spectate)** and **Surrender & Leave Game**. Both call the same `surrender` action.
+- **Release Seat / Hide / Delete** are in a game's menu in the lobby (the featured game and the other games strip). Before Start it frees the seat ("Release Seat"); after the match finishes it hides it from "My games" ("Hide"); on a saved sandbox it deletes the study ("Delete").
+- **A surrendered player who chooses to watch** becomes a **spectator** immediately: they see only what a spectator sees (`SpectatorBar`, public press only, no orders, no Hypothetical Mode, and no Claim button while banned). Any ephemeral Hypothetical Mode branch (`sbx_*`) they had open is deleted, while saved sandboxes (`saved_*`) belong to their account and are kept.
+- **Everyone else** sees a line in the turn history ("… has formally surrendered! … Civil Disorder"), and the standings mark the power **Civil Disorder**.
 
 ## Ways Out of a Match
 
 ```mermaid
 flowchart TD
-    S{"Match state"} -- "pregame (waiting room)" --> P["Leave: seat freed<br/>no Civil Disorder<br/>host leaving passes the role on"]
-    S -- "active" --> A{"Which action?"}
-    A -- "Surrender (Spectate)" --> SS["surrendered_powers += power<br/>seat kept, marked surrendered"]
-    A -- "Surrender & Leave" --> SL["surrendered_powers += power<br/>seat removed"]
-    A -- "Leave" --> L["seat removed<br/>(put_vacated_powers_into_civil_disorder)"]
-    SS --> CD["Civil Disorder"]
-    SL --> CD
-    L --> CD
-    S -- "finished (winner or draw)" --> H["Leave: seat stamped hidden_at<br/>game leaves My Games only"]
+    S{"Match state"} -- "pregame (waiting room)" --> P["Release Seat: seat freed<br/>no Civil Disorder<br/>host leaving passes the role on"]
+    S -- "active / waiting" --> A["Surrender (Watch or Leave)<br/>surrendered_powers += power<br/>seat freed, ban recorded"]
+    A --> CD["Civil Disorder"]
+    S -- "finished (winner or draw)" --> H["Hide: seat stamped hidden_at<br/>game leaves My Games only"]
 ```
 
 | Action | Route | Seat afterwards | Country |
 | :--- | :--- | :--- | :--- |
-| Leave before Start | `POST /api/games/{id}/leave` | Freed | Untouched: the game has not begun |
-| Surrender (Spectate) | `POST /api/games/{id}/surrender` `leave: false` | Kept, `surrendered` and `surrendered_at` set | Civil Disorder, in `surrendered_powers` |
-| Surrender & Leave | `POST /api/games/{id}/surrender` `leave: true` | Freed | Civil Disorder, in `surrendered_powers` |
-| Leave mid-match | `POST /api/games/{id}/leave` | Freed | Civil Disorder |
-| Leave a finished game | `POST /api/games/{id}/leave` | Kept, stamped `hidden_at` | Untouched |
-| Delete account | `DELETE /api/account` | Live seats freed as leaving does | Civil Disorder ([Account Deletion](account-deletion.md)) |
+| Release seat before Start | `POST /api/games/{id}/release-seat` | Freed | Untouched: the game has not begun |
+| Surrender (Watch or Leave) | `POST /api/games/{id}/surrender` | Freed; ban recorded in `surrendered_participants` | Civil Disorder, in `surrendered_powers` |
+| Lift surrender ban (host) | `POST /api/games/{id}/lift-surrender-ban` | Still free (`ban_lifted_at` stamped) | Unchanged until claimed |
+| Hide a finished game | `POST /api/games/{id}/hide` | Kept, stamped `hidden_at` | Untouched |
+| Delete a saved sandbox | `DELETE /api/games/{id}` | Deleted | N/A |
+| Delete account | `DELETE /api/account` | Live seats freed as vacating does | Civil Disorder ([Account Deletion](account-deletion.md)) |
 
 - **Only the seat's holder** can surrender or leave it (`require_seat_holder`). Surrender is refused with `409` before Start.
 - **A match left with fewer than two players** drops back from `active` to `waiting`. It keeps its board and still hides each player's orders.
@@ -62,22 +57,23 @@ An empty seat that nobody ever claimed behaves the same way, because nobody ever
 ## Coming Back
 
 - **Only a different player taking the seat brings a power out of Civil Disorder.** Claiming a free seat (from the lobby, a game link, or the Watching bar's **Claim**) removes the power from `surrendered_powers`, and its new player gives orders from the next click and shares a running clock at once (votes, extensions, pauses and ready-ups).
-- **A player who surrendered and stayed keeps the seat as it is.** Opening the game again (a game link, Resume) re-enters it through `join`, which leaves `surrendered`, `surrendered_at` and `joined_at` unchanged, so surrendering cannot be undone by reloading.
+- **A surrendered player cannot take a seat in that match again** (as their old country or any other) unless the host lifts their surrender ban (`POST /api/games/{id}/lift-surrender-ban`). Opening the game again (game link, Resume) opens it as a **spectator**, even for a private match without re-entering the passcode.
+- **Surrendered hosts keep host powers** (the creator check is independent of holding a seat).
 - A surrendered power has no vote in a draw and no say in the clock's votes, and it never blocks the turn.
 
 ## How the Match Carries On
 
-- **The turn does not wait for a surrendered or empty seat.** Leaving and surrendering unfinalize the power, then check `everyone_is_ready`; if the leaver was the last one the match was waiting for, the phase resolves at once ([Giving & Finalizing Orders](orders-and-finalizing.md#when-the-turn-resolves)).
-- **The clock is refreshed**, so a vote or extension no longer counts the power that left ([Turn Clock](turn-clock.md)).
-- **Press stays.** A surrendered player who stays still holds the seat, so they keep its threads. A player who leaves has no seat, so they see only what a spectator sees: the public box. What a new player taking a surrendered seat can read is still open (#669).
+- **The turn does not wait for a surrendered or empty seat.** Surrendering unfinalizes the power, then checks `everyone_is_ready`; if the surrenderer was the last one the match was waiting for, the phase resolves at once ([Giving & Finalizing Orders](orders-and-finalizing.md#when-the-turn-resolves)).
+- **The clock is refreshed**, so a vote or extension no longer counts the power that surrendered ([Turn Clock](turn-clock.md)).
+- **Press & Hypothetical Mode.** Because surrender frees the seat, the surrenderer becomes a spectator and sees only the public press box (never the old seat's private threads). Any ephemeral Hypothetical Mode branch (`sbx_*`) for that seat is evicted; saved sandboxes (`saved_*`) belong to the player's account and are kept.
 
 ## Invariants
 
-- **Only a different player taking the seat ends Civil Disorder.** Re-entering one's own surrendered seat changes nothing.
-- **A surrendered seat's live board is read-only** on the client (`utils/workspaceReadOnly.ts`), and the server refuses its orders, finalizing and unfinalizing (`reject_if_surrendered`).
+- **Surrender is final.** One `surrender` action always frees the seat, puts the power in Civil Disorder, and bars the surrenderer from claiming any seat in that match unless the host lifts the ban (`ban_lifted_at`).
+- **A surrendered player has spectator visibility only**: no orders, no seat press, no draw vote, and no Hypothetical Mode.
 - **Civil Disorder never moves, retreats or builds.** It holds, disbands or waives, and drops any order the player had chosen.
-- **Leaving a finished game never vacates a seat or changes the board.**
-- **Before Start there is nothing to surrender**: leaving only frees the seat.
+- **Hiding a finished game never vacates a seat or changes the board.**
+- **Before Start there is nothing to surrender**: `release-seat` only frees the seat (`release-seat` on a live match returns `409` pointing to `surrender`).
 
 ## Related Docs
 

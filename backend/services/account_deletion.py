@@ -51,8 +51,10 @@ class DeletionTally:
 
 
 def _touches(summary: MultiplayerGameSummary, user_id: str) -> bool:
-    return is_creator(summary, user_id) or any(
-        p.user_id == user_id for p in summary.participants.values()
+    return (
+        is_creator(summary, user_id)
+        or any(p.user_id == user_id for p in summary.participants.values())
+        or any(p.user_id == user_id for p in summary.surrendered_participants)
     )
 
 
@@ -107,6 +109,10 @@ async def _vacate_live_match(
     powers = [k for k, p in summary.participants.items() if p.user_id == user_id]
     for power in powers:
         del summary.participants[power]
+    for part in summary.surrendered_participants:
+        if part.user_id == user_id:
+            part.user_id = DELETED_ACCOUNT_ID
+            part.display_name = DELETED_ACCOUNT_NAME
     if is_creator(summary, user_id):
         summary.creator_id = None
         summary.created_by = ""
@@ -136,7 +142,7 @@ async def _detach_finished_game(
     game: GameState, summary: MultiplayerGameSummary, user_id: str
 ) -> None:
     """Keep the seat, so the game's history and everyone's stats stay whole, but name no one."""
-    for part in summary.participants.values():
+    for part in [*summary.participants.values(), *summary.surrendered_participants]:
         if part.user_id == user_id:
             part.user_id = DELETED_ACCOUNT_ID
             part.display_name = DELETED_ACCOUNT_NAME

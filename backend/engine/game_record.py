@@ -24,7 +24,8 @@ def is_stats_eligible(game_id: str, summary: MultiplayerGameSummary | None) -> b
         return False
     if summary.is_sandbox or summary.is_draft or not is_game_over(summary):
         return False
-    return not any(p.user_id.startswith(BOT_USER_PREFIX) for p in summary.participants.values())
+    all_parts = [*summary.participants.values(), *summary.surrendered_participants]
+    return not any(p.user_id.startswith(BOT_USER_PREFIX) for p in all_parts)
 
 
 def compute_ledger_and_facts(
@@ -112,7 +113,9 @@ def build_game_record(
     """A finished game's statistics record, its anonymous ledger included."""
     ledger, collector = compute_ledger_and_facts(history, game)
     history = played_history(history, game)
-    seated = {p.power for p in summary.participants.values()}
+    seated = {p.power for p in summary.participants.values()} | {
+        p.power for p in summary.surrendered_participants
+    }
     played = [s for s in history if s.phase != "Admin"]
     last = played[-1] if played else game
     first = history[0] if history else game
@@ -153,7 +156,7 @@ def build_game_record(
         is_private=summary.is_private,
         outcome="draw" if game.draw_powers else "solo",
         winner=game.winner,
-        seat_count=len(summary.participants),
+        seat_count=len(seated),
         phase_count=len(history),
         movement_turns=collector.movement_turns,
         start_year=first.year,

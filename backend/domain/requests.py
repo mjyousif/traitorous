@@ -122,9 +122,18 @@ class JoinGameRequest(BaseModel):
     passcode: str | None = None
 
 
-class LeaveGameRequest(BaseModel):
-    user_id: str
+class ReleaseSeatRequest(BaseModel):
+    user_id: str | None = None
     power: PowerId | None = None
+
+
+class HideGameRequest(BaseModel):
+    user_id: str | None = None
+    power: PowerId | None = None
+
+
+class LiftSurrenderBanRequest(BaseModel):
+    user_id: str
 
 
 class StartGameRequest(BaseModel):
@@ -143,8 +152,7 @@ class RemovePlayerRequest(BaseModel):
 
 class SurrenderRequest(BaseModel):
     power: PowerId
-    user_id: str
-    leave: bool = True
+    user_id: str | None = None
 
 
 class DrawProposeRequest(BaseModel):

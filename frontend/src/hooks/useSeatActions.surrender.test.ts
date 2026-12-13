@@ -48,7 +48,7 @@ describe('useSeatActions: surrender and leave', () => {
     expect(b.result.current.surrenderModalOpen).toBe(false);
   });
 
-  it('leaves a game that has not started at once, as the waiting room does', async () => {
+  it('releases a seat that has not started at once, as the waiting room does', async () => {
     supabase.authedFetch.mockResolvedValue(reply(200, {}));
     const o = makeOptions();
     const { result } = renderSeats(o);
@@ -60,28 +60,28 @@ describe('useSeatActions: surrender and leave', () => {
     );
     expect(result.current.surrenderModalOpen).toBe(false);
     expect(sent()).toEqual({
-      url: '/api/games/mp_1/leave',
+      url: '/api/games/mp_1/release-seat',
       method: 'POST',
       body: { power: 'FRANCE', user_id: 'u1' },
     });
-    expect(o.triggerToast).toHaveBeenCalledWith('Left campaign.');
+    expect(o.triggerToast).toHaveBeenCalledWith('Released seat.');
   });
 
-  it('sends a guest to sign in before surrendering or leaving', async () => {
+  it('sends a guest to sign in before surrendering or releasing a seat', async () => {
     const o = makeOptions({ authUser: null });
     const { result } = renderSeats(o);
     await act(() =>
       result.current.handleSurrenderPower('mp_1', 'FRANCE', false),
     );
-    await act(() => result.current.handleLeaveGame('mp_1', 'FRANCE'));
+    await act(() => result.current.handleReleaseSeat('mp_1', 'FRANCE'));
     expect(vi.mocked(o.openAuthPrompt).mock.calls).toEqual([
       ['Please sign in to manage your sovereign position.', 'signin'],
-      ['Please sign in to leave this campaign.', 'signin'],
+      ['Please sign in to manage this campaign.', 'signin'],
     ]);
     expect(supabase.authedFetch).not.toHaveBeenCalled();
   });
 
-  it('surrenders and stays to watch the units stand in Civil Disorder', async () => {
+  it('surrenders and transitions into spectator view when staying to watch', async () => {
     const after = summary({ status: 'active' });
     supabase.authedFetch.mockResolvedValue(
       reply(200, { state: STATE, summary: after }),
@@ -97,9 +97,9 @@ describe('useSeatActions: surrender and leave', () => {
       body: {
         power: 'FRANCE',
         user_id: 'u1',
-        leave: false,
       },
     });
+    expect(o.setLockedPower).toHaveBeenCalledWith(null);
     expect(o.applyServerState).toHaveBeenCalledWith(STATE);
     expect(o.setActiveGameSummary).toHaveBeenCalledWith(after);
     expect(o.setViewMode).not.toHaveBeenCalled();
@@ -116,7 +116,11 @@ describe('useSeatActions: surrender and leave', () => {
     await act(() =>
       a.result.current.handleSurrenderPower('mp_1', 'FRANCE', true),
     );
-    expect(sent().body.leave).toBe(true);
+    expect(sent()).toEqual({
+      url: '/api/games/mp_1/surrender',
+      method: 'POST',
+      body: { power: 'FRANCE', user_id: 'u1' },
+    });
     expect(here.setViewMode).toHaveBeenCalledWith('lobby');
     expect(here.setLockedPower).toHaveBeenCalledWith(null);
     expect(here.setActiveGameSummary).toHaveBeenCalledWith(null);
@@ -144,7 +148,7 @@ describe('useSeatActions: surrender and leave', () => {
     expect(o.setActiveGameSummary).not.toHaveBeenCalled();
   });
 
-  it("shows the server's reason when a surrender or leave is refused", async () => {
+  it("shows the server's reason when a surrender or release-seat is refused", async () => {
     supabase.authedFetch
       .mockResolvedValueOnce(reply(409, { detail: 'Not yours' }))
       .mockResolvedValueOnce(broken)
@@ -158,36 +162,48 @@ describe('useSeatActions: surrender and leave', () => {
     await act(() =>
       result.current.handleSurrenderPower('mp_1', 'FRANCE', true),
     );
-    await act(() => result.current.handleLeaveGame('mp_1', 'FRANCE'));
-    await act(() => result.current.handleLeaveGame('mp_1', 'FRANCE'));
+    await act(() => result.current.handleReleaseSeat('mp_1', 'FRANCE'));
+    await act(() => result.current.handleReleaseSeat('mp_1', 'FRANCE'));
     expect(vi.mocked(o.triggerToast).mock.calls).toEqual([
       ['Not yours'],
       ['Could not process surrender action.'],
       ['Too late'],
-      ['Could not leave match.'],
+      ['Could not release seat.'],
     ]);
     expect(o.setViewMode).not.toHaveBeenCalled();
     expect(o.fetchGamesList).not.toHaveBeenCalled();
   });
 
-  it('leaves a match, going back to the lobby only from that game', async () => {
+  it('releases a seat, hides a finished game, and deletes a saved sandbox via dedicated routes', async () => {
     supabase.authedFetch.mockResolvedValue(reply(200, {}));
     const here = makeOptions();
     const a = renderSeats(here);
-    await act(() => a.result.current.handleLeaveGame('mp 1', 'FRANCE'));
+    await act(() => a.result.current.handleReleaseSeat('mp 1', 'FRANCE'));
     expect(sent()).toEqual({
-      url: '/api/games/mp%201/leave',
+      url: '/api/games/mp%201/release-seat',
       method: 'POST',
       body: { power: 'FRANCE', user_id: 'u1' },
     });
     expect(here.setViewMode).not.toHaveBeenCalled();
-    expect(here.triggerToast).toHaveBeenCalledWith('Left campaign.');
+    expect(here.triggerToast).toHaveBeenCalledWith('Released seat.');
     expect(here.fetchGamesList).toHaveBeenCalled();
 
-    await act(() => a.result.current.handleLeaveGame('mp_1', 'FRANCE'));
+    await act(() => a.result.current.handleHideGame('mp_1', 'FRANCE'));
+    expect(sent(1)).toEqual({
+      url: '/api/games/mp_1/hide',
+      method: 'POST',
+      body: { power: 'FRANCE', user_id: 'u1' },
+    });
     expect(here.setViewMode).toHaveBeenCalledWith('lobby');
     expect(here.setLockedPower).toHaveBeenCalledWith(null);
     expect(here.setActiveGameSummary).toHaveBeenCalledWith(null);
+
+    await act(() => a.result.current.handleDeleteSavedSandbox('saved_1'));
+    expect(sent(2)).toEqual({
+      url: '/api/games/saved_1',
+      method: 'DELETE',
+      body: undefined,
+    });
   });
 });
 

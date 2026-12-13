@@ -146,9 +146,7 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               standingsSort={standingsSort}
               pressPower={
                 // The letter buttons pick a private thread, which only full press has.
-                press &&
-                !press.surrendered &&
-                (press.pressRule ?? 'full') === 'full'
+                press && (press.pressRule ?? 'full') === 'full'
                   ? (press.power ?? undefined)
                   : undefined
               }

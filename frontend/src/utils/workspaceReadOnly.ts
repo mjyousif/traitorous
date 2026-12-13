@@ -12,8 +12,8 @@ export function isSeatSurrendered(
 
 /**
  * Whether the map takes no orders: a past turn, a press suggestion, watching without a seat, or
- * a surrendered seat on the live board (the server refuses its orders). A surrendered player's
- * Hypothetical Mode copy is still theirs to play with.
+ * a surrendered seat on the live board (the server refuses its orders). Spectators cannot enter
+ * Hypothetical Mode, and a surrendered player becomes a spectator.
  */
 export function isBoardReadOnly(view: {
   viewingHistory: boolean;
@@ -26,6 +26,6 @@ export function isBoardReadOnly(view: {
     view.viewingHistory ||
     view.suggestionView ||
     view.spectating ||
-    (view.seatSurrendered && !view.sandboxMode)
+    view.seatSurrendered
   );
 }

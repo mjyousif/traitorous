@@ -98,12 +98,23 @@ def _participants_signature(
         )
         for pwr, part in sorted(summary.participants.items())
     )
-    return (seats, surrendered)
+    surrendered_parts = tuple(
+        (
+            p.power,
+            p.user_id,
+            p.surrendered_at,
+            p.ban_lifted_at,
+        )
+        for p in summary.surrendered_participants
+    )
+    return (seats, surrendered, surrendered_parts)
 
 
 def hydrate_summary_profiles(summary: MultiplayerGameSummary) -> MultiplayerGameSummary:
     """Resolve participants' display_name from PROFILE_NAMES (UUID-authoritative)."""
     for part in summary.participants.values():
+        part.display_name = resolve_participant_name(part)
+    for part in summary.surrendered_participants:
         part.display_name = resolve_participant_name(part)
     return summary
 

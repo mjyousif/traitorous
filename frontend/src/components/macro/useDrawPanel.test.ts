@@ -35,12 +35,12 @@ describe('remainingDrawPowers', () => {
         FRANCE: { power: 'FRANCE' },
         ENGLAND: { power: 'ENGLAND' },
         TURKEY: { power: 'TURKEY' },
-        ITALY: { power: 'ITALY', surrendered: true },
+        ITALY: { power: 'ITALY' },
         RUSSIA: { power: 'RUSSIA' },
       },
     } as unknown as MultiplayerGameSummary;
     const game = state({
-      surrendered_powers: [],
+      surrendered_powers: ['ITALY'],
       // Turkey has no centres left but still a unit; Russia has neither.
       units: [{ power: 'TURKEY' }, { power: 'FRANCE' }],
     } as unknown as Partial<GameState>);

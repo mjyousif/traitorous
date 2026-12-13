@@ -271,7 +271,11 @@ def _match_where_germany_surrendered():
 def _assert_germany_stays_surrendered(game_id, state):
     """Germany is still in Civil Disorder: its units hold, and Bob's new orders are refused."""
     assert state["surrendered_powers"] == ["GERMANY"]
-    assert GAME_SUMMARIES[game_id].participants["GERMANY"].surrendered is True
+    assert "GERMANY" not in GAME_SUMMARIES[game_id].participants
+    assert any(
+        p.power == "GERMANY" and p.user_id == "bob"
+        for p in GAME_SUMMARIES[game_id].surrendered_participants
+    )
     assert state["orders"]["GER_A_BER"]["order_type"] == "HOLD"
     order = {
         "unit_id": "GER_A_MUN",

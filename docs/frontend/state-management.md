@@ -121,9 +121,9 @@ App.applyServerState(st)
    - Claims an available Great Power for the user, setting `lockedPower` so moves cannot be submitted for rival nations.
    - Joining never changes what other players see: the server leaves the shared game's `active_power` alone in multiplayer.
 4. **Surrender & Civil Disorder (`POST /api/games/{id}/surrender`)**:
-   - When a player concedes, the power enters Civil Disorder, defaulting to passive hold without player command.
-5. **Leaving / Vacating (`POST /api/games/{id}/leave`)**:
-   - Frees the claimed seat or deletes saved sandboxes.
+   - When a player concedes, the power enters Civil Disorder, its seat is freed, any ephemeral `sbx_*` branch is evicted, and `lockedPower` becomes `null` (transitioning to spectator view if watching, or back to lobby).
+5. **Release Seat / Hide / Delete**:
+   - `POST /api/games/{id}/release-seat` frees a waiting-room seat before Start; `POST /api/games/{id}/hide` hides a finished match from My Games; `DELETE /api/games/{id}` deletes a saved sandbox.
 6. **Watching (`useSpectate`)**:
    - Opens a match with `viewMode` `multiplayer` and `lockedPower` null. `isSpectating` is that state, and while it holds the client never sends a `power` (`fetchGame`, the fallback poll, the socket and press): without a token, a named `power` would claim a seat taken without an account.
    - The map takes no clicks (`readOnly`), Hypothetical Mode is hidden (it needs a seat), and press is the public box alone (`pressStore` with `power` null, which the socket's `power: null` pushes land in). Leaving does not remember the match as the previous game, since there is no seat to return to.

@@ -88,8 +88,10 @@ flowchart LR
 | `POST` | `/api/games` | Create a new multiplayer room (public or private with passcode) | `CreateGameRequest` | `MultiplayerGameSummary` |
 | `DELETE` | `/api/games/{game_id}` | Delete a match lobby and remove its state from Supabase | *None* | `Dict[str, str]` |
 | `POST` | `/api/games/{game_id}/join` | Claim a sovereign Great Power seat (validating passcode if private) | `JoinGameRequest` | `GameBootstrapResponse` |
-| `POST` | `/api/games/{game_id}/leave` | Vacate claimed power in lobby or match, hide a finished match from the caller, or delete sandbox | `LeaveGameRequest` | `GameBootstrapResponse` |
-| `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder (`409` in the waiting room) | `SurrenderRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/release-seat` | Free the caller's claimed seat in a waiting room before Start (`409` on a started match or sandbox) | `ReleaseSeatRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/hide` | Hide a finished match from the caller's "My games" without vacating the seat | `HideGameRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder, free the seat, and record the surrender ban (`409` in waiting room) | `SurrenderRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/lift-surrender-ban` | Host only: lift a surrendered player's ban so they may claim a free seat again | `LiftSurrenderBanRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/start` | Host only: start a match out of its waiting room once its start rule is met | `StartGameRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/remove-player` | Host only: free another player's seat in the waiting room | `RemovePlayerRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/draw/propose` | Propose a draw shared by the caller's seat and the powers named (their centres must exceed half) | `DrawProposeRequest` | `GameState` |
@@ -382,34 +384,17 @@ Claims an open Great Power seat for a user. In the waiting room of a game whose 
 
 ---
 
-### 6. `POST /api/games/{game_id}/leave`
-Vacates a claimed power seat in a lobby or active match, or deletes a saved sandbox if called by its owner.
+### 6. `POST /api/games/{game_id}/release-seat` and `/hide`
+`POST /api/games/{game_id}/leave` has been retired and split into single-purpose routes (deleting a saved sandbox uses `DELETE /api/games/{game_id}`):
 
-In the waiting room (`pregame`) the seat is simply freed: nothing goes into civil disorder. If the host leaves their seat, the host role passes to the longest-seated player (an account before a guest seat), and a room left empty is deleted. When another player leaves, the role stays put, and a room left empty is kept for a host who has no seat.
-
-On a finished match (it has a winner) the seat is not vacated: each of the caller's seats (or the one named by `power`) is stamped `hidden_at`, which takes the match out of the caller's `GET /api/games/mine` and changes nothing else. The board is untouched, the match keeps counting in the player's profile history and career stats, and it is never deleted, even when every player has left. Leaving again answers `400`.
-
-#### Request (`LeaveGameRequest`):
-```json
-{
-  "user_id": "usr_1020",
-  "power": "FRANCE"
-}
-```
+- **`release-seat`** (`ReleaseSeatRequest`: `{ "user_id"?, "power"? }`): frees the caller's seat in a `pregame` waiting room (nothing goes into Civil Disorder). If the host releases their seat, the host role passes to the longest-seated player, and an empty waiting room is deleted. Refused with `409` on a live match (pointing to `/surrender`), finished match, or sandbox.
+- **`hide`** (`HideGameRequest`: `{ "user_id"?, "power"? }`): stamps `hidden_at` on the caller's seat(s) in a finished match, removing it from `GET /api/games/mine` while preserving history and career stats. Refused with `409` if the match has not finished.
 
 ---
 
-### 7. `POST /api/games/{game_id}/surrender`
-Concedes command of a Great Power into **Civil Disorder**. Surrendered units hold passively, never provide support, and auto-disband if forced to retreat or down in supply centers. If `leave: true`, the user's claim on the seat is relinquished.
-
-#### Request (`SurrenderRequest`):
-```json
-{
-  "user_id": "usr_1020",
-  "power": "FRANCE",
-  "leave": false
-}
-```
+### 7. `POST /api/games/{game_id}/surrender` and `/lift-surrender-ban`
+- **`surrender`** (`SurrenderRequest`: `{ "power", "user_id"? }`): concedes command of a Great Power into **Civil Disorder**, frees the seat, records the surrender in `surrendered_participants` (barring the player from rejoining any seat in that match with `403`), evicts any ephemeral `sbx_*` Hypothetical Mode branch, refreshes the clock, and returns a spectator-masked `GameBootstrapResponse`.
+- **`lift-surrender-ban`** (`LiftSurrenderBanRequest`: `{ "user_id" }`): host-only (`403` otherwise, works even if the host surrendered). Stamps `ban_lifted_at` so the named player may claim a free seat via `join`.
 
 ---
 

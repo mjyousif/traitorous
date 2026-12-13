@@ -248,8 +248,10 @@ export function describeMyGame(
     seatless: !seat,
     leaveLabel: game.is_sandbox
       ? 'Delete'
-      : game.status === 'active'
-        ? 'Surrender & Leave'
-        : 'Leave',
+      : urgency === 'finished'
+        ? 'Hide'
+        : pregame
+          ? 'Release Seat'
+          : 'Surrender & Leave',
   };
 }
