@@ -38,6 +38,15 @@ create index if not exists idx_game_bans_active
   on public.game_bans (game_id)
   where lifted_at is null;
 
+create index if not exists idx_game_bans_user_id
+  on public.game_bans (user_id);
+
+create index if not exists idx_game_bans_banned_by
+  on public.game_bans (banned_by);
+
+create index if not exists idx_game_bans_lifted_by
+  on public.game_bans (lifted_by);
+
 alter table public.game_bans enable row level security;
 revoke all on table public.game_bans from public, anon, authenticated;
 grant all on table public.game_bans to service_role;
