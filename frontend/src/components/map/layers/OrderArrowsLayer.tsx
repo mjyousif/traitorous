@@ -24,6 +24,10 @@ export function OrderArrowsLayer({
     if (!u.is_dislodged) activeUnitByProv.set(u.province, u);
   }
 
+  const simResolutions =
+    ctx.showSimulationOverlay || ctx.sandboxMode
+      ? ctx.simulationResult?.resolutions
+      : undefined;
   const projectedCounts = new Map<string, number>();
   for (const u of units) {
     if (!isUnitOrderVisible(u) || u.is_dislodged) continue;
@@ -36,6 +40,10 @@ export function OrderArrowsLayer({
       o.aux_unit_origin === o.target
     )
       continue;
+    const supRes = simResolutions?.[u.id];
+    if (supRes && (!supRes.succeeded || supRes.cut || supRes.dislodged)) {
+      continue;
+    }
     const supUnit = activeUnitByProv.get(o.aux_unit_origin);
     const supOrder =
       supUnit && isUnitOrderVisible(supUnit) ? orders[supUnit.id] : undefined;
@@ -97,7 +105,7 @@ export function OrderArrowsLayer({
             supportedUnit={supUnit}
             hasVisibleMove={hasVisibleMove}
             drawProjectedMove={drawProjectedMove}
-            projectedSupportCount={projectedCounts.get(projKey) || 1}
+            projectedSupportCount={projectedCounts.get(projKey) ?? 0}
             ctx={ctx}
           />
         );

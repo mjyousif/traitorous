@@ -96,17 +96,30 @@ export function SupportVector({
   const simRes = simActive ? simulationResult?.resolutions[unit.id] : null;
   // On a past turn CUT is drawn over the pieces by OrderOutcomeLabelsLayer.
   const showCutTag = simActive && Boolean(simRes?.cut) && !historyView;
+  const isVoidFailure = Boolean(
+    simActive &&
+      simRes &&
+      !simRes.succeeded &&
+      !simRes.cut &&
+      !simRes.dislodged,
+  );
   const isFadedFailure = Boolean(
-    historyView && simRes && !simRes.succeeded && !isFocused,
+    simActive &&
+      simRes &&
+      !simRes.succeeded &&
+      !isFocused &&
+      (historyView || isVoidFailure),
   );
 
   const strokeColor = hasError
     ? '#dc2626'
-    : simRes?.cut
+    : simRes?.cut || simRes?.dislodged
       ? '#e11d48'
-      : hasWarn
-        ? '#f59e0b'
-        : '#0d9488';
+      : isVoidFailure
+        ? '#94a3b8'
+        : hasWarn
+          ? '#f59e0b'
+          : '#0d9488';
 
   // A theme's piece is left from its edge, so the line never runs across (or through) it.
   const lineStart =
@@ -223,11 +236,14 @@ export function SupportVector({
           data-testid="support-line"
         />
       )}
-      {projectedMove && drawProjectedMove && markers !== 'standard' ? (
+      {projectedMove &&
+      drawProjectedMove &&
+      projectedSupportCount > 0 &&
+      markers !== 'standard' ? (
         <g transform={`translate(${targetPoint.x}, ${targetPoint.y})`}>
           <ThemedBadge markers={markers} count={projectedSupportCount} />
         </g>
-      ) : projectedMove && drawProjectedMove ? (
+      ) : projectedMove && drawProjectedMove && projectedSupportCount > 0 ? (
         <g transform={`translate(${targetPoint.x}, ${targetPoint.y})`}>
           <rect
             x="-16"

@@ -6,6 +6,7 @@ import { FRANCE_PROVINCES, orderFor, unitAt } from '../../../test/mapFixtures';
 import type {
   IssueCode,
   Order,
+  OrderResolution,
   Power,
   Unit,
   ValidationIssue,
@@ -270,6 +271,95 @@ describe('useOrderOverlay', () => {
       });
       expect(supportCountByUnitId).toEqual({});
     }
+  });
+
+  it('excludes cut, dislodged, and void supports when resolutions are provided', () => {
+    const res = (unit: Unit, r: Partial<OrderResolution>): OrderResolution => ({
+      unit_id: unit.id,
+      origin: unit.province,
+      order_type: 'SUPPORT',
+      succeeded: true,
+      bounced: false,
+      cut: false,
+      dislodged: false,
+      attack_strength: 1,
+      defense_strength: 1,
+      reason: '',
+      ...r,
+    });
+
+    const moveOrders: Record<string, Order> = {
+      [A_PAR.id]: orderFor(A_PAR, 'MOVE', { target: 'PIC' }),
+      [A_BUR.id]: orderFor(A_BUR, 'SUPPORT', {
+        aux_unit_origin: 'PAR',
+        target: 'PIC',
+      }),
+    };
+    // Cut support
+    expect(
+      overlay({
+        units: [A_PAR, A_BUR],
+        orders: moveOrders,
+        resolutions: {
+          [A_BUR.id]: res(A_BUR, { succeeded: false, cut: true }),
+        },
+      }).supportCountByUnitId,
+    ).toEqual({});
+
+    // Dislodged support
+    expect(
+      overlay({
+        units: [A_PAR, A_BUR],
+        orders: moveOrders,
+        resolutions: {
+          [A_BUR.id]: res(A_BUR, { succeeded: false, dislodged: true }),
+        },
+      }).supportCountByUnitId,
+    ).toEqual({});
+
+    // Void support
+    expect(
+      overlay({
+        units: [A_PAR, A_BUR],
+        orders: moveOrders,
+        resolutions: {
+          [A_BUR.id]: res(A_BUR, {
+            succeeded: false,
+            reason: 'Support void: Paris did not move to Picardy.',
+          }),
+        },
+      }).supportCountByUnitId,
+    ).toEqual({});
+
+    // Hold support cut vs uncut alongside another uncut support
+    const A_BRE = unitAt('FRANCE', 'A', 'BRE');
+    const holdOrders: Record<string, Order> = {
+      [A_PAR.id]: orderFor(A_PAR, 'SUPPORT', {
+        aux_unit_origin: 'BRE',
+        target: 'BRE',
+      }),
+      [A_BUR.id]: orderFor(A_BUR, 'SUPPORT', {
+        aux_unit_origin: 'PAR',
+        target: 'PAR',
+      }),
+      [A_BRE.id]: orderFor(A_BRE, 'SUPPORT', {
+        aux_unit_origin: 'PAR',
+        target: 'PAR',
+      }),
+    };
+    const { supportCountByUnitId } = overlay({
+      units: [A_PAR, A_BUR, A_BRE],
+      orders: holdOrders,
+      resolutions: {
+        [A_PAR.id]: res(A_PAR, { succeeded: true }),
+        [A_BUR.id]: res(A_BUR, { succeeded: false, cut: true }),
+        [A_BRE.id]: res(A_BRE, { succeeded: true }),
+      },
+    });
+    expect(supportCountByUnitId).toEqual({
+      [A_BRE.id]: 1,
+      [A_PAR.id]: 1,
+    });
   });
 
   it("puts each move arrow's middle under its origin, for supports to point at", () => {

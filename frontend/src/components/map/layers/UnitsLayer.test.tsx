@@ -191,6 +191,33 @@ describe('UnitsLayer', () => {
     expect(badge(A_MAR)).toHaveAttribute('fill', '#dc2626');
   });
 
+  it('shows hold-support +N badges on SUPPORT and CONVOY units without drawing a hold ring, and hides them on MOVE units', () => {
+    const F_MAR = unitAt('FRANCE', 'F', 'MAR');
+    const { token } = draw([A_PAR, A_MAR, F_MAR], {
+      orders: {
+        [A_PAR.id]: orderFor(A_PAR, 'SUPPORT', {
+          aux_unit_origin: 'MAR',
+          target: 'MAR',
+        }),
+        [F_MAR.id]: orderFor(F_MAR, 'CONVOY', {
+          aux_unit_origin: 'PAR',
+          target: 'BUR',
+        }),
+        [A_MAR.id]: orderFor(A_MAR, 'MOVE', { target: 'BUR' }),
+      },
+      supportCountByUnitId: {
+        [A_PAR.id]: 1,
+        [F_MAR.id]: 2,
+        [A_MAR.id]: 1,
+      },
+    });
+    expect(token(A_PAR)).toHaveTextContent('+1');
+    expect(token(A_PAR).querySelector('polygon[stroke="#eab308"]')).toBeNull();
+    expect(token(F_MAR)).toHaveTextContent('+2');
+    expect(token(F_MAR).querySelector('polygon[stroke="#eab308"]')).toBeNull();
+    expect(token(A_MAR)).not.toHaveTextContent('+1');
+  });
+
   it("hides a foreign unit's issues and supports", () => {
     const { token } = draw([A_BUR_GER], {
       issuesByUnit: {

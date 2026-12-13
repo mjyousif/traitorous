@@ -333,6 +333,51 @@ describe('OrderArrowsLayer', () => {
     ).toHaveAttribute('stroke', '#e11d48');
   });
 
+  it('draws dislodged supports in crimson, void supports faintly, and omits projected +N when all supports fail', () => {
+    const F_PIC_GER = unitAt('GERMANY', 'F', 'PIC');
+    const orders = {
+      [A_BUR.id]: orderFor(A_BUR, 'SUPPORT', {
+        aux_unit_origin: 'PAR',
+        target: 'PIC',
+      }),
+      [A_PAR.id]: orderFor(A_PAR, 'SUPPORT', {
+        aux_unit_origin: 'PIC',
+        target: 'BRE',
+      }),
+    };
+    const sim = {
+      resolutions: {
+        [A_BUR.id]: resolution(A_BUR, {
+          order_type: 'SUPPORT',
+          succeeded: false,
+          dislodged: true,
+        }),
+        [A_PAR.id]: resolution(A_PAR, {
+          order_type: 'SUPPORT',
+          succeeded: false,
+          reason: 'Support void: Picardy did not move to Brest.',
+        }),
+      },
+    } as unknown as SimulationResult;
+
+    const { arrow } = draw([F_PIC_GER, A_BUR, A_PAR], orders, {
+      simulationResult: sim,
+      showSimulationOverlay: true,
+    });
+    expect(
+      arrow(A_BUR).querySelector('[data-testid="support-line"]'),
+    ).toHaveAttribute('stroke', '#e11d48');
+    expect(arrow(A_PAR)).toHaveAttribute('opacity', '0.45');
+    expect(
+      arrow(A_PAR).querySelector('[data-testid="support-line"]'),
+    ).toHaveAttribute('stroke', '#94a3b8');
+    expect(
+      arrow(A_PAR).querySelector('[data-testid="projected-support-move"]'),
+    ).not.toBeNull();
+    expect(arrow(A_PAR)).not.toHaveTextContent('+1');
+    expect(arrow(A_PAR)).not.toHaveTextContent('+0');
+  });
+
   it("leaves a past turn's outcome labels to the label layer and fades its failed orders", () => {
     const orders = {
       [A_PAR.id]: moveOf(A_PAR, 'PIC'),

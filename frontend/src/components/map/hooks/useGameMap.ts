@@ -156,13 +156,13 @@ export function useGameMap(
     getProvincePoint,
     arrowScale,
     visibleUnitIds: suggestion?.unitIds ?? null,
+    resolutions:
+      showSimulationOverlay || sandboxMode
+        ? simulationResult?.resolutions
+        : null,
   });
-  const {
-    issuesByUnit,
-    issuesByProvince,
-    isUnitOrderVisible,
-    supportCountByUnitId,
-  } = orderOverlay;
+  const { issuesByUnit, isUnitOrderVisible, supportCountByUnitId } =
+    orderOverlay;
 
   const controllableBuildHomes = useBuildHomes({
     orders,
@@ -471,7 +471,7 @@ export function useGameMap(
     selectedUnit,
     selectedUnitOptions,
     reachableMap,
-    issuesByProvince,
+    issuesByProvince: orderOverlay.issuesByProvince,
     controllableBuildHomes,
     touchHitRadius,
     interaction,
