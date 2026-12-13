@@ -56,7 +56,8 @@ export type IssueCode =
   | 'UNMATCHED_SUPPORT'
   | 'BROKEN_CONVOY'
   | 'UNASSIGNED_UNIT'
-  | 'VOID_SUPPORT_SELF';
+  | 'VOID_SUPPORT_SELF'
+  | 'EXCESS_ADJUSTMENTS';
 
 export interface ProvinceInfo {
   id: string;
@@ -90,6 +91,7 @@ export interface Order {
   aux_unit_origin?: string | null;
   via_convoy: boolean;
   is_explicit: boolean;
+  picked_seq?: number;
 }
 
 export interface ValidationIssue {

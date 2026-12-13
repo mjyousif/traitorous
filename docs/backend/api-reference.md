@@ -711,6 +711,8 @@ Send the optional `turn` (for example `"Spring 1901 Movement"`) to have the orde
 
 Submits or modifies a single military instruction. Automatically triggers validation and non-destructive simulation preview. For order-drafting endpoints (`/api/order`, `/api/orders/batch`, `/api/orders/clear-all`), WebSocket broadcasts and Supabase persistence run in `BackgroundTasks` after the HTTP response is sent.
 
+In Winter `Adjustments`, both `/api/order` and `/api/orders/batch` enforce the same shared cap helper (`cap_adjustment_orders`) using each order's monotonic per-power `picked_seq`: a power keeps at most `abs(count)` `DISBAND`s and `min(count, len(homes))` `BUILD`s, and any excess reverts the least recently chosen picks back to `HOLD` or `WAIVE` (`is_explicit = false`).
+
 #### Request (`SingleOrderUpdateRequest`):
 ```json
 {

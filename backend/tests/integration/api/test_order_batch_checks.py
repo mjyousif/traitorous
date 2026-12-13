@@ -2,6 +2,7 @@
 two orders for one unit in a batch, and an army ordered to a coast."""
 
 from domain.orders import OrderType
+from engine.validator.orchestrator import validate_orders
 from fastapi.testclient import TestClient
 from main import app
 from storage.store import GAMES
@@ -133,3 +134,154 @@ def test_an_army_ordered_to_a_coast_has_the_coast_dropped():
     order = GAMES[game_id].orders["FRA_A_MAR"]
     assert order.target == "SPA"
     assert order.target_coast is None
+
+
+def _single_order(game_id, payload, headers=None):
+    return client.post(
+        f"/api/order?game_id={game_id}",
+        json={"order": payload},
+        headers=headers or _auth_headers(),
+    )
+
+
+def _winter_three_homes(game_id):
+    """Winter where France has 3 open home centers (PAR, MAR, BRE) and 2 builds owed."""
+    next(u for u in GAMES[game_id].units if u.id == "FRA_A_PAR").province = "BUR"
+    _remove_unit(game_id, "FRA_A_MAR")
+    _remove_unit(game_id, "FRA_F_BRE")
+    _set_turn(game_id, "Winter", "Adjustments")
+    client.get(f"/api/game?game_id={game_id}", headers=_auth_headers())
+    return game_id
+
+
+def _winter_disbands(game_id):
+    """Winter where France keeps 3 units (PAR, MAR, BRE) but owns only PAR (count == -2)."""
+    GAMES[game_id].ownership.pop("MAR", None)
+    GAMES[game_id].ownership.pop("BRE", None)
+    _set_turn(game_id, "Winter", "Adjustments")
+    client.get(f"/api/game?game_id={game_id}", headers=_auth_headers())
+    return game_id
+
+
+def test_single_order_disband_cap_evicts_least_recently_chosen():
+    game_id = _winter_disbands(_seated_game())
+    assert GAMES[game_id].builds["FRANCE"]["count"] == -2
+
+    # Unit list order is FRA_A_PAR, FRA_A_MAR, FRA_F_BRE; pick BRE, then PAR, then MAR.
+    for uid, prov in (("FRA_F_BRE", "BRE"), ("FRA_A_PAR", "PAR"), ("FRA_A_MAR", "MAR")):
+        res = _single_order(
+            game_id,
+            _order_payload(
+                unit_id=uid,
+                unit_type="F" if uid == "FRA_F_BRE" else "A",
+                origin=prov,
+                order_type="DISBAND",
+                target=None,
+            ),
+        )
+        assert res.status_code == 200, res.text
+
+    orders = GAMES[game_id].orders
+    assert orders["FRA_F_BRE"].order_type == OrderType.HOLD
+    assert orders["FRA_F_BRE"].is_explicit is False
+    assert orders["FRA_A_PAR"].order_type == OrderType.DISBAND
+    assert orders["FRA_A_MAR"].order_type == OrderType.DISBAND
+
+
+def test_single_order_build_cap_evicts_least_recently_chosen():
+    game_id = _winter_three_homes(_seated_game())
+    assert GAMES[game_id].builds["FRANCE"]["count"] == 2
+
+    # Pick PAR, then MAR, then BRE -> PAR (oldest) is waived.
+    for slot, home, utype in (
+        ("BUILD_FRANCE_PAR", "PAR", "A"),
+        ("BUILD_FRANCE_MAR", "MAR", "A"),
+        ("BUILD_FRANCE_BRE", "BRE", "F"),
+    ):
+        res = _single_order(game_id, _build(slot, home, unit_type=utype))
+        assert res.status_code == 200, res.text
+
+    orders = GAMES[game_id].orders
+    assert orders["BUILD_FRANCE_PAR"].order_type == OrderType.WAIVE
+    assert orders["BUILD_FRANCE_PAR"].is_explicit is False
+    assert orders["BUILD_FRANCE_MAR"].order_type == OrderType.BUILD
+    assert orders["BUILD_FRANCE_BRE"].order_type == OrderType.BUILD
+
+    # Now pick PAR again -> MAR (now oldest) is waived while BRE and PAR stay BUILD.
+    res = _single_order(game_id, _build("BUILD_FRANCE_PAR", "PAR"))
+    assert res.status_code == 200, res.text
+    assert orders["BUILD_FRANCE_MAR"].order_type == OrderType.WAIVE
+    assert orders["BUILD_FRANCE_MAR"].is_explicit is False
+    assert orders["BUILD_FRANCE_BRE"].order_type == OrderType.BUILD
+    assert orders["BUILD_FRANCE_PAR"].order_type == OrderType.BUILD
+
+
+def test_batch_surplus_builds_are_capped_with_lru_and_no_validator_error():
+    game_id = _winter(_seated_game(), owed_one=True)
+    assert GAMES[game_id].builds["FRANCE"]["count"] == 1
+
+    res = _batch(game_id, [_build("BUILD_FRANCE_PAR", "PAR"), _build("BUILD_FRANCE_MAR", "MAR")])
+    assert res.status_code == 200, res.text
+
+    orders = GAMES[game_id].orders
+    assert orders["BUILD_FRANCE_PAR"].order_type == OrderType.WAIVE
+    assert orders["BUILD_FRANCE_MAR"].order_type == OrderType.BUILD
+    assert validate_orders([], orders, phase="Adjustments", builds=GAMES[game_id].builds) == []
+
+    # A subsequent batch adding PAR again evicts MAR.
+    res2 = _batch(game_id, [_build("BUILD_FRANCE_PAR", "PAR")])
+    assert res2.status_code == 200, res2.text
+    assert orders["BUILD_FRANCE_MAR"].order_type == OrderType.WAIVE
+    assert orders["BUILD_FRANCE_PAR"].order_type == OrderType.BUILD
+
+
+def test_batch_surplus_disbands_are_capped_with_lru():
+    game_id = _winter_disbands(_seated_game())
+    assert GAMES[game_id].builds["FRANCE"]["count"] == -2
+
+    res = _batch(
+        game_id,
+        [
+            _order_payload(
+                unit_id="FRA_F_BRE", unit_type="F", origin="BRE", order_type="DISBAND", target=None
+            ),
+            _order_payload(unit_id="FRA_A_PAR", origin="PAR", order_type="DISBAND", target=None),
+            _order_payload(unit_id="FRA_A_MAR", origin="MAR", order_type="DISBAND", target=None),
+        ],
+    )
+    assert res.status_code == 200, res.text
+
+    orders = GAMES[game_id].orders
+    assert orders["FRA_F_BRE"].order_type == OrderType.HOLD
+    assert orders["FRA_A_PAR"].order_type == OrderType.DISBAND
+    assert orders["FRA_A_MAR"].order_type == OrderType.DISBAND
+
+    # Adding BRE in a new batch evicts PAR (oldest of the two remaining disbands).
+    res2 = _batch(
+        game_id,
+        [
+            _order_payload(
+                unit_id="FRA_F_BRE", unit_type="F", origin="BRE", order_type="DISBAND", target=None
+            )
+        ],
+    )
+    assert res2.status_code == 200, res2.text
+    assert orders["FRA_A_PAR"].order_type == OrderType.HOLD
+    assert orders["FRA_A_MAR"].order_type == OrderType.DISBAND
+    assert orders["FRA_F_BRE"].order_type == OrderType.DISBAND
+
+
+def test_winter_adjustment_orders_and_picked_seq_stay_secret_from_other_seat():
+    game_id = _winter_three_homes(_seated_game())
+    res = _single_order(game_id, _build("BUILD_FRANCE_PAR", "PAR"))
+    assert res.status_code == 200, res.text
+    assert GAMES[game_id].orders["BUILD_FRANCE_PAR"].picked_seq > 0
+
+    bob_view = client.get(
+        f"/api/game?game_id={game_id}",
+        headers=_auth_headers("bob", "bob@test.com"),
+    )
+    assert bob_view.status_code == 200
+    bob_slot = bob_view.json()["state"]["orders"]["BUILD_FRANCE_PAR"]
+    assert bob_slot["order_type"] == "WAIVE"
+    assert bob_slot["picked_seq"] == 0

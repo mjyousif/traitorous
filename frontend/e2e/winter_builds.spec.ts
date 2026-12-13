@@ -53,19 +53,39 @@ test.describe('Scenario 05: Winter Adjustments, Bicoastal Fleet Builds & Deficit
       await expect(turnPill).toContainText(/WINTER 1901.*ADJUSTMENTS/i, { timeout: 10000 });
       await recorder.recordStep(page, '01_winter_adjustments_loaded');
 
-      // 3. Verify build cards in MacroSidebar and place Army in Paris (PAR) and Fleet in Brest (BRE)
+      // 3. Verify build cards in MacroSidebar and place Army in Paris (PAR), Army in Marseilles (MAR),
+      //    then Fleet in Brest (BRE). Picking a 3rd build when France owes 2 evicts the oldest (PAR)
+      //    and shows a toast; picking PAR again then evicts MAR (#777).
       const parBuildCard = page.locator('[data-testid="build-macro-card"][data-home-province="PAR"]');
+      const marBuildCard = page.locator('[data-testid="build-macro-card"][data-home-province="MAR"]');
       const breBuildCard = page.locator('[data-testid="build-macro-card"][data-home-province="BRE"]');
       await expect(parBuildCard).toBeVisible({ timeout: 5000 });
+      await expect(marBuildCard).toBeVisible({ timeout: 5000 });
       await expect(breBuildCard).toBeVisible({ timeout: 5000 });
 
       const parArmyBtn = parBuildCard.locator('[data-testid="btn-build-army"]');
       await expect(parArmyBtn).toBeVisible();
       await parArmyBtn.click();
 
+      const marArmyBtn = marBuildCard.locator('[data-testid="btn-build-army"]');
+      await expect(marArmyBtn).toBeVisible();
+      await marArmyBtn.click();
+
       const breFleetBtn = breBuildCard.locator('[data-testid="btn-build-fleet"]');
       await expect(breFleetBtn).toBeVisible();
       await breFleetBtn.click();
+
+      await expect(page.getByText('Paris build cleared: France has only 2 builds.')).toBeVisible();
+      await expect(parArmyBtn).not.toHaveAttribute('data-active', 'true');
+      await expect(marArmyBtn).toHaveAttribute('data-active', 'true');
+      await expect(breFleetBtn).toHaveAttribute('data-active', 'true');
+      await recorder.recordStep(page, '02a_cap_evicts_oldest_build_par');
+
+      // Picking PAR again evicts MAR (now the oldest), leaving PAR + BRE active for Spring 1902.
+      await parArmyBtn.click();
+      await expect(marArmyBtn).not.toHaveAttribute('data-active', 'true');
+      await expect(parArmyBtn).toHaveAttribute('data-active', 'true');
+      await expect(breFleetBtn).toHaveAttribute('data-active', 'true');
 
       // Verify map build tokens are visible for France
       await expect(page.locator('[data-testid="build-token"][data-home-province="PAR"]')).toBeVisible();
@@ -219,6 +239,20 @@ test.describe('On a phone', () => {
         parBuild.locator('[data-testid="btn-build-army"]'),
       ).toHaveAttribute('data-active', 'true');
       await recorder.recordStep(page, '02_army_built_in_paris');
+
+      // Picking MAR Army then BRE Fleet exceeds France's 2 builds, evicting PAR (oldest) with a toast (#777).
+      const marBuild = page.locator('[data-testid="build-macro-card"][data-home-province="MAR"]');
+      await marBuild.scrollIntoViewIfNeeded();
+      await marBuild.locator('[data-testid="btn-build-army"]').tap();
+      const breBuild = page.locator('[data-testid="build-macro-card"][data-home-province="BRE"]');
+      await breBuild.scrollIntoViewIfNeeded();
+      await breBuild.locator('[data-testid="btn-build-fleet"]').tap();
+      await expect(page.getByText('Paris build cleared: France has only 2 builds.')).toBeVisible();
+      await expect(parBuild.locator('[data-testid="btn-build-army"]')).not.toHaveAttribute('data-active', 'true');
+      await expect(marBuild.locator('[data-testid="btn-build-army"]')).toHaveAttribute('data-active', 'true');
+      await expect(breBuild.locator('[data-testid="btn-build-fleet"]')).toHaveAttribute('data-active', 'true');
+      await parBuild.scrollIntoViewIfNeeded();
+      await recorder.recordStep(page, '02b_phone_cap_evicts_oldest_build_par');
 
       // A fleet on St. Petersburg's north coast from its card, then the same build with no
       // coast sent straight to the API: refused, so the card keeps the north coast (#776).

@@ -14,8 +14,13 @@ import type {
   Order,
   PhaseTimer,
   Power,
+  ProvinceInfo,
   ValidationIssue,
 } from '../types/diplomacy';
+import {
+  applyOptimisticOrderWithMeta,
+  formatRevertedAdjustmentToast,
+} from '../utils/optimisticOrders';
 import { turnLabel } from '../utils/timerHelpers';
 import type { ViewMode } from '../utils/viewMode';
 
@@ -31,6 +36,7 @@ export interface MatchActionsOptions {
   /** The seat this player holds in a multiplayer match. */
   lockedPower: Power | null;
   gameState: GameState | null;
+  provinces?: Record<string, ProvinceInfo>;
   playerPower: Power;
   /** The host's Direct-Edit, on and in this game. */
   directEditActive: boolean;
@@ -61,6 +67,7 @@ export function useMatchActions({
   activeGameId,
   lockedPower,
   gameState,
+  provinces = {},
   playerPower,
   directEditActive,
   sandboxMode,
@@ -100,6 +107,17 @@ export function useMatchActions({
       return;
     }
     const targetGameId = draftGameId;
+    if (gameState) {
+      const { reverted } = applyOptimisticOrderWithMeta(gameState, order);
+      if (reverted.length > 0) {
+        const msg = formatRevertedAdjustmentToast(
+          reverted,
+          provinces,
+          getPowerMeta(reverted[0].power).shortName,
+        );
+        if (msg) triggerToast(msg);
+      }
+    }
     const optimisticSeq = beginOptimisticOrder?.(targetGameId, order) ?? null;
     try {
       const res = await apiFetch('/order', {

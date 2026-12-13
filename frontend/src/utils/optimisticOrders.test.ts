@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState, Order, Unit } from '../types/diplomacy';
+import type { GameState, Order, ProvinceInfo, Unit } from '../types/diplomacy';
 import {
   applyOptimisticOrder,
+  applyOptimisticOrderWithMeta,
+  formatRevertedAdjustmentToast,
   isStaleServerState,
   type PendingOrder,
   rebasePendingOrders,
@@ -163,6 +165,169 @@ describe('applyOptimisticOrder', () => {
 
     expect(next.orders.FRA_A_MAR.order_type).toBe('DISBAND');
     expect(next.orders.FRA_A_PAR.order_type).toBe('HOLD');
+  });
+
+  it('evicts the least recently chosen Winter BUILD when over the cap', () => {
+    let cur = state({
+      season: 'Winter',
+      phase: 'Adjustments',
+      builds: {
+        FRANCE: { count: 2, homes: ['PAR', 'MAR', 'BRE'] },
+      } as unknown as GameState['builds'],
+      orders: {
+        BUILD_FRANCE_PAR: order({
+          unit_id: 'BUILD_FRANCE_PAR',
+          origin: 'PAR',
+          order_type: 'WAIVE',
+          is_explicit: false,
+        }),
+        BUILD_FRANCE_MAR: order({
+          unit_id: 'BUILD_FRANCE_MAR',
+          origin: 'MAR',
+          order_type: 'WAIVE',
+          is_explicit: false,
+        }),
+        BUILD_FRANCE_BRE: order({
+          unit_id: 'BUILD_FRANCE_BRE',
+          unit_type: 'F',
+          origin: 'BRE',
+          order_type: 'WAIVE',
+          is_explicit: false,
+        }),
+      },
+    });
+
+    cur = applyOptimisticOrder(
+      cur,
+      order({
+        unit_id: 'BUILD_FRANCE_PAR',
+        origin: 'PAR',
+        order_type: 'BUILD',
+      }),
+    );
+    cur = applyOptimisticOrder(
+      cur,
+      order({
+        unit_id: 'BUILD_FRANCE_MAR',
+        origin: 'MAR',
+        order_type: 'BUILD',
+      }),
+    );
+    const third = applyOptimisticOrderWithMeta(
+      cur,
+      order({
+        unit_id: 'BUILD_FRANCE_BRE',
+        unit_type: 'F',
+        origin: 'BRE',
+        order_type: 'BUILD',
+      }),
+    );
+    cur = third.state;
+
+    expect(third.reverted).toEqual([
+      { kind: 'BUILD', power: 'FRANCE', origin: 'PAR', limit: 2 },
+    ]);
+    expect(cur.orders.BUILD_FRANCE_PAR.order_type).toBe('WAIVE');
+    expect(cur.orders.BUILD_FRANCE_PAR.is_explicit).toBe(false);
+    expect(cur.orders.BUILD_FRANCE_MAR.order_type).toBe('BUILD');
+    expect(cur.orders.BUILD_FRANCE_BRE.order_type).toBe('BUILD');
+
+    const fourth = applyOptimisticOrderWithMeta(
+      cur,
+      order({
+        unit_id: 'BUILD_FRANCE_PAR',
+        origin: 'PAR',
+        order_type: 'BUILD',
+      }),
+    );
+    expect(fourth.reverted).toEqual([
+      { kind: 'BUILD', power: 'FRANCE', origin: 'MAR', limit: 2 },
+    ]);
+    expect(fourth.state.orders.BUILD_FRANCE_MAR.order_type).toBe('WAIVE');
+    expect(fourth.state.orders.BUILD_FRANCE_BRE.order_type).toBe('BUILD');
+    expect(fourth.state.orders.BUILD_FRANCE_PAR.order_type).toBe('BUILD');
+  });
+
+  it('evicts the least recently chosen Winter DISBAND when over the cap', () => {
+    let cur = state({
+      season: 'Winter',
+      phase: 'Adjustments',
+      units: [
+        unit({ id: 'FRA_A_PAR', province: 'PAR' }),
+        unit({ id: 'FRA_A_MAR', province: 'MAR' }),
+        unit({ id: 'FRA_F_BRE', unit_type: 'F', province: 'BRE' }),
+      ],
+      builds: {
+        FRANCE: { count: -2, homes: [] },
+      } as unknown as GameState['builds'],
+      orders: {
+        FRA_A_PAR: order({
+          unit_id: 'FRA_A_PAR',
+          origin: 'PAR',
+          is_explicit: false,
+        }),
+        FRA_A_MAR: order({
+          unit_id: 'FRA_A_MAR',
+          origin: 'MAR',
+          is_explicit: false,
+        }),
+        FRA_F_BRE: order({
+          unit_id: 'FRA_F_BRE',
+          unit_type: 'F',
+          origin: 'BRE',
+          is_explicit: false,
+        }),
+      },
+    });
+
+    cur = applyOptimisticOrder(
+      cur,
+      order({
+        unit_id: 'FRA_F_BRE',
+        unit_type: 'F',
+        origin: 'BRE',
+        order_type: 'DISBAND',
+      }),
+    );
+    cur = applyOptimisticOrder(
+      cur,
+      order({ unit_id: 'FRA_A_PAR', origin: 'PAR', order_type: 'DISBAND' }),
+    );
+    const third = applyOptimisticOrderWithMeta(
+      cur,
+      order({ unit_id: 'FRA_A_MAR', origin: 'MAR', order_type: 'DISBAND' }),
+    );
+
+    expect(third.reverted).toEqual([
+      { kind: 'DISBAND', power: 'FRANCE', origin: 'BRE', limit: 2 },
+    ]);
+    expect(third.state.orders.FRA_F_BRE.order_type).toBe('HOLD');
+    expect(third.state.orders.FRA_F_BRE.is_explicit).toBe(false);
+    expect(third.state.orders.FRA_A_PAR.order_type).toBe('DISBAND');
+    expect(third.state.orders.FRA_A_MAR.order_type).toBe('DISBAND');
+  });
+
+  it('formats reverted adjustment toast messages for builds and disbands', () => {
+    const provinces = {
+      PAR: { name: 'Paris' },
+      BRE: { name: 'Brest' },
+    } as unknown as Record<string, ProvinceInfo>;
+
+    expect(
+      formatRevertedAdjustmentToast(
+        [{ kind: 'BUILD', power: 'FRANCE', origin: 'PAR', limit: 2 }],
+        provinces,
+        'France',
+      ),
+    ).toBe('Paris build cleared: France has only 2 builds.');
+
+    expect(
+      formatRevertedAdjustmentToast(
+        [{ kind: 'DISBAND', power: 'FRANCE', origin: 'BRE', limit: 2 }],
+        provinces,
+        'France',
+      ),
+    ).toBe('Brest switched back to Keep: France disbands only 2.');
   });
 });
 

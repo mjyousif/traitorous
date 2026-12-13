@@ -59,6 +59,7 @@ flowchart TD
 | `UNMATCHED_SUPPORT` | `warning` / `info` | Movement | Supported action differs from unit's actual order (friendly), or foreign support reminder | For friendly units: warning if supporter ordered `S A PAR -> BUR`, but `A PAR` is ordered to `HOLD` or `MOVE GAS`. For foreign units: informational note (`info`) reminding that support depends on the foreign power ordering matching moves (foreign orders are never inspected during planning to preserve Fog of War). |
 | `BROKEN_CONVOY` | `warning` / `info` | Movement | Army moving via convoy without active convoy fleet, disconnected/incomplete fleet chain, or foreign convoy reminder | For friendly units: warning if army ordered `MOVE via convoy` without an active friendly fleet chain, if a fleet convoys an army that is not moving, or if stationed/friendly sea fleets do not form an unbroken chain through the convoying fleet. For foreign units/links: informational note (`info`) reminding that convoy depends on foreign orders matching. |
 | `UNASSIGNED_UNIT` | `warning` | All Phases | Unit left on unconfirmed default order | Unit has not had its order manually confirmed, a dislodged unit would disband, or build/disband quota remains unfulfilled prior to finalization. |
+| `EXCESS_ADJUSTMENTS` | `error` | Adjustments | More builds or disbands ordered than allowed | More `BUILD` or `DISBAND` orders are stored for a power than its Winter Adjustments quota permits (`count` / open `homes`). |
 
 ---
 
@@ -79,8 +80,8 @@ When units are dislodged during combat resolution:
 
 ### 3. Winter Adjustments Phase
 Compares supply center count against active units:
-1. **Disband Deficit**: If `units > supply_centers`, the power must order `DISBAND` on `units - supply_centers` units. If fewer disbands are selected, an `UNASSIGNED_UNIT` warning indicates how many more units must be disbanded.
-2. **Build Quota & Location**: If `supply_centers > units`, builds (`BUILD`) are only permitted up to the quota and strictly in the power's vacant **home supply centers**.
+1. **Disband Deficit & Cap**: If `units > supply_centers`, the power must order `DISBAND` on `units - supply_centers` units. If fewer disbands are selected, an `UNASSIGNED_UNIT` warning indicates how many more units must be disbanded. If more `DISBAND` orders are stored than `abs(count)` (or any when `count >= 0`), an `EXCESS_ADJUSTMENTS` error is emitted even before finalization (`include_unassigned_warnings=False`).
+2. **Build Quota & Location**: If `supply_centers > units`, builds (`BUILD`) are only permitted up to the quota (`min(count, len(homes))`) and strictly in the power's vacant **home supply centers**. If more `BUILD` orders are stored than the power is allowed, an `EXCESS_ADJUSTMENTS` error is emitted.
 3. **Unused Builds**: Every build slot starts on a default `WAIVE`. While a power has unused builds and at least one slot it has not decided on, an `UNASSIGNED_UNIT` warning says how many would be lost. Ordering the builds, or choosing `Waive` on purpose, clears it. On a Setup turn (`validate_orders(..., year=)` sees Adjustments before the map's start year) the message says an unpicked centre gets its usual starting unit instead of being waived.
 
 ---
