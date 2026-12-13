@@ -9,7 +9,10 @@ from domain.requests import LobbyBrowsePage
 from fastapi import APIRouter, Depends, HTTPException, Query
 from security.auth import AuthUser, get_current_user
 from security.secrecy import sanitize_summary_for_viewer
+from storage import supabase
 from storage.lobby import browse, public_summaries, summaries_for_user
+from storage.store import GAMES
+from storage.supabase_codec import build_board_preview_from_raw
 
 router = APIRouter(tags=["Lobby & Match Management"])
 
@@ -53,6 +56,26 @@ async def browse_games(
     )
 
 
+async def _hydrate_board_previews(summaries: list[MultiplayerGameSummary]) -> None:
+    """Fetch and attach `board_preview` for the caller's uncached games (used only by `/mine`)."""
+    if not supabase.is_persistence_enabled():
+        return
+    missing = [s for s in summaries if s.board is None and s.game_id not in GAMES]
+    if not missing:
+        return
+    raw_previews = await supabase.load_board_previews_from_db([s.game_id for s in missing])
+    for s in missing:
+        raw = raw_previews.get(s.game_id)
+        if raw is None:
+            continue
+        try:
+            s.board = build_board_preview_from_raw(
+                raw, map_id=s.map_id, inactive_powers=s.rules.inactive_powers
+            )
+        except Exception as ex:
+            supabase.logger.warning("Could not decode board_preview for '%s': %s", s.game_id, ex)
+
+
 @router.get(
     "/api/games/mine",
     response_model=list[MultiplayerGameSummary],
@@ -66,7 +89,6 @@ async def list_my_games(current_user: AuthUser | None = Depends(get_current_user
     if not current_user:
         raise HTTPException(status_code=401, detail="Sign in to list your games.")
     await refresh_lobby_summaries()
-    return [
-        sanitize_summary_for_viewer(s, keep_board=True)
-        for s in summaries_for_user(current_user.user_id)
-    ]
+    mine = summaries_for_user(current_user.user_id)
+    await _hydrate_board_previews(mine)
+    return [sanitize_summary_for_viewer(s, keep_board=True) for s in mine]

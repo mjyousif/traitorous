@@ -1,6 +1,7 @@
 """Shared test fixtures for persistence integration tests (restarts, saves, press)."""
 
 import os
+from contextlib import ExitStack
 from unittest.mock import patch
 
 import pytest
@@ -49,11 +50,16 @@ def restore_seeded_lobbies():
 def supabase():
     db = FakeSupabase()
     env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
-    with (
+    patches = (
         patch.dict(os.environ, env),
         patch("storage.supabase.save_game_to_db", side_effect=db.save),
         patch("storage.supabase.load_game_from_db", side_effect=db.load),
         patch("storage.supabase.load_all_summaries_from_db", side_effect=db.load_all),
+        patch("storage.supabase.load_board_previews_from_db", side_effect=db.load_board_previews),
+        patch(
+            "storage.supabase.load_profile_names_by_ids_from_db",
+            side_effect=db.load_profile_names_by_ids,
+        ),
         patch("storage.supabase.delete_game_from_db", side_effect=db.delete),
         patch("storage.supabase.resolve_game_db_id", side_effect=db.resolve_db_id),
         patch("storage.phases.load_phase_entries_from_db", side_effect=db.load_phase_entries),
@@ -72,7 +78,10 @@ def supabase():
         patch("storage.game_results.load_result_ledger", side_effect=db.load_result_ledger),
         patch("storage.game_results.load_global_sums", side_effect=db.global_sums),
         patch("storage.game_results.load_power_lines", side_effect=db.load_power_lines),
-    ):
+    )
+    with ExitStack() as stack:
+        for p in patches:
+            stack.enter_context(p)
         yield db
     UNSAVED_GAMES.clear()
     HISTORY_UNSAVED.clear()
@@ -90,3 +99,8 @@ def supabase():
     _PERSISTED_PRESS_SEQ.clear()
     _PERSISTED_THREAD_IDS.clear()
     PENDING_RESULTS.clear()
+    from api.games import reset_lobby_cache
+    from storage.profiles import PROFILE_FETCHED_AT
+
+    reset_lobby_cache()
+    PROFILE_FETCHED_AT.clear()
