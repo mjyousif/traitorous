@@ -149,6 +149,7 @@ export function App() {
     activeGameId,
     lockedPower,
     gameState,
+    provinces: shownProvinces,
     playerPower: activePower,
     directEditActive,
     sandboxMode: sandbox.sandboxMode,

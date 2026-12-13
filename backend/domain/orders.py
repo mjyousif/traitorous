@@ -32,6 +32,7 @@ class Order(BaseModel):
     )
     via_convoy: bool = False
     is_explicit: bool = False  # True if the user explicitly assigned or confirmed this order
+    picked_seq: int = 0  # Monotonic per-power pick sequence for Winter Adjustments LRU capping
 
 
 class OrderResolution(BaseModel):

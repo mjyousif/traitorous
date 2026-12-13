@@ -32,7 +32,9 @@ def build_adjustment_orders(
                 and orders.get(u.id) is not None
                 and orders[u.id].order_type == OrderType.DISBAND
             ]
-            disband_candidates.sort(key=lambda u: not orders[u.id].is_explicit)
+            disband_candidates.sort(
+                key=lambda u: (not orders[u.id].is_explicit, -orders[u.id].picked_seq)
+            )
             for u in disband_candidates[: abs(count)]:
                 d_str = order_to_diplomacy_str(orders[u.id], units_by_prov, topology=topology)
                 if d_str:
@@ -49,7 +51,7 @@ def build_adjustment_orders(
                 ):
                     build_candidates.append(ord_obj)
             # Explicit user build selections always take priority over unconfirmed defaults
-            build_candidates.sort(key=lambda o: not o.is_explicit)
+            build_candidates.sort(key=lambda o: (not o.is_explicit, -o.picked_seq))
             chosen_builds = build_candidates[:max_b]
             for b_ord in chosen_builds:
                 d_str = order_to_diplomacy_str(b_ord, units_by_prov, topology=topology)

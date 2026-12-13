@@ -47,6 +47,7 @@ sequenceDiagram
 - **Picking an order type opens the order; it does not fill it in.** Move, Support and Convoy start with no destination, so nothing is drawn until the player picks one, and the validator reports the order as incomplete until then. Hold, Disband and Retreat are complete at once.
 - **Only legal choices are offered.** The selects and lit provinces come from the server's reachability (`unit_options`: direct moves, convoy routes, valid supports), so the client never works out adjacency itself.
 - **Split coasts.** A fleet moving to, or built on, a split-coast province picks its coast (`STP`, `SPA`, `BUL`).
+- **Winter Adjustment caps.** In Winter `Adjustments`, choosing more `BUILD`s or `DISBAND`s than a power is owed reverts the least recently chosen pick back to `WAIVE` or `HOLD` (across both single orders and batches), and a toast names the slot or unit that was cleared.
 - **Changing any order unfinalizes the power.** A finalized player who edits an order is back to drafting and has to finalize again.
 - **Each request names the turn.** An order for a turn that has already resolved is refused, so a slow click never lands on the next turn.
 
