@@ -3,8 +3,9 @@
 --
 -- Adds `ban_lifted_at` on `public.game_participants`, a partial index for surrendered rows,
 -- backfills any existing surrendered-and-staying rows (`surrendered = true and left_at is null`)
--- so their seats are freed and they count as barred, and extends `sync_game_participants` to
--- persist `surrendered_participants` (including `ban_lifted_at`).
+-- so their seats are freed and they count as barred, and extends `sync_game_participants`
+-- (keeping its 4-argument signature) to persist surrendered-and-out history rows
+-- (`is_surrendered_history = true` in `p_seats`).
 --
 -- Re-runnable: CI applies every migration twice and deploy re-applies them all.
 
@@ -29,14 +30,11 @@ set surrendered_at = coalesce(left_at, timezone('utc'::text, now()))
 where surrendered = true
   and surrendered_at is null;
 
-drop function if exists public.sync_game_participants(uuid, jsonb, text[], integer);
-
 create or replace function public.sync_game_participants(
   p_game_id uuid,
   p_seats jsonb,
   p_surrendered_powers text[] default '{}',
-  p_phase_index integer default 0,
-  p_surrendered_participants jsonb default '[]'::jsonb
+  p_phase_index integer default 0
 )
 returns void
 language plpgsql
@@ -75,9 +73,11 @@ begin
         ban_lifted_at timestamp with time zone,
         game_over_seen_at timestamp with time zone,
         hidden_at timestamp with time zone,
-        is_finalized boolean
+        is_finalized boolean,
+        is_surrendered_history boolean
       )
-      where d.power = gp.power
+      where coalesce(d.is_surrendered_history, false) = false
+        and d.power = gp.power
         and d.user_id is not distinct from gp.user_id
         and d.guest_id is not distinct from gp.guest_id
     );
@@ -103,9 +103,11 @@ begin
     ban_lifted_at timestamp with time zone,
     game_over_seen_at timestamp with time zone,
     hidden_at timestamp with time zone,
-    is_finalized boolean
+    is_finalized boolean,
+    is_surrendered_history boolean
   )
-  where gp.game_id = p_game_id
+  where coalesce(d.is_surrendered_history, false) = false
+    and gp.game_id = p_game_id
     and gp.left_at is null
     and gp.power = d.power
     and gp.user_id is not distinct from d.user_id
@@ -156,15 +158,17 @@ begin
     ban_lifted_at timestamp with time zone,
     game_over_seen_at timestamp with time zone,
     hidden_at timestamp with time zone,
-    is_finalized boolean
+    is_finalized boolean,
+    is_surrendered_history boolean
   )
-  where not exists (
-    select 1
-    from public.game_participants gp
-    where gp.game_id = p_game_id
-      and gp.power = d.power
-      and gp.left_at is null
-  );
+  where coalesce(d.is_surrendered_history, false) = false
+    and not exists (
+      select 1
+      from public.game_participants gp
+      where gp.game_id = p_game_id
+        and gp.power = d.power
+        and gp.left_at is null
+    );
 
   -- 4. Sync surrendered-and-out participant history (surrender timestamps and host ban lifts).
   update public.game_participants gp
@@ -172,7 +176,7 @@ begin
     surrendered = true,
     surrendered_at = coalesce(d.surrendered_at, gp.surrendered_at, v_now),
     ban_lifted_at = d.ban_lifted_at
-  from jsonb_to_recordset(coalesce(p_surrendered_participants, '[]'::jsonb)) as d(
+  from jsonb_to_recordset(coalesce(p_seats, '[]'::jsonb)) as d(
     power text,
     user_id uuid,
     guest_id text,
@@ -183,9 +187,11 @@ begin
     ban_lifted_at timestamp with time zone,
     game_over_seen_at timestamp with time zone,
     hidden_at timestamp with time zone,
-    is_finalized boolean
+    is_finalized boolean,
+    is_surrendered_history boolean
   )
-  where gp.game_id = p_game_id
+  where coalesce(d.is_surrendered_history, false) = true
+    and gp.game_id = p_game_id
     and gp.left_at is not null
     and gp.power = d.power
     and gp.user_id is not distinct from d.user_id
@@ -224,7 +230,7 @@ begin
     d.game_over_seen_at,
     d.hidden_at,
     false
-  from jsonb_to_recordset(coalesce(p_surrendered_participants, '[]'::jsonb)) as d(
+  from jsonb_to_recordset(coalesce(p_seats, '[]'::jsonb)) as d(
     power text,
     user_id uuid,
     guest_id text,
@@ -235,19 +241,21 @@ begin
     ban_lifted_at timestamp with time zone,
     game_over_seen_at timestamp with time zone,
     hidden_at timestamp with time zone,
-    is_finalized boolean
+    is_finalized boolean,
+    is_surrendered_history boolean
   )
-  where not exists (
-    select 1
-    from public.game_participants gp
-    where gp.game_id = p_game_id
-      and gp.left_at is not null
-      and gp.power = d.power
-      and gp.user_id is not distinct from d.user_id
-      and gp.guest_id is not distinct from d.guest_id
-  );
+  where coalesce(d.is_surrendered_history, false) = true
+    and not exists (
+      select 1
+      from public.game_participants gp
+      where gp.game_id = p_game_id
+        and gp.left_at is not null
+        and gp.power = d.power
+        and gp.user_id is not distinct from d.user_id
+        and gp.guest_id is not distinct from d.guest_id
+    );
 end;
 $$;
 
-revoke all on function public.sync_game_participants(uuid, jsonb, text[], integer, jsonb) from public, anon, authenticated;
-grant execute on function public.sync_game_participants(uuid, jsonb, text[], integer, jsonb) to service_role;
+revoke all on function public.sync_game_participants(uuid, jsonb, text[], integer) from public, anon, authenticated;
+grant execute on function public.sync_game_participants(uuid, jsonb, text[], integer) to service_role;

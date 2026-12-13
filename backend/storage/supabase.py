@@ -41,11 +41,11 @@ from storage.supabase_codec import (
     LoadedGame,
     _serialize_state_for_db,
     build_summary_from_row,
+    build_sync_participants_payload,
     epoch_to_iso_timestamp,
     game_type_from_summary,
     is_lobby_hidden,
     is_valid_uuid,
-    serialize_participant_for_rpc,
     to_app_status,
     to_db_status,
 )
@@ -266,22 +266,12 @@ async def sync_participants_to_db(
     client: httpx.AsyncClient | None = None,
 ) -> bool:
     """Atomically sync active seats in `public.game_participants` (preserving former players)."""
-    finalized_set = set(finalized_powers)
-    seats_payload = [
-        serialize_participant_for_rpc(part, is_finalized=part.power in finalized_set)
-        for part in summary.participants.values()
-    ]
-    surrendered_payload = [
-        serialize_participant_for_rpc(part, is_finalized=False)
-        for part in summary.surrendered_participants
-    ]
     rpc_url = f"{get_supabase_url()}/rest/v1/rpc/sync_game_participants"
     rpc_body = {
         "p_game_id": game_db_id,
-        "p_seats": seats_payload,
+        "p_seats": build_sync_participants_payload(summary, finalized_powers),
         "p_surrendered_powers": list(surrendered_powers),
         "p_phase_index": max(0, int(phase_index)),
-        "p_surrendered_participants": surrendered_payload,
     }
     return await _execute_write_op(
         "sync_participants",

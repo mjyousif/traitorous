@@ -109,6 +109,10 @@ async def _vacate_live_match(
     powers = [k for k, p in summary.participants.items() if p.user_id == user_id]
     for power in powers:
         del summary.participants[power]
+    for part in summary.surrendered_participants:
+        if part.user_id == user_id:
+            part.user_id = DELETED_ACCOUNT_ID
+            part.display_name = DELETED_ACCOUNT_NAME
     if is_creator(summary, user_id):
         summary.creator_id = None
         summary.created_by = ""

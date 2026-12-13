@@ -370,6 +370,25 @@ def serialize_participant_for_rpc(part: GameParticipant, *, is_finalized: bool) 
     }
 
 
+def build_sync_participants_payload(
+    summary: MultiplayerGameSummary, finalized_powers: Iterable[PowerId]
+) -> list[dict[str, Any]]:
+    """Build `p_seats` for `public.sync_game_participants` (active seats + surrendered history)."""
+    finalized_set = set(finalized_powers)
+    active = [
+        {
+            **serialize_participant_for_rpc(part, is_finalized=part.power in finalized_set),
+            "is_surrendered_history": False,
+        }
+        for part in summary.participants.values()
+    ]
+    surrendered = [
+        {**serialize_participant_for_rpc(part, is_finalized=False), "is_surrendered_history": True}
+        for part in summary.surrendered_participants
+    ]
+    return [*active, *surrendered]
+
+
 def _scrub_state_dict(data: dict[str, Any]) -> dict[str, Any]:
     admin_log = data.get("admin_log")
     if isinstance(admin_log, list):
