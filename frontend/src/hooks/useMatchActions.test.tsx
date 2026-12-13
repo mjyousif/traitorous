@@ -574,4 +574,134 @@ describe('useMatchActions: optimistic order callbacks', () => {
     expect(clearPendingOrders).toHaveBeenCalledTimes(2);
     expect(o.applyServerState).toHaveBeenCalledWith(adopted);
   });
+
+  it('waits for in-flight /api/order to settle before sending /api/finalize (#766)', async () => {
+    let resolveOrder!: (r: Response) => void;
+    const orderResponse = new Promise<Response>((resolve) => {
+      resolveOrder = resolve;
+    });
+    const orderDone = state({ state_revision: 2 });
+    const finalizedState = state({
+      state_revision: 3,
+      finalized_powers: ['FRANCE'],
+    });
+    supabase.authedFetch
+      .mockImplementationOnce(() => orderResponse)
+      .mockResolvedValueOnce(
+        reply(200, {
+          finalized: true,
+          requires_confirmation: false,
+          issues: [],
+          state: finalizedState,
+        }),
+      );
+
+    const o = makeOptions();
+    const { result } = renderActions(o);
+
+    let orderPromise!: Promise<unknown>;
+    let finalizePromise!: Promise<void>;
+    act(() => {
+      orderPromise = result.current.handleUpdateOrder(frenchMove);
+      finalizePromise = result.current.handleFinalizeClick();
+    });
+
+    // /api/finalize must not be sent while /api/order is still in flight
+    expect(supabase.authedFetch).toHaveBeenCalledTimes(1);
+    expect(sent(0).url).toBe('/api/order?game_id=mp_1');
+
+    await act(async () => {
+      resolveOrder(reply(200, orderDone));
+      await Promise.all([orderPromise, finalizePromise]);
+    });
+
+    expect(supabase.authedFetch).toHaveBeenCalledTimes(2);
+    expect(sent(1).url).toBe('/api/finalize?game_id=mp_1');
+    expect(o.applyServerState).toHaveBeenCalledWith(finalizedState);
+  });
+
+  it('aborts /api/finalize and surfaces error when an in-flight /api/order fails (#766)', async () => {
+    let resolveOrder!: (r: Response) => void;
+    const orderResponse = new Promise<Response>((resolve) => {
+      resolveOrder = resolve;
+    });
+    supabase.authedFetch.mockImplementationOnce(() => orderResponse);
+
+    const o = makeOptions();
+    const { result } = renderActions(o);
+
+    let orderPromise!: Promise<unknown>;
+    let finalizePromise!: Promise<void>;
+    act(() => {
+      orderPromise = result.current.handleUpdateOrder(frenchMove);
+      finalizePromise = result.current.handleFinalizeClick();
+    });
+
+    await act(async () => {
+      resolveOrder(reply(409, { detail: 'Too late.' }));
+      await Promise.all([orderPromise, finalizePromise]);
+    });
+
+    expect(supabase.authedFetch).toHaveBeenCalledTimes(1);
+    expect(o.triggerToast).toHaveBeenCalledWith('Too late.');
+  });
+
+  it('waits for in-flight /api/order before sending /api/adjudicate and aborts on failure (#766)', async () => {
+    let resolveOrder!: (r: Response) => void;
+    const orderResponse = new Promise<Response>((resolve) => {
+      resolveOrder = resolve;
+    });
+    const nextTurn = state({ season: 'Fall', state_revision: 3 });
+    supabase.authedFetch
+      .mockImplementationOnce(() => orderResponse)
+      .mockResolvedValueOnce(reply(200, nextTurn));
+
+    const o = makeOptions();
+    const { result } = renderActions(o);
+
+    let orderPromise!: Promise<unknown>;
+    let adjudicatePromise!: Promise<void>;
+    act(() => {
+      orderPromise = result.current.handleUpdateOrder(frenchMove);
+      adjudicatePromise = result.current.handleAdjudicateTurn();
+    });
+
+    expect(supabase.authedFetch).toHaveBeenCalledTimes(1);
+    expect(sent(0).url).toBe('/api/order?game_id=mp_1');
+
+    await act(async () => {
+      resolveOrder(reply(200, state({ state_revision: 2 })));
+      await Promise.all([orderPromise, adjudicatePromise]);
+    });
+
+    expect(supabase.authedFetch).toHaveBeenCalledTimes(2);
+    expect(sent(1).url).toBe(
+      '/api/adjudicate?game_id=mp_1&turn=Spring+1901+Movement',
+    );
+
+    // Also aborts if the pending order rejects with a network error
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let rejectOrder!: (err: Error) => void;
+    const failingOrder = new Promise<Response>((_res, rej) => {
+      rejectOrder = rej;
+    });
+    supabase.authedFetch.mockReset();
+    supabase.authedFetch.mockImplementationOnce(() => failingOrder);
+
+    act(() => {
+      orderPromise = result.current.handleUpdateOrder(frenchMove);
+      adjudicatePromise = result.current.handleAdjudicateTurn();
+    });
+
+    await act(async () => {
+      rejectOrder(new Error('network down'));
+      await Promise.all([orderPromise, adjudicatePromise]);
+    });
+
+    expect(supabase.authedFetch).toHaveBeenCalledTimes(1);
+    expect(o.triggerToast).toHaveBeenCalledWith(
+      'Could not save that order. Please try again.',
+    );
+    spy.mockRestore();
+  });
 });

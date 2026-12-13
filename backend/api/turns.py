@@ -132,10 +132,11 @@ async def finalize_power_orders(
 
     refresh_diagnostics_and_simulation(game)
     ready = everyone_is_ready(game)
+    expected_turn = turn_label(game)
     await publish_game_state(game, refresh=False, lobby=True, persist=not ready, bump_revision=True)
 
     if ready:
-        await execute_adjudication(game)
+        await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
     return FinalizeResponse(
         finalized=True,
         requires_confirmation=False,
@@ -223,7 +224,8 @@ async def adjudicate_and_advance(
     reject_if_not_started(game)
     reject_stale_turn(game, turn)
     return with_sanitized_admin_log(
-        await execute_adjudication(game, admin_entry=admin_entry), current_user
+        await execute_adjudication(game, admin_entry=admin_entry, expected_turn=turn_label(game)),
+        current_user,
     )
 
 
