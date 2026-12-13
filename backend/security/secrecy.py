@@ -61,14 +61,15 @@ def require_view_access(
 
 
 def seated_or_host(summary: MultiplayerGameSummary | None, user: AuthUser | None) -> bool:
-    """True when the caller holds a seat, hosts the match, or previously surrendered in it."""
+    """True when the caller holds a seat, hosts, or voluntarily surrendered (not host-banned)."""
     if not (summary and user):
         return False
-    return (
-        is_creator(summary, user.user_id)
-        or any(p.user_id == user.user_id for p in summary.participants.values())
-        or any(p.user_id == user.user_id for p in summary.surrendered_participants)
-    )
+    uid = user.user_id
+    if is_creator(summary, uid) or any(p.user_id == uid for p in summary.participants.values()):
+        return True
+    return not any(
+        b.user_id == uid and b.reason == "host_ban" and b.lifted_at is None for b in summary.bans
+    ) and any(p.user_id == uid for p in summary.surrendered_participants)
 
 
 def verify_admin_access(game_id: str, user: AuthUser | None = None) -> None:
@@ -260,8 +261,8 @@ def sanitize_summary_for_viewer(
     to everyone, so they pass `viewer_ids=()`.
 
     The board preview is dropped too unless `keep_board` is set, which only a player's own
-    games (`GET /api/games/mine`) do. `lobby_removals` (account ids) never leaves; `host_power`
-    names the host's seat instead of their id.
+    games (`GET /api/games/mine`) do. `bans` (account ids) never leaves; `viewer_banned` tells
+    only the viewer if they are banned, and `host_power` names the host's seat instead of their id.
     """
     own = set(_VIEWER_ACK_IDS.get() if viewer_ids is None else viewer_ids)
 
@@ -284,6 +285,9 @@ def sanitize_summary_for_viewer(
         (key for key, part in summary.participants.items() if is_creator(summary, part.user_id)),
         None,
     )
+    viewer_banned = any(b.user_id in own and b.lifted_at is None for b in summary.bans) or any(
+        p.user_id in own and p.ban_lifted_at is None for p in summary.surrendered_participants
+    )
     return summary.model_copy(
         update={
             "created_by": resolve_host_name(summary),
@@ -292,8 +296,8 @@ def sanitize_summary_for_viewer(
             "surrendered_participants": sanitized_surrendered,
             "board": summary.board if keep_board else None,
             "host_power": host_power,
-            # Whom the host removed from the waiting room is the server's alone.
-            "lobby_removals": {},
+            "bans": [],
+            "viewer_banned": viewer_banned,
         }
     )
 

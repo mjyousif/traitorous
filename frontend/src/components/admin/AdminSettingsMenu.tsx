@@ -1,4 +1,4 @@
-import { Clock, LogOut, Pencil, Play } from 'lucide-react';
+import { Clock, LogOut, Pencil, Play, Users } from 'lucide-react';
 import type React from 'react';
 import type { ReactNode } from 'react';
 import { cx } from '../../utils/cx';
@@ -8,10 +8,13 @@ import styles from './AdminSettingsMenu.module.css';
 
 export interface AdminSettingsMenuProps {
   onOpenAdminTools?: () => void;
+  onOpenPlayerManagement?: () => void;
   adminOverrideActive?: boolean;
   onToggleAdminOverride?: () => void;
   /** Whether the Turn and Clock Settings panel holds the right sidebar. */
   turnClockOpen?: boolean;
+  /** Whether the Player Management panel holds the right sidebar. */
+  playerManagementOpen?: boolean;
   /** Force-resolve the current phase and advance to the next turn. */
   onResolveTurn?: (event?: React.MouseEvent) => void;
   gameOver?: boolean;
@@ -20,7 +23,7 @@ export interface AdminSettingsMenuProps {
 }
 
 interface AdminModeOption {
-  id: 'edit-board' | 'turn-clock' | 'resolve-turn';
+  id: 'edit-board' | 'turn-clock' | 'player-management' | 'resolve-turn';
   testId: string;
   name: string;
   description: string;
@@ -41,15 +44,18 @@ export interface AdminSettingsOptionsProps extends AdminSettingsMenuProps {
  */
 export function AdminSettingsOptions({
   onOpenAdminTools,
+  onOpenPlayerManagement,
   adminOverrideActive = false,
   onToggleAdminOverride,
   turnClockOpen = false,
+  playerManagementOpen = false,
   onResolveTurn,
   gameOver = false,
   onExitAdmin,
   onActionSelected,
 }: AdminSettingsOptionsProps) {
-  const anyModeActive = adminOverrideActive || turnClockOpen;
+  const anyModeActive =
+    adminOverrideActive || turnClockOpen || playerManagementOpen;
 
   const options: AdminModeOption[] = [
     {
@@ -69,6 +75,15 @@ export function AdminSettingsOptions({
       icon: <Clock size={18} />,
       active: turnClockOpen,
       onSelect: onOpenAdminTools,
+    },
+    {
+      id: 'player-management',
+      testId: 'btn-open-player-management',
+      name: 'Player Management',
+      description: 'Kick or ban seated players, or lift an active ban.',
+      icon: <Users size={18} />,
+      active: playerManagementOpen,
+      onSelect: onOpenPlayerManagement,
     },
     {
       id: 'resolve-turn',

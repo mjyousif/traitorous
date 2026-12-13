@@ -33,7 +33,7 @@ flowchart TD
 | :--- | :--- | :--- | :--- |
 | Release seat before Start | `POST /api/games/{id}/release-seat` | Freed | Untouched: the game has not begun |
 | Surrender (Watch or Leave) | `POST /api/games/{id}/surrender` | Freed; ban recorded in `surrendered_participants` | Civil Disorder, in `surrendered_powers` |
-| Lift surrender ban (host) | `POST /api/games/{id}/lift-surrender-ban` | Still free (`ban_lifted_at` stamped) | Unchanged until claimed |
+| Lift ban (host) | `POST /api/games/{id}/unban` | Still free (`lifted_at` / `ban_lifted_at` stamped) | Unchanged until claimed |
 | Hide a finished game | `POST /api/games/{id}/hide` | Kept, stamped `hidden_at` | Untouched |
 | Delete a saved sandbox | `DELETE /api/games/{id}` | Deleted | N/A |
 | Delete account | `DELETE /api/account` | Live seats freed as vacating does | Civil Disorder ([Account Deletion](account-deletion.md)) |
@@ -57,7 +57,7 @@ An empty seat that nobody ever claimed behaves the same way, because nobody ever
 ## Coming Back
 
 - **Only a different player taking the seat brings a power out of Civil Disorder.** Claiming a free seat (from the lobby, a game link, or the Watching bar's **Claim**) removes the power from `surrendered_powers`, and its new player gives orders from the next click and shares a running clock at once (votes, extensions, pauses and ready-ups).
-- **A surrendered player cannot take a seat in that match again** (as their old country or any other) unless the host lifts their surrender ban (`POST /api/games/{id}/lift-surrender-ban`). Opening the game again (game link, Resume) opens it as a **spectator**, even for a private match without re-entering the passcode.
+- **A surrendered or banned player cannot take a seat in that match again** (as their old country or any other) unless the host lifts their ban (`POST /api/games/{id}/unban`). Voluntary surrenderers can still spectate (even a private match without re-entering the passcode), while host-banned players lose the `seated_or_host` passcode bypass.
 - **Surrendered hosts keep host powers** (the creator check is independent of holding a seat).
 - A surrendered power has no vote in a draw and no say in the clock's votes, and it never blocks the turn.
 

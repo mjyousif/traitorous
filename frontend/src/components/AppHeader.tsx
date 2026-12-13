@@ -46,8 +46,10 @@ export interface AppHeaderProps {
   isGameCreator?: boolean;
   directEditActive: boolean;
   openAdminTools: () => void;
+  openPlayerManagement?: () => void;
   onToggleDirectEdit: () => void;
   turnClockOpen?: boolean;
+  playerManagementOpen?: boolean;
   onResolveTurn?: (event?: React.MouseEvent) => void;
   onExitAdmin?: () => void;
   toastBanner: string | null;
@@ -100,8 +102,10 @@ export function AppHeader({
   isGameCreator = false,
   directEditActive,
   openAdminTools,
+  openPlayerManagement,
   onToggleDirectEdit,
   turnClockOpen = false,
+  playerManagementOpen = false,
   onResolveTurn,
   onExitAdmin,
   toastBanner,
@@ -154,9 +158,11 @@ export function AppHeader({
     onOpenDisplaySettings,
     isGameCreator,
     onOpenAdminTools: openAdminTools,
+    onOpenPlayerManagement: openPlayerManagement,
     adminOverrideActive: directEditActive,
     onToggleAdminOverride: onToggleDirectEdit,
     turnClockOpen,
+    playerManagementOpen,
     onResolveTurn,
     onExitAdmin,
     authUser,

@@ -360,8 +360,8 @@ def test_surrendered_host_keeps_host_powers_and_can_lift_ban():
     # Bob (not host) cannot lift Alice's ban.
     assert (
         client.post(
-            f"/api/games/{gid}/lift-surrender-ban",
-            json={"user_id": ALICE_ID},
+            f"/api/games/{gid}/unban",
+            json={"target_user_id": ALICE_ID},
             headers=bob_hdrs,
         ).status_code
         == 403
@@ -369,8 +369,8 @@ def test_surrendered_host_keeps_host_powers_and_can_lift_ban():
 
     # Alice (host) lifts her own ban and can rejoin.
     lifted = client.post(
-        f"/api/games/{gid}/lift-surrender-ban",
-        json={"user_id": ALICE_ID},
+        f"/api/games/{gid}/unban",
+        json={"target_user_id": ALICE_ID},
         headers=alice_hdrs,
     )
     assert lifted.status_code == 200

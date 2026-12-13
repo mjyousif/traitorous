@@ -1,6 +1,11 @@
+import type { AdminParticipantsSettings } from '../components/macro/AdminParticipantsSidebar';
 import type { AdminTurnClockSettings } from '../components/macro/AdminTurnClockSidebar';
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
-import type { AuthUser, GameState } from '../types/diplomacy';
+import type {
+  AuthUser,
+  GameState,
+  MultiplayerGameSummary,
+} from '../types/diplomacy';
 import { isGameOver } from '../utils/gameOver';
 import { turnLabel } from '../utils/turnFormat';
 import type { ViewMode } from '../utils/viewMode';
@@ -16,6 +21,8 @@ interface UseAdminActionsOptions {
   activeGameId: string;
   authUser: AuthUser | null;
   gameState: GameState | null;
+  activeGameSummary?: MultiplayerGameSummary | null;
+  setActiveGameSummary?: (summary: MultiplayerGameSummary | null) => void;
   admin: AdminMode;
   turnHistory: ReturnType<typeof useTurnHistory>;
   layout: ReturnType<typeof useWorkspaceLayout>;
@@ -38,6 +45,8 @@ export function useAdminActions({
   activeGameId,
   authUser,
   gameState,
+  activeGameSummary = null,
+  setActiveGameSummary,
   admin,
   turnHistory,
   layout,
@@ -51,13 +60,17 @@ export function useAdminActions({
   const {
     adminModalOpen,
     setAdminModalOpen,
+    playerManagementOpen,
+    setPlayerManagementOpen,
     setAdminOverrideActive,
     isGameCreator,
     directEditActive,
     directEdit,
     handleAdminUpdateState,
   } = admin;
-  const adminModeActive = directEditActive || (isGameCreator && adminModalOpen);
+  const adminModeActive =
+    directEditActive ||
+    (isGameCreator && (adminModalOpen || playerManagementOpen));
   const boardState = directEdit.effectiveGameState ?? gameState;
 
   const openAdminTools = async () => {
@@ -66,13 +79,25 @@ export function useAdminActions({
       return;
     turnHistory.goLive();
     setAdminOverrideActive(false);
+    setPlayerManagementOpen(false);
     setAdminModalOpen(true);
+    layout.setRightSidebarCollapsed(false);
+    if (isCompact) layout.setSheetSnap('half');
+  };
+  const openPlayerManagement = async () => {
+    if (!requireRealBoard('manage participants')) return;
+    if (!(await directEdit.confirmIfDirty('open Player Management'))) return;
+    turnHistory.goLive();
+    setAdminOverrideActive(false);
+    setAdminModalOpen(false);
+    setPlayerManagementOpen(true);
     layout.setRightSidebarCollapsed(false);
     if (isCompact) layout.setSheetSnap('half');
   };
   const handleToggleEditBoard = () => {
     if (!directEditActive) turnHistory.goLive();
     setAdminModalOpen(false);
+    setPlayerManagementOpen(false);
     layout.setRightSidebarCollapsed(false);
     directEdit.handleToggleDirectEdit();
   };
@@ -80,6 +105,7 @@ export function useAdminActions({
   const handleExitAdmin = async () => {
     if (directEditActive) await directEdit.handleToggleDirectEdit();
     setAdminModalOpen(false);
+    setPlayerManagementOpen(false);
   };
 
   const showPastTurn = async (index: number | null) => {
@@ -134,11 +160,30 @@ export function useAdminActions({
         }
       : undefined;
 
+  const playerManagementSettings: AdminParticipantsSettings | undefined =
+    isGameCreator &&
+    playerManagementOpen &&
+    viewMode === 'multiplayer' &&
+    activeGameSummary &&
+    !activeGameSummary.is_sandbox
+      ? {
+          isOpen: true,
+          onClose: () => setPlayerManagementOpen(false),
+          gameId: activeGameId,
+          summary: activeGameSummary,
+          onStateUpdated: handleAdminUpdateState,
+          onSummaryUpdated: (s) => setActiveGameSummary?.(s),
+          onToast: triggerToast,
+        }
+      : undefined;
+
   return {
     adminModeActive,
     boardState,
     turnClockSettings,
+    playerManagementSettings,
     openAdminTools,
+    openPlayerManagement,
     handleToggleEditBoard,
     handleExitAdmin,
     showPastTurn,

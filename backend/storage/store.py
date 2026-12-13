@@ -50,7 +50,7 @@ from storage.press import (
 )
 from storage.press_cursors import has_unsaved_press_cursors
 from storage.profiles import PROFILE_NAMES as PROFILE_NAMES
-from storage.profiles import resolve_participant_name
+from storage.profiles import resolve_display_name, resolve_participant_name
 from storage.supabase import GAME_DB_IDS as GAME_DB_IDS
 from storage.supabase import LoadedGame, SupabaseUnavailable
 
@@ -116,6 +116,10 @@ def hydrate_summary_profiles(summary: MultiplayerGameSummary) -> MultiplayerGame
         part.display_name = resolve_participant_name(part)
     for part in summary.surrendered_participants:
         part.display_name = resolve_participant_name(part)
+    for ban in summary.bans:
+        ban.display_name = resolve_display_name(ban.user_id, fallback=ban.display_name)
+        if ban.banned_by:
+            ban.banned_by_name = resolve_display_name(ban.banned_by, fallback=ban.banned_by_name)
     return summary
 
 

@@ -91,9 +91,11 @@ flowchart LR
 | `POST` | `/api/games/{game_id}/release-seat` | Free the caller's claimed seat in a waiting room before Start (`409` on a started match or sandbox) | `ReleaseSeatRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/hide` | Hide a finished match from the caller's "My games" without vacating the seat | `HideGameRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder, free the seat, and record the surrender ban (`409` in waiting room) | `SurrenderRequest` | `GameBootstrapResponse` |
-| `POST` | `/api/games/{game_id}/lift-surrender-ban` | Host only: lift a surrendered player's ban so they may claim a free seat again | `LiftSurrenderBanRequest` | `GameBootstrapResponse` |
+| `GET` | `/api/games/{game_id}/bans` | Host only: list active bans (host bans and surrenders) in the match | *None* | `GameBansResponse` |
+| `POST` | `/api/games/{game_id}/kick` | Host only: free another player's seat without banning them (waiting room or mid-match Civil Disorder) | `KickParticipantRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/ban` | Host only: ban a player from the match (freeing any seat into Civil Disorder and blocking future joins until unbanned) | `BanParticipantRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/unban` | Host only: lift an active ban (host ban or surrender) so the player may claim a free seat again | `UnbanParticipantRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/start` | Host only: start a match out of its waiting room once its start rule is met | `StartGameRequest` | `GameBootstrapResponse` |
-| `POST` | `/api/games/{game_id}/remove-player` | Host only: free another player's seat in the waiting room | `RemovePlayerRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/draw/propose` | Propose a draw shared by the caller's seat and the powers named (their centres must exceed half) | `DrawProposeRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/draw/accept` | Accept the draw on the table for the caller's seat; the last acceptance ends the game | `DrawResponseRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/draw/decline` | Decline (or, as the proposer, withdraw) the draw on the table | `DrawResponseRequest` | `GameState` |
@@ -392,17 +394,19 @@ Claims an open Great Power seat for a user. In the waiting room of a game whose 
 
 ---
 
-### 7. `POST /api/games/{game_id}/surrender` and `/lift-surrender-ban`
-- **`surrender`** (`SurrenderRequest`: `{ "power", "user_id"? }`): concedes command of a Great Power into **Civil Disorder**, frees the seat, records the surrender in `surrendered_participants` (barring the player from rejoining any seat in that match with `403`), evicts any ephemeral `sbx_*` Hypothetical Mode branch, refreshes the clock, and returns a spectator-masked `GameBootstrapResponse`.
-- **`lift-surrender-ban`** (`LiftSurrenderBanRequest`: `{ "user_id" }`): host-only (`403` otherwise, works even if the host surrendered). Stamps `ban_lifted_at` so the named player may claim a free seat via `join`.
+### 7. `POST /api/games/{game_id}/surrender`
+- **`surrender`** (`SurrenderRequest`: `{ "power", "user_id"? }`): concedes command of a Great Power into **Civil Disorder**, frees the seat, records the surrender in `surrendered_participants` and `game_bans` (barring the player from rejoining any seat in that match with `403`, while keeping private-match spectator access), evicts any ephemeral `sbx_*` Hypothetical Mode branch, refreshes the clock, and returns a spectator-masked `GameBootstrapResponse`.
 
 ---
 
-### 7a. `POST /api/games/{game_id}/start` and `/remove-player`
-The host's controls in the [waiting room](../features/new-game.md#waiting-room) (`backend/api/waiting_room.py`). Both need the caller to be the match's creator (`is_creator`, `403` otherwise) and the match to be `pregame` (`409` otherwise, and for a sandbox). Each saves the match, broadcasts it per viewer and refreshes the lobby, and answers `GameBootstrapResponse`.
+### 7a. `POST /api/games/{game_id}/start` and Participant Moderation (`/kick`, `/ban`, `/unban`, `GET /bans`)
+The host's waiting room start control lives in `backend/api/waiting_room.py`, and unified participant moderation (waiting room and mid-match) lives in `backend/api/participants.py`. Both require the caller to be the match's creator (`is_creator`, `403` otherwise; `409` on sandboxes). Each mutating route saves the match, broadcasts it per viewer, refreshes the lobby, and returns a viewer-masked `GameBootstrapResponse`.
 
-- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared, and the clock starts at the pace picked on the new game page (a live vote, or a long-term clock already running), unless the pace is No clock. In a match with no press (`GameRules.press` `none`) Start first deletes the waiting room chat (`storage.press.delete_press`); if that delete fails it answers `503` and the match stays in its waiting room. In a game whose countries are drawn, Start needs a full pool (*The draw needs a full pool (n of N signed up).*) and deals the countries in play out among the pool at random before the status changes.
-- **`remove-player`** (`RemovePlayerRequest`: `{ "power": "RUSSIA" }`): frees that seat. `404` if nobody holds it, `400` for the host's own seat. The removal is counted for the player's account (`lobby_removals`, never sent to clients): a second removal blocks that account from rejoining until the match starts.
+- **`start`** (`StartGameRequest`: `{}`): `409` if not `pregame` or while the start rule (`GameRules.start_unlock`) is not met (*A game needs at least two players to start.* or *This game starts once every country has a player (n of N).*). On success the status becomes `active` and the clock starts at the chosen pace. In a match with no press (`GameRules.press` `none`), Start deletes the waiting room chat (`503` if that delete fails). In a draw game, Start needs a full pool and deals the countries at random.
+- **`GET /api/games/{game_id}/bans`** (`GameBansResponse`): host-only (`403` otherwise). Returns active `GameBan` records (`reason`: `"host_ban"` or `"surrender"`) with profile display names resolved at read time.
+- **`kick`** (`KickParticipantRequest`: `{ "power": "RUSSIA" }`): frees that seat (`404` if empty, `400` for the host's own seat, `409` if finished). In the waiting room the seat opens immediately; mid-match, the power enters **Civil Disorder**, `sbx_*` copies are evicted, an `admin_log` entry is recorded, and `everyone_is_ready` is checked. Kicked players may still spectate and rejoin.
+- **`ban`** (`BanParticipantRequest`: `{ "power"?, "target_user_id"? }`): frees any held seat (entering **Civil Disorder** mid-match), records/updates the single `GameBan` for `(game, user)` with `reason="host_ban"`, blocks future seat claims (`403`), and revokes the private-game passcode bypass (`seated_or_host`). Banned players may still spectate public games (or private games with the passcode).
+- **`unban`** (`UnbanParticipantRequest`: `{ "target_user_id" }`): host-only (`403` otherwise, works even if the host surrendered). Stamps `lifted_at` on the active ban (and `ban_lifted_at` on any matching surrender record) so the player may claim a free seat via `join`. Replaces the retired `/remove-player` and `/lift-surrender-ban` routes (`404`).
 
 ---
 

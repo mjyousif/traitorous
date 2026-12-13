@@ -152,12 +152,10 @@ def test_a_seat_left_after_the_draw_is_claimed_by_country():
     assert seat_of(gid, DAVE_ID) == carol
 
 
-def test_the_host_removes_a_pool_member_by_their_place():
+def test_the_host_kicks_a_pool_member_by_their_place():
     gid = full_pool()
     bob = seat_of(gid, BOB_ID)
-    res = client.post(
-        f"/api/games/{gid}/remove-player", json={"power": bob}, headers=headers(ALICE_ID)
-    )
+    res = client.post(f"/api/games/{gid}/kick", json={"power": bob}, headers=headers(ALICE_ID))
     assert res.status_code == 200, res.text
     assert seat_of(gid, BOB_ID) is None
     # The freed place goes to the next player to sign up.

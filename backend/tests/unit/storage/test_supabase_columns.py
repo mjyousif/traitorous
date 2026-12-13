@@ -438,7 +438,7 @@ def test_a_row_with_unreadable_rules_is_withheld():
     assert build_summary_from_row(_lobby_row(rules={"press": "whispers"})) is None
 
 
-def test_a_waiting_room_saves_its_status_and_removals():
+def test_a_waiting_room_saves_its_status_and_game_bans():
     async def run_test():
         game = build_scenario("standard_1901", "ENGLAND", "pregame_save")
         summary = MultiplayerGameSummary(
@@ -446,7 +446,6 @@ def test_a_waiting_room_saves_its_status_and_removals():
             name="Waiting",
             status="pregame",
             created_at="2026-12-07T00:00:00Z",
-            lobby_removals={"00000000-0000-0000-0000-0000000ca201": 1},
         )
         mock_client = AsyncMock(spec=httpx.AsyncClient)
         mock_client.post.return_value = httpx.Response(status_code=201, json=[])
@@ -458,25 +457,38 @@ def test_a_waiting_room_saves_its_status_and_removals():
         payload = mock_client.post.call_args.kwargs["json"]
 
         assert payload["status"] == "pregame"
-        assert payload["lobby_removals"] == {"00000000-0000-0000-0000-0000000ca201": 1}
+        assert "lobby_removals" not in payload
 
     asyncio.run(run_test())
 
 
-def test_the_lobby_reads_a_waiting_room_back():
-    assert "lobby_removals" in LOBBY_COLUMNS.split(",")
+def test_the_lobby_reads_a_waiting_room_and_game_bans_back():
+    assert "game_bans(" in LOBBY_COLUMNS
     loaded = build_summary_from_row(
-        _lobby_row(status="pregame", lobby_removals={"00000000-0000-0000-0000-0000000ca201": 2})
+        _lobby_row(
+            status="pregame",
+            game_bans=[
+                {
+                    "user_id": "00000000-0000-0000-0000-0000000ca201",
+                    "reason": "host_ban",
+                    "banned_by": "00000000-0000-0000-0000-0000000a11ce",
+                    "banned_at": "2026-12-17T00:00:00+00:00",
+                    "lifted_at": None,
+                }
+            ],
+        )
     )
     assert loaded is not None
     assert loaded.status == "pregame"
-    assert loaded.lobby_removals == {"00000000-0000-0000-0000-0000000ca201": 2}
+    assert len(loaded.bans) == 1
+    assert loaded.bans[0].user_id == "00000000-0000-0000-0000-0000000ca201"
+    assert loaded.bans[0].reason == "host_ban"
 
 
-def test_a_row_from_before_the_waiting_room_has_no_removals():
+def test_a_row_from_before_game_bans_has_no_bans():
     loaded = build_summary_from_row(_lobby_row())
     assert loaded is not None
-    assert loaded.lobby_removals == {}
+    assert loaded.bans == []
 
 
 def test_lobby_reads_and_saves_required_powers():

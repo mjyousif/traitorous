@@ -39,9 +39,11 @@ export interface GameSettingsMenuProps {
   isSurrendered?: boolean;
   isGameCreator?: boolean;
   onOpenAdminTools?: () => void;
+  onOpenPlayerManagement?: () => void;
   adminOverrideActive?: boolean;
   onToggleAdminOverride?: () => void;
   turnClockOpen?: boolean;
+  playerManagementOpen?: boolean;
   onResolveTurn?: (event?: React.MouseEvent) => void;
   gameOver?: boolean;
   onExitAdmin?: () => void;
@@ -66,9 +68,11 @@ export function GameSettingsMenu({
   isSurrendered = false,
   isGameCreator = false,
   onOpenAdminTools,
+  onOpenPlayerManagement,
   adminOverrideActive = false,
   onToggleAdminOverride,
   turnClockOpen = false,
+  playerManagementOpen = false,
   onResolveTurn,
   gameOver = false,
   onExitAdmin,
@@ -117,7 +121,7 @@ export function GameSettingsMenu({
   const showSurrender =
     viewMode === 'multiplayer' && Boolean(onSurrenderClick) && !isSurrendered;
   const anyAdminModeActive =
-    showAdmin && (adminOverrideActive || turnClockOpen);
+    showAdmin && (adminOverrideActive || turnClockOpen || playerManagementOpen);
 
   // Reset subview during render if Administrator is no longer available.
   const activeView: GameMenuView =
@@ -185,9 +189,11 @@ export function GameSettingsMenu({
               <div data-testid="admin-settings-panel">
                 <AdminSettingsOptions
                   onOpenAdminTools={onOpenAdminTools}
+                  onOpenPlayerManagement={onOpenPlayerManagement}
                   adminOverrideActive={adminOverrideActive}
                   onToggleAdminOverride={onToggleAdminOverride}
                   turnClockOpen={turnClockOpen}
+                  playerManagementOpen={playerManagementOpen}
                   onResolveTurn={onResolveTurn}
                   gameOver={gameOver}
                   onExitAdmin={onExitAdmin}
