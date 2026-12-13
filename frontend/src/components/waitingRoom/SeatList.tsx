@@ -1,4 +1,4 @@
-import { Crown, LogOut, UserMinus, UserPlus } from 'lucide-react';
+import { Ban, Crown, LogOut, UserMinus, UserPlus } from 'lucide-react';
 import type React from 'react';
 import { getAllPowers, useMapPackById } from '../../map/mapPackStore';
 import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
@@ -13,11 +13,12 @@ export interface SeatListProps {
   /** The viewer's own seat, or null when they hold none. */
   mySeat: Power | null;
   isHost: boolean;
-  /** The seat a Remove is in flight for. */
-  pendingPower: Power | null;
+  /** The action key in flight (e.g. `kick:RUSSIA`, `ban:RUSSIA`). */
+  pendingAction: string | null;
   onClaim: (power: Power) => void;
   onLeave: (power: Power) => void;
-  onRemove: (power: Power) => void;
+  onKick: (power: Power) => void;
+  onBan: (power: Power) => void;
 }
 
 /**
@@ -28,10 +29,11 @@ export const SeatList: React.FC<SeatListProps> = ({
   summary,
   mySeat,
   isHost,
-  pendingPower,
+  pendingAction,
   onClaim,
   onLeave,
-  onRemove,
+  onKick,
+  onBan,
 }) => {
   const pack = useMapPackById(summary.map_id);
   // Only the countries in play have seats (#551).
@@ -104,21 +106,44 @@ export const SeatList: React.FC<SeatListProps> = ({
                 </Button>
               )}
               {seat && !mine && isHost && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={pendingPower === power}
-                  onClick={() => onRemove(power)}
-                  title={`Remove ${seat.display_name} from ${name}'s seat`}
-                  data-testid={`waiting-room-remove-${power}`}
-                >
-                  {pendingPower === power ? (
-                    <Spinner size={14} />
-                  ) : (
-                    <UserMinus size={14} />
-                  )}
-                  <span>Remove</span>
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={
+                      pendingAction === `kick:${power}` ||
+                      pendingAction === `ban:${power}`
+                    }
+                    onClick={() => onKick(power)}
+                    title={`Kick ${seat.display_name} from ${name}'s seat (can rejoin)`}
+                    data-testid={`waiting-room-kick-${power}`}
+                  >
+                    {pendingAction === `kick:${power}` ? (
+                      <Spinner size={14} />
+                    ) : (
+                      <UserMinus size={14} />
+                    )}
+                    <span>Kick</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger-soft"
+                    disabled={
+                      pendingAction === `kick:${power}` ||
+                      pendingAction === `ban:${power}`
+                    }
+                    onClick={() => onBan(power)}
+                    title={`Ban ${seat.display_name} from this match`}
+                    data-testid={`waiting-room-ban-${power}`}
+                  >
+                    {pendingAction === `ban:${power}` ? (
+                      <Spinner size={14} />
+                    ) : (
+                      <Ban size={14} />
+                    )}
+                    <span>Ban</span>
+                  </Button>
+                </>
               )}
             </span>
           </li>

@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useRef } from 'react';
 import { apiFetch } from '../lib/api';
 import type {
   AuthUser,
@@ -138,11 +138,47 @@ export function useSpectate({
     seats.handleSelectPower(power);
   };
 
+  const summary = session.activeGameSummary;
+  const gameId = summary?.game_id ?? null;
+  const mySeat = summary ? myPowerIn(summary, authUser) : null;
+  const inStartedMatch = Boolean(
+    summary && !summary.is_sandbox && summary.status !== 'pregame',
+  );
+  const heldLiveSeat = useRef<string | null>(null);
+  useEffect(() => {
+    if (!inStartedMatch || !gameId) {
+      heldLiveSeat.current = null;
+      return;
+    }
+    if (mySeat) {
+      heldLiveSeat.current = gameId;
+      return;
+    }
+    if (heldLiveSeat.current === gameId && !session.isSpectator) {
+      heldLiveSeat.current = null;
+      session.setLockedPower(null);
+      triggerToast(
+        summary?.viewer_banned
+          ? 'You have been banned from this match by the host.'
+          : 'You were kicked from your seat by the host.',
+      );
+    } else {
+      heldLiveSeat.current = null;
+    }
+  }, [
+    inStartedMatch,
+    gameId,
+    mySeat,
+    session.isSpectator,
+    summary?.viewer_banned,
+  ]);
+
   const surrenderBanned = Boolean(
-    authUser &&
-      session.activeGameSummary?.surrendered_participants?.some(
-        (p) => p.user_id === authUser.id && !p.ban_lifted_at,
-      ),
+    summary?.viewer_banned ||
+      (authUser &&
+        summary?.surrendered_participants?.some(
+          (p) => p.user_id === authUser.id && !p.ban_lifted_at,
+        )),
   );
   const spectator: SpectatorControls | undefined = isSpectator
     ? {

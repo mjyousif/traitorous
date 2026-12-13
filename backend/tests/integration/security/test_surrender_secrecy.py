@@ -305,11 +305,18 @@ def test_surrendered_player_adversary_matrix_and_replacement_clock():
             == 403
         )
 
-    # Bob can still open the private match as a spectator (without re-entering passcode)
-    # and sees only public press and masked orders.
-    view_res = client.get(f"/api/game?game_id={gid}&power=FRANCE", headers=bob_hdrs)
+    # Banned (including unlifted surrender) players lose the private-match passcode bypass,
+    # but can still spectate with the passcode and see only public press and masked orders.
+    assert client.get(f"/api/game?game_id={gid}&power=FRANCE", headers=bob_hdrs).status_code == 403
+    view_res = client.get(
+        f"/api/game?game_id={gid}&power=FRANCE",
+        headers={**bob_hdrs, "X-Passcode": "secret123"},
+    )
     assert view_res.status_code == 200
-    press_res = client.get(f"/api/press?game_id={gid}", headers=bob_hdrs)
+    press_res = client.get(
+        f"/api/press?game_id={gid}",
+        headers={**bob_hdrs, "X-Passcode": "secret123"},
+    )
     assert press_res.status_code == 200
     assert [m["body"] for m in press_res.json()["messages"]] == ["Public dispatch"]
 
@@ -333,7 +340,7 @@ def test_surrendered_player_adversary_matrix_and_replacement_clock():
         == 200
     )
     with client.websocket_connect(f"/ws/games/{gid}?handshake=1&power=FRANCE") as ws_new:
-        ws_new.send_json({"type": "auth", "token": bob_token})
+        ws_new.send_json({"type": "auth", "token": bob_token, "passcode": "secret123"})
         snap = receive_json(ws_new)
         assert snap["state"]["orders"][fra_unit.id]["order_type"] == "HOLD"
 
@@ -360,8 +367,8 @@ def test_surrendered_host_keeps_host_powers_and_can_lift_ban():
     # Bob (not host) cannot lift Alice's ban.
     assert (
         client.post(
-            f"/api/games/{gid}/lift-surrender-ban",
-            json={"user_id": ALICE_ID},
+            f"/api/games/{gid}/unban",
+            json={"target_user_id": ALICE_ID},
             headers=bob_hdrs,
         ).status_code
         == 403
@@ -369,8 +376,8 @@ def test_surrendered_host_keeps_host_powers_and_can_lift_ban():
 
     # Alice (host) lifts her own ban and can rejoin.
     lifted = client.post(
-        f"/api/games/{gid}/lift-surrender-ban",
-        json={"user_id": ALICE_ID},
+        f"/api/games/{gid}/unban",
+        json={"target_user_id": ALICE_ID},
         headers=alice_hdrs,
     )
     assert lifted.status_code == 200

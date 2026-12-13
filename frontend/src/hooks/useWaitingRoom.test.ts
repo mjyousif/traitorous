@@ -46,12 +46,22 @@ function renderRoom(o: UseWaitingRoomOptions) {
 beforeEach(() => supabase.authedFetch.mockReset());
 
 describe('useWaitingRoom', () => {
-  it('tells a player the host removed them and forgets their seat', () => {
+  it('tells a player the host kicked them and forgets their seat', () => {
     const o = options();
     const view = renderRoom(o);
     view.rerender({ ...o, summary: removed });
     expect(o.triggerToast).toHaveBeenCalledWith(
-      'The host removed you from this game.',
+      'The host kicked you from this game.',
+    );
+    expect(o.setLockedPower).toHaveBeenCalledWith(null);
+  });
+
+  it('tells a player the host banned them when viewer_banned is set', () => {
+    const o = options();
+    const view = renderRoom(o);
+    view.rerender({ ...o, summary: { ...removed, viewer_banned: true } });
+    expect(o.triggerToast).toHaveBeenCalledWith(
+      'The host banned you from this game.',
     );
     expect(o.setLockedPower).toHaveBeenCalledWith(null);
   });
@@ -124,19 +134,70 @@ describe('useWaitingRoom', () => {
     expect(o.applyServerState).not.toHaveBeenCalled();
   });
 
-  it('removes a player by their seat', async () => {
-    supabase.authedFetch.mockResolvedValue(
-      reply(200, { state: STATE, provinces: {}, summary: removed }),
-    );
-    const o = options({ authUser: { ...ME, id: 'host' } });
-    const view = renderRoom(o);
-    await act(async () => {
-      await view.result.current.removePlayer('GERMANY');
+  it('kicks, bans, and unbans a player by seat or user id', async () => {
+    supabase.authedFetch
+      .mockResolvedValueOnce(reply(200, { bans: [] }))
+      .mockResolvedValueOnce(
+        reply(200, { state: STATE, provinces: {}, summary: removed }),
+      )
+      .mockResolvedValueOnce(
+        reply(200, {
+          state: STATE,
+          provinces: {},
+          summary: { ...removed },
+        }),
+      )
+      .mockResolvedValueOnce(
+        reply(200, {
+          bans: [
+            {
+              user_id: ME.id,
+              display_name: 'Me',
+              reason: 'host_ban',
+              banned_at: '2026-12-17T00:00:00Z',
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        reply(200, { state: STATE, provinces: {}, summary: removed }),
+      )
+      .mockResolvedValueOnce(reply(200, { bans: [] }));
+    const o = options({
+      summary: { ...seated, creator_id: 'host' },
+      authUser: { ...ME, id: 'host' },
     });
-    const [url, init] = supabase.authedFetch.mock.calls[0];
-    expect(url).toMatch(/\/games\/mp_1\/remove-player$/);
-    expect(JSON.parse(init.body)).toEqual({ power: 'GERMANY' });
-    expect(o.setActiveGameSummary).toHaveBeenCalledWith(removed);
+    const view = renderRoom(o);
+    await act(async () => {});
+
+    await act(async () => {
+      await view.result.current.kickPlayer('GERMANY');
+    });
+    expect(supabase.authedFetch.mock.calls[1][0]).toMatch(
+      /\/games\/mp_1\/kick$/,
+    );
+    expect(JSON.parse(supabase.authedFetch.mock.calls[1][1].body)).toEqual({
+      power: 'GERMANY',
+    });
+
+    await act(async () => {
+      await view.result.current.banPlayer('GERMANY');
+    });
+    expect(supabase.authedFetch.mock.calls[2][0]).toMatch(
+      /\/games\/mp_1\/ban$/,
+    );
+    expect(view.result.current.bans).toHaveLength(1);
+
+    await act(async () => {
+      await view.result.current.unbanPlayer(ME.id);
+    });
+    expect(supabase.authedFetch.mock.calls[4][0]).toMatch(
+      /\/games\/mp_1\/unban$/,
+    );
+    expect(JSON.parse(supabase.authedFetch.mock.calls[4][1].body)).toEqual({
+      target_user_id: ME.id,
+    });
+    expect(view.result.current.bans).toEqual([]);
   });
 
   it('moves a drawn player to the country they drew, and tells them', () => {

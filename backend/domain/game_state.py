@@ -3,7 +3,7 @@
 import math
 import time
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
 from domain.board import PowerId, Unit, UnitType
 from domain.game_rules import GameRules
@@ -281,6 +281,19 @@ class GameParticipant(BaseModel):
     hidden_at: str | None = None
 
 
+class GameBan(BaseModel):
+    """One ban record per `(game_id, user_id)`, shared across surrender and host bans."""
+
+    user_id: str
+    display_name: str = ""
+    reason: Literal["surrender", "host_ban"] = "host_ban"
+    banned_by: str | None = None
+    banned_by_name: str = ""
+    banned_at: str
+    lifted_by: str | None = None
+    lifted_at: str | None = None
+
+
 class PreviewUnit(BaseModel):
     power: PowerId
     unit_type: UnitType
@@ -338,10 +351,10 @@ class MultiplayerGameSummary(BaseModel):
     deadline: float | None = None
     # A copy of `GameState.rules`, so the lobby can show a match's options without its board.
     rules: GameRules = Field(default_factory=GameRules)
-    # How often the host has removed each player (by user id) from the waiting room. A second
-    # removal keeps them out until the game starts. Never leaves the server
-    # (`sanitize_summary_for_viewer` empties it) and is cleared at Start.
-    lobby_removals: dict[str, int] = Field(default_factory=dict)
+    # Unified ban records per `(game, user)`: server-only (`sanitize_summary_for_viewer` empties it).
+    bans: list[GameBan] = Field(default_factory=list)
+    # Computed per viewer by `sanitize_summary_for_viewer`: True when the viewer has an active ban.
+    viewer_banned: bool = False
     # The host's seat, filled in for a viewer by `sanitize_summary_for_viewer`, since the host's
     # account id (`creator_id`) is scrubbed for everyone else.
     host_power: PowerId | None = None

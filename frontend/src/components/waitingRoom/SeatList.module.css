@@ -80,6 +80,7 @@
   .action {
     display: inline-flex;
     justify-content: flex-end;
+    gap: 6px;
   }
 }
 

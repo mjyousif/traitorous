@@ -20,6 +20,7 @@ from domain.game_state import (
 from domain.ids import DEFAULT_MAP_ID, DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from engine.adjudicator.territory import displayed_owners
 from engine.topology.registry import get_topology
+from storage.supabase_ban_codec import build_game_bans_payload, decode_game_bans
 
 logger = logging.getLogger("diplomacy.database")
 
@@ -298,6 +299,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             if "has_passcode" in row and row.get("has_passcode") is not None
             else bool(row.get("passcode"))
         )
+        bans = decode_game_bans(row.get("game_bans"), surrendered_participants)
         return MultiplayerGameSummary(
             game_id=room_code,
             name=row.get("name") or f"Match {room_code}",
@@ -325,9 +327,7 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             board=board,
             deadline=parse_iso_timestamp_to_epoch(row.get("deadline")),
             rules=rules,
-            lobby_removals={
-                str(uid): int(count) for uid, count in (row.get("lobby_removals") or {}).items()
-            },
+            bans=bans,
         )
     except Exception as ex:
         logger.warning(
@@ -424,6 +424,18 @@ def build_participant_rpc_calls(
                     "p_game_id": game_db_id,
                     "p_surrendered": surrendered_payload,
                     "p_phase_index": phase_idx,
+                },
+            )
+        )
+    if bans_payload := build_game_bans_payload(summary):
+        calls.append(
+            (
+                "sync_game_bans",
+                "sync_game_bans",
+                f"game bans sync for '{summary.game_id}'",
+                {
+                    "p_game_id": game_db_id,
+                    "p_bans": bans_payload,
                 },
             )
         )

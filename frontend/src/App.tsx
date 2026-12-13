@@ -278,13 +278,14 @@ export function App() {
     mapStudioEnabled,
     triggerToast,
   });
-
   const adminActions = useAdminActions({
     viewMode,
     isCompact,
     activeGameId,
     authUser,
     gameState,
+    activeGameSummary,
+    setActiveGameSummary: session.setActiveGameSummary,
     admin,
     turnHistory,
     layout,

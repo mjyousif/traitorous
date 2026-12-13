@@ -6,6 +6,7 @@ from domain.board import PowerId, ProvinceInfo, Unit
 from domain.game_rules import GameRules
 from domain.game_state import (
     ClockMode,
+    GameBan,
     GameState,
     MultiplayerGameSummary,
     TimerChoice,
@@ -132,10 +133,6 @@ class HideGameRequest(BaseModel):
     power: PowerId | None = None
 
 
-class LiftSurrenderBanRequest(BaseModel):
-    user_id: str
-
-
 class StartGameRequest(BaseModel):
     """The host starts a match from its waiting room. `user_id` names a seat without an account
     (local development only, as joining does)."""
@@ -143,11 +140,30 @@ class StartGameRequest(BaseModel):
     user_id: str | None = None
 
 
-class RemovePlayerRequest(BaseModel):
-    """The host removes the player in `power`'s seat from the waiting room."""
+class KickParticipantRequest(BaseModel):
+    """The host frees a player's seat in the waiting room or mid-match without banning them."""
 
     power: PowerId
     user_id: str | None = None
+
+
+class BanParticipantRequest(BaseModel):
+    """The host bans a player from the match (by seat `power` or `target_user_id`)."""
+
+    power: PowerId | None = None
+    target_user_id: str | None = None
+    user_id: str | None = None
+
+
+class UnbanParticipantRequest(BaseModel):
+    """The host lifts an active ban for `target_user_id`."""
+
+    target_user_id: str
+    user_id: str | None = None
+
+
+class GameBansResponse(BaseModel):
+    bans: list[GameBan]
 
 
 class SurrenderRequest(BaseModel):

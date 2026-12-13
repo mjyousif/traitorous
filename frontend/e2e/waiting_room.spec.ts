@@ -1,6 +1,6 @@
 // @scenario waiting_room
 // @alias remove_player
-// @description The host's Remove in a waiting room: the host frees a player's seat, the player (on a phone) is told and sees the seat open, claims it back, is removed a second time and can no longer rejoin before the start, while the host's own seat has no Remove. Desktop host, phone player.
+// @description Host participant moderation in the waiting room: Kick (allows rejoin), Ban (blocks rejoin and lists in Banned Players), and Unban (restores rejoin), while the host's own seat has no Kick/Ban. Desktop host, phone player.
 import { type Browser, expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { api, createMatch, type Player, signInAs } from './match';
@@ -50,13 +50,12 @@ async function expectToast(page: Page, text: string) {
   });
 }
 
-test.describe('Scenario: The host removes a player from the waiting room', () => {
-  test('remove, rejoin, remove again and the rejoin refused', async ({
+test.describe('Scenario: Host kick, ban, and unban in the waiting room', () => {
+  test('kick allows rejoin, ban blocks rejoin, unban restores rejoin', async ({
     browser,
   }) => {
     const rec = new ScenarioRecorder('waiting_room');
     try {
-      // A match nobody else has joined stays in its waiting room.
       const gameId = await createMatch(`Congress ${stamp}`, HOST, []);
       await api(RIVAL, `/api/games/${gameId}/join`, {
         power: RIVAL.power,
@@ -67,36 +66,37 @@ test.describe('Scenario: The host removes a player from the waiting room', () =>
       rec.attachListeners(host);
       rec.attachListeners(rival);
 
-      // 1. The host sees Remove on the rival's seat, never on their own.
+      // 1. The host sees Kick and Ban on the rival's seat, never on their own.
       const seat = host.getByTestId('waiting-room-seat-RUSSIA');
       await expect(seat).toContainText(RIVAL.name);
       await expect(
-        host.getByTestId('waiting-room-remove-RUSSIA'),
+        host.getByTestId('waiting-room-kick-RUSSIA'),
       ).toBeVisible();
-      await expect(host.getByTestId('waiting-room-remove-ENGLAND')).toHaveCount(
+      await expect(host.getByTestId('waiting-room-ban-RUSSIA')).toBeVisible();
+      await expect(host.getByTestId('waiting-room-kick-ENGLAND')).toHaveCount(
         0,
       );
       await expect(
         rival.getByTestId('waiting-room-seat-RUSSIA'),
       ).toHaveAttribute('data-mine', 'true');
-      await rec.recordStep(host, '01_host_sees_remove');
+      await rec.recordStep(host, '01_host_sees_kick_and_ban');
       await rival
         .getByTestId('waiting-room-seat-RUSSIA')
         .scrollIntoViewIfNeeded();
       await rec.recordStep(rival, '02_phone_player_seated');
 
-      // 2. Remove: the seat opens for the host, and the player is told live.
-      await host.getByTestId('waiting-room-remove-RUSSIA').click();
+      // 2. Kick: the seat opens for the host, and the player is told live and can rejoin.
+      await host.getByTestId('waiting-room-kick-RUSSIA').click();
       await expect(host.getByTestId('waiting-room-claim-RUSSIA')).toBeVisible();
       await expect(seat).not.toContainText(RIVAL.name);
-      await rec.recordStep(host, '03_host_removed_player');
-      await expectToast(rival, 'The host removed you from this game.');
+      await rec.recordStep(host, '03_host_kicked_player');
+      await expectToast(rival, 'The host kicked you from this game.');
       await expect(
         rival.getByTestId('waiting-room-claim-RUSSIA'),
       ).toBeVisible();
-      await rec.recordStep(rival, '04_phone_player_told');
+      await rec.recordStep(rival, '04_phone_player_kicked');
 
-      // 3. A first removal can be answered by claiming the seat back.
+      // 3. Kicked player can claim the seat back.
       await rival.getByTestId('waiting-room-claim-RUSSIA').tap();
       await expect(
         rival.getByTestId('waiting-room-seat-RUSSIA'),
@@ -104,20 +104,33 @@ test.describe('Scenario: The host removes a player from the waiting room', () =>
       await expect(seat).toContainText(RIVAL.name);
       await rec.recordStep(rival, '05_phone_player_rejoined');
 
-      // 4. A second removal bars the player until the start.
-      await host.getByTestId('waiting-room-remove-RUSSIA').click();
-      await expectToast(rival, 'The host removed you from this game.');
+      // 4. Ban: the seat opens, rival is listed in Banned Players, and rejoin is refused.
+      await host.getByTestId('waiting-room-ban-RUSSIA').click();
+      await expect(host.getByTestId('waiting-room-bans')).toContainText(
+        RIVAL.name,
+      );
+      await rec.recordStep(host, '06_host_banned_player');
+      await expectToast(rival, 'The host banned you from this game.');
       await rival.getByTestId('waiting-room-claim-RUSSIA').tap();
       await expectToast(
         rival,
-        'The host has removed you from this game, so you cannot rejoin before it starts.',
+        'You have been banned from this match by the host.',
       );
       await expect(
         rival.getByTestId('waiting-room-seat-RUSSIA'),
       ).not.toHaveAttribute('data-mine', 'true');
-      await rec.recordStep(rival, '06_phone_rejoin_refused');
-      await expect(host.getByTestId('waiting-room-claim-RUSSIA')).toBeVisible();
-      await rec.recordStep(host, '07_host_seat_stays_open');
+      await rec.recordStep(rival, '07_phone_ban_refused');
+
+      // 5. Unban: host lifts the ban and rival can reclaim the seat.
+      await host.getByTestId(`unban-player-${RIVAL.id}`).click();
+      await expect(host.getByTestId('waiting-room-bans')).toHaveCount(0);
+      await rec.recordStep(host, '08_host_unbanned_player');
+      await rival.getByTestId('waiting-room-claim-RUSSIA').tap();
+      await expect(
+        rival.getByTestId('waiting-room-seat-RUSSIA'),
+      ).toHaveAttribute('data-mine', 'true');
+      await expect(seat).toContainText(RIVAL.name);
+      await rec.recordStep(rival, '09_phone_player_rejoined_after_unban');
 
       rec.finalize('PASSED');
     } catch (err) {

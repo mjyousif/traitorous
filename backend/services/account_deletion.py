@@ -55,6 +55,7 @@ def _touches(summary: MultiplayerGameSummary, user_id: str) -> bool:
         is_creator(summary, user_id)
         or any(p.user_id == user_id for p in summary.participants.values())
         or any(p.user_id == user_id for p in summary.surrendered_participants)
+        or any(user_id in (b.user_id, b.banned_by, b.lifted_by) for b in summary.bans)
     )
 
 
@@ -79,6 +80,18 @@ async def _load_account_games(
             status_code=503,
             detail="Your games could not be read just now, so nothing was deleted. Try again.",
         ) from ex
+
+
+def _scrub_bans(summary: MultiplayerGameSummary, user_id: str) -> None:
+    for ban in summary.bans:
+        if ban.user_id == user_id:
+            ban.user_id = DELETED_ACCOUNT_ID
+            ban.display_name = DELETED_ACCOUNT_NAME
+        if ban.banned_by == user_id:
+            ban.banned_by = DELETED_ACCOUNT_ID
+            ban.banned_by_name = DELETED_ACCOUNT_NAME
+        if ban.lifted_by == user_id:
+            ban.lifted_by = DELETED_ACCOUNT_ID
 
 
 def _scrub_admin_log(game: GameState, user_id: str) -> bool:
@@ -113,6 +126,7 @@ async def _vacate_live_match(
         if part.user_id == user_id:
             part.user_id = DELETED_ACCOUNT_ID
             part.display_name = DELETED_ACCOUNT_NAME
+    _scrub_bans(summary, user_id)
     if is_creator(summary, user_id):
         summary.creator_id = None
         summary.created_by = ""
@@ -146,6 +160,7 @@ async def _detach_finished_game(
         if part.user_id == user_id:
             part.user_id = DELETED_ACCOUNT_ID
             part.display_name = DELETED_ACCOUNT_NAME
+    _scrub_bans(summary, user_id)
     if is_creator(summary, user_id):
         summary.creator_id = None
         summary.created_by = ""

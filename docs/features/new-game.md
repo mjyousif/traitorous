@@ -74,26 +74,28 @@ Every new match is created with status `pregame`. `/game/<id>` on a `pregame` ma
 - **Seats.** Anyone who may view the game claims an open country (only the countries in play have seats), moves to another one (*Switch*) or leaves. The seats update live through the game socket. Leaving from the lobby's game menu does the same, at once: a game that has not started has nothing to surrender, so it shows no Surrender & Leave dialog.
 - **Invite.** The game's link to copy, and a private game's passcode for a player whose client knows it (the host who set it, or a player who typed it).
 - **Start.** Only the host has the button. It unlocks by the game's `start_unlock` rule: two seated players, or every country in play seated. While it is locked the reason shows under it. Everyone else sees *Waiting for <host> to start the game.* Nothing starts a game by itself.
-- **Remove.** The host can free another player's seat. A removed player sees *The host removed you from this game.* and may rejoin once; a second removal blocks them until the game starts.
+- **Kick / Ban / Unban.** The host can **Kick** a player (freeing their seat so they can still rejoin) or **Ban** them (freeing their seat and barring them from rejoining until **Unban** is clicked in the Banned Players section).
 - **Chat.** The seated players talk before the game starts; see [Waiting room chat](#waiting-room-chat).
 - **The host leaving.** When the host leaves their seat, the host role passes on to the longest-seated player, an account before a guest seat, and a game nobody is left in is deleted. Another player leaving never moves the role, and never deletes a game whose host has no seat (see below).
 
 ```mermaid
 stateDiagram-v2
     [*] --> pregame: POST /api/games
-    pregame --> pregame: join / leave / remove-player
+    pregame --> pregame: join / release-seat / kick / ban / unban
     pregame --> active: POST /api/games/{id}/start (host, start rule met)
     active --> completed: winner or agreed draw
 ```
 
-**On the server** (`api/waiting_room.py`, rules in `services/waiting_room.py`):
+**On the server** (`api/waiting_room.py`, `api/participants.py`, rules in `services/waiting_room.py` & `services/seat_vacancy.py`):
 
 | Route | Who | Refuses |
 | :--- | :--- | :--- |
 | `POST /api/games/{id}/start` | the host | `403` not the host, `409` not in the waiting room or the start rule not met (the reason is the detail) |
-| `POST /api/games/{id}/remove-player` | the host | `403` not the host, `409` not in the waiting room, `404` an empty seat, `400` the host's own seat |
+| `POST /api/games/{id}/kick` | the host | `403` not the host, `409` finished match or sandbox, `404` an empty seat, `400` the host's own seat |
+| `POST /api/games/{id}/ban` | the host | `403` not the host, `409` finished match or sandbox, `404` an empty seat, `400` the host's own seat |
+| `POST /api/games/{id}/unban` | the host | `403` not the host, `409` sandbox, `404` no active ban for `target_user_id` |
 
-Start sets `active`, clears the removal counts, starts the clock at the game's pace (none for *No clock*) and publishes the game and the lobby; the board opens for everyone through the socket. While a match is `pregame`, `reject_if_not_started` (`services/order_guards.py`) answers `409` to orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode and scenario loads. Press is open to the seated players as the [waiting room chat](#waiting-room-chat). Surrender is refused too (`409`): leaving is the way out.
+Start sets `active`, starts the clock at the game's pace (none for *No clock*) and publishes the game and the lobby; the board opens for everyone through the socket. While a match is `pregame`, `reject_if_not_started` (`services/order_guards.py`) answers `409` to orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode and scenario loads. Press is open to the seated players as the [waiting room chat](#waiting-room-chat). Surrender is refused too (`409`): releasing the seat is the way out.
 
 ### The host's seat
 
@@ -105,7 +107,7 @@ The host starts with no seat. The game is still theirs: it is in their own games
 - **Start.** A host with no seat may still start a game once the start rule is met; they then watch it.
 - **The lobby.** Their cards read *Hosting · pick your country in the waiting room* (or *sign up to the pool*), with no flag and no Leave menu, and open the waiting room.
 
-**Removals** are counted per account in `MultiplayerGameSummary.lobby_removals` (the `multiplayer_games.lobby_removals` column). They never leave the server: `sanitize_summary_for_viewer` sends `{}`. Instead the summary carries `host_power`, the host's seat, so a client can show the Host tag and Start without the host's account id.
+**Bans** are stored once per `(game, user)` in `MultiplayerGameSummary.bans` (the `public.game_bans` table). They never leave the server: `sanitize_summary_for_viewer` sends `[]` and computes `viewer_banned` only for the banned viewer. Instead the summary carries `host_power`, the host's seat, so a client can show the Host tag and Start without the host's account id.
 
 **In the lobby** a `pregame` game is listed like any other open game. Browse rows and the strip read *Not started*; the featured game reads *Ready to start* for a host whose Start is unlocked, and its button reads *Open waiting room*.
 

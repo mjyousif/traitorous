@@ -8,7 +8,6 @@ from domain.requests import (
     GameBootstrapResponse,
     HideGameRequest,
     JoinGameRequest,
-    LiftSurrenderBanRequest,
     ReleaseSeatRequest,
     SetPowerRequest,
     SurrenderRequest,
@@ -26,14 +25,14 @@ from security.secrecy import (
     resolve_seat_user,
     sanitize_game_state_for_viewer,
     sanitize_summary_for_viewer,
-    verify_admin_access,
     viewer_power_for,
 )
 from services import waiting_room
 from services.readiness import everyone_is_ready
 from services.seat_vacancy import (
+    active_ban_for,
     evict_seat_private_sandboxes,
-    is_surrender_banned,
+    record_game_ban,
     record_surrender_participant,
 )
 from services.turn_service import (
@@ -103,19 +102,15 @@ async def join_multiplayer_game(
         if not is_already_participant:
             require_passcode(game_id, req.passcode, client_address(request))
 
-    if not summary.is_sandbox and is_surrender_banned(summary, effective_user_id):
-        raise HTTPException(
-            status_code=403,
-            detail="You have surrendered from this match and cannot reclaim a seat.",
-        )
-
-    if waiting_room.in_waiting_room(summary) and waiting_room.is_blocked(
-        summary, effective_user_id
-    ):
-        raise HTTPException(
-            status_code=403,
-            detail="The host has removed you from this game, so you cannot rejoin before it starts.",
-        )
+    if not summary.is_sandbox:
+        active_ban = active_ban_for(summary, effective_user_id)
+        if active_ban is not None:
+            detail = (
+                "You have surrendered from this match and cannot reclaim a seat."
+                if active_ban.reason == "surrender"
+                else "You have been banned from this match by the host."
+            )
+            raise HTTPException(status_code=403, detail=detail)
 
     existing = summary.participants.get(req.power)
     if existing and existing.user_id != effective_user_id:
@@ -354,6 +349,13 @@ async def surrender_power(
     )
 
     record_surrender_participant(summary, part, p_val)
+    record_game_ban(
+        summary,
+        user_id=part.user_id,
+        display_name=disp,
+        reason="surrender",
+        banned_by=part.user_id,
+    )
     evict_seat_private_sandboxes(game_id, p_val)
     if len(summary.participants) < 2 and summary.status == "active":
         summary.status = "waiting"
@@ -366,45 +368,6 @@ async def surrender_power(
     return GameBootstrapResponse(
         state=sanitize_game_state_for_viewer(game_state),
         provinces=topo.provinces,
-        summary=sanitize_summary_for_viewer(summary),
-    )
-
-
-@router.post(
-    "/api/games/{game_id}/lift-surrender-ban",
-    response_model=GameBootstrapResponse,
-    summary="Lift Surrender Ban",
-)
-async def lift_surrender_ban(
-    game_id: str,
-    req: LiftSurrenderBanRequest,
-    current_user: AuthUser | None = Depends(get_current_user),
-):
-    """Allow the match host to lift a surrendered player's ban so they may claim a free seat."""
-    game_state, summary = await resolve_game_with_summary(game_id)
-    if summary.is_sandbox:
-        raise HTTPException(status_code=409, detail="Sandboxes do not have surrender bans.")
-    verify_admin_access(game_id, current_user)
-
-    matches = [
-        sp
-        for sp in summary.surrendered_participants
-        if sp.user_id == req.user_id and sp.ban_lifted_at is None
-    ]
-    if not matches:
-        raise HTTPException(
-            status_code=404,
-            detail="No active surrender ban found for that player in this match.",
-        )
-
-    now_iso = datetime.now(UTC).isoformat()
-    for sp in matches:
-        sp.ban_lifted_at = now_iso
-
-    await publish_game_state(game_state, refresh=False, lobby=True)
-    return GameBootstrapResponse(
-        state=sanitize_game_state_for_viewer(game_state, viewer_power_for(game_id, current_user)),
-        provinces=get_topology(game_state.map_id).provinces,
         summary=sanitize_summary_for_viewer(summary),
     )
 

@@ -45,15 +45,6 @@ def test_a_full_table_rule_counts_every_country_on_the_map():
     assert waiting_room.start_problem(full) is None
 
 
-def test_a_second_removal_blocks():
-    summary = room(seat(HOST, "FRANCE", "1"))
-    waiting_room.record_removal(summary, BOB)
-    assert not waiting_room.is_blocked(summary, BOB)
-    waiting_room.record_removal(summary, BOB)
-    assert waiting_room.is_blocked(summary, BOB)
-    assert not waiting_room.is_blocked(summary, CAROL)
-
-
 def test_the_host_role_stays_while_the_host_is_seated():
     summary = room(seat(HOST, "FRANCE", "1"), seat(BOB, "ITALY", "2"))
     assert waiting_room.pass_host_on(summary) is None

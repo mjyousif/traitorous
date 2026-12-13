@@ -1,6 +1,10 @@
 import type { AdminTurnClockSettings } from '../components/macro/AdminTurnClockSidebar';
 import type { ConfirmOptions } from '../components/modal/ConfirmModal';
-import type { AuthUser, GameState } from '../types/diplomacy';
+import type {
+  AuthUser,
+  GameState,
+  MultiplayerGameSummary,
+} from '../types/diplomacy';
 import { isGameOver } from '../utils/gameOver';
 import { turnLabel } from '../utils/turnFormat';
 import type { ViewMode } from '../utils/viewMode';
@@ -16,6 +20,8 @@ interface UseAdminActionsOptions {
   activeGameId: string;
   authUser: AuthUser | null;
   gameState: GameState | null;
+  activeGameSummary?: MultiplayerGameSummary | null;
+  setActiveGameSummary?: (summary: MultiplayerGameSummary | null) => void;
   admin: AdminMode;
   turnHistory: ReturnType<typeof useTurnHistory>;
   layout: ReturnType<typeof useWorkspaceLayout>;
@@ -38,6 +44,8 @@ export function useAdminActions({
   activeGameId,
   authUser,
   gameState,
+  activeGameSummary = null,
+  setActiveGameSummary,
   admin,
   turnHistory,
   layout,
@@ -127,8 +135,10 @@ export function useAdminActions({
           onClose: () => setAdminModalOpen(false),
           gameId: activeGameId,
           gameState,
+          summary: activeGameSummary,
           user: authUser,
           onStateUpdated: handleAdminUpdateState,
+          onSummaryUpdated: (s) => setActiveGameSummary?.(s),
           onToast: triggerToast,
           hasTurnClock: viewMode === 'multiplayer',
         }

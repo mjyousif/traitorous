@@ -110,9 +110,11 @@ LOBBY_COLUMNS = (
     "id,room_code,name,game_type,status,map_id,scenario_id,winner,draw_powers,required_powers,"
     "host_user_id,creator_guest_id,phase,season,year,"
     "current_phase_index,state_revision,"
-    "deadline,created_at,completed_at,last_moved_at,has_passcode,rules,lobby_removals,"
+    "deadline,created_at,completed_at,last_moved_at,has_passcode,rules,"
     "game_participants(power,user_id,guest_id,guest_display_name,joined_at,left_at,"
-    "surrendered,surrendered_at,ban_lifted_at,game_over_seen_at,hidden_at,is_finalized)"
+    "surrendered,surrendered_at,ban_lifted_at,game_over_seen_at,hidden_at,is_finalized),"
+    "game_bans(user_id,guest_id,guest_display_name,reason,banned_by,banned_by_guest_id,"
+    "banned_at,lifted_by,lifted_by_guest_id,lifted_at)"
 )
 
 GAME_LOAD_COLUMNS = f"{LOBBY_COLUMNS},board_preview,passcode,game_state"
@@ -333,7 +335,6 @@ async def save_game_to_db(
         "draw_powers": list(state.draw_powers),
         "required_powers": list(summary.required_powers) if summary else [],
         "rules": state.rules.model_dump(mode="json"),
-        "lobby_removals": dict(summary.lobby_removals) if summary else {},
         "lobby_hidden": is_lobby_hidden(summary),
         "completed_at": summary.completed_at if summary else None,
         "last_moved_at": summary.last_moved_at if summary else None,

@@ -257,6 +257,21 @@ export interface GameParticipant {
   hidden_at?: string | null;
 }
 
+export interface GameBan {
+  user_id: string;
+  display_name: string;
+  reason: 'surrender' | 'host_ban';
+  banned_by?: string | null;
+  banned_by_name?: string;
+  banned_at: string;
+  lifted_by?: string | null;
+  lifted_at?: string | null;
+}
+
+export interface GameBansResponse {
+  bans: GameBan[];
+}
+
 export interface MultiplayerGameSummary {
   game_id: string;
   name: string;
@@ -293,8 +308,8 @@ export interface MultiplayerGameSummary {
   deadline?: number | null;
   /** A copy of the match's `GameState.rules`, so a list can show them without the board. */
   rules?: GameRules;
-  /** Server-only (whom the host removed from the waiting room): always empty here. */
-  lobby_removals?: Record<string, number>;
+  /** True when the current viewer has an active ban in this match. */
+  viewer_banned?: boolean;
   /** The host's seat, since the host's account id is not sent to other players. */
   host_power?: Power | null;
 }

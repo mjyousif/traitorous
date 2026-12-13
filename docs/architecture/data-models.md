@@ -388,7 +388,7 @@ interface MultiplayerGameSummary {
   deadline?: number | null;    // Unix time the running phase clock ends; null otherwise
   rules?: GameRules;           // The match's game options (column multiplayer_games.rules)
   host_power?: Power | null;   // The host's seat, filled in per viewer; null when the host holds none
-  lobby_removals?: Record<string, number>; // Server-only: removals per account in the waiting room; always {} when sent
+  viewer_banned?: boolean;     // True when the current viewer has an active ban in this match
 }
 
 interface BoardPreview {
@@ -410,7 +410,7 @@ interface PreviewUnit {
 
 *Note on `status`*: a new match is `pregame` until its host presses Start (see [the waiting room](../features/new-game.md#waiting-room)); `waiting` is a started match with one player left or a legacy row. The name is not `lobby` because older migrations, re-applied on every deploy, rewrite that value to `waiting`. `MatchStatus` lives in `frontend/src/types/lobby.ts` with the lobby row types.
 
-*Note on `host_power` and `lobby_removals`*: `sanitize_summary_for_viewer` sets `host_power` to the seat held by the creator's account, so a client can mark the host without the creator's id (which it blanks for everyone else), and always sends `lobby_removals` as `{}`, since its keys are account ids. Start clears the counts.
+*Note on `host_power`, `bans`, and `viewer_banned`*: `sanitize_summary_for_viewer` sets `host_power` to the seat held by the creator's account (so a client can mark the host without the creator's id), always empties `bans` to `[]` (since its records hold account ids), and sets `viewer_banned` only for the banned viewer.
 
 *Note on `last_moved_at`*: `execute_adjudication` sets it each time a phase resolves. It is saved inside the summary in `game_state`, so it needs no column.
 

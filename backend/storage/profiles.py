@@ -167,6 +167,10 @@ def collect_summary_user_ids(summaries: Iterable[MultiplayerGameSummary | None])
         for part in summary.surrendered_participants:
             if is_valid_uuid(part.user_id) and part.user_id:
                 uids.add(part.user_id)
+        for ban in summary.bans:
+            for uid in (ban.user_id, ban.banned_by, ban.lifted_by):
+                if is_valid_uuid(uid) and uid:
+                    uids.add(uid)
     return uids
 
 
