@@ -95,6 +95,7 @@ export function CompactTopBar({
         <>
           <IconButton
             emphasis="ghost"
+            className={styles.compactNavBtn}
             data-testid="compact-back-lobby-btn"
             onClick={onBackToLobby}
             aria-label="Back to lobby"
@@ -106,6 +107,7 @@ export function CompactTopBar({
             <IconButton
               ref={toolsToggleRef}
               emphasis="ghost"
+              className={styles.compactNavBtn}
               data-testid="compact-tools-toggle"
               onClick={onToggleTools}
               aria-label={toolsOpen ? 'Close tools' : 'Tools'}
@@ -212,6 +214,7 @@ export function CompactTopBar({
         )}
         {onOpenSearch && (
           <IconButton
+            className={inGame ? styles.compactNavBtn : undefined}
             data-testid="navbar-search-trigger"
             onClick={onOpenSearch}
             aria-label="Search games and players"

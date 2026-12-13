@@ -38,7 +38,7 @@
     z-index: -1;
     inset: var(--button-decor-inset);
     height: var(--button-decor-height);
-    border-radius: var(--button-decor-radius);
+    border-radius: var(--button-decor-radius, inherit);
     background: var(--_decor);
     border: var(--_decor-border);
     pointer-events: none;

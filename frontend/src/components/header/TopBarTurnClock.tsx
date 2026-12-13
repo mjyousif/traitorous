@@ -14,8 +14,8 @@ export type TopBarTurnClockProps = Omit<PhaseTimerWidgetProps, 'compact'>;
 
 /**
  * Compact top-bar turn clock trigger next to the season/year readout.
- * Shows only "Paused" or the live countdown timer until clicked, expanding
- * into a dismissable popover with the full PhaseTimerWidget controls.
+ * Shows "No clock", "Paused", "Ready" / "Ready Up", or the live countdown timer until clicked,
+ * expanding into a dismissable popover with the full PhaseTimerWidget controls.
  */
 export function TopBarTurnClock(props: TopBarTurnClockProps) {
   const { timer, seatPower, hypothetical, onReady, onExpire, inactiveReason } =
@@ -66,6 +66,7 @@ export function TopBarTurnClock(props: TopBarTurnClockProps) {
   const amReady =
     isPlayerPaused &&
     Boolean(seatPower && timer?.ready_powers.includes(seatPower));
+  const isPausedClock = !inactiveReason && timer?.stage === 'paused';
   const label =
     isRunning && seconds !== null
       ? formatClock(seconds)
@@ -73,7 +74,9 @@ export function TopBarTurnClock(props: TopBarTurnClockProps) {
         ? amReady
           ? 'Ready'
           : 'Ready Up'
-        : 'Paused';
+        : isPausedClock
+          ? 'Paused'
+          : 'No clock';
 
   return (
     <div ref={rootRef} className={styles.root}>
