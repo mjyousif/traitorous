@@ -13,7 +13,7 @@ from domain.requests import (
 )
 from engine.draws import drop_member as drop_draw_member
 from engine.game_over import is_game_over
-from engine.order_utils import put_into_civil_disorder
+from engine.order_utils import put_into_civil_disorder, turn_label
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from security.auth import AuthUser, get_current_user
@@ -247,9 +247,10 @@ async def leave_game(
         summary.status = "waiting"
 
     refresh_timer(game_state)
+    expected_turn = turn_label(game_state)
     await publish_game_state(game_state, lobby=True, bump_revision=True)
     if everyone_is_ready(game_state):
-        await execute_adjudication(game_state)
+        await execute_adjudication(game_state, expected_turn=expected_turn, require_ready=True)
     return GameBootstrapResponse(
         state=sanitize_game_state_for_viewer(game_state),
         provinces=topo.provinces,
@@ -345,9 +346,10 @@ async def surrender_power(
             part.surrendered_at = datetime.now(UTC).isoformat()
 
     refresh_timer(game_state)
+    expected_turn = turn_label(game_state)
     await publish_game_state(game_state, lobby=True, bump_revision=True)
     if everyone_is_ready(game_state):
-        await execute_adjudication(game_state)
+        await execute_adjudication(game_state, expected_turn=expected_turn, require_ready=True)
     return GameBootstrapResponse(
         state=sanitize_game_state_for_viewer(game_state),
         provinces=topo.provinces,
