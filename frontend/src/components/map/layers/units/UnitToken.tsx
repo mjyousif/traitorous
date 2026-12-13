@@ -87,7 +87,11 @@ export function UnitToken({
   // A past turn's unit focused from the order list rises as far as a selected one.
   const lift: PieceLiftState =
     isSelected || isHistoryFocused ? 'selected' : isHovered ? 'hovered' : null;
-  const isHold = !order || order.order_type === 'HOLD';
+  const canReceiveHoldSupport =
+    !order ||
+    order.order_type === 'HOLD' ||
+    order.order_type === 'SUPPORT' ||
+    order.order_type === 'CONVOY';
   // On the turn being played, a dislodged unit's default DISBAND is not a choice yet, so it
   // keeps its DISLODGED! banner. A past turn (no control power) shows what happened.
   const isDisbanding =
@@ -99,7 +103,9 @@ export function UnitToken({
       order.order_type === 'HOLD' &&
       order.is_explicit,
   );
-  const holdSupCount = isHold ? supportCountByUnitId[unit.id] || 0 : 0;
+  const holdSupCount = canReceiveHoldSupport
+    ? supportCountByUnitId[unit.id] || 0
+    : 0;
 
   const simActive = showSimulationOverlay || sandboxMode;
   const simRes =

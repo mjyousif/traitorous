@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
 import type {
   Order,
+  OrderResolution,
   Power,
   ProvinceInfo,
   Unit,
@@ -43,6 +44,11 @@ export interface UseOrderOverlayOptions {
    * Null otherwise.
    */
   visibleUnitIds?: ReadonlySet<string> | null;
+  /**
+   * Active simulation or past-turn resolutions. When present, failed supports
+   * (cut, dislodged, void) are excluded from supportCountByUnitId.
+   */
+  resolutions?: Readonly<Record<string, OrderResolution>> | null;
 }
 
 export interface OrderOverlay {
@@ -77,6 +83,7 @@ export function useOrderOverlay({
   getProvincePoint,
   arrowScale,
   visibleUnitIds = null,
+  resolutions = null,
 }: UseOrderOverlayOptions): OrderOverlay {
   const { issuesByUnit, issuesByProvince } = useMemo(() => {
     // Only show issues for activePower unless foreign units can be edited
@@ -132,6 +139,10 @@ export function useOrderOverlay({
         if (!isUnitOrderVisible(u) || u.is_dislodged) continue;
         const o = orders[u.id];
         if (o && o.order_type === 'SUPPORT' && o.aux_unit_origin && o.target) {
+          const supRes = resolutions?.[u.id];
+          if (supRes && (!supRes.succeeded || supRes.cut || supRes.dislodged)) {
+            continue;
+          }
           const targetUnit = unitsByProv[o.aux_unit_origin];
           if (targetUnit) {
             const targetOrder = isUnitOrderVisible(targetUnit)
@@ -162,6 +173,7 @@ export function useOrderOverlay({
     isUnitOrderVisible,
     isRetreatPhase,
     isAdjustmentPhase,
+    resolutions,
   ]);
 
   const { provinceGeometry } = useMapPack();

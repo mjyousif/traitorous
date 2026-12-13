@@ -95,6 +95,78 @@ describe('opposingStrength', () => {
     };
     expect(opposingStrength(A_BOH, units, orders, resolutions)).toBeNull();
   });
+
+  it('ignores rival moves that failed with no_convoy or were rejected as illegal', () => {
+    const units = [A_BOH, A_VEN, A_MUN];
+    const orders = byId(
+      [A_BOH, orderFor(A_BOH, 'MOVE', { target: 'TYR' })],
+      [A_VEN, orderFor(A_VEN, 'MOVE', { target: 'TYR', via_convoy: true })],
+      [A_MUN, orderFor(A_MUN, 'MOVE', { target: 'TYR' })],
+    );
+    const resolutions = {
+      [A_BOH.id]: res(A_BOH, { order_type: 'MOVE', bounced: true }),
+      [A_VEN.id]: res(A_VEN, {
+        order_type: 'MOVE',
+        succeeded: false,
+        bounced: false,
+        dislodged: true,
+        attack_strength: 2,
+        reason: 'Convoy path missing or disrupted moving to Tyrolia.',
+      }),
+      [A_MUN.id]: res(A_MUN, {
+        order_type: 'MOVE',
+        succeeded: false,
+        bounced: false,
+        attack_strength: 2,
+        reason: 'Illegal MOVE order rejected; unit held in Munich.',
+      }),
+    };
+    expect(opposingStrength(A_BOH, units, orders, resolutions)).toBeNull();
+  });
+
+  it('uses hold defense instead of failed counter-attack strength when a head-to-head fails with no_convoy or rejected', () => {
+    const units = [A_BOH, A_TYR, A_VIE];
+    const orders = byId(
+      [A_BOH, orderFor(A_BOH, 'MOVE', { target: 'TYR' })],
+      [A_TYR, orderFor(A_TYR, 'MOVE', { target: 'BOH', via_convoy: true })],
+      [
+        A_VIE,
+        orderFor(A_VIE, 'SUPPORT', { aux_unit_origin: 'TYR', target: 'TYR' }),
+      ],
+    );
+    const noConvoyRes = {
+      [A_BOH.id]: res(A_BOH, { order_type: 'MOVE', bounced: true }),
+      [A_TYR.id]: res(A_TYR, {
+        order_type: 'MOVE',
+        succeeded: false,
+        bounced: false,
+        attack_strength: 2,
+        reason: 'Convoy path missing or disrupted moving to Bohemia.',
+      }),
+      [A_VIE.id]: res(A_VIE, { order_type: 'SUPPORT', succeeded: true }),
+    };
+    expect(opposingStrength(A_BOH, units, orders, noConvoyRes)).toBe(2);
+
+    const rejectedRes = {
+      ...noConvoyRes,
+      [A_TYR.id]: res(A_TYR, {
+        order_type: 'MOVE',
+        succeeded: false,
+        bounced: false,
+        attack_strength: 2,
+        reason: 'Illegal MOVE order rejected; unit held in Tyrolia.',
+      }),
+    };
+    expect(opposingStrength(A_BOH, units, orders, rejectedRes)).toBe(2);
+
+    // Without hold support, a rejected/no_convoy holder defends with 1, not its attack_strength of 2.
+    rejectedRes[A_VIE.id] = res(A_VIE, {
+      order_type: 'SUPPORT',
+      succeeded: false,
+      cut: true,
+    });
+    expect(opposingStrength(A_BOH, units, orders, rejectedRes)).toBe(1);
+  });
 });
 
 describe('bounceLabel', () => {
