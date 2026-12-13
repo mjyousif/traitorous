@@ -120,9 +120,9 @@
 @layer compact {
   :global([data-layout="compact"]) .trigger {
     height: 34px;
-    padding: 0 8px;
-    font-size: 0.72rem;
-    gap: 4px;
+    padding: 0 6px;
+    font-size: 0.68rem;
+    gap: 3px;
   }
 
   :global([data-layout="compact"]) .popover {

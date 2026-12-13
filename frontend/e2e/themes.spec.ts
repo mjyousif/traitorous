@@ -395,6 +395,44 @@ test.describe('Scenario: Themes and map looks', () => {
       });
       await rec.recordStep(plain, '07_default_lobby_classic_card');
 
+      // 5. 1901 guest sign-in screen: pill secondary buttons keep concentric dashed stitching (#795).
+      for (const [label, vp, stepName] of [
+        ['desktop', { viewport: { width: 1440, height: 900 } }, '08_1901_guest_signin_desktop'],
+        [
+          'phone',
+          {
+            viewport: { width: 390, height: 844 },
+            hasTouch: true,
+            isMobile: true,
+          },
+          '09_phone_1901_guest_signin',
+        ],
+      ] as const) {
+        const guestCtx = await browser.newContext(vp);
+        await guestCtx.addInitScript(() => {
+          localStorage.setItem(
+            'traitorous_display_prefs',
+            JSON.stringify({ theme: '1901' }),
+          );
+        });
+        const guestPage = await guestCtx.newPage();
+        rec.attachListeners(guestPage);
+        await guestPage.goto('/');
+        await expect(guestPage.locator('html')).toHaveAttribute(
+          'data-theme',
+          '1901',
+        );
+        const passkeyBtn = guestPage.getByTestId('landing-passkey-btn');
+        await expect(passkeyBtn).toBeVisible({ timeout: 15000 });
+        const radii = await passkeyBtn.evaluate((el) => ({
+          btn: getComputedStyle(el).borderRadius,
+          decor: getComputedStyle(el, '::before').borderRadius,
+        }));
+        expect(radii.decor, `${label} ::before borderRadius`).toBe(radii.btn);
+        await rec.recordStep(guestPage, stepName);
+        await guestCtx.close();
+      }
+
       rec.finalize('PASSED');
     } catch (err) {
       rec.finalize('FAILED');

@@ -292,11 +292,11 @@ export interface VisibleArea {
 }
 
 /**
- * Pans, without zooming, so the board point `point` sits at least `margin` element pixels inside
- * `visible`. Each axis that is out of range is centred in the visible area, and an axis already
- * in range is left alone, so a point that is comfortably in view doesn't move the camera at all
- * (the same object comes back). On a phone this keeps a selected unit, and the provinces around
- * it, clear of the docked unit bar.
+ * Pans, without zooming, just enough for `point` to sit at least `margin` element pixels
+ * inside `visible`. An axis already in range is left alone, so a point that is comfortably
+ * in view doesn't move the camera at all (the same object comes back). If `visible` is
+ * narrower than `2 * margin`, it falls back to the midpoint of `visible`. On a phone this
+ * keeps a selected unit, and the provinces around it, clear of the docked unit bar.
  */
 export function keepPointInView(
   camera: CameraState,
@@ -318,17 +318,25 @@ export function keepPointInView(
 
   const left = visible.left ?? 0;
   const right = visible.right ?? width;
-  const xInView = screenX >= left + margin && screenX <= right - margin;
-  const yInView =
-    screenY >= visible.top + margin && screenY <= visible.bottom - margin;
-  if (xInView && yInView) return camera;
+  const minX = Math.min(left + margin, (left + right) / 2);
+  const maxX = Math.max(right - margin, (left + right) / 2);
+  const minY = Math.min(
+    visible.top + margin,
+    (visible.top + visible.bottom) / 2,
+  );
+  const maxY = Math.max(
+    visible.bottom - margin,
+    (visible.top + visible.bottom) / 2,
+  );
+
+  const targetX = Math.min(maxX, Math.max(minX, screenX));
+  const targetY = Math.min(maxY, Math.max(minY, screenY));
+  if (targetX === screenX && targetY === screenY) return camera;
 
   return clampCamera(
     {
-      x: xInView ? camera.x : camera.x + ((left + right) / 2 - screenX) / scale,
-      y: yInView
-        ? camera.y
-        : camera.y + ((visible.top + visible.bottom) / 2 - screenY) / scale,
+      x: camera.x + (targetX - screenX) / scale,
+      y: camera.y + (targetY - screenY) / scale,
       zoom: camera.zoom,
     },
     options,

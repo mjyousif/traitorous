@@ -144,8 +144,8 @@
   }
 
   :global([data-layout="compact"]) .trigger {
-    width: 38px;
-    height: 40px;
+    width: 32px;
+    height: 36px;
     border-radius: var(--radius-lg);
   }
 

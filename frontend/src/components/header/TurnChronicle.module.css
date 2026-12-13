@@ -365,11 +365,11 @@
     flex: 1 1 auto;
     width: auto;
     min-width: 0;
-    gap: 3px;
+    gap: 2px;
   }
 
   :global([data-layout="compact"]) .turn-chronicle-pill .chronicle-step {
-    width: 26px;
+    width: 20px;
     height: 40px;
   }
 
@@ -383,7 +383,7 @@
   :global([data-layout="compact"])
     .turn-chronicle-pill[data-viewing-past="true"]
     .dropdown-trigger {
-    padding-right: 36px;
+    padding-right: 24px;
   }
 
   :global([data-layout="compact"]) .turn-chronicle-history .dropdown-root {
@@ -397,9 +397,9 @@
   :global([data-layout="compact"]) .turn-chronicle-history .dropdown-trigger {
     height: 40px;
     min-height: 40px;
-    padding: 2px 6px;
-    font-size: 0.76rem;
-    line-height: 1.12;
+    padding: 2px 4px;
+    font-size: 0.72rem;
+    line-height: 1.1;
   }
 
   :global([data-layout="compact"])
@@ -428,7 +428,7 @@
     .dropdown-value-text
     .turn-phase-label {
     margin-left: 0;
-    font-size: 0.64rem;
+    font-size: 0.62rem;
   }
 
   :global([data-layout="compact"]) .turn-chronicle-history .dropdown-menu {
@@ -449,8 +449,8 @@
   }
 
   :global([data-layout="compact"]) .turn-chronicle-live-btn {
-    right: 5px;
-    width: 28px;
-    height: 28px;
+    right: 2px;
+    width: 20px;
+    height: 20px;
   }
 }

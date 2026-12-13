@@ -65,10 +65,17 @@ test.describe('Scenario 06: Phone game screen', () => {
 
       await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'compact');
       await expect(page.locator('[data-testid="compact-top-bar"]')).toBeVisible();
-      // Unified TurnChronicle sits inline in the phone top bar.
+      // Unified TurnChronicle sits inline in the phone top bar without truncating the season/year,
+      // and an untimed match shows "No clock" rather than "Paused".
       const topTurnSelect = page.locator('[data-testid="turn-history-select"]');
       await expect(topTurnSelect).toContainText('Spring 1901');
       await expect(topTurnSelect).toContainText('Movement');
+      const seasonTruncated = await topTurnSelect.evaluate((el) => {
+        const span = el.querySelector('span > span');
+        return span ? span.scrollWidth > span.clientWidth : true;
+      });
+      expect(seasonTruncated).toBe(false);
+      await expect(page.locator('[data-testid="top-bar-timer-trigger"]')).toHaveText('No clock');
 
       // The map spans the screen: no sidebar rails on a phone.
       await expect(
@@ -254,7 +261,24 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(page.locator('[data-testid="status-badge"]')).toHaveCount(0);
       await recorder.recordStep(page, '07_paris_to_picardy_by_tap');
 
-      // 6b. Verify Compact spacing in Display Settings renders cleanly inside the raised sheet.
+      // 6b. Selecting a unit low on the board (Marseilles) pans clear of the docked bar,
+      //     and tapping Cancel restores the prior camera without leaving an empty band (#778).
+      const cameraBeforeMar = await page
+        .locator('[data-testid="map-camera-group"]')
+        .getAttribute('transform');
+      await page
+        .locator('[data-testid="unit-token"][data-unit-id="FRA_A_MAR"]')
+        .tap();
+      await expect(dockedBar).toBeVisible();
+      await recorder.recordStep(page, '07a_marseilles_selected');
+      await dockedBar.getByRole('button', { name: 'Cancel' }).tap();
+      await expect(dockedBar).toHaveCount(0);
+      await expect(
+        page.locator('[data-testid="map-camera-group"]'),
+      ).toHaveAttribute('transform', cameraBeforeMar!);
+      await recorder.recordStep(page, '07a2_marseilles_cancel_restored');
+
+      // 6c. Verify Compact spacing in Display Settings renders cleanly inside the raised sheet.
       await accountTrigger.tap();
       await page.locator('[data-testid="account-menu-display-settings"]').tap();
       // The modal reopens on the last tab (Notifications, from step 3)

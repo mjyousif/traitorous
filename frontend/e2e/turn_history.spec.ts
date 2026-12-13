@@ -594,6 +594,15 @@ test.describe('On a phone', () => {
       ).toHaveAttribute('data-viewing-past', 'true');
       const liveBtn = page.locator('[data-testid="turn-history-live"]');
       await expect(liveBtn).toBeVisible();
+      const historyTurnSelect = topBarChronicle.locator(
+        '[data-testid="turn-history-select"]',
+      );
+      await expect(historyTurnSelect).toContainText('Spring 1901');
+      const historySeasonTruncated = await historyTurnSelect.evaluate((el) => {
+        const span = el.querySelector('span > span');
+        return span ? span.scrollWidth > span.clientWidth : true;
+      });
+      expect(historySeasonTruncated).toBe(false);
       await expect(
         page.locator(
           '[data-testid="outcome-label"][data-label-key="move:GER_A_MUN"]',

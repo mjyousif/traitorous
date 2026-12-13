@@ -393,8 +393,9 @@ interface KeepSelectionInViewOptions {
 
 /**
  * Phone: whatever was just selected, from the map or from its card in the order sheet, is
- * panned clear of the docked bar with room around it for the provinces to tap. It only runs
- * when the selection changes, so panning away afterwards is left alone.
+ * panned clear of the docked bar with room around it for the provinces to tap. When the
+ * docked bar closes, the camera returns to where it was before the automatic pan unless
+ * the player manually panned or zoomed in the meantime.
  */
 export function useKeepSelectionInView(
   camera: MapCamera,
@@ -409,12 +410,36 @@ export function useKeepSelectionInView(
 ): void {
   const selectionAnchorRef = useRef<Point | null>(null);
   selectionAnchorRef.current = anchor;
+  const savedCameraRef = useRef<CameraState | null>(null);
+  const autoAppliedRef = useRef<CameraState | null>(null);
   const { cameraRef, cameraOptionsRef, syncCameraDOM } = camera;
   useEffect(() => {
-    if (!compact) return;
+    if (!compact) {
+      savedCameraRef.current = null;
+      autoAppliedRef.current = null;
+      return;
+    }
+
+    const movedManually =
+      autoAppliedRef.current !== null &&
+      cameraRef.current !== autoAppliedRef.current;
+    if (movedManually) {
+      savedCameraRef.current = null;
+      autoAppliedRef.current = null;
+    }
+
     const anchor = selectionAnchorRef.current;
     const svg = svgRef.current;
-    if (!anchor || !svg) return;
+    if (!anchor || !svg) {
+      if (savedCameraRef.current !== null) {
+        cameraRef.current = savedCameraRef.current;
+        syncCameraDOM();
+      }
+      savedCameraRef.current = null;
+      autoAppliedRef.current = null;
+      return;
+    }
+
     const rect = svg.getBoundingClientRect();
     // The dock ref has already put the bar's space on the map by the time effects run.
     const barSpace =
@@ -431,6 +456,10 @@ export function useKeepSelectionInView(
       cameraOptionsRef.current,
     );
     if (next === cameraRef.current) return;
+    if (savedCameraRef.current === null) {
+      savedCameraRef.current = cameraRef.current;
+    }
+    autoAppliedRef.current = next;
     cameraRef.current = next;
     syncCameraDOM();
   }, [compact, selectedUnitId, selectedBuildProv]);

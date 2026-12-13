@@ -127,10 +127,11 @@
   --button-disabled-opacity: 0.55;
   --button-disabled-filter: grayscale(0.9) sepia(0.25);
   --button-active-transform: translateY(1px);
-  /* The stitching line, inset from the edge. Only the variants that draw a decor show it. */
+  /* The stitching line, inset from the edge. Leaving --button-decor-radius unset (initial) lets
+     ::before fall back to `inherit` on the button itself so pill overrides stay concentric. */
   --button-decor-inset: 3px;
   --button-decor-height: auto;
-  --button-decor-radius: 2px;
+  --button-decor-radius: initial;
 
   /* Brass plate: two screw heads, a polished sheen, and an engraved double rule (inset shadows). */
   --button-primary-bg:
