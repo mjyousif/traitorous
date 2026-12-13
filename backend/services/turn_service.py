@@ -108,6 +108,7 @@ async def execute_adjudication(
     admin_entry: AdminActionLogEntry | None = None,
     *,
     expected_turn: str | None = None,
+    require_ready: bool = False,
 ) -> GameState:
     """Resolve the phase being played, then any phase nobody is left to wait for.
 
@@ -120,6 +121,9 @@ async def execute_adjudication(
       board when it called). A caller that waited for the lock while another resolved that turn
       finds the board has moved on and does nothing, rather than resolving the next turn too.
       A caller that awaits anything between deciding and calling passes the label it decided on.
+    - `require_ready`: when True (auto-resolution triggered by readiness), re-verify
+      `everyone_is_ready(game)` inside the lock so an unfinalize or order edit arriving during
+      an earlier `await` cancels resolution.
 
     Once the loop is done the players who must act next are emailed, once for the whole run
     (`services.notifications.adjudication`, #494). That happens outside the lock and never raises.
@@ -127,6 +131,8 @@ async def execute_adjudication(
     expected = expected_turn or turn_label(game)
     async with adjudication_lock(game.game_id):
         if turn_label(game) != expected:
+            return game
+        if require_ready and not everyone_is_ready(game):
             return game
         await _resolve_phase(game, admin_entry)
         while everyone_is_ready(game):

@@ -43,3 +43,24 @@ def test_tally_votes(votes, expected):
 def test_extension_scales_with_players(players, needed):
     timer = PhaseTimer(stage=TimerStage.RUNNING, players=list(ALL_POWERS[:players]))
     assert timer.extensions_needed == needed
+
+
+def test_remaining_seconds_never_rounds_down_to_zero_before_deadline(monkeypatch):
+    import domain.game_state as gs
+
+    now = 1_700_000_000.0
+    monkeypatch.setattr(gs.time, "time", lambda: now)
+
+    # Even 10 ms left must stay >= 0.1 so clients do not fire expiry early.
+    almost_done = PhaseTimer(stage=TimerStage.RUNNING, deadline=now + 0.01)
+    assert almost_done.remaining_seconds == 0.1
+
+    # Rounds up to next tenth rather than down.
+    partial = PhaseTimer(stage=TimerStage.RUNNING, deadline=now + 1.02)
+    assert partial.remaining_seconds == 1.1
+
+    # At or past deadline returns 0.0.
+    expired = PhaseTimer(stage=TimerStage.RUNNING, deadline=now)
+    assert expired.remaining_seconds == 0.0
+    past = PhaseTimer(stage=TimerStage.RUNNING, deadline=now - 0.5)
+    assert past.remaining_seconds == 0.0

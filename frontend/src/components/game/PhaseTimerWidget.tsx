@@ -71,6 +71,8 @@ export interface PhaseTimerWidgetProps {
 }
 
 const LOW_TIME_SECONDS = 60;
+const EXPIRED_RETRY_BASE_MS = 1000;
+const EXPIRED_RETRY_MAX_MS = 5000;
 
 /** Counts down from what the server last reported, so a wrong device clock cannot matter. */
 export function useCountdown(
@@ -93,6 +95,17 @@ export function useCountdown(
       return;
     }
     const receivedAt = performance.now();
+    let retryTimeout: number | null = null;
+    let retryDelayMs = EXPIRED_RETRY_BASE_MS;
+
+    const scheduleRetry = () => {
+      retryTimeout = window.setTimeout(() => {
+        onExpireRef.current?.();
+        retryDelayMs = Math.min(EXPIRED_RETRY_MAX_MS, retryDelayMs * 2);
+        scheduleRetry();
+      }, retryDelayMs);
+    };
+
     const tick = () => {
       const rem = Math.max(
         0,
@@ -102,11 +115,17 @@ export function useCountdown(
       if (rem <= 0 && !expiredRef.current) {
         expiredRef.current = true;
         onExpireRef.current?.();
+        scheduleRetry();
       }
     };
     tick();
     const interval = window.setInterval(tick, 250);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearInterval(interval);
+      if (retryTimeout !== null) {
+        window.clearTimeout(retryTimeout);
+      }
+    };
   }, [remainingSeconds]);
 
   return seconds;

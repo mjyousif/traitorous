@@ -109,10 +109,17 @@ class PhaseTimer(BaseModel):
     @computed_field
     @property
     def remaining_seconds(self) -> float | None:
-        """Time left when this was sent, which lets clients count down without trusting their own clock."""
+        """Time left when this was sent, which lets clients count down without trusting their own clock.
+
+        Rounds up to the next tenth of a second while time remains so a client counting down
+        from this value never triggers expiry before `deadline` has actually passed (#765).
+        """
         if self.deadline is None:
             return None
-        return round(max(0.0, self.deadline - time.time()), 1)
+        left = self.deadline - time.time()
+        if left <= 0.0:
+            return 0.0
+        return math.ceil(left * 10) / 10
 
     @computed_field
     @property

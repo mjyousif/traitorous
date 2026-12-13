@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from domain.game_state import GameState, MultiplayerGameSummary
 from domain.ids import DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from engine.game_over import is_game_over
+from engine.order_utils import turn_label
 from fastapi import HTTPException
 from security.auth import DELETED_ACCOUNT_IDS
 from security.creator import is_creator
@@ -124,9 +125,10 @@ async def _vacate_live_match(
     if len(summary.participants) < 2 and summary.status == "active":
         summary.status = "waiting"
     refresh_timer(game)
+    expected_turn = turn_label(game)
     await publish_game_state(game, bump_revision=True)
     if everyone_is_ready(game):
-        await execute_adjudication(game)
+        await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
     return True
 
 

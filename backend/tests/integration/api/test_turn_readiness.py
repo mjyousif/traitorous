@@ -204,3 +204,121 @@ def test_summary_required_powers_is_empty_for_pregame_completed_sandbox_and_reda
     )
     assert sbx_res.status_code == 200
     assert sbx_res.json()["required_powers"] == []
+
+
+def test_concurrent_finalize_calls_never_skip_the_next_turn(monkeypatch):
+    import asyncio
+
+    import api.turns as turns_api
+    from domain.requests import FinalizeRequest
+
+    game_id = _seated_game()
+    game = GAMES[game_id]
+    _finalize(game_id, "FRANCE")
+
+    real_publish = turns_api.publish_game_state
+    both_waiting = asyncio.Event()
+    entered = 0
+
+    async def yielding_publish(g, **kwargs):
+        nonlocal entered
+        entered += 1
+        if entered == 2:
+            both_waiting.set()
+        await asyncio.wait_for(both_waiting.wait(), timeout=2.0)
+        return await real_publish(g, **kwargs)
+
+    monkeypatch.setattr(turns_api, "publish_game_state", yielding_publish)
+
+    async def run():
+        req = FinalizeRequest(power="GERMANY", force=True, turn="Spring 1901 Movement")
+        await asyncio.gather(
+            turns_api.finalize_power_orders(req, game_id=game_id, current_user=None),
+            turns_api.finalize_power_orders(req, game_id=game_id, current_user=None),
+        )
+
+    asyncio.run(run())
+    assert (game.season, game.year, game.phase) == ("Fall", 1901, "Movement")
+
+
+def test_concurrent_finalize_and_expired_timer_never_skip_the_next_turn(monkeypatch):
+    import asyncio
+    import time
+
+    import api.turns as turns_api
+    from domain.game_state import PhaseTimer, TimerStage
+    from domain.requests import FinalizeRequest
+    from services import turn_service
+
+    game_id = _seated_game()
+    game = GAMES[game_id]
+    game.timer = PhaseTimer(
+        stage=TimerStage.RUNNING,
+        deadline=time.time() - 5.0,
+        minutes=15,
+        players=["FRANCE", "GERMANY"],
+    )
+    _finalize(game_id, "FRANCE")
+
+    real_publish = turns_api.publish_game_state
+    published = asyncio.Event()
+    proceed = asyncio.Event()
+
+    async def paused_publish(g, **kwargs):
+        published.set()
+        await asyncio.wait_for(proceed.wait(), timeout=2.0)
+        return await real_publish(g, **kwargs)
+
+    monkeypatch.setattr(turns_api, "publish_game_state", paused_publish)
+
+    async def run():
+        req = FinalizeRequest(power="GERMANY", force=True, turn="Spring 1901 Movement")
+        finalize_task = asyncio.create_task(
+            turns_api.finalize_power_orders(req, game_id=game_id, current_user=None)
+        )
+        await asyncio.wait_for(published.wait(), timeout=2.0)
+        await turn_service.tick_timer(game)
+        proceed.set()
+        await finalize_task
+
+    asyncio.run(run())
+    assert (game.season, game.year, game.phase) == ("Fall", 1901, "Movement")
+
+
+def test_unfinalize_during_publish_yield_cancels_auto_adjudication(monkeypatch):
+    import asyncio
+
+    import api.turns as turns_api
+    from domain.requests import FinalizeRequest, SetPowerRequest
+
+    game_id = _seated_game()
+    game = GAMES[game_id]
+    _finalize(game_id, "FRANCE")
+
+    real_publish = turns_api.publish_game_state
+    yielded = asyncio.Event()
+    unfinalized = asyncio.Event()
+
+    async def yielding_publish(g, **kwargs):
+        yielded.set()
+        await asyncio.wait_for(unfinalized.wait(), timeout=2.0)
+        return await real_publish(g, **kwargs)
+
+    monkeypatch.setattr(turns_api, "publish_game_state", yielding_publish)
+
+    async def run():
+        req = FinalizeRequest(power="GERMANY", force=True, turn="Spring 1901 Movement")
+        finalize_task = asyncio.create_task(
+            turns_api.finalize_power_orders(req, game_id=game_id, current_user=None)
+        )
+        await asyncio.wait_for(yielded.wait(), timeout=2.0)
+        monkeypatch.setattr(turns_api, "publish_game_state", real_publish)
+        await turns_api.unfinalize_power_orders(
+            SetPowerRequest(power="FRANCE"), game_id=game_id, current_user=None
+        )
+        unfinalized.set()
+        await finalize_task
+
+    asyncio.run(run())
+    assert (game.season, game.year, game.phase) == ("Spring", 1901, "Movement")
+    assert "FRANCE" not in game.finalized_powers

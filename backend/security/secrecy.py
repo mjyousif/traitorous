@@ -191,17 +191,19 @@ def viewer_power_for(
     game_id: str,
     current_user: AuthUser | None,
     requested: PowerId | None = None,
+    *,
+    summary: MultiplayerGameSummary | None = None,
 ) -> PowerId | None:
     """The power whose hidden orders this caller may see in a live match."""
-    summary = GAME_SUMMARIES.get(game_id)
-    if not summary:
+    resolved = summary if summary is not None else GAME_SUMMARIES.get(game_id)
+    if not resolved:
         return None
-    if requested and caller_holds_seat(summary, requested, current_user):
+    if requested and caller_holds_seat(resolved, requested, current_user):
         return requested
     if not current_user:
         return None
-    for part in summary.participants.values():
-        if caller_holds_seat(summary, part.power, current_user):
+    for part in resolved.participants.values():
+        if caller_holds_seat(resolved, part.power, current_user):
             return part.power
     return None
 
