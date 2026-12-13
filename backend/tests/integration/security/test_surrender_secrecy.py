@@ -305,18 +305,11 @@ def test_surrendered_player_adversary_matrix_and_replacement_clock():
             == 403
         )
 
-    # Banned (including unlifted surrender) players lose the private-match passcode bypass,
-    # but can still spectate with the passcode and see only public press and masked orders.
-    assert client.get(f"/api/game?game_id={gid}&power=FRANCE", headers=bob_hdrs).status_code == 403
-    view_res = client.get(
-        f"/api/game?game_id={gid}&power=FRANCE",
-        headers={**bob_hdrs, "X-Passcode": "secret123"},
-    )
+    # Bob can still open the private match as a spectator (without re-entering passcode)
+    # and sees only public press and masked orders.
+    view_res = client.get(f"/api/game?game_id={gid}&power=FRANCE", headers=bob_hdrs)
     assert view_res.status_code == 200
-    press_res = client.get(
-        f"/api/press?game_id={gid}",
-        headers={**bob_hdrs, "X-Passcode": "secret123"},
-    )
+    press_res = client.get(f"/api/press?game_id={gid}", headers=bob_hdrs)
     assert press_res.status_code == 200
     assert [m["body"] for m in press_res.json()["messages"]] == ["Public dispatch"]
 
@@ -340,7 +333,7 @@ def test_surrendered_player_adversary_matrix_and_replacement_clock():
         == 200
     )
     with client.websocket_connect(f"/ws/games/{gid}?handshake=1&power=FRANCE") as ws_new:
-        ws_new.send_json({"type": "auth", "token": bob_token, "passcode": "secret123"})
+        ws_new.send_json({"type": "auth", "token": bob_token})
         snap = receive_json(ws_new)
         assert snap["state"]["orders"][fra_unit.id]["order_type"] == "HOLD"
 

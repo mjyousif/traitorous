@@ -395,7 +395,7 @@ Claims an open Great Power seat for a user. In the waiting room of a game whose 
 ---
 
 ### 7. `POST /api/games/{game_id}/surrender`
-- **`surrender`** (`SurrenderRequest`: `{ "power", "user_id"? }`): concedes command of a Great Power into **Civil Disorder**, frees the seat, records the surrender in `surrendered_participants` and `game_bans` (barring the player from rejoining any seat in that match with `403`, and revoking the private-game passcode bypass), evicts any ephemeral `sbx_*` Hypothetical Mode branch, refreshes the clock, and returns a spectator-masked `GameBootstrapResponse`.
+- **`surrender`** (`SurrenderRequest`: `{ "power", "user_id"? }`): concedes command of a Great Power into **Civil Disorder**, frees the seat, records the surrender in `surrendered_participants` and `game_bans` (barring the player from rejoining any seat in that match with `403`, while keeping private-match spectator access), evicts any ephemeral `sbx_*` Hypothetical Mode branch, refreshes the clock, and returns a spectator-masked `GameBootstrapResponse`.
 
 ---
 

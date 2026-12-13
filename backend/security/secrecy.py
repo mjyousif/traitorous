@@ -61,16 +61,15 @@ def require_view_access(
 
 
 def seated_or_host(summary: MultiplayerGameSummary | None, user: AuthUser | None) -> bool:
-    """True when the caller holds a seat, hosts the match, or has an unbanned prior surrender."""
+    """True when the caller holds a seat, hosts, or voluntarily surrendered (not host-banned)."""
     if not (summary and user):
         return False
-    if is_creator(summary, user.user_id) or any(
-        p.user_id == user.user_id for p in summary.participants.values()
-    ):
+    uid = user.user_id
+    if is_creator(summary, uid) or any(p.user_id == uid for p in summary.participants.values()):
         return True
-    if any(b.user_id == user.user_id and b.lifted_at is None for b in summary.bans):
-        return False
-    return any(p.user_id == user.user_id for p in summary.surrendered_participants)
+    return not any(
+        b.user_id == uid and b.reason == "host_ban" and b.lifted_at is None for b in summary.bans
+    ) and any(p.user_id == uid for p in summary.surrendered_participants)
 
 
 def verify_admin_access(game_id: str, user: AuthUser | None = None) -> None:

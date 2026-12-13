@@ -57,7 +57,7 @@ An empty seat that nobody ever claimed behaves the same way, because nobody ever
 ## Coming Back
 
 - **Only a different player taking the seat brings a power out of Civil Disorder.** Claiming a free seat (from the lobby, a game link, or the Watching bar's **Claim**) removes the power from `surrendered_powers`, and its new player gives orders from the next click and shares a running clock at once (votes, extensions, pauses and ready-ups).
-- **A surrendered or banned player cannot take a seat in that match again** (as their old country or any other) unless the host lifts their ban (`POST /api/games/{id}/unban`). Opening a public game again opens it as a **spectator** (without the Claim button); private games require the passcode since active bans revoke the `seated_or_host` bypass.
+- **A surrendered or banned player cannot take a seat in that match again** (as their old country or any other) unless the host lifts their ban (`POST /api/games/{id}/unban`). Voluntary surrenderers can still spectate (even a private match without re-entering the passcode), while host-banned players lose the `seated_or_host` passcode bypass.
 - **Surrendered hosts keep host powers** (the creator check is independent of holding a seat).
 - A surrendered power has no vote in a draw and no say in the clock's votes, and it never blocks the turn.
 
