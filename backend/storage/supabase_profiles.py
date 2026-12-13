@@ -1,6 +1,7 @@
 """Supabase PostgREST queries for `public.profiles`."""
 
 import time
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from urllib.parse import quote
 
@@ -16,6 +17,8 @@ from storage.supabase_http import (
     logger,
 )
 from telemetry import record_supabase_query
+
+_PROFILE_ID_BATCH_SIZE = 100
 
 
 async def load_profile_names_from_db(client: httpx.AsyncClient | None = None) -> dict[str, str]:
@@ -48,6 +51,66 @@ async def load_profile_names_from_db(client: httpx.AsyncClient | None = None) ->
         record_supabase_query("load_profiles", "error", 0, _elapsed_ms(start))
         logger.warning("Supabase exception loading profiles: %s", ex)
         return {}
+
+
+async def load_profile_names_by_ids_from_db(
+    user_ids: Iterable[str],
+    client: httpx.AsyncClient | None = None,
+) -> dict[str, str] | None:
+    """Load `user_id -> display_name` for specific UUIDs via `id=in.(...)`.
+
+    Returns `None` on network/HTTP/response errors so callers can avoid stamping TTL freshness.
+    """
+    if not is_persistence_enabled():
+        return {}
+
+    unique_ids: list[str] = []
+    seen: set[str] = set()
+    for uid in user_ids:
+        if uid and uid not in seen and is_valid_uuid(uid):
+            seen.add(uid)
+            unique_ids.append(uid)
+
+    if not unique_ids:
+        return {}
+
+    profiles: dict[str, str] = {}
+    base_url = f"{get_supabase_url()}/rest/v1/profiles"
+    headers = get_headers()
+
+    for i in range(0, len(unique_ids), _PROFILE_ID_BATCH_SIZE):
+        chunk = unique_ids[i : i + _PROFILE_ID_BATCH_SIZE]
+        in_list = ",".join(chunk)
+        url = f"{base_url}?id=in.({in_list})&select=id,display_name"
+        start, status_code = time.perf_counter(), 0
+        try:
+            resp = await _execute_http("get", url, headers, client=client)
+            status_code = resp.status_code
+            if resp.status_code != 200:
+                record_supabase_query("load_profiles", "error", status_code, _elapsed_ms(start))
+                logger.warning(
+                    "Supabase profiles-by-id read failed: HTTP %d %s",
+                    resp.status_code,
+                    resp.text,
+                )
+                return None
+            rows = resp.json()
+            if not isinstance(rows, list):
+                record_supabase_query("load_profiles", "error", status_code, _elapsed_ms(start))
+                return None
+            for r in rows:
+                if not isinstance(r, dict) or not r.get("id"):
+                    continue
+                clean = (r.get("display_name") or "").strip()
+                if clean and "@" not in clean:
+                    profiles[str(r["id"])] = clean
+            record_supabase_query("load_profiles", "ok", status_code, _elapsed_ms(start))
+        except Exception as ex:
+            record_supabase_query("load_profiles", "error", status_code, _elapsed_ms(start))
+            logger.warning("Supabase exception loading profiles by ids: %s", ex)
+            return None
+
+    return profiles
 
 
 async def load_profile_name_from_db(

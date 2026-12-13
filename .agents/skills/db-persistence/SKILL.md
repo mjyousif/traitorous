@@ -19,8 +19,9 @@ Use this alongside `supabase-postgres-best-practices` whenever changing DB paylo
 - **Keep `created_by` decoupled**: Account profile updates (`PATCH /api/account/profile`) update `public.profiles`, `PROFILE_NAMES`, and participant `display_name` in memory, never `summary.created_by`.
 
 ## Read Efficiency & In-Memory Authority
-- **TTL cache for `public.profiles`**: `sync_lobby_with_db` caches `load_profile_names_from_db()` refreshes with a TTL (`_PROFILES_TTL_SECONDS`).
-- **Lobby projection**: `load_all_summaries_from_db()` selects `LOBBY_COLUMNS` (top-level columns + virtual `has_passcode`/`board_preview` + embedded active `game_participants`, never `game_state` or `passcode`).
+- **Lobby TTL cache**: `sync_lobby_with_db` serves warm lobby reads from `GAME_SUMMARIES` in memory and refreshes from Supabase at most once every 20 s (`_LOBBY_TTL_SECONDS`), coalescing concurrent refreshes.
+- **On-demand profile TTL cache**: `ensure_profiles_loaded` batch-fetches missing or TTL-expired (300 s `PROFILE_TTL_SECONDS`) `public.profiles` names via `id=in.(...)` instead of reading the whole table.
+- **Narrowed lobby projection**: `load_all_summaries_from_db()` selects `LOBBY_COLUMNS` (never `game_state`, `passcode`, or `board_preview`) with `lobby_hidden=eq.false` and embedded active `game_participants`. `GET /api/games/mine` hydrates `board_preview` on demand via `load_board_previews_from_db()`.
 - **Lazy phase history**: `load_game_from_db()` returns `LoadedGame(..., history=None, phase_count=...)` without downloading `game_phases` or `press_messages`. Callers use `list_phase_entries` (index-only), `get_phase_snapshot` ($O(1)$), or `ensure_history_loaded`.
 - **Memory wins**: Loaded `GAMES` / `GAME_SUMMARIES` entries are authoritative; never overwrite them with stale DB reads, and treat `SupabaseUnavailable` as a transient error rather than a deleted game.
 

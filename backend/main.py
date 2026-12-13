@@ -52,7 +52,7 @@ from scenarios.presets import seed_dev_games
 from security.secrecy import saved_sandbox_guard
 from services.moderation import close_moderation_client
 from storage import supabase
-from storage.profiles import PROFILE_NAMES
+from storage.profiles import collect_summary_user_ids, ensure_profiles_loaded
 from storage.store import (
     GAME_SUMMARIES,
     UNSAVED_GAMES,
@@ -69,13 +69,13 @@ async def lifespan(app: FastAPI):
     if supabase.is_persistence_enabled():
         logger.info("Supabase database persistence enabled. Synchronizing active games...")
         try:
-            profile_names = await supabase.load_profile_names_from_db()
-            PROFILE_NAMES.update(profile_names)
             summaries = await supabase.load_all_summaries_from_db()
+            await ensure_profiles_loaded(collect_summary_user_ids(summaries.values()))
             for gid, summary in summaries.items():
                 if summary is not None and gid not in GAME_SUMMARIES:
                     hydrate_summary_profiles(summary)
                     GAME_SUMMARIES[gid] = summary
+            games.mark_lobby_refreshed()
             logger.info("Loaded %d game summaries from Supabase on startup.", len(summaries))
         except Exception as ex:
             logger.warning("Could not synchronize games on startup: %s", ex)

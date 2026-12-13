@@ -177,31 +177,52 @@ def test_sync_lobby_with_db_uses_profile_ttl_cache():
     from unittest.mock import AsyncMock, patch
 
     from api import games as games_api
+    from storage.profiles import PROFILE_FETCHED_AT, PROFILE_TTL_SECONDS
+    from storage.store import GAME_SUMMARIES
 
     uid = "33333333-3333-3333-3333-333333333333"
-    load_summaries = AsyncMock(return_value={})
+    summary = MultiplayerGameSummary(
+        game_id="g_profile_ttl",
+        name="Profile TTL",
+        map_id="standard",
+        status="waiting",
+        season="Spring",
+        year=1901,
+        phase="Movement",
+        created_by="",
+        creator_id=uid,
+        created_at="2026-11-05T00:00:00Z",
+        participants={},
+        finalized_powers=[],
+    )
+    load_summaries = AsyncMock(return_value={"g_profile_ttl": summary})
     load_profiles = AsyncMock(return_value={uid: "CachedEnvoy"})
 
     async def run_test():
-        games_api._PROFILES_REFRESHED_AT = 0.0
+        games_api.reset_lobby_cache()
+        PROFILE_FETCHED_AT.pop(uid, None)
+        PROFILE_NAMES.pop(uid, None)
         with (
+            patch.object(games_api.supabase, "is_persistence_enabled", return_value=True),
             patch.object(games_api.supabase, "load_all_summaries_from_db", load_summaries),
-            patch.object(games_api.supabase, "load_profile_names_from_db", load_profiles),
+            patch.object(games_api.supabase, "load_profile_names_by_ids_from_db", load_profiles),
         ):
-            await games_api.sync_lobby_with_db()
-            await games_api.sync_lobby_with_db()
+            await games_api.sync_lobby_with_db(force=True)
+            await games_api.sync_lobby_with_db(force=True)
             assert load_profiles.await_count == 1
             assert PROFILE_NAMES[uid] == "CachedEnvoy"
 
-            games_api._PROFILES_REFRESHED_AT -= games_api._PROFILES_TTL_SECONDS + 1.0
-            await games_api.sync_lobby_with_db()
+            PROFILE_FETCHED_AT[uid] -= PROFILE_TTL_SECONDS + 1.0
+            await games_api.sync_lobby_with_db(force=True)
             assert load_profiles.await_count == 2
 
     try:
         asyncio.run(run_test())
     finally:
+        GAME_SUMMARIES.pop("g_profile_ttl", None)
         PROFILE_NAMES.pop(uid, None)
-        games_api._PROFILES_REFRESHED_AT = 0.0
+        PROFILE_FETCHED_AT.pop(uid, None)
+        games_api.reset_lobby_cache()
 
 
 def test_update_account_profile_does_not_overwrite_summary_created_by(monkeypatch):

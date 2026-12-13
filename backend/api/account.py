@@ -28,7 +28,7 @@ from security.passcode import client_address
 from services.account_deletion import delete_account
 from storage import supabase
 from storage.lobby import is_public_listing
-from storage.profiles import PROFILE_META, PROFILE_NAMES
+from storage.profiles import PROFILE_META, PROFILE_NAMES, mark_profile_fresh
 from storage.store import (
     GAME_SUMMARIES,
     GAMES,
@@ -177,6 +177,7 @@ async def update_account_profile(
 
     clean_name = normalize_display_name(req.display_name)
     PROFILE_NAMES[current_user.user_id] = clean_name
+    mark_profile_fresh(current_user.user_id)
     await supabase.upsert_profile_display_name(current_user.user_id, clean_name)
 
     updated_games = 0

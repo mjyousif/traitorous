@@ -37,7 +37,12 @@ from services.waiting_room import PREGAME
 from storage import supabase
 from storage.lobby import public_summaries
 from storage.phases import set_loaded_phase_state
-from storage.profiles import PROFILE_NAMES, ensure_profile_loaded, resolve_display_name
+from storage.profiles import (
+    collect_summary_user_ids,
+    ensure_profile_loaded,
+    ensure_profiles_loaded,
+    resolve_display_name,
+)
 from storage.store import (
     GAME_PASSCODES,
     GAME_SUMMARIES,
@@ -55,6 +60,7 @@ from storage.store import (
     sync_summary,
 )
 from storage.supabase import SupabaseUnavailable
+from storage.supabase_codec import is_lobby_hidden
 from ws.connection_manager import (
     broadcast_lobby_update,
     manager,
@@ -63,21 +69,40 @@ from ws.connection_manager import (
 router = APIRouter(tags=["Lobby & Match Management"])
 
 
-_PROFILES_TTL_SECONDS = 60.0
-_PROFILES_REFRESHED_AT: float = 0.0
+_LOBBY_TTL_SECONDS = 20.0
+_LOBBY_REFRESHED_AT: float = 0.0
 
 
 _LOBBY_SYNC: tuple[asyncio.AbstractEventLoop, "asyncio.Task[None]"] | None = None
 
 
-async def sync_lobby_with_db() -> None:
-    """Bring the lobby up to date with Supabase, reading the whole table once however many ask.
+def mark_lobby_refreshed() -> None:
+    """Record that the in-memory lobby was just synchronized with Supabase."""
+    global _LOBBY_REFRESHED_AT
+    _LOBBY_REFRESHED_AT = time.monotonic()
 
-    Every `GET /api/games` used to read every row. Callers that arrive while a read is in flight
-    now wait for that one: nothing is served from an older answer, so a game deleted by hand is
-    still noticed on the next call after the read finishes.
+
+def reset_lobby_cache() -> None:
+    """Reset the lobby TTL and in-flight sync state (used in tests)."""
+    global _LOBBY_REFRESHED_AT, _LOBBY_SYNC
+    _LOBBY_REFRESHED_AT = 0.0
+    _LOBBY_SYNC = None
+
+
+async def sync_lobby_with_db(force: bool = False) -> None:
+    """Bring the lobby up to date with Supabase, serving from memory within `_LOBBY_TTL_SECONDS`.
+
+    Requests arriving within the TTL window are served directly from `GAME_SUMMARIES` without
+    querying Supabase. When a refresh is due, concurrent callers wait for the single in-flight read
+    rather than starting their own.
     """
     global _LOBBY_SYNC
+    if (
+        not force
+        and _LOBBY_REFRESHED_AT > 0.0
+        and (time.monotonic() - _LOBBY_REFRESHED_AT) < _LOBBY_TTL_SECONDS
+    ):
+        return
     loop = asyncio.get_running_loop()
     if _LOBBY_SYNC is None or _LOBBY_SYNC[0] is not loop or _LOBBY_SYNC[1].done():
         _LOBBY_SYNC = (loop, asyncio.ensure_future(_sync_lobby_once()))
@@ -86,7 +111,7 @@ async def sync_lobby_with_db() -> None:
 
 
 async def _sync_lobby_once() -> None:
-    global _PROFILES_REFRESHED_AT
+    global _LOBBY_REFRESHED_AT
     # Only a game this process already knew of before the read can be called deleted by it. One
     # created and saved while the read was in flight is missing from the rows through no fault of
     # its own, and by the time the read returns it is no longer "unsaved" either.
@@ -97,15 +122,10 @@ async def _sync_lobby_once() -> None:
     except SupabaseUnavailable:
         return
 
-    now = time.monotonic()
-    if _PROFILES_REFRESHED_AT == 0.0 or (now - _PROFILES_REFRESHED_AT) >= _PROFILES_TTL_SECONDS:
-        try:
-            profile_names = await supabase.load_profile_names_from_db()
-            if isinstance(profile_names, dict) and profile_names:
-                PROFILE_NAMES.update(profile_names)
-            _PROFILES_REFRESHED_AT = now
-        except Exception as ex:
-            supabase.logger.debug("Profile refresh skipped during lobby sync: %s", ex)
+    try:
+        await ensure_profiles_loaded(collect_summary_user_ids(db_summaries.values()))
+    except Exception as ex:
+        supabase.logger.debug("Profile refresh skipped during lobby sync: %s", ex)
 
     evicted = False
     for gid in list(GAME_SUMMARIES.keys()):
@@ -115,13 +135,38 @@ async def _sync_lobby_once() -> None:
             and gid not in unsaved_at_read
             and not has_unsaved_work(gid)
         ):
+            prior = GAME_SUMMARIES.get(gid)
             evict_game(gid)
-            evicted = True
+            if not is_lobby_hidden(prior):
+                evicted = True
 
     for gid, summary in db_summaries.items():
         # None is a saved game whose summary cannot be read: withheld, not listed.
         if summary is not None and gid not in GAMES:
+            existing = GAME_SUMMARIES.get(gid)
+            if (
+                summary.board is None
+                and existing is not None
+                and existing.board is not None
+                and (
+                    existing.season,
+                    existing.year,
+                    existing.phase,
+                    existing.status,
+                    existing.last_moved_at,
+                )
+                == (
+                    summary.season,
+                    summary.year,
+                    summary.phase,
+                    summary.status,
+                    summary.last_moved_at,
+                )
+            ):
+                summary.board = existing.board
             GAME_SUMMARIES[gid] = hydrate_summary_profiles(summary)
+
+    _LOBBY_REFRESHED_AT = time.monotonic()
 
     if evicted:
         await manager.broadcast_lobby()

@@ -43,6 +43,7 @@ from storage.supabase_codec import (
     build_summary_from_row,
     epoch_to_iso_timestamp,
     game_type_from_summary,
+    is_lobby_hidden,
     is_valid_uuid,
     serialize_participant_for_rpc,
     to_app_status,
@@ -74,8 +75,14 @@ from storage.supabase_http import (
 from storage.supabase_http import (
     logger as logger,
 )
+from storage.supabase_lobby import (
+    load_board_previews_from_db as load_board_previews_from_db,
+)
 from storage.supabase_profiles import (
     load_profile_name_from_db as load_profile_name_from_db,
+)
+from storage.supabase_profiles import (
+    load_profile_names_by_ids_from_db as load_profile_names_by_ids_from_db,
 )
 from storage.supabase_profiles import (
     load_profile_names_from_db as load_profile_names_from_db,
@@ -94,18 +101,18 @@ from telemetry import record_supabase_query
 # Maps app `room_code` -> Postgres `multiplayer_games.id` UUID.
 GAME_DB_IDS: dict[str, str] = {}
 
-# What the lobby reads for each game: metadata, virtual computed `has_passcode` & `board_preview`,
+# What the lobby reads for each game: metadata, virtual computed `has_passcode`,
 # and active seats via embedded FK join (filtering out soft-left former players).
 LOBBY_COLUMNS = (
     "id,room_code,name,game_type,status,map_id,scenario_id,winner,draw_powers,"
     "host_user_id,creator_guest_id,phase,season,year,"
     "current_phase_index,state_revision,"
-    "deadline,created_at,completed_at,last_moved_at,has_passcode,board_preview,rules,lobby_removals,"
+    "deadline,created_at,completed_at,last_moved_at,has_passcode,rules,lobby_removals,"
     "game_participants(power,user_id,guest_id,guest_display_name,joined_at,"
     "surrendered,surrendered_at,game_over_seen_at,hidden_at,is_finalized)"
 )
 
-GAME_LOAD_COLUMNS = f"{LOBBY_COLUMNS},passcode,game_state"
+GAME_LOAD_COLUMNS = f"{LOBBY_COLUMNS},board_preview,passcode,game_state"
 
 
 async def resolve_game_db_id(game_id: str, client: httpx.AsyncClient | None = None) -> str | None:
@@ -225,7 +232,7 @@ async def load_all_summaries_from_db(
     start, status_code = time.perf_counter(), 0
 
     base_url = f"{get_supabase_url()}/rest/v1/multiplayer_games?select="
-    query_url = f"{base_url}{LOBBY_COLUMNS}&game_participants.left_at=is.null"
+    query_url = f"{base_url}{LOBBY_COLUMNS}&lobby_hidden=eq.false&game_participants.left_at=is.null"
     try:
         resp = await _execute_http("get", query_url, headers, client=client)
         status_code = resp.status_code
@@ -326,6 +333,7 @@ async def save_game_to_db(
         "draw_powers": list(state.draw_powers),
         "rules": state.rules.model_dump(mode="json"),
         "lobby_removals": dict(summary.lobby_removals) if summary else {},
+        "lobby_hidden": is_lobby_hidden(summary),
         "completed_at": summary.completed_at if summary else None,
         "last_moved_at": summary.last_moved_at if summary else None,
         "deadline": epoch_to_iso_timestamp(summary.deadline) if summary else None,
@@ -469,9 +477,11 @@ __all__ = [
     "is_valid_room_code",
     "is_valid_uuid",
     "load_all_summaries_from_db",
+    "load_board_previews_from_db",
     "load_game_from_db",
     "load_overdue_game_ids",
     "load_profile_name_from_db",
+    "load_profile_names_by_ids_from_db",
     "load_profile_names_from_db",
     "load_profile_row_from_db",
     "resolve_game_db_id",

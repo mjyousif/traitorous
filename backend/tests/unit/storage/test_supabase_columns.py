@@ -54,6 +54,8 @@ def test_lobby_read_does_not_download_game_states():
 
         url = mock_client.get.call_args.args[0]
         assert f"select={LOBBY_COLUMNS}" in url
+        assert "board_preview" not in LOBBY_COLUMNS.split(",")
+        assert "lobby_hidden=eq.false" in url
         assert "*" not in url
 
     asyncio.run(run_test())

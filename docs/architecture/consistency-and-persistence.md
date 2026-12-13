@@ -24,13 +24,13 @@ Not everything in process memory is saved to Supabase:
 | Data | In-Memory Store (`storage/store.py`) | Persisted in Supabase? | Notes |
 | :--- | :--- | :--- | :--- |
 | **Live match & solo/saved sandbox state** | `GAMES[gid]` | Yes (`multiplayer_games.game_state` JSONB) | Derived `unit_options` and `preview` are stripped before saving and rebuilt on load. |
-| **Match metadata, seats & board preview** | `GAME_SUMMARIES[gid]` | Yes (`multiplayer_games` columns, `game_participants`, virtual `board_preview(g)`) | Loaded on startup for the lobby via a single embedded join without downloading `game_state`, `game_phases`, or `press_messages`. |
+| **Match metadata, seats & board preview** | `GAME_SUMMARIES[gid]` | Yes (`multiplayer_games` columns, `game_participants`, virtual `board_preview(g)`) | Loaded on startup for visible matches (`lobby_hidden = false`) via a single embedded join without downloading `game_state`, `board_preview`, `game_phases`, or `press_messages`; `board_preview` is fetched on demand for `/api/games/mine`. |
 | **Resolved turn history** | `GAME_HISTORY[gid]` (lazy) | Yes (`public.game_phases`, full campaign — no 30-turn cap) | Appended incrementally ($O(1)$ per turn) via `PENDING_PHASE_UPSERTS`; lazy-loaded on demand after cold start. |
 | **Private match passcodes** | `GAME_PASSCODES[gid]` | Yes (`multiplayer_games.passcode`, virtual `has_passcode(g)`) | Never included in `MultiplayerGameSummary` or `GameState` responses. |
 | **Press messages (chat)** | `GAME_PRESS[gid]` | Yes (`press_threads`, `press_thread_members`, `press_messages`) | Stored in normalized tables and appended incrementally so board saves and rollbacks never touch press. |
 | **Press read cursors** | `GAME_PRESS_CURSORS[gid]` | Yes (`public.press_read_cursors`) | Per-seat, per-channel monotonic `last_read_seq` watermarks persisted independently of board and message writes. |
 | **Finished game's stats record** | `PENDING_RESULTS[gid]` (queued write), `RESULTS_BY_GAME[gid]` (persistence off) | Yes (`game_results`, `game_power_results`) | Written once when a match is won or a draw is agreed (`outcome = 'draw'`, no winner), removed when it is no longer over, and kept after the game is deleted. See [Finished-Game Stats Records](#finished-game-stats-records). |
-| **Profile display names** | `PROFILE_NAMES[uid]` | Yes (`public.profiles`) | Hydrated on startup and updated when users sign in or rename. |
+| **Profile display names** | `PROFILE_NAMES[uid]` | Yes (`public.profiles`) | Batch-hydrated on demand via `id=in.(...)` with a 300 s per-user TTL (`PROFILE_FETCHED_AT`) and updated when users sign in or rename. |
 | **Hypothetical branches (`sbx_*`, `SANDBOX_BRANCHES`)** | `PRIVATE_SANDBOXES`, `SANDBOX_CHECKPOINTS` | No | Ephemeral "what-if" branches; cleared when the real turn resolves or resets. |
 
 ---
@@ -125,11 +125,13 @@ A won multiplayer match gets one anonymous statistics record (`GameRecord`, issu
 
 ## Lobby Sync & Eviction
 
-`GET /api/games` refreshes the lobby from Supabase (`sync_lobby_with_db`). Memory stays authoritative for a loaded game; the refresh only decides which in-memory games Supabase no longer has.
+Lobby reads (`GET /api/games`, `/api/games/browse`, `/api/games/mine`, and profile lookups) serve from `GAME_SUMMARIES` in memory and refresh from Supabase at most once every 20 s (`_LOBBY_TTL_SECONDS`) via `sync_lobby_with_db`. Memory stays authoritative for a loaded game; the periodic refresh only picks up rows added or deleted out of band.
 
+- **Narrowed shared query & deferred board previews.** `load_all_summaries_from_db()` selects `LOBBY_COLUMNS` (without `board_preview`) and filters `lobby_hidden=eq.false` (excluding completed matches hidden by every active participant, including any host). `GET /api/games/mine` hydrates `board_preview` on demand via `load_board_previews_from_db()` only for the caller's uncached games.
+- **On-demand profile resolution.** `sync_lobby_with_db` and startup resolve only the registered UUIDs referenced by loaded summaries via `ensure_profiles_loaded()` (`id=in.(...)` with a 300 s per-UUID TTL in `PROFILE_FETCHED_AT`), rather than re-reading the entire `public.profiles` table.
 - **Only what was known at the start of the read can be called deleted.** A game created and saved while the read was in flight is missing from its rows through no fault of its own. The sync snapshots the known games before the read and never evicts one outside that snapshot.
 - **Unsaved work blocks eviction.** `has_unsaved_work(gid)` is true while the game (`UNSAVED_GAMES`), its phases (`HISTORY_UNSAVED`), its press (`PRESS_UNSAVED`), its read cursors (`PRESS_CURSORS_UNSAVED`), or its stats record (`PENDING_RESULTS`) have a change Supabase has not stored. The lobby sync, `GET /api/games/{id}` and the capacity sweep all skip such a game.
-- **One read for many callers.** Requests arriving while a table read is in flight wait for that read instead of starting their own. A request after it finishes reads again, so nothing is served from an older answer.
+- **One read for many callers.** Requests arriving while a table read is in flight wait for that read instead of starting their own; requests arriving within the 20 s TTL window are served directly from memory without querying Supabase.
 - **An unreadable stored summary is withheld, never replaced.** Game metadata and seats are normalized across `multiplayer_games` and `game_participants`, so `build_summary_from_row` returns `None` for a row missing a valid `game_type` or `status` (logged at `WARNING`). `load_game_from_db` then raises `SupabaseUnavailable` (`503`), and the lobby read maps the row to `None`: not listed, not loaded, and not taken for a deleted game, so a loaded game stays in memory.
 
 ---

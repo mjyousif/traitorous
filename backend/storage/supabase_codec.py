@@ -100,6 +100,17 @@ def game_type_from_summary(summary: MultiplayerGameSummary | None) -> str:
     return "PUBLIC"
 
 
+def is_lobby_hidden(summary: MultiplayerGameSummary | None) -> bool:
+    """True when a completed match has been hidden by every active participant (including any host)."""
+    if summary is None or summary.status != "completed" or not summary.participants:
+        return False
+    if not all(p.hidden_at is not None for p in summary.participants.values()):
+        return False
+    if summary.creator_id:
+        return any(p.user_id == summary.creator_id for p in summary.participants.values())
+    return True
+
+
 def flags_from_game_type(game_type: str) -> tuple[bool, bool, bool]:
     """Return `(is_private, is_sandbox, is_draft)` for a `game_type` value."""
     gt = game_type.upper()

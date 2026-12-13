@@ -19,6 +19,7 @@ from storage.supabase import SupabaseUnavailable
 from storage.supabase_codec import (
     LoadedGame,
     game_type_from_summary,
+    is_lobby_hidden,
     serialize_participant_for_rpc,
     to_db_status,
 )
@@ -44,6 +45,7 @@ class FakeSupabase:
         self.save_calls: list[dict] = []
         # public.game_results by surrogate id; `game_id` is the room code, or None once deleted.
         self.results: dict[int, dict] = {}
+        self.profiles: dict[str, str] = {}
         self.result_writes_fail = False
         self.record_result_calls = 0
         self.global_sums_calls = 0
@@ -174,6 +176,7 @@ class FakeSupabase:
             "passcode": passcode,
             "summary": summary.model_dump(mode="json") if summary else prev.get("summary"),
             "has_passcode": bool(passcode),
+            "lobby_hidden": is_lobby_hidden(summary),
         }
         if sync_participants and summary is not None:
             self._sync_participants(game_id, db_id, summary, state, phase_idx)
@@ -197,10 +200,31 @@ class FakeSupabase:
 
     async def load_all(self, client=None):
         self._require_reads()
-        return {
-            gid: MultiplayerGameSummary.model_validate(row["summary"])
-            for gid, row in self.rows.items()
-        }
+        out = {}
+        for gid, row in self.rows.items():
+            if row.get("lobby_hidden"):
+                continue
+            summary = MultiplayerGameSummary.model_validate(row["summary"])
+            summary.board = None
+            out[gid] = summary
+        return out
+
+    async def load_board_previews(self, room_codes, client=None):
+        self._require_reads()
+        previews = {}
+        for gid in room_codes:
+            row = self.rows.get(gid)
+            if not row:
+                continue
+            raw_summary = row.get("summary") or {}
+            board = raw_summary.get("board") if isinstance(raw_summary, dict) else None
+            if board is not None:
+                previews[gid] = board
+        return previews
+
+    async def load_profile_names_by_ids(self, user_ids, client=None):
+        self._require_reads()
+        return {uid: self.profiles[uid] for uid in user_ids if uid in self.profiles}
 
     async def delete(self, game_id, client=None):
         self.rows.pop(game_id, None)
@@ -409,7 +433,12 @@ def _join(game_id, power, player):
 
 def _restart_container(game_id):
     """Wipe what a Cloud Run instance held in memory, as scaling to zero does."""
+    from api.games import reset_lobby_cache
+    from storage.profiles import PROFILE_FETCHED_AT
+
     evict_game(game_id)
+    reset_lobby_cache()
+    PROFILE_FETCHED_AT.clear()
 
 
 def _resolve_turn(game_id):
