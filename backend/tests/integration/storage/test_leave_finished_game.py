@@ -27,8 +27,8 @@ def _won_match() -> str:
 
 def _leave(game_id: str, power: str, player: dict):
     return client.post(
-        f"/api/games/{game_id}/leave",
-        json={"power": power, "user_id": player["user_id"], "email": player["email"]},
+        f"/api/games/{game_id}/hide",
+        json={"power": power, "user_id": player["user_id"]},
     )
 
 

@@ -141,7 +141,9 @@ def test_a_seat_left_after_the_draw_is_claimed_by_country():
     assert GAME_SUMMARIES[gid].participants
     carol = seat_of(gid, CAROL_ID)
     res = client.post(
-        f"/api/games/{gid}/leave", json={"user_id": CAROL_ID}, headers=headers(CAROL_ID)
+        f"/api/games/{gid}/surrender",
+        json={"power": carol, "user_id": CAROL_ID},
+        headers=headers(CAROL_ID),
     )
     assert res.status_code == 200, res.text
 

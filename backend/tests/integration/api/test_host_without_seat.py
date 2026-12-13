@@ -22,7 +22,7 @@ def host_without_seat(**body) -> str:
 
 def leave(gid: str, user_id: str):
     return client.post(
-        f"/api/games/{gid}/leave", json={"user_id": user_id}, headers=headers(user_id)
+        f"/api/games/{gid}/release-seat", json={"user_id": user_id}, headers=headers(user_id)
     )
 
 

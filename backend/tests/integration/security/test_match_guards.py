@@ -105,7 +105,11 @@ def test_orders_stay_hidden_when_a_match_drops_to_one_player():
         == 200
     )
 
-    left = client.post(f"/api/games/{gid}/leave", json={"user_id": ALICE_ID}, headers=alice())
+    left = client.post(
+        f"/api/games/{gid}/surrender",
+        json={"power": "FRANCE", "user_id": ALICE_ID},
+        headers=alice(),
+    )
     assert left.status_code == 200
     assert left.json()["summary"]["status"] == "waiting"
 

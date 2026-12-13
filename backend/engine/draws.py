@@ -29,7 +29,7 @@ def remaining_powers(game: GameState, summary: MultiplayerGameSummary) -> list[P
     seated = {
         part.power
         for part in summary.participants.values()
-        if not part.surrendered and part.power not in game.surrendered_powers
+        if part.power not in game.surrendered_powers
     }
     return [p for p in topo.powers if p in seated and p in in_game]
 

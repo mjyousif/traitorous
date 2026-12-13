@@ -108,8 +108,8 @@ LOBBY_COLUMNS = (
     "host_user_id,creator_guest_id,phase,season,year,"
     "current_phase_index,state_revision,"
     "deadline,created_at,completed_at,last_moved_at,has_passcode,rules,lobby_removals,"
-    "game_participants(power,user_id,guest_id,guest_display_name,joined_at,"
-    "surrendered,surrendered_at,game_over_seen_at,hidden_at,is_finalized)"
+    "game_participants(power,user_id,guest_id,guest_display_name,joined_at,left_at,"
+    "surrendered,surrendered_at,ban_lifted_at,game_over_seen_at,hidden_at,is_finalized)"
 )
 
 GAME_LOAD_COLUMNS = f"{LOBBY_COLUMNS},board_preview,passcode,game_state"
@@ -161,7 +161,7 @@ async def load_game_from_db(
     url = (
         f"{get_supabase_url()}/rest/v1/multiplayer_games"
         f"?room_code=eq.{quote(game_id, safe='')}"
-        f"&select={GAME_LOAD_COLUMNS}&game_participants.left_at=is.null"
+        f"&select={GAME_LOAD_COLUMNS}&game_participants.or=(left_at.is.null,surrendered.eq.true)"
     )
     start, status_code = time.perf_counter(), 0
 
@@ -232,7 +232,7 @@ async def load_all_summaries_from_db(
     start, status_code = time.perf_counter(), 0
 
     base_url = f"{get_supabase_url()}/rest/v1/multiplayer_games?select="
-    query_url = f"{base_url}{LOBBY_COLUMNS}&lobby_hidden=eq.false&game_participants.left_at=is.null"
+    query_url = f"{base_url}{LOBBY_COLUMNS}&lobby_hidden=eq.false&game_participants.or=(left_at.is.null,surrendered.eq.true)"
     try:
         resp = await _execute_http("get", query_url, headers, client=client)
         status_code = resp.status_code
@@ -271,12 +271,17 @@ async def sync_participants_to_db(
         serialize_participant_for_rpc(part, is_finalized=part.power in finalized_set)
         for part in summary.participants.values()
     ]
+    surrendered_payload = [
+        serialize_participant_for_rpc(part, is_finalized=False)
+        for part in summary.surrendered_participants
+    ]
     rpc_url = f"{get_supabase_url()}/rest/v1/rpc/sync_game_participants"
     rpc_body = {
         "p_game_id": game_db_id,
         "p_seats": seats_payload,
         "p_surrendered_powers": list(surrendered_powers),
         "p_phase_index": max(0, int(phase_index)),
+        "p_surrendered_participants": surrendered_payload,
     }
     return await _execute_write_op(
         "sync_participants",

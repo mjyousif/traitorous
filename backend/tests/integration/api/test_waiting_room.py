@@ -231,7 +231,7 @@ def test_the_host_role_passes_to_the_longest_seated_player():
     assert join(gid, CAROL_ID).status_code == 200
 
     left = client.post(
-        f"/api/games/{gid}/leave",
+        f"/api/games/{gid}/release-seat",
         json={"user_id": ALICE_ID, "power": "FRANCE"},
         headers=headers(ALICE_ID),
     )
@@ -252,7 +252,7 @@ def test_a_started_game_keeps_its_host_when_they_leave():
     assert start(gid).status_code == 200
 
     client.post(
-        f"/api/games/{gid}/leave",
+        f"/api/games/{gid}/surrender",
         json={"user_id": ALICE_ID, "power": "FRANCE"},
         headers=headers(ALICE_ID),
     )

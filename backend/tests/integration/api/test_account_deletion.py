@@ -145,7 +145,7 @@ def test_deleted_seat_cannot_be_claimed_by_a_guest():
     )
     assert res.status_code in (401, 403)
     res = client.post(
-        f"/api/games/{gid}/leave", json={"user_id": DELETED_ACCOUNT_ID, "power": "FRANCE"}
+        f"/api/games/{gid}/hide", json={"user_id": DELETED_ACCOUNT_ID, "power": "FRANCE"}
     )
     assert res.status_code in (401, 403)
 

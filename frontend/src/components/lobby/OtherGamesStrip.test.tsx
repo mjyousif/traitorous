@@ -141,7 +141,7 @@ describe('OtherGamesStrip', () => {
       WAITING,
       'AUSTRIA',
     );
-    expect(labelIn('The Quiet Cabal')).toBe('Leave');
+    expect(labelIn('The Quiet Cabal')).toBe('Surrender & Leave');
     expect(labelIn('Saved Study')).toBe('Delete');
     expect(props.onOpenSurrenderModal).toHaveBeenCalledTimes(3);
     expect(props.onEnterGame).not.toHaveBeenCalled();

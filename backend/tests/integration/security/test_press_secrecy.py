@@ -16,6 +16,8 @@ from tests.integration.security.helpers import (
 )
 from tests.ws_testing import receive_json
 
+pytestmark = pytest.mark.usefixtures("forget_games_made_by_test")
+
 CAROL_ID = "00000000-0000-0000-0000-0000000ca401"
 MALLORY_ID = "00000000-0000-0000-0000-00000000dead"
 
@@ -517,11 +519,11 @@ def test_read_cursor_socket_pushes_only_to_same_seat(match):
             ctx.__exit__(None, None, None)
 
 
-def test_surrendered_player_can_still_mark_press_read_and_sandboxes_refuse(match):
+def test_surrendered_player_loses_press_read_mark_and_sandboxes_refuse(match):
     send(match, alice_headers(), "FRANCE", "Public note")
     surrendered = client.post(
         f"/api/games/{match}/surrender",
-        json={"power": "ENGLAND", "user_id": CAROL_ID, "leave": False},
+        json={"power": "ENGLAND", "user_id": CAROL_ID},
         headers=carol_headers(),
     )
     assert surrendered.status_code == 200
@@ -530,8 +532,7 @@ def test_surrendered_player_can_still_mark_press_read_and_sandboxes_refuse(match
         json={"power": "ENGLAND", "channel": "public", "seq": 1},
         headers=carol_headers(),
     )
-    assert res.status_code == 200
-    assert res.json()["last_read"] == {"public": 1}
+    assert res.status_code == 403
 
     solo = client.post("/api/games/solo-sandbox").json()
     solo_id = solo.get("game_id") or solo["state"]["game_id"]
@@ -558,44 +559,36 @@ def test_surrendered_player_can_still_mark_press_read_and_sandboxes_refuse(match
     )
 
 
-def test_surrendered_player_reentering_keeps_read_marks_and_seat_since(match):
+def test_surrendered_player_cannot_reenter_and_sees_only_public_press(match):
     send(match, alice_headers(), "FRANCE", "France public note")
     send(match, bob_headers(), "GERMANY", "Germany private note", ["FRANCE"])
-    assert (
-        client.post(
-            f"/api/press/read?game_id={match}",
-            json={"power": "FRANCE", "channel": "FRANCE+GERMANY", "seq": 2},
-            headers=alice_headers(),
-        ).status_code
-        == 200
-    )
     surrendered = client.post(
         f"/api/games/{match}/surrender",
-        json={"power": "FRANCE", "user_id": ALICE_ID, "leave": False},
+        json={"power": "FRANCE", "user_id": ALICE_ID},
         headers=alice_headers(),
     )
     assert surrendered.status_code == 200
-    # Nobody else can take a surrendered seat that was not vacated.
+    # Alice cannot rejoin France or any other seat.
+    assert (
+        client.post(
+            f"/api/games/{match}/join",
+            json={"power": "FRANCE", "user_id": ALICE_ID, "email": "alice@test.com"},
+            headers=alice_headers(),
+        ).status_code
+        == 403
+    )
+    # Mallory can take the freed France seat.
     assert (
         client.post(
             f"/api/games/{match}/join",
             json={"power": "FRANCE", "user_id": MALLORY_ID, "email": "mallory@test.com"},
             headers=mallory_headers(),
         ).status_code
-        == 409
+        == 200
     )
-    # Re-entering own surrendered seat preserves joined_at and read marks.
-    before_joined = surrendered.json()["summary"]["participants"]["FRANCE"]["joined_at"]
-    reentered = client.post(
-        f"/api/games/{match}/join",
-        json={"power": "FRANCE", "user_id": ALICE_ID, "email": "alice@test.com"},
-        headers=alice_headers(),
-    )
-    assert reentered.status_code == 200
-    assert reentered.json()["summary"]["participants"]["FRANCE"]["joined_at"] == before_joined
-    alice_feed = feed(match, alice_headers(), "FRANCE")
-    assert alice_feed["last_read"] == {"FRANCE+GERMANY": 2}
-    assert alice_feed["messages"][0]["seat_since"] == before_joined
+    # Alice as spectator sees only public press, never France's private thread.
+    spec_feed = client.get(f"/api/press?game_id={match}", headers=alice_headers()).json()
+    assert [m["body"] for m in spec_feed["messages"]] == ["France public note"]
 
 
 def test_replacement_inherits_private_press_unread_with_former_seat_since(match):
@@ -681,7 +674,7 @@ def test_plain_leave_and_takeover_behaves_identically(match):
         == 200
     )
     left = client.post(
-        f"/api/games/{match}/leave",
+        f"/api/games/{match}/surrender",
         json={"power": "FRANCE", "user_id": ALICE_ID},
         headers=alice_headers(),
     )

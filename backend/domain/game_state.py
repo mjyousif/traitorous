@@ -274,6 +274,7 @@ class GameParticipant(BaseModel):
     joined_at: str
     surrendered: bool = False
     surrendered_at: str | None = None
+    ban_lifted_at: str | None = None
     game_over_seen_at: str | None = None
     # Set when the player leaves a finished game: it leaves their "My games" but the seat stays,
     # so the game keeps counting in their history and career stats.
@@ -318,6 +319,9 @@ class MultiplayerGameSummary(BaseModel):
     # When a phase last resolved. None until the first one does; the lobby then uses created_at.
     last_moved_at: str | None = None
     participants: dict[str, GameParticipant] = Field(default_factory=dict)
+    # Former participants who surrendered in this match; kept off `participants` so their
+    # seats are free while preserving the surrender ban (until `ban_lifted_at`) and stats.
+    surrendered_participants: list[GameParticipant] = Field(default_factory=list)
     finalized_powers: list[PowerId] = Field(default_factory=list)
     # Powers that must act this phase (`engine.order_utils.get_required_finalizing_powers`).
     # Defaults to empty so stored rows from before the column load cleanly.

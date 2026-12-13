@@ -52,7 +52,7 @@ def turn_recipients(game: GameState) -> dict[str, str]:
         wanted = set(get_required_finalizing_powers(game, summary))
     out: dict[str, str] = {}
     for part in summary.participants.values():
-        if part.surrendered or part.power in game.surrendered_powers:
+        if part.power in game.surrendered_powers:
             continue
         if not is_valid_uuid(part.user_id):  # A guest has no account to email
             continue

@@ -34,9 +34,9 @@ describe('isBoardReadOnly', () => {
     expect(isBoardReadOnly({ ...LIVE, seatSurrendered: true })).toBe(true);
   });
 
-  it("leaves a surrendered player's Hypothetical Mode copy to play with", () => {
+  it('locks the board for a surrendered seat even if sandboxMode is set', () => {
     expect(
       isBoardReadOnly({ ...LIVE, seatSurrendered: true, sandboxMode: true }),
-    ).toBe(false);
+    ).toBe(true);
   });
 });

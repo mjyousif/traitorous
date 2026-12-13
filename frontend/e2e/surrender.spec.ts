@@ -1,8 +1,14 @@
 // @scenario surrender
-// @description Surrendering a seat in a live match: England surrenders from Game Settings and stays to watch (units in Civil Disorder taking no orders on the map or from the server, Finalize replaced by a Civil Disorder note, press read-only, no Surrender in the menu; the same seat on a phone), Germany on a phone opens the dialog and keeps the position, then surrenders and leaves for the lobby, and the host sees both countries marked CD in the standings.
+// @description Surrendering a seat in a live match: England surrenders from Game Settings and stays to watch as a spectator (seat freed, spectator bar shown with no Claim button, units taking no orders on the map or from the server, join refused with 403, no Surrender in the menu; the same on a phone), Germany on a phone opens the dialog and keeps the position, then surrenders and leaves for the lobby, the host sees both countries marked CD in the standings, and a new player claims England's freed seat.
 import { expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
-import { createMatch, openMatchIn, type Player, postSeatOrder } from './match';
+import {
+  api,
+  createMatch,
+  openMatchIn,
+  type Player,
+  postSeatOrder,
+} from './match';
 
 const stamp = Date.now().toString(36);
 const player = (power: string, name: string): Player => ({
@@ -14,6 +20,12 @@ const player = (power: string, name: string): Player => ({
 const FRANCE = player('FRANCE', 'Richelieu');
 const ENGLAND = player('ENGLAND', 'Grey');
 const GERMANY = player('GERMANY', 'Bülow');
+const REPLACEMENT: Player = {
+  id: `local_surrender_replacement_${stamp}`,
+  email: `surrender.replacement.${stamp}@example.com`,
+  name: 'Pitt',
+  power: 'ENGLAND',
+};
 
 function standing(page: Page, country: string) {
   return page.getByTestId('power-standing-card').filter({ hasText: country });
@@ -30,7 +42,7 @@ async function openSurrender(page: Page, phone = false) {
 }
 
 test.describe('Scenario: Surrender', () => {
-  test('surrender and watch, keep the position, then surrender and leave', async ({
+  test('surrender is final: spectate, phone leave, host standings, and replacement claim', async ({
     browser,
   }) => {
     const rec = new ScenarioRecorder('surrender');
@@ -56,7 +68,7 @@ test.describe('Scenario: Surrender', () => {
       await expect(dialog).toContainText('Surrender & Leave England?');
       await rec.recordStep(england, '01_surrender_dialog');
 
-      // 2. Surrender and stay to watch: the units stand in Civil Disorder.
+      // 2. Surrender and stay to watch: England becomes a spectator, seat is freed, orders/join refused.
       await dialog
         .getByRole('button', { name: /Surrender \(Spectate\)/ })
         .click();
@@ -64,7 +76,11 @@ test.describe('Scenario: Surrender', () => {
         'Units stand in Civil Disorder.',
       );
       await expect(england.getByTestId('surrender-modal')).toHaveCount(0);
-      // The server refuses the surrendered seat's orders.
+      await expect(england.getByTestId('spectator-bar')).toBeVisible();
+      await expect(england.getByTestId('spectator-claim')).toHaveCount(0);
+      await expect(england.getByTestId('btn-finalize-orders')).toHaveCount(0);
+
+      // The server refuses the surrendered player's orders and rejoin attempts.
       await expect(
         postSeatOrder(ENGLAND, gameId, {
           unit_id: 'ENG_F_LON',
@@ -72,8 +88,16 @@ test.describe('Scenario: Surrender', () => {
           origin: 'LON',
           order_type: 'HOLD',
         }),
-      ).rejects.toThrow(/\(403\).*Civil Disorder/);
-      // So the board offers none: the units take no clicks, and Finalize says why it is off.
+      ).rejects.toThrow(/\(403\)/);
+      await expect(
+        api(ENGLAND, `/api/games/${gameId}/join`, {
+          power: 'ENGLAND',
+          user_id: ENGLAND.id,
+          display_name: ENGLAND.name,
+        }),
+      ).rejects.toThrow(/\(403\)/);
+
+      // Units take no clicks on the map.
       await expect(ownUnits).toHaveCount(3);
       for (const unit of await ownUnits.all()) {
         await expect(unit).toHaveAttribute('data-controllable', 'false');
@@ -84,28 +108,23 @@ test.describe('Scenario: Surrender', () => {
       await expect(
         england.locator('[data-testid="unit-token"][data-selected="true"]'),
       ).toHaveCount(0);
-      const finalize = england.getByTestId('btn-finalize-orders');
-      await expect(finalize).toBeDisabled();
-      await expect(finalize).toHaveText('Units in Civil Disorder');
-      await expect(
-        england
-          .getByText('You surrendered, so you can read press but not send it.')
-          .first(),
-      ).toBeAttached();
       await england.getByTestId('game-settings-trigger').click();
       await expect(england.getByTestId('game-settings-surrender')).toHaveCount(
         0,
       );
       await england.keyboard.press('Escape');
-      await rec.recordStep(england, '02_surrendered_watching');
+      await rec.recordStep(england, '02_surrendered_spectating');
 
-      // 2b. The same seat on a phone: the sheet's button says Civil Disorder, and a tap on a
-      //     unit selects nothing.
+      // 2b. Re-opening on a phone shows the same spectator view (no Claim button, no Finalize, taps ignored).
       const englandPhone = await openMatchIn(browser, ENGLAND, gameId, true);
       rec.attachListeners(englandPhone);
-      const phoneFinalize = englandPhone.getByTestId('btn-finalize-orders');
-      await expect(phoneFinalize).toBeDisabled();
-      await expect(phoneFinalize).toHaveText('Civil Disorder');
+      await expect(englandPhone.getByTestId('spectator-bar')).toBeVisible();
+      await expect(englandPhone.getByTestId('spectator-claim')).toHaveCount(
+        0,
+      );
+      await expect(
+        englandPhone.getByTestId('btn-finalize-orders'),
+      ).toHaveCount(0);
       await englandPhone
         .locator('[data-testid="unit-token"][data-province="LON"]')
         .tap();
@@ -114,7 +133,7 @@ test.describe('Scenario: Surrender', () => {
           '[data-testid="unit-token"][data-selected="true"]',
         ),
       ).toHaveCount(0);
-      await rec.recordStep(englandPhone, '02b_phone_surrendered_watching');
+      await rec.recordStep(englandPhone, '02b_phone_surrendered_spectating');
       await englandPhone.context().close();
 
       // 3. The host sees England in Civil Disorder.
@@ -153,6 +172,24 @@ test.describe('Scenario: Surrender', () => {
         standing(host, 'Germany').locator('[data-status="surrendered"]'),
       ).toBeVisible();
       await rec.recordStep(host, '07_host_sees_both_cd');
+
+      // 6. A different player can claim England's freed seat from the Watching bar and command its units.
+      const replacement = await openMatchIn(browser, REPLACEMENT, gameId);
+      rec.attachListeners(replacement);
+      await replacement
+        .getByRole('button', { name: "Show England's units" })
+        .click();
+      await replacement.getByTestId('spectator-claim').click();
+      await expect(
+        replacement
+          .locator('[data-testid="unit-token"][data-unit-power="ENGLAND"]')
+          .first(),
+      ).toHaveAttribute('data-controllable', 'true');
+      await expect(
+        replacement.getByTestId('btn-finalize-orders'),
+      ).toBeEnabled();
+      await rec.recordStep(replacement, '08_replacement_claims_england');
+      await replacement.context().close();
 
       rec.finalize('PASSED');
     } catch (err) {

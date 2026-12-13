@@ -194,7 +194,7 @@ def get_required_finalizing_powers(game: GameState, summary: Any | None) -> list
 
     claimed_powers: list[PowerId] = []
     for part in summary.participants.values():
-        if not part.surrendered and part.power not in game.surrendered_powers:
+        if part.power not in game.surrendered_powers:
             claimed_powers.append(part.power)
 
     if not claimed_powers:

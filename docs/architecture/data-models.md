@@ -455,6 +455,7 @@ interface GameParticipant {
   joined_at: string;
   surrendered?: boolean;
   surrendered_at?: string | null;
+  ban_lifted_at?: string | null;
   game_over_seen_at?: string | null;
   hidden_at?: string | null; // set when the player leaves a finished game (#527)
 }
@@ -467,7 +468,9 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 
 - `CreateGameRequest`: `{ name, creator_power?, map_id?, user_id, display_name?, is_private?, passcode?, rules? }` (`map_id` defaults to `'europe_1901'`, `rules` to a classic game; `name` at most 80 characters, `passcode` 64). The TypeScript copy lives in `types/newGame.ts`.
 - `JoinGameRequest`: `{ power?, user_id, display_name?, passcode? }` (`power` is required unless the game's countries are drawn, where the server picks the pool place and ignores it). `creator_power` is optional: without it the host starts with no seat, and in a draw it is ignored.
-- `LeaveGameRequest`: `{ user_id, power? }`
+- `ReleaseSeatRequest` / `HideGameRequest`: `{ user_id?, power? }`
+- `SurrenderRequest`: `{ power, user_id? }`
+- `LiftSurrenderBanRequest`: `{ user_id }`
 - `SurrenderRequest`: `{ power, user_id, leave: boolean }`
 - `DrawProposeRequest`: `{ power, powers? }` (the caller's seat; the draw is shared by every power still in the game, and `powers`, if sent, must name all the others)
 - `DrawResponseRequest`: `{ power }` (accept or decline for the caller's seat)

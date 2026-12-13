@@ -173,19 +173,13 @@ def test_vacating_seat_revokes_existing_websocket_access(mode: str):
         init_msg = receive_json(ws_alice_tab2)
         assert init_msg["type"] == "game_update"
 
-        # Alice vacates FRANCE from another tab.
-        if mode == "leave":
-            vacate = client.post(
-                f"/api/games/{gid}/leave",
-                json={"power": "FRANCE", "user_id": ALICE_ID},
-                headers=alice_headers(),
-            )
-        else:
-            vacate = client.post(
-                f"/api/games/{gid}/surrender",
-                json={"power": "FRANCE", "user_id": ALICE_ID, "leave": True},
-                headers=alice_headers(),
-            )
+        # Alice surrenders FRANCE from another tab.
+        del mode
+        vacate = client.post(
+            f"/api/games/{gid}/surrender",
+            json={"power": "FRANCE", "user_id": ALICE_ID},
+            headers=alice_headers(),
+        )
         assert vacate.status_code == 200
 
         # Bob takes over FRANCE.

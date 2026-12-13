@@ -266,9 +266,9 @@ export function useSeatActions({
     power: Power,
   ) => {
     if (!requireRealBoard('surrender')) return;
-    // A game still in its waiting room has nothing to surrender: leave at once, as its own Leave does.
+    // A game still in its waiting room has nothing to surrender: release the seat at once.
     if (game.status === 'pregame' && !game.is_sandbox)
-      return handleLeaveGame(game.game_id, power);
+      return handleReleaseSeat(game.game_id, power);
     setSurrenderModalGame(game);
     setSurrenderModalPower(power);
     setSurrenderModalOpen(true);
@@ -294,7 +294,6 @@ export function useSeatActions({
           json: {
             power,
             user_id: authUser.id,
-            leave,
           },
         },
       );
@@ -305,10 +304,15 @@ export function useSeatActions({
         return;
       }
       const data = await res.json();
+      setPreviousGame((prev) =>
+        prev?.summary.game_id === gameId ? null : prev,
+      );
+      if (activeGameId === gameId) {
+        setSandboxGameId?.(null);
+        setSandboxMode(false);
+        setShowSimulationOverlay(false);
+      }
       if (leave) {
-        setPreviousGame((prev) =>
-          prev?.summary.game_id === gameId ? null : prev,
-        );
         if (activeGameId === gameId) {
           setViewMode('lobby');
           setLockedPower(null);
@@ -318,6 +322,7 @@ export function useSeatActions({
           `Surrendered command of ${getPowerMeta(power).shortName} and left match.`,
         );
       } else {
+        setLockedPower(null);
         applyServerState(data.state);
         if (data.summary) setActiveGameSummary(data.summary);
         triggerToast(
@@ -330,21 +335,25 @@ export function useSeatActions({
     }
   };
 
-  const handleLeaveGame = async (gameId: string, power: Power) => {
+  const _leaveLikeAction = async (
+    gameId: string,
+    path: string,
+    body: Record<string, unknown> | null,
+    method: 'POST' | 'DELETE',
+    fallbackError: string,
+    successToast: string,
+  ) => {
     if (!authUser) {
-      openAuthPrompt('Please sign in to leave this campaign.', 'signin');
+      openAuthPrompt('Please sign in to manage this campaign.', 'signin');
       return;
     }
     try {
-      const res = await apiFetch(`/games/${encodeURIComponent(gameId)}/leave`, {
-        method: 'POST',
-        json: {
-          power,
-          user_id: authUser.id,
-        },
+      const res = await apiFetch(path, {
+        method,
+        ...(body ? { json: body } : {}),
       });
       if (!res.ok) {
-        triggerToast(await readErrorDetail(res, 'Could not leave match.'));
+        triggerToast(await readErrorDetail(res, fallbackError));
         return;
       }
       setPreviousGame((prev) =>
@@ -355,11 +364,44 @@ export function useSeatActions({
         setLockedPower(null);
         setActiveGameSummary(null);
       }
-      triggerToast('Left campaign.');
+      triggerToast(successToast);
       await fetchGamesList();
     } catch (e) {
       console.error(e);
     }
+  };
+
+  const handleReleaseSeat = async (gameId: string, power: Power) => {
+    await _leaveLikeAction(
+      gameId,
+      `/games/${encodeURIComponent(gameId)}/release-seat`,
+      { power, user_id: authUser?.id ?? '' },
+      'POST',
+      'Could not release seat.',
+      'Released seat.',
+    );
+  };
+
+  const handleHideGame = async (gameId: string, power: Power) => {
+    await _leaveLikeAction(
+      gameId,
+      `/games/${encodeURIComponent(gameId)}/hide`,
+      { power, user_id: authUser?.id ?? '' },
+      'POST',
+      'Could not hide finished game.',
+      'Removed finished game from My Games.',
+    );
+  };
+
+  const handleDeleteSavedSandbox = async (gameId: string) => {
+    await _leaveLikeAction(
+      gameId,
+      `/games/${encodeURIComponent(gameId)}`,
+      null,
+      'DELETE',
+      'Could not delete saved sandbox.',
+      'Deleted saved sandbox.',
+    );
   };
 
   const handleSelectPower = async (power: Power) => {
@@ -431,7 +473,9 @@ export function useSeatActions({
     handleJoinOrEnterMultiplayerGame,
     handleOpenSurrenderModal,
     handleSurrenderPower,
-    handleLeaveGame,
+    handleReleaseSeat,
+    handleHideGame,
+    handleDeleteSavedSandbox,
     handleSelectPower,
   };
 }

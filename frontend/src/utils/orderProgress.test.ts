@@ -64,15 +64,7 @@ describe('getRequiredPowers', () => {
     expect(required()).toEqual(['FRANCE', 'ENGLAND']);
   });
 
-  it('leaves out surrendered players, by flag or by the match list', () => {
-    expect(
-      required({
-        participants: {
-          ...participantsFor(['FRANCE']),
-          ...participantsFor(['ENGLAND'], { surrendered: true }),
-        },
-      }),
-    ).toEqual(['FRANCE']);
+  it('leaves out surrendered powers from the match list', () => {
     expect(required({ surrenderedPowers: ['ENGLAND'] })).toEqual(['FRANCE']);
   });
 

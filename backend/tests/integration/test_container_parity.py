@@ -197,12 +197,12 @@ def test_container_runtime_import_isolation_full_lifecycle():
         )
         assert finalize_res.status_code == 200, f"Finalize failed: {finalize_res.text}"
 
-        # 6. Leave campaign (exercises lazy adjudication & timer imports)
+        # 6. Surrender Turkey (exercises lazy adjudication & timer imports)
         leave_res = client.post(
-            f"/api/games/{game_id}/leave",
+            f"/api/games/{game_id}/surrender",
             json={"user_id": "user_turkey_parity", "power": "TURKEY"},
         )
-        assert leave_res.status_code == 200, f"Leave game failed: {leave_res.text}"
+        assert leave_res.status_code == 200, f"Surrender failed: {leave_res.text}"
 
         # 7. Surrender power
         surrender_res = client.post(

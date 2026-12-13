@@ -207,7 +207,7 @@ export function App() {
     session,
     authUser,
     triggerToast,
-    leaveGame: seats.handleLeaveGame,
+    releaseSeat: seats.handleReleaseSeat,
   });
   const exits = useBoardExits({
     setViewMode,
@@ -448,7 +448,9 @@ export function App() {
           surrenderModalGame={seats.surrenderModalGame}
           surrenderModalPower={seats.surrenderModalPower}
           handleSurrenderPower={seats.handleSurrenderPower}
-          handleLeaveGame={seats.handleLeaveGame}
+          handleReleaseSeat={seats.handleReleaseSeat}
+          handleHideGame={seats.handleHideGame}
+          handleDeleteSavedSandbox={seats.handleDeleteSavedSandbox}
           saveSandboxModalOpen={sandbox.saveSandboxModalOpen}
           setSaveSandboxModalOpen={sandbox.setSaveSandboxModalOpen}
           savingSandbox={sandbox.savingSandbox}

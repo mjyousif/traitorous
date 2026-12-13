@@ -252,6 +252,7 @@ export interface GameParticipant {
   joined_at: string;
   surrendered?: boolean;
   surrendered_at?: string | null;
+  ban_lifted_at?: string | null;
   game_over_seen_at?: string | null;
   hidden_at?: string | null;
 }
@@ -277,6 +278,7 @@ export interface MultiplayerGameSummary {
   /** When a phase last resolved; null until the first one does. */
   last_moved_at?: string | null;
   participants: Record<string, GameParticipant>;
+  surrendered_participants?: GameParticipant[];
   finalized_powers: Power[];
   /** Powers that must act this phase; omitted on legacy rows saved before the field existed. */
   required_powers?: Power[];

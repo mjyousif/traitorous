@@ -86,9 +86,7 @@ def timer_players(game: GameState) -> list[PowerId]:
     return [
         part.power
         for part in summary.participants.values()
-        if not part.surrendered
-        and part.power not in game.surrendered_powers
-        and part.power in in_game
+        if part.power not in game.surrendered_powers and part.power in in_game
     ]
 
 

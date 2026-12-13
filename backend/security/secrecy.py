@@ -61,40 +61,33 @@ def require_view_access(
 
 
 def seated_or_host(summary: MultiplayerGameSummary | None, user: AuthUser | None) -> bool:
-    """Whether a private match needs no passcode from this caller: they hold a seat or host it.
-
-    A host may wait in the waiting room without a seat, and still sees their own game.
-    """
+    """True when the caller holds a seat, hosts the match, or previously surrendered in it."""
     if not (summary and user):
         return False
-    return is_creator(summary, user.user_id) or any(
-        p.user_id == user.user_id for p in summary.participants.values()
+    return (
+        is_creator(summary, user.user_id)
+        or any(p.user_id == user.user_id for p in summary.participants.values())
+        or any(p.user_id == user.user_id for p in summary.surrendered_participants)
     )
 
 
-def verify_admin_access(
-    game_id: str,
-    user: AuthUser | None = None,
-) -> None:
+def verify_admin_access(game_id: str, user: AuthUser | None = None) -> None:
     """Verify that the caller has game creator / administrator permissions for this game."""
     gid = game_id
     summary = GAME_SUMMARIES.get(gid)
     if not summary and gid not in GAMES:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Game '{gid}' is not loaded.",
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"Game '{gid}' is not loaded."
         )
     if lacks_summary(gid):
         raise _missing_summary_error(gid)
     if not summary or summary.is_sandbox:
         return
-
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required: Provide a valid Supabase Bearer token to modify multiplayer games.",
         )
-
     if not is_creator(summary, user.user_id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -277,15 +270,16 @@ def sanitize_summary_for_viewer(
             return ""
         return user_id
 
-    sanitized_participants = {
-        key: part.model_copy(
+    def scrub_part(part):
+        return part.model_copy(
             update={
                 "display_name": resolve_participant_name(part),
                 "user_id": visible_id(part.user_id) or "",
             }
         )
-        for key, part in summary.participants.items()
-    }
+
+    sanitized_participants = {k: scrub_part(p) for k, p in summary.participants.items()}
+    sanitized_surrendered = [scrub_part(p) for p in summary.surrendered_participants]
     host_power = next(
         (key for key, part in summary.participants.items() if is_creator(summary, part.user_id)),
         None,
@@ -295,6 +289,7 @@ def sanitize_summary_for_viewer(
             "created_by": resolve_host_name(summary),
             "creator_id": visible_id(summary.creator_id),
             "participants": sanitized_participants,
+            "surrendered_participants": sanitized_surrendered,
             "board": summary.board if keep_board else None,
             "host_power": host_power,
             # Whom the host removed from the waiting room is the server's alone.
@@ -317,6 +312,7 @@ def redact_private_summary(summary: MultiplayerGameSummary) -> MultiplayerGameSu
         created_by="",
         created_at=summary.created_at,
         participants={},
+        surrendered_participants=[],
         finalized_powers=[],
         required_powers=[],
         is_sandbox=summary.is_sandbox,

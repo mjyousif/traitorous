@@ -47,6 +47,7 @@ const reply = (status: number, body: unknown = {}) =>
 function session(over: Partial<SpectateSession> = {}): SpectateSession {
   return {
     activeGameId: 'saved_1',
+    activeGameSummary: null,
     setActiveGameId: vi.fn(),
     setActiveGameSummary: vi.fn(),
     setLockedPower: vi.fn(),

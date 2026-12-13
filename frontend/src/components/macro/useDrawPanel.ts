@@ -116,7 +116,7 @@ export function remainingDrawPowers(
   const surrendered = gameState.surrendered_powers ?? [];
   const withUnits = new Set(gameState.units.map((u) => u.power));
   return Object.values(summary.participants ?? {})
-    .filter((p) => !p.surrendered && !surrendered.includes(p.power))
+    .filter((p) => !surrendered.includes(p.power))
     .map((p) => p.power)
     .filter((p) => (centers[p] ?? 0) > 0 || withUnits.has(p));
 }

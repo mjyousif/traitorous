@@ -83,6 +83,7 @@ def test_an_ordered_build_is_built():
 
 def test_a_build_chosen_before_surrendering_is_dropped():
     game_id = _winter_with_a_french_build()
+    client.post(f"/api/games/{game_id}/join", json={"power": "ITALY", "user_id": "cal"})
     build = {
         "unit_id": "BUILD_FRANCE_PAR",
         "power": "FRANCE",
@@ -95,7 +96,7 @@ def test_a_build_chosen_before_surrendering_is_dropped():
 
     res = client.post(
         f"/api/games/{game_id}/surrender",
-        json={"power": "FRANCE", "user_id": "host", "leave": False},
+        json={"power": "FRANCE", "user_id": "host"},
     )
 
     # Nobody else had anything to do this Winter, so surrendering also finished the phase.
@@ -105,6 +106,7 @@ def test_a_build_chosen_before_surrendering_is_dropped():
 
 def test_a_retreat_chosen_before_surrendering_is_dropped():
     game_id = _seated_game()
+    client.post(f"/api/games/{game_id}/join", json={"power": "ITALY", "user_id": "cal"})
     game = GAMES[game_id]
     game.season, game.phase = "Spring", "Retreats"
     unit = next(u for u in game.units if u.id == "GER_A_BER")
@@ -127,7 +129,7 @@ def test_a_retreat_chosen_before_surrendering_is_dropped():
 
     res = client.post(
         f"/api/games/{game_id}/surrender",
-        json={"power": "GERMANY", "user_id": "bob", "leave": False},
+        json={"power": "GERMANY", "user_id": "bob"},
     )
 
     # The surrender also finished the phase, and the unit it left behind did not retreat.

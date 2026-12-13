@@ -102,18 +102,18 @@ def test_surrender_and_leave_idor_protection():
     # Bob tries to surrender Alice's France
     res_surrender = client.post(
         f"/api/games/{gid}/surrender",
-        json={"power": "FRANCE", "user_id": bob_id, "leave": False},
+        json={"power": "FRANCE", "user_id": bob_id},
         headers=auth_headers(bob_id, "bob@test.com"),
     )
     assert res_surrender.status_code == 403
 
-    # Bob tries to force Alice to leave
+    # Retired /leave route is gone
     res_leave = client.post(
         f"/api/games/{gid}/leave",
-        json={"power": "FRANCE", "user_id": bob_id, "email": "bob@test.com"},
+        json={"power": "FRANCE", "user_id": bob_id},
         headers=auth_headers(bob_id, "bob@test.com"),
     )
-    assert res_leave.status_code == 403
+    assert res_leave.status_code == 404
 
     # France is still occupied by Alice
     summary = GAME_SUMMARIES[gid]
