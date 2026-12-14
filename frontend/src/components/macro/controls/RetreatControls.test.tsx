@@ -137,4 +137,30 @@ describe('RetreatControls', () => {
     expect(screen.queryByTestId('select-retreat-target')).toBeNull();
     expect(screen.getByText('Must Disband')).toBeInTheDocument();
   });
+
+  it('shows placeholder when retreat target is unset and lets a fleet pick a coast', () => {
+    const onUpdateOrder = vi.fn();
+    const order = retreatOrder(FLEET, null as unknown as string, null);
+    render(
+      <RetreatControls
+        unit={FLEET}
+        order={{ ...order, target: null, target_coast: null }}
+        provinces={MACRO_PROVINCES}
+        validRetreats={[{ province: 'MAR', coasts: ['NC', 'SC'] }]}
+        onUpdateOrder={onUpdateOrder}
+      />,
+    );
+
+    const trigger = screen.getByTestId('select-retreat-target');
+    expect(trigger).toHaveTextContent('Retreat to…');
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('option', { name: 'Marseilles (NC)' }));
+    expect(onUpdateOrder).toHaveBeenCalledWith({
+      ...order,
+      target: 'MAR',
+      target_coast: 'NC',
+      is_explicit: true,
+    });
+  });
 });

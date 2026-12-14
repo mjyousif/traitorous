@@ -235,7 +235,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
         const isSelected = unit.id === selectedUnitId;
         // An order still being filled in raises no warning until the player moves off the unit.
         const unitIssues =
-          isSelected && isOrderIncomplete(order)
+          isSelected && isOrderIncomplete(order, provinces)
             ? []
             : issuesByUnit[unit.id] || [];
         const hasError = unitIssues.some((i) => i.severity === 'error');

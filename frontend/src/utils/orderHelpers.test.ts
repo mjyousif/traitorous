@@ -13,6 +13,7 @@ import {
   getConsensusStatusInfo,
   getReachableDestinations,
   getValidRetreatDestinations,
+  isOrderIncomplete,
   splitProvinceCode,
 } from './orderHelpers';
 
@@ -526,5 +527,101 @@ describe('getConsensusStatusInfo', () => {
 
     expect(info.title).toBe('Campaign Finished');
     expect(info.description).toBe('Hostilities concluded.');
+  });
+});
+
+describe('isOrderIncomplete for retreats', () => {
+  const spaProvince = {
+    SPA: {
+      id: 'SPA',
+      name: 'Spain',
+      type: 'COAST' as const,
+      is_supply_center: true,
+      home_power: null,
+      coasts: ['NC', 'SC'],
+      army_adj: [],
+      fleet_adj: {},
+    },
+    GAS: {
+      id: 'GAS',
+      name: 'Gascony',
+      type: 'COAST' as const,
+      is_supply_center: false,
+      home_power: 'FRANCE',
+      coasts: [],
+      army_adj: [],
+      fleet_adj: {},
+    },
+  };
+
+  it('treats a retreat with no target as incomplete', () => {
+    expect(
+      isOrderIncomplete({
+        unit_id: 'FRA_F_MAO',
+        power: 'FRANCE',
+        unit_type: 'F',
+        origin: 'MAO',
+        order_type: 'RETREAT',
+        target: null,
+        target_coast: null,
+        via_convoy: false,
+        is_explicit: true,
+      }),
+    ).toBe(true);
+  });
+
+  it('treats a coastless fleet retreat to a split-coast province as incomplete', () => {
+    expect(
+      isOrderIncomplete(
+        {
+          unit_id: 'FRA_F_MAO',
+          power: 'FRANCE',
+          unit_type: 'F',
+          origin: 'MAO',
+          order_type: 'RETREAT',
+          target: 'SPA',
+          target_coast: null,
+          via_convoy: false,
+          is_explicit: true,
+        },
+        spaProvince,
+      ),
+    ).toBe(true);
+  });
+
+  it('treats a coast-qualified fleet retreat and army retreat as complete', () => {
+    expect(
+      isOrderIncomplete(
+        {
+          unit_id: 'FRA_F_MAO',
+          power: 'FRANCE',
+          unit_type: 'F',
+          origin: 'MAO',
+          order_type: 'RETREAT',
+          target: 'SPA',
+          target_coast: 'NC',
+          via_convoy: false,
+          is_explicit: true,
+        },
+        spaProvince,
+      ),
+    ).toBe(false);
+
+    expect(
+      isOrderIncomplete(
+        {
+          unit_id: 'FRA_A_GAS',
+          power: 'FRANCE',
+          unit_type: 'A',
+          origin: 'GAS',
+          order_type: 'RETREAT',
+          target: 'SPA',
+          target_coast: null,
+          via_convoy: false,
+          is_explicit: true,
+        },
+        spaProvince,
+      ),
+    ).toBe(false);
   });
 });

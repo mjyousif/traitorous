@@ -3,7 +3,7 @@
 from collections import defaultdict
 from typing import Any
 
-from domain.board import PowerId, Unit
+from domain.board import PowerId, Unit, UnitType
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
 from engine.topology.graph import split_province_code
@@ -55,6 +55,22 @@ def validate_retreats(
                 )
                 continue
 
+            dest_loc = (
+                f"{order.target}/{order.target_coast}" if order.target_coast else order.target
+            )
+            targ_coasts = provinces[order.target].coasts
+
+            def _add_missing_coast_issue(u: Unit = unit, dest: str = order.target) -> None:
+                add_issue(
+                    IssueSeverity.ERROR,
+                    IssueCode.ILLEGAL_MOVE,
+                    f"Missing Coast for Retreat to {p_name(dest)}",
+                    f"Dislodged F {p_name(u.province)} must specify a coast when retreating to {p_name(dest)}.",
+                    [u.id],
+                    [u.province, dest],
+                    u.power,
+                )
+
             if retreats:
                 u_loc = f"{unit.province}/{unit.coast}" if unit.coast else unit.province
                 u_key = f"{unit.unit_type.value} {u_loc}"
@@ -69,6 +85,32 @@ def validate_retreats(
                         IssueCode.ILLEGAL_MOVE,
                         f"Illegal Retreat to {p_name(order.target)}",
                         f"Dislodged {unit.unit_type.value} {p_name(unit.province)} cannot retreat to {p_name(order.target)} (occupied, attacker origin, or contested bounce).",
+                        [unit.id],
+                        [unit.province, order.target],
+                        unit.power,
+                    )
+                elif dest_loc not in valid_locs:
+                    if unit.unit_type == UnitType.FLEET and targ_coasts and not order.target_coast:
+                        _add_missing_coast_issue()
+                    else:
+                        add_issue(
+                            IssueSeverity.ERROR,
+                            IssueCode.ILLEGAL_MOVE,
+                            f"Illegal Retreat to {p_name(order.target)}",
+                            f"Dislodged {unit.unit_type.value} {p_name(unit.province)} cannot retreat to {dest_loc}.",
+                            [unit.id],
+                            [unit.province, order.target],
+                            unit.power,
+                        )
+            elif unit.unit_type == UnitType.FLEET and targ_coasts:
+                if not order.target_coast:
+                    _add_missing_coast_issue()
+                elif order.target_coast not in targ_coasts:
+                    add_issue(
+                        IssueSeverity.ERROR,
+                        IssueCode.ILLEGAL_MOVE,
+                        f"Illegal Retreat to {p_name(order.target)}",
+                        f"Dislodged F {p_name(unit.province)} cannot retreat to {dest_loc}.",
                         [unit.id],
                         [unit.province, order.target],
                         unit.power,
