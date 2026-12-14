@@ -75,7 +75,7 @@ flowchart TD
 When units are dislodged during combat resolution:
 1. **Unassigned Retreat**: A dislodged unit starts on a default `DISBAND`, so until it is confirmed an `UNASSIGNED_UNIT` warning says it will disband unless ordered to retreat.
 2. **Missing Destination**: If ordered to `RETREAT` without specifying an eligible destination.
-3. **Illegal Retreat Destination**: If target province is occupied, was the origin of the dislodging attacker, or was a standoff province in the preceding movement phase.
+3. **Illegal Retreat Destination / Coast**: If target province is occupied, was the origin of the dislodging attacker, or was a standoff province in the preceding movement phase; or if a fleet retreats to a split-coast province without a coast or to an unreachable coast (`ILLEGAL_MOVE`).
 4. **Mutual Retreat Clash**: If two dislodged units of the same power are ordered to retreat into the exact same province.
 
 ### 3. Winter Adjustments Phase

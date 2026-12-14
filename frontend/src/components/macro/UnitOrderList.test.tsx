@@ -191,7 +191,7 @@ describe('UnitOrderList', () => {
     });
   });
 
-  it('retreats to the first province the server listed when there are no move options', () => {
+  it('opens an incomplete RETREAT draft without auto-picking a destination', () => {
     const dislodged = unitAt('FRANCE', 'A', 'MAR', { is_dislodged: true });
     const units = [A_PAR, dislodged];
     const { onUpdateOrder } = list(
@@ -204,7 +204,11 @@ describe('UnitOrderList', () => {
     );
     fireEvent.click(screen.getByTestId('btn-order-retreat'));
     expect(onUpdateOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ order_type: 'RETREAT', target: 'GAS' }),
+      expect.objectContaining({
+        order_type: 'RETREAT',
+        target: null,
+        target_coast: null,
+      }),
     );
   });
 

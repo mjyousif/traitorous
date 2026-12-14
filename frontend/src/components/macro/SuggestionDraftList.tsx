@@ -145,7 +145,7 @@ export const SuggestionDraftList: React.FC<SuggestionDraftListProps> = ({
               const uOpts = unitOptions ? (unitOptions[unit.id] ?? null) : null;
               const isSelected = unit.id === selectedUnitId;
               const unitIssues =
-                isSelected && isOrderIncomplete(order)
+                isSelected && isOrderIncomplete(order, provinces)
                   ? []
                   : (issuesByUnit?.[unit.id] ?? []);
               const hasError = unitIssues.some((i) => i.severity === 'error');
