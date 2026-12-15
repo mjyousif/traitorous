@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   NARROW_DESKTOP_QUERY,
   TABLET_COLLAPSED_QUERY,
@@ -24,6 +24,17 @@ function renderLayout(initial: WorkspaceLayoutOptions = GAME) {
 }
 
 describe('useWorkspaceLayout: desktop rails', () => {
+  beforeEach(() => {
+    stubViewportQueries({
+      [NARROW_DESKTOP_QUERY]: false,
+      [TABLET_COLLAPSED_QUERY]: false,
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('starts with both sidebars open', () => {
     const { result } = renderLayout();
     expect(result.current.leftSidebarCollapsed).toBe(false);
