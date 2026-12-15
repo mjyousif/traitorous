@@ -30,10 +30,10 @@ beforeAll(async () => {
 });
 const getLoadedMapPack = () => store.getLoadedMapPack();
 const setLoadedMapPack = (pack: LoadedMapPack) => store.setLoadedMapPack(pack);
-const setMapTheme = (theme: 'default' | 'aero' | '1901') =>
+const setMapTheme = (theme: '1901' | 'slate' | 'aero') =>
   store.setMapTheme(theme);
 
-const base = loadMapPackFromDisk('europe_1901', 'default');
+const base = loadMapPackFromDisk('europe_1901', 'slate');
 const manifest: MapManifest = {
   ...base.manifest,
   skins: [
@@ -52,12 +52,12 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('setMapTheme', () => {
   beforeEach(() => {
-    setMapTheme('default');
+    setMapTheme('slate');
     setLoadedMapPack(asLook('classic'));
     fetchMock.mockReset();
   });
   afterEach(() => {
-    setMapTheme('default');
+    setMapTheme('slate');
     setLoadedMapPack(base);
   });
 
@@ -75,7 +75,7 @@ describe('setMapTheme', () => {
 
   it('does nothing for a theme drawn in the same look', () => {
     setMapTheme('aero');
-    setMapTheme('default');
+    setMapTheme('slate');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -86,7 +86,7 @@ describe('setMapTheme', () => {
     );
     fetchMock.mockResolvedValueOnce(asLook('classic'));
     setMapTheme('1901');
-    setMapTheme('default');
+    setMapTheme('slate');
     await flush();
     finishLamplit(asLook('lamplit'));
     await flush();

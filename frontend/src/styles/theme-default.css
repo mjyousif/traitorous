@@ -1,6 +1,6 @@
-/* Theme package: Default (today's look). It sets every token a component reads, so the other
+/* Theme package: Slate (base token set). It sets every token a component reads, so the other
    packages may override only what they change. It also matches an explicit
-   [data-theme='default'] scope, which resets a subtree inside another theme (Display Settings'
+   [data-theme='slate'] scope, which resets a subtree inside another theme (Display Settings'
    previews). A token set to `initial` is unset: the component then falls back to the CSS property's
    own default (inherited for fonts and text-shadow, none for shadows and filters).
 
@@ -12,7 +12,7 @@
    gives no surface a palette of its own, so the default look is the same everywhere. */
 
 :root,
-[data-theme="default"],
+[data-theme="slate"],
 [data-surface] {
   /* ---- Button (components/ui/Button.module.css) ---- */
   --button-font: initial;

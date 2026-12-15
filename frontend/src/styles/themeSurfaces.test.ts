@@ -22,7 +22,7 @@ describe('theme packages reach surfaces', () => {
   it('theme-default.css declares its tokens on every surface', () => {
     const css = readFileSync(join(stylesDir, 'theme-default.css'), 'utf8');
     expect(css).toMatch(
-      /:root,\s*\[data-theme="default"\],\s*\[data-surface\]\s*\{/,
+      /:root,\s*\[data-theme="slate"\],\s*\[data-surface\]\s*\{/,
     );
   });
 

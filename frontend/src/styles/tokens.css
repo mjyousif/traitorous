@@ -1,11 +1,11 @@
-/* App-wide design tokens: custom properties on :root (the Default theme's palette, which a theme
+/* App-wide design tokens: custom properties on :root (the Slate base palette, which a theme
    package in theme-*.css overrides under [data-theme='<id>'] — the selector also matches
-   [data-theme='default'], so a Default preview inside another theme gets it back), and the ones
+   [data-theme='slate'], so a Slate preview inside another theme gets it back), and the ones
    that only the phone layout changes under [data-layout='compact']. Palette, fonts, z-index and layout-level sizes belong
    here. A variable only one feature uses stays in that feature's own stylesheet. */
 
 :root,
-[data-theme="default"] {
+[data-theme="slate"] {
   /* The wide layout's two sidebars share one width, and both shrink to the same rail. They float
      over the map, so the workspace turns their widths into --map-inset-left/right for the map's
      overlays (`GameWorkspace.module.css`). */

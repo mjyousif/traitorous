@@ -2,7 +2,11 @@ import type React from 'react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Power, PowerMeta } from '../types/diplomacy';
 import type { LoadedMapPack } from '../types/mapPack';
-import { readStoredDisplayPrefs, type Theme } from '../utils/displayPrefs';
+import {
+  DEFAULT_DISPLAY_PREFS,
+  readStoredDisplayPrefs,
+  type Theme,
+} from '../utils/displayPrefs';
 import {
   DEFAULT_MAP_ID,
   fetchMapPack,
@@ -20,7 +24,8 @@ const pendingMapRequests = new Map<string, Promise<LoadedMapPack>>();
 // The player's interface theme, which picks the look every map is drawn in (a look names the
 // themes it serves). Read from the device at start so the first load is already in the right
 // look; `setMapTheme` keeps it current.
-let mapTheme: Theme = readStoredDisplayPrefs()?.theme ?? 'default';
+let mapTheme: Theme =
+  readStoredDisplayPrefs()?.theme ?? DEFAULT_DISPLAY_PREFS.theme;
 
 function emitChange(): void {
   for (const listener of listeners) {

@@ -1,5 +1,5 @@
 // @scenario themes
-// @description Interface themes and the map looks they pick: Display Settings' Theme choice on the Board Appearance tab, Frutiger Aero's glass bubbles over the Pearl map (vivid countries over pearl land, a deep blue sea), 1901's Kriegsspiel blocks over the Lamplit map (brass relief on the umber desk), the player's own army and fleet marks on the theme's pieces, Default on Classic, the theme kept after a reload (the lobby in 1901 too), and back to Default with the player's own piece style; then in a 1901 match, the wax seal on Finalize (gone once finalized, back on unlock), the lobby card framed in brass over the Lamplit look (dark sea, dark impassable stone), and Default left as it was. Desktop and phone.
+// @description Interface themes and the map looks they pick: Display Settings' Theme choice on the Board Appearance tab (starting on 1901 by default with Kriegsspiel blocks over the Lamplit map), Slate's own piece marks on the Classic map, Frutiger Aero's glass bubbles over the Pearl map (vivid countries over pearl land, a deep blue sea), the player's own army and fleet marks on the theme's pieces, and the chosen theme kept after a reload; then in a 1901 match, the wax seal on Finalize (gone once finalized, back on unlock), the lobby card framed in brass over the Lamplit look (dark sea, dark impassable stone), and Slate left as it was. Desktop and phone.
 // @alias map_looks
 import { type Browser, expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
@@ -42,7 +42,7 @@ const ENGLAND: Player = {
 async function openMatchInTheme(
   browser: Browser,
   gameId: string,
-  theme: 'default' | '1901',
+  theme: 'slate' | '1901',
   phone: boolean,
 ) {
   const context = await browser.newContext(
@@ -118,7 +118,7 @@ async function openBoardAppearance(page: Page, phone: boolean) {
   return modal;
 }
 
-async function pickTheme(page: Page, theme: 'default' | 'aero' | '1901') {
+async function pickTheme(page: Page, theme: 'slate' | 'aero' | '1901') {
   const radio = page.getByTestId(`display-theme-${theme}`);
   await radio.scrollIntoViewIfNeeded();
   await radio.check({ force: true });
@@ -184,53 +184,63 @@ test.describe('Scenario: Themes and map looks', () => {
       const page = await openBoard(browser, board, false);
       rec.attachListeners(page);
 
-      // 1. Default: the player's own pieces on the Classic map.
+      // 1. Default (1901): Kriegsspiel blocks on the Lamplit map.
       await expect(page.locator('html')).toHaveAttribute(
         'data-theme',
-        'default',
+        '1901',
       );
-      await expect(backgroundArt(page)).toHaveAttribute(
-        'href',
-        /background\.webp/,
-      );
-      await expect(backgroundArt(page)).not.toHaveAttribute('href', LAMPLIT);
-      await expect(piecesOf(page, 'block')).toHaveCount(0);
+      await expect(backgroundArt(page)).toHaveAttribute('href', LAMPLIT, {
+        timeout: 15000,
+      });
+      await expect(piecesOf(page, 'block')).toHaveCount(22);
       await expect(piecesOf(page, 'bubble')).toHaveCount(0);
-      await rec.recordStep(page, '01_default_classic', ART);
+      await rec.recordStep(page, '01_1901_lamplit_default', ART);
 
       // 2. The Theme choice heads Board Appearance, each option drawn in its own theme.
       const modal = await openBoardAppearance(page, false);
-      await expect(modal.getByTestId('display-unit-mark-icons')).toBeVisible();
-      await expect(modal.getByTestId('display-theme-pieces')).toHaveCount(0);
+      await expect(modal.getByTestId('display-theme-pieces')).toContainText(
+        '1901 theme draws Kriegsspiel blocks',
+      );
+      await expect(modal.getByTestId('display-unit-mark-icons')).toHaveCount(0);
       await rec.recordStep(page, '02_theme_choice');
 
-      // 3. Frutiger Aero: glass bubbles replace the standard pieces; Europe stays Classic.
+      // 3. Slate: the player's own pieces replace the theme blocks; Europe swaps to Classic.
+      await pickTheme(page, 'slate');
+      await expect(modal.getByTestId('display-unit-mark-icons')).toBeVisible();
+      await expect(modal.getByTestId('display-theme-pieces')).toHaveCount(0);
+      await rec.recordStep(page, '03_slate_settings');
+      await closeSettings(page, false);
+      await expect(piecesOf(page, 'block')).toHaveCount(0);
+      await expect(backgroundArt(page)).not.toHaveAttribute('href', LAMPLIT, {
+        timeout: 15000,
+      });
+      await rec.recordStep(page, '04_slate_classic_board', ART);
+
+      // 4. Frutiger Aero: glass bubbles replace the standard pieces, and the map swaps to Pearl.
+      await openBoardAppearance(page, false);
       await pickTheme(page, 'aero');
       await expect(modal.getByTestId('display-theme-pieces')).toContainText(
         'Frutiger Aero theme draws soap bubbles',
       );
       await expect(modal.getByTestId('display-unit-mark-icons')).toHaveCount(0);
-      await rec.recordStep(page, '03_aero_settings');
+      await rec.recordStep(page, '05_aero_settings');
       await closeSettings(page, false);
       await expect(piecesOf(page, 'bubble')).toHaveCount(22);
       await expect(backgroundArt(page)).toHaveAttribute('href', PEARL, {
         timeout: 15000,
       });
-      await rec.recordStep(page, '04_aero_pearl_board', ART);
+      await rec.recordStep(page, '06_aero_pearl_board', ART);
 
-      // 4. 1901: Kriegsspiel blocks, and the map swaps to its Lamplit look.
+      // 5. Back to 1901: a selected unit and its targets in 1901.
       await openBoardAppearance(page, false);
       await pickTheme(page, '1901');
-      await rec.recordStep(page, '05_1901_settings_letter');
+      await rec.recordStep(page, '06b_1901_settings_letter');
       await closeSettings(page, false);
       await expect(piecesOf(page, 'block')).toHaveCount(22);
       await expect(piecesOf(page, 'bubble')).toHaveCount(0);
       await expect(backgroundArt(page)).toHaveAttribute('href', LAMPLIT, {
         timeout: 15000,
       });
-      await rec.recordStep(page, '06_1901_lamplit_board', ART);
-
-      // 5. A selected unit and its targets in 1901.
       await page
         .locator('[data-testid="unit-token"][data-province="PAR"]')
         .click();
@@ -254,46 +264,37 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(letteredPiecesOf(page, 'block')).toHaveCount(0);
       await rec.recordStep(page, '07d_1901_theme_marks_again', ART);
 
-      // 6. The theme is kept: after a reload the lobby is in 1901, and so is the board.
+      // 6. The theme is kept: switch to Slate, reload, and both lobby and board stay in Slate.
+      await openBoardAppearance(page, false);
+      await pickTheme(page, 'slate');
+      await closeSettings(page, false);
       await page.reload();
-      await expect(page.locator('html')).toHaveAttribute('data-theme', '1901');
-      await rec.recordStep(page, '08_1901_lobby_after_reload');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'slate');
+      await rec.recordStep(page, '08_slate_lobby_after_reload');
       await page.getByRole('button', { name: 'Open sandbox' }).click();
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
-      await expect(piecesOf(page, 'block')).toHaveCount(22);
-      await expect(backgroundArt(page)).toHaveAttribute('href', LAMPLIT, {
-        timeout: 15000,
-      });
-
-      // 7. Back to Default: Classic again, and the standard unit-mark choice is back, untouched.
-      const again = await openBoardAppearance(page, false);
-      await pickTheme(page, 'default');
-      await expect(again.getByTestId('display-unit-mark-icons')).toBeVisible();
-      await closeSettings(page, false);
       await expect(piecesOf(page, 'block')).toHaveCount(0);
       await expect(backgroundArt(page)).not.toHaveAttribute('href', LAMPLIT, {
         timeout: 15000,
       });
-      await rec.recordStep(page, '09_back_to_default', ART);
+      await rec.recordStep(page, '09_slate_board_after_reload', ART);
 
-      // 8. Phone: the same choice in the phone's Display Settings.
+      // 8. Phone: starts in 1901 by default, then switches to Aero and Slate.
       const phone = await openBoard(browser, board, true);
       rec.attachListeners(phone);
-      await openBoardAppearance(phone, true);
-      await pickTheme(phone, '1901');
-      await rec.recordStep(phone, '10_phone_theme_choice');
-      await closeSettings(phone, true);
+      await expect(phone.locator('html')).toHaveAttribute('data-theme', '1901');
       await expect(piecesOf(phone, 'block')).toHaveCount(22);
       await expect(backgroundArt(phone)).toHaveAttribute('href', LAMPLIT, {
         timeout: 15000,
       });
       // The sheet's Resolve shrinks to its label beside the sandbox's name: no room, so no seal.
       await expect(sealOf(phone, 'btn-adjudicate-phase')).resolves.toBe('none');
-      await rec.recordStep(phone, '11_phone_1901_lamplit', ART);
+      await rec.recordStep(phone, '10_phone_1901_lamplit', ART);
       // The player's own vehicle marks on the blocks, then in Aero's bubbles: one choice for both.
       await openBoardAppearance(phone, true);
+      await rec.recordStep(phone, '11_phone_theme_choice');
       await pickThemeMarks(phone, 'vehicles', true);
       await rec.recordStep(phone, '11b_phone_theme_marks_settings');
       await closeSettings(phone, true);
@@ -311,10 +312,10 @@ test.describe('Scenario: Themes and map looks', () => {
       await closeSettings(phone, true);
       await rec.recordStep(phone, '12b_phone_aero_theme_marks_again', ART);
       await openBoardAppearance(phone, true);
-      await pickTheme(phone, 'default');
+      await pickTheme(phone, 'slate');
       await closeSettings(phone, true);
       await expect(piecesOf(phone, 'bubble')).toHaveCount(0);
-      await rec.recordStep(phone, '13_phone_back_to_default', ART);
+      await rec.recordStep(phone, '13_phone_slate_classic', ART);
 
       rec.finalize('PASSED');
     } catch (err) {
@@ -382,18 +383,18 @@ test.describe('Scenario: Themes and map looks', () => {
       await expectLobbyCard(phone, LAMPLIT_CARD);
       await rec.recordStep(phone, '05_phone_1901_lobby_lamplit_card', ART);
 
-      // 4. Default keeps its look: no seal, the Classic card's gold hairline, sage sea and stone.
-      const plain = await openMatchInTheme(browser, gameId, 'default', false);
+      // 4. Slate keeps its look: no seal, the Classic card's gold hairline, sage sea and stone.
+      const plain = await openMatchInTheme(browser, gameId, 'slate', false);
       rec.attachListeners(plain);
       await expect(sealOf(plain, 'btn-finalize-orders')).resolves.toBe('none');
-      await rec.recordStep(plain, '06_default_no_seal');
+      await rec.recordStep(plain, '06_slate_no_seal');
       await plain.goto('/');
       await expectLobbyCard(plain, {
         frame: 'solid',
         sea: CLASSIC_SAGE,
         stone: CLASSIC_STONE,
       });
-      await rec.recordStep(plain, '07_default_lobby_classic_card');
+      await rec.recordStep(plain, '07_slate_lobby_classic_card');
 
       // 5. 1901 guest sign-in screen: pill secondary buttons keep concentric dashed stitching (#795).
       for (const [label, vp, stepName] of [

@@ -1,6 +1,6 @@
 # Interface Themes
 
-Each player picks how the app around the map looks: **Default** (today's dark slate), **Frutiger Aero** (glossy sky-blue glass) or **1901** (a dark umber Edwardian desk). A theme changes only what that player sees, and adding one is a stylesheet, not a code change.
+Each player picks how the app around the map looks: **1901** (the default — a dark umber Edwardian desk), **Slate** (dark slate with brass accents) or **Frutiger Aero** (glossy sky-blue glass). A theme changes only what that player sees, and adding one is a stylesheet, not a code change.
 
 ## Contents
 
@@ -14,8 +14,8 @@ Each player picks how the app around the map looks: **Default** (today's dark sl
 ## User-facing behavior
 
 - The choice is **Theme**, at the top of the Board Appearance tab of Display Settings, with sample buttons drawn in each theme. It works the same on desktop and on a phone.
-- The theme also picks how the map is drawn: the 1901 theme draws Europe in its Lamplit look, Frutiger Aero in Pearl (pearl land with vivid country colours and baked relief and shimmer, to go with the bubble pieces), and Default in Classic (see [Map Looks](map-looks.md)).
-- 1901 and Frutiger Aero also bring their own pieces: 1901 painted wooden Kriegsspiel blocks with a field gun or a dreadnought, Frutiger Aero clear soap bubbles with a palm tree or a dolphin inside. Their rings, badges, banners and arrows change to match (ink and brass, glass and glow). With those themes Display Settings shows the theme's pieces in place of the Default disc piece. The theme's pieces carry its own marks unless the player picks other Army and fleet marks for them (swords and ship, tank and warship, or letters, inked in ivory on a block and in the power's colour in a bubble) (see [Theme Pieces & Markers](../frontend/map-renderer.md#theme-pieces--markers)).
+- The theme also picks how the map is drawn: the 1901 theme draws Europe in its Lamplit look, Frutiger Aero in Pearl (pearl land with vivid country colours and baked relief and shimmer, to go with the bubble pieces), and Slate in Classic (see [Map Looks](map-looks.md)).
+- 1901 and Frutiger Aero also bring their own pieces: 1901 painted wooden Kriegsspiel blocks with a field gun or a dreadnought, Frutiger Aero clear soap bubbles with a palm tree or a dolphin inside. Their rings, badges, banners and arrows change to match (ink and brass, glass and glow). With those themes Display Settings shows the theme's pieces in place of the Slate disc piece. The theme's pieces carry its own marks unless the player picks other Army and fleet marks for them (swords and ship, tank and warship, or letters, inked in ivory on a block and in the power's colour in a bubble) (see [Theme Pieces & Markers](../frontend/map-renderer.md#theme-pieces--markers)).
 - It is saved like every other display preference: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
 - A theme restyles the top bar, the sidebars and order panel, the map's zoom bar and floating controls, buttons, tabs, cards, fields, badges, dialogs, press and the toast. The map itself keeps the map pack's colours.
 - **1901** goes furthest: brass-plate, leather and sealing-wax buttons, letterpress order tabs, rubber-stamp status badges, a wax seal pressed onto the turn footer's Finalize, dialogs as cream letters in sepia ink, every corner cut nearly square, the lobby's featured game mounted in a double brass frame, and press messages and the toast as typewritten telegrams.
@@ -41,9 +41,9 @@ flowchart LR
 
 ## Invariants
 
-- The Default theme looks the same as before themes existed. Every token's Default value is the exact value the app used, and changes are checked by comparing computed styles against `main`.
+- The Slate theme keeps the pre-theme slate look. Every token's base value in `theme-default.css` is the exact value the app originally used, and changes are checked by comparing computed styles against `main`.
 - A theme never enters `GameState` or reaches the backend; it is a display preference like piece style.
-- A theme with pieces of its own always wins over the player's piece style. Its marks are a separate choice (`themeUnitMark`, the theme's own by default), shared by every theme with pieces and kept apart from the Default theme's `unitMark`, so neither choice changes the other. Only `boardPieces` (`utils/themePieces.ts`) decides what the board draws.
+- A theme with pieces of its own always wins over the player's piece style. Its marks are a separate choice (`themeUnitMark`, the theme's own by default), shared by every theme with pieces and kept apart from Slate's `unitMark`, so neither choice changes the other. Only `boardPieces` (`utils/themePieces.ts`) decides what the board draws.
 - Theme pieces take marks, never another theme's or the player's body: a new theme brings one body that draws any `UnitMarkGlyph`, and a new mark costs nothing extra on theme pieces.
 - No component stylesheet holds a colour literal (`styles/themeLiterals.test.ts`), so nothing stays the same colour in every theme.
 - Every theme package declares its tokens on surfaces too (`styles/themeSurfaces.test.ts`), or Default's would win inside every dialog.

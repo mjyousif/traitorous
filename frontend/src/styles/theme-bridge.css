@@ -1,12 +1,12 @@
 /* The theme bridge. Feature stylesheets that are not yet built from shared components still had
-   one-off colour literals. Each became a --legacy-<role>-<hex> token: the Default theme keeps the
-   exact literal, and every other theme points it at the Default palette token of the same role
+   one-off colour literals. Each became a --legacy-<role>-<hex> token: the Slate theme keeps the
+   exact literal, and every other theme points it at the Slate palette token of the same role
    (surface, border or ink) nearest to it, so the leftover shades follow that theme's palette
    with no work from the theme author. Generated: rather than edit or add a --legacy-* token,
    move the look onto a shared component with its own tokens and delete the legacy one. */
 
 :root,
-[data-theme="default"] {
+[data-theme="slate"] {
   --legacy-bg-05070a-a55: rgba(5, 7, 10, 0.55);
   --legacy-bg-080a0f-a70: rgba(8, 10, 15, 0.7);
   --legacy-bg-0a0d12-a78: rgba(10, 13, 18, 0.78);
@@ -46,8 +46,8 @@
   --legacy-ink-fef3c7: #fef3c7;
 }
 
-[data-theme]:not([data-theme="default"]),
-[data-theme]:not([data-theme="default"]) [data-surface] {
+[data-theme]:not([data-theme="slate"]),
+[data-theme]:not([data-theme="slate"]) [data-surface] {
   --legacy-bg-05070a-a55: color-mix(
     in srgb,
     var(--surface-page) 55%,
