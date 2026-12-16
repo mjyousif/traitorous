@@ -45,14 +45,20 @@ For any user-facing UI or visual change (layout, sidebars, top bar, modals, map,
 - **Always desktop (`1440×900`) and phone (`390×844`)** for every state shown, whatever the change touches.
 - **The issue's own scenario**, each new action **and its undo** (View and Hide, open and close). Planned before running E2E (`verify-change` section 2, step 7).
 - **From E2E steps.** If no step screenshots a state the change introduces, extend the spec so one does (`verify-change` section 6) rather than capturing it by hand.
-- **One comment, ordered like the story, each image captioned** with what it shows. Put the images inline with `![alt](./path.png)` references. When the set changes, replace the old screenshot comment instead of adding another.
+- **One comment, ordered like the story, each image captioned** with what it shows. Put the images inline using the **exact path relative to `--body-file`'s directory** (never basename-only `./step_...png`). When the set changes, replace the old screenshot comment instead of adding another.
 
 Needs `gh` 2.99+ and write access:
 
 ```powershell
+# In .pr_comment.md (at repo root), reference the same path passed to --attach:
+#   ![Desktop: what it shows](./artifacts/e2e/<desktop_scenario>/step_02_<name>.png)
+#   ![Mobile: what it shows](./artifacts/e2e/<phone_scenario>/step_07_<name>.png)
 gh pr comment <n> --body-file .pr_comment.md --attach "artifacts/e2e/<desktop_scenario>/step_02_<name>.png#Desktop: what it shows" --attach "artifacts/e2e/<phone_scenario>/step_07_<name>.png#Mobile: what it shows"
+Remove-Item .pr_comment.md
 ```
-Alt text goes after `#`. If the comment body references the file as `![alt](./path.png)`, the link is rewritten to the uploaded asset. Never commit `artifacts/`.
+Alt text goes after `#`. `gh` resolves inline image paths relative to `--body-file`'s directory: if the path matches `--attach` (e.g. `./artifacts/e2e/.../step_02_<name>.png` from repo root), `gh` rewrites it to `https://github.com/user-attachments/assets/...`; if it does not match (such as basename-only `./step_02_<name>.png`), the inline link stays broken and `gh` appends uncaptioned duplicates at the bottom.
+
+**Verify the posted comment immediately**: run `gh pr view <n> --json comments --jq '.comments[-1].body'` and confirm every image URL is `https://github.com/user-attachments/assets/...` with no leftover `./` paths and no duplicate images appended at the bottom. Never commit `artifacts/`.
 
 ## Stacked PRs and conflicts
 
