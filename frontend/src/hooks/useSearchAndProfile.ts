@@ -95,6 +95,13 @@ export function useSearchAndProfile({
     return true;
   };
 
+  const openNotifications = async (): Promise<boolean> => {
+    if (!(await confirmIfDirty('open your notifications'))) return false;
+    closeAdminTools();
+    setViewMode('notifications');
+    return true;
+  };
+
   const openStats = async (): Promise<boolean> => {
     if (!(await confirmIfDirty('open the statistics'))) return false;
     closeAdminTools();
@@ -192,10 +199,21 @@ export function useSearchAndProfile({
     newGameMapId,
     openProfile,
     openSettings,
+    openNotifications,
     openStats,
     openPrivacy,
     openNewGame,
     openTerms,
+    /** The pages `useGameRoute` opens from the address bar and Back/Forward. */
+    routeOpeners: {
+      openProfile,
+      openSettings,
+      openNotifications,
+      openStats,
+      openPrivacy,
+      openNewGame: () => openNewGame(),
+      openTerms,
+    },
     openGameById,
     handleSelectSearchGame,
     handleSelectSearchUser,

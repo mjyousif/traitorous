@@ -4,7 +4,7 @@ import { LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
 
 /** When the policy text last changed. Update it with every change to what the page says. */
-export const PRIVACY_POLICY_UPDATED = '12 December 2026';
+export const PRIVACY_POLICY_UPDATED = '15 December 2026';
 
 const ContactLink = LegalContactLink;
 
@@ -74,6 +74,14 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
         with the link in any of them.
       </li>
       <li>
+        <strong>Notifications.</strong> When a turn resolves and you have orders
+        to give, or a match you play in ends, we keep a notice for your account
+        so the bell at the top of the page can show it. A notice holds the
+        match's name, the turn, your own country, the deadline and the winner,
+        and whether you have read it. It never holds your orders, messages or
+        other players' names.
+      </li>
+      <li>
         <strong>Display settings.</strong> Your piece style and similar
         preferences are kept in your browser, not on your account. Earlier
         versions also saved them to your account; we read that copy once, to
@@ -103,6 +111,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       <li>
         To email you when a turn resolves in your long matches, unless you turn
         that off. We send no marketing email.
+      </li>
+      <li>
+        To show you which of your matches need you, with the notification bell.
       </li>
       <li>
         To keep the service secure, for example by limiting repeated wrong
@@ -169,6 +180,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
         stay whole. Sandboxes you saved are deleted.
       </li>
       <li>Server logs are deleted after 30 days.</li>
+      <li>
+        Notifications are deleted after 30 days, and straight away with your
+        account or the match they are about.
+      </li>
       <li>
         Statistics from finished games hold no personal data, so they are kept
         even after the game itself is deleted.

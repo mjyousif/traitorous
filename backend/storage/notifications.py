@@ -46,7 +46,7 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-async def _request(
+async def postgrest_request(
     operation: str,
     method: str,
     url: str,
@@ -108,7 +108,7 @@ async def load_email_settings(
     if not ids:
         return {}
     base = get_supabase_url()
-    created = await _request(
+    created = await postgrest_request(
         "notification_settings_ensure",
         "post",
         f"{base}/rest/v1/notification_settings?on_conflict=user_id",
@@ -119,7 +119,7 @@ async def load_email_settings(
     )
     if created is None:
         return None
-    rows = await _request(
+    rows = await postgrest_request(
         "notification_settings_load",
         "get",
         f"{base}/rest/v1/notification_settings?user_id=in.{_in_list(ids)}"
@@ -142,7 +142,7 @@ async def save_email_on_adjudication(
         return True
     if not is_valid_uuid(user_id):
         return False
-    result = await _request(
+    result = await postgrest_request(
         "notification_settings_save",
         "post",
         f"{get_supabase_url()}/rest/v1/notification_settings?on_conflict=user_id",
@@ -171,7 +171,7 @@ async def unsubscribe_by_token(token: str, client: httpx.AsyncClient | None = No
                 _LOCAL_SETTINGS[uid] = (False, held)
                 return True
         return False
-    rows = await _request(
+    rows = await postgrest_request(
         "notification_unsubscribe",
         "patch",
         f"{get_supabase_url()}/rest/v1/notification_settings"
@@ -200,7 +200,7 @@ async def claim_turn_emails(
     ids = sorted({u for u in user_ids if is_valid_uuid(u)})
     if not ids or not is_persistence_enabled():
         return set()
-    rows = await _request(
+    rows = await postgrest_request(
         "notification_log_claim",
         "post",
         f"{get_supabase_url()}/rest/v1/notification_log"
@@ -222,7 +222,7 @@ async def load_confirmed_email(user_id: str, client: httpx.AsyncClient | None = 
     """
     if not is_valid_uuid(user_id) or not is_persistence_enabled():
         return None
-    user = await _request(
+    user = await postgrest_request(
         "auth_user_email",
         "get",
         f"{get_supabase_url()}/auth/v1/admin/users/{quote(user_id, safe='')}",

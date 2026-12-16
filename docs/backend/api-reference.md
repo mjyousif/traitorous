@@ -107,6 +107,9 @@ flowchart LR
 | `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
 | `GET` | `/api/notifications/settings` | The signed-in caller's turn-email setting and whether this server sends turn emails (`401` without an account, `503` when Supabase does not answer) | *None* | `NotificationSettingsResponse` |
 | `PUT` | `/api/notifications/settings` | Turn the caller's turn emails on or off; who is changed comes only from the token | `UpdateNotificationSettingsRequest` | `NotificationSettingsResponse` |
+| `GET` | `/api/notifications` | The caller's own notification-bell notices, newest first, 50 a page (`offset`), with the unread count and the matches it is about (`401` for a guest or signed-out caller, `503` when Supabase does not answer). Who is read comes only from the token | Query: `offset` | `NotificationFeedResponse` |
+| `GET` | `/api/notifications/unread` | The caller's unread count (at most 99) and `unread_game_ids` | *None* | `NotificationCountResponse` |
+| `POST` | `/api/notifications/read` | Mark the caller's own notices read: exactly one of `ids`, `game_id` or `all` (`422` otherwise); notices of other accounts are never touched | `MarkNotificationsReadRequest` | `NotificationCountResponse` |
 | `GET` | `/api/notifications/unsubscribe/{token}` | No sign-in. An HTML page with a confirm button (opening the link changes nothing; `404` for a malformed token) | *None* | HTML |
 | `POST` | `/api/notifications/unsubscribe/{token}` | No sign-in. Turns off turn emails for the account holding `token` (RFC 8058 one-click target; `404` for an unknown token, `503` when Supabase does not answer) | *None* | HTML |
 | `GET` | `/api/search` | Unified global search (`q`, `type`, `limit`) across Games, Users, and extensible Maps with private-game filtering | Query: `q`, `type`, `limit` | `GlobalSearchResponse` |
@@ -183,7 +186,7 @@ flowchart LR
 ### Real-Time WebSocket Synchronization
 | Protocol | Endpoint | Description | Client Messages | Server Broadcasts |
 | :--- | :--- | :--- | :--- | :--- |
-| `WS` | `/ws/games/{game_id}` | Live room state sync (orders, finalization, adjudication, participants), new press, and same-seat `press_read` cursor sync | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketGameUpdate`, `WebSocketPressUpdate`, `WebSocketPressReadUpdate` |
+| `WS` | `/ws/games/{game_id}` | Live room state sync (orders, finalization, adjudication, participants), new press, same-seat `press_read` cursor sync, and `notifications_changed` (no content) to sockets signed in as an account whose notices changed, in any match | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketGameUpdate`, `WebSocketPressUpdate`, `WebSocketPressReadUpdate`, `{"type": "notifications_changed"}` |
 | `WS` | `/ws/lobby` | Live multiplayer game browser sync | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketLobbyUpdate` |
 
 ---

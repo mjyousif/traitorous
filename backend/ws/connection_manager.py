@@ -292,6 +292,29 @@ class ConnectionManager:
         for ws in await send_to_all(sends):
             self.disconnect_game(game_id, ws)
 
+    async def notify_accounts(self, user_ids: Collection[str]) -> None:
+        """Tell these accounts' open game sockets that their notices changed (#683).
+
+        The message carries nothing but its type: the client fetches its own count over HTTP,
+        signed in, so a socket never learns about another account's notices. Lobby sockets are
+        anonymous and refetch on every `lobby_update` instead.
+        """
+        wanted = set(user_ids)
+        if not wanted:
+            return
+        payload = {"type": "notifications_changed"}
+        sends: list[tuple[WebSocket, dict]] = []
+        owners: dict[WebSocket, str] = {}
+        for game_id, connections in list(self.game_connections.items()):
+            for ws in list(connections):
+                binding = self.socket_bindings.get(ws)
+                user = binding.current_user if binding else None
+                if user and user.is_authenticated and user.user_id in wanted:
+                    sends.append((ws, payload))
+                    owners[ws] = game_id
+        for ws in await send_to_all(sends):
+            self.disconnect_game(owners[ws], ws)
+
     async def broadcast_lobby(self) -> None:
         if not self.lobby_connections:
             return

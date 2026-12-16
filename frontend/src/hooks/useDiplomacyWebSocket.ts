@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { notificationStore } from '../lib/notificationStore';
 import { pressStore } from '../lib/pressStore';
 import { getAuthHeaders } from '../lib/supabase';
 import type {
@@ -27,6 +28,7 @@ export function resolveWebSocketPath(
     viewMode === 'lobby' ||
     viewMode === 'profile' ||
     viewMode === 'settings' ||
+    viewMode === 'notifications' ||
     viewMode === 'stats' ||
     viewMode === 'privacy' ||
     viewMode === 'newGame' ||
@@ -259,6 +261,10 @@ export function useDiplomacyWebSocket({
               onGameUpdateRef.current(data);
             } else if (data.type === 'lobby_update') {
               onLobbyUpdateRef.current(data);
+              // The lobby socket is anonymous: any change may be a turn that told this player.
+              notificationStore.requestRefresh();
+            } else if (data.type === 'notifications_changed') {
+              notificationStore.requestRefresh();
             } else if (data.type === 'press') {
               // The store ignores press for any match or seat but the one on screen.
               pressStore.addMessages(data.game_id, data.power, data.messages);

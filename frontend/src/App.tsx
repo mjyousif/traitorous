@@ -262,12 +262,7 @@ export function App() {
     enterSeat: seats.handleJoinOrEnterMultiplayerGame,
     watchGame: spectate.watchGame,
     leaveToLobby: exits.handleBackToLobby,
-    openProfile: searchProfile.openProfile,
-    openSettings: searchProfile.openSettings,
-    openStats: searchProfile.openStats,
-    openPrivacy: searchProfile.openPrivacy,
-    openNewGame: () => searchProfile.openNewGame(),
-    openTerms: searchProfile.openTerms,
+    ...searchProfile.routeOpeners,
     openStudio: studioNav.openStudio,
     featuresReady,
     mapStudioEnabled,
@@ -334,6 +329,7 @@ export function App() {
           authUser={authUser}
           openAuthPrompt={openAuthPrompt}
           onOpenAccount={() => void searchProfile.openSettings()}
+          onOpenNotifications={() => void searchProfile.openNotifications()}
           onOpenStats={() => void searchProfile.openStats()}
           handleSignOut={exits.handleSignOut}
           handleBackToLobby={exits.handleBackToLobby}

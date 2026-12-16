@@ -71,7 +71,7 @@ flowchart LR
 - [Spring 1901 Openings](openings.md): Book openings on the first turn, previewed on the map and usable as orders.
 - [Sandbox & Hypothetical Mode](sandbox-and-hypothetical-mode.md): Solo and saved sandboxes, and the private `sbx_` copy of a live match.
 - [Admin & Creator Controls](admin-and-creator-controls.md): Rollback, set-turn, board edits, the clock overrides and the audit log players acknowledge.
-- [Notifications & Sound Effects](notifications-and-sound.md): The tab title and the chime for each kind of match event.
+- [Notifications & Sound Effects](notifications-and-sound.md): The tab title, the chime for each kind of match event, turn emails, and the notification bell.
 - [Surrender, Leaving & Civil Disorder](surrender-and-civil-disorder.md): Giving up or leaving a country, what its units do in Civil Disorder, and who can bring it back.
 
 ## After the Game
