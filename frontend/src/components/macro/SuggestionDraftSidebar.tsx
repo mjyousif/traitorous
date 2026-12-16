@@ -367,15 +367,13 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
       data-testid="macro-sidebar"
       aria-label="Suggested Orders"
     >
-      {onToggleCollapse &&
-        cameraPosition !== 'top-right' &&
-        cameraPosition !== 'bottom-right' && (
-          <SidebarCornerToggle
-            side="right"
-            collapsed={false}
-            onToggle={onToggleCollapse}
-          />
-        )}
+      {onToggleCollapse && cameraPosition !== 'top-right' && (
+        <SidebarCornerToggle
+          side="right"
+          collapsed={false}
+          onToggle={onToggleCollapse}
+        />
+      )}
       <SidebarBody>
         <SidebarModeHeader
           data-testid="suggestion-draft-header"

@@ -146,4 +146,82 @@ test.describe('Board sidebars', () => {
       throw err;
     }
   });
+
+  test('keeps sidebar collapse toggles at top corners when zoom controls move to bottom corners', async ({
+    page,
+    browser,
+  }) => {
+    const recorder = new ScenarioRecorder('sidebars_bottom_zoom');
+    recorder.attachListeners(page);
+
+    try {
+      const board = await createSandbox('standard_1901', 'FRANCE');
+      await openSandbox(page, board);
+      await page.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
+
+      // Switch zoom controls to bottom-left in Display Settings.
+      await page.getByTestId('account-menu-trigger').click();
+      await page.getByTestId('account-menu-display-settings').click();
+      await page.getByTestId('display-camera-position-select').click();
+      await page.getByTestId('display-camera-position-bottom-left').click();
+      await page.getByTestId('display-settings-done').click();
+
+      const bar = page.getByTestId('map-camera-bar');
+      await expect(bar).toHaveAttribute('data-position', 'bottom-left');
+      const barBox = await bar.boundingBox();
+      const leftToggle = page.getByTestId('tools-sidebar-collapse-btn');
+      await expect(leftToggle).toBeVisible();
+      const leftToggleBox = await leftToggle.boundingBox();
+      expect(barBox && barBox.y > 500).toBe(true);
+      expect(leftToggleBox && leftToggleBox.y < 120).toBe(true);
+      await recorder.recordStep(page, 'bottom_left_zoom_top_left_collapse');
+
+      // Collapse the left sidebar: expand button stays at top-left, zoom bar stays at bottom-left.
+      await leftToggle.click();
+      await waitForSettled(page.getByTestId('tools-sidebar-collapsed'));
+      const leftExpand = page.getByTestId('tools-sidebar-expand-btn');
+      await expect(leftExpand).toBeVisible();
+      const leftExpandBox = await leftExpand.boundingBox();
+      expect(leftExpandBox && leftExpandBox.y < 120).toBe(true);
+      await recorder.recordStep(page, 'bottom_left_zoom_left_collapsed');
+
+      // Expand again, then switch zoom controls to bottom-right.
+      await leftExpand.click();
+      await waitForSettled(page.getByTestId('tools-sidebar'));
+      await page.getByTestId('account-menu-trigger').click();
+      await page.getByTestId('account-menu-display-settings').click();
+      await page.getByTestId('display-camera-position-select').click();
+      await page.getByTestId('display-camera-position-bottom-right').click();
+      await page.getByTestId('display-settings-done').click();
+
+      await expect(bar).toHaveAttribute('data-position', 'bottom-right');
+      const rightToggle = page.getByTestId('macro-sidebar-collapse-btn');
+      await expect(rightToggle).toBeVisible();
+      const rightToggleBox = await rightToggle.boundingBox();
+      expect(rightToggleBox && rightToggleBox.y < 120).toBe(true);
+      await recorder.recordStep(page, 'bottom_right_zoom_top_right_collapse');
+
+      // Phone layout (390x844) stays unaffected.
+      const phone = await (
+        await browser.newContext({
+          viewport: { width: 390, height: 844 },
+          hasTouch: true,
+        })
+      ).newPage();
+      recorder.attachListeners(phone);
+      await openSandbox(phone, board);
+      await phone.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
+      await expectNoSidewaysScroll(phone);
+      await recorder.recordStep(phone, 'phone_game_screen');
+
+      recorder.finalize('PASSED');
+    } catch (err) {
+      recorder.finalize('FAILED');
+      throw err;
+    }
+  });
 });

@@ -287,16 +287,14 @@ export function AdminTurnClockSidebar({
         data-collapsed="true"
         aria-label="Turn and Clock Settings Collapsed"
       >
-        {onToggleCollapse &&
-          cameraPosition !== 'top-right' &&
-          cameraPosition !== 'bottom-right' && (
-            <SidebarCornerToggle
-              side="right"
-              collapsed={true}
-              onToggle={onToggleCollapse}
-              title="Expand Turn and Clock Settings"
-            />
-          )}
+        {onToggleCollapse && cameraPosition !== 'top-right' && (
+          <SidebarCornerToggle
+            side="right"
+            collapsed={true}
+            onToggle={onToggleCollapse}
+            title="Expand Turn and Clock Settings"
+          />
+        )}
         <CollapsedRail
           activePower={activePower}
           progress={progress}
@@ -321,17 +319,15 @@ export function AdminTurnClockSidebar({
       data-testid="macro-sidebar"
       aria-label="Turn and Clock Settings"
     >
-      {onToggleCollapse &&
-        cameraPosition !== 'top-right' &&
-        cameraPosition !== 'bottom-right' && (
-          <SidebarCornerToggle
-            side="right"
-            collapsed={false}
-            onToggle={onToggleCollapse}
-            title="Collapse Right Sidebar"
-            ariaLabel="Collapse Right Sidebar"
-          />
-        )}
+      {onToggleCollapse && cameraPosition !== 'top-right' && (
+        <SidebarCornerToggle
+          side="right"
+          collapsed={false}
+          onToggle={onToggleCollapse}
+          title="Collapse Right Sidebar"
+          ariaLabel="Collapse Right Sidebar"
+        />
+      )}
       <SidebarBody>
         <div
           className={cx(

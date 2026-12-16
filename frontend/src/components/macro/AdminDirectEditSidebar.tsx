@@ -336,16 +336,14 @@ export function AdminDirectEditSidebar({
         data-collapsed="true"
         aria-label="Edit Board Collapsed"
       >
-        {onToggleCollapse &&
-          cameraPosition !== 'top-right' &&
-          cameraPosition !== 'bottom-right' && (
-            <SidebarCornerToggle
-              side="right"
-              collapsed={true}
-              onToggle={onToggleCollapse}
-              title="Expand Edit Board"
-            />
-          )}
+        {onToggleCollapse && cameraPosition !== 'top-right' && (
+          <SidebarCornerToggle
+            side="right"
+            collapsed={true}
+            onToggle={onToggleCollapse}
+            title="Expand Edit Board"
+          />
+        )}
         <CollapsedRail
           activePower={activePower}
           progress={progress}
@@ -370,17 +368,15 @@ export function AdminDirectEditSidebar({
       data-testid="macro-sidebar"
       aria-label="Edit Board"
     >
-      {onToggleCollapse &&
-        cameraPosition !== 'top-right' &&
-        cameraPosition !== 'bottom-right' && (
-          <SidebarCornerToggle
-            side="right"
-            collapsed={false}
-            onToggle={onToggleCollapse}
-            title="Collapse Right Sidebar"
-            ariaLabel="Collapse Right Sidebar"
-          />
-        )}
+      {onToggleCollapse && cameraPosition !== 'top-right' && (
+        <SidebarCornerToggle
+          side="right"
+          collapsed={false}
+          onToggle={onToggleCollapse}
+          title="Collapse Right Sidebar"
+          ariaLabel="Collapse Right Sidebar"
+        />
+      )}
       <SidebarBody>
         <div
           className={cx(

@@ -290,6 +290,22 @@ describe('MacroSidebar panel', () => {
       expect(screen.queryByTestId('macro-sidebar-collapse-btn')).toBeNull();
     });
 
+    it('keeps the top-right corner collapse and expand buttons when cameraPosition is bottom-right', () => {
+      const onToggleCollapse = vi.fn();
+      sidebar({ onToggleCollapse, cameraPosition: 'bottom-right' });
+      fireEvent.click(screen.getByTestId('macro-sidebar-collapse-btn'));
+      expect(onToggleCollapse).toHaveBeenCalledTimes(1);
+
+      sidebar({
+        collapsed: true,
+        onToggleCollapse,
+        cameraPosition: 'bottom-right',
+      });
+      expect(
+        screen.getByTestId('macro-sidebar-expand-btn'),
+      ).toBeInTheDocument();
+    });
+
     it('shows the rail when collapsed', () => {
       const { container } = sidebar({
         collapsed: true,
