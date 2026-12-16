@@ -69,10 +69,23 @@ export interface PressMessageListProps {
   draw?: PressDrawContext;
 }
 
-function timeOf(sentAt: string): string {
+export function formatPressTime(
+  sentAt: string,
+  now: Date = new Date(),
+): string {
   const date = new Date(sentAt);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const sameYear = date.getFullYear() === now.getFullYear();
+  const day = date.toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+  const time = date.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${day}, ${time}`;
 }
 
 const GameLinkChip: React.FC<{
@@ -387,7 +400,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
                   )}
                 </span>
                 <time className={styles.messageTime} dateTime={message.sent_at}>
-                  {timeOf(message.sent_at)}
+                  {formatPressTime(message.sent_at)}
                 </time>
               </header>
               {message.body && (
