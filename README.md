@@ -3,6 +3,7 @@
 [![CI](https://github.com/mjyousif/traitorous/actions/workflows/ci.yml/badge.svg)](https://github.com/mjyousif/traitorous/actions/workflows/ci.yml)
 [![Live](https://img.shields.io/badge/Live-traitoro.us-4285F4)](https://traitoro.us)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL_v3.0-blue.svg)](LICENSE)
+[![Rules: DATC Standard 1901](https://img.shields.io/badge/Rules-DATC_Standard_1901-7952B3)](docs/backend/adjudicator.md)
 
 A web app for playing the board game Diplomacy online, with interactive SVG maps, real-time multiplayer, press, turn clocks, and a hypothetical sandbox.
 
