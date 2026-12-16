@@ -11,6 +11,7 @@ Traitorous tells players what is happening in their match without them looking: 
 - [User Controls & Browser Autoplay Rules](#user-controls--browser-autoplay-rules)
 - [Turn Emails](#turn-emails)
 - [In-app Notifications](#in-app-notifications)
+- [One Stream, Several Channels (planned, #830)](#one-stream-several-channels-planned-830)
 - [Invariants](#invariants)
 - [Related Docs](#related-docs)
 
@@ -111,6 +112,26 @@ A bell in the top bar (`NotificationBell`, next to the account menu in `TopHeade
 - **When a notice is read.** When the player clicks it, presses Mark all read, or finalizes their orders for that turn (`clear_orders_due` in `POST /api/finalize`). **A match on screen never adds to the count**: `useNotificationSync` (called from `useAppSync`) marks the notices of the match open in `viewMode` `'multiplayer'` read as soon as the count names it (`unread_game_ids`), and a background tab waits until it is shown.
 - **Keeping the count live.** `notificationStore` (`lib/notificationStore.ts`) holds the count outside React, like `pressStore`. It is fetched (`GET /api/notifications/unread`) on sign-in, when the tab comes back into view, every two minutes while on screen, and when a socket says something changed: a game socket gets `{"type": "notifications_changed"}` (`manager.notify_accounts`, sent only to sockets signed in as an account that was told), and the anonymous lobby socket's `lobby_update` asks too. Requests are spaced `REFRESH_SPACING_MS` apart, so a burst of socket messages is one fetch.
 - **Stored.** `public.notifications`, the backend's alone (service role), deleted after 30 days by the daily `prune_notifications` `pg_cron` job and with the account or match ([Database](../architecture/database.md)). Without Supabase (local development) notices live in the server's memory, for demo sign-ins too.
+
+---
+
+## One Stream, Several Channels (planned, #830)
+
+> **Status: design, not built yet.** The sections above describe what runs today. This section is the agreed target for unifying turn emails and the bell and adding Web Push. The follow-up issues linked from #830 build it. Each PR moves the parts it ships into the sections above and deletes them here.
+
+Today turn emails and the bell are two systems. Both start in `execute_adjudication` and use `turn_recipients`, but they have separate tables, separate ways of avoiding repeats (the `notification_log` ledger and the `unique` notice key) and separate settings (only email can be turned off). The target is **one notice per event, with each channel delivering from it**.
+
+- **The notice is the event.** `record_turn_notices` keeps writing one `public.notifications` row per account for every pace, as it does today. `record_notices` already returns only the accounts whose row it *inserted*; a retried resolution inserts nothing. Email and push then go out only to those accounts, so a channel can send a turn at most once without its own ledger. That retires `notification_log`: one release stops writing it while keeping it readable, and a later migration drops it. Rows deleted by the 30-day prune or a newer turn no longer matter for avoiding repeats, because a resolution is only retried within seconds of the first attempt.
+- **Channels.** *In-app* is always on: it is a passive inbox inside the app and reaches nobody outside it. *Email* and *push* are out-of-band and both follow the email rule: **long-pace matches only** (`emails_turns`), so a live or untimed match never pings a phone or an inbox. Both still need the account's own switch to be on.
+- **Settings: one switch per channel.** `notification_settings` gains `push_on_adjudication boolean not null default false` beside `email_on_adjudication` (default `true`), so existing accounts keep today's behaviour and no row still means email on and push off. Both kinds of notice (`orders_due`, `game_over`) go to every channel that is on; a grid per kind waits until there are more kinds. `GET`/`PUT /api/notifications/settings` carries both fields, and the Account Settings card becomes a **Notifications** card with one switch per channel. The unsubscribe token and link stay as they are and turn off email only.
+- **Read state stays channel-agnostic.** Opening the match or finalizing orders already marks its notices read (`useNotificationSync`, `clear_orders_due`), whichever channel brought the player back. An email link or a push tap opens `/game/<id>` and needs nothing extra.
+- **Web Push.**
+  - *Subscriptions:* a service-role-only `public.push_subscriptions` table with one row per account and device: `user_id`, the push service `endpoint` (unique) and its `p256dh`/`auth` keys, and `created_at`. It is deleted with the account and the row is removed when the push service answers `404`/`410`.
+  - *Registering a device:* the frontend gets a service worker. Subscribing calls `POST /api/notifications/push`, which takes the account from the token alone; unsubscribing calls `DELETE`.
+  - *Sending:* push is sent in the same awaited step as email, with no background thread. The signing key (VAPID) is a Cloud Run secret, and without it nothing is sent and the switch says so, like email.
+  - *iOS:* push works only for the installed app (#695).
+  - *Payload:* the same fields an in-app notice may hold (match name, the reader's own power, the deadline, the winner) plus the match link. It is encrypted to the device as the Web Push standard requires, and it never contains orders, press or other players.
+- **Legal.** The push PR updates the Privacy Policy, because subscription endpoints are a new kind of stored data tied to a device, and it says how they are deleted.
 
 ---
 
