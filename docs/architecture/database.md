@@ -30,6 +30,12 @@ erDiagram
     PRESS_THREADS ||--o{ PRESS_MESSAGES : "contains (thread_id, game_id)"
     MULTIPLAYER_GAMES |o--o| GAME_RESULTS : "stats record (game_id, SET NULL on delete)"
     GAME_RESULTS ||--|{ GAME_POWER_RESULTS : "one row per power (result_id)"
+    AUTH_USERS ||--o| NOTIFICATION_SETTINGS : "email preference (user_id)"
+    AUTH_USERS ||--o{ NOTIFICATION_LOG : "emails sent (user_id)"
+    MULTIPLAYER_GAMES ||--o{ NOTIFICATION_LOG : "per turn (game_code = room_code)"
+    AUTH_USERS ||--o{ NOTIFICATIONS : "in-app notices (user_id)"
+    MULTIPLAYER_GAMES ||--o{ NOTIFICATIONS : "about a match (game_code = room_code)"
+    MULTIPLAYER_GAMES ||--o{ GAME_BANS : "bans (game_id)"
 
     AUTH_USERS {
         uuid id PK
@@ -164,6 +170,46 @@ erDiagram
         timestamptz updated_at
     }
 
+    NOTIFICATION_SETTINGS {
+        uuid user_id PK, FK "references auth.users(id), CASCADE"
+        bool email_on_adjudication "default true"
+        uuid unsubscribe_token UK
+        timestamptz updated_at
+    }
+
+    NOTIFICATION_LOG {
+        text game_code PK, FK "references multiplayer_games(room_code), CASCADE"
+        text turn_label PK
+        uuid user_id PK, FK "references auth.users(id), CASCADE"
+        timestamptz sent_at "one email per turn per account"
+    }
+
+    NOTIFICATIONS {
+        uuid id PK
+        uuid user_id FK "references auth.users(id), CASCADE"
+        text game_code FK "references multiplayer_games(room_code), CASCADE"
+        text kind "orders_due | game_over"
+        text turn_label "UK(user_id, game_code, kind, turn_label)"
+        jsonb payload "match name, own power, deadline, winner (max 1 KB, no PII)"
+        timestamptz created_at "pruned after 30 days"
+        timestamptz read_at "NULL = unread"
+    }
+
+    GAME_BANS {
+        uuid id PK
+        uuid game_id FK "references multiplayer_games(id), CASCADE"
+        uuid user_id FK "nullable, SET NULL"
+        text guest_id "nullable non-UUID guest"
+        text guest_display_name
+        text reason "surrender | host_ban"
+        uuid banned_by FK "nullable, SET NULL"
+        text banned_by_guest_id
+        timestamptz banned_at
+        uuid lifted_by FK "nullable, SET NULL"
+        text lifted_by_guest_id
+        timestamptz lifted_at "NULL = ban in force"
+    }
+
     GAME_RESULTS {
         int8 id PK "identity"
         uuid game_id UK, FK "nullable: SET NULL when the game is deleted"
@@ -234,7 +280,7 @@ flowchart LR
     Client["Browser Client (React)"]
     SupaAuth["Supabase Auth (anon key)"]
     FastAPI["FastAPI Backend (service_role key)"]
-    PG_Games["public.multiplayer_games / game_participants / game_phases / press_* / map_packs / game_results (RLS: service_role only)"]
+    PG_Games["public.multiplayer_games / game_participants / game_phases / press_* / map_packs / game_results / game_bans / notification_settings / notification_log / notifications (RLS: service_role only)"]
     PG_Profiles["public.profiles (RLS: public select, owner update)"]
 
     Client -->|"Sign in, OAuth, Session JWT"| SupaAuth
