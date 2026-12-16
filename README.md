@@ -5,7 +5,7 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL_v3.0-blue.svg)](LICENSE)
 [![Rules: DATC Standard 1901](https://img.shields.io/badge/Rules-DATC_Standard_1901-7952B3)](docs/backend/adjudicator.md)
 
-A web app for playing the board game Diplomacy online, with interactive SVG maps, real-time multiplayer, press, turn clocks, and a hypothetical sandbox.
+A web app for playing the board game Diplomacy online, with an interactive SVG board, real-time multiplayer, press, turn clocks, and a hypothetical sandbox.
 
 Play online at **[traitoro.us](https://traitoro.us)**.
 
@@ -17,7 +17,7 @@ Play online at **[traitoro.us](https://traitoro.us)**.
 
 ## What's in the box
 
-- **Maps & adjudication**: Map-agnostic engine (including Standard 1901 Europe and Ancient Greece) backed by the Python `diplomacy` DATC adjudicator, with pre-submission order validation and sanity checks.
+- **Board & adjudication**: Interactive SVG board for Standard 1901 Europe backed by the Python `diplomacy` DATC adjudicator, with pre-submission order validation and sanity checks.
 - **Multiplayer & press**: Public and private lobbies, WebSocket state sync, turn clocks with pause/extension votes, public/private/anonymous press, and move suggestions.
 - **Analysis & customization**: Hypothetical sandbox mode, full turn history and campaign stats, interface themes (`1901`, `Slate`, `Frutiger Aero`), map looks, and a desktop/phone layout.
 
