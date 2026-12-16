@@ -462,6 +462,8 @@ export type WebSocketMessage =
   | WebSocketLobbyUpdate
   | WebSocketPressUpdate
   | WebSocketPressReadUpdate
+  /** This account's notices changed (#683); the count is fetched over HTTP. */
+  | { type: 'notifications_changed' }
   | { type: 'pong' };
 
 export interface ScenarioRequest {

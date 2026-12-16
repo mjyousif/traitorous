@@ -30,6 +30,12 @@ erDiagram
     PRESS_THREADS ||--o{ PRESS_MESSAGES : "contains (thread_id, game_id)"
     MULTIPLAYER_GAMES |o--o| GAME_RESULTS : "stats record (game_id, SET NULL on delete)"
     GAME_RESULTS ||--|{ GAME_POWER_RESULTS : "one row per power (result_id)"
+    AUTH_USERS ||--o| NOTIFICATION_SETTINGS : "email preference (user_id)"
+    AUTH_USERS ||--o{ NOTIFICATION_LOG : "emails sent (user_id)"
+    MULTIPLAYER_GAMES ||--o{ NOTIFICATION_LOG : "per turn (game_code = room_code)"
+    AUTH_USERS ||--o{ NOTIFICATIONS : "in-app notices (user_id)"
+    MULTIPLAYER_GAMES ||--o{ NOTIFICATIONS : "about a match (game_code = room_code)"
+    MULTIPLAYER_GAMES ||--o{ GAME_BANS : "bans (game_id)"
 
     AUTH_USERS {
         uuid id PK
@@ -164,6 +170,46 @@ erDiagram
         timestamptz updated_at
     }
 
+    NOTIFICATION_SETTINGS {
+        uuid user_id PK, FK "references auth.users(id), CASCADE"
+        bool email_on_adjudication "default true"
+        uuid unsubscribe_token UK
+        timestamptz updated_at
+    }
+
+    NOTIFICATION_LOG {
+        text game_code PK, FK "references multiplayer_games(room_code), CASCADE"
+        text turn_label PK
+        uuid user_id PK, FK "references auth.users(id), CASCADE"
+        timestamptz sent_at "one email per turn per account"
+    }
+
+    NOTIFICATIONS {
+        uuid id PK
+        uuid user_id FK "references auth.users(id), CASCADE"
+        text game_code FK "references multiplayer_games(room_code), CASCADE"
+        text kind "orders_due | game_over"
+        text turn_label "UK(user_id, game_code, kind, turn_label)"
+        jsonb payload "match name, own power, deadline, winner (max 1 KB, no PII)"
+        timestamptz created_at "pruned after 30 days"
+        timestamptz read_at "NULL = unread"
+    }
+
+    GAME_BANS {
+        uuid id PK
+        uuid game_id FK "references multiplayer_games(id), CASCADE"
+        uuid user_id FK "nullable, SET NULL"
+        text guest_id "nullable non-UUID guest"
+        text guest_display_name
+        text reason "surrender | host_ban"
+        uuid banned_by FK "nullable, SET NULL"
+        text banned_by_guest_id
+        timestamptz banned_at
+        uuid lifted_by FK "nullable, SET NULL"
+        text lifted_by_guest_id
+        timestamptz lifted_at "NULL = ban in force"
+    }
+
     GAME_RESULTS {
         int8 id PK "identity"
         uuid game_id UK, FK "nullable: SET NULL when the game is deleted"
@@ -219,6 +265,7 @@ erDiagram
 - **Waiting Room (`20261212000000`) & Unified Game Bans (`20261217000000`)**: `multiplayer_games_status_check` adds `pregame`, the status of a match in its waiting room. `20261217000000` introduces `public.game_bans` (one row per `(game_id, user_id)` / `(game_id, guest_id)`, `service_role` only via `public.sync_game_bans`, backfilled from `game_participants where surrendered = true`), unifying surrender bans (`reason = 'surrender'`) and host bans (`reason = 'host_ban'`) and retiring `lobby_removals` (see [the waiting room](../features/new-game.md#waiting-room)).
 - **Draft Retention (`20261213000000`)**: `public.reap_stale_drafts(guest_days default 30, user_days default 90, batch default 500) returns integer` (`security definer`, `search_path = ''`, `service_role` only) deletes `game_type = 'DRAFT'` rows whose `updated_at` is older than the window for their maker (a guest's `creator_guest_id`, else a signed-in player's), oldest first in `batch`-sized `for update skip locked` passes; phases and press cascade. It never touches `SANDBOX`, `PUBLIC`, `PRIVATE` or the default board. The partial index `idx_multiplayer_games_draft_updated_at` on `(updated_at) WHERE game_type = 'DRAFT'` keeps the daily scan on drafts. On Supabase a `pg_cron` job, `reap-stale-drafts`, runs it at 03:17 UTC (re-scheduled idempotently on each deploy; vanilla CI Postgres has no `pg_cron` and skips it). See [Draft Retention](consistency-and-persistence.md#draft-retention).
 - **Turn Emails (`20261214000000`)**: `public.notification_settings` (`user_id` pk → `auth.users`, `email_on_adjudication` default true, unique random `unsubscribe_token`) and `public.notification_log` (pk `(game_code, turn_label, user_id)`, `game_code` → `multiplayer_games.room_code`). Both cascade on account and match delete and are `service_role` only. The backend inserts log rows with `resolution=ignore-duplicates` before sending and emails only the rows that came back, which makes each turn's email at most once. No email address is stored in either (see [Turn Emails](../features/notifications-and-sound.md#turn-emails)).
+- **In-app Notifications (`20261218000000`)**: `public.notifications` (`id` uuid pk, `user_id` → `auth.users`, `game_code` → `multiplayer_games.room_code`, `kind` in `orders_due` / `game_over`, `turn_label`, a small `payload` object with the match name, the reader's own power name, the deadline and the winner, `created_at`, `read_at`), unique on `(user_id, game_code, kind, turn_label)` so a retried resolution inserts nothing. Cascades on account and match delete, `service_role` only, and `public.prune_notifications(days, batch)` deletes rows older than 30 days from a daily `pg_cron` job (`prune-notifications`, guarded for vanilla CI). Indexes cover the feed (`user_id, created_at desc`), the unread count (partial on `read_at is null`), retiring a match's notices (`game_code`) and the prune (`created_at`). See [In-app Notifications](../features/notifications-and-sound.md#in-app-notifications).
 - **Required Powers (`20261215000000`)**: `public.multiplayer_games.required_powers` (`text[]`, nullable) records which powers must act in the current phase (`engine.order_utils.get_required_finalizing_powers`) so `LOBBY_COLUMNS` can drive lobby `"Your move"` badges and `"N of M finalized"` counts without loading `game_state`. Leaving it nullable distinguishes legacy rows (which fall back to seated unsurrendered participants) from an explicitly saved empty `{}` array.
 - **Map Packs & `map_id` (`20261202010000`)**: Adds `public.multiplayer_games.map_id` (default `'europe_1901'`, constrained by `multiplayer_games_map_id_check` to `^[a-z0-9_-]{1,64}$`, indexed via `idx_multiplayer_games_map_id`), creates `public.map_packs` storing the 4 JSONB layers + manifest metadata (`idx_map_packs_author_id`, partial `idx_map_packs_is_public`), and guards provisioning of the public-read / `service_role`-write `map-assets` Storage bucket (5 MiB limit; `.svg`, `.png`, `.webp` only).
 
@@ -233,7 +280,7 @@ flowchart LR
     Client["Browser Client (React)"]
     SupaAuth["Supabase Auth (anon key)"]
     FastAPI["FastAPI Backend (service_role key)"]
-    PG_Games["public.multiplayer_games / game_participants / game_phases / press_* / map_packs / game_results (RLS: service_role only)"]
+    PG_Games["public.multiplayer_games / game_participants / game_phases / press_* / map_packs / game_results / game_bans / notification_settings / notification_log / notifications (RLS: service_role only)"]
     PG_Profiles["public.profiles (RLS: public select, owner update)"]
 
     Client -->|"Sign in, OAuth, Session JWT"| SupaAuth
@@ -255,4 +302,5 @@ flowchart LR
 | `public.map_packs` | **No access** (table grants revoked + RLS `service_role` only) | Full read/write access |
 | `public.game_results`, `game_power_results` | **No access** (RLS `service_role` only; `record_game_result` and `global_game_stats` revoked from `public`, `anon`, `authenticated`) | Full read/write access |
 | `public.notification_settings`, `notification_log` | **No access** (table grants revoked + RLS `service_role` only); players reach their setting through `/api/notifications/settings` | Full read/write access |
+| `public.notifications` | **No access** (table grants revoked + RLS `service_role` only); players read and mark their own through `/api/notifications` | Full read/write access |
 | `public.profiles` | `SELECT` everyone; `UPDATE` own row (`(select auth.uid()) = id`) | Full read/write access |

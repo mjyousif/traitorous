@@ -15,7 +15,8 @@ grant select, insert, update, delete on
   public.game_results,
   public.game_power_results,
   public.notification_settings,
-  public.notification_log
+  public.notification_log,
+  public.notifications
 to anon, authenticated;
 
 do $$
@@ -1364,5 +1365,73 @@ begin
   if exists (select 1 from public.notification_settings where user_id = member) then
     raise exception 'Deleting an account left its notification_settings row';
   end if;
+end
+$$;
+
+-- Issue #683: the notification bell. Notices are the backend's alone, one per (account, match,
+-- kind, turn), deleted with the account or match, and pruned after 30 days.
+do $$
+declare
+  member uuid := '68368368-6836-6836-6836-683683683683';
+  player uuid := '68368368-6836-6836-6836-683683683684';
+  cnt integer;
+begin
+  insert into auth.users (id, email, raw_user_meta_data)
+  values (member, 'bell@example.com', '{"display_name": "Bell"}'::jsonb);
+  insert into public.multiplayer_games (room_code, name, status, game_type, host_user_id)
+  values ('mp_bell', 'Bell match', 'active', 'PUBLIC', member);
+
+  insert into public.notifications (user_id, game_code, kind, turn_label, payload)
+  values (member, 'mp_bell', 'orders_due', 'Fall 1901 Movement', '{"power_name": "France"}')
+  on conflict (user_id, game_code, kind, turn_label) do nothing;
+  insert into public.notifications (user_id, game_code, kind, turn_label, payload)
+  values (member, 'mp_bell', 'orders_due', 'Fall 1901 Movement', '{"power_name": "France"}')
+  on conflict (user_id, game_code, kind, turn_label) do nothing;
+  select count(*) into cnt from public.notifications where user_id = member;
+  if cnt <> 1 then
+    raise exception 'One turn made % notices for one account', cnt;
+  end if;
+
+  begin
+    insert into public.notifications (user_id, game_code, kind, turn_label)
+    values (member, 'mp_bell', 'press', 'Fall 1901 Movement');
+    raise exception 'An unknown notice kind was accepted';
+  exception when check_violation then null;
+  end;
+
+  perform set_config('request.jwt.claim.sub', member::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  set local role authenticated;
+  -- The grants at the top of this file mirror Supabase's defaults, so this proves RLS blocks it.
+  select count(*) into cnt from public.notifications;
+  if cnt <> 0 then raise exception 'authenticated saw % notifications rows', cnt; end if;
+  reset role;
+
+  -- The prune deletes only notices past the window.
+  insert into public.notifications (user_id, game_code, kind, turn_label, created_at)
+  values (member, 'mp_bell', 'game_over', 'Fall 1907 Movement', now() - interval '31 days');
+  if public.prune_notifications() <> 1 then
+    raise exception 'The prune did not delete exactly the stale notice';
+  end if;
+  select count(*) into cnt from public.notifications where user_id = member;
+  if cnt <> 1 then raise exception 'The prune left % notices, expected 1', cnt; end if;
+
+  delete from public.multiplayer_games where room_code = 'mp_bell';
+  if exists (select 1 from public.notifications where game_code = 'mp_bell') then
+    raise exception 'Deleting a match left its notices';
+  end if;
+  -- A player who is not the host deletes their account while the match goes on.
+  insert into auth.users (id, email, raw_user_meta_data)
+  values (player, 'bell.player@example.com', '{"display_name": "Bell Player"}'::jsonb);
+  insert into public.multiplayer_games (room_code, name, status, game_type, host_user_id)
+  values ('mp_bell', 'Bell match', 'active', 'PUBLIC', member);
+  insert into public.notifications (user_id, game_code, kind, turn_label)
+  values (player, 'mp_bell', 'orders_due', 'Spring 1902 Movement');
+  delete from auth.users where id = player;
+  if exists (select 1 from public.notifications where user_id = player) then
+    raise exception 'Deleting an account left its notices';
+  end if;
+  delete from public.multiplayer_games where room_code = 'mp_bell';
+  delete from auth.users where id = member;
 end
 $$;

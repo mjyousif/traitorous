@@ -6,6 +6,7 @@ import { useGameOverModal } from './useGameOverModal';
 import type { useGameSession } from './useGameSession';
 import { useGameSync } from './useGameSync';
 import { useAdminSounds, usePressSounds } from './useMatchSounds';
+import { useNotificationSync } from './useNotifications';
 import { useSandboxExit } from './useSandboxExit';
 import type { useSandboxSession } from './useSandboxSession';
 import { useTurnNotifications } from './useTurnNotifications';
@@ -23,7 +24,7 @@ interface UseAppSyncOptions {
 
 /**
  * What keeps the open board current and tells the player about it: the live socket, first load
- * and fallback poll (`useGameSync`), the turn, press and host-action sounds, the game-over modal, and the effect that closes a match's
+ * and fallback poll (`useGameSync`), the turn, press and host-action sounds, the notification bell's count, the game-over modal, and the effect that closes a match's
  * private sandbox whenever the board is left (`useSandboxExit`).
  */
 export function useAppSync({
@@ -71,6 +72,12 @@ export function useAppSync({
     soundPrefs,
   });
   usePressSounds(soundPrefs);
+  // The bell's count, and the match on screen never adding to it (#683).
+  useNotificationSync({
+    authUser,
+    viewMode,
+    activeGameId: session.activeGameId,
+  });
   useAdminSounds({
     viewMode,
     gameState: session.gameState,

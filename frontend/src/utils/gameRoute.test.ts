@@ -66,6 +66,16 @@ describe('parseGameRoute', () => {
     expect(parseGameRoute(at('/settings/extra'))).toEqual({ kind: 'lobby' });
   });
 
+  it('reads /notifications route', () => {
+    expect(parseGameRoute(at('/notifications'))).toEqual({
+      kind: 'notifications',
+    });
+    expect(parseGameRoute(at('/notifications/'))).toEqual({
+      kind: 'notifications',
+    });
+    expect(parseGameRoute(at('/notifications/1'))).toEqual({ kind: 'lobby' });
+  });
+
   it('reads /stats route', () => {
     expect(parseGameRoute(at('/stats'))).toEqual({ kind: 'stats' });
     expect(parseGameRoute(at('/stats/'))).toEqual({ kind: 'stats' });
@@ -98,6 +108,7 @@ describe('urlFor', () => {
     expect(urlFor('profile', 'mp_1', null)).toBe('/profile');
     expect(urlFor('profile', 'mp_1', 'Von Moltke')).toBe('/users/Von%20Moltke');
     expect(urlFor('settings', 'mp_1')).toBe('/settings');
+    expect(urlFor('notifications', 'mp_1')).toBe('/notifications');
     expect(urlFor('stats', 'mp_1')).toBe('/stats');
     expect(urlFor('privacy', 'mp_1')).toBe('/privacy');
     expect(urlFor('newGame', 'mp_1')).toBe('/new');

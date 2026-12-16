@@ -14,6 +14,7 @@ Who is emailed:
 
 import asyncio
 import logging
+from collections.abc import Callable
 
 from domain.game_state import ClockMode, GameState, TimerStage
 from engine.game_over import is_game_over
@@ -41,8 +42,11 @@ def emails_turns(game: GameState) -> bool:
     )
 
 
-def turn_recipients(game: GameState) -> dict[str, str]:
-    """user_id -> power for every signed-in seat this resolution should email."""
+def turn_recipients(
+    game: GameState, is_account: Callable[[str], bool] = is_valid_uuid
+) -> dict[str, str]:
+    """user_id -> power for every signed-in seat this resolution should tell (by email, or in the
+    app with `is_account` widened to local demo sign-ins)."""
     summary = GAME_SUMMARIES.get(game.game_id)
     if summary is None:
         return {}
@@ -54,7 +58,7 @@ def turn_recipients(game: GameState) -> dict[str, str]:
     for part in summary.participants.values():
         if part.power in game.surrendered_powers:
             continue
-        if not is_valid_uuid(part.user_id):  # A guest has no account to email
+        if not is_account(part.user_id):  # A guest has no account to email
             continue
         if wanted is None or part.power in wanted:
             out[part.user_id] = part.power

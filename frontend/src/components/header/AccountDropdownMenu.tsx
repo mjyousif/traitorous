@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   BarChart3,
+  Bell,
   Check,
   ChevronDown,
   FlaskConical,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { useDismissableLayer } from '../../hooks/useDismissableLayer';
+import { useNotificationState } from '../../hooks/useNotifications';
 import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { describeMyGame, myPowerIn } from '../../utils/heroGame';
@@ -26,6 +28,7 @@ import {
   type ViewMode,
 } from '../../utils/viewMode';
 import { Button } from '../ui/Button';
+import { CountBadge, countBadgeAnchor } from '../ui/CountBadge';
 import { MenuItem } from '../ui/MenuItem';
 import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
@@ -41,6 +44,11 @@ export interface AccountDropdownMenuProps {
   onSignIn: () => void;
   onSignOut: () => void;
   onOpenAccount?: () => void;
+  /** Opens the notifications page (#683); shown when signed in. */
+  onOpenNotifications?: () => void;
+  /** Where the top bar has no room for the bell (a phone on a board): badge the trigger with
+   * the unread count instead. */
+  unreadOnTrigger?: boolean;
   /** Opens the public Statistics page; shown to guests too. */
   onOpenStats?: () => void;
   onOpenProfile?: () => void;
@@ -62,12 +70,16 @@ export function AccountDropdownMenu({
   onSignIn,
   onSignOut,
   onOpenAccount,
+  onOpenNotifications,
+  unreadOnTrigger = false,
   onOpenStats,
   onOpenProfile,
   onOpenDisplaySettings,
   onSelectGame,
   onOpenStudio,
 }: AccountDropdownMenuProps) {
+  const { unreadCount } = useNotificationState();
+  const showNotifications = Boolean(authUser && onOpenNotifications);
   const [open, setOpen] = useState(false);
   const [changeGameOpen, setChangeGameOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -95,17 +107,19 @@ export function AccountDropdownMenu({
         ? 'Profile'
         : viewMode === 'settings'
           ? 'Settings'
-          : viewMode === 'stats'
-            ? 'Statistics'
-            : viewMode === 'privacy'
-              ? 'Privacy Policy'
-              : viewMode === 'terms'
-                ? 'Terms of Service'
-                : viewMode === 'studio'
-                  ? 'Map Studio'
-                  : viewMode === 'newGame'
-                    ? 'New Game'
-                    : (activeGameSummary?.name ?? 'Current Match');
+          : viewMode === 'notifications'
+            ? 'Notifications'
+            : viewMode === 'stats'
+              ? 'Statistics'
+              : viewMode === 'privacy'
+                ? 'Privacy Policy'
+                : viewMode === 'terms'
+                  ? 'Terms of Service'
+                  : viewMode === 'studio'
+                    ? 'Map Studio'
+                    : viewMode === 'newGame'
+                      ? 'New Game'
+                      : (activeGameSummary?.name ?? 'Current Match');
 
   const triggerTitle = authUser ? authUser.displayName : 'Guest Mode';
   const trimmedFullName = authUser?.fullName?.trim() || '';
@@ -120,7 +134,11 @@ export function AccountDropdownMenu({
         ref={toggleRef}
         type="button"
         data-testid="account-menu-trigger"
-        className={cx(popoverStyles.trigger, styles.accountMenuTrigger)}
+        className={cx(
+          popoverStyles.trigger,
+          styles.accountMenuTrigger,
+          unreadOnTrigger && countBadgeAnchor,
+        )}
         data-open={open}
         data-signed-in={Boolean(authUser)}
         aria-label={
@@ -134,6 +152,15 @@ export function AccountDropdownMenu({
         onClick={() => (open ? closeMenu() : setOpen(true))}
       >
         <UserIcon size={15} />
+        {unreadOnTrigger && showNotifications && (
+          <CountBadge
+            count={unreadCount}
+            max={9}
+            placement="floating"
+            size="xs"
+            testId="account-menu-unread-count"
+          />
+        )}
       </button>
 
       {open && (
@@ -204,6 +231,24 @@ export function AccountDropdownMenu({
                 >
                   <UserCircle size={15} />
                   <span>My Profile</span>
+                </MenuItem>
+              )}
+
+              {showNotifications && onOpenNotifications && (
+                <MenuItem
+                  data-testid="account-menu-notifications"
+                  onClick={() => {
+                    closeMenu();
+                    onOpenNotifications();
+                  }}
+                >
+                  <Bell size={15} />
+                  <span>Notifications</span>
+                  <CountBadge
+                    count={unreadCount}
+                    max={9}
+                    testId="account-menu-notifications-count"
+                  />
                 </MenuItem>
               )}
 

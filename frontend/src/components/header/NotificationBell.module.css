@@ -1,0 +1,9 @@
+@layer components {
+  .bell {
+    flex: 0 0 auto;
+  }
+
+  .bell[aria-current="page"] {
+    color: var(--amber-hover);
+  }
+}

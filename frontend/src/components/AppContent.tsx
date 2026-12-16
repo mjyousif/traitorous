@@ -44,6 +44,11 @@ const GlobalStatsView = lazy(() =>
   })),
 );
 
+const NotificationsPage = lazy(() =>
+  import('./notifications/NotificationsPage').then((m) => ({
+    default: m.NotificationsPage,
+  })),
+);
 const PrivacyPolicyPage = lazy(() =>
   import('./legal/PrivacyPolicyPage').then((m) => ({
     default: m.PrivacyPolicyPage,
@@ -282,6 +287,18 @@ export function AppContent({
         <TermsOfServicePage
           onBackToLobby={exits.handleBackToLobby}
           copyrightAgent={copyrightAgent}
+        />
+      </Suspense>
+    );
+  }
+  if (viewMode === 'notifications') {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <NotificationsPage
+          user={authUser}
+          onBackToLobby={exits.handleBackToLobby}
+          onOpenAuth={(reason) => openAuthPrompt(reason, 'signin')}
+          onOpenGame={(gameId) => void searchProfile.openGameById(gameId)}
         />
       </Suspense>
     );

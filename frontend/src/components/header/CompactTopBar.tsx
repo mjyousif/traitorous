@@ -15,6 +15,7 @@ import { IconButton } from '../ui/IconButton';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import styles from './CompactTopBar.module.css';
 import { GameSettingsMenu } from './GameSettingsMenu';
+import { NotificationBell } from './NotificationBell';
 import { TopBarTurnClock } from './TopBarTurnClock';
 import type { TopHeaderProps } from './TopHeader';
 import { TurnChronicle } from './TurnChronicle';
@@ -63,6 +64,7 @@ export function CompactTopBar({
   onSignIn,
   onSignOut,
   onOpenAccount,
+  onOpenNotifications,
   onOpenStats,
   historyEntries,
   historyViewIndex,
@@ -85,6 +87,7 @@ export function CompactTopBar({
   const gameOver = Boolean(winner) || drawPowers.length > 0;
   const inProfile = viewMode === 'profile';
   const inSettings = viewMode === 'settings';
+  const inNotifications = viewMode === 'notifications';
   const inStats = viewMode === 'stats';
   const inPrivacy = viewMode === 'privacy';
   const inTerms = viewMode === 'terms';
@@ -156,6 +159,7 @@ export function CompactTopBar({
         </>
       ) : inProfile ||
         inSettings ||
+        inNotifications ||
         inStats ||
         inPrivacy ||
         inTerms ||
@@ -175,19 +179,21 @@ export function CompactTopBar({
             <span className={styles.compactBrandTitle}>
               {inSettings
                 ? 'Account Settings'
-                : inStats
-                  ? 'Statistics'
-                  : inPrivacy
-                    ? 'Privacy Policy'
-                    : inTerms
-                      ? 'Terms of Service'
-                      : inStudio
-                        ? 'Map Studio'
-                        : inNewGame
-                          ? 'New Game'
-                          : inWaitingRoom
-                            ? 'Waiting Room'
-                            : 'Envoy Profile'}
+                : inNotifications
+                  ? 'Notifications'
+                  : inStats
+                    ? 'Statistics'
+                    : inPrivacy
+                      ? 'Privacy Policy'
+                      : inTerms
+                        ? 'Terms of Service'
+                        : inStudio
+                          ? 'Map Studio'
+                          : inNewGame
+                            ? 'New Game'
+                            : inWaitingRoom
+                              ? 'Waiting Room'
+                              : 'Envoy Profile'}
             </span>
           </div>
         </>
@@ -247,6 +253,14 @@ export function CompactTopBar({
             onExitAdmin={onExitAdmin}
           />
         )}
+        {/* On a board the phone bar has no room: the account menu carries it. */}
+        {authUser && onOpenNotifications && !inGame && (
+          <NotificationBell
+            onOpen={onOpenNotifications}
+            active={viewMode === 'notifications'}
+            compact
+          />
+        )}
         <AccountDropdownMenu
           viewMode={viewMode}
           activeGameId={activeGameId}
@@ -256,6 +270,8 @@ export function CompactTopBar({
           onSignIn={onSignIn}
           onSignOut={onSignOut}
           onOpenAccount={onOpenAccount}
+          onOpenNotifications={onOpenNotifications}
+          unreadOnTrigger={inGame}
           onOpenStats={onOpenStats}
           onOpenProfile={onOpenProfile}
           onOpenDisplaySettings={onOpenDisplaySettings}

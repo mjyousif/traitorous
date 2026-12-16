@@ -1,6 +1,6 @@
 # Notifications & Sound Effects
 
-Traitorous tells players what is happening in their match without them looking: the browser tab title shows when their orders or a clock vote are due, and a short synthesized chime plays for each kind of match event, each one different enough to tell apart by ear. Away from the app, players of long matches get an email when a turn resolves and they have orders to give.
+Traitorous tells players what is happening in their match without them looking: the browser tab title shows when their orders or a clock vote are due, and a short synthesized chime plays for each kind of match event, each one different enough to tell apart by ear. Away from the app, players of long matches get an email when a turn resolves and they have orders to give, and every signed-in player has a notification bell in the top bar listing the matches that need them.
 
 ## Contents
 
@@ -10,6 +10,7 @@ Traitorous tells players what is happening in their match without them looking: 
 - [How a Sound Is Decided](#how-a-sound-is-decided)
 - [User Controls & Browser Autoplay Rules](#user-controls--browser-autoplay-rules)
 - [Turn Emails](#turn-emails)
+- [In-app Notifications](#in-app-notifications)
 - [Invariants](#invariants)
 - [Related Docs](#related-docs)
 
@@ -101,6 +102,18 @@ When a turn resolves in a match whose pace is **long** (`TimerSettings.mode`, [T
 
 ---
 
+## In-app Notifications
+
+A bell in the top bar (`NotificationBell`, next to the account menu in `TopHeader` and `CompactTopBar`) counts a signed-in player's unread notices, `9+` above nine; guests get no bell. On a phone board the bar has no room for it, so the account menu's trigger shows the count and its **Notifications** item (in the menu on every layout) opens the page. It opens `/notifications` (`NotificationsPage`, `viewMode` `'notifications'`), the notices newest first, each linking to its match: clicking one marks it read and opens the match (`openGameById`), and **Mark all read** clears the bell (#683).
+
+- **What makes a notice.** The same two events as a turn email: `orders_due` (a turn resolved and the player's power must act in the phase now open) and `game_over` (the resolution ended the match), for the same people (`turn_recipients`: signed-in seats, not surrendered). Unlike emails they are written for **every** pace, live, long and untimed, and whatever the email setting. `execute_adjudication` calls `record_turn_notices` (`services/notifications/feed.py`) once per run, outside the lock and before the email; it never raises, so a failed write leaves the turn standing.
+- **One line per match.** Writing a turn's `orders_due` notices deletes the match's `orders_due` notices about any other turn, for every account (the turn has passed for all of them), and a `game_over` deletes them all. So a fast match never shows more than one "orders due" line. Writing the same turn again (a retried resolution) keeps the existing row and its read state (`unique (user_id, game_code, kind, turn_label)`).
+- **When a notice is read.** When the player clicks it, presses Mark all read, or finalizes their orders for that turn (`clear_orders_due` in `POST /api/finalize`). **A match on screen never adds to the count**: `useNotificationSync` (called from `useAppSync`) marks the notices of the match open in `viewMode` `'multiplayer'` read as soon as the count names it (`unread_game_ids`), and a background tab waits until it is shown.
+- **Keeping the count live.** `notificationStore` (`lib/notificationStore.ts`) holds the count outside React, like `pressStore`. It is fetched (`GET /api/notifications/unread`) on sign-in, when the tab comes back into view, every two minutes while on screen, and when a socket says something changed: a game socket gets `{"type": "notifications_changed"}` (`manager.notify_accounts`, sent only to sockets signed in as an account that was told), and the anonymous lobby socket's `lobby_update` asks too. Requests are spaced `REFRESH_SPACING_MS` apart, so a burst of socket messages is one fetch.
+- **Stored.** `public.notifications`, the backend's alone (service role), deleted after 30 days by the daily `prune_notifications` `pg_cron` job and with the account or match ([Database](../architecture/database.md)). Without Supabase (local development) notices live in the server's memory, for demo sign-ins too.
+
+---
+
 ## Invariants
 
 - **No chime on initial load or game switch**: each trigger compares against what it saw last for the same game, and the press store never reports the first read of a feed.
@@ -109,6 +122,9 @@ When a turn resolves in a match whose pace is **long** (`TimerSettings.mode`, [T
 - **No chime for turns you step through yourself**: solo sandboxes and Hypothetical Mode (`sbx_`) never play the turn chime.
 - **Client only**: sound settings are display preferences and never enter `GameState` or reach the backend.
 - **A turn email says only what every player can see**: the match name, the turn, the reader's own power, the deadline and the winner. Never orders, press, other players' names or a passcode.
+- **A notice says only what a turn email may say**: the match's name, the turn, the reader's own power, the deadline and the winner. The `notifications_changed` socket message carries nothing at all; the count comes over HTTP with the caller's token.
+- **Each account sees and marks only its own notices**: every `/api/notifications` route takes the account from the token alone and filters by it; a `user_id` in a body or query is ignored.
+- **The match on screen never adds to the bell.**
 - **Addresses are read, never kept**: they come from Supabase Auth with the service role key at send time and are not stored, cached or logged ([Identity and Auth](../architecture/identity-and-auth.md#pii-stripping)).
 
 ---

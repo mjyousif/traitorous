@@ -37,6 +37,7 @@ from security.secrecy import (
     viewer_power_for,
     with_sanitized_admin_log,
 )
+from services.notifications.feed import clear_orders_due
 from services.order_guards import (
     reject_if_game_over,
     reject_if_not_started,
@@ -134,6 +135,8 @@ async def finalize_power_orders(
     ready = everyone_is_ready(game)
     expected_turn = turn_label(game)
     await publish_game_state(game, refresh=False, lobby=True, persist=not ready, bump_revision=True)
+    if not ready:
+        await clear_orders_due(game.game_id, current_user.user_id if current_user else None)
 
     if ready:
         await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)

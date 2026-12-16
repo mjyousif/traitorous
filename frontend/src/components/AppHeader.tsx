@@ -29,6 +29,7 @@ export interface AppHeaderProps {
   authUser: AuthUser | null;
   openAuthPrompt: (reason?: string, tab?: AuthModalTab) => void;
   onOpenAccount?: () => void;
+  onOpenNotifications?: () => void;
   onOpenStats?: () => void;
   handleSignOut: () => void;
   handleBackToLobby: () => void;
@@ -87,6 +88,7 @@ export function AppHeader({
   authUser,
   openAuthPrompt,
   onOpenAccount,
+  onOpenNotifications,
   onOpenStats,
   handleSignOut,
   handleBackToLobby,
@@ -169,6 +171,7 @@ export function AppHeader({
     onSignIn: () => openAuthPrompt(undefined, 'signin'),
     onSignOut: handleSignOut,
     onOpenAccount,
+    onOpenNotifications,
     onOpenStats,
     historyEntries,
     historyViewIndex,

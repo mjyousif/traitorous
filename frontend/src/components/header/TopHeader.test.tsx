@@ -404,3 +404,18 @@ describe('TopHeader: Game Settings and Account dropdowns', () => {
     expect(onOpenSearch).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('TopHeader: notification bell', () => {
+  it('shows the bell only to a signed-in player', async () => {
+    const onOpenNotifications = vi.fn();
+    const { rerender, props } = renderHeader({
+      viewMode: 'lobby',
+      onOpenNotifications,
+    });
+    expect(screen.queryByTestId('notification-bell')).not.toBeInTheDocument();
+
+    rerender(<TopHeader {...props} authUser={ALICE} />);
+    await userEvent.click(screen.getByTestId('notification-bell'));
+    expect(onOpenNotifications).toHaveBeenCalledTimes(1);
+  });
+});

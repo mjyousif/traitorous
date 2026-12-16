@@ -2,7 +2,7 @@ import type { ViewMode } from './viewMode';
 
 /**
  * What the address bar asks for: a game by its link (`/game/<id>`), a user profile
- * (`/profile` or `/users/<username>`), account settings (`/settings`), the public Statistics
+ * (`/profile` or `/users/<username>`), account settings (`/settings`), the notifications page (`/notifications`), the public Statistics
  * page (`/stats`), the privacy policy (`/privacy`), the Terms of Service (`/terms`), the new game
  * page (`/new`), Map Studio (`/studio`), or the lobby (anything else). A sandbox has no
  * address: it is opened from the lobby.
@@ -11,6 +11,7 @@ export type GameRoute =
   | { kind: 'game'; gameId: string }
   | { kind: 'profile'; username: string | null }
   | { kind: 'settings' }
+  | { kind: 'notifications' }
   | { kind: 'stats' }
   | { kind: 'privacy' }
   | { kind: 'newGame' }
@@ -22,6 +23,7 @@ const GAME_PATH = /^\/game\/([A-Za-z0-9_]+)\/?$/;
 const SELF_PROFILE_PATH = /^\/profile\/?$/;
 const USER_PROFILE_PATH = /^\/users\/([^/]+)\/?$/;
 const SETTINGS_PATH = /^\/settings\/?$/;
+const NOTIFICATIONS_PATH = /^\/notifications\/?$/;
 const STATS_PATH = /^\/stats\/?$/;
 const PRIVACY_PATH = /^\/privacy\/?$/;
 const NEW_GAME_PATH = /^\/new\/?$/;
@@ -51,6 +53,9 @@ export function parseGameRoute(loc: {
   }
   if (SETTINGS_PATH.test(loc.pathname)) {
     return { kind: 'settings' };
+  }
+  if (NOTIFICATIONS_PATH.test(loc.pathname)) {
+    return { kind: 'notifications' };
   }
   if (STATS_PATH.test(loc.pathname)) {
     return { kind: 'stats' };
@@ -90,13 +95,14 @@ export function currentGameRoute(): GameRoute {
 
 /**
  * The screen the app opens on: `'profile'` for `/profile` or `/users/:username`, `'settings'`
- * for `/settings`, `'stats'` for `/stats`, `'privacy'` for `/privacy`, `'terms'` for `/terms`, `'newGame'` for `/new`, else `'lobby'`. A game link
+ * for `/settings`, `'notifications'` for `/notifications`, `'stats'` for `/stats`, `'privacy'` for `/privacy`, `'terms'` for `/terms`, `'newGame'` for `/new`, else `'lobby'`. A game link
  * also starts in the lobby, and `useGameRoute` opens the game from there.
  */
 export function initialViewMode(): ViewMode {
   const kind = currentGameRoute().kind;
   if (kind === 'profile') return 'profile';
   if (kind === 'settings') return 'settings';
+  if (kind === 'notifications') return 'notifications';
   if (kind === 'stats') return 'stats';
   if (kind === 'privacy') return 'privacy';
   if (kind === 'newGame') return 'newGame';
@@ -159,6 +165,9 @@ export function urlFor(
   }
   if (viewMode === 'settings') {
     return '/settings';
+  }
+  if (viewMode === 'notifications') {
+    return '/notifications';
   }
   if (viewMode === 'stats') {
     return '/stats';

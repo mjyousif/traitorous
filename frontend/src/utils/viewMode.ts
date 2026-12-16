@@ -4,6 +4,7 @@ export type ViewMode =
   | 'multiplayer'
   | 'profile'
   | 'settings'
+  | 'notifications'
   | 'stats'
   | 'privacy'
   | 'terms'

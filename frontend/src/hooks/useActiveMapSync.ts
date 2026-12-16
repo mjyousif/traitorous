@@ -16,7 +16,8 @@ export function useActiveMapSync(
     viewMode === 'studio' ||
     viewMode === 'privacy' ||
     viewMode === 'terms' ||
-    viewMode === 'settings';
+    viewMode === 'settings' ||
+    viewMode === 'notifications';
   const targetMapId =
     viewMode === 'sandbox' || viewMode === 'multiplayer'
       ? mapId || DEFAULT_MAP_ID

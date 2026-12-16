@@ -56,7 +56,11 @@ export function useBoardExits({
   const handleSignOut = async () => {
     seats.clearPreviousGame();
     await signOutUser();
-    if (viewMode === 'multiplayer' || viewMode === 'settings') {
+    if (
+      viewMode === 'multiplayer' ||
+      viewMode === 'settings' ||
+      viewMode === 'notifications'
+    ) {
       setViewMode('lobby');
     }
     triggerToast('Signed out — now in Guest Mode.');
