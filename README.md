@@ -17,9 +17,9 @@ Play online at **[traitoro.us](https://traitoro.us)**.
 
 ## What's in the box
 
-- **Board & adjudication**: Interactive SVG board for Standard 1901 Europe backed by the Python `diplomacy` DATC adjudicator, with pre-submission order validation and sanity checks.
-- **Multiplayer & press**: Public and private lobbies, WebSocket state sync, turn clocks with pause/extension votes, public/private/anonymous press, and move suggestions.
-- **Analysis & customization**: Hypothetical sandbox mode, full turn history and campaign stats, interface themes (`1901`, `Slate`, `Frutiger Aero`), map looks, and a desktop/phone layout.
+- **Orders & rules**: Click provinces on the board to plan moves, supports, and convoys, with instant feedback on illegal orders, cut supports, and self-bounces before you finalize.
+- **Multiplayer & press**: Host or join public and private games, negotiate in public, private, or anonymous press threads with clickable move suggestions, and play on flexible turn clocks with pause and extension votes.
+- **Analysis & looks**: Try out lines in a private sandbox, step through full turn history and campaign stats, switch between the `1901`, `Slate`, and `Frutiger Aero` themes, and play on desktop or phone.
 
 ## Run locally
 
