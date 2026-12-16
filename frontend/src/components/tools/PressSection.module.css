@@ -266,6 +266,7 @@
     color: var(--text-dim);
     font-size: 0.58rem;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .message-body {
