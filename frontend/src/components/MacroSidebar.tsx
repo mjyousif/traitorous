@@ -317,15 +317,13 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         data-testid="macro-sidebar-collapsed"
         aria-label="Tactical Orders Collapsed"
       >
-        {onToggleCollapse &&
-          cameraPosition !== 'top-right' &&
-          cameraPosition !== 'bottom-right' && (
-            <SidebarCornerToggle
-              side="right"
-              collapsed={true}
-              onToggle={onToggleCollapse}
-            />
-          )}
+        {onToggleCollapse && cameraPosition !== 'top-right' && (
+          <SidebarCornerToggle
+            side="right"
+            collapsed={true}
+            onToggle={onToggleCollapse}
+          />
+        )}
         <CollapsedRail
           activePower={activePower}
           progress={progress}
@@ -447,15 +445,13 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
           : 'Tactical Command & Orders'
       }
     >
-      {onToggleCollapse &&
-        cameraPosition !== 'top-right' &&
-        cameraPosition !== 'bottom-right' && (
-          <SidebarCornerToggle
-            side="right"
-            collapsed={false}
-            onToggle={onToggleCollapse}
-          />
-        )}
+      {onToggleCollapse && cameraPosition !== 'top-right' && (
+        <SidebarCornerToggle
+          side="right"
+          collapsed={false}
+          onToggle={onToggleCollapse}
+        />
+      )}
       {hypotheticalNode ?? (
         <MacroLiveBody
           locked={locked}

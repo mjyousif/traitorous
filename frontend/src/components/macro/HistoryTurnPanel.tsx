@@ -398,16 +398,14 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
       data-history-view="true"
       aria-label="Past Turn Log"
     >
-      {onToggleCollapse &&
-        cameraPosition !== 'top-right' &&
-        cameraPosition !== 'bottom-right' && (
-          <SidebarCornerToggle
-            side="right"
-            collapsed={false}
-            onToggle={onToggleCollapse}
-            title="Collapse Turn Log"
-          />
-        )}
+      {onToggleCollapse && cameraPosition !== 'top-right' && (
+        <SidebarCornerToggle
+          side="right"
+          collapsed={false}
+          onToggle={onToggleCollapse}
+          title="Collapse Turn Log"
+        />
+      )}
       <SidebarBody>
         <div
           className={cx(styles.historyScrollPanel, scrollbarStyles.thin)}

@@ -64,6 +64,29 @@ describe('ToolsSidebar panel', () => {
     expect(aside).toHaveAttribute('data-testid', 'tools-sidebar');
   });
 
+  it('keeps the top-left corner collapse toggle when cameraPosition is bottom-left', () => {
+    const onToggleCollapse = vi.fn();
+    const { rerender } = render(
+      <ToolsSidebar
+        {...props({ onToggleCollapse, cameraPosition: 'bottom-left' })}
+      />,
+    );
+    expect(
+      screen.getByTestId('tools-sidebar-collapse-btn'),
+    ).toBeInTheDocument();
+
+    rerender(
+      <ToolsSidebar
+        {...props({
+          onToggleCollapse,
+          cameraPosition: 'bottom-left',
+          collapsed: true,
+        })}
+      />,
+    );
+    expect(screen.getByTestId('tools-sidebar-expand-btn')).toBeInTheDocument();
+  });
+
   it('does not render any creator admin section in the left sidebar', () => {
     render(<ToolsSidebar {...props({ adminOverrideActive: true })} />);
     expect(screen.queryByTestId('btn-open-admin-console')).toBeNull();

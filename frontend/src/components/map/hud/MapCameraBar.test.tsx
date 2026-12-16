@@ -94,6 +94,36 @@ describe('MapCameraBar', () => {
     expect(onToggleSidebar).toHaveBeenCalledOnce();
   });
 
+  it('omits the sidebar toggle in bottom-left and bottom-right modes', () => {
+    const { rerender } = render(
+      <MapCameraBar
+        position="bottom-left"
+        onToggleSidebar={vi.fn()}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onResetCamera={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getAllByRole('button').map((b) => b.getAttribute('aria-label')),
+    ).toEqual(['Zoom In', 'Zoom Out', 'Fit Map']);
+    expect(screen.queryByTestId('tools-sidebar-collapse-btn')).toBeNull();
+
+    rerender(
+      <MapCameraBar
+        position="bottom-right"
+        onToggleSidebar={vi.fn()}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onResetCamera={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getAllByRole('button').map((b) => b.getAttribute('aria-label')),
+    ).toEqual(['Zoom In', 'Zoom Out', 'Fit Map']);
+    expect(screen.queryByTestId('macro-sidebar-collapse-btn')).toBeNull();
+  });
+
   it('renders nothing when position is hidden', () => {
     render(
       <MapCameraBar

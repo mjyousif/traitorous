@@ -32,10 +32,13 @@ function CameraButton(props: React.ComponentPropsWithRef<'button'>) {
 
 /**
  * Desktop zoom and fit-map card, with the map options button under Fit Map.
- * - `top-left` / `bottom-left`: floats in the chosen left corner with the left sidebar's
- *   collapse/expand button, and moves onto the 44px left rail when collapsed.
- * - `top-right` / `bottom-right`: floats in the chosen right corner with the right sidebar's
- *   collapse/expand button, and moves onto the 44px right rail when collapsed.
+ * - `top-left`: floats in the upper-left corner with the left sidebar's collapse/expand button,
+ *   and moves onto the 44px left rail when collapsed.
+ * - `top-right`: floats in the upper-right corner with the right sidebar's collapse/expand button,
+ *   and moves onto the 44px right rail when collapsed.
+ * - `bottom-left` / `bottom-right`: floats in the chosen bottom corner (or at the bottom of the
+ *   44px rail when collapsed) without a sidebar toggle, so each sidebar's collapse/expand button
+ *   stays at its top corner.
  */
 export function MapCameraBar({
   position = 'top-left',
@@ -60,6 +63,7 @@ export function MapCameraBar({
     return null;
   }
 
+  const isTop = position === 'top-left' || position === 'top-right';
   const isLeft = position === 'top-left' || position === 'bottom-left';
   const SidebarIcon = isLeft
     ? collapsed
@@ -69,40 +73,41 @@ export function MapCameraBar({
       ? PanelRightOpen
       : PanelRightClose;
 
-  const sidebarToggle = onToggleSidebar ? (
-    <CameraButton
-      data-testid={
-        isLeft
-          ? collapsed
-            ? 'tools-sidebar-expand-btn'
-            : 'tools-sidebar-collapse-btn'
-          : collapsed
-            ? 'macro-sidebar-expand-btn'
-            : 'macro-sidebar-collapse-btn'
-      }
-      onClick={onToggleSidebar}
-      title={
-        isLeft
-          ? collapsed
-            ? 'Expand Chancellery Tools & Intel'
-            : 'Collapse Tools Sidebar'
-          : collapsed
-            ? 'Expand Tactical Command & Orders'
-            : 'Collapse Tactical Orders'
-      }
-      aria-label={
-        isLeft
-          ? collapsed
-            ? 'Expand Tools Sidebar'
-            : 'Collapse Tools Sidebar'
-          : collapsed
-            ? 'Expand Tactical Orders'
-            : 'Collapse Tactical Orders'
-      }
-    >
-      <SidebarIcon size={14} />
-    </CameraButton>
-  ) : null;
+  const sidebarToggle =
+    isTop && onToggleSidebar ? (
+      <CameraButton
+        data-testid={
+          isLeft
+            ? collapsed
+              ? 'tools-sidebar-expand-btn'
+              : 'tools-sidebar-collapse-btn'
+            : collapsed
+              ? 'macro-sidebar-expand-btn'
+              : 'macro-sidebar-collapse-btn'
+        }
+        onClick={onToggleSidebar}
+        title={
+          isLeft
+            ? collapsed
+              ? 'Expand Chancellery Tools & Intel'
+              : 'Collapse Tools Sidebar'
+            : collapsed
+              ? 'Expand Tactical Command & Orders'
+              : 'Collapse Tactical Orders'
+        }
+        aria-label={
+          isLeft
+            ? collapsed
+              ? 'Expand Tools Sidebar'
+              : 'Collapse Tools Sidebar'
+            : collapsed
+              ? 'Expand Tactical Orders'
+              : 'Collapse Tactical Orders'
+        }
+      >
+        <SidebarIcon size={14} />
+      </CameraButton>
+    ) : null;
 
   const { onChange: onChangeMapOptions } = mapOptions;
 
