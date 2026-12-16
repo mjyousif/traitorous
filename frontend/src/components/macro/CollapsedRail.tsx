@@ -33,9 +33,7 @@ export const CollapsedRail: React.FC<{
       {cameraPosition === 'top-right' && (
         <div className={styles.railStripClearance} aria-hidden="true" />
       )}
-      {cameraPosition !== 'bottom-right' && (
-        <div className={chromeStyles.railDivider} />
-      )}
+      <div className={chromeStyles.railDivider} />
 
       {adminMode ? (
         <>

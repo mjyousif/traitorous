@@ -25,7 +25,7 @@ const BOB: AuthUser = {
   displayName: 'Bob',
 };
 const VEHICLES: DisplayPrefs = {
-  theme: 'default',
+  theme: 'slate',
   pieceStyle: 'compact',
   unitMark: 'vehicles',
   themeUnitMark: 'theme',
@@ -41,7 +41,7 @@ const VEHICLES: DisplayPrefs = {
   soundWhen: 'background',
 };
 const LETTERS: DisplayPrefs = {
-  theme: 'default',
+  theme: 'slate',
   pieceStyle: 'compact',
   unitMark: 'letters',
   themeUnitMark: 'theme',
@@ -90,9 +90,9 @@ describe('useDisplayPrefs in this browser', () => {
 
   it('writes the theme on <html> so portalled modals follow it', () => {
     const { result } = renderHook(() => useDisplayPrefs(null));
-    expect(document.documentElement.dataset.theme).toBe('default');
-    act(() => result.current.updatePrefs({ theme: '1901' }));
     expect(document.documentElement.dataset.theme).toBe('1901');
+    act(() => result.current.updatePrefs({ theme: 'slate' }));
+    expect(document.documentElement.dataset.theme).toBe('slate');
   });
 
   it("starts on this browser's saved choice", () => {

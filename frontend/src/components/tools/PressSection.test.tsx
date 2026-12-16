@@ -10,6 +10,7 @@ import type { Power, PressMessage, ProvinceInfo } from '../../types/diplomacy';
 import { threadKey } from '../../utils/pressHelpers';
 import { PressSection, type PressSectionProps } from './PressSection';
 import { MobilePressSheet } from './press/MobilePressSheet';
+import { formatPressTime } from './press/PressMessageList';
 
 const authedFetch = vi.hoisted(() => vi.fn());
 vi.mock('../../lib/supabase', () => ({ authedFetch }));
@@ -855,5 +856,38 @@ describe('PressSection while watching', () => {
     await userEvent.click(replyLink);
     const articles = screen.getAllByTestId('press-message');
     expect(articles[0]).toHaveAttribute('data-reply-highlight', 'true');
+  });
+
+  it('formats message timestamps with date and time, including year when different', () => {
+    const now = new Date('2026-12-15T12:00:00');
+    const sameYearIso = '2026-11-13T19:14:00';
+    const priorYearIso = '2025-11-13T09:05:00';
+    const expectedSameYear = `${new Date(sameYearIso).toLocaleDateString([], {
+      month: 'short',
+      day: 'numeric',
+    })}, ${new Date(sameYearIso).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    })}`;
+    const expectedPriorYear = `${new Date(priorYearIso).toLocaleDateString([], {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })}, ${new Date(priorYearIso).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    })}`;
+
+    expect(formatPressTime(sameYearIso, now)).toBe(expectedSameYear);
+    expect(formatPressTime(priorYearIso, now)).toBe(expectedPriorYear);
+    expect(formatPressTime('not-a-date', now)).toBe('');
+
+    render(<PressSection {...base()} />);
+    fill([msg(1, 'GERMANY', 'Dated dispatch', [], { sent_at: sameYearIso })]);
+    const article = screen.getByTestId('press-message');
+    const timeEl = article.querySelector('time');
+    expect(timeEl).not.toBeNull();
+    expect(timeEl).toHaveAttribute('dateTime', sameYearIso);
+    expect(timeEl).toHaveTextContent(formatPressTime(sameYearIso));
   });
 });

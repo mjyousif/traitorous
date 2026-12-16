@@ -8,9 +8,9 @@ describe('boardPieces', () => {
     themeUnitMark: 'theme',
   } as const;
 
-  it("uses the player's own style and marks in the Default theme", () => {
+  it("uses the player's own style and marks in the Slate theme", () => {
     expect(
-      boardPieces({ theme: 'default', ...picks, themeUnitMark: 'letters' }),
+      boardPieces({ theme: 'slate', ...picks, themeUnitMark: 'letters' }),
     ).toEqual({ pieceStyle: 'compact', unitMark: 'vehicles' });
   });
 
@@ -35,7 +35,7 @@ describe('boardPieces', () => {
   });
 
   it('knows which values are theme pieces', () => {
-    expect(themePieceFor('default')).toBeNull();
+    expect(themePieceFor('slate')).toBeNull();
     expect(isThemePiece('bubble')).toBe(true);
     expect(isThemePiece('compact')).toBe(false);
   });

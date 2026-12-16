@@ -79,7 +79,7 @@ describe('sanitizeDisplayPrefs', () => {
               uiSpacing,
             }),
           ).toEqual({
-            theme: 'default',
+            theme: '1901',
             pieceStyle,
             unitMark,
             themeUnitMark: 'theme',
@@ -187,8 +187,9 @@ describe('sanitizeDisplayPrefs', () => {
       expect(sanitizeDisplayPrefs({ theme }).theme).toBe(theme);
       expect(THEME_LABELS[theme].name).toBeTruthy();
     }
-    expect(sanitizeDisplayPrefs({ theme: 'vaporwave' }).theme).toBe('default');
-    expect(sanitizeDisplayPrefs({ theme: 7 }).theme).toBe('default');
+    expect(sanitizeDisplayPrefs({ theme: 'default' }).theme).toBe('1901');
+    expect(sanitizeDisplayPrefs({ theme: 'vaporwave' }).theme).toBe('1901');
+    expect(sanitizeDisplayPrefs({ theme: 7 }).theme).toBe('1901');
   });
 
   it('repairs corrupted sound settings one switch at a time (#552)', () => {

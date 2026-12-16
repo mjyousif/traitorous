@@ -136,16 +136,14 @@ export const AdminParticipantsSidebar: React.FC<
         data-collapsed="true"
         aria-label="Player Management Collapsed"
       >
-        {onToggleCollapse &&
-          cameraPosition !== 'top-right' &&
-          cameraPosition !== 'bottom-right' && (
-            <SidebarCornerToggle
-              side="right"
-              collapsed={true}
-              onToggle={onToggleCollapse}
-              title="Expand Player Management"
-            />
-          )}
+        {onToggleCollapse && cameraPosition !== 'top-right' && (
+          <SidebarCornerToggle
+            side="right"
+            collapsed={true}
+            onToggle={onToggleCollapse}
+            title="Expand Player Management"
+          />
+        )}
         <CollapsedRail
           activePower={activePower}
           progress={progress}
@@ -170,17 +168,15 @@ export const AdminParticipantsSidebar: React.FC<
       data-testid="macro-sidebar"
       aria-label="Player Management"
     >
-      {onToggleCollapse &&
-        cameraPosition !== 'top-right' &&
-        cameraPosition !== 'bottom-right' && (
-          <SidebarCornerToggle
-            side="right"
-            collapsed={false}
-            onToggle={onToggleCollapse}
-            title="Collapse Right Sidebar"
-            ariaLabel="Collapse Right Sidebar"
-          />
-        )}
+      {onToggleCollapse && cameraPosition !== 'top-right' && (
+        <SidebarCornerToggle
+          side="right"
+          collapsed={false}
+          onToggle={onToggleCollapse}
+          title="Collapse Right Sidebar"
+          ariaLabel="Collapse Right Sidebar"
+        />
+      )}
       <SidebarBody>
         <div
           className={cx(
