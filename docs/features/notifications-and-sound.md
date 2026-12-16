@@ -117,7 +117,7 @@ A bell in the top bar (`NotificationBell`, next to the account menu in `TopHeade
 
 ## One Stream, Several Channels (planned, #830)
 
-> **Status: design, not built yet.** The sections above describe what runs today. This section is the agreed target for unifying turn emails and the bell and adding Web Push. The follow-up issues linked from #830 build it. Each PR moves the parts it ships into the sections above and deletes them here.
+> **Status: design, not built yet.** The sections above describe what runs today. This section is the agreed target for unifying turn emails and the bell and adding Web Push. #831 (one event record and per-channel settings) and #832 (Web Push) build it, and #833 tracks an optional deadline reminder. Each PR moves the parts it ships into the sections above and deletes them here.
 
 Today turn emails and the bell are two systems. Both start in `execute_adjudication` and use `turn_recipients`, but they have separate tables, separate ways of avoiding repeats (the `notification_log` ledger and the `unique` notice key) and separate settings (only email can be turned off). The target is **one notice per event, with each channel delivering from it**.
 
