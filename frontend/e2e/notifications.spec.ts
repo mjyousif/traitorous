@@ -1,5 +1,5 @@
 // @scenario notifications
-// @description The notification bell (#683): a turn resolves while Germany waits in the lobby and the bell counts it without a reload; the notifications page lists the match's orders due, and clicking it opens the match and clears the count. France, on a phone, sees the same on the phone top bar and marks everything read.
+// @description The notification bell (#683): a turn resolves while Germany waits in the lobby and the bell counts it without a reload; the notifications page lists the match's orders due, and clicking it opens the match and clears the count; the page is shown in the Slate and Aero themes too. France, on a phone, sees the same on the phone top bar and marks everything read.
 import { type Browser, expect, type Page, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
@@ -84,6 +84,7 @@ async function openLobbyAs(
   browser: Browser,
   player: Player,
   phone = false,
+  theme?: 'slate' | 'aero',
 ): Promise<Page> {
   const context = await browser.newContext(
     phone
@@ -105,6 +106,13 @@ async function openLobbyAs(
       }),
     );
   }, player);
+  if (theme)
+    await context.addInitScript((picked) => {
+      localStorage.setItem(
+        'traitorous_display_prefs',
+        JSON.stringify({ theme: picked }),
+      );
+    }, theme);
   const page = await context.newPage();
   await page.goto('/');
   await expect(page.getByTestId('notification-bell')).toBeVisible({
@@ -149,6 +157,22 @@ test.describe('Scenario: Notification bell', () => {
       await expect(row).toContainText('must act');
       await expect(row).toHaveAttribute('data-unread', 'true');
       await recorder.recordStep(bob, '03_notifications_page');
+
+      // 3b. The same bell and page in the other two themes.
+      for (const theme of ['slate', 'aero'] as const) {
+        const themed = await openLobbyAs(browser, BOB, false, theme);
+        recorder.attachListeners(themed);
+        await expect(themed.locator('html')).toHaveAttribute(
+          'data-theme',
+          theme,
+        );
+        await themed.getByTestId('notification-bell').click();
+        await expect(
+          themed.getByTestId('notification-row').filter({ hasText: matchName }),
+        ).toHaveAttribute('data-unread', 'true');
+        await recorder.recordStep(themed, `03_notifications_page_${theme}`);
+        await themed.context().close();
+      }
 
       // 4. Clicking it opens the match, and the bell is clear.
       await row.click();
