@@ -31,16 +31,16 @@ Body format that has worked well here:
 - **Summary**: one or two sentences on the problem and the user-visible effect.
 - **What changed**: a table or short list. For security or behavior fixes use a Before / Now table, one row per path.
 - **Why this approach**: the invariant it protects, referencing the matching `docs/architecture/`, `docs/features/`, or `AGENTS.md` §3 rule if one applies.
-- **Verification**: counts and commands actually run (pytest, `tsc`, vitest, build, E2E scenario and screenshots checked). If a run was skipped, say so.
-- **Screenshots inspected (Mandatory for visual/behavior changes)**: name the scenario, the steps you opened, and what each showed (for example, "step 2: modal lists the Burgundy self-bounce"). Opening and referencing the images is mandatory whenever user-facing UI, layout, map rendering, or diagnostics change.
+- **Verification**: counts and commands actually run (pytest, `tsc`, vitest, build, E2E scenario and screenshots checked). If E2E or screenshots were skipped, state why (e.g., "No screenshots: internal persistence refactor with no response or UI change").
+- **Screenshots inspected (Mandatory for any user-visible change)**: name the scenario, the steps you opened, and what each showed (for example, "step 2: modal lists the Burgundy self-bounce"). Opening and referencing the images is mandatory whenever anything a user can see, read, or trigger changes—including backend changes to API responses, adjudication, validator warnings, phase/timer flow, secrecy, or emails.
 - **After Screenshots**: include or embed visual evidence of the new behavior in the PR description or task summary.
 - **Deploy notes**: new secrets, env vars, migrations, or "nothing needed". Reviewers act on this.
   - If adding files under `supabase/migrations/`, note that CI (`Deploy to Google Cloud Run` -> `Apply Supabase Migrations`) automatically runs all `supabase/migrations/*.sql` in a single transaction on merge to `main` when `DATABASE_URL` / `SUPABASE_DB_URL` is set, and include a backup/rollback note for destructive data migrations.
 - `Closes #<issue>` when there is one.
 
-## Attaching screenshots (mandatory for UI / visual changes)
+## Attaching screenshots (mandatory for any user-visible change)
 
-For any user-facing UI or visual change (layout, sidebars, top bar, modals, map, piece styles, lobby, phone layout), you **must** attach after-screenshots from `artifacts/e2e/<scenario>/` as a PR comment immediately when opening or updating the PR—never wait for a reviewer to ask. A change to what an email says counts too: attach before and after renders from `scripts/render_turn_emails.py` (`verify-change` §1). Other backend-only or pure logic changes don't need images. The set:
+For any change—frontend **or** backend—that affects what a user can see, read, or trigger (UI/layout, map, modals, API responses or errors shown in the UI, adjudication/retreats/builds/convoy outcomes, validator warnings, phase/timer flow, secrecy/visibility, lobby/stats/profiles, moderation/surrender), you **must** attach after-screenshots from `artifacts/e2e/<scenario>/` as a PR comment immediately when opening or updating the PR—never wait for a reviewer to ask. A change to what an email says counts too: attach before and after renders from `scripts/render_turn_emails.py` (`verify-change` §1). Skip images only when nothing user-visible can change (pure internal refactors, telemetry, security headers, CI/infra scripts, or DB/caching internals with no response or UI change), and state why in Verification. The set:
 
 - **Always desktop (`1440×900`) and phone (`390×844`)** for every state shown, whatever the change touches.
 - **The issue's own scenario**, each new action **and its undo** (View and Hide, open and close). Planned before running E2E (`verify-change` section 2, step 7).
@@ -72,6 +72,6 @@ Squash merging rewrites history, so a branch that was cut from another open PR c
 
 - Push to `main`, force-push over a reviewed branch without saying so, or disable checks.
 - Push new work onto a branch whose PR is already `MERGED` or `CLOSED`.
-- Open or push a UI/visual PR without attaching after-screenshots, desktop and phone, via `gh pr comment --attach`.
+- Open or push a PR with any user-visible change (frontend or backend) without attaching after-screenshots, desktop and phone, via `gh pr comment --attach`.
 - Leave docs out of the PR. The docs & legal checklist in `.agents/skills/verify-change/SKILL.md` §3 is part of the change—confirm `docs/features/` and `docs/architecture/` reflect any new feature or invariant, and every touched doc has an up-to-date `## Contents` TOC.
 - Bundle unrelated fixes. Small single-topic PRs were reviewed and merged fastest.
