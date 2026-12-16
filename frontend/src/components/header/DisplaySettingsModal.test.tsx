@@ -55,7 +55,7 @@ describe('DisplaySettingsModal', () => {
 
     // The default marks are the chosen tile after switching tabs.
     expect(
-      screen.getByRole('radio', { name: 'Swords and ship' }),
+      screen.getByRole('radio', { name: 'Field gun and dreadnought' }),
     ).toBeChecked();
 
     await userEvent.click(interfaceTab);
@@ -181,7 +181,9 @@ describe('DisplaySettingsModal', () => {
   });
 
   it('updates Board Appearance preferences (theme, unit marks, territory names)', async () => {
-    const { props } = renderModal();
+    const { props } = renderModal({
+      prefs: { ...DEFAULT_DISPLAY_PREFS, theme: 'slate' },
+    });
 
     await userEvent.click(
       screen.getByRole('tab', { name: 'Board Appearance' }),
@@ -205,7 +207,7 @@ describe('DisplaySettingsModal', () => {
 
   it('shows every unit mark as a tile and previews the chosen one', async () => {
     const { props } = renderModal({
-      prefs: { ...DEFAULT_DISPLAY_PREFS, unitMark: 'vehicles' },
+      prefs: { ...DEFAULT_DISPLAY_PREFS, theme: 'slate', unitMark: 'vehicles' },
     });
     await userEvent.click(
       screen.getByRole('tab', { name: 'Board Appearance' }),

@@ -45,7 +45,7 @@ export const UNIT_SIZE = { min: 75, max: 200, step: 5 } as const;
  * Theme packages. Each is one stylesheet in `styles/` (`theme-<id>.css`) that sets the design
  * tokens under `[data-theme='<id>']`; the app writes the choice on `<html>`.
  */
-export const THEMES = ['default', 'aero', '1901'] as const;
+export const THEMES = ['1901', 'slate', 'aero'] as const;
 export type Theme = (typeof THEMES)[number];
 
 /** The match events that can play a sound, each with its own switch. */
@@ -94,7 +94,7 @@ export interface DisplayPrefs {
 
 /** What a player sees until they choose: Piece at Classic size with separate stars. */
 export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
-  theme: 'default',
+  theme: '1901',
   pieceStyle: 'compact',
   unitMark: 'icons',
   themeUnitMark: 'theme',
@@ -121,18 +121,18 @@ export const THEME_LABELS: Record<
   Theme,
   { name: string; description: string }
 > = {
-  default: {
-    name: 'Default',
+  '1901': {
+    name: '1901',
+    description:
+      'Dark umber, engraved brass, sealing wax, letters and telegrams.',
+  },
+  slate: {
+    name: 'Slate',
     description: 'Dark slate with brass accents.',
   },
   aero: {
     name: 'Frutiger Aero',
     description: 'Glossy glass pills with a soft highlight.',
-  },
-  '1901': {
-    name: '1901',
-    description:
-      'Dark umber, engraved brass, sealing wax, letters and telegrams.',
   },
 };
 

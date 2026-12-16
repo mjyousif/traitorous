@@ -2,7 +2,7 @@
  * Some themes bring pieces of their own, which replace the player's piece style while the
  * theme is on: 1901 sets Kriegsspiel blocks, Frutiger Aero glass bubbles. They carry the
  * theme's own army and fleet marks unless the player picks other marks for them
- * (`themeUnitMark`). The Default theme has none, so the player's own choices apply.
+ * (`themeUnitMark`). The Slate theme has none, so the player's own choices apply.
  *
  * Like every display preference this changes only what one player sees.
  */
@@ -22,7 +22,7 @@ export type BoardPieceStyle = PieceStyle | ThemePiece;
 export type BoardUnitMark = UnitMark | ThemePiece;
 
 const PIECES_BY_THEME: Record<Theme, ThemePiece | null> = {
-  default: null,
+  slate: null,
   aero: 'bubble',
   '1901': 'kriegsspiel',
 };
