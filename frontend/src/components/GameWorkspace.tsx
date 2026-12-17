@@ -221,12 +221,14 @@ export function GameWorkspace({
 
   const canBranch =
     sandboxMode && Boolean(sandboxGameId) && Boolean(sandboxBranch);
-  const onRewindToTurn =
-    canBranch &&
-    viewedEntry?.hypothetical &&
-    turnHistory.viewedSourceIndex !== null
-      ? () => sandboxBranch?.onRewind(turnHistory.viewedSourceIndex!)
-      : undefined;
+  const canRewind =
+    Boolean(sandboxBranch) &&
+    turnHistory.viewedSourceIndex !== null &&
+    ((canBranch && Boolean(viewedEntry?.hypothetical)) ||
+      (!isMultiplayer && Boolean(viewedEntry)));
+  const onRewindToTurn = canRewind
+    ? () => sandboxBranch?.onRewind(turnHistory.viewedSourceIndex!)
+    : undefined;
   return (
     <main
       ref={workspaceRef}

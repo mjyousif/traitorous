@@ -224,7 +224,7 @@ export const HistoryLockBar: React.FC<{
       )
     }
   >
-    {historyIsHypothetical && onRewindToTurn && (
+    {onRewindToTurn && (
       <Button
         variant="secondary"
         size="sm"

@@ -428,14 +428,54 @@ def test_rewind_and_reset_refused_on_live_match_and_saved_sandbox():
     save = client.post("/api/games/new-sandbox", json={"name": "Study"}, headers=_auth_headers())
     saved_id = save.json()["game_id"]
     assert (
-        client.post(
-            f"/api/sandbox/rewind?game_id={saved_id}",
-            json={"snapshot_index": 0},
-            headers=_auth_headers(),
-        ).status_code
-        == 409
-    )
-    assert (
         client.post(f"/api/sandbox/reset?game_id={saved_id}", headers=_auth_headers()).status_code
         == 409
     )
+
+
+def test_saved_sandbox_rewind_restores_orders_truncates_history_and_blocks_non_owner():
+    host_headers = _auth_headers(
+        user_id="11111111-1111-4111-8111-111111111111", email="host@test.com"
+    )
+    bob_headers = _auth_headers(
+        user_id="22222222-2222-4222-8222-222222222222", email="bob@test.com"
+    )
+    save = client.post("/api/games/new-sandbox", json={"name": "Study"}, headers=host_headers)
+    assert save.status_code == 200
+    saved_id = save.json()["game_id"]
+
+    client.post(
+        f"/api/order?game_id={saved_id}",
+        json={"order": _order_payload(target="BUR")},
+        headers=host_headers,
+    )
+    assert (
+        client.post(f"/api/adjudicate?game_id={saved_id}", headers=host_headers).status_code == 200
+    )
+    assert (
+        client.post(f"/api/adjudicate?game_id={saved_id}", headers=host_headers).status_code == 200
+    )
+    assert len(client.get(f"/api/history?game_id={saved_id}", headers=host_headers).json()) == 2
+
+    assert (
+        client.post(
+            f"/api/sandbox/rewind?game_id={saved_id}",
+            json={"snapshot_index": 0},
+            headers=bob_headers,
+        ).status_code
+        == 403
+    )
+
+    rewound = client.post(
+        f"/api/sandbox/rewind?game_id={saved_id}",
+        json={"snapshot_index": 0},
+        headers=host_headers,
+    )
+    assert rewound.status_code == 200
+    body = rewound.json()
+    assert body["season"] == "Spring"
+    assert body["year"] == 1901
+    assert body["phase"] == "Movement"
+    assert body["orders"]["FRA_A_PAR"]["order_type"] == "MOVE"
+    assert body["orders"]["FRA_A_PAR"]["target"] == "BUR"
+    assert client.get(f"/api/history?game_id={saved_id}", headers=host_headers).json() == []

@@ -280,12 +280,18 @@ export function useSandboxSession({
   };
 
   const handleRewindSandbox = async (snapshotIndex: number) => {
-    if (!sandboxMode || !sandboxGameId || rewindingSandbox) return;
+    const targetGameId =
+      sandboxMode && sandboxGameId
+        ? sandboxGameId
+        : viewMode === 'sandbox'
+          ? activeGameId
+          : null;
+    if (!targetGameId || rewindingSandbox) return;
     setRewindingSandbox(true);
     try {
       const res = await apiFetch('/sandbox/rewind', {
         method: 'POST',
-        query: { game_id: sandboxGameId },
+        query: { game_id: targetGameId },
         json: { snapshot_index: snapshotIndex },
       });
       if (!res.ok) {

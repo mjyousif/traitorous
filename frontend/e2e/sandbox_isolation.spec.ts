@@ -140,6 +140,24 @@ test.describe('Scenario 02: Saved Sandbox from the lobby', () => {
       await expect(londonArrow).toBeVisible();
       await recorder.recordStep(page, '07_sandbox_reopened_orders_kept');
 
+      // 7. Step forward, then rewind back to Spring 1901 with Edit from here: orders are restored
+      await page.getByTestId('btn-adjudicate-phase').click();
+      await expect(page.getByTestId('sandbox-header')).toContainText(
+        'Fall 1901 Movement',
+      );
+      await page.getByTestId('turn-history-prev').click();
+      await expect(page.getByTestId('history-lock-bar')).toContainText(
+        'Spring 1901 Movement',
+      );
+      await expect(page.getByTestId('btn-edit-from-here')).toBeVisible();
+      await recorder.recordStep(page, '07b_saved_sandbox_edit_from_here');
+      await page.getByTestId('btn-edit-from-here').click();
+      await expect(page.getByTestId('sandbox-header')).toContainText(
+        'Spring 1901 Movement',
+      );
+      await expect(parisArrow).toBeVisible();
+      await expect(londonArrow).toBeVisible();
+
       recorder.finalize('PASSED');
     } catch (err) {
       recorder.finalize('FAILED');

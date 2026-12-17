@@ -693,7 +693,7 @@ describe('HistoryTurnPanel', () => {
     );
   });
 
-  it('shows Edit from here only on hypothetical past turns on both desktop and sheet', () => {
+  it('shows Edit from here when onRewindToTurn is provided (hypothetical and saved sandbox) and omits it when absent', () => {
     const onRewindToTurn = vi.fn();
     const { rerender } = render(
       <HistoryTurnPanel
@@ -722,7 +722,7 @@ describe('HistoryTurnPanel', () => {
     fireEvent.click(screen.getByTestId('btn-edit-from-here'));
     expect(onRewindToTurn).toHaveBeenCalledTimes(2);
 
-    // Non-hypothetical Match History turns stay read-only even if callback is passed.
+    // Saved sandbox past turn (non-hypothetical) also renders Edit from here when callback is passed.
     rerender(
       <HistoryTurnPanel
         variant="panel"
@@ -730,6 +730,18 @@ describe('HistoryTurnPanel', () => {
         historyLabel="Spring 1901 Movement"
         provinces={PROVINCES}
         onRewindToTurn={onRewindToTurn}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('btn-edit-from-here'));
+    expect(onRewindToTurn).toHaveBeenCalledTimes(3);
+
+    // Real Match History turns pass no onRewindToTurn and stay read-only.
+    rerender(
+      <HistoryTurnPanel
+        variant="panel"
+        historyTurn={{ ...MOVEMENT_TURN, hypothetical: false }}
+        historyLabel="Spring 1901 Movement"
+        provinces={PROVINCES}
       />,
     );
     expect(screen.queryByTestId('btn-edit-from-here')).toBeNull();
