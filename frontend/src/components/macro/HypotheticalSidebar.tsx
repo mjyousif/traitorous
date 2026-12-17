@@ -1,4 +1,11 @@
-import { Eye, FlaskConical, MessagesSquare, Play, Save } from 'lucide-react';
+import {
+  Eye,
+  FlaskConical,
+  MessagesSquare,
+  Play,
+  RotateCcw,
+  Save,
+} from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
@@ -25,6 +32,7 @@ import {
 } from '../tools/press/PressUnreadBadge';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SidebarBody } from '../ui/SidebarBody';
 import { Spinner } from '../ui/Spinner';
@@ -74,6 +82,8 @@ export interface HypotheticalSidebarProps {
   onAdjudicateTurn: () => void;
   onToggleSandboxMode?: () => void;
   onSaveSandboxClick?: () => void;
+  onResetSandbox?: () => void;
+  resettingSandbox?: boolean;
   togglingSandbox?: boolean;
   orderPending?: OrderPendingState;
   onOpenPress?: () => void;
@@ -124,6 +134,8 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
   onAdjudicateTurn,
   onToggleSandboxMode,
   onSaveSandboxClick,
+  onResetSandbox,
+  resettingSandbox = false,
   togglingSandbox = false,
   orderPending,
   onOpenPress,
@@ -218,6 +230,29 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
       hypothetical={isHypothetical}
     />
   );
+
+  const resetButton =
+    isHypothetical && onResetSandbox ? (
+      <IconButton
+        tone="neutral"
+        size="sm"
+        data-testid="btn-reset-sandbox"
+        disabled={resettingSandbox}
+        onClick={onResetSandbox}
+        aria-label={
+          resettingSandbox
+            ? 'Resetting hypothetical branch'
+            : 'Reset hypothetical branch to live turn'
+        }
+        title="Reset hypothetical branch to live turn"
+      >
+        {resettingSandbox ? (
+          <Spinner size={13} />
+        ) : (
+          <RotateCcw size={13} aria-hidden="true" />
+        )}
+      </IconButton>
+    ) : null;
 
   const saveButton =
     isHypothetical && onSaveSandboxClick ? (
@@ -370,6 +405,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
               </div>
               <div className={styles.sheetActions}>
                 {openingsButton}
+                {resetButton}
                 {saveButton}
                 {exitButton}
                 {resolveButton}
@@ -439,9 +475,10 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
             isHypothetical ? styles.hypotheticalLabel : styles.sandboxLabel
           }
           actions={
-            (openingsButton || saveButton || exitButton) && (
+            (openingsButton || resetButton || saveButton || exitButton) && (
               <div className={styles.headerActions}>
                 {openingsButton}
+                {resetButton}
                 {saveButton}
                 {exitButton}
               </div>

@@ -1,0 +1,49 @@
+@layer components {
+  .edit-from-here-btn[data-variant="secondary"] {
+    border-color: color-mix(in srgb, var(--amber-primary) 42%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--amber-primary) 16%,
+      var(--surface-card)
+    );
+    color: var(--gold-text);
+  }
+
+  .edit-from-here-btn[data-variant="secondary"]:hover:not(:disabled) {
+    border-color: var(--amber-primary);
+    background: color-mix(
+      in srgb,
+      var(--amber-primary) 26%,
+      var(--surface-card)
+    );
+    color: var(--color-white);
+  }
+
+  [data-hypothetical="true"] .edit-from-here-btn[data-variant="secondary"] {
+    border-color: color-mix(in srgb, var(--success-primary) 42%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--success-strong) 18%,
+      var(--surface-card)
+    );
+    color: var(--success-text);
+  }
+
+  [data-hypothetical="true"]
+    .edit-from-here-btn[data-variant="secondary"]:hover:not(:disabled) {
+    border-color: var(--success-primary);
+    background: color-mix(
+      in srgb,
+      var(--success-strong) 30%,
+      var(--surface-card)
+    );
+    color: var(--color-white);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"])
+    .edit-from-here-btn[data-variant="secondary"] {
+    margin-top: 2px;
+  }
+}

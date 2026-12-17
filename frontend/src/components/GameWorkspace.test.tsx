@@ -92,6 +92,7 @@ function history(over: Partial<TurnHistory> = {}): TurnHistory {
     viewIndex: null,
     turn: null,
     viewedEntry: null,
+    viewedSourceIndex: null,
     powers: [],
     actions: [],
     select: vi.fn(),
@@ -438,5 +439,53 @@ describe('GameWorkspace: a past turn', () => {
     rerender(<GameWorkspace {...p} toolsDrawerOpen={false} />);
     rerender(<GameWorkspace {...p} toolsDrawerOpen={true} />);
     expect(pressSheet).not.toHaveAttribute('data-open');
+  });
+
+  it('provides onRewindToTurn in sandbox viewMode for past turns, and omits it for real multiplayer history', () => {
+    const onRewind = vi.fn();
+    const sandboxBranch = {
+      onReset: vi.fn(),
+      resetting: false,
+      onRewind,
+      rewinding: false,
+    };
+    const th = history({
+      entries: [ENTRY],
+      viewIndex: 0,
+      turn: PAST,
+      viewedEntry: { ...ENTRY, hypothetical: false },
+      viewedSourceIndex: 0,
+    });
+    const { rerender } = render(
+      <GameWorkspace
+        {...props({
+          viewMode: 'sandbox',
+          turnHistory: th,
+          historyTurn: PAST,
+          viewedEntry: { ...ENTRY, hypothetical: false },
+          sandboxBranch,
+        })}
+      />,
+    );
+    expect(typeof seen.macro.onRewindToTurn).toBe('function');
+    expect(seen.macro.onResetSandbox).toBeUndefined();
+    seen.macro.onRewindToTurn();
+    expect(onRewind).toHaveBeenCalledWith(0);
+
+    // Multiplayer real Match History turn: no rewind even when in Hypothetical Mode.
+    rerender(
+      <GameWorkspace
+        {...props({
+          viewMode: 'multiplayer',
+          sandboxMode: true,
+          sandboxGameId: 'sbx_123',
+          turnHistory: th,
+          historyTurn: PAST,
+          viewedEntry: { ...ENTRY, hypothetical: false },
+          sandboxBranch,
+        })}
+      />,
+    );
+    expect(seen.macro.onRewindToTurn).toBeUndefined();
   });
 });

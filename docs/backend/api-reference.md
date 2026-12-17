@@ -151,6 +151,8 @@ flowchart LR
 | `POST` | `/api/sandbox/enter` | Enter/resume Hypothetical Mode: ephemeral `sbx_` branch for multiplayer, or solo checkpoint | `SetPowerRequest` | `GameState` |
 | `POST` | `/api/sandbox/exit` | Exit Hypothetical Mode and return real board & orders unchanged without mutating live match | `SetPowerRequest` | `GameState` |
 | `POST` | `/api/sandbox/clear-foreign` | Reset all foreign hypothetical orders to default HOLD (`409` on live match) | `SetPowerRequest` | `GameState` |
+| `POST` | `/api/sandbox/rewind` | Rewind a multiplayer `sbx_*` branch (`require_own_seat`) or a solo/saved sandbox (`require_saved_sandbox_owner`) to an earlier turn and truncate later turns (`409` on live match) | `SandboxRewindRequest` | `GameState` |
+| `POST` | `/api/sandbox/reset` | Reset a multiplayer `sbx_*` branch to the live match's current turn (`require_own_seat`, masks foreign live orders; `409` on live match or saved sandbox) | *None* | `GameState` |
 | `POST` | `/api/games/save-sandbox` | Promote draft sandbox in-place or save clone of solo match session | `SaveSandboxRequest` | `MultiplayerGameSummary` |
 | `POST` | `/api/games/new-sandbox` | Save a fresh Spring 1901 board as a sandbox owned by the caller (the lobby's New Sandbox; signed in only) | `NewSandboxRequest` | `MultiplayerGameSummary` |
 

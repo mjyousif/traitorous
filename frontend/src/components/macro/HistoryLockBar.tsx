@@ -1,4 +1,4 @@
-import { Filter, History, X } from 'lucide-react';
+import { Filter, History, Pencil, X } from 'lucide-react';
 import type React from 'react';
 import type { Power } from '../../types/diplomacy';
 import {
@@ -10,7 +10,10 @@ import {
   ActionFilterChips,
   PowerFilterChips,
 } from '../tools/TurnHistorySelector';
+import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
+import { Spinner } from '../ui/Spinner';
+import lockStyles from './HistoryLockBar.module.css';
 import styles from './PowerHeader.module.css';
 import { SidebarExitButton, SidebarModeHeader } from './SidebarModeHeader';
 import suggestionStyles from './SuggestionDraftSidebar.module.css';
@@ -167,6 +170,8 @@ export const HistoryLockBar: React.FC<{
   onSelectHistoryPowers?: (powers: Power[]) => void;
   onSelectHistoryActions?: (actions: HistoryActionType[]) => void;
   onReturnToLive?: () => void;
+  onRewindToTurn?: () => void;
+  rewindingTurn?: boolean;
 }> = ({
   historyLabel,
   historyPhase,
@@ -182,6 +187,8 @@ export const HistoryLockBar: React.FC<{
   onSelectHistoryPowers,
   onSelectHistoryActions,
   onReturnToLive,
+  onRewindToTurn,
+  rewindingTurn = false,
 }) => (
   <SidebarModeHeader
     data-testid="history-lock-bar"
@@ -217,6 +224,24 @@ export const HistoryLockBar: React.FC<{
       )
     }
   >
+    {onRewindToTurn && (
+      <Button
+        variant="secondary"
+        size="sm"
+        fullWidth
+        className={lockStyles.editFromHereBtn}
+        data-testid="btn-edit-from-here"
+        disabled={rewindingTurn}
+        onClick={onRewindToTurn}
+      >
+        {rewindingTurn ? (
+          <Spinner size={13} />
+        ) : (
+          <Pencil size={13} aria-hidden="true" />
+        )}
+        <span>{rewindingTurn ? 'Rewinding…' : 'Edit from here'}</span>
+      </Button>
+    )}
     {onSelectHistoryPowers && (
       <HistoryFilterSection
         historyPhase={historyPhase}

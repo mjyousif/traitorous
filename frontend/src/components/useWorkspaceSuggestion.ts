@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { sendSuggestionDraft } from '../hooks/usePress';
 import {
   type SuggestionBoard,
   useSuggestionBoard,
@@ -13,6 +14,7 @@ import type {
 } from '../types/diplomacy';
 import { realTurnIndex } from '../utils/historyHelpers';
 import { turnLabel } from '../utils/timerHelpers';
+import type { SuggestionDraftSidebarData } from './macro/SuggestionDraftSidebar';
 import type { PastTurnOpener } from './tools/press/PressSuggestionCard';
 
 export interface WorkspaceSuggestionOptions {
@@ -41,6 +43,8 @@ export interface WorkspaceSuggestion {
   onReturnToLive: () => void;
   /** Opens a passed suggestion's turn from Press; absent while Edit Board has the board. */
   pastTurns?: PastTurnOpener;
+  /** Draft payload for `MacroSidebar` when composing a press suggestion. */
+  suggestionDraft?: SuggestionDraftSidebarData;
 }
 
 /**
@@ -50,6 +54,7 @@ export interface WorkspaceSuggestion {
 export function useWorkspaceSuggestion({
   gameState,
   power,
+  pressGameId,
   directEditActive,
   sandboxMode,
   turnHistory,
@@ -57,7 +62,9 @@ export function useWorkspaceSuggestion({
   historyTurn,
   rightSidebarCollapsed,
   setRightSidebarCollapsed,
-}: WorkspaceSuggestionOptions): WorkspaceSuggestion {
+}: WorkspaceSuggestionOptions & {
+  pressGameId?: string | null;
+}): WorkspaceSuggestion {
   const suggestion = useSuggestionBoard({
     gameState,
     power,
@@ -123,5 +130,23 @@ export function useWorkspaceSuggestion({
           has: (message) => realTurnIndex(entries, message) !== null,
           show: (message) => select(realTurnIndex(entries, message)),
         },
+    suggestionDraft:
+      suggestion?.mode === 'draft' && historyTurn === null
+        ? {
+            label: suggestion.label,
+            headerPrefix: suggestion.draftHeaderPrefix,
+            hasChanges: suggestion.hasDraftChanges,
+            editablePowers: suggestion.map.editablePowers ?? [],
+            orders: suggestion.draftOrders,
+            boardOrders: suggestion.orders,
+            onStageOrder: suggestion.stage,
+            onRemoveOrder: suggestionStore.removeOrder,
+            onDiscard: suggestionStore.clear,
+            onSend:
+              pressGameId && power
+                ? () => sendSuggestionDraft(pressGameId, power)
+                : undefined,
+          }
+        : undefined,
   };
 }

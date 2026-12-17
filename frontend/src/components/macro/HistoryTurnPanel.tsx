@@ -60,6 +60,8 @@ export interface HistoryTurnPanelProps {
   onHoverOrder?: (focus: HistoryHighlightFocus | null) => void;
   onTogglePinOrder?: (focus: HistoryHighlightFocus) => void;
   onReturnToLive?: () => void;
+  onRewindToTurn?: () => void;
+  rewindingTurn?: boolean;
 }
 
 function emptyLabel(phaseKind: HistoryPhaseKind, filtered: boolean): string {
@@ -99,6 +101,8 @@ const HistoryOrdersContent: React.FC<{
   onHoverOrder?: (focus: HistoryHighlightFocus | null) => void;
   onTogglePinOrder?: (focus: HistoryHighlightFocus) => void;
   onReturnToLive?: () => void;
+  onRewindToTurn?: () => void;
+  rewindingTurn?: boolean;
 }> = ({
   log,
   filtered,
@@ -244,6 +248,8 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
   onHoverOrder,
   onTogglePinOrder,
   onReturnToLive,
+  onRewindToTurn,
+  rewindingTurn = false,
 }) => {
   const isSheet = variant === 'sheet';
   const compact = !isSheet && compactOrders;
@@ -341,6 +347,8 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
               historyIsAdmin={historyIsAdmin}
               historyIsHypothetical={Boolean(historyTurn.hypothetical)}
               onReturnToLive={onReturnToLive}
+              onRewindToTurn={onRewindToTurn}
+              rewindingTurn={rewindingTurn}
             />
             <HistoryPeekSelection
               selectedOrder={selectedOrder}
@@ -426,6 +434,8 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
             onSelectHistoryPowers={(next) => onSelectHistoryPowers?.(next)}
             onSelectHistoryActions={(next) => onSelectHistoryActions?.(next)}
             onReturnToLive={onReturnToLive}
+            onRewindToTurn={onRewindToTurn}
+            rewindingTurn={rewindingTurn}
           />
 
           <div

@@ -102,6 +102,10 @@ export interface MacroSidebarProps {
   /** True when the viewed history entry is an admin board edit. */
   historyIsAdmin?: boolean;
   onReturnToLive?: () => void;
+  onRewindToTurn?: () => void;
+  rewindingTurn?: boolean;
+  onResetSandbox?: () => void;
+  resettingSandbox?: boolean;
   /** Repurposes the right sidebar into the Edit Board Inspector. */
   directEditActive?: boolean;
   directEdit?: DirectEditMapHandlers;

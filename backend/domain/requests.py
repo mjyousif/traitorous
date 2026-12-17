@@ -29,6 +29,10 @@ class SetPowerRequest(BaseModel):
     power: PowerId
 
 
+class SandboxRewindRequest(BaseModel):
+    snapshot_index: int = Field(ge=0)
+
+
 class SingleOrderUpdateRequest(BaseModel):
     order: Order
     active_power: PowerId | None = None

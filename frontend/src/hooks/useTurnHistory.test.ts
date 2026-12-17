@@ -404,11 +404,13 @@ describe('useTurnHistory', () => {
     await waitFor(() => expect(result.current.turn?.index).toBe(2));
     expect(result.current.turn?.hypothetical).toBe(true);
     expect(result.current.turn?.phase).toBe('Adjustments');
+    expect(result.current.viewedSourceIndex).toBe(1);
 
     // Selecting the real turn at combined index 0 fetches /history/0 from game_1.
     act(() => result.current.select(0));
     await waitFor(() => expect(result.current.turn?.index).toBe(0));
     expect(result.current.turn?.hypothetical).toBe(false);
+    expect(result.current.viewedSourceIndex).toBe(0);
 
     // Exiting Hypothetical Mode drops the hypothetical turns.
     rerender({ ...baseOptions, sandboxGameId: null });

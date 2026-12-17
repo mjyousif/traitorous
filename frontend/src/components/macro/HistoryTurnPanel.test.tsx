@@ -692,4 +692,58 @@ describe('HistoryTurnPanel', () => {
       'true',
     );
   });
+
+  it('shows Edit from here when onRewindToTurn is provided (hypothetical and saved sandbox) and omits it when absent', () => {
+    const onRewindToTurn = vi.fn();
+    const { rerender } = render(
+      <HistoryTurnPanel
+        variant="panel"
+        historyTurn={{ ...MOVEMENT_TURN, hypothetical: true }}
+        historyLabel="Fall 1903 Movement"
+        provinces={PROVINCES}
+        onRewindToTurn={onRewindToTurn}
+      />,
+    );
+    const btn = screen.getByTestId('btn-edit-from-here');
+    expect(btn).toHaveTextContent('Edit from here');
+    fireEvent.click(btn);
+    expect(onRewindToTurn).toHaveBeenCalledTimes(1);
+
+    // Phone sheet also renders Edit from here in the peek bar.
+    rerender(
+      <HistoryTurnPanel
+        variant="sheet"
+        historyTurn={{ ...MOVEMENT_TURN, hypothetical: true }}
+        historyLabel="Fall 1903 Movement"
+        provinces={PROVINCES}
+        onRewindToTurn={onRewindToTurn}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('btn-edit-from-here'));
+    expect(onRewindToTurn).toHaveBeenCalledTimes(2);
+
+    // Saved sandbox past turn (non-hypothetical) also renders Edit from here when callback is passed.
+    rerender(
+      <HistoryTurnPanel
+        variant="panel"
+        historyTurn={{ ...MOVEMENT_TURN, hypothetical: false }}
+        historyLabel="Spring 1901 Movement"
+        provinces={PROVINCES}
+        onRewindToTurn={onRewindToTurn}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('btn-edit-from-here'));
+    expect(onRewindToTurn).toHaveBeenCalledTimes(3);
+
+    // Real Match History turns pass no onRewindToTurn and stay read-only.
+    rerender(
+      <HistoryTurnPanel
+        variant="panel"
+        historyTurn={{ ...MOVEMENT_TURN, hypothetical: false }}
+        historyLabel="Spring 1901 Movement"
+        provinces={PROVINCES}
+      />,
+    );
+    expect(screen.queryByTestId('btn-edit-from-here')).toBeNull();
+  });
 });

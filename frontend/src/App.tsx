@@ -98,7 +98,9 @@ export function App() {
   const turnHistory = useTurnHistory({
     gameId: activeGameId,
     sandboxGameId: sandbox.sandboxMode ? sandbox.sandboxGameId : null,
-    liveTurnKey: gameState ? turnLabel(gameState) : '',
+    liveTurnKey: gameState
+      ? `${turnLabel(gameState)}:${gameState.board_revision}`
+      : '',
     passcode: matchPasscodes[activeGameId] ?? null,
     enabled: isBoardView(viewMode),
   });
