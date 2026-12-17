@@ -123,17 +123,18 @@
 
   :global([data-layout="compact"]) .sheet-header-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px 8px;
   }
 
   :global([data-layout="compact"]) .sheet-title {
     display: flex;
     align-items: center;
     gap: 6px;
-    min-width: 0;
-    flex: 1;
+    min-width: 140px;
+    flex: 1 1 auto;
   }
 
   :global([data-layout="compact"]) .sheet-label {

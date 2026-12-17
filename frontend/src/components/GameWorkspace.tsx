@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { sendSuggestionDraft, usePressSync } from '../hooks/usePress';
+import { usePressSync } from '../hooks/usePress';
 import { useSidebarSelection } from '../hooks/useSidebarSelection';
 import { suggestionStore } from '../lib/suggestionStore';
 import type { Power, ValidationIssue } from '../types/diplomacy';
@@ -87,6 +87,8 @@ export function GameWorkspace({
   simulationResult,
   sandboxMode,
   togglingSandbox = false,
+  sandboxGameId,
+  sandboxBranch,
   showSimulationOverlay,
   setShowSimulationOverlay,
   matchTimer,
@@ -165,9 +167,11 @@ export function GameWorkspace({
     lockLabel,
     onReturnToLive,
     pastTurns,
+    suggestionDraft,
   } = useWorkspaceSuggestion({
     gameState,
     power: pressGameId ? lockedPower : null,
+    pressGameId,
     directEditActive,
     sandboxMode,
     turnHistory,
@@ -215,6 +219,14 @@ export function GameWorkspace({
     pastTurns,
   });
 
+  const canBranch =
+    sandboxMode && Boolean(sandboxGameId) && Boolean(sandboxBranch);
+  const onRewindToTurn =
+    canBranch &&
+    viewedEntry?.hypothetical &&
+    turnHistory.viewedSourceIndex !== null
+      ? () => sandboxBranch?.onRewind(turnHistory.viewedSourceIndex!)
+      : undefined;
   return (
     <main
       ref={workspaceRef}
@@ -388,25 +400,11 @@ export function GameWorkspace({
               historyLabel={lockLabel}
               historyIsAdmin={viewedEntry?.phase === 'Admin'}
               onReturnToLive={onReturnToLive}
-              suggestionDraft={
-                suggestion?.mode === 'draft' && !viewingHistory
-                  ? {
-                      label: suggestion.label,
-                      headerPrefix: suggestion.draftHeaderPrefix,
-                      hasChanges: suggestion.hasDraftChanges,
-                      editablePowers: suggestion.map.editablePowers ?? [],
-                      orders: suggestion.draftOrders,
-                      boardOrders: suggestion.orders,
-                      onStageOrder: suggestion.stage,
-                      onRemoveOrder: suggestionStore.removeOrder,
-                      onDiscard: suggestionStore.clear,
-                      onSend:
-                        pressGameId && lockedPower
-                          ? () => sendSuggestionDraft(pressGameId, lockedPower)
-                          : undefined,
-                    }
-                  : undefined
-              }
+              onRewindToTurn={onRewindToTurn}
+              rewindingTurn={sandboxBranch?.rewinding}
+              onResetSandbox={canBranch ? sandboxBranch?.onReset : undefined}
+              resettingSandbox={sandboxBranch?.resetting}
+              suggestionDraft={suggestionDraft}
               provinces={provinces}
               units={sidebarBoard.units}
               orders={sidebarBoard.orders}

@@ -692,4 +692,46 @@ describe('HistoryTurnPanel', () => {
       'true',
     );
   });
+
+  it('shows Edit from here only on hypothetical past turns on both desktop and sheet', () => {
+    const onRewindToTurn = vi.fn();
+    const { rerender } = render(
+      <HistoryTurnPanel
+        variant="panel"
+        historyTurn={{ ...MOVEMENT_TURN, hypothetical: true }}
+        historyLabel="Fall 1903 Movement"
+        provinces={PROVINCES}
+        onRewindToTurn={onRewindToTurn}
+      />,
+    );
+    const btn = screen.getByTestId('btn-edit-from-here');
+    expect(btn).toHaveTextContent('Edit from here');
+    fireEvent.click(btn);
+    expect(onRewindToTurn).toHaveBeenCalledTimes(1);
+
+    // Phone sheet also renders Edit from here in the peek bar.
+    rerender(
+      <HistoryTurnPanel
+        variant="sheet"
+        historyTurn={{ ...MOVEMENT_TURN, hypothetical: true }}
+        historyLabel="Fall 1903 Movement"
+        provinces={PROVINCES}
+        onRewindToTurn={onRewindToTurn}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('btn-edit-from-here'));
+    expect(onRewindToTurn).toHaveBeenCalledTimes(2);
+
+    // Non-hypothetical Match History turns stay read-only even if callback is passed.
+    rerender(
+      <HistoryTurnPanel
+        variant="panel"
+        historyTurn={{ ...MOVEMENT_TURN, hypothetical: false }}
+        historyLabel="Spring 1901 Movement"
+        provinces={PROVINCES}
+        onRewindToTurn={onRewindToTurn}
+      />,
+    );
+    expect(screen.queryByTestId('btn-edit-from-here')).toBeNull();
+  });
 });

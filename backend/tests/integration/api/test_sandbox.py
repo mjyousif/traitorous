@@ -264,3 +264,178 @@ def test_saving_and_exporting_private_sandbox_keeps_real_and_hypothetical_phases
     exported_id = exported.json()["state"]["game_id"]
     exported_history = client.get(f"/api/history?game_id={exported_id}").json()
     assert [(h["season"], h["year"], h["phase"]) for h in exported_history] == expected_phases
+
+
+def test_rewind_to_first_hypothetical_turn_restores_orders_and_truncates_future():
+    game_id = _seated_game()
+    sbx_id = _enter_sandbox(game_id, "FRANCE")["game_id"]
+
+    # Plot hypothetical moves on Spring 1901 and resolve -> Fall 1901
+    client.post(f"/api/order?game_id={sbx_id}", json={"order": _order_payload(target="BUR")})
+    assert client.post(f"/api/adjudicate?game_id={sbx_id}").status_code == 200
+    # Resolve Fall 1901 -> Winter 1901 / Spring 1902
+    assert client.post(f"/api/adjudicate?game_id={sbx_id}").status_code == 200
+
+    history_before = client.get(f"/api/history?game_id={sbx_id}").json()
+    assert len(history_before) == 2
+
+    rewound = client.post(
+        f"/api/sandbox/rewind?game_id={sbx_id}",
+        json={"snapshot_index": 0},
+        headers=_auth_headers(),
+    )
+    assert rewound.status_code == 200
+    body = rewound.json()
+    assert body["season"] == "Spring"
+    assert body["year"] == 1901
+    assert body["phase"] == "Movement"
+    assert body["orders"]["FRA_A_PAR"]["order_type"] == "MOVE"
+    assert body["orders"]["FRA_A_PAR"]["target"] == "BUR"
+    assert any(u["province"] == "PAR" for u in body["units"] if u["power"] == "FRANCE")
+
+    history_after = client.get(f"/api/history?game_id={sbx_id}").json()
+    assert history_after == []
+    # Real match remains untouched on Spring 1901 with default orders
+    assert GAMES[game_id].season == "Spring"
+    assert GAMES[game_id].orders["FRA_A_PAR"].order_type == OrderType.HOLD
+
+
+def test_rewind_to_middle_hypothetical_turn_keeps_earlier_and_drops_later():
+    game_id = _seated_game()
+    sbx_id = _enter_sandbox(game_id, "FRANCE")["game_id"]
+
+    # Step Spring 1901 -> Fall 1901
+    client.post(f"/api/order?game_id={sbx_id}", json={"order": _order_payload(target="BUR")})
+    assert client.post(f"/api/adjudicate?game_id={sbx_id}").status_code == 200
+    # Plot a Fall 1901 move (now at BUR -> MUN) and step -> Winter/Spring
+    client.post(
+        f"/api/order?game_id={sbx_id}",
+        json={"order": _order_payload(unit_id="FRA_A_PAR", origin="BUR", target="MUN")},
+    )
+    assert client.post(f"/api/adjudicate?game_id={sbx_id}").status_code == 200
+
+    history_before = client.get(f"/api/history?game_id={sbx_id}").json()
+    assert len(history_before) == 2
+
+    rewound = client.post(
+        f"/api/sandbox/rewind?game_id={sbx_id}",
+        json={"snapshot_index": 1},
+        headers=_auth_headers(),
+    )
+    assert rewound.status_code == 200
+    body = rewound.json()
+    assert body["season"] == "Fall"
+    assert body["year"] == 1901
+    assert body["orders"]["FRA_A_PAR"]["target"] == "MUN"
+
+    history_after = client.get(f"/api/history?game_id={sbx_id}").json()
+    assert len(history_after) == 1
+    assert history_after[0]["season"] == "Spring"
+
+
+def test_rewind_rejects_invalid_snapshot_index():
+    game_id = _seated_game()
+    sbx_id = _enter_sandbox(game_id, "FRANCE")["game_id"]
+    assert client.post(f"/api/adjudicate?game_id={sbx_id}").status_code == 200
+
+    out_of_range = client.post(
+        f"/api/sandbox/rewind?game_id={sbx_id}",
+        json={"snapshot_index": 5},
+        headers=_auth_headers(),
+    )
+    assert out_of_range.status_code == 400
+
+    negative = client.post(
+        f"/api/sandbox/rewind?game_id={sbx_id}",
+        json={"snapshot_index": -1},
+        headers=_auth_headers(),
+    )
+    assert negative.status_code == 422
+
+
+def test_reset_hypothetical_branch_restores_live_turn_and_masks_foreign_orders():
+    game_id = _seated_game()
+    # Set France's live order and Germany's hidden live order
+    client.post(f"/api/order?game_id={game_id}", json={"order": _order_payload(target="MAR")})
+    _germany_moves_to_silesia(game_id)
+
+    sbx_id = _enter_sandbox(game_id, "FRANCE")["game_id"]
+    # Plot hypothetical orders for both powers and step forward
+    client.post(f"/api/order?game_id={sbx_id}", json={"order": _order_payload(target="BUR")})
+    _germany_moves_to_silesia(sbx_id)
+    assert client.post(f"/api/adjudicate?game_id={sbx_id}").status_code == 200
+    assert len(client.get(f"/api/history?game_id={sbx_id}").json()) == 1
+
+    reset = client.post(f"/api/sandbox/reset?game_id={sbx_id}", headers=_auth_headers())
+    assert reset.status_code == 200
+    body = reset.json()
+    assert body["game_id"] == sbx_id
+    assert body["season"] == "Spring"
+    assert body["year"] == 1901
+    assert body["phase"] == "Movement"
+    # Caller's live order is preserved
+    assert body["orders"]["FRA_A_PAR"]["order_type"] == "MOVE"
+    assert body["orders"]["FRA_A_PAR"]["target"] == "MAR"
+    # Opponent's live order (BER -> SIL) is masked in both orders and preview
+    assert body["orders"]["GER_A_BER"]["order_type"] == "HOLD"
+    assert body["orders"]["GER_A_BER"]["target"] is None
+    assert body["preview"]["resolutions"]["GER_A_BER"]["order_type"] == "HOLD"
+    # Hypothetical history cleared, real match untouched
+    assert client.get(f"/api/history?game_id={sbx_id}").json() == []
+    assert GAMES[game_id].orders["GER_A_BER"].target == "SIL"
+
+
+def test_other_player_cannot_rewind_or_reset_foreign_private_sandbox():
+    game_id = _seated_game()
+    sbx_id = _enter_sandbox(game_id, "FRANCE")["game_id"]
+    assert client.post(f"/api/adjudicate?game_id={sbx_id}").status_code == 200
+
+    bob_headers = _auth_headers(user_id="bob", email="bob@test.com")
+    assert (
+        client.post(
+            f"/api/sandbox/rewind?game_id={sbx_id}",
+            json={"snapshot_index": 0},
+            headers=bob_headers,
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(f"/api/sandbox/reset?game_id={sbx_id}", headers=bob_headers).status_code == 403
+    )
+    # France's hypothetical branch is intact
+    assert len(client.get(f"/api/history?game_id={sbx_id}").json()) == 1
+
+
+def test_rewind_and_reset_refused_on_live_match_and_saved_sandbox():
+    game_id = _seated_game()
+    _germany_moves_to_silesia(game_id)
+    orders_before = {k: v.model_copy() for k, v in GAMES[game_id].orders.items()}
+
+    assert (
+        client.post(
+            f"/api/sandbox/rewind?game_id={game_id}",
+            json={"snapshot_index": 0},
+            headers=_auth_headers(),
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post(f"/api/sandbox/reset?game_id={game_id}", headers=_auth_headers()).status_code
+        == 409
+    )
+    assert GAMES[game_id].orders == orders_before
+
+    save = client.post("/api/games/new-sandbox", json={"name": "Study"}, headers=_auth_headers())
+    saved_id = save.json()["game_id"]
+    assert (
+        client.post(
+            f"/api/sandbox/rewind?game_id={saved_id}",
+            json={"snapshot_index": 0},
+            headers=_auth_headers(),
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post(f"/api/sandbox/reset?game_id={saved_id}", headers=_auth_headers()).status_code
+        == 409
+    )

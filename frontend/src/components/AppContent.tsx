@@ -414,6 +414,12 @@ export function AppContent({
               handleClearForeignPreMoves={sandbox.handleClearForeignPreMoves}
               handleLoadScenario={sandbox.handleLoadScenario}
               handleOpenSaveSandboxModal={sandbox.handleOpenSaveSandboxModal}
+              sandboxBranch={{
+                onReset: sandbox.handleResetSandbox,
+                resetting: sandbox.resettingSandbox,
+                onRewind: sandbox.handleRewindSandbox,
+                rewinding: sandbox.rewindingSandbox,
+              }}
               handleUpdateOrder={
                 directEditActive
                   ? directEdit.stageUnitOrder

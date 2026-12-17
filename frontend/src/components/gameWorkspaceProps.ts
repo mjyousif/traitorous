@@ -66,6 +66,12 @@ export interface GameWorkspaceProps {
   handleClearForeignPreMoves: () => void;
   handleLoadScenario: (scenarioId: string) => void;
   handleOpenSaveSandboxModal: () => void;
+  sandboxBranch?: {
+    onReset: () => void;
+    resetting: boolean;
+    onRewind: (snapshotIndex: number) => void;
+    rewinding: boolean;
+  };
   /** From `useMatchActions` and `useGameSync`. */
   handleUpdateOrder: (order: Order) => void;
   handleClearAllOrders: () => void;

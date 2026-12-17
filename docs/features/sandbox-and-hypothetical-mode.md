@@ -48,7 +48,9 @@ When a seated player enters Hypothetical Mode from a live multiplayer match ([`b
 
 1. **Enter (`POST /api/sandbox/enter?game_id={match}`)**: `open_private_sandbox()` creates (or resumes, if still on the same live turn) a private copy in `PRIVATE_SANDBOXES` with `PRIVATE_SANDBOX_TURNS` tracking `(season, year, phase)`. All **other** powers are reset to default orders (`create_default_orders`) so the branch never reveals opponents' hidden orders.
 2. **Explore**: The player plots moves for any power, or steps turns forward via `POST /api/adjudicate` (**Resolve Phase**) using the `sbx_` game ID. Each step records a history snapshot on the copy, which `GET /api/history?game_id={sbx_id}` serves to the seat holder only (`require_own_seat`). The live match's `PhaseTimer` continues to be tracked via `hypotheticalMatchTimer` in the frontend.
-3. **Exit (`POST /api/sandbox/exit?game_id={sbx_id}`)**: Returns the untouched live match `GameState`. The `sbx_` branch remains resumable for the duration of that live turn and is automatically erased by `clear_ephemeral_sandboxes_for()` as soon as the real match adjudicates or rolls back (and evicted on exit or game eviction if the player leaves their seat).
+3. **Rewind (`POST /api/sandbox/rewind?game_id={sbx_id}`)**: Selecting an earlier hypothetical turn in `TurnChronicle` shows **Edit from here** in `HistoryLockBar` (`HistoryTurnPanel`, desktop and phone). Clicking it restores that hypothetical turn's board and plotted orders, immediately truncates later hypothetical turns (`truncate_phases_from`), and returns to live hypothetical editing. Earlier real `Match History` turns stay read-only.
+4. **Reset (`POST /api/sandbox/reset?game_id={sbx_id}`)**: Clicking **Reset** in `HypotheticalSidebar`'s header discards all hypothetical turns and moves on the `sbx_` copy and resets it to a fresh copy of the live match's current turn (caller's live orders preserved, foreign orders reset to defaults).
+5. **Exit (`POST /api/sandbox/exit?game_id={sbx_id}`)**: Returns the untouched live match `GameState`. The `sbx_` branch remains resumable for the duration of that live turn and is automatically erased by `clear_ephemeral_sandboxes_for()` as soon as the real match adjudicates or rolls back (and evicted on exit or game eviction if the player leaves their seat).
 
 ```mermaid
 sequenceDiagram
@@ -96,7 +98,7 @@ Inside a sandbox or hypothetical branch, players can use these tools:
 
 Every sandbox board (solo, draft or saved) and Multiplayer Hypothetical Mode uses one right sidebar, `components/macro/HypotheticalSidebar.tsx`, laid out like the press suggestion draft (`SuggestionDraftSidebar`):
 
-- **Header**: `Testing <Turn>`. In Hypothetical Mode it adds icon-only **Save** (opens `SaveSandboxModal`) and **Exit** (`LogOut`, restores the real match); a solo or saved sandbox has neither (Save and Reset live in the top bar's Game Settings).
+- **Header**: `Testing <Turn>`. In Hypothetical Mode it adds icon-only **Reset** (`RotateCcw`, resets the `sbx_` branch back to the live match's current turn), **Save** (opens `SaveSandboxModal`), and **Exit** (`LogOut`, restores the real match); a solo or saved sandbox has none of those (Save and Reset live in the top bar's Game Settings).
 - **Filters** (`SuggestionDraftFilters`): a full-width unit search, `Nations` chips, and `Units` chips (`Army` / `Fleet`; picking both clears to neither).
 - **Units**: every power's unit cards, grouped by nation, with the usual order controls, so no power switching is needed. The map draws every power's orders.
 - **Footer**: **Resolve Phase** (`POST /api/adjudicate` on the sandbox or `sbx_` id).

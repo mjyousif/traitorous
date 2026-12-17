@@ -79,6 +79,8 @@ export function useSandboxSession({
   const sandboxBaseOrdersRef = useRef<string | null>(null);
   const [savingSandbox, setSavingSandbox] = useState<boolean>(false);
   const [togglingSandbox, setTogglingSandbox] = useState<boolean>(false);
+  const [rewindingSandbox, setRewindingSandbox] = useState<boolean>(false);
+  const [resettingSandbox, setResettingSandbox] = useState<boolean>(false);
 
   // Drafts and previews go to the private copy while there is one.
   const draftGameId = sandboxGameId ?? activeGameId;
@@ -277,6 +279,63 @@ export function useSandboxSession({
     }
   };
 
+  const handleRewindSandbox = async (snapshotIndex: number) => {
+    if (!sandboxMode || !sandboxGameId || rewindingSandbox) return;
+    setRewindingSandbox(true);
+    try {
+      const res = await apiFetch('/sandbox/rewind', {
+        method: 'POST',
+        query: { game_id: sandboxGameId },
+        json: { snapshot_index: snapshotIndex },
+      });
+      if (!res.ok) {
+        triggerToast(
+          await readErrorDetail(res, 'Could not rewind hypothetical turn.'),
+        );
+        return;
+      }
+      const st: GameState = await res.json();
+      applyServerState(st);
+      goLive();
+      setSelectedUnitId(null);
+      triggerToast(`Editing from ${turnLabel(st)}.`);
+    } catch (e) {
+      console.error(e);
+      triggerToast('Could not rewind hypothetical turn.');
+    } finally {
+      setRewindingSandbox(false);
+    }
+  };
+
+  const handleResetSandbox = async () => {
+    if (!sandboxMode || !sandboxGameId || resettingSandbox) return;
+    setResettingSandbox(true);
+    try {
+      const res = await apiFetch('/sandbox/reset', {
+        method: 'POST',
+        query: { game_id: sandboxGameId },
+      });
+      if (!res.ok) {
+        triggerToast(
+          await readErrorDetail(res, 'Could not reset hypothetical branch.'),
+        );
+        return;
+      }
+      const st: GameState = await res.json();
+      sandboxBaseOrdersRef.current = JSON.stringify(st.orders ?? {});
+      setLastHypotheticalBranch(null);
+      applyServerState(st);
+      goLive();
+      setSelectedUnitId(null);
+      triggerToast('Reset hypothetical branch to the live turn.');
+    } catch (e) {
+      console.error(e);
+      triggerToast('Could not reset hypothetical branch.');
+    } finally {
+      setResettingSandbox(false);
+    }
+  };
+
   const handleLoadScenario = async (scenarioId: string) => {
     try {
       const res = await apiFetch('/scenario', {
@@ -322,6 +381,8 @@ export function useSandboxSession({
     savingSandbox,
     canIncludeHypotheticalMoves,
     togglingSandbox,
+    rewindingSandbox,
+    resettingSandbox,
     draftGameId,
     matchTimer,
     requireRealBoard,
@@ -330,6 +391,8 @@ export function useSandboxSession({
     handleSaveSandboxToAccount,
     handleClearForeignPreMoves,
     handleToggleSandboxMode,
+    handleRewindSandbox,
+    handleResetSandbox,
     handleLoadScenario,
   };
 }

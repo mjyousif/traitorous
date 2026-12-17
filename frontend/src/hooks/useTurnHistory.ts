@@ -34,6 +34,8 @@ export interface TurnHistory {
   turn: TurnRecord | null;
   /** The entry for `viewIndex`, or null for the live turn. */
   viewedEntry: TurnHistoryEntry | null;
+  /** The index within the viewed entry's source game (e.g. 0-based within `sbx_*`). */
+  viewedSourceIndex: number | null;
   /** The selected nation filters: only these powers' orders are drawn. Empty draws everyone's. */
   powers: Power[];
   /** The selected movement action filters. Empty draws all movement types. */
@@ -229,6 +231,8 @@ export function useTurnHistory({
     viewIndex,
     turn: activeTurn,
     viewedEntry: viewIndex === null ? null : (entries[viewIndex] ?? null),
+    viewedSourceIndex:
+      viewIndex === null ? null : (items[viewIndex]?.sourceIndex ?? null),
     powers,
     actions,
     select,

@@ -6,7 +6,7 @@ from api.admin_utils import keep_match_fields
 from domain.board import PowerId
 from domain.game_state import GameState
 from domain.ids import DEFAULT_MAP_ID
-from domain.requests import ScenarioRequest, SetPowerRequest
+from domain.requests import SandboxRewindRequest, ScenarioRequest, SetPowerRequest
 from engine.order_utils import (
     refresh_diagnostics_and_simulation,
     reset_foreign_orders,
@@ -30,7 +30,12 @@ from services.game_setup import leave_out_inactive_powers, prepare_starting_boar
 from services.order_guards import reject_if_not_started
 from services.turn_service import publish_game_state
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
-from storage.phases import ensure_history_loaded, replace_all_phases, set_loaded_phase_state
+from storage.phases import (
+    ensure_history_loaded,
+    replace_all_phases,
+    set_loaded_phase_state,
+    truncate_phases_from,
+)
 from storage.store import (
     GAME_HISTORY,
     GAME_SUMMARIES,
@@ -40,6 +45,7 @@ from storage.store import (
     SANDBOX_BRANCHES,
     SANDBOX_CHECKPOINTS,
     SANDBOX_HISTORY_CHECKPOINTS,
+    adjudication_lock,
     check_game_capacity,
     clear_ephemeral_sandboxes_for,
     evict_game,
@@ -198,6 +204,88 @@ async def clear_foreign_pre_moves(
     reset_foreign_orders(game, req.power)
     await publish_game_state(game)
     return with_sanitized_admin_log(game, current_user)
+
+
+@router.post(
+    "/api/sandbox/rewind",
+    response_model=GameState,
+    summary="Rewind Hypothetical Turn",
+    description="Rewind a multiplayer Hypothetical Mode branch to an earlier hypothetical turn and discard later hypothetical turns.",
+)
+async def rewind_hypothetical_turn(
+    req: SandboxRewindRequest,
+    game_id: str = Query(),
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    game = await resolve_game(game_id)
+    gid = game.game_id
+    if gid not in PRIVATE_SANDBOXES:
+        raise HTTPException(
+            status_code=409,
+            detail="Only a multiplayer Hypothetical Mode branch can be rewound.",
+        )
+    match_id, power = PRIVATE_SANDBOXES[gid]
+    require_own_seat(match_id, power, current_user)
+
+    async with adjudication_lock(gid):
+        current = GAMES.get(gid, game)
+        history_stack = GAME_HISTORY.get(gid, [])
+        if req.snapshot_index < 0 or req.snapshot_index >= len(history_stack):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid hypothetical snapshot index {req.snapshot_index}.",
+            )
+        restored = history_stack[req.snapshot_index].model_copy(deep=True)
+        truncate_phases_from(gid, req.snapshot_index)
+        restored.game_id = gid
+        restored.active_power = power
+        restored.timer = None
+        restored.finalized_powers = []
+        restored.admin_log = list(current.admin_log)
+        restored.state_revision = max(restored.state_revision, current.state_revision) + 1
+        restored.board_revision = max(restored.board_revision, current.board_revision) + 1
+        GAMES[gid] = restored
+        refresh_diagnostics_and_simulation(restored)
+        return with_sanitized_admin_log(restored, current_user)
+
+
+@router.post(
+    "/api/sandbox/reset",
+    response_model=GameState,
+    summary="Reset Hypothetical Branch",
+    description="Discard all hypothetical turns and moves on a multiplayer Hypothetical Mode branch and reset to the live match's current turn.",
+)
+async def reset_hypothetical_branch(
+    game_id: str = Query(),
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    game = await resolve_game(game_id)
+    gid = game.game_id
+    if gid not in PRIVATE_SANDBOXES:
+        raise HTTPException(
+            status_code=409,
+            detail="Only a multiplayer Hypothetical Mode branch can be reset.",
+        )
+    match_id, power = PRIVATE_SANDBOXES[gid]
+    require_own_seat(match_id, power, current_user)
+    match = await resolve_game(match_id)
+    reject_if_not_started(match)
+
+    async with adjudication_lock(gid):
+        current = GAMES.get(gid, game)
+        sandbox = match.model_copy(deep=True)
+        sandbox.admin_log = sanitize_admin_log(match, viewer_ack_ids(current_user))
+        sandbox.game_id = gid
+        sandbox.active_power = power
+        sandbox.timer = None
+        sandbox.state_revision = max(sandbox.state_revision, current.state_revision) + 1
+        sandbox.board_revision = max(sandbox.board_revision, current.board_revision) + 1
+        reset_foreign_orders(sandbox, power)
+        GAMES[gid] = sandbox
+        set_loaded_phase_state(gid, phase_count=0, history=[])
+        PRIVATE_SANDBOX_TURNS[gid] = (match.season, match.year, match.phase)
+        refresh_diagnostics_and_simulation(sandbox)
+        return sandbox
 
 
 @router.post(

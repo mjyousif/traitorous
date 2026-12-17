@@ -92,6 +92,7 @@ function history(over: Partial<TurnHistory> = {}): TurnHistory {
     viewIndex: null,
     turn: null,
     viewedEntry: null,
+    viewedSourceIndex: null,
     powers: [],
     actions: [],
     select: vi.fn(),
