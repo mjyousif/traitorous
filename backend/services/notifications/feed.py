@@ -1,8 +1,9 @@
 """Writing in-app notices when a turn resolves (#683), next to the turn emails (#494).
 
 `services.turn_service.execute_adjudication` calls `record_turn_notices` once its resolution loop
-is done, outside the game's lock, before it emails. It never raises: a notice that cannot be
-written is logged and the turn stands.
+is done, inside the game's lock and before it emails; `api.draws.accept_draw` calls it under the
+same lock when a draw concludes. It never raises: a notice that cannot be written is logged and
+the turn stands.
 
 Unlike emails, notices are written for every pace (live, long and untimed matches) and whatever
 the player's email setting. The match's older `orders_due` notices are retired at the same time,
