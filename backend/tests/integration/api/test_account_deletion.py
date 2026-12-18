@@ -231,6 +231,9 @@ def test_failed_auth_delete_changes_nothing(monkeypatch):
 
     res = client.delete("/api/account", headers=ALICE)
     assert res.status_code == 502
+    assert "still active" in res.json()["detail"]
+    assert "nothing was changed" not in res.json()["detail"]
+    assert scrubbed == ["alice"]
     assert GAME_SUMMARIES[gid].participants["FRANCE"].user_id == "alice"
     assert client.get("/api/games/mine", headers=ALICE).status_code == 200
 
