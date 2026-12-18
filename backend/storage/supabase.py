@@ -105,15 +105,13 @@ from storage.supabase_profiles import (
 )
 from telemetry import record_supabase_query
 
-# Maps app `room_code` -> Postgres `multiplayer_games.id` UUID.
-GAME_DB_IDS: dict[str, str] = {}
+GAME_DB_IDS: dict[str, str] = {}  # app room_code -> multiplayer_games.id UUID
+DELETING_GAMES: set[str] = set()  # room codes with an in-flight delete
 
-# What the lobby reads for each game: metadata, virtual computed `has_passcode`,
-# and active seats via embedded FK join (filtering out soft-left former players).
+# Lobby projection: metadata, virtual `has_passcode`, and active seats via FK join.
 LOBBY_COLUMNS = (
     "id,room_code,name,game_type,status,map_id,scenario_id,winner,draw_powers,required_powers,"
-    "host_user_id,creator_guest_id,phase,season,year,"
-    "current_phase_index,state_revision,"
+    "host_user_id,creator_guest_id,phase,season,year,current_phase_index,state_revision,"
     "deadline,created_at,completed_at,last_moved_at,has_passcode,rules,"
     "game_participants(power,user_id,guest_id,guest_display_name,joined_at,left_at,"
     "surrendered,surrendered_at,ban_lifted_at,game_over_seen_at,hidden_at,is_finalized),"
@@ -306,7 +304,7 @@ async def save_game_to_db(
     client: httpx.AsyncClient | None = None,
 ) -> bool:
     """Persist normalized game metadata, lean live `game_state`, and active seats."""
-    if not is_persistence_enabled() or not is_valid_room_code(game_id):
+    if not is_persistence_enabled() or not is_valid_room_code(game_id) or game_id in DELETING_GAMES:
         return False
 
     del history  # Phase snapshots are persisted incrementally via storage.phases.
@@ -375,6 +373,8 @@ async def save_game_to_db(
             )
             return False
         record_supabase_query("save_game", "ok", resp.status_code, _elapsed_ms(start))
+        if game_id in DELETING_GAMES:
+            return False
         if resp.content:
             try:
                 rows = resp.json()
@@ -461,6 +461,7 @@ async def load_overdue_game_ids(
 __all__ = [
     "APP_TO_DB_STATUS",
     "DB_TO_APP_STATUS",
+    "DELETING_GAMES",
     "DERIVED_STATE_FIELDS",
     "GAME_DB_IDS",
     "GAME_LOAD_COLUMNS",
