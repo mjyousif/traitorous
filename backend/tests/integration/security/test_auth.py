@@ -148,3 +148,34 @@ def test_security_headers_present(sandbox_id):
     assert res_game.status_code == 200
     assert res_game.headers.get("x-content-type-options") == "nosniff"
     assert res_game.headers.get("x-frame-options") == "DENY"
+
+
+def test_unauthenticated_create_game_does_not_leak_state(monkeypatch):
+    """Unauthenticated POST /api/games on hosted deployments returns 401 without mutating state (#854)."""
+    from storage.phases import GAME_HISTORY, GAME_HISTORY_LOADED, GAME_PHASE_COUNTS
+    from storage.store import GAME_PASSCODES, GAME_SUMMARIES, GAMES, SANDBOX_CHECKPOINTS
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("ALLOW_INSECURE_DEV_AUTH", "false")
+
+    games_before = set(GAMES.keys())
+    summaries_before = set(GAME_SUMMARIES.keys())
+    checkpoints_before = set(SANDBOX_CHECKPOINTS.keys())
+    passcodes_before = set(GAME_PASSCODES.keys())
+    history_before = set(GAME_HISTORY.keys())
+    phase_counts_before = set(GAME_PHASE_COUNTS.keys())
+    history_loaded_before = set(GAME_HISTORY_LOADED)
+
+    res = client.post(
+        "/api/games",
+        json={"name": "Unauthorized Leak Test", "is_private": True, "passcode": "secret"},
+    )
+    assert res.status_code == 401
+
+    assert set(GAMES.keys()) == games_before
+    assert set(GAME_SUMMARIES.keys()) == summaries_before
+    assert set(SANDBOX_CHECKPOINTS.keys()) == checkpoints_before
+    assert set(GAME_PASSCODES.keys()) == passcodes_before
+    assert set(GAME_HISTORY.keys()) == history_before
+    assert set(GAME_PHASE_COUNTS.keys()) == phase_counts_before
+    assert set(GAME_HISTORY_LOADED) == history_loaded_before

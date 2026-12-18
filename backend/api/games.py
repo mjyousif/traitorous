@@ -278,6 +278,8 @@ async def create_multiplayer_game(
     req: CreateGameRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
+    effective_user_id = resolve_seat_user(current_user, req.user_id)
+    await ensure_profile_loaded(effective_user_id)
     check_game_capacity()
     topo = game_setup.topology_for_new_game((req.map_id or DEFAULT_MAP_ID).strip())
     game_setup.check_new_game(req, topo)
@@ -285,19 +287,16 @@ async def create_multiplayer_game(
     gid = f"mp_{uuid.uuid4().hex[:6]}"
     now_iso = datetime.now(UTC).isoformat()
     game_state = game_setup.new_game_state(req, gid, topo)
-    GAMES[gid] = game_state
-    SANDBOX_CHECKPOINTS[gid] = None
-    set_loaded_phase_state(gid, phase_count=0, history=[])
-
+    display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
     is_priv = bool(req.is_private)
     clean_passcode = req.passcode.strip() if req.passcode else None
     has_pw = bool(is_priv and clean_passcode)
+
+    GAMES[gid] = game_state
+    SANDBOX_CHECKPOINTS[gid] = None
+    set_loaded_phase_state(gid, phase_count=0, history=[])
     if has_pw:
         GAME_PASSCODES[gid] = clean_passcode
-
-    effective_user_id = resolve_seat_user(current_user, req.user_id)
-    await ensure_profile_loaded(effective_user_id)
-    display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
     # The host waits in the waiting room without a seat unless the request named one.
     participants = (
         {
