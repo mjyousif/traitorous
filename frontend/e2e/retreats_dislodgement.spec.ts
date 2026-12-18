@@ -18,9 +18,12 @@ test.describe('Scenario 04: Dislodgement & Retreat Resolution', () => {
       await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
 
-      // Verify chronicle indicates retreats phase
+      // Verify chronicle indicates retreats phase and Germany still shows 3 units in standings
       const turnPill = page.locator('[data-testid="turn-chronicle-pill"]');
       await expect(turnPill).toContainText(/RETREATS/i, { timeout: 10000 });
+      await expect(
+        page.locator('[data-testid="power-standing-card"][data-power="GERMANY"]'),
+      ).toContainText('3 Units');
       await recorder.recordStep(page, '01_retreat_phase_loaded');
 
       // 3. Verify dislodged indicator exists
@@ -80,6 +83,14 @@ test.describe('Scenario 04: Dislodgement & Retreat Resolution', () => {
           timeout: 10000,
         });
         await recorder.recordStep(phonePage, '03c_retreat_phone');
+        await phonePage.locator('[data-testid="compact-tools-toggle"]').tap();
+        await expect(phonePage.locator('[data-testid="tools-drawer"]')).toBeVisible();
+        await expect(
+          phonePage.locator(
+            '[data-testid="tools-drawer"] [data-testid="power-standing-card"][data-power="GERMANY"]',
+          ),
+        ).toContainText('3 Units');
+        await recorder.recordStep(phonePage, '03d_retreat_phone_standings');
       } finally {
         await phoneCtx.close();
       }
