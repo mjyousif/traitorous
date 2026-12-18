@@ -123,6 +123,9 @@ export function useGameSession({
   );
 
   const applyServerState = (st: GameState) => {
+    if (isStaleServerState(serverStateRef.current, st)) {
+      return;
+    }
     serverStateRef.current = st;
     pendingOrdersRef.current = prunePendingFor(st);
     setRawGameState(rebasePendingOrders(st, pendingOrdersRef.current));

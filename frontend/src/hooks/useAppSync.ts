@@ -53,6 +53,7 @@ export function useAppSync({
     authKey: authUser?.id ?? null,
     triggerToast,
     setActiveGameSummary: session.setActiveGameSummary,
+    gameState: session.gameState,
     setGameState: session.setGameState,
     setGamesList: session.setGamesList,
     setSimulationResult,
