@@ -19,6 +19,9 @@ _HTTP_CLIENT_LOOP: asyncio.AbstractEventLoop | None = None
 
 ROOM_CODE_REGEX = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 
+# Matches PostgREST `max_rows = 1000` in supabase/config.toml.
+POSTGREST_PAGE_SIZE = 1000
+
 # The keys the backend has already complained about, so each problem is logged once per process
 # instead of on every request.
 _REJECTED_KEYS_LOGGED: set[str] = set()
@@ -155,6 +158,38 @@ async def _execute_http(
         kwargs["json"] = json_payload
     c = client or get_http_client()
     return await getattr(c, method)(url, **kwargs)
+
+
+async def fetch_all_pages(
+    base_url: str,
+    headers: dict[str, str],
+    *,
+    client: httpx.AsyncClient | None = None,
+    page_size: int = POSTGREST_PAGE_SIZE,
+) -> tuple[list[Any], int]:
+    """Fetch every row from a PostgREST collection URL using `limit`/`offset` pagination.
+
+    Callers must include a deterministic `order=` clause on `base_url` so pages never skip or
+    duplicate rows.
+    """
+    rows: list[Any] = []
+    offset = 0
+    status_code = 200
+    separator = "&" if "?" in base_url else "?"
+    while True:
+        page_url = f"{base_url}{separator}limit={page_size}&offset={offset}"
+        resp = await _execute_http("get", page_url, headers, client=client)
+        status_code = resp.status_code
+        if resp.status_code != 200:
+            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
+        page = resp.json()
+        if not isinstance(page, list):
+            raise SupabaseUnavailable(f"Unexpected response: {page!r}")
+        rows.extend(page)
+        if len(page) < page_size:
+            break
+        offset += len(page)
+    return rows, status_code
 
 
 async def _execute_write_op(

@@ -61,6 +61,7 @@ from storage.supabase_http import (
     _elapsed_ms,
     _execute_http,
     _execute_write_op,
+    fetch_all_pages,
     get_headers,
     get_supabase_url,
     is_persistence_enabled,
@@ -237,15 +238,13 @@ async def load_all_summaries_from_db(
     start, status_code = time.perf_counter(), 0
 
     base_url = f"{get_supabase_url()}/rest/v1/multiplayer_games?select="
-    query_url = f"{base_url}{LOBBY_COLUMNS}&lobby_hidden=eq.false&game_participants.or=(left_at.is.null,surrendered.eq.true)"
+    query_url = (
+        f"{base_url}{LOBBY_COLUMNS}&lobby_hidden=eq.false"
+        "&game_participants.or=(left_at.is.null,surrendered.eq.true)"
+        "&order=id.asc"
+    )
     try:
-        resp = await _execute_http("get", query_url, headers, client=client)
-        status_code = resp.status_code
-        if resp.status_code != 200:
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        rows = resp.json()
-        if not isinstance(rows, list):
-            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+        rows, status_code = await fetch_all_pages(query_url, headers, client=client)
         for row in rows:
             room_code = row.get("room_code")
             if room_code:
