@@ -21,6 +21,7 @@ from engine.order_utils import (
 )
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from security.passcode import client_address
@@ -253,11 +254,14 @@ async def delete_game(
         return {"status": "deleted", "game_id": game_id}
 
     if summary and not summary.is_sandbox:
-        if summary.creator_id and summary.creator_id != "guest":
-            if not user or not is_creator(summary, user.user_id):
-                raise HTTPException(
-                    status_code=403, detail="Only the host can delete this campaign."
-                )
+        if summary.creator_id == "guest" and guest_seats_allowed():
+            pass
+        elif not user:
+            raise HTTPException(
+                status_code=401, detail="Authentication required to delete this campaign."
+            )
+        elif not is_creator(summary, user.user_id):
+            raise HTTPException(status_code=403, detail="Only the host can delete this campaign.")
 
     await delete_game_everywhere(game_id)
 
