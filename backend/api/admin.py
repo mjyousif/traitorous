@@ -8,7 +8,9 @@ from api.admin_utils import (
     create_admin_log_entry,
     keep_match_fields,
     record_admin_history_and_log,
+    reset_phase_state,
     resolve_admin_actor,
+    restore_admin_snapshot,
 )
 from domain.game_state import (
     PHASES_BY_SEASON,
@@ -24,7 +26,6 @@ from domain.requests import (
     SeedScenarioRequest,
 )
 from engine.order_utils import (
-    create_default_orders,
     refresh_diagnostics_and_simulation,
     turn_label,
 )
@@ -236,18 +237,7 @@ async def admin_rollback_turn(
     current = GAMES.get(gid)
 
     if prev_state.phase == "Admin":
-        valid_phases = PHASES_BY_SEASON.get(prev_state.season, ["Movement"])
-        next_p = (
-            prev_state.admin_resolution.next_phase
-            if prev_state.admin_resolution
-            and prev_state.admin_resolution.next_phase in valid_phases
-            else valid_phases[0]
-        )
-        prev_state.phase = next_p
-        prev_state.orders = create_default_orders(
-            prev_state.units, prev_state.phase, prev_state.builds
-        )
-        prev_state.admin_resolution = None
+        restore_admin_snapshot(prev_state)
 
     prev_state.finalized_powers = []
     keep_match_fields(prev_state, current)
@@ -325,6 +315,9 @@ async def admin_set_turn(
     game.season = req.season
     game.year = req.year
     game.phase = req.phase
+    game.finalized_powers = []
+    game.draw_proposal = None
+    reset_phase_state(game)
     clear_ephemeral_sandboxes_for(gid)
     if game.timer:
         start_phase_clock(game, timer_players(game), time.time())

@@ -2,13 +2,12 @@
 
 import uuid
 
-from api.admin_utils import keep_match_fields
+from api.admin_utils import keep_match_fields, restore_admin_snapshot
 from domain.board import PowerId
-from domain.game_state import PHASES_BY_SEASON, GameState
+from domain.game_state import GameState
 from domain.ids import DEFAULT_MAP_ID
 from domain.requests import SandboxRewindRequest, ScenarioRequest, SetPowerRequest
 from engine.order_utils import (
-    create_default_orders,
     refresh_diagnostics_and_simulation,
     reset_foreign_orders,
 )
@@ -267,16 +266,7 @@ async def rewind_hypothetical_turn(
         restored = history_stack[req.snapshot_index].model_copy(deep=True)
         truncate_phases_from(gid, req.snapshot_index)
         if restored.phase == "Admin":
-            valid_phases = PHASES_BY_SEASON.get(restored.season, ["Movement"])
-            next_p = (
-                restored.admin_resolution.next_phase
-                if restored.admin_resolution
-                and restored.admin_resolution.next_phase in valid_phases
-                else valid_phases[0]
-            )
-            restored.phase = next_p
-            restored.orders = create_default_orders(restored.units, restored.phase, restored.builds)
-            restored.admin_resolution = None
+            restore_admin_snapshot(restored)
         restored.game_id = gid
         restored.finalized_powers = []
         keep_match_fields(restored, current)
