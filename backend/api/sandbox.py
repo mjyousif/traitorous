@@ -13,14 +13,16 @@ from engine.order_utils import (
     reset_foreign_orders,
 )
 from engine.topology.registry import get_topology
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from scenarios.presets import SCENARIO_IDS, build_scenario
 from security.auth import AuthUser, get_current_user
+from security.passcode import client_address
 from security.secrecy import (
     caller_holds_seat,
     reject_on_multiplayer_match,
     require_own_seat,
     require_saved_sandbox_owner,
+    require_view_access,
     sanitize_admin_log,
     sanitize_game_state_for_viewer,
     verify_admin_access,
@@ -149,7 +151,9 @@ async def enter_sandbox_mode(
 )
 async def exit_sandbox_mode(
     req: SetPowerRequest,
+    request: Request,
     game_id: str = Query(),
+    x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
@@ -160,9 +164,11 @@ async def exit_sandbox_mode(
         if caller_holds_seat(summary, power, current_user):
             match = await close_private_sandbox(game)
             return sanitize_game_state_for_viewer(match, power)
+        match = await resolve_game(match_id)
+        require_view_access(match_id, current_user, x_passcode, client=client_address(request))
+        summary = GAME_SUMMARIES.get(match_id)
         if not summary or power not in summary.participants:
             evict_game(gid)
-        match = await resolve_game(match_id)
         return sanitize_game_state_for_viewer(match, viewer_power_for(match_id, current_user))
     reject_on_multiplayer_match(gid)
 

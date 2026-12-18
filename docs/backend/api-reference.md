@@ -130,7 +130,7 @@ flowchart LR
 | `POST` | `/api/orders/clear-all` | Reset every order of a given power to the phase default and withdraw its finalization | `SetPowerRequest` | `GameState` |
 | `POST` | `/api/finalize` | Pre-flight sanity check and finalize power's orders; auto-adjudicates when all are ready | `FinalizeRequest` | `FinalizeResponse` |
 | `POST` | `/api/unfinalize` | Unlock finalized orders for subsequent editing | `SetPowerRequest` | `GameState` |
-| `POST` | `/api/simulate` | Execute non-destructive tactical preview resolution using official DATC rules | *None* | `SimulationResult` |
+| `POST` | `/api/simulate` | Execute non-destructive tactical preview resolution using official DATC rules (requires view access / `X-Passcode` on private matches; `409` when game is over) | *None* | `SimulationResult` |
 | `POST` | `/api/adjudicate` | Commit orders, resolve combat, advance season/phase (`?turn=` guards against a double resolve) | *None* | `GameState` |
 | `POST` | `/api/scenario` | Reset board and load predefined tactical scenario (host only on live match) | `ScenarioRequest` | `GameState` |
 
@@ -607,7 +607,7 @@ Scoped global search across multiplayer games, registered/active player profiles
   - `limit` *(int, `1..20`, default `5`)*: Maximum results per category.
 - **Auth & Privacy**:
   - Optional Bearer token (`get_current_user`).
-  - **Private/Unlisted Games**: Private campaigns are omitted unless the authenticated caller is a participant or host, or the query matches the exact `game_id` (`room_code`). Passcodes, emails, and sandbox/draft rooms are never returned.
+  - **Private/Unlisted Games**: Private campaigns are omitted unless the authenticated caller is a participant or host, or the query matches the exact `game_id` (`room_code`). On an exact-code match for a passcode-protected game, outsiders receive a redacted hit (`name="Private campaign"`, default `season`/`year`/`phase`, `player_count=0`, `open_powers=[]`, `winner=None`). Passcodes, emails, and sandbox/draft rooms are never returned.
   - **Ranking**: Exact matches rank ahead of prefix matches (`ILIKE 'q%'`), which rank ahead of substring and `pg_trgm` similarity matches. User hits include `shared_games_count` relative to the authenticated viewer and `is_self`.
 
 ### `GET /api/users/{me|username}/profile`, `/games`, and `/stats`
@@ -701,7 +701,7 @@ Starts or resumes an ephemeral Hypothetical Mode branch for `power`.
 ### `POST /api/sandbox/exit`
 Leaves Hypothetical Mode cleanly without mutating the real game.
 
-- **Multiplayer match (`sbx_` id)**: keeps the `sbx_` branch in memory for the duration of the current live turn (unless the caller's seat was vacated, in which case it is evicted) and returns the untouched real match state masked for the caller's seat. Hypothetical moves and stepped turns never carry over to the real match, and `clear_ephemeral_sandboxes_for` erases all `sbx_` branches once the live turn resolves, resets, rolls back, sets turn, or receives admin board edits.
+- **Multiplayer match (`sbx_` id)**: keeps the `sbx_` branch in memory for the duration of the current live turn (unless the caller's seat was vacated, in which case it is evicted) and returns the untouched real match state masked for the caller's seat. Non-seat callers must pass `require_view_access` (accepting `X-Passcode` on private matches) before any eviction or state read. Hypothetical moves and stepped turns never carry over to the real match, and `clear_ephemeral_sandboxes_for` erases all `sbx_` branches once the live turn resolves, resets, rolls back, sets turn, or receives admin board edits.
 - **Solo or saved sandbox**: saves the hypothetical board and turn history into `SANDBOX_BRANCHES[game_id]` (while on the same real turn) and restores the real checkpoint (`SANDBOX_CHECKPOINTS` and `SANDBOX_HISTORY_CHECKPOINTS`) unchanged, so hypothetical orders and stepped turns never overwrite real orders or appear in `/api/history` or rollback checkpoints.
 
 ### 10. `POST /api/order`
@@ -956,7 +956,7 @@ Strictly restricted to the creator/host of the room in multiplayer matches. Auth
   - `403 Forbidden`: Authenticated caller's `sub` does not match the room creator (`creator_id`).
 
 ### 11. `GET /api/admin/status`
-Checks creator authorization and available timeline rollback snapshots (`AdminStatusResponse`, including `history_entries` as `{index, season, year, phase}` metadata for creators).
+Checks creator authorization and available timeline rollback snapshots (`AdminStatusResponse`, including `history_entries` as `{index, season, year, phase}` metadata for creators). Enforces `require_view_access` (accepting `X-Passcode` on private matches), fails closed (`403`) if a non-sandbox game in memory lacks a summary, and omits `creator_id` for non-creators when the host id is a UUID.
 
 ---
 

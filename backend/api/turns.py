@@ -27,10 +27,12 @@ from engine.phase_timer import (
 from engine.setup_turn import fill_unpicked_setup_slots, is_setup_turn
 from engine.topology.registry import get_topology
 from engine.validator.orchestrator import validate_orders
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from security.auth import AuthUser, get_current_user
+from security.passcode import client_address
 from security.secrecy import (
     require_seat_holder,
+    require_view_access,
     sanitize_game_state_for_viewer,
     verify_admin_access,
     verify_power_authorization,
@@ -181,10 +183,14 @@ async def unfinalize_power_orders(
     summary="Simulate Turn Resolution",
 )
 async def simulate_current_orders(
+    request: Request,
     game_id: str = Query(),
+    x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
+    require_view_access(game.game_id, current_user, x_passcode, client=client_address(request))
+    reject_if_game_over(game)
     refresh_diagnostics_and_simulation(game)
     visible = sanitize_game_state_for_viewer(game, viewer_power_for(game.game_id, current_user))
     if visible.preview is None:
