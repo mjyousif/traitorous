@@ -19,11 +19,13 @@ from engine.draws import (
     remaining_powers,
     withdraw_proposal,
 )
+from engine.order_utils import turn_label
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, status
 from security.auth import AuthUser, get_current_user
 from security.secrecy import caller_holds_seat, sanitize_game_state_for_viewer, viewer_power_for
 from services.draw_guards import require_draw_table, require_drawable
+from services.notifications.feed import record_turn_notices
 from services.turn_service import publish_game_state
 from storage.completed_stats import record_completion
 from storage.press import add_press, next_press_seq, persist_press, press_of
@@ -198,6 +200,7 @@ async def accept_draw(
         await record_completion(game)
         clear_ephemeral_sandboxes_for(game.game_id)
         await publish_game_state(game, lobby=True)
+        await record_turn_notices(game, turn_label(game))
         if newly_accepted:
             await _announce_draw_in_press(
                 game, req.power, list(proposal.powers), "accept", proposal.proposer

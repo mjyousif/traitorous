@@ -124,9 +124,9 @@ async def execute_adjudication(
       `everyone_is_ready(game)` inside the lock so an unfinalize or order edit arriving during
       an earlier `await` cancels resolution.
 
-    Once the loop is done the players who must act next get an in-app notice
-    (`services.notifications.feed`, #683) and are emailed, once for the whole run
-    (`services.notifications.adjudication`, #494). That happens outside the lock and never raises.
+    Once the loop is done, still inside the lock, the players who must act next get an in-app
+    notice (`services.notifications.feed`, #683); once released, they are emailed, once for the
+    whole run (`services.notifications.adjudication`, #494). Neither ever raises.
     """
     expected = expected_turn or turn_label(game)
     async with adjudication_lock(game.game_id):
@@ -137,7 +137,7 @@ async def execute_adjudication(
         await _resolve_phase(game, admin_entry)
         while everyone_is_ready(game):
             await _resolve_phase(game)
-    await record_turn_notices(game, expected)
+        await record_turn_notices(game, expected)
     await notify_turn_resolved(game, expected)
     return game
 

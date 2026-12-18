@@ -238,3 +238,79 @@ def test_the_players_told_are_pinged_on_their_open_sockets(monkeypatch):
     monkeypatch.setattr(feed.manager, "notify_accounts", notify)
     _resolve(game_id)
     assert pinged == [sorted([HOST, BOB])]
+
+
+def test_consecutive_resolutions_serialize_record_turn_notices_under_lock(monkeypatch):
+    """A delayed resolution A must not delete resolution B's newer `orders_due` notice."""
+    game_id = _match()
+    game = GAMES[game_id]
+    real_record_notices = feed.record_notices
+
+    async def run():
+        first_entered = asyncio.Event()
+        release_first = asyncio.Event()
+        calls = []
+
+        async def staggered_record_notices(code, kind, turn, drafts, client=None):
+            calls.append(turn)
+            if len(calls) == 1:
+                first_entered.set()
+                await release_first.wait()
+            return await real_record_notices(code, kind, turn, drafts, client=client)
+
+        monkeypatch.setattr(feed, "record_notices", staggered_record_notices)
+
+        task_a = asyncio.create_task(
+            execute_adjudication(game, expected_turn="Spring 1901 Movement")
+        )
+        await asyncio.wait_for(first_entered.wait(), timeout=2.0)
+
+        # Resolution B starts while A is still inside record_notices.
+        task_b = asyncio.create_task(execute_adjudication(game, expected_turn="Fall 1901 Movement"))
+        await asyncio.sleep(0.05)
+
+        # Release A; both tasks complete.
+        release_first.set()
+        await asyncio.wait_for(asyncio.gather(task_a, task_b), timeout=2.0)
+
+        assert calls == ["Fall 1901 Movement", "Spring 1902 Movement"]
+
+    # Default Spring 1901 -> Fall 1901 -> Spring 1902 (unless adjustments occur); assert live turn.
+    asyncio.run(run())
+    expected_turn = turn_label(game)
+    for headers in (HOST_HEADERS, BOB_HEADERS):
+        body = _feed(headers)
+        assert body["unread_count"] == 1
+        (notice,) = body["notifications"]
+        assert notice["kind"] == "orders_due"
+        assert notice["turn"] == expected_turn
+
+
+def test_accepting_a_draw_retires_orders_due_and_sends_game_over_notice():
+    """Unanimous draw acceptance retires `orders_due` and writes `game_over` for seated players."""
+    game_id = _match()
+    _resolve(game_id)
+    draw_turn = turn_label(GAMES[game_id])
+
+    res = client.post(
+        f"/api/games/{game_id}/draw/propose",
+        json={"power": "FRANCE", "powers": []},
+        headers=HOST_HEADERS,
+    )
+    assert res.status_code == 200, res.text
+
+    res = client.post(
+        f"/api/games/{game_id}/draw/accept",
+        json={"power": "GERMANY"},
+        headers=BOB_HEADERS,
+    )
+    assert res.status_code == 200, res.text
+
+    for headers in (HOST_HEADERS, BOB_HEADERS):
+        body = _feed(headers)
+        assert body["unread_count"] == 1
+        (notice,) = body["notifications"]
+        assert notice["kind"] == "game_over"
+        assert notice["turn"] == draw_turn
+        assert notice["winner_name"] is None
+        assert notice["deadline"] is None
