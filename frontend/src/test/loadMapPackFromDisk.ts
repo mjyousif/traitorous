@@ -17,6 +17,7 @@ import type {
 } from '../types/mapPack';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+const packCache = new Map<string, LoadedMapPack>();
 
 function readJson<T>(filePath: string): T {
   return JSON.parse(readFileSync(filePath, 'utf8')) as T;
@@ -44,6 +45,10 @@ export function loadMapPackFromDisk(
   mapId: string = 'europe_1901',
   theme: string | null = null,
 ): LoadedMapPack {
+  const cacheKey = `${mapId}::${theme ?? ''}`;
+  const cached = packCache.get(cacheKey);
+  if (cached) return cached;
+
   const mapDir = join(REPO_ROOT, 'maps', mapId);
   const manifest = readJson<MapManifest>(join(mapDir, 'manifest.json'));
   const nodes = readJson<NodeLayer>(join(mapDir, manifest.layers.nodes));
@@ -76,7 +81,7 @@ export function loadMapPackFromDisk(
       ]),
   ) as Record<Power, LoadedFlagAsset>;
 
-  return {
+  const loaded: LoadedMapPack = {
     ...buildLoadedMapPack({
       manifest,
       nodes,
@@ -88,4 +93,6 @@ export function loadMapPackFromDisk(
     }),
     activeSkin: skin?.id ?? null,
   };
+  packCache.set(cacheKey, loaded);
+  return loaded;
 }

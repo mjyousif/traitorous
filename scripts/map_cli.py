@@ -157,16 +157,70 @@ def _seg_overlap(
     )
 
 
+def _build_ring_segments(
+    rings: list[list[tuple[float, float]]],
+) -> list[tuple[float, float, float, float, float, float, float, float, float, float, float]]:
+    segs: list[
+        tuple[float, float, float, float, float, float, float, float, float, float, float]
+    ] = []
+    for ring in rings:
+        n = len(ring)
+        for idx in range(n):
+            x1, y1 = ring[idx]
+            x2, y2 = ring[(idx + 1) % n]
+            length = math.hypot(x2 - x1, y2 - y1)
+            if length < 1.0:
+                continue
+            segs.append(
+                (
+                    x1,
+                    y1,
+                    x2,
+                    y2,
+                    min(x1, x2),
+                    min(y1, y2),
+                    max(x1, x2),
+                    max(y1, y2),
+                    (x2 - x1) / length,
+                    (y2 - y1) / length,
+                    length,
+                )
+            )
+    return segs
+
+
+def _seg_overlap_precomputed(
+    sa: tuple[float, float, float, float, float, float, float, float, float, float, float],
+    sb: tuple[float, float, float, float, float, float, float, float, float, float, float],
+) -> float:
+    ax1, ay1, _ax2, _ay2, aminx, aminy, amaxx, amaxy, ux, uy, da = sa
+    bx1, by1, bx2, by2, bminx, bminy, bmaxx, bmaxy, vx, vy, _db = sb
+    if amaxx + 4.5 < bminx or bmaxx + 4.5 < aminx or amaxy + 4.5 < bminy or bmaxy + 4.5 < aminy:
+        return 0.0
+    if abs(ux * vy - uy * vx) > 0.25:
+        return 0.0
+    t1, t2 = (
+        (bx1 - ax1) * ux + (by1 - ay1) * uy,
+        (bx2 - ax1) * ux + (by2 - ay1) * uy,
+    )
+    lo, hi = max(0.0, min(t1, t2)), min(da, max(t1, t2))
+    if hi - lo <= 1.0:
+        return 0.0
+    mid = (lo + hi) * 0.5
+    return hi - lo if _pt_to_seg(ax1 + mid * ux, ay1 + mid * uy, bx1, by1, bx2, by2) <= 4.5 else 0.0
+
+
 def audit_border_fidelity_py(
     nodes: NodeLayer, geometry: GeometryLayer, style: StyleLayer
 ) -> dict[str, Any]:
     nav_ids = sorted(pid for pid, p in nodes.provinces.items() if p.type != ProvinceType.IMPASSABLE)
-    rings_by_id, boxes, outside = {}, {}, []
+    segs_by_id, boxes, outside = {}, {}, []
     for pid in nav_ids:
         geom = geometry.provinces.get(pid)
         rings = _parse_rings(geom.path if geom else "")
         if rings:
-            rings_by_id[pid], boxes[pid] = rings, _bbox(rings)
+            segs_by_id[pid] = _build_ring_segments(rings)
+            boxes[pid] = _bbox(rings)
             ps = style.provinces.get(pid)
             if (
                 ps
@@ -188,24 +242,40 @@ def audit_border_fidelity_py(
 
     touching, phantoms = set(), []
     for i, a in enumerate(nav_ids):
-        ra, ba = rings_by_id.get(a), boxes.get(a)
-        if not ra or not ba:
+        sa_all, ba = segs_by_id.get(a), boxes.get(a)
+        if not sa_all or not ba:
             continue
         for b in nav_ids[i + 1 :]:
-            rb, bb = rings_by_id.get(b), boxes.get(b)
-            if not rb or not bb or ba[0] > bb[2] or ba[2] < bb[0] or ba[1] > bb[3] or ba[3] < bb[1]:
+            sb_all, bb = segs_by_id.get(b), boxes.get(b)
+            if (
+                not sb_all
+                or not bb
+                or ba[0] > bb[2]
+                or ba[2] < bb[0]
+                or ba[1] > bb[3]
+                or ba[3] < bb[1]
+            ):
+                continue
+            ox1, oy1, ox2, oy2 = (
+                max(ba[0], bb[0]),
+                max(ba[1], bb[1]),
+                min(ba[2], bb[2]),
+                min(ba[3], bb[3]),
+            )
+            sa_sub = [
+                s for s in sa_all if s[6] >= ox1 and s[4] <= ox2 and s[7] >= oy1 and s[5] <= oy2
+            ]
+            if not sa_sub:
+                continue
+            sb_sub = [
+                s for s in sb_all if s[6] >= ox1 and s[4] <= ox2 and s[7] >= oy1 and s[5] <= oy2
+            ]
+            if not sb_sub:
                 continue
             shared = 0.0
-            for pa in ra:
-                for pb in rb:
-                    for pi in range(len(pa)):
-                        a1, a2 = pa[pi], pa[(pi + 1) % len(pa)]
-                        for pj in range(len(pb)):
-                            shared += _seg_overlap(a1, a2, pb[pj], pb[(pj + 1) % len(pb)])
-                            if shared >= 6.0:
-                                break
-                        if shared >= 6.0:
-                            break
+            for sa in sa_sub:
+                for sb in sb_sub:
+                    shared += _seg_overlap_precomputed(sa, sb)
                     if shared >= 6.0:
                         break
                 if shared >= 6.0:
@@ -616,7 +686,7 @@ def cmd_bake_art(args: argparse.Namespace) -> int:
     return 0
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Traitorous Map Authoring & Validation CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_val = sub.add_parser(
@@ -651,7 +721,7 @@ def main() -> int:
     p_bake.add_argument("path", nargs="?", help="Map pack directory or id (omit with --all)")
     p_bake.add_argument("--all", action="store_true", help="Bake every map pack under maps/")
     p_bake.add_argument("--scale", type=float, default=2.0, help="Raster scale factor (default: 2)")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     return {
         "validate": cmd_validate,
         "build-borders": cmd_build_borders,

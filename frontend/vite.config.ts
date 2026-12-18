@@ -53,6 +53,59 @@ function preloadFonts(): Plugin {
 
 const apiTarget = process.env.VITE_API_TARGET || 'http://127.0.0.1:8000';
 
+// Files that hoist `vi.mock(...)` and must run in an isolated module graph so
+// mocked modules never leak into other tests when worker reuse is enabled.
+const ISOLATED_MOCK_TESTS = [
+  'src/components/admin/ParticipantsAdminSection.test.tsx',
+  'src/components/admin/PhaseClockSection.test.tsx',
+  'src/components/AppHeader.test.tsx',
+  'src/components/AppModals.test.tsx',
+  'src/components/auth/AccountSettingsPage.test.tsx',
+  'src/components/auth/AuthModal.test.tsx',
+  'src/components/auth/DeleteAccountSection.test.tsx',
+  'src/components/auth/EmailNotificationsSection.test.tsx',
+  'src/components/auth/PasskeysSection.test.tsx',
+  'src/components/auth/PasswordRecoveryModal.test.tsx',
+  'src/components/auth/PortraitPicker.test.tsx',
+  'src/components/auth/SignInCredentialsSection.test.tsx',
+  'src/components/auth/useConditionalPasskey.test.tsx',
+  'src/components/GameWorkspace.test.tsx',
+  'src/components/globalStats/GlobalStatsView.test.tsx',
+  'src/components/header/VersionBadge.test.tsx',
+  'src/components/lobby/GuestLanding.test.tsx',
+  'src/components/macro/AdminTurnClockSidebar.test.tsx',
+  'src/components/notifications/NotificationsPage.test.tsx',
+  'src/components/profile/UserProfilePage.test.tsx',
+  'src/components/search/SearchCommandModal.test.tsx',
+  'src/components/tools/PressSection.rules.test.tsx',
+  'src/components/tools/PressSection.test.tsx',
+  'src/components/waitingRoom/WaitingRoomChat.test.tsx',
+  'src/components/waitingRoom/WaitingRoomView.test.tsx',
+  'src/hooks/useAuthSession.test.ts',
+  'src/hooks/useBoardExits.test.ts',
+  'src/hooks/useDiplomacyWebSocket.connection.test.ts',
+  'src/hooks/useGameOverModal.test.ts',
+  'src/hooks/useGameSession.test.ts',
+  'src/hooks/useGameSync.test.ts',
+  'src/hooks/useMatchActions.test.tsx',
+  'src/hooks/useNotifications.test.ts',
+  'src/hooks/usePress.test.ts',
+  'src/hooks/useSandboxExit.test.ts',
+  'src/hooks/useSandboxSession.test.ts',
+  'src/hooks/useSeatActions.surrender.test.ts',
+  'src/hooks/useSeatActions.test.ts',
+  'src/hooks/useSpectate.test.ts',
+  'src/hooks/useTurnHistory.test.ts',
+  'src/hooks/useWaitingRoom.test.ts',
+  'src/lib/accountCredentials.test.ts',
+  'src/lib/accountDeletion.test.ts',
+  'src/lib/api.test.ts',
+  'src/lib/notificationStore.test.ts',
+  'src/lib/passkeys.test.ts',
+  'src/lib/supabase.test.ts',
+  'src/map/mapTheme.test.tsx',
+];
+
 export default defineConfig({
   plugins: [react(), preloadFonts()],
   css: {
@@ -78,9 +131,25 @@ export default defineConfig({
   },
   // @ts-expect-error vitest options
   test: {
-    include: ['src/**/*.{test,spec}.{ts,tsx}'],
-    exclude: ['e2e/**', 'node_modules/**'],
-    // Tests run in node unless a file opts into the DOM with `// @vitest-environment jsdom`.
     setupFiles: ['src/test/setup.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          isolate: false,
+          include: ['src/**/*.{test,spec}.{ts,tsx}'],
+          exclude: ['e2e/**', 'node_modules/**', ...ISOLATED_MOCK_TESTS],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'unit-isolated',
+          isolate: true,
+          include: ISOLATED_MOCK_TESTS,
+        },
+      },
+    ],
   },
 });

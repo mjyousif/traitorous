@@ -4,7 +4,7 @@
  */
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterAll, afterEach, vi } from 'vitest';
 import { setLoadedMapPack } from '../map/mapPackStore';
 import { loadMapPackFromDisk } from './loadMapPackFromDisk';
 
@@ -14,6 +14,25 @@ import { loadMapPackFromDisk } from './loadMapPackFromDisk';
 setLoadedMapPack(loadMapPackFromDisk('europe_1901', 'default'));
 
 // Vitest globals are off, so Testing Library can't register its own cleanup.
+// With `isolate: false`, clear web storage between tests and reset env/global
+// stubs after each file so module-level `vi.stubGlobal` survives within a file.
 afterEach(() => {
   cleanup();
+  if (
+    typeof localStorage !== 'undefined' &&
+    typeof localStorage.clear === 'function'
+  ) {
+    localStorage.clear();
+  }
+  if (
+    typeof sessionStorage !== 'undefined' &&
+    typeof sessionStorage.clear === 'function'
+  ) {
+    sessionStorage.clear();
+  }
+});
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });

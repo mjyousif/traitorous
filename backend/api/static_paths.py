@@ -10,6 +10,8 @@ mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 def resolve_static_path(static_root: str, requested: str) -> str | None:
     """Return the file `requested` names inside static_root, or None if it is missing or outside it."""
+    if not requested or requested.startswith(("/", "\\")) or "\x00" in requested:
+        return None
     root = Path(static_root).resolve()
     try:
         candidate = (root / requested).resolve()

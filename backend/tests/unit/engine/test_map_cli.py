@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -9,6 +10,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 CLI = ROOT / "scripts" / "map_cli.py"
+
+_spec = importlib.util.spec_from_file_location("map_cli", CLI)
+assert _spec is not None and _spec.loader is not None
+_map_cli = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_map_cli)
 
 
 def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
@@ -31,32 +37,37 @@ def test_map_cli_validate_europe_1901() -> None:
     assert data["border_fidelity"]["phantom_borders"] == []
 
 
-def test_map_cli_scaffold_render_and_broken_feedback(tmp_path: Path) -> None:
+def test_map_cli_scaffold_render_and_broken_feedback(tmp_path: Path, capsys) -> None:
     blueprint = tmp_path / "starter.json"
-    sc = _run_cli(
-        "scaffold",
-        "--id",
-        "cli_test",
-        "--name",
-        "CLI Test",
-        "--powers",
-        "3",
-        "--provinces",
-        "10",
-        "--out",
-        str(blueprint),
+    sc_code = _map_cli.main(
+        [
+            "scaffold",
+            "--id",
+            "cli_test",
+            "--name",
+            "CLI Test",
+            "--powers",
+            "3",
+            "--provinces",
+            "10",
+            "--out",
+            str(blueprint),
+        ]
     )
-    assert sc.returncode == 0, sc.stderr
+    capsys.readouterr()
+    assert sc_code == 0
     assert blueprint.exists()
 
-    val_ok = _run_cli("validate", str(blueprint), "--json")
-    assert val_ok.returncode == 0, val_ok.stdout
-    ok_data = json.loads(val_ok.stdout)
+    val_ok_code = _map_cli.main(["validate", str(blueprint), "--json"])
+    val_ok_out = capsys.readouterr().out
+    assert val_ok_code == 0, val_ok_out
+    ok_data = json.loads(val_ok_out)
     assert ok_data["datc_valid"] is True
 
     svg_out = tmp_path / "preview.svg"
-    ren = _run_cli("render", str(blueprint), "--out", str(svg_out))
-    assert ren.returncode == 0, ren.stderr
+    ren_code = _map_cli.main(["render", str(blueprint), "--out", str(svg_out)])
+    capsys.readouterr()
+    assert ren_code == 0
     assert "<svg" in svg_out.read_text(encoding="utf-8")
 
     # Introduce DATC keyword + asymmetry + phantom overlap
@@ -69,9 +80,10 @@ def test_map_cli_scaffold_render_and_broken_feedback(tmp_path: Path) -> None:
     broken_file = tmp_path / "broken.json"
     broken_file.write_text(json.dumps(broken_payload), encoding="utf-8")
 
-    val_bad = _run_cli("validate", str(broken_file), "--json")
-    assert val_bad.returncode == 1
-    bad_data = json.loads(val_bad.stdout)
+    val_bad_code = _map_cli.main(["validate", str(broken_file), "--json"])
+    val_bad_out = capsys.readouterr().out
+    assert val_bad_code == 1
+    bad_data = json.loads(val_bad_out)
     assert bad_data["valid"] is False
     assert len(bad_data["errors"]) >= 1
     assert len(bad_data["fix_hints"]) >= 1
