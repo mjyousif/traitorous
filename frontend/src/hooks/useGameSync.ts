@@ -16,6 +16,7 @@ import type {
   WebSocketLobbyUpdate,
 } from '../types/diplomacy';
 import { currentGameRoute } from '../utils/gameRoute';
+import { isStaleServerState } from '../utils/optimisticOrders';
 import { turnLabel } from '../utils/timerHelpers';
 import type { ViewMode } from '../utils/viewMode';
 import { useDiplomacyWebSocket } from './useDiplomacyWebSocket';
@@ -43,6 +44,8 @@ export interface GameSyncOptions {
   authKey: string | null;
   triggerToast: (msg: string) => void;
   setActiveGameSummary: Dispatch<SetStateAction<MultiplayerGameSummary | null>>;
+  /** Latest rendered board state, used to avoid side effects inside React state updaters. */
+  gameState?: GameState | null;
   setGameState: Dispatch<SetStateAction<GameState | null>>;
   setGamesList: Dispatch<SetStateAction<MultiplayerGameSummary[]>>;
   setSimulationResult: Dispatch<SetStateAction<SimulationResult | null>>;
@@ -74,6 +77,7 @@ export function useGameSync({
   authKey,
   triggerToast,
   setActiveGameSummary,
+  gameState = null,
   setGameState,
   setGamesList,
   setSimulationResult,
@@ -82,6 +86,9 @@ export function useGameSync({
   fetchGamesList,
   fetchMyGames,
 }: GameSyncOptions) {
+  const gameStateRef = useRef<GameState | null>(gameState);
+  gameStateRef.current = gameState;
+
   const syncBehindPrivateSandbox = useCallback(
     (liveState: GameState) => {
       if (sandboxOriginTurn && turnLabel(liveState) !== sandboxOriginTurn) {
@@ -128,19 +135,23 @@ export function useGameSync({
         return;
       }
 
-      setGameState((prev) => {
-        if (
-          prev &&
-          (prev.season !== update.state.season ||
-            prev.year !== update.state.year ||
-            prev.phase !== update.state.phase)
-        ) {
-          triggerToast(
-            `Phase advanced: ${update.state.season} ${update.state.year} (${update.state.phase})`,
-          );
-        }
-        return update.state;
-      });
+      const prev = gameStateRef.current;
+      if (prev && isStaleServerState(prev, update.state)) {
+        return;
+      }
+      if (
+        prev &&
+        (prev.season !== update.state.season ||
+          prev.year !== update.state.year ||
+          prev.phase !== update.state.phase)
+      ) {
+        triggerToast(
+          `Phase advanced: ${update.state.season} ${update.state.year} (${update.state.phase})`,
+        );
+      }
+      gameStateRef.current = update.state;
+
+      setGameState(() => update.state);
 
       if (update.state.preview) {
         setSimulationResult(update.state.preview);
@@ -224,10 +235,24 @@ export function useGameSync({
         if (sandboxGameId) {
           // The poll also runs the clock, and clears Hypothetical Mode if the real turn ended.
           syncBehindPrivateSandboxRef.current(data.state);
+          if (data.summary) setActiveGameSummary(data.summary);
+        } else if (isStaleServerState(gameStateRef.current, data.state)) {
+          return;
         } else {
-          applyServerState(data.state);
+          let applied = true;
+          setGameState((prev) => {
+            if (isStaleServerState(prev, data.state)) {
+              applied = false;
+              return prev;
+            }
+            return data.state;
+          });
+          if (applied) {
+            gameStateRef.current = data.state;
+            if (data.state.preview) setSimulationResult(data.state.preview);
+            if (data.summary) setActiveGameSummary(data.summary);
+          }
         }
-        if (data.summary) setActiveGameSummary(data.summary);
       } catch {
         // Fallback polling network errors are silently ignored
       }
@@ -237,10 +262,13 @@ export function useGameSync({
       playerPower,
       matchPasscodes,
       sandboxGameId,
-      applyServerState,
+      setGameState,
+      setSimulationResult,
       setActiveGameSummary,
     ],
   );
+  const fetchLiveGameStateRef = useRef(fetchLiveGameState);
+  fetchLiveGameStateRef.current = fetchLiveGameState;
 
   // Only a `refresh` makes the server run the clock; a `ping` is just a heartbeat.
   // Without a socket (e.g., idle-disconnected), fall back to an HTTP state fetch so
@@ -262,7 +290,7 @@ export function useGameSync({
     const pollState = async () => {
       // Pause polling when browser tab is in background to allow Cloud Run to scale to zero
       if (typeof document !== 'undefined' && document.hidden) return;
-      await fetchLiveGameState(() => abandoned);
+      await fetchLiveGameStateRef.current(() => abandoned);
     };
 
     const interval = setInterval(

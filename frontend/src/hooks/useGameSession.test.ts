@@ -147,6 +147,26 @@ describe('useGameSession: applyServerState', () => {
     act(() => result.current.applyServerState(state()));
     expect(setSimulationResult).not.toHaveBeenCalled();
   });
+
+  it('ignores a stale state_revision on the same game and turn', () => {
+    const { result } = renderSession();
+    const rev6 = state({
+      game_id: 'mp_1',
+      state_revision: 6,
+      orders: { FRA_A_PAR: order({ order_type: 'MOVE', target: 'PIC' }) },
+    });
+    const staleRev5 = state({
+      game_id: 'mp_1',
+      state_revision: 5,
+      orders: { FRA_A_PAR: order({ order_type: 'MOVE', target: 'BUR' }) },
+      preview: RESOLUTION,
+    });
+    act(() => result.current.applyServerState(rev6));
+    act(() => result.current.applyServerState(staleRev5));
+    expect(result.current.gameState).toBe(rev6);
+    expect(result.current.gameState?.state_revision).toBe(6);
+    expect(setSimulationResult).not.toHaveBeenCalled();
+  });
 });
 
 describe('useGameSession: fetchGamesList', () => {
