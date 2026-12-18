@@ -1,5 +1,7 @@
 """FastAPI router for user profiles, career stats, shared games, and historical games."""
 
+import asyncio
+
 from api.games import refresh_lobby_summaries
 from domain.board import PowerId
 from domain.game_record import PowerLine
@@ -26,7 +28,7 @@ from storage.profiles import (
     sanitize_public_name,
 )
 from storage.store import GAME_SUMMARIES, cache_loaded_game, load_saved_game
-from storage.supabase_codec import is_valid_uuid
+from storage.supabase_codec import LoadedGame, is_valid_uuid
 from storage.supabase_http import SupabaseUnavailable
 from storage.supabase_profiles import load_profile_by_display_name_from_db
 from storage.supabase_search import load_user_game_ids_from_db
@@ -34,20 +36,34 @@ from storage.supabase_search import load_user_game_ids_from_db
 router = APIRouter(tags=["Users & Profiles"])
 
 
+_DB_CONCURRENCY_LIMIT = 5
+
+
 async def _ensure_user_games_loaded(user_id: str) -> None:
     if not supabase.is_persistence_enabled():
         return
-    await refresh_lobby_summaries()
     if is_valid_uuid(user_id):
-        room_codes = await load_user_game_ids_from_db(user_id)
-        for gid in room_codes:
-            if gid not in GAME_SUMMARIES:
-                try:
-                    loaded = await load_saved_game(gid)
-                    if loaded is not None:
-                        cache_loaded_game(gid, loaded)
-                except HTTPException:
-                    continue
+        _, room_codes = await asyncio.gather(
+            refresh_lobby_summaries(),
+            load_user_game_ids_from_db(user_id),
+        )
+        missing = [gid for gid in room_codes if gid not in GAME_SUMMARIES]
+        if missing:
+            sem = asyncio.Semaphore(_DB_CONCURRENCY_LIMIT)
+
+            async def _load_one(gid: str) -> tuple[str, LoadedGame | None]:
+                async with sem:
+                    try:
+                        return gid, await load_saved_game(gid)
+                    except HTTPException:
+                        return gid, None
+
+            results = await asyncio.gather(*(_load_one(gid) for gid in missing))
+            for gid, loaded in results:
+                if loaded is not None:
+                    cache_loaded_game(gid, loaded)
+    else:
+        await refresh_lobby_summaries()
 
 
 def _record_matches(lines: dict[PowerId, PowerLine], summary: MultiplayerGameSummary) -> bool:
@@ -78,12 +94,26 @@ async def _career_lines(user_id: str) -> dict[str, dict[PowerId, PowerLine] | No
         ) from ex
 
     lines: dict[str, dict[PowerId, PowerLine] | None] = {}
+    missing: list[tuple[str, MultiplayerGameSummary]] = []
     for gid, summary in finished.items():
         game_lines = stored.get(gid)
         if game_lines is None or not _record_matches(game_lines, summary):
-            ledger = await get_completed_game_stats(gid, summary)
-            game_lines = power_lines_from_ledger(ledger, summary.winner) if ledger else None
-        lines[gid] = game_lines
+            missing.append((gid, summary))
+        else:
+            lines[gid] = game_lines
+
+    if missing:
+        sem = asyncio.Semaphore(_DB_CONCURRENCY_LIMIT)
+
+        async def _load_ledger(gid: str, summary: MultiplayerGameSummary):
+            async with sem:
+                ledger = await get_completed_game_stats(gid, summary)
+                return gid, (power_lines_from_ledger(ledger, summary.winner) if ledger else None)
+
+        results = await asyncio.gather(*(_load_ledger(gid, summary) for gid, summary in missing))
+        for gid, game_lines in results:
+            lines[gid] = game_lines
+
     return lines
 
 
@@ -167,8 +197,10 @@ async def get_my_profile(
     if not current_user or not current_user.is_authenticated:
         raise HTTPException(status_code=401, detail="Authentication required.")
 
-    await ensure_profile_loaded(current_user.user_id)
-    await ensure_profile_meta_loaded(current_user.user_id)
+    await asyncio.gather(
+        ensure_profile_loaded(current_user.user_id),
+        ensure_profile_meta_loaded(current_user.user_id),
+    )
     known_users = collect_known_users(GAME_SUMMARIES)
     rec = known_users.get(current_user.user_id)
     if rec is None:
