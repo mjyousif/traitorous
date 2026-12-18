@@ -1,11 +1,11 @@
 """Unit tests for `scripts/sync_supabase_tick_secret.py`."""
 
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock
 
-import httpx
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -21,10 +21,8 @@ SECRET = "test-internal-tick-secret-placeholder-value"  # noqa: S105
 _ENV_VARS = (
     "INTERNAL_TICK_SECRET",
     "PUBLIC_APP_URL",
-    "SUPABASE_ACCESS_TOKEN",
-    "SUPABASE_PROJECT_REF",
-    "SUPABASE_URL",
-    "VITE_SUPABASE_URL",
+    "DATABASE_URL",
+    "SUPABASE_DB_URL",
 )
 
 
@@ -69,36 +67,38 @@ def test_build_sql_rejects_bad_inputs(kwargs, match):
         _mod.build_vault_sync_sql(**kwargs)
 
 
-def test_sync_posts_to_management_api_database_query():
-    mock_client = MagicMock(spec=httpx.Client)
-    mock_client.post.return_value = httpx.Response(201, json=[])
+def test_sync_pipes_sql_to_psql_stdin():
+    mock_runner = MagicMock(return_value=subprocess.CompletedProcess(args=["psql"], returncode=0))
     sql = _mod.build_vault_sync_sql(tick_secret=SECRET)
 
     _mod.sync_tick_secret(
-        project_ref="ykdolgwnvebuilhpvrih",
-        access_token="sbp_test_token",
+        database_url="postgresql://postgres:pw@db.example:6543/postgres",
         sql=sql,
-        client=mock_client,
+        runner=mock_runner,
     )
 
-    mock_client.post.assert_called_once()
-    url = mock_client.post.call_args.args[0]
-    assert url.endswith("/v1/projects/ykdolgwnvebuilhpvrih/database/query")
-    assert mock_client.post.call_args.kwargs["headers"]["Authorization"] == "Bearer sbp_test_token"
-    assert mock_client.post.call_args.kwargs["json"] == {"query": sql}
+    mock_runner.assert_called_once()
+    cmd = mock_runner.call_args.args[0]
+    assert cmd[:2] == ["psql", "postgresql://postgres:pw@db.example:6543/postgres"]
+    assert "--single-transaction" in cmd
+    assert mock_runner.call_args.kwargs["input"] == sql
 
 
 def test_sync_error_never_leaks_secret():
-    mock_client = MagicMock(spec=httpx.Client)
-    mock_client.post.return_value = httpx.Response(403, text=f"Forbidden: {SECRET}")
+    mock_runner = MagicMock(
+        return_value=subprocess.CompletedProcess(
+            args=["psql"],
+            returncode=1,
+            stderr=f"ERROR: failed near {SECRET}",
+        )
+    )
     sql = _mod.build_vault_sync_sql(tick_secret=SECRET)
 
-    with pytest.raises(RuntimeError, match="HTTP 403") as exc_info:
+    with pytest.raises(RuntimeError, match="psql exited with status 1") as exc_info:
         _mod.sync_tick_secret(
-            project_ref="ykdolgwnvebuilhpvrih",
-            access_token="sbp_test_token",
+            database_url="postgresql://postgres:pw@db.example:6543/postgres",
             sql=sql,
-            client=mock_client,
+            runner=mock_runner,
         )
     assert SECRET not in str(exc_info.value)
 
@@ -106,7 +106,6 @@ def test_sync_error_never_leaks_secret():
 def test_main_dry_run_prints_only_secret_names(clean_env, capsys):
     clean_env.setenv("INTERNAL_TICK_SECRET", SECRET)
     clean_env.setenv("PUBLIC_APP_URL", "https://traitoro.us")
-    clean_env.setenv("VITE_SUPABASE_URL", "https://ykdolgwnvebuilhpvrih.supabase.co")
 
     rc = _mod.main(["--dry-run"])
     assert rc == 0
