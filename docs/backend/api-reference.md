@@ -376,7 +376,7 @@ The match is created with status `pregame`: it waits in its [waiting room](../fe
 ---
 
 ### 4. `DELETE /api/games/{game_id}`
-Deletes a game from memory and Supabase. Only the host can delete a multiplayer match. Answers `403` for anyone else. Answers `503` if the game is not in memory and Supabase cannot be read, because the host cannot be checked.
+Deletes a game from memory and Supabase. Only the host can delete a multiplayer match (guest-created matches are deletable without auth only when `guest_seats_allowed()` is enabled in local dev/tests). Fails closed when `creator_id` is missing or empty: answers `401` for unauthenticated callers and `403` for non-hosts. Answers `503` if the game is not in memory and Supabase cannot be read, because the host cannot be checked.
 
 ---
 

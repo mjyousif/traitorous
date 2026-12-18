@@ -275,3 +275,32 @@ def test_admin_check_fails_closed_for_a_game_that_is_not_loaded():
     with pytest.raises(HTTPException) as denied:
         verify_admin_access("mp_never_loaded", None)
     assert denied.value.status_code == 404
+
+
+@pytest.mark.parametrize("creator_id", [None, ""])
+def test_delete_game_fails_closed_when_creator_id_missing(creator_id):
+    gid = secret_plan_match()
+    summary = GAME_SUMMARIES[gid]
+    summary.creator_id = creator_id
+
+    res_unauth = client.delete(f"/api/games/{gid}")
+    assert res_unauth.status_code == 401
+    assert gid in GAMES and gid in GAME_SUMMARIES
+
+    res_bob = client.delete(f"/api/games/{gid}", headers=bob_headers())
+    assert res_bob.status_code == 403
+    assert gid in GAMES and gid in GAME_SUMMARIES
+
+
+def test_delete_game_guest_creator_denied_when_guest_seats_disallowed(monkeypatch):
+    monkeypatch.setattr("api.games.guest_seats_allowed", lambda: False)
+    gid = secret_plan_match()
+    GAME_SUMMARIES[gid].creator_id = "guest"
+
+    res_unauth = client.delete(f"/api/games/{gid}")
+    assert res_unauth.status_code == 401
+    assert gid in GAMES and gid in GAME_SUMMARIES
+
+    res_bob = client.delete(f"/api/games/{gid}", headers=bob_headers())
+    assert res_bob.status_code == 403
+    assert gid in GAMES and gid in GAME_SUMMARIES
