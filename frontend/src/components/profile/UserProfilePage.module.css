@@ -237,6 +237,30 @@
     font-size: 0.75rem;
     color: var(--text-subtle);
   }
+
+  .skeleton-label,
+  .skeleton-value,
+  .skeleton-sub {
+    display: block;
+    border-radius: var(--radius-sm);
+    background: var(--surface-elevated);
+  }
+
+  .skeleton-label {
+    width: 62%;
+    height: 11px;
+  }
+
+  .skeleton-value {
+    width: 44%;
+    height: 26px;
+    margin: 2px 0;
+  }
+
+  .skeleton-sub {
+    width: 78%;
+    height: 12px;
+  }
 }
 
 @layer compact {

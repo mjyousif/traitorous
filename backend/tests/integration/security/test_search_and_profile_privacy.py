@@ -101,27 +101,38 @@ def test_private_games_and_emails_never_leak_via_search_or_profiles(clean_privac
     assert [g["game_id"] for g in bob_search.json()["games"]] == [priv_gid]
 
     # 3. Carol viewing Alice's profile does NOT see the private game in historical_games or shared_games.
-    carol_view = client.get("/api/users/AliceEnvoy/profile", headers=carol_headers())
-    assert carol_view.status_code == 200
-    carol_body = carol_view.json()
-    assert carol_body["stats"]["games_played"] == 1
-    assert carol_body["historical_games"]["total"] == 0
-    assert carol_body["shared_games"] == []
+    carol_prof = client.get("/api/users/AliceEnvoy/profile", headers=carol_headers())
+    carol_stats = client.get("/api/users/AliceEnvoy/stats", headers=carol_headers())
+    carol_games = client.get("/api/users/AliceEnvoy/games", headers=carol_headers())
+    assert carol_prof.status_code == 200
+    assert carol_stats.status_code == 200
+    assert carol_games.status_code == 200
+    assert carol_stats.json()["games_played"] == 1
+    assert carol_games.json()["historical_games"]["total"] == 0
+    assert carol_games.json()["shared_games"] == []
 
     # Signed-out caller also never sees the private game or emails.
-    anon_view = client.get("/api/users/AliceEnvoy/profile")
-    assert anon_view.status_code == 200
-    assert anon_view.json()["historical_games"]["total"] == 0
-    assert anon_view.json()["shared_games"] == []
+    anon_games = client.get("/api/users/AliceEnvoy/games")
+    assert anon_games.status_code == 200
+    assert anon_games.json()["historical_games"]["total"] == 0
+    assert anon_games.json()["shared_games"] == []
 
     # Bob (who participated in the private game) CAN see it in shared_games and historical_games.
-    bob_view = client.get("/api/users/AliceEnvoy/profile", headers=bob_headers())
-    assert bob_view.status_code == 200
-    assert bob_view.json()["historical_games"]["total"] == 1
-    assert len(bob_view.json()["shared_games"]) == 1
+    bob_games = client.get("/api/users/AliceEnvoy/games", headers=bob_headers())
+    assert bob_games.status_code == 200
+    assert bob_games.json()["historical_games"]["total"] == 1
+    assert len(bob_games.json()["shared_games"]) == 1
 
     # No email or secret leaks anywhere.
-    for text in (code_res.text, bob_search.text, carol_view.text, anon_view.text, bob_view.text):
+    for text in (
+        code_res.text,
+        bob_search.text,
+        carol_prof.text,
+        carol_stats.text,
+        carol_games.text,
+        anon_games.text,
+        bob_games.text,
+    ):
         lowered = text.lower()
         assert "alice@test.com" not in lowered
         assert "bob@test.com" not in lowered
@@ -153,6 +164,7 @@ def test_saved_sandboxes_and_drafts_never_appear_in_search_or_profiles(clean_pri
     assert (
         client.get("/api/search?q=sbx_secret_study", headers=carol_headers()).json()["games"] == []
     )
-    prof = client.get("/api/users/AliceStudy/profile", headers=carol_headers()).json()
-    assert prof["stats"]["games_played"] == 0
-    assert prof["historical_games"]["total"] == 0
+    prof_stats = client.get("/api/users/AliceStudy/stats", headers=carol_headers()).json()
+    prof_games = client.get("/api/users/AliceStudy/games", headers=carol_headers()).json()
+    assert prof_stats["games_played"] == 0
+    assert prof_games["historical_games"]["total"] == 0

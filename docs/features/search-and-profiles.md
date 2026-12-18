@@ -53,17 +53,23 @@ flowchart LR
     UI["SearchCommandModal / UserProfilePage"]
     SearchAPI["GET /api/search"]
     ProfileAPI["GET /api/users/me|username/profile"]
+    GamesAPI["GET /api/users/me|username/games"]
+    StatsAPI["GET /api/users/me|username/stats"]
     Services["services/search_service.py / profile_service.py"]
     Cache["GAME_SUMMARIES + PROFILE_NAMES"]
     Records["game_results + game_power_results (one batched read)"]
     DB["Supabase Postgres (pg_trgm + composite indexes)"]
 
     UI -->|"250ms debounce + AbortController"| SearchAPI
-    UI -->|"/profile or /users/:username"| ProfileAPI
+    UI -->|"header (immediate)"| ProfileAPI
+    UI -->|"history + shared (paginated)"| GamesAPI
+    UI -->|"career stats (skeleton while loading)"| StatsAPI
     SearchAPI --> Services
-    ProfileAPI --> Services
+    GamesAPI --> Services
+    StatsAPI --> Services
     Services --> Cache
     SearchAPI -->|"trigram/exact lookup when DB enabled"| DB
-    ProfileAPI -->|"participant/profile hydration"| DB
-    ProfileAPI -->|"career stats"| Records
+    ProfileAPI -->|"profiles table"| DB
+    GamesAPI -->|"batch LOBBY_COLUMNS summaries"| DB
+    StatsAPI -->|"career stats"| Records
 ```

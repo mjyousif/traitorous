@@ -2,6 +2,7 @@
 ledgers rebuilt for profiles when a finished game has no stored record (bot games, games won
 before records existed and not yet backfilled). Profiles read stored records otherwise."""
 
+import asyncio
 import logging
 from typing import Any
 
@@ -20,11 +21,19 @@ from engine.stats import with_names_and_press
 from engine.topology.registry import get_topology
 from fastapi import HTTPException
 from storage.game_results import mark_result, stored_ledger
-from storage.phases import STATS_CACHE, current_phase_count, ensure_history_loaded
+from storage.phases import (
+    GAME_HISTORY_LOADED,
+    STATS_CACHE,
+    _uses_db_phases,
+    current_phase_count,
+    ensure_history_loaded,
+    hydrate_loaded_history,
+    load_all_phases_from_db,
+)
 from storage.press import GAME_PRESS, press_of
 from storage.profiles import resolve_participant_name
-from storage.store import GAME_SUMMARIES, persist_game, resolve_game
-from storage.supabase import SupabaseUnavailable
+from storage.store import GAME_SUMMARIES, GAMES, persist_game, resolve_game
+from storage.supabase import GAME_DB_IDS, SupabaseUnavailable
 
 logger = logging.getLogger("diplomacy.server")
 
@@ -141,10 +150,27 @@ async def get_completed_game_stats(
 ) -> CampaignStatsResponse | None:
     """A completed game's ledger, rebuilt from its history: the profile fallback for a game with no
     stored record. Cached (bounded) while fresh."""
-    try:
-        game = await resolve_game(game_id)
-    except HTTPException:
-        return None
+    prefetched_history: list[GameState] | None = None
+    if (
+        game_id not in GAMES
+        and game_id in GAME_DB_IDS
+        and game_id not in GAME_HISTORY_LOADED
+        and _uses_db_phases(game_id)
+    ):
+        try:
+            game, prefetched_history = await asyncio.gather(
+                resolve_game(game_id),
+                load_all_phases_from_db(game_id),
+            )
+            # Hydrate AFTER resolve_game: cache_loaded_game calls set_loaded_phase_state(history=None).
+            prefetched_history = hydrate_loaded_history(game_id, prefetched_history)
+        except (HTTPException, SupabaseUnavailable):
+            return None
+    else:
+        try:
+            game = await resolve_game(game_id)
+        except HTTPException:
+            return None
 
     player_names: dict[PowerId, str] = {
         part.power: resolve_participant_name(part) for part in summary.participants.values()
@@ -170,10 +196,13 @@ async def get_completed_game_stats(
         _cache_completed_stats(game_id, key, history_cached[1])
         return history_cached[1]
 
-    try:
-        history = await ensure_history_loaded(game_id)
-    except (HTTPException, SupabaseUnavailable):
-        return None
+    if prefetched_history is not None:
+        history = prefetched_history
+    else:
+        try:
+            history = await ensure_history_loaded(game_id)
+        except (HTTPException, SupabaseUnavailable):
+            return None
 
     stats = compute_full_ledger(history, game, player_names=player_names)
     _cache_completed_stats(game_id, key, stats)

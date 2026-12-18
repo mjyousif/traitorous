@@ -109,7 +109,9 @@ export interface UserProfileResponse {
   avatar_url: string | null;
   joined_at: string | null;
   is_self: boolean;
-  stats: CareerStats;
+}
+
+export interface UserGamesResponse {
   shared_games: SharedGameEntry[];
   historical_games: HistoricalGamesPage;
 }

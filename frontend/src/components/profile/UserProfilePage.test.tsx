@@ -4,7 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
   AuthUser,
+  CareerStats,
   MultiplayerGameSummary,
+  UserGamesResponse,
   UserProfileResponse,
 } from '../../types/diplomacy';
 import { UserProfilePage } from './UserProfilePage';
@@ -29,20 +31,24 @@ const SELF_PROFILE: UserProfileResponse = {
   avatar_url: null,
   joined_at: '2026-06-15T00:00:00Z',
   is_self: true,
-  stats: {
-    games_played: 4,
-    solos: 2,
-    draws: 0,
-    win_rate: 50,
-    survived_games: 3,
-    survival_rate: 75,
-    units_created: 14,
-    units_destroyed: 5,
-    foreign_supports_given: 8,
-    foreign_supports_received: 6,
-    favorite_nation: 'FRANCE',
-    favorite_nation_games: 3,
-  },
+};
+
+const SELF_STATS: CareerStats = {
+  games_played: 4,
+  solos: 2,
+  draws: 0,
+  win_rate: 50,
+  survived_games: 3,
+  survival_rate: 75,
+  units_created: 14,
+  units_destroyed: 5,
+  foreign_supports_given: 8,
+  foreign_supports_received: 6,
+  favorite_nation: 'FRANCE',
+  favorite_nation_games: 3,
+};
+
+const SELF_GAMES: UserGamesResponse = {
   shared_games: [],
   historical_games: {
     items: [
@@ -60,7 +66,7 @@ const SELF_PROFILE: UserProfileResponse = {
         created_at: '2026-11-01T00:00:00Z',
       },
     ],
-    total: 1,
+    total: 15,
     page: 1,
     page_size: 10,
   },
@@ -71,6 +77,10 @@ const OTHER_PROFILE: UserProfileResponse = {
   username: 'Metternich',
   display_name: 'Metternich',
   is_self: false,
+};
+
+const OTHER_GAMES: UserGamesResponse = {
+  ...SELF_GAMES,
   shared_games: [
     {
       game_id: 'mp_shared_1',
@@ -112,15 +122,30 @@ const OPEN_GAME: MultiplayerGameSummary = {
   is_sandbox: false,
 };
 
+function mockProfileRoutes(
+  profileBody: UserProfileResponse,
+  statsBody: CareerStats,
+  gamesBody: UserGamesResponse,
+) {
+  mockAuthedFetch.mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.includes('/stats')) {
+      return new Response(JSON.stringify(statsBody), { status: 200 });
+    }
+    if (url.includes('/games')) {
+      return new Response(JSON.stringify(gamesBody), { status: 200 });
+    }
+    return new Response(JSON.stringify(profileBody), { status: 200 });
+  });
+}
+
 describe('UserProfilePage', () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
 
   it('renders self profile with Edit Profile CTA and omits the Shared Games tab', async () => {
-    mockAuthedFetch.mockResolvedValueOnce(
-      new Response(JSON.stringify(SELF_PROFILE), { status: 200 }),
-    );
+    mockProfileRoutes(SELF_PROFILE, SELF_STATS, SELF_GAMES);
     const onOpenAccount = vi.fn();
     const onOpenGame = vi.fn();
 
@@ -140,7 +165,7 @@ describe('UserProfilePage', () => {
     expect(await screen.findByTestId('profile-display-name')).toHaveTextContent(
       'Talleyrand',
     );
-    expect(screen.getByTestId('stat-win-rate')).toHaveTextContent('50%');
+    expect(await screen.findByTestId('stat-win-rate')).toHaveTextContent('50%');
     expect(screen.getByTestId('stat-survival-rate')).toHaveTextContent('75%');
     expect(screen.getByTestId('stat-favorite-nation')).toHaveTextContent(
       'France',
@@ -150,14 +175,87 @@ describe('UserProfilePage', () => {
     await userEvent.click(screen.getByTestId('profile-edit-btn'));
     expect(onOpenAccount).toHaveBeenCalledTimes(1);
 
-    await userEvent.click(screen.getByTestId('historical-replay-mp_hist_1'));
+    await userEvent.click(
+      await screen.findByTestId('historical-replay-mp_hist_1'),
+    );
     expect(onOpenGame).toHaveBeenCalledWith('mp_hist_1', { openStats: true });
   });
 
-  it('renders public profile with Shared Games tab and Invite to Game modal', async () => {
-    mockAuthedFetch.mockResolvedValueOnce(
-      new Response(JSON.stringify(OTHER_PROFILE), { status: 200 }),
+  it('renders header immediately with stats/games skeletons, and pagination only re-fetches /games', async () => {
+    let resolveStats!: (r: Response) => void;
+    let resolveGames!: (r: Response) => void;
+
+    mockAuthedFetch.mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/stats')) {
+        return new Promise<Response>((resolve) => {
+          resolveStats = resolve;
+        });
+      }
+      if (url.includes('/games')) {
+        if (url.includes('page=2')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                ...SELF_GAMES,
+                historical_games: {
+                  ...SELF_GAMES.historical_games,
+                  page: 2,
+                },
+              }),
+              { status: 200 },
+            ),
+          );
+        }
+        return new Promise<Response>((resolve) => {
+          resolveGames = resolve;
+        });
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify(SELF_PROFILE), { status: 200 }),
+      );
+    });
+
+    render(
+      <UserProfilePage
+        username={null}
+        authUser={ALICE}
+        myGames={[OPEN_GAME]}
+        onBackToLobby={vi.fn()}
+        onOpenAccount={vi.fn()}
+        onOpenAuth={vi.fn()}
+        onOpenGame={vi.fn()}
+        onHostNewGame={vi.fn()}
+      />,
     );
+
+    expect(await screen.findByTestId('profile-display-name')).toHaveTextContent(
+      'Talleyrand',
+    );
+    expect(screen.getByTestId('profile-stats-skeleton')).toBeInTheDocument();
+    expect(screen.getByTestId('profile-games-loading')).toBeInTheDocument();
+
+    resolveStats(new Response(JSON.stringify(SELF_STATS), { status: 200 }));
+    resolveGames(new Response(JSON.stringify(SELF_GAMES), { status: 200 }));
+
+    expect(await screen.findByTestId('stat-win-rate')).toHaveTextContent('50%');
+    expect(
+      await screen.findByTestId('historical-game-mp_hist_1'),
+    ).toBeInTheDocument();
+
+    const callsBeforePage = mockAuthedFetch.mock.calls.length;
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    await waitFor(() => {
+      expect(mockAuthedFetch.mock.calls.length).toBe(callsBeforePage + 1);
+    });
+    expect(String(mockAuthedFetch.mock.calls.at(-1)?.[0])).toContain(
+      '/users/me/games?page=2',
+    );
+  });
+
+  it('renders public profile with Shared Games tab and Invite to Game modal', async () => {
+    mockProfileRoutes(OTHER_PROFILE, SELF_STATS, OTHER_GAMES);
     const onHostNewGame = vi.fn();
 
     render(
@@ -176,7 +274,7 @@ describe('UserProfilePage', () => {
     expect(await screen.findByTestId('profile-display-name')).toHaveTextContent(
       'Metternich',
     );
-    await userEvent.click(screen.getByTestId('profile-tab-shared'));
+    await userEvent.click(await screen.findByTestId('profile-tab-shared'));
     expect(screen.getByTestId('shared-game-mp_shared_1')).toHaveTextContent(
       'Danube Crisis',
     );
@@ -189,11 +287,12 @@ describe('UserProfilePage', () => {
   });
 
   it('shows friendly states on 401 and 404 responses', async () => {
-    mockAuthedFetch.mockResolvedValueOnce(
-      new Response(JSON.stringify({ detail: 'Authentication required.' }), {
-        status: 401,
-      }),
-    );
+    mockAuthedFetch.mockImplementation(async () => {
+      return new Response(
+        JSON.stringify({ detail: 'Authentication required.' }),
+        { status: 401 },
+      );
+    });
 
     const { rerender } = render(
       <UserProfilePage
@@ -212,11 +311,11 @@ describe('UserProfilePage', () => {
       expect(screen.getByTestId('profile-auth-required')).toBeInTheDocument();
     });
 
-    mockAuthedFetch.mockResolvedValueOnce(
-      new Response(JSON.stringify({ detail: 'User not found.' }), {
+    mockAuthedFetch.mockImplementation(async () => {
+      return new Response(JSON.stringify({ detail: 'User not found.' }), {
         status: 404,
-      }),
-    );
+      });
+    });
 
     rerender(
       <UserProfilePage
