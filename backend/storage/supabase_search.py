@@ -8,6 +8,7 @@ from domain.game_state import MultiplayerGameSummary
 from storage.supabase import GAME_DB_IDS, LOBBY_COLUMNS
 from storage.supabase_codec import build_summary_from_row, is_valid_uuid
 from storage.supabase_http import (
+    SupabaseUnavailable,
     _elapsed_ms,
     _execute_http,
     get_headers,
@@ -66,11 +67,12 @@ async def search_games_in_db(
         resp = await _execute_http("get", url, get_headers(), client=client)
         if resp.status_code != 200:
             record_supabase_query("search_games", "error", resp.status_code, _elapsed_ms(start))
-            return {}
+            logger.warning("Supabase game search failed: HTTP %d %s", resp.status_code, resp.text)
+            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
         rows = resp.json()
         if not isinstance(rows, list):
             record_supabase_query("search_games", "error", resp.status_code, _elapsed_ms(start))
-            return {}
+            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
         out: dict[str, MultiplayerGameSummary] = {}
         for row in rows:
             room_code = row.get("room_code")
@@ -81,10 +83,12 @@ async def search_games_in_db(
                 out[room_code] = summary
         record_supabase_query("search_games", "ok", resp.status_code, _elapsed_ms(start))
         return out
+    except SupabaseUnavailable:
+        raise
     except Exception as ex:
         record_supabase_query("search_games", "error", 0, _elapsed_ms(start))
         logger.warning("Supabase exception searching games: %s", ex)
-        return {}
+        raise SupabaseUnavailable(str(ex)) from ex
 
 
 async def load_user_game_ids_from_db(
@@ -106,11 +110,17 @@ async def load_user_game_ids_from_db(
         resp = await _execute_http("get", url, get_headers(), client=client)
         if resp.status_code != 200:
             record_supabase_query("load_user_games", "error", resp.status_code, _elapsed_ms(start))
-            return []
+            logger.warning(
+                "Supabase user games read failed (%s): HTTP %d %s",
+                user_id,
+                resp.status_code,
+                resp.text,
+            )
+            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
         rows = resp.json()
         if not isinstance(rows, list):
             record_supabase_query("load_user_games", "error", resp.status_code, _elapsed_ms(start))
-            return []
+            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
         codes: list[str] = []
         for r in rows:
             mg = r.get("multiplayer_games") if isinstance(r, dict) else None
@@ -118,10 +128,12 @@ async def load_user_game_ids_from_db(
                 codes.append(str(mg["room_code"]))
         record_supabase_query("load_user_games", "ok", resp.status_code, _elapsed_ms(start))
         return codes
+    except SupabaseUnavailable:
+        raise
     except Exception as ex:
         record_supabase_query("load_user_games", "error", 0, _elapsed_ms(start))
         logger.warning("Supabase exception loading user games for '%s': %s", user_id, ex)
-        return []
+        raise SupabaseUnavailable(str(ex)) from ex
 
 
 _SUMMARY_BATCH_CHUNK = 100
@@ -158,13 +170,18 @@ async def load_summaries_by_room_codes_from_db(
                 record_supabase_query(
                     "load_user_game_summaries", "error", resp.status_code, _elapsed_ms(start)
                 )
-                continue
+                logger.warning(
+                    "Supabase summaries batch read failed: HTTP %d %s",
+                    resp.status_code,
+                    resp.text,
+                )
+                raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
             rows = resp.json()
             if not isinstance(rows, list):
                 record_supabase_query(
                     "load_user_game_summaries", "error", resp.status_code, _elapsed_ms(start)
                 )
-                continue
+                raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
             for row in rows:
                 room_code = row.get("room_code")
                 if not room_code:
@@ -177,8 +194,11 @@ async def load_summaries_by_room_codes_from_db(
             record_supabase_query(
                 "load_user_game_summaries", "ok", resp.status_code, _elapsed_ms(start)
             )
+        except SupabaseUnavailable:
+            raise
         except Exception as ex:
             record_supabase_query("load_user_game_summaries", "error", 0, _elapsed_ms(start))
             logger.warning("Supabase exception loading summaries batch: %s", ex)
+            raise SupabaseUnavailable(str(ex)) from ex
 
     return out

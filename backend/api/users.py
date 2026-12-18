@@ -39,24 +39,32 @@ from storage.supabase_search import (
 router = APIRouter(tags=["Users & Profiles"])
 
 _DB_CONCURRENCY_LIMIT = 5
+_PROFILES_UNAVAILABLE_DETAIL = "Profiles are unavailable right now. Please try again shortly."
+
+
+def _profiles_unavailable_error(ex: SupabaseUnavailable) -> HTTPException:
+    return HTTPException(status_code=503, detail=_PROFILES_UNAVAILABLE_DETAIL)
 
 
 async def _ensure_user_games_loaded(user_id: str) -> None:
     if not supabase.is_persistence_enabled():
         return
-    if is_valid_uuid(user_id):
-        _, room_codes = await asyncio.gather(
-            refresh_lobby_summaries(),
-            load_user_game_ids_from_db(user_id),
-        )
-        missing = [gid for gid in room_codes if gid not in GAME_SUMMARIES]
-        if missing:
-            summaries = await load_summaries_by_room_codes_from_db(missing)
-            for gid, summary in summaries.items():
-                hydrate_summary_profiles(summary)
-                GAME_SUMMARIES[gid] = summary
-    else:
-        await refresh_lobby_summaries()
+    try:
+        if is_valid_uuid(user_id):
+            _, room_codes = await asyncio.gather(
+                refresh_lobby_summaries(),
+                load_user_game_ids_from_db(user_id),
+            )
+            missing = [gid for gid in room_codes if gid not in GAME_SUMMARIES]
+            if missing:
+                summaries = await load_summaries_by_room_codes_from_db(missing)
+                for gid, summary in summaries.items():
+                    hydrate_summary_profiles(summary)
+                    GAME_SUMMARIES[gid] = summary
+        else:
+            await refresh_lobby_summaries()
+    except SupabaseUnavailable as ex:
+        raise _profiles_unavailable_error(ex) from ex
 
 
 def _record_matches(lines: dict[PowerId, PowerLine], summary: MultiplayerGameSummary) -> bool:
@@ -84,9 +92,7 @@ async def _fetch_stored_lines(
     try:
         return await stored_power_lines(recorded)
     except SupabaseUnavailable as ex:
-        raise HTTPException(
-            status_code=503, detail="Profiles are unavailable right now. Please try again shortly."
-        ) from ex
+        raise _profiles_unavailable_error(ex) from ex
 
 
 async def _stored_lines_only(user_id: str) -> dict[str, dict[PowerId, PowerLine] | None]:
@@ -161,9 +167,12 @@ async def _resolve_me_target(current_user: AuthUser | None) -> ProfileRecord:
     if not current_user or not current_user.is_authenticated:
         raise HTTPException(status_code=401, detail="Authentication required.")
 
-    await ensure_profile_meta_loaded(current_user.user_id)
-    if current_user.user_id not in PROFILE_NAMES:
-        await ensure_profile_loaded(current_user.user_id)
+    try:
+        await ensure_profile_meta_loaded(current_user.user_id)
+        if current_user.user_id not in PROFILE_NAMES:
+            await ensure_profile_loaded(current_user.user_id)
+    except SupabaseUnavailable as ex:
+        raise _profiles_unavailable_error(ex) from ex
 
     known_users = collect_known_users(GAME_SUMMARIES)
     rec = known_users.get(current_user.user_id)
@@ -187,24 +196,27 @@ async def _resolve_username_target(username: str, viewer_id: str | None) -> Prof
     target = _find_target_in_memory(clean_slug, known_users, viewer_id)
 
     if target is None and supabase.is_persistence_enabled():
-        if is_valid_uuid(clean_slug):
-            await ensure_profile_meta_loaded(clean_slug)
-            if clean_slug not in PROFILE_NAMES:
-                await ensure_profile_loaded(clean_slug)
-        else:
-            rows = await load_profile_by_display_name_from_db(clean_slug)
-            for row in rows:
-                uid = row.get("id")
-                name = sanitize_public_name(row.get("display_name"))
-                if uid and name:
-                    PROFILE_NAMES.setdefault(uid, name)
-                    PROFILE_META.setdefault(
-                        uid,
-                        {
-                            "avatar_url": row.get("avatar_url"),
-                            "created_at": row.get("created_at"),
-                        },
-                    )
+        try:
+            if is_valid_uuid(clean_slug):
+                await ensure_profile_meta_loaded(clean_slug)
+                if clean_slug not in PROFILE_NAMES:
+                    await ensure_profile_loaded(clean_slug)
+            else:
+                rows = await load_profile_by_display_name_from_db(clean_slug)
+                for row in rows:
+                    uid = row.get("id")
+                    name = sanitize_public_name(row.get("display_name"))
+                    if uid and name:
+                        PROFILE_NAMES.setdefault(uid, name)
+                        PROFILE_META.setdefault(
+                            uid,
+                            {
+                                "avatar_url": row.get("avatar_url"),
+                                "created_at": row.get("created_at"),
+                            },
+                        )
+        except SupabaseUnavailable as ex:
+            raise _profiles_unavailable_error(ex) from ex
         known_users = collect_known_users(GAME_SUMMARIES)
         target = _find_target_in_memory(clean_slug, known_users, viewer_id)
 
@@ -213,7 +225,10 @@ async def _resolve_username_target(username: str, viewer_id: str | None) -> Prof
 
     meta = PROFILE_META.get(target.user_id)
     if (meta is None or "created_at" not in meta) and supabase.is_persistence_enabled():
-        await ensure_profile_meta_loaded(target.user_id)
+        try:
+            await ensure_profile_meta_loaded(target.user_id)
+        except SupabaseUnavailable as ex:
+            raise _profiles_unavailable_error(ex) from ex
         meta = PROFILE_META.get(target.user_id, {})
         if meta:
             target.avatar_url = meta.get("avatar_url")

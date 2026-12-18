@@ -336,3 +336,43 @@ def test_me_stats_loads_missing_ledgers_concurrently(clean_profile_state, monkey
     assert max_concurrent_stats == 5
     # Concurrent stages: (profile_meta || lobby || game_ids) -> batch_summaries -> 5x concurrent stats.
     assert elapsed < 1.0, f"Expected concurrent execution (<1.0s), took {elapsed:.3f}s"
+
+
+def test_user_and_search_endpoints_return_503_on_supabase_unavailable(
+    clean_profile_state, monkeypatch
+):
+    from api import search as search_api
+    from api import users as users_api
+    from storage import supabase
+    from storage.supabase_http import SupabaseUnavailable
+
+    uid = "00000000-0000-0000-0000-00000000a677"
+    headers = _auth_headers(uid, "envoy@example.test")
+    unavailable = AsyncMock(side_effect=SupabaseUnavailable("HTTP 503 upstream down"))
+
+    monkeypatch.setattr(supabase, "is_persistence_enabled", lambda: True)
+    monkeypatch.setattr(users_api, "refresh_lobby_summaries", AsyncMock())
+    monkeypatch.setattr(users_api, "load_profile_by_display_name_from_db", unavailable)
+    monkeypatch.setattr(users_api, "ensure_profile_meta_loaded", unavailable)
+    monkeypatch.setattr(users_api, "load_user_game_ids_from_db", unavailable)
+    monkeypatch.setattr(users_api, "load_summaries_by_room_codes_from_db", unavailable)
+    monkeypatch.setattr(search_api, "search_games_in_db", unavailable)
+    monkeypatch.setattr(search_api, "search_profiles_in_db", unavailable)
+
+    # Profile lookup by username or UUID returns 503 instead of 404.
+    assert client.get("/api/users/MissingDuringOutage/profile").status_code == 503
+    assert client.get(f"/api/users/{uid}/profile").status_code == 503
+    assert client.get("/api/users/me/profile", headers=headers).status_code == 503
+
+    # /games and /stats return 503 instead of 200 with empty/zeroed stats.
+    assert client.get("/api/users/me/games", headers=headers).status_code == 503
+    assert client.get("/api/users/me/stats", headers=headers).status_code == 503
+
+    # Cached user still returns 503 if loading their game IDs fails.
+    PROFILE_NAMES[uid] = "CachedEnvoy"
+    PROFILE_META[uid] = {"avatar_url": None, "created_at": "2026-10-01T00:00:00Z"}
+    assert client.get("/api/users/CachedEnvoy/games").status_code == 503
+    assert client.get("/api/users/CachedEnvoy/stats").status_code == 503
+
+    # Global search returns 503 when DB search fails.
+    assert client.get("/api/search?q=CachedEnvoy").status_code == 503
