@@ -62,6 +62,7 @@ def supabase():
         ),
         patch("storage.supabase.delete_game_from_db", side_effect=db.delete),
         patch("storage.supabase.resolve_game_db_id", side_effect=db.resolve_db_id),
+        patch("storage.supabase.auth_user_exists", side_effect=db.auth_user_exists),
         patch("storage.phases.load_phase_entries_from_db", side_effect=db.load_phase_entries),
         patch("storage.phases.load_phase_from_db", side_effect=db.load_phase),
         patch("storage.phases.load_all_phases_from_db", side_effect=db.load_all_phases),
@@ -100,7 +101,9 @@ def supabase():
     _PERSISTED_THREAD_IDS.clear()
     PENDING_RESULTS.clear()
     from api.games import reset_lobby_cache
+    from security.auth import clear_account_auth_caches
     from storage.profiles import PROFILE_FETCHED_AT
 
     reset_lobby_cache()
     PROFILE_FETCHED_AT.clear()
+    clear_account_auth_caches()
