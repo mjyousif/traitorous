@@ -600,4 +600,75 @@ describe('useSandboxSession: saving a sandbox', () => {
     );
     expect(sent(5).url).toBe('/api/games/save-sandbox?game_id=sbx_9');
   });
+
+  it('does not offer or save Game A hypothetical branch after switching to Game B on the same turn', async () => {
+    const gameAState = state({ game_id: 'mp_A', season: 'Spring', year: 1901 });
+    const gameBState = state({ game_id: 'mp_B', season: 'Spring', year: 1901 });
+    const enterState = state({
+      game_id: 'sbx_A',
+      season: 'Spring',
+      year: 1901,
+      orders: {
+        FRA_A_PAR: {
+          unit_id: 'FRA_A_PAR',
+          power: 'FRANCE',
+          order_type: 'HOLD',
+        } as unknown as GameState['orders'][string],
+      },
+    });
+    const modifiedState = state({
+      game_id: 'sbx_A',
+      season: 'Spring',
+      year: 1901,
+      orders: {
+        FRA_A_PAR: {
+          unit_id: 'FRA_A_PAR',
+          power: 'FRANCE',
+          order_type: 'MOVE',
+          target: 'BUR',
+        } as unknown as GameState['orders'][string],
+      },
+    });
+    supabase.authedFetch
+      .mockResolvedValueOnce(reply(200, enterState))
+      .mockResolvedValueOnce(reply(200, gameAState))
+      .mockResolvedValueOnce(
+        reply(200, { game_id: 'saved_B', name: 'Game B', is_sandbox: true }),
+      );
+
+    const optsA = makeOptions({
+      viewMode: 'multiplayer',
+      activeGameId: 'mp_A',
+      gameState: gameAState,
+    });
+    const optsB = makeOptions({
+      viewMode: 'multiplayer',
+      activeGameId: 'mp_B',
+      gameState: gameBState,
+    });
+    const { result, rerender } = renderHook(
+      (props: SandboxSessionOptions) => useSandboxSession(props),
+      { initialProps: optsA },
+    );
+
+    // Enter Hypothetical Mode in Game A, make a move, then exit.
+    await act(() => result.current.handleToggleSandboxMode());
+    rerender({ ...optsA, gameState: modifiedState });
+    await act(() => result.current.handleToggleSandboxMode());
+    rerender(optsA);
+    expect(result.current.canIncludeHypotheticalMoves).toBe(true);
+
+    // Switch directly to Game B on the same turn label.
+    rerender(optsB);
+    expect(result.current.canIncludeHypotheticalMoves).toBe(false);
+
+    // Saving with includeHypothetical=true must save mp_B, never sbx_A.
+    await act(() => result.current.handleSaveSandboxToAccount('Game B', true));
+    expect(sent(2).url).toBe('/api/games/save-sandbox?game_id=mp_B');
+
+    // Clearing the remembered branch prevents it from reappearing even back on Game A.
+    act(() => result.current.clearLastHypotheticalBranch());
+    rerender(optsA);
+    expect(result.current.canIncludeHypotheticalMoves).toBe(false);
+  });
 });

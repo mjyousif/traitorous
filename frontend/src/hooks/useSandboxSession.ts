@@ -74,8 +74,10 @@ export function useSandboxSession({
     useState<boolean>(false);
   const [lastHypotheticalBranch, setLastHypotheticalBranch] = useState<{
     gameId: string;
+    parentGameId: string;
     originTurn: string;
   } | null>(null);
+  const clearLastHypotheticalBranch = () => setLastHypotheticalBranch(null);
   const sandboxBaseOrdersRef = useRef<string | null>(null);
   const [savingSandbox, setSavingSandbox] = useState<boolean>(false);
   const [togglingSandbox, setTogglingSandbox] = useState<boolean>(false);
@@ -124,6 +126,7 @@ export function useSandboxSession({
     !saveSandboxFromLobby &&
     lastHypotheticalBranch &&
     gameState &&
+    lastHypotheticalBranch.parentGameId === activeGameId &&
     lastHypotheticalBranch.originTurn === turnLabel(gameState)
       ? lastHypotheticalBranch.gameId
       : null;
@@ -256,8 +259,15 @@ export function useSandboxSession({
                 sandboxBaseOrdersRef.current),
         );
         setLastHypotheticalBranch(
-          hasHypotheticalEdits && sandboxGameId && sandboxOriginTurn
-            ? { gameId: sandboxGameId, originTurn: sandboxOriginTurn }
+          hasHypotheticalEdits &&
+            sandboxGameId &&
+            sandboxOriginTurn &&
+            activeGameId
+            ? {
+                gameId: sandboxGameId,
+                parentGameId: activeGameId,
+                originTurn: sandboxOriginTurn,
+              }
             : null,
         );
         sandboxBaseOrdersRef.current = null;
@@ -386,6 +396,7 @@ export function useSandboxSession({
     setSaveSandboxModalOpen,
     savingSandbox,
     canIncludeHypotheticalMoves,
+    clearLastHypotheticalBranch,
     togglingSandbox,
     rewindingSandbox,
     resettingSandbox,

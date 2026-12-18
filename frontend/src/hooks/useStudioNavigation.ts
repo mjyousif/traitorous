@@ -23,6 +23,7 @@ export interface StudioNavigationOptions {
   setSandboxGameId: Dispatch<SetStateAction<string | null>>;
   setSandboxMode: Dispatch<SetStateAction<boolean>>;
   setShowSimulationOverlay: Dispatch<SetStateAction<boolean>>;
+  clearLastHypotheticalBranch?: () => void;
   boardRequestSeq: { current: number };
   applyServerState: (st: GameState) => void;
   confirmIfDirty: (action: string) => Promise<boolean>;
@@ -45,6 +46,7 @@ export function useStudioNavigation({
   setSandboxGameId,
   setSandboxMode,
   setShowSimulationOverlay,
+  clearLastHypotheticalBranch,
   boardRequestSeq,
   applyServerState,
   confirmIfDirty,
@@ -96,6 +98,7 @@ export function useStudioNavigation({
       setSandboxGameId(null);
       setSandboxMode(false);
       setShowSimulationOverlay(false);
+      clearLastHypotheticalBranch?.();
       setStudioMapId(mapId);
       setPlaytestReturnMapId(mapId);
       setViewMode('sandbox');

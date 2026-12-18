@@ -22,6 +22,7 @@ export interface BoardExitsOptions {
   closeAdminTools: () => void;
   triggerToast: (msg: string) => void;
   goLive: () => void;
+  clearLastHypotheticalBranch?: () => void;
   handleLoadScenario: (scenario: string) => Promise<void>;
   fetchGamesList: () => void;
 }
@@ -41,6 +42,7 @@ export function useBoardExits({
   closeAdminTools,
   triggerToast,
   goLive,
+  clearLastHypotheticalBranch,
   handleLoadScenario,
   fetchGamesList,
 }: BoardExitsOptions) {
@@ -55,6 +57,7 @@ export function useBoardExits({
   /** Signs out, which also drops a multiplayer board or settings view to the lobby. */
   const handleSignOut = async () => {
     seats.clearPreviousGame();
+    clearLastHypotheticalBranch?.();
     await signOutUser();
     if (
       viewMode === 'multiplayer' ||
@@ -68,6 +71,7 @@ export function useBoardExits({
   /** After the account is deleted: sign out what is left and go back to the lobby. */
   const handleAccountDeleted = async () => {
     seats.clearPreviousGame();
+    clearLastHypotheticalBranch?.();
     await signOutUser();
     setViewMode('lobby');
     triggerToast('Your account has been deleted.');
