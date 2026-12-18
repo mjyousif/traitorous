@@ -2,9 +2,9 @@ import type React from 'react';
 import { useCallback, useRef, useState } from 'react';
 import type { Unit } from '../../../types/diplomacy';
 import {
+  buildMoveOrder,
   convoyOrder,
   holdOrder,
-  moveOrder,
   retreatOrder,
   supportOrder,
 } from '../../../utils/orderBuilders';
@@ -259,11 +259,7 @@ export function useMapInteraction({
     }
 
     const isDirect = Boolean(reachableMap[targetProv]);
-    const isActiveConvoy = Boolean(
-      selectedUnitOptions?.active_convoys.includes(targetProv),
-    );
-    const viaConvoy = unit.unit_type === 'A' && (isActiveConvoy || !isDirect);
-    onUpdateOrder(moveOrder(unit, targetProv, targetCoast, viaConvoy));
+    onUpdateOrder(buildMoveOrder(unit, targetProv, targetCoast, isDirect));
     clearSelection();
   };
 

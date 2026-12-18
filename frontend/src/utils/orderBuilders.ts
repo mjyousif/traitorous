@@ -50,6 +50,22 @@ export const moveOrder = (
   is_explicit: true,
 });
 
+/**
+ * Shared builder for map clicks and sidebar destination selects: an adjacent move defaults to
+ * `via_convoy: false` even when a convoy is active, so it only sets `via_convoy: true` for
+ * non-adjacent army moves or when the player explicitly selects a `VIA:` convoy option.
+ */
+export const buildMoveOrder = (
+  unit: Unit,
+  target: string,
+  targetCoast: string | null,
+  isDirect: boolean,
+  explicitViaConvoy = false,
+): Order => {
+  const viaConvoy = unit.unit_type === 'A' && (explicitViaConvoy || !isDirect);
+  return moveOrder(unit, target, targetCoast, viaConvoy);
+};
+
 /** A dislodged unit retreats to `target`. */
 export const retreatOrder = (
   unit: Unit,
