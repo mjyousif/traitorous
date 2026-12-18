@@ -51,27 +51,17 @@ sequenceDiagram
     participant H as useDisplayPrefs
     participant LS as localStorage<br/>traitorous_display_prefs
     participant T as Other tabs
-    participant SB as Supabase Auth<br/>user_metadata (old copy)
 
     P->>H: change a setting
     H->>H: apply at once
     H->>LS: merge in the changed setting
     LS-->>T: storage event, they apply it
-    Note over H,SB: Sign-in on a browser with nothing saved (once)
-    H->>SB: read the copy older versions saved
-    alt the account has one, and nothing was chosen meanwhile
-        SB-->>H: prefs
-        H->>LS: apply and store them
-    else no copy, a failed read, or a newer choice here
-        H->>H: keep what this browser has
-    end
 ```
 
-- **In this browser only.** Every change is written to `localStorage` at once, and nothing is written to the account or the game server. Whoever uses the browser (a guest or any account) shares the same settings, and signing in, out or into another account changes nothing. The dialog says "Saved in this browser. Other devices keep their own settings."
+- **In this browser only.** Every change is written to `localStorage` at once, and nothing is written to or read from the account or the game server. Whoever uses the browser (a guest or any account) shares the same settings, and signing in, out or into another account changes nothing. The dialog says "Saved in this browser. Other devices keep their own settings."
 - **Only the changed setting is written.** It is merged into what is saved, so a tab that has not yet heard of another tab's choice, or an older version that does not know a newer setting, cannot put back a stale copy of the rest. Saved settings a version does not know are kept.
 - **Open tabs follow each other** through the `storage` event, and clearing site data puts them back on the defaults.
-- **The account's old copy is carried over once.** Older versions also saved the settings to Supabase Auth `user_metadata.display_prefs`. When someone signs in on a browser with nothing saved, that copy is read and stored here, so existing players keep their look. A failed read or a choice made while it was loading leaves the browser as it is.
-- **Everything read back is checked.** The player can edit both stores, so every value passes through `sanitizeDisplayPrefs`, which replaces any value it does not recognise with the default and keeps the unit size in range. A version that renames a value maps the old name here, the one place to migrate.
+- **Everything read back is checked.** The player can edit `localStorage`, so every value passes through `sanitizeDisplayPrefs`, which replaces any value it does not recognise with the default and keeps the unit size in range. A version that renames a value maps the old name here, the one place to migrate.
 
 ### What is stored where
 
@@ -80,22 +70,19 @@ sequenceDiagram
 | `traitorous_display_prefs` | `localStorage` | This browser: every display setting |
 | `traitorous_sidebar_widths` | `localStorage` | This browser: desktop sidebar widths |
 | `traitorous_press_read_*` | `localStorage` | One game and power; cleared when the account is deleted |
-| `user_metadata.display_prefs` | Supabase Auth (and the session's copy of it) | Old copy, read only for the carry-over; nothing writes it |
-| `traitorous_display_prefs_<userId>` | `localStorage`, local demo mode only | The same old copy for demo accounts; cleared when the account is deleted |
 
 ## Invariants
 
 - **Display preferences change only what one player sees.** They never enter `GameState` or reach the FastAPI backend.
-- **Display settings are saved in the browser only.** Nothing writes them to the account; the account's old copy is only read, once, for the carry-over.
+- **Display settings are saved in the browser only.** Nothing writes them to or reads them from the account (#724, #726).
 - **Writes merge only the changed settings** into what is saved, never the whole object.
-- **Everything read from `localStorage` or `user_metadata` goes through `sanitizeDisplayPrefs`.**
+- **Everything read from `localStorage` goes through `sanitizeDisplayPrefs`.**
 - **Every piece style shares one layout**, built from the map pack's `style.json`, and everything that draws or measures a piece applies the player's unit size.
 
 ## Not Yet
 
 - **A colour scheme option for the map** (#677), to take the yellow-brown sheen off the board so white areas look like paper, is requested, not built. It would likely sit in Map Options.
 - **A show/hide orders toggle** (#670) would belong here too.
-- **Clearing the account's old copy** (`user_metadata.display_prefs`), once the carry-over has had a release or two to run. It also rides in every access token until then.
 - **Opt-in sync between devices**, if players ask for it, backed by an owner-only table rather than `user_metadata`.
 
 ## Related Docs
