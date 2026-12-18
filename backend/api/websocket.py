@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import logging
+import time
 
 from domain.board import PowerId, validate_power_id
 from engine.topology.registry import get_topology
@@ -30,6 +31,7 @@ from storage.store import (
 )
 from storage.supabase import SupabaseUnavailable
 from ws.connection_manager import (
+    CLOSE_FORBIDDEN,
     build_game_update_payload,
     build_lobby_update_payload,
     manager,
@@ -40,10 +42,10 @@ logger = logging.getLogger("diplomacy.ws")
 router = APIRouter()
 
 SOCKET_AUTH_TIMEOUT_SECONDS = 10.0
+REFRESH_COOLDOWN_SECONDS = 1.0
 # Close codes the client must not reconnect after: no such game, not allowed, too many wrong
 # passcodes. Keep in sync with `useDiplomacyWebSocket`.
 CLOSE_NOT_FOUND = 4004
-CLOSE_FORBIDDEN = 4403
 CLOSE_TOO_MANY_PASSCODES = 4429
 
 
@@ -116,6 +118,7 @@ async def ws_game_endpoint(
     if summary and summary.is_sandbox and not caller_owns_saved_sandbox(summary, current_user):
         await websocket.close(code=CLOSE_FORBIDDEN)
         return
+    passcode_verified = False
     if (
         summary
         and summary.has_passcode
@@ -131,6 +134,7 @@ async def ws_game_endpoint(
         if not allowed:
             await websocket.close(code=CLOSE_FORBIDDEN)
             return
+        passcode_verified = True
 
     viewer_ids = viewer_ack_ids(current_user)
     manager.register_game(
@@ -141,6 +145,7 @@ async def ws_game_endpoint(
         current_user=current_user,
         requested_power=requested,
         dynamic_seat=True,
+        passcode_verified=passcode_verified,
     )
     sync_summary(game_id)
     game = GAMES[game_id]
@@ -151,6 +156,7 @@ async def ws_game_endpoint(
         await websocket.send_json(
             build_game_update_payload(game_id, game, summary, current_power, viewer_ids)
         )
+        last_refresh_at: float | None = None
         while True:
             data = await websocket.receive_json()
             if isinstance(data, dict):
@@ -160,6 +166,18 @@ async def ws_game_endpoint(
                 elif msg_type == "refresh":
                     g = GAMES.get(game_id)
                     s = GAME_SUMMARIES.get(game_id)
+                    if not manager.socket_has_access(game_id, websocket, s):
+                        manager.disconnect_game(game_id, websocket)
+                        with contextlib.suppress(Exception):
+                            await websocket.close(code=CLOSE_FORBIDDEN)
+                        return
+                    now = time.monotonic()
+                    if (
+                        last_refresh_at is not None
+                        and now - last_refresh_at < REFRESH_COOLDOWN_SECONDS
+                    ):
+                        continue
+                    last_refresh_at = now
                     if g:
                         await turn_service.tick_timer(g)
                         current_power = viewer_power_for(
@@ -184,6 +202,7 @@ async def ws_lobby_endpoint(websocket: WebSocket):
     await manager.connect_lobby(websocket)
     try:
         await websocket.send_json(build_lobby_update_payload())
+        last_refresh_at: float | None = None
         while True:
             data = await websocket.receive_json()
             if isinstance(data, dict):
@@ -191,6 +210,13 @@ async def ws_lobby_endpoint(websocket: WebSocket):
                 if msg_type == "ping":
                     await websocket.send_json({"type": "pong"})
                 elif msg_type == "refresh":
+                    now = time.monotonic()
+                    if (
+                        last_refresh_at is not None
+                        and now - last_refresh_at < REFRESH_COOLDOWN_SECONDS
+                    ):
+                        continue
+                    last_refresh_at = now
                     await websocket.send_json(build_lobby_update_payload())
     except WebSocketDisconnect:
         manager.disconnect_lobby(websocket)

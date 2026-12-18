@@ -44,7 +44,7 @@ from storage.store import (
     resolve_game_with_summary,
 )
 from storage.supabase import SupabaseUnavailable
-from ws.connection_manager import broadcast_lobby_update
+from ws.connection_manager import broadcast_lobby_update, manager
 
 
 @dataclass
@@ -191,6 +191,7 @@ async def delete_account(user_id: str) -> DeletionTally:
                 "Your account is still active; try again."
             ),
         )
+    await manager.close_user_sockets(user_id)
 
     tally = DeletionTally()
     for game, summary in games:
