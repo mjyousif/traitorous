@@ -15,6 +15,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
   test('verifies ocean-blue potential convoys, solid-green active chains, path filtering, and Fog of War isolation', async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     const recorder = new ScenarioRecorder('convoy_scenarios');
     recorder.attachListeners(page);
 
@@ -149,7 +150,9 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         .getByRole('button', { name: 'Convoy' })
         .click();
       // Drag the floating menu header up so it doesn't cover Picardy on the map
-      const maoMenuHeader = page.locator('[data-testid="floating-menu-header"]');
+      const maoMenuHeader = page.locator(
+        '[data-testid="floating-menu-header"]',
+      );
       const headerBox = await maoMenuHeader.boundingBox();
       if (headerBox) {
         const cx = headerBox.x + headerBox.width / 2;
@@ -170,24 +173,30 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         page.locator('[data-testid="province-path"][data-province-id="SPA"]'),
       ).toHaveAttribute('data-reachable-color', 'blue');
 
-      await postOrder({
-        unit_id: 'FRA_F_ENG',
-        power: 'FRANCE',
-        unit_type: 'F',
-        origin: 'ENG',
-        order_type: 'CONVOY',
-        aux_unit_origin: 'PIC',
-        target: 'SPA',
-      }, board.gameId);
-      await postOrder({
-        unit_id: 'FRA_F_MAO',
-        power: 'FRANCE',
-        unit_type: 'F',
-        origin: 'MAO',
-        order_type: 'CONVOY',
-        aux_unit_origin: 'PIC',
-        target: 'SPA',
-      }, board.gameId);
+      await postOrder(
+        {
+          unit_id: 'FRA_F_ENG',
+          power: 'FRANCE',
+          unit_type: 'F',
+          origin: 'ENG',
+          order_type: 'CONVOY',
+          aux_unit_origin: 'PIC',
+          target: 'SPA',
+        },
+        board.gameId,
+      );
+      await postOrder(
+        {
+          unit_id: 'FRA_F_MAO',
+          power: 'FRANCE',
+          unit_type: 'F',
+          origin: 'MAO',
+          order_type: 'CONVOY',
+          aux_unit_origin: 'PIC',
+          target: 'SPA',
+        },
+        board.gameId,
+      );
       await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
@@ -226,24 +235,30 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
       await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
       await spawnUnit('FRANCE', 'F', 'WES', board.gameId);
-      await postOrder({
-        unit_id: 'FRA_F_ENG',
-        power: 'FRANCE',
-        unit_type: 'F',
-        origin: 'ENG',
-        order_type: 'CONVOY',
-        aux_unit_origin: 'PIC',
-        target: 'SPA',
-      }, board.gameId);
-      await postOrder({
-        unit_id: 'FRA_F_WES',
-        power: 'FRANCE',
-        unit_type: 'F',
-        origin: 'WES',
-        order_type: 'CONVOY',
-        aux_unit_origin: 'PIC',
-        target: 'SPA',
-      }, board.gameId);
+      await postOrder(
+        {
+          unit_id: 'FRA_F_ENG',
+          power: 'FRANCE',
+          unit_type: 'F',
+          origin: 'ENG',
+          order_type: 'CONVOY',
+          aux_unit_origin: 'PIC',
+          target: 'SPA',
+        },
+        board.gameId,
+      );
+      await postOrder(
+        {
+          unit_id: 'FRA_F_WES',
+          power: 'FRANCE',
+          unit_type: 'F',
+          origin: 'WES',
+          order_type: 'CONVOY',
+          aux_unit_origin: 'PIC',
+          target: 'SPA',
+        },
+        board.gameId,
+      );
       await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
@@ -264,15 +279,18 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       await spawnUnit('TURKEY', 'A', 'SYR', board.gameId);
       for (const sea of ['EAS', 'ION', 'TYS', 'WES']) {
         await spawnUnit('TURKEY', 'F', sea, board.gameId);
-        await postOrder({
-          unit_id: `TUR_F_${sea}`,
-          power: 'TURKEY',
-          unit_type: 'F',
-          origin: sea,
-          order_type: 'CONVOY',
-          aux_unit_origin: 'SYR',
-          target: 'SPA',
-        }, board.gameId);
+        await postOrder(
+          {
+            unit_id: `TUR_F_${sea}`,
+            power: 'TURKEY',
+            unit_type: 'F',
+            origin: sea,
+            order_type: 'CONVOY',
+            aux_unit_origin: 'SYR',
+            target: 'SPA',
+          },
+          board.gameId,
+        );
       }
       await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
@@ -295,33 +313,42 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
       await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
       await spawnUnit('ENGLAND', 'F', 'NTH', board.gameId);
-      await postOrder({
-        unit_id: 'FRA_A_PIC',
-        power: 'FRANCE',
-        unit_type: 'A',
-        origin: 'PIC',
-        order_type: 'MOVE',
-        target: 'NWY',
-        via_convoy: true,
-      }, board.gameId);
-      await postOrder({
-        unit_id: 'FRA_F_ENG',
-        power: 'FRANCE',
-        unit_type: 'F',
-        origin: 'ENG',
-        order_type: 'CONVOY',
-        aux_unit_origin: 'PIC',
-        target: 'NWY',
-      }, board.gameId);
-      await postOrder({
-        unit_id: 'ENG_F_NTH',
-        power: 'ENGLAND',
-        unit_type: 'F',
-        origin: 'NTH',
-        order_type: 'CONVOY',
-        aux_unit_origin: 'PIC',
-        target: 'NWY',
-      }, board.gameId);
+      await postOrder(
+        {
+          unit_id: 'FRA_A_PIC',
+          power: 'FRANCE',
+          unit_type: 'A',
+          origin: 'PIC',
+          order_type: 'MOVE',
+          target: 'NWY',
+          via_convoy: true,
+        },
+        board.gameId,
+      );
+      await postOrder(
+        {
+          unit_id: 'FRA_F_ENG',
+          power: 'FRANCE',
+          unit_type: 'F',
+          origin: 'ENG',
+          order_type: 'CONVOY',
+          aux_unit_origin: 'PIC',
+          target: 'NWY',
+        },
+        board.gameId,
+      );
+      await postOrder(
+        {
+          unit_id: 'ENG_F_NTH',
+          power: 'ENGLAND',
+          unit_type: 'F',
+          origin: 'NTH',
+          order_type: 'CONVOY',
+          aux_unit_origin: 'PIC',
+          target: 'NWY',
+        },
+        board.gameId,
+      );
       await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
@@ -383,13 +410,16 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       await expect(walPath).toHaveAttribute('stroke-width', '5.5');
       await recorder.recordStep(page, '12_foreign_fleet_convoy_outline_only');
 
-      await postOrder({
-        unit_id: 'FRA_A_PIC',
-        power: 'FRANCE',
-        unit_type: 'A',
-        origin: 'PIC',
-        order_type: 'HOLD',
-      }, board.gameId);
+      await postOrder(
+        {
+          unit_id: 'FRA_A_PIC',
+          power: 'FRANCE',
+          unit_type: 'A',
+          origin: 'PIC',
+          order_type: 'HOLD',
+        },
+        board.gameId,
+      );
       await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
@@ -402,6 +432,144 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       ).toBeVisible();
       await expect(walPath).not.toHaveAttribute('data-reachable-color', /.+/);
       await recorder.recordStep(page, '13_hold_lights_no_convoy_destinations');
+
+      // 14. Adjacent coastal VIA with F ENG holding warns Missing Fleet Convoy (#768), desktop + phone
+      await seedScenario('standard_1901', board.gameId, 'FRANCE');
+      await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
+      await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
+      await postOrder(
+        {
+          unit_id: 'FRA_A_PIC',
+          power: 'FRANCE',
+          unit_type: 'A',
+          origin: 'PIC',
+          order_type: 'MOVE',
+          target: 'BRE',
+          via_convoy: true,
+        },
+        board.gameId,
+      );
+      await openSandbox(page, board);
+      await page.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
+      const picCardAdj = page.locator(
+        '[data-testid="unit-macro-card"][data-unit-id="FRA_A_PIC"]',
+      );
+      await picCardAdj
+        .locator('[data-testid="btn-unit-warning-toggle"]')
+        .click();
+      await expect(picCardAdj).toContainText('Missing Fleet Convoy to Brest');
+      await recorder.recordStep(page, '14_adjacent_via_broken_convoy_desktop');
+
+      const phoneCtx = await page
+        .context()
+        .browser()!
+        .newContext({
+          viewport: { width: 390, height: 844 },
+          hasTouch: true,
+          isMobile: true,
+        });
+      try {
+        const phonePage = await phoneCtx.newPage();
+        await openSandbox(phonePage, board);
+        await phonePage.waitForSelector('[data-testid="unit-token"]', {
+          timeout: 15000,
+        });
+        const handle = phonePage.locator('[data-testid="bottom-sheet-handle"]');
+        await handle.tap();
+        await handle.tap();
+        const phonePicCard = phonePage.locator(
+          '[data-testid="unit-macro-card"][data-unit-id="FRA_A_PIC"]',
+        );
+        await expect(phonePicCard).toBeVisible();
+        await phonePicCard
+          .locator('[data-testid="btn-unit-warning-toggle"]')
+          .click();
+        await expect(phonePicCard).toContainText(
+          'Missing Fleet Convoy to Brest',
+        );
+        await recorder.recordStep(
+          phonePage,
+          '14_adjacent_via_broken_convoy_phone',
+        );
+
+        // 15. Legal adjacent convoy swap (F ENG C A BRE -> PIC, A BRE -> PIC plain, A PIC -> BRE plain)
+        //     emits NO Illegal Direct Swap warning (#768), desktop + phone
+        await seedScenario('standard_1901', board.gameId, 'FRANCE');
+        await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
+        await spawnUnit('FRANCE', 'A', 'BRE', board.gameId);
+        await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
+        await postOrder(
+          {
+            unit_id: 'FRA_F_ENG',
+            power: 'FRANCE',
+            unit_type: 'F',
+            origin: 'ENG',
+            order_type: 'CONVOY',
+            aux_unit_origin: 'BRE',
+            target: 'PIC',
+          },
+          board.gameId,
+        );
+        await postOrder(
+          {
+            unit_id: 'FRA_A_BRE',
+            power: 'FRANCE',
+            unit_type: 'A',
+            origin: 'BRE',
+            order_type: 'MOVE',
+            target: 'PIC',
+            via_convoy: false,
+          },
+          board.gameId,
+        );
+        await postOrder(
+          {
+            unit_id: 'FRA_A_PIC',
+            power: 'FRANCE',
+            unit_type: 'A',
+            origin: 'PIC',
+            order_type: 'MOVE',
+            target: 'BRE',
+            via_convoy: false,
+          },
+          board.gameId,
+        );
+
+        await openSandbox(page, board);
+        await page.waitForSelector('[data-testid="unit-token"]', {
+          timeout: 15000,
+        });
+        await expect(page.locator('body')).not.toContainText(
+          'Illegal Direct Swap',
+        );
+        await recorder.recordStep(
+          page,
+          '15_adjacent_convoy_swap_no_false_bounce_desktop',
+        );
+
+        await openSandbox(phonePage, board);
+        await phonePage.waitForSelector('[data-testid="unit-token"]', {
+          timeout: 15000,
+        });
+        await handle.tap();
+        await handle.tap();
+        await expect(
+          phonePage.locator(
+            '[data-testid="unit-macro-card"][data-unit-id="FRA_A_PIC"]',
+          ),
+        ).toBeVisible();
+        await expect(phonePage.locator('body')).not.toContainText(
+          'Illegal Direct Swap',
+        );
+        await recorder.recordStep(
+          phonePage,
+          '15_adjacent_convoy_swap_no_false_bounce_phone',
+        );
+      } finally {
+        await phoneCtx.close();
+      }
 
       recorder.finalize('PASSED');
     } catch (err) {

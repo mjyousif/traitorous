@@ -2,10 +2,11 @@
 
 from collections import defaultdict
 
-from domain.board import PowerId, Unit
+from domain.board import PowerId, Unit, UnitType
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
 from engine.topology.graph import can_unit_support_province
+from engine.validator.convoys import has_active_convoy_chain
 from engine.validator.issues import IssueCollector
 
 
@@ -105,12 +106,25 @@ def check_friendly_bounces(
                             [mover.province, dest],
                             power,
                         )
-                    elif (
-                        occ_order.target == mover.province
-                        and not occ_order.via_convoy
-                        and not orders[mover.id].via_convoy
-                    ):
-                        if mover.id < occupant.id:
+                    elif occ_order.target == mover.province:
+                        mover_convoyed = (
+                            mover.unit_type == UnitType.ARMY
+                            and has_active_convoy_chain(
+                                mover.province, dest, units, orders, power=power, topology=topo
+                            )
+                        )
+                        occ_convoyed = (
+                            occupant.unit_type == UnitType.ARMY
+                            and has_active_convoy_chain(
+                                occupant.province,
+                                mover.province,
+                                units,
+                                orders,
+                                power=power,
+                                topology=topo,
+                            )
+                        )
+                        if not mover_convoyed and not occ_convoyed and mover.id < occupant.id:
                             add_issue(
                                 IssueSeverity.WARNING,
                                 IssueCode.SELF_BOUNCE,

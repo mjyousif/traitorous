@@ -123,6 +123,21 @@ def coasts_touching(
     return out
 
 
+def has_stationed_convoy_path(
+    origin_coast: str,
+    target_coast: str,
+    sea_fleets: set[str],
+    topology: BoardTopology | None = None,
+) -> bool:
+    """True when stationed `sea_fleets` form a connected sea path between `origin_coast` and `target_coast`."""
+    if origin_coast == target_coast or not sea_fleets:
+        return False
+    topo = topology or get_topology()
+    starts = topo.seas_by_coast.get(origin_coast, frozenset()) & sea_fleets
+    ends = topo.seas_by_coast.get(target_coast, frozenset()) & sea_fleets
+    return bool(starts and ends and (connected_seas(starts, sea_fleets, topology=topo) & ends))
+
+
 def _menger_two_disjoint_paths(
     starts: frozenset[str],
     ends: frozenset[str],

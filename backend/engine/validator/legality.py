@@ -6,6 +6,7 @@ from domain.orders import Order, OrderType
 from engine.reachability.sea_graph import (
     has_sea_path_through,
     has_simple_sea_path_through,
+    has_stationed_convoy_path,
     has_theoretical_convoy_path,
     stationed_sea_fleets,
 )
@@ -33,6 +34,40 @@ def check_unit_orders(
     provinces = topo.provinces
     sea_fleet_map = stationed_sea_fleets(units, topology=topo)
     sea_fleets = set(sea_fleet_map)
+
+    def _check_convoy_chain(unit: Unit, target: str) -> None:
+        if not has_active_convoy_chain(
+            unit.province, target, units, orders, power=unit.power, topology=topo
+        ):
+            if has_potential_convoy_chain(
+                unit.province,
+                target,
+                units,
+                orders,
+                army_power=unit.power,
+                topology=topo,
+            ):
+                add_issue(
+                    IssueSeverity.INFO,
+                    IssueCode.BROKEN_CONVOY,
+                    f"Foreign Convoy Required to {p_name(target)}",
+                    f"Army in {p_name(unit.province)} is ordered to {p_name(target)} across water. "
+                    f"This move requires convoy orders from foreign fleet(s) to succeed.",
+                    [unit.id],
+                    [unit.province, target],
+                    unit.power,
+                )
+            else:
+                add_issue(
+                    IssueSeverity.WARNING,
+                    IssueCode.BROKEN_CONVOY,
+                    f"Missing Fleet Convoy to {p_name(target)}",
+                    f"Army in {p_name(unit.province)} is ordered to {p_name(target)} across water, "
+                    f"but no connected Fleet chain is currently ordered to CONVOY it.",
+                    [unit.id],
+                    [unit.province, target],
+                    unit.power,
+                )
 
     for unit in units:
         if unit.is_dislodged:
@@ -68,6 +103,35 @@ def check_unit_orders(
                 )
                 continue
 
+            if order.via_convoy:
+                if unit.unit_type != UnitType.ARMY:
+                    add_issue(
+                        IssueSeverity.ERROR,
+                        IssueCode.ILLEGAL_MOVE,
+                        "Invalid Convoy Order",
+                        f"{unit.unit_type.value} {p_name(unit.province)} cannot move via convoy; only armies can be convoyed.",
+                        [unit.id],
+                        [unit.province, order.target],
+                        unit.power,
+                    )
+                elif not can_army_be_convoyed_theoretically(
+                    unit.province, order.target, topology=topo
+                ) or not has_stationed_convoy_path(
+                    unit.province, order.target, sea_fleets, topology=topo
+                ):
+                    add_issue(
+                        IssueSeverity.ERROR,
+                        IssueCode.ILLEGAL_MOVE,
+                        f"Illegal Convoy Move to {p_name(order.target)}",
+                        f"Army in {p_name(unit.province)} cannot move via convoy to {p_name(order.target)} without a connected sea-fleet path.",
+                        [unit.id],
+                        [unit.province, order.target],
+                        unit.power,
+                    )
+                else:
+                    _check_convoy_chain(unit, order.target)
+                continue
+
             ok, reason = can_unit_move_directly(
                 unit.unit_type,
                 unit.province,
@@ -81,38 +145,7 @@ def check_unit_orders(
                 if unit.unit_type == UnitType.ARMY and can_army_be_convoyed_theoretically(
                     unit.province, order.target, topology=topo
                 ):
-                    if not has_active_convoy_chain(
-                        unit.province, order.target, units, orders, power=unit.power, topology=topo
-                    ):
-                        if has_potential_convoy_chain(
-                            unit.province,
-                            order.target,
-                            units,
-                            orders,
-                            army_power=unit.power,
-                            topology=topo,
-                        ):
-                            add_issue(
-                                IssueSeverity.INFO,
-                                IssueCode.BROKEN_CONVOY,
-                                f"Foreign Convoy Required to {p_name(order.target)}",
-                                f"Army in {p_name(unit.province)} is ordered to {p_name(order.target)} across water. "
-                                f"This move requires convoy orders from foreign fleet(s) to succeed.",
-                                [unit.id],
-                                [unit.province, order.target],
-                                unit.power,
-                            )
-                        else:
-                            add_issue(
-                                IssueSeverity.WARNING,
-                                IssueCode.BROKEN_CONVOY,
-                                f"Missing Fleet Convoy to {p_name(order.target)}",
-                                f"Army in {p_name(unit.province)} is ordered to {p_name(order.target)} across water, "
-                                f"but no connected Fleet chain is currently ordered to CONVOY it.",
-                                [unit.id],
-                                [unit.province, order.target],
-                                unit.power,
-                            )
+                    _check_convoy_chain(unit, order.target)
                 else:
                     add_issue(
                         IssueSeverity.ERROR,
