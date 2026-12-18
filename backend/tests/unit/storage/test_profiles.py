@@ -7,6 +7,7 @@ from domain.game_state import AdminActionLogEntry, GameParticipant, MultiplayerG
 from storage import profiles
 from storage.profiles import (
     DEFAULT_DISPLAY_NAME,
+    PROFILE_FETCHED_AT,
     PROFILE_NAMES,
     UNKNOWN_HOST_NAME,
     ensure_profile_loaded,
@@ -16,6 +17,7 @@ from storage.profiles import (
     resolve_participant_name,
     sanitize_public_name,
 )
+from storage.supabase_http import SupabaseUnavailable
 
 
 def test_sanitize_public_name_rejects_empty_and_emails():
@@ -171,3 +173,26 @@ def test_ensure_profile_loaded_fetches_once_for_valid_uuid():
         assert load_mock.await_count == 1
     finally:
         PROFILE_NAMES.pop(uid, None)
+        PROFILE_FETCHED_AT.pop(uid, None)
+
+
+def test_ensure_profile_loaded_skips_mark_fresh_on_supabase_unavailable():
+    uid = "66666666-6666-6666-6666-666666666666"
+    PROFILE_NAMES.pop(uid, None)
+    PROFILE_FETCHED_AT.pop(uid, None)
+    load_mock = AsyncMock(side_effect=SupabaseUnavailable("HTTP 503"))
+
+    async def run():
+        with (
+            patch.object(profiles.supabase, "is_persistence_enabled", return_value=True),
+            patch.object(profiles.supabase, "load_profile_name_from_db", load_mock),
+        ):
+            await ensure_profile_loaded(uid)
+
+    try:
+        asyncio.run(run())
+        assert uid not in PROFILE_NAMES
+        assert uid not in PROFILE_FETCHED_AT
+    finally:
+        PROFILE_NAMES.pop(uid, None)
+        PROFILE_FETCHED_AT.pop(uid, None)

@@ -8,6 +8,7 @@ from urllib.parse import quote
 import httpx
 from storage.supabase_codec import is_valid_uuid
 from storage.supabase_http import (
+    SupabaseUnavailable,
     _elapsed_ms,
     _execute_http,
     _execute_write_op,
@@ -116,7 +117,10 @@ async def load_profile_names_by_ids_from_db(
 async def load_profile_name_from_db(
     user_id: str, client: httpx.AsyncClient | None = None
 ) -> str | None:
-    """Load a single registered user's display_name from public.profiles by UUID."""
+    """Load a single registered user's display_name from public.profiles by UUID.
+
+    Raises `SupabaseUnavailable` on HTTP, network, or response-shape errors.
+    """
     if not is_persistence_enabled() or not is_valid_uuid(user_id):
         return None
 
@@ -129,9 +133,12 @@ async def load_profile_name_from_db(
         if resp.status_code != 200:
             record_supabase_query("load_profile", "error", resp.status_code, _elapsed_ms(start))
             logger.warning("Supabase profile read failed: HTTP %d %s", resp.status_code, resp.text)
-            return None
+            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
         rows = resp.json()
-        if not isinstance(rows, list) or not rows:
+        if not isinstance(rows, list):
+            record_supabase_query("load_profile", "error", resp.status_code, _elapsed_ms(start))
+            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+        if not rows:
             record_supabase_query("load_profile", "ok", resp.status_code, _elapsed_ms(start))
             return None
         raw_name = rows[0].get("display_name")
@@ -140,16 +147,21 @@ async def load_profile_name_from_db(
         if not clean or "@" in clean:
             return None
         return clean
+    except SupabaseUnavailable:
+        raise
     except Exception as ex:
         record_supabase_query("load_profile", "error", 0, _elapsed_ms(start))
         logger.warning("Supabase exception loading profile '%s': %s", user_id, ex)
-        return None
+        raise SupabaseUnavailable(str(ex)) from ex
 
 
 async def load_profile_row_from_db(
     user_id: str, client: httpx.AsyncClient | None = None
 ) -> dict[str, str | None] | None:
-    """Load id, display_name, avatar_url, and created_at for a single user from public.profiles."""
+    """Load id, display_name, avatar_url, and created_at for a single user from public.profiles.
+
+    Raises `SupabaseUnavailable` on HTTP, network, or response-shape errors.
+    """
     if not is_persistence_enabled() or not is_valid_uuid(user_id):
         return None
 
@@ -169,14 +181,20 @@ async def load_profile_row_from_db(
                 resp.status_code,
                 resp.text,
             )
-            return None
-        parsed = _parse_profile_rows(resp.json())
+            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
+        rows = resp.json()
+        if not isinstance(rows, list):
+            record_supabase_query("load_profile_row", "error", resp.status_code, _elapsed_ms(start))
+            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+        parsed = _parse_profile_rows(rows)
         record_supabase_query("load_profile_row", "ok", resp.status_code, _elapsed_ms(start))
         return parsed[0] if parsed else None
+    except SupabaseUnavailable:
+        raise
     except Exception as ex:
         record_supabase_query("load_profile_row", "error", 0, _elapsed_ms(start))
         logger.warning("Supabase exception loading profile row '%s': %s", user_id, ex)
-        return None
+        raise SupabaseUnavailable(str(ex)) from ex
 
 
 async def upsert_profile_display_name(
@@ -258,7 +276,10 @@ async def search_profiles_in_db(
     limit: int = 10,
     client: httpx.AsyncClient | None = None,
 ) -> list[dict[str, str | None]]:
-    """Search public.profiles by display_name via trigram-indexed `ilike`."""
+    """Search public.profiles by display_name via trigram-indexed `ilike`.
+
+    Raises `SupabaseUnavailable` on HTTP, network, or response-shape errors.
+    """
     clean_q = query.strip()
     if not is_persistence_enabled() or not clean_q:
         return []
@@ -276,14 +297,23 @@ async def search_profiles_in_db(
         resp = await _execute_http("get", url, get_headers(), client=client)
         if resp.status_code != 200:
             record_supabase_query("search_profiles", "error", resp.status_code, _elapsed_ms(start))
-            return []
-        parsed = _parse_profile_rows(resp.json())
+            logger.warning(
+                "Supabase profile search failed: HTTP %d %s", resp.status_code, resp.text
+            )
+            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
+        rows = resp.json()
+        if not isinstance(rows, list):
+            record_supabase_query("search_profiles", "error", resp.status_code, _elapsed_ms(start))
+            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+        parsed = _parse_profile_rows(rows)
         record_supabase_query("search_profiles", "ok", resp.status_code, _elapsed_ms(start))
         return parsed
+    except SupabaseUnavailable:
+        raise
     except Exception as ex:
         record_supabase_query("search_profiles", "error", 0, _elapsed_ms(start))
         logger.warning("Supabase exception searching profiles: %s", ex)
-        return []
+        raise SupabaseUnavailable(str(ex)) from ex
 
 
 async def load_profile_by_display_name_from_db(
@@ -291,7 +321,10 @@ async def load_profile_by_display_name_from_db(
     *,
     client: httpx.AsyncClient | None = None,
 ) -> list[dict[str, str | None]]:
-    """Lookup profile rows matching `display_name` case-insensitively."""
+    """Lookup profile rows matching `display_name` case-insensitively.
+
+    Raises `SupabaseUnavailable` on HTTP, network, or response-shape errors.
+    """
     clean_name = display_name.strip()
     if not is_persistence_enabled() or not clean_name or "@" in clean_name:
         return []
@@ -308,11 +341,25 @@ async def load_profile_by_display_name_from_db(
             record_supabase_query(
                 "lookup_profile_name", "error", resp.status_code, _elapsed_ms(start)
             )
-            return []
-        parsed = _parse_profile_rows(resp.json())
+            logger.warning(
+                "Supabase profile lookup failed (%s): HTTP %d %s",
+                clean_name,
+                resp.status_code,
+                resp.text,
+            )
+            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
+        rows = resp.json()
+        if not isinstance(rows, list):
+            record_supabase_query(
+                "lookup_profile_name", "error", resp.status_code, _elapsed_ms(start)
+            )
+            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+        parsed = _parse_profile_rows(rows)
         record_supabase_query("lookup_profile_name", "ok", resp.status_code, _elapsed_ms(start))
         return parsed
+    except SupabaseUnavailable:
+        raise
     except Exception as ex:
         record_supabase_query("lookup_profile_name", "error", 0, _elapsed_ms(start))
         logger.warning("Supabase exception looking up profile '%s': %s", clean_name, ex)
-        return []
+        raise SupabaseUnavailable(str(ex)) from ex

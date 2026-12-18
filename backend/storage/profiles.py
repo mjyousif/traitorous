@@ -125,7 +125,10 @@ async def ensure_profile_loaded(user_id: str | None) -> None:
         or not supabase.is_persistence_enabled()
     ):
         return
-    name = await supabase.load_profile_name_from_db(user_id)  # type: ignore[arg-type]
+    try:
+        name = await supabase.load_profile_name_from_db(user_id)  # type: ignore[arg-type]
+    except supabase.SupabaseUnavailable:
+        return
     clean = sanitize_public_name(name)
     if clean and user_id:
         PROFILE_NAMES[user_id] = clean
