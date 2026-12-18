@@ -269,3 +269,49 @@ def test_a_started_game_keeps_its_host_when_they_leave():
     )
 
     assert summary(gid).creator_id == ALICE_ID
+
+
+def test_start_game_rechecks_minimum_players_after_delete_press(monkeypatch):
+    import api.waiting_room as waiting_room_api
+
+    gid = new_game({"press": "none"})
+    assert join(gid, BOB_ID).status_code == 200
+
+    async def release_during_delete(game_id: str) -> bool:
+        assert game_id == gid
+        summary(gid).participants.pop("GERMANY")
+        return True
+
+    monkeypatch.setattr(waiting_room_api, "delete_press", release_during_delete)
+
+    res = start(gid)
+    assert res.status_code == 409, res.text
+    assert res.json()["detail"] == "A game needs at least two players to start."
+    assert summary(gid).status == "pregame"
+
+
+def test_start_game_rechecks_full_table_after_delete_press(monkeypatch):
+    import api.waiting_room as waiting_room_api
+
+    gid = new_game(
+        {
+            "press": "none",
+            "start_unlock": "full",
+            "inactive_powers": ["ITALY", "TURKEY", "RUSSIA"],
+        }
+    )
+    assert join(gid, BOB_ID).status_code == 200
+    assert join(gid, CAROL_ID).status_code == 200
+    assert join(gid, DAVE_ID, "AUSTRIA").status_code == 200
+
+    async def release_during_delete(game_id: str) -> bool:
+        assert game_id == gid
+        summary(gid).participants.pop("AUSTRIA")
+        return True
+
+    monkeypatch.setattr(waiting_room_api, "delete_press", release_during_delete)
+
+    res = start(gid)
+    assert res.status_code == 409, res.text
+    assert "(3 of 4)" in res.json()["detail"]
+    assert summary(gid).status == "pregame"
