@@ -195,6 +195,8 @@ def host_set_deadline(timer: PhaseTimer, deadline: float, now: float) -> None:
     Run the clock to `deadline`, whatever it was doing. This ends a vote (with no winner), lifts
     a pause and drops any ready-ups, votes and extension requests that no longer apply.
     """
+    if not math.isfinite(deadline) or not math.isfinite(now):
+        raise ValueError("Clock deadline must be finite.")
     timer.stage = TimerStage.RUNNING
     timer.deadline = deadline
     timer.minutes = max(1, math.ceil((deadline - now) / 60))

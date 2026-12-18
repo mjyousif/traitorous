@@ -58,9 +58,9 @@ class TimerDeadlineRequest(BaseModel):
     now, a change to the running deadline, or a wall-clock Unix time.
     """
 
-    seconds_left: float | None = None
-    adjust_seconds: float | None = None
-    deadline: float | None = None
+    seconds_left: float | None = Field(default=None, allow_inf_nan=False)
+    adjust_seconds: float | None = Field(default=None, allow_inf_nan=False)
+    deadline: float | None = Field(default=None, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def _exactly_one(self) -> "TimerDeadlineRequest":

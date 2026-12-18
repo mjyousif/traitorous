@@ -168,15 +168,8 @@ async def get_admin_status(
 ):
     """Check creator/admin privileges and rollback history depth for the given game."""
     gid = game_id
+    await resolve_game(gid)
     summary = GAME_SUMMARIES.get(gid)
-    if gid not in GAMES and supabase.is_persistence_enabled():
-        try:
-            loaded = await load_saved_game(gid)
-            if loaded is not None:
-                cache_loaded_game(gid, loaded)
-                summary = GAME_SUMMARIES.get(gid)
-        except HTTPException:
-            pass
     require_view_access(gid, current_user, x_passcode, client=client_address(request))
     entries = await list_phase_entries(gid)
 
