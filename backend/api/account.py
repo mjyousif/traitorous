@@ -176,9 +176,14 @@ async def update_account_profile(
         raise HTTPException(status_code=401, detail="Authentication required.")
 
     clean_name = normalize_display_name(req.display_name)
+    saved = await supabase.upsert_profile_display_name(current_user.user_id, clean_name)
+    if not saved and supabase.is_persistence_enabled() and is_valid_uuid(current_user.user_id):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not save profile changes. Please try again.",
+        )
     PROFILE_NAMES[current_user.user_id] = clean_name
     mark_profile_fresh(current_user.user_id)
-    await supabase.upsert_profile_display_name(current_user.user_id, clean_name)
 
     updated_games = 0
     public_lobby_touched = False
@@ -236,9 +241,14 @@ async def update_account_portrait(
             raise HTTPException(status_code=422, detail="Unknown portrait.")
         avatar_url = f"{PORTRAIT_URL_PREFIX}{req.portrait_id}.jpg"
 
+    saved = await supabase.update_profile_avatar(current_user.user_id, avatar_url)
+    if not saved and supabase.is_persistence_enabled() and is_valid_uuid(current_user.user_id):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not save portrait changes. Please try again.",
+        )
     meta = PROFILE_META.setdefault(current_user.user_id, {})
     meta["avatar_url"] = avatar_url
-    await supabase.update_profile_avatar(current_user.user_id, avatar_url)
     return UpdatePortraitResponse(status="ok", avatar_url=avatar_url)
 
 

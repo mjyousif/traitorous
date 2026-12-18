@@ -211,7 +211,8 @@ async def _resolve_username_target(username: str, viewer_id: str | None) -> Prof
     if target is None:
         raise HTTPException(status_code=404, detail=f"User '{username}' not found.")
 
-    if target.user_id not in PROFILE_META and supabase.is_persistence_enabled():
+    meta = PROFILE_META.get(target.user_id)
+    if (meta is None or "created_at" not in meta) and supabase.is_persistence_enabled():
         await ensure_profile_meta_loaded(target.user_id)
         meta = PROFILE_META.get(target.user_id, {})
         if meta:

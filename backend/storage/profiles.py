@@ -134,14 +134,13 @@ async def ensure_profile_loaded(user_id: str | None) -> None:
 
 async def ensure_profile_meta_loaded(user_id: str | None) -> None:
     """Populate `PROFILE_META[user_id]` (and name if missing) on demand from `public.profiles`."""
-    if (
-        not is_valid_uuid(user_id)
-        or user_id in PROFILE_META
-        or not supabase.is_persistence_enabled()
-    ):
+    if not user_id or not is_valid_uuid(user_id) or not supabase.is_persistence_enabled():
         return
-    row = await supabase.load_profile_row_from_db(user_id)  # type: ignore[arg-type]
-    if not row or not user_id:
+    cached = PROFILE_META.get(user_id)
+    if cached is not None and "created_at" in cached:
+        return
+    row = await supabase.load_profile_row_from_db(user_id)
+    if not row:
         return
     PROFILE_META[user_id] = {
         "avatar_url": row.get("avatar_url"),

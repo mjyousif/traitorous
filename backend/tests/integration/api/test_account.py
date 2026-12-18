@@ -379,6 +379,137 @@ def test_ensure_profile_meta_loaded_hydrates_avatar_from_db(clean_profiles, monk
     assert PROFILE_NAMES[uid] == "Foch"
 
 
+def test_update_profile_db_failure_returns_503_and_does_not_mutate_cache(
+    clean_profiles, monkeypatch
+):
+    from scenarios.presets import build_scenario
+    from security.auth import AuthUser, get_current_user
+    from storage.profiles import PROFILE_FETCHED_AT
+    from storage.store import GAMES
+
+    uid = "66666666-6666-4666-8666-666666666666"
+    gid = "g_profile_fail"
+    PROFILE_NAMES[uid] = "OriginalName"
+    PROFILE_FETCHED_AT.pop(uid, None)
+    GAMES[gid] = build_scenario("standard_1901", "FRANCE", gid)
+    GAME_SUMMARIES[gid] = MultiplayerGameSummary(
+        game_id=gid,
+        name="Profile Fail Test",
+        created_by="",
+        creator_id=uid,
+        created_at="2026-01-01T00:00:00Z",
+        participants={
+            "FRANCE": GameParticipant(
+                user_id=uid,
+                display_name="OriginalName",
+                power="FRANCE",
+                joined_at="2026-01-01T00:00:00Z",
+            )
+        },
+    )
+
+    broadcast_game = AsyncMock()
+    broadcast_lobby = AsyncMock()
+    monkeypatch.setattr("storage.supabase.is_persistence_enabled", lambda: True)
+    monkeypatch.setattr(
+        "storage.supabase.upsert_profile_display_name", AsyncMock(return_value=False)
+    )
+    monkeypatch.setattr("api.account.broadcast_game_update", broadcast_game)
+    monkeypatch.setattr("api.account.broadcast_lobby_update", broadcast_lobby)
+    app.dependency_overrides[get_current_user] = lambda: AuthUser(user_id=uid)
+    try:
+        res = client.patch("/api/account/profile", json={"display_name": "UnsavedName"})
+        assert res.status_code == 503
+        assert PROFILE_NAMES[uid] == "OriginalName"
+        assert uid not in PROFILE_FETCHED_AT
+        assert GAME_SUMMARIES[gid].participants["FRANCE"].display_name == "OriginalName"
+        assert broadcast_game.await_count == 0
+        assert broadcast_lobby.await_count == 0
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+        GAMES.pop(gid, None)
+        GAME_SUMMARIES.pop(gid, None)
+        PROFILE_FETCHED_AT.pop(uid, None)
+
+
+def test_update_portrait_db_failure_returns_503_and_does_not_mutate_cache(
+    clean_profiles, monkeypatch
+):
+    from security.auth import AuthUser, get_current_user
+
+    uid = "77777777-7777-4777-8777-777777777777"
+    PROFILE_META[uid] = {"avatar_url": "/portraits/foch.jpg", "created_at": "2026-01-01T00:00:00Z"}
+
+    monkeypatch.setattr("storage.supabase.is_persistence_enabled", lambda: True)
+    monkeypatch.setattr("storage.supabase.update_profile_avatar", AsyncMock(return_value=False))
+    app.dependency_overrides[get_current_user] = lambda: AuthUser(user_id=uid)
+    try:
+        res = client.put("/api/account/portrait", json={"portrait_id": "pershing"})
+        assert res.status_code == 503
+        assert PROFILE_META[uid]["avatar_url"] == "/portraits/foch.jpg"
+        assert PROFILE_META[uid]["created_at"] == "2026-01-01T00:00:00Z"
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_portrait_update_before_profile_visit_still_loads_created_at(clean_profiles, monkeypatch):
+    from security.auth import AuthUser, get_current_user
+
+    uid = "88888888-8888-4888-8888-888888888888"
+    load_row = AsyncMock(
+        return_value={
+            "id": uid,
+            "display_name": "Pershing",
+            "avatar_url": "/portraits/pershing.jpg",
+            "created_at": "2025-11-11T11:00:00Z",
+        }
+    )
+    monkeypatch.setattr("storage.supabase.is_persistence_enabled", lambda: True)
+    monkeypatch.setattr("storage.supabase.update_profile_avatar", AsyncMock(return_value=True))
+    monkeypatch.setattr("storage.supabase.load_profile_row_from_db", load_row)
+    app.dependency_overrides[get_current_user] = lambda: AuthUser(user_id=uid)
+    try:
+        put_res = client.put("/api/account/portrait", json={"portrait_id": "pershing"})
+        assert put_res.status_code == 200
+        assert PROFILE_META[uid] == {"avatar_url": "/portraits/pershing.jpg"}
+
+        profile_res = client.get("/api/users/me/profile")
+        assert profile_res.status_code == 200
+        body = profile_res.json()
+        assert body["avatar_url"] == "/portraits/pershing.jpg"
+        assert body["joined_at"] == "2025-11-11T11:00:00Z"
+        assert load_row.await_count == 1
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_ensure_profile_meta_loaded_refetches_when_created_at_missing(clean_profiles, monkeypatch):
+    from storage.profiles import ensure_profile_meta_loaded
+
+    uid = "99999999-9999-4999-8999-999999999999"
+    PROFILE_META[uid] = {"avatar_url": "/portraits/pershing.jpg"}
+    load_row = AsyncMock(
+        return_value={
+            "id": uid,
+            "display_name": "Joffre",
+            "avatar_url": "/portraits/pershing.jpg",
+            "created_at": "2025-05-01T00:00:00Z",
+        }
+    )
+    monkeypatch.setattr("storage.supabase.is_persistence_enabled", lambda: True)
+    monkeypatch.setattr("storage.supabase.load_profile_row_from_db", load_row)
+
+    asyncio.run(ensure_profile_meta_loaded(uid))
+    assert load_row.await_count == 1
+    assert PROFILE_META[uid]["created_at"] == "2025-05-01T00:00:00Z"
+    assert PROFILE_META[uid]["avatar_url"] == "/portraits/pershing.jpg"
+    assert PROFILE_NAMES[uid] == "Joffre"
+
+    # Once created_at is present, subsequent calls short-circuit.
+    asyncio.run(ensure_profile_meta_loaded(uid))
+    assert load_row.await_count == 1
+
+
 def test_send_account_magic_link_returns_generic_sent_and_rate_limits(monkeypatch):
     from security.auth_rate_limit import MAX_AUTH_ATTEMPTS, reset_auth_rate_limits
 
