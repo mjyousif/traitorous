@@ -30,14 +30,16 @@ from engine.order_utils import (
 )
 from engine.phase_timer import start_phase_clock
 from engine.topology.registry import get_topology
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from runtime_mode import is_hosted, is_local_dev
 from scenarios.presets import SCENARIO_IDS, build_scenario, build_scenario_history
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
+from security.passcode import client_address
 from security.secrecy import (
     caller_holds_seat,
     require_saved_sandbox_owner,
+    require_view_access,
     sanitize_game_state_for_viewer,
     verify_admin_access,
     viewer_ack_ids,
@@ -66,6 +68,7 @@ from storage.store import (
     resolve_game,
     sync_summary,
 )
+from storage.supabase_codec import is_valid_uuid
 
 router = APIRouter(tags=["Administrator & Creator Controls"])
 
@@ -157,7 +160,9 @@ async def seed_test_scenario(
     description="Check creator/admin privileges and rollback history depth for the given game.",
 )
 async def get_admin_status(
+    request: Request,
     game_id: str = Query(),
+    x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Check creator/admin privileges and rollback history depth for the given game."""
@@ -171,6 +176,7 @@ async def get_admin_status(
                 summary = GAME_SUMMARIES.get(gid)
         except HTTPException:
             pass
+    require_view_access(gid, current_user, x_passcode, client=client_address(request))
     entries = await list_phase_entries(gid)
 
     if not summary or summary.is_sandbox:
@@ -186,13 +192,16 @@ async def get_admin_status(
     user_id = current_user.user_id if current_user else None
 
     caller_is_creator = is_creator(summary, user_id)
+    visible_creator_id = (
+        summary.creator_id if caller_is_creator or not is_valid_uuid(summary.creator_id) else None
+    )
 
     return AdminStatusResponse(
         is_creator=caller_is_creator,
         can_rollback=len(entries) > 0,
         history_count=len(entries),
         history_entries=entries if caller_is_creator else [],
-        creator_id=summary.creator_id,
+        creator_id=visible_creator_id,
     )
 
 
