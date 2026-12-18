@@ -69,11 +69,10 @@ A suggestion is held the same way (`lib/suggestionStore.ts`): a draft being writ
 | Changing a setting | Applies immediately, and only the changed settings are merged into `localStorage` (`writeStoredDisplayPrefs`), so a stale tab or older version can't overwrite the rest. Nothing goes to the account. |
 | Another tab changes a setting | The `storage` event applies it here too. |
 | Signing in, out or switching accounts | Nothing changes: the settings belong to the browser. |
-| Signing in on a browser with nothing saved | The copy older versions saved in `user_metadata.display_prefs` is read once (`fetchLegacyAccountDisplayPrefs`) and stored here, unless the read fails, the account has none, or a setting was changed while it loaded. |
 
-Display settings used to be saved to the account as well; #724 removed that, because the two copies drifted (devices, tabs and app versions overwrote one another, and a device's copy was uploaded to whichever account signed in next). See [Display Settings](../features/display-settings.md#how-choices-are-saved).
+Display settings used to be saved to the account as well; #724 removed writing them (because the two copies drifted: devices, tabs and app versions overwrote one another, and a device's copy was uploaded to whichever account signed in next), and #726 dropped the old `user_metadata.display_prefs` copy. See [Display Settings](../features/display-settings.md#how-choices-are-saved).
 
-The player can edit both stores, so everything read back goes through `sanitizeDisplayPrefs` before it reaches the map. It repairs each setting on its own, down to each sound switch, so one corrupted value never resets the rest; an old saved value with only `soundNotifications` keeps that choice as the master switch. Local demo accounts kept their old copy under a per-user `localStorage` key, which the carry-over reads instead of Supabase.
+The player can edit `localStorage`, so everything read back goes through `sanitizeDisplayPrefs` before it reaches the map. It repairs each setting on its own, down to each sound switch, so one corrupted value never resets the rest; an old saved value with only `soundNotifications` keeps that choice as the master switch.
 
 ---
 

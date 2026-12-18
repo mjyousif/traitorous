@@ -1,15 +1,6 @@
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthUser } from '../types/diplomacy';
 import {
-  fetchLegacyAccountDisplayPrefs,
   getAuthHeaders,
   getInitialAuthUser,
   signInWithEmailPassword,
@@ -189,92 +180,5 @@ describe('supabase auth & local fallback helper', () => {
     await signOutUser();
     const afterSignOut = await getAuthHeaders();
     expect(afterSignOut).toEqual({});
-  });
-});
-
-describe('display preferences older versions saved on an account', () => {
-  const prefs = { pieceStyle: 'compact', unitMark: 'vehicles' };
-  const demoUser = (id: string): AuthUser => ({
-    id,
-    email: `${id}@local.test`,
-    displayName: id,
-    isLocalDemo: true,
-  });
-
-  describe('local demo accounts', () => {
-    it("reads each account's old copy separately", async () => {
-      localStorage.setItem(
-        'traitorous_display_prefs_one',
-        JSON.stringify(prefs),
-      );
-
-      expect(
-        (await fetchLegacyAccountDisplayPrefs(demoUser('one'))).prefs,
-      ).toEqual(prefs);
-      expect(
-        (await fetchLegacyAccountDisplayPrefs(demoUser('two'))).prefs,
-      ).toBeNull();
-    });
-  });
-
-  describe('real accounts', () => {
-    const account = demoUser('real');
-    let api: typeof import('./supabase');
-
-    beforeEach(async () => {
-      supabaseAuth.getUser.mockReset();
-      supabaseAuth.updateUser.mockReset();
-      vi.resetModules();
-      vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
-      vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'test-anon-key');
-      api = await import('./supabase');
-    });
-
-    afterEach(() => {
-      vi.unstubAllEnvs();
-    });
-
-    it('reads the saved value from the server', async () => {
-      supabaseAuth.getUser.mockResolvedValue({
-        data: { user: { user_metadata: { display_prefs: prefs } } },
-        error: null,
-      });
-
-      expect(await api.fetchLegacyAccountDisplayPrefs(account)).toEqual({
-        prefs,
-        error: null,
-      });
-    });
-
-    it('reports an account with nothing saved as empty, not as a failure', async () => {
-      supabaseAuth.getUser.mockResolvedValue({
-        data: { user: { user_metadata: { display_name: 'Churchill' } } },
-        error: null,
-      });
-
-      expect(await api.fetchLegacyAccountDisplayPrefs(account)).toEqual({
-        prefs: null,
-        error: null,
-      });
-    });
-
-    it('reports a failed read as an error, so it can never pass for an empty account', async () => {
-      supabaseAuth.getUser.mockResolvedValue({
-        data: { user: null },
-        error: { message: 'offline' },
-      });
-      expect((await api.fetchLegacyAccountDisplayPrefs(account)).error).toBe(
-        'offline',
-      );
-
-      supabaseAuth.getUser.mockRejectedValue(new Error('network down'));
-      expect((await api.fetchLegacyAccountDisplayPrefs(account)).error).toBe(
-        'network down',
-      );
-    });
-
-    it('offers no way to save display settings to the account any more', () => {
-      expect('saveAccountDisplayPrefs' in api).toBe(false);
-    });
   });
 });

@@ -10,22 +10,18 @@ export interface DeleteAccountResponse {
 }
 
 /**
- * Browser storage that belongs to one account rather than to this device: the account's copy of
- * its display settings and the press read marks of its seats. Device settings (the guest's display
- * settings, sidebar widths, compact orders) stay.
+ * Browser storage that belongs to one account rather than to this device: the press read marks of
+ * its seats. Device settings (display settings, sidebar widths, compact orders) stay.
  */
 const ACCOUNT_KEY_PREFIXES = ['traitorous_press_read_'];
 
-export function clearAccountStorage(userId: string): void {
+export function clearAccountStorage(): void {
   try {
     const doomed: string[] = [];
     for (let i = 0; i < localStorage.length; i += 1) {
       const key = localStorage.key(i);
       if (!key) continue;
-      if (
-        key === `traitorous_display_prefs_${userId}` ||
-        ACCOUNT_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
-      ) {
+      if (ACCOUNT_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
         doomed.push(key);
       }
     }
@@ -40,7 +36,7 @@ export function clearAccountStorage(userId: string): void {
  * On success the local session is dropped too, since its token names an account that is gone.
  */
 export async function deleteOwnAccount(
-  userId: string,
+  _userId?: string,
 ): Promise<{ result: DeleteAccountResponse | null; error: string | null }> {
   try {
     const res = await authedFetch(apiUrl('/account'), { method: 'DELETE' });
@@ -52,7 +48,7 @@ export async function deleteOwnAccount(
     }
     const result = (await res.json()) as DeleteAccountResponse;
     await forgetLocalSession();
-    clearAccountStorage(userId);
+    clearAccountStorage();
     return { result, error: null };
   } catch (err) {
     return {

@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchLegacyAccountDisplayPrefs } from '../lib/supabase';
 import { setMapTheme } from '../map/mapPackStore';
-import type { AuthUser } from '../types/diplomacy';
 import {
   DEFAULT_DISPLAY_PREFS,
   DISPLAY_PREFS_STORAGE_KEY,
   type DisplayPrefs,
   readStoredDisplayPrefs,
-  sanitizeDisplayPrefs,
   writeStoredDisplayPrefs,
 } from '../utils/displayPrefs';
 
@@ -18,54 +15,15 @@ export interface UseDisplayPrefsResult {
 
 /**
  * Holds the display preferences of this browser. A change applies at once and is saved in this
- * browser only; other open tabs follow it. Nothing is saved to the account (#724).
- *
- * Older versions kept a copy on the account. The first time someone signs in on a browser that
- * has no saved choice, that copy is carried over once, so existing players keep their look.
+ * browser only; other open tabs follow it. Nothing is saved to or read from the account (#724, #726).
  */
-export function useDisplayPrefs(user: AuthUser | null): UseDisplayPrefsResult {
+export function useDisplayPrefs(): UseDisplayPrefsResult {
   const [prefs, setPrefs] = useState<DisplayPrefs>(
     () => readStoredDisplayPrefs() ?? DEFAULT_DISPLAY_PREFS,
   );
 
   const prefsRef = useRef<DisplayPrefs>(prefs);
   prefsRef.current = prefs;
-  const userRef = useRef<AuthUser | null>(user);
-  userRef.current = user;
-  const editsRef = useRef(0);
-
-  // Read through userRef: `userId` is what makes a sign-in or account switch run this again.
-  const userId = user?.id ?? null;
-
-  useEffect(() => {
-    const account = userRef.current;
-    if (!account || readStoredDisplayPrefs() !== null) return;
-
-    let cancelled = false;
-    const editsAtStart = editsRef.current;
-
-    fetchLegacyAccountDisplayPrefs(account).then(({ prefs: saved, error }) => {
-      // A choice made here meanwhile, or in another tab, is newer than the account's copy
-      if (
-        cancelled ||
-        error ||
-        saved === null ||
-        saved === undefined ||
-        editsRef.current !== editsAtStart ||
-        readStoredDisplayPrefs() !== null
-      ) {
-        return;
-      }
-      const carried = sanitizeDisplayPrefs(saved);
-      prefsRef.current = carried;
-      setPrefs(carried);
-      writeStoredDisplayPrefs(carried);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
 
   // Another tab changed the settings, or cleared site storage (key null)
   useEffect(() => {
@@ -89,7 +47,6 @@ export function useDisplayPrefs(user: AuthUser | null): UseDisplayPrefsResult {
   }, [prefs.theme]);
 
   const updatePrefs = useCallback((change: Partial<DisplayPrefs>) => {
-    editsRef.current += 1;
     const next = { ...prefsRef.current, ...change };
     prefsRef.current = next;
     setPrefs(next);

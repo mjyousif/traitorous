@@ -354,49 +354,6 @@ export async function signOutUser(): Promise<void> {
   setLocalStoredUser(null);
 }
 
-const DISPLAY_PREFS_METADATA_KEY = 'display_prefs';
-const LOCAL_ACCOUNT_PREFS_PREFIX = 'traitorous_display_prefs_';
-
-export interface AccountPrefsRead {
-  /** The raw saved value, or null if this account has never saved one. */
-  prefs: unknown | null;
-  /** Set when the read failed, which says nothing about what the account holds. */
-  error: string | null;
-}
-
-/**
- * Reads the display preferences older versions saved on the account, for the one-time carry-over
- * into a browser that has none (`useDisplayPrefs`). Nothing writes them any more (#724). This asks
- * the server rather than the cached session, whose copy can be older.
- */
-export async function fetchLegacyAccountDisplayPrefs(
-  user: AuthUser,
-): Promise<AccountPrefsRead> {
-  if (supabase) {
-    try {
-      const { data, error } = await supabase.auth.getUser();
-      if (error) return { prefs: null, error: error.message };
-      return {
-        prefs: data.user?.user_metadata?.[DISPLAY_PREFS_METADATA_KEY] ?? null,
-        error: null,
-      };
-    } catch (err) {
-      return {
-        prefs: null,
-        error: err instanceof Error ? err.message : 'Account unavailable.',
-      };
-    }
-  }
-
-  // Local dev mode: older versions kept each demo account's copy under its own key here
-  try {
-    const raw = localStorage.getItem(`${LOCAL_ACCOUNT_PREFS_PREFIX}${user.id}`);
-    return { prefs: raw ? JSON.parse(raw) : null, error: null };
-  } catch {
-    return { prefs: null, error: null };
-  }
-}
-
 export async function updateAccountDisplayName(
   user: AuthUser,
   displayName: string,

@@ -1,11 +1,10 @@
 /**
  * Display preferences. They change only what is drawn in this browser, so they never touch game
  * state or the backend, and they are kept in this browser only (`localStorage`), shared by whoever
- * uses it. The one exception is a one-time carry-over from the account copy older versions saved
- * in Supabase `user_metadata` (`useDisplayPrefs`).
+ * uses it.
  *
- * The player can edit both, so everything read back goes through `sanitizeDisplayPrefs` before
- * it reaches the map.
+ * The player can edit `localStorage`, so everything read back goes through `sanitizeDisplayPrefs`
+ * before it reaches the map.
  */
 
 export const PIECE_STYLES = ['compact'] as const;
