@@ -90,7 +90,7 @@ jobs:
         run: uv sync --locked
       - name: Run Pytest
         run: |
-          uv run --locked pytest -v
+          uv run --locked pytest -n auto --dist worksteal -v
 
   frontend-tests:
     name: Frontend Tests & Build Check

@@ -1,6 +1,7 @@
 """FastAPI router for real-time WebSocket communication (game turns and multiplayer lobby)."""
 
 import asyncio
+import contextlib
 import logging
 
 from domain.board import PowerId, validate_power_id
@@ -174,6 +175,8 @@ async def ws_game_endpoint(
         # see as updates that stop, so it is logged with its traceback.
         logger.exception("Game socket for '%s' failed unexpectedly.", game_id)
         manager.disconnect_game(game_id, websocket)
+        with contextlib.suppress(Exception):
+            await websocket.close(code=1011)
 
 
 @router.websocket("/ws/lobby")
@@ -194,3 +197,5 @@ async def ws_lobby_endpoint(websocket: WebSocket):
     except Exception:
         logger.exception("Lobby socket failed unexpectedly.")
         manager.disconnect_lobby(websocket)
+        with contextlib.suppress(Exception):
+            await websocket.close(code=1011)

@@ -29,7 +29,7 @@ else
     PYTHON_CMD="python"
 fi
 
-$PYTHON_CMD -m pytest backend/ -v
+$PYTHON_CMD -m pytest backend/ -n auto --dist worksteal -v
 echo "[✓] Backend tests passed!"
 
 # 2. Frontend Vitest & Build

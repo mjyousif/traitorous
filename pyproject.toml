@@ -19,6 +19,7 @@ dependencies = [
 # `uv sync` installs this group by default; the Docker image uses `--no-dev`.
 dev = [
     "pytest>=9.2.0,<10.0",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.17.6",
 ]
 

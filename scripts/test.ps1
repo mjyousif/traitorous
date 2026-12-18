@@ -25,7 +25,7 @@ if (-not $FrontendOnly) {
     Write-Host "`n[1/2] Running Backend Tests (Pytest)..." -ForegroundColor Cyan
     Push-Location $RepoRoot
     try {
-        & $PythonCmd -m pytest backend/ -v
+        & $PythonCmd -m pytest backend/ -n auto --dist worksteal -v
         if ($LASTEXITCODE -ne 0) { throw "Backend pytest suite failed with code $LASTEXITCODE" }
         Write-Host "[OK] Backend tests passed!" -ForegroundColor Green
     } finally {
