@@ -1,14 +1,78 @@
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { CareerStats } from '../../types/diplomacy';
+import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import styles from './UserProfilePage.module.css';
 
 export interface CareerStatsGridProps {
-  stats: CareerStats;
+  stats: CareerStats | null;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
-export const CareerStatsGrid: React.FC<CareerStatsGridProps> = ({ stats }) => {
+const SKELETON_CARD_KEYS = [
+  'games',
+  'win-rate',
+  'survival',
+  'nation',
+  'created',
+  'destroyed',
+  'supports-given',
+  'supports-received',
+] as const;
+
+export const CareerStatsGrid: React.FC<CareerStatsGridProps> = ({
+  stats,
+  loading = false,
+  error = null,
+  onRetry,
+}) => {
+  if (loading && !stats) {
+    return (
+      <section
+        className={styles.statsSection}
+        aria-label="Career Statistics"
+        aria-busy="true"
+        data-testid="profile-stats-skeleton"
+      >
+        <h2 className={styles.sectionTitle}>Career Statistics</h2>
+        <div className={styles.statsGrid}>
+          {SKELETON_CARD_KEYS.map((key) => (
+            <div key={key} className={styles.statCard} aria-hidden="true">
+              <span className={styles.skeletonLabel} />
+              <span className={styles.skeletonValue} />
+              <span className={styles.skeletonSub} />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (error && !stats) {
+    return (
+      <section
+        className={styles.statsSection}
+        aria-label="Career Statistics"
+        data-testid="profile-stats-error"
+      >
+        <h2 className={styles.sectionTitle}>Career Statistics</h2>
+        <div className={styles.stateCard}>
+          <p>{error}</p>
+          {onRetry && (
+            <Button variant="secondary" size="sm" onClick={onRetry}>
+              Retry
+            </Button>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  if (!stats) return null;
+
   const favMeta = stats.favorite_nation
     ? getPowerMeta(stats.favorite_nation)
     : null;

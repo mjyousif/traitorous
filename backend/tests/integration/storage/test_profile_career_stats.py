@@ -34,9 +34,18 @@ def _won_match(*, private: bool = False) -> str:
 
 
 def _profile(username: str, headers: dict | None = None) -> dict:
-    res = client.get(f"/api/users/{username}/profile", headers=headers or {})
-    assert res.status_code == 200, res.text
-    return res.json()
+    h = headers or {}
+    prof_res = client.get(f"/api/users/{username}/profile", headers=h)
+    assert prof_res.status_code == 200, prof_res.text
+    stats_res = client.get(f"/api/users/{username}/stats", headers=h)
+    assert stats_res.status_code == 200, stats_res.text
+    games_res = client.get(f"/api/users/{username}/games", headers=h)
+    assert games_res.status_code == 200, games_res.text
+    return {
+        **prof_res.json(),
+        "stats": stats_res.json(),
+        **games_res.json(),
+    }
 
 
 def _ledger_profile(monkeypatch, username: str) -> dict:
@@ -71,7 +80,7 @@ def test_profile_reads_stored_records_without_loading_or_adjudicating(supabase, 
     assert after["stats"]["games_played"] == 1
     assert after["stats"]["solos"] == 1
     assert after["historical_games"]["items"][0]["final_sc_count"] == 18
-    assert supabase.power_lines_calls == calls + 1
+    assert supabase.power_lines_calls == calls + 2
     resolve.assert_not_called()
     adjudicate.assert_not_called()
     assert game_id not in GAMES
@@ -96,8 +105,9 @@ def test_a_failed_record_read_answers_503_not_zeroed_stats(supabase, monkeypatch
         "storage.game_results.load_power_lines",
         AsyncMock(side_effect=SupabaseUnavailable("HTTP 503 upstream unavailable")),
     )
-    res = client.get("/api/users/host/profile")
-    assert res.status_code == 503
+    assert client.get("/api/users/host/stats").status_code == 503
+    assert client.get("/api/users/host/games").status_code == 503
+    assert client.get("/api/users/host/profile").status_code == 200
 
 
 def test_with_persistence_off_the_in_memory_records_are_read(monkeypatch):

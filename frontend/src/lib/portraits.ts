@@ -30,9 +30,7 @@ export async function saveAccountPortrait(
 /** The signed-in user's stored `avatar_url`, or null. */
 export async function loadOwnAvatarUrl(): Promise<string | null> {
   try {
-    const res = await authedFetch(
-      `${apiUrl('/users/me/profile')}?page=1&page_size=1`,
-    );
+    const res = await authedFetch(apiUrl('/users/me/profile'));
     if (!res.ok) return null;
     const body = (await res.json()) as { avatar_url?: string | null };
     return body.avatar_url ?? null;

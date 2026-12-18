@@ -5,7 +5,7 @@ from urllib.parse import quote
 
 import httpx
 from domain.game_state import MultiplayerGameSummary
-from storage.supabase import LOBBY_COLUMNS
+from storage.supabase import GAME_DB_IDS, LOBBY_COLUMNS
 from storage.supabase_codec import build_summary_from_row, is_valid_uuid
 from storage.supabase_http import (
     _elapsed_ms,
@@ -122,3 +122,63 @@ async def load_user_game_ids_from_db(
         record_supabase_query("load_user_games", "error", 0, _elapsed_ms(start))
         logger.warning("Supabase exception loading user games for '%s': %s", user_id, ex)
         return []
+
+
+_SUMMARY_BATCH_CHUNK = 100
+
+
+async def load_summaries_by_room_codes_from_db(
+    room_codes: list[str],
+    *,
+    client: httpx.AsyncClient | None = None,
+) -> dict[str, MultiplayerGameSummary]:
+    """Batch-fetch lightweight `LOBBY_COLUMNS` summaries for `room_codes` without `game_state`."""
+    if not is_persistence_enabled():
+        return {}
+    valid = [code for code in dict.fromkeys(room_codes) if is_valid_room_code(code)]
+    if not valid:
+        return {}
+
+    out: dict[str, MultiplayerGameSummary] = {}
+    headers = get_headers()
+    base_url = get_supabase_url()
+
+    for i in range(0, len(valid), _SUMMARY_BATCH_CHUNK):
+        chunk = valid[i : i + _SUMMARY_BATCH_CHUNK]
+        joined = ",".join(quote(c, safe="") for c in chunk)
+        url = (
+            f"{base_url}/rest/v1/multiplayer_games"
+            f"?room_code=in.({joined})"
+            f"&select={LOBBY_COLUMNS}&game_participants.or=(left_at.is.null,surrendered.eq.true)"
+        )
+        start = time.perf_counter()
+        try:
+            resp = await _execute_http("get", url, headers, client=client)
+            if resp.status_code != 200:
+                record_supabase_query(
+                    "load_user_game_summaries", "error", resp.status_code, _elapsed_ms(start)
+                )
+                continue
+            rows = resp.json()
+            if not isinstance(rows, list):
+                record_supabase_query(
+                    "load_user_game_summaries", "error", resp.status_code, _elapsed_ms(start)
+                )
+                continue
+            for row in rows:
+                room_code = row.get("room_code")
+                if not room_code:
+                    continue
+                if row.get("id"):
+                    GAME_DB_IDS[str(room_code)] = str(row["id"])
+                summary = build_summary_from_row(row)
+                if summary is not None:
+                    out[str(room_code)] = summary
+            record_supabase_query(
+                "load_user_game_summaries", "ok", resp.status_code, _elapsed_ms(start)
+            )
+        except Exception as ex:
+            record_supabase_query("load_user_game_summaries", "error", 0, _elapsed_ms(start))
+            logger.warning("Supabase exception loading summaries batch: %s", ex)
+
+    return out

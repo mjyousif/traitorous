@@ -113,8 +113,12 @@ flowchart LR
 | `GET` | `/api/notifications/unsubscribe/{token}` | No sign-in. An HTML page with a confirm button (opening the link changes nothing; `404` for a malformed token) | *None* | HTML |
 | `POST` | `/api/notifications/unsubscribe/{token}` | No sign-in. Turns off turn emails for the account holding `token` (RFC 8058 one-click target; `404` for an unknown token, `503` when Supabase does not answer) | *None* | HTML |
 | `GET` | `/api/search` | Unified global search (`q`, `type`, `limit`) across Games, Users, and extensible Maps with private-game filtering | Query: `q`, `type`, `limit` | `GlobalSearchResponse` |
-| `GET` | `/api/users/me/profile` | Signed-in caller's own profile with career stats and paginated historical games (`401` without a token; `shared_games` omitted) | Query: `page`, `page_size` | `UserProfileResponse` |
-| `GET` | `/api/users/{username}/profile` | Public or viewer-aware user profile with career stats, shared games (`!is_self`), and paginated historical games (`404` if missing) | Query: `page`, `page_size` | `UserProfileResponse` |
+| `GET` | `/api/users/me/profile` | Signed-in caller's lightweight profile header (`401` without a token) | *None* | `UserProfileResponse` |
+| `GET` | `/api/users/{username}/profile` | Public or viewer-aware user profile header (`404` if missing) | *None* | `UserProfileResponse` |
+| `GET` | `/api/users/me/games` | Signed-in caller's paginated historical games (`401` without a token; `shared_games` omitted) | Query: `page`, `page_size` | `UserGamesResponse` |
+| `GET` | `/api/users/{username}/games` | Public or viewer-aware shared games (`!is_self`) and paginated historical games (`404` if missing) | Query: `page`, `page_size` | `UserGamesResponse` |
+| `GET` | `/api/users/me/stats` | Signed-in caller's career statistics (`401` without a token) | *None* | `CareerStats` |
+| `GET` | `/api/users/{username}/stats` | User's career statistics (`404` if missing) | *None* | `CareerStats` |
 
 ### Match & Tactical Operations
 | Method | Endpoint | Description | Request Body | Response Model |
@@ -606,14 +610,16 @@ Scoped global search across multiplayer games, registered/active player profiles
   - **Private/Unlisted Games**: Private campaigns are omitted unless the authenticated caller is a participant or host, or the query matches the exact `game_id` (`room_code`). Passcodes, emails, and sandbox/draft rooms are never returned.
   - **Ranking**: Exact matches rank ahead of prefix matches (`ILIKE 'q%'`), which rank ahead of substring and `pg_trgm` similarity matches. User hits include `shared_games_count` relative to the authenticated viewer and `is_self`.
 
-### `GET /api/users/me/profile` and `GET /api/users/{username}/profile`
-Returns a player's profile dossier (`UserProfileResponse`), including career statistics across completed campaigns (`games_played`, `solos`, `draws`, `win_rate`, `survived_games`, `survival_rate`, `units_created`, `units_destroyed`, `foreign_supports_given`, `foreign_supports_received`, `favorite_nation`), shared games with the viewer, and paginated `historical_games`.
+### `GET /api/users/{me|username}/profile`, `/games`, and `/stats`
+The user profile page loads across three lightweight endpoints so the header renders immediately, game history pagination never re-computes career statistics, and stats load independently:
 
-- **Career stats source**: read from the stored statistics records of the player's finished games in one batched query; a game with no record has its ledger rebuilt. `503` when the records cannot be read.
+- **`/profile` (`UserProfileResponse`)**: Identity header only (`username`, `display_name`, `avatar_url`, `joined_at`, `is_self`). Touches only `public.profiles` (no game or stats queries).
+- **`/games` (`UserGamesResponse`)**: Viewer-aware `shared_games` and paginated `historical_games`. Loads missing game summaries in one batch (`LOBBY_COLUMNS`, never full `game_state`) and reads stored per-power lines in one batch (`503` if unreadable).
+- **`/stats` (`CareerStats`)**: Aggregated career statistics across completed campaigns (`games_played`, `solos`, `draws`, `win_rate`, `survived_games`, `survival_rate`, `units_created`, `units_destroyed`, `foreign_supports_given`, `foreign_supports_received`, `favorite_nation`). Reads stored `game_power_results` in one batched query and concurrently rebuilds any missing ledgers (`503` when records cannot be read).
 
 - **Auth & Masking**:
-  - `GET /api/users/me/profile` requires a valid Bearer token (`401` otherwise) and always sets `is_self: true` with `shared_games: []`.
-  - `GET /api/users/{username}/profile` accepts an optional Bearer token and resolves `{username}` by slug/user ID or case-insensitive display name (`404` if not found).
+  - `/api/users/me/*` requires a valid Bearer token (`401` otherwise) and always sets `is_self: true` with `shared_games: []`.
+  - `/api/users/{username}/*` accepts an optional Bearer token and resolves `{username}` by slug/user ID or case-insensitive display name (`404` if not found).
   - When `is_self: true` or unauthenticated, `shared_games` is empty `[]`.
   - `historical_games` excludes private campaigns unless `is_self: true` or the authenticated viewer also holds a seat in that campaign. Live unadjudicated orders and user emails are never exposed.
 

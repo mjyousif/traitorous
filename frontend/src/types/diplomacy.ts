@@ -477,19 +477,7 @@ export interface SeedScenarioRequest {
   active_power?: Power | null;
 }
 
-export type {
-  CareerStats,
-  GlobalSearchResponse,
-  HistoricalGameEntry,
-  HistoricalGameResult,
-  HistoricalGamesPage,
-  SearchGameHit,
-  SearchMapHit,
-  SearchType,
-  SearchUserHit,
-  SharedGameEntry,
-  UserProfileResponse,
-} from './searchProfile';
+export type * from './searchProfile';
 export type {
   CampaignAward,
   CampaignStatsResponse,

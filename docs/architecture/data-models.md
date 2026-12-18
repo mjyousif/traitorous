@@ -631,9 +631,10 @@ interface WebSocketLobbyUpdate {
 
 ## Profile & Search Schemas (`backend/domain/profile.py`, `backend/domain/search.py`)
 
-Returned by `GET /api/users/{username}/profile` (and `/me/profile`) and `GET /api/search` ([Search & Profiles](../features/search-and-profiles.md)). Users are named by username and display name only, never by email or user id.
+Returned by `GET /api/users/{username|me}/profile`, `/games`, `/stats`, and `GET /api/search` ([Search & Profiles](../features/search-and-profiles.md)). Users are named by username and display name only, never by email or user id.
 
-- `UserProfileResponse`: `{ username, display_name, avatar_url, joined_at, is_self, stats: CareerStats, shared_games: SharedGameEntry[], historical_games: HistoricalGamesPage }`.
+- `UserProfileResponse`: `{ username, display_name, avatar_url, joined_at, is_self }`.
+- `UserGamesResponse`: `{ shared_games: SharedGameEntry[], historical_games: HistoricalGamesPage }`.
 - `CareerStats`: `{ games_played, solos, draws, win_rate, survived_games, survival_rate, units_created, units_destroyed, foreign_supports_given, foreign_supports_received, favorite_nation, favorite_nation_games }`, read from stored game records.
 - `SharedGameEntry`: a game the viewer and the profile's owner both sit in `{ game_id, name, status, season, year, phase, is_private, viewer_power, target_power, winner, outcome, created_at, completed_at }`.
 - `HistoricalGameEntry`: one finished game `{ game_id, name, map_name, power, final_sc_count, result, winner, season, year, completed_at, created_at }`, `result` one of `Solo`, `Draw`, `Survived`, `Eliminated`, `Surrendered`. `HistoricalGamesPage` is `{ items, total, page, page_size }`.
