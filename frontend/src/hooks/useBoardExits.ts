@@ -13,6 +13,10 @@ export interface BoardExitsOptions {
   setViewMode: Dispatch<SetStateAction<ViewMode>>;
   authUser: AuthUser | null;
   seats: ReturnType<typeof useSeatActions>;
+  /** Clears cached match passcodes and active board/seat state on sign-out or deletion. */
+  clearSession: () => void;
+  /** Optional sandbox state setters cleared alongside the session. */
+  clearSandbox?: () => void;
   /** Asks before throwing away Edit Board changes still staged; false when the player stays. */
   confirmIfDirty: (action: string) => Promise<boolean>;
   confirm: (
@@ -37,6 +41,8 @@ export function useBoardExits({
   setViewMode,
   authUser,
   seats,
+  clearSession,
+  clearSandbox,
   confirmIfDirty,
   confirm,
   closeAdminTools,
@@ -54,13 +60,16 @@ export function useBoardExits({
     fetchGamesList();
     return true;
   };
-  /** Signs out, which also drops a multiplayer board or settings view to the lobby. */
+  /** Signs out, which also drops a multiplayer, sandbox, or settings view to the lobby. */
   const handleSignOut = async () => {
     seats.clearPreviousGame();
     clearLastHypotheticalBranch?.();
     await signOutUser();
+    clearSession();
+    clearSandbox?.();
     if (
       viewMode === 'multiplayer' ||
+      viewMode === 'sandbox' ||
       viewMode === 'settings' ||
       viewMode === 'notifications'
     ) {
@@ -73,6 +82,8 @@ export function useBoardExits({
     seats.clearPreviousGame();
     clearLastHypotheticalBranch?.();
     await signOutUser();
+    clearSession();
+    clearSandbox?.();
     setViewMode('lobby');
     triggerToast('Your account has been deleted.');
   };

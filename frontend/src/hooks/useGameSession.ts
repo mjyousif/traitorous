@@ -190,11 +190,17 @@ export function useGameSession({
     pendingOrdersRef.current = [];
   };
 
+  // Bumped by every fetchMyGames so a delayed response for a previous account
+  // cannot overwrite myGamesList or myGamesOwner after an account switch or sign-out.
+  const myGamesSeqRef = useRef(0);
+
   /** The signed-in player's own games. A guest has none, and a failed read keeps the last list. */
   const fetchMyGames = async () => {
+    const seq = ++myGamesSeqRef.current;
     let owner: string | null = null;
     try {
       const authHeaders = await getAuthHeaders();
+      if (seq !== myGamesSeqRef.current) return;
       owner = bearerSubject(authHeaders.Authorization);
       if (!authHeaders.Authorization) {
         setMyGamesList([]);
@@ -203,16 +209,23 @@ export function useGameSession({
       const res = await fetch(apiUrl('/games/mine'), {
         headers: { ...authHeaders },
       });
+      if (seq !== myGamesSeqRef.current) return;
       if (res.ok) {
-        setMyGamesList(await res.json());
+        const list = await res.json();
+        if (seq !== myGamesSeqRef.current) return;
+        setMyGamesList(list);
       } else if (res.status === 401) {
         setMyGamesList([]);
       }
     } catch (e) {
-      console.error('Failed to fetch your games:', e);
+      if (seq === myGamesSeqRef.current) {
+        console.error('Failed to fetch your games:', e);
+      }
     } finally {
       // Even a failed read ends the wait, so the lobby never stays a placeholder.
-      setMyGamesOwner(owner);
+      if (seq === myGamesSeqRef.current) {
+        setMyGamesOwner(owner);
+      }
     }
   };
 
@@ -282,6 +295,18 @@ export function useGameSession({
     }
   };
 
+  const resetSession = useCallback(() => {
+    boardRequestSeq.current++;
+    setMatchPasscodes({});
+    setActiveGameId('');
+    setActiveGameSummary(null);
+    setLockedPower(null);
+    setWatchedPower(null);
+    setGameState(null);
+    setProvinces({});
+    setErrorMsg(null);
+  }, [setGameState]);
+
   return {
     activeGameId,
     setActiveGameId,
@@ -316,6 +341,7 @@ export function useGameSession({
     beginOptimisticOrder,
     settleOptimisticOrder,
     clearPendingOrders,
+    resetSession,
     fetchGame,
     fetchGamesList,
   };

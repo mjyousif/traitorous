@@ -21,6 +21,11 @@ const ALICE: AuthUser = {
   email: 'alice@example.test',
   displayName: 'Alice',
 };
+const BOB: AuthUser = {
+  id: 'bob',
+  email: 'bob@example.test',
+  displayName: 'Bob',
+};
 
 const ORDERS: AppNotification = {
   id: 'n1',
@@ -160,5 +165,122 @@ describe('NotificationsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /Sign In/ }));
     expect(props.onOpenAuth).toHaveBeenCalled();
     expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it('reloads and clears previous notices when switching accounts with the same unread count', async () => {
+    const aliceNotice: AppNotification = {
+      ...ORDERS,
+      id: 'n_alice',
+      game_name: 'Alice Secret Match',
+      read: true,
+    };
+    const bobNotice: AppNotification = {
+      ...ORDERS,
+      id: 'n_bob',
+      game_name: 'Bob Match',
+      read: true,
+    };
+    apiFetch.mockResolvedValueOnce(
+      json({
+        notifications: [aliceNotice],
+        unread_count: 0,
+        unread_game_ids: [],
+        has_more: false,
+      }),
+    );
+
+    const { rerender } = render(
+      <NotificationsPage
+        user={ALICE}
+        onBackToLobby={vi.fn()}
+        onOpenAuth={vi.fn()}
+        onOpenGame={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByTestId('notification-row')).toHaveTextContent(
+      'Alice Secret Match',
+    );
+
+    apiFetch.mockResolvedValueOnce(
+      json({
+        notifications: [bobNotice],
+        unread_count: 0,
+        unread_game_ids: [],
+        has_more: false,
+      }),
+    );
+
+    act(() => notificationStore.setAccount('bob'));
+    rerender(
+      <NotificationsPage
+        user={BOB}
+        onBackToLobby={vi.fn()}
+        onOpenAuth={vi.fn()}
+        onOpenGame={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(/Alice Secret Match/)).not.toBeInTheDocument();
+    expect(await screen.findByTestId('notification-row')).toHaveTextContent(
+      'Bob Match',
+    );
+  });
+
+  it('ignores an in-flight feed response from the previous account after switching', async () => {
+    let resolveAlice!: (res: Response) => void;
+    apiFetch.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveAlice = resolve;
+        }),
+    );
+
+    const { rerender } = render(
+      <NotificationsPage
+        user={ALICE}
+        onBackToLobby={vi.fn()}
+        onOpenAuth={vi.fn()}
+        onOpenGame={vi.fn()}
+      />,
+    );
+
+    apiFetch.mockResolvedValueOnce(
+      json({
+        notifications: [],
+        unread_count: 0,
+        unread_game_ids: [],
+        has_more: false,
+      }),
+    );
+
+    act(() => notificationStore.setAccount('bob'));
+    rerender(
+      <NotificationsPage
+        user={BOB}
+        onBackToLobby={vi.fn()}
+        onOpenAuth={vi.fn()}
+        onOpenGame={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByTestId('notifications-empty')).toBeVisible();
+
+    await act(async () => {
+      resolveAlice(
+        json({
+          notifications: [{ ...ORDERS, game_name: 'Alice Stale Match' }],
+          unread_count: 1,
+          unread_game_ids: ['mp_1'],
+          has_more: false,
+        }),
+      );
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByText(/Alice Stale Match/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('notifications-empty')).toBeVisible();
+    expect(notificationStore.getState().account).toBe('bob');
+    expect(notificationStore.getState().unreadCount).toBe(0);
   });
 });

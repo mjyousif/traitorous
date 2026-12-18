@@ -309,6 +309,62 @@ describe('useGameSession: the player’s own games', () => {
     const stale = { ...SUMMARY, name: 'stale' };
     expect(mergeGames([SUMMARY], [stale, PRIVATE])).toEqual([SUMMARY, PRIVATE]);
   });
+
+  it('drops a stale in-flight /games/mine reply after switching accounts or signing out', async () => {
+    const aliceClaims = btoa(JSON.stringify({ sub: 'alice' }));
+    const bobClaims = btoa(JSON.stringify({ sub: 'bob' }));
+    const aliceReply = deferred();
+    const bobReply = deferred();
+    const BOB_GAME = {
+      game_id: 'mp_bob',
+      name: 'Bob Match',
+      is_private: true,
+    } as MultiplayerGameSummary;
+
+    fetchMock.mockImplementation((_url: string, init?: RequestInit) => {
+      const auth = (init?.headers as Record<string, string>)?.Authorization;
+      if (auth?.includes(aliceClaims)) return aliceReply.promise;
+      if (auth?.includes(bobClaims)) return bobReply.promise;
+      return Promise.resolve(reply(200, []));
+    });
+
+    supabase.getAuthHeaders.mockResolvedValueOnce({
+      Authorization: `Bearer e30.${aliceClaims}.sig`,
+    });
+
+    const { result } = renderSession();
+    let aliceReq!: Promise<void>;
+    await act(async () => {
+      aliceReq = result.current.fetchMyGames();
+      // Let Alice's getAuthHeaders() resolve so her /games/mine fetch is in flight.
+      await Promise.resolve();
+    });
+
+    supabase.getAuthHeaders.mockResolvedValueOnce({
+      Authorization: `Bearer e30.${bobClaims}.sig`,
+    });
+
+    let bobReq!: Promise<void>;
+    await act(async () => {
+      bobReq = result.current.fetchMyGames();
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      bobReply.resolve(reply(200, [BOB_GAME]));
+      await bobReq;
+    });
+    expect(result.current.gamesList).toEqual([BOB_GAME]);
+    expect(result.current.myGamesOwner).toBe('bob');
+
+    // Alice's delayed response arrives after Bob's and must be ignored.
+    await act(async () => {
+      aliceReply.resolve(reply(200, [PRIVATE]));
+      await aliceReq;
+    });
+    expect(result.current.gamesList).toEqual([BOB_GAME]);
+    expect(result.current.myGamesOwner).toBe('bob');
+  });
 });
 
 describe('useGameSession: fetchGame', () => {
@@ -689,5 +745,28 @@ describe('useGameSession: watching without a seat', () => {
     expect(fetchMock.mock.calls[0][1]).toEqual({
       headers: { Authorization: 'Bearer t', 'X-Passcode': 'Secret' },
     });
+  });
+
+  it('resetSession clears cached passcodes, active board/seat state, and invalidates in-flight fetches', () => {
+    const { result } = renderSession('multiplayer');
+    act(() => {
+      result.current.setActiveGameId('mp_1');
+      result.current.setActiveGameSummary(SUMMARY);
+      result.current.setLockedPower('FRANCE');
+      result.current.setWatchedPower('ITALY');
+      result.current.setMatchPasscodes({ mp_1: 'Secret' });
+      result.current.setProvinces(FRANCE_PROVINCES);
+      result.current.applyServerState(state({ game_id: 'mp_1' }));
+    });
+    const seqBefore = result.current.boardRequestSeq.current;
+    act(() => result.current.resetSession());
+    expect(result.current.boardRequestSeq.current).toBeGreaterThan(seqBefore);
+    expect(result.current.matchPasscodes).toEqual({});
+    expect(result.current.activeGameId).toBe('');
+    expect(result.current.activeGameSummary).toBeNull();
+    expect(result.current.lockedPower).toBeNull();
+    expect(result.current.gameState).toBeNull();
+    expect(result.current.provinces).toEqual({});
+    expect(result.current.errorMsg).toBeNull();
   });
 });

@@ -20,6 +20,7 @@ function options(dirtyOk: boolean): BoardExitsOptions {
       handleJoinOrEnterMultiplayerGame: vi.fn(async () => {}),
       previousGame: null,
     } as unknown as BoardExitsOptions['seats'],
+    clearSession: vi.fn(),
     confirmIfDirty: vi.fn(async () => dirtyOk),
     confirm: vi.fn(async () => true),
     closeAdminTools: vi.fn(),
@@ -40,24 +41,34 @@ describe('useBoardExits', () => {
     expect(opts.fetchGamesList).toHaveBeenCalled();
   });
 
-  it('signs out of a match back to the lobby, forgetting the previous game', async () => {
+  it('signs out of a match back to the lobby, forgetting the previous game and clearing session state', async () => {
     const opts = options(true);
     const { result } = renderHook(() => useBoardExits(opts));
     await result.current.handleSignOut();
     expect(opts.seats.clearPreviousGame).toHaveBeenCalled();
     expect(opts.clearLastHypotheticalBranch).toHaveBeenCalled();
+    expect(opts.clearSession).toHaveBeenCalled();
     expect(opts.setViewMode).toHaveBeenCalledWith('lobby');
     expect(opts.triggerToast).toHaveBeenCalledWith(
       'Signed out — now in Guest Mode.',
     );
   });
 
-  it('goes back to the lobby once the account is deleted, and says so', async () => {
+  it('exits a sandbox view to the lobby when signing out', async () => {
+    const opts = { ...options(true), viewMode: 'sandbox' as const };
+    const { result } = renderHook(() => useBoardExits(opts));
+    await result.current.handleSignOut();
+    expect(opts.clearSession).toHaveBeenCalled();
+    expect(opts.setViewMode).toHaveBeenCalledWith('lobby');
+  });
+
+  it('goes back to the lobby once the account is deleted, clearing session state, and says so', async () => {
     const opts = options(true);
     const { result } = renderHook(() => useBoardExits(opts));
     await result.current.handleAccountDeleted();
     expect(opts.seats.clearPreviousGame).toHaveBeenCalled();
     expect(opts.clearLastHypotheticalBranch).toHaveBeenCalled();
+    expect(opts.clearSession).toHaveBeenCalled();
     expect(opts.setViewMode).toHaveBeenCalledWith('lobby');
     expect(opts.triggerToast).toHaveBeenCalledWith(
       'Your account has been deleted.',
