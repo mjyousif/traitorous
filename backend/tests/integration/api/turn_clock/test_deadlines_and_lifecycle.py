@@ -6,7 +6,7 @@ import time
 import pytest
 import services.turn_service as turn_service
 import storage.store as store
-from domain.game_state import GameState, TimerSettings, TimerStage
+from domain.game_state import ClockMode, GameState, TimerSettings, TimerStage
 from engine.phase_timer import start_phase_clock
 from services.turn_service import tick_timer
 from storage.store import GAME_HISTORY, GAME_SUMMARIES, GAMES, PRIVATE_SANDBOXES
@@ -322,6 +322,79 @@ def test_clock_stops_when_the_match_drops_to_one_player(client):
         json={"user_id": "user_ENGLAND", "power": "ENGLAND"},
     )
     assert GAME_SUMMARIES[gid].status == "waiting"
+    assert GAMES[gid].timer is None
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected_stage"),
+    [
+        (ClockMode.LIVE, TimerStage.VOTING),
+        (ClockMode.LONG, TimerStage.RUNNING),
+    ],
+)
+def test_clock_restarts_when_refilled_from_waiting(client, mode, expected_stage):
+    gid = make_match(client, powers=["FRANCE", "ENGLAND"])
+    GAMES[gid].timer_settings.mode = mode
+    start_clock(client, gid)
+    assert GAMES[gid].timer is not None
+
+    surr = client.post(
+        f"/api/games/{gid}/surrender",
+        json={"user_id": "user_ENGLAND", "power": "ENGLAND"},
+    )
+    assert surr.status_code == 200
+    assert GAME_SUMMARIES[gid].status == "waiting"
+    assert GAMES[gid].timer is None
+
+    joined = client.post(
+        f"/api/games/{gid}/join",
+        json={"power": "ENGLAND", "user_id": "user_REPLACEMENT", "email": "rep@example.com"},
+    )
+    assert joined.status_code == 200
+    assert GAME_SUMMARIES[gid].status == "active"
+    timer = GAMES[gid].timer
+    assert timer is not None
+    assert timer.stage == expected_stage
+    assert sorted(timer.players) == ["ENGLAND", "FRANCE"]
+    assert joined.json()["state"]["timer"] is not None
+    if mode == ClockMode.LONG:
+        assert timer.minutes == GAMES[gid].timer_settings.movement_minutes
+
+
+def test_untimed_match_stays_untimed_when_refilled_from_waiting(client):
+    gid = make_match(client, powers=["FRANCE", "ENGLAND"])
+    GAMES[gid].timer_settings.mode = ClockMode.OFF
+
+    surr = client.post(
+        f"/api/games/{gid}/surrender",
+        json={"user_id": "user_ENGLAND", "power": "ENGLAND"},
+    )
+    assert surr.status_code == 200
+    assert GAME_SUMMARIES[gid].status == "waiting"
+    assert GAMES[gid].timer is None
+
+    joined = client.post(
+        f"/api/games/{gid}/join",
+        json={"power": "ENGLAND", "user_id": "user_REPLACEMENT", "email": "rep@example.com"},
+    )
+    assert joined.status_code == 200
+    assert GAME_SUMMARIES[gid].status == "active"
+    assert GAMES[gid].timer is None
+
+
+def test_completed_match_does_not_restart_clock_on_refill(client):
+    gid = make_match(client, powers=["FRANCE", "ENGLAND"])
+    GAMES[gid].timer_settings.mode = ClockMode.LIVE
+    GAMES[gid].winner = "FRANCE"
+    GAME_SUMMARIES[gid].status = "waiting"
+    GAME_SUMMARIES[gid].participants.pop("ENGLAND", None)
+    GAMES[gid].timer = None
+
+    joined = client.post(
+        f"/api/games/{gid}/join",
+        json={"power": "ENGLAND", "user_id": "user_REPLACEMENT", "email": "rep@example.com"},
+    )
+    assert joined.status_code == 200
     assert GAMES[gid].timer is None
 
 

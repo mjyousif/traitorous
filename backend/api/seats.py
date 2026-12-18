@@ -1,9 +1,10 @@
 """Seats in a match: joining, leaving, surrendering, and picking which of your powers to play."""
 
+import time
 from datetime import UTC, datetime
 
 from domain.board import PowerId
-from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
+from domain.game_state import ClockMode, GameParticipant, GameState, MultiplayerGameSummary
 from domain.requests import (
     GameBootstrapResponse,
     HideGameRequest,
@@ -15,6 +16,7 @@ from domain.requests import (
 from engine.draws import drop_member as drop_draw_member
 from engine.game_over import is_game_over
 from engine.order_utils import put_into_civil_disorder, turn_label
+from engine.phase_timer import start_phase_clock
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from security.auth import AuthUser, get_current_user
@@ -39,6 +41,7 @@ from services.turn_service import (
     execute_adjudication,
     publish_game_state,
     refresh_timer,
+    timer_players,
 )
 from storage.press_cursors import reset_press_cursors_for_power
 from storage.profiles import (
@@ -140,8 +143,10 @@ async def join_multiplayer_game(
     )
     if existing is None and not summary.is_sandbox:
         await reset_press_cursors_for_power(game_state.game_id, req.power)
+    became_active = False
     if len(summary.participants) >= 2 and summary.status == "waiting":
         summary.status = "active"
+        became_active = True
 
     if req.power in game_state.surrendered_powers:
         game_state.surrendered_powers.remove(req.power)
@@ -149,8 +154,17 @@ async def join_multiplayer_game(
             f"Envoy {display_name} has assumed sovereign command of {req.power} from Civil Disorder."
         )
     # After the power leaves Civil Disorder: the clock counts only powers not surrendered, so a
-    # replacement settled in before then joins the clock at once (#767, #790).
-    refresh_timer(game_state)
+    # replacement settled in before then joins the clock at once (#767, #790). If the match dropped
+    # below two players earlier, the clock was cleared to None; restart it on refill (#865).
+    if (
+        became_active
+        and game_state.timer is None
+        and game_state.timer_settings.mode != ClockMode.OFF
+        and not is_game_over(game_state)
+    ):
+        start_phase_clock(game_state, timer_players(game_state), time.time())
+    else:
+        refresh_timer(game_state)
 
     if summary.is_sandbox:
         game_state.active_power = req.power
