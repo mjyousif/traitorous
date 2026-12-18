@@ -1,6 +1,6 @@
 # Backend REST API Reference
 
-The backend exposes a JSON REST API under the `/api` prefix on port `8000`. All requests and responses use standard `application/json` formatting. CORS allows credentials from a fixed list of local origins (`http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:8000`, `http://127.0.0.1:8000`), and under `ENVIRONMENT=production` only from `FRONTEND_ORIGIN`.
+The backend exposes a JSON REST API under the `/api` prefix on port `8000`. All requests and responses use standard `application/json` formatting. CORS allows credentials from a fixed list of local origins (`http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:8000`, `http://127.0.0.1:8000`), and when hosted (`runtime_mode.is_hosted()`, i.e. on Cloud Run or under `ENVIRONMENT=production`) only from `FRONTEND_ORIGIN`.
 
 ### Multi-Game Room Scoping (`?game_id=...`)
 Every operational endpoint names its game, in the path (`/api/games/{game_id}/...`) or with a required query parameter `?game_id=<id>`. There is no default game: a request that leaves `game_id` out answers `422`. Sandboxes and multiplayer matches pass their own `game_id` with every request.
@@ -14,7 +14,7 @@ flowchart LR
     Req([HTTP request]) --> Tel["TelemetryMiddleware<br/>api_request log: route template, status, latency"]
     Tel --> Sec["SecurityHeadersMiddleware<br/>nosniff · X-Frame-Options DENY · Referrer- and Permissions-Policy (pure ASGI)"]
     Sec --> Gz["GZipMiddleware<br/>≥ 1000 bytes"]
-    Gz --> Cors["CORSMiddleware<br/>local origins, or FRONTEND_ORIGIN in production"]
+    Gz --> Cors["CORSMiddleware<br/>local origins, or FRONTEND_ORIGIN when hosted"]
     Cors --> Route{router}
     Route -->|"/api/* (all others)"| Guard["saved_sandbox_guard<br/>401 / 403 on someone else's sandbox"]
     Guard --> Deps["route dependencies<br/>get_current_user (JWT) · require_view_access · passcode limit"]

@@ -111,8 +111,7 @@ app = FastAPI(
 )
 
 # CORS Middleware
-is_production = os.getenv("ENVIRONMENT", "").lower() == "production"
-if is_production:
+if is_hosted():
     allowed_origin = os.getenv("FRONTEND_ORIGIN")
     app.add_middleware(
         CORSMiddleware,
