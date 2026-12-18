@@ -82,6 +82,8 @@ async def start_game(
             )
         if not waiting_room.in_waiting_room(summary):
             raise HTTPException(status_code=409, detail="This game has already started.")
+        if problem := waiting_room.start_problem(summary):
+            raise HTTPException(status_code=409, detail=problem)
 
     if waiting_room.draw_pending(summary):
         waiting_room.draw_countries(summary)
