@@ -8,7 +8,6 @@ import time
 from domain.board import PowerId, validate_power_id
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
-from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials
 from security.auth import AuthUser, get_current_user
 from security.passcode import PasscodeRateLimited, check_passcode, client_address
@@ -70,7 +69,7 @@ async def receive_socket_identity(websocket: WebSocket) -> tuple[AuthUser | None
         return None, passcode
     credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=str(data["token"]))
     try:
-        return await run_in_threadpool(get_current_user, credentials), passcode
+        return await get_current_user(credentials), passcode
     except HTTPException:
         return None, passcode
 

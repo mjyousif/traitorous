@@ -11,6 +11,9 @@ from domain.game_state import GameState, MultiplayerGameSummary, TimerStage
 from domain.ids import DEFAULT_MAP_ID
 from engine.game_over import is_game_over
 from storage.supabase_accounts import (
+    auth_user_exists as auth_user_exists,
+)
+from storage.supabase_accounts import (
     delete_auth_user as delete_auth_user,
 )
 from storage.supabase_accounts import (

@@ -259,6 +259,35 @@ async def sign_in_with_identifier(
         raise SupabaseUnavailable(str(ex)) from ex
 
 
+async def auth_user_exists(user_id: str, client: httpx.AsyncClient | None = None) -> bool:
+    """Whether `user_id` still exists in Supabase Auth (used after restarts to catch deleted accounts).
+
+    Returns `True` when persistence is disabled or the id is not a UUID (local/dev tokens).
+    Raises `SupabaseUnavailable` on non-200/404 responses or transport errors so callers fail closed.
+    """
+    if not is_persistence_enabled() or not is_valid_uuid(user_id):
+        return True
+    url = f"{get_supabase_url()}/auth/v1/admin/users/{quote(user_id, safe='')}"
+    start, status_code = time.perf_counter(), 0
+    try:
+        resp = await _execute_http("get", url, get_headers(), client=client)
+        status_code = resp.status_code
+        if status_code == 200:
+            record_supabase_query("auth_user_exists", "ok", status_code, _elapsed_ms(start))
+            return True
+        if status_code == 404:
+            record_supabase_query("auth_user_exists", "ok", status_code, _elapsed_ms(start))
+            return False
+        raise SupabaseUnavailable(f"HTTP {status_code} {resp.text}")
+    except SupabaseUnavailable:
+        record_supabase_query("auth_user_exists", "error", status_code, _elapsed_ms(start))
+        raise
+    except Exception as ex:
+        record_supabase_query("auth_user_exists", "error", status_code, _elapsed_ms(start))
+        logger.warning("Supabase exception checking auth user existence: %s", ex)
+        raise SupabaseUnavailable(str(ex)) from ex
+
+
 async def delete_auth_user(user_id: str, client: httpx.AsyncClient | None = None) -> bool:
     """Delete the Supabase Auth user with the service role key. An already deleted one counts."""
     if not is_persistence_enabled() or not is_valid_uuid(user_id):

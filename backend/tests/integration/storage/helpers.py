@@ -429,6 +429,10 @@ class FakeSupabase:
             stored_seqs.add(m.seq)
         return True
 
+    async def auth_user_exists(self, user_id, client=None):
+        self._require_reads()
+        return True
+
     async def load_press_cursors(self, game_id, client=None):
         self._require_reads()
         return {

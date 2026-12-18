@@ -11,6 +11,7 @@ import pytest
 from domain.game_state import AdminActionLogEntry
 from domain.ids import DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from security.auth import DELETED_ACCOUNT_IDS as DELETED_USER_IDS
+from security.auth import clear_account_auth_caches
 from storage.profiles import PROFILE_NAMES
 from storage.store import GAME_SUMMARIES, GAMES
 from tests.integration.api.helpers import _auth_headers, _order_payload, client
@@ -23,7 +24,7 @@ BOB = _auth_headers("bob", "bob@test.com")
 @pytest.fixture(autouse=True)
 def forget_deleted_accounts(forget_games_made_by_test):
     yield
-    DELETED_USER_IDS.clear()
+    clear_account_auth_caches()
 
 
 def _match(host=ALICE, power="FRANCE", name="Deletion Test") -> str:
@@ -270,3 +271,110 @@ def test_surrendered_player_deleting_account_scrubs_surrendered_history():
     rpc_row = serialize_participant_for_rpc(surrendered[0], is_finalized=False)
     assert rpc_row["user_id"] is None
     assert rpc_row["guest_id"] is None
+
+
+def test_deleted_account_jwt_rejected_after_restart(monkeypatch):
+    uid = "11111111-1111-4111-8111-111111111111"
+    headers = _auth_headers(uid, "ghost@test.com")
+    exists = {uid: True}
+    checks: list[str] = []
+
+    async def no_games(user_id, client=None):
+        return set()
+
+    async def scrub(user_id, client=None):
+        return True
+
+    async def remove(user_id, client=None):
+        exists[user_id] = False
+        return True
+
+    async def check_exists(user_id, client=None):
+        checks.append(user_id)
+        return exists.get(user_id, False)
+
+    monkeypatch.setattr("storage.supabase.is_persistence_enabled", lambda: True)
+    monkeypatch.setattr("storage.supabase.load_account_game_ids", no_games)
+    monkeypatch.setattr("storage.supabase.forget_account_in_db", scrub)
+    monkeypatch.setattr("storage.supabase.delete_auth_user", remove)
+    monkeypatch.setattr("storage.supabase.auth_user_exists", check_exists, raising=False)
+
+    res = client.delete("/api/account", headers=headers)
+    assert res.status_code == 200
+    assert client.get("/api/games/mine", headers=headers).status_code == 401
+
+    # Simulate Cloud Run restart / scale-to-zero losing in-memory revocation and active caches.
+    clear_account_auth_caches()
+    checks.clear()
+
+    after_restart = client.get("/api/games/mine", headers=headers)
+    assert after_restart.status_code == 401
+    assert "deleted" in after_restart.json()["detail"].lower()
+    assert checks == [uid]
+    assert uid in DELETED_USER_IDS
+
+    # Cached locally now: second request is refused without another Auth lookup.
+    assert client.get("/api/games/mine", headers=headers).status_code == 401
+    assert checks == [uid]
+
+
+def test_active_account_existence_check_is_cached(monkeypatch):
+    uid = "22222222-2222-4222-8222-222222222222"
+    headers = _auth_headers(uid, "active@test.com")
+    checks: list[str] = []
+
+    async def check_exists(user_id, client=None):
+        checks.append(user_id)
+        return True
+
+    monkeypatch.setattr("storage.supabase.is_persistence_enabled", lambda: True)
+    monkeypatch.setattr("storage.supabase.auth_user_exists", check_exists, raising=False)
+
+    assert client.get("/api/games/mine", headers=headers).status_code == 200
+    assert client.get("/api/games/mine", headers=headers).status_code == 200
+    assert checks == [uid]
+
+
+def test_deleted_account_check_fails_closed_when_auth_unavailable(monkeypatch):
+    from storage.supabase import SupabaseUnavailable
+
+    uid = "33333333-3333-4333-8333-333333333333"
+    headers = _auth_headers(uid, "blip@test.com")
+
+    async def unavailable(user_id, client=None):
+        raise SupabaseUnavailable("auth down")
+
+    monkeypatch.setattr("storage.supabase.is_persistence_enabled", lambda: True)
+    monkeypatch.setattr("storage.supabase.auth_user_exists", unavailable, raising=False)
+
+    res = client.get("/api/games/mine", headers=headers)
+    assert res.status_code == 503
+
+
+def test_auth_user_exists_maps_http_status_codes(monkeypatch):
+    import httpx
+    from storage import supabase, supabase_accounts
+    from storage.supabase import SupabaseUnavailable
+
+    uid = "44444444-4444-4444-8444-444444444444"
+    monkeypatch.setattr(supabase_accounts, "is_persistence_enabled", lambda: True)
+    monkeypatch.setattr(
+        supabase_accounts, "get_supabase_url", lambda: "https://example.supabase.co"
+    )
+
+    for code, expected in ((200, True), (404, False)):
+
+        async def fake_http(method, url, headers, *, json_payload=None, client=None, _c=code):
+            assert method == "get"
+            assert url == f"https://example.supabase.co/auth/v1/admin/users/{uid}"
+            return httpx.Response(_c, json={"id": uid} if _c == 200 else {"msg": "not found"})
+
+        monkeypatch.setattr(supabase_accounts, "_execute_http", fake_http)
+        assert asyncio.run(supabase.auth_user_exists(uid)) is expected
+
+    async def fake_500(method, url, headers, *, json_payload=None, client=None):
+        return httpx.Response(500, text="boom")
+
+    monkeypatch.setattr(supabase_accounts, "_execute_http", fake_500)
+    with pytest.raises(SupabaseUnavailable):
+        asyncio.run(supabase.auth_user_exists(uid))

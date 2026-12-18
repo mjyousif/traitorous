@@ -26,7 +26,7 @@ from domain.ids import DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from engine.game_over import is_game_over
 from engine.order_utils import turn_label
 from fastapi import HTTPException
-from security.auth import DELETED_ACCOUNT_IDS
+from security.auth import mark_account_deleted, unmark_account_deleted
 from security.creator import is_creator
 from services import waiting_room
 from services.readiness import everyone_is_ready
@@ -181,9 +181,9 @@ async def delete_account(user_id: str) -> DeletionTally:
             status_code=503,
             detail="Your account could not be deleted just now, so nothing was changed. Try again.",
         )
-    DELETED_ACCOUNT_IDS.add(user_id)
+    mark_account_deleted(user_id)
     if not await supabase.delete_auth_user(user_id):
-        DELETED_ACCOUNT_IDS.discard(user_id)
+        unmark_account_deleted(user_id)
         raise HTTPException(
             status_code=502,
             detail=(
