@@ -382,6 +382,17 @@ export function useSandboxSession({
     }
   };
 
+  const clearSandbox = () => {
+    setSandboxGameId(null);
+    setSandboxMode(false);
+    setShowSimulationOverlay(false);
+    setSandboxOriginTurn(null);
+    setHypotheticalMatchTimer(null);
+    setLastHypotheticalBranch(null);
+    sandboxBaseOrdersRef.current = null;
+    setSelectedUnitId(null);
+  };
+
   return {
     sandboxMode,
     setSandboxMode,
@@ -392,6 +403,7 @@ export function useSandboxSession({
     setHypotheticalMatchTimer,
     showSimulationOverlay,
     setShowSimulationOverlay,
+    clearSandbox,
     saveSandboxModalOpen,
     setSaveSandboxModalOpen,
     savingSandbox,

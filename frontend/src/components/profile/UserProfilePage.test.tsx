@@ -334,4 +334,116 @@ describe('UserProfilePage', () => {
       expect(screen.getByTestId('profile-not-found')).toBeInTheDocument();
     });
   });
+
+  it('clears previous viewer shared games immediately when signing out', async () => {
+    mockProfileRoutes(OTHER_PROFILE, SELF_STATS, OTHER_GAMES);
+
+    const { rerender } = render(
+      <UserProfilePage
+        username="Metternich"
+        authUser={ALICE}
+        myGames={[OPEN_GAME]}
+        onBackToLobby={vi.fn()}
+        onOpenAccount={vi.fn()}
+        onOpenAuth={vi.fn()}
+        onOpenGame={vi.fn()}
+        onHostNewGame={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(await screen.findByTestId('profile-tab-shared'));
+    expect(screen.getByTestId('shared-game-mp_shared_1')).toHaveTextContent(
+      'Danube Crisis',
+    );
+
+    // Hold the signed-out /games fetch open so stale state would remain visible if not cleared.
+    let resolveSignedOutGames!: (r: Response) => void;
+    mockAuthedFetch.mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/stats')) {
+        return Promise.resolve(
+          new Response(JSON.stringify(SELF_STATS), { status: 200 }),
+        );
+      }
+      if (url.includes('/games')) {
+        return new Promise<Response>((resolve) => {
+          resolveSignedOutGames = resolve;
+        });
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify(OTHER_PROFILE), { status: 200 }),
+      );
+    });
+
+    rerender(
+      <UserProfilePage
+        username="Metternich"
+        authUser={null}
+        myGames={[]}
+        onBackToLobby={vi.fn()}
+        onOpenAccount={vi.fn()}
+        onOpenAuth={vi.fn()}
+        onOpenGame={vi.fn()}
+        onHostNewGame={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.queryByTestId('shared-game-mp_shared_1'),
+    ).not.toBeInTheDocument();
+
+    resolveSignedOutGames(
+      new Response(JSON.stringify({ ...SELF_GAMES, shared_games: [] }), {
+        status: 200,
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('profile-game-history')).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByTestId('shared-game-mp_shared_1'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows gamesError with Retry when loading page 2 fails after page 1 loaded', async () => {
+    mockAuthedFetch.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/stats')) {
+        return new Response(JSON.stringify(SELF_STATS), { status: 200 });
+      }
+      if (url.includes('/games')) {
+        if (url.includes('page=2')) {
+          return new Response(
+            JSON.stringify({ detail: 'Could not load page 2.' }),
+            { status: 500 },
+          );
+        }
+        return new Response(JSON.stringify(SELF_GAMES), { status: 200 });
+      }
+      return new Response(JSON.stringify(SELF_PROFILE), { status: 200 });
+    });
+
+    render(
+      <UserProfilePage
+        username={null}
+        authUser={ALICE}
+        myGames={[OPEN_GAME]}
+        onBackToLobby={vi.fn()}
+        onOpenAccount={vi.fn()}
+        onOpenAuth={vi.fn()}
+        onOpenGame={vi.fn()}
+        onHostNewGame={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByTestId('historical-game-mp_hist_1'),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    const err = await screen.findByTestId('profile-games-error');
+    expect(err).toHaveTextContent('Could not load page 2.');
+    expect(screen.getByTestId('historical-game-mp_hist_1')).toBeInTheDocument();
+  });
 });

@@ -30,6 +30,9 @@ export function useUserProfile({
 }: UseUserProfileOptions) {
   const [page, setPage] = useState(1);
   const [lastTarget, setLastTarget] = useState<string | null>(username);
+  const [lastAuthUserId, setLastAuthUserId] = useState<string | null>(
+    authUserId,
+  );
 
   const [profile, setProfile] = useState<UserProfileResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -44,10 +47,12 @@ export function useUserProfile({
   const [gamesLoading, setGamesLoading] = useState(false);
   const [gamesError, setGamesError] = useState<string | null>(null);
 
-  if (lastTarget !== username) {
+  if (lastTarget !== username || lastAuthUserId !== authUserId) {
     setLastTarget(username);
+    setLastAuthUserId(authUserId);
     setPage(1);
     setGames(null);
+    setGamesError(null);
   }
 
   const [reloadTick, setReloadTick] = useState(0);

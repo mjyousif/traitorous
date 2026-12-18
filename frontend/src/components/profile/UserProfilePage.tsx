@@ -143,6 +143,19 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
               onRetry={retryStats}
             />
 
+            {gamesError && (
+              <div
+                className={styles.stateCard}
+                role="alert"
+                data-testid="profile-games-error"
+              >
+                <p>{gamesError}</p>
+                <Button variant="secondary" size="sm" onClick={retryGames}>
+                  Retry
+                </Button>
+              </div>
+            )}
+
             {games ? (
               <ProfileGameHistory
                 isSelf={profile.is_self}
@@ -156,17 +169,7 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
                   onOpenAuth('Sign in to view your shared games.')
                 }
               />
-            ) : gamesError ? (
-              <div
-                className={styles.stateCard}
-                data-testid="profile-games-error"
-              >
-                <p>{gamesError}</p>
-                <Button variant="secondary" size="sm" onClick={retryGames}>
-                  Retry
-                </Button>
-              </div>
-            ) : gamesLoading ? (
+            ) : gamesLoading && !gamesError ? (
               <div
                 className={styles.stateCard}
                 data-testid="profile-games-loading"

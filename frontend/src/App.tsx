@@ -48,9 +48,7 @@ export function App() {
     activeGameSummary,
     lockedPower,
     matchPasscodes,
-    playerPower,
     gameState,
-    provinces,
     errorMsg,
     applyServerState,
     fetchGamesList,
@@ -62,7 +60,7 @@ export function App() {
   const mapOptions = useMapOptionsValue(displayPrefs, updateDisplayPrefs);
   // Names as this player wants them shown (full or abbreviated). Game logic keeps `provinces`.
   const shownProvinces = withTerritoryNames(
-    provinces,
+    session.provinces,
     displayPrefs.territoryNames,
   );
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
@@ -84,7 +82,7 @@ export function App() {
     setActiveGameId: session.setActiveGameId,
     setActiveGameSummary: session.setActiveGameSummary,
     gameState,
-    playerPower,
+    playerPower: session.playerPower,
     authUser,
     openAuthPrompt,
     triggerToast,
@@ -111,7 +109,7 @@ export function App() {
     activeGameSummary,
     lockedPower,
     gameState,
-    provinces,
+    provinces: session.provinces,
     authUser,
     applyServerState,
     fetchGamesList,
@@ -212,12 +210,13 @@ export function App() {
     authUser,
     viewMode,
     seats,
+    clearSession: session.resetSession,
+    clearSandbox: sandbox.clearSandbox,
     triggerToast,
     confirmIfDirty: directEdit.confirmIfDirty,
     confirm,
     closeAdminTools,
     goLive: turnHistory.goLive,
-    clearLastHypotheticalBranch: sandbox.clearLastHypotheticalBranch,
     handleLoadScenario: sandbox.handleLoadScenario,
     fetchGamesList,
   });
