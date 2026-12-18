@@ -4,26 +4,18 @@
 Cloud Run authenticates `POST /api/internal/tick-deadlines` against `INTERNAL_TICK_SECRET`,
 while Supabase `pg_cron` + `pg_net` (`private.dispatch_overdue_deadlines()`) reads
 `internal_tick_secret` and `tick_endpoint_url` from `vault.decrypted_secrets`. Running this
-script in CI keeps both sides in lockstep whenever `INTERNAL_TICK_SECRET` or
-`PUBLIC_APP_URL` changes.
+script in CI via `psql` (`DATABASE_URL` / `SUPABASE_DB_URL`) keeps both sides in lockstep
+whenever `INTERNAL_TICK_SECRET` or `PUBLIC_APP_URL` changes.
 
-Secrets are read from environment variables only, never from CLI flags, and are never printed.
+Secrets are read from environment variables only, piped via stdin to `psql`, and never printed.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import subprocess
 import sys
-from pathlib import Path
-
-import httpx
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sync_supabase_email_templates import (  # noqa: E402
-    MANAGEMENT_API_BASE,
-    resolve_project_ref,
-)
 
 TICK_SECRET_ENV = "INTERNAL_TICK_SECRET"  # noqa: S105
 PUBLIC_URL_ENV = "PUBLIC_APP_URL"
@@ -92,81 +84,68 @@ def build_vault_sync_sql(
         )
 
     body = "".join(blocks)
-    return f"DO $sync$\nDECLARE\n  v_id uuid;\nBEGIN\n{body}END\n$sync$;"
+    return f"DO $sync$\nDECLARE\n  v_id uuid;\nBEGIN\n{body}END\n$sync$;\n"
 
 
 def sync_tick_secret(
     *,
-    project_ref: str | None,
-    access_token: str | None,
+    database_url: str | None,
     sql: str,
     dry_run: bool = False,
-    client: httpx.Client | None = None,
+    runner=subprocess.run,
 ) -> None:
-    """Execute the Vault upsert SQL via the Supabase Management API (unless `dry_run=True`)."""
+    """Execute the Vault upsert SQL via `psql` over `DATABASE_URL` (unless `dry_run=True`)."""
     if dry_run:
         return
-    if not project_ref:
-        raise ValueError("Missing Supabase project ref.")
-    token = (access_token or "").strip()
-    if not token:
-        raise ValueError("Missing SUPABASE_ACCESS_TOKEN.")
+    db_url = (database_url or "").strip()
+    if not db_url:
+        raise ValueError("Missing DATABASE_URL (or SUPABASE_DB_URL).")
 
-    url = f"{MANAGEMENT_API_BASE}/projects/{project_ref}/database/query"
-    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    payload = {"query": sql}
-    if client is not None:
-        resp = client.post(url, headers=headers, json=payload)
-    else:
-        with httpx.Client(timeout=20.0) as owned:
-            resp = owned.post(url, headers=headers, json=payload)
-
-    if resp.status_code < 200 or resp.status_code >= 300:
-        # Never print the response body: it may echo the SQL containing the secret.
-        raise RuntimeError(f"Supabase Management API returned HTTP {resp.status_code}.")
+    # Pass SQL via stdin and connection string via env/arg without echoing output.
+    env = os.environ.copy()
+    env["PGCONNECT_TIMEOUT"] = "15"
+    result = runner(
+        ["psql", db_url, "-v", "ON_ERROR_STOP=1", "--single-transaction", "-q"],
+        input=sql,
+        text=True,
+        capture_output=True,
+        env=env,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"psql exited with status {result.returncode}.")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Sync internal_tick_secret into Supabase Vault via the Management API."
-    )
-    parser.add_argument(
-        "--project-ref",
-        default=os.environ.get("SUPABASE_PROJECT_REF", ""),
-        help="Supabase project ref (defaults to SUPABASE_PROJECT_REF or parsed from SUPABASE_URL).",
-    )
-    parser.add_argument(
-        "--supabase-url",
-        default=os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL", ""),
-        help="Supabase project URL used to infer the project ref if --project-ref is unset.",
+        description="Sync internal_tick_secret into Supabase Vault via psql."
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Validate configuration without calling the Supabase Management API.",
+        help="Validate configuration without connecting to PostgreSQL.",
     )
     args = parser.parse_args(argv)
 
     tick_secret = os.environ.get(TICK_SECRET_ENV, "")
     public_app_url = os.environ.get(PUBLIC_URL_ENV, "")
-    project_ref = resolve_project_ref(args.project_ref or None, args.supabase_url or None)
+    database_url = os.environ.get("DATABASE_URL") or os.environ.get("SUPABASE_DB_URL", "")
 
     try:
         sql = build_vault_sync_sql(tick_secret=tick_secret, public_app_url=public_app_url)
         sync_tick_secret(
-            project_ref=project_ref,
-            access_token=os.environ.get("SUPABASE_ACCESS_TOKEN"),
+            database_url=database_url,
             sql=sql,
             dry_run=args.dry_run,
         )
-    except (ValueError, RuntimeError) as exc:
+    except (ValueError, RuntimeError, FileNotFoundError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
     endpoint_url = build_tick_endpoint_url(public_app_url)
     targets = [TICK_SECRET_NAME] + ([TICK_URL_NAME] if endpoint_url else [])
     mode = "Dry run" if args.dry_run else "Synced"
-    print(f"{mode}: Supabase Vault updated ({', '.join(targets)}) for project '{project_ref}'.")
+    print(f"{mode}: Supabase Vault updated ({', '.join(targets)}).")
     return 0
 
 
