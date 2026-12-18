@@ -67,6 +67,8 @@ GAME_SUMMARIES: dict[str, MultiplayerGameSummary] = {}
 GAME_PASSCODES: dict[str, str] = {}
 UNSAVED_GAMES: set[str] = set()
 SAVES_RUNNING: dict[str, bool] = {}
+_SAVE_DONE_EVENTS: dict[str, asyncio.Event] = {}
+_DELETING_DEPTH: dict[str, int] = {}
 PRIVATE_SANDBOXES: dict[str, tuple[str, PowerId]] = {}
 PRIVATE_SANDBOX_TURNS: dict[str, tuple[str, int, str]] = {}
 # Preserves a solo/saved sandbox's hypothetical branch for the current real turn across exit/re-enter.
@@ -280,7 +282,7 @@ async def persist_game(game_id: str) -> None:
     """Persist the game row, seat changes, incremental phase mutations, and the stats record."""
     if not supabase.is_persistence_enabled():
         return
-    if game_id in PRIVATE_SANDBOXES:
+    if game_id in PRIVATE_SANDBOXES or game_id in supabase.DELETING_GAMES:
         return
     if game_id not in GAMES:
         return
@@ -290,10 +292,14 @@ async def persist_game(game_id: str) -> None:
         SAVES_RUNNING[game_id] = True
         return
 
+    done_event = asyncio.Event()
+    _SAVE_DONE_EVENTS[game_id] = done_event
     saved = False
     try:
         repeat = True
         while repeat:
+            if game_id in supabase.DELETING_GAMES:
+                return
             SAVES_RUNNING[game_id] = False
             state = GAMES.get(game_id)
             if not state:
@@ -312,6 +318,8 @@ async def persist_game(game_id: str) -> None:
                 current_phase_index=phase_count,
                 sync_participants=sync_seats,
             )
+            if game_id in supabase.DELETING_GAMES:
+                return
             if saved and sync_seats:
                 _LAST_PARTICIPANTS_SIG[game_id] = sig
             if saved and has_unsaved_phases(game_id):
@@ -323,7 +331,14 @@ async def persist_game(game_id: str) -> None:
             repeat = SAVES_RUNNING[game_id]
     finally:
         SAVES_RUNNING.pop(game_id, None)
-    if saved and not has_unsaved_phases(game_id) and not has_pending_result(game_id):
+        _SAVE_DONE_EVENTS.pop(game_id, None)
+        done_event.set()
+    if (
+        saved
+        and game_id not in supabase.DELETING_GAMES
+        and not has_unsaved_phases(game_id)
+        and not has_pending_result(game_id)
+    ):
         UNSAVED_GAMES.discard(game_id)
 
 
@@ -406,13 +421,28 @@ async def delete_game_everywhere(game_id: str) -> None:
     still queued is sent first, so a won game is not lost from the statistics and an un-won one
     does not stay in them.
     """
-    if has_pending_result(game_id) and supabase.is_persistence_enabled():
-        if not await flush_result_mutation(game_id):
-            logger.warning("Could not save the stats record of '%s' before deleting it.", game_id)
-    forget_game_result(game_id)
-    evict_game(game_id)
-    if supabase.is_persistence_enabled():
-        await supabase.delete_game_from_db(game_id)
+    _DELETING_DEPTH[game_id] = _DELETING_DEPTH.get(game_id, 0) + 1
+    supabase.DELETING_GAMES.add(game_id)
+    try:
+        save_done = _SAVE_DONE_EVENTS.get(game_id)
+        if save_done is not None:
+            await save_done.wait()
+        if has_pending_result(game_id) and supabase.is_persistence_enabled():
+            if not await flush_result_mutation(game_id):
+                logger.warning(
+                    "Could not save the stats record of '%s' before deleting it.", game_id
+                )
+        forget_game_result(game_id)
+        evict_game(game_id)
+        if supabase.is_persistence_enabled():
+            await supabase.delete_game_from_db(game_id)
+    finally:
+        remaining = _DELETING_DEPTH.get(game_id, 1) - 1
+        if remaining <= 0:
+            _DELETING_DEPTH.pop(game_id, None)
+            supabase.DELETING_GAMES.discard(game_id)
+        else:
+            _DELETING_DEPTH[game_id] = remaining
 
 
 def check_game_capacity() -> None:

@@ -157,3 +157,100 @@ def test_participants_signature_handles_multiple_bans_with_none_fields():
     summary.bans.reverse()
     sig_b = store._participants_signature(summary, game)
     assert sig_a == sig_b
+
+
+def test_delete_game_everywhere_waits_for_inflight_persist_game(monkeypatch):
+    async def _run() -> None:
+        gid = "mp_del_race"
+        db_rows: set[str] = {gid}
+        save_entered = asyncio.Event()
+        release_save = asyncio.Event()
+        delete_called = asyncio.Event()
+
+        monkeypatch.setitem(GAMES, gid, build_scenario("standard_1901", "FRANCE", gid))
+        monkeypatch.setitem(
+            GAME_SUMMARIES,
+            gid,
+            MultiplayerGameSummary(game_id=gid, name="Race", created_at="2026-11-13T00:00:00Z"),
+        )
+        monkeypatch.setattr(supabase, "is_persistence_enabled", lambda: True)
+
+        async def _fake_save_game_to_db(game_id: str, **_kwargs) -> bool:
+            save_entered.set()
+            await release_save.wait()
+            # Simulate upsert landing in Postgres after the HTTP round-trip.
+            db_rows.add(game_id)
+            if game_id not in getattr(supabase, "DELETING_GAMES", set()):
+                supabase.GAME_DB_IDS[game_id] = "uuid-resurrected"
+            return True
+
+        async def _fake_delete_game_from_db(game_id: str) -> bool:
+            delete_called.set()
+            db_rows.discard(game_id)
+            supabase.GAME_DB_IDS.pop(game_id, None)
+            return True
+
+        monkeypatch.setattr(supabase, "save_game_to_db", _fake_save_game_to_db)
+        monkeypatch.setattr(supabase, "delete_game_from_db", _fake_delete_game_from_db)
+
+        save_task = asyncio.create_task(store.persist_game(gid))
+        await save_entered.wait()
+
+        delete_task = asyncio.create_task(delete_game_everywhere(gid))
+        await asyncio.sleep(0.02)
+
+        # Delete must wait for the in-flight upsert so the upsert cannot resurrect the row.
+        assert not delete_called.is_set()
+
+        release_save.set()
+        await asyncio.gather(save_task, delete_task)
+
+        assert gid not in db_rows
+        assert gid not in store.GAMES
+        assert gid not in store.GAME_SUMMARIES
+        assert gid not in supabase.GAME_DB_IDS
+
+    asyncio.run(_run())
+
+
+def test_save_game_to_db_skips_game_db_id_and_participants_when_deleting(monkeypatch):
+    async def _run() -> None:
+        gid = "mp_123456"
+        state = build_scenario("standard_1901", "FRANCE", gid)
+        summary = MultiplayerGameSummary(
+            game_id=gid, name="Deleting", created_at="2026-11-13T00:00:00Z"
+        )
+        monkeypatch.setattr(supabase, "is_persistence_enabled", lambda: True)
+        monkeypatch.setattr(supabase, "get_supabase_url", lambda: "https://example.supabase.co")
+        monkeypatch.setattr(supabase, "get_headers", lambda: {"apikey": "test"})
+        monkeypatch.delitem(supabase.GAME_DB_IDS, gid, raising=False)
+
+        sync_mock = AsyncMock(return_value=True)
+        monkeypatch.setattr(supabase, "sync_participants_to_db", sync_mock)
+
+        class _FakeResp:
+            status_code = 201
+            content = b'[{"id": "uuid-from-upsert"}]'
+            text = ""
+
+            def json(self):
+                return [{"id": "uuid-from-upsert"}]
+
+        async def _fake_execute_http(*_args, **_kwargs):
+            # Delete starts while the HTTP POST is in flight.
+            supabase.DELETING_GAMES.add(gid)
+            return _FakeResp()
+
+        monkeypatch.setattr(supabase, "_execute_http", _fake_execute_http)
+        try:
+            saved = await supabase.save_game_to_db(
+                game_id=gid, state=state, summary=summary, sync_participants=True
+            )
+        finally:
+            supabase.DELETING_GAMES.discard(gid)
+
+        assert saved is False
+        assert gid not in supabase.GAME_DB_IDS
+        sync_mock.assert_not_awaited()
+
+    asyncio.run(_run())

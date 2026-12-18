@@ -21,13 +21,15 @@ from storage.profiles import (
     PROFILE_NAMES,
     ProfileRecord,
     collect_known_users,
+    collect_summary_user_ids,
     ensure_profile_loaded,
     ensure_profile_meta_loaded,
+    ensure_profiles_loaded,
     resolve_display_name,
     resolve_username_slug,
     sanitize_public_name,
 )
-from storage.store import GAME_SUMMARIES, hydrate_summary_profiles
+from storage.store import GAME_SUMMARIES, GAMES, hydrate_summary_profiles
 from storage.supabase_codec import is_valid_uuid
 from storage.supabase_http import SupabaseUnavailable
 from storage.supabase_profiles import load_profile_by_display_name_from_db
@@ -58,9 +60,14 @@ async def _ensure_user_games_loaded(user_id: str) -> None:
             missing = [gid for gid in room_codes if gid not in GAME_SUMMARIES]
             if missing:
                 summaries = await load_summaries_by_room_codes_from_db(missing)
+                try:
+                    await ensure_profiles_loaded(collect_summary_user_ids(summaries.values()))
+                except Exception as ex:
+                    supabase.logger.debug("Profile refresh skipped during user games load: %s", ex)
                 for gid, summary in summaries.items():
-                    hydrate_summary_profiles(summary)
-                    GAME_SUMMARIES[gid] = summary
+                    if gid not in GAMES and gid not in GAME_SUMMARIES:
+                        hydrate_summary_profiles(summary)
+                        GAME_SUMMARIES[gid] = summary
         else:
             await refresh_lobby_summaries()
     except SupabaseUnavailable as ex:
