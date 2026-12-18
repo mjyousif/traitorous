@@ -1435,3 +1435,54 @@ begin
   delete from auth.users where id = member;
 end
 $$;
+
+-- Issue #852: Deleting a registered account that has a `public.game_bans` row (surrender or host
+-- ban) must succeed. `user_id`, `banned_by`, and `lifted_by` are set null; the row survives with
+-- both `user_id` and `guest_id` null (matching `game_participants`).
+\i supabase/migrations/20261220000000_game_bans_allow_deleted_user.sql
+\i supabase/migrations/20261220000000_game_bans_allow_deleted_user.sql
+
+do $$
+declare
+  banned_user uuid := '85285285-8528-4852-8528-000000000001';
+  host_user uuid := '85285285-8528-4852-8528-000000000002';
+  gid uuid;
+  ban_row public.game_bans%rowtype;
+begin
+  delete from public.multiplayer_games where room_code = 'mig_ban_delete';
+  delete from auth.users where id in (banned_user, host_user);
+
+  insert into auth.users (id, email)
+  values
+    (banned_user, 'banned.852@example.com'),
+    (host_user, 'host.852@example.com');
+
+  insert into public.multiplayer_games (room_code, name, status, game_type, host_user_id)
+  values ('mig_ban_delete', 'Ban Delete Test', 'active', 'PUBLIC', host_user)
+  returning id into gid;
+
+  insert into public.game_bans (game_id, user_id, guest_id, reason, banned_by, lifted_by, lifted_at)
+  values (gid, banned_user, null, 'surrender', banned_user, host_user, now());
+
+  delete from auth.users where id = banned_user;
+
+  select * into ban_row from public.game_bans where game_id = gid;
+  if not found then
+    raise exception 'Expected game_bans row to survive deleting the banned user';
+  end if;
+  if ban_row.user_id is not null or ban_row.guest_id is not null then
+    raise exception 'Expected deleted user ban to have null user_id and guest_id, got % / %',
+      ban_row.user_id, ban_row.guest_id;
+  end if;
+  if ban_row.banned_by is not null then
+    raise exception 'Expected banned_by to be set null when banned user is deleted, got %',
+      ban_row.banned_by;
+  end if;
+  if ban_row.lifted_by is distinct from host_user then
+    raise exception 'Expected lifted_by to remain host_user, got %', ban_row.lifted_by;
+  end if;
+
+  delete from public.multiplayer_games where id = gid;
+  delete from auth.users where id = host_user;
+end
+$$;

@@ -1,12 +1,16 @@
 """Deleting an account (#591) without breaking anyone else's match.
 
-The order matters, and nothing changes until both Supabase steps that can fail have succeeded:
+The order matters:
 
 1. Find every game the account plays in or hosts, in memory and in Supabase, and load each one.
    A failed read stops here (503): it is never taken for an account with no games.
 2. Remove the account's id from stored admin logs (`forget_account`), then delete the Auth user
-   with the service role. The database cascades the rest: `profiles` goes, and seat rows,
-   `host_user_id` and `map_packs.author_id` are set null. A failure stops here (502).
+   with the service role. Running `forget_account` first prevents an unreachable database from
+   leaving a deleted Auth user with orphaned admin-log references. The database cascades the rest:
+   `profiles` goes, and seat rows, `game_bans` refs, `host_user_id` and `map_packs.author_id` are
+   set null. If `forget_account` fails (503), nothing was changed. If Auth deletion fails (502),
+   the account stays active and tokens remain valid, though admin-log references were already
+   scrubbed.
 3. Refuse the account's still-valid tokens, then fix every loaded game in memory, which stays
    authoritative: a live match's seats fall into civil disorder exactly as if the player left; a
    finished game keeps the seat under `DELETED_ACCOUNT_ID`; sandboxes the account owns are
@@ -182,7 +186,10 @@ async def delete_account(user_id: str) -> DeletionTally:
         DELETED_ACCOUNT_IDS.discard(user_id)
         raise HTTPException(
             status_code=502,
-            detail="Your account could not be deleted just now, so nothing was changed. Try again.",
+            detail=(
+                "Your account could not be deleted just now. "
+                "Your account is still active; try again."
+            ),
         )
 
     tally = DeletionTally()
