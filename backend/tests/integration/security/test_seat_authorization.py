@@ -5,7 +5,12 @@ from domain.orders import OrderType
 from fastapi.testclient import TestClient
 from main import app
 from storage.store import GAME_SUMMARIES, GAMES
-from tests.integration.security.helpers import auth_headers, bob_headers, secret_plan_match
+from tests.integration.security.helpers import (
+    alice_headers,
+    auth_headers,
+    bob_headers,
+    secret_plan_match,
+)
 
 client = TestClient(app)
 pytestmark = pytest.mark.usefixtures("forget_games_made_by_test")
@@ -304,3 +309,66 @@ def test_delete_game_guest_creator_denied_when_guest_seats_disallowed(monkeypatc
     res_bob = client.delete(f"/api/games/{gid}", headers=bob_headers())
     assert res_bob.status_code == 403
     assert gid in GAMES and gid in GAME_SUMMARIES
+
+
+def test_solo_sandbox_requires_auth_when_guest_seats_disallowed(monkeypatch):
+    """Issue #857: unauthenticated callers cannot mint, export, or resume solo sandboxes on hosted servers."""
+    public_gid = secret_plan_match()
+    persisted: list[str] = []
+
+    async def fake_persist(gid: str):
+        persisted.append(gid)
+
+    monkeypatch.setattr("security.secrecy.guest_seats_allowed", lambda: False)
+    monkeypatch.setattr("api.solo_sandbox_helpers.persist_game", fake_persist)
+
+    before_games = set(GAMES)
+    before_summaries = set(GAME_SUMMARIES)
+
+    # Create fresh draft without auth
+    res_create = client.post("/api/games/solo-sandbox")
+    assert res_create.status_code == 401
+    assert set(GAMES) == before_games
+    assert set(GAME_SUMMARIES) == before_summaries
+    assert persisted == []
+
+    # Export public match into draft without auth
+    res_export = client.post(f"/api/games/solo-sandbox?source_game_id={public_gid}")
+    assert res_export.status_code == 401
+    assert set(GAMES) == before_games
+    assert set(GAME_SUMMARIES) == before_summaries
+    assert persisted == []
+
+    # Resume draft without auth
+    res_resume = client.post("/api/games/solo-sandbox?resume_game_id=solo_deadbeef")
+    assert res_resume.status_code == 401
+    assert set(GAMES) == before_games
+    assert set(GAME_SUMMARIES) == before_summaries
+    assert persisted == []
+
+
+def test_solo_sandbox_allows_signed_in_user_when_guest_seats_disallowed(monkeypatch):
+    """Signed-in callers can still create/export solo sandboxes on hosted servers; rivals cannot resume them."""
+    public_gid = secret_plan_match()
+    monkeypatch.setattr("security.secrecy.guest_seats_allowed", lambda: False)
+
+    # Alice creates a draft sandbox
+    r_alice = client.post("/api/games/solo-sandbox", headers=alice_headers())
+    assert r_alice.status_code == 200
+    alice_gid = r_alice.json()["state"]["game_id"]
+
+    # Bob cannot resume Alice's draft; gets a fresh one of his own instead
+    r_bob = client.post(
+        f"/api/games/solo-sandbox?resume_game_id={alice_gid}",
+        headers=bob_headers(),
+    )
+    assert r_bob.status_code == 200
+    assert r_bob.json()["state"]["game_id"] != alice_gid
+
+    # Alice can export a public match into her draft sandbox
+    r_export = client.post(
+        f"/api/games/solo-sandbox?source_game_id={public_gid}",
+        headers=alice_headers(),
+    )
+    assert r_export.status_code == 200
+    assert r_export.json()["state"]["game_id"].startswith("solo_")
