@@ -6,25 +6,30 @@ from dataclasses import dataclass
 
 from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary
+from domain.ids import DELETED_ACCOUNT_ID
 from domain.press import PressMessage
 from fastapi import WebSocket
-from security.auth import AuthUser
+from security.auth import DELETED_ACCOUNT_IDS, AuthUser
 from security.press import can_read, spectator_view, view_of
 from security.secrecy import (
     sanitize_admin_log,
     sanitize_game_state_for_viewer,
     sanitize_summary_for_viewer,
+    seated_or_host,
     viewer_power_for,
 )
 from starlette.websockets import WebSocketDisconnect
 from storage.lobby import public_summaries
-from storage.store import GAME_SUMMARIES, GAMES, sync_summary
+from storage.store import GAME_SUMMARIES, GAMES, is_multiplayer_match, sync_summary
 
 logger = logging.getLogger("diplomacy.ws")
 
 # A client that takes longer than this to accept a message is treated as gone. Sends run
 # concurrently, so one stalled socket delays nobody else past this.
 SEND_TIMEOUT_SECONDS = 5.0
+# Close code sent when a socket is rejected or revoked (no access / deleted account).
+# Keep in sync with `useDiplomacyWebSocket`.
+CLOSE_FORBIDDEN = 4403
 
 
 async def send_or_report(ws: WebSocket, payload: dict) -> bool:
@@ -102,6 +107,7 @@ def build_lobby_update_payload() -> dict:
 class _SocketBinding:
     current_user: AuthUser | None = None
     requested_power: PowerId | None = None
+    passcode_verified: bool = False
 
 
 class ConnectionManager:
@@ -124,14 +130,71 @@ class ConnectionManager:
         current_user: AuthUser | None = None,
         requested_power: PowerId | None = None,
         dynamic_seat: bool = False,
+        passcode_verified: bool = False,
     ) -> None:
         """Add a socket that has already been accepted."""
         self.game_connections[game_id][websocket] = power
         self.socket_viewers[websocket] = viewer_ids
         if dynamic_seat:
             self.socket_bindings[websocket] = _SocketBinding(
-                current_user=current_user, requested_power=requested_power
+                current_user=current_user,
+                requested_power=requested_power,
+                passcode_verified=passcode_verified,
             )
+
+    def socket_has_access(
+        self,
+        game_id: str,
+        ws: WebSocket,
+        summary: MultiplayerGameSummary | None = None,
+    ) -> bool:
+        """Return False when an open game socket's user was deleted or lost private-match access."""
+        binding = self.socket_bindings.get(ws)
+        if binding is None:
+            return True
+        user = binding.current_user
+        if user and (user.user_id in DELETED_ACCOUNT_IDS or user.user_id == DELETED_ACCOUNT_ID):
+            return False
+        resolved_summary = summary if summary is not None else GAME_SUMMARIES.get(game_id)
+        if resolved_summary and resolved_summary.has_passcode and is_multiplayer_match(game_id):
+            if user and any(
+                b.user_id == user.user_id and b.reason == "host_ban" and b.lifted_at is None
+                for b in resolved_summary.bans
+            ):
+                return False
+            if not binding.passcode_verified and not seated_or_host(resolved_summary, user):
+                return False
+        return True
+
+    async def close_revoked(
+        self, game_id: str, sockets: Collection[WebSocket], code: int = CLOSE_FORBIDDEN
+    ) -> None:
+        """Disconnect and close revoked game sockets with `code`."""
+        for ws in sockets:
+            self.disconnect_game(game_id, ws)
+        if sockets:
+            await asyncio.gather(*(self._safe_close(ws, code) for ws in sockets))
+
+    async def close_user_sockets(self, user_id: str, code: int = CLOSE_FORBIDDEN) -> None:
+        """Disconnect and close every open game socket belonging to `user_id`."""
+        targets: list[tuple[str, WebSocket]] = []
+        for game_id, connections in list(self.game_connections.items()):
+            for ws in list(connections):
+                binding = self.socket_bindings.get(ws)
+                user = binding.current_user if binding else None
+                if user and user.user_id == user_id:
+                    targets.append((game_id, ws))
+        for game_id, ws in targets:
+            self.disconnect_game(game_id, ws)
+        if targets:
+            await asyncio.gather(*(self._safe_close(ws, code) for _, ws in targets))
+
+    @staticmethod
+    async def _safe_close(ws: WebSocket, code: int) -> None:
+        try:
+            await ws.close(code=code)
+        except Exception:
+            logger.debug("Socket already closed while revoking access.")
 
     def disconnect_game(self, game_id: str, websocket: WebSocket) -> None:
         self.game_connections[game_id].pop(websocket, None)
@@ -195,8 +258,12 @@ class ConnectionManager:
         )
         payload_by_power: dict[PowerId | None, dict] = {}
         payload_by_viewer: dict[tuple[PowerId | None, tuple[str, ...]], dict] = {}
+        revoked: list[WebSocket] = []
         sends: list[tuple[WebSocket, dict]] = []
         for ws, cached_power in list(connections.items()):
+            if not self.socket_has_access(game_id, ws, summary=summary):
+                revoked.append(ws)
+                continue
             ws_power = self._resolve_socket_power(game_id, ws, cached_power, summary=summary)
             if ws_power not in payload_by_power:
                 payload_by_power[ws_power] = build_game_update_payload(
@@ -232,6 +299,8 @@ class ConnectionManager:
                 payload = payload_by_viewer[key]
             sends.append((ws, payload))
 
+        if revoked:
+            await self.close_revoked(game_id, revoked)
         for ws in await send_to_all(sends):
             self.disconnect_game(game_id, ws)
 
@@ -244,8 +313,12 @@ class ConnectionManager:
             return
 
         summary = GAME_SUMMARIES.get(game_id)
+        revoked: list[WebSocket] = []
         sends: list[tuple[WebSocket, dict]] = []
         for ws, cached_power in list(connections.items()):
+            if not self.socket_has_access(game_id, ws, summary=summary):
+                revoked.append(ws)
+                continue
             ws_power = self._resolve_socket_power(game_id, ws, cached_power, summary=summary)
             if ws_power is None:
                 # The waiting room's chat is for its seated players until the game starts.
@@ -264,6 +337,8 @@ class ConnectionManager:
             }
             sends.append((ws, payload))
 
+        if revoked:
+            await self.close_revoked(game_id, revoked)
         for ws in await send_to_all(sends):
             self.disconnect_game(game_id, ws)
 
@@ -282,11 +357,16 @@ class ConnectionManager:
             "last_read": dict(last_read),
         }
         summary = GAME_SUMMARIES.get(game_id)
-        sends = [
-            (ws, payload)
-            for ws, cached_power in list(connections.items())
-            if self._resolve_socket_power(game_id, ws, cached_power, summary=summary) == power
-        ]
+        revoked: list[WebSocket] = []
+        sends: list[tuple[WebSocket, dict]] = []
+        for ws, cached_power in list(connections.items()):
+            if not self.socket_has_access(game_id, ws, summary=summary):
+                revoked.append(ws)
+                continue
+            if self._resolve_socket_power(game_id, ws, cached_power, summary=summary) == power:
+                sends.append((ws, payload))
+        if revoked:
+            await self.close_revoked(game_id, revoked)
         if not sends:
             return
         for ws in await send_to_all(sends):
@@ -299,7 +379,7 @@ class ConnectionManager:
         signed in, so a socket never learns about another account's notices. Lobby sockets are
         anonymous and refetch on every `lobby_update` instead.
         """
-        wanted = set(user_ids)
+        wanted = set(user_ids) - DELETED_ACCOUNT_IDS
         if not wanted:
             return
         payload = {"type": "notifications_changed"}
