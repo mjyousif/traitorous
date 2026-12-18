@@ -18,7 +18,7 @@ The **Delete Account** card sits at the bottom of Account Settings (`components/
 2. clears the account's browser storage (`clearAccountStorage`: the press read marks of its seats), leaving device settings such as display settings and sidebar widths alone,
 3. returns to the lobby in Guest Mode with the toast "Your account has been deleted." (`useBoardExits.handleAccountDeleted`).
 
-On failure the panel shows the server's message and nothing was changed, so the player can try again.
+On failure the panel shows the server's message and the account remains active so the player can try again.
 
 ## What happens to each record
 

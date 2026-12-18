@@ -539,14 +539,14 @@ Sets or clears the signed-in caller's profile `avatar_url` using a bundled publi
 ### `DELETE /api/account`
 Deletes the signed-in caller's account ([Account Deletion](../features/account-deletion.md)). Requires a valid Bearer token (`401` otherwise). **Who is deleted comes only from the token**: the route takes no body, and anything sent is ignored, so a player cannot delete anyone else. A token whose account was already deleted gets `401` from then on, here and on every other route.
 
-The server first finds every game the account holds an active seat in or hosts (memory, then `game_participants` / `multiplayer_games` in Supabase) and loads each one; a failed read answers `503` with nothing changed. It then strips the id from stored admin logs (`rpc/forget_account`) and deletes the Supabase Auth user with the service role key (`502` with nothing changed if Auth refuses; an already deleted user counts as done). Only then, in memory and persisted through `persist_game`:
+The server first finds every game the account holds an active seat in or hosts (memory, then `game_participants` / `multiplayer_games` in Supabase) and loads each one; a failed read answers `503` with nothing changed. It then strips the id from stored admin logs (`rpc/forget_account`; `503` with nothing changed if it fails) and deletes the Supabase Auth user with the service role key (`502` with the account still active if Auth refuses, though admin-log references were already scrubbed; an already deleted user counts as done). Only then, in memory and persisted through `persist_game`:
 
 - **Live match**: the caller's seats are removed and their powers put into civil disorder, as `POST /api/games/{game_id}/leave` does; the caller's private `sbx_` copies of those seats are evicted; the creator id is cleared; the match is broadcast through the usual per-viewer masking and resolves if everyone left is ready. A match left with no players is deleted.
 - **Finished game**: the seat stays, its `user_id` becoming `deleted-account` and its name "Former envoy", so the game's history and statistics are unchanged.
 - **Sandbox the caller owns**: deleted.
 - **Admin logs**: `actor_id` and `acknowledged_by` lose the caller's id.
 
-The database cascades the rest: `profiles` is deleted; seat rows, `host_user_id` and `map_packs.author_id` are set null. `game_results` holds no user ids and is untouched.
+The database cascades the rest: `profiles` is deleted; seat rows, `game_bans` references (`user_id`, `banned_by`, `lifted_by`), `host_user_id` and `map_packs.author_id` are set null. `game_results` holds no user ids and is untouched.
 
 #### Response (`DeleteAccountResponse`):
 ```json
