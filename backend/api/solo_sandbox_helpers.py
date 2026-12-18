@@ -19,6 +19,7 @@ from security.secrecy import (
     require_own_seat,
     require_saved_sandbox_owner,
     require_view_access,
+    resolve_seat_user,
     sanitize_game_state_for_viewer,
     sanitize_summary_for_viewer,
     viewer_power_for,
@@ -151,6 +152,7 @@ async def export_game_to_solo_sandbox(
     client: str,
 ) -> GameBootstrapResponse:
     """Export an authorized view of `source_game_id` into a new personal draft sandbox."""
+    resolve_seat_user(current_user, None)
     check_game_capacity()
     source = await resolve_game(source_game_id)
     if source.game_id in PRIVATE_SANDBOXES:
@@ -201,6 +203,7 @@ async def create_or_resume_solo_sandbox(
     force_new: bool = False,
 ) -> GameBootstrapResponse:
     """Create a fresh draft sandbox, resume an existing draft, or export a board state."""
+    resolve_seat_user(current_user, None)
     if source_game_id and source_game_id.strip():
         return await export_game_to_solo_sandbox(
             source_game_id.strip(), resume_game_id, passcode, current_user, sync_lobby, client
