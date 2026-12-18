@@ -80,9 +80,13 @@ export interface PressSectionProps {
  */
 export const PressSection: React.FC<PressSectionProps> = (props) =>
   props.power === null ? (
-    <SpectatorPress {...props} />
+    <SpectatorPress key={`spectator:${props.gameId}`} {...props} />
   ) : (
-    <PlayerPressSection {...props} power={props.power} />
+    <PlayerPressSection
+      key={`${props.gameId}:${props.power}`}
+      {...props}
+      power={props.power}
+    />
   );
 
 const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
@@ -261,6 +265,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
     const requestOrders = [...sendable];
     const requestReplyTo =
       draftIsHere && draft?.sourceMessageId ? draft.sourceMessageId : undefined;
+    const sentDraft = draftIsHere ? draft : null;
 
     setPendingMessages((prev) => [
       ...prev,
@@ -273,7 +278,6 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
         createdAt: now,
       },
     ]);
-    if (draftIsHere) suggestionStore.clear();
     setText('');
     setError(null);
 
@@ -287,6 +291,9 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
         ...(requestOrders.length > 0 ? { orders: requestOrders } : {}),
         ...(requestReplyTo ? { reply_to_id: requestReplyTo } : {}),
       });
+      if (sentDraft && suggestionStore.getState().draft === sentDraft) {
+        suggestionStore.clear();
+      }
     } catch (ex) {
       setText((cur) => (cur ? cur : body));
       setError(

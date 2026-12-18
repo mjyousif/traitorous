@@ -891,3 +891,203 @@ describe('PressSection while watching', () => {
     expect(timeEl).toHaveTextContent(formatPressTime(sameYearIso));
   });
 });
+
+describe('PressSection: cross-game isolation and failed suggestion sends (#870)', () => {
+  const order = {
+    unit_id: 'GER_A_MUN',
+    power: 'GERMANY' as Power,
+    unit_type: 'A' as const,
+    origin: 'MUN',
+    order_type: 'MOVE' as const,
+    target: 'BUR',
+    via_convoy: false,
+    is_explicit: true,
+  };
+  const order2 = {
+    unit_id: 'FRA_A_PAR',
+    power: 'FRANCE' as Power,
+    unit_type: 'A' as const,
+    origin: 'PAR',
+    order_type: 'MOVE' as const,
+    target: 'PIC',
+    via_convoy: false,
+    is_explicit: true,
+  };
+
+  it('resets draft text, anonymous toggle, error, and pending sends when gameId changes', async () => {
+    let resolvePending!: (value: unknown) => void;
+    authedFetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePending = resolve;
+        }),
+    );
+
+    const { rerender } = render(
+      <PressSection {...base({ gameId: 'g1', power: 'FRANCE' })} />,
+    );
+    fill([]);
+
+    // Send a message that stays in flight on g1.
+    await userEvent.type(
+      screen.getByTestId('press-input'),
+      'In-flight g1{Enter}',
+    );
+    expect(
+      await screen.findByTestId('press-message-pending'),
+    ).toHaveTextContent('In-flight g1');
+
+    // Type a sensitive draft and toggle Anonymous ON in g1.
+    await userEvent.click(screen.getByTestId('press-anonymous'));
+    await userEvent.type(screen.getByTestId('press-input'), 'Secret g1 draft');
+    expect(screen.getByTestId('press-anonymous')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByTestId('press-input')).toHaveValue('Secret g1 draft');
+
+    // Switch directly to g2 (same power, same public channel).
+    act(() => {
+      pressStore.open('g2', 'FRANCE');
+      pressStore.setFeed('g2', { power: 'FRANCE', messages: [] });
+    });
+    rerender(<PressSection {...base({ gameId: 'g2', power: 'FRANCE' })} />);
+
+    expect(screen.getByTestId('press-input')).toHaveValue('');
+    expect(screen.getByTestId('press-anonymous')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.queryByTestId('press-message-pending')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    // Clean up the pending promise from g1.
+    resolvePending({
+      ok: true,
+      status: 200,
+      json: async () => msg(1, 'FRANCE', 'In-flight g1'),
+    });
+  });
+
+  it('resets draft text and anonymous toggle in MobilePressSheet when gameId changes', async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <MobilePressSheet
+        open={true}
+        onClose={onClose}
+        press={base({ gameId: 'g1', power: 'FRANCE' })}
+      />,
+    );
+    fill([]);
+
+    await userEvent.click(screen.getByTestId('press-anonymous'));
+    await userEvent.type(screen.getByTestId('press-input'), 'Phone g1 draft');
+
+    act(() => {
+      pressStore.open('g2', 'FRANCE');
+      pressStore.setFeed('g2', { power: 'FRANCE', messages: [] });
+    });
+    rerender(
+      <MobilePressSheet
+        open={true}
+        onClose={onClose}
+        press={base({ gameId: 'g2', power: 'FRANCE' })}
+      />,
+    );
+
+    expect(screen.getByTestId('press-input')).toHaveValue('');
+    expect(screen.getByTestId('press-anonymous')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('preserves suggestion orders and reply_to_id when sending fails, and clears them on success', async () => {
+    authedFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({ detail: 'Server error while sending press.' }),
+    });
+
+    render(<PressSection {...base()} />);
+    fill([]);
+    await tick('GERMANY');
+
+    act(() => {
+      suggestionStore.startDraft(
+        ['GERMANY'],
+        'Spring 1901 Movement',
+        false,
+        [order, order2],
+        'm-orig',
+        'GERMANY',
+      );
+    });
+    await userEvent.type(screen.getByTestId('press-input'), 'Counter-proposal');
+    await userEvent.click(screen.getByTestId('press-send'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server error');
+    expect(screen.getByTestId('press-input')).toHaveValue('Counter-proposal');
+
+    const preserved = suggestionStore.getState().draft;
+    expect(preserved).not.toBeNull();
+    expect(preserved?.sourceMessageId).toBe('m-orig');
+    expect(preserved?.sourceSender).toBe('GERMANY');
+    expect(preserved?.orders).toEqual({
+      [order.unit_id]: order,
+      [order2.unit_id]: order2,
+    });
+
+    // Retrying succeeds and clears the draft.
+    await userEvent.click(screen.getByTestId('press-send'));
+    expect(lastPost().body).toMatchObject({
+      power: 'FRANCE',
+      recipients: ['GERMANY'],
+      anonymous: false,
+      body: 'Counter-proposal',
+      orders: [order, order2],
+      reply_to_id: 'm-orig',
+    });
+    await waitFor(() => expect(suggestionStore.getState().draft).toBeNull());
+  });
+
+  it('does not clear a newer suggestion draft if the user replaced it while send was in flight', async () => {
+    let resolvePost!: (value: unknown) => void;
+    authedFetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePost = resolve;
+        }),
+    );
+
+    render(<PressSection {...base()} />);
+    fill([]);
+    await tick('GERMANY');
+
+    act(() => {
+      suggestionStore.startDraft(['GERMANY'], 'Spring 1901 Movement', false, [
+        order,
+      ]);
+    });
+    await userEvent.click(screen.getByTestId('press-send'));
+
+    // Replace the draft while the first send is still in flight.
+    act(() => {
+      suggestionStore.startDraft(['GERMANY'], 'Spring 1901 Movement', false, [
+        order2,
+      ]);
+    });
+    const newerDraft = suggestionStore.getState().draft;
+
+    resolvePost({
+      ok: true,
+      status: 200,
+      json: async () => msg(10, 'FRANCE', '', ['GERMANY'], { orders: [order] }),
+    });
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('press-message-pending')).toBeNull(),
+    );
+    expect(suggestionStore.getState().draft).toBe(newerDraft);
+  });
+});
