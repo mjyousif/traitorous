@@ -185,7 +185,7 @@ While `sandboxGameId` is set, the board shows the ephemeral private copy and is 
 `useSandboxSession` opens `SaveSandboxModal` in two ways, and `handleSaveSandboxToAccount` sends the chosen name:
 
 1. **New Sandbox from the lobby** (`handleOpenNewSandboxModal`): a guest gets the sign-up prompt. Otherwise it sends `POST /api/games/new-sandbox`, so the server builds a fresh Spring 1901 board as a new `saved_` sandbox, and the app switches `activeGameId` and `activeGameSummary` to it, sets `viewMode` to `'sandbox'` and loads it.
-2. **Save Sandbox from a board** (`handleOpenSaveSandboxModal`) sends `POST /api/games/save-sandbox?game_id=<source>`: the source is the draft being played in Hypothetical Mode or a sandbox (`draftGameId`), else the player's last hypothetical branch for this turn when they choose to include it, else the board itself. The server promotes a draft (`is_draft: true`) in place and copies anything else, as the caller may see it.
+2. **Save Sandbox from a board** (`handleOpenSaveSandboxModal`) sends `POST /api/games/save-sandbox?game_id=<source>`: the source is the draft being played in Hypothetical Mode or a sandbox (`draftGameId`), else the player's last hypothetical branch for this game and turn when they choose to include it (cleared on game switch and sign-out), else the board itself. The server promotes a draft (`is_draft: true`) in place and copies anything else, as the caller may see it.
 
 Either way the lobby list is refetched, so the new sandbox shows in the player's games. The frontend no longer calls `POST /api/games/solo-sandbox` or keeps a draft id in `localStorage`; Studio playtest is the only path that opens a draft `solo_` sandbox.
 

@@ -43,6 +43,7 @@ export interface SeatActionsOptions {
   setSandboxGameId?: Dispatch<SetStateAction<string | null>>;
   setSandboxMode: Dispatch<SetStateAction<boolean>>;
   setShowSimulationOverlay: Dispatch<SetStateAction<boolean>>;
+  clearLastHypotheticalBranch?: () => void;
   requireRealBoard: (action: string) => boolean;
   /** The passcodes typed for private matches during this visit. */
   matchPasscodes?: Record<string, string>;
@@ -82,6 +83,7 @@ export function useSeatActions({
   setSandboxGameId,
   setSandboxMode,
   setShowSimulationOverlay,
+  clearLastHypotheticalBranch,
   requireRealBoard,
   matchPasscodes,
   setMatchPasscodes,
@@ -183,6 +185,7 @@ export function useSeatActions({
     setProvinces(data.provinces);
     setSelectedUnitId(null);
     setLockedPower(null);
+    clearLastHypotheticalBranch?.();
     setViewMode('multiplayer');
     await fetchGamesList();
   };
@@ -240,6 +243,7 @@ export function useSeatActions({
       setSandboxGameId?.(null);
       setSandboxMode(false);
       setShowSimulationOverlay(false);
+      clearLastHypotheticalBranch?.();
 
       if (data.summary?.is_sandbox) {
         setLockedPower(null);
@@ -311,6 +315,7 @@ export function useSeatActions({
         setSandboxGameId?.(null);
         setSandboxMode(false);
         setShowSimulationOverlay(false);
+        clearLastHypotheticalBranch?.();
       }
       if (leave) {
         if (activeGameId === gameId) {
@@ -360,6 +365,7 @@ export function useSeatActions({
         prev?.summary.game_id === gameId ? null : prev,
       );
       if (activeGameId === gameId) {
+        clearLastHypotheticalBranch?.();
         setViewMode('lobby');
         setLockedPower(null);
         setActiveGameSummary(null);
@@ -452,6 +458,7 @@ export function useSeatActions({
     if (!requireRealBoard('delete this sandbox')) return;
     if (!(await confirmAndDeleteLocalSandbox({ activeGameId, confirm, event })))
       return;
+    clearLastHypotheticalBranch?.();
     setViewMode('lobby');
     setLockedPower(null);
     setActiveGameSummary(null);

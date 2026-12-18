@@ -185,6 +185,7 @@ export function App() {
     setSandboxGameId: sandbox.setSandboxGameId,
     setSandboxMode: sandbox.setSandboxMode,
     setShowSimulationOverlay: sandbox.setShowSimulationOverlay,
+    clearLastHypotheticalBranch: sandbox.clearLastHypotheticalBranch,
     requireRealBoard: sandbox.requireRealBoard,
     matchPasscodes,
     setMatchPasscodes: session.setMatchPasscodes,
@@ -216,6 +217,7 @@ export function App() {
     confirm,
     closeAdminTools,
     goLive: turnHistory.goLive,
+    clearLastHypotheticalBranch: sandbox.clearLastHypotheticalBranch,
     handleLoadScenario: sandbox.handleLoadScenario,
     fetchGamesList,
   });
@@ -245,6 +247,7 @@ export function App() {
     setSandboxGameId: sandbox.setSandboxGameId,
     setSandboxMode: sandbox.setSandboxMode,
     setShowSimulationOverlay: sandbox.setShowSimulationOverlay,
+    clearLastHypotheticalBranch: sandbox.clearLastHypotheticalBranch,
     boardRequestSeq: session.boardRequestSeq,
     applyServerState,
     confirmIfDirty: directEdit.confirmIfDirty,

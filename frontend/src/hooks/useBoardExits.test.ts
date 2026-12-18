@@ -24,6 +24,7 @@ function options(dirtyOk: boolean): BoardExitsOptions {
     confirm: vi.fn(async () => true),
     closeAdminTools: vi.fn(),
     goLive: vi.fn(),
+    clearLastHypotheticalBranch: vi.fn(),
     handleLoadScenario: vi.fn(async () => {}),
     fetchGamesList: vi.fn(),
   };
@@ -44,6 +45,7 @@ describe('useBoardExits', () => {
     const { result } = renderHook(() => useBoardExits(opts));
     await result.current.handleSignOut();
     expect(opts.seats.clearPreviousGame).toHaveBeenCalled();
+    expect(opts.clearLastHypotheticalBranch).toHaveBeenCalled();
     expect(opts.setViewMode).toHaveBeenCalledWith('lobby');
     expect(opts.triggerToast).toHaveBeenCalledWith(
       'Signed out — now in Guest Mode.',
@@ -55,6 +57,7 @@ describe('useBoardExits', () => {
     const { result } = renderHook(() => useBoardExits(opts));
     await result.current.handleAccountDeleted();
     expect(opts.seats.clearPreviousGame).toHaveBeenCalled();
+    expect(opts.clearLastHypotheticalBranch).toHaveBeenCalled();
     expect(opts.setViewMode).toHaveBeenCalledWith('lobby');
     expect(opts.triggerToast).toHaveBeenCalledWith(
       'Your account has been deleted.',
