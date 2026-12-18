@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo } from 'react';
 import type { DisplayPrefs } from '../../utils/displayPrefs';
 
 /** The display choices the map's own options panel offers. */
-export type MapOptionPrefs = Pick<DisplayPrefs, 'smoothZoom'>;
+export type MapOptionPrefs = Pick<DisplayPrefs, 'smoothZoom' | 'unitZoomScale'>;
 
 export interface MapOptions extends MapOptionPrefs {
   /** Saves a change like the Display settings do, or undefined where nothing can save one. */
@@ -17,6 +17,7 @@ export interface MapOptions extends MapOptionPrefs {
  */
 export const MapOptionsContext = createContext<MapOptions>({
   smoothZoom: false,
+  unitZoomScale: 'map',
 });
 
 export function useMapOptions(): MapOptions {
@@ -28,6 +29,9 @@ export function useMapOptionsValue(
   prefs: DisplayPrefs,
   onChange: (change: Partial<DisplayPrefs>) => void,
 ): MapOptions {
-  const { smoothZoom } = prefs;
-  return useMemo(() => ({ smoothZoom, onChange }), [smoothZoom, onChange]);
+  const { smoothZoom, unitZoomScale } = prefs;
+  return useMemo(
+    () => ({ smoothZoom, unitZoomScale, onChange }),
+    [smoothZoom, unitZoomScale, onChange],
+  );
 }

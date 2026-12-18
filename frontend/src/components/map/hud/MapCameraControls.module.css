@@ -1,0 +1,40 @@
+@layer components {
+  .unit-zoom-pill {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: var(--z-map-pill);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 6px;
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--hud-shadow);
+    user-select: none;
+  }
+
+  .unit-zoom-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--hud-ink);
+    opacity: 0.78;
+    white-space: nowrap;
+  }
+}
+
+@layer compact {
+  [data-layout="compact"] .unit-zoom-pill {
+    top: 8px;
+    padding: 2px 5px;
+    gap: 4px;
+  }
+
+  [data-layout="compact"] .unit-zoom-label {
+    display: none;
+  }
+}

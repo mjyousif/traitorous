@@ -17,6 +17,7 @@ Each player can change how their own map behaves from a small **Map options** pa
 - On a wide screen the camera bar (`MapCameraBar`) has a **Map options** button (sliders icon) under **Fit Map**. It opens a small panel beside the bar, toward the map, from whichever corner the bar sits in. The panel closes on `Escape` or a click outside it.
 - The same options are the **Map** group of **Display Settings → Interface**, which is the only place to reach them on a phone or when the zoom controls are hidden.
 - **Smooth zoom** is on by default. With it on, `+`, `-`, Fit Map and a phone's zoom buttons ease the map over about a fifth of a second. With it off, they jump, as before.
+- **Unit zoom scaling** (#842) controls how pieces, supply stars, order lines, arrowheads, and outcome banners scale as the camera zooms: **Map** (constant size on the map, default), **Damped** (constant on the map when zoomed out, `zoom^-0.35` when zoomed in), or **Screen** (constant pixel size on screen, `1 / zoom`). It is available both in **Map options** / **Display Settings** and via the quick pill at the top-center of the map.
 - While the system asks for reduced motion (`prefers-reduced-motion: reduce`) the buttons always jump, whatever the setting.
 - The mouse wheel and a pinch already move continuously and are not affected.
 
@@ -44,7 +45,7 @@ flowchart LR
 
 ## Where the choice lives
 
-- The choice is the `smoothZoom` display preference, saved like every other one: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)). It never reaches the game state or the backend.
+- The choices (`smoothZoom` and `unitZoomScale`) are display preferences, saved like every other one: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)). They never reach the game state or the backend.
 - App turns the player's preferences into `MapOptionsContext` (`components/map/mapOptions.ts`, provided by `AppContent` around the game workspace), which the camera (`useMapCamera`) and the camera bar read without props through every layer between. `MapOptionsFields` draws the list once for both the panel and Display Settings.
 
 ---

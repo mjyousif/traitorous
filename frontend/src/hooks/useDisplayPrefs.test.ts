@@ -19,6 +19,7 @@ const VEHICLES: DisplayPrefs = {
   orderButtons: 'symbols',
   cameraPosition: 'top-right',
   smoothZoom: true,
+  unitZoomScale: 'map',
   standingsSort: 'score',
   soundNotifications: true,
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,

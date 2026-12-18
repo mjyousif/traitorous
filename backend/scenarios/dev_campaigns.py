@@ -443,6 +443,10 @@ async def seed_dev_games() -> None:
         UNSAVED_GAMES.add(gid)
         await persist_game(gid)
 
+    from scenarios.chaotic_campaign import seed_chaotic_campaign
+
+    await seed_chaotic_campaign(now_iso)
+
     if "dev_all_pieces" not in GAME_SUMMARIES and "dev_all_pieces" not in GAMES:
         gid = "dev_all_pieces"
         state = build_scenario("standard_1901", "FRANCE", gid)
@@ -478,3 +482,7 @@ async def seed_dev_games() -> None:
         )
         UNSAVED_GAMES.add(gid)
         await persist_game(gid)
+
+    from scenarios.chaotic_campaign import seed_chaotic_campaign
+
+    await seed_chaotic_campaign(now_iso)

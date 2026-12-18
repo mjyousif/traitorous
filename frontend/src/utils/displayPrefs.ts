@@ -37,6 +37,9 @@ export const CAMERA_POSITIONS = [
 ] as const;
 export type CameraPosition = (typeof CAMERA_POSITIONS)[number];
 
+export const UNIT_ZOOM_SCALES = ['map', 'damped', 'screen'] as const;
+export type UnitZoomScale = (typeof UNIT_ZOOM_SCALES)[number];
+
 /** How big unit pieces are drawn on the map, as a percentage of their style's own size. */
 export const UNIT_SIZE = { min: 75, max: 200, step: 5 } as const;
 
@@ -81,6 +84,8 @@ export interface DisplayPrefs {
   cameraPosition: CameraPosition;
   /** Ease the map between zoom levels on the zoom and fit buttons, instead of jumping. */
   smoothZoom: boolean;
+  /** How unit pieces scale as the map zooms: constant on map, damped, or constant on screen. */
+  unitZoomScale: UnitZoomScale;
   /** How Great Powers are ordered in the standings list. */
   standingsSort: StandingsSort;
   /** The master sound switch: off silences every event below. */
@@ -103,6 +108,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   orderButtons: 'symbols',
   cameraPosition: 'top-left',
   smoothZoom: true,
+  unitZoomScale: 'map',
   standingsSort: 'score',
   soundNotifications: true,
   soundEvents: {
@@ -293,6 +299,9 @@ const isOrderButtons = (value: unknown): value is OrderButtons =>
 const isCameraPosition = (value: unknown): value is CameraPosition =>
   CAMERA_POSITIONS.includes(value as CameraPosition);
 
+const isUnitZoomScale = (value: unknown): value is UnitZoomScale =>
+  UNIT_ZOOM_SCALES.includes(value as UnitZoomScale);
+
 const isStandingsSort = (value: unknown): value is StandingsSort =>
   STANDINGS_SORTS.includes(value as StandingsSort);
 
@@ -392,6 +401,9 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
       typeof candidate.smoothZoom === 'boolean'
         ? candidate.smoothZoom
         : DEFAULT_DISPLAY_PREFS.smoothZoom,
+    unitZoomScale: isUnitZoomScale(candidate.unitZoomScale)
+      ? candidate.unitZoomScale
+      : DEFAULT_DISPLAY_PREFS.unitZoomScale,
     standingsSort: isStandingsSort(candidate.standingsSort)
       ? candidate.standingsSort
       : DEFAULT_DISPLAY_PREFS.standingsSort,

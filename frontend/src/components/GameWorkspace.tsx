@@ -27,7 +27,7 @@ import { MacroSidebar } from './MacroSidebar';
 import { OrderButtonsContext } from './macro/orderButtonsContext';
 import { useDrawWorkspace } from './macro/useDrawPanel';
 import { SuggestionPill } from './map/hud/SuggestionPill';
-import { PieceScaleContext } from './pieces/pieceScale';
+import { ZoomPieceScaleProvider } from './pieces/ZoomPieceScaleProvider';
 import { ToolsSidebar } from './ToolsSidebar';
 import {
   MobilePressSheet,
@@ -295,7 +295,7 @@ export function GameWorkspace({
 
       {/* CENTER: Europe Map */}
       <ErrorBoundary name="GameMap" variant="panel">
-        <PieceScaleContext.Provider value={displayPrefs.unitSize / 100}>
+        <ZoomPieceScaleProvider prefs={displayPrefs}>
           <GameMap
             compact={isCompact}
             onDockedBarChange={handleDockedBarChange}
@@ -374,7 +374,7 @@ export function GameWorkspace({
               ) : undefined
             }
           />
-        </PieceScaleContext.Provider>
+        </ZoomPieceScaleProvider>
       </ErrorBoundary>
 
       {/* RIGHT SIDEBAR: Core Gameplay Orders & Unit Command */}

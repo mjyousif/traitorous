@@ -8,7 +8,9 @@ const noop = () => {};
 
 function renderBar(onChange?: (c: { smoothZoom?: boolean }) => void) {
   return render(
-    <MapOptionsContext.Provider value={{ smoothZoom: true, onChange }}>
+    <MapOptionsContext.Provider
+      value={{ smoothZoom: true, unitZoomScale: 'map', onChange }}
+    >
       <MapCameraBar
         position="bottom-right"
         onZoomIn={noop}

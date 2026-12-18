@@ -31,9 +31,12 @@ export {
   type PieceVariant,
 } from './pieces/pieceFrame';
 export {
+  computeUnitZoomScale,
   PieceScaleContext,
   pieceTransform,
   usePieceScale,
+  useZoomScale,
+  ZoomScaleContext,
 } from './pieces/pieceScale';
 export {
   getPieceStyleSpec,

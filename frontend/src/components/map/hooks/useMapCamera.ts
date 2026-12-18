@@ -25,6 +25,7 @@ import {
   WIDE_CAMERA_OPTIONS,
   zoomAtPoint,
 } from '../../../utils/mapCameraHelpers';
+import { useMapZoomReport } from '../../pieces/ZoomPieceScaleProvider';
 import { useMapOptions } from '../mapOptions';
 import { readMapInsets } from './mapInsets';
 import { useCameraTween } from './useCameraTween';
@@ -113,6 +114,9 @@ export function useMapCamera({
   cameraOptionsRef.current = cameraOptions;
   const onZoomChangeRef = useRef(onZoomChange);
   onZoomChangeRef.current = onZoomChange;
+  const mapZoomReport = useMapZoomReport();
+  const mapZoomReportRef = useRef(mapZoomReport);
+  mapZoomReportRef.current = mapZoomReport;
   const reportedZoomRef = useRef<number | null>(null);
   const onCameraSyncRef = useRef(onCameraSync);
   onCameraSyncRef.current = onCameraSync;
@@ -168,6 +172,7 @@ export function useMapCamera({
     if (percent === reportedZoomRef.current) return;
     reportedZoomRef.current = percent;
     onZoomChangeRef.current?.(percent);
+    mapZoomReportRef.current?.(percent);
     settleTouchTargets();
   }, [settleTouchTargets]);
 
