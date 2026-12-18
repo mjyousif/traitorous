@@ -11,6 +11,7 @@ from domain.press import PressMessage
 from domain.stats import CampaignStatsResponse, PowerStats, SCTimelinePoint
 from engine.adjudicator.resolver import adjudicate_turn, compute_current_builds
 from engine.adjudicator.territory import supply_center_owners
+from engine.game_over import is_game_over
 from engine.stats_awards import compute_awards
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
@@ -350,7 +351,7 @@ def compute_anonymous_stats(
 
     current_sc_owners = supply_center_owners(current_state.ownership, topology=topo)
     current_counts = _count_scs(current_sc_owners, powers)
-    active_unit_powers = {u.power for u in current_state.units if not u.is_dislodged}
+    active_unit_powers = {u.power for u in current_state.units}
     surrendered_set = set(current_state.surrendered_powers)
 
     if sc_timeline and current_counts != sc_timeline[-1].counts:
@@ -390,14 +391,14 @@ def with_names_and_press(
     player_names: dict[PowerId, str] | None,
     press_messages: list[PressMessage] | None,
 ) -> CampaignStatsResponse:
-    """A copy of an anonymous ledger with player names set and, once the game has a winner,
+    """A copy of an anonymous ledger with player names set and, once the game is over,
     each power's press messages counted (which can change the Silver Tongue award)."""
     out = stats.model_copy(deep=True)
     names = player_names or {}
     for p, ps in out.powers.items():
         ps.player_name = names.get(p)
         ps.press_messages_sent = 0
-    if current_state.winner is not None and press_messages:
+    if is_game_over(current_state) and press_messages:
         for msg in press_messages:
             if msg.sender in out.powers:
                 out.powers[msg.sender].press_messages_sent += 1
