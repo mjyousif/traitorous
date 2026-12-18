@@ -107,7 +107,19 @@ def _participants_signature(
         )
         for p in summary.surrendered_participants
     )
-    return (seats, surrendered, surrendered_parts)
+    bans = tuple(
+        (
+            b.user_id,
+            b.display_name if not supabase.is_valid_uuid(b.user_id) else None,
+            b.reason,
+            b.banned_by,
+            b.banned_at,
+            b.lifted_by,
+            b.lifted_at,
+        )
+        for b in sorted(summary.bans, key=lambda b: (b.user_id, b.banned_at))
+    )
+    return (seats, surrendered, surrendered_parts, bans)
 
 
 def hydrate_summary_profiles(summary: MultiplayerGameSummary) -> MultiplayerGameSummary:
