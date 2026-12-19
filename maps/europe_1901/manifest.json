@@ -102,90 +102,34 @@
         "powers": {
           "FRANCE": {
             "fillColor": "#5f9cc0",
-            "arrowColor": "#a0bcc2",
-            "pattern": {
-              "kind": "hatch",
-              "angle": 45,
-              "spacing": 6,
-              "width": 0.8,
-              "color": "#5f9cc0",
-              "opacity": 0.55
-            }
+            "arrowColor": "#a0bcc2"
           },
           "ENGLAND": {
             "fillColor": "#6c7fd0",
             "arrowColor": "#a9b4ca",
-            "pattern": {
-              "kind": "hatch",
-              "angle": 45,
-              "spacing": 6,
-              "width": 0.8,
-              "color": "#6c7fd0",
-              "opacity": 0.55
-            },
             "fillOpacity": 0.34,
             "hoverOpacity": 0.5,
             "shiftOpacity": 0.4
           },
           "GERMANY": {
             "fillColor": "#9aa0a6",
-            "arrowColor": "#c0beb4",
-            "pattern": {
-              "kind": "hatch",
-              "angle": 45,
-              "spacing": 6,
-              "width": 0.8,
-              "color": "#9aa0a6",
-              "opacity": 0.55
-            }
+            "arrowColor": "#c0beb4"
           },
           "ITALY": {
             "fillColor": "#6fae84",
-            "arrowColor": "#a9c5a1",
-            "pattern": {
-              "kind": "hatch",
-              "angle": 45,
-              "spacing": 6,
-              "width": 0.8,
-              "color": "#6fae84",
-              "opacity": 0.55
-            }
+            "arrowColor": "#a9c5a1"
           },
           "AUSTRIA": {
             "fillColor": "#cf6a5e",
-            "arrowColor": "#dda08c",
-            "pattern": {
-              "kind": "hatch",
-              "angle": 45,
-              "spacing": 6,
-              "width": 0.8,
-              "color": "#cf6a5e",
-              "opacity": 0.55
-            }
+            "arrowColor": "#dda08c"
           },
           "RUSSIA": {
             "fillColor": "#a68ac4",
-            "arrowColor": "#c7b2c4",
-            "pattern": {
-              "kind": "hatch",
-              "angle": 45,
-              "spacing": 6,
-              "width": 0.8,
-              "color": "#a68ac4",
-              "opacity": 0.55
-            }
+            "arrowColor": "#c7b2c4"
           },
           "TURKEY": {
             "fillColor": "#ddb04a",
-            "arrowColor": "#e5c681",
-            "pattern": {
-              "kind": "hatch",
-              "angle": 45,
-              "spacing": 6,
-              "width": 0.8,
-              "color": "#ddb04a",
-              "opacity": 0.55
-            }
+            "arrowColor": "#e5c681"
           }
         }
       }

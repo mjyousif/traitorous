@@ -31,6 +31,18 @@ PAPER_SCALE = 2
 
 
 @dataclass(frozen=True)
+class SeaHatch:
+    """Fine engraved lines ruled across the open sea, edge to edge, kept off a band at the coast."""
+
+    color: str
+    width: float  # line width, in map units
+    spacing: float  # distance between lines, in map units
+    angle: float  # degrees; 0 rules them level
+    opacity: float
+    margin: float  # plain sea between the coastline and the first hatch line, in map units
+
+
+@dataclass(frozen=True)
 class Look:
     id: str
     sea: str
@@ -47,6 +59,8 @@ class Look:
     grain: float  # 0..1, how strong the grain is
     seed: int
     topo: TopoInk | None = None  # how the look draws the shared relief (`map_topo.py`)
+    rings: bool = True  # concentric coast rings in the sea
+    sea_hatch: SeaHatch | None = None  # ruled sea in place of rings and grain
 
 
 # --- Paths -------------------------------------------------------------------------------------

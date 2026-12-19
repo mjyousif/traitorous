@@ -46,6 +46,7 @@ from map_art import (
     HEIGHT,
     WIDTH,
     Look,
+    SeaHatch,
     classic_element,
     flatten,
     fmt,
@@ -59,7 +60,7 @@ from map_art import (
     write_path,
 )
 from map_look_pearl import PEARL, bake_pearl
-from map_topo import TopoField, TopoInk, build_field, contours_svg, metre_levels, shade_image
+from map_topo import TopoField, build_field, contours_svg, shade_image
 from PIL import Image
 
 # Classic's coastline outline styling, baked into `art/background.webp`.
@@ -87,23 +88,22 @@ LOOKS = (
         border_opacity=0.8,
         coast_width=1.2,
         graticule="#9a7424",  # --gold-dark
-        graticule_opacity=0.14,
+        graticule_opacity=0.0,
         grain_dark=(26, 17, 10),  # --surface-deep
         grain_light=(239, 226, 196),  # --text-ivory
-        grain=0.7,
+        grain=0.0,
         seed=1902,
-        # Survey contours every 250 m in the brass ink, an index line every 1000 m, and lamplight from the
-        # north-west: umber in the shadows, ivory on the lit slopes.
-        topo=TopoInk(
-            contour="#9a7424",  # --gold-dark
-            contour_width=0.45,
-            contour_opacity=0.42,
-            index_width=0.8,
-            index_every=4,  # every 1000 m
-            levels=metre_levels(250),
-            shade_dark=(26, 17, 10),  # --surface-deep
-            shade_light=(239, 226, 196),  # --text-ivory
-            shade=0.6,
+        # Clean and flat: one even umber for the land, and the sea ruled edge to edge with fine
+        # level lines in the theme's border brown, kept off a plain band along every coast. No
+        # grain, vignette, relief or coast rings.
+        rings=False,
+        sea_hatch=SeaHatch(
+            color="#4d3923",  # --border-mid
+            width=0.55,
+            spacing=5.0,
+            angle=0.0,
+            opacity=0.7,
+            margin=5.0,
         ),
     ),
 )
@@ -122,7 +122,7 @@ def paper_svg(look: Look, coast: str, land: str, field: TopoField | None = None)
     coast_cmds = parse_path(coast)
     land_cmds = parse_path(land)
     rings = []
-    for k, (ring_w, gap_w) in enumerate(RINGS):
+    for k, (ring_w, gap_w) in enumerate(RINGS if look.rings else ()):
         line = polyline_d([simplify(p, 0.6 + ring_w / 20) for p in flatten(coast_cmds)])
         rings.append(
             f'<path d="{line}" style="fill:none;stroke:{look.ring};stroke-width:{ring_w};'
@@ -133,11 +133,34 @@ def paper_svg(look: Look, coast: str, land: str, field: TopoField | None = None)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}">\n'
         f'<rect id="look-sea" width="{WIDTH}" height="{HEIGHT}" fill="{look.sea}"/>\n'
+        f"{sea_hatch_svg(look, coast_cmds) if look.sea_hatch else ''}\n"
         f'<g id="look-coast-rings">{"".join(rings)}</g>\n'
         f'<path id="look-land" d="{write_path(land_cmds)}" style="fill:{look.land}"/>\n'
         f"{contours_svg(field, look.topo) if field is not None and look.topo else ''}\n"
-        f"{graticule(look)}\n"
+        f"{graticule(look) if look.graticule_opacity > 0 else ''}\n"
         "</svg>\n"
+    )
+
+
+def sea_hatch_svg(look: Look, coast_cmds: list) -> str:
+    """The sea ruled with fine lines out to every edge of the board, with a plain band at the coast.
+
+    The lines are a `<pattern>` over the whole board, which is fine here: it is baked into
+    `background.webp` once and never drawn live. The band is the coastline stroked in the sea's
+    colour; the land drawn over it hides its inner half.
+    """
+    hatch: SeaHatch = look.sea_hatch  # type: ignore[assignment]
+    s = hatch.spacing
+    line = polyline_d([simplify(p, 0.8) for p in flatten(coast_cmds)])
+    return (
+        f'<defs><pattern id="look-sea-hatch" width="{fmt(s)}" height="{fmt(s)}" '
+        f'patternUnits="userSpaceOnUse" patternTransform="rotate({fmt(hatch.angle)})">'
+        f'<path d="M-1,{fmt(s / 2)}H{fmt(s + 1)}" style="fill:none;stroke:{hatch.color};'
+        f'stroke-width:{fmt(hatch.width)}"/></pattern></defs>\n'
+        f'<rect id="look-sea-ruling" width="{WIDTH}" height="{HEIGHT}" fill="url(#look-sea-hatch)" '
+        f'opacity="{hatch.opacity}"/>\n'
+        f'<path id="look-sea-margin" d="{line}" style="fill:none;stroke:{look.sea};'
+        f'stroke-width:{fmt(hatch.margin * 2)};stroke-linejoin:round;stroke-linecap:round"/>'
     )
 
 
@@ -228,7 +251,8 @@ def main() -> None:
         bg_svg_path = out / "background.svg"
         bg_svg_path.write_text(paper_svg(look, coast, land, field), encoding="utf-8", newline="\n")
         shading = (shade_image(field, look.topo),) if look.topo else ()
-        rasterize_webp(bg_svg_path, out / "background.webp", overlays=(*shading, grain_image(look)))
+        grain = (grain_image(look),) if look.grain > 0 else ()
+        rasterize_webp(bg_svg_path, out / "background.webp", overlays=(*shading, *grain))
         (out / "foreground.svg").write_text(
             foreground_svg(look, foreground, coast), encoding="utf-8", newline="\n"
         )
