@@ -83,11 +83,6 @@
     gap: 10px;
   }
 
-  .table-scroll {
-    width: 100%;
-    overflow-x: auto;
-  }
-
   .ledger-table {
     width: 100%;
     border-collapse: collapse;
@@ -109,6 +104,10 @@
 
   .ledger-table th:first-child {
     text-align: left;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface-panel);
   }
 
   .sort-button {
@@ -145,6 +144,10 @@
   .ledger-table td:first-child {
     text-align: left;
     font-family: var(--font-sans);
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface-panel);
   }
 
   .ledger-table tr:last-child td {
@@ -153,6 +156,11 @@
 
   .ledger-row[data-winner="true"] {
     background: var(--gold-tint);
+  }
+
+  .ledger-row[data-winner="true"] td:first-child {
+    background:
+      linear-gradient(var(--gold-tint), var(--gold-tint)), var(--surface-panel);
   }
 
   .ledger-row[data-eliminated="true"] {
@@ -307,6 +315,17 @@
     color: var(--text-secondary);
     font-weight: 700;
     font-size: 0.7rem;
+  }
+
+  .matrix-table th:first-child,
+  .matrix-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+
+  .matrix-table td:first-child {
+    background: var(--surface-panel);
   }
 
   .matrix-row-label {

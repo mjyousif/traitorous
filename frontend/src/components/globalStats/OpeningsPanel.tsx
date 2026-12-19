@@ -2,10 +2,9 @@ import { Lock } from 'lucide-react';
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { OpeningRow, OpeningsProgress } from '../../types/globalStats';
-import { cx } from '../../utils/cx';
 import ledger from '../stats/CampaignStats.module.css';
+import { TableScroll } from '../stats/TableScroll';
 import { PowerFlag } from '../ui/PowerFlag';
-import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { formatAverage, formatPercent } from './format';
 import panel from './GlobalStatsPanels.module.css';
 import styles from './OpeningsPanel.module.css';
@@ -39,7 +38,7 @@ export const OpeningsPanel: React.FC<OpeningsPanelProps> = ({
     ) : openings.length === 0 ? (
       <p className={panel.note}>No opening has been played in enough games.</p>
     ) : (
-      <div className={cx(ledger.tableScroll, scrollbarStyles.thin)}>
+      <TableScroll>
         <table className={ledger.ledgerTable} data-fit="true">
           <thead>
             <tr>
@@ -79,7 +78,7 @@ export const OpeningsPanel: React.FC<OpeningsPanelProps> = ({
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     )}
   </section>
 );

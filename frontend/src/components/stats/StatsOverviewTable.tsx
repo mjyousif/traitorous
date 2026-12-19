@@ -4,10 +4,9 @@ import { useMemo, useState } from 'react';
 import { usePowersInPlay } from '../../hooks/usePowersInPlay';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power, PowerStats } from '../../types/diplomacy';
-import { cx } from '../../utils/cx';
 import { PowerFlag } from '../ui/PowerFlag';
-import scrollbarStyles from '../ui/Scrollbars.module.css';
 import styles from './CampaignStats.module.css';
+import { TableScroll } from './TableScroll';
 
 export type StatsSortKey =
   | 'power'
@@ -80,7 +79,7 @@ export const StatsOverviewTable: React.FC<StatsOverviewTableProps> = ({
 
   return (
     <div className={styles.sectionCard} data-testid="stats-overview-table">
-      <div className={cx(styles.tableScroll, scrollbarStyles.thin)}>
+      <TableScroll>
         <table className={styles.ledgerTable}>
           <thead>
             <tr>
@@ -204,7 +203,7 @@ export const StatsOverviewTable: React.FC<StatsOverviewTableProps> = ({
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 };
