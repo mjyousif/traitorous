@@ -387,6 +387,7 @@ export function AppContent({
               setLeftSidebarWidth={layout.setLeftSidebarWidth}
               rightSidebarWidth={layout.rightSidebarWidth}
               setRightSidebarWidth={layout.setRightSidebarWidth}
+              layoutShifting={layout.layoutShifting}
               sheetSnap={layout.sheetSnap}
               setSheetSnap={layout.setSheetSnap}
               toolsDrawerOpen={layout.toolsDrawerOpen}

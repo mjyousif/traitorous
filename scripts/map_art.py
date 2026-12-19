@@ -275,7 +275,15 @@ def land_mask(background: str, foreground: str) -> np.ndarray:
         path = Path(tmp) / "land.svg"
         path.write_text(svg, encoding="utf-8")
         img = rasterize_png(path, 1).convert("L")
-    return np.asarray(img, dtype=np.float32)[:HEIGHT, :WIDTH] / 255
+    mask = np.array(img, dtype=np.float32)[:HEIGHT, :WIDTH] / 255
+    # The classic land stops a hair short of the board's right edge, so its last column comes out
+    # as sea. The board's edges are never a coast: each edge cell takes the cell inside it, or the
+    # relief would fade out and the coast matching would pull the terrain along a false shore.
+    mask[:, -1] = mask[:, -2]
+    mask[:, 0] = mask[:, 1]
+    mask[-1, :] = mask[-2, :]
+    mask[0, :] = mask[1, :]
+    return mask
 
 
 def blend(ink: str, paper: str, alpha: float) -> str:

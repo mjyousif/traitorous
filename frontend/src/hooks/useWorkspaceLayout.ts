@@ -51,6 +51,36 @@ export function useWorkspaceLayout({
   const [rightSidebarWidth, setRightSidebarWidth] = useState<number>(
     () => readSavedSidebarWidths().right,
   );
+  // Counts the times the window crossed a breakpoint; nonzero while the sidebars should jump to
+  // their new widths instead of animating (#820). The width animation is for a click on a
+  // toggle: when a resize folds or opens a rail, the sidebar must be at its final width in the
+  // same frame as the map, and a browser that skips frames (a window in the background) would
+  // otherwise leave an open panel stuck at the 44px rail width it was animating from.
+  const [layoutShift, setLayoutShift] = useState(0);
+  const markLayoutShift = useCallback(
+    () => setLayoutShift((count) => count + 1),
+    [],
+  );
+  // Entering or leaving the phone layout swaps the sidebars between drawer/sheet and panel/rail,
+  // in the same render that `isCompact` changes (React's adjust-state-during-render pattern).
+  const [lastCompact, setLastCompact] = useState(isCompact);
+  if (lastCompact !== isCompact) {
+    setLastCompact(isCompact);
+    markLayoutShift();
+  }
+  // Animations come back once the new widths have been painted. A fresh crossing restarts the
+  // wait, so a pending frame from an earlier one can't turn them back on too soon.
+  useEffect(() => {
+    if (layoutShift === 0) return;
+    if (typeof requestAnimationFrame !== 'function') {
+      setLayoutShift(0);
+      return;
+    }
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setLayoutShift(0));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [layoutShift]);
 
   useEffect(() => {
     saveSidebarWidths(leftSidebarWidth, rightSidebarWidth);
@@ -72,16 +102,20 @@ export function useWorkspaceLayout({
       return () => query.removeListener(onChange);
     };
     const offNarrow = listen(narrowQuery, () => {
-      if (narrowQuery) setLeftSidebarCollapsed(narrowQuery.matches);
+      if (!narrowQuery) return;
+      markLayoutShift();
+      setLeftSidebarCollapsed(narrowQuery.matches);
     });
     const offTablet = listen(tabletQuery, () => {
-      if (tabletQuery) setRightSidebarCollapsed(tabletQuery.matches);
+      if (!tabletQuery) return;
+      markLayoutShift();
+      setRightSidebarCollapsed(tabletQuery.matches);
     });
     return () => {
       offNarrow();
       offTablet();
     };
-  }, []);
+  }, [markLayoutShift]);
   // The phone order sheet starts lowered, so the map gets as much room as it can.
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>('peek');
   const [toolsDrawerOpen, setToolsDrawerOpen] = useState<boolean>(false);
@@ -112,6 +146,8 @@ export function useWorkspaceLayout({
     setLeftSidebarWidth,
     rightSidebarWidth,
     setRightSidebarWidth,
+    /** True while the window has just crossed a breakpoint: the sidebars skip their animation. */
+    layoutShifting: layoutShift > 0,
     sheetSnap,
     setSheetSnap,
     toolsDrawerOpen,

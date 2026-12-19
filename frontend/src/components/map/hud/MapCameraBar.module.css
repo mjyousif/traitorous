@@ -46,7 +46,8 @@
     transition: right 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  :global([data-resizing="true"]) .map-camera-bar[data-position] {
+  :global([data-resizing="true"]) .map-camera-bar[data-position],
+  :global([data-layout-shift="true"]) .map-camera-bar[data-position] {
     transition: none;
   }
 
