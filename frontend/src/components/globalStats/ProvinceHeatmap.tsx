@@ -55,7 +55,8 @@ export const ProvinceHeatmap: React.FC<ProvinceHeatmapProps> = ({
     for (const g of pack?.allProvinceGeometries ?? []) {
       const type = pack?.nodes.provinces[g.id]?.type;
       if (type === 'IMPASSABLE') continue;
-      out[g.id] = cells[g.id] ? heatFill(cells[g.id].t) : HEAT_NO_DATA;
+      const cell = cells[g.id];
+      out[g.id] = cell && cell.count > 0 ? heatFill(cell.t) : HEAT_NO_DATA;
     }
     return out;
   }, [pack, cells]);
@@ -94,6 +95,7 @@ export const ProvinceHeatmap: React.FC<ProvinceHeatmapProps> = ({
           board={null}
           showUnits={false}
           stripedLand
+          backdrop={HEAT_NO_DATA}
           label={`Map of ${noun} per game in each province`}
           provinceFill={fills}
           activeProvince={focus}
@@ -112,12 +114,18 @@ export const ProvinceHeatmap: React.FC<ProvinceHeatmapProps> = ({
             : `${name(focus)}: not enough games yet.`}
       </p>
       <div className={styles.legend} data-testid="heatmap-legend">
-        <span className={styles.legendEnd}>{formatRate(0)}</span>
-        <span className={styles.ramp} aria-hidden="true" />
-        <span className={styles.legendEnd}>{formatRate(top)}</span>
+        {top > 0 ? (
+          <>
+            <span className={styles.legendEnd}>{formatRate(0)}</span>
+            <span className={styles.ramp} aria-hidden="true" />
+            <span className={styles.legendEnd}>{formatRate(top)}</span>
+          </>
+        ) : (
+          <span className={styles.legendEnd}>No {noun} yet.</span>
+        )}
         <span className={styles.noData}>
           <span className={styles.noDataSwatch} aria-hidden="true" />
-          Fewer than {minGames} games
+          None or fewer than {minGames} games
         </span>
       </div>
     </div>

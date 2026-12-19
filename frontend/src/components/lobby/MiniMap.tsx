@@ -30,6 +30,8 @@ export interface MiniMapProps {
   onProvincePointer?: (province: string | null) => void;
   /** A province to outline, such as the one being read out. */
   activeProvince?: string | null;
+  /** Overrides the map look's `seaBackdrop` (e.g. a neutral fill behind the heatmap). */
+  backdrop?: string;
 }
 
 const UNIT_SIZE = 15;
@@ -71,6 +73,7 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
     provinceFill,
     onProvincePointer,
     activeProvince = null,
+    backdrop,
   }) => {
     const activePack = useOptionalMapPack();
     const specificPack = useMapPackById(mapId);
@@ -168,8 +171,8 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
         // The sea is a wash over the look's background art, which a thumbnail leaves out: the
         // art's own sea colour stands in for it.
         style={
-          style.theme.seaBackdrop
-            ? { background: style.theme.seaBackdrop }
+          backdrop || style.theme.seaBackdrop
+            ? { background: backdrop ?? style.theme.seaBackdrop }
             : undefined
         }
         viewBox={viewBoxString}
