@@ -26,7 +26,8 @@
     box-shadow: -2px 0 12px rgba(0, 0, 0, 0.35);
   }
 
-  :global([data-resizing="true"]) .sidebar-shell {
+  :global([data-resizing="true"]) .sidebar-shell,
+  :global([data-layout-shift="true"]) .sidebar-shell {
     transition: none;
   }
 
@@ -164,7 +165,8 @@
       box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  :global([data-resizing="true"]) .sidebar-corner-toggle {
+  :global([data-resizing="true"]) .sidebar-corner-toggle,
+  :global([data-layout-shift="true"]) .sidebar-corner-toggle {
     transition: none;
   }
 
