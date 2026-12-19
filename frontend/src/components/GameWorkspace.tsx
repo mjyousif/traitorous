@@ -68,6 +68,7 @@ export function GameWorkspace({
   setLeftSidebarWidth,
   rightSidebarWidth = DEFAULT_SIDEBAR_WIDTH,
   setRightSidebarWidth,
+  layoutShifting = false,
   sheetSnap,
   setSheetSnap,
   toolsDrawerOpen,
@@ -238,6 +239,7 @@ export function GameWorkspace({
       data-left-collapsed={leftSidebarCollapsed ? 'true' : undefined}
       data-right-collapsed={rightSidebarCollapsed ? 'true' : undefined}
       data-resizing={resizingSidebars ? 'true' : undefined}
+      data-layout-shift={layoutShifting ? 'true' : undefined}
     >
       {/* LEFT SIDEBAR: Tools, Legend, Zoom, Standing, Sandbox & Admin */}
       {(isCompact || sidebarsReady) && (
@@ -471,7 +473,6 @@ export function GameWorkspace({
           onResizeStateChange={setResizingSidebars}
         />
       )}
-
       {!isCompact && !rightSidebarCollapsed && setRightSidebarWidth && (
         <SidebarResizeHandle
           side="right"

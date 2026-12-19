@@ -37,6 +37,8 @@ export interface GameWorkspaceProps {
   setLeftSidebarWidth?: Dispatch<SetStateAction<number>>;
   rightSidebarWidth?: number;
   setRightSidebarWidth?: Dispatch<SetStateAction<number>>;
+  /** The window just crossed a breakpoint, so the sidebars jump to their widths (#820). */
+  layoutShifting?: boolean;
   sheetSnap: SheetSnap;
   setSheetSnap: Dispatch<SetStateAction<SheetSnap>>;
   toolsDrawerOpen: boolean;
