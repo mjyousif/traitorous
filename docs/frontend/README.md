@@ -22,7 +22,7 @@ frontend/
 ├── tsconfig.json                # TypeScript compiler configuration
 └── src/
     ├── main.tsx                 # React DOM bootstrapping; its first import is styles/index.css
-    ├── App.tsx                  # Root state coordinator and viewMode switch (utils/viewMode.ts: lobby, sandbox, multiplayer, profile, settings, stats, studio)
+    ├── App.tsx                  # Root state coordinator and viewMode switch (utils/viewMode.ts: lobby, sandbox, multiplayer, profile, settings, stats, notifications, privacy, terms, newGame, studio)
     ├── App.module.css           # The app shell, loading and error screens (components / compact layers)
     ├── styles/                  # Cascade layers (index.css), tokens.css, base.css, cssGuard.test.ts, and layerOrder.test.ts
     ├── components/              # App & feature entrypoints (with co-located *.module.css & *.test.ts[x])
@@ -38,6 +38,7 @@ frontend/
     │   ├── newGame/             # New game page (/new): essentials, pace, players, variants, live starting-board preview, and draft/remembered-settings hook
     │   ├── waitingRoom/         # Pregame waiting room (WaitingRoomView): seat/pool lists, invite/passcode card, Start panel, and waiting-room chat
     │   ├── legal/               # Public /privacy and /terms pages (incl. DMCA takedown notice)
+    │   ├── notifications/       # NotificationsPage (in-app notification bell feed)
     │   ├── studio/              # Interactive Map & Nation Creator Studio (MapStudioPage, StudioCanvas, StudioLibraryModal, hooks/, and 6 stage inspectors/)
     │   ├── admin/               # AdminSettingsMenu, TurnControlTab, and AdminActionWarningModal
     │   ├── auth/                # Sign-in / sign-up modal, account settings modal and its passkey section, passkey autofill hook
@@ -51,7 +52,7 @@ frontend/
     ├── lib/                     # Shared API transport (api.ts, apiBase.ts), Supabase client singleton & auth helpers (passkeys in passkeys.ts), and the press/suggestion stores
     ├── map/                     # 4-layer Map Pack loader, layout builder, React provider/store, and cartography/layout tests
     ├── test/                    # Vitest setup (jest-dom + cleanup + map pack disk hydration) and shared map/macro/DOM fixtures
-    ├── types/                   # TypeScript contracts (diplomacy.ts, stats.ts, globalStats.ts, mapPack.ts) synchronized with backend/domain/*.py
+    ├── types/                   # TypeScript contracts (diplomacy.ts, draws.ts, lobby.ts, mapPack.ts, newGame.ts, notifications.ts, searchProfile.ts, stats.ts, globalStats.ts, turnClock.ts) synchronized with backend/domain/*.py
     └── utils/                   # Pure helpers: order builders/reachability/progress, history, rankings, sheet math, cx()
 ```
 
@@ -122,7 +123,7 @@ npm run dev
 ```bash
 npm run build
 ```
-This triggers `tsc && vite build`, ensuring zero TypeScript type discrepancies with backend models before bundle generation.
+This triggers `tsc && vite build && node scripts/third-party-notices.mjs`, ensuring zero TypeScript type discrepancies with backend models and regenerating third-party notices before bundle generation.
 
 ### Unit Testing (Vitest)
 ```bash

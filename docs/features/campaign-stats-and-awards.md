@@ -19,9 +19,9 @@ The Campaign Statistics & War Ledger aggregates tactical, diplomatic, and logist
 
 While a game is being played, campaign stats are computed **on demand** when a client requests `GET /api/history/stats?game_id={id}` ([`backend/api/history.py`](../../backend/api/history.py), served by `campaign_stats()` in [`backend/storage/completed_stats.py`](../../backend/storage/completed_stats.py)). Once a multiplayer match is won, the ledger is read from its stored record instead (see [Stored Record of a Finished Game](#stored-record-of-a-finished-game)). Computing it runs the War Ledger pass in [`backend/engine/stats.py`](../../backend/engine/stats.py) once, with a `GameFactsCollector` ([`backend/engine/stats_extras.py`](../../backend/engine/stats_extras.py)) riding along to gather openings and province heat:
 
-1. The backend resolves the game and lazy-loads its full campaign `GAME_HISTORY` from `public.game_phases` (skipping `"Admin"` override snapshots when counting tactical orders), caching the resulting `CampaignStatsResponse` in `STATS_CACHE` keyed by `(phase_count, board_revision, winner, player_names, surrendered_powers, press_count)`.
+1. The backend resolves the game and lazy-loads its full campaign `GAME_HISTORY` from `public.game_phases` (skipping `"Admin"` override snapshots when counting tactical orders), caching the resulting `CampaignStatsResponse` in `STATS_CACHE` keyed by `result_key(game)` (covers both wins and draws, plus `player_names`, `surrendered_powers`, and `press_count`).
 2. Each resolved phase is adjudicated **once** (`compute_anonymous_stats`) to accumulate per-power counters and Supply Center timeline points. The same resolution is handed to any `PhaseCollector` passed in, so extra facts never cost a second adjudication. This anonymous ledger has no player names and no press counted, which is what a finished game's stored statistics record keeps.
-3. `with_names_and_press()` then copies the ledger with player names set and, once the game has a winner, press counted (re-picking the awards, since press decides Silver Tongue). This step is cheap.
+3. `with_names_and_press()` then copies the ledger with player names set and, once the game is over (`is_game_over`, covering both solo wins and agreed draws), press counted (re-picking the awards, since press decides Silver Tongue). This step is cheap.
 4. The resulting `CampaignStatsResponse` is returned to the frontend `useCampaignStats` hook, which feeds the Overview table, SC Timeline chart, Diplomatic Support Matrix, Openings & Hot Spots tab, and Awards row inside `GameOverModal`.
 
 ```mermaid
@@ -43,7 +43,7 @@ flowchart LR
 
 For every Great Power (`PowerStats`), the engine tracks:
 
-- **Territory & Logistics**: `peak_scs`, `current_scs`, `scs_captured`, `scs_lost`, `units_built` (`armies_built`, `fleets_built`), `builds_waived`, `units_disbanded`, `units_destroyed`, `is_eliminated`, `is_surrendered`.
+- **Territory & Logistics**: `peak_scs`, `current_scs`, `scs_captured`, `scs_lost`, `units_built` (`armies_built`, `fleets_built`), `builds_waived`, `units_disbanded`, `units_destroyed`, `is_eliminated` (stays `false` while a 0-SC power still has a dislodged unit awaiting a legal retreat), `is_surrendered`.
 - **Tactical**: `moves_succeeded`, `moves_bounced`, `move_success_rate`, `self_bounces`, `enemies_dislodged`, `convoys_executed`, `foreign_convoys`.
 - **Diplomacy**: `foreign_supports_given`, `foreign_supports_effective`, `foreign_supports_received`, `supports_cut`, `press_messages_sent` (counted after game over from `GAME_PRESS`, including public, private, and anonymous messages), plus directional `support_matrix` (`supporter -> beneficiary -> count`) and `attack_matrix` on `CampaignStatsResponse`.
 
@@ -83,7 +83,7 @@ The fourth War Ledger tab shows two things gathered by `GameFactsCollector` in t
 
 ## Stored Record of a Finished Game
 
-When a phase produces a winner in a multiplayer match (`is_stats_eligible`: an `mp_` id, not a sandbox or draft, no `bot_` seats), `record_completion` builds a `GameRecord` with `build_game_record` in the same single pass and stores it in `public.game_results` and `public.game_power_results` ([Database](../architecture/database.md)). The record holds the anonymous ledger plus per-power lines (outcome, centres, orders, openings, move counts, support and attack pairs) for the global statistics. It warms `STATS_CACHE` too, so the Game Over modal does not adjudicate again.
+When a phase ends a multiplayer match (`is_game_over` and `is_stats_eligible`: an `mp_` id, not a sandbox or draft, no `bot_` seats), `record_completion` builds a `GameRecord` with `build_game_record` in the same single pass and stores it in `public.game_results` and `public.game_power_results` ([Database](../architecture/database.md)). The record holds the anonymous ledger plus per-power lines (outcome, centres, orders, openings, move counts, support and attack pairs) for the global statistics. It warms `STATS_CACHE` too, so the Game Over modal does not adjudicate again.
 
 ```mermaid
 flowchart LR
@@ -104,13 +104,13 @@ flowchart LR
 - **Un-winning**: an admin rollback or `POST /api/scenario` removes the record; winning again writes a new one, so a game never counts twice.
 - **Deleting**: the record stays, detached from the game (`game_id` set to NULL), so finished games keep counting after they are gone.
 - The public [Statistics page](game-stats.md) adds up these records across every finished game (`global_game_stats`).
-- Profiles still compute a completed game's ledger themselves (`get_completed_game_stats`); reading the stored per-power rows is the next step of issue #492.
+- Profiles read stored per-power rows in one batch (`stored_power_lines` in `backend/api/users.py`) and fall back to `get_completed_game_stats` only when a record is missing or stale (see [Global Search & User Profiles](search-and-profiles.md)).
 
 ---
 
 ## Invariants & Access Control
 
-- **Resolved turns only**: Stats never read unrevealed live-turn `orders` from `GameState`, so inspecting `/api/history/stats` mid-match cannot leak another player's current-turn plans. Similarly, `press_messages_sent` and the `silver_tongue` award are only populated once `game.winner` is set, so mid-match stats calls never leak private or anonymous press volume.
+- **Resolved turns only**: Stats never read unrevealed live-turn `orders` from `GameState`, so inspecting `/api/history/stats` mid-match cannot leak another player's current-turn plans. Similarly, `press_messages_sent` and the `silver_tongue` award are only populated once the game is over (`is_game_over`, solo wins and agreed draws), so mid-match stats calls never leak private or anonymous press volume.
 - **One adjudication per phase**: anything else derived from history (openings, province heat, a finished game's statistics record) is a `PhaseCollector` on the War Ledger pass, never a second replay.
 - **Records are anonymous**: a stored record never holds a user id, email or player name (`game_results_ledger_anonymous_check` refuses a ledger that names one). Names and press counts are added per request, after the view-access check.
 - **View access**: `_resolve_accessible_game()` (`api/history.py`) enforces `require_view_access` (including passcode checks on private matches) and rejects ephemeral `sbx_*` private sandboxes (`404`).

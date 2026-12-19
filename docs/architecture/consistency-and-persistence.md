@@ -40,7 +40,7 @@ Not everything in process memory is saved to Supabase:
 Every authoritative mutation (order updates, seat changes, adjudication, timer changes, admin edits) mutates the in-memory `GameState` first, then calls `persist_game(game_id)` ([`backend/storage/store.py`](../../backend/storage/store.py)):
 
 1. **Summary sync & seat diffing**: `sync_summary()` updates `GAME_SUMMARIES[gid]`, and `persist_game()` invokes `sync_game_participants` RPC only when active seats or finalization flags changed (keeping routine order clicks to a single PostgREST upsert).
-2. **Coalesced async writes (`SAVES_RUNNING` + `UNSAVED_GAMES`)**: If a Supabase save is already in flight for `game_id`, a second concurrent `persist_game()` call marks `SAVES_RUNNING[game_id] = True` and returns immediately. When the active save finishes, it loops and writes the latest snapshot, preventing overlapping out-of-order HTTP PostgREST upserts.
+2. **Coalesced async writes (`SAVES_RUNNING` + `UNSAVED_GAMES`)**: If a Supabase save is already in flight for `game_id`, a second concurrent `persist_game()` call marks `SAVES_RUNNING[game_id] = True` and returns immediately. When the active save finishes, it loops and writes the latest snapshot, preventing overlapping out-of-order HTTP PostgREST upserts. Concurrent deletes are coordinated via `DELETING_GAMES` (`supabase.py`), ref-counted `_DELETING_DEPTH`, and `_SAVE_DONE_EVENTS` (`store.py`): `delete_game_everywhere` awaits any in-flight save loop before deleting, and `save_game_to_db` skips sending or recording `GAME_DB_IDS` / syncing participants if deletion started, preventing delete resurrection.
 3. **Incremental phase persistence**: Resolved phases and rollbacks are queued in `PENDING_PHASE_UPSERTS` / `PENDING_PHASE_TRUNCATE_FROM` (`backend/storage/phases.py`) and flushed incrementally to `public.game_phases` after the parent `multiplayer_games` row saves.
 4. **Stats record after the phases**: A won match's record (or its removal) is queued in `PENDING_RESULTS` (`backend/storage/game_results.py`) and flushed by `flush_result_mutation` after the game row and phases, so its foreign key always finds the game. A failed flush keeps the game in `UNSAVED_GAMES`.
 5. **Separate incremental press persistence**: Press writes append only new messages (`seq > _PERSISTED_PRESS_SEQ`) via [`backend/storage/press.py`](../../backend/storage/press.py) and incremental read-cursor advances via [`backend/storage/press_cursors.py`](../../backend/storage/press_cursors.py) so chat traffic never contends with board saves.
@@ -56,6 +56,23 @@ flowchart TD
     DB --> Check{"More edits arrived during save?"}
     Check -->|"Yes"| DB
     Check -->|"No"| Clean["Remove gid from UNSAVED_GAMES"]
+```
+
+```mermaid
+sequenceDiagram
+    participant Save as persist_game(gid)
+    participant Store as store.py / supabase.py
+    participant Del as delete_game_everywhere(gid)
+    participant DB as Supabase Postgres
+
+    Save->>DB: In-flight upsert (SAVES_RUNNING[gid] = True)
+    Del->>Store: Mark _DELETING_DEPTH++ & DELETING_GAMES.add(gid)
+    Del->>Store: await _SAVE_DONE_EVENTS[gid]
+    Save->>Store: Checks DELETING_GAMES before GAME_DB_IDS / participant sync
+    Save-->>Store: Signals _SAVE_DONE_EVENTS[gid] & exits
+    Del->>DB: Flush pending results, evict memory & DELETE row
+    Del->>Store: Clear DELETING_GAMES once _DELETING_DEPTH hits 0
+    Note over Del,DB: Deleted row is never resurrected by a late upsert
 ```
 
 ---
@@ -127,7 +144,7 @@ A won multiplayer match gets one anonymous statistics record (`GameRecord`, issu
 
 Lobby reads (`GET /api/games`, `/api/games/browse`, `/api/games/mine`, and profile lookups) serve from `GAME_SUMMARIES` in memory and refresh from Supabase at most once every 20 s (`_LOBBY_TTL_SECONDS`) via `sync_lobby_with_db`. Memory stays authoritative for a loaded game; the periodic refresh only picks up rows added or deleted out of band.
 
-- **Narrowed shared query & deferred board previews.** `load_all_summaries_from_db()` selects `LOBBY_COLUMNS` (without `board_preview`) and filters `lobby_hidden=eq.false` (excluding completed matches hidden by every active participant, including any host). `GET /api/games/mine` hydrates `board_preview` on demand via `load_board_previews_from_db()` only for the caller's uncached games.
+- **Narrowed shared query, pagination & deferred board previews.** `load_all_summaries_from_db()` selects `LOBBY_COLUMNS` (without `board_preview`), paginates via `fetch_all_pages` (`backend/storage/supabase_http.py`, 1,000-row PostgREST pages), and filters `lobby_hidden=eq.false` (excluding completed matches hidden by every active participant, including any host). `GET /api/games/mine` hydrates `board_preview` on demand via `load_board_previews_from_db()` only for the caller's uncached games. `_ensure_user_games_loaded` (`backend/api/users.py`) batch-loads profile names first and skips any game already in `GAMES` or `GAME_SUMMARIES` so read-through queries never overwrite live memory.
 - **On-demand profile resolution.** `sync_lobby_with_db` and startup resolve only the registered UUIDs referenced by loaded summaries via `ensure_profiles_loaded()` (`id=in.(...)` with a 300 s per-UUID TTL in `PROFILE_FETCHED_AT`), rather than re-reading the entire `public.profiles` table.
 - **Only what was known at the start of the read can be called deleted.** A game created and saved while the read was in flight is missing from its rows through no fault of its own. The sync snapshots the known games before the read and never evicts one outside that snapshot.
 - **Unsaved work blocks eviction.** `has_unsaved_work(gid)` is true while the game (`UNSAVED_GAMES`), its phases (`HISTORY_UNSAVED`), its press (`PRESS_UNSAVED`), its read cursors (`PRESS_CURSORS_UNSAVED`), or its stats record (`PENDING_RESULTS`) have a change Supabase has not stored. The lobby sync, `GET /api/games/{id}` and the capacity sweep all skip such a game.
@@ -147,7 +164,7 @@ Unsaved draft sandboxes (`game_type = 'DRAFT'`, the `solo_` boards behind Studio
 
 ## Failure Modes & Restart Behavior
 
-- **Supabase read failure (`503`)**: If a game is not in `GAMES` and Supabase is unreachable (or its stored summary is unreadable), `load_saved_game()` raises `503 Service Unavailable` rather than returning `404` so clients do not mistake a transient outage for a deleted game.
+- **Supabase read failure (`503`)**: If a game is not in `GAMES` and Supabase is unreachable (or its stored summary is unreadable), `load_saved_game()` raises `503 Service Unavailable` rather than returning `404` so clients do not mistake a transient outage for a deleted game. Profile and search DB queries likewise raise `SupabaseUnavailable` (`503`) instead of returning false `404`s or empty results.
 - **Supabase write failure**: If `save_game_to_db()` or the stats record write fails, `game_id` remains in `UNSAVED_GAMES` (and `HISTORY_UNSAVED` or `PENDING_RESULTS` if applicable). The next mutation retries, and the server's lifespan shutdown hook attempts a final flush of `UNSAVED_GAMES`.
 - **Single-instance guarantee**: Because `GAMES` is authoritative while a container is running, Cloud Run's `max_instance_count = 1` ensures two containers never diverge on `state_revision` or overwrite each other's rows.
 

@@ -32,7 +32,7 @@ flowchart TD
 | Action | Route | Seat afterwards | Country |
 | :--- | :--- | :--- | :--- |
 | Release seat before Start | `POST /api/games/{id}/release-seat` | Freed | Untouched: the game has not begun |
-| Surrender (Watch or Leave) | `POST /api/games/{id}/surrender` | Freed; ban recorded in `surrendered_participants` | Civil Disorder, in `surrendered_powers` |
+| Surrender (Watch or Leave) | `POST /api/games/{id}/surrender` | Freed; ban recorded in `public.game_bans` (and legacy `surrendered_participants`) | Civil Disorder, in `surrendered_powers` |
 | Lift ban (host) | `POST /api/games/{id}/unban` | Still free (`lifted_at` / `ban_lifted_at` stamped) | Unchanged until claimed |
 | Hide a finished game | `POST /api/games/{id}/hide` | Kept, stamped `hidden_at` | Untouched |
 | Delete a saved sandbox | `DELETE /api/games/{id}` | Deleted | N/A |
@@ -69,7 +69,7 @@ An empty seat that nobody ever claimed behaves the same way, because nobody ever
 
 ## Invariants
 
-- **Surrender is final.** One `surrender` action always frees the seat, puts the power in Civil Disorder, and bars the surrenderer from claiming any seat in that match unless the host lifts the ban (`ban_lifted_at`).
+- **Surrender is final (no mid-match seat-switching).** One `surrender` action always frees the seat, puts the power in Civil Disorder, and bars the surrenderer from claiming any seat in that match unless the host lifts the ban (`ban_lifted_at`). In an `active` non-sandbox match, `POST /api/games/{id}/join` rejects switching directly to another open seat with `409 Conflict` (directing the player to surrender first).
 - **A surrendered player has spectator visibility only**: no orders, no seat press, no draw vote, and no Hypothetical Mode.
 - **Civil Disorder never moves, retreats or builds.** It holds, disbands or waives, and drops any order the player had chosen.
 - **Hiding a finished game never vacates a seat or changes the board.**

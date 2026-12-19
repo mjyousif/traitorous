@@ -52,7 +52,7 @@ A player's public name is their **username** (a profile row keyed by their accou
 
 - **At sign-up** the dialog asks for one. A player who arrives without one (by Google, Discord or a magic link) is asked to choose it straight away (`GuestUsernameSetup` on the lobby landing); until then they show as "Envoy".
 - **Rules**: 2 to 24 characters after collapsing spaces, and no `@`, checked by the form, the server (`422`) and a database trigger.
-- **Changing it** (`PATCH /api/account/profile`) updates every match the player sits in, hosted or acted on as host, and pushes the new name to everyone watching them and to the lobby. Names are looked up by account id when a match is shown, so no match keeps the old one.
+- **Changing it** (`PATCH /api/account/profile`) and updating a portrait (`PUT /api/account/portrait`) persist to `public.profiles` **before** updating `PROFILE_NAMES`/`PROFILE_META` or broadcasting (`503` on DB failure when persistence is enabled for a UUID user), then push the new name to everyone watching them and to the lobby. `ensure_profile_meta_loaded` refetches when a cached entry lacks `created_at`. Names are looked up by account id when a match is shown, so no match keeps the old one.
 
 ## Account Settings
 
@@ -75,6 +75,7 @@ A player's public name is their **username** (a profile row keyed by their accou
 - **Names resolve by account id, never by email.** No public name is ever taken from an email address, and `@` is refused in usernames at sign-up, on change and in the database.
 - **Emails never leave the server to anyone else.** Sign-in by username never returns the email, and summaries, profiles, logs and game saves hold no email.
 - **A guest seat exists only in local mode.** On the hosted site, taking a seat needs an account ([Local mode and hosted](../architecture/identity-and-auth.md#local-mode-and-hosted)).
+- **Sign-out and account deletion clear account-scoped client state.** `useBoardExits` clears `matchPasscodes`, resets active board/seat state (`resetSession`, bumping `boardRequestSeq`), clears sandbox state (`clearSandbox`), and returns off-lobby views to `'lobby'`; `fetchMyGames` guards against stale replies with `myGamesSeqRef`; and `NotificationsFeed` remounts keyed by `user.id`.
 - **A change to what an account stores** (a new field, a new sign-in provider) updates the [Privacy Policy](privacy-policy.md) in the same PR.
 
 ## Related Docs

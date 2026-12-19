@@ -54,18 +54,20 @@ sequenceDiagram
     Svc->>DB: rpc forget_account (failure: 503, nothing changed)
     Svc->>Svc: refuse the account's tokens (DELETED_ACCOUNT_IDS)
     Svc->>DB: Auth admin delete (failure: 502, account stays active, tokens allowed again)
+    Svc->>Svc: close_user_sockets(user_id) -> WS 4403
     Note over DB: profiles cascade; seats, bans and host set null
     Svc->>Svc: per game: vacate live seats, keep finished seats, delete owned sandboxes
     Svc->>DB: persist_game for each (memory stays authoritative)
     Svc-->>UI: DeleteAccountResponse
     UI->>UI: drop local session, clear account storage, back to lobby
+    Note over API,DB: After restart/scale-to-zero, auth_user_exists() catches deleted JWTs -> 401 (503 on outage)
 ```
 
 ## Invariants
 
 - **Invariant**: Who is deleted comes only from the verified token. `DELETE /api/account` takes no body, and a body naming another user is ignored, so one player can never delete another (`test_one_player_cannot_delete_another_account`).
 - **Invariant**: A failed read of the account's games raises `SupabaseUnavailable` and stops the delete (503). It is never taken for an account with no games, which would leave its live seats holding powers nobody can order.
-- **Invariant**: A deleted account's token stays validly signed until it expires, so `get_current_user` refuses an id in `DELETED_ACCOUNT_IDS` (401). When persistence is enabled, any UUID `user_id` missing from both `DELETED_ACCOUNT_IDS` and the short-lived active-account cache (`ACTIVE_ACCOUNT_TTL_SECONDS`) is checked against Supabase Auth (`auth_user_exists`) so revocation survives restarts and Cloud Run scale-to-zero (#858); `404` caches the deletion and returns 401, and a transient Auth failure fails closed with 503.
+- **Invariant**: A deleted account's token stays validly signed until it expires, so `get_current_user` refuses an id in `DELETED_ACCOUNT_IDS` (401). Immediately after Auth deletion succeeds, `delete_account` also calls `manager.close_user_sockets(user_id)` to close any already-open game sockets with `4403`, and future broadcasts and WS `refresh` checks re-verify `socket_has_access` (filtering `DELETED_ACCOUNT_IDS` in `notify_accounts` as well). When persistence is enabled, any UUID `user_id` missing from both `DELETED_ACCOUNT_IDS` and the short-lived active-account cache (`ACTIVE_ACCOUNT_TTL_SECONDS`) is checked against Supabase Auth (`auth_user_exists`) so revocation survives restarts and Cloud Run scale-to-zero (#858); `404` caches the deletion and returns 401, and a transient Auth failure fails closed with 503.
 - **Invariant**: `DELETED_ACCOUNT_ID` names no account. A seat with it can be held by nobody: `names_an_account` makes `resolve_seat_user`, `caller_holds_seat`, `require_seat_holder` and `verify_power_authorization` treat it like an account id, so a guest cannot claim it in local mode either, and a dev token whose `sub` is that id is refused.
 - **Invariant**: A seat row or `game_bans` row with both `user_id` and `guest_id` null represents a deleted account. `game_bans` must not carry a `CHECK (user_id is not null or guest_id is not null)` constraint, or `on delete set null` will block `DELETE FROM auth.users` (#852). `serialize_participant_for_rpc` writes `DELETED_ACCOUNT_ID` back that way, so `sync_game_participants` matches the existing row instead of replacing it.
 

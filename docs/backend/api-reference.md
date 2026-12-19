@@ -60,7 +60,7 @@ flowchart LR
 | `GET` | `/api/maps/{map_id}/geometry` | Fetch Layer 2 (`geometry.json`): SVG province borders and impassable shapes | *None* | `GeometryLayer` |
 | `GET` | `/api/maps/{map_id}/style` | Fetch Layer 4 (`style.json`): placements, typography, theme, power styles, coast tags | *None* | `StyleLayer` |
 | `GET` | `/api/maps/{map_id}/openings` | Fetch optional map-specific opening lines (`{"openings": []}` when absent) | *None* | `OpeningsLayer` |
-| `GET` | `/api/maps/{map_id}/art/{asset_path}` | Fetch Layer 3 art/flag asset (`.svg`, `.png`, `.webp`) with `Cache-Control` | *None* | Binary/SVG asset |
+| `GET` | `/api/maps/{map_id}/art/{asset_path}` | Fetch Layer 3 art/flag asset (`.svg`, `.png`, `.webp`) with `Cache-Control` (drafts require author auth; `404` for non-owners) | *None* | Binary/SVG asset |
 
 ### Map Creator Studio (`/api/studio/maps/*`)
 > Requires `ENABLE_MAP_STUDIO=true` (returns `404 Not Found` when disabled).
@@ -101,6 +101,8 @@ flowchart LR
 | `POST` | `/api/games/{game_id}/draw/decline` | Decline (or, as the proposer, withdraw) the draw on the table | `DrawResponseRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/acknowledge-game-over` | Stamp `game_over_seen_at` for the calling seated participant | *None* | `{ ok, game_over_seen_at, summary }` |
 | `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<8-hex>`), or export `?source_game_id=` into a fresh draft (backs Studio playtest; the lobby no longer calls it) | JWT (hosted) / *None* (local) | `GameBootstrapResponse` |
+| `POST` | `/api/account/magic-link` | Send a Supabase magic sign-in link by email or username without revealing the email or whether the account exists (unauthenticated; `429` past rate limit or email cooldown) | `MagicLinkRequest` | `MagicLinkResponse` |
+| `POST` | `/api/account/login` | Sign in with email or username and password (unauthenticated; `401` on invalid credentials, `429` past failed-attempt limit) | `LoginRequest` | `LoginResponse` |
 | `POST` | `/api/account/password-reset` | Send a Supabase password recovery link by email or username without revealing the email or whether the account exists (unauthenticated; `429` past the per-address rate limit or inside Supabase's per-email cooldown) | `PasswordResetRequest` | `PasswordResetResponse` |
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token) | `UpdateProfileRequest` | `UpdateProfileResponse` |
 | `DELETE` | `/api/account` | Delete the signed-in caller's account: live seats fall into civil disorder, finished seats stay under a deleted-account id, owned sandboxes are deleted (`401` without a token or for a deleted account, `503` when the account's games cannot be read, `502` when Supabase Auth refuses; nothing changes on an error) | — | `DeleteAccountResponse` |
@@ -225,7 +227,7 @@ The `/api/maps` router (`backend/api/maps.py`) serves standalone 4-layer Map Pac
 
 - **`GET /api/maps` & `GET /api/maps/{map_id}`**: Returns `MapManifest` JSON with `layers.nodes`, `layers.geometry`, `layers.style`, optional `layers.openings`, and `layers.art.{defs,background,overlay,foreground}` resolved to HTTP paths under `/api/maps/{map_id}/...`. `GET /api/maps/{map_id}` adds the pack's version to each of them as `?v=<version>` and is sent with `ETag` and `Cache-Control: public, no-cache`. Each look in `skins` has its `art` slots resolved the same way, and `defaultSkin` is passed through (see [Map Looks](../features/map-looks.md)). A manifest whose looks do not fit its `style.json` answers `400`.
 - **`GET /api/maps/{map_id}/{nodes|geometry|style|openings}`**: Returns the corresponding layer JSON with `ETag` (`If-None-Match` -> `304 Not Modified`). `Cache-Control` is `public, max-age=31536000, immutable` when `?v=` names the pack's current version, else `public, no-cache`; a draft's is `private, no-store` (see [Caching & Pack Versions](../architecture/map-agnostic-engine.md#caching--pack-versions)).
-- **`GET /api/maps/{map_id}/art/{asset_path}`**: Serves `.svg`, `.png`, and `.webp` assets from the pack's `art/` directory with strict path-traversal and MIME checks (`400` on invalid path/extension, `404` when missing), with the same `ETag` and `?v=` cache rules as the layers.
+- **`GET /api/maps/{map_id}/art/{asset_path}`**: Serves `.svg`, `.png`, and `.webp` assets from the private `map-assets` bucket (or local `art/` directory) with strict path-traversal and MIME checks (`400` on invalid path/extension, `404` when missing), enforcing `_readable(map_id, current_user)` so unpublished drafts return `404` to non-owners and `private, no-store` to owners, with the same `ETag` and `?v=` cache rules as the layers.
 
 ---
 
@@ -376,12 +378,12 @@ The match is created with status `pregame`: it waits in its [waiting room](../fe
 ---
 
 ### 4. `DELETE /api/games/{game_id}`
-Deletes a game from memory and Supabase. Only the host can delete a multiplayer match (guest-created matches are deletable without auth only when `guest_seats_allowed()` is enabled in local dev/tests). Fails closed when `creator_id` is missing or empty: answers `401` for unauthenticated callers and `403` for non-hosts. Answers `503` if the game is not in memory and Supabase cannot be read, because the host cannot be checked.
+Deletes a game from memory and Supabase. Only the host can delete a multiplayer match (guest-created matches are deletable without auth only when `guest_seats_allowed()` is enabled in local dev/tests). Fails closed (`403`) when `lacks_summary(game_id)` is true or when `creator_id` is missing/empty (`401` unauthenticated, `403` non-host). Answers `503` if the game is not in memory and Supabase cannot be read, because the host cannot be checked.
 
 ---
 
 ### 5. `POST /api/games/{game_id}/join`
-Claims an open Great Power seat for a user. In the waiting room of a game whose countries are drawn (`GameRules.assignment` `random`), `power` may be left out and is ignored: the server signs the caller up to the pool, keeping the place they hold or taking the first free one, and answers `409` *The pool is full.* when none is left. Otherwise a request without `power` answers `422`. In the waiting room, an account the host has removed twice answers `403` until the match starts. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. Claiming an open or vacated seat stamps a fresh `joined_at` and resets that power's press read cursors so inherited press starts unread; re-entering an already held active or surrendered seat preserves `joined_at` and existing read cursors. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
+Claims an open Great Power seat for a user. In an `active` non-sandbox match, attempting to switch directly to another open seat while already holding one is rejected with `409 Conflict` (surrender first; `pregame` and single-player `waiting` switching remain allowed). In the waiting room of a game whose countries are drawn (`GameRules.assignment` `random`), `power` may be left out and is ignored: the server signs the caller up to the pool, keeping the place they hold or taking the first free one, and answers `409` *The pool is full.* when none is left. Otherwise a request without `power` answers `422`. In the waiting room, an account the host has removed twice answers `403` until the match starts. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. Claiming an open or vacated seat stamps a fresh `joined_at` and resets that power's press read cursors so inherited press starts unread; re-entering an already held active or surrendered seat preserves `joined_at` and existing read cursors. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
 
 #### Request (`JoinGameRequest`):
 ```json
@@ -500,8 +502,14 @@ The lobby's **New Sandbox**. Builds a fresh `standard_1901` board on the server 
 }
 ```
 
+### `POST /api/account/magic-link` and `POST /api/account/login`
+Unauthenticated sign-in routes using either an email address or a username (`identifier`). Both are rate-limited per client IP (`429` when exceeded):
+
+- **`magic-link`** (`MagicLinkRequest`: `{ "identifier", "redirect_to"? }`): sends a Supabase magic link without disclosing whether the account exists or its email (`503` if Auth is unavailable).
+- **`login`** (`LoginRequest`: `{ "identifier", "password" }`): returns `LoginResponse` (`{ "access_token", "refresh_token" }`), answering `401` on invalid credentials and `503` if Auth is unavailable.
+
 ### `PATCH /api/account/profile`
-Updates the signed-in caller's public `display_name` (2–24 characters, `@` rejected with `422`). Requires a valid Bearer token (`401` otherwise). Persists to `public.profiles` in Supabase, updates the in-memory `PROFILE_NAMES` cache, syncs the caller's `display_name` across all loaded games they participate in, created, or acted on as admin, and broadcasts masked per-viewer game updates and lobby updates.
+Updates the signed-in caller's public `display_name` (2–24 characters, `@` rejected with `422`). Requires a valid Bearer token (`401` otherwise). Persists to `public.profiles` in Supabase **before** updating the in-memory `PROFILE_NAMES` cache (`503` on DB failure), syncs the caller's `display_name` across all loaded games they participate in, created, or acted on as admin, and broadcasts masked per-viewer game updates and lobby updates.
 
 #### Request (`UpdateProfileRequest`):
 ```json
@@ -542,7 +550,7 @@ Deletes the signed-in caller's account ([Account Deletion](../features/account-d
 
 The server first finds every game the account holds an active seat in or hosts (memory, then `game_participants` / `multiplayer_games` in Supabase) and loads each one; a failed read answers `503` with nothing changed. It then strips the id from stored admin logs (`rpc/forget_account`; `503` with nothing changed if it fails) and deletes the Supabase Auth user with the service role key (`502` with the account still active if Auth refuses, though admin-log references were already scrubbed; an already deleted user counts as done). Only then, in memory and persisted through `persist_game`:
 
-- **Live match**: the caller's seats are removed and their powers put into civil disorder, as `POST /api/games/{game_id}/leave` does; the caller's private `sbx_` copies of those seats are evicted; the creator id is cleared; the match is broadcast through the usual per-viewer masking and resolves if everyone left is ready. A match left with no players is deleted.
+- **Live match**: the caller's seats are removed and their powers put into civil disorder, as `POST /api/games/{game_id}/surrender` does; the caller's private `sbx_` copies of those seats are evicted; the creator id is cleared; the match is broadcast through the usual per-viewer masking and resolves if everyone left is ready. A match left with no players is deleted.
 - **Finished game**: the seat stays, its `user_id` becoming `deleted-account` and its name "Former envoy", so the game's history and statistics are unchanged.
 - **Sandbox the caller owns**: deleted.
 - **Admin logs**: `actor_id` and `acknowledged_by` lose the caller's id.
@@ -568,13 +576,13 @@ The rules are in [the rulebook reference](../guides/rulebook-reference.md#9-turn
 - **`extend`**: Body `{ "power": "FRANCE", "active": true }`. Set `active` to `false` to take the request back. The time is added once enough players have asked, and the requests then reset.
 - **`ready`**: Same body as `extend`. Once every player is ready a new vote opens. `409` during a host pause.
 
-Each answers `403` for a power that is not playing, and `409` if the clock is in a different stage.
+Each player route runs `require_timer_player`: it fails closed on `lacks_summary(game.game_id)` (`403`) and verifies seat authorization (`verify_power_authorization`) *before* inspecting `game.timer`, then answers `403` for a power that is not playing and `409` if the clock is in a different stage.
 
 **Host overrides** (`/api/admin/timer/*?game_id=<id>`, [`backend/api/admin_timer.py`](../../backend/api/admin_timer.py), issue #393). Like the other admin routes (rollback, set-turn, board-edit) they live under `/api/admin/` and name the match with `?game_id=`; only `start` stays with the players' routes above. Creator only (`401` signed out, `403` for anyone else). `409` on a sandbox or a finished game, and (except `settings`) when the match has no clock. Each adds an `[ADMIN OVERRIDE]` line to `turn_history` and an `AdminActionLogEntry` for the players to acknowledge, then saves and broadcasts. See [Turn Clock: Host Overrides](../features/turn-clock.md#host-overrides).
 
 - **`pause`**: `stage = "paused"`, `host_paused = true`, clearing votes, ready-ups and extension requests. `409` if already host-paused.
 - **`resume`**: Only while `paused` (by the host or a vote). Starts the phase's clock afresh: a new vote in Movement, the fixed clock otherwise.
-- **`deadline`**: Body `TimerDeadlineRequest`, exactly one of `{ "seconds_left": 600 }`, `{ "adjust_seconds": -60 }` (running clock only, else `409`) or `{ "deadline": 1795000000 }` (Unix seconds). The clock runs to it from any stage, ending a vote or lifting a pause. It must leave at least 10 seconds and at most 30 days (`400`). None or several fields is `422`.
+- **`deadline`**: Body `TimerDeadlineRequest`, exactly one of `{ "seconds_left": 600 }`, `{ "adjust_seconds": -60 }` (running clock only, else `409`) or `{ "deadline": 1795000000 }` (Unix seconds). The clock runs to it from any stage, ending a vote or lifting a pause. It must leave at least 10 seconds and at most 30 days (`400`). None, several fields, or non-finite floats (`NaN`/`Infinity`, `allow_inf_nan=False`) answer `422`.
 - **`stop`**: `timer = null`. The host can `start` it again.
 - **`settings`** (`PUT`): Body `TimerSettings` `{ "mode": "live", "vote_minutes": [10, 45], "movement_minutes": 4320, "retreat_minutes": 5, "adjustment_minutes": 5, "vote_window_seconds": 60 }`. `mode` is `off`, `live` or `long`, `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `movement_minutes`, `retreat_minutes` and `adjustment_minutes` 1 minute to 30 days each, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
 
@@ -797,9 +805,9 @@ The optional `turn` (for example `"Spring 1901 Movement"`) refuses the request w
 ### 10. `POST /api/adjudicate`
 Permanently commits all submitted moves, resolves conflicts using the DATC `diplomacy` engine, advances phase (Movement -> Retreats -> Movement -> Adjustments), updates supply center ownership in Fall, and records turn history.
 
-In a live match, a retreat or adjustment phase that no player is involved in then plays out at once, so the response may be one or two phases further on. Movement phases always wait for the players. The same happens when `/api/finalize`, `/leave` or `/surrender` completes the set of players being waited for, so a match never stalls on a player who has gone.
+In a live match, a retreat or adjustment phase that no player is involved in then plays out at once, so the response may be one or two phases further on. Movement phases always wait for the players. The same happens when `/api/finalize`, `/release-seat`, `/kick`, `/ban`, or `/surrender` completes the set of players being waited for, so a match never stalls on a player who has gone.
 
-- **Multiplayer Security**: In multiplayer campaigns (`!is_sandbox`), manual adjudication requires authentic game creator authorization via a cryptographically signed Supabase JSON Web Token (`Authorization: Bearer <token>`). Missing, invalid, or expired tokens receive `401 Unauthorized`. Authenticated users who are not the game creator receive `403 Forbidden`. On an ephemeral multiplayer hypothetical branch (`sbx_` id in `PRIVATE_SANDBOXES`), the seat holder uses `POST /api/adjudicate` (`Step Turn Forward`) to advance only the private copy while `saved_sandbox_guard` blocks other users (`403`); the live match is untouched and real turn resolution clears ephemeral branches (`clear_ephemeral_sandboxes_for`). In normal multiplayer play, turns advance automatically upon consensus finalization; on the live match this endpoint acts as an administrative host override. A draft `solo_` sandbox keeps anonymous access, and a saved sandbox is open to its owner only (see `POST /api/games/save-sandbox`).
+- **Multiplayer Security**: In multiplayer campaigns (`!is_sandbox`), manual adjudication requires authentic game creator authorization via a cryptographically signed Supabase JSON Web Token (`Authorization: Bearer <token>`). Missing, invalid, or expired tokens receive `401 Unauthorized`. Authenticated users who are not the game creator receive `403 Forbidden`. On an ephemeral multiplayer hypothetical branch (`sbx_` id in `PRIVATE_SANDBOXES`), the seat holder uses `POST /api/adjudicate` (`Step Turn Forward`) to advance only the private copy while `saved_sandbox_guard` blocks other users (`403`); the live match is untouched and real turn resolution clears ephemeral branches (`clear_ephemeral_sandboxes_for`). The response always passes through `sanitize_game_state_for_viewer` for `viewer_power_for(gid, current_user)` so rival orders never leak if a turn advances during async loading. In normal multiplayer play, turns advance automatically upon consensus finalization; on the live match this endpoint acts as an administrative host override. A draft `solo_` sandbox keeps anonymous access, and a saved sandbox is open to its owner only (see `POST /api/games/save-sandbox`).
 - **Query Parameters**:
   - `game_id` *(required, string)*: The game. Leaving it out answers `422`.
   - `turn` *(optional, string)*: The turn the caller means to resolve, e.g. `Spring 1901 Movement`. If the game has already moved past it the call answers `409` and changes nothing, so a double-click or a second tab never resolves two phases. The app always sends it.
@@ -957,7 +965,7 @@ Strictly restricted to the creator/host of the room in multiplayer matches. Auth
   - `403 Forbidden`: Authenticated caller's `sub` does not match the room creator (`creator_id`).
 
 ### 11. `GET /api/admin/status`
-Checks creator authorization and available timeline rollback snapshots (`AdminStatusResponse`, including `history_entries` as `{index, season, year, phase}` metadata for creators). Enforces `require_view_access` (accepting `X-Passcode` on private matches), fails closed (`403`) if a non-sandbox game in memory lacks a summary, and omits `creator_id` for non-creators when the host id is a UUID.
+Checks creator authorization and available timeline rollback snapshots (`AdminStatusResponse`, including `history_entries` as `{index, season, year, phase}` metadata for creators). Calls `resolve_game(gid)` directly so `404` (missing game) and `503` (DB outage) propagate instead of returning a fallback `200 OK`, enforces `require_view_access` (accepting `X-Passcode` on private matches), fails closed (`403`) if a non-sandbox game in memory lacks a summary, and omits `creator_id` for non-creators when the host id is a UUID.
 
 ---
 
@@ -1156,8 +1164,8 @@ Establishes a persistent, low-latency WebSocket connection scoped to a specific 
   - Immediately transmits the sanitized `game_update` payload tailored to the connected viewer's power.
 - **Client Heartbeats & Refresh**:
   - Send `{"type": "ping"}` -> Server replies `{"type": "pong"}` to maintain Cloud Run & proxy connections.
-  - Send `{"type": "refresh"}` -> Server runs `tick_timer` (resolving a deadline that has passed), then resends the latest authoritative `game_update`. The client sends this when its countdown reaches zero; `ping` does not run the clock.
-- **Close codes**: `4004` (no such game), `4403` (passcode refused) and `4429` (too many wrong passcodes) are permanent, and the client does not reconnect. `1013` means try again later (the database could not be read).
+  - Send `{"type": "refresh"}` -> Server re-checks `socket_has_access` (closing revoked sockets with `4403`), enforces a per-socket cooldown (`REFRESH_COOLDOWN_SECONDS = 1.0`, first refresh immediate; same cooldown on `/ws/lobby`), runs `tick_timer` (resolving a deadline that has passed), then resends the latest authoritative `game_update`. The client sends this when its countdown reaches zero; `ping` does not run the clock.
+- **Close codes**: `4004` (no such game), `4403` (passcode refused or access revoked mid-connection—kicked, host-banned on a private match, or deleted account) and `4429` (too many wrong passcodes) are permanent, and the client does not reconnect. `1013` means try again later (the database could not be read).
 
 ```mermaid
 sequenceDiagram
@@ -1189,7 +1197,7 @@ sequenceDiagram
   - Whenever a power finalizes or unfinalizes (`/api/finalize`, `/api/unfinalize`).
   - Whenever a turn is adjudicated (`/api/adjudicate`).
   - Whenever a scenario is reset (`/api/scenario`).
-  - Whenever a player joins, leaves, or surrenders a sovereign power (`/api/games/{id}/join`, `/api/games/{id}/leave`, `/api/games/{id}/surrender`).
+  - Whenever a player joins, releases a seat, is kicked/banned, or surrenders a sovereign power (`/api/games/{id}/join`, `/release-seat`, `/kick`, `/ban`, `/surrender`).
   - Whenever an administrator modifies game state (rollback, board edit, turn jump).
 
 #### Server Broadcast (`WebSocketGameUpdate`):

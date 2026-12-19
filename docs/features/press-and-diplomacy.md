@@ -120,7 +120,7 @@ Press is kept per game in memory, separate from `GameState`, and saved increment
 
 - A game save never touches the press tables and a press or read-cursor write never touches the board, so neither can overwrite the other with an older copy.
 - Saves are coalesced per game: a save already running picks up messages or cursor advances added meanwhile.
-- At most 2000 messages are kept in RAM; the oldest are dropped so memory cannot grow forever.
+- At most 2000 messages are kept in RAM; the oldest are dropped so memory cannot grow forever. `load_press_from_db()` paginates via `fetch_all_pages()` (1,000-row PostgREST pages ordered by `seq.asc`), and `next_press_seq()` uses `max(last_mem, _PERSISTED_PRESS_SEQ.get(game_id, 0)) + 1` so matches past 1,000 messages never truncate or collide on `unique (game_id, seq)`.
 - Messages saved before per-reader numbering existed are numbered when loaded.
 - If a load fails the API answers `503` rather than treating press or read cursors as empty.
 - A message's `waiting_room` and `seat_since` ride in `press_messages.meta`. `delete_press` removes a match's messages, threads and read cursors (a no-press Start); a failed delete leaves memory as it was and Start answers `503`.
@@ -130,7 +130,7 @@ Press is kept per game in memory, separate from `GameState`, and saved increment
 The client keeps press in a small store outside React (`frontend/src/lib/pressStore.ts`) so the socket, the Press section, the rail and the phone top bar share it without props. Unread is tracked per channel (`public`, `backchannel`, and each thread) as a monotonic `last_read` high-water mark (`seq`); reading never moves backwards.
 
 - **Cross-device sync**: For seated players, `GET /api/press` returns server-persisted `last_read` cursors, `usePressSync` flushes local advances via `POST /api/press/read`, and other open tabs/devices for the same seat receive live `press_read` WebSocket updates. `localStorage` remains as an instant/offline cache and for spectators.
-- Switching match or seat starts from empty (or that match/seat's saved marks).
+- Switching match or seat starts from empty (or that match/seat's saved marks). `PressSection` keys `<PlayerPressSection>` by `${gameId}:${power}` and `<SpectatorPress>` by `spectator:${gameId}` so drafts, `anonymous`, errors, and pending messages reset across switches, and clears suggestion drafts only after `sendPress(...)` succeeds (leaving them intact on failure without clobbering a newer draft).
 - **Sounds**: `pressStore.subscribeIncoming` reports each message added after the feed's first read, once, for the match and seat on screen. `usePressSounds` picks the chime from the viewer's own copy: unsigned (`sender` null) or `anonymous` plays `anon`, a message with `recipients` plays `dm`, anything else `public`. The player's own messages never chime, and a spectator only ever hears the public box they are sent. See [Notifications & Sound](notifications-and-sound.md).
 
 ## Invariants
