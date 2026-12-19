@@ -1,10 +1,9 @@
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { CountryResultRow } from '../../types/globalStats';
-import { cx } from '../../utils/cx';
 import ledger from '../stats/CampaignStats.module.css';
+import { TableScroll } from '../stats/TableScroll';
 import { PowerFlag } from '../ui/PowerFlag';
-import scrollbarStyles from '../ui/Scrollbars.module.css';
 import styles from './CountryResultsTable.module.css';
 import { formatAverage, formatPercent } from './format';
 import panel from './GlobalStatsPanels.module.css';
@@ -29,7 +28,7 @@ export const CountryResultsTable: React.FC<CountryResultsTableProps> = ({
       <h2 id="global-stats-countries-heading" className={panel.heading}>
         Country Results
       </h2>
-      <div className={cx(ledger.tableScroll, scrollbarStyles.thin)}>
+      <TableScroll>
         <table className={ledger.ledgerTable}>
           <thead>
             <tr>
@@ -68,7 +67,7 @@ export const CountryResultsTable: React.FC<CountryResultsTableProps> = ({
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </section>
   );
 };

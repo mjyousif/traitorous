@@ -5,8 +5,8 @@ import type { Power } from '../../types/diplomacy';
 import type { Alliances, PairRow } from '../../types/globalStats';
 import { cx } from '../../utils/cx';
 import ledger from '../stats/CampaignStats.module.css';
+import { TableScroll } from '../stats/TableScroll';
 import { PowerFlag } from '../ui/PowerFlag';
-import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import styles from './AlliancesMatrix.module.css';
 import { formatAverage } from './format';
@@ -73,7 +73,7 @@ export const AlliancesMatrix: React.FC<AlliancesMatrixProps> = ({
           ]}
         />
       </div>
-      <div className={cx(ledger.tableScroll, scrollbarStyles.thin)}>
+      <TableScroll>
         <table className={ledger.matrixTable}>
           <thead>
             <tr>
@@ -119,7 +119,7 @@ export const AlliancesMatrix: React.FC<AlliancesMatrixProps> = ({
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className={cx(panel.note, styles.footnote)}>
         A dash marks a pair never seen, or seen in too few games to show.
       </p>

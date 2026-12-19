@@ -227,6 +227,21 @@ test.describe('Scenario: Public Statistics page', () => {
       await expect(phone.getByTestId('compact-back-lobby-btn')).toBeVisible();
       await expect(phone.getByTestId('stats-back-lobby-btn')).toBeHidden();
       await recorder.recordStep(phone, '04_phone_stats_top');
+      // Scroll the Country Results table horizontally to verify the right-edge columns & sticky Country column.
+      const countriesTable = phone
+        .getByTestId('global-stats-countries')
+        .locator('table');
+      const scrolled = await countriesTable.evaluate((table) => {
+        const scroller = table.parentElement;
+        if (!scroller) return { overflows: false, scrollLeft: 0 };
+        const overflows = scroller.scrollWidth > scroller.clientWidth + 2;
+        scroller.scrollLeft = scroller.scrollWidth;
+        scroller.dispatchEvent(new Event('scroll'));
+        return { overflows, scrollLeft: scroller.scrollLeft };
+      });
+      expect(scrolled.overflows).toBe(true);
+      expect(scrolled.scrollLeft).toBeGreaterThan(0);
+      await recorder.recordStep(phone, '04b_phone_countries_scrolled');
       await phone
         .getByTestId('global-stats-hot-spots')
         .scrollIntoViewIfNeeded();
