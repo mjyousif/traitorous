@@ -19,6 +19,12 @@
     overflow: hidden;
   }
 
+  /* Keep tight coastlines (Denmark, Bosphorus) from clumping dark at heatmap scale. */
+  .map-frame [data-province-id]:not([data-active="true"]) {
+    stroke-width: 0.6px;
+    stroke-opacity: 0.55;
+  }
+
   .readout {
     margin: 0;
     min-height: 1.2em;

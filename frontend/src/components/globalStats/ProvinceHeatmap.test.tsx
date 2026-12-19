@@ -54,7 +54,42 @@ describe('ProvinceHeatmap', () => {
   it('labels the legend from zero to the busiest rate', () => {
     draw();
     expect(screen.getByTestId('heatmap-legend')).toHaveTextContent(
-      '0.00 per game0.50 per gameFewer than 3 games',
+      '0.00 per game0.50 per gameNone or fewer than 3 games',
+    );
+  });
+
+  it('leaves provinces with zero events for the active measure grey', () => {
+    render(
+      <ProvinceHeatmap
+        heatmap={[
+          {
+            province: 'TUN',
+            bounces: 0,
+            captures: 3,
+            dislodgements: 0,
+            games: 3,
+          },
+          {
+            province: 'MUN',
+            bounces: 0,
+            captures: 3,
+            dislodgements: 0,
+            games: 3,
+          },
+        ]}
+        games={3}
+        minGames={3}
+      />,
+    );
+    expect(fillOf('TUN')).toBe('var(--heat-none)');
+    expect(fillOf('MUN')).toBe('var(--heat-none)');
+    expect(screen.getByTestId('heatmap-legend')).toHaveTextContent(
+      'No bounces yet.None or fewer than 3 games',
+    );
+    const tun = document.querySelector('[data-province-id="TUN"]')!;
+    fireEvent.pointerEnter(tun, { pointerType: 'mouse' });
+    expect(screen.getByTestId('heatmap-readout')).toHaveTextContent(
+      'Tunis: 0.00 per game (0 bounces over 3 games)',
     );
   });
 });

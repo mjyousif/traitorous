@@ -185,17 +185,34 @@ test.describe('Scenario: Public Statistics page', () => {
       await recorder.recordStep(page, '02_desktop_moves_and_hot_spots');
 
       // 2b. The heatmap: each match ended with France taking Tunis, so Tunis is the hottest
-      // capture, and every measure can be shown.
+      // capture, and every measure can be shown. With zero bounces, Tunis stays grey (not blue).
       const heatmap = page.getByTestId('province-heatmap');
       await expect(heatmap).toBeVisible();
+      const tunis = heatmap.locator('[data-province-id="TUN"]');
+      await expect(page.getByTestId('heatmap-measure-bounces')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await expect(page.getByTestId('heatmap-legend')).toContainText(
+        'No bounces yet.',
+      );
+      const tunisBouncesFill = await tunis.evaluate(
+        (el) => getComputedStyle(el).fill,
+      );
+      await heatmap.scrollIntoViewIfNeeded();
+      await recorder.recordStep(page, '02a_desktop_heatmap_bounces');
+
       for (const measure of ['dislodgements', 'bounces', 'captures']) {
         await page.getByTestId(`heatmap-measure-${measure}`).click();
         await expect(
           page.getByTestId(`heatmap-measure-${measure}`),
         ).toHaveAttribute('aria-pressed', 'true');
       }
-      const tunis = heatmap.locator('[data-province-id="TUN"]');
       await expect(tunis).toHaveCSS('fill', /.+/);
+      const tunisCapturesFill = await tunis.evaluate(
+        (el) => getComputedStyle(el).fill,
+      );
+      expect(tunisCapturesFill).not.toBe(tunisBouncesFill);
       await tunis.hover();
       await expect(page.getByTestId('heatmap-readout')).toContainText(
         /Tunis: [\d.]+ per game \(\d+ captures over \d+ games\)/,
@@ -231,6 +248,14 @@ test.describe('Scenario: Public Statistics page', () => {
         .getByTestId('global-stats-hot-spots')
         .scrollIntoViewIfNeeded();
       await recorder.recordStep(phone, '05_phone_hot_spots');
+      // Phone: check the zero-bounces state too, then tap Tunis on captures.
+      await phone
+        .getByTestId('province-heatmap')
+        .scrollIntoViewIfNeeded();
+      await expect(phone.getByTestId('heatmap-legend')).toContainText(
+        'No bounces yet.',
+      );
+      await recorder.recordStep(phone, '05a_phone_heatmap_bounces');
       // Tapping a province reads it out on the phone too.
       await phone.getByTestId('heatmap-measure-captures').tap();
       await phone
