@@ -33,7 +33,6 @@ In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the de
 - Sanity Check modal, validator → `blunder`
 - retreats or dislodgement → `retreats`
 - winter builds or disbands → `builds`
-- Clear All confirmation copy across Retreats and Winter Adjustments → `clear_all_copy`
 - the sidebar shells, their collapse and expand transition, tablet auto-collapse (`SidebarBody`, `SidebarChrome.module.css`) → `sidebars`
 - the phone game screen (order sheet, docked bar, tools drawer) → `mobile`; any other phone or `compact` change → the feature's own scenario, which has a phone test
 - Display Settings' sections, map options, smooth zoom, unit size → `display_settings`
