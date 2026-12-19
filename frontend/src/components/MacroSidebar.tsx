@@ -1,5 +1,6 @@
 import type React from 'react';
 import { lazy, Suspense, useState } from 'react';
+import { useMatchRules } from '../hooks/useMatchRules';
 import { getPowerMeta } from '../map/mapPackStore';
 
 import { cx } from '../utils/cx';
@@ -159,12 +160,16 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     turn: turnLabel({ season, year, phase }),
   });
 
+  const { setupTurn } = useMatchRules();
   const { isClearingAll, clearAllButton, clearAllBar, clearAllFooter } =
     useClearAllConfirm({
       disabled: isSurrendered || Boolean(spectator),
       compact: compactOrders,
       clearing: orderPending?.clearing,
       phaseKey: season + phase,
+      isRetreatPhase,
+      isAdjustmentPhase,
+      isSetupTurn: setupTurn,
       onClearAllOrders,
     });
 
