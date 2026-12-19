@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from map_paper import Paper
 from map_topo import TopoInk
 from PIL import Image
 
@@ -42,11 +43,8 @@ class Look:
     coast_width: float
     graticule: str
     graticule_opacity: float
-    grain_dark: tuple[int, int, int]
-    grain_light: tuple[int, int, int]
-    grain: float  # 0..1, how strong the grain is
-    seed: int
     topo: TopoInk | None = None  # how the look draws the shared relief (`map_topo.py`)
+    paper: Paper | None = None  # the aged-paper texture baked over the background (`map_paper.py`)
 
 
 # --- Paths -------------------------------------------------------------------------------------

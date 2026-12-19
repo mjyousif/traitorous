@@ -39,10 +39,6 @@ PEARL = Look(
     coast_width=1.4,
     graticule="#ffffff",
     graticule_opacity=0.0,
-    grain_dark=(0, 0, 0),
-    grain_light=(255, 255, 255),
-    grain=0.0,
-    seed=3,
 )
 
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
