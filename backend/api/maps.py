@@ -32,9 +32,14 @@ def _versioned(url: str, version: str | None) -> str:
 def _art_url(map_id: str, ref: ArtLayerRef | None, version: str | None) -> ArtLayerRef | None:
     if ref is None:
         return None
-    if ref.asset.startswith(("http://", "https://")):
-        return ref
+    if ref.asset.startswith(("http://", "https://", "//")):
+        # Inline SVGs are injected into the DOM and must never load from external origins.
+        if ref.kind == "image" and ref.asset.startswith("https://"):
+            return ref
+        return None
     rel = ref.asset.lstrip("/")
+    if rel.startswith("api/"):
+        return None
     if rel.startswith("art/"):
         rel = rel[4:]
     return ref.model_copy(update={"asset": _versioned(f"/api/maps/{map_id}/art/{rel}", version)})
@@ -244,12 +249,9 @@ def get_map_art(
     map_id: str,
     asset_path: str,
     request: Request,
+    current_user: AuthUser | None = Depends(get_current_user),
 ):
-    store = get_map_store()
-    try:
-        meta = store.get_pack_meta(map_id)
-    except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
+    is_public = _readable(map_id, current_user)
     return _serve_resource(
-        request, map_id, meta.is_public, lambda s: s.get_art_asset(map_id, asset_path)
+        request, map_id, is_public, lambda s: s.get_art_asset(map_id, asset_path)
     )

@@ -39,7 +39,8 @@ def test_local_launcher_backend_accepts_demo_sign_in(monkeypatch):
     launcher_env = load_quickstart().backend_env()
     assert launcher_env["ALLOW_INSECURE_DEV_AUTH"] == "true"
     monkeypatch.setenv("ALLOW_INSECURE_DEV_AUTH", launcher_env["ALLOW_INSECURE_DEV_AUTH"])
-    assert _demo_status().status_code == 200
+    # auth_probe does not exist, so 404 (not 401) proves the demo token was accepted.
+    assert _demo_status().status_code == 404
 
 
 def test_environment_alone_no_longer_turns_on_dev_auth(monkeypatch):
@@ -52,7 +53,8 @@ def test_environment_alone_no_longer_turns_on_dev_auth(monkeypatch):
 def test_dev_auth_is_refused_on_cloud_run_and_in_production_even_with_the_flag(monkeypatch):
     _clean_environment(monkeypatch)
     monkeypatch.setenv("ALLOW_INSECURE_DEV_AUTH", "true")
-    assert _demo_status().status_code == 200
+    # auth_probe does not exist, so 404 (not 401) proves the demo token was accepted.
+    assert _demo_status().status_code == 404
 
     monkeypatch.setenv("K_SERVICE", "diplomacy-1901")
     assert _demo_status().status_code == 401

@@ -55,6 +55,7 @@ from storage.store import (
     evict_game,
     has_unsaved_work,
     hydrate_summary_profiles,
+    lacks_summary,
     load_saved_game,
     persist_game,
     resolve_game,
@@ -252,6 +253,12 @@ async def delete_game(
 
     if not summary and game_id not in GAMES:
         return {"status": "deleted", "game_id": game_id}
+
+    if lacks_summary(game_id):
+        raise HTTPException(
+            status_code=403,
+            detail=f"Game '{game_id}' is unavailable: its record is incomplete.",
+        )
 
     if summary and not summary.is_sandbox:
         if summary.creator_id == "guest" and guest_seats_allowed():

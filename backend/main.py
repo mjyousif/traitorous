@@ -3,6 +3,7 @@
 # ruff: noqa: E402
 
 import logging
+import math
 import os
 import sys
 from contextlib import asynccontextmanager
@@ -44,10 +45,12 @@ from api import (
     websocket,
 )
 from api.static_paths import resolve_static_path
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from runtime_mode import is_hosted
 from scenarios.presets import seed_dev_games
@@ -137,6 +140,25 @@ else:
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
+def _scrub_non_finite(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, dict):
+        return {k: _scrub_non_finite(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_scrub_non_finite(v) for v in value]
+    return value
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error_handler(_request: Request, exc: RequestValidationError):
+    """Return 422 even when invalid JSON contains non-finite floats (NaN/Infinity)."""
+    return JSONResponse(
+        status_code=422,
+        content={"detail": jsonable_encoder(_scrub_non_finite(exc.errors()))},
+    )
+
+
 def _content_security_policy() -> bytes:
     """The page may run only its own scripts and talk only to this server and Supabase.
 
@@ -144,10 +166,11 @@ def _content_security_policy() -> bytes:
     `security.map_assets`. Styles allow inline (React sets `style` attributes); fonts are
     self-hosted, so neither styles nor fonts may come from another host (#592). Images allow any https source (map art may be hosted elsewhere, and OAuth avatars are).
     """
-    supabase_origins = "https://*.supabase.co wss://*.supabase.co"
     configured = (os.getenv("SUPABASE_URL") or "").rstrip("/")
     if configured.startswith("https://"):
-        supabase_origins += f" {configured} wss://{configured.removeprefix('https://')}"
+        supabase_origins = f"{configured} wss://{configured.removeprefix('https://')}"
+    else:
+        supabase_origins = "https://*.supabase.co wss://*.supabase.co"
     directives = (
         "default-src 'self'",
         "script-src 'self'",

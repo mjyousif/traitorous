@@ -80,17 +80,35 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
   return {};
 }
 
+function isSameOriginUrl(url: string): boolean {
+  if (url.startsWith('/') && !url.startsWith('//')) {
+    return true;
+  }
+  if (typeof window === 'undefined' || !window.location?.origin) {
+    return false;
+  }
+  try {
+    return (
+      new URL(url, window.location.origin).origin === window.location.origin
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
- * `fetch` with the signed-in player's token attached. The server finds a player's seat and
- * their saved sandboxes from it, so a call without it is treated as a stranger's.
+ * `fetch` with the signed-in player's token attached for same-origin API requests only.
+ * The server finds a player's seat and their saved sandboxes from it, so a call without it
+ * is treated as a stranger's; cross-origin URLs never receive the token.
  */
 export async function authedFetch(
   url: string,
   init: RequestInit = {},
 ): Promise<Response> {
+  const authHeaders = isSameOriginUrl(url) ? await getAuthHeaders() : {};
   const headers = {
     ...(init.headers as Record<string, string> | undefined),
-    ...(await getAuthHeaders()),
+    ...authHeaders,
   };
   return fetch(url, { ...init, headers });
 }

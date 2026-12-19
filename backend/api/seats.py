@@ -129,6 +129,14 @@ async def join_multiplayer_game(
         action="re-enter this claimed seat",
     )
 
+    if not summary.is_sandbox and summary.status == "active":
+        for p_key, part in summary.participants.items():
+            if part.user_id == effective_user_id and p_key != req.power:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"You already command {p_key} in this match. Surrender first before taking another seat.",
+                )
+
     await ensure_profile_loaded(effective_user_id)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
     for p_key, part in list(summary.participants.items()):
