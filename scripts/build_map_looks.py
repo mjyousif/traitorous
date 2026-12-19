@@ -84,11 +84,11 @@ LOOKS = (
         land="#3a2a1c",  # --surface-raised
         ring="#4d3923",  # --border-mid
         ink="#c9a04a",  # --gold-primary
-        # Brass at 1.0 and 90% so a border shows through a power's tint and hatching, even between
+        # Brass at 0.8 and 85% so a border shows through a power's tint and hatching, even between
         # two of its own provinces, without crowding names and pieces (#812); the coast is heavier.
-        border_width=1.0,
-        border_opacity=0.9,
-        coast_width=1.4,
+        border_width=0.8,
+        border_opacity=0.85,
+        coast_width=1.3,
         graticule="#9a7424",  # --gold-dark
         graticule_opacity=0.14,
         grain_dark=(26, 17, 10),  # unused: the relief (`RELIEF`) carries Lamplit's texture
