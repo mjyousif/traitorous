@@ -83,9 +83,11 @@ LOOKS = (
         land="#3a2a1c",  # --surface-raised
         ring="#4d3923",  # --border-mid
         ink="#c9a04a",  # --gold-primary
-        border_width=0.6,
-        border_opacity=0.8,
-        coast_width=1.2,
+        # Full-strength brass at 1.4 so a border shows through a power's tint and hatching, even
+        # between two of its own provinces (#812); the coastline stays a little heavier.
+        border_width=1.4,
+        border_opacity=1.0,
+        coast_width=1.6,
         graticule="#9a7424",  # --gold-dark
         graticule_opacity=0.14,
         grain_dark=(26, 17, 10),  # --surface-deep
