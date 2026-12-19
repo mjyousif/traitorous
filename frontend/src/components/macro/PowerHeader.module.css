@@ -82,6 +82,12 @@
     color: var(--info-pale);
   }
 
+  .macro-phase-context-box[data-phase="adjustment"][data-urgency="disband"] {
+    background: color-mix(in srgb, var(--amber-primary) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--amber-primary) 48%, transparent);
+    color: var(--gold-soft);
+  }
+
   .macro-phase-context-box[data-phase="retreat"] {
     background: var(--legacy-bg-ea580c-a15);
     border: 1px solid var(--legacy-border-ea580c-a35);

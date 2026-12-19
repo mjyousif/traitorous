@@ -45,13 +45,15 @@ For any change—frontend **or** backend—that affects what a user can see, rea
 - **Always desktop (`1440×900`) and phone (`390×844`)** for every state shown, whatever the change touches.
 - **The issue's own scenario**, each new action **and its undo** (View and Hide, open and close). Planned before running E2E (`verify-change` section 2, step 7).
 - **From E2E steps.** If no step screenshots a state the change introduces, extend the spec so one does (`verify-change` section 6) rather than capturing it by hand.
-- **One comment, ordered like the story, each image captioned** with what it shows. Put the images inline using the **exact path relative to `--body-file`'s directory** (never basename-only `./step_...png`). When the set changes, replace the old screenshot comment instead of adding another.
+- **One comment, ordered like the story, each image captioned and annotated** with what to look at—never just a bare image or filename. Below or above each image, write a brief **"Look at ..."** callout naming the exact element(s) and expected state a reviewer should check (e.g., `Look at the St. Petersburg popup: 2×2 grid, neutral Waive button, and coast legend in the hint`). Do the same when summarizing screenshots in chat. Put the images inline using the **exact path relative to `--body-file`'s directory** (never basename-only `./step_...png`). When the set changes, replace the old screenshot comment instead of adding another.
 
 Needs `gh` 2.99+ and write access:
 
 ```powershell
 # In .pr_comment.md (at repo root), reference the same path passed to --attach:
+#   **Desktop — <step>**: Look at <exact UI element and expected change>.
 #   ![Desktop: what it shows](./artifacts/e2e/<desktop_scenario>/step_02_<name>.png)
+#   **Mobile — <step>**: Look at <exact UI element and expected change>.
 #   ![Mobile: what it shows](./artifacts/e2e/<phone_scenario>/step_07_<name>.png)
 gh pr comment <n> --body-file .pr_comment.md --attach "artifacts/e2e/<desktop_scenario>/step_02_<name>.png#Desktop: what it shows" --attach "artifacts/e2e/<phone_scenario>/step_07_<name>.png#Mobile: what it shows"
 Remove-Item .pr_comment.md

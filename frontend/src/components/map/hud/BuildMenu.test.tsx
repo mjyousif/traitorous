@@ -87,6 +87,23 @@ describe('BuildMenu', () => {
     );
   });
 
+  it('uses a 2-column grid for 4-button split-coast menus and explains NC/SC', () => {
+    setup('STP');
+    const grid = button('+ Army').parentElement;
+    expect(grid).toHaveAttribute('data-cols', '2');
+    expect(button('+ F (NC)')).toHaveAttribute(
+      'title',
+      'Build Fleet on North Coast (NC)',
+    );
+    expect(button('+ F (SC)')).toHaveAttribute(
+      'title',
+      'Build Fleet on South Coast (SC)',
+    );
+    expect(screen.getByTestId('floating-menu-hint')).toHaveTextContent(
+      'NC = North Coast, SC = South Coast',
+    );
+  });
+
   it("lights the slot's current choice", () => {
     setup('STP', buildOrder('BUILD_RUSSIA_STP', 'RUSSIA', 'STP', 'F', 'SC'));
     expect(button('+ F (SC)')).toHaveAttribute('data-state', 'hold');
@@ -94,9 +111,31 @@ describe('BuildMenu', () => {
     expect(button('+ Army')).not.toHaveAttribute('data-state', 'hold');
   });
 
-  it('lights Waive when the build is waived', () => {
-    setup('PAR', waiveOrder('BUILD_FRANCE_PAR', 'FRANCE', 'PAR'));
-    expect(button('Waive')).toHaveAttribute('data-state', 'active');
+  it('lights Waive with muted style only when explicitly chosen', () => {
+    const explicit = waiveOrder('BUILD_FRANCE_PAR', 'FRANCE', 'PAR');
+    const { unmount } = render(
+      <BuildMenu
+        compact={false}
+        placement={{
+          menuRef: null,
+          docked: false,
+          floatingStyle: { left: 40, top: 80 },
+          dragHeaderProps: {},
+        }}
+        provinces={PROVINCES}
+        slotId="BUILD_FRANCE_PAR"
+        home="PAR"
+        order={explicit}
+        power="FRANCE"
+        onUpdateOrder={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(button('Waive')).toHaveAttribute('data-state', 'muted');
+    unmount();
+
+    setup('PAR', { ...explicit, is_explicit: false });
+    expect(button('Waive')).not.toHaveAttribute('data-state');
   });
 
   it('closes without ordering, and says Cancel on a phone', async () => {
