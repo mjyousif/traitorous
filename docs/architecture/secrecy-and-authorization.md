@@ -105,7 +105,24 @@ sequenceDiagram
     end
     S->>M: register socket with its seat
     S->>C: game_update (sanitized for that seat)
-    M-->>C: later broadcasts, sanitized per socket
+    loop While connected
+        alt Client sends {type: refresh}
+            S->>M: socket_has_access?
+            alt kicked, host-banned (private), or deleted
+                S-->>C: close 4403
+            else allowed
+                Note over S: REFRESH_COOLDOWN_SECONDS = 1.0 per socket
+                S-->>C: game_update (sanitized)
+            end
+        else Broadcast (game, press, press_read)
+            M->>M: re-check socket_has_access
+            alt revoked
+                M-->>C: close 4403
+            else allowed
+                M-->>C: payload sanitized per socket
+            end
+        end
+    end
 ```
 
 Close codes `4004` (no such game), `4403` (not allowed) and `4429` (too many wrong passcodes) are ones the client must not reconnect after. A socket opened without `?handshake=1` is simply a stranger's. The lobby socket (`/ws/lobby`) never carries game state, only email-stripped public summaries.

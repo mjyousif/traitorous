@@ -83,7 +83,24 @@ classDiagram
     PressMessage "1" *-- "*" Order : suggested orders
 ```
 
-`GameState` and `MultiplayerGameSummary` are stored side by side (the game row and its summary); press lives apart from both (see [Press](#8-press-pressmessage-pressfeed-presspostrequest)).
+`GameState` and `MultiplayerGameSummary` are stored side by side (the game row and its summary); press, statistics records, and map packs live in their own tables and streams (see [Press](#8-press-pressmessage-pressfeed-presspostrequest)):
+
+```mermaid
+flowchart LR
+    subgraph Live["Live Match (per-viewer masked)"]
+        GS["GameState<br/>(orders, units, issues, preview)"]
+        SUM["MultiplayerGameSummary<br/>(seats, rules, status, board?)"]
+    end
+    subgraph Separate["Isolated Streams"]
+        PR["PressMessage & Read Cursors<br/>(press_* tables)"]
+        REC["GameRecord & GlobalStats<br/>(game_results / game_power_results)"]
+        MAP["MapManifest & 4 Layers<br/>(map_packs + private map-assets)"]
+    end
+    GS -.->|"sync_summary"| SUM
+    GS -->|"on game over"| REC
+    MAP -.->|"map_id"| GS
+    PR -.->|"never in GameState"| GS
+```
 
 ## Contents
 

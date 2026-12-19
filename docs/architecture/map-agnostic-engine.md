@@ -25,7 +25,7 @@ flowchart TB
     Manifest["MapManifest + 4-Layer Map Pack (nodes, geometry, art, style, openings)"]
 
     subgraph Storage["Storage Layer (MapStore Protocol)"]
-        LocalFS["LocalFileMapStore (maps/<map_id>/ — fallback & dev)"]
+        LocalFS["LocalFileMapStore (maps/{map_id}/ — fallback & dev)"]
         SupabaseDB["SupabaseMapStore: public.map_packs JSONB (Phase 2)"]
         ObjectStore["Supabase Storage map-assets / MAP_ASSETS_BASE_URL (Phase 2)"]
     end
@@ -37,7 +37,7 @@ flowchart TB
     end
 
     subgraph Frontend["Frontend Renderer"]
-        Provider["<MapPackProvider>, useActiveMapSync & useMapPackById"]
+        Provider["MapPackProvider, useActiveMapSync & useMapPackById"]
         StyleSpec["PieceStyleSpec (Rendering & Anchor Rules)"]
         Renderer["GameMap, MiniMap, PowerFlag & Sidebars"]
         Creator["Map & Nation Creator Studio (Phase 3)"]

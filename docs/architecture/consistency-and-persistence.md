@@ -58,6 +58,23 @@ flowchart TD
     Check -->|"No"| Clean["Remove gid from UNSAVED_GAMES"]
 ```
 
+```mermaid
+sequenceDiagram
+    participant Save as persist_game(gid)
+    participant Store as store.py / supabase.py
+    participant Del as delete_game_everywhere(gid)
+    participant DB as Supabase Postgres
+
+    Save->>DB: In-flight upsert (SAVES_RUNNING[gid] = True)
+    Del->>Store: Mark _DELETING_DEPTH++ & DELETING_GAMES.add(gid)
+    Del->>Store: await _SAVE_DONE_EVENTS[gid]
+    Save->>Store: Checks DELETING_GAMES before GAME_DB_IDS / participant sync
+    Save-->>Store: Signals _SAVE_DONE_EVENTS[gid] & exits
+    Del->>DB: Flush pending results, evict memory & DELETE row
+    Del->>Store: Clear DELETING_GAMES once _DELETING_DEPTH hits 0
+    Note over Del,DB: Deleted row is never resurrected by a late upsert
+```
+
 ---
 
 ## Optimistic Concurrency (`state_revision` & `board_revision`)

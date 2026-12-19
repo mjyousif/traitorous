@@ -195,20 +195,13 @@ Either way the lobby list is refetched, so the new sandbox shows in the player's
 
 To guarantee seamless multiplayer coordination, the frontend maintains a persistent WebSocket connection via the custom hook `useDiplomacyWebSocket`, which `useGameSync` calls with its two handlers:
 
-```
-                           CLIENT BROWSER (useGameSync)
-                                      │
-            ┌─────────────────────────┴─────────────────────────┐
-            │ viewMode === 'lobby'                              │ viewMode !== 'lobby'
-            ▼                                                   ▼
-     ws://.../ws/lobby                                   ws://.../ws/games/{activeGameId}
-            │                                                   │
-            ▼                                                   ▼
-  handleWsLobbyUpdate                                  handleWsGameUpdate
-  - Update gamesList (public part)                     - Update gameState
-  - Re-read /api/games/mine
-  - Update participant counts                          - Update activeGameSummary
-                                                       - Trigger phase-advance toast
+```mermaid
+flowchart TD
+    Client["Browser Client (useGameSync)"]
+    Client -->|"viewMode === 'lobby'"| LobbyWS["ws://.../ws/lobby"]
+    Client -->|"viewMode !== 'lobby'"| GameWS["ws://.../ws/games/{activeGameId}"]
+    LobbyWS --> LobbyH["handleWsLobbyUpdate<br/>Update gamesList (public part)<br/>Re-read /api/games/mine<br/>Update participant counts"]
+    GameWS --> GameH["handleWsGameUpdate<br/>isStaleServerState guard<br/>Update gameState & summary<br/>Trigger phase-advance toast"]
 ```
 
 ### Key Capabilities:

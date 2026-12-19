@@ -77,6 +77,29 @@ stateDiagram-v2
 2. Any client connects to `/ws/games/{game_id}` or loads `GET /api/game`.
 3. Every minute while overdue matches exist, Supabase `pg_cron` + `pg_net` invokes `POST /api/internal/tick-deadlines` (authorized via `INTERNAL_TICK_SECRET`) to wake Cloud Run, adjudicate expired `running` phases or settle expired `voting` windows, and unload cold state while keeping `GAME_SUMMARIES` updated.
 
+```mermaid
+sequenceDiagram
+    participant P as Player / Browser
+    participant Cron as Supabase pg_cron
+    participant API as FastAPI (turns / seats / internal)
+    participant Clk as phase_timer (tick_timer)
+    participant Adj as execute_adjudication
+
+    alt Player clock action (vote / extend / pause / ready)
+        P->>API: POST /api/games/{id}/timer/...
+        API->>API: require_timer_player (lacks_summary 403, seat authz first)
+        API->>Clk: Update timer state & settle if complete
+    else Timed match refills from waiting (2+ players)
+        P->>API: POST /api/games/{id}/join
+        API->>Clk: start_phase_clock() if timer is None & mode != off
+    else Countdown hits 0:00 or offline match overdue
+        P->>API: WS {type: refresh} (1.0s cooldown)
+        Cron->>API: POST /api/internal/tick-deadlines (Bearer secret)
+        API->>Clk: tick_timer() checks has_expired(deadline)
+        Clk->>Adj: Resolve expired running phase (under lock)
+    end
+```
+
 For the full infrastructure rationale (Cloud Run `min_instance_count = 0`, `cpu_idle = true`, DB-gated `pg_cron`, and 25-second heartbeats), see [Runtime & Infrastructure Model](../architecture/runtime-and-infrastructure.md).
 
 ---

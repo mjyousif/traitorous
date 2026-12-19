@@ -54,11 +54,13 @@ sequenceDiagram
     Svc->>DB: rpc forget_account (failure: 503, nothing changed)
     Svc->>Svc: refuse the account's tokens (DELETED_ACCOUNT_IDS)
     Svc->>DB: Auth admin delete (failure: 502, account stays active, tokens allowed again)
+    Svc->>Svc: close_user_sockets(user_id) -> WS 4403
     Note over DB: profiles cascade; seats, bans and host set null
     Svc->>Svc: per game: vacate live seats, keep finished seats, delete owned sandboxes
     Svc->>DB: persist_game for each (memory stays authoritative)
     Svc-->>UI: DeleteAccountResponse
     UI->>UI: drop local session, clear account storage, back to lobby
+    Note over API,DB: After restart/scale-to-zero, auth_user_exists() catches deleted JWTs -> 401 (503 on outage)
 ```
 
 ## Invariants

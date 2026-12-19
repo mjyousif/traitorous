@@ -72,26 +72,25 @@ flowchart TB
 
 The game client communicates with the server via scoped HTTP JSON endpoints:
 
-```
-User Action (e.g. Move Unit)
-             │
-             ▼
-  App.handleUpdateOrder()
-             │
-             ▼
-POST /api/order?game_id={id} { order: Order }
-             │
-             ├──► 1. Update order in GAMES[game_id].orders
-             ├──► 2. refresh_diagnostics_and_simulation(): validate_orders() + adjudicate_turn() preview
-             ├──► 3. Return the GameState, sanitized for the caller
-             └──► 4. Background: persist_game() to Supabase and broadcast per viewer
-             │
-             ▼
-App.applyServerState(st)
-             │
-             ├──► Update units and orders in React state
-             ├──► Update ValidationIssue list in MacroSidebar
-             └──► Re-render SVG order arrows and simulation markers
+```mermaid
+sequenceDiagram
+    participant U as User Action
+    participant C as Client (App / Hooks)
+    participant API as POST /api/order?game_id={id}
+    participant Mem as GAMES[game_id]
+    participant Eng as validator + adjudicator
+    participant BG as Background (DB + WS)
+
+    U->>C: Move / support / convoy unit
+    C->>API: Order + Bearer JWT
+    API->>Mem: Update order in GAMES[game_id].orders
+    API->>Eng: refresh_diagnostics_and_simulation()
+    Eng-->>API: ValidationIssue[] + preview SimulationResult
+    API-->>C: GameState (sanitized for caller)
+    API--)BG: persist_game() to Supabase
+    API--)BG: broadcast per-viewer masked GameState
+    C->>C: applyServerState(st)
+    Note over C: Updates units, orders, issues, SVG arrows & markers
 ```
 
 ---
