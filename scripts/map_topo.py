@@ -99,8 +99,7 @@ ISLAND_ANCHORS: tuple[tuple[tuple[float, float], tuple[float, float]], ...] = (
     ((889, 515), (22.5, 58.4)),  # Saaremaa
     ((684, 616), (11.8, 55.5)),  # Zealand
 )
-# Board points the tiles do not reach (the open Atlantic and Arctic corners, the far east): the
-# sea there is open ocean this deep, the land flat steppe at sea level.
+# The depth of board sea past the tiles (open Atlantic, Arctic) when no real sea is near it.
 OFF_TILES_DEPTH = -3500.0
 # Blur of the sampled terrain, in map units: about one tile pixel, so the 5 km grid never shows.
 TERRAIN_SMOOTHING = 1.4
@@ -407,7 +406,11 @@ def build_field(land_mask: np.ndarray, board_centres: dict[str, tuple[float, flo
         sampled = np.where(fill, spread, sampled)
         gap &= ~fill
     sampled = np.where(gap, lowland, sampled)
-    sampled = np.where(np.isnan(sampled), OFF_TILES_DEPTH, sampled)
+    # Board sea past the tiles takes the depth of the real sea beside it, so no step shows there.
+    deep = ~np.isnan(sampled) & (sampled < 0)
+    weight = _blur(deep.astype(np.float32), 60.0)
+    spread = _blur(np.where(deep, sampled, 0.0), 60.0) / np.maximum(weight, 1e-6)
+    sampled = np.where(np.isnan(sampled), np.where(weight > 0.02, spread, OFF_TILES_DEPTH), sampled)
     metres = _blur(sampled, TERRAIN_SMOOTHING)
 
     inland = np.clip(_blur(land, COAST_FADE) * 2 - 1, 0, 1)
