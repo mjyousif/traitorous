@@ -21,6 +21,7 @@ import {
 import { orderFor, unitAt } from '../test/mapFixtures';
 import type { TurnRecord } from '../types/diplomacy';
 import { MacroSidebar, type MacroSidebarProps } from './MacroSidebar';
+import { clearAllWarningText } from './macro/ClearAllBar';
 
 const fns = () => ({
   onSelectUnit: vi.fn(),
@@ -422,6 +423,41 @@ describe('MacroSidebar Clear All confirmation', () => {
     expect(screen.getByTestId('unit-search-input')).toBeInTheDocument();
     expect(screen.getByTestId('macro-sidebar')).not.toHaveAttribute(
       'data-clearing-locked',
+    );
+  });
+
+  it('warns that Retreats reset dislodged units to Disband', () => {
+    sidebar({
+      season: 'Fall',
+      year: 1901,
+      phase: 'Retreats',
+    });
+    fireEvent.click(screen.getByTestId('btn-clear-all'));
+    expect(screen.getByTestId('clear-all-header')).toHaveTextContent(
+      'All retreat orders will be reset to Disband. Dislodged units will be removed unless ordered to retreat.',
+    );
+  });
+
+  it('warns that Winter Adjustments reset builds to Waive and units to Keep', () => {
+    sidebar({
+      season: 'Winter',
+      year: 1901,
+      phase: 'Adjustments',
+    });
+    fireEvent.click(screen.getByTestId('btn-clear-all'));
+    expect(screen.getByTestId('clear-all-header')).toHaveTextContent(
+      'All adjustment orders will be reset to default (Waive for builds, Keep for existing units).',
+    );
+  });
+
+  it('warns that Setup resets picks to usual starting units (even though it is an Adjustments phase)', () => {
+    expect(
+      clearAllWarningText({
+        isAdjustmentPhase: true,
+        isSetupTurn: true,
+      }),
+    ).toBe(
+      'All picks for this turn will be reset to their usual starting units.',
     );
   });
 

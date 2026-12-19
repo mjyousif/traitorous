@@ -6,10 +6,33 @@ import { ClearAllButton } from './OrderFooter';
 import styles from './PowerHeader.module.css';
 import { SidebarExitButton, SidebarModeHeader } from './SidebarModeHeader';
 
+/** Accurate warning copy describing what Clear All resets orders to for the active phase. */
+export function clearAllWarningText({
+  isRetreatPhase,
+  isAdjustmentPhase,
+  isSetupTurn,
+}: {
+  isRetreatPhase?: boolean;
+  isAdjustmentPhase?: boolean;
+  isSetupTurn?: boolean;
+}): string {
+  if (isSetupTurn) {
+    return 'All picks for this turn will be reset to their usual starting units.';
+  }
+  if (isRetreatPhase) {
+    return 'All retreat orders will be reset to Disband. Dislodged units will be removed unless ordered to retreat.';
+  }
+  if (isAdjustmentPhase) {
+    return 'All adjustment orders will be reset to default (Waive for builds, Keep for existing units).';
+  }
+  return 'All orders for this phase will be reset to default (Hold).';
+}
+
 /** Red-tinted header bar shown while confirming Clear All Orders, keeping orders visible below. */
 export const ClearAllBar: React.FC<{
+  warningText: string;
   onCancel: () => void;
-}> = ({ onCancel }) => {
+}> = ({ warningText, onCancel }) => {
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -47,9 +70,7 @@ export const ClearAllBar: React.FC<{
         </div>
       }
     >
-      <p className={styles.clearAllWarning}>
-        All orders for this phase will be reset to default (Hold).
-      </p>
+      <p className={styles.clearAllWarning}>{warningText}</p>
     </SidebarModeHeader>
   );
 };
@@ -82,12 +103,18 @@ export function useClearAllConfirm({
   compact,
   clearing,
   phaseKey,
+  isRetreatPhase,
+  isAdjustmentPhase,
+  isSetupTurn,
   onClearAllOrders,
 }: {
   disabled: boolean;
   compact: boolean;
   clearing?: boolean;
   phaseKey: string;
+  isRetreatPhase?: boolean;
+  isAdjustmentPhase?: boolean;
+  isSetupTurn?: boolean;
   onClearAllOrders: () => void;
 }) {
   const [isClearingAll, setIsClearingAll] = useState(false);
@@ -129,8 +156,16 @@ export function useClearAllConfirm({
     />
   );
 
+  const warningText = clearAllWarningText({
+    isRetreatPhase,
+    isAdjustmentPhase,
+    isSetupTurn,
+  });
+
   const clearAllBar =
-    isClearingAll && !disabled ? <ClearAllBar onCancel={handleCancel} /> : null;
+    isClearingAll && !disabled ? (
+      <ClearAllBar warningText={warningText} onCancel={handleCancel} />
+    ) : null;
 
   const clearAllFooter =
     isClearingAll && !disabled ? (
