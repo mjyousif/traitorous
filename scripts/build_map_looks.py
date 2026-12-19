@@ -4,7 +4,7 @@
 
 Follows the two-slot map-art pattern (#621): every pack and look uses canonical slot filenames
 (`background.{svg,webp}` + `foreground.svg`), `background.webp` is a 2x raster baked from its
-SVG source (with paper grain, vignette, and blurs baked in), and `foreground.svg` stays filter-free
+SVG source (with paper grain and blurs baked in), and `foreground.svg` stays filter-free
 live SVG so coastlines and borders remain crisp at any zoom.
 
 Writes:
@@ -14,7 +14,7 @@ Writes:
 - `maps/europe_1901/art/skins/<look>/`:
   - `background.svg`: the look's SVG source (sea, coast rings, land, the shared relief layer's
     contours from `scripts/map_topo.py` when the look sets `topo`, and a graticule).
-  - `background.webp`: `background.svg` rasterized to 2x with paper grain & vignette composited
+  - `background.webp`: `background.svg` rasterized to 2x with paper grain composited
     into the background (avoiding a full-board translucent `overlay` layer at render time).
   - `foreground.svg`: the coastline (sub-pixel simplified) and classic borders, wobbled and re-inked.
 - `maps/europe_1901/art/skins/pearl/`: the Aero theme's look, whose `background.webp` is painted
@@ -180,20 +180,16 @@ def smooth_noise(rng: np.random.Generator, cell: int) -> np.ndarray:
 
 
 def grain_image(look: Look) -> Image.Image:
-    """Paper grain, foxing and worn edges as an RGBA image to composite into `background.webp`."""
+    """Paper grain and foxing as an RGBA image to composite into `background.webp`."""
     rng = np.random.default_rng(look.seed)
     fine = rng.random((GRAIN_H, GRAIN_W), dtype=np.float32)
     fibre = smooth_noise(rng, 2)
     wear = smooth_noise(rng, 45) * 0.6 + smooth_noise(rng, 13) * 0.4
 
-    # Darker at the edges of the sheet, like handled paper.
-    yy, xx = np.mgrid[0:GRAIN_H, 0:GRAIN_W].astype(np.float32)
-    edge = np.minimum.reduce([xx, yy, GRAIN_W - 1 - xx, GRAIN_H - 1 - yy]) / 70
-    vignette = np.clip(1 - edge, 0, 1) ** 2
-
+    # No vignette: the grain and the relief run evenly to the board's edges (#811).
     speck = (fine - 0.5) * 0.55 + (fibre - 0.5) * 0.45  # -0.5..0.5, + is light
     stain = np.clip((wear - 0.55) * 2.2, 0, 1)
-    dark = np.clip(-speck, 0, None) * 0.5 + stain * 0.14 + vignette * 0.28
+    dark = np.clip(-speck, 0, None) * 0.5 + stain * 0.14
     light = np.clip(speck, 0, None) * 0.35
 
     alpha = np.clip((dark + light) * look.grain, 0, 1)
