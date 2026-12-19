@@ -380,6 +380,7 @@ interface MultiplayerGameSummary {
   finalized_powers: Power[];
   required_powers?: Power[];   // Powers that must act this phase (column multiplayer_games.required_powers)
   surrendered_powers?: Power[];
+  surrendered_participants?: GameParticipant[];
   is_sandbox: boolean;
   is_draft?: boolean;
   is_private?: boolean;
@@ -412,7 +413,7 @@ interface PreviewUnit {
 
 *Note on `host_power`, `bans`, and `viewer_banned`*: `sanitize_summary_for_viewer` sets `host_power` to the seat held by the creator's account (so a client can mark the host without the creator's id), always empties `bans` to `[]` (since its records hold account ids), and sets `viewer_banned` only for the banned viewer.
 
-*Note on `last_moved_at`*: `execute_adjudication` sets it each time a phase resolves. It is saved inside the summary in `game_state`, so it needs no column.
+*Note on `last_moved_at`*: `execute_adjudication` sets it each time a phase resolves. It is persisted in the top-level `multiplayer_games.last_moved_at` column (included in `LOBBY_COLUMNS`).
 
 *Note on `created_by` and `PROFILE_NAMES`*: `created_by` is never persisted to Supabase (`save_game_to_db` writes no such column) and never stores an email address. On read and viewer sanitization, `resolve_host_name` / `resolve_participant_name` (`backend/storage/profiles.py`) resolve registered UUID users strictly from `PROFILE_NAMES[user_id]` (`public.profiles`), defaulting to `"Envoy"` when missing (or `"Unknown host"` when no `creator_id` is recorded). Email local-parts are never extracted.
 
@@ -466,12 +467,11 @@ A finished game keeps a deleted account's seat with `user_id: "deleted-account"`
 ### Request Models:
 Identity comes from the verified token. The `user_id` / `display_name` fields on the seat requests are read only for a guest without an account (`current_user.user_id if current_user else req.user_id`), and a signed-in caller who names another `user_id` is refused.
 
-- `CreateGameRequest`: `{ name, creator_power?, map_id?, user_id, display_name?, is_private?, passcode?, rules? }` (`map_id` defaults to `'europe_1901'`, `rules` to a classic game; `name` at most 80 characters, `passcode` 64). The TypeScript copy lives in `types/newGame.ts`.
+- `CreateGameRequest`: `{ name, creator_power?, map_id?, user_id, display_name?, is_private?, passcode?, rules?, clock? }` (`map_id` defaults to `'europe_1901'`, `rules` to a classic game; `name` at most 80 characters, `passcode` 64). The TypeScript copy lives in `types/newGame.ts`.
 - `JoinGameRequest`: `{ power?, user_id, display_name?, passcode? }` (`power` is required unless the game's countries are drawn, where the server picks the pool place and ignores it). `creator_power` is optional: without it the host starts with no seat, and in a draw it is ignored.
 - `ReleaseSeatRequest` / `HideGameRequest`: `{ user_id?, power? }`
 - `SurrenderRequest`: `{ power, user_id? }`
 - `LiftSurrenderBanRequest`: `{ user_id }`
-- `SurrenderRequest`: `{ power, user_id, leave: boolean }`
 - `DrawProposeRequest`: `{ power, powers? }` (the caller's seat; the draw is shared by every power still in the game, and `powers`, if sent, must name all the others)
 - `DrawResponseRequest`: `{ power }` (accept or decline for the caller's seat)
 - `SaveSandboxRequest`: `{ name, user_id, display_name? }`
@@ -480,7 +480,7 @@ Identity comes from the verified token. The `user_id` / `display_name` fields on
 - `FinalizeRequest`: `{ power, force?, turn? }`
 - `TimerVoteRequest`: `{ power, choice: TimerChoice }`
 - `TimerToggleRequest`: `{ power, active?: boolean }`
-- `TimerDeadlineRequest`: exactly one of `{ seconds_left }`, `{ adjust_seconds }` or `{ deadline }` (host only)
+- `TimerDeadlineRequest`: exactly one of `{ seconds_left }`, `{ adjust_seconds }` or `{ deadline }` (host only; `allow_inf_nan=False` rejects `NaN`/`Infinity` with `422`)
 - `TimerSettings`: `{ mode, vote_minutes, movement_minutes, retreat_minutes, adjustment_minutes, vote_window_seconds }` (host only, `PUT /api/admin/timer/settings?game_id=`; also `CreateGameRequest.clock`)
 - `ScenarioRequest`: `{ scenario_id, active_power?, map_id? }`
 - `SeedScenarioRequest`: `{ scenario_id, game_id?, active_power?, map_id? }`
