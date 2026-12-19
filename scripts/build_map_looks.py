@@ -4,7 +4,7 @@
 
 Follows the two-slot map-art pattern (#621): every pack and look uses canonical slot filenames
 (`background.{svg,webp}` + `foreground.svg`), `background.webp` is a 2x raster baked from its
-SVG source (with paper grain, vignette, and blurs baked in), and `foreground.svg` stays filter-free
+SVG source (with its texture and blurs baked in), and `foreground.svg` stays filter-free
 live SVG so coastlines and borders remain crisp at any zoom.
 
 Writes:
@@ -13,15 +13,17 @@ Writes:
   with its `#Shape` coastline styling.
 - `maps/europe_1901/art/skins/<look>/`:
   - `background.svg`: the look's SVG source (sea, coast rings, land, the shared relief layer's
-    contours from `scripts/map_topo.py` when the look sets `topo`, and a graticule).
-  - `background.webp`: `background.svg` rasterized to 2x with paper grain & vignette composited
-    into the background (avoiding a full-board translucent `overlay` layer at render time).
+    contours and soundings from `scripts/map_topo.py` when the look sets `topo`, and a graticule).
+  - `background.webp`: `background.svg` rasterized to 2x with the terrain relief of
+    `map_look_relief.py` (hill shading, sea depth, water-lining, paper tooth) composited in, edge
+    to edge (avoiding a full-board translucent `overlay` layer at render time).
   - `foreground.svg`: the coastline (sub-pixel simplified) and classic borders, wobbled and re-inked.
 - `maps/europe_1901/art/skins/pearl/`: the Aero theme's look, whose `background.webp` is painted
   in Python with its texture baked in (`map_look_pearl.py`), and its `foreground.svg`.
 
 The shared helpers (paths, wobble, rasterizing, the land mask, the foreground) are in
-`map_art.py`; the shared relief layer is `map_topo.py`.
+`map_art.py`; the shared relief layer is `map_topo.py`, and Lamplit's painting of it is
+`map_look_relief.py`.
 
 Every line is "hand drawn" here, once: each point of the classic art is pushed by a smooth
 displacement field of `WOBBLE` map units. The field depends only on the point's position, so a
@@ -40,7 +42,6 @@ from __future__ import annotations
 
 import math
 
-import numpy as np
 from map_art import (
     ART,
     HEIGHT,
@@ -59,8 +60,8 @@ from map_art import (
     write_path,
 )
 from map_look_pearl import PEARL, bake_pearl
-from map_topo import TopoField, TopoInk, build_field, contours_svg, metre_levels, shade_image
-from PIL import Image
+from map_look_relief import ReliefInk, relief_image
+from map_topo import TopoField, TopoInk, build_field, contours_svg, sounding_levels
 
 # Classic's coastline outline styling, baked into `art/background.webp`.
 CLASSIC_BACKGROUND_CSS = """
@@ -88,24 +89,38 @@ LOOKS = (
         coast_width=1.2,
         graticule="#9a7424",  # --gold-dark
         graticule_opacity=0.14,
-        grain_dark=(26, 17, 10),  # --surface-deep
-        grain_light=(239, 226, 196),  # --text-ivory
-        grain=0.7,
+        grain_dark=(26, 17, 10),  # unused: the relief (`RELIEF`) carries Lamplit's texture
+        grain_light=(239, 226, 196),
+        grain=0.0,
         seed=1902,
-        # Survey contours every 250 m in the brass ink, an index line every 1000 m, and lamplight from the
-        # north-west: umber in the shadows, ivory on the lit slopes.
+        # No contours on the land (the hill shading shows the ranges), and one faint brass sounding
+        # in the sea: the 200 m line, where the continental shelf drops to the deep.
         topo=TopoInk(
             contour="#9a7424",  # --gold-dark
             contour_width=0.45,
-            contour_opacity=0.42,
+            contour_opacity=0.0,
             index_width=0.8,
-            index_every=4,  # every 1000 m
-            levels=metre_levels(250),
-            shade_dark=(26, 17, 10),  # --surface-deep
-            shade_light=(239, 226, 196),  # --text-ivory
-            shade=0.6,
+            index_every=4,
+            levels=(),
+            shade_dark=(26, 17, 10),
+            shade_light=(239, 226, 196),
+            shade=0.0,
+            depth_contour="#9a7424",  # --gold-dark
+            depth_width=0.6,
+            depth_opacity=0.3,
+            depth_levels=sounding_levels((200.0,)),
         ),
     ),
+)
+
+# Lamplit's terrain relief (`map_look_relief.py`), in the 1901 theme's inks: umber shadows, ivory
+# light, slate shallows over a near-black ocean, and brass water-lines.
+RELIEF = ReliefInk(
+    shadow=(26, 17, 10),  # --surface-deep
+    light=(239, 226, 196),  # --text-ivory
+    shelf=(40, 46, 44),
+    deep=(7, 7, 7),
+    lining=(154, 116, 36),  # --gold-dark
 )
 
 # Coast rings: (stroke width of the ring, gap drawn over its inside), outermost first.
@@ -164,48 +179,6 @@ def graticule(look: Look) -> str:
     )
 
 
-# --- Grain -------------------------------------------------------------------------------------
-
-
-GRAIN_W, GRAIN_H = WIDTH // 2, HEIGHT // 2
-
-
-def smooth_noise(rng: np.random.Generator, cell: int) -> np.ndarray:
-    """Values in 0..1 that change over about `cell` pixels (coarse noise, scaled up smoothly)."""
-    small = rng.random((GRAIN_H // cell + 2, GRAIN_W // cell + 2))
-    img = Image.fromarray((small * 255).astype(np.uint8)).resize(
-        (GRAIN_W, GRAIN_H), Image.Resampling.BICUBIC
-    )
-    return np.asarray(img, dtype=np.float32) / 255
-
-
-def grain_image(look: Look) -> Image.Image:
-    """Paper grain, foxing and worn edges as an RGBA image to composite into `background.webp`."""
-    rng = np.random.default_rng(look.seed)
-    fine = rng.random((GRAIN_H, GRAIN_W), dtype=np.float32)
-    fibre = smooth_noise(rng, 2)
-    wear = smooth_noise(rng, 45) * 0.6 + smooth_noise(rng, 13) * 0.4
-
-    # Darker at the edges of the sheet, like handled paper.
-    yy, xx = np.mgrid[0:GRAIN_H, 0:GRAIN_W].astype(np.float32)
-    edge = np.minimum.reduce([xx, yy, GRAIN_W - 1 - xx, GRAIN_H - 1 - yy]) / 70
-    vignette = np.clip(1 - edge, 0, 1) ** 2
-
-    speck = (fine - 0.5) * 0.55 + (fibre - 0.5) * 0.45  # -0.5..0.5, + is light
-    stain = np.clip((wear - 0.55) * 2.2, 0, 1)
-    dark = np.clip(-speck, 0, None) * 0.5 + stain * 0.14 + vignette * 0.28
-    light = np.clip(speck, 0, None) * 0.35
-
-    alpha = np.clip((dark + light) * look.grain, 0, 1)
-    mix = np.where(dark >= light, 0.0, 1.0)[..., None]
-    rgb = (
-        np.array(look.grain_dark, np.float32) * (1 - mix)
-        + np.array(look.grain_light, np.float32) * mix
-    )
-    rgba = np.dstack([rgb, alpha * 255]).astype(np.uint8)
-    return Image.fromarray(rgba, "RGBA")
-
-
 def main() -> None:
     background_path = ART / "background.svg"
     background = background_path.read_text(encoding="utf-8")
@@ -227,8 +200,9 @@ def main() -> None:
             (out / stale).unlink(missing_ok=True)
         bg_svg_path = out / "background.svg"
         bg_svg_path.write_text(paper_svg(look, coast, land, field), encoding="utf-8", newline="\n")
-        shading = (shade_image(field, look.topo),) if look.topo else ()
-        rasterize_webp(bg_svg_path, out / "background.webp", overlays=(*shading, grain_image(look)))
+        rasterize_webp(
+            bg_svg_path, out / "background.webp", overlays=(relief_image(field, RELIEF),)
+        )
         (out / "foreground.svg").write_text(
             foreground_svg(look, foreground, coast), encoding="utf-8", newline="\n"
         )
