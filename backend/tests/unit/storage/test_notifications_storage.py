@@ -73,13 +73,11 @@ def test_only_a_confirmed_address_is_returned(supabase, user, expected):
     assert asyncio.run(notifications.load_confirmed_email(A, client)) == expected
 
 
-def test_settings_are_made_for_accounts_that_have_none(supabase):
+def test_existing_settings_only_issue_a_single_get(supabase):
     calls = []
 
     def handler(request):
         calls.append(request.method)
-        if request.method == "POST":
-            return httpx.Response(201)
         return httpx.Response(
             200,
             json=[{"user_id": A, "email_on_adjudication": False, "unsubscribe_token": B}],
@@ -87,7 +85,48 @@ def test_settings_are_made_for_accounts_that_have_none(supabase):
 
     settings = asyncio.run(notifications.load_email_settings([A], _client(handler)))
 
-    assert calls == ["POST", "GET"]
+    assert calls == ["GET"]
+    assert settings[A].enabled is False
+    assert settings[A].unsubscribe_token == B
+
+
+def test_settings_are_made_for_accounts_that_have_none(supabase):
+    calls = []
+
+    def handler(request):
+        calls.append(request.method)
+        if request.method == "GET":
+            return httpx.Response(200, json=[])
+        assert "return=representation" in request.headers["Prefer"]
+        return httpx.Response(
+            201,
+            json=[{"user_id": A, "email_on_adjudication": True, "unsubscribe_token": B}],
+        )
+
+    settings = asyncio.run(notifications.load_email_settings([A], _client(handler)))
+
+    assert calls == ["GET", "POST"]
+    assert settings[A].enabled is True
+    assert settings[A].unsubscribe_token == B
+
+
+def test_settings_refetches_when_a_concurrent_insert_wins(supabase):
+    calls = []
+
+    def handler(request):
+        calls.append(request.method)
+        if request.method == "GET" and len(calls) == 1:
+            return httpx.Response(200, json=[])
+        if request.method == "POST":
+            return httpx.Response(201, json=[])
+        return httpx.Response(
+            200,
+            json=[{"user_id": A, "email_on_adjudication": False, "unsubscribe_token": B}],
+        )
+
+    settings = asyncio.run(notifications.load_email_settings([A], _client(handler)))
+
+    assert calls == ["GET", "POST", "GET"]
     assert settings[A].enabled is False
     assert settings[A].unsubscribe_token == B
 

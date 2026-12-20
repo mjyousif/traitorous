@@ -42,6 +42,11 @@ def is_valid_room_code(code: str | None) -> bool:
     return bool(code and ROOM_CODE_REGEX.match(code))
 
 
+# Exceeds the 120s notification poll interval so active sessions reuse TCP/TLS connections
+# instead of paying httpx's 5s default keepalive_expiry handshake cost.
+SUPABASE_KEEPALIVE_EXPIRY_SECONDS = 150.0
+
+
 def get_http_client() -> httpx.AsyncClient:
     """Return a shared pooled AsyncClient bound to the current running event loop."""
     global _HTTP_CLIENT, _HTTP_CLIENT_LOOP
@@ -49,7 +54,11 @@ def get_http_client() -> httpx.AsyncClient:
     if _HTTP_CLIENT is None or _HTTP_CLIENT.is_closed or _HTTP_CLIENT_LOOP is not loop:
         _HTTP_CLIENT = httpx.AsyncClient(
             timeout=10.0,
-            limits=httpx.Limits(max_keepalive_connections=10, max_connections=20),
+            limits=httpx.Limits(
+                max_keepalive_connections=10,
+                max_connections=20,
+                keepalive_expiry=SUPABASE_KEEPALIVE_EXPIRY_SECONDS,
+            ),
         )
         _HTTP_CLIENT_LOOP = loop
     return _HTTP_CLIENT

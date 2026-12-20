@@ -12,6 +12,7 @@ Without Supabase (local development) notices live in this process's memory, for 
 (demo sign-ins included), so the bell can be tried out.
 """
 
+import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -25,10 +26,32 @@ from storage.supabase_codec import is_valid_uuid
 from storage.supabase_http import get_supabase_url, is_persistence_enabled
 
 RETENTION_DAYS = 30
+# Cloud Run runs max_instance_count = 1 and all mutations flow through this module, so a long TTL
+# only bounds 30-day retention aging and manual DB edits while absorbing 2-minute unread polls.
+UNREAD_CACHE_TTL_SECONDS = 3600.0
 _COLUMNS = "id,user_id,game_code,kind,turn_label,payload,created_at,read_at"
 
 # Rows as PostgREST would return them, used only without Supabase.
 _LOCAL_ROWS: list[dict[str, Any]] = []
+# user_id -> (fetched_at_monotonic, (unread_count, unread_game_ids)) for Supabase-backed reads.
+_UNREAD_CACHE: dict[str, tuple[float, tuple[int, list[str]]]] = {}
+# Bumped on every invalidation so an in-flight read cannot repopulate a pre-mutation count.
+_UNREAD_EPOCH = 0
+
+
+def invalidate_unread_cache(user_id: str | None = None, *, game_code: str | None = None) -> None:
+    """Drop cached unread summaries for one user, every user with unread notices for `game_code`,
+    or all users when neither is given."""
+    global _UNREAD_EPOCH
+    _UNREAD_EPOCH += 1
+    if user_id is not None:
+        _UNREAD_CACHE.pop(user_id, None)
+    elif game_code is not None:
+        for uid, (_, (_, games)) in list(_UNREAD_CACHE.items()):
+            if game_code in games:
+                _UNREAD_CACHE.pop(uid, None)
+    else:
+        _UNREAD_CACHE.clear()
 
 
 @dataclass(frozen=True)
@@ -113,6 +136,8 @@ async def record_notices(
         is None
     ):
         return None
+    # Retire already deleted stale `orders_due` rows for every player in this match.
+    invalidate_unread_cache(game_code=game_code)
     if not wanted:
         return set()
     rows = await postgrest_request(
@@ -135,7 +160,10 @@ async def record_notices(
     )
     if not isinstance(rows, list):
         return None
-    return {str(r["user_id"]) for r in rows if isinstance(r, dict) and r.get("user_id")}
+    written = {str(r["user_id"]) for r in rows if isinstance(r, dict) and r.get("user_id")}
+    for uid in written:
+        invalidate_unread_cache(uid)
+    return written
 
 
 def _retire_local(game_code: str, kind: NotificationKind, turn: str) -> None:
@@ -195,7 +223,10 @@ async def mark_read(
         json_payload={"read_at": _now().isoformat()},
         client=client,
     )
-    return result is not None
+    if result is None:
+        return False
+    invalidate_unread_cache(user_id)
+    return True
 
 
 # --- Reading ---------------------------------------------------------------------------------
@@ -238,6 +269,11 @@ async def unread_summary(
     if not is_persistence_enabled():
         rows: Any = [r for r in _fresh_local(user_id) if r["read_at"] is None]
     else:
+        cached = _UNREAD_CACHE.get(user_id)
+        if cached is not None and (time.monotonic() - cached[0]) < UNREAD_CACHE_TTL_SECONDS:
+            count, games = cached[1]
+            return count, list(games)
+        epoch = _UNREAD_EPOCH
         cutoff = (_now() - timedelta(days=RETENTION_DAYS)).isoformat()
         rows = await postgrest_request(
             "notifications_unread",
@@ -249,11 +285,18 @@ async def unread_summary(
         )
         if not isinstance(rows, list):
             return None
+        rows = rows[:MAX_UNREAD_COUNT]
+        games = list(dict.fromkeys(str(r["game_code"]) for r in rows if isinstance(r, dict)))
+        summary = (len(rows), games)
+        if _UNREAD_EPOCH == epoch:
+            _UNREAD_CACHE[user_id] = (time.monotonic(), summary)
+        return summary[0], list(summary[1])
     rows = rows[:MAX_UNREAD_COUNT]
     games = list(dict.fromkeys(str(r["game_code"]) for r in rows if isinstance(r, dict)))
     return len(rows), games
 
 
 def forget_local_notices() -> None:
-    """Drop every in-memory notice (tests)."""
+    """Drop every in-memory notice and cached unread summary (tests)."""
     _LOCAL_ROWS.clear()
+    invalidate_unread_cache()
