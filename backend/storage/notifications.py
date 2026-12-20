@@ -97,6 +97,7 @@ async def load_email_settings(
 ) -> dict[str, EmailSetting] | None:
     """Each account's setting, making a row (emails on) for any account that has none.
 
+    Reads first so existing accounts pay one round-trip; only missing ids are inserted.
     None when Supabase did not answer, so the caller sends nothing rather than guessing.
     """
     if not is_persistence_enabled():
@@ -108,17 +109,6 @@ async def load_email_settings(
     if not ids:
         return {}
     base = get_supabase_url()
-    created = await postgrest_request(
-        "notification_settings_ensure",
-        "post",
-        f"{base}/rest/v1/notification_settings?on_conflict=user_id",
-        (200, 201, 204),
-        prefer="resolution=ignore-duplicates,return=minimal",
-        json_payload=[{"user_id": uid} for uid in ids],
-        client=client,
-    )
-    if created is None:
-        return None
     rows = await postgrest_request(
         "notification_settings_load",
         "get",
@@ -127,7 +117,38 @@ async def load_email_settings(
         (200,),
         client=client,
     )
-    return None if rows is None else _rows_to_settings(rows)
+    if rows is None:
+        return None
+    settings = _rows_to_settings(rows)
+    missing = [uid for uid in ids if uid not in settings]
+    if not missing:
+        return settings
+    created = await postgrest_request(
+        "notification_settings_ensure",
+        "post",
+        f"{base}/rest/v1/notification_settings?on_conflict=user_id"
+        "&select=user_id,email_on_adjudication,unsubscribe_token",
+        (200, 201),
+        prefer="resolution=ignore-duplicates,return=representation",
+        json_payload=[{"user_id": uid} for uid in missing],
+        client=client,
+    )
+    if created is None:
+        return None
+    settings.update(_rows_to_settings(created))
+    still_missing = [uid for uid in missing if uid not in settings]
+    if not still_missing:
+        return settings
+    # A concurrent writer beat our ignore-duplicates insert; fetch the winning rows.
+    refetched = await postgrest_request(
+        "notification_settings_load",
+        "get",
+        f"{base}/rest/v1/notification_settings?user_id=in.{_in_list(still_missing)}"
+        "&select=user_id,email_on_adjudication,unsubscribe_token",
+        (200,),
+        client=client,
+    )
+    return None if refetched is None else {**settings, **_rows_to_settings(refetched)}
 
 
 async def save_email_on_adjudication(

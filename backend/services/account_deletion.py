@@ -33,6 +33,7 @@ from services.readiness import everyone_is_ready
 from services.seat_vacancy import put_vacated_powers_into_civil_disorder
 from services.turn_service import execute_adjudication, publish_game_state, refresh_timer
 from storage import supabase
+from storage.notification_feed import invalidate_unread_cache
 from storage.profiles import PROFILE_FETCHED_AT, PROFILE_META, PROFILE_NAMES
 from storage.store import (
     GAME_SUMMARIES,
@@ -214,6 +215,7 @@ async def delete_account(user_id: str) -> DeletionTally:
     PROFILE_NAMES.pop(user_id, None)
     PROFILE_META.pop(user_id, None)
     PROFILE_FETCHED_AT.pop(user_id, None)
+    invalidate_unread_cache(user_id)
     if games:
         await broadcast_lobby_update()
     return tally

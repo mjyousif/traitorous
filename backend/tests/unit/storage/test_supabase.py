@@ -543,3 +543,19 @@ def test_load_all_summaries_handles_exact_page_multiple():
         assert "offset=1000" in mock_client.get.call_args_list[1].args[0]
 
     asyncio.run(run_test())
+
+
+def test_http_client_keepalive_exceeds_notification_poll_interval():
+    from storage.supabase_http import SUPABASE_KEEPALIVE_EXPIRY_SECONDS
+
+    async def run_test():
+        await close_http_client()
+        try:
+            client = get_http_client()
+            pool = client._transport._pool  # type: ignore[attr-defined]
+            assert SUPABASE_KEEPALIVE_EXPIRY_SECONDS >= 150.0
+            assert pool._keepalive_expiry == SUPABASE_KEEPALIVE_EXPIRY_SECONDS
+        finally:
+            await close_http_client()
+
+    asyncio.run(run_test())

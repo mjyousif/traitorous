@@ -314,3 +314,81 @@ def test_accepting_a_draw_retires_orders_due_and_sends_game_over_notice():
         assert notice["turn"] == draw_turn
         assert notice["winner_name"] is None
         assert notice["deadline"] is None
+
+
+def test_persisted_unread_endpoint_caches_until_marked_read_and_fails_closed(monkeypatch):
+    calls: list[str] = []
+    fail_unread = False
+
+    async def fake_postgrest(op, method, url, ok_codes, **kwargs):
+        calls.append(op)
+        if op == "notifications_unread":
+            if fail_unread:
+                return None
+            return [{"game_code": "mp_cached"}]
+        if op == "notifications_mark_read":
+            return []
+        if op == "notifications_list":
+            await asyncio.sleep(0)
+            return []
+        return []
+
+    monkeypatch.setattr(notification_feed, "is_persistence_enabled", lambda: True)
+    monkeypatch.setattr(notification_feed, "postgrest_request", fake_postgrest)
+
+    # First two unread polls hit Supabase once.
+    r1 = client.get("/api/notifications/unread", headers=HOST_HEADERS)
+    r2 = client.get("/api/notifications/unread", headers=HOST_HEADERS)
+    assert r1.status_code == 200 and r2.status_code == 200
+    assert r1.json() == {"unread_count": 1, "unread_game_ids": ["mp_cached"]}
+    assert r2.json() == {"unread_count": 1, "unread_game_ids": ["mp_cached"]}
+    assert calls.count("notifications_unread") == 1
+
+    # Marking read invalidates and refreshes the cached count.
+    r3 = client.post("/api/notifications/read", json={"all": True}, headers=HOST_HEADERS)
+    assert r3.status_code == 200
+    assert calls.count("notifications_mark_read") == 1
+    assert calls.count("notifications_unread") == 2
+
+    # A Supabase error returns 503 and is not cached for subsequent reads.
+    fail_unread = True
+    client.post("/api/notifications/read", json={"all": True}, headers=HOST_HEADERS)
+    r_err = client.get("/api/notifications/unread", headers=HOST_HEADERS)
+    assert r_err.status_code == 503
+    fail_unread = False
+    r_ok = client.get("/api/notifications/unread", headers=HOST_HEADERS)
+    assert r_ok.status_code == 200
+    assert r_ok.json() == {"unread_count": 1, "unread_game_ids": ["mp_cached"]}
+
+
+def test_get_notifications_fetches_list_and_unread_summary_concurrently(monkeypatch):
+    both_entered = asyncio.Event()
+    entered = 0
+
+    async def fake_list(user_id, limit, offset=0, client=None):
+        nonlocal entered
+        entered += 1
+        if entered == 2:
+            both_entered.set()
+        await asyncio.wait_for(both_entered.wait(), timeout=1.0)
+        return []
+
+    async def fake_unread(user_id, client=None):
+        nonlocal entered
+        entered += 1
+        if entered == 2:
+            both_entered.set()
+        await asyncio.wait_for(both_entered.wait(), timeout=1.0)
+        return 2, ["mp_a"]
+
+    monkeypatch.setattr("api.notification_feed.list_notices", fake_list)
+    monkeypatch.setattr("api.notification_feed.unread_summary", fake_unread)
+
+    res = client.get("/api/notifications", headers=HOST_HEADERS)
+    assert res.status_code == 200
+    assert res.json() == {
+        "unread_count": 2,
+        "unread_game_ids": ["mp_a"],
+        "notifications": [],
+        "has_more": False,
+    }

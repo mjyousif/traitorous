@@ -16,6 +16,13 @@ A = str(uuid.UUID(int=1))
 B = str(uuid.UUID(int=2))
 
 
+@pytest.fixture(autouse=True)
+def _reset_cache():
+    notification_feed.forget_local_notices()
+    yield
+    notification_feed.forget_local_notices()
+
+
 @pytest.fixture
 def supabase(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
@@ -129,6 +136,65 @@ def test_the_unread_summary_counts_and_names_the_matches(supabase):
     )
     assert summary == (3, ["mp_a", "mp_b"])
     failed = asyncio.run(
-        notification_feed.unread_summary(A, _client(lambda r: httpx.Response(500)))
+        notification_feed.unread_summary(B, _client(lambda r: httpx.Response(500)))
     )
     assert failed is None
+
+
+def test_unread_summary_is_cached_invalidated_and_never_caches_errors(supabase):
+    calls = 0
+
+    def ok_handler(request):
+        nonlocal calls
+        calls += 1
+        return httpx.Response(200, json=[{"game_code": "mp_a"}])
+
+    c = _client(ok_handler)
+    first = asyncio.run(notification_feed.unread_summary(A, c))
+    first[1].append("mutated_by_caller")
+    second = asyncio.run(notification_feed.unread_summary(A, c))
+    assert first[0] == 1 and second == (1, ["mp_a"])
+    assert calls == 1
+
+    # Retiring another match does not drop A's entry, but retiring mp_a invalidates A.
+    asyncio.run(
+        notification_feed.record_notices(
+            "mp_other",
+            NotificationKind.ORDERS_DUE,
+            "Spring 1901 Movement",
+            [],
+            _client(lambda r: httpx.Response(204)),
+        )
+    )
+    assert asyncio.run(notification_feed.unread_summary(A, c)) == (1, ["mp_a"])
+    assert calls == 1
+
+    asyncio.run(
+        notification_feed.record_notices(
+            "mp_a",
+            NotificationKind.GAME_OVER,
+            "Fall 1901 Movement",
+            [],
+            _client(lambda r: httpx.Response(204)),
+        )
+    )
+    assert asyncio.run(notification_feed.unread_summary(A, c)) == (1, ["mp_a"])
+    assert calls == 2
+
+    # mark_read invalidates A as well.
+    asyncio.run(notification_feed.mark_read(A, client=_client(lambda r: httpx.Response(204))))
+    assert asyncio.run(notification_feed.unread_summary(A, c)) == (1, ["mp_a"])
+    assert calls == 3
+
+    # Failures are never cached.
+    err_calls = 0
+
+    def err_handler(request):
+        nonlocal err_calls
+        err_calls += 1
+        return httpx.Response(503) if err_calls == 1 else httpx.Response(200, json=[])
+
+    ec = _client(err_handler)
+    assert asyncio.run(notification_feed.unread_summary(B, ec)) is None
+    assert asyncio.run(notification_feed.unread_summary(B, ec)) == (0, [])
+    assert err_calls == 2

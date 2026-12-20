@@ -5,6 +5,7 @@ comes only from the token, never from a parameter. A guest has none (401). Notic
 `services.notifications.feed` when a turn resolves.
 """
 
+import asyncio
 from typing import Any
 
 from domain.notifications import (
@@ -72,13 +73,17 @@ async def get_notifications(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     user_id = _account_id(current_user)
-    rows = await list_notices(user_id, NOTIFICATION_PAGE_SIZE + 1, offset)
-    if rows is None:
+    rows, summary = await asyncio.gather(
+        list_notices(user_id, NOTIFICATION_PAGE_SIZE + 1, offset),
+        unread_summary(user_id),
+    )
+    if rows is None or summary is None:
         raise HTTPException(status_code=503, detail="Notifications are unavailable right now.")
     notices = [n for n in (_to_notice(r) for r in rows[:NOTIFICATION_PAGE_SIZE]) if n]
-    count = await _count(user_id)
+    count, game_ids = summary
     return NotificationFeedResponse(
-        **count.model_dump(),
+        unread_count=count,
+        unread_game_ids=game_ids,
         notifications=notices,
         has_more=len(rows) > NOTIFICATION_PAGE_SIZE,
     )
