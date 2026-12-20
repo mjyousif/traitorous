@@ -71,16 +71,19 @@
     background: color-mix(in srgb, var(--amber-deep) 35%, transparent);
   }
 
+  /* Flat ink stamp on the dispatch card instead of the heavy themed primary button hardware. */
   button.card-btn[data-adopt="true"] {
-    border-color: var(--amber-deep);
-    background: var(--amber-deep);
-    color: var(--text-ivory);
+    border-color: var(--text-primary);
+    background: var(--text-primary);
+    color: var(--surface-panel);
+    box-shadow: none;
+    text-shadow: none;
   }
 
   button.card-btn[data-adopt="true"]:hover:not(:disabled) {
-    border-color: var(--amber-hover);
-    background: var(--amber-hover);
-    color: var(--color-white);
+    opacity: 0.88;
+    filter: none;
+    box-shadow: none;
   }
 
   button.card-btn:disabled {

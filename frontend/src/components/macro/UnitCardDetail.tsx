@@ -41,6 +41,7 @@ export interface UnitCardDetailProps {
   isRetreatPhase: boolean;
   isAdjustmentPhase: boolean;
   buildCount: number;
+  ordersHidden?: boolean;
   useNativeSelect: boolean;
   handleOrderTypeChange: (unit: Unit, type: OrderType) => void;
   onUpdateOrder: (order: Order) => void;
@@ -73,6 +74,7 @@ export function UnitCardDetail({
   isRetreatPhase,
   isAdjustmentPhase,
   buildCount,
+  ordersHidden = false,
   useNativeSelect,
   handleOrderTypeChange,
   onUpdateOrder,
@@ -163,42 +165,44 @@ export function UnitCardDetail({
       </div>
 
       {/* Order Controls */}
-      <div
-        className={styles.unitInlineControls}
-        data-testid="unit-inline-controls"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <OrderTypeTabs
-          unit={unit}
-          order={order}
-          provinces={provinces}
-          validRetreats={validRetreats}
-          isDisbanding={isDisbanding}
-          isRetreatPhase={isRetreatPhase}
-          isAdjustmentPhase={isAdjustmentPhase}
-          buildCount={buildCount}
-          handleOrderTypeChange={handleOrderTypeChange}
-        />
-        {(isRetreatPhase ? unit.is_dislodged : !isAdjustmentPhase) && (
-          <OrderParameterControls
+      {!ordersHidden && (
+        <div
+          className={styles.unitInlineControls}
+          data-testid="unit-inline-controls"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <OrderTypeTabs
             unit={unit}
             order={order}
             provinces={provinces}
-            units={units}
-            unitsByProv={unitsByProv}
-            orders={orders}
-            ownership={ownership}
-            reachable={reachable}
             validRetreats={validRetreats}
-            unitOptions={unitOptions}
+            isDisbanding={isDisbanding}
             isRetreatPhase={isRetreatPhase}
-            compact={false}
-            useNativeSelect={useNativeSelect}
-            onUpdateOrder={onUpdateOrder}
-            onHoverProvince={handleHoverOptionProvince}
+            isAdjustmentPhase={isAdjustmentPhase}
+            buildCount={buildCount}
+            handleOrderTypeChange={handleOrderTypeChange}
           />
-        )}
-      </div>
+          {(isRetreatPhase ? unit.is_dislodged : !isAdjustmentPhase) && (
+            <OrderParameterControls
+              unit={unit}
+              order={order}
+              provinces={provinces}
+              units={units}
+              unitsByProv={unitsByProv}
+              orders={orders}
+              ownership={ownership}
+              reachable={reachable}
+              validRetreats={validRetreats}
+              unitOptions={unitOptions}
+              isRetreatPhase={isRetreatPhase}
+              compact={false}
+              useNativeSelect={useNativeSelect}
+              onUpdateOrder={onUpdateOrder}
+              onHoverProvince={handleHoverOptionProvince}
+            />
+          )}
+        </div>
+      )}
     </>
   );
 }

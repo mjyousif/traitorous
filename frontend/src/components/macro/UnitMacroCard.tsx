@@ -48,6 +48,8 @@ export interface UnitMacroCardProps {
   isAdjustmentPhase: boolean;
   buildCount: number;
   compact?: boolean;
+  /** True while watching a live match whose orders are masked until resolution. */
+  ordersHidden?: boolean;
   unitMark?: BoardUnitMark;
   useNativeSelect?: boolean;
   /** Desktop selects the unit when an order tab is picked; the phone sheet keeps the sheet open. */
@@ -86,6 +88,7 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
   isAdjustmentPhase,
   buildCount,
   compact = false,
+  ordersHidden = false,
   unitMark = 'icons',
   useNativeSelect = false,
   selectOnOrderTypeChange = true,
@@ -205,6 +208,7 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
           isRetreatPhase={isRetreatPhase}
           isAdjustmentPhase={isAdjustmentPhase}
           buildCount={buildCount}
+          ordersHidden={ordersHidden}
           useNativeSelect={useNativeSelect}
           hasIssuesToggle={hasIssuesToggle}
           hasError={hasError}
@@ -241,6 +245,7 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
           isRetreatPhase={isRetreatPhase}
           isAdjustmentPhase={isAdjustmentPhase}
           buildCount={buildCount}
+          ordersHidden={ordersHidden}
           useNativeSelect={useNativeSelect}
           handleOrderTypeChange={handleOrderTypeChange}
           onUpdateOrder={onUpdateOrder}

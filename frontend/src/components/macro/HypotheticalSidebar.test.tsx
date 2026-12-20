@@ -108,6 +108,9 @@ describe('HypotheticalSidebar via MacroSidebar', () => {
     expect(screen.getByTestId('hypothetical-header')).toHaveTextContent(
       'Testing Spring 1901 Movement',
     );
+    expect(screen.getByTestId('btn-adjudicate-phase')).toHaveTextContent(
+      'Simulate Phase',
+    );
     expect(screen.getByTestId('hypothetical-filter-header')).toHaveTextContent(
       'Filters',
     );

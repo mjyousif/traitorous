@@ -84,6 +84,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
             mapId={mapId}
             board={board}
             viewerPower={draws ? null : mySeat}
+            stripedLand
             label="Starting board"
           />
         </div>

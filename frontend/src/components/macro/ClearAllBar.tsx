@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { ClearAllButton } from './OrderFooter';
 import styles from './PowerHeader.module.css';
-import { SidebarExitButton, SidebarModeHeader } from './SidebarModeHeader';
+import { SidebarModeHeader } from './SidebarModeHeader';
 
 /** Accurate warning copy describing what Clear All resets orders to for the active phase. */
 export function clearAllWarningText({
@@ -59,14 +59,17 @@ export const ClearAllBar: React.FC<{
       titleClassName={styles.clearAllLabel}
       actions={
         <div className={styles.clearAllHeaderActions}>
-          <SidebarExitButton
+          <Button
             ref={cancelRef}
-            tone="danger"
+            variant="secondary"
+            size="sm"
             data-testid="btn-clear-all-cancel"
             aria-label="Cancel and keep orders"
             title="Keep the orders"
             onClick={onCancel}
-          />
+          >
+            Cancel
+          </Button>
         </div>
       }
     >

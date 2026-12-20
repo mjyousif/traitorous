@@ -120,7 +120,7 @@ describe('useMatchActions: orders', () => {
     await act(() => result.current.handleUpdateOrder(germanMove));
     expect(supabase.authedFetch).not.toHaveBeenCalled();
     expect(o.triggerToast).toHaveBeenCalledWith(
-      'Enable "Sandbox Pre-Moves" to plot hypothetical orders for foreign powers.',
+      'Enter Hypothetical Mode to try orders for other powers.',
     );
   });
 

@@ -176,14 +176,18 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
           <Globe size={28} className={styles.emptyIcon} />
           <div>
             <strong>
-              {filtered
-                ? 'No Games Match These Filters'
-                : 'No Open Campaigns Right Now'}
+              {spectateOnly
+                ? 'No Public Games to Watch Right Now'
+                : filtered
+                  ? 'No Games Match These Filters'
+                  : 'No Open Campaigns Right Now'}
             </strong>
             <p>
-              {filtered
-                ? 'Try clearing a filter, or host your own match with Host game.'
-                : "Host a new public or private match with Host game, or join a friend's game with Join with code."}
+              {spectateOnly
+                ? 'Sign in to host your own match, or check back once a public game opens.'
+                : filtered
+                  ? 'Try clearing a filter, or host your own match with Host game.'
+                  : "Host a new public or private match with Host game, or join a friend's game with Join with code."}
             </p>
           </div>
         </Panel>

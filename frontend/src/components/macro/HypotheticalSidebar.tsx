@@ -286,6 +286,13 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
     ) : null;
 
   const adjudicating = Boolean(orderPending?.adjudicating);
+  const resolveText = isHypothetical
+    ? adjudicating
+      ? 'Simulating…'
+      : 'Simulate Phase'
+    : adjudicating
+      ? 'Resolving…'
+      : 'Resolve Phase';
   const resolveButton = (
     <Button
       variant="confirm"
@@ -300,9 +307,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
       ) : (
         <Play size={15} aria-hidden="true" />
       )}
-      <span>
-        {adjudicating ? 'Resolving…' : gameOver ? 'Game Over' : 'Resolve Phase'}
-      </span>
+      <span>{gameOver ? 'Game Over' : resolveText}</span>
     </Button>
   );
 
@@ -321,52 +326,48 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
         <p className={styles.emptyHint}>
           No units or build slots to order in this phase.
         </p>
+      ) : filteredGroups.length === 0 && hasActiveFilters ? (
+        <div
+          className={unitOrderListStyles.unitFilterEmpty}
+          data-testid="hypothetical-filter-empty"
+        >
+          <span>No units match your filter.</span>
+          <Button
+            variant="ghost"
+            className={unitOrderListStyles.unitFilterResetBtn}
+            data-testid="hypothetical-filter-reset"
+            onClick={clearAllFilters}
+          >
+            Show all
+          </Button>
+        </div>
       ) : (
-        <>
-          {filteredGroups.length === 0 && hasActiveFilters ? (
-            <div
-              className={unitOrderListStyles.unitFilterEmpty}
-              data-testid="hypothetical-filter-empty"
-            >
-              <span>No units match your filter.</span>
-              <Button
-                variant="ghost"
-                className={unitOrderListStyles.unitFilterResetBtn}
-                data-testid="hypothetical-filter-reset"
-                onClick={clearAllFilters}
-              >
-                Show all
-              </Button>
-            </div>
-          ) : (
-            <SuggestionDraftList
-              groups={filteredGroups}
-              stagedById={stagedById}
-              provinces={provinces}
-              units={units}
-              unitsByProv={unitsByProv}
-              boardOrders={orders}
-              ownership={ownership}
-              builds={builds}
-              retreats={retreats}
-              unitOptions={unitOptions}
-              selectedUnitId={selectedUnitId}
-              hoveredUnitId={hoveredUnitId}
-              isAdjustmentPhase={isAdjustmentPhase}
-              isRetreatPhase={isRetreatPhase}
-              compactOrders={compactOrders}
-              unitMark={unitMark}
-              isSheet={isSheet}
-              onSelectUnit={onSelectUnit}
-              onHoverUnit={onHoverUnit}
-              onHighlightProvinces={onHighlightProvinces}
-              onStageOrder={onUpdateOrder}
-              handleOrderTypeChange={handleOrderTypeChange}
-              showRevert={false}
-              issuesByUnit={issuesByUnit}
-            />
-          )}
-        </>
+        <SuggestionDraftList
+          groups={filteredGroups}
+          stagedById={stagedById}
+          provinces={provinces}
+          units={units}
+          unitsByProv={unitsByProv}
+          boardOrders={orders}
+          ownership={ownership}
+          builds={builds}
+          retreats={retreats}
+          unitOptions={unitOptions}
+          selectedUnitId={selectedUnitId}
+          hoveredUnitId={hoveredUnitId}
+          isAdjustmentPhase={isAdjustmentPhase}
+          isRetreatPhase={isRetreatPhase}
+          compactOrders={compactOrders}
+          unitMark={unitMark}
+          isSheet={isSheet}
+          onSelectUnit={onSelectUnit}
+          onHoverUnit={onHoverUnit}
+          onHighlightProvinces={onHighlightProvinces}
+          onStageOrder={onUpdateOrder}
+          handleOrderTypeChange={handleOrderTypeChange}
+          showRevert={false}
+          issuesByUnit={issuesByUnit}
+        />
       )}
     </div>
   );

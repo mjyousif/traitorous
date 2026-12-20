@@ -35,6 +35,7 @@ export interface UnitCardCompactRowProps {
   isRetreatPhase: boolean;
   isAdjustmentPhase: boolean;
   buildCount: number;
+  ordersHidden?: boolean;
   useNativeSelect: boolean;
   /** Clickable icon that expands/collapses diagnostic alerts. */
   hasIssuesToggle: boolean;
@@ -67,6 +68,7 @@ export function UnitCardCompactRow({
   isRetreatPhase,
   isAdjustmentPhase,
   buildCount,
+  ordersHidden = false,
   useNativeSelect,
   hasIssuesToggle,
   hasError,
@@ -113,7 +115,7 @@ export function UnitCardCompactRow({
           className={styles.unitCompactControls}
           onClick={(e) => e.stopPropagation()}
         >
-          {isAdjustmentPhase ? (
+          {ordersHidden ? null : isAdjustmentPhase ? (
             buildCount < 0 ? (
               <OrderTypeTabs
                 unit={unit}
