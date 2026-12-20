@@ -83,6 +83,10 @@
     gap: 5px;
   }
 
+  .floating-menu-buttons[data-cols="2"] {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
   .tactical-mode-btn {
     display: inline-flex;
     align-items: center;
@@ -112,6 +116,12 @@
   .tactical-mode-btn[data-state="hold"] {
     background: #0d9488;
     border-color: #2dd4bf;
+    color: var(--color-white);
+  }
+
+  .tactical-mode-btn[data-state="muted"] {
+    background: #475569;
+    border-color: #94a3b8;
     color: var(--color-white);
   }
 
@@ -161,6 +171,12 @@
   :global([data-layout="compact"]) .docked-bar .floating-menu-buttons {
     grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
     gap: 8px;
+  }
+
+  :global([data-layout="compact"])
+    .docked-bar
+    .floating-menu-buttons[data-cols="2"] {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   :global([data-layout="compact"]) .docked-bar .tactical-mode-btn {

@@ -141,7 +141,8 @@ export interface SuggestionMapMode {
 
 export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
   function GameMap(props, ref) {
-    const { viewBoxString, centerX, centerY, provinceGeometry } = useMapPack();
+    const { viewBoxString, centerX, centerY, provinceGeometry, layout } =
+      useMapPack();
     const {
       provinces,
       units,
@@ -428,6 +429,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
                   pieceStyle={pieceStyle}
                   unitMark={unitMark}
                   getProvincePoint={getProvincePoint}
+                  getProvinceNamePoint={(p) => layout[p]?.name}
                   describePiece={describePiece}
                   touchHitRadius={touchHitRadius}
                   dragMovedRef={dragMovedRef}

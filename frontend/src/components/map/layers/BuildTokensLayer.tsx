@@ -1,6 +1,7 @@
 import type React from 'react';
 import { getPowerMeta } from '../../../map/mapPackStore';
 import type { Order, Power } from '../../../types/diplomacy';
+import type { Point } from '../../../types/mapPack';
 import type {
   BoardPieceStyle,
   BoardUnitMark,
@@ -26,6 +27,8 @@ interface BuildTokensLayerProps {
   pieceStyle: BoardPieceStyle;
   unitMark: BoardUnitMark;
   getProvincePoint: PieceGeometry['getProvincePoint'];
+  /** Centre of the province's map label, used to flip the build pill clear of the name. */
+  getProvinceNamePoint?: (province: string) => Point | undefined;
   describePiece: PieceGeometry['describePiece'];
   touchHitRadius: (pieceId: string, frame: PieceFrame) => number;
   /** True after a drag, so the click that ends it selects nothing. */
@@ -46,6 +49,7 @@ export function BuildTokensLayer({
   pieceStyle,
   unitMark,
   getProvincePoint,
+  getProvinceNamePoint,
   describePiece,
   touchHitRadius,
   dragMovedRef,
@@ -64,8 +68,19 @@ export function BuildTokensLayer({
         const uType = bOrder?.unit_type || 'A';
         const cst = uType === 'F' ? bOrder?.origin_coast : null;
         const pt = getProvincePoint(homeProv, cst);
+        const namePt = getProvinceNamePoint?.(homeProv);
         const meta = getPowerMeta(pwr);
         const buildPiece = describePiece(homeProv, cst);
+        const labelSitsBelow =
+          namePt !== undefined &&
+          namePt.y > pt.y &&
+          namePt.y - pt.y < 52 &&
+          Math.abs(namePt.x - pt.x) < 60;
+        const pillY = labelSitsBelow
+          ? buildPiece.frame.steppedAsideBannerY
+          : buildPiece.frame.bannerY;
+        const buildLabel = `BUILD ${uType}${cst ? `/${cst}` : ''}`;
+        const buildPillWidth = cst ? 64 : 52;
 
         return (
           <g
@@ -129,11 +144,11 @@ export function BuildTokensLayer({
                     rim="#4ade80"
                   />
                 </PieceLift>
-                <g transform={`translate(0, ${buildPiece.frame.bannerY})`}>
+                <g transform={`translate(0, ${pillY})`}>
                   <rect
-                    x="-34"
+                    x={-buildPillWidth / 2}
                     y="-8"
-                    width="68"
+                    width={buildPillWidth}
                     height="16"
                     rx="4"
                     fill="#15803d"
@@ -147,13 +162,12 @@ export function BuildTokensLayer({
                     fontSize="8.5"
                     fontWeight="800"
                   >
-                    BUILD {uType}
-                    {cst ? `/${cst}` : ''}
+                    {buildLabel}
                   </text>
                 </g>
               </>
             ) : (
-              <g transform={`translate(0, ${buildPiece.frame.bannerY})`}>
+              <g transform={`translate(0, ${pillY})`}>
                 <rect
                   x="-36"
                   y="-8"

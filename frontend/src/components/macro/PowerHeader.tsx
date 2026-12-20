@@ -67,8 +67,17 @@ export const PhaseContext: React.FC<{
           className={styles.macroPhaseContextBox}
           data-testid="macro-phase-context-box"
           data-phase="adjustment"
+          data-urgency={
+            buildCount < 0 && assignedDisbandsCount < neededDisbands
+              ? 'disband'
+              : undefined
+          }
         >
-          <strong>WINTER ADJUSTMENTS:</strong>{' '}
+          <strong>
+            {buildCount < 0 && assignedDisbandsCount < neededDisbands
+              ? 'DISBAND REQUIRED:'
+              : 'WINTER ADJUSTMENTS:'}
+          </strong>{' '}
           {buildCount > 0 && buildHomes.length > 0
             ? `Build up to ${maxAllowedBuilds} unit${maxAllowedBuilds > 1 ? 's' : ''} in open home centers (${assignedBuildsCount}/${maxAllowedBuilds} assigned).`
             : buildCount > 0 && buildHomes.length === 0

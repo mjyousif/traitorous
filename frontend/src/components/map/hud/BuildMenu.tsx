@@ -2,9 +2,21 @@ import { Anchor, GripHorizontal, PlusCircle, Swords, X } from 'lucide-react';
 import type { Order, Power, ProvinceInfo } from '../../../types/diplomacy';
 import { cx } from '../../../utils/cx';
 import { buildOrder, waiveOrder } from '../../../utils/orderBuilders';
+import { isChosenWaive } from '../../../utils/orderHelpers';
 import { provinceName } from '../../../utils/turnFormat';
 import type { UnitMenuPlacement } from '../hooks/useUnitMenuPlacement';
 import floatingStyles from './FloatingMenu.module.css';
+
+const COAST_NAMES: Record<string, string> = {
+  NC: 'North Coast',
+  SC: 'South Coast',
+  EC: 'East Coast',
+  WC: 'West Coast',
+};
+
+function coastFullName(code: string): string {
+  return COAST_NAMES[code] ?? code;
+}
 
 interface BuildMenuProps {
   compact: boolean;
@@ -37,6 +49,17 @@ export function BuildMenu({
   onClose,
 }: BuildMenuProps) {
   const { menuRef, docked, floatingStyle, dragHeaderProps } = placement;
+  const prov = provinces[home];
+  const coasts = prov?.type === 'COAST' ? (prov.coasts ?? []) : [];
+  const isCoastal = prov?.type === 'COAST';
+  const buttonCount =
+    2 + (isCoastal ? (coasts.length > 0 ? coasts.length : 1) : 0);
+  const useTwoCols = buttonCount === 2 || buttonCount === 4;
+  const homeName = provinceName(provinces, home);
+  const coastLegend =
+    coasts.length > 0
+      ? ` (${coasts.map((c) => `${c} = ${coastFullName(c)}`).join(', ')})`
+      : '';
   return (
     <div
       ref={menuRef}
@@ -77,7 +100,10 @@ export function BuildMenu({
         </button>
       </div>
 
-      <div className={floatingStyles.floatingMenuButtons}>
+      <div
+        className={floatingStyles.floatingMenuButtons}
+        data-cols={useTwoCols ? '2' : undefined}
+      >
         <button
           className={floatingStyles.tacticalModeBtn}
           data-state={
@@ -93,12 +119,13 @@ export function BuildMenu({
           <Swords size={13} />+ Army
         </button>
 
-        {provinces[home]?.type === 'COAST' &&
-          (provinces[home]?.coasts?.length > 0 ? (
-            provinces[home].coasts.map((cst) => (
+        {isCoastal &&
+          (coasts.length > 0 ? (
+            coasts.map((cst) => (
               <button
                 key={cst}
                 className={floatingStyles.tacticalModeBtn}
+                title={`Build Fleet on ${coastFullName(cst)} (${cst})`}
                 data-state={
                   order?.order_type === 'BUILD' &&
                   order?.unit_type === 'F' &&
@@ -133,7 +160,8 @@ export function BuildMenu({
 
         <button
           className={floatingStyles.tacticalModeBtn}
-          data-state={order?.order_type === 'WAIVE' ? 'active' : undefined}
+          title="Leave this home center empty this winter"
+          data-state={isChosenWaive(order ?? undefined) ? 'muted' : undefined}
           onClick={() => {
             onUpdateOrder(waiveOrder(slotId, power, home));
             onClose();
@@ -147,7 +175,7 @@ export function BuildMenu({
         className={floatingStyles.floatingMenuHint}
         data-testid="floating-menu-hint"
       >
-        Choose unit type to build in {provinceName(provinces, home)} or Waive
+        Choose unit type to build in {homeName} or Waive{coastLegend}
       </div>
     </div>
   );
