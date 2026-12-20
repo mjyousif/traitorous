@@ -47,6 +47,8 @@ interface UnitOrderListProps {
   /** The phone sheet words its hints for a finger. */
   isSheet: boolean;
   compactOrders?: boolean;
+  /** True while watching a live match whose orders are masked until resolution. */
+  ordersHidden?: boolean;
   hideFilterBar?: boolean;
   unitMark?: BoardUnitMark;
   onSelectUnit: (unitId: string | null) => void;
@@ -77,6 +79,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
   isRetreatPhase,
   isSheet,
   compactOrders = false,
+  ordersHidden = false,
   hideFilterBar = false,
   unitMark = 'icons',
   onSelectUnit,
@@ -278,6 +281,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
             isAdjustmentPhase={isAdjustmentPhase}
             buildCount={buildCount}
             compact={compactOrders}
+            ordersHidden={ordersHidden}
             unitMark={unitMark}
             useNativeSelect={isSheet}
             selectOnOrderTypeChange={!isSheet}

@@ -118,9 +118,7 @@ export function useMatchActions({
       !directEditActive &&
       order.power !== lockedPower
     ) {
-      triggerToast(
-        `Enable "Sandbox Pre-Moves" to plot hypothetical orders for foreign powers.`,
-      );
+      triggerToast('Enter Hypothetical Mode to try orders for other powers.');
       return Promise.resolve();
     }
     const targetGameId = draftGameId;

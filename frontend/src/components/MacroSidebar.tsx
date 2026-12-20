@@ -241,6 +241,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       // A spectator or a surrendered seat gets the read-only rows: no order buttons that only
       // look pressable.
       compactOrders={compactOrders || Boolean(spectator) || isSurrendered}
+      ordersHidden={Boolean(spectator) && !gameOver}
       hideFilterBar={isClearingAll}
       unitMark={unitMark}
       onSelectUnit={onSelectUnit}

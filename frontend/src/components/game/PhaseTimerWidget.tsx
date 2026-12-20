@@ -405,8 +405,8 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
       {renderBody()}
       {hypothetical && timer && (
         <p className={`${styles.phaseTimerNote} ${styles.phaseTimerWarning}`}>
-          The real clock is still running. Exit Hypothetical Mode before it ends
-          to keep your orders.
+          The real clock is still running. When it ends, the turn resolves with
+          your saved live orders — exit Hypothetical Mode to change them.
         </p>
       )}
     </aside>

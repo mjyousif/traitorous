@@ -78,9 +78,8 @@ export const SaveSandboxModal: React.FC<SaveSandboxModalProps> = ({
       </div>
 
       <p className={promptStyles.description}>
-        Save your current solo board positions, hypothetical maneuvers, and turn
-        chronicle to your profile. You can resume this scenario anytime from
-        your active campaigns.
+        Save this board and its turn chronicle as a separate sandbox on your
+        account. Your live match stays untouched.
       </p>
 
       <form onSubmit={handleSubmit} className={promptStyles.form}>
@@ -114,11 +113,11 @@ export const SaveSandboxModal: React.FC<SaveSandboxModalProps> = ({
                 onChange={(e) => setIncludeHypothetical(e.target.checked)}
                 disabled={saving}
               />
-              <span>Include hypothetical moves</span>
+              <span>Include moves made in Hypothetical Mode</span>
             </label>
             <p className={promptStyles.checkboxHint}>
-              The saved sandbox won&apos;t differentiate between hypothetical
-              and actual turns.
+              Saved in the sandbox&apos;s own history; the real match is
+              unaffected.
             </p>
           </div>
         )}

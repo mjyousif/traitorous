@@ -178,6 +178,19 @@ test.describe('Scenario: Host overrides the turn clock', () => {
       await rec.recordStep(host, 'host_set_time_and_nudged');
       await rec.recordStep(guest, 'guest_sees_long_clock');
 
+      // 3a. Entering Hypothetical Mode keeps the real clock visible with the updated warning (#899).
+      await guest.getByTestId('btn-toggle-sandbox').click();
+      await expect(guest.getByTestId('hypothetical-header')).toBeVisible();
+      await ensureClockPopoverOpen(guest);
+      await expect(
+        guest
+          .getByTestId('phase-timer-widget')
+          .getByText(/turn resolves with your saved live orders/i),
+      ).toBeVisible();
+      await rec.recordStep(guest, 'guest_clock_in_hypothetical');
+      await guest.getByTestId('hypothetical-exit-btn').click();
+      await expect(guest.getByTestId('hypothetical-header')).toHaveCount(0);
+
       // 3b. Two days out: players see when it ends, not a ticking clock.
       await host.getByTestId('picker-admin-clock-time-left-amount').fill('2');
       await host

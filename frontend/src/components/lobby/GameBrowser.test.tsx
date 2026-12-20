@@ -134,6 +134,21 @@ describe('GameBrowser', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows a guest-appropriate empty state in spectateOnly mode', async () => {
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      json: async () => browsePage([]),
+    }));
+    renderBrowser({ spectateOnly: true, user: null });
+    expect(
+      await screen.findByText('No Public Games to Watch Right Now'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/check back once a public game opens/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Host game/i)).toBeNull();
+  });
+
   it('says why when the games could not be loaded', async () => {
     fetchMock.mockImplementation(async () => ({
       ok: false,

@@ -67,7 +67,12 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
               : undefined
           }
         >
-          <MiniMap mapId={draft.mapId} board={board} label="Starting board" />
+          <MiniMap
+            mapId={draft.mapId}
+            board={board}
+            stripedLand
+            label="Starting board"
+          />
         </div>
         <h2 className={styles.glanceTitle}>At a glance</h2>
         <dl className={styles.glance} data-testid="new-game-glance">

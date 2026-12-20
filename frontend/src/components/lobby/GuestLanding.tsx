@@ -76,7 +76,9 @@ export const GuestLanding: React.FC<GuestLandingProps> = ({
     {
       onSignedIn: (user) =>
         onAuthSuccess?.(user, `Welcome back, ${user.displayName}!`),
-      onError: setError,
+      // Background conditional autofill should fail quietly (e.g. on localhost)
+      // instead of showing a red alert before the visitor tries to sign in.
+      onError: () => {},
     },
   );
 

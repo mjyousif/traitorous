@@ -1131,4 +1131,18 @@ describe('MacroSidebar draw panel', () => {
     fireEvent.click(screen.getByTestId('draw-propose-btn'));
     expect(screen.getByTestId('draw-section')).toBeInTheDocument();
   });
+
+  it('hides order controls while spectating a live turn', () => {
+    sidebar({
+      spectator: {
+        passcode: null,
+        onClaimSeat: vi.fn(async () => {}),
+        onLeave: vi.fn(),
+        surrenderBanned: false,
+      },
+    });
+    expect(screen.getAllByTestId('unit-compact-row')).toHaveLength(3);
+    expect(screen.queryByTestId('btn-order-type-HOLD')).toBeNull();
+    expect(screen.queryByTestId('unit-hidden-pill')).toBeNull();
+  });
 });

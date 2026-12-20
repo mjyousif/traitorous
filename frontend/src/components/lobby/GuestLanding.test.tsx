@@ -13,6 +13,8 @@ const mockSignInWithOAuthProvider = vi.fn();
 const mockSignInWithPasskey = vi.fn();
 const mockUpdateAccountDisplayName = vi.fn();
 let mockSupabaseConfigured = true;
+let mockPasskeysSupported = false;
+let mockConditionalPasskeyAvailable = false;
 
 vi.mock('../../lib/accountCredentials', () => ({
   requestPasswordReset: (...args: unknown[]) =>
@@ -39,8 +41,8 @@ vi.mock('../../lib/supabase', () => ({
 }));
 
 vi.mock('../../lib/passkeys', () => ({
-  passkeysSupported: () => false,
-  conditionalPasskeyAvailable: async () => false,
+  passkeysSupported: () => mockPasskeysSupported,
+  conditionalPasskeyAvailable: async () => mockConditionalPasskeyAvailable,
   signInWithPasskey: (...args: unknown[]) => mockSignInWithPasskey(...args),
 }));
 
@@ -76,6 +78,8 @@ function setup(over: Partial<GuestLandingProps> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   mockSupabaseConfigured = true;
+  mockPasskeysSupported = false;
+  mockConditionalPasskeyAvailable = false;
   stubBrowseFetch();
 });
 
@@ -305,5 +309,22 @@ describe('GuestLanding', () => {
     expect(screen.getByTestId('landing-password-header')).toHaveTextContent(
       'Sign in with password',
     );
+  });
+
+  it('does not show an unprompted error banner when background conditional passkey autofill fails', async () => {
+    mockPasskeysSupported = true;
+    mockConditionalPasskeyAvailable = true;
+    mockSignInWithPasskey.mockResolvedValue({
+      user: null,
+      cancelled: false,
+      error: "Passkeys aren't set up for localhost.",
+    });
+    setup();
+    await waitFor(() => {
+      expect(mockSignInWithPasskey).toHaveBeenCalledWith(
+        expect.objectContaining({ conditional: true }),
+      );
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
