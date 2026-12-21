@@ -77,12 +77,9 @@ describe('generateNaturalWorld', () => {
     },
   );
 
-  it('passes zero-defect legality & fidelity across 15 random worlds', () => {
-    for (const template of [
-      'archipelago',
-      'inland-sea',
-      'continent',
-    ] as const) {
+  it.each(['archipelago', 'inland-sea', 'continent'] as const)(
+    'passes zero-defect legality & fidelity across 5 random %s worlds',
+    (template) => {
       for (const seed of [1, 7, 19, 42, 88]) {
         const w = generateNaturalWorld({
           template,
@@ -97,8 +94,8 @@ describe('generateNaturalWorld', () => {
         expect(fid.phantomBorders).toEqual([]);
         expect(auditWorldLegality(w.nodes, w.geometry, w.edges)).toEqual([]);
       }
-    }
-  });
+    },
+  );
 
   it('is deterministic for the same seed', () => {
     const a = generateNaturalWorld({
