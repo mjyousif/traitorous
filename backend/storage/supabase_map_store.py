@@ -33,7 +33,11 @@ from storage.map_store_codec import (
     summary_from_pack,
     summary_from_row,
 )
-from storage.supabase_http import get_headers, get_supabase_url
+from storage.supabase_http import (
+    SUPABASE_KEEPALIVE_EXPIRY_SECONDS,
+    get_headers,
+    get_supabase_url,
+)
 from storage.supabase_map_assets import SupabaseMapAssetsMixin
 from telemetry import record_supabase_query
 
@@ -69,7 +73,11 @@ class SupabaseMapStore(SupabaseMapAssetsMixin):
         self._fallback = fallback
         self._client = client or httpx.Client(
             timeout=10.0,
-            limits=httpx.Limits(max_keepalive_connections=8, max_connections=16),
+            limits=httpx.Limits(
+                max_keepalive_connections=8,
+                max_connections=16,
+                keepalive_expiry=SUPABASE_KEEPALIVE_EXPIRY_SECONDS,
+            ),
         )
         self._owns_client = client is None
         self._ttl = _cache_ttl_seconds() if ttl_seconds is None else max(0.0, ttl_seconds)
