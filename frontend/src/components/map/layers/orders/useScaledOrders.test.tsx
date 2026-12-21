@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { Unit } from '../../../../types/diplomacy';
-import { PieceScaleContext } from '../../../MapPiece';
+import { PieceScaleContext, ZoomScaleContext } from '../../../MapPiece';
 import { resolveMoveTargetPoint } from '../../utils/curveGeometry';
 import type { OrderLayerContext } from './orderLayerContext';
 import { useScaledOrders } from './useScaledOrders';
@@ -15,12 +15,14 @@ const BOARD = {
   moveMidpointsByOrigin: { PAR: { x: 30, y: 60 } },
 } as unknown as OrderLayerContext;
 
-const at = (scale: number) =>
+const at = (scale: number, zoomScale = 1) =>
   renderHook(() => useScaledOrders(BOARD), {
     wrapper: ({ children }: { children: ReactNode }) => (
-      <PieceScaleContext.Provider value={scale}>
-        {children}
-      </PieceScaleContext.Provider>
+      <ZoomScaleContext.Provider value={zoomScale}>
+        <PieceScaleContext.Provider value={scale}>
+          {children}
+        </PieceScaleContext.Provider>
+      </ZoomScaleContext.Provider>
     ),
   }).result.current;
 
@@ -47,5 +49,21 @@ describe('useScaledOrders', () => {
     expect(
       resolveMoveTargetPoint('BEL', 'HOL', { x: 0, y: 0 }, scale).x * scale,
     ).toBeCloseTo(544);
+  });
+
+  it('applies the full zoomScale on top of the unit-size share', () => {
+    const zoomScale = 3 ** -0.35;
+    const baseUnit = 1.55;
+    const { ctx, transform } = at(baseUnit * zoomScale, zoomScale);
+    const expectedOrderScale = (1 + (baseUnit - 1) / 3) * zoomScale;
+    expect(ctx.orderScale).toBeCloseTo(expectedOrderScale);
+    expect(transform).toBe(`scale(${expectedOrderScale})`);
+    expect(ctx.getUnitPoint({} as Unit).x * expectedOrderScale).toBeCloseTo(
+      300,
+    );
+    expect(ctx.arrowScale * expectedOrderScale).toBeCloseTo(0.8);
+    expect((ctx.pieceFit as number) * expectedOrderScale).toBeCloseTo(
+      baseUnit * zoomScale,
+    );
   });
 });

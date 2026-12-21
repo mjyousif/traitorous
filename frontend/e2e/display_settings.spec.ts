@@ -63,11 +63,27 @@ async function openBoardWithOrder(page: Page): Promise<SandboxBoard> {
   return board;
 }
 
+/** Damped zoom multiplier matching `computeDampedZoomScale` for the rounded camera percent. */
+function dampedZoomScale(zoom: number): number {
+  const reported = Math.max(Math.round(zoom * 100), 100) / 100;
+  return reported <= 1 ? 1 : reported ** -0.35;
+}
+
+/** Reads the numeric `scale(...)` factor from an SVG element's `transform` attribute. */
+async function readSvgScale(
+  locator: ReturnType<Page['locator']>,
+): Promise<number> {
+  const transform = await locator.getAttribute('transform');
+  if (!transform) return 1;
+  return Number(/scale\(([\d.]+)\)/.exec(transform)?.[1] ?? Number.NaN);
+}
+
 /** Unit size: each size scales the pieces, stars and the orders layer, and Reset undoes it. */
 async function checkUnitSize(page: Page, rec: ScenarioRecorder, label: string) {
   const paris = page.locator('[data-testid="unit-token"][data-province="PAR"]');
   const orders = page.locator('.tactical-vectors-layer');
   const emptyStar = page.locator('.supply-centers-layer > g > g').first();
+  const zoomScale = dampedZoomScale(await cameraZoom(page));
   const openBoardTab = async () => {
     const modal = await openDisplaySettings(page);
     await modal.getByTestId('display-category-board').click();
@@ -77,24 +93,24 @@ async function checkUnitSize(page: Page, rec: ScenarioRecorder, label: string) {
   for (const size of [200, 75]) {
     const modal = await openBoardTab();
     await modal.getByTestId('display-unit-size').fill(String(size));
-    await expect(paris).toHaveAttribute(
-      'transform',
-      new RegExp(`scale\\(${size / 100}\\)$`),
-    );
+    const expectedPiece = (size / 100) * zoomScale;
+    await expect.poll(() => readSvgScale(paris)).toBeCloseTo(expectedPiece, 4);
     await expect(orders).toHaveAttribute('transform', /^scale\(/);
-    await expect(emptyStar).toHaveAttribute(
-      'transform',
-      `scale(${0.65 * (size / 100)})`,
-    );
+    await expect
+      .poll(() => readSvgScale(emptyStar))
+      .toBeCloseTo(0.65 * expectedPiece, 4);
     await rec.recordStep(page, `${label}_unit_size_${size}_settings`);
     await page.getByTestId('display-settings-done').click();
     await rec.recordStep(page, `${label}_unit_size_${size}_map`);
   }
   const modal = await openBoardTab();
   await modal.getByRole('button', { name: 'Reset' }).click();
-  await expect(paris).toHaveAttribute('transform', /scale\(1\.55\)$/);
+  const expectedReset = 1.55 * zoomScale;
+  await expect.poll(() => readSvgScale(paris)).toBeCloseTo(expectedReset, 4);
   await expect(orders).toHaveAttribute('transform', /^scale\(/);
-  await expect(emptyStar).toHaveAttribute('transform', `scale(${0.65 * 1.55})`);
+  await expect
+    .poll(() => readSvgScale(emptyStar))
+    .toBeCloseTo(0.65 * expectedReset, 4);
   await rec.recordStep(page, `${label}_unit_size_reset_settings`);
   await page.getByTestId('display-settings-done').click();
   await rec.recordStep(page, `${label}_unit_size_reset_map`);
@@ -123,6 +139,14 @@ test.describe('Display Settings', () => {
       expect(
         eased.filter((z) => z > before + 0.01 && z < target - 0.01).length,
       ).toBeGreaterThan(0);
+      if (target > 1) {
+        const paris = page.locator(
+          '[data-testid="unit-token"][data-province="PAR"]',
+        );
+        await expect
+          .poll(() => readSvgScale(paris))
+          .toBeCloseTo(1.55 * dampedZoomScale(target), 3);
+      }
       await rec.recordStep(page, 'zoomed_in_smoothly');
 
       // The panel opens beside the bar with the option on; off, the next click jumps.
@@ -290,6 +314,14 @@ test.describe('Display Settings', () => {
         expect(eased.some((z) => z > before + 0.01 && z < target - 0.01)).toBe(
           true,
         );
+        if (target > 1) {
+          const paris = page.locator(
+            '[data-testid="unit-token"][data-province="PAR"]',
+          );
+          await expect
+            .poll(() => readSvgScale(paris))
+            .toBeCloseTo(1.55 * dampedZoomScale(target), 3);
+        }
         await rec.recordStep(page, 'phone_zoomed_in');
 
         // 4. Unit size.
