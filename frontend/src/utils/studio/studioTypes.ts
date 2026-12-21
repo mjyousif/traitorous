@@ -79,6 +79,7 @@ export interface StudioMeta {
   isPublic: boolean;
   isBundled: boolean;
   updatedAt: string | null;
+  rulesLocked?: boolean;
 }
 
 export interface StudioMapSummary {
@@ -95,6 +96,7 @@ export interface StudioMapSummary {
   startSeason: string;
   startYear: number;
   updatedAt: string | null;
+  rulesLocked?: boolean;
 }
 
 export interface StudioMapBundle {

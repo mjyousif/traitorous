@@ -96,3 +96,73 @@ describe('useStudioDocument initial map load', () => {
     expect(result.current.loadingMap).toBe(false);
   });
 });
+
+describe('useStudioDocument rules lock & fork', () => {
+  it('blocks saving rule edits on a locked map while allowing cosmetic edits and forking to v2', async () => {
+    const lockedDetail = realMapDetail();
+    lockedDetail.meta.rulesLocked = true;
+    fetchMock.mockImplementation(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (init?.method === 'PUT' && url.endsWith(`/studio/maps/${MAP_ID}`)) {
+          const body = JSON.parse(String(init.body));
+          return jsonResponse({ ...body, meta: lockedDetail.meta });
+        }
+        if (url.endsWith(`/studio/maps/${MAP_ID}`)) {
+          return jsonResponse(lockedDetail);
+        }
+        if (url.endsWith('/studio/maps')) {
+          return jsonResponse({ myMaps: [], templates: [] });
+        }
+        return jsonResponse({});
+      },
+    );
+
+    const { result } = renderHook(() =>
+      useStudioDocument({ initialMapId: MAP_ID }),
+    );
+    await waitFor(() => expect(result.current.loadingMap).toBe(false));
+    expect(result.current.draft.meta.rulesLocked).toBe(true);
+    expect(result.current.rulesChanged).toBe(false);
+
+    // Cosmetic edit stays saveable
+    act(() => {
+      result.current.commitDraft((prev) => ({
+        ...prev,
+        manifest: { ...prev.manifest, name: 'My Real Map Remastered' },
+      }));
+    });
+    expect(result.current.rulesChanged).toBe(false);
+    await act(async () => {
+      expect(await result.current.saveDraft()).not.toBeNull();
+    });
+
+    // Rule edit marks rulesChanged and blocks in-place PUT
+    act(() => {
+      result.current.commitDraft((prev) => ({
+        ...prev,
+        manifest: {
+          ...prev.manifest,
+          victoryCenters: prev.manifest.victoryCenters + 1,
+        },
+      }));
+    });
+    expect(result.current.rulesChanged).toBe(true);
+    const putCountBefore = mutatingCalls().length;
+    await act(async () => {
+      expect(await result.current.saveDraft()).toBeNull();
+    });
+    expect(mutatingCalls().length).toBe(putCountBefore);
+
+    // Forking keeps the unsaved rule edit on an unlocked new draft
+    const editedVictory = result.current.draft.manifest.victoryCenters;
+    act(() => {
+      result.current.forkAsNewVersion();
+    });
+    expect(result.current.draft.manifest.id).toBe(`${MAP_ID}_v2`);
+    expect(result.current.draft.manifest.victoryCenters).toBe(editedVictory);
+    expect(result.current.draft.isNewUnsaved).toBe(true);
+    expect(result.current.draft.meta.rulesLocked).toBe(false);
+    expect(result.current.rulesChanged).toBe(false);
+  });
+});

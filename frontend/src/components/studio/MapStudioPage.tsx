@@ -154,7 +154,7 @@ export function MapStudioPage({
   const handleDelete = async () => {
     const ok = await confirm({
       title: 'Delete Custom Map',
-      message: `Permanently delete '${doc.draft.manifest.name}'? Existing multiplayer matches using it will not be affected, but the map pack will be removed from the Studio.`,
+      message: `Permanently delete '${doc.draft.manifest.name}'? This removes the map pack from Studio (maps used by multiplayer matches cannot be deleted).`,
       confirmLabel: 'Delete Map',
     });
     if (ok) await doc.deleteCurrentMap();
@@ -242,7 +242,7 @@ export function MapStudioPage({
           <Button
             size="sm"
             variant="secondary"
-            disabled={doc.saving || doc.loadingMap}
+            disabled={doc.saving || doc.loadingMap || doc.rulesChanged}
             data-testid="studio-save-btn"
             onClick={() => void handleSave()}
           >
@@ -252,7 +252,9 @@ export function MapStudioPage({
           <Button
             size="sm"
             variant="primary"
-            disabled={!doc.clientReport.valid || doc.loadingMap}
+            disabled={
+              !doc.clientReport.valid || doc.loadingMap || doc.rulesChanged
+            }
             data-testid="studio-toolbar-playtest-btn"
             onClick={() => void handlePlaytest()}
           >
@@ -350,6 +352,8 @@ export function MapStudioPage({
                     onRemoveProvince={canvas.removeProvince}
                     onConnectEdge={canvas.connectEdge}
                     clientReport={doc.clientReport}
+                    rulesChanged={doc.rulesChanged}
+                    onForkVersion={doc.forkAsNewVersion}
                   />
                 )}
                 {stage === 'borders' && (
@@ -390,6 +394,8 @@ export function MapStudioPage({
                     clientReport={doc.clientReport}
                     onCommitDraft={doc.commitDraft}
                     uploadsEnabled={artUploadsEnabled}
+                    rulesChanged={doc.rulesChanged}
+                    onForkVersion={doc.forkAsNewVersion}
                     onUploadArtFile={async (assetPath, fileOrSvg) => {
                       if (!isSignedIn) {
                         onOpenAuth('Sign in to upload custom flags.', 'signin');
@@ -408,6 +414,8 @@ export function MapStudioPage({
                     publishing={doc.publishing}
                     loadingMap={doc.loadingMap}
                     isSignedIn={isSignedIn}
+                    rulesChanged={doc.rulesChanged}
+                    onForkVersion={doc.forkAsNewVersion}
                     onValidateServer={() => void doc.runServerValidation()}
                     onPlaytest={() => void handlePlaytest()}
                     onPublish={() => {

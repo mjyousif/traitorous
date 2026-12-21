@@ -530,8 +530,8 @@ Map Pack files under `maps/<map_id>/` and `/api/maps/*` responses share camelCas
 
 Used by `/api/studio/maps/*` ([API reference](../backend/api-reference.md#map-creator-studio-apistudiomaps)), camelCase like the pack files:
 
-- **`StudioMapBundle`**: all four layers in one body `{ manifest, nodes, geometry, style, openings? }`. A bundle carries no `skins`. **`StudioMapDetailResponse`** adds `meta: MapPackMeta` (`{ authorId, isPublic, isBundled, updatedAt }`).
-- **`StudioMapSummary`**: one row of the Studio list `{ id, name, version, authorId, isPublic, isBundled, powerCount, scCount, provinceCount, victoryCenters, startSeason, startYear, updatedAt }`; **`StudioMapListResponse`** is `{ myMaps, templates }`.
+- **`StudioMapBundle`**: all four layers in one body `{ manifest, nodes, geometry, style, openings? }`. A bundle carries no `skins`. **`StudioMapDetailResponse`** adds `meta: MapPackMeta` (`{ authorId, isPublic, isBundled, updatedAt, rulesLocked }`). `rulesLocked` is populated only for the map's owner when at least one `PUBLIC`/`PRIVATE` match references it.
+- **`StudioMapSummary`**: one row of the Studio list `{ id, name, version, authorId, isPublic, isBundled, powerCount, scCount, provinceCount, victoryCenters, startSeason, startYear, updatedAt, rulesLocked }`; **`StudioMapListResponse`** is `{ myMaps, templates }`.
 - **`MapValidationReport`** (`services/map_validator.py`): `{ valid, errors, warnings, stats }`, each issue a **`MapValidationIssue`** `{ code, severity, message, provinceId?, powerId? }` and `stats` a **`MapValidationStats`** (province counts by type, supply centers, powers, units, victory centers). **`StudioPublishResponse`** is `{ summary, report }`.
 - **`MapArtUploadRequest`**: `{ assetPath, contentType ("image/svg+xml" | "image/png" | "image/webp"), contentBase64 }`, answered by **`MapArtUploadResponse`** `{ assetPath, url, kind }`.
 

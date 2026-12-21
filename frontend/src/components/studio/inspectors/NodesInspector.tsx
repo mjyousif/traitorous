@@ -20,6 +20,7 @@ import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { NodeEdgesSection } from './NodeEdgesSection';
+import { RulesLockBanner } from './RulesLockBanner';
 import styles from './StudioInspector.module.css';
 
 export interface NodesInspectorProps {
@@ -35,6 +36,8 @@ export interface NodesInspectorProps {
   onRemoveProvince: (provinceId: string) => void;
   onConnectEdge: (fromId: string, toId: string) => void;
   clientReport: MapValidationReport;
+  rulesChanged?: boolean;
+  onForkVersion?: () => void;
 }
 
 export function NodesInspector({
@@ -47,6 +50,8 @@ export function NodesInspector({
   onRemoveProvince,
   onConnectEdge,
   clientReport,
+  rulesChanged,
+  onForkVersion,
 }: NodesInspectorProps) {
   const [newCoast, setNewCoast] = useState('');
   const [renameCode, setRenameCode] = useState('');
@@ -90,6 +95,11 @@ export function NodesInspector({
       className={cx(styles.inspectorBody, scrollbarStyles.thin)}
       data-testid="studio-nodes-inspector"
     >
+      <RulesLockBanner
+        rulesLocked={draft.meta.rulesLocked}
+        rulesChanged={rulesChanged}
+        onForkVersion={onForkVersion}
+      />
       <div className={styles.sectionCard}>
         <h3 className={styles.sectionTitle}>Graph Tools</h3>
         <div className={styles.toolGrid}>

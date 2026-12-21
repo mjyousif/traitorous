@@ -18,8 +18,13 @@ import type {
   StudioMapDetailResponse,
   StudioMapListResponse,
 } from '../../../utils/studio/studioTypes';
-import { encodeArtUpload } from './studioArtUpload';
+import {
+  persistStudioDraft,
+  uploadStudioArt,
+  validateStudioDraft,
+} from './studioApi';
 import { buildStudioPreviewPack } from './studioPreviewPack';
+import { useStudioRulesLock } from './useStudioRulesLock';
 
 const MAX_HISTORY = 40;
 
@@ -66,6 +71,30 @@ export function useStudioDocument({
   });
   const [loadingLibrary, setLoadingLibrary] = useState(false);
   const loadedInitialRef = useRef<string | null>(null);
+
+  const {
+    rulesChanged,
+    syncBaselineFromDraft,
+    clearBaseline,
+    isBlockedByLock,
+    forkAsNewVersion,
+  } = useStudioRulesLock(
+    draft,
+    library,
+    useCallback(
+      (forked: StudioDraft) => {
+        setDraft(forked);
+        setUndoStack([]);
+        setRedoStack([]);
+        setDirty(true);
+        setServerReport(null);
+        triggerToast?.(
+          `Forked as '${forked.manifest.name}' (${forked.manifest.id}).`,
+        );
+      },
+      [triggerToast],
+    ),
+  );
 
   const commitDraft = useCallback(
     (
@@ -163,9 +192,12 @@ export function useStudioDocument({
         const cloneId = cloneAsNew
           ? `${detail.manifest.id}_copy_${Math.random().toString(36).slice(2, 5)}`
           : undefined;
-        setDraft(
-          buildDraftFromBundle(detail, cloneId ? { cloneAsId: cloneId } : {}),
+        const loaded = buildDraftFromBundle(
+          detail,
+          cloneId ? { cloneAsId: cloneId } : {},
         );
+        setDraft(loaded);
+        syncBaselineFromDraft(loaded);
         setUndoStack([]);
         setRedoStack([]);
         setDirty(cloneAsNew);
@@ -184,7 +216,7 @@ export function useStudioDocument({
         setLoadingMap(false);
       }
     },
-    [setLoadingMap, triggerToast],
+    [setLoadingMap, syncBaselineFromDraft, triggerToast],
   );
 
   useEffect(() => {
@@ -204,6 +236,7 @@ export function useStudioDocument({
           ? createBlankStarterDraft()
           : createAegeanStarterDraft(),
       );
+      clearBaseline();
       setUndoStack([]);
       setRedoStack([]);
       setInlineSvgs({});
@@ -215,57 +248,27 @@ export function useStudioDocument({
           : 'Loaded the Aegean 3-power starter.',
       );
     },
-    [triggerToast],
+    [clearBaseline, triggerToast],
   );
 
   const saveDraft = useCallback(
     async (overrideDraft?: StudioDraft): Promise<StudioDraft | null> => {
       if (refuseWhileLoading()) return null;
       const target = overrideDraft ?? draft;
+      if (isBlockedByLock(target)) {
+        triggerToast?.(
+          'Node graph or rules changed on a live map. Fork it as a new version to save.',
+        );
+        return null;
+      }
       setSaving(true);
       try {
-        const syncedNodes = {
-          ...target.nodes,
-          provinces: syncNodeLayerFromEdges(
-            target.nodes.provinces,
-            target.edges,
-          ),
-        };
-        const isCreate = target.isNewUnsaved;
-        const res = await apiFetch(
-          isCreate
-            ? '/studio/maps'
-            : `/studio/maps/${encodeURIComponent(target.manifest.id)}`,
-          {
-            method: isCreate ? 'POST' : 'PUT',
-            json: {
-              manifest: target.manifest,
-              nodes: syncedNodes,
-              geometry: target.geometry,
-              style: target.style,
-              openings: target.openings,
-            },
-          },
-        );
-        if (!res.ok) {
-          throw new Error(await readErrorDetail(res, 'Failed to save draft.'));
-        }
-        const saved = (await res.json()) as StudioMapDetailResponse;
-        const updatedDraft: StudioDraft = {
-          ...target,
-          manifest: saved.manifest,
-          nodes: saved.nodes,
-          geometry: saved.geometry,
-          style: saved.style,
-          openings: saved.openings ?? { openings: [] },
-          meta: saved.meta,
-          isNewUnsaved: false,
-        };
+        const updatedDraft = await persistStudioDraft(target);
         setDraft(updatedDraft);
+        syncBaselineFromDraft(updatedDraft);
         setDirty(false);
-        invalidateMapPack(saved.manifest.id);
         void fetchLibrary();
-        triggerToast?.(`Saved '${saved.manifest.name}'.`);
+        triggerToast?.(`Saved '${updatedDraft.manifest.name}'.`);
         return updatedDraft;
       } catch (err) {
         triggerToast?.(
@@ -276,33 +279,21 @@ export function useStudioDocument({
         setSaving(false);
       }
     },
-    [draft, fetchLibrary, refuseWhileLoading, triggerToast],
+    [
+      draft,
+      fetchLibrary,
+      isBlockedByLock,
+      refuseWhileLoading,
+      syncBaselineFromDraft,
+      triggerToast,
+    ],
   );
 
   const runServerValidation =
     useCallback(async (): Promise<MapValidationReport | null> => {
       setValidating(true);
       try {
-        const syncedNodes = {
-          ...draft.nodes,
-          provinces: syncNodeLayerFromEdges(draft.nodes.provinces, draft.edges),
-        };
-        const res = await apiFetch('/studio/maps/validate', {
-          method: 'POST',
-          json: {
-            manifest: draft.manifest,
-            nodes: syncedNodes,
-            geometry: draft.geometry,
-            style: draft.style,
-            openings: draft.openings,
-          },
-        });
-        if (!res.ok) {
-          throw new Error(
-            await readErrorDetail(res, 'Validation request failed.'),
-          );
-        }
-        const report = (await res.json()) as MapValidationReport;
+        const report = await validateStudioDraft(draft);
         setServerReport(report);
         return report;
       } catch (err) {
@@ -417,35 +408,26 @@ export function useStudioDocument({
       if (refuseWhileLoading()) return null;
       const ensured = draft.isNewUnsaved ? await saveDraft() : draft;
       if (!ensured) return null;
-
-      const { contentType, contentBase64, inlineSvgText } =
-        await encodeArtUpload(fileOrSvg);
-
-      const res = await apiFetch(
-        `/studio/maps/${encodeURIComponent(ensured.manifest.id)}/assets`,
-        {
-          method: 'POST',
-          json: { assetPath, contentType, contentBase64 },
-        },
-      );
-      if (!res.ok) {
-        triggerToast?.(await readErrorDetail(res, 'Asset upload failed.'));
+      try {
+        const { ref, inlineSvgText, rawPath } = await uploadStudioArt(
+          ensured.manifest.id,
+          assetPath,
+          fileOrSvg,
+        );
+        if (inlineSvgText !== null) {
+          setInlineSvgs((prev) => ({
+            ...prev,
+            [ref.asset]: inlineSvgText,
+            [rawPath]: inlineSvgText,
+          }));
+        }
+        return ref;
+      } catch (err) {
+        triggerToast?.(
+          err instanceof Error ? err.message : 'Asset upload failed.',
+        );
         return null;
       }
-      const uploaded = (await res.json()) as {
-        assetPath: string;
-        url: string;
-        kind: 'svg' | 'image';
-      };
-      if (inlineSvgText !== null) {
-        setInlineSvgs((prev) => ({
-          ...prev,
-          [uploaded.url]: inlineSvgText as string,
-          [uploaded.assetPath]: inlineSvgText as string,
-        }));
-      }
-      invalidateMapPack(ensured.manifest.id);
-      return { kind: uploaded.kind, asset: uploaded.url };
     },
     [draft, refuseWhileLoading, saveDraft, triggerToast],
   );
@@ -464,6 +446,7 @@ export function useStudioDocument({
     canUndo: undoStack.length > 0,
     canRedo: redoStack.length > 0,
     dirty,
+    rulesChanged,
     loadingMap,
     saving,
     validating,
@@ -477,6 +460,7 @@ export function useStudioDocument({
     loadMapIntoStudio,
     startTemplate,
     saveDraft,
+    forkAsNewVersion,
     runServerValidation,
     publishMap,
     unpublishMap,
