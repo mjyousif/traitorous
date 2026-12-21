@@ -996,7 +996,8 @@ Jumps the game directly to an arbitrary season, year, or phase. The turn must be
 ---
 
 ### 18b. `POST /api/admin/board-edit`
-Applies an atomic batch of staged Direct-Edit board mutations (`units`, `ownership`, `orders`, `summary_lines`) with optimistic concurrency checking against `expected_revision` (compared against `GameState.board_revision`), `expected_season`, `expected_year`, and `expected_phase`.
+Applies an atomic batch of staged Direct-Edit board mutations (`units`, `ownership`, `orders`) with optimistic concurrency checking against `expected_revision` (compared against `GameState.board_revision`), `expected_season`, `expected_year`, and `expected_phase`.
+- The server writes the log's `summary_lines` from what actually changed; a client cannot supply them.
 - Rejects stale commits with `409 Conflict` if the underlying board or turn (`board_revision` or season/year/phase) changed while the admin was drafting edits. Concurrent player order submissions and finalizations do not increment `board_revision` and do not trigger `409`.
 - Preserves existing server orders on unimpacted units unless an explicit order override is submitted, and returns the resulting `GameState` sanitized for the calling viewer (`sanitize_game_state_for_viewer`) so Fog of War is preserved.
 - Increments `state_revision` and `board_revision`, appends an `AdminActionLogEntry` to `GameState.admin_log`, consolidates consecutive `"Admin"` snapshots in `GAME_HISTORY[game_id]`, marks `HISTORY_UNSAVED`, persists to Supabase, and broadcasts over WebSocket.
@@ -1006,7 +1007,7 @@ Applies an atomic batch of staged Direct-Edit board mutations (`units`, `ownersh
 ### 18c. `POST /api/admin/acknowledge`
 Marks one or more `AdminActionLogEntry` items in `GameState.admin_log` as acknowledged by the caller and persists the updated `GameState` to Supabase so the player is not re-prompted after a page reload or cold start.
 
-The request holds `entry_ids` (all entries when omitted) and, for a guest, `power`. The acknowledging identity comes from the token: its `user_id` and the seats it holds. A caller without a token is a guest: `power` is believed only for a seat claimed without an account, otherwise it is recorded as `guest`. A `user_id`, `email` or other power in the body is ignored, so nobody can dismiss another player's warning. `acknowledged_by` in the response is the id recorded. On read and broadcast, `sanitize_admin_log` keeps only the viewer's own `user_id` and the nameless tokens (a seat, `guest`), scrubbing any legacy email tokens and stripping `actor_id` so no one sees another player's id or email (see [secrecy](../architecture/secrecy-and-authorization.md)).
+A private match needs the same access as viewing it: a seat, the host, or `X-Passcode` (`403` otherwise). The request holds `entry_ids` (all entries when omitted) and, for a guest, `power`. The acknowledging identity comes from the token: its `user_id` and the seats it holds. A caller without a token is a guest: `power` is believed only for a seat claimed without an account, otherwise it is recorded as `guest`. A `user_id`, `email` or other power in the body is ignored, so nobody can dismiss another player's warning. `acknowledged_by` in the response is the id recorded. On read and broadcast, `sanitize_admin_log` keeps only the viewer's own `user_id` and the nameless tokens (a seat, `guest`), scrubbing any legacy email tokens and stripping `actor_id` so no one sees another player's id or email (see [secrecy](../architecture/secrecy-and-authorization.md)).
 
 
 ---

@@ -50,6 +50,7 @@ export function useAdminDirectEdit({
   directEditActive,
   setDirectEditActive,
   authUser,
+  passcode,
   onUpdateGameState,
   showToast,
   confirm,
@@ -333,7 +334,6 @@ export function useAdminDirectEdit({
         stagedOwnership,
         stagedOrders,
         stagedOrderIds,
-        diffLines,
       );
       const outcome = await commitAdminBoardEdit(activeGameId, payload);
       committingRef.current = false;
@@ -429,6 +429,7 @@ export function useAdminDirectEdit({
     lockedPower,
     gameState,
     authUser,
+    passcode,
     onUpdateGameState,
   });
 

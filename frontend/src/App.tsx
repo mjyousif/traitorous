@@ -111,6 +111,7 @@ export function App() {
     gameState,
     provinces: session.provinces,
     authUser,
+    passcode: matchPasscodes[activeGameId],
     applyServerState,
     fetchGamesList,
     triggerToast,

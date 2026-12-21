@@ -32,12 +32,16 @@ async def report_client_error(request: Request) -> dict[str, str]:
         except ValueError:
             pass
 
-    raw_body = await request.body()
-    if len(raw_body) > MAX_CLIENT_ERROR_BODY_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-            detail="Client error payload too large.",
-        )
+    # Read in chunks: a chunked upload names no length, and must not be buffered whole first.
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_CLIENT_ERROR_BODY_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail="Client error payload too large.",
+            )
+    raw_body = bytes(body)
 
     check_client_error_rate_limit(client_address(request))
 

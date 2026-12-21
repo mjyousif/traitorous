@@ -363,7 +363,6 @@ export interface AdminBatchBoardEditRequest {
   units: Unit[];
   ownership: Record<string, Power>;
   orders?: Record<string, Order> | null;
-  summary_lines?: string[] | null;
 }
 
 export interface WebSocketGameUpdate {

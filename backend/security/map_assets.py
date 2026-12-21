@@ -41,7 +41,27 @@ _URL_IGNORED_CHARS_RE = re.compile(r"[\x00-\x20\x7f]")
 # (`#id`). An allowlist, because every list of bad schemes has had a way around it.
 _LOCAL_REF_RE = re.compile(r"^#[A-Za-z_][\w.\-:]*$")
 _CSS_URL_RE = re.compile(r"url\(\s*(['\"]?)(.*?)\1\s*\)", re.IGNORECASE | re.DOTALL)
-_CSS_FORBIDDEN_RE = re.compile(r"@import|expression\s*\(|javascript:|behavior\s*:", re.IGNORECASE)
+_CSS_URL_OPEN_RE = re.compile(r"url\(", re.IGNORECASE)
+# `image-set()`, `image()` and `src()` load a URL given as a bare string, with no `url()`.
+_CSS_FORBIDDEN_RE = re.compile(
+    r"@import|expression\(|javascript:|behavior:|image-set\(|image\(|src\(", re.IGNORECASE
+)
+# SVG attributes whose value is read as CSS, so escapes in them can spell `url(`.
+_CSS_VALUE_ATTRS = frozenset(
+    {
+        "style",
+        "fill",
+        "stroke",
+        "filter",
+        "mask",
+        "clip-path",
+        "marker",
+        "marker-start",
+        "marker-mid",
+        "marker-end",
+        "cursor",
+    }
+)
 
 
 def _is_local_ref(value: str) -> bool:
@@ -53,7 +73,11 @@ def _check_css(css: str, where: str) -> None:
     squashed = _URL_IGNORED_CHARS_RE.sub("", css)
     if _CSS_FORBIDDEN_RE.search(squashed) or "\\" in css:
         raise InvalidMapAssetError(f"SVG {where} contains forbidden CSS.")
-    for _quote, target in _CSS_URL_RE.findall(css):
+    targets = _CSS_URL_RE.findall(css)
+    # CSS closes an unterminated `url(` at the end of the value and still loads it.
+    if len(targets) != len(_CSS_URL_OPEN_RE.findall(css)):
+        raise InvalidMapAssetError(f"SVG {where} has a malformed url().")
+    for _quote, target in targets:
         if not _is_local_ref(target):
             raise InvalidMapAssetError(f"SVG {where} may only reference '#id' URLs.")
 
@@ -123,7 +147,7 @@ def _validate_svg_element_tree(root: ET.Element) -> None:
                     raise InvalidMapAssetError(
                         f"SVG attribute '{attr_local}' may only point inside the SVG ('#id')."
                     )
-            elif "url(" in attr_val.lower() or attr_local == "style":
+            elif "url(" in attr_val.lower() or attr_local in _CSS_VALUE_ATTRS:
                 _check_css(attr_val, f"attribute '{attr_local}'")
 
 

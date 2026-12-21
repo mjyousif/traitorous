@@ -607,7 +607,7 @@ Used by the match creator to arbitrate games and perform scenario testing. In mu
 - `AdminStatusResponse`: `{ is_creator, can_rollback, history_count, history_entries, creator_id }`
 - `AdminRollbackRequest`: `{ snapshot_index? }` *(Identity verified via JWT Bearer token)*
 - `AdminSetTurnRequest`: `{ season, year, phase }` *(Identity verified via JWT Bearer token)*
-- `AdminBatchBoardEditRequest` (`POST /api/admin/board-edit`): `{ expected_revision, expected_season, expected_year, expected_phase, units, ownership, orders?, summary_lines? }`. The `expected_*` fields are checked against `board_revision` and the live turn (`409` on mismatch).
+- `AdminBatchBoardEditRequest` (`POST /api/admin/board-edit`): `{ expected_revision, expected_season, expected_year, expected_phase, units, ownership, orders? }`. The `expected_*` fields are checked against `board_revision` and the live turn (`409` on mismatch).
 - `AdminAcknowledgeRequest`: `{ entry_ids?, power? }`. The acknowledger is the token's own user (a guest may name only a seat claimed without an account).
 - `AdminActionLogEntry` (in `GameState.admin_log`): `{ id, timestamp, actor_id, actor, season, year, phase, summary_lines, acknowledged_by }`. `actor` is resolved from `actor_id` through `storage.profiles` when sent, `actor_id` is cleared on outgoing copies, and `acknowledged_by` keeps only the viewer's own id and nameless tokens (a seat, `guest`).
 

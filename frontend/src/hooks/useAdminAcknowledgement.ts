@@ -12,6 +12,7 @@ export interface UseAdminAcknowledgementParams {
   lockedPower: Power | null;
   gameState: GameState | null;
   authUser: AuthUser | null;
+  passcode?: string | null;
   onUpdateGameState: (newState: GameState) => void;
 }
 
@@ -21,6 +22,7 @@ export function useAdminAcknowledgement({
   lockedPower,
   gameState,
   authUser,
+  passcode,
   onUpdateGameState,
 }: UseAdminAcknowledgementParams) {
   const [acknowledgingAdminEntries, setAcknowledgingAdminEntries] =
@@ -46,6 +48,7 @@ export function useAdminAcknowledgement({
         unacknowledgedAdminEntries.map((e) => e.id),
         authUser,
         lockedPower,
+        passcode,
       );
       if (result?.ok) {
         const ackedIds = new Set(unacknowledgedAdminEntries.map((e) => e.id));

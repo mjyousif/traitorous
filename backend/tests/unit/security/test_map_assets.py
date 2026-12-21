@@ -90,3 +90,18 @@ def test_every_bundled_map_svg_passes():
     assert svgs
     for path in svgs:
         validate_art_bytes(path.read_bytes(), "image/svg+xml")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        r'<rect fill="u\72l(http://evil.example/x.svg#a)"/>',
+        '<style>rect{background-image:image-set("http://evil.example/a.png" 1x)}</style>',
+        "<rect style=\"background:image-set('http://evil.example/a.png' 1x)\"/>",
+        '<rect style="background:url(http://evil.example/a.png"/>',
+    ],
+)
+def test_disguised_external_css_references_are_refused(body):
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg">{body}</svg>'.encode()
+    with pytest.raises(InvalidMapAssetError):
+        validate_art_bytes(svg, "image/svg+xml")

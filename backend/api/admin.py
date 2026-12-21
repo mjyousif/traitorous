@@ -340,13 +340,16 @@ async def admin_set_turn(
     description="Mark admin action log entries as acknowledged for the current player.",
 )
 async def acknowledge_admin_actions(
+    request: Request,
     req: AdminAcknowledgeRequest | None = None,
     game_id: str = Query(),
+    x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Persist per-player dismissal of admin action warning modals."""
     gid = game_id
     game = await resolve_game(gid)
+    require_view_access(gid, current_user, x_passcode, client=client_address(request))
 
     # Who is acknowledging comes from the token, and from the seats that token holds. A body
     # field naming another user, email or power is never believed: it would dismiss that

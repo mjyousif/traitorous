@@ -18,6 +18,7 @@ interface UseAdminModeOptions {
   gameState: GameState | null;
   provinces: Record<string, ProvinceInfo>;
   authUser: AuthUser | null;
+  passcode?: string | null;
   applyServerState: (state: GameState) => void;
   fetchGamesList: () => unknown;
   triggerToast: (msg: string) => void;
@@ -36,6 +37,7 @@ export function useAdminMode({
   gameState,
   provinces,
   authUser,
+  passcode,
   applyServerState,
   fetchGamesList,
   triggerToast,
@@ -66,6 +68,7 @@ export function useAdminMode({
     directEditActive,
     setDirectEditActive: setAdminOverrideActive,
     authUser,
+    passcode,
     onUpdateGameState: handleAdminUpdateState,
     showToast: triggerToast,
     confirm,

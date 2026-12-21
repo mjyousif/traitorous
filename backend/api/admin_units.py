@@ -192,17 +192,10 @@ async def admin_batch_board_edit(
             if k in valid_build_slots and k not in new_orders:
                 new_orders[k] = o
 
-    computed_lines = compute_board_edit_summary(
+    # Always written here: players rely on the log to see what the host changed.
+    summary_lines = compute_board_edit_summary(
         before_state, validated_units, validated_ownership, new_orders
     )
-    if req.summary_lines:
-        summary_lines = [
-            line if line.startswith("[ADMIN OVERRIDE]") else f"[ADMIN OVERRIDE] {line}"
-            for line in req.summary_lines
-            if line.strip()
-        ]
-    else:
-        summary_lines = computed_lines
 
     game.units = validated_units
     game.ownership = validated_ownership

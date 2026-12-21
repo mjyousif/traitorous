@@ -4,7 +4,7 @@ import copy
 import uuid
 from datetime import UTC, datetime
 
-from domain.board import PowerId, Unit
+from domain.board import PowerId, Unit, UnitType
 from domain.game_state import PHASES_BY_SEASON, AdminActionLogEntry, GameState
 from domain.orders import Order, OrderType, SimulationResult
 from engine.adjudicator.resolver import compute_current_builds, create_diplomacy_game
@@ -191,29 +191,44 @@ def compute_board_edit_summary(
     after_orders: dict[str, Order] | None = None,
 ) -> list[str]:
     """Generate human-readable [ADMIN OVERRIDE] summary lines for a batch board edit."""
+    topo = get_topology(before_state.map_id)
+
+    def nation(power: PowerId) -> str:
+        identity = topo.power_identities.get(power)
+        return identity.short_name if identity else topo.power_name(power)
+
+    def place(prov: str) -> str:
+        info = topo.provinces.get(prov)
+        return info.name if info else prov
+
+    def piece(unit: Unit) -> str:
+        kind = "Army" if unit.unit_type == UnitType.ARMY else "Fleet"
+        return f"{nation(unit.power)} {kind}"
+
+    def spot(unit: Unit) -> str:
+        return f"{place(unit.province)} ({unit.coast})" if unit.coast else place(unit.province)
+
     lines: list[str] = []
     before_by_id = {u.id: u for u in before_state.units}
     after_by_id = {u.id: u for u in after_units}
 
     for bu in before_state.units:
         if bu.id not in after_by_id:
-            lines.append(
-                f"[ADMIN OVERRIDE] Destroyed {bu.power} {bu.unit_type.value} in {bu.province}."
-            )
+            lines.append(f"[ADMIN OVERRIDE] Destroyed {piece(bu)} in {place(bu.province)}.")
 
     for u in after_units:
         if u.id not in before_by_id:
-            lines.append(f"[ADMIN OVERRIDE] Spawned {u.power} {u.unit_type.value} at {u.province}.")
+            lines.append(f"[ADMIN OVERRIDE] Spawned {piece(u)} at {spot(u)}.")
         else:
             bu = before_by_id[u.id]
             if bu.power != u.power or bu.unit_type != u.unit_type:
                 lines.append(
-                    f"[ADMIN OVERRIDE] Changed {bu.power} {bu.unit_type.value} in {bu.province} "
-                    f"to {u.power} {u.unit_type.value} in {u.province}."
+                    f"[ADMIN OVERRIDE] Changed {piece(bu)} in {place(bu.province)} "
+                    f"to {piece(u)} in {place(u.province)}."
                 )
             elif bu.province != u.province or bu.coast != u.coast:
                 lines.append(
-                    f"[ADMIN OVERRIDE] Relocated {u.power} {u.unit_type.value} from {bu.province} to {u.province}."
+                    f"[ADMIN OVERRIDE] Relocated {piece(u)} from {place(bu.province)} to {spot(u)}."
                 )
 
     all_scs = sorted(set(before_state.ownership.keys()) | set(after_ownership.keys()))
@@ -222,9 +237,11 @@ def compute_board_edit_summary(
         new_owner = after_ownership.get(prov)
         if prev_owner != new_owner:
             if new_owner is not None:
-                lines.append(f"[ADMIN OVERRIDE] Set ownership of {prov} to {new_owner}.")
+                lines.append(
+                    f"[ADMIN OVERRIDE] Set ownership of {place(prov)} to {nation(new_owner)}."
+                )
             else:
-                lines.append(f"[ADMIN OVERRIDE] Reset ownership of {prov} to Neutral.")
+                lines.append(f"[ADMIN OVERRIDE] Reset ownership of {place(prov)} to Neutral.")
 
     if after_orders:
         for uid, order in after_orders.items():
@@ -244,7 +261,7 @@ def compute_board_edit_summary(
                         or prev_order.aux_unit_origin != order.aux_unit_origin
                     ):
                         lines.append(
-                            f"[ADMIN OVERRIDE] Updated order for {u.power} {u.unit_type.value} in {u.province}."
+                            f"[ADMIN OVERRIDE] Updated order for {piece(u)} in {place(u.province)}."
                         )
 
     if not lines:
