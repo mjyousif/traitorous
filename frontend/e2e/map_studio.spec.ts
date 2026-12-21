@@ -151,7 +151,36 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       );
       await recorder.recordStep(page, '10_custom_map_waiting_room');
 
-      // Verify Mobile (390x844) Studio & Lobby parity
+      // Reopen the now-in-use map in Studio: verify rules lock banner, disabled Delete, and Fork as v2
+      await page.goto(`/studio/${customMapId}`);
+      const lockedStudio = page.getByTestId('map-studio-page');
+      await expect(lockedStudio).toHaveAttribute('data-map-id', customMapId, {
+        timeout: 15000,
+      });
+      await expect(lockedStudio).toHaveAttribute('data-loading', 'false');
+      await page
+        .getByRole('tablist', { name: 'Map Studio stages' })
+        .getByRole('tab', { name: 'Nations' })
+        .click();
+      const lockBanner = page.getByTestId('studio-rules-lock-banner');
+      await expect(lockBanner).toBeVisible();
+      await expect(lockBanner).toHaveAttribute('data-dirty', 'false');
+      await page.locator('#studio-victory-scs').fill('7');
+      await expect(lockBanner).toHaveAttribute('data-dirty', 'true');
+      await expect(page.getByTestId('studio-save-btn')).toBeDisabled();
+      await recorder.recordStep(page, '11_studio_rules_locked_dirty_desktop');
+
+      // Fork as New Version (v2) unlocks editing & re-enables Save Draft
+      await page.getByTestId('studio-fork-version-btn').click();
+      await expect(lockedStudio).toHaveAttribute(
+        'data-map-id',
+        `${customMapId}_v2`,
+      );
+      await expect(lockBanner).toHaveCount(0);
+      await expect(page.getByTestId('studio-save-btn')).toBeEnabled();
+      await recorder.recordStep(page, '12_studio_forked_v2_desktop');
+
+      // Verify Mobile (390x844) Studio locked-map parity
       const mobileCtx = await browser.newContext({
         viewport: { width: 390, height: 844 },
         hasTouch: true,
@@ -166,12 +195,21 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       const mobilePage = await mobileCtx.newPage();
       recorder.attachListeners(mobilePage);
       await mobilePage.goto(`/studio/${customMapId}`);
-      await expect(mobilePage.getByTestId('map-studio-page')).toBeVisible({
-        timeout: 15000,
-      });
+      await expect(mobilePage.getByTestId('map-studio-page')).toHaveAttribute(
+        'data-loading',
+        'false',
+        { timeout: 15000 },
+      );
       await expect(mobilePage.getByTestId('compact-top-bar')).toBeVisible();
-      await recorder.recordStep(page, '11_desktop_clean_check');
-      await recorder.recordStep(mobilePage, '12_mobile_studio_390x844');
+      await mobilePage
+        .getByRole('tablist', { name: 'Map Studio stages' })
+        .getByRole('tab', { name: 'Publish' })
+        .click();
+      await expect(
+        mobilePage.getByTestId('studio-rules-lock-banner'),
+      ).toBeVisible();
+      await expect(mobilePage.getByTestId('studio-delete-btn')).toBeDisabled();
+      await recorder.recordStep(mobilePage, '13_mobile_studio_locked_390x844');
       await mobileCtx.close();
 
       recorder.finalize('PASSED');

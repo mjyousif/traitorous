@@ -12,6 +12,7 @@ import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { DraftFlagPreview } from './DraftFlagPreview';
 import { FlagDesignerCard } from './FlagDesignerCard';
+import { RulesLockBanner } from './RulesLockBanner';
 import { StartingUnitsCard } from './StartingUnitsCard';
 import styles from './StudioInspector.module.css';
 
@@ -29,6 +30,8 @@ export interface NationsInspectorProps {
   ) => Promise<ArtLayerRef | null>;
   /** False when the server refuses art uploads, which covers designed flags too. */
   uploadsEnabled?: boolean;
+  rulesChanged?: boolean;
+  onForkVersion?: () => void;
 }
 
 const PALETTE_PRESETS = [
@@ -48,6 +51,8 @@ export function NationsInspector({
   onCommitDraft,
   onUploadArtFile,
   uploadsEnabled = false,
+  rulesChanged,
+  onForkVersion,
 }: NationsInspectorProps) {
   const [selectedPowerId, setSelectedPowerId] = useState<string>(
     () => draft.nodes.powers[0]?.id ?? '',
@@ -135,6 +140,11 @@ export function NationsInspector({
       className={cx(styles.inspectorBody, scrollbarStyles.thin)}
       data-testid="studio-nations-inspector"
     >
+      <RulesLockBanner
+        rulesLocked={draft.meta.rulesLocked}
+        rulesChanged={rulesChanged}
+        onForkVersion={onForkVersion}
+      />
       <div className={styles.sectionCard}>
         <h3 className={styles.sectionTitle}>Campaign Metadata &amp; Rules</h3>
         <div className={fieldStyles.field}>

@@ -354,6 +354,36 @@
     background: var(--success-tint);
     color: var(--success-text);
   }
+
+  .rulesLockBanner {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-slate-strong);
+    background: var(--surface-elevated);
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-primary);
+  }
+
+  .rulesLockBanner[data-dirty="true"] {
+    border-color: var(--gold-primary);
+    background: var(--gold-tint);
+    color: var(--gold-text);
+  }
+
+  .rulesLockText {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .rulesLockIcon {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
 }
 
 @layer compact {

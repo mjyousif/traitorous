@@ -15,6 +15,7 @@ import type {
 } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
+import { RulesLockBanner } from './RulesLockBanner';
 import styles from './StudioInspector.module.css';
 
 export interface PublishInspectorProps {
@@ -26,6 +27,8 @@ export interface PublishInspectorProps {
   /** The map being opened is still loading; lifecycle actions wait for it. */
   loadingMap?: boolean;
   isSignedIn: boolean;
+  rulesChanged?: boolean;
+  onForkVersion?: () => void;
   onValidateServer: () => void;
   onPlaytest: () => void;
   onPublish: () => void;
@@ -43,6 +46,8 @@ export function PublishInspector({
   publishing,
   loadingMap = false,
   isSignedIn,
+  rulesChanged,
+  onForkVersion,
   onValidateServer,
   onPlaytest,
   onPublish,
@@ -78,6 +83,11 @@ export function PublishInspector({
       className={cx(styles.inspectorBody, scrollbarStyles.thin)}
       data-testid="studio-publish-inspector"
     >
+      <RulesLockBanner
+        rulesLocked={draft.meta.rulesLocked}
+        rulesChanged={rulesChanged}
+        onForkVersion={onForkVersion}
+      />
       <div className={styles.sectionCard}>
         <h3 className={styles.sectionTitle}>Pre-Publish Validation</h3>
         {activeReport.valid ? (
@@ -207,13 +217,25 @@ export function PublishInspector({
           <Button
             size="sm"
             variant="danger-soft"
-            disabled={draft.isNewUnsaved || !isSignedIn || loadingMap}
+            data-testid="studio-delete-btn"
+            disabled={
+              draft.isNewUnsaved ||
+              !isSignedIn ||
+              loadingMap ||
+              Boolean(draft.meta.rulesLocked)
+            }
             onClick={onDelete}
           >
             <Trash2 size={13} />
             <span>Delete Map</span>
           </Button>
         </div>
+        {draft.meta.rulesLocked && (
+          <p className={styles.mutedHint}>
+            Maps used by multiplayer matches cannot be deleted. Revert to
+            Private Draft to hide it from new lobbies.
+          </p>
+        )}
       </div>
     </div>
   );

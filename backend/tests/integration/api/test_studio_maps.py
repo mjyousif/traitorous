@@ -306,3 +306,116 @@ def test_studio_two_user_lifecycle_playtest_and_multiplayer_host(
     )
     assert join_res.status_code == 200
     assert join_res.json()["state"]["map_id"] == "studio_aegean"
+
+
+def test_studio_rules_lock_and_safe_published_updates(
+    isolated_map_store, forget_games_made_by_test, monkeypatch: pytest.MonkeyPatch
+):
+    import copy
+
+    import api.studio_guards as studio_guards
+    from storage.supabase_http import SupabaseUnavailable
+
+    bundle = _sample_studio_bundle("studio_lock_test")
+
+    # Alice creates & publishes a map; with 0 multiplayer matches it stays unlocked
+    assert client.post("/api/studio/maps", json=bundle, headers=alice_headers()).status_code == 201
+    assert (
+        client.post(
+            "/api/studio/maps/studio_lock_test/publish", headers=alice_headers()
+        ).status_code
+        == 200
+    )
+
+    # Solo sandbox playtest does NOT lock rules
+    pt_res = client.post("/api/studio/maps/studio_lock_test/playtest", headers=alice_headers())
+    assert pt_res.status_code == 200
+    unlocked_detail = client.get(
+        "/api/studio/maps/studio_lock_test", headers=alice_headers()
+    ).json()
+    assert unlocked_detail["meta"]["rulesLocked"] is False
+
+    # Node/rule edit still works while 0 multiplayer matches exist
+    tweaked = copy.deepcopy(bundle)
+    tweaked["manifest"]["victoryCenters"] = 2
+    assert (
+        client.put(
+            "/api/studio/maps/studio_lock_test", json=tweaked, headers=alice_headers()
+        ).status_code
+        == 200
+    )
+
+    # Invalid update to an already-published map is rejected with 422
+    broken = copy.deepcopy(tweaked)
+    broken["geometry"]["provinces"].pop("AEG")
+    assert (
+        client.put(
+            "/api/studio/maps/studio_lock_test", json=broken, headers=alice_headers()
+        ).status_code
+        == 422
+    )
+
+    # Hosting a real multiplayer match locks the map's rules and blocks deletion
+    host_res = client.post(
+        "/api/games",
+        json={
+            "name": "Locked League",
+            "map_id": "studio_lock_test",
+            "creator_power": "ATHENS",
+            "user_id": "alice",
+            "display_name": "Alice",
+        },
+        headers=alice_headers(),
+    )
+    assert host_res.status_code == 200
+
+    alice_detail = client.get("/api/studio/maps/studio_lock_test", headers=alice_headers()).json()
+    assert alice_detail["meta"]["rulesLocked"] is True
+
+    # Non-owner Bob never receives lock state about Alice's map
+    bob_detail = client.get("/api/studio/maps/studio_lock_test", headers=bob_headers()).json()
+    assert bob_detail["meta"]["rulesLocked"] is False
+    assert (
+        client.put(
+            "/api/studio/maps/studio_lock_test", json=tweaked, headers=bob_headers()
+        ).status_code
+        == 403
+    )
+
+    # Cosmetic update (display name / border style) succeeds in place
+    cosmetic = copy.deepcopy(tweaked)
+    cosmetic["manifest"]["name"] = "Studio Lock Test Remastered"
+    cosmetic["style"]["theme"]["seaFill"] = "#77b5cc"
+    cosmetic_res = client.put(
+        "/api/studio/maps/studio_lock_test", json=cosmetic, headers=alice_headers()
+    )
+    assert cosmetic_res.status_code == 200
+    assert cosmetic_res.json()["meta"]["rulesLocked"] is True
+
+    # Node/rule change is rejected with 409 RULES_LOCKED
+    rule_edit = copy.deepcopy(cosmetic)
+    rule_edit["nodes"]["provinces"]["BOE"]["name"] = "New Boeotia"
+    lock_res = client.put(
+        "/api/studio/maps/studio_lock_test", json=rule_edit, headers=alice_headers()
+    )
+    assert lock_res.status_code == 409
+    assert lock_res.headers.get("X-Studio-Error") == "RULES_LOCKED"
+
+    # Hard delete is blocked with 409 MAP_IN_USE, while unpublish still works
+    del_res = client.delete("/api/studio/maps/studio_lock_test", headers=alice_headers())
+    assert del_res.status_code == 409
+    assert del_res.headers.get("X-Studio-Error") == "MAP_IN_USE"
+    unpub_res = client.post("/api/studio/maps/studio_lock_test/unpublish", headers=alice_headers())
+    assert unpub_res.status_code == 200
+    assert unpub_res.json()["summary"]["isPublic"] is False
+    assert unpub_res.json()["summary"]["rulesLocked"] is True
+
+    # Usage-check outage fails closed with 503 instead of silently allowing mutation
+    def _boom(_map_id: str) -> bool:
+        raise SupabaseUnavailable("down")
+
+    monkeypatch.setattr(studio_guards, "has_multiplayer_games", _boom)
+    assert (
+        client.delete("/api/studio/maps/studio_lock_test", headers=alice_headers()).status_code
+        == 503
+    )

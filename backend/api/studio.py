@@ -5,6 +5,13 @@ import json
 from api.games import sync_lobby_with_db
 from api.maps import _handle_store_error, _resolve_manifest_urls
 from api.solo_sandbox_helpers import create_or_resume_solo_sandbox
+from api.studio_guards import (
+    collect_studio_live_svgs,
+    enforce_delete_guard,
+    enforce_update_guards,
+    require_map_usage,
+    with_lock_state,
+)
 from domain.map_pack import (
     ArtLayerRef,
     GeometryLayer,
@@ -45,6 +52,7 @@ from storage.map_store import (
     get_map_store,
 )
 from storage.map_store_codec import summary_from_pack
+from storage.map_usage import has_multiplayer_games, map_ids_with_multiplayer_games
 
 
 class _StudioFeatureRoute(APIRoute):
@@ -158,6 +166,9 @@ def list_studio_maps(current_user: AuthUser | None = Depends(get_current_user)):
     store = get_map_store()
     author_id = current_user.user_id if current_user else None
     my_maps, templates = store.list_studio_packs(author_id)
+    if author_id and my_maps:
+        locked_ids = require_map_usage(map_ids_with_multiplayer_games, [m.id for m in my_maps])
+        my_maps = [m.model_copy(update={"rules_locked": m.id in locked_ids}) for m in my_maps]
     return StudioMapListResponse(my_maps=my_maps, templates=templates)
 
 
@@ -184,7 +195,7 @@ def get_studio_map(
         geometry=geometry,
         style=style,
         openings=openings,
-        meta=meta,
+        meta=with_lock_state(meta, map_id, current_user),
     )
 
 
@@ -255,6 +266,10 @@ def update_studio_map(
     try:
         _validate_coast_tag_svgs(bundle.style)
         _validate_bundle_art_refs(bundle)
+    except InvalidMapAssetError as ex:
+        raise HTTPException(status_code=400, detail=str(ex)) from ex
+    locked = enforce_update_guards(store, map_id, existing_meta, bundle)
+    try:
         meta = store.save_map_pack(
             bundle.manifest,
             bundle.nodes,
@@ -273,29 +288,13 @@ def update_studio_map(
         geometry=bundle.geometry,
         style=bundle.style,
         openings=bundle.openings or OpeningsLayer(),
-        meta=meta,
+        meta=meta.model_copy(update={"rules_locked": locked}),
     )
 
 
 @router.post("/validate", response_model=MapValidationReport)
 def validate_studio_map(bundle: StudioMapBundle):
     return validate_map_pack(bundle.manifest, bundle.nodes, bundle.geometry, bundle.style)
-
-
-def _collect_studio_live_svgs(
-    store: MapStore, map_id: str, manifest: MapManifest
-) -> dict[str, str]:
-    art_svgs: dict[str, str] = {}
-    for slot in ("defs", "background", "overlay", "foreground"):
-        ref = getattr(manifest.layers.art, slot)
-        if ref is None or ref.kind != "svg":
-            continue
-        try:
-            raw, _ = store.get_art_asset(map_id, ref.asset)
-            art_svgs[slot] = raw.decode("utf-8", errors="replace")
-        except (MapNotFoundError, InvalidMapAssetError):
-            continue
-    return art_svgs
 
 
 @router.post("/{map_id}/publish", response_model=StudioPublishResponse)
@@ -311,7 +310,7 @@ def publish_studio_map(
     geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
     style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
 
-    art_svgs = _collect_studio_live_svgs(store, map_id, manifest)
+    art_svgs = collect_studio_live_svgs(store, map_id, manifest)
     report = validate_map_pack(manifest, nodes, geometry, style, art_svgs=art_svgs)
     if not report.valid:
         raise HTTPException(
@@ -323,7 +322,9 @@ def publish_studio_map(
         )
     meta = store.set_map_pack_public(map_id, True)
     invalidate_topology(map_id)
-    summary = summary_from_pack(manifest, nodes, meta)
+    summary = summary_from_pack(manifest, nodes, meta).model_copy(
+        update={"rules_locked": require_map_usage(has_multiplayer_games, map_id)}
+    )
     return StudioPublishResponse(summary=summary, report=report)
 
 
@@ -342,7 +343,9 @@ def unpublish_studio_map(
     meta = store.set_map_pack_public(map_id, False)
     invalidate_topology(map_id)
     report = validate_map_pack(manifest, nodes, geometry, style)
-    summary = summary_from_pack(manifest, nodes, meta)
+    summary = summary_from_pack(manifest, nodes, meta).model_copy(
+        update={"rules_locked": require_map_usage(has_multiplayer_games, map_id)}
+    )
     return StudioPublishResponse(summary=summary, report=report)
 
 
@@ -354,6 +357,7 @@ def delete_studio_map(
     user = _require_authenticated_user(current_user)
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
+    enforce_delete_guard(map_id)
     store.delete_map_pack(map_id)
     invalidate_topology(map_id)
     return {"status": "deleted", "id": map_id}

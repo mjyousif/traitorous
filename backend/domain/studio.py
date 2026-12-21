@@ -18,6 +18,8 @@ class MapPackMeta(_CamelModel):
     is_public: bool = True
     is_bundled: bool = False
     updated_at: str | None = None
+    # True only for the owning author when >= 1 PUBLIC/PRIVATE match references this map.
+    rules_locked: bool = False
 
 
 class StudioMapSummary(_CamelModel):
@@ -34,6 +36,7 @@ class StudioMapSummary(_CamelModel):
     start_season: str = "Spring"
     start_year: int = 1901
     updated_at: str | None = None
+    rules_locked: bool = False
 
 
 class StudioMapBundle(_CamelModel):
