@@ -24,7 +24,7 @@
     padding: 5px 6px 5px 12px;
     border: 1px solid var(--amber-deep);
     border-radius: var(--radius-pill);
-    background: rgba(27, 26, 22, 0.95);
+    background: var(--hud-bg);
     box-shadow: var(--shadow-popover);
     color: var(--gold-text);
     font-size: 0.78rem;
@@ -32,7 +32,7 @@
 
   .label {
     min-width: 0;
-    color: #e5e0d2;
+    color: var(--text-primary);
     line-height: 1.3;
   }
 
@@ -61,7 +61,7 @@
   .take-btn {
     padding: 0 12px;
     background: var(--amber-deep);
-    color: #fffbeb;
+    color: var(--color-white);
   }
 
   .take-btn:hover:not(:disabled) {
@@ -82,7 +82,7 @@
   }
 
   .close-btn:hover {
-    background: rgba(180, 83, 9, 0.3);
+    background: var(--amber-tint);
   }
 }
 

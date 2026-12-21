@@ -49,10 +49,15 @@ function findFiles(dir: string, wanted: (name: string) => boolean): string[] {
 }
 
 const toRel = (file: string) => relative(srcDir, file).split('\\').join('/');
-const isExempt = (file: string, exempt: string[]) =>
-  exempt.some((part) => toRel(file).includes(part)) ||
-  // The map pack loader at src/map/ (components/map/ is in EXEMPT already).
-  toRel(file).startsWith('map/');
+const isExempt = (file: string, exempt: string[]) => {
+  const rel = toRel(file);
+  if (rel.includes('components/map/hud/')) return false;
+  return (
+    exempt.some((part) => rel.includes(part)) ||
+    // The map pack loader at src/map/ (components/map/ is in EXEMPT already).
+    rel.startsWith('map/')
+  );
+};
 
 const COLOUR =
   /#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)/g;

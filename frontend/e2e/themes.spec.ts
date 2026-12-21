@@ -230,6 +230,14 @@ test.describe('Scenario: Themes and map looks', () => {
         timeout: 15000,
       });
       await rec.recordStep(page, '06_aero_pearl_board', ART);
+      await page
+        .locator('[data-testid="unit-token"][data-province="PAR"]')
+        .click();
+      await expect(
+        page.locator('[data-testid="unit-token"][data-province="PAR"]'),
+      ).toHaveAttribute('data-selected', 'true');
+      await rec.recordStep(page, '06a_aero_selected_unit');
+      await page.keyboard.press('Escape');
 
       // 5. Back to 1901: a selected unit and its targets in 1901.
       await openBoardAppearance(page, false);
@@ -292,6 +300,12 @@ test.describe('Scenario: Themes and map looks', () => {
       // The sheet's Resolve shrinks to its label beside the sandbox's name: no room, so no seal.
       await expect(sealOf(phone, 'btn-adjudicate-phase')).resolves.toBe('none');
       await rec.recordStep(phone, '10_phone_1901_lamplit', ART);
+      await phone
+        .locator('[data-testid="unit-token"][data-province="PAR"]')
+        .tap();
+      await expect(phone.getByTestId('unit-docked-bar')).toBeVisible();
+      await rec.recordStep(phone, '10a_phone_1901_selected_unit');
+      await phone.getByTestId('floating-close-btn').tap();
       // The player's own vehicle marks on the blocks, then in Aero's bubbles: one choice for both.
       await openBoardAppearance(phone, true);
       await rec.recordStep(phone, '11_phone_theme_choice');
@@ -307,6 +321,12 @@ test.describe('Scenario: Themes and map looks', () => {
         timeout: 15000,
       });
       await rec.recordStep(phone, '12_phone_aero_pearl', ART);
+      await phone
+        .locator('[data-testid="unit-token"][data-province="PAR"]')
+        .tap();
+      await expect(phone.getByTestId('unit-docked-bar')).toBeVisible();
+      await rec.recordStep(phone, '12a_phone_aero_selected_unit');
+      await phone.getByTestId('floating-close-btn').tap();
       await openBoardAppearance(phone, true);
       await pickThemeMarks(phone, 'theme', true);
       await closeSettings(phone, true);
