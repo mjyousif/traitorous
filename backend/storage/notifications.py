@@ -1,13 +1,15 @@
-"""Supabase calls for turn emails (#494): settings, the sent log, and reading an address.
+"""Supabase calls for notification settings (#494, #831) and reading confirmed auth addresses.
 
-`notification_settings` holds whether an account wants turn emails and its unsubscribe token;
-`notification_log` records which (match, turn, account) has been emailed. Both belong to the
-service role. Addresses are read from Supabase Auth only when an email is about to be sent and
-are never stored or logged.
+`notification_settings` holds each account's channel toggles (`email_on_adjudication`,
+`push_on_adjudication`) and its unsubscribe token. It belongs to the service role. Addresses are
+read from Supabase Auth only when an email is about to be sent and are never stored or logged.
+
+`public.notification_log` is no longer written here (#831): `public.notifications` is the single
+event record used to avoid duplicate sends. The table remains readable until a later migration
+drops it.
 
 Without Supabase (local development) settings live in this process's memory, for any signed-in
-id (demo sign-ins included), so the Account settings toggle still works; nothing is ever emailed
-then, so the log is not needed.
+id (demo sign-ins included), so the Account settings card still works; nothing is ever emailed then.
 """
 
 import time
@@ -29,17 +31,21 @@ from storage.supabase_http import (
 )
 from telemetry import record_supabase_query
 
-# user_id -> (email_on_adjudication, unsubscribe_token), used only without Supabase.
-_LOCAL_SETTINGS: dict[str, tuple[bool, str]] = {}
+_SELECT_COLUMNS = "user_id,email_on_adjudication,push_on_adjudication,unsubscribe_token"
 
 
 @dataclass(frozen=True)
 class EmailSetting:
-    """One account's turn-email setting."""
+    """One account's notification channel settings."""
 
     user_id: str
     enabled: bool
     unsubscribe_token: str
+    push_enabled: bool = False
+
+
+# user_id -> EmailSetting, used only without Supabase.
+_LOCAL_SETTINGS: dict[str, EmailSetting] = {}
 
 
 def _now() -> str:
@@ -87,7 +93,10 @@ def _rows_to_settings(rows: Any) -> dict[str, EmailSetting]:
             continue
         uid = str(row["user_id"])
         out[uid] = EmailSetting(
-            uid, bool(row.get("email_on_adjudication", True)), str(row["unsubscribe_token"])
+            uid,
+            bool(row.get("email_on_adjudication", True)),
+            str(row["unsubscribe_token"]),
+            bool(row.get("push_on_adjudication", False)),
         )
     return out
 
@@ -95,7 +104,7 @@ def _rows_to_settings(rows: Any) -> dict[str, EmailSetting]:
 async def load_email_settings(
     user_ids: list[str], client: httpx.AsyncClient | None = None
 ) -> dict[str, EmailSetting] | None:
-    """Each account's setting, making a row (emails on) for any account that has none.
+    """Each account's setting, making a row (email on, push off) for any account that has none.
 
     Reads first so existing accounts pay one round-trip; only missing ids are inserted.
     None when Supabase did not answer, so the caller sends nothing rather than guessing.
@@ -103,8 +112,8 @@ async def load_email_settings(
     if not is_persistence_enabled():
         ids = sorted({u for u in user_ids if u})
         for uid in ids:
-            _LOCAL_SETTINGS.setdefault(uid, (True, str(uuid.uuid4())))
-        return {uid: EmailSetting(uid, *_LOCAL_SETTINGS[uid]) for uid in ids}
+            _LOCAL_SETTINGS.setdefault(uid, EmailSetting(uid, True, str(uuid.uuid4()), False))
+        return {uid: _LOCAL_SETTINGS[uid] for uid in ids}
     ids = sorted({u for u in user_ids if is_valid_uuid(u)})
     if not ids:
         return {}
@@ -112,8 +121,7 @@ async def load_email_settings(
     rows = await postgrest_request(
         "notification_settings_load",
         "get",
-        f"{base}/rest/v1/notification_settings?user_id=in.{_in_list(ids)}"
-        "&select=user_id,email_on_adjudication,unsubscribe_token",
+        f"{base}/rest/v1/notification_settings?user_id=in.{_in_list(ids)}&select={_SELECT_COLUMNS}",
         (200,),
         client=client,
     )
@@ -126,8 +134,7 @@ async def load_email_settings(
     created = await postgrest_request(
         "notification_settings_ensure",
         "post",
-        f"{base}/rest/v1/notification_settings?on_conflict=user_id"
-        "&select=user_id,email_on_adjudication,unsubscribe_token",
+        f"{base}/rest/v1/notification_settings?on_conflict=user_id&select={_SELECT_COLUMNS}",
         (200, 201),
         prefer="resolution=ignore-duplicates,return=representation",
         json_payload=[{"user_id": uid} for uid in missing],
@@ -144,52 +151,71 @@ async def load_email_settings(
         "notification_settings_load",
         "get",
         f"{base}/rest/v1/notification_settings?user_id=in.{_in_list(still_missing)}"
-        "&select=user_id,email_on_adjudication,unsubscribe_token",
+        f"&select={_SELECT_COLUMNS}",
         (200,),
         client=client,
     )
     return None if refetched is None else {**settings, **_rows_to_settings(refetched)}
 
 
-async def save_email_on_adjudication(
-    user_id: str, enabled: bool, client: httpx.AsyncClient | None = None
-) -> bool:
-    """Turn the account's turn emails on or off. False when Supabase did not take it."""
+async def save_notification_settings(
+    user_id: str,
+    *,
+    email_on_adjudication: bool | None = None,
+    push_on_adjudication: bool | None = None,
+    client: httpx.AsyncClient | None = None,
+) -> EmailSetting | None:
+    """Update the given notification switches and return the saved row, or None on failure.
+
+    Omitted fields keep their stored value (or column default for a new row).
+    """
     if not is_persistence_enabled():
         if not user_id:
-            return False
-        _, token = _LOCAL_SETTINGS.get(user_id, (True, str(uuid.uuid4())))
-        _LOCAL_SETTINGS[user_id] = (enabled, token)
-        return True
+            return None
+        current = _LOCAL_SETTINGS.get(
+            user_id, EmailSetting(user_id, True, str(uuid.uuid4()), False)
+        )
+        updated = EmailSetting(
+            user_id=user_id,
+            enabled=current.enabled if email_on_adjudication is None else email_on_adjudication,
+            unsubscribe_token=current.unsubscribe_token,
+            push_enabled=(
+                current.push_enabled if push_on_adjudication is None else push_on_adjudication
+            ),
+        )
+        _LOCAL_SETTINGS[user_id] = updated
+        return updated
     if not is_valid_uuid(user_id):
-        return False
-    result = await postgrest_request(
+        return None
+    payload: dict[str, Any] = {"user_id": user_id, "updated_at": _now()}
+    if email_on_adjudication is not None:
+        payload["email_on_adjudication"] = email_on_adjudication
+    if push_on_adjudication is not None:
+        payload["push_on_adjudication"] = push_on_adjudication
+    rows = await postgrest_request(
         "notification_settings_save",
         "post",
-        f"{get_supabase_url()}/rest/v1/notification_settings?on_conflict=user_id",
-        (200, 201, 204),
-        prefer="resolution=merge-duplicates,return=minimal",
-        json_payload={
-            "user_id": user_id,
-            "email_on_adjudication": enabled,
-            "updated_at": _now(),
-        },
+        f"{get_supabase_url()}/rest/v1/notification_settings?on_conflict=user_id"
+        f"&select={_SELECT_COLUMNS}",
+        (200, 201),
+        prefer="resolution=merge-duplicates,return=representation",
+        json_payload=payload,
         client=client,
     )
-    return result is not None
+    return _rows_to_settings(rows).get(user_id) if rows is not None else None
 
 
 async def unsubscribe_by_token(token: str, client: httpx.AsyncClient | None = None) -> bool | None:
-    """Turn off emails for the account holding `token`.
+    """Turn off emails for the account holding `token` (push setting is untouched).
 
     True when it did, False when no account holds that token, None when Supabase did not answer.
     """
     if not is_valid_uuid(token):
         return False
     if not is_persistence_enabled():
-        for uid, (_, held) in _LOCAL_SETTINGS.items():
-            if held == token:
-                _LOCAL_SETTINGS[uid] = (False, held)
+        for uid, current in _LOCAL_SETTINGS.items():
+            if current.unsubscribe_token == token:
+                _LOCAL_SETTINGS[uid] = EmailSetting(uid, False, token, current.push_enabled)
                 return True
         return False
     rows = await postgrest_request(
@@ -205,35 +231,6 @@ async def unsubscribe_by_token(token: str, client: httpx.AsyncClient | None = No
     if rows is None:
         return None
     return bool(isinstance(rows, list) and rows)
-
-
-async def claim_turn_emails(
-    game_code: str,
-    turn: str,
-    user_ids: list[str],
-    client: httpx.AsyncClient | None = None,
-) -> set[str]:
-    """Log (match, turn, account) for each account and return the ones that were not logged yet.
-
-    Only the returned accounts may be emailed. A failed call returns nothing, so a turn is never
-    emailed twice even if that means it is not emailed at all.
-    """
-    ids = sorted({u for u in user_ids if is_valid_uuid(u)})
-    if not ids or not is_persistence_enabled():
-        return set()
-    rows = await postgrest_request(
-        "notification_log_claim",
-        "post",
-        f"{get_supabase_url()}/rest/v1/notification_log"
-        "?on_conflict=game_code,turn_label,user_id&select=user_id",
-        (200, 201),
-        prefer="resolution=ignore-duplicates,return=representation",
-        json_payload=[{"game_code": game_code, "turn_label": turn, "user_id": u} for u in ids],
-        client=client,
-    )
-    if not isinstance(rows, list):
-        return set()
-    return {str(r["user_id"]) for r in rows if isinstance(r, dict) and r.get("user_id")} & set(ids)
 
 
 async def load_confirmed_email(user_id: str, client: httpx.AsyncClient | None = None) -> str | None:

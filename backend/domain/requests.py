@@ -300,14 +300,22 @@ class DeleteAccountResponse(BaseModel):
 
 
 class NotificationSettingsResponse(BaseModel):
-    """The caller's turn-email setting (#494), and whether this server sends turn emails at all."""
+    """The caller's notification channel settings (#494, #831), and whether email delivery is on."""
 
     email_on_adjudication: bool = True
+    push_on_adjudication: bool = False
     delivery_enabled: bool = False
 
 
 class UpdateNotificationSettingsRequest(BaseModel):
-    email_on_adjudication: bool
+    email_on_adjudication: bool | None = None
+    push_on_adjudication: bool | None = None
+
+    @model_validator(mode="after")
+    def _require_at_least_one_setting(self) -> "UpdateNotificationSettingsRequest":
+        if self.email_on_adjudication is None and self.push_on_adjudication is None:
+            raise ValueError("Provide email_on_adjudication or push_on_adjudication.")
+        return self
 
 
 class MagicLinkRequest(BaseModel):

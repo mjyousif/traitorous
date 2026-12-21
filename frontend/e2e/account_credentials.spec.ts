@@ -1,5 +1,5 @@
 // @scenario account_credentials
-// @description Account Settings section nav, collapsible portrait gallery, Turn Emails card (off and on), Sign-in card (change password & email) and Sign-In dialog Forgot password? flow. Desktop and phone.
+// @description Account Settings section nav, collapsible portrait gallery, Notifications card (email off and on), Sign-in card (change password & email) and Sign-In dialog Forgot password? flow. Desktop and phone.
 import { expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 
@@ -62,6 +62,9 @@ async function exerciseEmailCard(
   await page.getByTestId('account-nav-notifications').click();
   const card = page.getByTestId('email-notifications-section');
   await expect(card).toBeInViewport();
+  await expect(
+    card.getByRole('heading', { name: 'Notifications' }),
+  ).toBeVisible();
   const toggle = page.getByTestId('email-on-adjudication-toggle');
   await expect(toggle).toBeChecked();
   // The dev server has no Resend key, so the card says no emails go out yet.

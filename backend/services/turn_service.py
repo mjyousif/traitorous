@@ -137,8 +137,8 @@ async def execute_adjudication(
         await _resolve_phase(game, admin_entry)
         while everyone_is_ready(game):
             await _resolve_phase(game)
-        await record_turn_notices(game, expected)
-    await notify_turn_resolved(game, expected)
+        written = await record_turn_notices(game, expected)
+    await notify_turn_resolved(game, expected, written)
     return game
 
 

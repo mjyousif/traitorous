@@ -14,7 +14,7 @@ Who is emailed:
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 
 from domain.game_state import ClockMode, GameState, TimerStage
 from engine.game_over import is_game_over
@@ -22,7 +22,7 @@ from engine.order_utils import get_required_finalizing_powers, turn_label
 from engine.topology.registry import get_topology
 from services.notifications.resend import EmailConfig, email_config, send_batch
 from services.notifications.turn_email import TurnEmail, build_message
-from storage.notifications import claim_turn_emails, load_confirmed_email, load_email_settings
+from storage.notifications import load_confirmed_email, load_email_settings
 from storage.store import GAME_SUMMARIES
 from storage.supabase_codec import is_valid_uuid
 
@@ -65,30 +65,35 @@ def turn_recipients(
     return out
 
 
-async def notify_turn_resolved(game: GameState, resolved: str) -> int:
-    """Email this resolution's recipients; returns how many emails Resend accepted."""
+async def notify_turn_resolved(
+    game: GameState, resolved: str, recipient_ids: Collection[str]
+) -> int:
+    """Email the newly notified accounts in `recipient_ids`; returns how many Resend accepted.
+
+    `recipient_ids` comes from `record_turn_notices` (`public.notifications`): a retried resolution
+    inserts no new rows and therefore sends no second email.
+    """
     try:
         config = email_config()
-        if config is None or not emails_turns(game):
+        if config is None or not recipient_ids or not emails_turns(game):
             return 0
-        return await _notify(config, game, resolved)
+        return await _notify(config, game, resolved, set(recipient_ids))
     except Exception:
         logger.exception("Turn emails for %s failed; the turn stands.", game.game_id)
         return 0
 
 
-async def _notify(config: EmailConfig, game: GameState, resolved: str) -> int:
+async def _notify(config: EmailConfig, game: GameState, resolved: str, inserted: set[str]) -> int:
     recipients = turn_recipients(game)
-    if not recipients:
+    eligible = {uid: power for uid, power in recipients.items() if uid in inserted}
+    if not eligible:
         return 0
-    settings = await load_email_settings(list(recipients))
+    settings = await load_email_settings(list(eligible))
     if not settings:
         return 0
-    wanted = [uid for uid, s in settings.items() if s.enabled and uid in recipients]
-    claimed = await claim_turn_emails(game.game_id, resolved, wanted)
-    if not claimed:
+    order = sorted(uid for uid, s in settings.items() if s.enabled and uid in eligible)
+    if not order:
         return 0
-    order = sorted(claimed)
     addresses = await asyncio.gather(*(load_confirmed_email(uid) for uid in order))
 
     summary = GAME_SUMMARIES[game.game_id]
