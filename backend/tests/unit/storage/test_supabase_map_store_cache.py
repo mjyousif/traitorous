@@ -114,3 +114,15 @@ def test_a_zero_ttl_still_turns_caching_off():
         store.get_geometry_bytes("mini_sea")
         store.get_geometry_bytes("mini_sea")
     assert fake.reads["geometry"] == 2
+
+
+def test_map_store_http_client_sets_keepalive_expiry():
+    from storage.supabase_http import SUPABASE_KEEPALIVE_EXPIRY_SECONDS
+
+    store = SupabaseMapStore(ttl_seconds=300.0, assets_base_url="")
+    try:
+        pool = store._client._transport._pool  # type: ignore[attr-defined]
+        assert SUPABASE_KEEPALIVE_EXPIRY_SECONDS >= 150.0
+        assert pool._keepalive_expiry == SUPABASE_KEEPALIVE_EXPIRY_SECONDS
+    finally:
+        store.close()

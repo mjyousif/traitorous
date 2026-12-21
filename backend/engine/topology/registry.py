@@ -4,19 +4,24 @@ from domain.ids import DEFAULT_MAP_ID
 from engine.topology.board import BoardTopology
 from storage import map_store
 
-_TOPOLOGY_CACHE: dict[str, tuple[str, BoardTopology]] = {}
+_TOPOLOGY_CACHE: dict[str, BoardTopology] = {}
 
 
 def get_topology(map_id: str = DEFAULT_MAP_ID) -> BoardTopology:
-    """Return the cached BoardTopology for `map_id`, rebuilding if its manifest version changes."""
+    """Return the cached BoardTopology for `map_id`, loading once until invalidated.
+
+    Checking `_TOPOLOGY_CACHE` before touching the `MapStore` keeps hot gameplay routes
+    (such as `POST /api/order`) from paying for `map_packs_meta` TTL refreshes (#789).
+    Studio write endpoints call `invalidate_topology(map_id)` after updating a map.
+    """
+    cached = _TOPOLOGY_CACHE.get(map_id)
+    if cached is not None:
+        return cached
     store = map_store.get_map_store()
     manifest = store.get_manifest(map_id)
-    cached = _TOPOLOGY_CACHE.get(map_id)
-    if cached is not None and cached[0] == manifest.version:
-        return cached[1]
     nodes = store.get_nodes(map_id)
     topology = BoardTopology.from_map_pack(manifest, nodes)
-    _TOPOLOGY_CACHE[map_id] = (manifest.version, topology)
+    _TOPOLOGY_CACHE[map_id] = topology
     return topology
 
 
