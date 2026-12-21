@@ -2,9 +2,9 @@
 
 import asyncio
 import time
-import uuid
 from datetime import UTC, datetime
 
+from api.match_ids import new_match_id
 from api.saved_sandbox_helpers import file_saved_sandbox, fresh_sandbox_board, new_saved_sandbox_id
 from api.solo_sandbox_helpers import collect_export_history, create_or_resume_solo_sandbox
 from domain.board import validate_power_id
@@ -291,7 +291,7 @@ async def create_multiplayer_game(
     topo = game_setup.topology_for_new_game((req.map_id or DEFAULT_MAP_ID).strip())
     game_setup.check_new_game(req, topo)
 
-    gid = f"mp_{uuid.uuid4().hex[:6]}"
+    gid = new_match_id()
     now_iso = datetime.now(UTC).isoformat()
     game_state = game_setup.new_game_state(req, gid, topo)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)

@@ -228,7 +228,6 @@ class AdminBatchBoardEditRequest(BaseModel):
     units: list[Unit]
     ownership: dict[str, PowerId]
     orders: dict[str, Order] | None = None
-    summary_lines: list[str] | None = None
 
 
 class AdminStatusResponse(BaseModel):

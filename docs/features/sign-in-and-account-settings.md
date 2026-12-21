@@ -21,7 +21,7 @@ Anyone can watch a public match without an account. Hosting, taking a seat on th
 
 ```mermaid
 flowchart LR
-    D["Diplomatic Credentials dialog"] -->|"Sign In: email or username + password"| L["POST /api/account/login<br/>rate limited per address"]
+    D["Diplomatic Credentials dialog"] -->|"Sign In: email or username + password"| L["POST /api/account/login<br/>rate limited per address, counting attempts in flight"]
     D -->|"Forgot password?: email or username"| PR["POST /api/account/password-reset<br/>rate limited per address"]
     D -->|"Magic Link: email or username"| M["POST /api/account/magic-link<br/>rate limited per address"]
     D -->|"Create Account: email, password, username"| SU["Supabase Auth sign-up"]

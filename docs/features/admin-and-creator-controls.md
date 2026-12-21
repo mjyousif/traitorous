@@ -59,6 +59,7 @@ sequenceDiagram
 
 Every board edit or turn override records an `AdminActionLogEntry` (`id`, `timestamp`, `actor`, `season`, `year`, `phase`, `summary_lines`, `acknowledged_by`) on `GameState.admin_log` ([`backend/api/admin_utils.py`](../../backend/api/admin_utils.py)):
 
+- **Written by the server**: a board edit's `summary_lines` come from the difference between the board before and after, never from the host's request, so the log cannot misdescribe an edit.
 - **Consolidated `"Admin"` history snapshot**: Consecutive admin board edits on the same turn are consolidated into a single `"Admin"` entry in `GAME_HISTORY` with synthesized `BUILD` / `DISBAND` / `MOVE` diff orders so the Turn History view clearly highlights what the creator changed.
 - **Player warning & acknowledgement**: Seated players see a warning modal (`AdminActionWarningModal.tsx`) when unacknowledged admin actions exist, and acknowledge them via `POST /api/admin/acknowledge`.
 

@@ -47,6 +47,14 @@ class SlidingWindowLimiter:
             self._sweep(now)
         self._attempts.setdefault(client, deque()).append(now)
 
+    def release(self, client: str) -> None:
+        """Give back one recorded attempt that turned out not to count."""
+        tries = self._attempts.get(client)
+        if tries:
+            tries.pop()
+            if not tries:
+                del self._attempts[client]
+
     def clear(self, client: str) -> None:
         """Clear tracked attempts for `client`."""
         self._attempts.pop(client, None)

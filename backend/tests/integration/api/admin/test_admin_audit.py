@@ -21,7 +21,6 @@ def test_admin_direct_edit_and_warning_acknowledgment():
         game_id,
         creator_headers,
         place=[("GERMANY", "A", "RUH")],
-        summary_lines=["Spawned GERMANY A at RUH."],
     )
     assert res.status_code == 200
     st = res.json()
@@ -42,7 +41,8 @@ def test_admin_direct_edit_and_warning_acknowledgment():
     record = client.get(f"/api/history/0?game_id={game_id}").json()
     assert record["phase"] == "Admin"
     assert any(
-        "[ADMIN OVERRIDE] Spawned GERMANY A at RUH." in s for s in record["resolution"]["summary"]
+        "[ADMIN OVERRIDE] Spawned Germany Army at Ruhr." in s
+        for s in record["resolution"]["summary"]
     )
     assert any(u["id"] == "GER_A_RUH" for u in st["units"])
 
@@ -73,7 +73,6 @@ def test_consecutive_admin_actions_consolidate_in_history():
         game_id,
         creator_headers,
         owners={"BEL": "FRANCE"},
-        summary_lines=["Set ownership of BEL to FRANCE."],
     )
     assert r1.status_code == 200
 
@@ -82,7 +81,6 @@ def test_consecutive_admin_actions_consolidate_in_history():
         game_id,
         creator_headers,
         moves={"GER_A_BER": "SIL"},
-        summary_lines=["Relocated GERMANY A from BER to SIL."],
     )
     assert r2.status_code == 200
 
@@ -94,8 +92,8 @@ def test_consecutive_admin_actions_consolidate_in_history():
     record = client.get(f"/api/history/0?game_id={game_id}").json()
     summary = record["resolution"]["summary"]
     assert len(summary) == 2
-    assert any("Set ownership of BEL to FRANCE" in s for s in summary)
-    assert any("Relocated GERMANY A from BER to SIL" in s for s in summary)
+    assert any("Set ownership of Belgium to France" in s for s in summary)
+    assert any("Relocated Germany Army from Berlin to Silesia" in s for s in summary)
 
 
 def test_admin_batch_board_edit_and_optimistic_concurrency_conflict():
@@ -513,6 +511,8 @@ def test_board_edit_summary_skips_order_update_line_when_unit_power_changes():
     )
     assert res.status_code == 200
     summary = res.json()["admin_log"][-1]["summary_lines"]
-    assert any("Changed GERMANY A in BER to FRANCE A in BER." in line for line in summary)
+    assert any(
+        "Changed Germany Army in Berlin to France Army in Berlin." in line for line in summary
+    )
     assert not any("Updated order" in line for line in summary)
     assert GAMES[game_id].orders["GER_A_BER"].order_type.value == "HOLD"

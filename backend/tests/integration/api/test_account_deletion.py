@@ -174,7 +174,6 @@ def test_admin_log_forgets_the_deleted_account():
             season="Spring",
             year=1901,
             phase="Movement",
-            summary_lines=["Moved a unit"],
             acknowledged_by=["alice", "bob", "FRANCE"],
         )
     )

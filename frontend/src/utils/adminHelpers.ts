@@ -211,10 +211,12 @@ export async function acknowledgeAdminEntriesRequest(
   entryIds: string[],
   authUser: AuthUser | null,
   lockedPower: Power | null,
+  passcode?: string | null,
 ): Promise<AdminAcknowledgeResponse | null> {
   const res = await apiFetch('/admin/acknowledge', {
     method: 'POST',
     query: { game_id: activeGameId },
+    passcode,
     json: {
       entry_ids: entryIds,
       // Who is acknowledging comes from the token. A guest names its seat; the server
@@ -280,7 +282,6 @@ export function buildAdminBoardEditPayload(
   ownership: Record<string, Power>,
   stagedOrders: Record<string, Order>,
   stagedOrderIds: ReadonlySet<string>,
-  diffLines: string[],
 ): Record<string, unknown> {
   return {
     expected_revision: baseRevision,
@@ -292,7 +293,6 @@ export function buildAdminBoardEditPayload(
     orders: Object.fromEntries(
       Object.entries(stagedOrders).filter(([uid]) => stagedOrderIds.has(uid)),
     ),
-    summary_lines: diffLines.map((line) => `[ADMIN OVERRIDE] ${line}.`),
   };
 }
 
@@ -379,6 +379,7 @@ export interface UseAdminDirectEditParams {
   directEditActive: boolean;
   setDirectEditActive: React.Dispatch<React.SetStateAction<boolean>>;
   authUser: AuthUser | null;
+  passcode?: string | null;
   onUpdateGameState: (newState: GameState) => void;
   showToast: (msg: string) => void;
   confirm: (opts: ConfirmOptions) => Promise<boolean>;

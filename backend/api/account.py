@@ -150,13 +150,15 @@ async def login_with_identifier(req: LoginRequest, request: Request):
     if not clean_identifier or not req.password:
         raise HTTPException(status_code=422, detail="Identifier and password are required.")
 
+    # Counted before the await: attempts sent at once must not all pass `check` first.
+    LOGIN_LIMITER.record(client_ip)
     try:
         tokens = await supabase.sign_in_with_identifier(clean_identifier, req.password)
     except supabase.SupabaseUnavailable as ex:
+        LOGIN_LIMITER.release(client_ip)
         raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
 
     if not tokens:
-        LOGIN_LIMITER.record(client_ip)
         raise HTTPException(status_code=401, detail="Invalid credentials.")
 
     LOGIN_LIMITER.clear(client_ip)
