@@ -143,21 +143,15 @@ async def load_press_from_db(
     headers = supabase.get_headers()
     start_time = time.perf_counter()
     try:
-        c = client or supabase.get_http_client()
-        resp = await c.get(url, headers=headers, timeout=10.0)
+        rows, status_code = await supabase.fetch_all_pages(url, headers, client=client)
+    except SupabaseUnavailable:
+        record_supabase_query("load_press", "error", 0, (time.perf_counter() - start_time) * 1000.0)
+        raise
     except Exception as ex:
         record_supabase_query("load_press", "error", 0, (time.perf_counter() - start_time) * 1000.0)
         raise SupabaseUnavailable(str(ex)) from ex
 
     elapsed_ms = (time.perf_counter() - start_time) * 1000.0
-    if resp.status_code != 200:
-        record_supabase_query("load_press", "error", resp.status_code, elapsed_ms)
-        raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-    rows = resp.json()
-    if not isinstance(rows, list):
-        record_supabase_query("load_press", "error", resp.status_code, elapsed_ms)
-        raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
-
     messages: list[PressMessage] = []
     for raw in rows:
         try:
@@ -166,7 +160,7 @@ async def load_press_from_db(
             logger.debug("Skipping unparseable press message for %s: %s", game_id, ex)
     if messages:
         _PERSISTED_PRESS_SEQ[game_id] = max(m.seq for m in messages)
-    record_supabase_query("load_press", "ok", resp.status_code, elapsed_ms)
+    record_supabase_query("load_press", "ok", status_code, elapsed_ms)
     return messages
 
 
@@ -384,7 +378,8 @@ def add_press(
 
 def next_press_seq(game_id: str) -> int:
     messages = GAME_PRESS.get(game_id) or []
-    return messages[-1].seq + 1 if messages else 1
+    last_mem = messages[-1].seq if messages else 0
+    return max(last_mem, _PERSISTED_PRESS_SEQ.get(game_id, 0)) + 1
 
 
 async def persist_press(game_id: str) -> None:

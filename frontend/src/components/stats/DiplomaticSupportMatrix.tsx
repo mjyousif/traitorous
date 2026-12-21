@@ -3,11 +3,10 @@ import { useMemo, useState } from 'react';
 import { usePowersInPlay } from '../../hooks/usePowersInPlay';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power, PowerStats } from '../../types/diplomacy';
-import { cx } from '../../utils/cx';
 import { PowerFlag } from '../ui/PowerFlag';
-import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import styles from './CampaignStats.module.css';
+import { TableScroll } from './TableScroll';
 
 export interface DiplomaticSupportMatrixProps {
   powers: Record<Power, PowerStats>;
@@ -79,7 +78,7 @@ export const DiplomaticSupportMatrix: React.FC<
         />
       </div>
 
-      <div className={cx(styles.tableScroll, scrollbarStyles.thin)}>
+      <TableScroll>
         <table className={styles.matrixTable}>
           <thead>
             <tr>
@@ -129,7 +128,7 @@ export const DiplomaticSupportMatrix: React.FC<
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <div className={styles.logisticsStrip}>
         <div className={styles.logisticsStat}>

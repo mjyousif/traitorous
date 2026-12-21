@@ -16,6 +16,8 @@ from tests.integration.security.helpers import (
 )
 from tests.ws_testing import receive_json
 
+pytestmark = pytest.mark.usefixtures("forget_games_made_by_test")
+
 CAROL_ID = "00000000-0000-0000-0000-0000000ca401"
 MALLORY_ID = "00000000-0000-0000-0000-00000000dead"
 
@@ -517,11 +519,11 @@ def test_read_cursor_socket_pushes_only_to_same_seat(match):
             ctx.__exit__(None, None, None)
 
 
-def test_surrendered_player_can_still_mark_press_read_and_sandboxes_refuse(match):
+def test_surrendered_player_loses_press_read_mark_and_sandboxes_refuse(match):
     send(match, alice_headers(), "FRANCE", "Public note")
     surrendered = client.post(
         f"/api/games/{match}/surrender",
-        json={"power": "ENGLAND", "user_id": CAROL_ID, "leave": False},
+        json={"power": "ENGLAND", "user_id": CAROL_ID},
         headers=carol_headers(),
     )
     assert surrendered.status_code == 200
@@ -530,8 +532,7 @@ def test_surrendered_player_can_still_mark_press_read_and_sandboxes_refuse(match
         json={"power": "ENGLAND", "channel": "public", "seq": 1},
         headers=carol_headers(),
     )
-    assert res.status_code == 200
-    assert res.json()["last_read"] == {"public": 1}
+    assert res.status_code == 403
 
     solo = client.post("/api/games/solo-sandbox").json()
     solo_id = solo.get("game_id") or solo["state"]["game_id"]
@@ -556,3 +557,136 @@ def test_surrendered_player_can_still_mark_press_read_and_sandboxes_refuse(match
         ).status_code
         == 404
     )
+
+
+def test_surrendered_player_cannot_reenter_and_sees_only_public_press(match):
+    send(match, alice_headers(), "FRANCE", "France public note")
+    send(match, bob_headers(), "GERMANY", "Germany private note", ["FRANCE"])
+    surrendered = client.post(
+        f"/api/games/{match}/surrender",
+        json={"power": "FRANCE", "user_id": ALICE_ID},
+        headers=alice_headers(),
+    )
+    assert surrendered.status_code == 200
+    # Alice cannot rejoin France or any other seat.
+    assert (
+        client.post(
+            f"/api/games/{match}/join",
+            json={"power": "FRANCE", "user_id": ALICE_ID, "email": "alice@test.com"},
+            headers=alice_headers(),
+        ).status_code
+        == 403
+    )
+    # Mallory can take the freed France seat.
+    assert (
+        client.post(
+            f"/api/games/{match}/join",
+            json={"power": "FRANCE", "user_id": MALLORY_ID, "email": "mallory@test.com"},
+            headers=mallory_headers(),
+        ).status_code
+        == 200
+    )
+    # Alice as spectator sees only public press, never France's private thread.
+    spec_feed = client.get(f"/api/press?game_id={match}", headers=alice_headers()).json()
+    assert [m["body"] for m in spec_feed["messages"]] == ["France public note"]
+
+
+def test_replacement_inherits_private_press_unread_with_former_seat_since(match):
+    alice_sent = send(match, alice_headers(), "FRANCE", "Old public")
+    assert alice_sent.status_code == 200
+    alice_joined_at = alice_sent.json()["seat_since"]
+    assert alice_joined_at is not None
+
+    assert send(match, alice_headers(), "FRANCE", "Old private", ["GERMANY"]).status_code == 200
+    assert (
+        send(
+            match, alice_headers(), "FRANCE", "Old anonymous DM", ["GERMANY"], anonymous=True
+        ).status_code
+        == 200
+    )
+    assert send(match, bob_headers(), "GERMANY", "Reply to France", ["FRANCE"]).status_code == 200
+    assert (
+        client.post(
+            f"/api/press/read?game_id={match}",
+            json={"power": "FRANCE", "channel": "FRANCE+GERMANY", "seq": 4},
+            headers=alice_headers(),
+        ).status_code
+        == 200
+    )
+
+    # Alice surrenders and leaves; Mallory claims France.
+    assert (
+        client.post(
+            f"/api/games/{match}/surrender",
+            json={"power": "FRANCE", "user_id": ALICE_ID, "leave": True},
+            headers=alice_headers(),
+        ).status_code
+        == 200
+    )
+    joined = client.post(
+        f"/api/games/{match}/join",
+        json={"power": "FRANCE", "user_id": MALLORY_ID, "email": "mallory@test.com"},
+        headers=mallory_headers(),
+    )
+    assert joined.status_code == 200, joined.text
+    mallory_joined_at = joined.json()["summary"]["participants"]["FRANCE"]["joined_at"]
+    assert mallory_joined_at != alice_joined_at
+
+    # Replacement inherits all France threads (including anonymous sends) with reset read marks.
+    mallory_feed = feed(match, mallory_headers(), "FRANCE")
+    assert mallory_feed["last_read"] == {}
+    assert [m["seq"] for m in mallory_feed["messages"]] == [1, 2, 3, 4]
+    assert [m["body"] for m in mallory_feed["messages"]] == [
+        "Old public",
+        "Old private",
+        "Old anonymous DM",
+        "Reply to France",
+    ]
+    assert mallory_feed["messages"][2]["sender"] == "FRANCE"
+    assert mallory_feed["messages"][2]["anonymous"] is True
+    for old_fr in mallory_feed["messages"][:3]:
+        assert old_fr["seat_since"] == alice_joined_at
+        assert old_fr["seat_since"] != mallory_joined_at
+
+    # Bob still cannot see who wrote the anonymous DM, nor its seat_since; Carol & spectators read nothing private.
+    bob_feed = feed(match, bob_headers(), "GERMANY")
+    bob_anon = next(m for m in bob_feed["messages"] if m["body"] == "Old anonymous DM")
+    assert bob_anon["sender"] is None
+    assert bob_anon["seat_since"] is None
+    assert bodies(match, carol_headers(), "ENGLAND") == ["Old public"]
+    spec = client.get(f"/api/press?game_id={match}").json()
+    assert [m["body"] for m in spec["messages"]] == ["Old public"]
+
+    # Replacement's own new messages carry the new joined_at.
+    mallory_sent = send(match, mallory_headers(), "FRANCE", "New commander here", ["GERMANY"])
+    assert mallory_sent.status_code == 200
+    assert mallory_sent.json()["seat_since"] == mallory_joined_at
+
+
+def test_plain_leave_and_takeover_behaves_identically(match):
+    send(match, alice_headers(), "FRANCE", "Before plain leave", ["GERMANY"])
+    assert (
+        client.post(
+            f"/api/press/read?game_id={match}",
+            json={"power": "FRANCE", "channel": "FRANCE+GERMANY", "seq": 1},
+            headers=alice_headers(),
+        ).status_code
+        == 200
+    )
+    left = client.post(
+        f"/api/games/{match}/surrender",
+        json={"power": "FRANCE", "user_id": ALICE_ID},
+        headers=alice_headers(),
+    )
+    assert left.status_code == 200
+    joined = client.post(
+        f"/api/games/{match}/join",
+        json={"power": "FRANCE", "user_id": MALLORY_ID, "email": "mallory@test.com"},
+        headers=mallory_headers(),
+    )
+    assert joined.status_code == 200
+    mallory_joined_at = joined.json()["summary"]["participants"]["FRANCE"]["joined_at"]
+    mallory_feed = feed(match, mallory_headers(), "FRANCE")
+    assert mallory_feed["last_read"] == {}
+    assert [m["body"] for m in mallory_feed["messages"]] == ["Before plain leave"]
+    assert mallory_feed["messages"][0]["seat_since"] != mallory_joined_at

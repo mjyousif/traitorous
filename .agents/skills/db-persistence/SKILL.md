@@ -19,11 +19,18 @@ Use this alongside `supabase-postgres-best-practices` whenever changing DB paylo
 - **Keep `created_by` decoupled**: Account profile updates (`PATCH /api/account/profile`) update `public.profiles`, `PROFILE_NAMES`, and participant `display_name` in memory, never `summary.created_by`.
 
 ## Read Efficiency & In-Memory Authority
-- **TTL cache for `public.profiles`**: `sync_lobby_with_db` caches `load_profile_names_from_db()` refreshes with a TTL (`_PROFILES_TTL_SECONDS`).
-- **Lobby projection**: `load_all_summaries_from_db()` selects `LOBBY_COLUMNS` (top-level columns + virtual `has_passcode`/`board_preview` + embedded active `game_participants`, never `game_state` or `passcode`).
+- **Lobby TTL cache**: `sync_lobby_with_db` (`backend/api/games.py`) serves warm lobby reads from `GAME_SUMMARIES` in memory and refreshes from Supabase at most once every 20 s (`_LOBBY_TTL_SECONDS`), coalescing concurrent refreshes.
+- **Paginated PostgREST reads**: Use `fetch_all_pages` (`backend/storage/supabase_http.py`) for unbounded list reads such as lobby summaries and press messages so PostgREST's 1,000-row cap never truncates data silently.
+- **Private `map-assets` bucket**: `storage.buckets` keeps `map-assets` private (`public = false`, no public read policy); serve all art through authorized `GET /api/maps/{map_id}/art/{asset_path}`.
+- **Delete & overwrite safety**: Guard concurrent saves and deletions with `DELETING_GAMES` (`supabase.py`) / `_DELETING_DEPTH` + `_SAVE_DONE_EVENTS` (`store.py`) so an in-flight upsert never resurrects a deleted game, and never overwrite loaded `GAMES`/`GAME_SUMMARIES` entries with stale read-through queries. Profile and search DB errors raise `SupabaseUnavailable` (`503`) rather than returning empty results or false `404`s.
+- **On-demand profile TTL cache**: `ensure_profiles_loaded` batch-fetches missing or TTL-expired (300 s `PROFILE_TTL_SECONDS`) `public.profiles` names via `id=in.(...)` instead of reading the whole table.
+- **Narrowed lobby projection**: `load_all_summaries_from_db()` selects `LOBBY_COLUMNS` (never `game_state`, `passcode`, or `board_preview`) with `lobby_hidden=eq.false` and embedded active `game_participants`. `GET /api/games/mine` hydrates `board_preview` on demand via `load_board_previews_from_db()`.
 - **Lazy phase history**: `load_game_from_db()` returns `LoadedGame(..., history=None, phase_count=...)` without downloading `game_phases` or `press_messages`. Callers use `list_phase_entries` (index-only), `get_phase_snapshot` ($O(1)$), or `ensure_history_loaded`.
 - **Memory wins**: Loaded `GAMES` / `GAME_SUMMARIES` entries are authoritative; never overwrite them with stale DB reads, and treat `SupabaseUnavailable` as a transient error rather than a deleted game.
 
 ## Migrations (`supabase/migrations/`)
 - **Full-replay idempotency**: CI and production deploy re-run all `supabase/migrations/*.sql` files in `--single-transaction`. Every migration must be 100% idempotent and safe when re-run against populated data.
 - **Timestamp prefix**: Name files `YYYYMMDDHHMMSS_<short_snake_case>.sql` (avoid duplicate timestamps).
+- **Never edit an applied migration**: add a new timestamped file instead.
+- **Fail loudly**: no `|| true` or swallowed errors in migrations, CI or deploys.
+- **RLS stays closed on `multiplayer_games`**: the backend uses the service role, and browsers never read the table.

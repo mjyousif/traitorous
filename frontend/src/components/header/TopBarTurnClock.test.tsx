@@ -213,7 +213,30 @@ describe('TopBarTurnClock', () => {
     expect(trigger).toHaveAttribute('data-urgent', 'true');
   });
 
-  it('shows "Paused" on the trigger when inactiveReason is set', async () => {
+  it('shows "No clock" when timer is null and "Paused" only when the clock is paused', () => {
+    const { rerender } = render(
+      <TopBarTurnClock {...baseProps({ timer: null })} />,
+    );
+    const trigger = screen.getByTestId('top-bar-timer-trigger');
+    expect(trigger).toHaveTextContent('No clock');
+    expect(trigger).not.toHaveTextContent('Paused');
+
+    rerender(
+      <TopBarTurnClock
+        {...baseProps({ timer: { ...pausedTimer, host_paused: true } })}
+      />,
+    );
+    expect(trigger).toHaveTextContent('Paused');
+
+    rerender(
+      <TopBarTurnClock
+        {...baseProps({ timer: pausedTimer, seatPower: null })}
+      />,
+    );
+    expect(trigger).toHaveTextContent('Paused');
+  });
+
+  it('shows "No clock" on the trigger when inactiveReason is set', async () => {
     render(
       <TopBarTurnClock
         {...baseProps({
@@ -223,7 +246,7 @@ describe('TopBarTurnClock', () => {
       />,
     );
     const trigger = screen.getByTestId('top-bar-timer-trigger');
-    expect(trigger).toHaveTextContent('Paused');
+    expect(trigger).toHaveTextContent('No clock');
 
     await userEvent.click(trigger);
     expect(screen.getByTestId('top-bar-timer-popover')).toHaveTextContent(

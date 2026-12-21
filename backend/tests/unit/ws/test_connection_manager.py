@@ -185,3 +185,41 @@ def test_payload_builders_produce_sanitized_game_and_lobby_updates(monkeypatch):
     assert lobby_payload["type"] == "lobby_update"
     match_entry = next(g for g in lobby_payload["games"] if g["game_id"] == gid)
     assert match_entry["created_by"] == "Envoy"
+
+
+def test_notification_pings_reach_only_the_named_accounts_sockets():
+    from security.auth import AuthUser
+
+    manager = ConnectionManager()
+    alice_a, alice_b, bob, spectator, gone = (
+        FakeSocket(),
+        FakeSocket(),
+        FakeSocket(),
+        FakeSocket(),
+        FakeSocket("closed"),
+    )
+    alice = AuthUser(user_id="alice", is_authenticated=True)
+    manager.register_game("g1", alice_a, "FRANCE", current_user=alice, dynamic_seat=True)
+    manager.register_game("g2", alice_b, None, current_user=alice, dynamic_seat=True)
+    manager.register_game(
+        "g1",
+        bob,
+        "GERMANY",
+        current_user=AuthUser(user_id="bob", is_authenticated=True),
+        dynamic_seat=True,
+    )
+    manager.register_game("g1", spectator, None, dynamic_seat=True)
+    manager.register_game(
+        "g2",
+        gone,
+        None,
+        current_user=AuthUser(user_id="carol", is_authenticated=True),
+        dynamic_seat=True,
+    )
+
+    asyncio.run(manager.notify_accounts(["alice", "carol"]))
+
+    assert alice_a.sent == [{"type": "notifications_changed"}]
+    assert alice_b.sent == [{"type": "notifications_changed"}]
+    assert bob.sent == [] and spectator.sent == []
+    assert gone not in manager.game_connections.get("g2", {})

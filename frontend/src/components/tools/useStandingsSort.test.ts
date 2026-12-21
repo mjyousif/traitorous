@@ -35,7 +35,7 @@ describe('useStandingsSort: counts and ranking', () => {
     });
   });
 
-  it('breaks a supply centre tie by units, not counting dislodged ones', () => {
+  it('counts dislodged units awaiting retreat in unit count and tie-breaking', () => {
     const hook = setup({ PAR: 'FRANCE', LON: 'ENGLAND' }, [
       unitAt('ENGLAND', 'F', 'LON'),
       unitAt('ENGLAND', 'A', 'LVP'),
@@ -43,11 +43,10 @@ describe('useStandingsSort: counts and ranking', () => {
       unitAt('FRANCE', 'A', 'BUR', { is_dislodged: true }),
     ]);
     const [first, second] = hook.result.current.displayedPowers;
-    expect([first.power, second.power]).toEqual(['ENGLAND', 'FRANCE']);
+    expect([first.power, second.power]).toEqual(['FRANCE', 'ENGLAND']);
     expect(first.unitCount).toBe(2);
-    // The dislodged army is not counted
-    expect(second.unitCount).toBe(1);
-    expect([first.rank, second.rank]).toEqual([1, 2]);
+    expect(second.unitCount).toBe(2);
+    expect([first.rank, second.rank]).toEqual([1, 1]);
   });
 
   it('breaks a full tie by the standard power order and gives equal ranks', () => {

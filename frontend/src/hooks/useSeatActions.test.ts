@@ -217,6 +217,7 @@ describe('useSeatActions: creating and joining', () => {
     expect(o.setSelectedUnitId).toHaveBeenCalledWith(null);
     expect(o.setSandboxMode).toHaveBeenCalledWith(false);
     expect(o.setShowSimulationOverlay).toHaveBeenCalledWith(false);
+    expect(o.clearLastHypotheticalBranch).toHaveBeenCalled();
     expect(o.setLockedPower).toHaveBeenCalledWith('FRANCE');
     expect(o.setViewMode).toHaveBeenCalledWith('multiplayer');
     expect(o.fetchGamesList).toHaveBeenCalled();

@@ -50,7 +50,9 @@ function props(over: Partial<AppModalsProps> = {}): AppModalsProps {
     surrenderModalGame: GAME,
     surrenderModalPower: 'FRANCE',
     handleSurrenderPower: vi.fn(),
-    handleLeaveGame: vi.fn(),
+    handleReleaseSeat: vi.fn(),
+    handleHideGame: vi.fn(),
+    handleDeleteSavedSandbox: vi.fn(),
     saveSandboxModalOpen: false,
     setSaveSandboxModalOpen: vi.fn(),
     savingSandbox: true,
@@ -142,7 +144,9 @@ describe('AppModals', () => {
     expect(s.game).toBe(GAME);
     expect(s.power).toBe('FRANCE');
     expect(s.onSurrender).toBe(p.handleSurrenderPower);
-    expect(s.onLeave).toBe(p.handleLeaveGame);
+    expect(s.onReleaseSeat).toBe(p.handleReleaseSeat);
+    expect(s.onHideGame).toBe(p.handleHideGame);
+    expect(s.onDeleteSandbox).toBe(p.handleDeleteSavedSandbox);
     s.onClose();
     expect(p.setSurrenderModalOpen).toHaveBeenCalledWith(false);
   });

@@ -79,7 +79,7 @@ Audited on 2026-12-06 (issue #596) with a case-insensitive search for `diplomacy
 **Checked and allowed as they are:**
 
 - Page title, `og:title`, `twitter:title`: "Traitorous".
-- Logo, favicon, `apple-touch-icon.png`, `og-image.png`, `icons.svg`: cannon emblem and "TRAITOROUS", no text naming the game.
+- Logo, favicon, `apple-touch-icon.png`, the manifest icons and `name` in `manifest.webmanifest`, `og-image.png`, `icons.svg`: cannon emblem and "TRAITOROUS", no text naming the game.
 - Package names: `traitorous` (Python), `frontend` (npm). The `diplomacy` dependency is the third-party library's own name.
 - Cloud Run service name `traitorous`. Terraform resource identifiers such as `diplomacy_service` are internal and stay.
 - Validator explanations ("In Diplomacy, colliding retreats bounce…"), the Openings source "UK Diplomacy Zine Archive", Studio's `python-diplomacy` references, the AI map prompts ("a custom Diplomacy map"): descriptive or a third party's name.

@@ -34,6 +34,7 @@ const SCRIPT_EXEMPT = [
   'utils/studio/',
   'utils/powerHelpers',
   'header/BoardAppearanceSettings',
+  'header/UnitMarkPreview',
   'header/PiecePreviewCard',
 ];
 

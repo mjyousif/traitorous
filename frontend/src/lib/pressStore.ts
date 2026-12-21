@@ -18,6 +18,8 @@ export interface PressState {
   gameId: string | null;
   /** The seat it is read from; null with a `gameId` is a spectator. */
   power: Power | null;
+  /** When the current holder took `power`'s seat, so inherited messages count as unread. */
+  seatJoinedAt: string | null;
   messages: PressMessage[];
   status: 'idle' | 'loading' | 'ready' | 'error';
   /** How far the player has read each channel (local + server merged monotonically). */
@@ -36,6 +38,7 @@ export interface PressState {
 const EMPTY: PressState = {
   gameId: null,
   power: null,
+  seatJoinedAt: null,
   messages: [],
   status: 'idle',
   lastRead: {},
@@ -107,16 +110,35 @@ export const pressStore = {
    * Starts showing a match's press for a seat, or for a spectator with `power` null. Another
    * match or seat starts from empty.
    */
-  open(gameId: string, power: Power | null): void {
-    if (inScope(gameId, power)) return;
+  open(
+    gameId: string,
+    power: Power | null,
+    seatJoinedAt: string | null = null,
+  ): void {
+    if (inScope(gameId, power)) {
+      if (state.seatJoinedAt !== seatJoinedAt) {
+        set({ ...state, seatJoinedAt });
+      }
+      return;
+    }
     set({
       ...EMPTY,
       gameId,
       power,
+      seatJoinedAt,
       status: 'loading',
       lastRead: loadReadMarks(gameId, power),
       socketOpen: state.socketOpen,
     });
+  },
+  setSeatJoinedAt(
+    gameId: string,
+    power: Power | null,
+    seatJoinedAt: string | null,
+  ): void {
+    if (inScope(gameId, power) && state.seatJoinedAt !== seatJoinedAt) {
+      set({ ...state, seatJoinedAt });
+    }
   },
   close(): void {
     if (state.gameId === null) return;

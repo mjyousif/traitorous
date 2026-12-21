@@ -1,313 +1,135 @@
 // @vitest-environment jsdom
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AuthUser } from '../types/diplomacy';
 import {
   DEFAULT_DISPLAY_PREFS,
   type DisplayPrefs,
 } from '../utils/displayPrefs';
 import { useDisplayPrefs } from './useDisplayPrefs';
 
-const supabase = vi.hoisted(() => ({
-  fetchAccountDisplayPrefs: vi.fn(),
-  saveAccountDisplayPrefs: vi.fn(),
-}));
-vi.mock('../lib/supabase', () => supabase);
-
 const STORAGE_KEY = 'traitorous_display_prefs';
-const ALICE: AuthUser = {
-  id: 'user-alice',
-  email: 'alice@example.test',
-  displayName: 'Alice',
-};
-const FLAGS: DisplayPrefs = {
-  theme: 'default',
-  pieceStyle: 'flags',
-  unitMark: 'nato',
+const VEHICLES: DisplayPrefs = {
+  theme: 'slate',
+  pieceStyle: 'compact',
+  unitMark: 'vehicles',
+  themeUnitMark: 'theme',
+  unitSize: 80,
   uiSpacing: 'normal',
   territoryNames: 'full',
   orderButtons: 'symbols',
   cameraPosition: 'top-right',
+  smoothZoom: true,
   standingsSort: 'score',
   scrollAction: 'auto',
   soundNotifications: true,
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
   soundWhen: 'background',
 };
-const SEATED: DisplayPrefs = {
-  theme: 'default',
-  pieceStyle: 'seated',
-  unitMark: 'letters',
-  uiSpacing: 'normal',
-  territoryNames: 'full',
-  orderButtons: 'symbols',
-  cameraPosition: 'top-right',
-  standingsSort: 'score',
-  scrollAction: 'auto',
-  soundNotifications: true,
-  soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
-  soundWhen: 'background',
-};
-
-/** A promise the test settles by hand, to hold an account read open. */
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((r) => {
-    resolve = r;
-  });
-  return { promise, resolve };
-}
 
 const storedPrefs = () =>
   JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
 
 beforeEach(() => {
   localStorage.clear();
-  supabase.fetchAccountDisplayPrefs.mockReset();
-  supabase.saveAccountDisplayPrefs.mockReset();
-  supabase.saveAccountDisplayPrefs.mockResolvedValue({ error: null });
 });
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('useDisplayPrefs for a guest', () => {
-  it('starts on the defaults when nothing was chosen on this device', () => {
-    const { result } = renderHook(() => useDisplayPrefs(null));
+describe('useDisplayPrefs in this browser', () => {
+  it('starts on the defaults when nothing was chosen here', () => {
+    const { result } = renderHook(() => useDisplayPrefs());
     expect(result.current.prefs).toEqual(DEFAULT_DISPLAY_PREFS);
-    expect(result.current.saveState).toBe('device');
   });
 
   it('writes the theme on <html> so portalled modals follow it', () => {
-    const { result } = renderHook(() => useDisplayPrefs(null));
-    expect(document.documentElement.dataset.theme).toBe('default');
-    act(() => result.current.updatePrefs({ theme: '1901' }));
+    const { result } = renderHook(() => useDisplayPrefs());
     expect(document.documentElement.dataset.theme).toBe('1901');
+    act(() => result.current.updatePrefs({ theme: 'slate' }));
+    expect(document.documentElement.dataset.theme).toBe('slate');
   });
 
-  it("starts on this device's saved choice", () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
-    const { result } = renderHook(() => useDisplayPrefs(null));
-    expect(result.current.prefs).toEqual(FLAGS);
+  it("starts on this browser's saved choice", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
+    const { result } = renderHook(() => useDisplayPrefs());
+    expect(result.current.prefs).toEqual(VEHICLES);
   });
 
   it('replaces an edited or corrupt saved value setting by setting', () => {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ pieceStyle: '3d', unitMark: 'nato' }),
+      JSON.stringify({ pieceStyle: '3d', unitMark: 'vehicles' }),
     );
-    const { result } = renderHook(() => useDisplayPrefs(null));
+    const { result } = renderHook(() => useDisplayPrefs());
     expect(result.current.prefs).toEqual({
-      theme: DEFAULT_DISPLAY_PREFS.theme,
-      pieceStyle: DEFAULT_DISPLAY_PREFS.pieceStyle,
-      unitMark: 'nato',
-      uiSpacing: DEFAULT_DISPLAY_PREFS.uiSpacing,
-      territoryNames: DEFAULT_DISPLAY_PREFS.territoryNames,
-      orderButtons: DEFAULT_DISPLAY_PREFS.orderButtons,
-      cameraPosition: DEFAULT_DISPLAY_PREFS.cameraPosition,
-      standingsSort: DEFAULT_DISPLAY_PREFS.standingsSort,
-      scrollAction: DEFAULT_DISPLAY_PREFS.scrollAction,
-      soundNotifications: DEFAULT_DISPLAY_PREFS.soundNotifications,
-      soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
-      soundWhen: DEFAULT_DISPLAY_PREFS.soundWhen,
+      ...DEFAULT_DISPLAY_PREFS,
+      unitMark: 'vehicles',
     });
   });
 
-  it('applies a change at once, saves it on the device and never on an account', () => {
-    vi.useFakeTimers();
-    const { result } = renderHook(() => useDisplayPrefs(null));
-    act(() => result.current.updatePrefs({ pieceStyle: 'compact' }));
-    expect(result.current.prefs.pieceStyle).toBe('compact');
+  it('applies a change at once and saves only that setting in this browser', () => {
+    const { result } = renderHook(() => useDisplayPrefs());
+    act(() => result.current.updatePrefs({ unitMark: 'letters' }));
+    expect(result.current.prefs.unitMark).toBe('letters');
     expect(storedPrefs()).toEqual({
-      ...DEFAULT_DISPLAY_PREFS,
-      pieceStyle: 'compact',
+      unitMark: 'letters',
     });
-    act(() => {
-      vi.advanceTimersByTime(5000);
-    });
-    expect(supabase.saveAccountDisplayPrefs).not.toHaveBeenCalled();
-    expect(supabase.fetchAccountDisplayPrefs).not.toHaveBeenCalled();
-    expect(result.current.saveState).toBe('device');
-  });
-});
-
-describe('useDisplayPrefs for a signed-in player', () => {
-  it("applies the account's choice and keeps a copy on the device", async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
-    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
-      prefs: SEATED,
-      error: null,
-    });
-    const { result } = renderHook(() => useDisplayPrefs(ALICE));
-    expect(result.current.saveState).toBe('saving');
-    await waitFor(() => expect(result.current.saveState).toBe('account'));
-    expect(supabase.fetchAccountDisplayPrefs).toHaveBeenCalledWith(ALICE);
-    expect(result.current.prefs).toEqual(SEATED);
-    expect(storedPrefs()).toEqual(SEATED);
-    expect(supabase.saveAccountDisplayPrefs).not.toHaveBeenCalled();
   });
 
-  it("uploads this device's choice to an account that has none", async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
-    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
-      prefs: null,
-      error: null,
+  it('keeps settings this version does not know, so an older tab cannot erase them', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ pieceStyle: 'hologram', futureSetting: 7 }),
+    );
+    const { result } = renderHook(() => useDisplayPrefs());
+    act(() => result.current.updatePrefs({ unitMark: 'letters' }));
+    expect(storedPrefs()).toEqual({
+      pieceStyle: 'hologram',
+      futureSetting: 7,
+      unitMark: 'letters',
     });
-    const { result } = renderHook(() => useDisplayPrefs(ALICE));
-    await waitFor(() => expect(result.current.saveState).toBe('account'));
-    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledWith(ALICE, FLAGS);
-    expect(result.current.prefs).toEqual(FLAGS);
   });
 
-  it('treats a failed account read as unknown, so nothing is overwritten', async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(FLAGS));
-    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
-      prefs: null,
-      error: 'network down',
-    });
-    const { result } = renderHook(() => useDisplayPrefs(ALICE));
-    await waitFor(() => expect(result.current.saveState).toBe('failed'));
-    expect(supabase.saveAccountDisplayPrefs).not.toHaveBeenCalled();
-    expect(result.current.prefs).toEqual(FLAGS);
-  });
-
-  it('keeps a change made while the account was being read, and uploads it', async () => {
-    const read = deferred<{ prefs: unknown; error: string | null }>();
-    supabase.fetchAccountDisplayPrefs.mockReturnValue(read.promise);
-    const { result } = renderHook(() => useDisplayPrefs(ALICE));
-    act(() => result.current.updatePrefs({ unitMark: 'vehicles' }));
-    await act(async () => read.resolve({ prefs: SEATED, error: null }));
-    expect(result.current.prefs).toEqual({
-      ...DEFAULT_DISPLAY_PREFS,
+  it("does not overwrite another tab's change with this tab's stale copy", () => {
+    const { result } = renderHook(() => useDisplayPrefs());
+    // Another tab picks vehicles; this tab, which has not heard yet, changes the theme
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ unitMark: 'vehicles' }));
+    act(() => result.current.updatePrefs({ theme: 'aero' }));
+    expect(storedPrefs()).toEqual({
       unitMark: 'vehicles',
-    });
-    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledWith(ALICE, {
-      ...DEFAULT_DISPLAY_PREFS,
-      unitMark: 'vehicles',
+      theme: 'aero',
     });
   });
 
-  it('saves a burst of changes to the account once, after a short pause', async () => {
-    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
-      prefs: SEATED,
-      error: null,
-    });
-    const { result } = renderHook(() => useDisplayPrefs(ALICE));
-    await waitFor(() => expect(result.current.saveState).toBe('account'));
-
-    vi.useFakeTimers();
-    act(() => result.current.updatePrefs({ pieceStyle: 'flags' }));
-    act(() => result.current.updatePrefs({ unitMark: 'nato' }));
-    expect(result.current.saveState).toBe('saving');
-    expect(storedPrefs()).toEqual(FLAGS);
+  it('follows a change made in another tab', () => {
+    const { result } = renderHook(() => useDisplayPrefs());
     act(() => {
-      vi.advanceTimersByTime(599);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
     });
-    expect(supabase.saveAccountDisplayPrefs).not.toHaveBeenCalled();
-    await act(async () => {
-      vi.advanceTimersByTime(1);
-    });
-    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledTimes(1);
-    expect(supabase.saveAccountDisplayPrefs).toHaveBeenCalledWith(ALICE, FLAGS);
-    expect(result.current.saveState).toBe('account');
+    expect(result.current.prefs).toEqual(VEHICLES);
   });
 
-  it('says the account save failed when it did', async () => {
-    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
-      prefs: SEATED,
-      error: null,
+  it('goes back to the defaults when another tab clears site storage', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
+    const { result } = renderHook(() => useDisplayPrefs());
+    act(() => {
+      localStorage.clear();
+      window.dispatchEvent(new StorageEvent('storage', { key: null }));
     });
-    supabase.saveAccountDisplayPrefs.mockResolvedValue({ error: 'denied' });
-    const { result } = renderHook(() => useDisplayPrefs(ALICE));
-    await waitFor(() => expect(result.current.saveState).toBe('account'));
-
-    vi.useFakeTimers();
-    act(() => result.current.updatePrefs({ pieceStyle: 'compact' }));
-    await act(async () => {
-      vi.advanceTimersByTime(600);
-    });
-    expect(result.current.saveState).toBe('failed');
-    // The change still applies on this device.
-    expect(result.current.prefs.pieceStyle).toBe('compact');
-  });
-});
-
-describe('useDisplayPrefs when the player signs in or out', () => {
-  const BOB: AuthUser = {
-    id: 'user-bob',
-    email: 'bob@example.test',
-    displayName: 'Bob',
-  };
-
-  it("reads the account's choice when the player signs in after the page has loaded", async () => {
-    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
-      prefs: SEATED,
-      error: null,
-    });
-    const { result, rerender } = renderHook(
-      ({ user }) => useDisplayPrefs(user),
-      { initialProps: { user: null as AuthUser | null } },
-    );
-    expect(supabase.fetchAccountDisplayPrefs).not.toHaveBeenCalled();
-
-    rerender({ user: ALICE });
-    await waitFor(() => expect(result.current.saveState).toBe('account'));
-    expect(supabase.fetchAccountDisplayPrefs).toHaveBeenCalledWith(ALICE);
-    expect(result.current.prefs).toEqual(SEATED);
+    expect(result.current.prefs).toEqual(DEFAULT_DISPLAY_PREFS);
   });
 
-  it('reads the new account when the player switches accounts', async () => {
-    supabase.fetchAccountDisplayPrefs.mockImplementation(
-      async (user: AuthUser) => ({
-        prefs: user.id === ALICE.id ? SEATED : FLAGS,
-        error: null,
-      }),
-    );
-    const { result, rerender } = renderHook(
-      ({ user }) => useDisplayPrefs(user),
-      { initialProps: { user: ALICE as AuthUser | null } },
-    );
-    await waitFor(() => expect(result.current.prefs).toEqual(SEATED));
-
-    rerender({ user: BOB });
-    await waitFor(() => expect(result.current.prefs).toEqual(FLAGS));
-    expect(supabase.fetchAccountDisplayPrefs).toHaveBeenLastCalledWith(BOB);
-  });
-
-  it('goes back to saving on the device once the player signs out', async () => {
-    supabase.fetchAccountDisplayPrefs.mockResolvedValue({
-      prefs: SEATED,
-      error: null,
+  it('ignores other keys changing in another tab', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(VEHICLES));
+    const { result } = renderHook(() => useDisplayPrefs());
+    const before = result.current.prefs;
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'traitorous_sidebar_widths' }),
+      );
     });
-    const { result, rerender } = renderHook(
-      ({ user }) => useDisplayPrefs(user),
-      { initialProps: { user: ALICE as AuthUser | null } },
-    );
-    await waitFor(() => expect(result.current.saveState).toBe('account'));
-
-    rerender({ user: null });
-    expect(result.current.saveState).toBe('device');
-    // The choice stays on show and on this device.
-    expect(result.current.prefs).toEqual(SEATED);
-    expect(storedPrefs()).toEqual(SEATED);
-  });
-
-  it('ignores a read that finishes after the player has switched accounts', async () => {
-    const aliceRead = deferred<{ prefs: unknown; error: string | null }>();
-    supabase.fetchAccountDisplayPrefs.mockImplementation((user: AuthUser) =>
-      user.id === ALICE.id
-        ? aliceRead.promise
-        : Promise.resolve({ prefs: FLAGS, error: null }),
-    );
-    const { result, rerender } = renderHook(
-      ({ user }) => useDisplayPrefs(user),
-      { initialProps: { user: ALICE as AuthUser | null } },
-    );
-    rerender({ user: BOB });
-    await waitFor(() => expect(result.current.prefs).toEqual(FLAGS));
-
-    await act(async () => aliceRead.resolve({ prefs: SEATED, error: null }));
-    expect(result.current.prefs).toEqual(FLAGS);
+    expect(result.current.prefs).toBe(before);
   });
 });

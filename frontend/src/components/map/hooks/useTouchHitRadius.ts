@@ -5,7 +5,7 @@ import {
   compactHitRadius,
   halfNearestDistances,
 } from '../../../utils/mapCameraHelpers';
-import type { PieceFrame } from '../../MapPiece';
+import { type PieceFrame, usePieceScale } from '../../MapPiece';
 
 export interface UseTouchHitRadiusOptions {
   compact: boolean;
@@ -29,6 +29,9 @@ export function useTouchHitRadius({
   getProvincePoint,
   touchPxPerUnit,
 }: UseTouchHitRadiusOptions): (pieceId: string, frame: PieceFrame) => number {
+  // The hit area is drawn inside the piece's scaled group, so it is worked out in board units
+  // and divided back out.
+  const pieceScale = usePieceScale();
   // Phone: how far each piece's tap target may grow before it would reach a neighbour's.
   const touchHitCaps = useMemo(() => {
     if (!compact) return null;
@@ -44,9 +47,9 @@ export function useTouchHitRadius({
   return (pieceId: string, frame: PieceFrame): number =>
     touchHitCaps
       ? compactHitRadius(
-          frame.hitRadius,
+          frame.hitRadius * pieceScale,
           touchPxPerUnit,
           touchHitCaps[pieceId] ?? Infinity,
-        )
+        ) / pieceScale
       : 0;
 }

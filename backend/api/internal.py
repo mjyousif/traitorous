@@ -4,7 +4,7 @@ import hmac
 import logging
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import services.turn_service as turn_service
 from engine.order_utils import turn_label
@@ -73,7 +73,7 @@ def _in_memory_overdue_game_ids(now: float) -> list[str]:
 async def tick_overdue_deadlines() -> TickDeadlinesResponse:
     """Resolve expired turn deadlines and vote windows for offline active multiplayer matches."""
     now = time.time()
-    now_iso = datetime.fromtimestamp(now, tz=timezone.utc).isoformat()
+    now_iso = datetime.fromtimestamp(now, tz=UTC).isoformat()
 
     candidates = _in_memory_overdue_game_ids(now)
     if supabase.is_persistence_enabled():

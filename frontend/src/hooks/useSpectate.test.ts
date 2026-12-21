@@ -47,6 +47,7 @@ const reply = (status: number, body: unknown = {}) =>
 function session(over: Partial<SpectateSession> = {}): SpectateSession {
   return {
     activeGameId: 'saved_1',
+    activeGameSummary: null,
     setActiveGameId: vi.fn(),
     setActiveGameSummary: vi.fn(),
     setLockedPower: vi.fn(),
@@ -198,5 +199,52 @@ describe('useSpectate', () => {
     spectator?.onLeave();
     expect(o.setViewMode).toHaveBeenCalledWith('lobby');
     expect(o.session.fetchGamesList).toHaveBeenCalled();
+  });
+
+  it('transitions a kicked or banned player to spectator and hides Claim when banned', () => {
+    const seatedSummary = summary({
+      status: 'active',
+      participants: {
+        ITALY: { power: 'ITALY', user_id: 'me' },
+      } as unknown as MultiplayerGameSummary['participants'],
+    });
+    const o = options({
+      authUser: ME,
+      session: session({
+        isSpectator: false,
+        activeGameId: 'mp_1',
+        activeGameSummary: seatedSummary,
+      }),
+    });
+    const { rerender } = renderHook((props) => useSpectate(props), {
+      initialProps: o,
+    });
+
+    const bannedSummary = summary({
+      status: 'active',
+      participants: {},
+      viewer_banned: true,
+    });
+    rerender({
+      ...o,
+      session: {
+        ...o.session,
+        activeGameSummary: bannedSummary,
+      },
+    });
+    expect(o.session.setLockedPower).toHaveBeenCalledWith(null);
+    expect(o.triggerToast).toHaveBeenCalledWith(
+      'You have been banned from this match by the host.',
+    );
+
+    const spec = options({
+      authUser: ME,
+      session: session({
+        isSpectator: true,
+        activeGameSummary: bannedSummary,
+      }),
+    });
+    const { result } = renderHook(() => useSpectate(spec));
+    expect(result.current.spectator?.surrenderBanned).toBe(true);
   });
 });

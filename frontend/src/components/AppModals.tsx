@@ -6,7 +6,6 @@ import {
   Suspense,
 } from 'react';
 import type { AuthModalTab } from '../hooks/useAuthSession';
-import type { DisplayPrefsSaveState } from '../hooks/useDisplayPrefs';
 import { getPowerMeta } from '../map/mapPackStore';
 import type {
   AdminActionLogEntry,
@@ -21,6 +20,7 @@ import type {
 } from '../types/diplomacy';
 import type { DisplayPrefs } from '../utils/displayPrefs';
 import type { ViewMode } from '../utils/viewMode';
+import { ErrorBoundary } from './ErrorBoundary';
 
 const AdminActionWarningModal = lazy(() =>
   import('./admin/AdminActionWarningModal').then((m) => ({
@@ -30,6 +30,11 @@ const AdminActionWarningModal = lazy(() =>
 const AuthModal = lazy(() =>
   import('./auth/AuthModal').then((m) => ({
     default: m.AuthModal,
+  })),
+);
+const PasswordRecoveryModal = lazy(() =>
+  import('./auth/PasswordRecoveryModal').then((m) => ({
+    default: m.PasswordRecoveryModal,
   })),
 );
 const GameOverModal = lazy(() =>
@@ -84,7 +89,9 @@ export interface AppModalsProps {
     power: Power,
     leave: boolean,
   ) => Promise<void>;
-  handleLeaveGame: (gameId: string, power: Power) => Promise<void>;
+  handleReleaseSeat: (gameId: string, power: Power) => Promise<void>;
+  handleHideGame: (gameId: string, power: Power) => Promise<void>;
+  handleDeleteSavedSandbox: (gameId: string) => Promise<void>;
   /** The Save Sandbox modal, from `useSandboxSession`. */
   saveSandboxModalOpen: boolean;
   setSaveSandboxModalOpen: Dispatch<SetStateAction<boolean>>;
@@ -105,6 +112,8 @@ export interface AppModalsProps {
   setAuthModalOpen: Dispatch<SetStateAction<boolean>>;
   authModalTab: AuthModalTab;
   authModalReason: string | null;
+  passwordRecoveryOpen?: boolean;
+  onClosePasswordRecovery?: () => void;
   fetchGamesList: () => Promise<void>;
   triggerToast: (msg: string) => void;
   /** From `useConfirm`. */
@@ -126,7 +135,6 @@ export interface AppModalsProps {
   displaySettingsOpen?: boolean;
   onCloseDisplaySettings?: () => void;
   displayPrefs?: DisplayPrefs;
-  displayPrefsSaveState?: DisplayPrefsSaveState;
   onChangeDisplayPrefs?: (change: Partial<DisplayPrefs>) => void;
 }
 
@@ -149,7 +157,9 @@ export function AppModals({
   surrenderModalGame,
   surrenderModalPower,
   handleSurrenderPower,
-  handleLeaveGame,
+  handleReleaseSeat,
+  handleHideGame,
+  handleDeleteSavedSandbox,
   saveSandboxModalOpen,
   setSaveSandboxModalOpen,
   savingSandbox,
@@ -164,6 +174,8 @@ export function AppModals({
   setAuthModalOpen,
   authModalTab,
   authModalReason,
+  passwordRecoveryOpen = false,
+  onClosePasswordRecovery,
   fetchGamesList,
   triggerToast,
   confirmModal,
@@ -181,7 +193,6 @@ export function AppModals({
   displaySettingsOpen = false,
   onCloseDisplaySettings,
   displayPrefs,
-  displayPrefsSaveState = 'device',
   onChangeDisplayPrefs,
 }: AppModalsProps) {
   return (
@@ -189,117 +200,175 @@ export function AppModals({
       <Suspense fallback={null}>
         {/* "ARE YOU SURE?" FINALIZE SANITY CHECK MODAL */}
         {sanityModalOpen && (
-          <SanityCheckModal
-            isOpen={sanityModalOpen}
-            power={playerPower}
-            issues={sanityModalIssues}
-            finalizing={finalizingOrders}
-            onClose={() => setSanityModalOpen(false)}
-            onInspectIssue={(issue) => {
-              setSanityModalOpen(false);
-              if (issue.unit_ids.length > 0) {
-                setSelectedUnitId(issue.unit_ids[0]);
-              }
-              setHighlightedProvinces(issue.provinces);
-            }}
-            onConfirmFinalizeAnyway={() => handleFinalizeClick(true)}
-          />
+          <ErrorBoundary
+            name="SanityCheckModal"
+            variant="modal"
+            onReset={() => setSanityModalOpen(false)}
+          >
+            <SanityCheckModal
+              isOpen={sanityModalOpen}
+              power={playerPower}
+              issues={sanityModalIssues}
+              finalizing={finalizingOrders}
+              onClose={() => setSanityModalOpen(false)}
+              onInspectIssue={(issue) => {
+                setSanityModalOpen(false);
+                if (issue.unit_ids.length > 0) {
+                  setSelectedUnitId(issue.unit_ids[0]);
+                }
+                setHighlightedProvinces(issue.provinces);
+              }}
+              onConfirmFinalizeAnyway={() => handleFinalizeClick(true)}
+            />
+          </ErrorBoundary>
         )}
 
         {/* SURRENDER & LEAVE MODAL */}
         {surrenderModalOpen && (
-          <SurrenderModal
-            isOpen={surrenderModalOpen}
-            onClose={() => setSurrenderModalOpen(false)}
-            game={surrenderModalGame}
-            power={surrenderModalPower}
-            onSurrender={handleSurrenderPower}
-            onLeave={handleLeaveGame}
-          />
+          <ErrorBoundary
+            name="SurrenderModal"
+            variant="modal"
+            onReset={() => setSurrenderModalOpen(false)}
+          >
+            <SurrenderModal
+              isOpen={surrenderModalOpen}
+              onClose={() => setSurrenderModalOpen(false)}
+              game={surrenderModalGame}
+              power={surrenderModalPower}
+              onSurrender={handleSurrenderPower}
+              onReleaseSeat={handleReleaseSeat}
+              onHideGame={handleHideGame}
+              onDeleteSandbox={handleDeleteSavedSandbox}
+            />
+          </ErrorBoundary>
         )}
 
         {/* SAVE SANDBOX MODAL */}
         {saveSandboxModalOpen && (
-          <SaveSandboxModal
-            isOpen={saveSandboxModalOpen}
-            defaultName={
-              authUser
-                ? `${authUser.displayName}'s ${
-                    gameState?.season || 'Spring'
-                  } ${gameState?.year || 1901} Study (${
-                    getPowerMeta(playerPower).shortName
-                  })`
-                : 'Tactical Sandbox Study'
-            }
-            saving={savingSandbox}
-            hasHypotheticalMoves={canIncludeHypotheticalMoves}
-            onSave={handleSaveSandboxToAccount}
-            onCancel={() => setSaveSandboxModalOpen(false)}
-          />
+          <ErrorBoundary
+            name="SaveSandboxModal"
+            variant="modal"
+            onReset={() => setSaveSandboxModalOpen(false)}
+          >
+            <SaveSandboxModal
+              isOpen={saveSandboxModalOpen}
+              defaultName={
+                authUser
+                  ? `${authUser.displayName}'s ${
+                      gameState?.season || 'Spring'
+                    } ${gameState?.year || 1901} Study (${
+                      getPowerMeta(playerPower).shortName
+                    })`
+                  : 'Tactical Sandbox Study'
+              }
+              saving={savingSandbox}
+              hasHypotheticalMoves={canIncludeHypotheticalMoves}
+              onSave={handleSaveSandboxToAccount}
+              onCancel={() => setSaveSandboxModalOpen(false)}
+            />
+          </ErrorBoundary>
         )}
 
         {/* ADMIN ACTION WARNING MODAL */}
         {onAcknowledgeAdminEntries && unacknowledgedAdminEntries.length > 0 && (
-          <AdminActionWarningModal
-            isOpen={unacknowledgedAdminEntries.length > 0}
-            entries={unacknowledgedAdminEntries}
-            onAcknowledge={onAcknowledgeAdminEntries}
-            loading={acknowledgingAdminEntries}
-          />
+          <ErrorBoundary name="AdminActionWarningModal" variant="modal">
+            <AdminActionWarningModal
+              isOpen={unacknowledgedAdminEntries.length > 0}
+              entries={unacknowledgedAdminEntries}
+              onAcknowledge={onAcknowledgeAdminEntries}
+              loading={acknowledgingAdminEntries}
+            />
+          </ErrorBoundary>
         )}
 
         {/* SUPABASE AUTHENTICATION MODAL */}
         {authModalOpen && (
-          <AuthModal
-            isOpen={authModalOpen}
-            onClose={() => setAuthModalOpen(false)}
-            initialTab={authModalTab}
-            reasonBanner={authModalReason}
-            onSuccess={(u, msg) => {
-              setAuthUser(u);
-              if (msg) triggerToast(msg);
-              fetchGamesList();
-            }}
-          />
+          <ErrorBoundary
+            name="AuthModal"
+            variant="modal"
+            onReset={() => setAuthModalOpen(false)}
+          >
+            <AuthModal
+              isOpen={authModalOpen}
+              onClose={() => setAuthModalOpen(false)}
+              initialTab={authModalTab}
+              reasonBanner={authModalReason}
+              onSuccess={(u, msg) => {
+                setAuthUser(u);
+                if (msg) triggerToast(msg);
+                fetchGamesList();
+              }}
+            />
+          </ErrorBoundary>
+        )}
+        {passwordRecoveryOpen && onClosePasswordRecovery && (
+          <ErrorBoundary
+            name="PasswordRecoveryModal"
+            variant="modal"
+            onReset={onClosePasswordRecovery}
+          >
+            <PasswordRecoveryModal
+              isOpen={passwordRecoveryOpen}
+              onClose={onClosePasswordRecovery}
+              onSuccess={(msg) => triggerToast(msg)}
+            />
+          </ErrorBoundary>
         )}
         {gameOverModalOpen &&
           gameState &&
           onCloseGameOverModal &&
           onReturnToLobby && (
-            <GameOverModal
-              isOpen={gameOverModalOpen}
-              gameState={gameState}
-              provinces={provinces}
-              summary={activeGameSummary}
-              authUser={authUser}
-              viewMode={viewMode}
-              onInspectBoard={onCloseGameOverModal}
-              onReturnToLobby={onReturnToLobby}
-              passcode={gamePasscode}
-            />
+            <ErrorBoundary
+              name="GameOverModal"
+              variant="modal"
+              onReset={onCloseGameOverModal}
+            >
+              <GameOverModal
+                isOpen={gameOverModalOpen}
+                gameState={gameState}
+                provinces={provinces}
+                summary={activeGameSummary}
+                authUser={authUser}
+                viewMode={viewMode}
+                onInspectBoard={onCloseGameOverModal}
+                onReturnToLobby={onReturnToLobby}
+                passcode={gamePasscode}
+              />
+            </ErrorBoundary>
           )}
         {searchModalOpen &&
           onCloseSearchModal &&
           onSelectSearchGame &&
           onSelectSearchUser && (
-            <SearchCommandModal
-              isOpen={searchModalOpen}
-              onClose={onCloseSearchModal}
-              onSelectGame={onSelectSearchGame}
-              onSelectUser={onSelectSearchUser}
-            />
+            <ErrorBoundary
+              name="SearchCommandModal"
+              variant="modal"
+              onReset={onCloseSearchModal}
+            >
+              <SearchCommandModal
+                isOpen={searchModalOpen}
+                onClose={onCloseSearchModal}
+                onSelectGame={onSelectSearchGame}
+                onSelectUser={onSelectSearchUser}
+              />
+            </ErrorBoundary>
           )}
         {displaySettingsOpen &&
           displayPrefs &&
           onChangeDisplayPrefs &&
           onCloseDisplaySettings && (
-            <DisplaySettingsModal
-              isOpen={displaySettingsOpen}
-              prefs={displayPrefs}
-              saveState={displayPrefsSaveState}
-              onChange={onChangeDisplayPrefs}
-              onClose={onCloseDisplaySettings}
-            />
+            <ErrorBoundary
+              name="DisplaySettingsModal"
+              variant="modal"
+              onReset={onCloseDisplaySettings}
+            >
+              <DisplaySettingsModal
+                isOpen={displaySettingsOpen}
+                prefs={displayPrefs}
+                onChange={onChangeDisplayPrefs}
+                onClose={onCloseDisplaySettings}
+              />
+            </ErrorBoundary>
           )}
       </Suspense>
       {confirmModal}

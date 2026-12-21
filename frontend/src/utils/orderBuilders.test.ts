@@ -191,7 +191,7 @@ describe('order builders', () => {
 
     // Picking a type only opens the order: the player must choose the target, so a default
     // never reads as an intentional order (the map's unit menu behaves the same way).
-    it.each(['MOVE', 'SUPPORT', 'CONVOY'] as const)(
+    it.each(['MOVE', 'RETREAT', 'SUPPORT', 'CONVOY'] as const)(
       '%s starts with no unit and no target, with or without server options',
       (newType) => {
         for (const unitOptions of [null, options]) {
@@ -199,15 +199,32 @@ describe('order builders', () => {
             unit: fMao,
             newType,
             provinces,
+            retreats:
+              newType === 'RETREAT'
+                ? { FRANCE: { 'F MAO': ['SPA/NC', 'SPA/SC'] } }
+                : null,
             unitOptions,
           });
           expect(order?.order_type).toBe(newType);
           expect(order?.target).toBeNull();
+          expect(order?.target_coast ?? null).toBeNull();
           expect(order?.aux_unit_origin ?? null).toBeNull();
           expect(order?.via_convoy).toBe(false);
         }
       },
     );
+
+    it('RETREAT starts with no target for an army even when valid retreats exist', () => {
+      const order = buildDefaultOrderForType({
+        unit: { ...aBre, is_dislodged: true },
+        newType: 'RETREAT',
+        provinces,
+        retreats: { FRANCE: { 'A BRE': ['PAR', 'GAS'] } },
+      });
+      expect(order?.order_type).toBe('RETREAT');
+      expect(order?.target).toBeNull();
+      expect(order?.target_coast ?? null).toBeNull();
+    });
 
     it("ignores a neighbouring unit's move when picking SUPPORT", () => {
       const order = buildDefaultOrderForType({

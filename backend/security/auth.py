@@ -7,6 +7,7 @@ for multiplayer admin operations and player action authentication.
 
 import logging
 import os
+import time
 
 import jwt
 from domain.ids import DELETED_ACCOUNT_ID
@@ -14,7 +15,9 @@ from domain.requests import AuthUser
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from runtime_mode import hosted_reason
-from storage.supabase import get_supabase_url
+from storage import supabase
+from storage.supabase import SupabaseUnavailable, get_supabase_url
+from storage.supabase_codec import is_valid_uuid
 
 logger = logging.getLogger("diplomacy.auth")
 
@@ -103,22 +106,70 @@ def get_jwks_client(supabase_url: str) -> jwt.PyJWKClient | None:
 # until it expires, so it is refused here rather than seating a player who no longer exists.
 DELETED_ACCOUNT_IDS: set[str] = set()
 
+# Short-lived cache of accounts confirmed to still exist in Supabase Auth after a cold start
+# (#858). Bounded by TTL so deleted accounts cannot regain access after a restart or scale-to-zero.
+ACTIVE_ACCOUNT_TTL_SECONDS = 300.0
+_ACTIVE_ACCOUNT_CHECKED_AT: dict[str, float] = {}
 
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(security),
-) -> AuthUser | None:
-    """Extract and cryptographically verify the Supabase JWT Bearer token (supports ES256 and HS256).
 
-    A token whose account has been deleted is refused with 401.
-    """
-    if not credentials:
-        return None
-    user = _verify_token(credentials.credentials)
-    if user.user_id in DELETED_ACCOUNT_IDS or user.user_id == DELETED_ACCOUNT_ID:
+def mark_account_deleted(user_id: str) -> None:
+    """Record `user_id` as deleted in memory and evict any cached active-existence entry."""
+    DELETED_ACCOUNT_IDS.add(user_id)
+    _ACTIVE_ACCOUNT_CHECKED_AT.pop(user_id, None)
+
+
+def unmark_account_deleted(user_id: str) -> None:
+    """Revert an optimistic in-memory deletion mark when Auth deletion fails."""
+    DELETED_ACCOUNT_IDS.discard(user_id)
+
+
+def clear_account_auth_caches() -> None:
+    """Clear in-memory account revocation and existence caches (used in tests)."""
+    DELETED_ACCOUNT_IDS.clear()
+    _ACTIVE_ACCOUNT_CHECKED_AT.clear()
+
+
+async def _ensure_account_not_deleted(user_id: str) -> None:
+    if user_id in DELETED_ACCOUNT_IDS or user_id == DELETED_ACCOUNT_ID:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="This account has been deleted.",
         )
+    if not supabase.is_persistence_enabled() or not is_valid_uuid(user_id):
+        return
+    now = time.monotonic()
+    checked_at = _ACTIVE_ACCOUNT_CHECKED_AT.get(user_id)
+    if checked_at is not None and now - checked_at < ACTIVE_ACCOUNT_TTL_SECONDS:
+        return
+    try:
+        exists = await supabase.auth_user_exists(user_id)
+    except SupabaseUnavailable as exc:
+        logger.warning("Could not verify account existence for %s: %s", user_id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service is temporarily unavailable. Try again.",
+        ) from exc
+    if not exists:
+        mark_account_deleted(user_id)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This account has been deleted.",
+        )
+    _ACTIVE_ACCOUNT_CHECKED_AT[user_id] = now
+
+
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
+) -> AuthUser | None:
+    """Extract and cryptographically verify the Supabase JWT Bearer token (supports ES256 and HS256).
+
+    A token whose account has been deleted is refused with 401. When persistence is enabled, a
+    cold-start cache miss checks Supabase Auth so revocation survives restarts and scale-to-zero.
+    """
+    if not credentials:
+        return None
+    user = _verify_token(credentials.credentials)
+    await _ensure_account_not_deleted(user.user_id)
     return user
 
 

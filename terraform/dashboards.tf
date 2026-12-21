@@ -8,6 +8,7 @@ locals {
   m_engine_latency  = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.diplomacy_engine_adjudicate_latency_ms.name}\" ${local.cloud_run_resource_filter}"
   m_supa_count      = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.diplomacy_supabase_query_count.name}\" ${local.cloud_run_resource_filter}"
   m_supa_latency    = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.diplomacy_supabase_query_latency_ms.name}\" ${local.cloud_run_resource_filter}"
+  m_client_errors   = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.diplomacy_client_error_count.name}\" ${local.cloud_run_resource_filter}"
   m_run_instances   = "metric.type=\"run.googleapis.com/container/instance_count\" ${local.cloud_run_resource_filter}"
   m_run_startup     = "metric.type=\"run.googleapis.com/container/startup_latencies\" ${local.cloud_run_resource_filter}"
   m_run_cpu         = "metric.type=\"run.googleapis.com/container/cpu/utilizations\" ${local.cloud_run_resource_filter}"
@@ -62,6 +63,11 @@ locals {
       x = 6, y = 14, w = 6, h = 4, period = "60s"
       title = "API Traffic by HTTP Method", y_label = "Requests / sec"
       datasets = [{ filter = local.m_api_count, aligner = "ALIGN_RATE", reducer = "REDUCE_SUM", group_by = ["metric.label.method"], plot = "STACKED_AREA", legend = "$${metric.labels.method}" }]
+    },
+    {
+      x = 0, y = 18, w = 12, h = 4, period = "60s"
+      title = "Client Errors by Route & Source", y_label = "Errors / sec"
+      datasets = [{ filter = local.m_client_errors, aligner = "ALIGN_RATE", reducer = "REDUCE_SUM", group_by = ["metric.label.route", "metric.label.source"], plot = "STACKED_BAR", legend = "$${metric.labels.route} ($${metric.labels.source})" }]
     },
   ]
 

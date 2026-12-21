@@ -19,8 +19,8 @@
     "openings": "openings.json",
     "art": {
       "background": {
-        "kind": "svg",
-        "asset": "art/background.svg"
+        "kind": "image",
+        "asset": "art/background.webp"
       },
       "foreground": {
         "kind": "svg",
@@ -42,11 +42,7 @@
       "art": {
         "background": {
           "kind": "image",
-          "asset": "art/skins/lamplit/paper.webp"
-        },
-        "overlay": {
-          "kind": "image",
-          "asset": "art/skins/lamplit/grain.webp"
+          "asset": "art/skins/lamplit/background.webp"
         },
         "foreground": {
           "kind": "svg",
@@ -59,10 +55,12 @@
           "neutralFill": "#3a2a1c",
           "neutralHoverFill": "#45331f",
           "seaFill": "#1b1611",
+          "seaBackdrop": "#1d1711",
           "defaultFillOpacity": 0.36,
           "defaultHoverOpacity": 0.54,
           "defaultShiftOpacity": 0.42,
           "impassableStripeColor": "#c9a04a",
+          "impassableFill": "#4a4134",
           "arrows": {
             "widthScale": 0.9,
             "wobble": 1.2,
@@ -188,6 +186,96 @@
               "color": "#ddb04a",
               "opacity": 0.55
             }
+          }
+        }
+      }
+    },
+    {
+      "id": "pearl",
+      "name": "Pearl",
+      "themes": [
+        "aero"
+      ],
+      "art": {
+        "background": {
+          "kind": "image",
+          "asset": "art/skins/pearl/background.webp"
+        },
+        "foreground": {
+          "kind": "svg",
+          "asset": "art/skins/pearl/foreground.svg"
+        }
+      },
+      "style": {
+        "theme": {
+          "parchment": "#eef2fb",
+          "neutralFill": "#f7f9fe",
+          "neutralHoverFill": "#ffffff",
+          "seaFill": "#0c3b8f",
+          "seaBackdrop": "#1f4d9a",
+          "defaultFillOpacity": 0.65,
+          "defaultHoverOpacity": 0.85,
+          "defaultShiftOpacity": 0.72
+        },
+        "typography": {
+          "LAND": {
+            "color": "#13234d",
+            "haloColor": "rgba(255, 255, 255, 0.92)"
+          },
+          "COAST": {
+            "color": "#13234d",
+            "haloColor": "rgba(255, 255, 255, 0.92)"
+          },
+          "IMPASSABLE": {
+            "color": "#13234d",
+            "haloColor": "rgba(255, 255, 255, 0.92)"
+          },
+          "SEA": {
+            "color": "#d8ecff"
+          }
+        },
+        "powers": {
+          "FRANCE": {
+            "fillColor": "#22b4ff",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "ENGLAND": {
+            "fillColor": "#2f47f0",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "GERMANY": {
+            "fillColor": "#4a5468",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "ITALY": {
+            "fillColor": "#1fd46a",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "AUSTRIA": {
+            "fillColor": "#ff2f4b",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "RUSSIA": {
+            "fillColor": "#b13ee6",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
+          },
+          "TURKEY": {
+            "fillColor": "#ffb20f",
+            "fillOpacity": 0.65,
+            "hoverOpacity": 0.85,
+            "shiftOpacity": 0.72
           }
         }
       }

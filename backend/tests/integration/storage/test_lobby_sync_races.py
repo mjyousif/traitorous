@@ -47,6 +47,9 @@ def test_game_with_unsaved_press_is_not_evicted_by_the_lobby_sync(supabase):
     finally:
         PRESS_UNSAVED.discard(game_id)
 
+    from api import games as games_api
+
+    games_api._LOBBY_REFRESHED_AT = 0.0
     client.get("/api/games")
     assert game_id not in GAMES  # Once nothing is unsaved a row-less game is a deleted one.
 
@@ -83,6 +86,7 @@ def test_unreadable_saved_summary_is_never_listed_and_never_evicts_a_loaded_game
 def test_lobby_requests_arriving_together_share_one_table_read(supabase):
     import asyncio
 
+    from api import games as games_api
     from api.games import sync_lobby_with_db
 
     _create_game()
@@ -99,7 +103,30 @@ def test_lobby_requests_arriving_together_share_one_table_read(supabase):
         with patch("storage.supabase.load_all_summaries_from_db", side_effect=slow_counted_read):
             await asyncio.gather(*(sync_lobby_with_db() for _ in range(5)))
             assert reads == 1
-            await sync_lobby_with_db()  # A later request reads again: nothing is served stale.
+            await sync_lobby_with_db()  # Warm request within TTL serves from memory.
+            assert reads == 1
+            games_api._LOBBY_REFRESHED_AT -= games_api._LOBBY_TTL_SECONDS + 1.0
+            await sync_lobby_with_db()  # Expired TTL reads again.
             assert reads == 2
 
     asyncio.run(run())
+
+
+def test_a_draft_reaped_by_the_database_is_evicted_and_resuming_it_starts_a_new_one(supabase):
+    """The nightly reaper (#437) deletes stale DRAFT rows in SQL; the server copes on its own."""
+    made = client.post("/api/games/solo-sandbox")
+    assert made.status_code == 200, made.text
+    draft_id = made.json()["summary"]["game_id"]
+    assert GAME_SUMMARIES[draft_id].is_draft
+    assert draft_id in supabase.rows
+
+    del supabase.rows[draft_id]  # reap_stale_drafts() removed the row.
+    client.get("/api/games")  # A successful read without the row means it was deleted.
+    assert draft_id not in GAMES
+    assert draft_id not in GAME_SUMMARIES
+
+    resumed = client.post(f"/api/games/solo-sandbox?resume_game_id={draft_id}")
+    assert resumed.status_code == 200, resumed.text
+    fresh_id = resumed.json()["summary"]["game_id"]
+    assert fresh_id != draft_id
+    assert GAME_SUMMARIES[fresh_id].is_draft

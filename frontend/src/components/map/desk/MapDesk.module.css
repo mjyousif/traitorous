@@ -1,0 +1,14 @@
+@layer components {
+  /* The frame hugs the part of the map the sidebars leave uncovered. Its inner shadow is the
+     painted background (`useBakedBackground`); only the thin border is CSS. No blurred
+     box-shadow here: without a GPU it is redrawn over every frame of a pan or zoom (#621). */
+  .frame {
+    position: absolute;
+    inset: 0 var(--map-inset-right, 0px) 0 var(--map-inset-left, 0px);
+    pointer-events: none;
+    z-index: 4;
+    border: 3px solid rgba(180, 130, 45, 0.26);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+  }
+}

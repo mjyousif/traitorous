@@ -1,5 +1,6 @@
 @layer components {
-  /* The board's own palette in small: sage sea, parchment land, each owner's fill on top. */
+  /* The board's own palette in small: sage sea (or the look's `seaBackdrop`), parchment land,
+     each owner's fill on top. */
   .mini-map {
     display: block;
     width: 100%;
@@ -17,9 +18,9 @@
     stroke-linejoin: round;
   }
 
-  /* The board's sea wash over the sage background; the lines mark the sea territories. */
+  /* The board's sea wash (each sea carries the look's `seaFill` as an attribute) over the
+     backdrop; the lines mark the sea territories. */
   .sea {
-    fill: #9ec5d6;
     fill-opacity: 0.28;
     stroke-opacity: 0.6;
   }

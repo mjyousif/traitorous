@@ -194,7 +194,7 @@ def get_required_finalizing_powers(game: GameState, summary: Any | None) -> list
 
     claimed_powers: list[PowerId] = []
     for part in summary.participants.values():
-        if not part.surrendered and part.power not in game.surrendered_powers:
+        if part.power not in game.surrendered_powers:
             claimed_powers.append(part.power)
 
     if not claimed_powers:
@@ -258,3 +258,66 @@ def build_slot_power(slot_id: str) -> PowerId | None:
 def turn_label(game: GameState) -> str:
     """Human-readable label for a game's current turn (e.g. 'Spring 1901 Movement')."""
     return f"{game.season} {game.year} {game.phase}"
+
+
+def next_picked_seq(orders: dict[str, Order], power: PowerId) -> int:
+    """Return the next monotonic per-power pick sequence for Winter Adjustments LRU capping."""
+    return max((o.picked_seq for o in orders.values() if o.power == power), default=0) + 1
+
+
+def cap_adjustment_orders(game: GameState, power: PowerId) -> list[Order]:
+    """Enforce Winter Adjustments DISBAND and BUILD caps for `power`, reverting the least
+    recently chosen excess picks (non-explicit first, then lowest `picked_seq`)."""
+    if game.phase != "Adjustments":
+        return []
+
+    b_info = (game.builds or {}).get(power, {})
+    count = b_info.get("count", 0)
+    homes = b_info.get("homes", [])
+    reverted: list[Order] = []
+
+    max_disbands = abs(count) if count < 0 else 0
+    disbands = [
+        game.orders[u.id]
+        for u in game.units
+        if u.power == power
+        and u.id in game.orders
+        and game.orders[u.id].order_type == OrderType.DISBAND
+    ]
+    if len(disbands) > max_disbands:
+        disbands.sort(key=lambda o: (o.is_explicit, o.picked_seq))
+        for o in disbands[: len(disbands) - max_disbands]:
+            o.order_type = OrderType.HOLD
+            o.is_explicit = False
+            o.picked_seq = 0
+            reverted.append(o)
+
+    max_builds = min(count, len(homes)) if count > 0 and homes else 0
+    unit_ids = {u.id for u in game.units}
+    seen_build_ids: set[str] = set()
+    builds: list[Order] = []
+    for h in homes:
+        slot_id = f"BUILD_{power}_{h}"
+        ord_obj = game.orders.get(slot_id)
+        if ord_obj is not None and ord_obj.order_type == OrderType.BUILD:
+            builds.append(ord_obj)
+            seen_build_ids.add(slot_id)
+    for ord_key, ord_obj in game.orders.items():
+        if (
+            ord_key not in unit_ids
+            and ord_key not in seen_build_ids
+            and ord_key.startswith("BUILD_")
+            and ord_obj.power == power
+            and ord_obj.order_type == OrderType.BUILD
+        ):
+            builds.append(ord_obj)
+            seen_build_ids.add(ord_key)
+    if len(builds) > max_builds:
+        builds.sort(key=lambda o: (o.is_explicit, o.picked_seq))
+        for o in builds[: len(builds) - max_builds]:
+            o.order_type = OrderType.WAIVE
+            o.is_explicit = False
+            o.picked_seq = 0
+            reverted.append(o)
+
+    return reverted

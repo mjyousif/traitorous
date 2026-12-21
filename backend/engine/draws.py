@@ -9,7 +9,7 @@ that phase resolves, and it is checked again when the last member accepts, so a 
 has since changed (a member gone, a new player seated) cannot end the game.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_state import DrawProposal, GameState, MultiplayerGameSummary
@@ -29,7 +29,7 @@ def remaining_powers(game: GameState, summary: MultiplayerGameSummary) -> list[P
     seated = {
         part.power
         for part in summary.participants.values()
-        if not part.surrendered and part.power not in game.surrendered_powers
+        if part.power not in game.surrendered_powers
     }
     return [p for p in topo.powers if p in seated and p in in_game]
 
@@ -116,4 +116,4 @@ def conclude_draw(
         summary.draw_powers = list(powers)
         summary.status = "completed"
         if not summary.completed_at:
-            summary.completed_at = datetime.now(timezone.utc).isoformat()
+            summary.completed_at = datetime.now(UTC).isoformat()

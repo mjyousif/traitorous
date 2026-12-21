@@ -8,7 +8,7 @@
     align-items: center;
     justify-content: center;
     font-size: 0.85rem;
-    background: var(--legacy-bg-1e2430);
+    background: var(--surface-card);
     margin-bottom: 6px;
   }
 
@@ -46,7 +46,7 @@
 
   .railBadgeUnconfirmed {
     background: var(--amber-primary);
-    color: var(--legacy-ink-111827);
+    color: var(--ink-on-accent);
     font-size: 0.65rem;
     font-weight: 800;
     width: 20px;

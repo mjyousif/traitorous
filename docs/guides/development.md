@@ -21,8 +21,8 @@ This guide covers developer workflows, running the local development environment
 
 ## Prerequisites
 
-- **Python**: Version 3.11 or newer, and [uv](https://docs.astral.sh/uv/) (it installs and locks the Python dependencies and can fetch Python itself).
-- **Node.js**: Version 20.19 / 22.12 or newer (with `npm`); Vite 8 needs it. CI and the Docker image use Node 22.
+- **Python**: Version 3.13 or newer, and [uv](https://docs.astral.sh/uv/) (it installs and locks the Python dependencies and can fetch Python itself).
+- **Node.js**: Version 20.19 / 22.12 or newer (with `npm`); Vite 8 needs it. CI and the Docker image use Node 24.
 - **Docker Desktop / Docker Engine** *(optional — only needed for Tier 2 Full Offline Local)*.
 - **Git** (optional).
 
@@ -167,7 +167,7 @@ uv add --dev <package>       # add a dev tool
 uv lock --upgrade            # newest versions the ranges allow
 uv lock --upgrade-package X  # move one package
 ```
-Commit `pyproject.toml` and `uv.lock` together. The image is Python 3.11, so keep `requires-python` at `>=3.11`.
+Commit `pyproject.toml` and `uv.lock` together. The image is Python 3.13, so keep `requires-python` at `>=3.13`.
 
 ### 2. Frontend Application (`frontend/`)
 ```bash
@@ -290,7 +290,7 @@ cd frontend
 npm test
 ```
 
-Tests run in node by default. A hook or component test that needs a DOM starts with `// @vitest-environment jsdom` and uses Testing Library (`renderHook`, `render`, `screen` and `userEvent`). `src/test/setup.ts` loads the jest-dom matchers and cleans up after each test. `src/hooks/useDisplayPrefs.test.ts` is a worked example that mocks `lib/supabase` and uses fake timers. See [docs/frontend/README.md](../frontend/README.md#unit-testing-vitest).
+Tests run in node by default. A hook or component test that needs a DOM starts with `// @vitest-environment jsdom` and uses Testing Library (`renderHook`, `render`, `screen` and `userEvent`). `src/test/setup.ts` loads the jest-dom matchers and cleans up after each test. `src/hooks/useDisplayPrefs.test.ts` is a worked example that mocks `lib/supabase` and drives `renderHook`'s `rerender` and `storage` events. See [docs/frontend/README.md](../frontend/README.md#unit-testing-vitest).
 
 ### Running Frontend Typechecks & Build Verification
 Ensure zero type regressions or API model drifts exist:
@@ -335,6 +335,18 @@ node scripts/compare_styles.mjs --main <main-dist-dir> --api-port 8000 --scenes 
 
 `--suite` picks a built-in set (`tools`, `lobby`, `core`); `--scenes` takes a module exporting `{ forcedSelectors, includeSvg, run({ page, baseUrl, viewport, hasTouch, snap }) }`. `includeSvg: true` also records everything inside the map's `<svg>`, which is skipped by default. Selectors in a scenes file must work on both builds, so use attributes, roles and text, not module class names.
 
+### Measuring Map Pan and Zoom
+
+`scripts/bench_map_camera.mjs` measures how smoothly the sandbox board pans and zooms, in the installed Chrome and Firefox, each with and without GPU compositing (`chrome-gpu`, `chrome-cpu`, `firefox-gpu`, `firefox-cpu`), in the Classic and Lamplit map looks. Every run is in a visible window at 1440x900 and a device pixel ratio of 1.25. It moves the camera every animation frame, as dragging does, and reports frames per second with the median and 95th-percentile frame time. Firefox is driven over WebDriver BiDi with a fresh profile, because Playwright's own Firefox build doesn't pace frames by its software renderer. `firefox-cpu` sets `layers.acceleration.disabled`, the "Use hardware acceleration when available" setting. Firefox is looked for at its default Windows path; pass `--firefox <exe>` or set `FIREFOX_BIN` elsewhere.
+
+```bash
+# Serve a production build (and the backend it proxies to), then:
+cd frontend && VITE_API_TARGET=http://127.0.0.1:8000 npx vite preview --port 4173
+node scripts/bench_map_camera.mjs --url http://localhost:4173 --out bench.json --shots shots/
+```
+
+`--browsers` and `--themes` narrow the run, `--shots` saves each board at rest and at 4x zoom for a pixel comparison, and `--css` or `--js-file` try a change on the page before measuring. Run `main` and your branch one after the other, never at once, since they share the CPU.
+
 ## LLM-Driven E2E Interactive Testing
 
 Traitorous includes an interactive end-to-end (E2E) testing framework designed for AI coding agents and human developers. Unlike rigid visual regression tests that break when styling changes, this framework executes realistic user journeys, captures viewport screenshots at each step, logs runtime console/page telemetry, and allows visual and semantic inspection.
@@ -369,7 +381,19 @@ python scripts/e2e_runner.py run movement --headed
 
 # Run the complete E2E scenario suite:
 python scripts/e2e_runner.py run --all
+
+# The suite as CI runs it: a production build (served by `vite preview` on :4173), no step screenshots:
+python scripts/e2e_runner.py run --all --built --no-screenshots
 ```
+
+**Parallel runs.** Spec files run in parallel (`workers`: half the CPU cores locally, 2 on CI, or `--workers N` / `E2E_WORKERS`), while the tests inside one file run in order, because they share that file's players. Keep specs independent of each other:
+
+- Make every game, sandbox and user a spec needs (`createSandbox`, `createMatch`, ids with `Date.now()`), never reuse a fixed game id, and give each file its own player ids.
+- Never assert on global lists as a whole (the lobby browser, search results): other workers' games show up there. Filter to the test's own rows.
+- Wait on a state (`expect(...)`, `expect.poll`, `waitForSettled` for an element that slides) instead of `waitForTimeout`. `recordStep` keeps its short settle only when it takes a picture.
+- Motion stays on (no `reducedMotion`): the camera tween decides when some flows move on, so turning it off changes behavior, not just timing.
+
+On CI a failed test is retried once and reported as flaky. Its screenshot, trace (`npx playwright show-trace`) and page snapshot are in the job's `e2e-artifacts` upload.
 
 ### Adding a Scenario
 Add `frontend/e2e/<topic>.spec.ts` that starts with two header comments, and the runner picks it up for `list`, `run <name>` and `run --all` with no other registration:
@@ -385,43 +409,58 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | Scenario | Focus Area | Step Screenshots Saved In |
 | :--- | :--- | :--- |
 | `movement` | Map province moves, Support vectors, Hold toggles, turn advance, Admin rollback | `artifacts/e2e/movement_and_orders/` |
-| `sandbox` | Lobby dialogs, the sign-up prompts on Host and New sandbox, then a Saved Sandbox: every nation ordered from one list, orders kept when reopened from the lobby | `artifacts/e2e/sandbox_isolation/` |
-| `blunder` | Self-bounce detection, then on a seat in a match: Clear All's confirmation, Sanity Check modal, override flow (alias: `blunder_sanity`) | `artifacts/e2e/blunder_sanity_modal/` |
+| `sandbox` | The new game page's sign-up prompt for a guest, then a Saved Sandbox from the lobby: every nation ordered from one list, orders kept when reopened from the lobby | `artifacts/e2e/sandbox_isolation/` |
+| `blunder` | Self-bounce detection, then on a seat in a match: Clear All's confirmation, Sanity Check modal, override flow; and the INFO note on supporting another power's unit, which leaks none of its orders (aliases: `blunder_sanity`, `foreign_support`) | `artifacts/e2e/blunder_sanity_modal/`, `foreign_support/` |
 | `retreats` | Dislodged unit ring, valid retreat selection, Fall advance | `artifacts/e2e/retreats_dislodgement/` |
-| `builds` | Winter adjustments, Army/Fleet builds, bicoastal STP/NC Fleet build, deficit disband | `artifacts/e2e/winter_builds/` |
-| `mobile` | Phone (390x844, touch taps): full-width map, a match's order sheet (Finalize, Clear, the order check), ≡ tools drawer, unified top bar, docked unit bar, card-to-map selection, a move by tap, a winter build, a past turn from the top bar, the lobby's Host and Join dialogs; plus a tablet-width workspace | `artifacts/e2e/mobile_compact_hud/`, `mobile_winter_build/`, `mobile_turn_history/`, `mobile_lobby_dialogs/`, `tablet_workspace/` |
-| `lobby_home` | Homepage for a player with games: the map hero of the game that needs them, the other-games strip, the ⋯ leave menu, the phone layout, and a second player who is sent no board and no private game | `artifacts/e2e/lobby_home/` |
-| `history` | Turn history: a resolved bounce shown with every nation's orders, nation chips, the read-only orders panel, back to live | `artifacts/e2e/turn_history/` |
+| `builds` | Winter adjustments, Army/Fleet builds, bicoastal STP/NC Fleet build, deficit disband; on a phone, a build through the docked unit bar | `artifacts/e2e/winter_builds/`, `winter_builds_phone/` |
+| `mobile` | The phone game screen in a match (390x844, touch taps): full-width map, the order sheet (Finalize, Clear, the order check), the top bar's menus, ≡ tools drawer, docked unit bar, card-to-map selection, a move by tap, back to the lobby. Each feature's own scenario covers its phone layout too | `artifacts/e2e/mobile_compact_hud/` |
+| `lobby_home` | Homepage for a player with games: the map hero of the game that needs them, the other-games strip, the ⋯ leave menu, the phone layout, a second player who is sent no board and no private game, and a fresh load (phone and desktop, and a `/game/<id>` deep link) that goes from placeholders to the real lobby without a frame of the sign-in page or the no-games layout; a new player's phone lobby and Join with code | `artifacts/e2e/lobby_home/`, `lobby_home_newcomer_phone/` |
+| `history` | Turn history: a resolved bounce shown with every nation's orders, nation chips, the read-only orders panel, back to live; on a phone from the top-bar chronicle, with the sheet's filters and a pinned order | `artifacts/e2e/turn_history/`, `turn_history_phone/` |
 | `openings` | Spring 1901 book openings: the Openings button beside Clear All, the list in place of the unit cards with strengths, weaknesses and sources, a preview on the map, Use these orders filling in a seated player's orders (hidden from the other player) and, in Hypothetical Mode, only the private copy's; the button gone in Fall 1901; and the phone sheet | `artifacts/e2e/openings/`, `artifacts/e2e/openings_phone/` |
 | `press` | Press (chat) between three seated players: public box, a private thread the third player is never served, one-way anonymous messages in the recipient's Backchannel inbox, anonymous messages in a group thread and the public box, province links lighting the map, unread badges, the phone drawer, the same seat on two devices, and a move suggestion drawn on the map and taken into the recipient's orders | `artifacts/e2e/press/`, `press_phone/`, `press_cross_device/`, `press_suggestion/` |
-| `lobby_browser` | Lobby game browser with two players (desktop 1440x900 and a phone guest at 390x844): open, full, country and turn filters, a private campaign never listed, opening a row and claiming a seat, the guest's seat strip turning taken live, the guest's claim asking to sign in, and Resume on the player's own game | `artifacts/e2e/lobby_browser/` |
+| `lobby_browser` | Lobby game browser with two players (desktop 1440x900 and a phone guest at 390x844): open, full, country and turn filters, a private campaign never listed, opening a row and claiming a seat, the guest's seat strip turning taken live, the guest's claim asking to sign in, the guest landing and the lobby footer fitting the phone at default and 150% text size, and Resume on the player's own game | `artifacts/e2e/lobby_browser/` |
 | `spectate` | Watching without a seat: a signed-out visitor watches a public game from the browser (no hidden orders, nothing to order, public press only), a private game through Join with code, and on a phone; game links: `/game/<id>` watched signed out, reload keeps the game and Back returns to the lobby, Copy game link, a private link opening Join with code with the Game ID filled in, a seated player's link resuming their seat, and the link and passcode in a new private game's waiting room | `artifacts/e2e/spectate/` |
-| `convoy_scenarios` | Authoritative convoy reachability: ocean-blue potential/chained vs solid-green active highlights, dead-end path filtering, broken chains, 4-ship Trans-Med convoy, and bicoastal landings | `artifacts/e2e/convoy_scenarios/` |
+| `convoy_scenarios` | Authoritative convoy reachability: a convoy ordered on the map with sea zones never lit or orderable as landings, ocean-blue potential/chained vs solid-green active highlights, dead-end path filtering, broken chains, 4-ship Trans-Med convoy, and bicoastal landings | `artifacts/e2e/convoy_scenarios/` |
 | `admin_resolve_turn` | Admin Direct-Edit board changes (ownership, spawn, relocate, undo) with concurrent player orders and finalization, Fog-of-War & order preservation, force-resolve turn, and `AdminActionWarningModal` acknowledgement (aliases: `admin`, `admin_board_edit`) | `artifacts/e2e/admin_resolve_turn/` |
 | `search_and_profiles` | Global search (Ctrl+K, filter chips, a private game found by invite code) and the user profile pages (`/users/:username`, `/profile`) | `artifacts/e2e/search_and_profiles/` |
 | `map_studio` | Map & Nation Creator Studio (needs `ENABLE_MAP_STUDIO`): author a map, save a draft, run validation, playtest in a sandbox, publish, host a match on it (its waiting room shows the map's countries); desktop and phone | `artifacts/e2e/map_studio/` |
 | `new_game` | The new game page at `/new` and the waiting room: the essentials, the starting board and At a glance, a press rule, creating into the waiting room, Start locked while the host is alone, a second player joining live, the host's Start and the rule in force on the board, remembered settings and Reset, and the phone layout of both pages | `artifacts/e2e/new_game/` |
 | `admin_turn_clock` | Host turn-clock overrides from Turn and Clock Settings: start, end the vote with a set time, nudge, pause and resume (what players see), new clock lengths, clock off; desktop and phone (aliases: `clock`, `timer`) | `artifacts/e2e/admin_turn_clock/` |
 | `stats` | The public Statistics page (`/stats`): three matches won through the API, then country results, common moves, hot spots, the alliances matrix and the locked openings panel, on desktop and phone | `artifacts/e2e/stats/` |
-| `privacy` | The privacy policy (`/privacy`): its links from the lobby footer, the account menu and the sign-in modal (new tab), the page on desktop, Back to Lobby and browser Back, then the phone layout | `artifacts/e2e/privacy/` |
+| `legal` | The Privacy Policy (`/privacy`) and Terms of Service (`/terms`): their links from the lobby footer, the guest landing, the sign-in modal and the account menu (new tabs), each page on desktop (the Terms' copyright section too), Back to Lobby and browser Back, then the phone layout (aliases: `privacy`, `terms`) | `artifacts/e2e/legal/` |
 | `draw` | Unanimous draw: France proposes a draw from the right sidebar listing every power still in the game, Germany accepts on a phone, England sees it is the last to answer, and only once England accepts does the game end with the Draw modal and the DRAW top-bar pill | `artifacts/e2e/draw/` |
-| `terms` | The Terms of Service (`/terms`): its links from the lobby footer, the account menu and the sign-in modal ("By signing in you agree to…", new tab), the page and its copyright section on desktop, Back to Lobby and browser Back, then the phone layout | `artifacts/e2e/terms/` |
 | `game_over` | Game Over modal at 18+ supply centers, inspecting the final board, and reopening it from the top-bar winner pill | `artifacts/e2e/game_over/` |
 | `account_deletion` | Account Settings' Delete Account card: the typed `DELETE` confirmation, deleting, back to the lobby signed out with the old token refused, the rival's live match still running without France's player; then the phone layout | `artifacts/e2e/account_deletion/`, `artifacts/e2e/account_deletion_mobile/` |
-| `top_bar_menu` | Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out) | `artifacts/e2e/top_bar_menu/` |
-| `sidebar_reveal` | Opening each collapsed sidebar, paused partway through the width transition: the panel already has its final layout and is only partly revealed | `artifacts/e2e/sidebar_reveal/` |
-| `collapsible_sidebar` | The streamlined tools sidebar on a saved sandbox of its own (Command Nation shown, no Hypothetical toggle or admin section) and the Administrator modes inside Game Settings | `artifacts/e2e/collapsible_sidebar/` |
-| `foreign_support` | Supporting a foreign unit shows an INFO diagnostic that leaks none of that power's orders | `artifacts/e2e/foreign_support_leak_fix/` |
+| `account_credentials` | Account Settings' Turn Emails card (turn emails off and on), Sign-in card (change password and email) and Sign-In dialog's Forgot password? flow; desktop and phone | `artifacts/e2e/account_credentials/`, `artifacts/e2e/account_credentials_mobile/` |
+| `top_bar_menu` | Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, the Display Settings entry, Account Settings, Switch Game, Sign Out, with the sign-out toast clear of the guest landing's brand and closed by a tap), and signing out on a phone at 150% text size with the guest landing still fitting the screen and the toast at the bottom | `artifacts/e2e/top_bar_menu/` |
+| `sidebars` | The board sidebars: folded to their rails (the left one blending into the map's controls) and opened with the panel at its final layout from the first frame; folded by themselves at tablet widths (aliases: `sidebar_reveal`, `collapsible_sidebar`, `tablet`) | `artifacts/e2e/sidebars/`, `sidebars_tablet/` |
+| `display_settings` | Display Settings, each section once: the map options button and smooth zoom (kept after a reload), Spacing, sound switches, the piece style preview, territory names, unit size and Reset; desktop and phone (aliases: `unit_size`, `map_options`) | `artifacts/e2e/display_settings/`, `display_settings_phone/` |
+| `themes` | Interface themes and the map looks they pick: the Theme choice in Display Settings' Board Appearance tab, Frutiger Aero's bubbles on the Pearl map, 1901's Kriegsspiel blocks on the Lamplit map, the player's own marks on the theme's pieces, Default on Classic, the theme kept after a reload, back to Default with the player's own piece style; then in a 1901 match the wax seal on Finalize (gone once finalized, back on unlock), the lobby card framed in brass over the Lamplit look, and Default unchanged; desktop and phone (alias: `map_looks`) | `artifacts/e2e/themes/`, `artifacts/e2e/themes_match/` |
+| `clock_votes` | The players' side of the turn clock with four players: the live vote (a vote changed, a tie going to the longer length), 5 more minutes asked for, withdrawn and added by a supermajority, and a long-term game paused by request and resumed once everyone readies up from the top bar's clock button; desktop and phone (alias: `votes`) | `artifacts/e2e/clock_votes/` |
+| `waiting_room` | Host Kick, Ban, and Unban in a waiting room: Kick opens the seat and lets the phone player rejoin, Ban blocks rejoin and lists in Banned Players, Unban restores rejoin (alias: `remove_player`) | `artifacts/e2e/waiting_room/` |
+| `participant_moderation` | Mid-match host participant moderation: Kick (Civil Disorder + rejoin), Ban (Civil Disorder + rejoin refused + Banned Players), and Unban across desktop and phone | `artifacts/e2e/participant_moderation/` |
+| `surrender` | Surrender from Game Settings: England stays to watch in Civil Disorder (its orders refused, press read-only), Germany on a phone keeps the position, then surrenders and leaves, and the host sees both marked CD | `artifacts/e2e/surrender/` |
 
-CI does not run the suite for now. The `E2E Tests (Playwright)` job in `.github/workflows/ci.yml` (`e2e_runner.py run --all` with bundled Chromium, uploading `artifacts/e2e/` when it fails) is switched off with `if: false` until the scenarios are stable on CI runners, and the deploy no longer waits for it. Run the scenarios your change touches locally.
+CI runs the whole suite on every PR: the `E2E Tests (Playwright)` job in `.github/workflows/ci.yml` runs `e2e_runner.py run --all --built --no-screenshots` with bundled Chromium and uploads `artifacts/e2e/` and `frontend/test-results/` when it fails. The deploy does not wait for it. To switch the job off without a commit, set the repository variable `E2E_TESTS` to `off` (`gh variable set E2E_TESTS --body off`; delete it or set anything else to turn it back on); the job then shows as skipped. Run the scenarios your change touches locally before pushing.
 
 Each scenario exports a `summary.json` containing the execution status (`PASSED`/`FAILED`), step-by-step screenshot paths, and any browser console or uncaught page runtime errors.
+
+### Rendering Turn Emails
+
+Emails are not screens, so no E2E scenario covers them. `scripts/render_turn_emails.py` builds one sample of each kind of turn email (a running clock, retreats, Adjustments with no clock, game over) with the real `build_message`, wraps it in a plain inbox frame showing the sender and subject, and screenshots it at desktop and phone sizes with Playwright's Chrome from `frontend/node_modules`:
+
+```powershell
+python scripts/render_turn_emails.py --ref origin/main
+python scripts/render_turn_emails.py
+```
+
+The first writes `before_*` files from `turn_email.py` as of the ref, the second `after_*` files from the checkout, into `artifacts/e2e/turn_email/`. `--no-screenshots` writes only the HTML pages. The frame is not any real mail client: it shows the email's own HTML and subject, not how Gmail or Outlook will style or summarize them.
 
 ---
 
 ## Agent Skills (`.agents/skills/`)
 
-Project skills (playbooks for agents) live in one place, `.agents/skills/<name>/SKILL.md`, and are listed in the skills table in `AGENTS.md` section 5.7. Agents that scan `.agents/skills/` find them there.
+Project skills (playbooks for agents) live in one place, `.agents/skills/<name>/SKILL.md`, and are listed in the skills table in `AGENTS.md` section 4 (Project Skills). Agents that scan `.agents/skills/` find them there.
 
 Claude Code reads project skills from `.claude/skills/` instead. `scripts/link_skills.py` makes `.claude/skills` a link to `.agents/skills`, so both read the same files:
 

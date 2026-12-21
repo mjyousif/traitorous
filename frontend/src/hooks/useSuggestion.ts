@@ -2,7 +2,14 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { SuggestionMapMode } from '../components/GameMap';
 import { type SuggestionState, suggestionStore } from '../lib/suggestionStore';
 import { getAllPowers } from '../map/mapPackStore';
-import type { GameState, Order, Power, PressMessage } from '../types/diplomacy';
+import type {
+  GameState,
+  Order,
+  Power,
+  PressMessage,
+  TurnHistoryEntry,
+  TurnRecord,
+} from '../types/diplomacy';
 import { isGameOver } from '../utils/gameOver';
 import { holdOrder, waiveOrder } from '../utils/orderBuilders';
 import { isOrderIncomplete } from '../utils/orderHelpers';
@@ -76,14 +83,21 @@ export interface SuggestionBoard {
   draftOrders: Order[];
   /** Draft only: gives a unit of the thread its suggested order. */
   stage: (order: Order) => void;
+  /** View only: the suggestion is for a turn that has passed, drawn on that turn's board. */
+  past?: boolean;
 }
 
 export interface SuggestionBoardOptions {
   gameState: GameState;
   /** The player's seat, or null where there is no press (a sandbox, a spectator). */
   power: Power | null;
-  /** The board is showing something else: Direct-Edit or a past turn. */
+  /** The board is showing something else: Direct-Edit. */
   blocked: boolean;
+  /**
+   * The past turn the turn selector is on (null for the live turn) and its record once it has
+   * arrived. A suggestion for a turn that has passed is drawn on that turn's board, read-only.
+   */
+  history?: { entry: TurnHistoryEntry | null; turn: TurnRecord | null };
   /** A sandbox, Hypothetical Mode included: no press there, but an opening can still be shown. */
   sandboxMode?: boolean;
 }
@@ -92,30 +106,44 @@ export interface SuggestionBoardOptions {
  * Swaps an order suggestion onto the board, the way a past turn is: while one is being written or
  * looked at, the map holds its orders instead of the player's own, which are left untouched.
  * It ends by itself when the turn resolves, the game is over, or the board is needed for
- * something else.
+ * something else. A suggestion for a turn that has passed can still be looked at (#668): it is
+ * drawn on that turn's board from the history, while the turn selector is on that turn.
  */
 export function useSuggestionBoard({
   gameState,
   power,
   blocked,
   sandboxMode = false,
+  history,
 }: SuggestionBoardOptions): SuggestionBoard | null {
   const { draft, viewing, opening } = useSuggestionState();
   const turn = turnLabel(gameState);
+  const pastEntry = history?.entry ?? null;
+  const pastTurn = history?.turn ?? null;
+  const pastView = viewing !== null && !isSuggestionCurrent(viewing, gameState);
+  // A passed suggestion is shown only on its own turn's board, never on a sandbox's stepped turn.
+  const pastActive =
+    viewing !== null &&
+    pastView &&
+    !blocked &&
+    pastEntry !== null &&
+    !pastEntry.hypothetical &&
+    sameTurn(pastEntry, viewing);
   const usable =
     (power !== null || viewing !== null) &&
     !blocked &&
+    pastEntry === null &&
     !sandboxMode &&
     !isGameOver(gameState);
-  const stale =
-    (draft !== null && draft.turn !== turn) ||
-    (viewing !== null && !isSuggestionCurrent(viewing, gameState));
+  const stale = (draft !== null && draft.turn !== turn) || pastView;
   const openingActive =
     opening !== null &&
     !blocked &&
+    pastEntry === null &&
     !isGameOver(gameState) &&
     opening.turn === turn;
   const active =
+    pastActive ||
     openingActive ||
     ((draft !== null || viewing !== null) &&
       usable &&
@@ -128,11 +156,13 @@ export function useSuggestionBoard({
   // Leaving the game screen ends it too.
   useEffect(() => () => suggestionStore.clear(), []);
 
-  const units = gameState.units;
-  const phase = gameState.phase;
-  const builds = gameState.builds;
+  // A passed suggestion waits for its turn's record before it is drawn.
+  const board = pastActive ? pastTurn : gameState;
+  const units = board?.units;
+  const phase = board?.phase;
+  const builds = board?.builds;
   return useMemo(() => {
-    if (!active) return null;
+    if (!active || !units) return null;
     if (draft && power === null) return null;
     const suggested = opening
       ? opening.orders
@@ -266,9 +296,21 @@ export function useSuggestionBoard({
       orders,
       map: { editablePowers: null, unitIds },
       count: unitIds.size,
-      mine,
+      // A passed turn's orders can no longer be used.
+      mine: pastActive ? [] : mine,
       draftOrders: [],
       stage: () => {},
+      ...(pastActive ? { past: true } : {}),
     };
-  }, [active, power, draft, viewing, opening, units, phase, builds]);
+  }, [
+    active,
+    pastActive,
+    power,
+    draft,
+    viewing,
+    opening,
+    units,
+    phase,
+    builds,
+  ]);
 }

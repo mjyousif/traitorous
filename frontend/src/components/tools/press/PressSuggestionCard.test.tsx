@@ -126,13 +126,48 @@ describe('PressSuggestionCard', () => {
     expect(screen.getByTestId('suggestion-show')).toBeDisabled();
   });
 
-  it('hides the View button once the turn has passed', () => {
+  it('offers no live View or Use orders once the turn has passed', () => {
     card({ turn: 'Fall 1901 Movement' });
     expect(screen.queryByTestId('suggestion-show')).toBeNull();
     expect(screen.queryByTestId('suggestion-use-orders')).toBeNull();
     expect(screen.getByTestId('suggestion-stale')).toHaveTextContent(
       'Spring 1901',
     );
+  });
+
+  it('opens a passed suggestion on its own turn (#668)', async () => {
+    const show = vi.fn();
+    const onShowMap = vi.fn();
+    card({
+      turn: 'Fall 1901 Movement',
+      pastTurns: { has: () => true, show },
+      onShowMap,
+    });
+    await userEvent.click(screen.getByTestId('suggestion-show-past'));
+    expect(show).toHaveBeenCalledWith(MESSAGE);
+    expect(suggestionStore.getState().viewing).toBe(MESSAGE);
+    expect(onShowMap).toHaveBeenCalled();
+  });
+
+  it('hides a passed suggestion that is on the map', async () => {
+    suggestionStore.view(MESSAGE);
+    card({
+      turn: 'Fall 1901 Movement',
+      viewingId: 'm1',
+      pastTurns: { has: () => true, show: vi.fn() },
+    });
+    const button = screen.getByTestId('suggestion-show-past');
+    expect(button).toHaveTextContent('Hide');
+    await userEvent.click(button);
+    expect(suggestionStore.getState().viewing).toBeNull();
+  });
+
+  it('cannot open a passed turn the turn selector does not hold', () => {
+    card({
+      turn: 'Fall 1901 Movement',
+      pastTurns: { has: () => false, show: vi.fn() },
+    });
+    expect(screen.getByTestId('suggestion-show-past')).toBeDisabled();
   });
 
   it('shows Use orders when the viewer has orders in the suggestion and adopts only their orders', async () => {

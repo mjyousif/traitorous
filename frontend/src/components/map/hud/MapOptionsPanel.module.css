@@ -1,0 +1,36 @@
+@layer components {
+  /* Opens toward the map from the camera bar's corner, level with the button. */
+  .panel {
+    position: absolute;
+    z-index: var(--z-map-pill);
+    width: 240px;
+    padding: 12px 14px 10px;
+    box-sizing: border-box;
+    border-radius: var(--radius-md);
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    box-shadow: var(--hud-shadow);
+    color: var(--text-primary);
+    cursor: default;
+  }
+
+  .panel[data-side="left"] {
+    left: calc(100% + 10px);
+  }
+
+  .panel[data-side="right"] {
+    right: calc(100% + 10px);
+  }
+
+  .panel[data-edge="top"] {
+    top: -2px;
+  }
+
+  .panel[data-edge="bottom"] {
+    bottom: -2px;
+  }
+
+  .panel fieldset {
+    margin: 0;
+  }
+}

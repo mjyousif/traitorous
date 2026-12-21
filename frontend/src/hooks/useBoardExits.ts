@@ -13,6 +13,10 @@ export interface BoardExitsOptions {
   setViewMode: Dispatch<SetStateAction<ViewMode>>;
   authUser: AuthUser | null;
   seats: ReturnType<typeof useSeatActions>;
+  /** Clears cached match passcodes and active board/seat state on sign-out or deletion. */
+  clearSession: () => void;
+  /** Optional sandbox state setters cleared alongside the session. */
+  clearSandbox?: () => void;
   /** Asks before throwing away Edit Board changes still staged; false when the player stays. */
   confirmIfDirty: (action: string) => Promise<boolean>;
   confirm: (
@@ -22,6 +26,7 @@ export interface BoardExitsOptions {
   closeAdminTools: () => void;
   triggerToast: (msg: string) => void;
   goLive: () => void;
+  clearLastHypotheticalBranch?: () => void;
   handleLoadScenario: (scenario: string) => Promise<void>;
   fetchGamesList: () => void;
 }
@@ -36,11 +41,14 @@ export function useBoardExits({
   setViewMode,
   authUser,
   seats,
+  clearSession,
+  clearSandbox,
   confirmIfDirty,
   confirm,
   closeAdminTools,
   triggerToast,
   goLive,
+  clearLastHypotheticalBranch,
   handleLoadScenario,
   fetchGamesList,
 }: BoardExitsOptions) {
@@ -52,11 +60,19 @@ export function useBoardExits({
     fetchGamesList();
     return true;
   };
-  /** Signs out, which also drops a multiplayer board or settings view to the lobby. */
+  /** Signs out, which also drops a multiplayer, sandbox, or settings view to the lobby. */
   const handleSignOut = async () => {
     seats.clearPreviousGame();
+    clearLastHypotheticalBranch?.();
     await signOutUser();
-    if (viewMode === 'multiplayer' || viewMode === 'settings') {
+    clearSession();
+    clearSandbox?.();
+    if (
+      viewMode === 'multiplayer' ||
+      viewMode === 'sandbox' ||
+      viewMode === 'settings' ||
+      viewMode === 'notifications'
+    ) {
       setViewMode('lobby');
     }
     triggerToast('Signed out — now in Guest Mode.');
@@ -64,7 +80,10 @@ export function useBoardExits({
   /** After the account is deleted: sign out what is left and go back to the lobby. */
   const handleAccountDeleted = async () => {
     seats.clearPreviousGame();
+    clearLastHypotheticalBranch?.();
     await signOutUser();
+    clearSession();
+    clearSandbox?.();
     setViewMode('lobby');
     triggerToast('Your account has been deleted.');
   };

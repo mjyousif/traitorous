@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ALL_UNITS, F_ENG, MACRO_PROVINCES } from '../../../test/macroFixtures';
+import {
+  A_BRE,
+  A_PIC_ENGLISH,
+  ALL_UNITS,
+  F_ENG,
+  HOLD_ORDERS,
+  MACRO_PROVINCES,
+} from '../../../test/macroFixtures';
 import type { Order, UnitMoveOptions } from '../../../types/diplomacy';
-import { convoyOrder } from '../../../utils/orderBuilders';
+import { convoyOrder, moveOrder } from '../../../utils/orderBuilders';
 import { ConvoyControls } from './ConvoyControls';
 
 const OPTIONS: UnitMoveOptions = {
@@ -27,6 +34,7 @@ const nativeControls = (
       order={convoyOrder(F_ENG, 'BRE', 'LON')}
       provinces={MACRO_PROVINCES}
       units={ALL_UNITS}
+      orders={HOLD_ORDERS}
       unitOptions={OPTIONS}
       useNativeSelect
       onUpdateOrder={onUpdateOrder}
@@ -79,15 +87,60 @@ describe('ConvoyControls', () => {
     ]);
   });
 
-  it('moves the target to the first one the new army can reach when it cannot keep it', () => {
-    const { army, onUpdateOrder } = nativeControls();
+  it("fills the destination with the army's own convoyed move", () => {
+    const { army, onUpdateOrder } = nativeControls({
+      orders: {
+        ...HOLD_ORDERS,
+        [A_PIC_ENGLISH.id]: moveOrder(A_PIC_ENGLISH, 'MAR', null, true),
+      },
+    });
     fireEvent.change(army, { target: { value: 'PIC' } });
     expect(onUpdateOrder).toHaveBeenCalledWith(
       expect.objectContaining({ aux_unit_origin: 'PIC', target: 'MAR' }),
     );
   });
 
-  it('keeps a target the new army can also reach', () => {
+  it('takes a chained destination from the army move too', () => {
+    const blank: Order = {
+      ...convoyOrder(F_ENG, 'BRE', 'LON'),
+      aux_unit_origin: null,
+      target: null,
+    };
+    const { army, onUpdateOrder } = nativeControls({
+      order: blank,
+      orders: {
+        ...HOLD_ORDERS,
+        [A_BRE.id]: moveOrder(A_BRE, 'PIC', null, true),
+      },
+    });
+    fireEvent.change(army, { target: { value: 'BRE' } });
+    expect(onUpdateOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ aux_unit_origin: 'BRE', target: 'PIC' }),
+    );
+  });
+
+  it('leaves the destination empty for an army with no move, not the first option', () => {
+    const { army, onUpdateOrder } = nativeControls();
+    fireEvent.change(army, { target: { value: 'PIC' } });
+    expect(onUpdateOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ aux_unit_origin: 'PIC', target: null }),
+    );
+  });
+
+  it('leaves the destination empty when the army moves somewhere this fleet cannot take it', () => {
+    const { army, onUpdateOrder } = nativeControls({
+      orders: {
+        ...HOLD_ORDERS,
+        [A_PIC_ENGLISH.id]: moveOrder(A_PIC_ENGLISH, 'GAS', null, false),
+      },
+    });
+    fireEvent.change(army, { target: { value: 'PIC' } });
+    expect(onUpdateOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ aux_unit_origin: 'PIC', target: null }),
+    );
+  });
+
+  it("does not carry the previous army's destination over to a new army", () => {
     const { army, onUpdateOrder } = nativeControls({
       order: convoyOrder(F_ENG, 'BRE', 'PIC'),
       unitOptions: {
@@ -100,7 +153,26 @@ describe('ConvoyControls', () => {
     });
     fireEvent.change(army, { target: { value: 'PIC' } });
     expect(onUpdateOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ aux_unit_origin: 'PIC', target: 'PIC' }),
+      expect.objectContaining({ aux_unit_origin: 'PIC', target: null }),
+    );
+  });
+
+  it('keeps the destination when the same army is picked again', () => {
+    const onUpdateOrder = vi.fn();
+    render(
+      <ConvoyControls
+        order={convoyOrder(F_ENG, 'BRE', 'PIC')}
+        provinces={MACRO_PROVINCES}
+        units={ALL_UNITS}
+        orders={HOLD_ORDERS}
+        unitOptions={OPTIONS}
+        onUpdateOrder={onUpdateOrder}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Convoyed army' }));
+    fireEvent.click(screen.getByRole('option', { name: /A Brest/ }));
+    expect(onUpdateOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ aux_unit_origin: 'BRE', target: 'PIC' }),
     );
   });
 
@@ -135,11 +207,25 @@ describe('ConvoyControls', () => {
       ]);
     });
 
-    it('falls back to the first coastal province for an army with no entry', () => {
+    it("takes the army's move to any coastal province, else leaves it empty", () => {
+      const moving = nativeControls({
+        ...noOptions,
+        orders: {
+          ...HOLD_ORDERS,
+          [A_PIC_ENGLISH.id]: moveOrder(A_PIC_ENGLISH, 'LON', null, true),
+        },
+      });
+      fireEvent.change(moving.army, { target: { value: 'PIC' } });
+      expect(moving.onUpdateOrder).toHaveBeenCalledWith(
+        expect.objectContaining({ aux_unit_origin: 'PIC', target: 'LON' }),
+      );
+    });
+
+    it('leaves the destination empty for an army with no move', () => {
       const { army, onUpdateOrder } = nativeControls(noOptions);
       fireEvent.change(army, { target: { value: 'PIC' } });
       expect(onUpdateOrder).toHaveBeenCalledWith(
-        expect.objectContaining({ aux_unit_origin: 'PIC', target: 'LON' }),
+        expect.objectContaining({ aux_unit_origin: 'PIC', target: null }),
       );
     });
 
@@ -155,6 +241,7 @@ describe('ConvoyControls', () => {
         order={convoyOrder(F_ENG, 'BRE', 'LON')}
         provinces={MACRO_PROVINCES}
         units={ALL_UNITS}
+        orders={HOLD_ORDERS}
         unitOptions={OPTIONS}
         onUpdateOrder={vi.fn()}
       />,
@@ -194,6 +281,7 @@ describe('ConvoyControls', () => {
         order={convoyOrder(F_ENG, 'BRE', 'LON')}
         provinces={MACRO_PROVINCES}
         units={ALL_UNITS}
+        orders={HOLD_ORDERS}
         unitOptions={OPTIONS}
         compact
         onUpdateOrder={onUpdateOrder}
@@ -208,7 +296,7 @@ describe('ConvoyControls', () => {
     expect(onHoverProvince).toHaveBeenLastCalledWith('PIC');
     fireEvent.click(picOpt);
     expect(onUpdateOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ aux_unit_origin: 'PIC', target: 'MAR' }),
+      expect.objectContaining({ aux_unit_origin: 'PIC', target: null }),
     );
   });
 });

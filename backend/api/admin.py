@@ -2,12 +2,15 @@
 
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from api.admin_utils import (
     create_admin_log_entry,
+    keep_match_fields,
     record_admin_history_and_log,
+    reset_phase_state,
     resolve_admin_actor,
+    restore_admin_snapshot,
 )
 from domain.game_state import (
     PHASES_BY_SEASON,
@@ -23,20 +26,21 @@ from domain.requests import (
     SeedScenarioRequest,
 )
 from engine.order_utils import (
-    create_default_orders,
     refresh_diagnostics_and_simulation,
     turn_label,
 )
 from engine.phase_timer import start_phase_clock
 from engine.topology.registry import get_topology
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from runtime_mode import is_hosted, is_local_dev
 from scenarios.presets import SCENARIO_IDS, build_scenario, build_scenario_history
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
+from security.passcode import client_address
 from security.secrecy import (
     caller_holds_seat,
     require_saved_sandbox_owner,
+    require_view_access,
     sanitize_game_state_for_viewer,
     verify_admin_access,
     viewer_ack_ids,
@@ -65,6 +69,7 @@ from storage.store import (
     resolve_game,
     sync_summary,
 )
+from storage.supabase_codec import is_valid_uuid
 
 router = APIRouter(tags=["Administrator & Creator Controls"])
 
@@ -135,7 +140,7 @@ async def seed_test_scenario(
             name=f"Seeded {req.scenario_id}",
             map_id=new_game.map_id,
             status="active",
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
             is_sandbox=True,
             is_draft=True,
         )
@@ -156,20 +161,16 @@ async def seed_test_scenario(
     description="Check creator/admin privileges and rollback history depth for the given game.",
 )
 async def get_admin_status(
+    request: Request,
     game_id: str = Query(),
+    x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Check creator/admin privileges and rollback history depth for the given game."""
     gid = game_id
+    await resolve_game(gid)
     summary = GAME_SUMMARIES.get(gid)
-    if gid not in GAMES and supabase.is_persistence_enabled():
-        try:
-            loaded = await load_saved_game(gid)
-            if loaded is not None:
-                cache_loaded_game(gid, loaded)
-                summary = GAME_SUMMARIES.get(gid)
-        except HTTPException:
-            pass
+    require_view_access(gid, current_user, x_passcode, client=client_address(request))
     entries = await list_phase_entries(gid)
 
     if not summary or summary.is_sandbox:
@@ -185,13 +186,16 @@ async def get_admin_status(
     user_id = current_user.user_id if current_user else None
 
     caller_is_creator = is_creator(summary, user_id)
+    visible_creator_id = (
+        summary.creator_id if caller_is_creator or not is_valid_uuid(summary.creator_id) else None
+    )
 
     return AdminStatusResponse(
         is_creator=caller_is_creator,
         can_rollback=len(entries) > 0,
         history_count=len(entries),
         history_entries=entries if caller_is_creator else [],
-        creator_id=summary.creator_id,
+        creator_id=visible_creator_id,
     )
 
 
@@ -226,25 +230,10 @@ async def admin_rollback_turn(
     current = GAMES.get(gid)
 
     if prev_state.phase == "Admin":
-        valid_phases = PHASES_BY_SEASON.get(prev_state.season, ["Movement"])
-        next_p = (
-            prev_state.admin_resolution.next_phase
-            if prev_state.admin_resolution
-            and prev_state.admin_resolution.next_phase in valid_phases
-            else valid_phases[0]
-        )
-        prev_state.phase = next_p
-        prev_state.orders = create_default_orders(
-            prev_state.units, prev_state.phase, prev_state.builds
-        )
-        prev_state.admin_resolution = None
+        restore_admin_snapshot(prev_state)
 
     prev_state.finalized_powers = []
-    if current:
-        # The host's clock lengths and the match's rules are match settings, not part of the
-        # turn being rolled back.
-        prev_state.timer_settings = current.timer_settings.model_copy(deep=True)
-        prev_state.rules = current.rules.model_copy(deep=True)
+    keep_match_fields(prev_state, current)
     if current and current.timer:
         prev_state.timer = current.timer
         start_phase_clock(prev_state, timer_players(prev_state), time.time())
@@ -319,6 +308,9 @@ async def admin_set_turn(
     game.season = req.season
     game.year = req.year
     game.phase = req.phase
+    game.finalized_powers = []
+    game.draw_proposal = None
+    reset_phase_state(game)
     clear_ephemeral_sandboxes_for(gid)
     if game.timer:
         start_phase_clock(game, timer_players(game), time.time())

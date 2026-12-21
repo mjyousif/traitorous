@@ -27,8 +27,8 @@ def _won_match() -> str:
 
 def _leave(game_id: str, power: str, player: dict):
     return client.post(
-        f"/api/games/{game_id}/leave",
-        json={"power": power, "user_id": player["user_id"], "email": player["email"]},
+        f"/api/games/{game_id}/hide",
+        json={"power": power, "user_id": player["user_id"]},
     )
 
 
@@ -59,7 +59,7 @@ def test_the_last_player_leaving_a_finished_game_keeps_it(supabase):
 
     # It is gone from the leaver's own list, but still theirs in the record.
     assert game_id not in _my_game_ids()
-    profile = client.get("/api/users/me/profile", headers=_rollback_headers())
+    profile = client.get("/api/users/me/games", headers=_rollback_headers())
     assert profile.status_code == 200, profile.text
     assert game_id in [g["game_id"] for g in profile.json()["historical_games"]["items"]]
 

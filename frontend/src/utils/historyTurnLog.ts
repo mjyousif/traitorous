@@ -415,6 +415,8 @@ export function buildHistoryTurnLog(
   provinces: Record<string, ProvinceInfo>,
   selectedPowers: readonly Power[],
   selectedActions: readonly HistoryActionType[] = [],
+  /** Countries the match leaves out (`GameRules.inactive_powers`). */
+  inactive: readonly Power[] = [],
 ): HistoryTurnLog {
   const buckets = new Map<Power, HistoryOrderEntry[]>();
   const phaseKind: HistoryPhaseKind =
@@ -430,6 +432,7 @@ export function buildHistoryTurnLog(
     turn,
     provinces,
     selectedPowers,
+    inactive,
   );
   let adminNotes: string[] = [];
 

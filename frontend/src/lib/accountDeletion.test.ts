@@ -18,24 +18,21 @@ describe('account deletion', () => {
   afterEach(() => localStorage.clear());
 
   it('clears only the storage that belongs to the account', () => {
-    localStorage.setItem('traitorous_display_prefs_user-1', '{}');
-    localStorage.setItem('traitorous_display_prefs_user-2', '{}');
     localStorage.setItem('traitorous_display_prefs', '{}');
     localStorage.setItem('traitorous_press_read_v2:mp_1:FRANCE', '{}');
     localStorage.setItem('traitorous_press_read_index_v1', '[]');
     localStorage.setItem('traitorous_sidebar_widths', '{}');
 
-    clearAccountStorage('user-1');
+    clearAccountStorage();
 
     expect(Object.keys(localStorage).sort()).toEqual([
       'traitorous_display_prefs',
-      'traitorous_display_prefs_user-2',
       'traitorous_sidebar_widths',
     ]);
   });
 
   it('sends a bare DELETE and drops the local session once it succeeds', async () => {
-    localStorage.setItem('traitorous_display_prefs_user-1', '{}');
+    localStorage.setItem('traitorous_press_read_v2:mp_1:FRANCE', '{}');
     authedFetch.mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -57,11 +54,13 @@ describe('account deletion', () => {
     expect(init.method).toBe('DELETE');
     expect(init.body).toBeUndefined();
     expect(forgetLocalSession).toHaveBeenCalled();
-    expect(localStorage.getItem('traitorous_display_prefs_user-1')).toBeNull();
+    expect(
+      localStorage.getItem('traitorous_press_read_v2:mp_1:FRANCE'),
+    ).toBeNull();
   });
 
   it('keeps the session and storage when the server refuses', async () => {
-    localStorage.setItem('traitorous_display_prefs_user-1', '{}');
+    localStorage.setItem('traitorous_press_read_v2:mp_1:FRANCE', '{}');
     authedFetch.mockResolvedValue(
       new Response(JSON.stringify({ detail: 'Try again.' }), { status: 503 }),
     );
@@ -71,6 +70,8 @@ describe('account deletion', () => {
     expect(result).toBeNull();
     expect(error).toBe('Try again.');
     expect(forgetLocalSession).not.toHaveBeenCalled();
-    expect(localStorage.getItem('traitorous_display_prefs_user-1')).toBe('{}');
+    expect(localStorage.getItem('traitorous_press_read_v2:mp_1:FRANCE')).toBe(
+      '{}',
+    );
   });
 });

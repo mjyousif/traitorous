@@ -5,7 +5,14 @@ import json
 from api.games import sync_lobby_with_db
 from api.maps import _handle_store_error, _resolve_manifest_urls
 from api.solo_sandbox_helpers import create_or_resume_solo_sandbox
-from domain.map_pack import GeometryLayer, MapManifest, NodeLayer, OpeningsLayer, StyleLayer
+from domain.map_pack import (
+    ArtLayerRef,
+    GeometryLayer,
+    MapManifest,
+    NodeLayer,
+    OpeningsLayer,
+    StyleLayer,
+)
 from domain.requests import GameBootstrapResponse
 from domain.studio import (
     MapArtUploadRequest,
@@ -107,6 +114,45 @@ def _validate_coast_tag_svgs(style: StyleLayer) -> None:
         validate_svg_fragment(tag.svg)
 
 
+def _validate_art_ref(ref: ArtLayerRef | None, where: str) -> None:
+    if ref is None:
+        return
+    asset = ref.asset.strip()
+    if ref.kind == "svg":
+        sanitize_art_asset_path(asset, "image/svg+xml")
+        return
+    if asset.startswith("https://"):
+        return
+    if asset.startswith(("http://", "//", "data:", "javascript:")) or asset.lstrip("/").startswith(
+        "api/"
+    ):
+        raise InvalidMapAssetError(
+            f"Map art reference '{where}' must be a relative art/ path or an https:// image URL."
+        )
+    lower = asset.lower()
+    if lower.endswith(".png"):
+        sanitize_art_asset_path(asset, "image/png")
+    elif lower.endswith(".webp"):
+        sanitize_art_asset_path(asset, "image/webp")
+    else:
+        raise InvalidMapAssetError(
+            f"Map image reference '{where}' must use a .png or .webp extension."
+        )
+
+
+def _validate_bundle_art_refs(bundle: StudioMapBundle) -> None:
+    art = bundle.manifest.layers.art
+    for slot in ("defs", "background", "overlay", "foreground"):
+        _validate_art_ref(getattr(art, slot), f"manifest.layers.art.{slot}")
+    for power_id, ref in bundle.manifest.layers.flags.items():
+        _validate_art_ref(ref, f"manifest.layers.flags.{power_id}")
+    for skin in bundle.manifest.skins:
+        for slot in ("defs", "background", "overlay", "foreground"):
+            _validate_art_ref(getattr(skin.art, slot), f"manifest.skins.{skin.id}.art.{slot}")
+    for power_id, power_style in bundle.style.powers.items():
+        _validate_art_ref(power_style.flag, f"style.powers.{power_id}.flag")
+
+
 @router.get("", response_model=StudioMapListResponse)
 def list_studio_maps(current_user: AuthUser | None = Depends(get_current_user)):
     store = get_map_store()
@@ -153,6 +199,7 @@ def create_studio_map(
     try:
         _validate_map_id(map_id)
         _validate_coast_tag_svgs(bundle.style)
+        _validate_bundle_art_refs(bundle)
     except InvalidMapAssetError as ex:
         raise HTTPException(status_code=400, detail=str(ex)) from ex
 
@@ -207,6 +254,7 @@ def update_studio_map(
     existing_meta = _require_editable_owner(store, map_id, user)
     try:
         _validate_coast_tag_svgs(bundle.style)
+        _validate_bundle_art_refs(bundle)
         meta = store.save_map_pack(
             bundle.manifest,
             bundle.nodes,
@@ -234,6 +282,22 @@ def validate_studio_map(bundle: StudioMapBundle):
     return validate_map_pack(bundle.manifest, bundle.nodes, bundle.geometry, bundle.style)
 
 
+def _collect_studio_live_svgs(
+    store: MapStore, map_id: str, manifest: MapManifest
+) -> dict[str, str]:
+    art_svgs: dict[str, str] = {}
+    for slot in ("defs", "background", "overlay", "foreground"):
+        ref = getattr(manifest.layers.art, slot)
+        if ref is None or ref.kind != "svg":
+            continue
+        try:
+            raw, _ = store.get_art_asset(map_id, ref.asset)
+            art_svgs[slot] = raw.decode("utf-8", errors="replace")
+        except (MapNotFoundError, InvalidMapAssetError):
+            continue
+    return art_svgs
+
+
 @router.post("/{map_id}/publish", response_model=StudioPublishResponse)
 def publish_studio_map(
     map_id: str,
@@ -247,7 +311,8 @@ def publish_studio_map(
     geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
     style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
 
-    report = validate_map_pack(manifest, nodes, geometry, style)
+    art_svgs = _collect_studio_live_svgs(store, map_id, manifest)
+    report = validate_map_pack(manifest, nodes, geometry, style, art_svgs=art_svgs)
     if not report.valid:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

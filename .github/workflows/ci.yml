@@ -22,7 +22,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v7
         with:
-          python-version: '3.11'
+          python-version: '3.13'
           enable-cache: true
           cache-dependency-glob: uv.lock
 
@@ -37,7 +37,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -61,7 +61,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v7
         with:
-          python-version: '3.11'
+          python-version: '3.13'
           enable-cache: true
           cache-dependency-glob: uv.lock
       - name: Install runtime dependencies
@@ -83,14 +83,14 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v7
         with:
-          python-version: '3.11'
+          python-version: '3.13'
           enable-cache: true
           cache-dependency-glob: uv.lock
       - name: Install dependencies
         run: uv sync --locked
       - name: Run Pytest
         run: |
-          uv run --locked pytest -v
+          uv run --locked pytest -n auto --dist worksteal -v
 
   frontend-tests:
     name: Frontend Tests & Build Check
@@ -104,7 +104,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
@@ -116,12 +116,14 @@ jobs:
       - name: Check the build ships its third-party notices
         run: test -s dist/third-party-notices/frontend.txt
 
-  # Disabled until the scenarios are stable on CI runners: they fail intermittently.
-  # Run them locally with `python scripts/e2e_runner.py run <scenario>`. To turn the job back
-  # on, delete the `if: false` line and add `e2e-tests` back to the deploy job's `needs`.
+  # The whole suite against a production build, spec files in parallel, without the step
+  # screenshots (Playwright keeps a screenshot and trace of any failure). Not in the deploy
+  # job's `needs` yet: add it there once it has stayed green on CI runners.
+  # Switch it off without a commit by setting the repository variable E2E_TESTS to `off`
+  # (Settings > Secrets and variables > Actions > Variables); unset or anything else runs it.
   e2e-tests:
     name: E2E Tests (Playwright)
-    if: false
+    if: vars.E2E_TESTS != 'off'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -130,7 +132,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v7
         with:
-          python-version: '3.11'
+          python-version: '3.13'
           enable-cache: true
           cache-dependency-glob: uv.lock
 
@@ -140,7 +142,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -148,21 +150,41 @@ jobs:
         run: npm ci
         working-directory: frontend
 
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        working-directory: frontend
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
       - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Install Playwright system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
         working-directory: frontend
 
       - name: Run Playwright E2E suite
         env:
           PLAYWRIGHT_CHANNEL: chromium
-        run: uv run --locked python scripts/e2e_runner.py run --all
+        run: uv run --locked python scripts/e2e_runner.py run --all --built --no-screenshots
 
       - name: Upload E2E artifacts on failure
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-artifacts
-          path: artifacts/e2e/
+          path: |
+            artifacts/e2e/
+            frontend/test-results/
           retention-days: 7
 
   test-migrations:
@@ -218,7 +240,7 @@ jobs:
       - name: Set up uv for live PostgREST integration tests
         uses: astral-sh/setup-uv@v7
         with:
-          python-version: "3.11"
+          python-version: "3.13"
           enable-cache: true
           cache-dependency-glob: uv.lock
 
@@ -329,7 +351,7 @@ jobs:
       - name: Set up uv for Map Pack Sync
         uses: astral-sh/setup-uv@v7
         with:
-          python-version: "3.11"
+          python-version: "3.13"
           enable-cache: true
           cache-dependency-glob: uv.lock
 
@@ -345,6 +367,56 @@ jobs:
           uv sync --locked --no-dev --no-install-project
           uv run --locked --no-dev python scripts/seed_maps.py
 
+      # Before the template sync: hosted Supabase refuses custom templates until custom SMTP is on.
+      - name: Send Supabase Auth Emails Through Resend SMTP
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          RESEND_AUTH_SMTP_KEY: ${{ secrets.RESEND_AUTH_SMTP_KEY }}
+          AUTH_EMAIL_SENDER: ${{ vars.AUTH_EMAIL_SENDER }}
+          AUTH_EMAILS_PER_HOUR: ${{ vars.AUTH_EMAILS_PER_HOUR }}
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$RESEND_AUTH_SMTP_KEY" ]; then
+            echo "SUPABASE_ACCESS_TOKEN or RESEND_AUTH_SMTP_KEY not configured. Skipping Auth SMTP setup."
+            exit 0
+          fi
+          if [ -z "$SUPABASE_PROJECT_REF" ] && [ -z "$SUPABASE_URL" ]; then
+            echo "Neither SUPABASE_PROJECT_REF nor VITE_SUPABASE_URL is configured. Skipping Auth SMTP setup."
+            exit 0
+          fi
+          uv sync --locked --no-dev --no-install-project
+          uv run --locked --no-dev python scripts/configure_supabase_auth_smtp.py
+
+      - name: Sync Supabase Auth Email Templates
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "SUPABASE_ACCESS_TOKEN not configured. Skipping Auth email template sync."
+            exit 0
+          fi
+          if [ -z "$SUPABASE_PROJECT_REF" ] && [ -z "$SUPABASE_URL" ]; then
+            echo "Neither SUPABASE_PROJECT_REF nor VITE_SUPABASE_URL is configured. Skipping Auth email template sync."
+            exit 0
+          fi
+          uv sync --locked --no-dev --no-install-project
+          uv run --locked --no-dev python scripts/sync_supabase_email_templates.py
+
+      - name: Sync Internal Tick Secret to Supabase Vault
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL || secrets.SUPABASE_DB_URL }}
+          INTERNAL_TICK_SECRET: ${{ secrets.INTERNAL_TICK_SECRET }}
+          PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$INTERNAL_TICK_SECRET" ]; then
+            echo "DATABASE_URL or INTERNAL_TICK_SECRET not configured. Skipping Vault tick secret sync."
+            exit 0
+          fi
+          python3 scripts/sync_supabase_tick_secret.py
+
       - name: Deploy to Google Cloud Run
         env:
           PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
@@ -356,6 +428,9 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET }}
           INTERNAL_TICK_SECRET: ${{ secrets.INTERNAL_TICK_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
+          TURN_EMAIL_FROM: ${{ vars.TURN_EMAIL_FROM }}
           ENABLE_MAP_STUDIO: ${{ vars.ENABLE_MAP_STUDIO }}
         run: |
           echo "Target Project: $PROJECT_ID"
@@ -382,6 +457,9 @@ jobs:
           add_env SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_SERVICE_ROLE_KEY"
           add_env SUPABASE_JWT_SECRET "$SUPABASE_JWT_SECRET"
           add_env INTERNAL_TICK_SECRET "$INTERNAL_TICK_SECRET"
+          add_env RESEND_API_KEY "$RESEND_API_KEY"
+          add_env PUBLIC_APP_URL "$PUBLIC_APP_URL"
+          add_env TURN_EMAIL_FROM "$TURN_EMAIL_FROM"
           add_env ENABLE_MAP_STUDIO "$ENABLE_MAP_STUDIO"
           if [ -n "$SUPABASE_URL" ] && [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::warning::SUPABASE_SERVICE_ROLE_KEY is not set. Game persistence stays off unless the service already has it."

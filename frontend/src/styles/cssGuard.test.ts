@@ -166,4 +166,20 @@ describe('stylesheets', () => {
     );
     expect(violations).toEqual([]);
   });
+
+  it('keeps every eased corner on the theme corner scale in *.module.css', () => {
+    // A theme sets its shape with --corner-scale alone, so a pixel corner it can't reach is a
+    // bug. Square (0), pill (999px) and circle (50%) corners don't scale; anything else is a
+    // --*-radius token, or a pixel value written as calc(Npx * var(--corner-scale)).
+    const radiusDecl = /\bborder(?:-[a-z]+)*-radius\s*:\s*([^;}]+)/gi;
+    const fixed = /^(?:0|0px|50%|999px|9999px|inherit|initial|unset)$/;
+    const violations = paths.filter(isModule).flatMap((path) =>
+      Array.from(stripComments(sheets[path]).matchAll(radiusDecl), (m) => {
+        const raw = m[1].replace(/\s*!important\s*$/i, '').trim();
+        if (fixed.test(raw) || /var\(--/.test(raw)) return [];
+        return /\d(?:px|rem|em)\b/.test(raw) ? [`${path}: ${m[0].trim()}`] : [];
+      }).flat(),
+    );
+    expect(violations).toEqual([]);
+  });
 });

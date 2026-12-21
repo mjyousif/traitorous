@@ -223,7 +223,7 @@
   .unitSimResultStrip.simFail {
     background: var(--legacy-bg-e11d48-a18);
     border: 1px solid var(--legacy-border-e11d48-a50);
-    color: var(--legacy-ink-fecdd3);
+    color: var(--danger-text-soft);
   }
 
   button.unitRemoveBtn {

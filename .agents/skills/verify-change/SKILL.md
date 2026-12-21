@@ -17,8 +17,9 @@ In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the de
 | `backend/domain/*.py` or `frontend/src/types/diplomacy.ts` | Change **both** files together, then the backend and frontend checks |
 | `frontend/src/**` | `cd frontend; npm run lint; npx tsc --noEmit; npm test; npm run build` (run `npm run format` first after scripted/bulk edits, since Windows defaults to `CRLF`) |
 | `GameMap.tsx`, sidebars, modals, any `*.module.css`, `MapPiece.tsx`, phase-flow UI | The relevant E2E scenario (below) |
-| `supabase/migrations/**` | Read the `supabase` and `supabase-postgres-best-practices` skills, then see "Migrations" |
+| `supabase/migrations/**` | Read the `supabase`, `supabase-postgres-best-practices` and `db-persistence` skills, then see "Migrations" |
 | `backend/telemetry.py`, `scripts/sync_gcp_monitoring.py`, `terraform/monitoring.tf`, `terraform/dashboards.tf` | Run `python -m pytest backend/tests/unit/test_telemetry.py -v` and `python scripts/sync_gcp_monitoring.py --project test --dry-run`, and keep `docs/guides/observability-and-dashboards.md` updated |
+| What an email says (`backend/services/notifications/turn_email.py`, its subject, body or footer) | The backend checks, then `python scripts/render_turn_emails.py --ref origin/main` and `python scripts/render_turn_emails.py` (needs `npm ci` in `frontend/`). Open the before and after renders at both sizes in `artifacts/e2e/turn_email/`. An email is user-facing, so its screenshots go on the PR like any UI change |
 | `scripts/`, `Dockerfile`, `terraform/`, `.github/` | Re-read the matching section of `docs/guides/google-cloud-deployment.md` and run the script's dry or help mode if it has one |
 
 `scripts/test.ps1` / `scripts/test.sh` run pytest, vitest, and the build in one go (`-E2E` / `--e2e` adds the browser scenarios).
@@ -32,22 +33,30 @@ In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the de
 - Sanity Check modal, validator → `blunder`
 - retreats or dislodgement → `retreats`
 - winter builds or disbands → `builds`
-- the sidebar shells' collapse and expand transition (`SidebarBody`, `SidebarChrome.module.css`) → `sidebar_reveal`
-- anything phone or `compact` → `mobile`
+- the sidebar shells, their collapse and expand transition, tablet auto-collapse (`SidebarBody`, `SidebarChrome.module.css`) → `sidebars`
+- the phone game screen (order sheet, docked bar, tools drawer) → `mobile`; any other phone or `compact` change → the feature's own scenario, which has a phone test
+- Display Settings' sections, map options, smooth zoom, unit size → `display_settings`
+- the Privacy Policy or Terms pages and their links → `legal`
 - turn selector, past turns on the map, `/api/history` → `history`
 - convoy reachability, fleet chains, green/blue convoy highlights → `convoy_scenarios`
 - Game Over modal, victory conclusion, winner pill → `game_over`
 - press (chat), its section in the tools sidebar, `/api/press` → `press`
 - Spring 1901 openings (a map pack's `openings.json`, `macro/OpeningsList.tsx`, the opening preview in `suggestionStore`) → `openings`
-- homepage for a player with games: map hero, mini map, other-games strip, `board` on `/api/games/mine` → `lobby_home`
+- homepage for a player with games: map hero, mini map, other-games strip, `board` on `/api/games/mine`, the placeholders a fresh load shows before auth and the player's games are in → `lobby_home`
 - the lobby's public game browser, its filters, rows and seat claims, `/api/games/browse` → `lobby_browser`
 - Account Settings' Delete Account card, `DELETE /api/account`, account deletion's effect on a rival's live match → `account_deletion` (desktop and phone)
-- unified top-bar dropdown, profile header, Display Settings, Administrator, Change Game, Sign Out → `top_bar_menu`
+- Account Settings' Turn Emails card (turn emails, `/api/notifications/settings`), Sign-in card (change password & email) and Sign-In modal's Forgot password? flow → `account_credentials` (desktop and phone)
+- unified top-bar dropdown, profile header, Administrator, Change Game, Sign Out → `top_bar_menu`
 - global search (`Ctrl+K` / navbar), user profiles (`/profile`, `/users/:username`), `/api/search`, `/api/users/*/profile` → `search_and_profiles`
 - the public Statistics page (`/stats`, `components/globalStats/`, `GET /api/stats/global`, the account menu's Statistics item) → `stats` (it wins three matches, then checks desktop and phone)
 - admin Direct-Edit board changes, concurrent orders during board-edit, Resolve Turn, `AdminActionWarningModal` → `admin_resolve_turn` (aliases: `admin`, `admin_board_edit`)
+- interface themes (`styles/theme-*.css`, `ThemeSettingsSection`), theme pieces (`utils/themePieces.ts`, `pieces/styles/BlockPiece`, `BubblePiece`), map looks (`manifest.skins`, `map/mapSkins.ts`, `setMapTheme`), the lobby's featured game and mini map under a theme → `themes` (alias: `map_looks`)
+- the players' side of the turn clock: the phase vote, asking for more time, a long-term game's pause requests and the top bar's Ready Up (`PhaseTimerWidget`, `TopBarTurnClock`, `/api/games/{id}/timer/*`, `engine/phase_timer.py`) → `clock_votes` (the host's overrides are `admin_turn_clock`)
+- the host's Kick / Ban / Unban in a waiting room, the player's notice and the rejoin block (`waitingRoom/SeatList.tsx`, `useWaitingRoom`, `/api/games/{id}/kick`, `/ban`, `/unban`) → `waiting_room`
+- mid-match host participant moderation (Kick, Ban, Unban, Civil Disorder, `ParticipantsAdminSection`, `BannedPlayersList`) → `participant_moderation`
+- surrendering a seat (`SurrenderModal`, Game Settings' Surrender, `/api/games/{id}/surrender`, civil disorder in the standings) → `surrender`
 
-**Run only the scenarios that cover your change.** Backend changes count: E2E runs against the real backend, so run the matching scenario when you change API responses, adjudication, phase flow, sandbox, validator or auth behavior (for example adjudication or retreats -> `retreats`, `builds`, `movement`; validator -> `blunder`; sandbox endpoints -> `sandbox`). **Whenever you touch top-bar menus, sidebars, order controls, map HUD overlays, modals, or lobby layout, run both the matching desktop scenario and `mobile` (`390×844`), inspect screenshots from both, and verify that desktop and mobile UI remain in sync before opening or updating the PR.** Skip E2E only when nothing a user can see or click could change: docs, comments, refactors fully covered by tests, infra scripts, or internals such as persistence or security headers with no change to responses. Avoid `run --all` unless the change is broad (shared layout, App.tsx state flow, map rendering across phases), because it is slow and the screenshots cost tokens to read. Look only at the screenshots from the steps your change affects.
+**Run only the scenarios that cover your change.** Backend changes count: E2E runs against the real backend, so run the matching scenario when you change API responses, adjudication, phase flow, sandbox, validator or auth behavior (for example adjudication or retreats -> `retreats`, `builds`, `movement`; validator -> `blunder`; sandbox endpoints -> `sandbox`). **Every user-visible change gets screenshots on both desktop (`1440×900`) and phone (`390×844`), always, not only when it looks shared. Capture the same states at both sizes (a second browser context at `390×844` in the same spec, as `openAs(..., true)` in `frontend/e2e/press.spec.ts` sets up, or the feature scenario's phone test), inspect both, and check that desktop and phone stay in sync before opening or updating the PR.** Skip E2E only when nothing a user can see or click could change: docs, comments, refactors fully covered by tests, infra scripts, or internals such as persistence or security headers with no change to responses. Avoid `run --all` unless the change is broad (shared layout, App.tsx state flow, map rendering across phases), because its screenshots cost tokens to read (CI runs the whole suite anyway, with `--built --no-screenshots`). Look only at the screenshots from the steps your change affects.
 
 Then evaluate the screenshots. The E2E suite exists so that **you** read them. A green Playwright exit only means the scripted clicks worked, not that the UI is right.
 
@@ -57,27 +66,31 @@ Then evaluate the screenshots. The E2E suite exists so that **you** read them. A
 4. Check `summary.json` for `consoleErrors` and `pageErrors`.
 5. If an image looks wrong, the change fails even though the test passed. Fix it and rerun. If a scenario's script no longer matches the intended behavior, update the spec.
 6. For a **new** scenario, capture a screenshot after every meaningful state change, name the steps by what they show, and add Playwright assertions for the critical facts so the run fails loudly as well.
-7. Report what each opened screenshot showed (see section 5). Don't claim a pass for images you didn't open.
+7. **Plan the screenshot set from the issue before you run anything**: the issue's own scenario (if it says "years later", play years on, not one turn), each new action and its undo (View *and* Hide), each on desktop and phone. If no existing step screenshots one of those states, add the steps (section 6).
+8. Report what each opened screenshot showed (see section 5). Don't claim a pass for images you didn't open.
 
 Don't commit `artifacts/`.
-## 3. Documentation and contracts (always)
+## 3. Documentation, contracts & legal freshness (always)
 
-Walk the checklist in AGENTS.md section 5.1 against `git diff --stat`. Docs describe **systems, features, and cross-component interactions** (with Mermaid diagrams and invariants)—never file-by-file or helper-by-helper inventories.
+Walk this checklist against `git diff --stat`. Docs describe **systems, features, and cross-component interactions** (with Mermaid diagrams and invariants)—never file-by-file or helper-by-helper inventories.
 
-- New or changed user-facing feature (or user-visible behavior change) → update or add the matching doc in `docs/features/` and index it in `docs/README.md`.
-- Changes to runtime/infra, persistence/concurrency, secrecy, or auth → update the matching doc in `docs/architecture/` (`runtime-and-infrastructure.md`, `consistency-and-persistence.md`, `secrecy-and-authorization.md`, `identity-and-auth.md`).
-- New or changed endpoint → both the summary table and the detail section of `docs/backend/api-reference.md`.
-- Package boundary or top-level directory change → verify package boundaries in `AGENTS.md` section 3 and update `docs/frontend/README.md` or `docs/backend/README.md` (do not add per-helper file lists).
-- Any created or edited doc in `docs/` → keep its `## Contents` table of contents and relative links up to date.
-- File size & modularity: ensure no touched file grew into an unmaintainable monolith (> 500 lines). Follow `.agents/skills/codebase-modularity/SKILL.md` and decompose when necessary.
-- Test counts: don't hardcode a new number in prose. A new `test_*.py` goes where the layout in `docs/backend/README.md` (Running Backend Tests) puts it; there is no list of suites to update. Run it on its own once to make sure it doesn't lean on tests that happen to run before it.
-- A new invariant you had to learn the hard way belongs in AGENTS.md section 4, one bold **Invariant** line.
+- **User-facing feature added/changed**: Update or add the matching page in `docs/features/` and index it in `docs/features/README.md` and `docs/README.md`.
+- **Runtime, persistence, secrecy, or auth invariant changed**: Update the matching doc in `docs/architecture/` (`runtime-and-infrastructure.md`, `consistency-and-persistence.md`, `secrecy-and-authorization.md`, `identity-and-auth.md`).
+- **API endpoints changed/added**: Update both the Endpoint Summary table and detail section of `docs/backend/api-reference.md`.
+- **Data models / schemas changed**: Update Pydantic and TypeScript definitions in `docs/architecture/data-models.md`.
+- **Adjudication, rule mechanics, or validator rules changed**: Update `docs/backend/adjudicator.md`, `docs/guides/rulebook-reference.md`, or `docs/backend/validator.md`.
+- **Frontend layout, map interaction, or state flow changed**: Update `docs/frontend/sidebar-and-controls.md`, `docs/frontend/map-renderer.md`, `docs/frontend/state-management.md`, or `docs/frontend/styling-and-themes.md` (update `docs/frontend/README.md` only when top-level structure changes).
+- **Package boundary or top-level directory changed**: Verify `AGENTS.md` §2 and update `docs/backend/README.md` or `docs/frontend/README.md` (no per-helper file lists).
+- **Infra, deployment, telemetry, or dev tools changed**: Update `docs/guides/google-cloud-deployment.md`, `docs/guides/observability-and-dashboards.md`, or `docs/guides/development.md`.
+- **Privacy, Terms, or trademark impact**: If you log a new id/address, store a new account field or browser key (`traitorous_*`), add a third-party processor, or change upload/content/removal rules, update `PrivacyPolicyPage.tsx` (`docs/features/privacy-policy.md`) or `TermsOfServicePage.tsx` (`docs/features/terms-of-service.md`) and their effective date in the same PR. Never brand anything "Diplomacy" (`docs/guides/trademark-hygiene.md`).
+- **Doc hygiene**: Keep each touched doc's `## Contents` TOC and relative links up to date.
+- **File size & modularity**: Ensure no touched file grew into a monolith (> 500 lines; follow `.agents/skills/codebase-modularity/SKILL.md`).
+- **Test counts**: Never hardcode counts in prose. Put new `test_*.py` files where `docs/backend/README.md` (Running Backend Tests) puts them and verify each file passes standalone.
+- **Recording new invariants**: Put a new domain invariant in the matching `docs/architecture/*.md` or `docs/features/*.md` page (and add a short bullet to the relevant `.agents/skills/<name>/SKILL.md` if it is a recurring agent pitfall). Only add to `AGENTS.md` §3 if it applies to every task across the repo, keeping `AGENTS.md` within its CI size budget.
 
 ## 4. Migrations
 
-- Never edit an applied migration. Add a new timestamped file in `supabase/migrations/`.
-- RLS stays closed on `multiplayer_games`. The backend uses the service role, and browsers never read the table.
-- Migrations must fail loudly in CI and deploys. Don't add `|| true` or swallow errors.
+Follow the Migrations rules in `.agents/skills/db-persistence/SKILL.md` (the single copy), and run `python -m pytest backend/tests/unit/test_migrations.py -v`.
 
 ## 5. Report
 
@@ -85,7 +98,7 @@ End with: what you ran, what passed, which screenshots you inspected (scenario, 
 
 ## 6. Keep the checks and these skills current
 
-Verification only stays useful if it grows with the product. When your change adds user-visible behavior that **no existing scenario covers** (a new screen, modal, phase flow, or sandbox or lobby path), add coverage in the same PR:
+Verification only stays useful if it grows with the product. **When your change introduces a state, action or path that no existing E2E step captures in a screenshot, add steps that capture it, on desktop and phone, in the same PR.** Usually that means extending the closest scenario: a new button in a flow a spec already walks gets new steps there (both the action and its undo), with a phone page or context for the phone shots. A wholly new screen, modal, phase flow, or sandbox or lobby path gets a new scenario:
 
 1. Add `frontend/e2e/<topic>.spec.ts`, reusing `frontend/e2e/helpers.ts`. A spec makes its own board: a sandbox through `createSandbox` and `openSandbox` (`frontend/e2e/sandbox.ts`), or a match through `createMatch` (`frontend/e2e/match.ts`). There is no shared board to start from. Capture a screenshot at each meaningful step, and use the spec's file name (without `.spec.ts`) as the `ScenarioRecorder` name.
 2. Start the file with two header comments: `// @scenario <short name>` and `// @description <one line>`. That is the whole registration. `scripts/e2e_runner.py` discovers specs in `frontend/e2e/`, so `list`, `run <name>` and `run --all` pick it up. Check that `python scripts/e2e_runner.py list` shows it and that it passes.
@@ -95,4 +108,4 @@ When a change removes a string, test id or element, delete the assertions that i
 
 Don't add a scenario for something an existing one already walks through. Extend that scenario instead. If a change makes a scenario obsolete or wrong, fix or remove it and update the same lists.
 
-If you hit a recurring mistake or a rule that these skills don't cover (a new invariant, a path that leaked, a check that was missing), add it to the matching skill or the AGENTS.md invariants in the same PR, and mention it in the PR description. Keep additions short, and delete advice that has gone stale.
+If you hit a recurring mistake or a rule that these skills don't cover (a new invariant, a path that leaked, a check that was missing), add it to the matching skill or `docs/architecture/` / `docs/features/` page in the same PR, and mention it in the PR description. Keep additions short, and delete advice that has gone stale.

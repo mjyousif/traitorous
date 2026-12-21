@@ -18,6 +18,8 @@ import {
   getWideHomeCamera,
   MAP_CENTER_X,
   MAP_CENTER_Y,
+  MAP_VIEWBOX_HEIGHT,
+  MAP_VIEWBOX_WIDTH,
   MAX_ZOOM,
   WIDE_CAMERA_OPTIONS,
   zoomAtPoint,
@@ -201,6 +203,33 @@ describe('useMapCamera', () => {
     );
   });
 
+  it('cancels an in-progress smooth zoom tween on wheel or Safari gesture', () => {
+    const { result, svg } = setup({ smoothZoom: true });
+    act(() => result.current.stepZoom(1));
+    // First frame moves partway toward 2.0 while the tween is active.
+    act(nextFrame);
+    const partway = result.current.cameraRef.current.zoom;
+    expect(partway).toBeGreaterThan(DEFAULT_CAMERA.zoom);
+    expect(partway).toBeLessThan(2);
+
+    svg.dispatchEvent(
+      new WheelEvent('wheel', {
+        deltaY: -2,
+        ctrlKey: true,
+        clientX: 310,
+        clientY: 420,
+        cancelable: true,
+      }),
+    );
+    const afterPinch = result.current.cameraRef.current.zoom;
+    expect(afterPinch).toBeCloseTo(partway * Math.exp(0.02), 6);
+    // Advancing frames must not resume the cancelled tween.
+    act(() => {
+      for (let i = 0; i < 10; i += 1) nextFrame();
+    });
+    expect(result.current.cameraRef.current.zoom).toBeCloseTo(afterPinch, 6);
+  });
+
   it('holds the zoom report while a pinch is in progress', () => {
     const { result, onZoomChange } = setup();
     onZoomChange.mockClear();
@@ -269,6 +298,34 @@ describe('useMapCamera', () => {
     // Back on a wide screen, the camera goes back to the default.
     rerender({ ...initialProps });
     expect(result.current.cameraRef.current).toEqual(DEFAULT_CAMERA);
+  });
+
+  it('fits the whole board on a phone when Fit is tapped, not just the height (#731)', () => {
+    const { result, rerender, initialProps } = setup({}, makeMapSvg(PHONE_BOX));
+    rerender({ ...initialProps, compact: true });
+    act(() => result.current.stepZoom(0.5));
+    act(() => result.current.resetCamera());
+    const cam = result.current.cameraRef.current;
+    const { scale, offsetX, offsetY } = getViewportFit(
+      PHONE_BOX.width,
+      PHONE_BOX.height,
+    );
+    // Every corner of the board lands inside the map element.
+    for (const [bx, by] of [
+      [0, 0],
+      [MAP_VIEWBOX_WIDTH, MAP_VIEWBOX_HEIGHT],
+    ]) {
+      const sx =
+        offsetX +
+        (MAP_CENTER_X + (bx - MAP_CENTER_X) * cam.zoom + cam.x) * scale;
+      const sy =
+        offsetY +
+        (MAP_CENTER_Y + (by - MAP_CENTER_Y) * cam.zoom + cam.y) * scale;
+      expect(sx).toBeGreaterThanOrEqual(-0.5);
+      expect(sx).toBeLessThanOrEqual(PHONE_BOX.width + 0.5);
+      expect(sy).toBeGreaterThanOrEqual(-0.5);
+      expect(sy).toBeLessThanOrEqual(PHONE_BOX.height + 0.5);
+    }
   });
 
   it("doesn't move the camera when the phone re-renders for the same power", () => {

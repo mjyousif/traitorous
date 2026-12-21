@@ -209,3 +209,25 @@ def test_spectator_view_carries_public_suggested_orders_as_a_copy():
     assert [o.target for o in view.orders] == ["BUR"]
     view.orders[0].target = "RUH"
     assert public.orders[0].target == "BUR"
+
+
+def test_seat_since_is_exposed_only_where_author_is_shown():
+    signed = message(1, sender="FRANCE", recipients=["GERMANY"], anonymous=False)
+    signed.seat_since = "2026-11-13T00:00:00+00:00"
+    assert view_of(signed, "FRANCE").seat_since == "2026-11-13T00:00:00+00:00"
+    assert view_of(signed, "GERMANY").seat_since == "2026-11-13T00:00:00+00:00"
+
+    signed_pub = message(2, sender="FRANCE", anonymous=False)
+    signed_pub.seat_since = "2026-11-13T00:00:00+00:00"
+    assert spectator_view(signed_pub).seat_since == "2026-11-13T00:00:00+00:00"
+
+    anon_dm = message(3, sender="FRANCE", recipients=["GERMANY"], anonymous=True)
+    anon_dm.seat_since = "2026-11-13T00:00:00+00:00"
+    assert view_of(anon_dm, "FRANCE").seat_since == "2026-11-13T00:00:00+00:00"
+    assert view_of(anon_dm, "GERMANY").seat_since is None
+
+    anon_pub = message(4, sender="FRANCE", anonymous=True)
+    anon_pub.seat_since = "2026-11-13T00:00:00+00:00"
+    assert view_of(anon_pub, "FRANCE").seat_since == "2026-11-13T00:00:00+00:00"
+    assert view_of(anon_pub, "GERMANY").seat_since is None
+    assert spectator_view(anon_pub).seat_since is None

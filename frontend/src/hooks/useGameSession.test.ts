@@ -147,6 +147,26 @@ describe('useGameSession: applyServerState', () => {
     act(() => result.current.applyServerState(state()));
     expect(setSimulationResult).not.toHaveBeenCalled();
   });
+
+  it('ignores a stale state_revision on the same game and turn', () => {
+    const { result } = renderSession();
+    const rev6 = state({
+      game_id: 'mp_1',
+      state_revision: 6,
+      orders: { FRA_A_PAR: order({ order_type: 'MOVE', target: 'PIC' }) },
+    });
+    const staleRev5 = state({
+      game_id: 'mp_1',
+      state_revision: 5,
+      orders: { FRA_A_PAR: order({ order_type: 'MOVE', target: 'BUR' }) },
+      preview: RESOLUTION,
+    });
+    act(() => result.current.applyServerState(rev6));
+    act(() => result.current.applyServerState(staleRev5));
+    expect(result.current.gameState).toBe(rev6);
+    expect(result.current.gameState?.state_revision).toBe(6);
+    expect(setSimulationResult).not.toHaveBeenCalled();
+  });
 });
 
 describe('useGameSession: fetchGamesList', () => {
@@ -237,6 +257,46 @@ describe('useGameSession: the player’s own games', () => {
     expect(result.current.gamesList).toEqual([PRIVATE, SUMMARY]);
   });
 
+  it('says whose list it holds only once the first read is done', async () => {
+    const claims = btoa(JSON.stringify({ sub: 'user-1' }));
+    supabase.getAuthHeaders.mockResolvedValue({
+      Authorization: `Bearer e30.${claims}.sig`,
+    });
+    const pending = deferred();
+    fetchMock.mockImplementation((url: string) =>
+      url === '/api/games/mine'
+        ? pending.promise
+        : Promise.resolve(reply(200, [])),
+    );
+    const { result } = renderSession();
+    expect(result.current.myGamesOwner).toBeUndefined();
+    let done!: Promise<void>;
+    act(() => {
+      done = result.current.fetchGamesList();
+    });
+    expect(result.current.myGamesOwner).toBeUndefined();
+    await act(async () => {
+      pending.resolve(reply(200, [PRIVATE]));
+      await done;
+    });
+    expect(result.current.myGamesOwner).toBe('user-1');
+  });
+
+  it('ends the wait on a failed read, and marks a guest’s list as null', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const claims = btoa(JSON.stringify({ sub: 'user-1' }));
+    supabase.getAuthHeaders.mockResolvedValue({
+      Authorization: `Bearer e30.${claims}.sig`,
+    });
+    fetchMock.mockRejectedValue(new Error('offline'));
+    const { result } = renderSession();
+    await act(() => result.current.fetchMyGames());
+    expect(result.current.myGamesOwner).toBe('user-1');
+    supabase.getAuthHeaders.mockResolvedValue({});
+    await act(() => result.current.fetchMyGames());
+    expect(result.current.myGamesOwner).toBeNull();
+  });
+
   it('a socket update replaces only the public part', async () => {
     fetchMock.mockImplementation(byUrl(reply(200, [PRIVATE]), reply(200, [])));
     const { result } = renderSession();
@@ -248,6 +308,62 @@ describe('useGameSession: the player’s own games', () => {
   it('mergeGames lists each game once, the player’s copy first', () => {
     const stale = { ...SUMMARY, name: 'stale' };
     expect(mergeGames([SUMMARY], [stale, PRIVATE])).toEqual([SUMMARY, PRIVATE]);
+  });
+
+  it('drops a stale in-flight /games/mine reply after switching accounts or signing out', async () => {
+    const aliceClaims = btoa(JSON.stringify({ sub: 'alice' }));
+    const bobClaims = btoa(JSON.stringify({ sub: 'bob' }));
+    const aliceReply = deferred();
+    const bobReply = deferred();
+    const BOB_GAME = {
+      game_id: 'mp_bob',
+      name: 'Bob Match',
+      is_private: true,
+    } as MultiplayerGameSummary;
+
+    fetchMock.mockImplementation((_url: string, init?: RequestInit) => {
+      const auth = (init?.headers as Record<string, string>)?.Authorization;
+      if (auth?.includes(aliceClaims)) return aliceReply.promise;
+      if (auth?.includes(bobClaims)) return bobReply.promise;
+      return Promise.resolve(reply(200, []));
+    });
+
+    supabase.getAuthHeaders.mockResolvedValueOnce({
+      Authorization: `Bearer e30.${aliceClaims}.sig`,
+    });
+
+    const { result } = renderSession();
+    let aliceReq!: Promise<void>;
+    await act(async () => {
+      aliceReq = result.current.fetchMyGames();
+      // Let Alice's getAuthHeaders() resolve so her /games/mine fetch is in flight.
+      await Promise.resolve();
+    });
+
+    supabase.getAuthHeaders.mockResolvedValueOnce({
+      Authorization: `Bearer e30.${bobClaims}.sig`,
+    });
+
+    let bobReq!: Promise<void>;
+    await act(async () => {
+      bobReq = result.current.fetchMyGames();
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      bobReply.resolve(reply(200, [BOB_GAME]));
+      await bobReq;
+    });
+    expect(result.current.gamesList).toEqual([BOB_GAME]);
+    expect(result.current.myGamesOwner).toBe('bob');
+
+    // Alice's delayed response arrives after Bob's and must be ignored.
+    await act(async () => {
+      aliceReply.resolve(reply(200, [PRIVATE]));
+      await aliceReq;
+    });
+    expect(result.current.gamesList).toEqual([BOB_GAME]);
+    expect(result.current.myGamesOwner).toBe('bob');
   });
 });
 
@@ -629,5 +745,28 @@ describe('useGameSession: watching without a seat', () => {
     expect(fetchMock.mock.calls[0][1]).toEqual({
       headers: { Authorization: 'Bearer t', 'X-Passcode': 'Secret' },
     });
+  });
+
+  it('resetSession clears cached passcodes, active board/seat state, and invalidates in-flight fetches', () => {
+    const { result } = renderSession('multiplayer');
+    act(() => {
+      result.current.setActiveGameId('mp_1');
+      result.current.setActiveGameSummary(SUMMARY);
+      result.current.setLockedPower('FRANCE');
+      result.current.setWatchedPower('ITALY');
+      result.current.setMatchPasscodes({ mp_1: 'Secret' });
+      result.current.setProvinces(FRANCE_PROVINCES);
+      result.current.applyServerState(state({ game_id: 'mp_1' }));
+    });
+    const seqBefore = result.current.boardRequestSeq.current;
+    act(() => result.current.resetSession());
+    expect(result.current.boardRequestSeq.current).toBeGreaterThan(seqBefore);
+    expect(result.current.matchPasscodes).toEqual({});
+    expect(result.current.activeGameId).toBe('');
+    expect(result.current.activeGameSummary).toBeNull();
+    expect(result.current.lockedPower).toBeNull();
+    expect(result.current.gameState).toBeNull();
+    expect(result.current.provinces).toEqual({});
+    expect(result.current.errorMsg).toBeNull();
   });
 });

@@ -1,12 +1,16 @@
 """Deleting an account (#591) without breaking anyone else's match.
 
-The order matters, and nothing changes until both Supabase steps that can fail have succeeded:
+The order matters:
 
 1. Find every game the account plays in or hosts, in memory and in Supabase, and load each one.
    A failed read stops here (503): it is never taken for an account with no games.
 2. Remove the account's id from stored admin logs (`forget_account`), then delete the Auth user
-   with the service role. The database cascades the rest: `profiles` goes, and seat rows,
-   `host_user_id` and `map_packs.author_id` are set null. A failure stops here (502).
+   with the service role. Running `forget_account` first prevents an unreachable database from
+   leaving a deleted Auth user with orphaned admin-log references. The database cascades the rest:
+   `profiles` goes, and seat rows, `game_bans` refs, `host_user_id` and `map_packs.author_id` are
+   set null. If `forget_account` fails (503), nothing was changed. If Auth deletion fails (502),
+   the account stays active and tokens remain valid, though admin-log references were already
+   scrubbed.
 3. Refuse the account's still-valid tokens, then fix every loaded game in memory, which stays
    authoritative: a live match's seats fall into civil disorder exactly as if the player left; a
    finished game keeps the seat under `DELETED_ACCOUNT_ID`; sandboxes the account owns are
@@ -20,15 +24,17 @@ from dataclasses import dataclass
 from domain.game_state import GameState, MultiplayerGameSummary
 from domain.ids import DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from engine.game_over import is_game_over
+from engine.order_utils import turn_label
 from fastapi import HTTPException
-from security.auth import DELETED_ACCOUNT_IDS
+from security.auth import mark_account_deleted, unmark_account_deleted
 from security.creator import is_creator
 from services import waiting_room
 from services.readiness import everyone_is_ready
 from services.seat_vacancy import put_vacated_powers_into_civil_disorder
 from services.turn_service import execute_adjudication, publish_game_state, refresh_timer
 from storage import supabase
-from storage.profiles import PROFILE_META, PROFILE_NAMES
+from storage.notification_feed import invalidate_unread_cache
+from storage.profiles import PROFILE_FETCHED_AT, PROFILE_META, PROFILE_NAMES
 from storage.store import (
     GAME_SUMMARIES,
     GAMES,
@@ -39,7 +45,7 @@ from storage.store import (
     resolve_game_with_summary,
 )
 from storage.supabase import SupabaseUnavailable
-from ws.connection_manager import broadcast_lobby_update
+from ws.connection_manager import broadcast_lobby_update, manager
 
 
 @dataclass
@@ -50,8 +56,11 @@ class DeletionTally:
 
 
 def _touches(summary: MultiplayerGameSummary, user_id: str) -> bool:
-    return is_creator(summary, user_id) or any(
-        p.user_id == user_id for p in summary.participants.values()
+    return (
+        is_creator(summary, user_id)
+        or any(p.user_id == user_id for p in summary.participants.values())
+        or any(p.user_id == user_id for p in summary.surrendered_participants)
+        or any(user_id in (b.user_id, b.banned_by, b.lifted_by) for b in summary.bans)
     )
 
 
@@ -76,6 +85,18 @@ async def _load_account_games(
             status_code=503,
             detail="Your games could not be read just now, so nothing was deleted. Try again.",
         ) from ex
+
+
+def _scrub_bans(summary: MultiplayerGameSummary, user_id: str) -> None:
+    for ban in summary.bans:
+        if ban.user_id == user_id:
+            ban.user_id = DELETED_ACCOUNT_ID
+            ban.display_name = DELETED_ACCOUNT_NAME
+        if ban.banned_by == user_id:
+            ban.banned_by = DELETED_ACCOUNT_ID
+            ban.banned_by_name = DELETED_ACCOUNT_NAME
+        if ban.lifted_by == user_id:
+            ban.lifted_by = DELETED_ACCOUNT_ID
 
 
 def _scrub_admin_log(game: GameState, user_id: str) -> bool:
@@ -106,6 +127,11 @@ async def _vacate_live_match(
     powers = [k for k, p in summary.participants.items() if p.user_id == user_id]
     for power in powers:
         del summary.participants[power]
+    for part in summary.surrendered_participants:
+        if part.user_id == user_id:
+            part.user_id = DELETED_ACCOUNT_ID
+            part.display_name = DELETED_ACCOUNT_NAME
+    _scrub_bans(summary, user_id)
     if is_creator(summary, user_id):
         summary.creator_id = None
         summary.created_by = ""
@@ -124,9 +150,10 @@ async def _vacate_live_match(
     if len(summary.participants) < 2 and summary.status == "active":
         summary.status = "waiting"
     refresh_timer(game)
+    expected_turn = turn_label(game)
     await publish_game_state(game, bump_revision=True)
     if everyone_is_ready(game):
-        await execute_adjudication(game)
+        await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
     return True
 
 
@@ -134,10 +161,11 @@ async def _detach_finished_game(
     game: GameState, summary: MultiplayerGameSummary, user_id: str
 ) -> None:
     """Keep the seat, so the game's history and everyone's stats stay whole, but name no one."""
-    for part in summary.participants.values():
+    for part in [*summary.participants.values(), *summary.surrendered_participants]:
         if part.user_id == user_id:
             part.user_id = DELETED_ACCOUNT_ID
             part.display_name = DELETED_ACCOUNT_NAME
+    _scrub_bans(summary, user_id)
     if is_creator(summary, user_id):
         summary.creator_id = None
         summary.created_by = ""
@@ -154,13 +182,17 @@ async def delete_account(user_id: str) -> DeletionTally:
             status_code=503,
             detail="Your account could not be deleted just now, so nothing was changed. Try again.",
         )
-    DELETED_ACCOUNT_IDS.add(user_id)
+    mark_account_deleted(user_id)
     if not await supabase.delete_auth_user(user_id):
-        DELETED_ACCOUNT_IDS.discard(user_id)
+        unmark_account_deleted(user_id)
         raise HTTPException(
             status_code=502,
-            detail="Your account could not be deleted just now, so nothing was changed. Try again.",
+            detail=(
+                "Your account could not be deleted just now. "
+                "Your account is still active; try again."
+            ),
         )
+    await manager.close_user_sockets(user_id)
 
     tally = DeletionTally()
     for game, summary in games:
@@ -182,6 +214,8 @@ async def delete_account(user_id: str) -> DeletionTally:
 
     PROFILE_NAMES.pop(user_id, None)
     PROFILE_META.pop(user_id, None)
+    PROFILE_FETCHED_AT.pop(user_id, None)
+    invalidate_unread_cache(user_id)
     if games:
         await broadcast_lobby_update()
     return tally

@@ -56,7 +56,8 @@ export type IssueCode =
   | 'UNMATCHED_SUPPORT'
   | 'BROKEN_CONVOY'
   | 'UNASSIGNED_UNIT'
-  | 'VOID_SUPPORT_SELF';
+  | 'VOID_SUPPORT_SELF'
+  | 'EXCESS_ADJUSTMENTS';
 
 export interface ProvinceInfo {
   id: string;
@@ -90,6 +91,7 @@ export interface Order {
   aux_unit_origin?: string | null;
   via_convoy: boolean;
   is_explicit: boolean;
+  picked_seq?: number;
 }
 
 export interface ValidationIssue {
@@ -250,8 +252,24 @@ export interface GameParticipant {
   joined_at: string;
   surrendered?: boolean;
   surrendered_at?: string | null;
+  ban_lifted_at?: string | null;
   game_over_seen_at?: string | null;
   hidden_at?: string | null;
+}
+
+export interface GameBan {
+  user_id: string;
+  display_name: string;
+  reason: 'surrender' | 'host_ban';
+  banned_by?: string | null;
+  banned_by_name?: string;
+  banned_at: string;
+  lifted_by?: string | null;
+  lifted_at?: string | null;
+}
+
+export interface GameBansResponse {
+  bans: GameBan[];
 }
 
 export interface MultiplayerGameSummary {
@@ -275,7 +293,10 @@ export interface MultiplayerGameSummary {
   /** When a phase last resolved; null until the first one does. */
   last_moved_at?: string | null;
   participants: Record<string, GameParticipant>;
+  surrendered_participants?: GameParticipant[];
   finalized_powers: Power[];
+  /** Powers that must act this phase; omitted on legacy rows saved before the field existed. */
+  required_powers?: Power[];
   surrendered_powers?: Power[];
   is_sandbox: boolean;
   is_draft?: boolean;
@@ -287,8 +308,8 @@ export interface MultiplayerGameSummary {
   deadline?: number | null;
   /** A copy of the match's `GameState.rules`, so a list can show them without the board. */
   rules?: GameRules;
-  /** Server-only (whom the host removed from the waiting room): always empty here. */
-  lobby_removals?: Record<string, number>;
+  /** True when the current viewer has an active ban in this match. */
+  viewer_banned?: boolean;
   /** The host's seat, since the host's account id is not sent to other players. */
   host_power?: Power | null;
 }
@@ -324,6 +345,7 @@ export interface AuthUser {
   fullName?: string;
   isLocalDemo?: boolean;
   needsUsernameSetup?: boolean;
+  authProviders?: string[];
 }
 export interface AdminStatusResponse {
   is_creator: boolean;
@@ -440,6 +462,8 @@ export type WebSocketMessage =
   | WebSocketLobbyUpdate
   | WebSocketPressUpdate
   | WebSocketPressReadUpdate
+  /** This account's notices changed (#683); the count is fetched over HTTP. */
+  | { type: 'notifications_changed' }
   | { type: 'pong' };
 
 export interface ScenarioRequest {
@@ -453,19 +477,7 @@ export interface SeedScenarioRequest {
   active_power?: Power | null;
 }
 
-export type {
-  CareerStats,
-  GlobalSearchResponse,
-  HistoricalGameEntry,
-  HistoricalGameResult,
-  HistoricalGamesPage,
-  SearchGameHit,
-  SearchMapHit,
-  SearchType,
-  SearchUserHit,
-  SharedGameEntry,
-  UserProfileResponse,
-} from './searchProfile';
+export type * from './searchProfile';
 export type {
   CampaignAward,
   CampaignStatsResponse,

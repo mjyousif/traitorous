@@ -67,10 +67,9 @@ function draw(
     getUnitPoint: (u) => POINTS[u.province],
     getProvincePoint: (p) => POINTS[p],
     describePiece: () => ({
-      flagDirection: 1,
-      frame: getPieceFrame('classic'),
+      frame: getPieceFrame('compact'),
     }),
-    pieceStyle: 'classic',
+    pieceStyle: 'compact',
     unitMark: 'letters',
     arrowScale: 1,
     selectedUnitId: null,
@@ -204,7 +203,7 @@ describe('OrderArrowsLayer', () => {
     );
   });
 
-  it('thickens a supported move and badges it +N', () => {
+  it('badges a supported move +N without making its arrow any thicker', () => {
     const orders = { [A_PAR.id]: moveOf(A_PAR, 'BUR') };
     const plain = draw([A_PAR], orders);
     expect(plain.arrow(A_PAR).querySelectorAll('path')[1]).toHaveAttribute(
@@ -213,12 +212,18 @@ describe('OrderArrowsLayer', () => {
     );
     const supported = draw([A_PAR], orders, {
       supportCountByUnitId: { [A_PAR.id]: 2 },
+    });
+    expect(supported.arrow(A_PAR).querySelectorAll('path')[1]).toHaveAttribute(
+      'stroke-width',
+      '4.5',
+    );
+    // Selecting still emphasises the arrow, the same as with no support.
+    const selected = draw([A_PAR], orders, {
+      supportCountByUnitId: { [A_PAR.id]: 2 },
       selectedUnitId: A_PAR.id,
     });
-    const line = supported.arrow(A_PAR).querySelectorAll('path')[1];
-    expect(Number(line.getAttribute('stroke-width'))).toBeCloseTo(
-      4.5 + 2 * 1.8 + 1.2,
-    );
+    const line = selected.arrow(A_PAR).querySelectorAll('path')[1];
+    expect(Number(line.getAttribute('stroke-width'))).toBeCloseTo(4.5 + 1.2);
     expect(supported.arrow(A_PAR)).toHaveTextContent('+2');
   });
 
@@ -254,7 +259,9 @@ describe('OrderArrowsLayer', () => {
       'transform',
       'translate(560, 760)',
     );
-    expect(ring).toHaveAttribute('r', '24');
+    expect(Number(ring.getAttribute('r'))).toBeCloseTo(
+      24 * getPieceFrame('compact').ringScale,
+    );
     expect(ring).toHaveAttribute('fill', 'none');
   });
 
@@ -326,6 +333,51 @@ describe('OrderArrowsLayer', () => {
     ).toHaveAttribute('stroke', '#e11d48');
   });
 
+  it('draws dislodged supports in crimson, void supports faintly, and omits projected +N when all supports fail', () => {
+    const F_PIC_GER = unitAt('GERMANY', 'F', 'PIC');
+    const orders = {
+      [A_BUR.id]: orderFor(A_BUR, 'SUPPORT', {
+        aux_unit_origin: 'PAR',
+        target: 'PIC',
+      }),
+      [A_PAR.id]: orderFor(A_PAR, 'SUPPORT', {
+        aux_unit_origin: 'PIC',
+        target: 'BRE',
+      }),
+    };
+    const sim = {
+      resolutions: {
+        [A_BUR.id]: resolution(A_BUR, {
+          order_type: 'SUPPORT',
+          succeeded: false,
+          dislodged: true,
+        }),
+        [A_PAR.id]: resolution(A_PAR, {
+          order_type: 'SUPPORT',
+          succeeded: false,
+          reason: 'Support void: Picardy did not move to Brest.',
+        }),
+      },
+    } as unknown as SimulationResult;
+
+    const { arrow } = draw([F_PIC_GER, A_BUR, A_PAR], orders, {
+      simulationResult: sim,
+      showSimulationOverlay: true,
+    });
+    expect(
+      arrow(A_BUR).querySelector('[data-testid="support-line"]'),
+    ).toHaveAttribute('stroke', '#e11d48');
+    expect(arrow(A_PAR)).toHaveAttribute('opacity', '0.45');
+    expect(
+      arrow(A_PAR).querySelector('[data-testid="support-line"]'),
+    ).toHaveAttribute('stroke', '#94a3b8');
+    expect(
+      arrow(A_PAR).querySelector('[data-testid="projected-support-move"]'),
+    ).not.toBeNull();
+    expect(arrow(A_PAR)).not.toHaveTextContent('+1');
+    expect(arrow(A_PAR)).not.toHaveTextContent('+0');
+  });
+
   it("leaves a past turn's outcome labels to the label layer and fades its failed orders", () => {
     const orders = {
       [A_PAR.id]: moveOf(A_PAR, 'PIC'),
@@ -350,7 +402,7 @@ describe('OrderArrowsLayer', () => {
     });
     expect(container).not.toHaveTextContent('BOUNCED');
     expect(container).not.toHaveTextContent('CUT');
-    // A successful move's support shows only in its width.
+    // A successful move's support gets no in-arrow badge in a past turn.
     expect(arrow(A_PAR)).not.toHaveTextContent('+1');
     expect(arrow(A_PAR)).toHaveAttribute('opacity', '1');
     expect(arrow(A_BRE)).toHaveAttribute('opacity', '0.45');
@@ -377,46 +429,9 @@ describe('OrderArrowsLayer', () => {
       'd',
       'M 420,720 L 430,600 L 560,680',
     );
-    expect(arrow(F_ENG).querySelector('circle')).toHaveAttribute('r', '26');
-  });
-
-  it('fits the support-to-hold and convoy rings around a whole flag', () => {
-    const flags = {
-      pieceStyle: 'flags' as const,
-      describePiece: () => ({
-        flagDirection: 1 as const,
-        frame: getPieceFrame('flags', 1),
-      }),
-    };
-    const toHold = draw(
-      [A_BUR],
-      {
-        [A_BUR.id]: orderFor(A_BUR, 'SUPPORT', {
-          aux_unit_origin: 'PAR',
-          target: 'PAR',
-        }),
-      },
-      flags,
-    );
-    // A box around pole, cloth and foot, not a circle around the cloth.
-    expect(toHold.arrow(A_BUR).querySelector('circle')).toBeNull();
-    const box = toHold.arrow(A_BUR).querySelector('rect')!;
-    expect(Number(box.getAttribute('x'))).toBeLessThan(-7);
-    expect(Number(box.getAttribute('y'))).toBeLessThan(-30);
-
-    const convoy = draw(
-      [F_ENG],
-      {
-        [F_ENG.id]: orderFor(F_ENG, 'CONVOY', {
-          aux_unit_origin: 'BRE',
-          target: 'PIC',
-        }),
-      },
-      flags,
-    );
-    expect(convoy.arrow(F_ENG).querySelector('rect')).toHaveAttribute(
-      'stroke-dasharray',
-      '5 4',
+    expect(arrow(F_ENG).querySelector('circle')).toHaveAttribute(
+      'r',
+      String(26 * getPieceFrame('compact').ringScale),
     );
   });
 

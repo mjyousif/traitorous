@@ -32,6 +32,19 @@ def forget_wrong_passcodes():
     reset_passcode_tries()
 
 
+@pytest.fixture(autouse=True)
+def reset_lobby_and_profile_caches():
+    """Keep lobby and profile TTL caches isolated between tests."""
+    from api.games import reset_lobby_cache
+    from storage.profiles import PROFILE_FETCHED_AT
+
+    reset_lobby_cache()
+    PROFILE_FETCHED_AT.clear()
+    yield
+    reset_lobby_cache()
+    PROFILE_FETCHED_AT.clear()
+
+
 @pytest.fixture
 def forget_games_made_by_test():
     """Evict the games a test creates, so tests that make many do not fill the server's capacity."""

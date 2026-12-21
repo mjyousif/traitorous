@@ -97,7 +97,7 @@ beforeEach(() => {
   board = null;
   socket.connected = false;
   socket.idleDisconnected = false;
-  socket.sendRefresh = vi.fn();
+  socket.sendRefresh = vi.fn(() => true);
   socket.useDiplomacyWebSocket.mockReset();
   socket.useDiplomacyWebSocket.mockImplementation((o: unknown) => {
     socket.options = o;
@@ -157,6 +157,30 @@ describe('useGameSync: the socket', () => {
     const { result } = renderSync();
     result.current.handleTimerExpired();
     expect(socket.sendRefresh).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('falls back to HTTP state fetch when timer expires while WebSocket is disconnected', async () => {
+    socket.sendRefresh.mockReturnValue(false);
+    const next = state({ season: 'Fall' });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ state: next, summary: SUMMARY }),
+    } as Response);
+
+    const { result } = renderSync();
+    await act(async () => {
+      result.current.handleTimerExpired();
+      await Promise.resolve();
+    });
+
+    expect(socket.sendRefresh).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      '/api/game?game_id=mp_1&power=FRANCE',
+    );
+    expect(board).toBe(next);
+    expect(opts.setActiveGameSummary).toHaveBeenCalledWith(SUMMARY);
   });
 });
 
@@ -193,9 +217,29 @@ describe('useGameSync: game updates', () => {
     ['phase', { phase: 'Retreats' }, 'Phase advanced: Spring 1901 (Retreats)'],
   ] as const)('announces a new %s', (_label, change, message) => {
     board = state();
-    renderSync();
+    renderSync({ ...opts, gameState: board });
     socket.options.onGameUpdate(update(state(change as Partial<GameState>)));
     expect(opts.triggerToast).toHaveBeenCalledWith(message);
+  });
+
+  it('announces a phase advance only once per update', () => {
+    board = state();
+    const setGameState = vi.fn((next: unknown) => {
+      if (typeof next === 'function') {
+        // Simulate React StrictMode invoking the state updater twice.
+        (next as (p: GameState | null) => GameState | null)(board);
+        board = (next as (p: GameState | null) => GameState | null)(board);
+      } else {
+        board = next as GameState | null;
+      }
+    });
+    const o = makeOptions({ gameState: board, setGameState });
+    renderSync(o);
+    socket.options.onGameUpdate(update(state({ season: 'Fall' })));
+    expect(o.triggerToast).toHaveBeenCalledTimes(1);
+    expect(o.triggerToast).toHaveBeenCalledWith(
+      'Phase advanced: Fall 1901 (Movement)',
+    );
   });
 
   it('says nothing for the same turn or the first board', () => {
@@ -357,7 +401,7 @@ describe('useGameSync: the fallback poll', () => {
     expect(fetchMock.mock.calls[0][1]).toEqual({
       headers: { Authorization: 'Bearer t' },
     });
-    expect(opts.applyServerState).toHaveBeenCalledWith(POLL_REPLY.state);
+    expect(board).toBe(POLL_REPLY.state);
     expect(opts.setActiveGameSummary).toHaveBeenCalledWith(SUMMARY);
     await tick();
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -428,7 +472,7 @@ describe('useGameSync: the fallback poll', () => {
     });
     renderSync();
     await tick();
-    expect(opts.applyServerState).toHaveBeenCalled();
+    expect(board).toEqual(state());
     expect(opts.setActiveGameSummary).not.toHaveBeenCalled();
   });
 
@@ -446,6 +490,37 @@ describe('useGameSync: the fallback poll', () => {
       answer({ ok: true, json: async () => POLL_REPLY });
     });
     expect(opts.applyServerState).not.toHaveBeenCalled();
+  });
+
+  it('ignores a delayed poll returning an older state_revision than the current board', async () => {
+    let answer!: (r: unknown) => void;
+    fetchMock.mockReturnValue(
+      new Promise((r) => {
+        answer = r;
+      }),
+    );
+    renderSync();
+    // Poll starts while disconnected.
+    await tick();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // A newer revision arrives before the slow poll finishes.
+    const rev6 = state({ state_revision: 6 });
+    board = rev6;
+
+    // Delayed rev-5 poll resolves.
+    const staleRev5 = state({ state_revision: 5, preview: RESOLUTION });
+    await act(async () => {
+      answer({
+        ok: true,
+        json: async () => ({ state: staleRev5, summary: SUMMARY }),
+      });
+    });
+
+    expect(board).toBe(rev6);
+    expect(opts.applyServerState).not.toHaveBeenCalled();
+    expect(opts.setSimulationResult).not.toHaveBeenCalled();
+    expect(opts.setActiveGameSummary).not.toHaveBeenCalled();
   });
 
   it('skips while the tab is hidden, and polls at once when it is shown', async () => {

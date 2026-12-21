@@ -28,20 +28,23 @@ const room = (over: Partial<MultiplayerGameSummary> = {}) =>
   });
 
 function setup(over: Partial<Props> = {}) {
-  const actions: WaitingRoomActions = {
+  const actions: WaitingRoomActions = over.actions ?? {
     pending: null,
+    bans: [],
     startGame: vi.fn(async () => true),
     leave: vi.fn(async () => {}),
-    removePlayer: vi.fn(async () => true),
+    kickPlayer: vi.fn(async () => true),
+    banPlayer: vi.fn(async () => true),
+    unbanPlayer: vi.fn(async () => true),
   };
   const props: Props = {
     summary: room(),
     user: ME,
     passcode: null,
-    actions,
     onClaim: vi.fn(),
     onBackToLobby: vi.fn(),
     ...over,
+    actions,
   };
   render(<WaitingRoomView {...props} />);
   return { props, actions, user: userEvent.setup() };
@@ -82,7 +85,7 @@ describe('WaitingRoomView', () => {
     );
   });
 
-  it('lets the host start once a second player sits down, and remove them', async () => {
+  it('lets the host start once a second player sits down, and kick or ban them', async () => {
     const { actions, user } = setup({
       summary: room({
         participants: {
@@ -94,12 +97,40 @@ describe('WaitingRoomView', () => {
     expect(startButton()).toBeEnabled();
     await user.click(startButton());
     expect(actions.startGame).toHaveBeenCalled();
-    await user.click(screen.getByTestId('waiting-room-remove-RUSSIA'));
-    expect(actions.removePlayer).toHaveBeenCalledWith('RUSSIA');
-    // The host's own seat has Leave, never Remove.
+    await user.click(screen.getByTestId('waiting-room-kick-RUSSIA'));
+    expect(actions.kickPlayer).toHaveBeenCalledWith('RUSSIA');
+    await user.click(screen.getByTestId('waiting-room-ban-RUSSIA'));
+    expect(actions.banPlayer).toHaveBeenCalledWith('RUSSIA');
+    // The host's own seat has Leave, never Kick/Ban.
     expect(
-      screen.queryByTestId('waiting-room-remove-FRANCE'),
+      screen.queryByTestId('waiting-room-kick-FRANCE'),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows banned players to the host and lets them unban', async () => {
+    const { actions, user } = setup({
+      actions: {
+        pending: null,
+        bans: [
+          {
+            user_id: 'u_banned',
+            display_name: 'Metternich',
+            reason: 'host_ban',
+            banned_at: '2026-12-17T00:00:00Z',
+          },
+        ],
+        startGame: vi.fn(async () => true),
+        leave: vi.fn(async () => {}),
+        kickPlayer: vi.fn(async () => true),
+        banPlayer: vi.fn(async () => true),
+        unbanPlayer: vi.fn(async () => true),
+      },
+    });
+    expect(screen.getByTestId('waiting-room-bans')).toHaveTextContent(
+      'Metternich',
+    );
+    await user.click(screen.getByTestId('unban-player-u_banned'));
+    expect(actions.unbanPlayer).toHaveBeenCalledWith('u_banned');
   });
 
   it('waits on the full table when the host chose it', () => {
@@ -140,7 +171,7 @@ describe('WaitingRoomView', () => {
       'Waiting for Talleyrand to start the game.',
     );
     expect(
-      screen.queryByTestId('waiting-room-remove-FRANCE'),
+      screen.queryByTestId('waiting-room-kick-FRANCE'),
     ).not.toBeInTheDocument();
     const host = screen.getByTestId('waiting-room-seat-FRANCE');
     expect(within(host).getByText('Host')).toBeInTheDocument();

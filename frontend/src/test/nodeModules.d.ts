@@ -1,5 +1,5 @@
-// The project has no @types/node, and the stylesheet guard (styles/cssGuard.test.ts) is the one
-// test that reads files from disk. These declare only what it calls.
+// The project has no @types/node. These declare only what the tests that read files from disk
+// call (styles/cssGuard.test.ts, fileCaseGuard.test.ts, webAppManifest.test.ts).
 declare module 'node:fs' {
   interface DirEntry {
     name: string;
@@ -9,7 +9,10 @@ declare module 'node:fs' {
     path: string,
     options: { withFileTypes: true },
   ): DirEntry[];
-  export function readFileSync(path: string, encoding: 'utf8'): string;
+  export function readFileSync(
+    path: string,
+    encoding: 'utf8' | 'latin1',
+  ): string;
 }
 
 declare module 'node:path' {

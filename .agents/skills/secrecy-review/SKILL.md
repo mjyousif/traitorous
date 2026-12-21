@@ -15,7 +15,9 @@ Hidden orders (fog of war) and seat ownership have broken repeatedly (PRs #90, #
 | Passcode & press secrecy | `backend/security/passcode.py`, `backend/security/press.py`, `backend/security/creator.py` | `require_passcode`, `check_passcode`, `can_read`, `view_of`, `spectator_feed`, `spectator_view`, `is_creator` |
 | Store & persistence | `backend/storage/store.py` | `resolve_game`, `resolve_game_with_summary`, `delete_game_everywhere`, `is_private_sandbox`, `is_multiplayer_match`, `lacks_summary`, `persist_game`, `sync_summary`, `evict_game` |
 | Turn lifecycle & publishing | `backend/services/turn_service.py`, `backend/api/turns.py` | `publish_game_state`, `execute_adjudication`, `tick_timer`, `refresh_timer`, `timer_players`, `require_timer_player` |
-| Order & turn guards | `backend/services/order_guards.py`, `backend/services/readiness.py`, `backend/engine/order_utils.py` | `reject_stale_turn`, `reject_if_game_over`, `reject_if_surrendered`, `validate_order_references`, `everyone_is_ready`, `turn_label`, `refresh_diagnostics_and_simulation` |
+| Order & turn guards | `backend/services/order_guards.py`, `backend/services/readiness.py`, `backend/engine/order_utils.py` | `reject_stale_turn`, `reject_if_game_over`, `reject_if_surrendered`, `validate_order_references`, `validate_build_slot`, `everyone_is_ready`, `turn_label`, `refresh_diagnostics_and_simulation`, `create_default_orders` |
+| Socket payloads & broadcasts | `backend/ws/connection_manager.py` | `build_game_update_payload`, `build_lobby_update_payload`, `broadcast_game_update`, `broadcast_lobby_update`, `socket_has_access`, `close_revoked`, `close_user_sockets` |
+| Auth rate limiting & client errors | `backend/security/auth_rate_limit.py`, `backend/security/client_errors.py` | `AuthRateLimiter`, `client_error_payload` scrubbing |
 
 ## Reads: does anything return or broadcast state?
 
@@ -25,7 +27,10 @@ Hidden orders (fog of war) and seat ownership have broken repeatedly (PRs #90, #
 - [ ] A `?power=` query only selects among the caller's own seats. It never grants a view of another power. A spectator client sends none: without a token, a named `power` picks a seat claimed without an account.
 - [ ] A spectator (no seat) gets a fully masked board and, of press, only public messages (`security.press.spectator_feed` / `spectator_view`, never `view_of`). Test a new read path with a signed-out caller as well as the rival player.
 - [ ] A private match's passcode is checked only through `security.passcode` (`require_passcode`, `check_passcode`), which counts wrong guesses. A new route that takes a passcode uses it with `client_address(request)`, and checks it before anything with side effects (such as `tick_timer`).
-- [ ] The WebSocket learns the caller from the `auth` first message (`?handshake=1`). Never put a token in a URL (Cloud Run logs it).
+- [ ] The WebSocket learns the caller from the `auth` first message (`?handshake=1`). Never put a token in a URL (Cloud Run logs it). Broadcasts and game WS `refresh` re-check `socket_has_access` and close revoked sockets (kicked, host-banned on private matches, or in `DELETED_ACCOUNT_IDS`) with `4403`; `refresh` is rate-limited per socket (`REFRESH_COOLDOWN_SECONDS`).
+- [ ] `authedFetch` attaches `Authorization` only to same-origin URLs (`isSameOriginUrl`), never cross-origin or protocol-relative (`//...`) URLs.
+- [ ] Numeric request fields accept only finite numbers (`allow_inf_nan=False` / `math.isfinite`, e.g., `TimerDeadlineRequest`), returning `422` rather than poisoning in-memory state with `NaN`/`Infinity`.
+- [ ] The `map-assets` Storage bucket is private (`public = false`); all map art is served through authorized `GET /api/maps/{map_id}/art/{asset_path}`.
 - [ ] Per-viewer broadcast: each socket gets its own masked copy, not one shared payload.
 - [ ] A lobby listing (`GET /api/games`, `/api/games/browse`, `/ws/lobby`) goes through `storage.lobby.public_summaries`, so it never names a private campaign or a sandbox. The lobby socket shares one payload, so anything per-player belongs in `GET /api/games/mine` instead. Browse rows carry no emails or user ids.
 - [ ] Every summary a client receives goes through `sanitize_summary_for_viewer`, which strips emails and the `board` preview. Only `GET /api/games/mine` passes `keep_board=True`. Never return `GAME_SUMMARIES[...]` directly.
@@ -53,7 +58,7 @@ Hidden orders (fog of war) and seat ownership have broken repeatedly (PRs #90, #
 - [ ] Anything that evicts a game checks `has_unsaved_work`, and a sync that read Supabase only evicts games it knew of before the read began.
 - [ ] Resolving a turn goes through `execute_adjudication`, which holds the game's lock and takes the turn it expects to resolve.
 - [ ] Anything that changes turn outside `execute_adjudication` calls `start_phase_clock`.
-- [ ] Never denormalize user display names or emails (`created_by`, UUID participant `display_name`) into persisted game blobs. Serialize **both** top-level `payload["summary"]` and `payload["game_state"]["summary"]` through `_serialize_summary_for_db`, and resolve display names from `PROFILE_NAMES[user_id]` (refreshed with a TTL cache, not on every lobby request).
+- [ ] Never denormalize user display names or emails (`created_by`, UUID participant `display_name`) into persisted game blobs. Serialize normalized summaries via `backend/storage/supabase_codec.py` (lean unwrapped `game_state`, no nested `summary` key), and resolve display names from `PROFILE_NAMES[user_id]` (refreshed with a TTL cache, not on every lobby request).
 
 ## Tests
 

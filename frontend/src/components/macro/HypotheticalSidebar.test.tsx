@@ -108,6 +108,9 @@ describe('HypotheticalSidebar via MacroSidebar', () => {
     expect(screen.getByTestId('hypothetical-header')).toHaveTextContent(
       'Testing Spring 1901 Movement',
     );
+    expect(screen.getByTestId('btn-adjudicate-phase')).toHaveTextContent(
+      'Simulate Phase',
+    );
     expect(screen.getByTestId('hypothetical-filter-header')).toHaveTextContent(
       'Filters',
     );
@@ -209,5 +212,45 @@ describe('HypotheticalSidebar via MacroSidebar', () => {
 
     fireEvent.click(hypotheticalBtn);
     expect(onToggleSandboxMode).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders Reset in Hypothetical Mode on desktop and phone, and omits it in Saved Sandbox', () => {
+    const onResetSandbox = vi.fn();
+    const { rerender } = render(
+      <MacroSidebar
+        {...baseProps({
+          isMultiplayer: true,
+          sandboxMode: true,
+          onResetSandbox,
+        })}
+      />,
+    );
+    const resetBtn = screen.getByTestId('btn-reset-sandbox');
+    fireEvent.click(resetBtn);
+    expect(onResetSandbox).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MacroSidebar
+        {...baseProps({
+          variant: 'sheet',
+          isMultiplayer: true,
+          sandboxMode: true,
+          onResetSandbox,
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('btn-reset-sandbox'));
+    expect(onResetSandbox).toHaveBeenCalledTimes(2);
+
+    rerender(
+      <MacroSidebar
+        {...baseProps({
+          isMultiplayer: false,
+          sandboxMode: false,
+          onResetSandbox,
+        })}
+      />,
+    );
+    expect(screen.queryByTestId('btn-reset-sandbox')).toBeNull();
   });
 });

@@ -1,65 +1,78 @@
-"""Bake the art of europe_1901's period look (Lamplit, the 1901 theme's map) from the classic art.
+"""Bake the background and look art of europe_1901 from its SVG sources.
 
     python scripts/build_map_looks.py
 
-Writes `maps/europe_1901/art/skins/<look>/` for each look:
+Follows the two-slot map-art pattern (#621): every pack and look uses canonical slot filenames
+(`background.{svg,webp}` + `foreground.svg`), `background.webp` is a 2x raster baked from its
+SVG source (with its texture and blurs baked in), and `foreground.svg` stays filter-free
+live SVG so coastlines and borders remain crisp at any zoom.
 
-- `paper.webp`: the look's paper as one image: sea, coast rings, land and a graticule.
-- `foreground.svg`: the coastline and the classic borders, re-inked in the look's colour and width.
-- `grain.webp`: the paper grain and wear, drawn over the province fills (the `overlay` slot).
+Writes:
+
+- `maps/europe_1901/art/background.webp`: Classic's background baked from `art/background.svg`
+  with its `#Shape` coastline styling.
+- `maps/europe_1901/art/skins/<look>/`:
+  - `background.svg`: the look's SVG source (sea, coast rings, land, the shared relief layer's
+    contours and soundings from `scripts/map_topo.py` when the look sets `topo`, and a graticule).
+  - `background.webp`: `background.svg` rasterized to 2x with the terrain relief of
+    `map_look_relief.py` (hill shading, sea depth, water-lining, paper tooth) composited in, edge
+    to edge (avoiding a full-board translucent `overlay` layer at render time).
+  - `foreground.svg`: the coastline (sub-pixel simplified) and classic borders, wobbled and re-inked.
+- `maps/europe_1901/art/skins/pearl/`: the Aero theme's look, whose `background.webp` is painted
+  in Python with its texture baked in (`map_look_pearl.py`), and its `foreground.svg`.
+
+The shared helpers (paths, wobble, rasterizing, the land mask, the foreground) are in
+`map_art.py`; the shared relief layer is `map_topo.py`, and Lamplit's painting of it is
+`map_look_relief.py`.
 
 Every line is "hand drawn" here, once: each point of the classic art is pushed by a smooth
 displacement field of `WOBBLE` map units. The field depends only on the point's position, so a
 border and the coastline it ends on move together and still meet. Nothing is filtered at run
-time (no SVG filters), and whatever never changes is one image, because Firefox redraws
-every vector on the map for each frame of a zoom or drag.
+time (no SVG filters), and whatever never changes is baked into `background.webp`.
 
 The looks' colours for fills, names and arrows live in `maps/europe_1901/manifest.json`; this
-script only makes the art. It needs numpy, Pillow and `rsvg-convert` (librsvg), which the app
-does not: they are only needed to rebuild the art. The output is deterministic, so a rebuild with no change to this
-file or the classic art changes no file.
+script only makes the art. It needs numpy, Pillow, contourpy, the terrain tiles (`map_topo.py`
+fetches them once) and the frontend's Playwright with Chrome (via
+`scripts/rasterize_svg.mjs`), which the app does not: they are only needed to rebuild the art.
+The output is deterministic, so a rebuild with no change to this file or the classic art changes
+no file.
 """
 
 from __future__ import annotations
 
-import io
 import math
-import re
-import shutil
-import subprocess
-from dataclasses import dataclass
-from pathlib import Path
 
-import numpy as np
-from PIL import Image
+from map_art import (
+    ART,
+    HEIGHT,
+    WIDTH,
+    Look,
+    classic_element,
+    flatten,
+    fmt,
+    foreground_svg,
+    land_mask,
+    parse_path,
+    polyline_d,
+    province_centres,
+    rasterize_webp,
+    simplify,
+    write_path,
+)
+from map_look_pearl import PEARL, bake_pearl
+from map_look_relief import ReliefInk, relief_image
+from map_topo import TopoField, TopoInk, build_field, contours_svg, sounding_levels
 
-ROOT = Path(__file__).resolve().parent.parent
-PACK = ROOT / "maps" / "europe_1901"
-ART = PACK / "art"
-WIDTH, HEIGHT = 1524, 1357
-
-# Largest shift of a hand-drawn line, in map units.
-WOBBLE = 0.8
-# The paper image's size, in pixels per map unit.
-PAPER_SCALE = 2
-
-
-@dataclass(frozen=True)
-class Look:
-    id: str
-    sea: str
-    land: str
-    ring: str  # coast rings in the sea
-    ink: str  # coastline and borders
-    border_width: float
-    border_opacity: float
-    coast_width: float
-    graticule: str
-    graticule_opacity: float
-    grain_dark: tuple[int, int, int]
-    grain_light: tuple[int, int, int]
-    grain: float  # 0..1, how strong the grain is
-    seed: int
+# Classic's coastline outline styling, baked into `art/background.webp`.
+CLASSIC_BACKGROUND_CSS = """
+#Shape {
+  filter: none !important;
+  stroke: rgb(20, 14, 8) !important;
+  opacity: 0.26;
+  stroke-width: 7px !important;
+  stroke-linejoin: round !important;
+}
+""".strip()
 
 
 # Each look's paper and inks. Lamplit is the 1901 interface theme's map, so its colours are
@@ -71,174 +84,52 @@ LOOKS = (
         land="#3a2a1c",  # --surface-raised
         ring="#4d3923",  # --border-mid
         ink="#c9a04a",  # --gold-primary
-        border_width=0.6,
-        border_opacity=0.8,
-        coast_width=1.2,
+        # Brass at 0.8 and 85% so a border shows through a power's tint and hatching, even between
+        # two of its own provinces, without crowding names and pieces (#812); the coast is heavier.
+        border_width=0.8,
+        border_opacity=0.85,
+        coast_width=1.3,
         graticule="#9a7424",  # --gold-dark
         graticule_opacity=0.14,
-        grain_dark=(26, 17, 10),  # --surface-deep
-        grain_light=(239, 226, 196),  # --text-ivory
-        grain=0.7,
+        grain_dark=(26, 17, 10),  # unused: the relief (`RELIEF`) carries Lamplit's texture
+        grain_light=(239, 226, 196),
+        grain=0.0,
         seed=1902,
+        # No contours on the land (the hill shading shows the ranges), and one faint brass sounding
+        # in the sea: the 200 m line, where the continental shelf drops to the deep.
+        topo=TopoInk(
+            contour="#9a7424",  # --gold-dark
+            contour_width=0.45,
+            contour_opacity=0.0,
+            index_width=0.8,
+            index_every=4,
+            levels=(),
+            shade_dark=(26, 17, 10),
+            shade_light=(239, 226, 196),
+            shade=0.0,
+            depth_contour="#9a7424",  # --gold-dark
+            depth_width=0.6,
+            depth_opacity=0.3,
+            depth_levels=sounding_levels((200.0,)),
+        ),
     ),
+)
+
+# Lamplit's terrain relief (`map_look_relief.py`), in the 1901 theme's inks: umber shadows, ivory
+# light, slate shallows over a near-black ocean, and brass water-lines.
+RELIEF = ReliefInk(
+    shadow=(26, 17, 10),  # --surface-deep
+    light=(239, 226, 196),  # --text-ivory
+    shelf=(40, 46, 44),
+    deep=(7, 7, 7),
+    lining=(154, 116, 36),  # --gold-dark
 )
 
 # Coast rings: (stroke width of the ring, gap drawn over its inside), outermost first.
 RINGS = ((30.0, 28.6), (19.0, 17.8), (10.0, 9.0))
 
 
-# --- Paths -------------------------------------------------------------------------------------
-
-TOKEN = re.compile(r"[MLHVCZmlhvcz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
-
-
-def displace(x: float, y: float) -> tuple[float, float]:
-    """The wobble at a point: two waves of different lengths per axis, at most `WOBBLE` long."""
-    dx = 0.6 * math.sin(x / 7.3 + y / 11.9 + 0.7) + 0.4 * math.sin(x / 19.1 - y / 23.7 + 2.1)
-    dy = 0.6 * math.sin(y / 8.1 - x / 13.3 + 1.3) + 0.4 * math.sin(y / 17.9 + x / 21.1 + 0.4)
-    return x + WOBBLE * dx, y + WOBBLE * dy
-
-
-def parse_path(d: str) -> list[tuple[str, list[tuple[float, float]]]]:
-    """The path as absolute `M`, `L`, `C` and `Z` commands, each with its points."""
-    toks = TOKEN.findall(d)
-    out: list[tuple[str, list[tuple[float, float]]]] = []
-    x = y = sx = sy = 0.0
-    cmd = ""
-    i = 0
-
-    def num() -> float:
-        nonlocal i
-        i += 1
-        return float(toks[i - 1])
-
-    while i < len(toks):
-        if re.fullmatch(r"[A-Za-z]", toks[i]):
-            cmd = toks[i]
-            i += 1
-        rel = cmd.islower()
-        ox, oy = (x, y) if rel else (0.0, 0.0)
-        c = cmd.upper()
-        if c == "M":
-            x, y = ox + num(), oy + num()
-            sx, sy = x, y
-            out.append(("M", [(x, y)]))
-            cmd = "l" if rel else "L"
-        elif c == "L":
-            x, y = ox + num(), oy + num()
-            out.append(("L", [(x, y)]))
-        elif c == "H":
-            x = ox + num()
-            out.append(("L", [(x, y)]))
-        elif c == "V":
-            y = oy + num()
-            out.append(("L", [(x, y)]))
-        elif c == "C":
-            pts = [(ox + num(), oy + num()) for _ in range(3)]
-            x, y = pts[-1]
-            out.append(("C", pts))
-        elif c == "Z":
-            out.append(("Z", []))
-            x, y = sx, sy
-        else:
-            raise ValueError(f"path command {cmd!r} is not handled")
-    return out
-
-
-def fmt(v: float) -> str:
-    return f"{v:.2f}".rstrip("0").rstrip(".")
-
-
-def write_path(cmds, move=displace) -> str:
-    parts = []
-    for c, pts in cmds:
-        moved = [move(px, py) for px, py in pts]
-        parts.append(c + " ".join(f"{fmt(px)},{fmt(py)}" for px, py in moved))
-    return "".join(parts)
-
-
-def wobble_points(points: str) -> str:
-    nums = [float(n) for n in TOKEN.findall(points)]
-    pairs = [displace(nums[k], nums[k + 1]) for k in range(0, len(nums) - 1, 2)]
-    return " ".join(f"{fmt(px)},{fmt(py)}" for px, py in pairs)
-
-
-def flatten(cmds) -> list[list[tuple[float, float]]]:
-    """Each subpath as a polyline (curves sampled), for the simplified coast rings."""
-    lines: list[list[tuple[float, float]]] = []
-    cur: list[tuple[float, float]] = []
-    for c, pts in cmds:
-        if c == "M":
-            if len(cur) > 1:
-                lines.append(cur)
-            cur = [pts[0]]
-        elif c == "L":
-            cur.append(pts[0])
-        elif c == "C":
-            (x0, y0), ((x1, y1), (x2, y2), (x3, y3)) = cur[-1], pts
-            for k in range(1, 5):
-                t = k / 4
-                u = 1 - t
-                cur.append(
-                    (
-                        u**3 * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t**3 * x3,
-                        u**3 * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t**3 * y3,
-                    )
-                )
-        elif c == "Z" and cur:
-            cur.append(cur[0])
-    if len(cur) > 1:
-        lines.append(cur)
-    return lines
-
-
-def simplify(pts: list[tuple[float, float]], tol: float) -> list[tuple[float, float]]:
-    """Ramer-Douglas-Peucker: a wide ring needs none of the coast's small bays."""
-    if len(pts) < 3:
-        return pts
-    keep = [False] * len(pts)
-    keep[0] = keep[-1] = True
-    stack = [(0, len(pts) - 1)]
-    while stack:
-        a, b = stack.pop()
-        (ax, ay), (bx, by) = pts[a], pts[b]
-        dx, dy = bx - ax, by - ay
-        norm = math.hypot(dx, dy)
-        best, at = 0.0, -1
-        for k in range(a + 1, b):
-            px, py = pts[k]
-            # A closed outline starts and ends on one point: measure from that point.
-            dist = (
-                abs(dy * (px - ax) - dx * (py - ay)) / norm
-                if norm > 1e-9
-                else math.hypot(px - ax, py - ay)
-            )
-            if dist > best:
-                best, at = dist, k
-        if best > tol:
-            keep[at] = True
-            stack += [(a, at), (at, b)]
-    return [p for p, k in zip(pts, keep, strict=True) if k]
-
-
-def polyline_d(lines) -> str:
-    return "".join(
-        "M" + "L".join(f"{fmt(x)},{fmt(y)}" for x, y in line) for line in lines if len(line) > 1
-    )
-
-
-# --- Classic art -------------------------------------------------------------------------------
-
-
-def classic_element(svg: str, element_id: str) -> str:
-    match = re.search(rf'<path\b[^>]*\bid="{element_id}"[^>]*>', svg)
-    if not match:
-        raise ValueError(f"classic background has no #{element_id}")
-    d = re.search(r'\bd="([^"]*)"', match.group(0))
-    return d.group(1)
-
-
-def paper_svg(look: Look, coast: str, land: str) -> str:
+def paper_svg(look: Look, coast: str, land: str, field: TopoField | None = None) -> str:
     """Everything under the province fills that never changes: sea, coast rings, land, graticule.
 
     It is drawn once, here, into `paper.webp`: as vectors, the wide ring strokes cost Firefox's
@@ -261,45 +152,9 @@ def paper_svg(look: Look, coast: str, land: str) -> str:
         f'<rect id="look-sea" width="{WIDTH}" height="{HEIGHT}" fill="{look.sea}"/>\n'
         f'<g id="look-coast-rings">{"".join(rings)}</g>\n'
         f'<path id="look-land" d="{write_path(land_cmds)}" style="fill:{look.land}"/>\n'
+        f"{contours_svg(field, look.topo) if field is not None and look.topo else ''}\n"
         f"{graticule(look)}\n"
         "</svg>\n"
-    )
-
-
-def paper_webp(svg: str, out: Path) -> None:
-    """The paper at `PAPER_SCALE` times the map's size, so the rings stay sharp when zoomed."""
-    rsvg = shutil.which("rsvg-convert")
-    if rsvg is None:
-        raise SystemExit("rsvg-convert (librsvg) is needed to draw the paper")
-    # The input is this script's own SVG, not anything a user sent.
-    png = subprocess.run(  # noqa: S603
-        [rsvg, "--zoom", str(PAPER_SCALE), "--format", "png"],
-        input=svg.encode(),
-        capture_output=True,
-        check=True,
-    ).stdout
-    Image.open(io.BytesIO(png)).convert("RGB").save(out, "WEBP", quality=82, method=6)
-
-
-def blend(ink: str, paper: str, alpha: float) -> str:
-    """`ink` laid over `paper` at `alpha`, as one opaque colour.
-
-    The map draws long outlines in overlapping pieces (`splitLongStrokes`), so a translucent
-    stroke would need a group of its own, which costs a layer on every frame. An opaque stroke in
-    the blended colour looks the same on the paper.
-    """
-    a = [int(ink[i : i + 2], 16) for i in (1, 3, 5)]
-    b = [int(paper[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(
-        f"{round(x * alpha + y * (1 - alpha)):02x}" for x, y in zip(a, b, strict=True)
-    )
-
-
-def coastline_path(look: Look, coast: str) -> str:
-    return (
-        f'<path id="look-coastline" d="{write_path(parse_path(coast))}" style="fill:none;'
-        f"stroke:{blend(look.ink, look.land, 0.85)};stroke-width:{look.coast_width};"
-        'stroke-linejoin:round;stroke-linecap:round"/>'
     )
 
 
@@ -326,89 +181,45 @@ def graticule(look: Look) -> str:
     )
 
 
-def foreground_svg(look: Look, classic: str, coast: str) -> str:
-    """The coastline and the classic borders, wobbled and re-inked; fills take the look's paper."""
-    svg = re.sub(r'\bd="([^"]*)"', lambda m: f'd="{write_path(parse_path(m.group(1)))}"', classic)
-    svg = re.sub(r'\bpoints="([^"]*)"', lambda m: f'points="{wobble_points(m.group(1))}"', svg)
-    svg = svg.replace("stroke:#000000", f"stroke:{look.ink}")
-    svg = svg.replace('stroke="#000000"', f'stroke="{look.ink}"')
-    svg = re.sub(
-        r"stroke-width:1(?=[;\"])",
-        f"stroke-width:{look.border_width}",
-        svg,
-    )
-    svg = svg.replace(
-        f"stroke:{look.ink}", f"stroke:{blend(look.ink, look.land, look.border_opacity)}"
-    )
-    svg = svg.replace(
-        f'stroke="{look.ink}"', f'stroke="{blend(look.ink, look.land, look.border_opacity)}"'
-    )
-    # The coastline goes first, under the borders that end on it.
-    svg = svg.replace("</defs>", "</defs>\n  " + coastline_path(look, coast), 1)
-    # Land the classic art paints over the background (islands, coast patches) takes the paper.
-    return svg.replace("fill:#f4d7b5", f"fill:{look.land}")
-
-
-# --- Grain -------------------------------------------------------------------------------------
-
-
-GRAIN_W, GRAIN_H = WIDTH // 2, HEIGHT // 2
-
-
-def smooth_noise(rng: np.random.Generator, cell: int) -> np.ndarray:
-    """Values in 0..1 that change over about `cell` pixels (coarse noise, scaled up smoothly)."""
-    small = rng.random((GRAIN_H // cell + 2, GRAIN_W // cell + 2))
-    img = Image.fromarray((small * 255).astype(np.uint8)).resize(
-        (GRAIN_W, GRAIN_H), Image.Resampling.BICUBIC
-    )
-    return np.asarray(img, dtype=np.float32) / 255
-
-
-def grain_webp(look: Look, out: Path) -> None:
-    """Paper grain, foxing and worn edges as one translucent image.
-
-    Drawn at half the map's size (the map stretches it): per-pixel noise does not compress, and
-    at full size the file was over 2 MB.
-    """
-    rng = np.random.default_rng(look.seed)
-    fine = rng.random((GRAIN_H, GRAIN_W), dtype=np.float32)
-    fibre = smooth_noise(rng, 2)
-    wear = smooth_noise(rng, 45) * 0.6 + smooth_noise(rng, 13) * 0.4
-
-    # Darker at the edges of the sheet, like handled paper.
-    yy, xx = np.mgrid[0:GRAIN_H, 0:GRAIN_W].astype(np.float32)
-    edge = np.minimum.reduce([xx, yy, GRAIN_W - 1 - xx, GRAIN_H - 1 - yy]) / 70
-    vignette = np.clip(1 - edge, 0, 1) ** 2
-
-    speck = (fine - 0.5) * 0.55 + (fibre - 0.5) * 0.45  # -0.5..0.5, + is light
-    stain = np.clip((wear - 0.55) * 2.2, 0, 1)
-    dark = np.clip(-speck, 0, None) * 0.5 + stain * 0.14 + vignette * 0.28
-    light = np.clip(speck, 0, None) * 0.35
-
-    alpha = np.clip((dark + light) * look.grain, 0, 1)
-    mix = np.where(dark >= light, 0.0, 1.0)[..., None]
-    rgb = (
-        np.array(look.grain_dark, np.float32) * (1 - mix)
-        + np.array(look.grain_light, np.float32) * mix
-    )
-    rgba = np.dstack([rgb, alpha * 255]).astype(np.uint8)
-    Image.fromarray(rgba, "RGBA").save(out, "WEBP", quality=45, method=6)
-
-
 def main() -> None:
-    background = (ART / "background.svg").read_text()
-    foreground = (ART / "foreground.svg").read_text()
+    background_path = ART / "background.svg"
+    background = background_path.read_text(encoding="utf-8")
+    foreground = (ART / "foreground.svg").read_text(encoding="utf-8")
     coast = classic_element(background, "Shape")
     land = classic_element(background, "path838")
+
+    classic_webp = ART / "background.webp"
+    rasterize_webp(background_path, classic_webp, extra_css=CLASSIC_BACKGROUND_CSS)
+    print(f"classic: background.webp {classic_webp.stat().st_size // 1024} KB")
+
+    mask = land_mask(background, foreground)
+    field = build_field(mask, province_centres())
+
     for look in LOOKS:
         out = ART / "skins" / look.id
         out.mkdir(parents=True, exist_ok=True)
-        (out / "background.svg").unlink(missing_ok=True)
-        paper_webp(paper_svg(look, coast, land), out / "paper.webp")
-        (out / "foreground.svg").write_text(foreground_svg(look, foreground, coast))
-        grain_webp(look, out / "grain.webp")
+        for stale in ("paper.svg", "paper.webp", "grain.webp"):
+            (out / stale).unlink(missing_ok=True)
+        bg_svg_path = out / "background.svg"
+        bg_svg_path.write_text(paper_svg(look, coast, land, field), encoding="utf-8", newline="\n")
+        rasterize_webp(
+            bg_svg_path, out / "background.webp", overlays=(relief_image(field, RELIEF),)
+        )
+        (out / "foreground.svg").write_text(
+            foreground_svg(look, foreground, coast), encoding="utf-8", newline="\n"
+        )
         sizes = ", ".join(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(out.iterdir()))
         print(f"{look.id}: {sizes}")
+
+    # Pearl (the Aero theme's look) paints its background in Python, texture and all.
+    out = ART / "skins" / PEARL.id
+    out.mkdir(parents=True, exist_ok=True)
+    bake_pearl(out, mask, field)
+    (out / "foreground.svg").write_text(
+        foreground_svg(PEARL, foreground, coast), encoding="utf-8", newline="\n"
+    )
+    sizes = ", ".join(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(out.iterdir()))
+    print(f"{PEARL.id}: {sizes}")
 
 
 if __name__ == "__main__":

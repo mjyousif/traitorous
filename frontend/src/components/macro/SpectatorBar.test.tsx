@@ -87,6 +87,15 @@ describe('SpectatorBar', () => {
       />,
     );
     expect(screen.queryByTestId('spectator-claim')).toBeNull();
+    rerender(
+      <SpectatorBar
+        controls={{ ...c, surrenderBanned: true }}
+        activePower="FRANCE"
+        participants={{}}
+        gameOver={false}
+      />,
+    );
+    expect(screen.queryByTestId('spectator-claim')).toBeNull();
   });
 });
 

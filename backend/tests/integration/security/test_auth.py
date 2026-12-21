@@ -39,7 +39,8 @@ def test_local_launcher_backend_accepts_demo_sign_in(monkeypatch):
     launcher_env = load_quickstart().backend_env()
     assert launcher_env["ALLOW_INSECURE_DEV_AUTH"] == "true"
     monkeypatch.setenv("ALLOW_INSECURE_DEV_AUTH", launcher_env["ALLOW_INSECURE_DEV_AUTH"])
-    assert _demo_status().status_code == 200
+    # auth_probe does not exist, so 404 (not 401) proves the demo token was accepted.
+    assert _demo_status().status_code == 404
 
 
 def test_environment_alone_no_longer_turns_on_dev_auth(monkeypatch):
@@ -52,7 +53,8 @@ def test_environment_alone_no_longer_turns_on_dev_auth(monkeypatch):
 def test_dev_auth_is_refused_on_cloud_run_and_in_production_even_with_the_flag(monkeypatch):
     _clean_environment(monkeypatch)
     monkeypatch.setenv("ALLOW_INSECURE_DEV_AUTH", "true")
-    assert _demo_status().status_code == 200
+    # auth_probe does not exist, so 404 (not 401) proves the demo token was accepted.
+    assert _demo_status().status_code == 404
 
     monkeypatch.setenv("K_SERVICE", "diplomacy-1901")
     assert _demo_status().status_code == 401
@@ -148,3 +150,34 @@ def test_security_headers_present(sandbox_id):
     assert res_game.status_code == 200
     assert res_game.headers.get("x-content-type-options") == "nosniff"
     assert res_game.headers.get("x-frame-options") == "DENY"
+
+
+def test_unauthenticated_create_game_does_not_leak_state(monkeypatch):
+    """Unauthenticated POST /api/games on hosted deployments returns 401 without mutating state (#854)."""
+    from storage.phases import GAME_HISTORY, GAME_HISTORY_LOADED, GAME_PHASE_COUNTS
+    from storage.store import GAME_PASSCODES, GAME_SUMMARIES, GAMES, SANDBOX_CHECKPOINTS
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("ALLOW_INSECURE_DEV_AUTH", "false")
+
+    games_before = set(GAMES.keys())
+    summaries_before = set(GAME_SUMMARIES.keys())
+    checkpoints_before = set(SANDBOX_CHECKPOINTS.keys())
+    passcodes_before = set(GAME_PASSCODES.keys())
+    history_before = set(GAME_HISTORY.keys())
+    phase_counts_before = set(GAME_PHASE_COUNTS.keys())
+    history_loaded_before = set(GAME_HISTORY_LOADED)
+
+    res = client.post(
+        "/api/games",
+        json={"name": "Unauthorized Leak Test", "is_private": True, "passcode": "secret"},
+    )
+    assert res.status_code == 401
+
+    assert set(GAMES.keys()) == games_before
+    assert set(GAME_SUMMARIES.keys()) == summaries_before
+    assert set(SANDBOX_CHECKPOINTS.keys()) == checkpoints_before
+    assert set(GAME_PASSCODES.keys()) == passcodes_before
+    assert set(GAME_HISTORY.keys()) == history_before
+    assert set(GAME_PHASE_COUNTS.keys()) == phase_counts_before
+    assert set(GAME_HISTORY_LOADED) == history_loaded_before

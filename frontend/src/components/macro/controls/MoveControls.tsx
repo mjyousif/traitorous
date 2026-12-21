@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useMatchRules } from '../../../hooks/useMatchRules';
 import type {
   Order,
   Power,
@@ -6,6 +7,8 @@ import type {
   Unit,
   UnitMoveOptions,
 } from '../../../types/diplomacy';
+import { displayedOwner } from '../../../utils/displayedOwner';
+import { buildMoveOrder } from '../../../utils/orderBuilders';
 import { splitProvinceCode } from '../../../utils/orderHelpers';
 import { provinceName } from '../../../utils/turnFormat';
 import {
@@ -103,39 +106,27 @@ export const MoveControls: React.FC<MoveControlsProps> = ({
       return;
     }
     if (raw.startsWith('VIA:')) {
-      onUpdateOrder({
-        ...baseOrder,
-        order_type: 'MOVE',
-        target: raw.slice(4),
-        target_coast: null,
-        via_convoy: true,
-        is_explicit: true,
-      });
+      onUpdateOrder(buildMoveOrder(unit, raw.slice(4), null, false, true));
       return;
     }
     const { base, coast } = splitProvinceCode(raw);
     const isAdjacent = reachable.some((r) => r.province === base);
-    onUpdateOrder({
-      ...baseOrder,
-      order_type: 'MOVE',
-      target: base,
-      target_coast: coast,
-      via_convoy: unit.unit_type === 'A' && !isAdjacent,
-      is_explicit: true,
-    });
+    onUpdateOrder(buildMoveOrder(unit, base, coast, isAdjacent, false));
   };
 
   const hasOwnershipData = Boolean(
     ownership && Object.keys(ownership).length > 0,
   );
+  const { inactive } = useMatchRules();
   const ownerFlag = (provId: string) => {
     const pInfo = provinces[provId];
-    const owner =
-      ownership?.[provId] ||
-      (pInfo?.is_supply_center && hasOwnershipData
-        ? null
-        : pInfo?.home_power) ||
-      null;
+    const owner = displayedOwner(
+      provId,
+      pInfo,
+      ownership,
+      hasOwnershipData,
+      inactive,
+    );
     if (owner) {
       return <PowerFlag power={owner} width={14} height={10} />;
     }

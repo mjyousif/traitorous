@@ -54,6 +54,8 @@ def test_lobby_read_does_not_download_game_states():
 
         url = mock_client.get.call_args.args[0]
         assert f"select={LOBBY_COLUMNS}" in url
+        assert "board_preview" not in LOBBY_COLUMNS.split(",")
+        assert "lobby_hidden=eq.false" in url
         assert "*" not in url
 
     asyncio.run(run_test())
@@ -417,12 +419,26 @@ def test_a_row_without_rules_is_a_classic_game(stored):
     assert loaded.rules == GameRules()
 
 
+def test_a_lobby_board_leaves_absent_countries_home_land_neutral():
+    """The stored preview's home-land fallback skips the countries a match leaves out (#750)."""
+    row = _lobby_row(
+        rules={"inactive_powers": ["RUSSIA"]},
+        board_preview={"ownership": {"PAR": "FRANCE", "LVN": "GERMANY"}, "units": []},
+    )
+    loaded = build_summary_from_row(row)
+    assert loaded is not None and loaded.board is not None
+    shown = loaded.board.ownership
+    assert "RUSSIA" not in shown.values()
+    assert shown["LVN"] == "GERMANY"
+    assert shown["BUR"] == "FRANCE"
+
+
 def test_a_row_with_unreadable_rules_is_withheld():
     """Like any unreadable summary: never shown as a game with other rules than it has."""
     assert build_summary_from_row(_lobby_row(rules={"press": "whispers"})) is None
 
 
-def test_a_waiting_room_saves_its_status_and_removals():
+def test_a_waiting_room_saves_its_status_and_game_bans():
     async def run_test():
         game = build_scenario("standard_1901", "ENGLAND", "pregame_save")
         summary = MultiplayerGameSummary(
@@ -430,7 +446,6 @@ def test_a_waiting_room_saves_its_status_and_removals():
             name="Waiting",
             status="pregame",
             created_at="2026-12-07T00:00:00Z",
-            lobby_removals={"00000000-0000-0000-0000-0000000ca201": 1},
         )
         mock_client = AsyncMock(spec=httpx.AsyncClient)
         mock_client.post.return_value = httpx.Response(status_code=201, json=[])
@@ -442,22 +457,94 @@ def test_a_waiting_room_saves_its_status_and_removals():
         payload = mock_client.post.call_args.kwargs["json"]
 
         assert payload["status"] == "pregame"
-        assert payload["lobby_removals"] == {"00000000-0000-0000-0000-0000000ca201": 1}
+        assert "lobby_removals" not in payload
 
     asyncio.run(run_test())
 
 
-def test_the_lobby_reads_a_waiting_room_back():
-    assert "lobby_removals" in LOBBY_COLUMNS.split(",")
+def test_the_lobby_reads_a_waiting_room_and_game_bans_back():
+    assert "game_bans(" in LOBBY_COLUMNS
     loaded = build_summary_from_row(
-        _lobby_row(status="pregame", lobby_removals={"00000000-0000-0000-0000-0000000ca201": 2})
+        _lobby_row(
+            status="pregame",
+            game_bans=[
+                {
+                    "user_id": "00000000-0000-0000-0000-0000000ca201",
+                    "reason": "host_ban",
+                    "banned_by": "00000000-0000-0000-0000-0000000a11ce",
+                    "banned_at": "2026-12-17T00:00:00+00:00",
+                    "lifted_at": None,
+                }
+            ],
+        )
     )
     assert loaded is not None
     assert loaded.status == "pregame"
-    assert loaded.lobby_removals == {"00000000-0000-0000-0000-0000000ca201": 2}
+    assert len(loaded.bans) == 1
+    assert loaded.bans[0].user_id == "00000000-0000-0000-0000-0000000ca201"
+    assert loaded.bans[0].reason == "host_ban"
 
 
-def test_a_row_from_before_the_waiting_room_has_no_removals():
+def test_a_row_from_before_game_bans_has_no_bans():
     loaded = build_summary_from_row(_lobby_row())
     assert loaded is not None
-    assert loaded.lobby_removals == {}
+    assert loaded.bans == []
+
+
+def test_lobby_reads_and_saves_required_powers():
+    assert "required_powers" in LOBBY_COLUMNS.split(",")
+    loaded = build_summary_from_row(_lobby_row(status="active", required_powers=["GERMANY"]))
+    assert loaded is not None
+    assert loaded.required_powers == ["GERMANY"]
+
+    empty = build_summary_from_row(_lobby_row(status="active", required_powers=[]))
+    assert empty is not None
+    assert empty.required_powers == []
+
+    async def run_test():
+        game = build_scenario("standard_1901", "ENGLAND", "req_save")
+        summary = MultiplayerGameSummary(
+            game_id="req_save",
+            name="Required",
+            status="active",
+            created_at="2026-12-15T00:00:00Z",
+            required_powers=["ENGLAND", "FRANCE"],
+        )
+        mock_client = AsyncMock(spec=httpx.AsyncClient)
+        mock_client.post.return_value = httpx.Response(status_code=201, json=[])
+        env = {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"}
+        with patch.dict(os.environ, env):
+            await save_game_to_db(
+                "req_save", game, summary=summary, client=mock_client, sync_participants=False
+            )
+        payload = mock_client.post.call_args.kwargs["json"]
+        assert payload["required_powers"] == ["ENGLAND", "FRANCE"]
+
+    asyncio.run(run_test())
+
+
+def test_legacy_row_without_required_powers_falls_back_sensibly():
+    parts = [
+        {
+            "power": "FRANCE",
+            "user_id": None,
+            "guest_id": "host",
+            "joined_at": "2026-11-05T00:00:00Z",
+            "surrendered": False,
+        },
+        {
+            "power": "GERMANY",
+            "user_id": None,
+            "guest_id": "bob",
+            "joined_at": "2026-11-05T00:00:00Z",
+            "surrendered": True,
+        },
+    ]
+    active = build_summary_from_row(_lobby_row(status="active", game_participants=parts))
+    assert active is not None
+    assert active.required_powers == ["FRANCE"]
+
+    for status_name in ("pregame", "completed"):
+        inactive = build_summary_from_row(_lobby_row(status=status_name, game_participants=parts))
+        assert inactive is not None
+        assert inactive.required_powers == []

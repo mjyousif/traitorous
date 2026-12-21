@@ -27,7 +27,7 @@
     justify-content: space-between;
     gap: 12px;
     padding-bottom: 12px;
-    border-bottom: 1px solid var(--legacy-border-333b4d);
+    border-bottom: 1px solid var(--surface-active);
   }
 
   .game-over-badge {
@@ -38,7 +38,7 @@
     border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--gold-metal) 16%, transparent);
     border: 1px solid color-mix(in srgb, var(--gold-metal) 65%, transparent);
-    color: var(--legacy-ink-f5e6b3);
+    color: var(--text-parchment);
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.08em;

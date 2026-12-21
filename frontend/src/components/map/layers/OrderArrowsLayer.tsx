@@ -4,6 +4,7 @@ import { ConvoyChain } from './orders/ConvoyChain';
 import { MoveArrow } from './orders/MoveArrow';
 import type { OrderLayerContext } from './orders/orderLayerContext';
 import { SupportVector } from './orders/SupportVector';
+import { useScaledOrders } from './orders/useScaledOrders';
 
 interface OrderArrowsLayerProps {
   units: Unit[];
@@ -11,7 +12,11 @@ interface OrderArrowsLayerProps {
 }
 
 /** Every drawn order: convoy chains under support lines under move and retreat arrows. */
-export function OrderArrowsLayer({ units, ctx }: OrderArrowsLayerProps) {
+export function OrderArrowsLayer({
+  units,
+  ctx: boardCtx,
+}: OrderArrowsLayerProps) {
+  const { ctx, transform } = useScaledOrders(boardCtx);
   const { provinceGeometry } = useMapPack();
   const { orders, isUnitOrderVisible } = ctx;
   const activeUnitByProv = new Map<string, Unit>();
@@ -19,6 +24,10 @@ export function OrderArrowsLayer({ units, ctx }: OrderArrowsLayerProps) {
     if (!u.is_dislodged) activeUnitByProv.set(u.province, u);
   }
 
+  const simResolutions =
+    ctx.showSimulationOverlay || ctx.sandboxMode
+      ? ctx.simulationResult?.resolutions
+      : undefined;
   const projectedCounts = new Map<string, number>();
   for (const u of units) {
     if (!isUnitOrderVisible(u) || u.is_dislodged) continue;
@@ -31,6 +40,10 @@ export function OrderArrowsLayer({ units, ctx }: OrderArrowsLayerProps) {
       o.aux_unit_origin === o.target
     )
       continue;
+    const supRes = simResolutions?.[u.id];
+    if (supRes && (!supRes.succeeded || supRes.cut || supRes.dislodged)) {
+      continue;
+    }
     const supUnit = activeUnitByProv.get(o.aux_unit_origin);
     const supOrder =
       supUnit && isUnitOrderVisible(supUnit) ? orders[supUnit.id] : undefined;
@@ -44,7 +57,7 @@ export function OrderArrowsLayer({ units, ctx }: OrderArrowsLayerProps) {
   const seenProjected = new Set<string>();
 
   return (
-    <g className="tactical-vectors-layer">
+    <g className="tactical-vectors-layer" transform={transform}>
       {/* 6A. CONVOY CHAINS */}
       {units.map((u) => {
         if (!isUnitOrderVisible(u) || u.is_dislodged) return null;
@@ -92,7 +105,7 @@ export function OrderArrowsLayer({ units, ctx }: OrderArrowsLayerProps) {
             supportedUnit={supUnit}
             hasVisibleMove={hasVisibleMove}
             drawProjectedMove={drawProjectedMove}
-            projectedSupportCount={projectedCounts.get(projKey) || 1}
+            projectedSupportCount={projectedCounts.get(projKey) ?? 0}
             ctx={ctx}
           />
         );

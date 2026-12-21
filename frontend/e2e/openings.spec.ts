@@ -1,6 +1,6 @@
 // @scenario openings
 // @description Spring 1901 book openings in the order panel: the Openings button beside Clear All, the list in place of the unit cards with strengths, weaknesses and sources, a preview on the map, "Use these orders" filling in the player's own orders in a match and in Hypothetical Mode, the button gone after the first turn, and the phone sheet.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
 interface Player {

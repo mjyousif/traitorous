@@ -24,7 +24,8 @@ export async function createSandbox(
 ): Promise<SandboxBoard> {
   made += 1;
   const owner: Player = {
-    id: `local_sandbox_${Date.now().toString(36)}_${made}`,
+    // Workers each count from 1, so the worker's index keeps two of them from making one id.
+    id: `local_sandbox_${Date.now().toString(36)}_${process.env.TEST_WORKER_INDEX ?? 0}_${made}`,
     email: 'sandbox@diplomacy.test',
     name: 'Kaunitz',
     power: activePower,

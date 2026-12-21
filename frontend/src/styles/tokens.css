@@ -1,11 +1,11 @@
-/* App-wide design tokens: custom properties on :root (the Default theme's palette, which a theme
+/* App-wide design tokens: custom properties on :root (the Slate base palette, which a theme
    package in theme-*.css overrides under [data-theme='<id>'] — the selector also matches
-   [data-theme='default'], so a Default preview inside another theme gets it back), and the ones
+   [data-theme='slate'], so a Slate preview inside another theme gets it back), and the ones
    that only the phone layout changes under [data-layout='compact']. Palette, fonts, z-index and layout-level sizes belong
    here. A variable only one feature uses stays in that feature's own stylesheet. */
 
 :root,
-[data-theme="default"] {
+[data-theme="slate"] {
   /* The wide layout's two sidebars share one width, and both shrink to the same rail. They float
      over the map, so the workspace turns their widths into --map-inset-left/right for the map's
      overlays (`GameWorkspace.module.css`). */
@@ -97,6 +97,13 @@
 
   --violet-text: #c4b5fd;
   --violet-primary: #a78bfa;
+  /* A strong violet fill under white ink (the anonymous-press toggle when on). */
+  --violet-strong: #6d28d9;
+  /* Dark ink on a bright accent fill: an amber count badge, a gold selected chip. */
+  --ink-on-accent: #14171c;
+  /* A board thumbnail before its image loads looks like the board in every theme. */
+  --board-placeholder-bg: #b9c3b4;
+  --board-placeholder-ink: #4a3f33;
 
   /* Z-index Layering */
   --z-map-timer: 10;
@@ -116,13 +123,20 @@
   --z-modal-emphatic: 120;
   --z-modal-blocking: 160;
 
-  /* Radii, Transitions & Elevation */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
+  /* Radii, Transitions & Elevation. A theme sets its shape with --corner-scale alone: every
+     eased corner, on this scale or written in a component, is multiplied by it (pills and
+     circles are not). */
+  --corner-scale: 1;
+  --radius-xs: calc(4px * var(--corner-scale));
+  --radius-sm: calc(6px * var(--corner-scale));
+  --radius-md: calc(8px * var(--corner-scale));
+  --radius-lg: calc(10px * var(--corner-scale));
+  --radius-xl: calc(12px * var(--corner-scale));
   --radius-pill: 999px;
+
+  /* The smallest tap target on the phone layout. Primitives own it: a text control is at
+     least this tall, and an icon button keeps its square but reaches this far around it. */
+  --touch-target: 44px;
 
   --transition-fast: all 0.12s ease;
   --transition-base: all 0.15s ease;

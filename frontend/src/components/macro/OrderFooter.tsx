@@ -1,19 +1,10 @@
-import {
-  AlertTriangle,
-  Clock,
-  Eraser,
-  Lock,
-  Play,
-  Unlock,
-  Users,
-} from 'lucide-react';
+import { AlertTriangle, Eraser, Flag, Lock, Play, Unlock } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
 import type { PowerMeta } from '../../types/diplomacy';
-import { cx } from '../../utils/cx';
-import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
 import { Spinner } from '../ui/Spinner';
 import styles from './OrderFooter.module.css';
 
@@ -60,16 +51,15 @@ export const ClearAllButton: React.FC<{
 
   if (!confirming) {
     return (
-      <button
+      <IconButton
         ref={(el) => {
           clearRef.current = el;
           if (typeof buttonRef === 'function') buttonRef(el);
           else if (buttonRef) buttonRef.current = el;
         }}
-        type="button"
-        className={cx(styles.quickActionBtn, styles.clearAllBtn)}
+        tone="danger"
+        size={compact ? 'sm' : 'md'}
         data-testid="btn-clear-all"
-        data-compact={compact ? 'true' : undefined}
         aria-label={clearing ? 'Clearing orders' : 'Clear all orders'}
         title="Clear all orders and return every unit to its default"
         disabled={clearing}
@@ -80,7 +70,7 @@ export const ClearAllButton: React.FC<{
         ) : (
           <Eraser size={compact ? 13 : 14} aria-hidden="true" />
         )}
-      </button>
+      </IconButton>
     );
   }
 
@@ -97,9 +87,10 @@ export const ClearAllButton: React.FC<{
       }}
     >
       <div className={styles.clearAllChoices}>
-        <button
-          type="button"
-          className={cx(styles.quickActionBtn, styles.clearAllBtn)}
+        <Button
+          variant="danger-soft"
+          size="sm"
+          className={styles.clearAllChoice}
           data-testid="btn-clear-all-confirm"
           title="Yes, clear all orders"
           onClick={() => {
@@ -108,49 +99,21 @@ export const ClearAllButton: React.FC<{
           }}
         >
           <Eraser size={12} aria-hidden="true" /> Clear All
-        </button>
-        <button
+        </Button>
+        <Button
           ref={cancelRef}
-          type="button"
-          className={styles.quickActionBtn}
+          size="sm"
+          className={styles.clearAllChoice}
           data-testid="btn-clear-all-cancel"
           title="Keep the orders"
           onClick={() => swap(false)}
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );
 };
-
-/** Multiplayer resolution / consensus progress card. */
-export const MultiplayerConsensusCard: React.FC<{
-  consensusInfo: ConsensusStatusInfo;
-}> = ({ consensusInfo }) => (
-  <div
-    className={styles.mpResolutionControls}
-    data-testid="mp-resolution-controls"
-  >
-    <div
-      className={styles.mpConsensusStatusCard}
-      data-testid="mp-consensus-status-card"
-      data-waiting={consensusInfo.isWaitingForPlayers ? 'true' : undefined}
-    >
-      <div className={styles.mpConsensusHeader}>
-        {consensusInfo.isWaitingForPlayers ? (
-          <Users size={14} className={styles.consensusIcon} />
-        ) : (
-          <Clock size={13} className={styles.consensusIcon} />
-        )}
-        <span data-testid="consensus-title">{consensusInfo.title}</span>
-      </div>
-      <div className={styles.mpConsensusDesc} data-testid="mp-consensus-desc">
-        {consensusInfo.description}
-      </div>
-    </div>
-  </div>
-);
 
 interface OrderFooterProps {
   powerMeta: PowerMeta;
@@ -163,9 +126,6 @@ interface OrderFooterProps {
   gameOver: boolean;
   isAdjustmentPhase: boolean;
   isRetreatPhase: boolean;
-  consensusInfo: ConsensusStatusInfo;
-  /** Desktop renders the consensus card right after Finalize; phone sheet moves it into the body. */
-  showConsensusCard?: boolean;
   /** Phone sheet peek uses shorter button labels to fit on one row. */
   compactLabels?: boolean;
   orderPending?: OrderPendingState;
@@ -188,8 +148,6 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
   gameOver,
   isAdjustmentPhase,
   isRetreatPhase,
-  consensusInfo: _consensusInfo,
-  showConsensusCard: _showConsensusCard = true,
   compactLabels = false,
   orderPending,
   onFinalizeClick,
@@ -204,6 +162,9 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
   const finalizeText = compactLabels
     ? 'Finalize Orders'
     : `Finalize ${powerMeta.shortName} Orders`;
+  const surrenderedText = compactLabels
+    ? 'Civil Disorder'
+    : 'Units in Civil Disorder';
   const unfinalizeText = 'Orders Finalized';
   const resolveText = gameOver
     ? 'Game Over'
@@ -223,7 +184,13 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
     <>
       {!isFinalized ? (
         <Button
-          variant={blockingIssueCount > 0 ? 'caution' : 'confirm'}
+          variant={
+            isSurrendered
+              ? 'neutral'
+              : blockingIssueCount > 0
+                ? 'caution'
+                : 'confirm'
+          }
           size="footer"
           data-testid="btn-finalize-orders"
           disabled={isSurrendered || finalizing}
@@ -234,6 +201,12 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
             <>
               <Spinner size={15} />
               <span>Finalizing…</span>
+            </>
+          ) : isSurrendered ? (
+            // The seat surrendered: its units hold in Civil Disorder, so there is nothing to finalize.
+            <>
+              <Flag size={15} />
+              <span>{surrenderedText}</span>
             </>
           ) : blockingIssueCount > 0 ? (
             <>

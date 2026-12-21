@@ -29,6 +29,10 @@ export interface OrderLayerContext {
   unitMark: BoardUnitMark;
   /** How far the active style pushes arrows off a piece. */
   arrowScale: number;
+  /** Set by `useScaledOrders` when the layer is drawn scaled, so fixed points can follow. */
+  orderScale?: number;
+  /** Set with it: the scale for what is fitted to a piece, so it keeps the piece's size. */
+  pieceFit?: number;
   selectedUnitId: string | null;
   hoveredUnitId: string | null;
   historyView?: boolean;

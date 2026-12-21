@@ -105,7 +105,24 @@ sequenceDiagram
     end
     S->>M: register socket with its seat
     S->>C: game_update (sanitized for that seat)
-    M-->>C: later broadcasts, sanitized per socket
+    loop While connected
+        alt Client sends {type: refresh}
+            S->>M: socket_has_access?
+            alt kicked, host-banned (private), or deleted
+                S-->>C: close 4403
+            else allowed
+                Note over S: REFRESH_COOLDOWN_SECONDS = 1.0 per socket
+                S-->>C: game_update (sanitized)
+            end
+        else Broadcast (game, press, press_read)
+            M->>M: re-check socket_has_access
+            alt revoked
+                M-->>C: close 4403
+            else allowed
+                M-->>C: payload sanitized per socket
+            end
+        end
+    end
 ```
 
 Close codes `4004` (no such game), `4403` (not allowed) and `4429` (too many wrong passcodes) are ones the client must not reconnect after. A socket opened without `?handshake=1` is simply a stranger's. The lobby socket (`/ws/lobby`) never carries game state, only email-stripped public summaries.
@@ -151,9 +168,11 @@ Press (chat) has its own rules in `backend/security/press.py`, applied when mess
 
 Lobby summaries go to everyone, so `sanitize_summary_for_viewer` returns a copy with participant `display_name` (`resolve_participant_name`) and `created_by` (`resolve_host_name`) resolved strictly from `PROFILE_NAMES` by UUID (defaulting to `"Envoy"` / `"Unknown host"`, never an email or email local-part), and the board preview dropped unless the caller is asking for their own games (`/api/games/mine`). Account ids are removed too: a participant's `user_id` and the `creator_id` come back as `""` unless they are the viewer's own (`viewer_ids`, defaulting to the request's `bind_viewer`), because an account id is what a caller would claim in order to act as someone. The lobby list and socket pass `viewer_ids=()`, and a game broadcast gives each signed-in socket its own copy. Ids that are not account ids (a local guest seat, `guest`) are kept. Details of how identity data is stored live in [Identity and Auth](identity-and-auth.md#pii-stripping).
 
+**Turn emails** leave the server too, so they follow the same rule: an email names only what every player in the match can see (the match name, the turn, the reader's own power, the deadline, the winner), never orders, press or another player's name, and a private match's passcode never appears in its link. The unsubscribe link is the one place a secret travels in a URL, because an email link cannot carry a header: its token is a random uuid that can only turn turn emails off, it names no account, and it is a path parameter so the app's own telemetry records only the route template (Cloud Run's request log still holds the full URL). See [Turn Emails](../features/notifications-and-sound.md#turn-emails).
+
 **Random draw**: nobody chooses a country in a drawn game. `join` ignores a requested `power` and picks the pool place, Start deals the countries with `secrets.SystemRandom` on the server, and only the host can call Start. A pool's places are ordinary seats, sanitized like any other (account ids scrubbed). See [Random draw](../features/new-game.md#random-draw).
 
-The waiting room adds two fields. `host_power` names the seat the creator holds, so every viewer can see who the host is and only the host's client offers Start and Remove without the creator's id being sent. `lobby_removals`, the count of how often the host removed each account, is keyed by account id and is always sent as `{}`. Whether the caller is the host is decided on the server by `is_creator` on the start and remove routes, never from `host_power`. See [the waiting room](../features/new-game.md#waiting-room).
+The waiting room and participant moderation add `host_power`, `bans`, and `viewer_banned`. `host_power` names the seat the creator holds, so every viewer can see who the host is without the creator's id being sent. `bans` (one record per `(game, user)` for surrenders and host bans) is always scrubbed to `[]` by `sanitize_summary_for_viewer`, and `viewer_banned` is computed only for the viewer's own ids. Active `host_ban` records revoke the `seated_or_host` private-game passcode bypass (voluntary surrenderers keep it). Whether the caller is the host is decided on the server by `is_creator` on the start and moderation routes, never from `host_power`. See [the waiting room](../features/new-game.md#waiting-room).
 
 ## Related docs
 

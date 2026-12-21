@@ -7,7 +7,7 @@ The rules (when Start opens, who stays out, who becomes host) are in `services/w
 import time
 
 from domain.game_state import ClockMode, GameState, MultiplayerGameSummary
-from domain.requests import GameBootstrapResponse, RemovePlayerRequest, StartGameRequest
+from domain.requests import GameBootstrapResponse, StartGameRequest
 from engine.phase_timer import start_phase_clock
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException
@@ -82,42 +82,16 @@ async def start_game(
             )
         if not waiting_room.in_waiting_room(summary):
             raise HTTPException(status_code=409, detail="This game has already started.")
+        if problem := waiting_room.start_problem(summary):
+            raise HTTPException(status_code=409, detail=problem)
 
     if waiting_room.draw_pending(summary):
         waiting_room.draw_countries(summary)
     summary.status = "active"
-    summary.lobby_removals.clear()
     # The clock starts with the game, unless the host chose no clock (#436).
     if game.timer_settings.mode == ClockMode.OFF:
         refresh_timer(game)
     else:
         start_phase_clock(game, timer_players(game), time.time())
-    await publish_game_state(game, lobby=True, bump_revision=True)
-    return _response(game, summary, current_user)
-
-
-@router.post(
-    "/api/games/{game_id}/remove-player",
-    response_model=GameBootstrapResponse,
-    summary="Remove Player from Waiting Room",
-    description=(
-        "The host frees another player's seat before the start. A player removed a second "
-        "time cannot rejoin until the game starts."
-    ),
-)
-async def remove_player(
-    game_id: str,
-    req: RemovePlayerRequest,
-    current_user: AuthUser | None = Depends(get_current_user),
-):
-    game, summary = await _hosted_waiting_room(game_id, current_user, req.user_id)
-    seat = summary.participants.get(req.power)
-    if seat is None:
-        raise HTTPException(status_code=404, detail=f"Nobody holds {req.power}'s seat.")
-    if is_creator(summary, seat.user_id):
-        raise HTTPException(status_code=400, detail="The host cannot remove their own seat.")
-
-    del summary.participants[req.power]
-    waiting_room.record_removal(summary, seat.user_id)
     await publish_game_state(game, lobby=True, bump_revision=True)
     return _response(game, summary, current_user)

@@ -2,7 +2,7 @@
 
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -305,7 +305,7 @@ async def upsert_phases_to_db(
     resolved_id = db_id or await supabase.resolve_game_db_id(game_id, client=client)
     if not resolved_id:
         return False
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     rows = [
         {
             "game_id": resolved_id,
@@ -372,6 +372,15 @@ def _apply_pending_to_history(game_id: str, db_history: list[GameState]) -> list
     return merged
 
 
+def hydrate_loaded_history(game_id: str, db_history: list[GameState]) -> list[GameState]:
+    """Merge DB phase history with pending in-memory phases and mark history loaded."""
+    merged = _apply_pending_to_history(game_id, db_history)
+    GAME_HISTORY[game_id] = merged
+    GAME_HISTORY_LOADED.add(game_id)
+    GAME_PHASE_COUNTS[game_id] = len(merged)
+    return merged
+
+
 async def ensure_history_loaded(game_id: str) -> list[GameState]:
     """Load full phase history on demand (lazy for cold-started games), keeping memory authoritative."""
     if game_id in GAME_HISTORY_LOADED or not _uses_db_phases(game_id):
@@ -386,11 +395,7 @@ async def ensure_history_loaded(game_id: str) -> list[GameState]:
             detail="Turn history is unavailable right now. Please try again shortly.",
         ) from ex
 
-    merged = _apply_pending_to_history(game_id, db_history)
-    GAME_HISTORY[game_id] = merged
-    GAME_HISTORY_LOADED.add(game_id)
-    GAME_PHASE_COUNTS[game_id] = len(merged)
-    return merged
+    return hydrate_loaded_history(game_id, db_history)
 
 
 async def list_phase_entries(game_id: str) -> list[TurnHistoryEntry]:

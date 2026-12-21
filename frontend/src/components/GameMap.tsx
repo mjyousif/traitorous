@@ -18,6 +18,7 @@ import { getActiveOrderButton } from '../utils/orderHelpers';
 import type { BoardPieceStyle, BoardUnitMark } from '../utils/themePieces';
 import styles from './GameMap.module.css';
 import { PieceLiftFilter } from './MapPiece';
+import { MapFrame, useMapDesk } from './map/desk/MapDesk';
 import { useGameMap } from './map/hooks/useGameMap';
 import { BuildMenu } from './map/hud/BuildMenu';
 import { CoastPicker } from './map/hud/CoastPicker';
@@ -142,7 +143,8 @@ export interface SuggestionMapMode {
 
 export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
   function GameMap(props, ref) {
-    const { viewBoxString, centerX, centerY, provinceGeometry } = useMapPack();
+    const { viewBoxString, centerX, centerY, provinceGeometry, layout } =
+      useMapPack();
     const {
       provinces,
       units,
@@ -180,9 +182,8 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       isRetreatPhase,
       getProvincePoint,
       describePiece,
-      occupiedProvinces,
       cameraRef,
-      zoomAboutCentre,
+      scaleZoom,
       stepZoom,
       resetCamera,
       gestures,
@@ -214,6 +215,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       orderLayerContext,
       unitLayerContext,
     } = useGameMap(props, ref);
+    useMapDesk(containerRef);
 
     // Paint the map canvas and provinces first; defer labels, arrows, and pieces to a
     // transition so cold board mount doesn't block the main thread in a single long task.
@@ -327,6 +329,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
 
           <g
             ref={cameraGroupRef}
+            data-testid="map-camera-group"
             className={styles.cameraSceneGroup}
             transform={`translate(${cameraRef.current.x}, ${cameraRef.current.y}) scale(${cameraRef.current.zoom})`}
             style={{ transformOrigin: `${centerX}px ${centerY}px` }}
@@ -402,20 +405,13 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
               )}
 
             {/* 4. AUTHENTIC HAND-TYPESET PROVINCE & SEA ZONE NAMES */}
-            {layersReady && (
-              <MapNamesLayer
-                pieceStyle={pieceStyle}
-                provinces={provinces}
-                occupied={occupiedProvinces}
-              />
-            )}
+            {layersReady && <MapNamesLayer provinces={provinces} />}
 
             {/* 5. SUPPLY CENTER STAR EMBLEMS (34 Supply Centers) */}
             <SupplyCentersLayer
               provinces={provinces}
               ownership={displayOwnership}
               pieceStyle={pieceStyle}
-              occupied={occupiedProvinces}
             />
 
             {/* 6. TACTICAL ORDER VECTORS LAYER */}
@@ -430,12 +426,12 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
                 <BuildTokensLayer
                   buildHomes={controllableBuildHomes}
                   orders={orders}
-                  provinces={provinces}
                   selectedUnitId={selectedUnitId}
                   hoveredUnitId={hoveredUnitId}
                   pieceStyle={pieceStyle}
                   unitMark={unitMark}
                   getProvincePoint={getProvincePoint}
+                  getProvinceNamePoint={(p) => layout[p]?.name}
                   describePiece={describePiece}
                   touchHitRadius={touchHitRadius}
                   dragMovedRef={dragMovedRef}
@@ -484,12 +480,13 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
           rightSidebarCollapsed={props.rightSidebarCollapsed}
           onToggleLeftSidebar={props.onToggleLeftSidebar}
           onToggleRightSidebar={props.onToggleRightSidebar}
-          onCompactZoomIn={() => zoomAboutCentre(cameraRef.current.zoom * 1.5)}
-          onCompactZoomOut={() => zoomAboutCentre(cameraRef.current.zoom / 1.5)}
+          onCompactZoomIn={() => scaleZoom(1.5)}
+          onCompactZoomOut={() => scaleZoom(1 / 1.5)}
           onDesktopZoomIn={() => stepZoom(0.4)}
           onDesktopZoomOut={() => stepZoom(-0.4)}
           onResetCamera={resetCamera}
         />
+        <MapFrame />
       </div>
     );
   },

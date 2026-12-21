@@ -22,7 +22,7 @@
       color-mix(in srgb, var(--amber-primary) 16%, transparent) 0%,
       color-mix(in srgb, var(--surface-card-alt) 0%, transparent) 100%
     );
-    border-bottom: 1px solid var(--legacy-border-333b4d);
+    border-bottom: 1px solid var(--surface-active);
   }
 
   .sanity-header-title-group {
@@ -62,7 +62,7 @@
   .sanity-summary-banner {
     padding: 12px 22px;
     background: var(--surface-subtle);
-    border-bottom: 1px solid var(--legacy-border-2b3242);
+    border-bottom: 1px solid var(--border-subtle);
     font-size: 0.83rem;
     color: var(--text-secondary);
     line-height: 1.45;
@@ -82,8 +82,8 @@
     gap: 12px;
     padding: 12px 14px;
     border-radius: var(--radius-lg);
-    background: var(--legacy-bg-242a36);
-    border: 1px solid var(--legacy-border-394256);
+    background: var(--surface-raised);
+    border: 1px solid var(--border-slate);
   }
 
   .sanity-issue-item[data-severity="warning"] {
@@ -161,7 +161,7 @@
   }
 
   button.sanity-inspect-btn:hover {
-    background: var(--legacy-bg-2d3748);
+    background: var(--surface-hover);
     border-color: var(--yellow-primary);
   }
 
@@ -172,7 +172,7 @@
     gap: 12px;
     padding: 15px 22px;
     background: var(--surface-subtle);
-    border-top: 1px solid var(--legacy-border-2d3545);
+    border-top: 1px solid var(--surface-hover);
   }
 
   .sanity-force-confirm-btn {

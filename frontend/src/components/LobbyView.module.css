@@ -7,9 +7,14 @@
     padding: 28px 36px 24px;
     background: radial-gradient(
       circle at 50% 0%,
-      var(--legacy-bg-222834) 0%,
+      var(--surface-elevated) 0%,
       var(--surface-page) 70%
     );
+  }
+
+  /* Holds the page open (the footer stays at the bottom) during the first auth read. */
+  .lobby-auth-pending {
+    flex: 1;
   }
 
   .lobby-main-grid {
@@ -101,6 +106,13 @@
     width: 100%;
     margin: 0;
     flex-wrap: wrap;
+  }
+
+  /* The links wrap under each other rather than pushing the footer past the screen (#712). */
+  :global([data-layout="compact"]) .lobby-footer-links {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
   }
 
   :global([data-layout="compact"]) .lobby-footer-tagline {

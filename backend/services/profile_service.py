@@ -2,11 +2,11 @@
 
 from collections import Counter
 from collections.abc import Mapping
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_record import PowerLine
-from domain.game_state import MultiplayerGameSummary
+from domain.game_state import GameParticipant, MultiplayerGameSummary
 from domain.ids import DEFAULT_MAP_ID
 from domain.profile import (
     CareerStats,
@@ -25,10 +25,29 @@ def _when_ts(stamp: str | None) -> float:
     try:
         parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
+            parsed = parsed.replace(tzinfo=UTC)
         return parsed.timestamp()
     except ValueError:
         return 0.0
+
+
+def _find_participant(
+    summary: MultiplayerGameSummary, user_id: str
+) -> tuple[GameParticipant | None, bool]:
+    """Return `(participant, surrendered)` for `user_id` across active and surrendered seats."""
+    active = next(
+        (p for p in summary.participants.values() if p.user_id == user_id),
+        None,
+    )
+    if active is not None:
+        return active, bool(active.surrendered)
+    former = next(
+        (p for p in reversed(summary.surrendered_participants) if p.user_id == user_id),
+        None,
+    )
+    if former is not None:
+        return former, True
+    return None, False
 
 
 def build_shared_games(
@@ -36,7 +55,7 @@ def build_shared_games(
     target_id: str,
     summaries: Mapping[str, MultiplayerGameSummary],
 ) -> list[SharedGameEntry]:
-    """List lobby, active, and finished games where both viewer and target hold seats."""
+    """List lobby, active, and finished games where both viewer and target hold or held seats."""
     if not viewer_id or viewer_id == target_id:
         return []
 
@@ -44,25 +63,19 @@ def build_shared_games(
     for summary in summaries.values():
         if summary.is_sandbox or summary.is_draft:
             continue
-        viewer_part = next(
-            (p for p in summary.participants.values() if p.user_id == viewer_id),
-            None,
-        )
-        target_part = next(
-            (p for p in summary.participants.values() if p.user_id == target_id),
-            None,
-        )
+        viewer_part, _ = _find_participant(summary, viewer_id)
+        target_part, target_surrendered = _find_participant(summary, target_id)
         if viewer_part is None or target_part is None:
             continue
 
         outcome: str | None = None
         if summary.status == "completed" or is_game_over(summary):
-            if summary.winner == target_part.power:
+            if target_surrendered:
+                outcome = "Surrendered"
+            elif summary.winner == target_part.power:
                 outcome = "Solo"
             elif target_part.power in summary.draw_powers:
                 outcome = "Draw"
-            elif target_part.surrendered:
-                outcome = "Surrendered"
             elif summary.winner is not None:
                 outcome = f"{get_topology(summary.map_id).power_name(summary.winner)} Solo"
             elif summary.draw_powers:
@@ -135,51 +148,48 @@ def aggregate_career_stats_and_history(
         if summary.status != "completed" and not is_game_over(summary):
             continue
 
-        target_part = next(
-            (p for p in summary.participants.values() if p.user_id == target_id),
-            None,
-        )
+        target_part, target_surrendered = _find_participant(summary, target_id)
         if target_part is None:
             continue
 
         pwr = target_part.power
         games_played += 1
         power_counts[pwr] += 1
-        if summary.winner == pwr:
-            solos += 1
-            power_wins[pwr] += 1
-        elif pwr in summary.draw_powers:
-            draws += 1
+        if not target_surrendered:
+            if summary.winner == pwr:
+                solos += 1
+                power_wins[pwr] += 1
+            elif pwr in summary.draw_powers:
+                draws += 1
 
         game_lines = lines_by_game.get(gid)
         line = game_lines.get(pwr) if game_lines else None
         if line is not None:
             final_scs = line.final_scs
-            units_created += line.units_built
-            units_destroyed += line.units_destroyed
-            foreign_supports_given += line.supports_given
-            foreign_supports_received += line.supports_received
+            if not target_surrendered:
+                units_created += line.units_built
+                units_destroyed += line.units_destroyed
+                foreign_supports_given += line.supports_given
+                foreign_supports_received += line.supports_received
         else:
             final_scs = _fallback_sc_count(summary, pwr)
 
-        if final_scs >= 1:
+        if final_scs >= 1 and not target_surrendered:
             survived_games += 1
 
         result: HistoricalGameResult
-        if summary.winner == pwr:
+        if target_surrendered:
+            result = "Surrendered"
+        elif summary.winner == pwr:
             result = "Solo"
         elif pwr in summary.draw_powers:
             result = "Draw"
         elif final_scs == 0:
             result = "Eliminated"
-        elif target_part.surrendered:
-            result = "Surrendered"
         else:
             result = "Survived"
 
-        viewer_in_game = bool(
-            viewer_id and any(p.user_id == viewer_id for p in summary.participants.values())
-        )
+        viewer_in_game = bool(viewer_id and _find_participant(summary, viewer_id)[0] is not None)
         if not summary.is_private or is_self or viewer_in_game:
             entry = HistoricalGameEntry(
                 game_id=summary.game_id,

@@ -55,6 +55,12 @@ def test_static_lookup_finds_real_files(tmp_path):
     )
 
 
+def test_web_app_manifest_is_served_as_manifest_json():
+    import mimetypes
+
+    assert mimetypes.guess_type("manifest.webmanifest")[0] == "application/manifest+json"
+
+
 def test_gzip_compression_and_static_caching(tmp_path, monkeypatch, sandbox_id):
     """
     Verify GZipMiddleware compresses large JSON responses to conserve Cloud Run egress,

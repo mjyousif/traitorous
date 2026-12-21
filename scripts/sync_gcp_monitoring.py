@@ -102,6 +102,15 @@ def build_log_metrics(service_name: str) -> list[dict[str, Any]]:
             extractor="EXTRACT(jsonPayload.latency_ms)",
             buckets=(64, 1.25, 0.5),
         ),
+        _metric(
+            f"{service_name}_client_error_count",
+            "Count of frontend client_error reports grouped by normalized route and source",
+            f'{base} AND jsonPayload.event_type="client_error"',
+            [
+                ("route", "Normalized client route template"),
+                ("source", "Error source (error_boundary, window_error, unhandled_rejection)"),
+            ],
+        ),
     ]
 
 
@@ -181,6 +190,7 @@ def build_dashboards(service_name: str) -> list[dict[str, Any]]:
     eng_l = m(f"logging.googleapis.com/user/{service_name}_engine_adjudicate_latency_ms")
     sup_c = m(f"logging.googleapis.com/user/{service_name}_supabase_query_count")
     sup_l = m(f"logging.googleapis.com/user/{service_name}_supabase_query_latency_ms")
+    cli_c = m(f"logging.googleapis.com/user/{service_name}_client_error_count")
     err_flt = f'{api_c} metric.label."status_class"=monitoring.regex.full_match("4xx|5xx")'
 
     api_tiles = [
@@ -239,6 +249,20 @@ def build_dashboards(service_name: str) -> list[dict[str, Any]]:
             "API Traffic by HTTP Method",
             "Requests / sec",
             [_rate(api_c, "method", plot="STACKED_AREA")],
+        ),
+        _tile(
+            (0, 18, 12, 4),
+            "Client Errors by Route & Source",
+            "Errors / sec",
+            [
+                _rate(
+                    cli_c,
+                    "route",
+                    "source",
+                    plot="STACKED_BAR",
+                    leg="${metric.labels.route} (${metric.labels.source})",
+                )
+            ],
         ),
     ]
     run_tiles = [

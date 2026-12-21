@@ -4,6 +4,7 @@ import { getPowerMeta } from '../../map/mapPackStore';
 import type { AuthUser, Power } from '../../types/diplomacy';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
+import { Panel } from '../ui/Panel';
 import { Spinner } from '../ui/Spinner';
 import styles from './LobbyFormCard.module.css';
 import { PowerPicker } from './PowerPicker';
@@ -42,11 +43,7 @@ export const JoinWithCodeCard: React.FC<JoinWithCodeCardProps> = ({
   const joining = joinCodeLoading && joinCodeAction !== 'watch';
   const watching = joinCodeLoading && joinCodeAction === 'watch';
   return (
-    <div
-      className={styles.lobbyCreateCard}
-      data-variant="join"
-      data-testid="join-with-code-card"
-    >
+    <Panel as="div" data-variant="join" data-testid="join-with-code-card">
       <div className={styles.lobbyCreateHeader}>
         <KeyRound size={18} />
         <h3>Join Private Campaign</h3>
@@ -116,6 +113,6 @@ export const JoinWithCodeCard: React.FC<JoinWithCodeCardProps> = ({
           <span>{watching ? 'Opening...' : 'Watch without a seat'}</span>
         </Button>
       </form>
-    </div>
+    </Panel>
   );
 };

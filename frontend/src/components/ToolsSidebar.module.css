@@ -106,7 +106,7 @@
 
   :global([data-layout="compact"]) .drawer-open-press-section {
     padding: 10px 14px;
-    border-bottom: 1px solid var(--legacy-border-262d3a);
+    border-bottom: 1px solid var(--surface-raised);
   }
 
   :global([data-layout="compact"]) button.drawer-open-press-btn {
@@ -115,6 +115,6 @@
   }
 
   :global([data-layout="compact"]) button.drawer-open-press-btn:active {
-    background: var(--legacy-bg-2b3446);
+    background: var(--surface-hover);
   }
 }

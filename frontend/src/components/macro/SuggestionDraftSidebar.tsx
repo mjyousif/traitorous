@@ -130,7 +130,7 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
-  const hasIncomplete = orders.some((o) => isOrderIncomplete(o));
+  const hasIncomplete = orders.some((o) => isOrderIncomplete(o, provinces));
   const canSend =
     Boolean(onSend) &&
     !sending &&
@@ -367,15 +367,13 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
       data-testid="macro-sidebar"
       aria-label="Suggested Orders"
     >
-      {onToggleCollapse &&
-        cameraPosition !== 'top-right' &&
-        cameraPosition !== 'bottom-right' && (
-          <SidebarCornerToggle
-            side="right"
-            collapsed={false}
-            onToggle={onToggleCollapse}
-          />
-        )}
+      {onToggleCollapse && cameraPosition !== 'top-right' && (
+        <SidebarCornerToggle
+          side="right"
+          collapsed={false}
+          onToggle={onToggleCollapse}
+        />
+      )}
       <SidebarBody>
         <SidebarModeHeader
           data-testid="suggestion-draft-header"

@@ -176,7 +176,7 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
                     <span
                       className={styles.miniStatusTag}
                       data-status="warning"
-                      title={`${pwrIssues.length} issues`}
+                      title={`${pwrIssues.length} order ${pwrIssues.length === 1 ? 'problem' : 'problems'}`}
                     >
                       {pwrIssues.length}
                       <AlertTriangle size={10} />

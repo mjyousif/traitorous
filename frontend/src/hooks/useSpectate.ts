@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useRef } from 'react';
 import { apiFetch } from '../lib/api';
 import type {
   AuthUser,
@@ -13,6 +13,7 @@ import type { ViewMode } from '../utils/viewMode';
 /** What `useSpectate` reads from `useGameSession`. */
 export interface SpectateSession {
   activeGameId: string;
+  activeGameSummary: MultiplayerGameSummary | null;
   setActiveGameId: Dispatch<SetStateAction<string>>;
   setActiveGameSummary: Dispatch<SetStateAction<MultiplayerGameSummary | null>>;
   setLockedPower: Dispatch<SetStateAction<Power | null>>;
@@ -53,6 +54,8 @@ export interface SpectatorControls {
   onClaimSeat: (power: Power) => void;
   /** Back to the lobby. A spectator holds no seat, so nothing is given up. */
   onLeave: () => void;
+  /** True when the signed-in user surrendered in this match and cannot claim a seat. */
+  surrenderBanned?: boolean;
 }
 
 /** Why a match could not be opened to watch, from the server's answer. */
@@ -135,9 +138,52 @@ export function useSpectate({
     seats.handleSelectPower(power);
   };
 
+  const summary = session.activeGameSummary;
+  const gameId = summary?.game_id ?? null;
+  const mySeat = summary ? myPowerIn(summary, authUser) : null;
+  const inStartedMatch = Boolean(
+    summary && !summary.is_sandbox && summary.status !== 'pregame',
+  );
+  const heldLiveSeat = useRef<string | null>(null);
+  useEffect(() => {
+    if (!inStartedMatch || !gameId) {
+      heldLiveSeat.current = null;
+      return;
+    }
+    if (mySeat) {
+      heldLiveSeat.current = gameId;
+      return;
+    }
+    if (heldLiveSeat.current === gameId && !session.isSpectator) {
+      heldLiveSeat.current = null;
+      session.setLockedPower(null);
+      triggerToast(
+        summary?.viewer_banned
+          ? 'You have been banned from this match by the host.'
+          : 'You were kicked from your seat by the host.',
+      );
+    } else {
+      heldLiveSeat.current = null;
+    }
+  }, [
+    inStartedMatch,
+    gameId,
+    mySeat,
+    session.isSpectator,
+    summary?.viewer_banned,
+  ]);
+
+  const surrenderBanned = Boolean(
+    summary?.viewer_banned ||
+      (authUser &&
+        summary?.surrendered_participants?.some(
+          (p) => p.user_id === authUser.id && !p.ban_lifted_at,
+        )),
+  );
   const spectator: SpectatorControls | undefined = isSpectator
     ? {
         passcode: matchPasscodes[activeGameId] ?? null,
+        surrenderBanned,
         onClaimSeat: (power) => {
           seats
             .handleJoinOrEnterMultiplayerGame(

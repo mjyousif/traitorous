@@ -8,6 +8,8 @@ from domain.requests import (
     LoginResponse,
     MagicLinkRequest,
     MagicLinkResponse,
+    PasswordResetRequest,
+    PasswordResetResponse,
     UpdatePortraitRequest,
     UpdatePortraitResponse,
     UpdateProfileRequest,
@@ -15,13 +17,18 @@ from domain.requests import (
 )
 from fastapi import APIRouter, Depends, HTTPException, Request
 from security.auth import AuthUser, get_current_user
-from security.auth_rate_limit import LOGIN_LIMITER, MAGIC_LINK_LIMITER, AuthRateLimited
+from security.auth_rate_limit import (
+    LOGIN_LIMITER,
+    MAGIC_LINK_LIMITER,
+    PASSWORD_RESET_LIMITER,
+    AuthRateLimited,
+)
 from security.creator import is_creator
 from security.passcode import client_address
 from services.account_deletion import delete_account
 from storage import supabase
 from storage.lobby import is_public_listing
-from storage.profiles import PROFILE_META, PROFILE_NAMES
+from storage.profiles import PROFILE_META, PROFILE_NAMES, mark_profile_fresh
 from storage.store import (
     GAME_SUMMARIES,
     GAMES,
@@ -32,6 +39,12 @@ from storage.supabase_codec import is_valid_uuid
 from ws.connection_manager import broadcast_game_update, broadcast_lobby_update
 
 router = APIRouter(tags=["Account"])
+
+# Supabase allows one auth email per address about once a minute; asking sooner is a 429, not an outage.
+EMAIL_COOLDOWN_DETAIL = (
+    "A sign-in email was sent to this account moments ago. "
+    "Check your inbox (and spam), or wait a minute before asking for another."
+)
 
 MIN_USERNAME_LEN = 2
 MAX_USERNAME_LEN = 24
@@ -57,6 +70,15 @@ def normalize_display_name(raw: str) -> str:
     return clean
 
 
+def _normalize_email_or_username(raw: str) -> str:
+    clean = " ".join((raw or "").split())
+    if not clean or ("@" in clean and len(clean) < 3):
+        raise HTTPException(
+            status_code=422, detail="Please enter a valid email address or username."
+        )
+    return clean
+
+
 @router.post(
     "/api/account/magic-link",
     response_model=MagicLinkResponse,
@@ -72,18 +94,41 @@ async def send_account_magic_link(req: MagicLinkRequest, request: Request):
             detail="Too many sign-in link requests. Please wait a few minutes and try again.",
         ) from ex
 
-    clean_identifier = " ".join((req.identifier or "").split())
-    if not clean_identifier or ("@" in clean_identifier and len(clean_identifier) < 3):
-        raise HTTPException(
-            status_code=422, detail="Please enter a valid email address or username."
-        )
-
+    clean_identifier = _normalize_email_or_username(req.identifier)
     MAGIC_LINK_LIMITER.record(client_ip)
     try:
         await supabase.send_magic_link_for_identifier(clean_identifier, req.redirect_to)
+    except supabase.SupabaseRateLimited as ex:
+        raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
     except supabase.SupabaseUnavailable as ex:
         raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
     return MagicLinkResponse(sent=True)
+
+
+@router.post(
+    "/api/account/password-reset",
+    response_model=PasswordResetResponse,
+    summary="Send a password recovery link by email or username without revealing the email",
+)
+async def send_account_password_reset(req: PasswordResetRequest, request: Request):
+    client_ip = client_address(request)
+    try:
+        PASSWORD_RESET_LIMITER.check(client_ip)
+    except AuthRateLimited as ex:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many password reset requests. Please wait a few minutes and try again.",
+        ) from ex
+
+    clean_identifier = _normalize_email_or_username(req.identifier)
+    PASSWORD_RESET_LIMITER.record(client_ip)
+    try:
+        await supabase.send_password_reset_for_identifier(clean_identifier, req.redirect_to)
+    except supabase.SupabaseRateLimited as ex:
+        raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
+    except supabase.SupabaseUnavailable as ex:
+        raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
+    return PasswordResetResponse(sent=True)
 
 
 @router.post(
@@ -131,8 +176,14 @@ async def update_account_profile(
         raise HTTPException(status_code=401, detail="Authentication required.")
 
     clean_name = normalize_display_name(req.display_name)
+    saved = await supabase.upsert_profile_display_name(current_user.user_id, clean_name)
+    if not saved and supabase.is_persistence_enabled() and is_valid_uuid(current_user.user_id):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not save profile changes. Please try again.",
+        )
     PROFILE_NAMES[current_user.user_id] = clean_name
-    await supabase.upsert_profile_display_name(current_user.user_id, clean_name)
+    mark_profile_fresh(current_user.user_id)
 
     updated_games = 0
     public_lobby_touched = False
@@ -190,9 +241,14 @@ async def update_account_portrait(
             raise HTTPException(status_code=422, detail="Unknown portrait.")
         avatar_url = f"{PORTRAIT_URL_PREFIX}{req.portrait_id}.jpg"
 
+    saved = await supabase.update_profile_avatar(current_user.user_id, avatar_url)
+    if not saved and supabase.is_persistence_enabled() and is_valid_uuid(current_user.user_id):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not save portrait changes. Please try again.",
+        )
     meta = PROFILE_META.setdefault(current_user.user_id, {})
     meta["avatar_url"] = avatar_url
-    await supabase.update_profile_avatar(current_user.user_id, avatar_url)
     return UpdatePortraitResponse(status="ok", avatar_url=avatar_url)
 
 

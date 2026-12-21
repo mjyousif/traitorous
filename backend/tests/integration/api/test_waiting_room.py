@@ -54,9 +54,19 @@ def start(gid: str, user_id: str = ALICE_ID):
     return client.post(f"/api/games/{gid}/start", headers=headers(user_id))
 
 
-def remove(gid: str, power: str, user_id: str = ALICE_ID):
+def kick(gid: str, power: str, user_id: str = ALICE_ID):
+    return client.post(f"/api/games/{gid}/kick", json={"power": power}, headers=headers(user_id))
+
+
+def ban(gid: str, power: str, user_id: str = ALICE_ID):
+    return client.post(f"/api/games/{gid}/ban", json={"power": power}, headers=headers(user_id))
+
+
+def unban(gid: str, target_user_id: str, user_id: str = ALICE_ID):
     return client.post(
-        f"/api/games/{gid}/remove-player", json={"power": power}, headers=headers(user_id)
+        f"/api/games/{gid}/unban",
+        json={"target_user_id": target_user_id},
+        headers=headers(user_id),
     )
 
 
@@ -175,42 +185,43 @@ def test_only_the_host_removes_a_player():
     assert join(gid, BOB_ID).status_code == 200
     assert join(gid, CAROL_ID).status_code == 200
 
-    assert remove(gid, "ENGLAND", BOB_ID).status_code == 403
-    assert remove(gid, "FRANCE").status_code == 400  # The host's own seat
-    assert remove(gid, "RUSSIA").status_code == 404  # Nobody there
+    assert kick(gid, "ENGLAND", BOB_ID).status_code == 403
+    assert kick(gid, "FRANCE").status_code == 400  # The host's own seat
+    assert kick(gid, "RUSSIA").status_code == 404  # Nobody there
 
-    assert remove(gid, "ENGLAND").status_code == 200
+    assert kick(gid, "ENGLAND").status_code == 200
     assert "ENGLAND" not in summary(gid).participants
 
 
-def test_a_player_removed_twice_stays_out_until_the_start():
+def test_a_banned_player_stays_out_until_unbanned():
     gid = new_game()
     assert join(gid, BOB_ID).status_code == 200
     assert join(gid, CAROL_ID).status_code == 200
 
-    assert remove(gid, "ENGLAND").status_code == 200
-    assert join(gid, CAROL_ID).status_code == 200  # Once is forgiven
-    assert remove(gid, "ENGLAND").status_code == 200
+    assert kick(gid, "ENGLAND").status_code == 200
+    assert join(gid, CAROL_ID).status_code == 200  # Kicked player can rejoin
+    assert ban(gid, "ENGLAND").status_code == 200
 
     res = join(gid, CAROL_ID)
     assert res.status_code == 403
     assert join(gid, CAROL_ID, "RUSSIA").status_code == 403  # Not by another seat either
 
-    assert start(gid).status_code == 200
-    assert summary(gid).lobby_removals == {}
+    assert unban(gid, CAROL_ID).status_code == 200
     assert join(gid, CAROL_ID).status_code == 200
 
 
-def test_no_one_learns_whom_the_host_removed():
+def test_no_one_learns_whom_the_host_banned():
     gid = new_game()
     assert join(gid, BOB_ID).status_code == 200
     assert join(gid, CAROL_ID).status_code == 200
-    assert remove(gid, "ENGLAND").status_code == 200
-    assert summary(gid).lobby_removals == {CAROL_ID: 1}
+    assert ban(gid, "ENGLAND").status_code == 200
+    assert len(summary(gid).bans) == 1
+    assert summary(gid).bans[0].user_id == CAROL_ID
 
     for viewer in (ALICE_ID, BOB_ID, CAROL_ID):
         seen = client.get(f"/api/game?game_id={gid}", headers=headers(viewer)).json()
-        assert seen["summary"]["lobby_removals"] == {}
+        assert seen["summary"]["bans"] == []
+        assert seen["summary"]["viewer_banned"] is (viewer == CAROL_ID)
         assert CAROL_ID not in str(seen)
     listed = next(g for g in client.get("/api/games").json() if g["game_id"] == gid)
     assert CAROL_ID not in str(listed)
@@ -231,7 +242,7 @@ def test_the_host_role_passes_to_the_longest_seated_player():
     assert join(gid, CAROL_ID).status_code == 200
 
     left = client.post(
-        f"/api/games/{gid}/leave",
+        f"/api/games/{gid}/release-seat",
         json={"user_id": ALICE_ID, "power": "FRANCE"},
         headers=headers(ALICE_ID),
     )
@@ -252,9 +263,55 @@ def test_a_started_game_keeps_its_host_when_they_leave():
     assert start(gid).status_code == 200
 
     client.post(
-        f"/api/games/{gid}/leave",
+        f"/api/games/{gid}/surrender",
         json={"user_id": ALICE_ID, "power": "FRANCE"},
         headers=headers(ALICE_ID),
     )
 
     assert summary(gid).creator_id == ALICE_ID
+
+
+def test_start_game_rechecks_minimum_players_after_delete_press(monkeypatch):
+    import api.waiting_room as waiting_room_api
+
+    gid = new_game({"press": "none"})
+    assert join(gid, BOB_ID).status_code == 200
+
+    async def release_during_delete(game_id: str) -> bool:
+        assert game_id == gid
+        summary(gid).participants.pop("GERMANY")
+        return True
+
+    monkeypatch.setattr(waiting_room_api, "delete_press", release_during_delete)
+
+    res = start(gid)
+    assert res.status_code == 409, res.text
+    assert res.json()["detail"] == "A game needs at least two players to start."
+    assert summary(gid).status == "pregame"
+
+
+def test_start_game_rechecks_full_table_after_delete_press(monkeypatch):
+    import api.waiting_room as waiting_room_api
+
+    gid = new_game(
+        {
+            "press": "none",
+            "start_unlock": "full",
+            "inactive_powers": ["ITALY", "TURKEY", "RUSSIA"],
+        }
+    )
+    assert join(gid, BOB_ID).status_code == 200
+    assert join(gid, CAROL_ID).status_code == 200
+    assert join(gid, DAVE_ID, "AUSTRIA").status_code == 200
+
+    async def release_during_delete(game_id: str) -> bool:
+        assert game_id == gid
+        summary(gid).participants.pop("AUSTRIA")
+        return True
+
+    monkeypatch.setattr(waiting_room_api, "delete_press", release_during_delete)
+
+    res = start(gid)
+    assert res.status_code == 409, res.text
+    assert "(3 of 4)" in res.json()["detail"]
+    assert summary(gid).status == "pregame"

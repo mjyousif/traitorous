@@ -17,17 +17,18 @@ The backend service is located in the `backend/` directory. It is built with **F
 ```
 backend/
 ├── main.py                  # FastAPI app instance, CORS/security headers, router inclusion
-├── features.py              # Runtime feature flags read from env vars (fail-closed defaults)
+├── runtime_mode.py          # Single local-dev vs. hosted gate (is_hosted, is_local_dev, guest_seats_allowed)
+├── features.py              # Runtime feature flags read from env vars (fail-closed defaults) & DMCA agent config
 ├── telemetry.py             # Structured JSON telemetry emitter & /api/* endpoint timing middleware
-├── api/                     # Domain-partitioned FastAPI routers (account, features, games, lobby, maps, studio, seats, draws, orders, turns, sandbox, admin*, history, press, stats, search, users, internal, websocket)
+├── api/                     # Domain-partitioned FastAPI routers (account, admin*, client_errors, draws, features, games, history, internal, lobby, maps, notifications, notification_feed, orders, participants, press, sandbox, search, seats, stats, studio, turns, users, waiting_room, websocket)
 ├── domain/                  # Pydantic models (board, orders, issues, game state, map_pack, map_skins, studio, press, stats, global_stats, game_record, profile, search, request/WS DTOs)
 ├── engine/                  # Pure rules & simulation (phase timer, campaign stats, game over and draws, order/default helpers); reads only domain and the map_store port
 │   ├── adjudicator/         # DATC turn adjudication over python 'diplomacy', one module per phase
 │   ├── validator/           # Pre-flight tactical blunder & legality checker (Movement, Retreats, Builds)
 │   ├── reachability/        # Authoritative move, convoy chain, and support options per unit
 │   └── topology/            # Per-map immutable BoardTopology, dynamic dpjudge .map compiler, and graph rules
-├── services/                # Orchestration over engine + storage + ws: turn lifecycle, readiness, order, turn and draw request guards, search, profiles, map pack validation
-├── storage/                 # In-memory room store, phase history, MapStore (local / Supabase), lobby queries, press and read cursors, game results, profiles, Supabase PostgREST persistence
+├── services/                # Orchestration over engine + storage + ws: turn lifecycle, readiness, order, turn and draw request guards, search, profiles, map pack validation, turn emails and notification-bell notices (`notifications/`)
+├── storage/                 # In-memory room store, phase history, MapStore (local / Supabase), lobby queries, press and read cursors, game results, profiles, turn-email settings and log, Supabase PostgREST persistence
 ├── security/                # JWT verification, viewer secrecy masking, creator check, passcode limits, press authorization, map asset sanitizing
 ├── scenarios/               # Historical scenario presets & multiplayer lobby seeding
 ├── ws/                      # Thread-safe WebSocket connection tracking & broadcast dispatch
@@ -113,10 +114,10 @@ The backend maintains active match sessions in scoped memory dictionaries acting
 - `UNSAVED_GAMES: Set[str]`: Games whose newest state is not confirmed saved, so Supabase may have no row for them yet.
 - `SAVES_RUNNING: Dict[str, bool]`: Games with a save running, and whether that save must repeat because the game changed during it.
 - `HISTORY_UNSAVED: Set[str]` (`storage/phases.py`): Games with phase appends, updates or truncations not yet flushed to `public.game_phases`.
-- `GAME_PRESS: Dict[str, List[PressMessage]]`: Each match's press (chat), oldest first, kept outside `GameState` so it is never broadcast with the board, copied into a snapshot or sandbox, or undone by a rollback. `PRESS_UNSAVED` marks games whose press is not confirmed saved.
+- `GAME_PRESS: Dict[str, List[PressMessage]]` (in `storage/press.py`, re-exported by `store.py`): Each match's press (chat), oldest first, kept outside `GameState` so it is never broadcast with the board, copied into a snapshot or sandbox, or undone by a rollback. `PRESS_UNSAVED` marks games whose press is not confirmed saved. Per-seat read cursors (`GAME_PRESS_CURSORS`, `PRESS_CURSORS_UNSAVED`) live in `storage/press_cursors.py`.
 
 When `SUPABASE_URL` and the service role key (`SUPABASE_SERVICE_ROLE_KEY`, or `SUPABASE_KEY` holding the service role key) are configured, the backend automatically operates a **read-through / write-through** persistence layer via [`backend/storage/supabase.py`](../../backend/storage/supabase.py):
-- On state mutation, the game state (JSONB `game_state`) and the summary's fields (normalized columns plus `public.game_participants` rows) and passcode are upserted into `public.multiplayer_games` (keyed by `room_code`), then the seats are synced to `public.game_participants` (`sync_participants_to_db`, an RPC). Only one save runs per game, so an older write cannot land after a newer one, and a change made during a save is written when that save repeats.
+- On state mutation, the game state (JSONB `game_state`) and the summary's fields (normalized columns plus `public.game_participants` rows) and passcode are upserted into `public.multiplayer_games` (keyed by `room_code`), then the seats are synced to `public.game_participants` (`sync_participants_to_db`, calling the `sync_game_participants` RPC). Only one save runs per game, so an older write cannot land after a newer one, and a change made during a save is written when that save repeats.
 - On container cold start (such as Google Cloud Run scale-to-zero wakeups), any request for a game absent from RAM is transparently fetched and restored from Supabase.
 - Memory is authoritative for a loaded game. `GET /api/games` uses Supabase only to pick up games this process has not loaded and to drop games deleted from Supabase, never to replace a loaded game.
 - A failed read raises `SupabaseUnavailable`, so it is never mistaken for a missing game. The lobby falls back to memory, and a game that cannot be loaded answers `503`, not `404`. A game is only treated as deleted when a read succeeded without it and it is not in `UNSAVED_GAMES`.
@@ -125,6 +126,8 @@ When `SUPABASE_URL` and the service role key (`SUPABASE_SERVICE_ROLE_KEY`, or `S
 - Each process keeps its own copy of a loaded game, so running several instances against one database lets them overwrite each other's turns. Every deploy path therefore sets a maximum of one instance.
 - Press is saved by `storage/press.py` in its own tables (`press_threads`, `press_thread_members`, `press_messages`), appending only the messages past the last saved `seq`, so a game save and a press save cannot overwrite each other. It is read the first time a game's press is asked for; a failed read raises `SupabaseUnavailable` (a `503`), because treating it as empty would let the next message be numbered over the saved press. Memory keeps at most `MAX_PRESS_MESSAGES` per game. Per-seat read marks are in `public.press_read_cursors` (`storage/press_cursors.py`).
 - A finished game's stats record goes to `public.game_results` / `public.game_power_results` (`storage/game_results.py`), flushed after the game row.
+- Turn-email settings and the sent log live in `public.notification_settings` / `public.notification_log` (`storage/notifications.py`); without Supabase the settings stay in memory and no email is sent.
+- Notification-bell notices live in `public.notifications` (`storage/notification_feed.py`); without Supabase they stay in memory.
 - If credentials are not supplied (e.g. offline local development), the server gracefully falls back to ephemeral in-memory mode.
 - The anon key never enables persistence. RLS on `multiplayer_games` allows only `service_role`, so with the anon key every read would succeed with zero rows and the lobby would drop every saved game. `get_supabase_key` refuses a key that equals `VITE_SUPABASE_ANON_KEY` or `SUPABASE_ANON_KEY`, a `sb_publishable_` key, or a JWT whose `role` claim is not `service_role`, and logs an error once. A missing key with `SUPABASE_URL` set is logged the same way.
 

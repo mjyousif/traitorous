@@ -10,6 +10,7 @@ import type {
 import { cx } from '../../utils/cx';
 import { myPowerIn } from '../../utils/heroGame';
 import { drawPending, hostsGame } from '../../utils/waitingRoom';
+import { BannedPlayersList } from '../admin/BannedPlayersList';
 import page from '../newGame/NewGamePage.module.css';
 import { NewGameSection } from '../newGame/sections/NewGameSection';
 import { Button } from '../ui/Button';
@@ -97,12 +98,26 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
                 summary={summary}
                 mySeat={mySeat}
                 isHost={isHost}
-                pendingPower={pending !== 'start' ? pending : null}
+                pendingAction={pending !== 'start' ? pending : null}
                 onClaim={onClaim}
                 onLeave={(power) => void actions.leave(power)}
-                onRemove={(power) => void actions.removePlayer(power)}
+                onKick={(power) => void actions.kickPlayer(power)}
+                onBan={(power) => void actions.banPlayer(power)}
               />
             </NewGameSection>
+            {isHost && actions.bans.length > 0 && (
+              <NewGameSection title="Banned Players" testId="waiting-room-bans">
+                <BannedPlayersList
+                  bans={actions.bans}
+                  pendingUserId={
+                    pending?.startsWith('unban:')
+                      ? pending.slice('unban:'.length)
+                      : null
+                  }
+                  onUnban={(userId) => void actions.unbanPlayer(userId)}
+                />
+              </NewGameSection>
+            )}
             <NewGameSection title="Invite" testId="waiting-room-invite">
               <InviteCard
                 gameId={summary.game_id}

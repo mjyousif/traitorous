@@ -23,7 +23,7 @@ describe('SupplyStar', () => {
 });
 
 describe('UnitMarkGlyph drawings', () => {
-  const glyph = (mark: 'icons' | 'vehicles' | 'nato', unitType: 'A' | 'F') =>
+  const glyph = (mark: 'icons' | 'vehicles', unitType: 'A' | 'F') =>
     draw(<UnitMarkGlyph unitType={unitType} mark={mark} color="#abc" />);
 
   it('lays the tank tracks out evenly', () => {
@@ -65,7 +65,7 @@ describe('UnitMarkGlyph', () => {
   });
 
   it('ignores the size for drawn marks', () => {
-    for (const mark of ['icons', 'vehicles', 'nato'] as const) {
+    for (const mark of ['icons', 'vehicles'] as const) {
       expect(
         draw(
           <UnitMarkGlyph unitType="F" mark={mark} color="#000" />,

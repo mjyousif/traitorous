@@ -20,6 +20,7 @@ import {
   UI_SPACING_LABELS,
   type UiSpacing,
 } from '../../utils/displayPrefs';
+import { MapOptionsFields } from '../map/hud/MapOptionsFields';
 import {
   IconSelectDropdown,
   type IconSelectOption,
@@ -192,6 +193,8 @@ export function DisplaySettingsOptions({
           </div>
         )}
       </fieldset>
+
+      <MapOptionsFields prefs={prefs} onChange={onChange} />
 
       <fieldset className={styles.displaySettingsGroup}>
         <legend>Scrolling on the map</legend>

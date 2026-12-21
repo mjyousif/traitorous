@@ -28,10 +28,11 @@ export function useStandingsSort(
     scCountByPower[pwr] = (scCountByPower[pwr] ?? 0) + 1;
   }
 
+  // Dislodged units in GameState.units always have valid retreat options (units with no
+  // valid retreat are destroyed during movement resolution), so they still count as units
+  // during the retreat phase.
   for (const u of units) {
-    if (!u.is_dislodged) {
-      unitCountByPower[u.power] = (unitCountByPower[u.power] ?? 0) + 1;
-    }
+    unitCountByPower[u.power] = (unitCountByPower[u.power] ?? 0) + 1;
   }
 
   const displayedPowers = useMemo(() => {

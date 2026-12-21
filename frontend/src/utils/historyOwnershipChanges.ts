@@ -1,4 +1,5 @@
 import type { Power, ProvinceInfo, TurnRecord } from '../types/diplomacy';
+import { displayedOwner } from './displayedOwner';
 
 export interface TerritoryShiftPattern {
   id: string;
@@ -14,23 +15,6 @@ export interface HistoryOwnershipChange {
   isSupplyCenter: boolean;
 }
 
-function displayedOwner(
-  prov: string,
-  ownership: Record<string, Power>,
-  hasOwnershipData: boolean,
-  provinces: Record<string, ProvinceInfo>,
-): Power | null {
-  if (ownership[prov]) return ownership[prov];
-  const info = provinces[prov];
-  if (info?.home_power && !info.is_supply_center) {
-    return info.home_power;
-  }
-  if (!hasOwnershipData && info?.home_power) {
-    return info.home_power;
-  }
-  return null;
-}
-
 /**
  * Diff territory and supply center ownership before vs after a resolved turn,
  * matching the map's home-territory fallback for unclaimed non-SC land and filtering
@@ -40,6 +24,8 @@ export function collectOwnershipChanges(
   turn: Pick<TurnRecord, 'phase' | 'ownership' | 'resolution'>,
   provinces: Record<string, ProvinceInfo>,
   selectedPowers: readonly Power[],
+  /** Countries the match leaves out: their unclaimed home land is neutral (#750). */
+  inactive: readonly Power[] = [],
 ): HistoryOwnershipChange[] {
   const afterOwnership = turn.resolution?.new_ownership;
   if (!afterOwnership) return [];
@@ -57,15 +43,17 @@ export function collectOwnershipChanges(
     if (info && (info.type === 'SEA' || info.type === 'IMPASSABLE')) continue;
     const prevPower = displayedOwner(
       prov,
+      info,
       turn.ownership,
       beforeHasData,
-      provinces,
+      inactive,
     );
     const nextPower = displayedOwner(
       prov,
+      info,
       afterOwnership,
       afterHasData,
-      provinces,
+      inactive,
     );
     if (prevPower === nextPower) continue;
     if (
@@ -102,11 +90,17 @@ export function buildTerritoryShiftPatterns(
   provinces: Record<string, ProvinceInfo>,
   selectedPowers: readonly Power[],
   patternPrefix: string,
+  inactive: readonly Power[] = [],
 ): {
   territoryPatterns: TerritoryShiftPattern[];
   territoryPatternByProv: Record<string, string>;
 } {
-  const changes = collectOwnershipChanges(turn, provinces, selectedPowers);
+  const changes = collectOwnershipChanges(
+    turn,
+    provinces,
+    selectedPowers,
+    inactive,
+  );
   const patternsMap = new Map<string, TerritoryShiftPattern>();
   const territoryPatternByProv: Record<string, string> = {};
   for (const change of changes) {

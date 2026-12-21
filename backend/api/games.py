@@ -3,7 +3,7 @@
 import asyncio
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from api.saved_sandbox_helpers import file_saved_sandbox, fresh_sandbox_board, new_saved_sandbox_id
 from api.solo_sandbox_helpers import collect_export_history, create_or_resume_solo_sandbox
@@ -21,6 +21,7 @@ from engine.order_utils import (
 )
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from security.passcode import client_address
@@ -37,7 +38,12 @@ from services.waiting_room import PREGAME
 from storage import supabase
 from storage.lobby import public_summaries
 from storage.phases import set_loaded_phase_state
-from storage.profiles import PROFILE_NAMES, ensure_profile_loaded, resolve_display_name
+from storage.profiles import (
+    collect_summary_user_ids,
+    ensure_profile_loaded,
+    ensure_profiles_loaded,
+    resolve_display_name,
+)
 from storage.store import (
     GAME_PASSCODES,
     GAME_SUMMARIES,
@@ -49,12 +55,14 @@ from storage.store import (
     evict_game,
     has_unsaved_work,
     hydrate_summary_profiles,
+    lacks_summary,
     load_saved_game,
     persist_game,
     resolve_game,
     sync_summary,
 )
 from storage.supabase import SupabaseUnavailable
+from storage.supabase_codec import is_lobby_hidden
 from ws.connection_manager import (
     broadcast_lobby_update,
     manager,
@@ -63,21 +71,40 @@ from ws.connection_manager import (
 router = APIRouter(tags=["Lobby & Match Management"])
 
 
-_PROFILES_TTL_SECONDS = 60.0
-_PROFILES_REFRESHED_AT: float = 0.0
+_LOBBY_TTL_SECONDS = 20.0
+_LOBBY_REFRESHED_AT: float = 0.0
 
 
 _LOBBY_SYNC: tuple[asyncio.AbstractEventLoop, "asyncio.Task[None]"] | None = None
 
 
-async def sync_lobby_with_db() -> None:
-    """Bring the lobby up to date with Supabase, reading the whole table once however many ask.
+def mark_lobby_refreshed() -> None:
+    """Record that the in-memory lobby was just synchronized with Supabase."""
+    global _LOBBY_REFRESHED_AT
+    _LOBBY_REFRESHED_AT = time.monotonic()
 
-    Every `GET /api/games` used to read every row. Callers that arrive while a read is in flight
-    now wait for that one: nothing is served from an older answer, so a game deleted by hand is
-    still noticed on the next call after the read finishes.
+
+def reset_lobby_cache() -> None:
+    """Reset the lobby TTL and in-flight sync state (used in tests)."""
+    global _LOBBY_REFRESHED_AT, _LOBBY_SYNC
+    _LOBBY_REFRESHED_AT = 0.0
+    _LOBBY_SYNC = None
+
+
+async def sync_lobby_with_db(force: bool = False) -> None:
+    """Bring the lobby up to date with Supabase, serving from memory within `_LOBBY_TTL_SECONDS`.
+
+    Requests arriving within the TTL window are served directly from `GAME_SUMMARIES` without
+    querying Supabase. When a refresh is due, concurrent callers wait for the single in-flight read
+    rather than starting their own.
     """
     global _LOBBY_SYNC
+    if (
+        not force
+        and _LOBBY_REFRESHED_AT > 0.0
+        and (time.monotonic() - _LOBBY_REFRESHED_AT) < _LOBBY_TTL_SECONDS
+    ):
+        return
     loop = asyncio.get_running_loop()
     if _LOBBY_SYNC is None or _LOBBY_SYNC[0] is not loop or _LOBBY_SYNC[1].done():
         _LOBBY_SYNC = (loop, asyncio.ensure_future(_sync_lobby_once()))
@@ -86,7 +113,7 @@ async def sync_lobby_with_db() -> None:
 
 
 async def _sync_lobby_once() -> None:
-    global _PROFILES_REFRESHED_AT
+    global _LOBBY_REFRESHED_AT
     # Only a game this process already knew of before the read can be called deleted by it. One
     # created and saved while the read was in flight is missing from the rows through no fault of
     # its own, and by the time the read returns it is no longer "unsaved" either.
@@ -97,15 +124,10 @@ async def _sync_lobby_once() -> None:
     except SupabaseUnavailable:
         return
 
-    now = time.monotonic()
-    if _PROFILES_REFRESHED_AT == 0.0 or (now - _PROFILES_REFRESHED_AT) >= _PROFILES_TTL_SECONDS:
-        try:
-            profile_names = await supabase.load_profile_names_from_db()
-            if isinstance(profile_names, dict) and profile_names:
-                PROFILE_NAMES.update(profile_names)
-            _PROFILES_REFRESHED_AT = now
-        except Exception as ex:
-            supabase.logger.debug("Profile refresh skipped during lobby sync: %s", ex)
+    try:
+        await ensure_profiles_loaded(collect_summary_user_ids(db_summaries.values()))
+    except Exception as ex:
+        supabase.logger.debug("Profile refresh skipped during lobby sync: %s", ex)
 
     evicted = False
     for gid in list(GAME_SUMMARIES.keys()):
@@ -115,13 +137,38 @@ async def _sync_lobby_once() -> None:
             and gid not in unsaved_at_read
             and not has_unsaved_work(gid)
         ):
+            prior = GAME_SUMMARIES.get(gid)
             evict_game(gid)
-            evicted = True
+            if not is_lobby_hidden(prior):
+                evicted = True
 
     for gid, summary in db_summaries.items():
         # None is a saved game whose summary cannot be read: withheld, not listed.
         if summary is not None and gid not in GAMES:
+            existing = GAME_SUMMARIES.get(gid)
+            if (
+                summary.board is None
+                and existing is not None
+                and existing.board is not None
+                and (
+                    existing.season,
+                    existing.year,
+                    existing.phase,
+                    existing.status,
+                    existing.last_moved_at,
+                )
+                == (
+                    summary.season,
+                    summary.year,
+                    summary.phase,
+                    summary.status,
+                    summary.last_moved_at,
+                )
+            ):
+                summary.board = existing.board
             GAME_SUMMARIES[gid] = hydrate_summary_profiles(summary)
+
+    _LOBBY_REFRESHED_AT = time.monotonic()
 
     if evicted:
         await manager.broadcast_lobby()
@@ -207,12 +254,21 @@ async def delete_game(
     if not summary and game_id not in GAMES:
         return {"status": "deleted", "game_id": game_id}
 
+    if lacks_summary(game_id):
+        raise HTTPException(
+            status_code=403,
+            detail=f"Game '{game_id}' is unavailable: its record is incomplete.",
+        )
+
     if summary and not summary.is_sandbox:
-        if summary.creator_id and summary.creator_id != "guest":
-            if not user or not is_creator(summary, user.user_id):
-                raise HTTPException(
-                    status_code=403, detail="Only the host can delete this campaign."
-                )
+        if summary.creator_id == "guest" and guest_seats_allowed():
+            pass
+        elif not user:
+            raise HTTPException(
+                status_code=401, detail="Authentication required to delete this campaign."
+            )
+        elif not is_creator(summary, user.user_id):
+            raise HTTPException(status_code=403, detail="Only the host can delete this campaign.")
 
     await delete_game_everywhere(game_id)
 
@@ -229,26 +285,25 @@ async def create_multiplayer_game(
     req: CreateGameRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
+    effective_user_id = resolve_seat_user(current_user, req.user_id)
+    await ensure_profile_loaded(effective_user_id)
     check_game_capacity()
     topo = game_setup.topology_for_new_game((req.map_id or DEFAULT_MAP_ID).strip())
     game_setup.check_new_game(req, topo)
 
     gid = f"mp_{uuid.uuid4().hex[:6]}"
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     game_state = game_setup.new_game_state(req, gid, topo)
-    GAMES[gid] = game_state
-    SANDBOX_CHECKPOINTS[gid] = None
-    set_loaded_phase_state(gid, phase_count=0, history=[])
-
+    display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
     is_priv = bool(req.is_private)
     clean_passcode = req.passcode.strip() if req.passcode else None
     has_pw = bool(is_priv and clean_passcode)
+
+    GAMES[gid] = game_state
+    SANDBOX_CHECKPOINTS[gid] = None
+    set_loaded_phase_state(gid, phase_count=0, history=[])
     if has_pw:
         GAME_PASSCODES[gid] = clean_passcode
-
-    effective_user_id = resolve_seat_user(current_user, req.user_id)
-    await ensure_profile_loaded(effective_user_id)
-    display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
     # The host waits in the waiting room without a seat unless the request named one.
     participants = (
         {
@@ -326,7 +381,7 @@ async def save_sandbox_to_account(
     check_game_capacity()
     source_game = await resolve_game(game_id)
     gid = source_game.game_id
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
 
     effective_user_id = resolve_seat_user(current_user, req.user_id)
     # A copy shows the board and its history, so it needs the same access as viewing the source.

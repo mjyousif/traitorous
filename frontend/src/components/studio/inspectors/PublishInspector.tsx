@@ -23,6 +23,8 @@ export interface PublishInspectorProps {
   serverReport: MapValidationReport | null;
   validating: boolean;
   publishing: boolean;
+  /** The map being opened is still loading; lifecycle actions wait for it. */
+  loadingMap?: boolean;
   isSignedIn: boolean;
   onValidateServer: () => void;
   onPlaytest: () => void;
@@ -39,6 +41,7 @@ export function PublishInspector({
   serverReport,
   validating,
   publishing,
+  loadingMap = false,
   isSignedIn,
   onValidateServer,
   onPlaytest,
@@ -49,6 +52,7 @@ export function PublishInspector({
   onSelectProvince,
 }: PublishInspectorProps) {
   const activeReport = serverReport ?? clientReport;
+  const busy = publishing || loadingMap;
 
   const handleDownloadJson = () => {
     const bundle = {
@@ -129,7 +133,7 @@ export function PublishInspector({
         <Button
           variant="secondary"
           fullWidth
-          disabled={validating}
+          disabled={validating || loadingMap}
           data-testid="studio-validate-btn"
           onClick={onValidateServer}
         >
@@ -145,7 +149,7 @@ export function PublishInspector({
         <Button
           variant="primary"
           fullWidth
-          disabled={!clientReport.valid || publishing}
+          disabled={!clientReport.valid || busy}
           data-testid="studio-playtest-btn"
           onClick={onPlaytest}
         >
@@ -165,6 +169,7 @@ export function PublishInspector({
             <Button
               variant="primary"
               fullWidth
+              disabled={loadingMap}
               data-testid="studio-host-custom-btn"
               onClick={onHostMatch}
             >
@@ -174,7 +179,7 @@ export function PublishInspector({
             <Button
               variant="secondary"
               fullWidth
-              disabled={publishing || !isSignedIn}
+              disabled={busy || !isSignedIn}
               data-testid="studio-unpublish-btn"
               onClick={onUnpublish}
             >
@@ -185,7 +190,7 @@ export function PublishInspector({
           <Button
             variant="secondary"
             fullWidth
-            disabled={!clientReport.valid || publishing}
+            disabled={!clientReport.valid || busy}
             data-testid="studio-publish-btn"
             onClick={onPublish}
           >
@@ -202,7 +207,7 @@ export function PublishInspector({
           <Button
             size="sm"
             variant="danger-soft"
-            disabled={draft.isNewUnsaved || !isSignedIn}
+            disabled={draft.isNewUnsaved || !isSignedIn || loadingMap}
             onClick={onDelete}
           >
             <Trash2 size={13} />

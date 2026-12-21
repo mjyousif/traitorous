@@ -24,7 +24,7 @@ A sandbox belongs to the account that saved it, so making one needs a sign-in. T
 - **Save Sandbox** in the top bar's Game Settings menu, from any board, calls `POST /api/games/save-sandbox`, which copies that board into a new `saved_` sandbox (or promotes a draft in place): a live match as the player may see it (their own orders, everyone else holding, no clock) with its resolved history, and from Hypothetical Mode optionally the hypothetical moves and turns too.
 - **Studio playtest** (`POST /api/studio/maps/{map_id}/playtest`) opens a draft `solo_<8-hex>` sandbox on a custom map pack.
 
-`POST /api/games/solo-sandbox`, which mints, resumes or exports into a draft `solo_` sandbox, remains on the server and backs Studio playtest, but no frontend control calls it and the frontend keeps no draft id in `localStorage`.
+`POST /api/games/solo-sandbox`, which mints, resumes or exports into a draft `solo_` sandbox, remains on the server and backs Studio playtest, but no frontend control calls it and the frontend keeps no draft id in `localStorage`. A draft nobody saves is deleted after 30 days without a save when a guest made it, or 90 days for a signed-in player ([Draft Retention](../architecture/consistency-and-persistence.md#draft-retention)); saving it as a sandbox keeps it.
 
 **No shared board.** There is no default board every visitor opens, and a sandbox has no address of its own: it opens from the player's games in the lobby. The E2E scenarios make a sandbox of their own for each spec (`createSandbox` and `openSandbox` in `frontend/e2e/sandbox.ts`), and `POST /api/test/seed` on a new id gives a local developer a throwaway one.
 
@@ -48,7 +48,9 @@ When a seated player enters Hypothetical Mode from a live multiplayer match ([`b
 
 1. **Enter (`POST /api/sandbox/enter?game_id={match}`)**: `open_private_sandbox()` creates (or resumes, if still on the same live turn) a private copy in `PRIVATE_SANDBOXES` with `PRIVATE_SANDBOX_TURNS` tracking `(season, year, phase)`. All **other** powers are reset to default orders (`create_default_orders`) so the branch never reveals opponents' hidden orders.
 2. **Explore**: The player plots moves for any power, or steps turns forward via `POST /api/adjudicate` (**Resolve Phase**) using the `sbx_` game ID. Each step records a history snapshot on the copy, which `GET /api/history?game_id={sbx_id}` serves to the seat holder only (`require_own_seat`). The live match's `PhaseTimer` continues to be tracked via `hypotheticalMatchTimer` in the frontend.
-3. **Exit (`POST /api/sandbox/exit?game_id={sbx_id}`)**: Returns the untouched live match `GameState`. The `sbx_` branch remains resumable for the duration of that live turn and is automatically erased by `clear_ephemeral_sandboxes_for()` as soon as the real match adjudicates or rolls back (and evicted on exit or game eviction if the player leaves their seat).
+3. **Rewind (`POST /api/sandbox/rewind?game_id={sbx_id}`)**: Selecting an earlier hypothetical turn in `TurnChronicle` shows **Edit from here** in `HistoryLockBar` (`HistoryTurnPanel`, desktop and phone). Clicking it restores that hypothetical turn's board and plotted orders, immediately truncates later hypothetical turns (`truncate_phases_from`), and returns to live hypothetical editing. Earlier real `Match History` turns stay read-only.
+4. **Reset (`POST /api/sandbox/reset?game_id={sbx_id}`)**: Clicking **Reset** in `HypotheticalSidebar`'s header discards all hypothetical turns and moves on the `sbx_` copy and resets it to a fresh copy of the live match's current turn (caller's live orders preserved, foreign orders reset to defaults).
+5. **Exit (`POST /api/sandbox/exit?game_id={sbx_id}`)**: Returns the untouched live match `GameState`. The `sbx_` branch remains resumable for the duration of that live turn and is automatically erased by `clear_ephemeral_sandboxes_for()` as soon as the real match adjudicates or rolls back (and evicted on exit or game eviction if the player leaves their seat).
 
 ```mermaid
 sequenceDiagram
@@ -86,8 +88,10 @@ sequenceDiagram
 Inside a sandbox or hypothetical branch, players can use these tools:
 
 - **`POST /api/adjudicate`** (on the `sbx_` or sandbox id): Adjudicates the current phase and steps the turn forward.
+- **`POST /api/sandbox/rewind`** (on a `sbx_` branch or a solo/saved sandbox): Rewinds to a stepped turn (**Edit from here** in `HistoryLockBar`), restoring its board and orders while truncating later turns.
 - **`POST /api/sandbox/clear-foreign`**: Resets all non-selected powers' orders back to defaults. The endpoint and `useSandboxSession.handleClearForeignPreMoves` remain, but no control calls them since the Hypothetical tools moved into the right sidebar.
-- **`POST /api/scenario`**: Resets a sandbox (or a live match, creator-only) to a named preset (`standard_1901`, `tactical_blunders_demo`, `spring_retreats_demo`, `winter_adjustments_demo`, `one_turn_from_win`).
+- **`POST /api/scenario`**: Resets a sandbox (or a live match, creator-only) to a named preset (`standard_1901`, `tactical_blunders_demo`, `spring_retreats_demo`, `winter_adjustments_demo`, `one_turn_from_win`). The new board keeps the match's rules, clock lengths and surrenders: a power that surrendered stays in Civil Disorder.
+- **Surrendering a seat**: Ephemeral Hypothetical Mode branches (`sbx_*`) are deleted when the player surrenders, and spectators cannot enter Hypothetical Mode. Saved sandboxes (`saved_*`) belong to the player's account and are kept.
 
 ---
 
@@ -95,7 +99,7 @@ Inside a sandbox or hypothetical branch, players can use these tools:
 
 Every sandbox board (solo, draft or saved) and Multiplayer Hypothetical Mode uses one right sidebar, `components/macro/HypotheticalSidebar.tsx`, laid out like the press suggestion draft (`SuggestionDraftSidebar`):
 
-- **Header**: `Testing <Turn>`. In Hypothetical Mode it adds icon-only **Save** (opens `SaveSandboxModal`) and **Exit** (`LogOut`, restores the real match); a solo or saved sandbox has neither (Save and Reset live in the top bar's Game Settings).
+- **Header**: `Testing <Turn>`. In Hypothetical Mode it adds icon-only **Reset** (`RotateCcw`, resets the `sbx_` branch back to the live match's current turn), **Save** (opens `SaveSandboxModal`), and **Exit** (`LogOut`, restores the real match); a solo or saved sandbox has none of those (Save and Reset live in the top bar's Game Settings).
 - **Filters** (`SuggestionDraftFilters`): a full-width unit search, `Nations` chips, and `Units` chips (`Army` / `Fleet`; picking both clears to neither).
 - **Units**: every power's unit cards, grouped by nation, with the usual order controls, so no power switching is needed. The map draws every power's orders.
 - **Footer**: **Resolve Phase** (`POST /api/adjudicate` on the sandbox or `sbx_` id).

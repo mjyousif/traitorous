@@ -1,4 +1,5 @@
 import { useId, useMemo } from 'react';
+import { useMatchRules } from '../../../hooks/useMatchRules';
 import type {
   Power,
   ProvinceInfo,
@@ -34,6 +35,7 @@ export function useTerritoryShiftPatterns({
   territoryPatternByProv: Record<string, string>;
 } {
   const patternPrefix = useId().replace(/:/g, '');
+  const { inactive } = useMatchRules();
   return useMemo(() => {
     if (!historyView || !simulationResult?.new_ownership) {
       return {
@@ -46,6 +48,7 @@ export function useTerritoryShiftPatterns({
       provinces,
       historyPowers,
       patternPrefix,
+      inactive,
     );
   }, [
     historyView,
@@ -55,5 +58,6 @@ export function useTerritoryShiftPatterns({
     provinces,
     historyPowers,
     patternPrefix,
+    inactive,
   ]);
 }

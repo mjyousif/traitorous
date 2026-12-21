@@ -1,7 +1,7 @@
 """Helpers for the persistence tests: normalized FakeSupabase, players, and container restarts."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_record import GameRecord, PowerLine
@@ -19,6 +19,7 @@ from storage.supabase import SupabaseUnavailable
 from storage.supabase_codec import (
     LoadedGame,
     game_type_from_summary,
+    is_lobby_hidden,
     serialize_participant_for_rpc,
     to_db_status,
 )
@@ -44,6 +45,7 @@ class FakeSupabase:
         self.save_calls: list[dict] = []
         # public.game_results by surrogate id; `game_id` is the room code, or None once deleted.
         self.results: dict[int, dict] = {}
+        self.profiles: dict[str, str] = {}
         self.result_writes_fail = False
         self.record_result_calls = 0
         self.global_sums_calls = 0
@@ -66,7 +68,7 @@ class FakeSupabase:
         state: GameState,
         phase_index: int,
     ) -> None:
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         rows = self.participants.setdefault(game_id, [])
         desired = summary.participants
         finalized = set(state.finalized_powers)
@@ -111,6 +113,7 @@ class FakeSupabase:
                         "left_phase_index": None,
                         "surrendered": is_surr,
                         "surrendered_at": seat["surrendered_at"] or (now_iso if is_surr else None),
+                        "ban_lifted_at": seat["ban_lifted_at"],
                         "game_over_seen_at": seat["game_over_seen_at"],
                         "hidden_at": seat["hidden_at"],
                         "is_finalized": bool(seat["is_finalized"]),
@@ -119,10 +122,52 @@ class FakeSupabase:
             else:
                 active["surrendered"] = is_surr
                 active["surrendered_at"] = seat["surrendered_at"] or active["surrendered_at"]
+                active["ban_lifted_at"] = seat["ban_lifted_at"]
                 active["game_over_seen_at"] = seat["game_over_seen_at"]
                 active["hidden_at"] = seat["hidden_at"]
                 active["is_finalized"] = bool(seat["is_finalized"])
                 active["guest_display_name"] = seat["guest_display_name"]
+
+        for spart in summary.surrendered_participants:
+            s_seat = serialize_participant_for_rpc(spart, is_finalized=False)
+            left_match = next(
+                (
+                    r
+                    for r in rows
+                    if r["left_at"] is not None
+                    and r["power"] == spart.power
+                    and r.get("user_id") == s_seat["user_id"]
+                    and r.get("guest_id") == s_seat["guest_id"]
+                ),
+                None,
+            )
+            if left_match is not None:
+                left_match["surrendered"] = True
+                left_match["surrendered_at"] = (
+                    s_seat["surrendered_at"] or left_match.get("surrendered_at") or now_iso
+                )
+                left_match["ban_lifted_at"] = s_seat["ban_lifted_at"]
+            else:
+                rows.append(
+                    {
+                        "id": str(uuid.uuid4()),
+                        "game_id": db_id,
+                        "power": spart.power,
+                        "user_id": s_seat["user_id"],
+                        "guest_id": s_seat["guest_id"],
+                        "guest_display_name": s_seat["guest_display_name"],
+                        "joined_at": s_seat["joined_at"],
+                        "joined_phase_index": phase_index,
+                        "left_at": s_seat["surrendered_at"] or now_iso,
+                        "left_phase_index": phase_index,
+                        "surrendered": True,
+                        "surrendered_at": s_seat["surrendered_at"] or now_iso,
+                        "ban_lifted_at": s_seat["ban_lifted_at"],
+                        "game_over_seen_at": s_seat["game_over_seen_at"],
+                        "hidden_at": s_seat["hidden_at"],
+                        "is_finalized": False,
+                    }
+                )
 
     async def resolve_db_id(self, game_id: str, client=None):
         self._require_reads()
@@ -174,6 +219,7 @@ class FakeSupabase:
             "passcode": passcode,
             "summary": summary.model_dump(mode="json") if summary else prev.get("summary"),
             "has_passcode": bool(passcode),
+            "lobby_hidden": is_lobby_hidden(summary),
         }
         if sync_participants and summary is not None:
             self._sync_participants(game_id, db_id, summary, state, phase_idx)
@@ -197,10 +243,31 @@ class FakeSupabase:
 
     async def load_all(self, client=None):
         self._require_reads()
-        return {
-            gid: MultiplayerGameSummary.model_validate(row["summary"])
-            for gid, row in self.rows.items()
-        }
+        out = {}
+        for gid, row in self.rows.items():
+            if row.get("lobby_hidden"):
+                continue
+            summary = MultiplayerGameSummary.model_validate(row["summary"])
+            summary.board = None
+            out[gid] = summary
+        return out
+
+    async def load_board_previews(self, room_codes, client=None):
+        self._require_reads()
+        previews = {}
+        for gid in room_codes:
+            row = self.rows.get(gid)
+            if not row:
+                continue
+            raw_summary = row.get("summary") or {}
+            board = raw_summary.get("board") if isinstance(raw_summary, dict) else None
+            if board is not None:
+                previews[gid] = board
+        return previews
+
+    async def load_profile_names_by_ids(self, user_ids, client=None):
+        self._require_reads()
+        return {uid: self.profiles[uid] for uid in user_ids if uid in self.profiles}
 
     async def delete(self, game_id, client=None):
         self.rows.pop(game_id, None)
@@ -362,6 +429,10 @@ class FakeSupabase:
             stored_seqs.add(m.seq)
         return True
 
+    async def auth_user_exists(self, user_id, client=None):
+        self._require_reads()
+        return True
+
     async def load_press_cursors(self, game_id, client=None):
         self._require_reads()
         return {
@@ -409,7 +480,12 @@ def _join(game_id, power, player):
 
 def _restart_container(game_id):
     """Wipe what a Cloud Run instance held in memory, as scaling to zero does."""
+    from api.games import reset_lobby_cache
+    from storage.profiles import PROFILE_FETCHED_AT
+
     evict_game(game_id)
+    reset_lobby_cache()
+    PROFILE_FETCHED_AT.clear()
 
 
 def _resolve_turn(game_id):

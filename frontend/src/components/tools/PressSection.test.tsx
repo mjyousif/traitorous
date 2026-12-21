@@ -3,12 +3,14 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { withTerritoryNames } from '../../data/provinceAbbreviations';
+import { resetGameLinkCache } from '../../lib/gameLinkCache';
 import { pressStore } from '../../lib/pressStore';
 import { suggestionStore } from '../../lib/suggestionStore';
 import type { Power, PressMessage, ProvinceInfo } from '../../types/diplomacy';
 import { threadKey } from '../../utils/pressHelpers';
 import { PressSection, type PressSectionProps } from './PressSection';
 import { MobilePressSheet } from './press/MobilePressSheet';
+import { formatPressTime } from './press/PressMessageList';
 
 const authedFetch = vi.hoisted(() => vi.fn());
 vi.mock('../../lib/supabase', () => ({ authedFetch }));
@@ -77,6 +79,7 @@ const lastPost = () => {
 beforeEach(() => {
   localStorage.clear();
   pressStore.reset();
+  resetGameLinkCache();
   suggestionStore.reset();
   authedFetch.mockReset();
   authedFetch.mockImplementation(async (_url: string, init: RequestInit) => ({
@@ -127,9 +130,63 @@ describe('PressSection', () => {
       msg(4, 'ENGLAND', 'An empty seat'),
       msg(5, 'GERMANY', 'For your eyes', ['FRANCE']),
     ]);
-    expect(names()).toEqual(['· Bob', null, null, null]);
+    expect(names()).toEqual(['· Bob', null, null, '· former player']);
     await tick('GERMANY');
     expect(names()).toEqual(['· Bob']);
+  });
+
+  it('labels a former holder as former player for the replacement, signed or anonymous', async () => {
+    const participants = {
+      FRANCE: {
+        user_id: 'u-new',
+        display_name: 'Dave',
+        power: 'FRANCE' as Power,
+        joined_at: '2026-12-01T12:00:00+00:00',
+      },
+      GERMANY: {
+        user_id: 'u-bob',
+        display_name: 'Bob',
+        power: 'GERMANY' as Power,
+        joined_at: '2026-11-01T00:00:00+00:00',
+      },
+    };
+    render(<PressSection {...base({ participants })} />);
+    fill([
+      msg(1, 'FRANCE', 'Old signed DM', ['GERMANY'], {
+        seat_since: '2026-11-01T00:00:00+00:00',
+      }),
+      msg(2, 'FRANCE', 'Old anonymous DM', ['GERMANY'], {
+        anonymous: true,
+        seat_since: '2026-11-01T00:00:00+00:00',
+      }),
+      msg(3, 'FRANCE', 'New reply', ['GERMANY'], {
+        seat_since: '2026-12-01T12:00:00+00:00',
+      }),
+    ]);
+    await tick('GERMANY');
+    const items = screen.getAllByTestId('press-message');
+    expect(within(items[0]).getByTestId('press-author')).toHaveTextContent(
+      'France',
+    );
+    expect(within(items[0]).getByTestId('press-player-name')).toHaveTextContent(
+      '· former player',
+    );
+    expect(items[0]).not.toHaveAttribute('data-mine');
+
+    expect(within(items[1]).getByTestId('press-author')).toHaveTextContent(
+      'France',
+    );
+    expect(within(items[1]).getByTestId('press-player-name')).toHaveTextContent(
+      '· former player',
+    );
+    expect(items[1]).toHaveTextContent('anonymously');
+    expect(items[1]).not.toHaveAttribute('data-mine');
+
+    expect(within(items[2]).getByTestId('press-author')).toHaveTextContent(
+      'You',
+    );
+    expect(within(items[2]).queryByTestId('press-player-name')).toBeNull();
+    expect(items[2]).toHaveAttribute('data-mine', 'true');
   });
 
   it('posts to the public box, signed, when nothing is ticked', async () => {
@@ -379,6 +436,120 @@ describe('PressSection', () => {
     expect(screen.getByTestId('press-input')).toHaveValue('Spam');
   });
 
+  it('shows the moderation error in chat when a message is flagged as harmful', async () => {
+    let rejectPending!: (value: unknown) => void;
+    authedFetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          rejectPending = resolve;
+        }),
+    );
+    render(<PressSection {...base()} />);
+    fill([]);
+    await userEvent.type(screen.getByTestId('press-input'), 'Harmful{Enter}');
+
+    // Optimistically shown with censored text right away and no timestamp until confirmed.
+    const pending = await screen.findByTestId('press-message-pending');
+    expect(pending).toHaveTextContent('Harmful');
+    expect(pending.querySelector('time')).toBeNull();
+    expect(screen.getByTestId('press-input')).toHaveValue('');
+
+    rejectPending({
+      ok: false,
+      status: 422,
+      json: async () => ({
+        detail:
+          'Your message was flagged by moderation as harmful (harassment) and cannot be sent.',
+      }),
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'flagged by moderation as harmful (harassment)',
+    );
+    expect(screen.queryByTestId('press-message-pending')).toBeNull();
+    expect(screen.getByTestId('press-input')).toHaveValue('Harmful');
+  });
+
+  it('hides the pending bubble immediately if WebSocket delivers the message before HTTP resolves', async () => {
+    let resolvePost!: (value: unknown) => void;
+    authedFetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePost = resolve;
+        }),
+    );
+    render(<PressSection {...base()} />);
+    fill([]);
+    await userEvent.type(
+      screen.getByTestId('press-input'),
+      'Hold Paris{Enter}',
+    );
+
+    expect(await screen.findByTestId('press-message-pending')).toBeTruthy();
+
+    // Simulate WebSocket broadcast arriving before POST /api/press resolves.
+    const liveMsg = msg(1, 'FRANCE', 'Hold Paris', [], {
+      sent_at: new Date().toISOString(),
+    });
+    act(() => {
+      pressStore.addMessages('g1', 'FRANCE', [liveMsg]);
+    });
+
+    expect(screen.queryByTestId('press-message-pending')).toBeNull();
+    expect(screen.getAllByTestId('press-message')).toHaveLength(1);
+
+    resolvePost({
+      ok: true,
+      json: async () => liveMsg,
+    });
+    await waitFor(() =>
+      expect(screen.getAllByTestId('press-message')).toHaveLength(1),
+    );
+  });
+
+  it('rejects URLs before adding a pending bubble or calling the server', async () => {
+    render(<PressSection {...base()} />);
+    fill([]);
+    const callsBefore = authedFetch.mock.calls.length;
+    await userEvent.type(
+      screen.getByTestId('press-input'),
+      'Check https://example.com{Enter}',
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Links and URLs are not allowed in press messages.',
+    );
+    expect(screen.queryByTestId('press-message-pending')).toBeNull();
+    expect(screen.getByTestId('press-input')).toHaveValue(
+      'Check https://example.com',
+    );
+    expect(authedFetch.mock.calls.length).toBe(callsBefore);
+  });
+
+  it('allows traitoro.us game links and richly formats them with the game name', async () => {
+    authedFetch.mockImplementation(async (path: string) => {
+      if (path.endsWith('/games/mp_abc123')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            game_id: 'mp_abc123',
+            name: 'European Showdown',
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+      };
+    });
+    render(<PressSection {...base()} />);
+    fill([msg(1, 'GERMANY', 'Join https://traitoro.us/game/mp_abc123')]);
+    const link = await screen.findByTestId('press-game-link');
+    expect(link).toHaveAttribute('href', '/game/mp_abc123');
+    await waitFor(() => expect(link).toHaveTextContent('European Showdown'));
+  });
+
   it('keeps press visibility, anonymity, and private threads unchanged after game over', async () => {
     render(<PressSection {...base()} />);
     fill([
@@ -395,14 +566,6 @@ describe('PressSection', () => {
     expect(screen.queryByTestId('press-channel-caption')).toBeNull();
     expect(screen.getByTestId('press-input')).toBeEnabled();
     expect(authors()).toEqual(['Germany', 'Anonymous']);
-  });
-
-  it('lets a surrendered player read but not write', () => {
-    render(<PressSection {...base({ surrendered: true })} />);
-    fill([msg(1, 'GERMANY', 'Farewell')]);
-    expect(bodies()).toEqual(['Farewell']);
-    expect(screen.getByTestId('press-input')).toBeDisabled();
-    expect(destination()).toContain('You surrendered');
   });
 
   it('uses only the country name as the hover title on private thread flag tabs (#317)', () => {
@@ -693,5 +856,238 @@ describe('PressSection while watching', () => {
     await userEvent.click(replyLink);
     const articles = screen.getAllByTestId('press-message');
     expect(articles[0]).toHaveAttribute('data-reply-highlight', 'true');
+  });
+
+  it('formats message timestamps with date and time, including year when different', () => {
+    const now = new Date('2026-12-15T12:00:00');
+    const sameYearIso = '2026-11-13T19:14:00';
+    const priorYearIso = '2025-11-13T09:05:00';
+    const expectedSameYear = `${new Date(sameYearIso).toLocaleDateString([], {
+      month: 'short',
+      day: 'numeric',
+    })}, ${new Date(sameYearIso).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    })}`;
+    const expectedPriorYear = `${new Date(priorYearIso).toLocaleDateString([], {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })}, ${new Date(priorYearIso).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    })}`;
+
+    expect(formatPressTime(sameYearIso, now)).toBe(expectedSameYear);
+    expect(formatPressTime(priorYearIso, now)).toBe(expectedPriorYear);
+    expect(formatPressTime('not-a-date', now)).toBe('');
+
+    render(<PressSection {...base()} />);
+    fill([msg(1, 'GERMANY', 'Dated dispatch', [], { sent_at: sameYearIso })]);
+    const article = screen.getByTestId('press-message');
+    const timeEl = article.querySelector('time');
+    expect(timeEl).not.toBeNull();
+    expect(timeEl).toHaveAttribute('dateTime', sameYearIso);
+    expect(timeEl).toHaveTextContent(formatPressTime(sameYearIso));
+  });
+});
+
+describe('PressSection: cross-game isolation and failed suggestion sends (#870)', () => {
+  const order = {
+    unit_id: 'GER_A_MUN',
+    power: 'GERMANY' as Power,
+    unit_type: 'A' as const,
+    origin: 'MUN',
+    order_type: 'MOVE' as const,
+    target: 'BUR',
+    via_convoy: false,
+    is_explicit: true,
+  };
+  const order2 = {
+    unit_id: 'FRA_A_PAR',
+    power: 'FRANCE' as Power,
+    unit_type: 'A' as const,
+    origin: 'PAR',
+    order_type: 'MOVE' as const,
+    target: 'PIC',
+    via_convoy: false,
+    is_explicit: true,
+  };
+
+  it('resets draft text, anonymous toggle, error, and pending sends when gameId changes', async () => {
+    let resolvePending!: (value: unknown) => void;
+    authedFetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePending = resolve;
+        }),
+    );
+
+    const { rerender } = render(
+      <PressSection {...base({ gameId: 'g1', power: 'FRANCE' })} />,
+    );
+    fill([]);
+
+    // Send a message that stays in flight on g1.
+    await userEvent.type(
+      screen.getByTestId('press-input'),
+      'In-flight g1{Enter}',
+    );
+    expect(
+      await screen.findByTestId('press-message-pending'),
+    ).toHaveTextContent('In-flight g1');
+
+    // Type a sensitive draft and toggle Anonymous ON in g1.
+    await userEvent.click(screen.getByTestId('press-anonymous'));
+    await userEvent.type(screen.getByTestId('press-input'), 'Secret g1 draft');
+    expect(screen.getByTestId('press-anonymous')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByTestId('press-input')).toHaveValue('Secret g1 draft');
+
+    // Switch directly to g2 (same power, same public channel).
+    act(() => {
+      pressStore.open('g2', 'FRANCE');
+      pressStore.setFeed('g2', { power: 'FRANCE', messages: [] });
+    });
+    rerender(<PressSection {...base({ gameId: 'g2', power: 'FRANCE' })} />);
+
+    expect(screen.getByTestId('press-input')).toHaveValue('');
+    expect(screen.getByTestId('press-anonymous')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.queryByTestId('press-message-pending')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    // Clean up the pending promise from g1.
+    resolvePending({
+      ok: true,
+      status: 200,
+      json: async () => msg(1, 'FRANCE', 'In-flight g1'),
+    });
+  });
+
+  it('resets draft text and anonymous toggle in MobilePressSheet when gameId changes', async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <MobilePressSheet
+        open={true}
+        onClose={onClose}
+        press={base({ gameId: 'g1', power: 'FRANCE' })}
+      />,
+    );
+    fill([]);
+
+    await userEvent.click(screen.getByTestId('press-anonymous'));
+    await userEvent.type(screen.getByTestId('press-input'), 'Phone g1 draft');
+
+    act(() => {
+      pressStore.open('g2', 'FRANCE');
+      pressStore.setFeed('g2', { power: 'FRANCE', messages: [] });
+    });
+    rerender(
+      <MobilePressSheet
+        open={true}
+        onClose={onClose}
+        press={base({ gameId: 'g2', power: 'FRANCE' })}
+      />,
+    );
+
+    expect(screen.getByTestId('press-input')).toHaveValue('');
+    expect(screen.getByTestId('press-anonymous')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('preserves suggestion orders and reply_to_id when sending fails, and clears them on success', async () => {
+    authedFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({ detail: 'Server error while sending press.' }),
+    });
+
+    render(<PressSection {...base()} />);
+    fill([]);
+    await tick('GERMANY');
+
+    act(() => {
+      suggestionStore.startDraft(
+        ['GERMANY'],
+        'Spring 1901 Movement',
+        false,
+        [order, order2],
+        'm-orig',
+        'GERMANY',
+      );
+    });
+    await userEvent.type(screen.getByTestId('press-input'), 'Counter-proposal');
+    await userEvent.click(screen.getByTestId('press-send'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server error');
+    expect(screen.getByTestId('press-input')).toHaveValue('Counter-proposal');
+
+    const preserved = suggestionStore.getState().draft;
+    expect(preserved).not.toBeNull();
+    expect(preserved?.sourceMessageId).toBe('m-orig');
+    expect(preserved?.sourceSender).toBe('GERMANY');
+    expect(preserved?.orders).toEqual({
+      [order.unit_id]: order,
+      [order2.unit_id]: order2,
+    });
+
+    // Retrying succeeds and clears the draft.
+    await userEvent.click(screen.getByTestId('press-send'));
+    expect(lastPost().body).toMatchObject({
+      power: 'FRANCE',
+      recipients: ['GERMANY'],
+      anonymous: false,
+      body: 'Counter-proposal',
+      orders: [order, order2],
+      reply_to_id: 'm-orig',
+    });
+    await waitFor(() => expect(suggestionStore.getState().draft).toBeNull());
+  });
+
+  it('does not clear a newer suggestion draft if the user replaced it while send was in flight', async () => {
+    let resolvePost!: (value: unknown) => void;
+    authedFetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePost = resolve;
+        }),
+    );
+
+    render(<PressSection {...base()} />);
+    fill([]);
+    await tick('GERMANY');
+
+    act(() => {
+      suggestionStore.startDraft(['GERMANY'], 'Spring 1901 Movement', false, [
+        order,
+      ]);
+    });
+    await userEvent.click(screen.getByTestId('press-send'));
+
+    // Replace the draft while the first send is still in flight.
+    act(() => {
+      suggestionStore.startDraft(['GERMANY'], 'Spring 1901 Movement', false, [
+        order2,
+      ]);
+    });
+    const newerDraft = suggestionStore.getState().draft;
+
+    resolvePost({
+      ok: true,
+      status: 200,
+      json: async () => msg(10, 'FRANCE', '', ['GERMANY'], { orders: [order] }),
+    });
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('press-message-pending')).toBeNull(),
+    );
+    expect(suggestionStore.getState().draft).toBe(newerDraft);
   });
 });

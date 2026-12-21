@@ -52,6 +52,7 @@ export function makeOptions(
     openAuthPrompt: vi.fn(),
     setSandboxMode: vi.fn(),
     setShowSimulationOverlay: vi.fn(),
+    clearLastHypotheticalBranch: vi.fn(),
     requireRealBoard: vi.fn(() => true),
     setMatchPasscodes: vi.fn(),
     confirm: vi.fn(async () => true),

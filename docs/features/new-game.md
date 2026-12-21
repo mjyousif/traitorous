@@ -74,26 +74,28 @@ Every new match is created with status `pregame`. `/game/<id>` on a `pregame` ma
 - **Seats.** Anyone who may view the game claims an open country (only the countries in play have seats), moves to another one (*Switch*) or leaves. The seats update live through the game socket. Leaving from the lobby's game menu does the same, at once: a game that has not started has nothing to surrender, so it shows no Surrender & Leave dialog.
 - **Invite.** The game's link to copy, and a private game's passcode for a player whose client knows it (the host who set it, or a player who typed it).
 - **Start.** Only the host has the button. It unlocks by the game's `start_unlock` rule: two seated players, or every country in play seated. While it is locked the reason shows under it. Everyone else sees *Waiting for <host> to start the game.* Nothing starts a game by itself.
-- **Remove.** The host can free another player's seat. A removed player sees *The host removed you from this game.* and may rejoin once; a second removal blocks them until the game starts.
+- **Kick / Ban / Unban.** The host can **Kick** a player (freeing their seat so they can still rejoin) or **Ban** them (freeing their seat and barring them from rejoining until **Unban** is clicked in the Banned Players section).
 - **Chat.** The seated players talk before the game starts; see [Waiting room chat](#waiting-room-chat).
 - **The host leaving.** When the host leaves their seat, the host role passes on to the longest-seated player, an account before a guest seat, and a game nobody is left in is deleted. Another player leaving never moves the role, and never deletes a game whose host has no seat (see below).
 
 ```mermaid
 stateDiagram-v2
     [*] --> pregame: POST /api/games
-    pregame --> pregame: join / leave / remove-player
+    pregame --> pregame: join / release-seat / kick / ban / unban
     pregame --> active: POST /api/games/{id}/start (host, start rule met)
     active --> completed: winner or agreed draw
 ```
 
-**On the server** (`api/waiting_room.py`, rules in `services/waiting_room.py`):
+**On the server** (`api/waiting_room.py`, `api/participants.py`, rules in `services/waiting_room.py` & `services/seat_vacancy.py`):
 
 | Route | Who | Refuses |
 | :--- | :--- | :--- |
 | `POST /api/games/{id}/start` | the host | `403` not the host, `409` not in the waiting room or the start rule not met (the reason is the detail) |
-| `POST /api/games/{id}/remove-player` | the host | `403` not the host, `409` not in the waiting room, `404` an empty seat, `400` the host's own seat |
+| `POST /api/games/{id}/kick` | the host | `403` not the host, `409` finished match or sandbox, `404` an empty seat, `400` the host's own seat |
+| `POST /api/games/{id}/ban` | the host | `403` not the host, `409` finished match or sandbox, `404` an empty seat, `400` the host's own seat |
+| `POST /api/games/{id}/unban` | the host | `403` not the host, `409` sandbox, `404` no active ban for `target_user_id` |
 
-Start sets `active`, clears the removal counts, starts the clock at the game's pace (none for *No clock*) and publishes the game and the lobby; the board opens for everyone through the socket. While a match is `pregame`, `reject_if_not_started` (`services/order_guards.py`) answers `409` to orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode and scenario loads. Press is open to the seated players as the [waiting room chat](#waiting-room-chat). Surrender is refused too (`409`): leaving is the way out.
+Start sets `active`, starts the clock at the game's pace (none for *No clock*) and publishes the game and the lobby; the board opens for everyone through the socket. While a match is `pregame`, `reject_if_not_started` (`services/order_guards.py`) answers `409` to orders, finalizing, resolving, the clock, admin turn controls and board edits, Hypothetical Mode and scenario loads. Press is open to the seated players as the [waiting room chat](#waiting-room-chat). Surrender is refused too (`409`): releasing the seat is the way out.
 
 ### The host's seat
 
@@ -105,7 +107,7 @@ The host starts with no seat. The game is still theirs: it is in their own games
 - **Start.** A host with no seat may still start a game once the start rule is met; they then watch it.
 - **The lobby.** Their cards read *Hosting · pick your country in the waiting room* (or *sign up to the pool*), with no flag and no Leave menu, and open the waiting room.
 
-**Removals** are counted per account in `MultiplayerGameSummary.lobby_removals` (the `multiplayer_games.lobby_removals` column). They never leave the server: `sanitize_summary_for_viewer` sends `{}`. Instead the summary carries `host_power`, the host's seat, so a client can show the Host tag and Start without the host's account id.
+**Bans** are stored once per `(game, user)` in `MultiplayerGameSummary.bans` (the `public.game_bans` table). They never leave the server: `sanitize_summary_for_viewer` sends `[]` and computes `viewer_banned` only for the banned viewer. Instead the summary carries `host_power`, the host's seat, so a client can show the Host tag and Start without the host's account id.
 
 **In the lobby** a `pregame` game is listed like any other open game. Browse rows and the strip read *Not started*; the featured game reads *Ready to start* for a host whose Start is unlocked, and its button reads *Open waiting room*.
 
@@ -153,6 +155,7 @@ The waiting room's chat (`WaitingRoomChat`, under Start) is the match's public p
 A host may leave countries out (`GameRules.inactive_powers`, #551). This is not an empty seat. A country nobody has claimed yet keeps its units in Civil Disorder. A country left out has none:
 
 - `new_game_state` (`services/game_setup.leave_out_inactive_powers`) removes its units and orders and drops its centres from `ownership`, so its home centres start as neutral stars anyone may take. A scenario reset does the same again, since the rules outlive the board.
+- It tints nothing. The home-land fallback that colours unclaimed non-centre land for its home power skips a country left out, on the server (`displayed_owners(..., inactive_powers=...)` for the homepage board) and on the client (`utils/displayedOwner.ts`, fed `MatchRulesContext.inactive`, for the live map, past turns, ownership changes and the province inspectors). Its land draws neutral until a playing country claims it (#750).
 - Its seat cannot be taken: `join` answers `409`. The lobby (`storage/lobby.open_powers`, `to_row`) and search count only countries in play, as open or claimed seats and in `max_players`.
 - Nothing waits on it. Readiness waits only on claimed seats whose power has units, orders or adjustments, and a country left out has none of these. Press refuses a recipient nobody holds.
 - Victory still needs the map's usual number of centres.
@@ -195,7 +198,7 @@ flowchart LR
 ```
 
 - **The board.** `new_game_state` (`services/game_setup.begin_with_setup`, after leaving countries out) empties the board and sets the turn to Winter of the year before the map's start, Adjustments (`engine/setup_turn.setup_turn_of`). The home centres stay owned, so the `diplomacy` engine owes each country one build per home centre, as in any winter. A scenario reset goes back to Setup.
-- **Picking.** The order panel shows the usual build slots under *Starting units*: Army, Fleet or Waive for each home centre. The phase box reads *SETUP* and the top bar's pill *Setup / before 1901*. A fleet is refused (`422`) in a centre with no coast or on a coast the centre lacks (`validate_build_slot`), a check that holds for every build.
+- **Picking.** The order panel shows the usual build slots under *Starting units*: Army, Fleet or Waive for each home centre. The phase box reads *SETUP* and the top bar's pill *Setup / before 1901*. A fleet is refused (`422`) in a centre with no coast, on a coast the centre lacks, or on a split-coast centre with no coast named (`validate_build_slot`), a check that holds for every build.
 - **Undecided centres.** A slot nobody decided (the default, a non-explicit WAIVE) resolves as the map's usual unit there (`fill_unpicked_setup_slots`, called by `adjudicate_turn` on a Setup turn). Only an explicit Waive leaves a centre empty, and that country starts a unit short. Finalizing confirms every order, so `/api/finalize` first fills the finalizing player's undecided slots with their usual units. A country nobody plays gets its usual units.
 - **Secrecy.** Picks are build orders, so `sanitize_game_state_for_viewer` masks every other country's slots to the default WAIVE until the turn resolves, when all picks are revealed together.
 - **Readiness and the clock.** Every seated country owes builds, so the turn waits for every seated player to finalize. The clock runs it at the Builds length (`adjustment_minutes`).

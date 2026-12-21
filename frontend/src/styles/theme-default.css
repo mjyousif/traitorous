@@ -1,6 +1,6 @@
-/* Theme package: Default (today's look). It sets every token a component reads, so the other
+/* Theme package: Slate (base token set). It sets every token a component reads, so the other
    packages may override only what they change. It also matches an explicit
-   [data-theme='default'] scope, which resets a subtree inside another theme (Display Settings'
+   [data-theme='slate'] scope, which resets a subtree inside another theme (Display Settings'
    previews). A token set to `initial` is unset: the component then falls back to the CSS property's
    own default (inherited for fonts and text-shadow, none for shadows and filters).
 
@@ -12,7 +12,7 @@
    gives no surface a palette of its own, so the default look is the same everywhere. */
 
 :root,
-[data-theme="default"],
+[data-theme="slate"],
 [data-surface] {
   /* ---- Button (components/ui/Button.module.css) ---- */
   --button-font: initial;
@@ -113,6 +113,12 @@
   --button-confirm-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
   --button-confirm-text-shadow: initial;
   --button-confirm-decor: initial;
+  /* Unset, so a footer Finalize draws --button-confirm-decor like every other confirm button. */
+  --button-confirm-footer-decor: initial;
+  /* The footer button's start padding, widened when a theme sets a footer decoration. */
+  --button-confirm-footer-decor-space: initial;
+  /* Room at the end of a footer label (both ends of a narrow one), for a theme's edge details. */
+  --button-confirm-footer-end-space: initial;
   --button-confirm-decor-border: initial;
   --button-confirm-hover-bg: initial;
   --button-confirm-hover-border: initial;
@@ -335,9 +341,85 @@
   --heat-none: #5c5f66;
 
   /* ---- Paper: what a theme lays over a dialog (components/modal/Modal.module.css), a press
-     message (tools/PressSection.module.css) or the toast (AppHeader.module.css) ---- */
+     message (tools/PressSection.module.css) or the toast (ui/Toast.module.css) ---- */
   --modal-radius: 14px;
   --modal-paper: none;
+  /* A top-bar menu (a card surface): its corners on desktop and phone, and a theme's paper. */
+  --popover-radius: var(--radius-lg);
+  --popover-radius-compact: var(--radius-xl);
+  --popover-paper: none;
+  /* A rule over each list of entries, and one under each entry, in its corners. */
+  --popover-list-rule: none;
+  --popover-item-rule: transparent;
+  --popover-item-radius: var(--radius-md);
   --press-message-paper: none;
   --toast-paper: none;
+
+  /* ---- The lobby's featured game (lobby/FeaturedGameHero.module.css): its frame, the rule
+     between the map and its caption, and a shadow a theme may cast. ---- */
+  --hero-radius: calc(14px * var(--corner-scale));
+  --hero-border: 1px solid var(--gold-primary);
+  --hero-divider: 1px solid var(--surface-active);
+  --hero-shadow: none;
+
+  /* ---- MenuItem (ui/MenuItem.module.css): a row of a top-bar or context menu. Its corner and
+     rule are the --popover-item-* tokens above. ---- */
+  --menu-item-ink: var(--text-primary);
+  --menu-item-icon-ink: var(--text-secondary);
+  --menu-item-trailing-ink: var(--text-muted);
+  --menu-item-hover-bg: var(--surface-raised);
+  --menu-item-hover-border: var(--surface-active);
+  --menu-item-hover-ink: var(--color-white);
+  --menu-item-danger-ink: var(--danger-text);
+  --menu-item-danger-hover-bg: color-mix(
+    in srgb,
+    var(--danger-primary) 14%,
+    transparent
+  );
+  --menu-item-danger-hover-border: color-mix(
+    in srgb,
+    var(--danger-primary) 40%,
+    transparent
+  );
+
+  /* ---- Panel (ui/Panel.module.css): a section of a page, and the inset well inside one. ---- */
+  --panel-bg: var(--surface-card-alt);
+  --panel-border: var(--surface-active);
+  --panel-radius: var(--radius-xl);
+  --panel-shadow: none;
+  --panel-inset-bg: color-mix(in srgb, var(--surface-page) 55%, transparent);
+  --panel-inset-border: var(--border-mid);
+  --panel-inset-radius: calc(9px * var(--corner-scale));
+
+  /* ---- IconButton (ui/IconButton.module.css): a square icon action. Each tone is one colour
+     and the ink on it; rest, hover and pressed tint that colour by the shared mixes. ---- */
+  --icon-button-radius: var(--radius-sm);
+  --icon-button-shadow: none;
+  --icon-button-rest-mix: 12%;
+  --icon-button-border-mix: 45%;
+  --icon-button-hover-mix: 24%;
+  --icon-button-pressed-mix: 55%;
+  --icon-button-solid-hover-mix: 70%;
+  --icon-button-hover-ink: var(--text-bright);
+  --icon-button-ghost-ink: var(--text-primary);
+  --icon-button-neutral: var(--text-muted);
+  --icon-button-neutral-ink: var(--text-secondary);
+  --icon-button-danger: var(--danger-primary);
+  --icon-button-danger-ink: var(--danger-text);
+  --icon-button-info: var(--info-primary);
+  --icon-button-info-ink: var(--info-text);
+  --icon-button-success: var(--success-primary);
+  --icon-button-success-ink: var(--success-text);
+  --icon-button-gold: var(--gold-primary);
+  --icon-button-gold-ink: var(--gold-text);
+  --icon-button-warning: var(--amber-primary);
+  --icon-button-warning-ink: var(--amber-text);
+  /* Over the map: an opaque chip, so the board under it never shows through. */
+  --icon-button-overlay: var(--text-muted);
+  --icon-button-overlay-ink: var(--text-primary);
+  --icon-button-overlay-bg: var(--hud-bg);
+  --icon-button-overlay-border: var(--hud-border);
+  --icon-button-overlay-active-bg: var(--hud-control-active-bg);
+  --icon-button-overlay-radius: var(--radius-xl);
+  --icon-button-overlay-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }

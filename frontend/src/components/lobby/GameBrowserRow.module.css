@@ -1,8 +1,8 @@
 @layer components {
   .row {
-    border-radius: 9px;
-    background: var(--legacy-bg-212734);
-    border: 1px solid var(--legacy-border-374051);
+    border-radius: calc(9px * var(--corner-scale));
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-mid);
   }
 
   .row[data-expanded="true"] {
@@ -11,7 +11,10 @@
 
   .main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 96px auto minmax(92px, auto);
+    grid-template-columns: minmax(0, 1fr) 96px minmax(192px, auto) minmax(
+        172px,
+        auto
+      );
     grid-template-areas: "name turn seats action";
     align-items: center;
     gap: 14px;
@@ -58,10 +61,20 @@
   .seats {
     grid-area: seats;
     display: flex;
+    justify-content: flex-end;
     gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .pool {
+    grid-area: seats;
+    justify-self: end;
+    color: var(--gold-text);
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
   .seat {
@@ -138,7 +151,7 @@
     border-radius: var(--radius-md);
     background: var(--surface-elevated);
     border: 1px solid
-      color-mix(in srgb, var(--seat-color) 70%, var(--legacy-border-353e4f));
+      color-mix(in srgb, var(--seat-color) 70%, var(--border-slate));
     color: var(--text-primary);
     text-align: left;
     cursor: pointer;
@@ -146,12 +159,12 @@
   }
 
   .claim:hover:not(:disabled) {
-    background: var(--legacy-bg-283041);
+    background: var(--border-subtle);
     transform: translateY(-1px);
   }
 
   .claim[data-seat="taken"] {
-    background: var(--legacy-bg-1b202b);
+    background: var(--surface-card-alt);
     border-color: rgba(255, 255, 255, 0.08);
     cursor: not-allowed;
     opacity: 0.7;
@@ -169,7 +182,7 @@
   }
 
   .claim[data-seat="taken"] .claim-name {
-    color: var(--legacy-ink-7a756c);
+    color: var(--text-dim);
   }
 
   .claim-status {

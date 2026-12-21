@@ -1,7 +1,7 @@
 """Supabase PostgREST client for normalized `multiplayer_games` and `game_participants`."""
 
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -10,6 +10,9 @@ from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary, TimerStage
 from domain.ids import DEFAULT_MAP_ID
 from engine.game_over import is_game_over
+from storage.supabase_accounts import (
+    auth_user_exists as auth_user_exists,
+)
 from storage.supabase_accounts import (
     delete_auth_user as delete_auth_user,
 )
@@ -21,6 +24,9 @@ from storage.supabase_accounts import (
 )
 from storage.supabase_accounts import (
     send_magic_link_for_identifier as send_magic_link_for_identifier,
+)
+from storage.supabase_accounts import (
+    send_password_reset_for_identifier as send_password_reset_for_identifier,
 )
 from storage.supabase_accounts import (
     sign_in_with_identifier as sign_in_with_identifier,
@@ -37,22 +43,28 @@ from storage.supabase_codec import (
 from storage.supabase_codec import (
     LoadedGame,
     _serialize_state_for_db,
+    build_participant_rpc_calls,
     build_summary_from_row,
     epoch_to_iso_timestamp,
     game_type_from_summary,
+    is_lobby_hidden,
     is_valid_uuid,
-    serialize_participant_for_rpc,
     to_app_status,
     to_db_status,
+)
+from storage.supabase_codec import (
+    serialize_participant_for_rpc as serialize_participant_for_rpc,
 )
 from storage.supabase_http import (
     ROOM_CODE_REGEX as ROOM_CODE_REGEX,
 )
 from storage.supabase_http import (
+    SupabaseRateLimited,
     SupabaseUnavailable,
     _elapsed_ms,
     _execute_http,
     _execute_write_op,
+    fetch_all_pages,
     get_headers,
     get_supabase_url,
     is_persistence_enabled,
@@ -70,8 +82,14 @@ from storage.supabase_http import (
 from storage.supabase_http import (
     logger as logger,
 )
+from storage.supabase_lobby import (
+    load_board_previews_from_db as load_board_previews_from_db,
+)
 from storage.supabase_profiles import (
     load_profile_name_from_db as load_profile_name_from_db,
+)
+from storage.supabase_profiles import (
+    load_profile_names_by_ids_from_db as load_profile_names_by_ids_from_db,
 )
 from storage.supabase_profiles import (
     load_profile_names_from_db as load_profile_names_from_db,
@@ -87,21 +105,21 @@ from storage.supabase_profiles import (
 )
 from telemetry import record_supabase_query
 
-# Maps app `room_code` -> Postgres `multiplayer_games.id` UUID.
-GAME_DB_IDS: dict[str, str] = {}
+GAME_DB_IDS: dict[str, str] = {}  # app room_code -> multiplayer_games.id UUID
+DELETING_GAMES: set[str] = set()  # room codes with an in-flight delete
 
-# What the lobby reads for each game: metadata, virtual computed `has_passcode` & `board_preview`,
-# and active seats via embedded FK join (filtering out soft-left former players).
+# Lobby projection: metadata, virtual `has_passcode`, and active seats via FK join.
 LOBBY_COLUMNS = (
-    "id,room_code,name,game_type,status,map_id,scenario_id,winner,draw_powers,"
-    "host_user_id,creator_guest_id,phase,season,year,"
-    "current_phase_index,state_revision,"
-    "deadline,created_at,completed_at,last_moved_at,has_passcode,board_preview,rules,lobby_removals,"
-    "game_participants(power,user_id,guest_id,guest_display_name,joined_at,"
-    "surrendered,surrendered_at,game_over_seen_at,hidden_at,is_finalized)"
+    "id,room_code,name,game_type,status,map_id,scenario_id,winner,draw_powers,required_powers,"
+    "host_user_id,creator_guest_id,phase,season,year,current_phase_index,state_revision,"
+    "deadline,created_at,completed_at,last_moved_at,has_passcode,rules,"
+    "game_participants(power,user_id,guest_id,guest_display_name,joined_at,left_at,"
+    "surrendered,surrendered_at,ban_lifted_at,game_over_seen_at,hidden_at,is_finalized),"
+    "game_bans(user_id,guest_id,guest_display_name,reason,banned_by,banned_by_guest_id,"
+    "banned_at,lifted_by,lifted_by_guest_id,lifted_at)"
 )
 
-GAME_LOAD_COLUMNS = f"{LOBBY_COLUMNS},passcode,game_state"
+GAME_LOAD_COLUMNS = f"{LOBBY_COLUMNS},board_preview,passcode,game_state"
 
 
 async def resolve_game_db_id(game_id: str, client: httpx.AsyncClient | None = None) -> str | None:
@@ -150,7 +168,7 @@ async def load_game_from_db(
     url = (
         f"{get_supabase_url()}/rest/v1/multiplayer_games"
         f"?room_code=eq.{quote(game_id, safe='')}"
-        f"&select={GAME_LOAD_COLUMNS}&game_participants.left_at=is.null"
+        f"&select={GAME_LOAD_COLUMNS}&game_participants.or=(left_at.is.null,surrendered.eq.true)"
     )
     start, status_code = time.perf_counter(), 0
 
@@ -221,15 +239,13 @@ async def load_all_summaries_from_db(
     start, status_code = time.perf_counter(), 0
 
     base_url = f"{get_supabase_url()}/rest/v1/multiplayer_games?select="
-    query_url = f"{base_url}{LOBBY_COLUMNS}&game_participants.left_at=is.null"
+    query_url = (
+        f"{base_url}{LOBBY_COLUMNS}&lobby_hidden=eq.false"
+        "&game_participants.or=(left_at.is.null,surrendered.eq.true)"
+        "&order=id.asc"
+    )
     try:
-        resp = await _execute_http("get", query_url, headers, client=client)
-        status_code = resp.status_code
-        if resp.status_code != 200:
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        rows = resp.json()
-        if not isinstance(rows, list):
-            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+        rows, status_code = await fetch_all_pages(query_url, headers, client=client)
         for row in rows:
             room_code = row.get("room_code")
             if room_code:
@@ -254,28 +270,25 @@ async def sync_participants_to_db(
     phase_index: int = 0,
     client: httpx.AsyncClient | None = None,
 ) -> bool:
-    """Atomically sync active seats in `public.game_participants` (preserving former players)."""
-    finalized_set = set(finalized_powers)
-    seats_payload = [
-        serialize_participant_for_rpc(part, is_finalized=part.power in finalized_set)
-        for part in summary.participants.values()
-    ]
-    rpc_url = f"{get_supabase_url()}/rest/v1/rpc/sync_game_participants"
-    rpc_body = {
-        "p_game_id": game_db_id,
-        "p_seats": seats_payload,
-        "p_surrendered_powers": list(surrendered_powers),
-        "p_phase_index": max(0, int(phase_index)),
-    }
-    return await _execute_write_op(
-        "sync_participants",
-        "post",
-        rpc_url,
-        get_headers(),
-        (200, 204),
-        f"participant sync for '{summary.game_id}'",
-        client=client,
-        json_payload=rpc_body,
+    """Atomically sync active seats and surrendered history in `public.game_participants`."""
+    headers, base_url = get_headers(), get_supabase_url()
+    calls = build_participant_rpc_calls(
+        game_db_id, summary, finalized_powers, surrendered_powers, phase_index=phase_index
+    )
+    return all(
+        [
+            await _execute_write_op(
+                op,
+                "post",
+                f"{base_url}/rest/v1/rpc/{rpc}",
+                headers,
+                (200, 204),
+                desc,
+                client=client,
+                json_payload=body,
+            )
+            for op, rpc, desc, body in calls
+        ]
     )
 
 
@@ -291,7 +304,7 @@ async def save_game_to_db(
     client: httpx.AsyncClient | None = None,
 ) -> bool:
     """Persist normalized game metadata, lean live `game_state`, and active seats."""
-    if not is_persistence_enabled() or not is_valid_room_code(game_id):
+    if not is_persistence_enabled() or not is_valid_room_code(game_id) or game_id in DELETING_GAMES:
         return False
 
     del history  # Phase snapshots are persisted incrementally via storage.phases.
@@ -320,8 +333,9 @@ async def save_game_to_db(
         "scenario_id": state.scenario_id or "standard_1901",
         "winner": state.winner if state.winner else None,
         "draw_powers": list(state.draw_powers),
+        "required_powers": list(summary.required_powers) if summary else [],
         "rules": state.rules.model_dump(mode="json"),
-        "lobby_removals": dict(summary.lobby_removals) if summary else {},
+        "lobby_hidden": is_lobby_hidden(summary),
         "completed_at": summary.completed_at if summary else None,
         "last_moved_at": summary.last_moved_at if summary else None,
         "deadline": epoch_to_iso_timestamp(summary.deadline) if summary else None,
@@ -332,7 +346,7 @@ async def save_game_to_db(
         "state_revision": int(state.state_revision),
         "passcode": clean_passcode,
         "game_state": _serialize_state_for_db(state),
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(UTC).isoformat(),
     }
     if current_phase_index is not None:
         payload["current_phase_index"] = phase_idx
@@ -359,6 +373,8 @@ async def save_game_to_db(
             )
             return False
         record_supabase_query("save_game", "ok", resp.status_code, _elapsed_ms(start))
+        if game_id in DELETING_GAMES:
+            return False
         if resp.content:
             try:
                 rows = resp.json()
@@ -445,12 +461,14 @@ async def load_overdue_game_ids(
 __all__ = [
     "APP_TO_DB_STATUS",
     "DB_TO_APP_STATUS",
+    "DELETING_GAMES",
     "DERIVED_STATE_FIELDS",
     "GAME_DB_IDS",
     "GAME_LOAD_COLUMNS",
     "LOBBY_COLUMNS",
     "ROOM_CODE_REGEX",
     "LoadedGame",
+    "SupabaseRateLimited",
     "SupabaseUnavailable",
     "_serialize_state_for_db",
     "build_summary_from_row",
@@ -464,9 +482,11 @@ __all__ = [
     "is_valid_room_code",
     "is_valid_uuid",
     "load_all_summaries_from_db",
+    "load_board_previews_from_db",
     "load_game_from_db",
     "load_overdue_game_ids",
     "load_profile_name_from_db",
+    "load_profile_names_by_ids_from_db",
     "load_profile_names_from_db",
     "load_profile_row_from_db",
     "resolve_game_db_id",

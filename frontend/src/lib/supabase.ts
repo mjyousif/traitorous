@@ -4,6 +4,7 @@ import { getLocalKnownName, rememberLocalEmail } from './accountEmail';
 import { apiUrl, readErrorDetail } from './api';
 import {
   type AuthListener,
+  extractAuthProviders,
   getLocalStoredUser,
   setLocalStoredUser,
   subscribeLocalAuth,
@@ -36,6 +37,7 @@ export function mapSupabaseUser(sbUser: any): AuthUser {
         ? sbUser.user_metadata.name.trim()
         : '';
   const needsUsernameSetup = !explicitName;
+  const authProviders = extractAuthProviders(sbUser);
   return {
     id: sbUser.id,
     user_id: sbUser.id,
@@ -44,6 +46,7 @@ export function mapSupabaseUser(sbUser: any): AuthUser {
     ...(rawFullName ? { fullName: rawFullName } : {}),
     isLocalDemo: false,
     needsUsernameSetup,
+    ...(authProviders.length > 0 ? { authProviders } : {}),
   };
 }
 
@@ -77,17 +80,35 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
   return {};
 }
 
+function isSameOriginUrl(url: string): boolean {
+  if (url.startsWith('/') && !url.startsWith('//')) {
+    return true;
+  }
+  if (typeof window === 'undefined' || !window.location?.origin) {
+    return false;
+  }
+  try {
+    return (
+      new URL(url, window.location.origin).origin === window.location.origin
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
- * `fetch` with the signed-in player's token attached. The server finds a player's seat and
- * their saved sandboxes from it, so a call without it is treated as a stranger's.
+ * `fetch` with the signed-in player's token attached for same-origin API requests only.
+ * The server finds a player's seat and their saved sandboxes from it, so a call without it
+ * is treated as a stranger's; cross-origin URLs never receive the token.
  */
 export async function authedFetch(
   url: string,
   init: RequestInit = {},
 ): Promise<Response> {
+  const authHeaders = isSameOriginUrl(url) ? await getAuthHeaders() : {};
   const headers = {
     ...(init.headers as Record<string, string> | undefined),
-    ...(await getAuthHeaders()),
+    ...authHeaders,
   };
   return fetch(url, { ...init, headers });
 }
@@ -134,13 +155,19 @@ export async function getInitialAuthUser(): Promise<AuthUser | null> {
   return getLocalStoredUser() ?? devSignIn();
 }
 
-export function subscribeToAuthChanges(callback: AuthListener): () => void {
+export function subscribeToAuthChanges(
+  callback: AuthListener,
+  onPasswordRecovery?: () => void,
+): () => void {
   if (supabase) {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
         callback(mapSupabaseUser(session.user));
       } else {
         callback(null);
+      }
+      if (event === 'PASSWORD_RECOVERY') {
+        onPasswordRecovery?.();
       }
     });
     return () => data.subscription.unsubscribe();
@@ -320,6 +347,7 @@ export async function signInWithOAuthProvider(
     displayName: savedName || 'Envoy',
     isLocalDemo: true,
     needsUsernameSetup: !savedName,
+    authProviders: [provider],
   };
   setLocalStoredUser(demoUser);
   rememberLocalEmail(email, savedName || 'Envoy', provider);
@@ -342,76 +370,6 @@ export async function signOutUser(): Promise<void> {
     await supabase.auth.signOut();
   }
   setLocalStoredUser(null);
-}
-
-const DISPLAY_PREFS_METADATA_KEY = 'display_prefs';
-const LOCAL_ACCOUNT_PREFS_PREFIX = 'traitorous_display_prefs_';
-
-export interface AccountPrefsRead {
-  /** The raw saved value, or null if this account has never saved one. */
-  prefs: unknown | null;
-  /** Set when the read failed, which says nothing about what the account holds. */
-  error: string | null;
-}
-
-/**
- * Reads display preferences from the account. This asks the server rather than
- * the cached session, so a choice made on another device shows up here.
- */
-export async function fetchAccountDisplayPrefs(
-  user: AuthUser,
-): Promise<AccountPrefsRead> {
-  if (supabase) {
-    try {
-      const { data, error } = await supabase.auth.getUser();
-      if (error) return { prefs: null, error: error.message };
-      return {
-        prefs: data.user?.user_metadata?.[DISPLAY_PREFS_METADATA_KEY] ?? null,
-        error: null,
-      };
-    } catch (err) {
-      return {
-        prefs: null,
-        error: err instanceof Error ? err.message : 'Account unavailable.',
-      };
-    }
-  }
-
-  // Local dev mode fallback: each demo account keeps its own copy on this device
-  try {
-    const raw = localStorage.getItem(`${LOCAL_ACCOUNT_PREFS_PREFIX}${user.id}`);
-    return { prefs: raw ? JSON.parse(raw) : null, error: null };
-  } catch {
-    return { prefs: null, error: null };
-  }
-}
-
-export async function saveAccountDisplayPrefs(
-  user: AuthUser,
-  prefs: unknown,
-): Promise<{ error: string | null }> {
-  if (supabase) {
-    try {
-      const { error } = await supabase.auth.updateUser({
-        data: { [DISPLAY_PREFS_METADATA_KEY]: prefs },
-      });
-      return { error: error ? error.message : null };
-    } catch (err) {
-      return {
-        error: err instanceof Error ? err.message : 'Account unavailable.',
-      };
-    }
-  }
-
-  try {
-    localStorage.setItem(
-      `${LOCAL_ACCOUNT_PREFS_PREFIX}${user.id}`,
-      JSON.stringify(prefs),
-    );
-  } catch {
-    // ignore storage errors
-  }
-  return { error: null };
 }
 
 export async function updateAccountDisplayName(

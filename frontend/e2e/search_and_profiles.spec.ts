@@ -1,6 +1,6 @@
 // @scenario search_and_profiles
 // @description Global search (Ctrl+K, filter chips, private invite code) and User Profile pages (/users/:username and /profile).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 
 const SUFFIX = Date.now().toString(36);
@@ -188,6 +188,36 @@ test.describe('Global Search & User Profiles', () => {
       await expect(page.getByTestId('profile-edit-btn')).toBeVisible();
       await expect(page.getByTestId('profile-tab-shared')).toHaveCount(0);
       await rec.recordStep(page, 'self_profile_page');
+
+      // 6. Phone viewport (390x844) parity check on the profile page.
+      const phoneContext = await context.browser()!.newContext({
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      });
+      try {
+        await phoneContext.addInitScript((stored) => {
+          localStorage.setItem(
+            'traitorous_local_auth_user',
+            JSON.stringify(stored),
+          );
+        }, TALLEYRAND);
+        const phonePage = await phoneContext.newPage();
+        rec.attachListeners(phonePage);
+        await phonePage.goto(`/users/${METTERNICH.displayName}`);
+        await expect(
+          phonePage.getByTestId('profile-display-name'),
+        ).toHaveText(METTERNICH.displayName);
+        await expect(
+          phonePage.getByTestId('stat-win-rate'),
+        ).toContainText('100%');
+        await expect(
+          phonePage.getByTestId(`historical-game-${completedGid}`),
+        ).toBeVisible();
+        await rec.recordStep(phonePage, 'phone_profile_page');
+      } finally {
+        await phoneContext.close();
+      }
 
       rec.finalize('PASSED');
     } catch (err) {

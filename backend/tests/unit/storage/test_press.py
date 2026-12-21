@@ -260,3 +260,52 @@ def test_deleting_press_clears_the_saved_tables_then_memory(monkeypatch):
         assert [m.seq for m in GAME_PRESS["room_1"]] == [1]
     finally:
         clear_press_tracking("room_1")
+
+
+def test_load_press_paginates_past_1000_row_cap_and_advances_seq():
+    GAME_DB_IDS["room_1"] = DB_UUID
+    clear_press_tracking("room_1")
+    GAME_DB_IDS["room_1"] = DB_UUID
+    try:
+        total = 1005
+        all_rows = [_db_row(message(seq)) for seq in range(1, total + 1)]
+        called_urls: list[str] = []
+
+        async def fake_get(url: str, **_kwargs):
+            called_urls.append(url)
+            if "offset=0" in url:
+                return httpx.Response(200, json=all_rows[:1000])
+            if "offset=1000" in url:
+                return httpx.Response(200, json=all_rows[1000:])
+            return httpx.Response(200, json=all_rows[:1000])
+
+        client = AsyncMock(spec=httpx.AsyncClient)
+        client.get.side_effect = fake_get
+
+        loaded = run(load_press_from_db("room_1", client=client))
+        assert len(loaded) == total
+        assert loaded[0].seq == 1
+        assert loaded[-1].seq == total
+        assert press_storage._PERSISTED_PRESS_SEQ["room_1"] == total
+        assert len(called_urls) == 2
+        assert "order=seq.asc" in called_urls[0]
+        assert "limit=1000" in called_urls[0]
+        assert "offset=0" in called_urls[0]
+        assert "offset=1000" in called_urls[1]
+
+        # Saving after load only posts seq 1006, never colliding with 1001..1005.
+        GAME_PRESS["room_1"] = loaded
+        next_msg = message(press_storage.next_press_seq("room_1"))
+        assert next_msg.seq == total + 1
+        GAME_PRESS["room_1"].append(next_msg)
+        post_client = client_answering(
+            "post",
+            httpx.Response(201, json=[{"id": "thread-1", "thread_key": "public"}]),
+            httpx.Response(201),
+        )
+        assert run(save_press_to_db("room_1", GAME_PRESS["room_1"], client=post_client)) is True
+        saved_rows = post_client.post.call_args_list[-1].kwargs["json"]
+        assert [r["seq"] for r in saved_rows] == [total + 1]
+    finally:
+        GAME_DB_IDS.pop("room_1", None)
+        clear_press_tracking("room_1")

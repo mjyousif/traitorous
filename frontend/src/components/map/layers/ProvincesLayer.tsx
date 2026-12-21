@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useMatchRules } from '../../../hooks/useMatchRules';
 import { useMapPack } from '../../../map/mapPackStore';
 import type {
   Power,
@@ -8,6 +9,7 @@ import type {
   ValidationIssue,
 } from '../../../types/diplomacy';
 import { canPlaceUnitTypeInProvince } from '../../../utils/adminHelpers';
+import { displayedOwner } from '../../../utils/displayedOwner';
 import type { MapInteractionMode } from '../hooks/useMapInteraction';
 import { PowerHatchPatternDefs } from './PowerHatchPatternDefs';
 import { ProvincePolygon } from './ProvincePolygon';
@@ -97,6 +99,7 @@ export function ProvincesLayer({
   const { allProvinceGeometries, art, style } = useMapPack();
   const useNativeBorders = style.theme.renderNativeBorders ?? !art.foreground;
   const hasOwnershipData = Object.keys(ownership).length > 0;
+  const { inactive } = useMatchRules();
 
   return (
     <g className={styles.interactiveProvincesLayer}>
@@ -106,12 +109,13 @@ export function ProvincesLayer({
         if (!pInfo || pInfo.type === 'IMPASSABLE') return null;
 
         const isSea = pInfo.type === 'SEA';
-        const owner =
-          ownership[geom.id] ||
-          (pInfo.is_supply_center && hasOwnershipData
-            ? null
-            : pInfo.home_power) ||
-          null;
+        const owner = displayedOwner(
+          geom.id,
+          pInfo,
+          ownership,
+          hasOwnershipData,
+          inactive,
+        );
         const isBuildableHome = Boolean(
           !directEditActive && isAdjustmentPhase && buildHomes[geom.id],
         );

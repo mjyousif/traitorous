@@ -1,4 +1,11 @@
-import { Eye, FlaskConical, MessagesSquare, Play, Save } from 'lucide-react';
+import {
+  Eye,
+  FlaskConical,
+  MessagesSquare,
+  Play,
+  RotateCcw,
+  Save,
+} from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
@@ -25,6 +32,7 @@ import {
 } from '../tools/press/PressUnreadBadge';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SidebarBody } from '../ui/SidebarBody';
 import { Spinner } from '../ui/Spinner';
@@ -74,6 +82,8 @@ export interface HypotheticalSidebarProps {
   onAdjudicateTurn: () => void;
   onToggleSandboxMode?: () => void;
   onSaveSandboxClick?: () => void;
+  onResetSandbox?: () => void;
+  resettingSandbox?: boolean;
   togglingSandbox?: boolean;
   orderPending?: OrderPendingState;
   onOpenPress?: () => void;
@@ -124,6 +134,8 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
   onAdjudicateTurn,
   onToggleSandboxMode,
   onSaveSandboxClick,
+  onResetSandbox,
+  resettingSandbox = false,
   togglingSandbox = false,
   orderPending,
   onOpenPress,
@@ -219,6 +231,29 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
     />
   );
 
+  const resetButton =
+    isHypothetical && onResetSandbox ? (
+      <IconButton
+        tone="neutral"
+        size="sm"
+        data-testid="btn-reset-sandbox"
+        disabled={resettingSandbox}
+        onClick={onResetSandbox}
+        aria-label={
+          resettingSandbox
+            ? 'Resetting hypothetical branch'
+            : 'Reset hypothetical branch to live turn'
+        }
+        title="Reset hypothetical branch to live turn"
+      >
+        {resettingSandbox ? (
+          <Spinner size={13} />
+        ) : (
+          <RotateCcw size={13} aria-hidden="true" />
+        )}
+      </IconButton>
+    ) : null;
+
   const saveButton =
     isHypothetical && onSaveSandboxClick ? (
       <Button
@@ -236,8 +271,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
   const exitButton =
     isHypothetical && onToggleSandboxMode ? (
       <SidebarExitButton
-        variant="confirm"
-        className={styles.exitBtn}
+        tone="success"
         data-testid="hypothetical-exit-btn"
         disabled={togglingSandbox}
         onClick={onToggleSandboxMode}
@@ -252,6 +286,13 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
     ) : null;
 
   const adjudicating = Boolean(orderPending?.adjudicating);
+  const resolveText = isHypothetical
+    ? adjudicating
+      ? 'Simulating…'
+      : 'Simulate Phase'
+    : adjudicating
+      ? 'Resolving…'
+      : 'Resolve Phase';
   const resolveButton = (
     <Button
       variant="confirm"
@@ -266,9 +307,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
       ) : (
         <Play size={15} aria-hidden="true" />
       )}
-      <span>
-        {adjudicating ? 'Resolving…' : gameOver ? 'Game Over' : 'Resolve Phase'}
-      </span>
+      <span>{gameOver ? 'Game Over' : resolveText}</span>
     </Button>
   );
 
@@ -287,52 +326,48 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
         <p className={styles.emptyHint}>
           No units or build slots to order in this phase.
         </p>
+      ) : filteredGroups.length === 0 && hasActiveFilters ? (
+        <div
+          className={unitOrderListStyles.unitFilterEmpty}
+          data-testid="hypothetical-filter-empty"
+        >
+          <span>No units match your filter.</span>
+          <Button
+            variant="ghost"
+            className={unitOrderListStyles.unitFilterResetBtn}
+            data-testid="hypothetical-filter-reset"
+            onClick={clearAllFilters}
+          >
+            Show all
+          </Button>
+        </div>
       ) : (
-        <>
-          {filteredGroups.length === 0 && hasActiveFilters ? (
-            <div
-              className={unitOrderListStyles.unitFilterEmpty}
-              data-testid="hypothetical-filter-empty"
-            >
-              <span>No units match your filter.</span>
-              <Button
-                variant="ghost"
-                className={unitOrderListStyles.unitFilterResetBtn}
-                data-testid="hypothetical-filter-reset"
-                onClick={clearAllFilters}
-              >
-                Show all
-              </Button>
-            </div>
-          ) : (
-            <SuggestionDraftList
-              groups={filteredGroups}
-              stagedById={stagedById}
-              provinces={provinces}
-              units={units}
-              unitsByProv={unitsByProv}
-              boardOrders={orders}
-              ownership={ownership}
-              builds={builds}
-              retreats={retreats}
-              unitOptions={unitOptions}
-              selectedUnitId={selectedUnitId}
-              hoveredUnitId={hoveredUnitId}
-              isAdjustmentPhase={isAdjustmentPhase}
-              isRetreatPhase={isRetreatPhase}
-              compactOrders={compactOrders}
-              unitMark={unitMark}
-              isSheet={isSheet}
-              onSelectUnit={onSelectUnit}
-              onHoverUnit={onHoverUnit}
-              onHighlightProvinces={onHighlightProvinces}
-              onStageOrder={onUpdateOrder}
-              handleOrderTypeChange={handleOrderTypeChange}
-              showRevert={false}
-              issuesByUnit={issuesByUnit}
-            />
-          )}
-        </>
+        <SuggestionDraftList
+          groups={filteredGroups}
+          stagedById={stagedById}
+          provinces={provinces}
+          units={units}
+          unitsByProv={unitsByProv}
+          boardOrders={orders}
+          ownership={ownership}
+          builds={builds}
+          retreats={retreats}
+          unitOptions={unitOptions}
+          selectedUnitId={selectedUnitId}
+          hoveredUnitId={hoveredUnitId}
+          isAdjustmentPhase={isAdjustmentPhase}
+          isRetreatPhase={isRetreatPhase}
+          compactOrders={compactOrders}
+          unitMark={unitMark}
+          isSheet={isSheet}
+          onSelectUnit={onSelectUnit}
+          onHoverUnit={onHoverUnit}
+          onHighlightProvinces={onHighlightProvinces}
+          onStageOrder={onUpdateOrder}
+          handleOrderTypeChange={handleOrderTypeChange}
+          showRevert={false}
+          issuesByUnit={issuesByUnit}
+        />
       )}
     </div>
   );
@@ -371,6 +406,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
               </div>
               <div className={styles.sheetActions}>
                 {openingsButton}
+                {resetButton}
                 {saveButton}
                 {exitButton}
                 {resolveButton}
@@ -440,9 +476,10 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
             isHypothetical ? styles.hypotheticalLabel : styles.sandboxLabel
           }
           actions={
-            (openingsButton || saveButton || exitButton) && (
+            (openingsButton || resetButton || saveButton || exitButton) && (
               <div className={styles.headerActions}>
                 {openingsButton}
+                {resetButton}
                 {saveButton}
                 {exitButton}
               </div>

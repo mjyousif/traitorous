@@ -412,7 +412,7 @@ describe('useMapInteraction in a movement phase', () => {
     );
   });
 
-  it('uses via_convoy on an adjacent coast when active_convoys includes it, and enforces unitOptions on convoy & support', () => {
+  it('keeps via_convoy false on an adjacent coast even when active_convoys includes it, and enforces unitOptions on convoy & support', () => {
     const unitOptions: Record<string, UnitMoveOptions> = {
       [A_BRE.id]: {
         direct_moves: ['GAS', 'PAR', 'PIC'],
@@ -442,11 +442,11 @@ describe('useMapInteraction in a movement phase', () => {
       unitOptions,
     });
 
-    // Adjacent GAS is in active_convoys -> sets via_convoy: true!
+    // Adjacent GAS is in active_convoys -> still defaults to via_convoy: false (matching sidebar)!
     clickUnit(A_BRE);
     clickProvince('GAS');
     expect(onUpdateOrder).toHaveBeenCalledExactlyOnceWith(
-      moveOrder(A_BRE, 'GAS', null, true),
+      moveOrder(A_BRE, 'GAS', null, false),
     );
 
     // Dead-end MAR is NOT in F_MAO's convoy_targets['BRE'] -> refused!

@@ -1,7 +1,7 @@
 import { LogOut } from 'lucide-react';
 import React from 'react';
 import { cx } from '../../utils/cx';
-import { Button, type ButtonProps } from '../ui/Button';
+import { IconButton, type IconButtonProps } from '../ui/IconButton';
 import styles from './PowerHeader.module.css';
 
 export interface SidebarModeHeaderProps
@@ -37,17 +37,21 @@ export const SidebarModeHeader: React.FC<SidebarModeHeaderProps> = ({
   </div>
 );
 
-export interface SidebarExitButtonProps extends Omit<ButtonProps, 'children'> {
+export interface SidebarExitButtonProps
+  extends Omit<IconButtonProps, 'children' | 'emphasis' | 'size' | 'tone'> {
+  /** The mode's colour: the banner it leaves (danger for Clear all, info for Draw, ...). */
+  tone: NonNullable<IconButtonProps['tone']>;
   icon?: React.ReactNode;
   'data-testid'?: string;
 }
 
-/** Compact icon-only exit/return button used in sidebar mode headers. */
+/** The icon-only exit / return button in a sidebar mode header: a solid square in its mode's
+ * tone. */
 export const SidebarExitButton = React.forwardRef<
   HTMLButtonElement,
   SidebarExitButtonProps
->(({ variant = 'ghost', icon, ...rest }, ref) => (
-  <Button ref={ref} variant={variant} {...rest}>
+>(({ icon, ...rest }, ref) => (
+  <IconButton ref={ref} emphasis="solid" size="sm" {...rest}>
     {icon ?? <LogOut size={13} aria-hidden="true" />}
-  </Button>
+  </IconButton>
 ));

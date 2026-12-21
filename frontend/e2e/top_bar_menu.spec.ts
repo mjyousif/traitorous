@@ -1,7 +1,14 @@
 // @scenario top_bar_menu
-// @description Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out).
-import { expect, test } from '@playwright/test';
-import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+// @description Top-bar Game Settings (Saved Sandbox, Administrator) and Account menu (profile, Display Settings entry, Account Settings, Switch Game, Sign Out with its toast clear of the guest landing's brand and closed by a tap, and Sign Out on a phone at 150% text size). Display Settings' own sections are in display_settings.
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import {
+  DEFAULT_E2E_API_URL,
+  expectNothingPastSideEdges,
+  PHONE,
+  ScenarioRecorder,
+  setTextScale,
+} from './helpers';
 
 const USER = {
   id: `local_topbar_${Date.now().toString(36)}`,
@@ -17,6 +24,34 @@ const RIVAL = {
   id: `local_topbar_rival_${Date.now().toString(36)}`,
   email: 'metternich@diplomacy.test',
 };
+
+/** The toast and the guest landing's wordmark and tagline never overlap (#713). */
+async function expectToastClearOfBrand(page: Page) {
+  const toast = await page.getByTestId('toast-banner').boundingBox();
+  expect(toast).not.toBeNull();
+  for (const brand of [
+    page.locator('#guest-landing-title'),
+    page.getByText('The Chancellery of Europe'),
+  ]) {
+    const box = await brand.boundingBox();
+    expect(box).not.toBeNull();
+    if (!toast || !box) return;
+    const overlaps =
+      toast.x < box.x + box.width &&
+      box.x < toast.x + toast.width &&
+      toast.y < box.y + box.height &&
+      box.y < toast.y + toast.height;
+    expect(overlaps).toBe(false);
+  }
+}
+
+/** A tap on the toast closes it at once, long before its own timer (#713). */
+async function dismissToast(page: Page) {
+  await page.getByTestId('toast-banner').click();
+  await expect(page.getByTestId('toast-banner')).toHaveCount(0, {
+    timeout: 1000,
+  });
+}
 
 function demoHeaders(
   user: { id: string; email: string } = USER,
@@ -34,6 +69,7 @@ test.describe('Unified Top Bar Dropdowns', () => {
   test('shows Game Settings (Saved Sandbox + Administrator) and Account menu (profile, Display Settings, Switch Game, Sign Out)', async ({
     page,
     context,
+    browser,
   }) => {
     const rec = new ScenarioRecorder('top_bar_menu');
     rec.attachListeners(page);
@@ -169,82 +205,15 @@ test.describe('Unified Top Bar Dropdowns', () => {
 
       await rec.recordStep(page, '01_dropdown_main_profile');
 
-      // Display Settings modal (opens from Account menu, closes dropdown)
+      // Display Settings opens from the Account menu and closes the dropdown. Its sections are
+      // covered by the display_settings scenario.
       await page.getByTestId('account-menu-display-settings').click();
       await expect(panel).toHaveCount(0);
       const displayModal = page.getByTestId('display-settings-modal');
-      await expect(displayModal).toBeVisible();
       await expect(
         displayModal.getByRole('heading', { name: 'Display Settings' }),
       ).toBeVisible();
-      await expect(
-        displayModal.getByText('Spacing', { exact: true }),
-      ).toBeVisible();
-      await displayModal
-        .getByRole('radio', { name: 'Compact', exact: true })
-        .click();
-      await expect(
-        page.locator('[data-testid="unit-compact-row"]').first(),
-      ).toBeVisible();
       await rec.recordStep(page, '02_display_settings_open');
-      await displayModal
-        .getByRole('radio', { name: 'Normal', exact: true })
-        .click();
-
-      // Sound settings (Notifications tab): a master switch, one switch per match event, and when they play (#552)
-      await displayModal.getByTestId('display-category-notifications').click();
-      const soundMaster = displayModal.getByRole('checkbox', {
-        name: /Sound effects/,
-      });
-      const anonSwitch = displayModal.getByRole('checkbox', {
-        name: /Anonymous message/,
-      });
-      await soundMaster.scrollIntoViewIfNeeded();
-      await expect(soundMaster).toBeChecked();
-      await expect(anonSwitch).toBeEnabled();
-      const alwaysRadio = displayModal.getByRole('radio', { name: /^Always/ });
-      await alwaysRadio.scrollIntoViewIfNeeded();
-      await expect(alwaysRadio).toBeChecked();
-      await rec.recordStep(page, '02a_sound_settings');
-      await soundMaster.click();
-      await expect(anonSwitch).toBeDisabled();
-      await soundMaster.click();
-      await displayModal
-        .getByRole('radio', { name: /^Only in a background tab/ })
-        .click();
-      await displayModal.getByRole('radio', { name: /^Always/ }).click();
-
-      // Territory names under Board Appearance: abbreviations relabel the map's land and sea names, full names restore them
-      await displayModal.getByTestId('display-category-board').click();
-      await displayModal.getByTestId('display-piece-style-select').click();
-      // The preview card beside the dropdown shows the style under the pointer before it is chosen (#521)
-      const piecePreview = displayModal
-        .getByTestId('piece-preview-card')
-        .getByRole('img');
-      await displayModal.getByTestId('display-piece-style-nameplate').hover();
-      await expect(piecePreview).toHaveAttribute(
-        'data-piece-style',
-        'nameplate',
-      );
-      await rec.recordStep(page, '02a2_piece_style_preview');
-      await displayModal.getByTestId('display-piece-style-flags').click();
-      await expect(piecePreview).toHaveAttribute('data-piece-style', 'flags');
-      await expect(
-        displayModal.getByText('Territory names', { exact: true }),
-      ).toBeVisible();
-      await displayModal.getByRole('radio', { name: /Abbreviations/ }).click();
-      const mapNames = page.locator('.authentic-names-layer');
-      await expect(mapNames.getByText('MAO', { exact: true })).toBeVisible();
-      await expect(mapNames.getByText('BUR', { exact: true })).toBeVisible();
-      await expect(mapNames.getByText('Burgundy', { exact: true })).toHaveCount(
-        0,
-      );
-      await rec.recordStep(page, '02b_territory_names_abbreviated');
-      await displayModal.getByRole('radio', { name: /Full names/ }).click();
-      await expect(
-        mapNames.getByText('Burgundy', { exact: true }),
-      ).toBeVisible();
-
       await page.getByTestId('display-settings-done').click();
       await expect(displayModal).toHaveCount(0);
       await trigger.click();
@@ -263,6 +232,8 @@ test.describe('Unified Top Bar Dropdowns', () => {
       ).toBeVisible();
       await expect(page.getByTestId('account-passkeys')).toHaveCount(0);
       await expect(page.getByTestId('portrait-picker')).toBeVisible();
+      // The gallery starts folded behind its toggle.
+      await page.getByTestId('portrait-toggle').click();
       await page.getByTestId('portrait-option-pershing').click();
       await expect(
         page.getByTestId('portrait-option-pershing'),
@@ -351,7 +322,44 @@ test.describe('Unified Top Bar Dropdowns', () => {
       // Signed out, the lobby is the guest landing page, which has no account menu (#641).
       await expect(page.getByTestId('guest-landing')).toBeVisible();
       await expect(trigger).toHaveCount(0);
+      await expect(page.getByText(/Signed out/)).toBeVisible();
+      await expectToastClearOfBrand(page);
       await rec.recordStep(page, '06_signed_out_guest_mode');
+      await dismissToast(page);
+      await rec.recordStep(page, '06b_toast_dismissed');
+
+      // The same sign-out on a phone with its text size raised to 150%: the guest landing,
+      // under the Signed out toast, fits the screen and cannot be dragged sideways (#712).
+      const phone = await browser.newContext(PHONE);
+      try {
+        await phone.addInitScript((stored) => {
+          localStorage.setItem(
+            'traitorous_local_auth_user',
+            JSON.stringify(stored),
+          );
+        }, USER);
+        const phonePage = await phone.newPage();
+        rec.attachListeners(phonePage);
+        await phonePage.goto('/');
+        await expect(phonePage.locator('[data-layout="compact"]')).toHaveCount(
+          1,
+        );
+        await setTextScale(phonePage, 1.5);
+        const phoneTrigger = phonePage.getByTestId('account-menu-trigger');
+        await phoneTrigger.click();
+        await phonePage.getByTestId('account-menu-signout').click();
+        await expect(phonePage.getByTestId('guest-landing')).toBeVisible();
+        await expect(phonePage.getByText(/Signed out/)).toBeVisible();
+        await expectNothingPastSideEdges(phonePage, 'guest-landing');
+        await expectNothingPastSideEdges(phonePage, 'lobby-footer');
+        // With no top bar to drop from, the toast rises from the bottom, clear of the brand.
+        await expectToastClearOfBrand(phonePage);
+        await rec.recordStep(phonePage, '07_phone_signed_out_text_150');
+        await dismissToast(phonePage);
+        await rec.recordStep(phonePage, '08_phone_toast_dismissed');
+      } finally {
+        await phone.close();
+      }
 
       rec.finalize('PASSED');
     } catch (err) {

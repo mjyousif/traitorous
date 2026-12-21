@@ -134,6 +134,9 @@ export interface MapTheme {
   neutralHoverFill: string;
   seaFill: string;
   voidFill?: string;
+  /** The open sea's colour in the look's background art, for drawings made without that art
+   * (the lobby's mini-maps). */
+  seaBackdrop?: string;
   defaultFillOpacity: number;
   defaultHoverOpacity: number;
   defaultShiftOpacity: number;
@@ -145,6 +148,11 @@ export interface MapTheme {
   seaBorderDasharray?: string;
   impassableStripeColor?: string;
   impassableStripeOpacity?: number;
+  /**
+   * The flat stone a thumbnail (the lobby's mini map) paints land nobody can enter, where the
+   * board shows the look's art. Absent keeps the pale stone that suits Classic.
+   */
+  impassableFill?: string;
   /** How order arrows are drawn; absent keeps the standard arrows. */
   arrows?: ArrowStyleDef | null;
 }
@@ -302,14 +310,11 @@ export interface ProvinceGeometry {
   coastPaths?: Record<string, string>;
 }
 
-export type FlagDirection = 1 | -1;
-
 export interface ProvinceLayout {
   unit: Point;
   star?: Point;
   dislodged?: Point;
   name?: MapNamePlacement;
-  flagDirection: FlagDirection;
 }
 
 export type MapLayout = Record<string, ProvinceLayout>;
@@ -335,7 +340,6 @@ export interface LoadedMapPack {
   allProvinceGeometries: ProvinceGeometry[];
   layout: MapLayout;
   seaIds: Set<string>;
-  seaShortNames: Record<string, string>;
   impassableShapes: ImpassableShape[];
   art: {
     defs?: LoadedArtAsset;

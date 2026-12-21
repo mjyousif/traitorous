@@ -25,7 +25,7 @@ flowchart TB
     Manifest["MapManifest + 4-Layer Map Pack (nodes, geometry, art, style, openings)"]
 
     subgraph Storage["Storage Layer (MapStore Protocol)"]
-        LocalFS["LocalFileMapStore (maps/<map_id>/ — fallback & dev)"]
+        LocalFS["LocalFileMapStore (maps/{map_id}/ — fallback & dev)"]
         SupabaseDB["SupabaseMapStore: public.map_packs JSONB (Phase 2)"]
         ObjectStore["Supabase Storage map-assets / MAP_ASSETS_BASE_URL (Phase 2)"]
     end
@@ -37,7 +37,7 @@ flowchart TB
     end
 
     subgraph Frontend["Frontend Renderer"]
-        Provider["<MapPackProvider>, useActiveMapSync & useMapPackById"]
+        Provider["MapPackProvider, useActiveMapSync & useMapPackById"]
         StyleSpec["PieceStyleSpec (Rendering & Anchor Rules)"]
         Renderer["GameMap, MiniMap, PowerFlag & Sidebars"]
         Creator["Map & Nation Creator Studio (Phase 3)"]
@@ -81,9 +81,8 @@ All map data lives under `maps/<map_id>/` (with [`maps/europe_1901/`](../../maps
 
 Map authors define **one** canonical coordinate layout in `style.json` rather than tuning separate presets per piece style:
 
-- **One Canonical Style Layout (`style.json` + `buildMapLayout.ts`)**: All five piece styles (`classic`, `seated`, `compact`, `flags`, `nameplate`) bind onto one canonical placement table (`unit`, `star`, `name`, `coasts`, `shortName`). Switching piece styles changes visuals without moving labels or stars.
-- **Declarative `PieceStyleSpec` (`frontend/src/components/pieces/pieceStyleSpec.ts`)**: Each style declares `unitAnchor` (`'unit'` vs. `'name'`, with split-coast fleets using `coastPositions`), `starAnchor` (`'star'` vs. `'unit'`), `pieceCarriesStar` (`seated`, `nameplate`), scales, and `replacesOccupiedName`.
-- **Derived Flag Orientation (`computeFlagDirection`)**: Derives right (`1`) vs. left (`-1`) per unit anchor dynamically at load time from `(unit, name, viewBox.width)` so flags avoid overlapping province labels or overflowing the map edge.
+- **One Canonical Style Layout (`style.json` + `buildMapLayout.ts`)**: All pieces (`compact` in the Default theme, and theme pieces `kriegsspiel` / `bubble`) bind onto one canonical placement table (`unit`, `star`, `name`, `coasts`).
+- **Declarative `PieceStyleSpec` (`frontend/src/components/pieces/pieceStyleSpec.ts`)**: Each style declares `body` (`'disc' | 'block' | 'bubble'`), shared `baseSize` (`0.65`, scaled by the player's Unit size slider), and `markers` (`'standard' | 'inkBrass' | 'glass'`).
 - **Retired Hardcoded Modules**: `europeMapGeometry.ts`, `mapLayouts.ts`, `openings.ts`, `mapNameTypography.ts`, `impassableShapes.ts`, `AUTHENTIC_NAMES_SVG`, and Python's hardcoded `PROVINCES` table have all been retired into `maps/europe_1901/`.
 
 ---
@@ -93,9 +92,9 @@ Map authors define **one** canonical coordinate layout in `style.json` rather th
 Phase 2 ([#481](https://github.com/mjyousif/traitorous/issues/481), PR [#502](https://github.com/mjyousif/traitorous/pull/502)) generalizes both backend and frontend away from Europe 1901 assumptions:
 
 1. **Open Nation Identifiers (`PowerId`)**: Replaced the closed 7-member `Power` enum in [`backend/domain/board.py`](../../backend/domain/board.py) (`PowerId = str`, validated against `^[A-Z][A-Z0-9_]{1,31}$`) and [`frontend/src/types/diplomacy.ts`](../../frontend/src/types/diplomacy.ts) (`PowerId` / `Power` alias) with dynamic power rosters hydrated from `nodes.json` + `style.json`, parameterizing turn order, stats/awards, search, profiles, press channels, order progress, standings, timeline charts, and lobby seat pickers.
-2. **Instance-Scoped `BoardTopology` (`engine/topology/`)**: Replaced module-level `PROVINCES` / `SEAS_BY_COAST` globals with immutable per-map `BoardTopology` instances (`backend/engine/topology/board.py`) cached by `(map_id, manifest.version)` via `get_topology(map_id)` (`backend/engine/topology/registry.py`) and threaded through reachability, legality/blunder validation, order helpers, secrecy, campaign stats, and AI/default orders.
+2. **Instance-Scoped `BoardTopology` (`engine/topology/`)**: Replaced module-level `PROVINCES` / `SEAS_BY_COAST` globals with immutable per-map `BoardTopology` instances (`backend/engine/topology/board.py`) cached per `map_id` via `get_topology(map_id)` (`backend/engine/topology/registry.py`, explicitly invalidated by Studio write endpoints via `invalidate_topology(map_id)`) and threaded through reachability, legality/blunder validation, order helpers, secrecy, campaign stats, and AI/default orders.
 3. **Dynamic DATC Adjudication (`diplomacy_map.py`)**: Synthesizes dpjudge `.map` text (`compile_map_text`) and registers in-memory `diplomacy.Map` instances keyed by `traitorous:<map_id>:<sha256[:12]>` (`register_diplomacy_map`, populating `MAP_CACHE` / `CONVOYS_PATH_CACHE`), reading `victoryCenters` and `startSeason`/`startYear` from the active Map Pack. `backend/engine/adjudicator/translator.py` zero-pads year keys (`f"{s_abbr}{year:04d}{p_abbr}"`) so pre-1000 AD eras (e.g. `431` -> `S0431M`) match `diplomacy.Game.result_history`.
-4. **Match `map_id` Persistence & Multi-Map Frontend**: Added `map_id` (defaulting to `"europe_1901"`) to `GameState`, `MultiplayerGameSummary`, `LobbyGameRow`, `CreateGameRequest`, presets, search hits, and `public.multiplayer_games` (`20261202010000_map_packs_and_game_map_id.sql`). Create Campaign remains hardcoded to `'europe_1901'` until [#292](https://github.com/mjyousif/traitorous/issues/292). On the frontend, `mapPackStore.tsx` caches packs per `map_id`, `useActiveMapSync` switches the workspace pack across views (`sandbox`/`multiplayer` vs `lobby`/`profile`/`settings`), `useMapPackById` hydrates lobby `MiniMap` / `GameBrowserRow` cards independently, and `GameMap.tsx` draws solid `seaFill`, native borders (`renderNativeBorders`), and striped `NativeImpassableLayer` fallbacks when custom SVGs are omitted.
+4. **Match `map_id` Persistence & Multi-Map Frontend**: Added `map_id` (defaulting to `"europe_1901"`) to `GameState`, `MultiplayerGameSummary`, `LobbyGameRow`, `CreateGameRequest`, presets, search hits, and `public.multiplayer_games` (`20261202010000_map_packs_and_game_map_id.sql`). On the New Game page, players select any published map via the map picker (`BasicsSection.tsx`). On the frontend, `mapPackStore.tsx` caches packs per `map_id`, `useActiveMapSync` switches the workspace pack across views (`sandbox`/`multiplayer` vs `lobby`/`profile`/`settings`), `useMapPackById` hydrates lobby `MiniMap` / `GameBrowserRow` cards independently, and `GameMap.tsx` draws solid `seaFill`, native borders (`renderNativeBorders`), and striped `NativeImpassableLayer` fallbacks when custom SVGs are omitted.
 
 ---
 
@@ -148,6 +147,7 @@ sequenceDiagram
 - **Headers**: the manifest is `public, no-cache` with an `ETag`. A layer or art request whose `?v=` is the current version is `public, max-age=31536000, immutable`; with no `v` or an old one it is `public, no-cache` (still answered, with an `ETag`). A draft is `private, no-store` everywhere.
 - **Flags**: a flag is referenced from `style.json`, not the manifest, so `mapPackLoader.ts` adds the pack version it read from the manifest's layer URLs.
 - **Server memory**: `SupabaseMapStore` keeps each layer and art file with the version it was read at and reads it again only when the version moves. Only the small metadata read (`updated_at`) follows `MAP_CACHE_TTL_SECONDS`, so a pack changed by a seed from another process shows within that TTL. A pack only the local fallback knows has no version and its copies lapse after the TTL. `MAP_CACHE_TTL_SECONDS=0` turns caching off.
+- **Hot gameplay path (`#789`)**: `get_topology(map_id)` checks `_TOPOLOGY_CACHE` before touching `MapStore` so `POST /api/order` never pays for `map_packs_meta` TTL refreshes (Studio write endpoints call `invalidate_topology(map_id)` directly), and `SupabaseMapStore`'s `httpx.Client` reuses `SUPABASE_KEEPALIVE_EXPIRY_SECONDS` from `storage.supabase_http`.
 
 ---
 
@@ -158,7 +158,7 @@ sequenceDiagram
 | **Phase 0** | Single canonical `MapLayout`, declarative `PieceStyleSpec`, derived `flagDirection` | **Implemented** | [#456](https://github.com/mjyousif/traitorous/issues/456), [Map Renderer](../frontend/map-renderer.md) |
 | **Phase 1** | Extract Europe 1901 into standalone 4-layer Map Pack (`maps/europe_1901/`), `MapStore` protocol, `/api/maps/*`, `<MapPackProvider>`, self-contained SVG art & flags | **Implemented** | [#480](https://github.com/mjyousif/traitorous/pull/480), [#201](https://github.com/mjyousif/traitorous/issues/201) |
 | **Phase 2** | Open `PowerId`, `BoardTopology`, dynamic `diplomacy.Map`, `map_id` on matches, `SupabaseMapStore` (`public.map_packs` + `map-assets`), multi-map frontend, deploy sync | **Implemented** | [#481](https://github.com/mjyousif/traitorous/issues/481), [#502](https://github.com/mjyousif/traitorous/pull/502), [Custom Maps Guide](../guides/custom-maps.md) |
-| **Phase 3** | Interactive Map & Nation Creator Studio UI (planar graph editor, procedural borders, art uploader, style & flag editors, publish flow) & UI map picker | Planned | [#482](https://github.com/mjyousif/traitorous/issues/482), [#292](https://github.com/mjyousif/traitorous/issues/292) |
+| **Phase 3** | Interactive Map & Nation Creator Studio UI (planar graph editor, procedural borders, art uploader, style & flag editors, publish flow) & UI map picker | **Implemented** (Studio gated behind `ENABLE_MAP_STUDIO`) | [#482](https://github.com/mjyousif/traitorous/issues/482), [#292](https://github.com/mjyousif/traitorous/issues/292) |
 
 ---
 
@@ -169,4 +169,6 @@ sequenceDiagram
 - **Invariant**: All SVG art files (`background.svg`, `foreground.svg`, `flags/*.svg`) are self-contained, XML-valid `<svg viewBox="...">` documents with any required `<defs>` embedded cleanly so they render both standalone and inside `<MapPackProvider>`.
 - **Invariant**: `map_id` strictly matches `^[a-z0-9_-]{1,64}$` and `PowerId` strictly matches `^[A-Z][A-Z0-9_]{1,31}$`.
 - **Invariant**: Only a request naming a pack's current version (`?v=`, `get_pack_version`) may be cached for good, and the manifest that names it is always revalidated. Anything that changes a pack must move its version: a `map_packs` write bumps `updated_at`, and so does an art upload.
-- **Invariant**: `public.map_packs` stays locked down to `service_role` only; browsers fetch map data exclusively through `/api/maps/*` (and `/api/maps/*` stays read-only behind `saved_sandbox_guard`). Built-in repo packs (`maps/europe_1901/`) are re-synced on every deploy via `scripts/seed_maps.py`, and `standard_1901` retains 100% DATC rules and visual parity.
+- **Invariant**: `public.map_packs` stays locked down to `service_role` only, and the `map-assets` Storage bucket is private (`public = false`, no public read policy since `20261221000000_private_map_assets_bucket.sql`). Browsers fetch map data and art exclusively through `/api/maps/*` (read-only behind `saved_sandbox_guard`), and `GET /api/maps/{map_id}/art/{asset_path}` enforces `_readable(map_id, current_user)` (`404` for non-owners on unpublished drafts, `private, no-store` for owners). Built-in repo packs (`maps/europe_1901/`) are re-synced on every deploy via `scripts/seed_maps.py`, and `standard_1901` retains 100% DATC rules and visual parity.
+- **Invariant**: Production reads map packs from `public.map_packs` (`SupabaseMapStore`), never from `maps/` on disk, so a new `MapManifest` field requires a migration column, a write in `upsert_map_pack`, and a read in `MANIFEST_SELECT` / `manifest_from_row` (verified by `test_supabase_map_store.py` and `test_postgrest_live_map_packs.py`).
+- **Invariant**: Custom map SVG art renders inline (`dangerouslySetInnerHTML`), so `security.map_assets` enforces a strict allowlist: every `href`/`src`, `url()`, and `<style>` reference must be a local `#id` (checked after stripping control characters), and scripts, event handlers, and animation elements are rejected. Studio validates that `svg` refs are relative `art/*.svg` paths and `image` refs are relative `.png`/`.webp` paths or `https://` URLs (`http://`, `//`, `data:`, `javascript:`, and `/api/` refs rejected), and `_art_url` drops external SVGs, non-HTTPS images, and `/api/` refs. The response CSP (`script-src 'self'`) is a backstop, not the primary defense.

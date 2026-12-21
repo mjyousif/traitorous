@@ -165,6 +165,7 @@ export function MapStudioPage({
       className={styles.studioRoot}
       data-testid="map-studio-page"
       data-map-id={doc.draft.manifest.id}
+      data-loading={doc.loadingMap}
     >
       <div className={styles.studioToolbar}>
         <div className={styles.toolbarGroup}>
@@ -185,11 +186,13 @@ export function MapStudioPage({
             className={styles.statusPill}
             data-public={String(doc.draft.meta.isPublic)}
           >
-            {doc.draft.meta.isPublic
-              ? 'Published'
-              : doc.dirty
-                ? 'Unsaved'
-                : 'Draft'}
+            {doc.loadingMap
+              ? 'Loading...'
+              : doc.draft.meta.isPublic
+                ? 'Published'
+                : doc.dirty
+                  ? 'Unsaved'
+                  : 'Draft'}
           </span>
         </div>
 
@@ -239,7 +242,7 @@ export function MapStudioPage({
           <Button
             size="sm"
             variant="secondary"
-            disabled={doc.saving}
+            disabled={doc.saving || doc.loadingMap}
             data-testid="studio-save-btn"
             onClick={() => void handleSave()}
           >
@@ -249,7 +252,7 @@ export function MapStudioPage({
           <Button
             size="sm"
             variant="primary"
-            disabled={!doc.clientReport.valid}
+            disabled={!doc.clientReport.valid || doc.loadingMap}
             data-testid="studio-toolbar-playtest-btn"
             onClick={() => void handlePlaytest()}
           >
@@ -403,6 +406,7 @@ export function MapStudioPage({
                     serverReport={doc.serverReport}
                     validating={doc.validating}
                     publishing={doc.publishing}
+                    loadingMap={doc.loadingMap}
                     isSignedIn={isSignedIn}
                     onValidateServer={() => void doc.runServerValidation()}
                     onPlaytest={() => void handlePlaytest()}

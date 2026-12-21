@@ -68,6 +68,7 @@ Details that are easy to miss:
 - **Visibility never changes at game over.** Private threads stay private, anonymous authors stay hidden, and per-reader numbering stays unchanged after a winner is declared.
 - A spectator never reads a private message, even after the game ends.
 - **Before Start** a spectator reads nothing at all (`403`, and no socket push), and a waiting-room message names its author only while the same player still holds the seat (`seat_since` against the seat's `joined_at`).
+- **Seat takeover.** A replacement player who claims an open or vacated seat inherits all of that country's earlier press (private threads and sent anonymous messages included, with `sender` shown for messages that country sent). Every press message carries `seat_since` (the author's `joined_at`, withheld from other readers and spectators on anonymous messages), so messages written under an earlier holder are labelled **former player** for all readers (never the replacement's name, and never "You"). A fresh seat claim resets the seat's read cursors so inherited press appears unread; re-entering one's own active or surrendered seat preserves `joined_at` and existing read marks.
 
 ## Move suggestions
 
@@ -85,6 +86,8 @@ Public press (signed or anonymous), a signed private message, or a one-to-one an
 - A suggestion is just data on the message. It never reads or writes the game's real orders.
 
 On the client, `useSuggestionBoard` swaps a suggestion onto the map the same way a past turn is shown, leaving the player's own orders untouched. The view ends automatically when the turn resolves, the game ends, or the board is needed for something else (Hypothetical Mode, Direct-Edit, a past turn). Units or build slots that have since moved or disappeared are dropped. In the message list a suggestion is a compact card ("<Power> has sent you suggested orders.") with **View**, which loads it onto the map and into the right sidebar, and **Use orders** when it holds orders for the viewer's own units or build slots, which copies those into the player's real orders in one batch (nothing finalized).
+
+A suggestion for a turn that has passed can still be looked at (#668): its **View** opens that turn in the turn selector, and the suggestion is drawn on that turn's board from the history in place of the orders actually given, read-only, with nothing to use. It closes when the selector leaves that turn, and it is never drawn on a turn stepped in Hypothetical Mode.
 
 **Replies.** A recipient can edit a suggestion and send it back. The new message carries `reply_to_id`, the id of the one it answers, and the list draws a reply link that jumps to the original. The server accepts the link only when every reader of the new message can read the original (`422` otherwise), so a reply never reveals a message to someone who could not see it.
 
@@ -107,6 +110,7 @@ sequenceDiagram
 ```
 
 - **Read**: `GET /api/press` returns the caller's feed oldest first; `after` returns only newer messages by the caller's own numbering. A caller naming a seat they do not hold is refused. A seatless caller gets the public box with `power` null, and a private match then requires its passcode.
+- **Moderation**: links and URLs in press bodies are rejected with `422`, except links to `traitoro.us` (and `/game/mp_*` links render inline with the target game's name). When `OPENAI_API_KEY` is configured, non-empty message bodies are also checked against the OpenAI Moderation API (`omni-moderation-latest`) before the message is stored or broadcast; messages flagged for hate are rejected with `422` and shown in the composer's alert banner without clearing the draft (upstream moderation errors fail open).
 - **Live**: new messages arrive on the game socket as a `press` message. A seated socket receives it only if it may read it; a seatless socket only receives public ones. The socket learns its seat from the `auth` handshake, never from the URL.
 - **Fallback**: while the socket is down the client polls the feed and catches up with `after` when it reconnects.
 
@@ -116,7 +120,7 @@ Press is kept per game in memory, separate from `GameState`, and saved increment
 
 - A game save never touches the press tables and a press or read-cursor write never touches the board, so neither can overwrite the other with an older copy.
 - Saves are coalesced per game: a save already running picks up messages or cursor advances added meanwhile.
-- At most 2000 messages are kept in RAM; the oldest are dropped so memory cannot grow forever.
+- At most 2000 messages are kept in RAM; the oldest are dropped so memory cannot grow forever. `load_press_from_db()` paginates via `fetch_all_pages()` (1,000-row PostgREST pages ordered by `seq.asc`), and `next_press_seq()` uses `max(last_mem, _PERSISTED_PRESS_SEQ.get(game_id, 0)) + 1` so matches past 1,000 messages never truncate or collide on `unique (game_id, seq)`.
 - Messages saved before per-reader numbering existed are numbered when loaded.
 - If a load fails the API answers `503` rather than treating press or read cursors as empty.
 - A message's `waiting_room` and `seat_since` ride in `press_messages.meta`. `delete_press` removes a match's messages, threads and read cursors (a no-press Start); a failed delete leaves memory as it was and Start answers `503`.
@@ -126,7 +130,7 @@ Press is kept per game in memory, separate from `GameState`, and saved increment
 The client keeps press in a small store outside React (`frontend/src/lib/pressStore.ts`) so the socket, the Press section, the rail and the phone top bar share it without props. Unread is tracked per channel (`public`, `backchannel`, and each thread) as a monotonic `last_read` high-water mark (`seq`); reading never moves backwards.
 
 - **Cross-device sync**: For seated players, `GET /api/press` returns server-persisted `last_read` cursors, `usePressSync` flushes local advances via `POST /api/press/read`, and other open tabs/devices for the same seat receive live `press_read` WebSocket updates. `localStorage` remains as an instant/offline cache and for spectators.
-- Switching match or seat starts from empty (or that match/seat's saved marks).
+- Switching match or seat starts from empty (or that match/seat's saved marks). `PressSection` keys `<PlayerPressSection>` by `${gameId}:${power}` and `<SpectatorPress>` by `spectator:${gameId}` so drafts, `anonymous`, errors, and pending messages reset across switches, and clears suggestion drafts only after `sendPress(...)` succeeds (leaving them intact on failure without clobbering a newer draft).
 - **Sounds**: `pressStore.subscribeIncoming` reports each message added after the feed's first read, once, for the match and seat on screen. `usePressSounds` picks the chime from the viewer's own copy: unsigned (`sender` null) or `anonymous` plays `anon`, a message with `recipients` plays `dm`, anything else `public`. The player's own messages never chime, and a spectator only ever hears the public box they are sent. See [Notifications & Sound](notifications-and-sound.md).
 
 ## Invariants
@@ -138,6 +142,7 @@ The client keeps press in a small store outside React (`frontend/src/lib/pressSt
 - Suggestions never mutate real orders.
 - The match's press rule is enforced on the server (`_refuse_by_press_rule` in `api/press.py`); the client only mirrors it.
 - A press sound is decided only from the viewer's copy, so an anonymous message always plays the `anon` chime and the sound never hints at its author.
+- A fresh seat claim resets that seat's press read cursors, and messages from an earlier holder (`seat_since` different from the current holder's `joined_at`) are never attributed to the replacement player.
 
 ## Related docs
 

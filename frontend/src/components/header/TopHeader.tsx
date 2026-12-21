@@ -11,6 +11,7 @@ import { BrandEmblem } from '../ui/BrandEmblem';
 import { Button } from '../ui/Button';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import { GameSettingsMenu } from './GameSettingsMenu';
+import { NotificationBell } from './NotificationBell';
 import { TopBarTurnClock, type TopBarTurnClockProps } from './TopBarTurnClock';
 import styles from './TopHeader.module.css';
 import { TurnChronicle } from './TurnChronicle';
@@ -40,15 +41,19 @@ export interface TopHeaderProps {
   onOpenDisplaySettings?: () => void;
   isGameCreator?: boolean;
   onOpenAdminTools?: () => void;
+  onOpenPlayerManagement?: () => void;
   adminOverrideActive?: boolean;
   onToggleAdminOverride?: () => void;
   turnClockOpen?: boolean;
+  playerManagementOpen?: boolean;
   onResolveTurn?: (event?: React.MouseEvent) => void;
   onExitAdmin?: () => void;
   authUser: AuthUser | null;
   onSignIn: () => void;
   onSignOut: () => void;
   onOpenAccount?: () => void;
+  /** Opens the notifications page; the bell shows only for a signed-in player. */
+  onOpenNotifications?: () => void;
   /** Opens the public Statistics page. */
   onOpenStats?: () => void;
   /** Turn history controls unified with the top-bar turn chronicle. */
@@ -94,15 +99,18 @@ export function TopHeader({
   onOpenDisplaySettings,
   isGameCreator = false,
   onOpenAdminTools,
+  onOpenPlayerManagement,
   adminOverrideActive = false,
   onToggleAdminOverride,
   turnClockOpen = false,
+  playerManagementOpen = false,
   onResolveTurn,
   onExitAdmin,
   authUser,
   onSignIn,
   onSignOut,
   onOpenAccount,
+  onOpenNotifications,
   onOpenStats,
   historyEntries,
   historyViewIndex,
@@ -218,12 +226,20 @@ export function TopHeader({
             isSurrendered={isSurrendered}
             isGameCreator={isGameCreator}
             onOpenAdminTools={onOpenAdminTools}
+            onOpenPlayerManagement={onOpenPlayerManagement}
             adminOverrideActive={adminOverrideActive}
             onToggleAdminOverride={onToggleAdminOverride}
             turnClockOpen={turnClockOpen}
+            playerManagementOpen={playerManagementOpen}
             onResolveTurn={onResolveTurn}
             gameOver={gameOver}
             onExitAdmin={onExitAdmin}
+          />
+        )}
+        {authUser && onOpenNotifications && (
+          <NotificationBell
+            onOpen={onOpenNotifications}
+            active={viewMode === 'notifications'}
           />
         )}
         <AccountDropdownMenu
@@ -235,6 +251,7 @@ export function TopHeader({
           onSignIn={onSignIn}
           onSignOut={onSignOut}
           onOpenAccount={onOpenAccount}
+          onOpenNotifications={onOpenNotifications}
           onOpenStats={onOpenStats}
           onOpenProfile={onOpenProfile}
           onOpenDisplaySettings={onOpenDisplaySettings}

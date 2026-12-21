@@ -5,7 +5,7 @@ import json
 import logging
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -33,7 +33,11 @@ from storage.map_store_codec import (
     summary_from_pack,
     summary_from_row,
 )
-from storage.supabase_http import get_headers, get_supabase_url
+from storage.supabase_http import (
+    SUPABASE_KEEPALIVE_EXPIRY_SECONDS,
+    get_headers,
+    get_supabase_url,
+)
 from storage.supabase_map_assets import SupabaseMapAssetsMixin
 from telemetry import record_supabase_query
 
@@ -69,7 +73,11 @@ class SupabaseMapStore(SupabaseMapAssetsMixin):
         self._fallback = fallback
         self._client = client or httpx.Client(
             timeout=10.0,
-            limits=httpx.Limits(max_keepalive_connections=8, max_connections=16),
+            limits=httpx.Limits(
+                max_keepalive_connections=8,
+                max_connections=16,
+                keepalive_expiry=SUPABASE_KEEPALIVE_EXPIRY_SECONDS,
+            ),
         )
         self._owns_client = client is None
         self._ttl = _cache_ttl_seconds() if ttl_seconds is None else max(0.0, ttl_seconds)
@@ -341,7 +349,7 @@ class SupabaseMapStore(SupabaseMapAssetsMixin):
         _validate_map_id(manifest.id)
         sc_count = sum(1 for p in nodes.provinces.values() if p.is_supply_center)
         has_openings = bool(openings and openings.openings)
-        updated_at = datetime.now(timezone.utc).isoformat()
+        updated_at = datetime.now(UTC).isoformat()
         row = {
             "id": manifest.id,
             "schema_version": manifest.schema_version,
@@ -404,7 +412,7 @@ class SupabaseMapStore(SupabaseMapAssetsMixin):
         safe_id = _validate_map_id(map_id)
         if self.is_bundled(safe_id):
             raise InvalidMapAssetError(f"Bundled map '{safe_id}' visibility cannot be changed.")
-        updated_at = datetime.now(timezone.utc).isoformat()
+        updated_at = datetime.now(UTC).isoformat()
         url = f"{get_supabase_url()}/rest/v1/map_packs?id=eq.{quote(safe_id, safe='')}"
         headers = {**get_headers(), "Prefer": "return=representation"}
         resp = self._client.patch(

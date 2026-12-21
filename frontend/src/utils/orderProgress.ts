@@ -38,7 +38,7 @@ export function getRequiredPowers({
 }): Power[] {
   if (!isMultiplayer || !participants) return [];
   const activeParticipants = Object.values(participants).filter(
-    (p) => !p.surrendered && !surrenderedPowers.includes(p.power),
+    (p) => !surrenderedPowers.includes(p.power),
   );
   if (activeParticipants.length === 0) return [];
 

@@ -23,13 +23,21 @@ import { JoinWithCodeCard } from './lobby/JoinWithCodeCard';
 import { LobbyActionRow } from './lobby/LobbyActionRow';
 import { LobbyFormDialog } from './lobby/LobbyFormDialog';
 import { LobbyHero } from './lobby/LobbyHero';
+import {
+  HeroPlaceholder,
+  OtherGamesPlaceholder,
+} from './lobby/LobbyPlaceholders';
 import { MyGamesSection } from './lobby/MyGamesSection';
 import { OtherGamesStrip } from './lobby/OtherGamesStrip';
 
 interface LobbyViewProps {
   user: AuthUser | null;
+  /** The first auth read is done, so a null `user` really is a guest. */
+  authReady: boolean;
   games: MultiplayerGameSummary[];
   loadingGames: boolean;
+  /** The signed-in player's own games have loaded at least once, so an empty list is real. */
+  myGamesLoaded: boolean;
   onRefreshGames: () => void;
   onNewSandbox?: () => void;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
@@ -53,8 +61,10 @@ interface LobbyViewProps {
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
   user,
+  authReady,
   games,
   loadingGames,
+  myGamesLoaded,
   onRefreshGames,
   onNewSandbox,
   onOpenAuth,
@@ -122,7 +132,14 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   return (
     <div className={styles.lobbyContainer}>
-      {!user || user.needsUsernameSetup ? (
+      {/* Neither the sign-in page nor a lobby until we know who this is (#715). */}
+      {!authReady ? (
+        <div
+          className={styles.lobbyAuthPending}
+          data-testid="lobby-auth-pending"
+          aria-busy="true"
+        />
+      ) : !user || user.needsUsernameSetup ? (
         <GuestLanding
           pendingUser={user?.needsUsernameSetup ? user : null}
           onSkipUsernameSetup={onSkipUsernameSetup}
@@ -135,7 +152,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         />
       ) : (
         <>
-          {heroGame ? (
+          {!myGamesLoaded ? (
+            <HeroPlaceholder />
+          ) : heroGame ? (
             <FeaturedGameHero
               user={user}
               game={heroGame}
@@ -157,7 +176,9 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               className={styles.lobbyGamesColumn}
               data-testid="lobby-games-column"
             >
-              {myGames.length > 0 ? (
+              {!myGamesLoaded ? (
+                <OtherGamesPlaceholder />
+              ) : myGames.length > 0 ? (
                 <OtherGamesStrip
                   user={user}
                   games={otherGames}

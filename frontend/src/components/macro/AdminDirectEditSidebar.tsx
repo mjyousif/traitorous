@@ -6,9 +6,11 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useMatchRules } from '../../hooks/useMatchRules';
 import type { Order, Power, ProvinceInfo, Unit } from '../../types/diplomacy';
 import type { StagedChangeEntry } from '../../utils/adminHelpers';
 import { cx } from '../../utils/cx';
+import { displayedOwner } from '../../utils/displayedOwner';
 import type { CameraPosition } from '../../utils/displayPrefs';
 import type { OrderProgress } from '../../utils/orderProgress';
 import type { SheetSnap } from '../../utils/sheetHelpers';
@@ -85,12 +87,15 @@ export function AdminDirectEditSidebar({
     ? provinces[inspectedProvince]
     : undefined;
   const hasOwnershipData = Object.keys(ownership).length > 0;
+  const { inactive } = useMatchRules();
   const effectiveOwner: Power | null = inspectedProvince
-    ? ownership[inspectedProvince] ||
-      (inspectedProvInfo?.is_supply_center && hasOwnershipData
-        ? null
-        : inspectedProvInfo?.home_power) ||
-      null
+    ? displayedOwner(
+        inspectedProvince,
+        inspectedProvInfo,
+        ownership,
+        hasOwnershipData,
+        inactive,
+      )
     : null;
 
   const stagedActionsRow = (
@@ -331,16 +336,14 @@ export function AdminDirectEditSidebar({
         data-collapsed="true"
         aria-label="Edit Board Collapsed"
       >
-        {onToggleCollapse &&
-          cameraPosition !== 'top-right' &&
-          cameraPosition !== 'bottom-right' && (
-            <SidebarCornerToggle
-              side="right"
-              collapsed={true}
-              onToggle={onToggleCollapse}
-              title="Expand Edit Board"
-            />
-          )}
+        {onToggleCollapse && cameraPosition !== 'top-right' && (
+          <SidebarCornerToggle
+            side="right"
+            collapsed={true}
+            onToggle={onToggleCollapse}
+            title="Expand Edit Board"
+          />
+        )}
         <CollapsedRail
           activePower={activePower}
           progress={progress}
@@ -365,17 +368,15 @@ export function AdminDirectEditSidebar({
       data-testid="macro-sidebar"
       aria-label="Edit Board"
     >
-      {onToggleCollapse &&
-        cameraPosition !== 'top-right' &&
-        cameraPosition !== 'bottom-right' && (
-          <SidebarCornerToggle
-            side="right"
-            collapsed={false}
-            onToggle={onToggleCollapse}
-            title="Collapse Right Sidebar"
-            ariaLabel="Collapse Right Sidebar"
-          />
-        )}
+      {onToggleCollapse && cameraPosition !== 'top-right' && (
+        <SidebarCornerToggle
+          side="right"
+          collapsed={false}
+          onToggle={onToggleCollapse}
+          title="Collapse Right Sidebar"
+          ariaLabel="Collapse Right Sidebar"
+        />
+      )}
       <SidebarBody>
         <div
           className={cx(

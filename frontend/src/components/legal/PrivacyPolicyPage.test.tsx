@@ -26,6 +26,14 @@ describe('PrivacyPolicyPage', () => {
     expect(screen.getByText('Google Cloud')).toBeInTheDocument();
   });
 
+  it('names Resend as the sender of sign-in emails as well as turn emails', () => {
+    render(<PrivacyPolicyPage onBackToLobby={() => {}} />);
+    const resend = screen.getByText('Resend').closest('li');
+    expect(resend).toHaveTextContent(/sign-in links/);
+    expect(resend).toHaveTextContent(/password resets/);
+    expect(resend).toHaveTextContent(/turn emails/);
+  });
+
   it('gives a working contact address', () => {
     render(<PrivacyPolicyPage onBackToLobby={() => {}} />);
     const links = screen.getAllByRole('link', { name: 'privacy@traitoro.us' });

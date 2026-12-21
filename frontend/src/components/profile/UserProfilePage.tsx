@@ -38,13 +38,27 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
 }) => {
   const [inviteOpen, setInviteOpen] = useState(false);
 
-  const { profile, loading, errorStatus, errorMessage, setPage, retry } =
-    useUserProfile({
-      enabled: true,
-      username,
-      authUserId: authUser?.id ?? null,
-      refreshKey,
-    });
+  const {
+    profile,
+    loading,
+    errorStatus,
+    errorMessage,
+    stats,
+    statsLoading,
+    statsError,
+    games,
+    gamesLoading,
+    gamesError,
+    setPage,
+    retry,
+    retryStats,
+    retryGames,
+  } = useUserProfile({
+    enabled: true,
+    username,
+    authUserId: authUser?.id ?? null,
+    refreshKey,
+  });
 
   return (
     <main
@@ -122,20 +136,48 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({
               }}
             />
 
-            <CareerStatsGrid stats={profile.stats} />
-
-            <ProfileGameHistory
-              isSelf={profile.is_self}
-              targetDisplayName={profile.display_name}
-              authUser={authUser}
-              sharedGames={profile.shared_games}
-              historicalGames={profile.historical_games}
-              onPageChange={setPage}
-              onOpenGame={onOpenGame}
-              onOpenAuth={() =>
-                onOpenAuth('Sign in to view your shared games.')
-              }
+            <CareerStatsGrid
+              stats={stats}
+              loading={statsLoading}
+              error={statsError}
+              onRetry={retryStats}
             />
+
+            {gamesError && (
+              <div
+                className={styles.stateCard}
+                role="alert"
+                data-testid="profile-games-error"
+              >
+                <p>{gamesError}</p>
+                <Button variant="secondary" size="sm" onClick={retryGames}>
+                  Retry
+                </Button>
+              </div>
+            )}
+
+            {games ? (
+              <ProfileGameHistory
+                isSelf={profile.is_self}
+                targetDisplayName={profile.display_name}
+                authUser={authUser}
+                sharedGames={games.shared_games}
+                historicalGames={games.historical_games}
+                onPageChange={setPage}
+                onOpenGame={onOpenGame}
+                onOpenAuth={() =>
+                  onOpenAuth('Sign in to view your shared games.')
+                }
+              />
+            ) : gamesLoading && !gamesError ? (
+              <div
+                className={styles.stateCard}
+                data-testid="profile-games-loading"
+              >
+                <Spinner size={20} className={styles.spinner} />
+                <span>Loading campaign history...</span>
+              </div>
+            ) : null}
 
             <InviteToGameModal
               isOpen={inviteOpen}

@@ -1,4 +1,4 @@
-import { Crown, LogOut, UserMinus, UserPlus } from 'lucide-react';
+import { Ban, Crown, LogOut, UserMinus, UserPlus } from 'lucide-react';
 import type React from 'react';
 import { getAllPowers, useMapPackById } from '../../map/mapPackStore';
 import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
@@ -12,12 +12,13 @@ export interface PoolListProps {
   /** The viewer's place in the pool (a seat the server picked), or null when they have none. */
   mySeat: Power | null;
   isHost: boolean;
-  /** The place a Remove is in flight for. */
-  pendingPower: Power | null;
+  /** The action key in flight (e.g. `kick:ENGLAND`, `ban:ENGLAND`). */
+  pendingAction: string | null;
   /** Signs up: the server picks the place, so any open one is sent. */
   onClaim: (power: Power) => void;
   onLeave: (power: Power) => void;
-  onRemove: (power: Power) => void;
+  onKick: (power: Power) => void;
+  onBan: (power: Power) => void;
 }
 
 /**
@@ -29,10 +30,11 @@ export const PoolList: React.FC<PoolListProps> = ({
   summary,
   mySeat,
   isHost,
-  pendingPower,
+  pendingAction,
   onClaim,
   onLeave,
-  onRemove,
+  onKick,
+  onBan,
 }) => {
   const pack = useMapPackById(summary.map_id);
   const places = powersInPlay(
@@ -82,21 +84,44 @@ export const PoolList: React.FC<PoolListProps> = ({
                 </Button>
               )}
               {!mine && isHost && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={pendingPower === place}
-                  onClick={() => onRemove(place)}
-                  title={`Remove ${seat.display_name} from the pool`}
-                  data-testid="waiting-room-pool-remove"
-                >
-                  {pendingPower === place ? (
-                    <Spinner size={14} />
-                  ) : (
-                    <UserMinus size={14} />
-                  )}
-                  <span>Remove</span>
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={
+                      pendingAction === `kick:${place}` ||
+                      pendingAction === `ban:${place}`
+                    }
+                    onClick={() => onKick(place)}
+                    title={`Kick ${seat.display_name} from the pool (can rejoin)`}
+                    data-testid="waiting-room-pool-kick"
+                  >
+                    {pendingAction === `kick:${place}` ? (
+                      <Spinner size={14} />
+                    ) : (
+                      <UserMinus size={14} />
+                    )}
+                    <span>Kick</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger-soft"
+                    disabled={
+                      pendingAction === `kick:${place}` ||
+                      pendingAction === `ban:${place}`
+                    }
+                    onClick={() => onBan(place)}
+                    title={`Ban ${seat.display_name} from this match`}
+                    data-testid="waiting-room-pool-ban"
+                  >
+                    {pendingAction === `ban:${place}` ? (
+                      <Spinner size={14} />
+                    ) : (
+                      <Ban size={14} />
+                    )}
+                    <span>Ban</span>
+                  </Button>
+                </>
               )}
             </span>
           </li>

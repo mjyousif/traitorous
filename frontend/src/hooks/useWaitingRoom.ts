@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, readErrorDetail } from '../lib/api';
 import type {
   AuthUser,
+  GameBan,
+  GameBansResponse,
   GameState,
   MultiplayerGameSummary,
   Power,
@@ -10,7 +12,7 @@ import type {
 import { myPowerIn } from '../utils/heroGame';
 import { powerShortName } from '../utils/powerHelpers';
 import type { ViewMode } from '../utils/viewMode';
-import { drawPending } from '../utils/waitingRoom';
+import { drawPending, hostsGame } from '../utils/waitingRoom';
 import type { useGameSession } from './useGameSession';
 
 /** A match in its waiting room: players claim seats, and only the host's Start opens the board. */
@@ -20,7 +22,7 @@ export function isWaitingRoom(
   return summary?.status === 'pregame';
 }
 
-interface StartOrRemoveResponse {
+interface ModerationOrStartResponse {
   state: GameState;
   provinces: Record<string, ProvinceInfo>;
   summary: MultiplayerGameSummary | null;
@@ -34,13 +36,13 @@ export interface UseWaitingRoomOptions {
   setActiveGameSummary: (summary: MultiplayerGameSummary | null) => void;
   applyServerState: (state: GameState) => void;
   triggerToast: (msg: string) => void;
-  /** Frees the player's own seat (`useSeatActions.handleLeaveGame`). */
-  leaveGame: (gameId: string, power: Power) => Promise<void>;
+  /** Frees the player's own seat (`useSeatActions.handleReleaseSeat`). */
+  releaseSeat: (gameId: string, power: Power) => Promise<void>;
 }
 
 /**
- * The host's Start and Remove buttons, and what a player sees when the host removes them: a
- * notice, and the seat they no longer hold forgotten (so nothing acts for it).
+ * The host's Start, Kick, Ban, and Unban controls in the waiting room, and what a player sees
+ * when the host removes or bans them: a notice, and their seat forgotten.
  */
 export function useWaitingRoom({
   summary,
@@ -50,12 +52,34 @@ export function useWaitingRoom({
   setActiveGameSummary,
   applyServerState,
   triggerToast,
-  leaveGame,
+  releaseSeat,
 }: UseWaitingRoomOptions) {
-  const [pending, setPending] = useState<'start' | Power | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  const [bans, setBans] = useState<GameBan[]>([]);
   const inRoom = isWaitingRoom(summary);
   const mySeat = summary ? myPowerIn(summary, authUser) : null;
+  const isHost = summary ? hostsGame(summary, authUser) : false;
   const gameId = summary?.game_id ?? null;
+
+  const refreshBans = useCallback(async () => {
+    if (!inRoom || !isHost || !gameId) {
+      setBans([]);
+      return;
+    }
+    try {
+      const res = await apiFetch(`/games/${encodeURIComponent(gameId)}/bans`);
+      if (res.ok) {
+        const data: GameBansResponse = await res.json();
+        setBans(data.bans ?? []);
+      }
+    } catch {
+      // Ignore transient fetch errors; host can still kick/ban.
+    }
+  }, [inRoom, isHost, gameId]);
+
+  useEffect(() => {
+    void refreshBans();
+  }, [refreshBans]);
 
   // A seat that disappears without its player leaving was freed by the host. Moving to another
   // seat changes the power and keeps one. The socket may report a player's own leave before the
@@ -74,10 +98,14 @@ export function useWaitingRoom({
     }
     heldSeat.current = null;
     if (before?.gameId === gameId && !leaving.current) {
-      triggerToast('The host removed you from this game.');
+      triggerToast(
+        summary?.viewer_banned
+          ? 'The host banned you from this game.'
+          : 'The host kicked you from this game.',
+      );
       if (lockedPower) setLockedPower(null);
     }
-  }, [inRoom, gameId, mySeat]);
+  }, [inRoom, gameId, mySeat, summary?.viewer_banned]);
 
   // When a draw's game starts, each player's place in the pool becomes the country drawn for
   // them (#318): the board opens on it, with a note of what they drew.
@@ -98,7 +126,7 @@ export function useWaitingRoom({
   }, [draws, gameId, summary]);
 
   const post = async (
-    action: 'start' | 'remove-player',
+    action: 'start' | 'kick' | 'ban' | 'unban',
     body: object,
     fallback: string,
   ): Promise<boolean> => {
@@ -111,13 +139,16 @@ export function useWaitingRoom({
       triggerToast(await readErrorDetail(res, fallback));
       return false;
     }
-    const data: StartOrRemoveResponse = await res.json();
+    const data: ModerationOrStartResponse = await res.json();
     applyServerState(data.state);
     if (data.summary) setActiveGameSummary(data.summary);
+    if (action === 'ban' || action === 'unban') {
+      await refreshBans();
+    }
     return true;
   };
 
-  const run = async (key: 'start' | Power, act: () => Promise<boolean>) => {
+  const run = async (key: string, act: () => Promise<boolean>) => {
     setPending(key);
     try {
       return await act();
@@ -131,20 +162,33 @@ export function useWaitingRoom({
 
   return {
     pending,
+    bans,
     startGame: () =>
       run('start', () => post('start', {}, 'The game could not be started.')),
     leave: async (power: Power) => {
       if (!gameId) return;
       leaving.current = true;
       try {
-        await leaveGame(gameId, power);
+        await releaseSeat(gameId, power);
       } finally {
         leaving.current = false;
       }
     },
-    removePlayer: (power: Power) =>
-      run(power, () =>
-        post('remove-player', { power }, 'The player could not be removed.'),
+    kickPlayer: (power: Power) =>
+      run(`kick:${power}`, () =>
+        post('kick', { power }, 'The player could not be kicked.'),
+      ),
+    banPlayer: (power: Power) =>
+      run(`ban:${power}`, () =>
+        post('ban', { power }, 'The player could not be banned.'),
+      ),
+    unbanPlayer: (targetUserId: string) =>
+      run(`unban:${targetUserId}`, () =>
+        post(
+          'unban',
+          { target_user_id: targetUserId },
+          'The player could not be unbanned.',
+        ),
       ),
   };
 }
@@ -166,7 +210,7 @@ export function useAppWaitingRoom({
   viewMode,
   session,
   ...rest
-}: Pick<UseWaitingRoomOptions, 'authUser' | 'triggerToast' | 'leaveGame'> & {
+}: Pick<UseWaitingRoomOptions, 'authUser' | 'triggerToast' | 'releaseSeat'> & {
   viewMode: ViewMode;
   session: WaitingRoomSession;
 }) {

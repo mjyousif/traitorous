@@ -9,6 +9,7 @@ import {
   elementPointToViewBox,
   getCameraBounds,
   getPhoneDefaultCamera,
+  getPhoneFitCamera,
   getViewportFit,
   getWideHomeCamera,
   halfNearestDistances,
@@ -251,6 +252,14 @@ describe('touch camera helpers (issue #54)', () => {
     expect(getPhoneDefaultCamera(812, 330, null)).toEqual(DEFAULT_CAMERA);
     expect(getPhoneDefaultCamera(0, 0, null)).toEqual(DEFAULT_CAMERA);
   });
+
+  it('getPhoneFitCamera shows the whole board, not the fill-height crop (#731)', () => {
+    const options = { maxZoom: COMPACT_MAX_ZOOM };
+    expect(getPhoneFitCamera(options)).toEqual(DEFAULT_CAMERA);
+    expect(getPhoneFitCamera(options).zoom).toBeLessThan(
+      getPhoneDefaultCamera(375, 700, null, options).zoom,
+    );
+  });
 });
 
 describe('keepPointInView', () => {
@@ -290,7 +299,7 @@ describe('keepPointInView', () => {
     expect(same).toBe(camera);
   });
 
-  it('lifts a point the docked bar would cover into the middle of what is left', () => {
+  it('lifts a point the docked bar would cover just enough to clear it', () => {
     // Find a board point that lands under a 150px bar at the bottom.
     const hidden = { x: 400, y: 900 };
     const barTop = H - 150;
@@ -311,10 +320,25 @@ describe('keepPointInView', () => {
       options,
     );
     const after = toScreen(next, hidden);
-    expect(after.y).toBeCloseTo(barTop / 2, 0);
+    expect(after.y).toBeCloseTo(barTop - 80, 0);
     // Sideways it was already in view, so it didn't move that way.
     expect(after.x).toBeCloseTo(toScreen(pushed, hidden).x, 5);
     expect(next.zoom).toBe(pushed.zoom);
+  });
+
+  it('falls back to the midpoint when the visible strip is narrower than twice the margin', () => {
+    const point = { x: 400, y: 900 };
+    const next = keepPointInView(
+      camera,
+      point,
+      W,
+      H,
+      { top: 200, bottom: 300 },
+      80,
+      options,
+    );
+    const after = toScreen(next, point);
+    expect(after.y).toBeCloseTo(250, 0);
   });
 
   it('never pans past the edge of the board', () => {

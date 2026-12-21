@@ -111,7 +111,7 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
         )}
         {spectateOnly ? null : pool ? (
           <span
-            className={styles.turn}
+            className={styles.pool}
             title="Countries are drawn at random when the host starts the game"
             data-testid="browser-row-pool"
           >

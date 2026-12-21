@@ -2,10 +2,74 @@
 
 from collections import defaultdict, deque
 from collections.abc import Callable
+from weakref import finalize
 
 from domain.board import ProvinceType, Unit, UnitType
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
+
+_MAX_CONVOY_LENGTH = 13
+
+# Per-topology cache of inclusion-minimal convoy paths keyed by `id(topo)`,
+# cleaned up via `weakref.finalize` when the `BoardTopology` is garbage-collected.
+_MINIMAL_PATHS_BY_SEA_CACHE: dict[
+    int, dict[str, dict[tuple[str, str], tuple[frozenset[str], ...]]]
+] = {}
+
+
+def _compute_minimal_paths(
+    topo: BoardTopology,
+) -> dict[str, dict[tuple[str, str], tuple[frozenset[str], ...]]]:
+    """Compute inclusion-minimal convoy sea paths matching `diplomacy`'s `map.convoy_paths`."""
+    by_sea: dict[str, dict[tuple[str, str], list[frozenset[str]]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+
+    for start, start_seas in topo.seas_by_coast.items():
+        dest_paths: dict[str, list[frozenset[str]]] = {}
+        queue: deque[tuple[frozenset[str], str]] = deque((frozenset((s,)), s) for s in start_seas)
+        while queue:
+            fleets, last = queue.popleft()
+            for dest in topo.coasts_by_sea.get(last, ()):
+                if dest == start:
+                    continue
+                existing = dest_paths.get(dest)
+                if existing is None:
+                    dest_paths[dest] = [fleets]
+                elif not any(p.issubset(fleets) for p in existing):
+                    existing.append(fleets)
+            if len(fleets) >= _MAX_CONVOY_LENGTH:
+                continue
+            for nb in topo.sea_neighbors.get(last, ()):
+                if nb in fleets or nb in start_seas:
+                    continue
+                # Any chord to an earlier sea zone yields a strict-subset path, so prune early.
+                nb_adj = topo.sea_neighbors.get(nb, ())
+                if any(f != last and f in nb_adj for f in fleets):
+                    continue
+                queue.append((fleets | {nb}, nb))
+
+        for dest, paths in dest_paths.items():
+            pair = (start, dest)
+            for path in paths:
+                for sea in path:
+                    by_sea[sea][pair].append(path)
+
+    return {
+        sea: {pair: tuple(plist) for pair, plist in pairs.items()} for sea, pairs in by_sea.items()
+    }
+
+
+def _get_minimal_paths_by_sea(
+    topo: BoardTopology,
+) -> dict[str, dict[tuple[str, str], tuple[frozenset[str], ...]]]:
+    tid = id(topo)
+    cached = _MINIMAL_PATHS_BY_SEA_CACHE.get(tid)
+    if cached is None:
+        cached = _compute_minimal_paths(topo)
+        _MINIMAL_PATHS_BY_SEA_CACHE[tid] = cached
+        finalize(topo, _MINIMAL_PATHS_BY_SEA_CACHE.pop, tid, None)
+    return cached
 
 
 def sea_neighbors(sea: str, topology: BoardTopology | None = None) -> tuple[str, ...]:
@@ -57,6 +121,21 @@ def coasts_touching(
     for sea in seas:
         out |= topo.coasts_by_sea.get(sea, frozenset())
     return out
+
+
+def has_stationed_convoy_path(
+    origin_coast: str,
+    target_coast: str,
+    sea_fleets: set[str],
+    topology: BoardTopology | None = None,
+) -> bool:
+    """True when stationed `sea_fleets` form a connected sea path between `origin_coast` and `target_coast`."""
+    if origin_coast == target_coast or not sea_fleets:
+        return False
+    topo = topology or get_topology()
+    starts = topo.seas_by_coast.get(origin_coast, frozenset()) & sea_fleets
+    ends = topo.seas_by_coast.get(target_coast, frozenset()) & sea_fleets
+    return bool(starts and ends and (connected_seas(starts, sea_fleets, topology=topo) & ends))
 
 
 def _menger_two_disjoint_paths(
@@ -115,117 +194,32 @@ def build_sea_path_checker(
     allowed_seas: set[str],
     topology: BoardTopology | None = None,
 ) -> Callable[[str, str], bool]:
-    """Return a cached `(origin_coast, target_coast) -> bool` checker for `via_sea`."""
+    """Return a cached `(origin_coast, target_coast) -> bool` checker for inclusion-minimal convoy paths via `via_sea`."""
     if via_sea not in allowed_seas:
         return lambda _o, _t: False
 
     topo = topology or get_topology()
-    component = connected_seas({via_sea}, allowed_seas, topology=topo)
+    by_pair = _get_minimal_paths_by_sea(topo).get(via_sea)
+    if not by_pair:
+        return lambda _o, _t: False
 
-    comp_id: dict[str, int] = {}
-    cid = 0
-    for s in component:
-        if s == via_sea or s in comp_id:
-            continue
-        comp_id[s] = cid
-        q = deque([s])
-        while q:
-            cur = q.popleft()
-            for nb in topo.sea_neighbors.get(cur, ()):
-                if nb != via_sea and nb in component and nb not in comp_id:
-                    comp_id[nb] = cid
-                    q.append(nb)
-        cid += 1
+    allowed = frozenset(allowed_seas)
+    reachable_pairs = {pair for pair, paths in by_pair.items() if any(p <= allowed for p in paths)}
+    return lambda origin_coast, target_coast: (origin_coast, target_coast) in reachable_pairs
 
-    src, snk, goal_a, goal_b = "_SRC", "_SNK", "_A", "_B"
-    base_cap: dict[tuple[str, str], int] = defaultdict(int)
-    base_adj: dict[str, list[str]] = defaultdict(list)
 
-    def _add_base(u: str, v: str, c: int) -> None:
-        if (u, v) not in base_cap and (v, u) not in base_cap:
-            base_adj[u].append(v)
-            base_adj[v].append(u)
-        base_cap[(u, v)] += c
-
-    _add_base(src, f"{via_sea}:out", 2)
-    _add_base(goal_a, snk, 1)
-    _add_base(goal_b, snk, 1)
-    for s in component:
-        if s != via_sea:
-            _add_base(f"{s}:in", f"{s}:out", 1)
-        for nb in topo.sea_neighbors.get(s, ()):
-            if nb in component and nb != via_sea:
-                _add_base(f"{s}:out", f"{nb}:in", 1)
-
-    coast_seas: dict[str, frozenset[str]] = {}
-    coast_comps: dict[str, frozenset[int]] = {}
-    for coast in coasts_touching(component, topology=topo):
-        seas = topo.seas_by_coast[coast] & component
-        coast_seas[coast] = seas
-        coast_comps[coast] = frozenset(comp_id[s] for s in seas if s != via_sea)
-
-    cache: dict[tuple[frozenset[str], frozenset[str]], bool] = {}
-
-    def _run_menger(starts: frozenset[str], ends: frozenset[str]) -> bool:
-        cap = base_cap.copy()
-        extra_adj: dict[str, list[str]] = {}
-        for s in starts:
-            u = f"{s}:out"
-            cap[(u, goal_a)] = 1
-            extra_adj.setdefault(u, []).append(goal_a)
-            extra_adj.setdefault(goal_a, []).append(u)
-        for s in ends:
-            u = f"{s}:out"
-            cap[(u, goal_b)] = 1
-            extra_adj.setdefault(u, []).append(goal_b)
-            extra_adj.setdefault(goal_b, []).append(u)
-
-        for _ in range(2):
-            parent: dict[str, str | None] = {src: None}
-            q = deque([src])
-            while q and snk not in parent:
-                cur = q.popleft()
-                for nxt in base_adj.get(cur, ()):
-                    if nxt not in parent and cap.get((cur, nxt), 0) > 0:
-                        parent[nxt] = cur
-                        q.append(nxt)
-                for nxt in extra_adj.get(cur, ()):
-                    if nxt not in parent and cap.get((cur, nxt), 0) > 0:
-                        parent[nxt] = cur
-                        q.append(nxt)
-            if snk not in parent:
-                return False
-            node = snk
-            while (prev := parent[node]) is not None:
-                cap[(prev, node)] = cap.get((prev, node), 0) - 1
-                cap[(node, prev)] = cap.get((node, prev), 0) + 1
-                node = prev
-        return True
-
-    def check(origin_coast: str, target_coast: str) -> bool:
-        if origin_coast == target_coast:
-            return False
-        starts = coast_seas.get(origin_coast)
-        ends = coast_seas.get(target_coast)
-        if not starts or not ends:
-            return False
-        if via_sea in starts or via_sea in ends:
-            return True
-
-        sc = coast_comps[origin_coast]
-        ec = coast_comps[target_coast]
-        if len(sc) > 1 or len(ec) > 1 or sc != ec:
-            return True
-
-        if (starts, ends) in cache:
-            return cache[(starts, ends)]
-        if (ends, starts) in cache:
-            return cache[(ends, starts)]
-        res = _run_menger(starts, ends)
-        cache[(starts, ends)] = res
-        return res
-
-    return check
+def has_theoretical_convoy_path(
+    origin_coast: str,
+    target_coast: str,
+    via_sea: str,
+    topology: BoardTopology | None = None,
+) -> bool:
+    """True when `via_sea` lies on at least one inclusion-minimal map convoy path from `origin_coast` to `target_coast`."""
+    if origin_coast == target_coast:
+        return False
+    topo = topology or get_topology()
+    by_pair = _get_minimal_paths_by_sea(topo).get(via_sea)
+    return bool(by_pair and (origin_coast, target_coast) in by_pair)
 
 
 def has_sea_path_through(
@@ -235,7 +229,28 @@ def has_sea_path_through(
     allowed_seas: set[str],
     topology: BoardTopology | None = None,
 ) -> bool:
-    """True when a simple path of `allowed_seas` from `origin_coast` to `target_coast` visits `via_sea`."""
+    """True when an inclusion-minimal convoy path in `allowed_seas` from `origin_coast` to `target_coast` visits `via_sea`."""
+    if origin_coast == target_coast or via_sea not in allowed_seas:
+        return False
+    topo = topology or get_topology()
+    by_pair = _get_minimal_paths_by_sea(topo).get(via_sea)
+    if not by_pair:
+        return False
+    paths = by_pair.get((origin_coast, target_coast))
+    if not paths:
+        return False
+    allowed = frozenset(allowed_seas)
+    return any(p <= allowed for p in paths)
+
+
+def has_simple_sea_path_through(
+    origin_coast: str,
+    target_coast: str,
+    via_sea: str,
+    allowed_seas: set[str],
+    topology: BoardTopology | None = None,
+) -> bool:
+    """True when any simple path of `allowed_seas` from `origin_coast` to `target_coast` visits `via_sea`."""
     if origin_coast == target_coast or via_sea not in allowed_seas:
         return False
     topo = topology or get_topology()

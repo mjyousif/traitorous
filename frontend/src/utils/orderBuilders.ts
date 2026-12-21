@@ -7,7 +7,6 @@ import type {
   UnitMoveOptions,
   UnitType,
 } from '../types/diplomacy';
-import { getValidRetreatDestinations } from './orderHelpers';
 
 /**
  * The orders a player gives a unit, built the one way the map, its menus and the order cards
@@ -50,6 +49,22 @@ export const moveOrder = (
   via_convoy: viaConvoy,
   is_explicit: true,
 });
+
+/**
+ * Shared builder for map clicks and sidebar destination selects: an adjacent move defaults to
+ * `via_convoy: false` even when a convoy is active, so it only sets `via_convoy: true` for
+ * non-adjacent army moves or when the player explicitly selects a `VIA:` convoy option.
+ */
+export const buildMoveOrder = (
+  unit: Unit,
+  target: string,
+  targetCoast: string | null,
+  isDirect: boolean,
+  explicitViaConvoy = false,
+): Order => {
+  const viaConvoy = unit.unit_type === 'A' && (explicitViaConvoy || !isDirect);
+  return moveOrder(unit, target, targetCoast, viaConvoy);
+};
 
 /** A dislodged unit retreats to `target`. */
 export const retreatOrder = (
@@ -143,40 +158,29 @@ export const waiveOrder = (
 });
 
 /**
- * The order a unit takes on when a player picks its type in the sidebar. RETREAT, DISBAND and
- * HOLD are complete at once. MOVE, SUPPORT and CONVOY come back with no target (and no
- * supported unit or convoyed army), because choosing a type is not choosing a destination:
- * filling one in would look like an order the player meant. The unit shows "Choose…" until they
- * pick, the validator flags it as incomplete, and the adjudicator leaves the unit holding, which
- * is how the map's unit menu behaves too.
+ * The order a unit takes on when a player picks its type in the sidebar. DISBAND and HOLD are
+ * complete at once. MOVE, RETREAT, SUPPORT and CONVOY come back with no target (and no supported
+ * unit or convoyed army), because choosing a type is not choosing a destination: filling one in
+ * would look like an order the player meant. The unit shows "Choose…" until they pick, the
+ * validator flags it as incomplete, and the adjudicator leaves the unit holding (or disbanding
+ * in Retreats), which is how the map's unit menu behaves too.
  */
 export function buildDefaultOrderForType({
   unit,
   newType,
-  provinces,
-  retreats,
-  unitOptions = null,
 }: {
   unit: Unit;
   newType: OrderType;
-  provinces: Record<string, ProvinceInfo>;
+  provinces?: Record<string, ProvinceInfo>;
   retreats?: Record<Power, Record<string, string[]>> | null;
   unitOptions?: UnitMoveOptions | null;
 }): Order | null {
   if (newType === 'RETREAT') {
-    const validRetreats = getValidRetreatDestinations(
-      unit,
-      retreats,
-      provinces,
-      unitOptions,
-    );
-    const firstRet = validRetreats[0];
     return {
       ...fromUnit(unit),
       order_type: 'RETREAT',
-      target: firstRet ? firstRet.province : null,
-      target_coast:
-        firstRet && firstRet.coasts.length === 1 ? firstRet.coasts[0] : null,
+      target: null,
+      target_coast: null,
       aux_unit_origin: null,
       via_convoy: false,
       is_explicit: true,

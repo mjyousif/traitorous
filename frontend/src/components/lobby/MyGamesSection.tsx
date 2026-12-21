@@ -1,6 +1,7 @@
 import { Lock, Shield } from 'lucide-react';
 import type React from 'react';
 import type { AuthUser } from '../../types/diplomacy';
+import { Panel } from '../ui/Panel';
 import sectionStyles from './LobbySection.module.css';
 import styles from './MyGamesSection.module.css';
 
@@ -19,7 +20,7 @@ export const MyGamesSection: React.FC<MyGamesSectionProps> = ({
   onOpenAuth,
 }) => {
   return (
-    <section className={sectionStyles.lobbySection}>
+    <Panel>
       <div className={sectionStyles.lobbySectionHeader}>
         <div className={sectionStyles.lobbySectionTitle}>
           <Shield size={18} />
@@ -28,7 +29,13 @@ export const MyGamesSection: React.FC<MyGamesSectionProps> = ({
       </div>
 
       {!user ? (
-        <div className={sectionStyles.lobbyEmptyBox} data-variant="locked">
+        <Panel
+          as="div"
+          tone="inset"
+          padding="none"
+          className={sectionStyles.lobbyEmptyBox}
+          data-variant="locked"
+        >
           <Lock size={22} />
           <div>
             <strong>Account Required to Save &amp; Track Campaigns</strong>
@@ -44,15 +51,20 @@ export const MyGamesSection: React.FC<MyGamesSectionProps> = ({
           >
             Sign In
           </button>
-        </div>
+        </Panel>
       ) : (
-        <div className={sectionStyles.lobbyEmptyBox}>
+        <Panel
+          as="div"
+          tone="inset"
+          padding="none"
+          className={sectionStyles.lobbyEmptyBox}
+        >
           <p>
             You haven&apos;t joined any campaigns yet. Host a public or private
             campaign with Host game, or join using a Game ID &amp; passcode!
           </p>
-        </div>
+        </Panel>
       )}
-    </section>
+    </Panel>
   );
 };

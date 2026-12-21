@@ -1,5 +1,6 @@
 import type React from 'react';
 import { lazy, Suspense, useState } from 'react';
+import { useMatchRules } from '../hooks/useMatchRules';
 import { getPowerMeta } from '../map/mapPackStore';
 
 import { cx } from '../utils/cx';
@@ -11,6 +12,11 @@ import styles from './MacroSidebar.module.css';
 const AdminDirectEditSidebar = lazy(() =>
   import('./macro/AdminDirectEditSidebar').then((m) => ({
     default: m.AdminDirectEditSidebar,
+  })),
+);
+const AdminParticipantsSidebar = lazy(() =>
+  import('./macro/AdminParticipantsSidebar').then((m) => ({
+    default: m.AdminParticipantsSidebar,
   })),
 );
 const AdminTurnClockSidebar = lazy(() =>
@@ -39,9 +45,7 @@ import {
 import { SpectatorBar } from './macro/SpectatorBar';
 import { SuggestionDraftSidebar } from './macro/SuggestionDraftSidebar';
 import { UnitOrderList } from './macro/UnitOrderList';
-import { useCompactOrders } from './macro/useCompactOrders';
 import { useOpeningsPanel } from './macro/useOpeningsPanel';
-import { useOrderConsensus } from './macro/useOrderConsensus';
 import { usePanelCardScroll } from './macro/usePanelCardScroll';
 import chromeStyles from './ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from './ui/SidebarCornerToggle';
@@ -71,7 +75,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     retreats = null,
     unitOptions = null,
     isMultiplayer = false,
-    isGameCreator = false,
     gameOver = false,
     onSelectPower,
     onSelectUnit,
@@ -84,7 +87,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     onAdjudicateTurn,
     orderPending,
     participants,
-    lobbyStatus,
     collapsed = false,
     onToggleCollapse,
     cameraPosition = 'top-left',
@@ -103,6 +105,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     directEditActive = false,
     directEdit,
     turnClockSettings,
+    playerManagementSettings,
     suggestionDraft,
     spectator,
     draw,
@@ -114,21 +117,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
   const isSurrendered = surrenderedPowers.includes(activePower);
   const isAdjustmentPhase = phase === 'Adjustments' || season === 'Winter';
   const isRetreatPhase = phase === 'Retreats';
-
-  const consensusInfo = useOrderConsensus({
-    isMultiplayer,
-    lobbyStatus,
-    participants,
-    surrenderedPowers,
-    finalizedPowers,
-    isGameCreator,
-    gameOver,
-    isAdjustmentPhase,
-    isRetreatPhase,
-    builds,
-    retreats,
-    units,
-  });
 
   const computed = computeOrderProgress({
     units,
@@ -145,8 +133,8 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
   const progress = spectator ? { ...computed, unconfirmedCount: 0 } : computed;
   const { myBlockingIssues, unconfirmedCount } = progress;
   const isSheet = variant === 'sheet';
-  const { compactOrders, toggleCompactOrders: handleToggleCompactOrders } =
-    useCompactOrders(uiSpacing, onToggleUiSpacing);
+  // Order cards follow the Spacing display setting; there is no separate choice
+  const compactOrders = uiSpacing === 'compact';
 
   const panelScrollRef = usePanelCardScroll({
     enabled: !isSheet && !collapsed,
@@ -172,12 +160,16 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     turn: turnLabel({ season, year, phase }),
   });
 
+  const { setupTurn } = useMatchRules();
   const { isClearingAll, clearAllButton, clearAllBar, clearAllFooter } =
     useClearAllConfirm({
       disabled: isSurrendered || Boolean(spectator),
       compact: compactOrders,
       clearing: orderPending?.clearing,
       phaseKey: season + phase,
+      isRetreatPhase,
+      isAdjustmentPhase,
+      isSetupTurn: setupTurn,
       onClearAllOrders,
     });
 
@@ -246,8 +238,10 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       isAdjustmentPhase={isAdjustmentPhase}
       isRetreatPhase={isRetreatPhase}
       isSheet={isSheet}
-      // A spectator gets the read-only rows: no order buttons that only look pressable.
-      compactOrders={compactOrders || Boolean(spectator)}
+      // A spectator or a surrendered seat gets the read-only rows: no order buttons that only
+      // look pressable.
+      compactOrders={compactOrders || Boolean(spectator) || isSurrendered}
+      ordersHidden={Boolean(spectator) && !gameOver}
       hideFilterBar={isClearingAll}
       unitMark={unitMark}
       onSelectUnit={onSelectUnit}
@@ -269,7 +263,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       gameOver={gameOver}
       isAdjustmentPhase={isAdjustmentPhase}
       isRetreatPhase={isRetreatPhase}
-      consensusInfo={consensusInfo}
       orderPending={orderPending}
       onFinalizeClick={onFinalizeClick}
       onUnfinalizeClick={onUnfinalizeClick}
@@ -298,12 +291,21 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       )
     );
 
-  if ((directEditActive && directEdit) || turnClockSettings?.isOpen) {
+  if (
+    (directEditActive && directEdit) ||
+    turnClockSettings?.isOpen ||
+    playerManagementSettings?.isOpen
+  ) {
     const shared = { ...props, variant, sheetSnap, collapsed, progress };
     return (
       <Suspense fallback={null}>
         {directEditActive && directEdit ? (
           <AdminDirectEditSidebar {...shared} directEdit={directEdit} />
+        ) : playerManagementSettings?.isOpen ? (
+          <AdminParticipantsSidebar
+            {...shared}
+            settings={playerManagementSettings}
+          />
         ) : (
           <AdminTurnClockSidebar {...shared} settings={turnClockSettings!} />
         )}
@@ -321,15 +323,13 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         data-testid="macro-sidebar-collapsed"
         aria-label="Tactical Orders Collapsed"
       >
-        {onToggleCollapse &&
-          cameraPosition !== 'top-right' &&
-          cameraPosition !== 'bottom-right' && (
-            <SidebarCornerToggle
-              side="right"
-              collapsed={true}
-              onToggle={onToggleCollapse}
-            />
-          )}
+        {onToggleCollapse && cameraPosition !== 'top-right' && (
+          <SidebarCornerToggle
+            side="right"
+            collapsed={true}
+            onToggle={onToggleCollapse}
+          />
+        )}
         <CollapsedRail
           activePower={activePower}
           progress={progress}
@@ -348,7 +348,7 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         historyTurn={historyTurn}
         historyLabel={historyLabel ?? ''}
         compactOrders={compactOrders}
-        onToggleCompactOrders={handleToggleCompactOrders}
+        onToggleCompactOrders={onToggleUiSpacing}
         selectedOrderId={selectedHistoryOrderId}
         onHoverOrder={onHoverHistoryOrder}
         onTogglePinOrder={onTogglePinHistoryOrder}
@@ -414,7 +414,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         gameOver={gameOver}
         isAdjustmentPhase={isAdjustmentPhase}
         isRetreatPhase={isRetreatPhase}
-        consensusInfo={consensusInfo}
         locked={locked}
         spectating={Boolean(spectator)}
         lockBar={lockBar}
@@ -452,15 +451,13 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
           : 'Tactical Command & Orders'
       }
     >
-      {onToggleCollapse &&
-        cameraPosition !== 'top-right' &&
-        cameraPosition !== 'bottom-right' && (
-          <SidebarCornerToggle
-            side="right"
-            collapsed={false}
-            onToggle={onToggleCollapse}
-          />
-        )}
+      {onToggleCollapse && cameraPosition !== 'top-right' && (
+        <SidebarCornerToggle
+          side="right"
+          collapsed={false}
+          onToggle={onToggleCollapse}
+        />
+      )}
       {hypotheticalNode ?? (
         <MacroLiveBody
           locked={locked}

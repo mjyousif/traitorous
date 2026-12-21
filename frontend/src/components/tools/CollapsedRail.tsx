@@ -21,8 +21,6 @@ export const CollapsedRail: React.FC<CollapsedRailProps> = ({
   cameraPosition = 'top-left',
 }) => {
   const press = usePressBadge();
-  const hasLeftCamera =
-    cameraPosition === 'top-left' || cameraPosition === 'bottom-left';
   return (
     <>
       {cameraPosition === 'top-left' && (
@@ -31,9 +29,7 @@ export const CollapsedRail: React.FC<CollapsedRailProps> = ({
 
       {press.enabled && (
         <>
-          {cameraPosition !== 'bottom-left' && (
-            <div className={chromeStyles.railDivider} />
-          )}
+          <div className={chromeStyles.railDivider} />
           <button
             type="button"
             data-testid="tools-rail-press-btn"
@@ -55,7 +51,7 @@ export const CollapsedRail: React.FC<CollapsedRailProps> = ({
         </>
       )}
 
-      {!hasLeftCamera && !press.enabled && (
+      {cameraPosition !== 'top-left' && !press.enabled && (
         <div className={chromeStyles.railDivider} />
       )}
     </>

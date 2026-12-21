@@ -17,30 +17,46 @@ describe('migrateLegacyStorageKeys', () => {
 
   it('moves saved values to the new keys so preferences survive', () => {
     localStorage.setItem('diplomacy_1901_display_prefs', '{"theme":"aero"}');
-    localStorage.setItem('sloplomacy_compact_orders', '1');
+    localStorage.setItem('sloplomacy_sidebar_widths', '{"left":400}');
     localStorage.setItem('sloplomacy_press_read_v2:g1:FRANCE', '{"public":3}');
-    localStorage.setItem('traitorous_sidebar_widths', '{}');
+    localStorage.setItem('traitorous_local_auth_user', '{}');
 
     migrateLegacyStorageKeys(localStorage);
 
     expect(localStorage.getItem('traitorous_display_prefs')).toBe(
       '{"theme":"aero"}',
     );
-    expect(localStorage.getItem('traitorous_compact_orders')).toBe('1');
+    expect(localStorage.getItem('traitorous_sidebar_widths')).toBe(
+      '{"left":400}',
+    );
     expect(localStorage.getItem('traitorous_press_read_v2:g1:FRANCE')).toBe(
       '{"public":3}',
     );
-    expect(localStorage.getItem('traitorous_sidebar_widths')).toBe('{}');
+    expect(localStorage.getItem('traitorous_local_auth_user')).toBe('{}');
     expect(localStorage.length).toBe(4);
   });
 
   it('keeps a value already saved under the new key', () => {
-    localStorage.setItem('traitorous_compact_orders', '0');
-    localStorage.setItem('sloplomacy_compact_orders', '1');
+    localStorage.setItem('traitorous_sidebar_widths', '{"left":320}');
+    localStorage.setItem('sloplomacy_sidebar_widths', '{"left":400}');
 
     migrateLegacyStorageKeys(localStorage);
 
-    expect(localStorage.getItem('traitorous_compact_orders')).toBe('0');
+    expect(localStorage.getItem('traitorous_sidebar_widths')).toBe(
+      '{"left":320}',
+    );
+    expect(localStorage.getItem('sloplomacy_sidebar_widths')).toBeNull();
+  });
+
+  it('deletes keys nothing reads any more, under old and new names', () => {
+    localStorage.setItem('traitorous_compact_orders', '1');
+    localStorage.setItem('sloplomacy_compact_orders', '0');
+    localStorage.setItem('traitorous_sidebar_widths', '{}');
+
+    migrateLegacyStorageKeys(localStorage);
+
+    expect(localStorage.getItem('traitorous_compact_orders')).toBeNull();
     expect(localStorage.getItem('sloplomacy_compact_orders')).toBeNull();
+    expect(localStorage.getItem('traitorous_sidebar_widths')).toBe('{}');
   });
 });

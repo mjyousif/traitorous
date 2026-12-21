@@ -30,6 +30,8 @@ export interface MiniMapProps {
   onProvincePointer?: (province: string | null) => void;
   /** A province to outline, such as the one being read out. */
   activeProvince?: string | null;
+  /** Overrides the map look's `seaBackdrop` (e.g. a neutral fill behind the heatmap). */
+  backdrop?: string;
 }
 
 const UNIT_SIZE = 15;
@@ -71,6 +73,7 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
     provinceFill,
     onProvincePointer,
     activeProvince = null,
+    backdrop,
   }) => {
     const activePack = useOptionalMapPack();
     const specificPack = useMapPackById(mapId);
@@ -165,6 +168,13 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
     return (
       <svg
         className={styles.miniMap}
+        // The sea is a wash over the look's background art, which a thumbnail leaves out: the
+        // art's own sea colour stands in for it.
+        style={
+          backdrop || style.theme.seaBackdrop
+            ? { background: backdrop ?? style.theme.seaBackdrop }
+            : undefined
+        }
         viewBox={viewBoxString}
         role="img"
         aria-label={label}
@@ -200,7 +210,17 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
             />
           );
         })}
-        <ImpassableLand shapes={resolvedImpassables} striped={stripedLand} />
+        <ImpassableLand
+          shapes={resolvedImpassables}
+          striped={stripedLand}
+          fill={style.theme.impassableFill}
+          stripeColor={style.theme.impassableStripeColor}
+          stripeOpacity={
+            style.theme.impassableFill
+              ? style.theme.impassableStripeOpacity
+              : undefined
+          }
+        />
         {showUnits &&
           board?.units.map((unit) => {
             const at = layout[unit.province]?.unit;

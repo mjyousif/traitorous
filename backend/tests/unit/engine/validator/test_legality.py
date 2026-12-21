@@ -428,3 +428,118 @@ def test_fleet_convoy_disconnected_or_incomplete_chain_emits_broken_convoy():
     ]
     assert len(eng_warns) == 1
     assert "Incomplete Convoy Chain" in eng_warns[0].title
+
+
+def test_non_minimal_convoy_emits_illegal_convoy_error():
+    """Redundant/non-minimal convoy links rejected by diplomacy emit ILLEGAL_CONVOY ERROR."""
+    # 1. A LON, F NTH, F ENG with F NTH C A LON - BRE (F ENG bridges directly)
+    units_lon = [
+        Unit(id="ENG_A_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON"),
+        Unit(id="ENG_F_NTH", power="ENGLAND", unit_type=UnitType.FLEET, province="NTH"),
+        Unit(id="ENG_F_ENG", power="ENGLAND", unit_type=UnitType.FLEET, province="ENG"),
+    ]
+    orders_lon = {
+        "ENG_A_LON": Order(
+            unit_id="ENG_A_LON",
+            power="ENGLAND",
+            unit_type=UnitType.ARMY,
+            origin="LON",
+            order_type=OrderType.MOVE,
+            target="BRE",
+            via_convoy=True,
+            is_explicit=True,
+        ),
+        "ENG_F_NTH": Order(
+            unit_id="ENG_F_NTH",
+            power="ENGLAND",
+            unit_type=UnitType.FLEET,
+            origin="NTH",
+            order_type=OrderType.CONVOY,
+            aux_unit_origin="LON",
+            target="BRE",
+            is_explicit=True,
+        ),
+        "ENG_F_ENG": Order(
+            unit_id="ENG_F_ENG",
+            power="ENGLAND",
+            unit_type=UnitType.FLEET,
+            origin="ENG",
+            order_type=OrderType.CONVOY,
+            aux_unit_origin="LON",
+            target="BRE",
+            is_explicit=True,
+        ),
+    }
+    issues_lon = validate_orders(units_lon, orders_lon)
+    nth_errors = [
+        i for i in issues_lon if "ENG_F_NTH" in i.unit_ids and i.severity == IssueSeverity.ERROR
+    ]
+    assert len(nth_errors) == 1
+    assert nth_errors[0].code == IssueCode.ILLEGAL_CONVOY
+    assert not [i for i in issues_lon if "ENG_F_ENG" in i.unit_ids]
+    assert not [i for i in issues_lon if "ENG_A_LON" in i.unit_ids]
+
+    # 2. Theoretically non-minimal link (F ENG C A LON - HOL even without F NTH on board)
+    units_hol = [
+        Unit(id="ENG_A_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON"),
+        Unit(id="ENG_F_ENG", power="ENGLAND", unit_type=UnitType.FLEET, province="ENG"),
+    ]
+    orders_hol = {
+        "ENG_F_ENG": Order(
+            unit_id="ENG_F_ENG",
+            power="ENGLAND",
+            unit_type=UnitType.FLEET,
+            origin="ENG",
+            order_type=OrderType.CONVOY,
+            aux_unit_origin="LON",
+            target="HOL",
+            is_explicit=True,
+        ),
+    }
+    issues_hol = validate_orders(units_hol, orders_hol)
+    eng_errors = [
+        i for i in issues_hol if "ENG_F_ENG" in i.unit_ids and i.severity == IssueSeverity.ERROR
+    ]
+    assert len(eng_errors) == 1
+    assert eng_errors[0].code == IssueCode.ILLEGAL_CONVOY
+
+    # 3. Valid 2-fleet minimal chain (A YOR -> BRE via F NTH + F ENG) has 0 errors and 0 warnings
+    units_yor = [
+        Unit(id="ENG_A_YOR", power="ENGLAND", unit_type=UnitType.ARMY, province="YOR"),
+        Unit(id="ENG_F_NTH", power="ENGLAND", unit_type=UnitType.FLEET, province="NTH"),
+        Unit(id="ENG_F_ENG", power="ENGLAND", unit_type=UnitType.FLEET, province="ENG"),
+    ]
+    orders_yor = {
+        "ENG_A_YOR": Order(
+            unit_id="ENG_A_YOR",
+            power="ENGLAND",
+            unit_type=UnitType.ARMY,
+            origin="YOR",
+            order_type=OrderType.MOVE,
+            target="BRE",
+            via_convoy=True,
+            is_explicit=True,
+        ),
+        "ENG_F_NTH": Order(
+            unit_id="ENG_F_NTH",
+            power="ENGLAND",
+            unit_type=UnitType.FLEET,
+            origin="NTH",
+            order_type=OrderType.CONVOY,
+            aux_unit_origin="YOR",
+            target="BRE",
+            is_explicit=True,
+        ),
+        "ENG_F_ENG": Order(
+            unit_id="ENG_F_ENG",
+            power="ENGLAND",
+            unit_type=UnitType.FLEET,
+            origin="ENG",
+            order_type=OrderType.CONVOY,
+            aux_unit_origin="YOR",
+            target="BRE",
+            is_explicit=True,
+        ),
+    }
+    issues_yor = validate_orders(units_yor, orders_yor)
+    assert issues_yor == []

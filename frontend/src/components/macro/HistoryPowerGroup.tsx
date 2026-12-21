@@ -6,7 +6,7 @@ import { Card } from '../ui/Card';
 import { PowerFlag } from '../ui/PowerFlag';
 import type { HistoryHighlightFocus } from './HistoryTurnPanel';
 import styles from './HistoryTurnPanel.module.css';
-import { UnitMarkPiece, unitMarkViewBox } from './UnitTypeIcon';
+import { UnitMarkPiece, useUnitMarkViewBox } from './UnitTypeIcon';
 
 /** Single country's order cards in a resolved past turn. */
 export const HistoryPowerGroup: React.FC<{
@@ -25,6 +25,7 @@ export const HistoryPowerGroup: React.FC<{
   onTogglePinOrder,
 }) => {
   const meta = getPowerMeta(group.power);
+  const unitViewBox = useUnitMarkViewBox(unitMark);
   return (
     <section
       className={styles.historyPowerGroup}
@@ -58,7 +59,7 @@ export const HistoryPowerGroup: React.FC<{
               className={styles.historyUnitMarkIcon}
               width={unitIconSize}
               height={unitIconSize}
-              viewBox={unitMarkViewBox(unitMark)}
+              viewBox={unitViewBox}
               aria-hidden="true"
               data-testid="history-order-unit-icon"
               data-unit-type={entry.unitType}

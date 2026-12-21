@@ -1,0 +1,71 @@
+/* Every colour and shape comes from the --menu-item-* and --popover-item-* tokens a theme
+   package sets (styles/theme-*.css). */
+@layer components {
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: var(--popover-item-radius);
+    border: 1px solid transparent;
+    border-bottom-color: var(--popover-item-rule);
+    background: transparent;
+    color: var(--menu-item-ink);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: var(--transition-fast);
+  }
+
+  .menu-item:hover:not(:disabled),
+  .menu-item[data-active="true"] {
+    background: var(--menu-item-hover-bg);
+    border-color: var(--menu-item-hover-border);
+    color: var(--menu-item-hover-ink);
+  }
+
+  .menu-item:disabled {
+    opacity: var(--button-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  /* A leading icon, passed as `icon` or as the row's first child. */
+  .icon,
+  .menu-item > svg:first-child {
+    display: inline-flex;
+    flex: none;
+    color: var(--menu-item-icon-ink);
+  }
+
+  .trailing {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    flex: none;
+    color: var(--menu-item-trailing-ink);
+  }
+
+  .menu-item[data-tone="danger"],
+  .menu-item[data-tone="danger"] .icon,
+  .menu-item[data-tone="danger"] > svg:first-child {
+    color: var(--menu-item-danger-ink);
+  }
+
+  .menu-item[data-tone="danger"]:hover:not(:disabled),
+  .menu-item[data-tone="danger"][data-active="true"] {
+    background: var(--menu-item-danger-hover-bg);
+    border-color: var(--menu-item-danger-hover-border);
+    color: var(--menu-item-danger-ink);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .menu-item {
+    min-height: var(--touch-target);
+    font-size: 0.88rem;
+  }
+}

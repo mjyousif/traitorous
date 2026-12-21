@@ -1,12 +1,13 @@
 """FastAPI router for real-time WebSocket communication (game turns and multiplayer lobby)."""
 
 import asyncio
+import contextlib
 import logging
+import time
 
 from domain.board import PowerId, validate_power_id
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
-from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials
 from security.auth import AuthUser, get_current_user
 from security.passcode import PasscodeRateLimited, check_passcode, client_address
@@ -29,6 +30,7 @@ from storage.store import (
 )
 from storage.supabase import SupabaseUnavailable
 from ws.connection_manager import (
+    CLOSE_FORBIDDEN,
     build_game_update_payload,
     build_lobby_update_payload,
     manager,
@@ -39,10 +41,10 @@ logger = logging.getLogger("diplomacy.ws")
 router = APIRouter()
 
 SOCKET_AUTH_TIMEOUT_SECONDS = 10.0
+REFRESH_COOLDOWN_SECONDS = 1.0
 # Close codes the client must not reconnect after: no such game, not allowed, too many wrong
 # passcodes. Keep in sync with `useDiplomacyWebSocket`.
 CLOSE_NOT_FOUND = 4004
-CLOSE_FORBIDDEN = 4403
 CLOSE_TOO_MANY_PASSCODES = 4429
 
 
@@ -57,7 +59,7 @@ async def receive_socket_identity(websocket: WebSocket) -> tuple[AuthUser | None
     """
     try:
         data = await asyncio.wait_for(websocket.receive_json(), timeout=SOCKET_AUTH_TIMEOUT_SECONDS)
-    except (asyncio.TimeoutError, ValueError, KeyError, WebSocketDisconnect):
+    except (TimeoutError, ValueError, KeyError, WebSocketDisconnect):
         return None, None
     if not isinstance(data, dict) or data.get("type") != "auth":
         return None, None
@@ -67,7 +69,7 @@ async def receive_socket_identity(websocket: WebSocket) -> tuple[AuthUser | None
         return None, passcode
     credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=str(data["token"]))
     try:
-        return await run_in_threadpool(get_current_user, credentials), passcode
+        return await get_current_user(credentials), passcode
     except HTTPException:
         return None, passcode
 
@@ -115,6 +117,7 @@ async def ws_game_endpoint(
     if summary and summary.is_sandbox and not caller_owns_saved_sandbox(summary, current_user):
         await websocket.close(code=CLOSE_FORBIDDEN)
         return
+    passcode_verified = False
     if (
         summary
         and summary.has_passcode
@@ -130,17 +133,29 @@ async def ws_game_endpoint(
         if not allowed:
             await websocket.close(code=CLOSE_FORBIDDEN)
             return
+        passcode_verified = True
 
     viewer_ids = viewer_ack_ids(current_user)
-    manager.register_game(game_id, websocket, power=power_enum, viewer_ids=viewer_ids)
+    manager.register_game(
+        game_id,
+        websocket,
+        power=power_enum,
+        viewer_ids=viewer_ids,
+        current_user=current_user,
+        requested_power=requested,
+        dynamic_seat=True,
+        passcode_verified=passcode_verified,
+    )
     sync_summary(game_id)
     game = GAMES[game_id]
     try:
         await turn_service.tick_timer(game)
         summary = GAME_SUMMARIES.get(game_id)
+        current_power = viewer_power_for(game_id, current_user, requested, summary=summary)
         await websocket.send_json(
-            build_game_update_payload(game_id, game, summary, power_enum, viewer_ids)
+            build_game_update_payload(game_id, game, summary, current_power, viewer_ids)
         )
+        last_refresh_at: float | None = None
         while True:
             data = await websocket.receive_json()
             if isinstance(data, dict):
@@ -150,10 +165,25 @@ async def ws_game_endpoint(
                 elif msg_type == "refresh":
                     g = GAMES.get(game_id)
                     s = GAME_SUMMARIES.get(game_id)
+                    if not manager.socket_has_access(game_id, websocket, s):
+                        manager.disconnect_game(game_id, websocket)
+                        with contextlib.suppress(Exception):
+                            await websocket.close(code=CLOSE_FORBIDDEN)
+                        return
+                    now = time.monotonic()
+                    if (
+                        last_refresh_at is not None
+                        and now - last_refresh_at < REFRESH_COOLDOWN_SECONDS
+                    ):
+                        continue
+                    last_refresh_at = now
                     if g:
                         await turn_service.tick_timer(g)
+                        current_power = viewer_power_for(
+                            game_id, current_user, requested, summary=s
+                        )
                         await websocket.send_json(
-                            build_game_update_payload(game_id, g, s, power_enum, viewer_ids)
+                            build_game_update_payload(game_id, g, s, current_power, viewer_ids)
                         )
     except WebSocketDisconnect:
         manager.disconnect_game(game_id, websocket)
@@ -162,6 +192,8 @@ async def ws_game_endpoint(
         # see as updates that stop, so it is logged with its traceback.
         logger.exception("Game socket for '%s' failed unexpectedly.", game_id)
         manager.disconnect_game(game_id, websocket)
+        with contextlib.suppress(Exception):
+            await websocket.close(code=1011)
 
 
 @router.websocket("/ws/lobby")
@@ -169,6 +201,7 @@ async def ws_lobby_endpoint(websocket: WebSocket):
     await manager.connect_lobby(websocket)
     try:
         await websocket.send_json(build_lobby_update_payload())
+        last_refresh_at: float | None = None
         while True:
             data = await websocket.receive_json()
             if isinstance(data, dict):
@@ -176,9 +209,18 @@ async def ws_lobby_endpoint(websocket: WebSocket):
                 if msg_type == "ping":
                     await websocket.send_json({"type": "pong"})
                 elif msg_type == "refresh":
+                    now = time.monotonic()
+                    if (
+                        last_refresh_at is not None
+                        and now - last_refresh_at < REFRESH_COOLDOWN_SECONDS
+                    ):
+                        continue
+                    last_refresh_at = now
                     await websocket.send_json(build_lobby_update_payload())
     except WebSocketDisconnect:
         manager.disconnect_lobby(websocket)
     except Exception:
         logger.exception("Lobby socket failed unexpectedly.")
         manager.disconnect_lobby(websocket)
+        with contextlib.suppress(Exception):
+            await websocket.close(code=1011)

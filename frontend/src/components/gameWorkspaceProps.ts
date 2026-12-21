@@ -16,6 +16,7 @@ import type {
 import type { DisplayPrefs } from '../utils/displayPrefs';
 import type { SheetSnap } from '../utils/sheetHelpers';
 import type { DirectEditMapHandlers } from './GameMap';
+import type { AdminParticipantsSettings } from './macro/AdminParticipantsSidebar';
 import type { AdminTurnClockSettings } from './macro/AdminTurnClockSidebar';
 
 export interface GameWorkspaceProps {
@@ -36,6 +37,8 @@ export interface GameWorkspaceProps {
   setLeftSidebarWidth?: Dispatch<SetStateAction<number>>;
   rightSidebarWidth?: number;
   setRightSidebarWidth?: Dispatch<SetStateAction<number>>;
+  /** The window just crossed a breakpoint, so the sidebars jump to their widths (#820). */
+  layoutShifting?: boolean;
   sheetSnap: SheetSnap;
   setSheetSnap: Dispatch<SetStateAction<SheetSnap>>;
   toolsDrawerOpen: boolean;
@@ -65,6 +68,12 @@ export interface GameWorkspaceProps {
   handleClearForeignPreMoves: () => void;
   handleLoadScenario: (scenarioId: string) => void;
   handleOpenSaveSandboxModal: () => void;
+  sandboxBranch?: {
+    onReset: () => void;
+    resetting: boolean;
+    onRewind: (snapshotIndex: number) => void;
+    rewinding: boolean;
+  };
   /** From `useMatchActions` and `useGameSync`. */
   handleUpdateOrder: (order: Order) => void;
   handleClearAllOrders: () => void;
@@ -82,8 +91,8 @@ export interface GameWorkspaceProps {
   /** Set while watching the match without a seat: nothing on the board can be ordered. */
   spectator?: SpectatorControls;
   /** The host's tools. */
-  isGameCreator: boolean;
   directEditActive: boolean;
   directEdit?: DirectEditMapHandlers;
   turnClockSettings?: AdminTurnClockSettings;
+  playerManagementSettings?: AdminParticipantsSettings;
 }

@@ -25,9 +25,6 @@ from storage.supabase_codec import is_valid_uuid
 
 PREGAME = "pregame"
 
-# A player the host has removed this many times cannot rejoin before the start.
-REMOVALS_BEFORE_BLOCK = 2
-
 
 def in_waiting_room(summary: MultiplayerGameSummary | None) -> bool:
     return summary is not None and summary.status == PREGAME
@@ -86,15 +83,6 @@ def start_problem(summary: MultiplayerGameSummary) -> str | None:
         if seated < total:
             return f"This game starts once every country has a player ({seated} of {total})."
     return None
-
-
-def is_blocked(summary: MultiplayerGameSummary, user_id: str) -> bool:
-    """A player the host removed twice stays out until the game starts."""
-    return summary.lobby_removals.get(user_id, 0) >= REMOVALS_BEFORE_BLOCK
-
-
-def record_removal(summary: MultiplayerGameSummary, user_id: str) -> None:
-    summary.lobby_removals[user_id] = summary.lobby_removals.get(user_id, 0) + 1
 
 
 def pass_host_on(summary: MultiplayerGameSummary) -> GameParticipant | None:

@@ -1,6 +1,6 @@
 # Backend REST API Reference
 
-The backend exposes a JSON REST API under the `/api` prefix on port `8000`. All requests and responses use standard `application/json` formatting. CORS allows credentials from a fixed list of local origins (`http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:8000`, `http://127.0.0.1:8000`), and under `ENVIRONMENT=production` only from `FRONTEND_ORIGIN`.
+The backend exposes a JSON REST API under the `/api` prefix on port `8000`. All requests and responses use standard `application/json` formatting. CORS allows credentials from a fixed list of local origins (`http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:8000`, `http://127.0.0.1:8000`), and when hosted (`runtime_mode.is_hosted()`, i.e. on Cloud Run or under `ENVIRONMENT=production`) only from `FRONTEND_ORIGIN`.
 
 ### Multi-Game Room Scoping (`?game_id=...`)
 Every operational endpoint names its game, in the path (`/api/games/{game_id}/...`) or with a required query parameter `?game_id=<id>`. There is no default game: a request that leaves `game_id` out answers `422`. Sandboxes and multiplayer matches pass their own `game_id` with every request.
@@ -14,7 +14,7 @@ flowchart LR
     Req([HTTP request]) --> Tel["TelemetryMiddleware<br/>api_request log: route template, status, latency"]
     Tel --> Sec["SecurityHeadersMiddleware<br/>nosniff · X-Frame-Options DENY · Referrer- and Permissions-Policy (pure ASGI)"]
     Sec --> Gz["GZipMiddleware<br/>≥ 1000 bytes"]
-    Gz --> Cors["CORSMiddleware<br/>local origins, or FRONTEND_ORIGIN in production"]
+    Gz --> Cors["CORSMiddleware<br/>local origins, or FRONTEND_ORIGIN when hosted"]
     Cors --> Route{router}
     Route -->|"/api/* (all others)"| Guard["saved_sandbox_guard<br/>401 / 403 on someone else's sandbox"]
     Guard --> Deps["route dependencies<br/>get_current_user (JWT) · require_view_access · passcode limit"]
@@ -35,6 +35,7 @@ flowchart LR
 - [Detailed Specifications: Administrator Controls](#detailed-specifications-administrator-controls)
 - [Detailed Specifications: Press](#detailed-specifications-press)
 - [Detailed Specifications: Real-Time WebSocket Synchronization](#detailed-specifications-real-time-websocket-synchronization)
+- [Detailed Specifications: Client Telemetry](#detailed-specifications-client-telemetry)
 
 ---
 
@@ -45,6 +46,11 @@ flowchart LR
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/features` | Return active runtime feature flags (`Cache-Control: no-store`; `ENABLE_MAP_STUDIO`, defaults `false`, and the registered DMCA agent) | *None* | `FeatureFlags` |
 
+### Client Telemetry
+| Method | Endpoint | Description | Request Body | Response Model |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/client-errors` | Accept a bounded, redacted browser error report and emit `client_error` structured telemetry (`202` accepted, `413` > 8 KiB, `429` rate-limited per IP) | `ClientErrorReport` | `{ status }` |
+
 ### Map Pack Resources
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
@@ -54,7 +60,7 @@ flowchart LR
 | `GET` | `/api/maps/{map_id}/geometry` | Fetch Layer 2 (`geometry.json`): SVG province borders and impassable shapes | *None* | `GeometryLayer` |
 | `GET` | `/api/maps/{map_id}/style` | Fetch Layer 4 (`style.json`): placements, typography, theme, power styles, coast tags | *None* | `StyleLayer` |
 | `GET` | `/api/maps/{map_id}/openings` | Fetch optional map-specific opening lines (`{"openings": []}` when absent) | *None* | `OpeningsLayer` |
-| `GET` | `/api/maps/{map_id}/art/{asset_path}` | Fetch Layer 3 art/flag asset (`.svg`, `.png`, `.webp`) with `Cache-Control` | *None* | Binary/SVG asset |
+| `GET` | `/api/maps/{map_id}/art/{asset_path}` | Fetch Layer 3 art/flag asset (`.svg`, `.png`, `.webp`) with `Cache-Control` (drafts require author auth; `404` for non-owners) | *None* | Binary/SVG asset |
 
 ### Map Creator Studio (`/api/studio/maps/*`)
 > Requires `ENABLE_MAP_STUDIO=true` (returns `404 Not Found` when disabled).
@@ -82,21 +88,39 @@ flowchart LR
 | `POST` | `/api/games` | Create a new multiplayer room (public or private with passcode) | `CreateGameRequest` | `MultiplayerGameSummary` |
 | `DELETE` | `/api/games/{game_id}` | Delete a match lobby and remove its state from Supabase | *None* | `Dict[str, str]` |
 | `POST` | `/api/games/{game_id}/join` | Claim a sovereign Great Power seat (validating passcode if private) | `JoinGameRequest` | `GameBootstrapResponse` |
-| `POST` | `/api/games/{game_id}/leave` | Vacate claimed power in lobby or match, hide a finished match from the caller, or delete sandbox | `LeaveGameRequest` | `GameBootstrapResponse` |
-| `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder (`409` in the waiting room) | `SurrenderRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/release-seat` | Free the caller's claimed seat in a waiting room before Start (`409` on a started match or sandbox) | `ReleaseSeatRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/hide` | Hide a finished match from the caller's "My games" without vacating the seat | `HideGameRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/surrender` | Concede sovereign command into Civil Disorder, free the seat, and record the surrender ban (`409` in waiting room) | `SurrenderRequest` | `GameBootstrapResponse` |
+| `GET` | `/api/games/{game_id}/bans` | Host only: list active bans (host bans and surrenders) in the match | *None* | `GameBansResponse` |
+| `POST` | `/api/games/{game_id}/kick` | Host only: free another player's seat without banning them (waiting room or mid-match Civil Disorder) | `KickParticipantRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/ban` | Host only: ban a player from the match (freeing any seat into Civil Disorder and blocking future joins until unbanned) | `BanParticipantRequest` | `GameBootstrapResponse` |
+| `POST` | `/api/games/{game_id}/unban` | Host only: lift an active ban (host ban or surrender) so the player may claim a free seat again | `UnbanParticipantRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/start` | Host only: start a match out of its waiting room once its start rule is met | `StartGameRequest` | `GameBootstrapResponse` |
-| `POST` | `/api/games/{game_id}/remove-player` | Host only: free another player's seat in the waiting room | `RemovePlayerRequest` | `GameBootstrapResponse` |
 | `POST` | `/api/games/{game_id}/draw/propose` | Propose a draw shared by the caller's seat and the powers named (their centres must exceed half) | `DrawProposeRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/draw/accept` | Accept the draw on the table for the caller's seat; the last acceptance ends the game | `DrawResponseRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/draw/decline` | Decline (or, as the proposer, withdraw) the draw on the table | `DrawResponseRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/acknowledge-game-over` | Stamp `game_over_seen_at` for the calling seated participant | *None* | `{ ok, game_over_seen_at, summary }` |
-| `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<8-hex>`), or export `?source_game_id=` into a fresh draft (backs Studio playtest; the lobby no longer calls it) | *None* | `GameBootstrapResponse` |
+| `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<8-hex>`), or export `?source_game_id=` into a fresh draft (backs Studio playtest; the lobby no longer calls it) | JWT (hosted) / *None* (local) | `GameBootstrapResponse` |
+| `POST` | `/api/account/magic-link` | Send a Supabase magic sign-in link by email or username without revealing the email or whether the account exists (unauthenticated; `429` past rate limit or email cooldown) | `MagicLinkRequest` | `MagicLinkResponse` |
+| `POST` | `/api/account/login` | Sign in with email or username and password (unauthenticated; `401` on invalid credentials, `429` past failed-attempt limit) | `LoginRequest` | `LoginResponse` |
+| `POST` | `/api/account/password-reset` | Send a Supabase password recovery link by email or username without revealing the email or whether the account exists (unauthenticated; `429` past the per-address rate limit or inside Supabase's per-email cooldown) | `PasswordResetRequest` | `PasswordResetResponse` |
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token) | `UpdateProfileRequest` | `UpdateProfileResponse` |
 | `DELETE` | `/api/account` | Delete the signed-in caller's account: live seats fall into civil disorder, finished seats stay under a deleted-account id, owned sandboxes are deleted (`401` without a token or for a deleted account, `503` when the account's games cannot be read, `502` when Supabase Auth refuses; nothing changes on an error) | — | `DeleteAccountResponse` |
 | `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
+| `GET` | `/api/notifications/settings` | The signed-in caller's turn-email setting and whether this server sends turn emails (`401` without an account, `503` when Supabase does not answer) | *None* | `NotificationSettingsResponse` |
+| `PUT` | `/api/notifications/settings` | Turn the caller's turn emails on or off; who is changed comes only from the token | `UpdateNotificationSettingsRequest` | `NotificationSettingsResponse` |
+| `GET` | `/api/notifications` | The caller's own notification-bell notices, newest first, 50 a page (`offset`), with the unread count and the matches it is about (`401` for a guest or signed-out caller, `503` when Supabase does not answer). Who is read comes only from the token | Query: `offset` | `NotificationFeedResponse` |
+| `GET` | `/api/notifications/unread` | The caller's unread count (at most 99) and `unread_game_ids` | *None* | `NotificationCountResponse` |
+| `POST` | `/api/notifications/read` | Mark the caller's own notices read: exactly one of `ids`, `game_id` or `all` (`422` otherwise); notices of other accounts are never touched | `MarkNotificationsReadRequest` | `NotificationCountResponse` |
+| `GET` | `/api/notifications/unsubscribe/{token}` | No sign-in. An HTML page with a confirm button (opening the link changes nothing; `404` for a malformed token) | *None* | HTML |
+| `POST` | `/api/notifications/unsubscribe/{token}` | No sign-in. Turns off turn emails for the account holding `token` (RFC 8058 one-click target; `404` for an unknown token, `503` when Supabase does not answer) | *None* | HTML |
 | `GET` | `/api/search` | Unified global search (`q`, `type`, `limit`) across Games, Users, and extensible Maps with private-game filtering | Query: `q`, `type`, `limit` | `GlobalSearchResponse` |
-| `GET` | `/api/users/me/profile` | Signed-in caller's own profile with career stats and paginated historical games (`401` without a token; `shared_games` omitted) | Query: `page`, `page_size` | `UserProfileResponse` |
-| `GET` | `/api/users/{username}/profile` | Public or viewer-aware user profile with career stats, shared games (`!is_self`), and paginated historical games (`404` if missing) | Query: `page`, `page_size` | `UserProfileResponse` |
+| `GET` | `/api/users/me/profile` | Signed-in caller's lightweight profile header (`401` without a token) | *None* | `UserProfileResponse` |
+| `GET` | `/api/users/{username}/profile` | Public or viewer-aware user profile header (`404` if missing) | *None* | `UserProfileResponse` |
+| `GET` | `/api/users/me/games` | Signed-in caller's paginated historical games (`401` without a token; `shared_games` omitted) | Query: `page`, `page_size` | `UserGamesResponse` |
+| `GET` | `/api/users/{username}/games` | Public or viewer-aware shared games (`!is_self`) and paginated historical games (`404` if missing) | Query: `page`, `page_size` | `UserGamesResponse` |
+| `GET` | `/api/users/me/stats` | Signed-in caller's career statistics (`401` without a token) | *None* | `CareerStats` |
+| `GET` | `/api/users/{username}/stats` | User's career statistics (`404` if missing) | *None* | `CareerStats` |
 
 ### Match & Tactical Operations
 | Method | Endpoint | Description | Request Body | Response Model |
@@ -108,7 +132,7 @@ flowchart LR
 | `POST` | `/api/orders/clear-all` | Reset every order of a given power to the phase default and withdraw its finalization | `SetPowerRequest` | `GameState` |
 | `POST` | `/api/finalize` | Pre-flight sanity check and finalize power's orders; auto-adjudicates when all are ready | `FinalizeRequest` | `FinalizeResponse` |
 | `POST` | `/api/unfinalize` | Unlock finalized orders for subsequent editing | `SetPowerRequest` | `GameState` |
-| `POST` | `/api/simulate` | Execute non-destructive tactical preview resolution using official DATC rules | *None* | `SimulationResult` |
+| `POST` | `/api/simulate` | Execute non-destructive tactical preview resolution using official DATC rules (requires view access / `X-Passcode` on private matches; `409` when game is over) | *None* | `SimulationResult` |
 | `POST` | `/api/adjudicate` | Commit orders, resolve combat, advance season/phase (`?turn=` guards against a double resolve) | *None* | `GameState` |
 | `POST` | `/api/scenario` | Reset board and load predefined tactical scenario (host only on live match) | `ScenarioRequest` | `GameState` |
 
@@ -133,6 +157,8 @@ flowchart LR
 | `POST` | `/api/sandbox/enter` | Enter/resume Hypothetical Mode: ephemeral `sbx_` branch for multiplayer, or solo checkpoint | `SetPowerRequest` | `GameState` |
 | `POST` | `/api/sandbox/exit` | Exit Hypothetical Mode and return real board & orders unchanged without mutating live match | `SetPowerRequest` | `GameState` |
 | `POST` | `/api/sandbox/clear-foreign` | Reset all foreign hypothetical orders to default HOLD (`409` on live match) | `SetPowerRequest` | `GameState` |
+| `POST` | `/api/sandbox/rewind` | Rewind a multiplayer `sbx_*` branch (`require_own_seat`) or a solo/saved sandbox (`require_saved_sandbox_owner`) to an earlier turn and truncate later turns (`409` on live match) | `SandboxRewindRequest` | `GameState` |
+| `POST` | `/api/sandbox/reset` | Reset a multiplayer `sbx_*` branch to the live match's current turn (`require_own_seat`, masks foreign live orders; `409` on live match or saved sandbox) | *None* | `GameState` |
 | `POST` | `/api/games/save-sandbox` | Promote draft sandbox in-place or save clone of solo match session | `SaveSandboxRequest` | `MultiplayerGameSummary` |
 | `POST` | `/api/games/new-sandbox` | Save a fresh Spring 1901 board as a sandbox owned by the caller (the lobby's New Sandbox; signed in only) | `NewSandboxRequest` | `MultiplayerGameSummary` |
 
@@ -168,7 +194,7 @@ flowchart LR
 ### Real-Time WebSocket Synchronization
 | Protocol | Endpoint | Description | Client Messages | Server Broadcasts |
 | :--- | :--- | :--- | :--- | :--- |
-| `WS` | `/ws/games/{game_id}` | Live room state sync (orders, finalization, adjudication, participants), new press, and same-seat `press_read` cursor sync | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketGameUpdate`, `WebSocketPressUpdate`, `WebSocketPressReadUpdate` |
+| `WS` | `/ws/games/{game_id}` | Live room state sync (orders, finalization, adjudication, participants), new press, same-seat `press_read` cursor sync, and `notifications_changed` (no content) to sockets signed in as an account whose notices changed, in any match | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketGameUpdate`, `WebSocketPressUpdate`, `WebSocketPressReadUpdate`, `{"type": "notifications_changed"}` |
 | `WS` | `/ws/lobby` | Live multiplayer game browser sync | `{"type": "ping"}` / `{"type": "refresh"}` | `WebSocketLobbyUpdate` |
 
 ---
@@ -201,7 +227,7 @@ The `/api/maps` router (`backend/api/maps.py`) serves standalone 4-layer Map Pac
 
 - **`GET /api/maps` & `GET /api/maps/{map_id}`**: Returns `MapManifest` JSON with `layers.nodes`, `layers.geometry`, `layers.style`, optional `layers.openings`, and `layers.art.{defs,background,overlay,foreground}` resolved to HTTP paths under `/api/maps/{map_id}/...`. `GET /api/maps/{map_id}` adds the pack's version to each of them as `?v=<version>` and is sent with `ETag` and `Cache-Control: public, no-cache`. Each look in `skins` has its `art` slots resolved the same way, and `defaultSkin` is passed through (see [Map Looks](../features/map-looks.md)). A manifest whose looks do not fit its `style.json` answers `400`.
 - **`GET /api/maps/{map_id}/{nodes|geometry|style|openings}`**: Returns the corresponding layer JSON with `ETag` (`If-None-Match` -> `304 Not Modified`). `Cache-Control` is `public, max-age=31536000, immutable` when `?v=` names the pack's current version, else `public, no-cache`; a draft's is `private, no-store` (see [Caching & Pack Versions](../architecture/map-agnostic-engine.md#caching--pack-versions)).
-- **`GET /api/maps/{map_id}/art/{asset_path}`**: Serves `.svg`, `.png`, and `.webp` assets from the pack's `art/` directory with strict path-traversal and MIME checks (`400` on invalid path/extension, `404` when missing), with the same `ETag` and `?v=` cache rules as the layers.
+- **`GET /api/maps/{map_id}/art/{asset_path}`**: Serves `.svg`, `.png`, and `.webp` assets from the private `map-assets` bucket (or local `art/` directory) with strict path-traversal and MIME checks (`400` on invalid path/extension, `404` when missing), enforcing `_readable(map_id, current_user)` so unpublished drafts return `404` to non-owners and `private, no-store` to owners, with the same `ETag` and `?v=` cache rules as the layers.
 
 ---
 
@@ -352,12 +378,12 @@ The match is created with status `pregame`: it waits in its [waiting room](../fe
 ---
 
 ### 4. `DELETE /api/games/{game_id}`
-Deletes a game from memory and Supabase. Only the host can delete a multiplayer match. Answers `403` for anyone else. Answers `503` if the game is not in memory and Supabase cannot be read, because the host cannot be checked.
+Deletes a game from memory and Supabase. Only the host can delete a multiplayer match (guest-created matches are deletable without auth only when `guest_seats_allowed()` is enabled in local dev/tests). Fails closed (`403`) when `lacks_summary(game_id)` is true or when `creator_id` is missing/empty (`401` unauthenticated, `403` non-host). Answers `503` if the game is not in memory and Supabase cannot be read, because the host cannot be checked.
 
 ---
 
 ### 5. `POST /api/games/{game_id}/join`
-Claims an open Great Power seat for a user. In the waiting room of a game whose countries are drawn (`GameRules.assignment` `random`), `power` may be left out and is ignored: the server signs the caller up to the pool, keeping the place they hold or taking the first free one, and answers `409` *The pool is full.* when none is left. Otherwise a request without `power` answers `422`. In the waiting room, an account the host has removed twice answers `403` until the match starts. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
+Claims an open Great Power seat for a user. In an `active` non-sandbox match, attempting to switch directly to another open seat while already holding one is rejected with `409 Conflict` (surrender first; `pregame` and single-player `waiting` switching remain allowed). In the waiting room of a game whose countries are drawn (`GameRules.assignment` `random`), `power` may be left out and is ignored: the server signs the caller up to the pool, keeping the place they hold or taking the first free one, and answers `409` *The pool is full.* when none is left. Otherwise a request without `power` answers `422`. In the waiting room, an account the host has removed twice answers `403` until the match starts. In the response, `state.active_power` is the power the caller just claimed; the shared game is not changed, so other players are unaffected. Claiming an open or vacated seat stamps a fresh `joined_at` and resets that power's press read cursors so inherited press starts unread; re-entering an already held active or surrendered seat preserves `joined_at` and existing read cursors. If the campaign is private (`has_passcode: true`), the correct `passcode` must be provided unless the user is already a confirmed participant. A wrong passcode counts towards the [passcode limit](../architecture/identity-and-auth.md#private-match-passcodes) and answers `403`; once the limit is reached, `429`.
 
 #### Request (`JoinGameRequest`):
 ```json
@@ -371,42 +397,27 @@ Claims an open Great Power seat for a user. In the waiting room of a game whose 
 
 ---
 
-### 6. `POST /api/games/{game_id}/leave`
-Vacates a claimed power seat in a lobby or active match, or deletes a saved sandbox if called by its owner.
+### 6. `POST /api/games/{game_id}/release-seat` and `/hide`
+`POST /api/games/{game_id}/leave` has been retired and split into single-purpose routes (deleting a saved sandbox uses `DELETE /api/games/{game_id}`):
 
-In the waiting room (`pregame`) the seat is simply freed: nothing goes into civil disorder. If the host leaves their seat, the host role passes to the longest-seated player (an account before a guest seat), and a room left empty is deleted. When another player leaves, the role stays put, and a room left empty is kept for a host who has no seat.
-
-On a finished match (it has a winner) the seat is not vacated: each of the caller's seats (or the one named by `power`) is stamped `hidden_at`, which takes the match out of the caller's `GET /api/games/mine` and changes nothing else. The board is untouched, the match keeps counting in the player's profile history and career stats, and it is never deleted, even when every player has left. Leaving again answers `400`.
-
-#### Request (`LeaveGameRequest`):
-```json
-{
-  "user_id": "usr_1020",
-  "power": "FRANCE"
-}
-```
+- **`release-seat`** (`ReleaseSeatRequest`: `{ "user_id"?, "power"? }`): frees the caller's seat in a `pregame` waiting room (nothing goes into Civil Disorder). If the host releases their seat, the host role passes to the longest-seated player, and an empty waiting room is deleted. Refused with `409` on a live match (pointing to `/surrender`), finished match, or sandbox.
+- **`hide`** (`HideGameRequest`: `{ "user_id"?, "power"? }`): stamps `hidden_at` on the caller's seat(s) in a finished match, removing it from `GET /api/games/mine` while preserving history and career stats. Refused with `409` if the match has not finished.
 
 ---
 
 ### 7. `POST /api/games/{game_id}/surrender`
-Concedes command of a Great Power into **Civil Disorder**. Surrendered units hold passively, never provide support, and auto-disband if forced to retreat or down in supply centers. If `leave: true`, the user's claim on the seat is relinquished.
-
-#### Request (`SurrenderRequest`):
-```json
-{
-  "user_id": "usr_1020",
-  "power": "FRANCE",
-  "leave": false
-}
-```
+- **`surrender`** (`SurrenderRequest`: `{ "power", "user_id"? }`): concedes command of a Great Power into **Civil Disorder**, frees the seat, records the surrender in `surrendered_participants` and `game_bans` (barring the player from rejoining any seat in that match with `403`, while keeping private-match spectator access), evicts any ephemeral `sbx_*` Hypothetical Mode branch, refreshes the clock, and returns a spectator-masked `GameBootstrapResponse`.
 
 ---
 
-### 7a. `POST /api/games/{game_id}/start` and `/remove-player`
-The host's controls in the [waiting room](../features/new-game.md#waiting-room) (`backend/api/waiting_room.py`). Both need the caller to be the match's creator (`is_creator`, `403` otherwise) and the match to be `pregame` (`409` otherwise, and for a sandbox). Each saves the match, broadcasts it per viewer and refreshes the lobby, and answers `GameBootstrapResponse`.
+### 7a. `POST /api/games/{game_id}/start` and Participant Moderation (`/kick`, `/ban`, `/unban`, `GET /bans`)
+The host's waiting room start control lives in `backend/api/waiting_room.py`, and unified participant moderation (waiting room and mid-match) lives in `backend/api/participants.py`. Both require the caller to be the match's creator (`is_creator`, `403` otherwise; `409` on sandboxes). Each mutating route saves the match, broadcasts it per viewer, refreshes the lobby, and returns a viewer-masked `GameBootstrapResponse`.
 
-- **`start`** (`StartGameRequest`: `{}`): `409` with the reason as `detail` while the start rule (`GameRules.start_unlock`) is not met: *A game needs at least two players to start.* or *This game starts once every country has a player (n of N).* On success the status becomes `active`, the removal counts are cleared, and the clock starts at the pace picked on the new game page (a live vote, or a long-term clock already running), unless the pace is No clock. In a match with no press (`GameRules.press` `none`) Start first deletes the waiting room chat (`storage.press.delete_press`); if that delete fails it answers `503` and the match stays in its waiting room. In a game whose countries are drawn, Start needs a full pool (*The draw needs a full pool (n of N signed up).*) and deals the countries in play out among the pool at random before the status changes.
-- **`remove-player`** (`RemovePlayerRequest`: `{ "power": "RUSSIA" }`): frees that seat. `404` if nobody holds it, `400` for the host's own seat. The removal is counted for the player's account (`lobby_removals`, never sent to clients): a second removal blocks that account from rejoining until the match starts.
+- **`start`** (`StartGameRequest`: `{}`): `409` if not `pregame` or while the start rule (`GameRules.start_unlock`) is not met (*A game needs at least two players to start.* or *This game starts once every country has a player (n of N).*). On success the status becomes `active` and the clock starts at the chosen pace. In a match with no press (`GameRules.press` `none`), Start deletes the waiting room chat (`503` if that delete fails). In a draw game, Start needs a full pool and deals the countries at random.
+- **`GET /api/games/{game_id}/bans`** (`GameBansResponse`): host-only (`403` otherwise). Returns active `GameBan` records (`reason`: `"host_ban"` or `"surrender"`) with profile display names resolved at read time.
+- **`kick`** (`KickParticipantRequest`: `{ "power": "RUSSIA" }`): frees that seat (`404` if empty, `400` for the host's own seat, `409` if finished). In the waiting room the seat opens immediately; mid-match, the power enters **Civil Disorder**, `sbx_*` copies are evicted, an `admin_log` entry is recorded, and `everyone_is_ready` is checked. Kicked players may still spectate and rejoin.
+- **`ban`** (`BanParticipantRequest`: `{ "power"?, "target_user_id"? }`): frees any held seat (entering **Civil Disorder** mid-match), records/updates the single `GameBan` for `(game, user)` with `reason="host_ban"`, blocks future seat claims (`403`), and revokes the private-game passcode bypass (`seated_or_host`). Banned players may still spectate public games (or private games with the passcode).
+- **`unban`** (`UnbanParticipantRequest`: `{ "target_user_id" }`): host-only (`403` otherwise, works even if the host surrendered). Stamps `lifted_at` on the active ban (and `ban_lifted_at` on any matching surrender record) so the player may claim a free seat via `join`. Replaces the retired `/remove-player` and `/lift-surrender-ban` routes (`404`).
 
 ---
 
@@ -430,6 +441,7 @@ Unanimous draws (see [Game Over & Turn History](../features/game-over-and-histor
 ### 8. `POST /api/games/solo-sandbox`
 Mints an isolated, ephemeral draft sandbox session (`solo_<8-hex>`), resumes an existing draft sandbox when `?resume_game_id=<id>` is passed (or when an authenticated user already owns an unpromoted draft), or exports a snapshot of an active game when `?source_game_id=<id>` is passed. Studio playtest calls the same helper (`create_or_resume_solo_sandbox`). Since #569 no frontend control calls this route: the lobby's New Sandbox and a board's Save Sandbox both go through `POST /api/games/save-sandbox`.
 
+- **Authentication**: Enforced via `resolve_seat_user(current_user, None)` in both `create_or_resume_solo_sandbox` and `export_game_to_solo_sandbox` (also protecting Studio playtest). On hosted servers (`guest_seats_allowed()` is false), unauthenticated callers receive `401` before any store lookup, capacity check, or database write. Local dev/test mode still allows guest drafts.
 - **Board-State Export (`?source_game_id=`)**: When called with `source_game_id`, validates view access (checking the `X-Passcode` header for private campaigns), sanitizes multiplayer state via `sanitize_game_state_for_viewer` so rival orders remain masked to `HOLD`, deletes/overrides any prior draft sandbox held via `resume_game_id` or account lookup, and initializes a new draft sandbox from that snapshot (`is_sandbox=True`, `is_draft=True`, no clock). The draft's turn history is copied too (`collect_export_history`): the source's resolved phases, and when the source is a private `sbx_` copy, the real match's phases followed by the hypothetical ones stepped on the copy.
 - **Draft Isolation & Resumption**: Sets `is_sandbox=True` and `is_draft=True`. Draft sandboxes are completely isolated per visitor/player. A later call resumes the same draft (via `resume_game_id` or account lookup) until the user exports another board, resets the board, or promotes it via Save Sandbox.
 - **Lobby & WebSocket Exclusion**: Sandboxes, drafts or saved, are filtered out of public `/api/games` listings, `/api/games/browse` and `/ws/lobby` broadcasts, ensuring that no sandbox is discoverable or shared by other players. A saved one appears to its owner in `GET /api/games/mine`.
@@ -490,8 +502,14 @@ The lobby's **New Sandbox**. Builds a fresh `standard_1901` board on the server 
 }
 ```
 
+### `POST /api/account/magic-link` and `POST /api/account/login`
+Unauthenticated sign-in routes using either an email address or a username (`identifier`). Both are rate-limited per client IP (`429` when exceeded):
+
+- **`magic-link`** (`MagicLinkRequest`: `{ "identifier", "redirect_to"? }`): sends a Supabase magic link without disclosing whether the account exists or its email (`503` if Auth is unavailable).
+- **`login`** (`LoginRequest`: `{ "identifier", "password" }`): returns `LoginResponse` (`{ "access_token", "refresh_token" }`), answering `401` on invalid credentials and `503` if Auth is unavailable.
+
 ### `PATCH /api/account/profile`
-Updates the signed-in caller's public `display_name` (2–24 characters, `@` rejected with `422`). Requires a valid Bearer token (`401` otherwise). Persists to `public.profiles` in Supabase, updates the in-memory `PROFILE_NAMES` cache, syncs the caller's `display_name` across all loaded games they participate in, created, or acted on as admin, and broadcasts masked per-viewer game updates and lobby updates.
+Updates the signed-in caller's public `display_name` (2–24 characters, `@` rejected with `422`). Requires a valid Bearer token (`401` otherwise). Persists to `public.profiles` in Supabase **before** updating the in-memory `PROFILE_NAMES` cache (`503` on DB failure), syncs the caller's `display_name` across all loaded games they participate in, created, or acted on as admin, and broadcasts masked per-viewer game updates and lobby updates.
 
 #### Request (`UpdateProfileRequest`):
 ```json
@@ -530,14 +548,14 @@ Sets or clears the signed-in caller's profile `avatar_url` using a bundled publi
 ### `DELETE /api/account`
 Deletes the signed-in caller's account ([Account Deletion](../features/account-deletion.md)). Requires a valid Bearer token (`401` otherwise). **Who is deleted comes only from the token**: the route takes no body, and anything sent is ignored, so a player cannot delete anyone else. A token whose account was already deleted gets `401` from then on, here and on every other route.
 
-The server first finds every game the account holds an active seat in or hosts (memory, then `game_participants` / `multiplayer_games` in Supabase) and loads each one; a failed read answers `503` with nothing changed. It then strips the id from stored admin logs (`rpc/forget_account`) and deletes the Supabase Auth user with the service role key (`502` with nothing changed if Auth refuses; an already deleted user counts as done). Only then, in memory and persisted through `persist_game`:
+The server first finds every game the account holds an active seat in or hosts (memory, then `game_participants` / `multiplayer_games` in Supabase) and loads each one; a failed read answers `503` with nothing changed. It then strips the id from stored admin logs (`rpc/forget_account`; `503` with nothing changed if it fails) and deletes the Supabase Auth user with the service role key (`502` with the account still active if Auth refuses, though admin-log references were already scrubbed; an already deleted user counts as done). Only then, in memory and persisted through `persist_game`:
 
-- **Live match**: the caller's seats are removed and their powers put into civil disorder, as `POST /api/games/{game_id}/leave` does; the caller's private `sbx_` copies of those seats are evicted; the creator id is cleared; the match is broadcast through the usual per-viewer masking and resolves if everyone left is ready. A match left with no players is deleted.
+- **Live match**: the caller's seats are removed and their powers put into civil disorder, as `POST /api/games/{game_id}/surrender` does; the caller's private `sbx_` copies of those seats are evicted; the creator id is cleared; the match is broadcast through the usual per-viewer masking and resolves if everyone left is ready. A match left with no players is deleted.
 - **Finished game**: the seat stays, its `user_id` becoming `deleted-account` and its name "Former envoy", so the game's history and statistics are unchanged.
 - **Sandbox the caller owns**: deleted.
 - **Admin logs**: `actor_id` and `acknowledged_by` lose the caller's id.
 
-The database cascades the rest: `profiles` is deleted; seat rows, `host_user_id` and `map_packs.author_id` are set null. `game_results` holds no user ids and is untouched.
+The database cascades the rest: `profiles` is deleted; seat rows, `game_bans` references (`user_id`, `banned_by`, `lifted_by`), `host_user_id` and `map_packs.author_id` are set null. `game_results` holds no user ids and is untouched.
 
 #### Response (`DeleteAccountResponse`):
 ```json
@@ -558,17 +576,32 @@ The rules are in [the rulebook reference](../guides/rulebook-reference.md#9-turn
 - **`extend`**: Body `{ "power": "FRANCE", "active": true }`. Set `active` to `false` to take the request back. The time is added once enough players have asked, and the requests then reset.
 - **`ready`**: Same body as `extend`. Once every player is ready a new vote opens. `409` during a host pause.
 
-Each answers `403` for a power that is not playing, and `409` if the clock is in a different stage.
+Each player route runs `require_timer_player`: it fails closed on `lacks_summary(game.game_id)` (`403`) and verifies seat authorization (`verify_power_authorization`) *before* inspecting `game.timer`, then answers `403` for a power that is not playing and `409` if the clock is in a different stage.
 
 **Host overrides** (`/api/admin/timer/*?game_id=<id>`, [`backend/api/admin_timer.py`](../../backend/api/admin_timer.py), issue #393). Like the other admin routes (rollback, set-turn, board-edit) they live under `/api/admin/` and name the match with `?game_id=`; only `start` stays with the players' routes above. Creator only (`401` signed out, `403` for anyone else). `409` on a sandbox or a finished game, and (except `settings`) when the match has no clock. Each adds an `[ADMIN OVERRIDE]` line to `turn_history` and an `AdminActionLogEntry` for the players to acknowledge, then saves and broadcasts. See [Turn Clock: Host Overrides](../features/turn-clock.md#host-overrides).
 
 - **`pause`**: `stage = "paused"`, `host_paused = true`, clearing votes, ready-ups and extension requests. `409` if already host-paused.
 - **`resume`**: Only while `paused` (by the host or a vote). Starts the phase's clock afresh: a new vote in Movement, the fixed clock otherwise.
-- **`deadline`**: Body `TimerDeadlineRequest`, exactly one of `{ "seconds_left": 600 }`, `{ "adjust_seconds": -60 }` (running clock only, else `409`) or `{ "deadline": 1795000000 }` (Unix seconds). The clock runs to it from any stage, ending a vote or lifting a pause. It must leave at least 10 seconds and at most 30 days (`400`). None or several fields is `422`.
+- **`deadline`**: Body `TimerDeadlineRequest`, exactly one of `{ "seconds_left": 600 }`, `{ "adjust_seconds": -60 }` (running clock only, else `409`) or `{ "deadline": 1795000000 }` (Unix seconds). The clock runs to it from any stage, ending a vote or lifting a pause. It must leave at least 10 seconds and at most 30 days (`400`). None, several fields, or non-finite floats (`NaN`/`Infinity`, `allow_inf_nan=False`) answer `422`.
 - **`stop`**: `timer = null`. The host can `start` it again.
 - **`settings`** (`PUT`): Body `TimerSettings` `{ "mode": "live", "vote_minutes": [10, 45], "movement_minutes": 4320, "retreat_minutes": 5, "adjustment_minutes": 5, "vote_window_seconds": 60 }`. `mode` is `off`, `live` or `long`, `vote_minutes` holds 1 to 3 distinct lengths of 1 minute to 30 days (sorted on save), `movement_minutes`, `retreat_minutes` and `adjustment_minutes` 1 minute to 30 days each, `vote_window_seconds` 15 to 3600 (`422` otherwise). `409` if nothing changes. Applies from the next vote or phase.
 
 While players are connected, the game WebSocket and `GET /api/game` evaluate deadlines immediately (with clients sending a WebSocket `refresh` on countdown expiry, or the fallback HTTP poll when there is no socket). When all players are offline, `POST /api/internal/tick-deadlines` (authenticated with a constant-time `Authorization: Bearer <INTERNAL_TICK_SECRET>` check; `503` if unconfigured, `401` if invalid) is invoked by Supabase `pg_cron` + `pg_net` only when `multiplayer_games.next_timer_at <= now()`. It resolves up to 25 overdue active matches and returns only aggregate counts (`checked`, `advanced`, `skipped`, `errors`)—never exposing room IDs, orders, or masked state.
+
+---
+
+### `GET` / `PUT /api/notifications/settings`
+The caller's turn-email setting ([Turn Emails](../features/notifications-and-sound.md#turn-emails)). Needs a signed-in account (`401` for a guest or no token). An account with no stored row reads as on, and the first read makes its row. `delivery_enabled` is false while the server has no `RESEND_API_KEY` or `PUBLIC_APP_URL`; the setting is kept either way.
+
+#### Request (`UpdateNotificationSettingsRequest`, `PUT` only):
+```json
+{ "email_on_adjudication": false }
+```
+
+#### Response (`NotificationSettingsResponse`):
+```json
+{ "email_on_adjudication": false, "delivery_enabled": true }
+```
 
 ---
 
@@ -583,17 +616,19 @@ Scoped global search across multiplayer games, registered/active player profiles
   - `limit` *(int, `1..20`, default `5`)*: Maximum results per category.
 - **Auth & Privacy**:
   - Optional Bearer token (`get_current_user`).
-  - **Private/Unlisted Games**: Private campaigns are omitted unless the authenticated caller is a participant or host, or the query matches the exact `game_id` (`room_code`). Passcodes, emails, and sandbox/draft rooms are never returned.
+  - **Private/Unlisted Games**: Private campaigns are omitted unless the authenticated caller is a participant or host, or the query matches the exact `game_id` (`room_code`). On an exact-code match for a passcode-protected game, outsiders receive a redacted hit (`name="Private campaign"`, default `season`/`year`/`phase`, `player_count=0`, `open_powers=[]`, `winner=None`). Passcodes, emails, and sandbox/draft rooms are never returned.
   - **Ranking**: Exact matches rank ahead of prefix matches (`ILIKE 'q%'`), which rank ahead of substring and `pg_trgm` similarity matches. User hits include `shared_games_count` relative to the authenticated viewer and `is_self`.
 
-### `GET /api/users/me/profile` and `GET /api/users/{username}/profile`
-Returns a player's profile dossier (`UserProfileResponse`), including career statistics across completed campaigns (`games_played`, `solos`, `draws`, `win_rate`, `survived_games`, `survival_rate`, `units_created`, `units_destroyed`, `foreign_supports_given`, `foreign_supports_received`, `favorite_nation`), shared games with the viewer, and paginated `historical_games`.
+### `GET /api/users/{me|username}/profile`, `/games`, and `/stats`
+The user profile page loads across three lightweight endpoints so the header renders immediately, game history pagination never re-computes career statistics, and stats load independently:
 
-- **Career stats source**: read from the stored statistics records of the player's finished games in one batched query; a game with no record has its ledger rebuilt. `503` when the records cannot be read.
+- **`/profile` (`UserProfileResponse`)**: Identity header only (`username`, `display_name`, `avatar_url`, `joined_at`, `is_self`). Touches only `public.profiles` (no game or stats queries).
+- **`/games` (`UserGamesResponse`)**: Viewer-aware `shared_games` and paginated `historical_games`. Loads missing game summaries in one batch (`LOBBY_COLUMNS`, never full `game_state`) and reads stored per-power lines in one batch (`503` if unreadable).
+- **`/stats` (`CareerStats`)**: Aggregated career statistics across completed campaigns (`games_played`, `solos`, `draws`, `win_rate`, `survived_games`, `survival_rate`, `units_created`, `units_destroyed`, `foreign_supports_given`, `foreign_supports_received`, `favorite_nation`). Reads stored `game_power_results` in one batched query and concurrently rebuilds any missing ledgers (`503` when records cannot be read).
 
 - **Auth & Masking**:
-  - `GET /api/users/me/profile` requires a valid Bearer token (`401` otherwise) and always sets `is_self: true` with `shared_games: []`.
-  - `GET /api/users/{username}/profile` accepts an optional Bearer token and resolves `{username}` by slug/user ID or case-insensitive display name (`404` if not found).
+  - `/api/users/me/*` requires a valid Bearer token (`401` otherwise) and always sets `is_self: true` with `shared_games: []`.
+  - `/api/users/{username}/*` accepts an optional Bearer token and resolves `{username}` by slug/user ID or case-insensitive display name (`404` if not found).
   - When `is_self: true` or unauthenticated, `shared_games` is empty `[]`.
   - `historical_games` excludes private campaigns unless `is_self: true` or the authenticated viewer also holds a seat in that campaign. Live unadjudicated orders and user emails are never exposed.
 
@@ -675,7 +710,7 @@ Starts or resumes an ephemeral Hypothetical Mode branch for `power`.
 ### `POST /api/sandbox/exit`
 Leaves Hypothetical Mode cleanly without mutating the real game.
 
-- **Multiplayer match (`sbx_` id)**: keeps the `sbx_` branch in memory for the duration of the current live turn (unless the caller's seat was vacated, in which case it is evicted) and returns the untouched real match state masked for the caller's seat. Hypothetical moves and stepped turns never carry over to the real match, and `clear_ephemeral_sandboxes_for` erases all `sbx_` branches once the live turn resolves, resets, rolls back, sets turn, or receives admin board edits.
+- **Multiplayer match (`sbx_` id)**: keeps the `sbx_` branch in memory for the duration of the current live turn (unless the caller's seat was vacated, in which case it is evicted) and returns the untouched real match state masked for the caller's seat. Non-seat callers must pass `require_view_access` (accepting `X-Passcode` on private matches) before any eviction or state read. Hypothetical moves and stepped turns never carry over to the real match, and `clear_ephemeral_sandboxes_for` erases all `sbx_` branches once the live turn resolves, resets, rolls back, sets turn, or receives admin board edits.
 - **Solo or saved sandbox**: saves the hypothetical board and turn history into `SANDBOX_BRANCHES[game_id]` (while on the same real turn) and restores the real checkpoint (`SANDBOX_CHECKPOINTS` and `SANDBOX_HISTORY_CHECKPOINTS`) unchanged, so hypothetical orders and stepped turns never overwrite real orders or appear in `/api/history` or rollback checkpoints.
 
 ### 10. `POST /api/order`
@@ -684,6 +719,8 @@ Any `target_coast` on an army's order is ignored, because only fleets use coasts
 Send the optional `turn` (for example `"Spring 1901 Movement"`) to have the order refused with `409` if that turn has already resolved.
 
 Submits or modifies a single military instruction. Automatically triggers validation and non-destructive simulation preview. For order-drafting endpoints (`/api/order`, `/api/orders/batch`, `/api/orders/clear-all`), WebSocket broadcasts and Supabase persistence run in `BackgroundTasks` after the HTTP response is sent.
+
+In Winter `Adjustments`, both `/api/order` and `/api/orders/batch` enforce the same shared cap helper (`cap_adjustment_orders`) using each order's monotonic per-power `picked_seq`: a power keeps at most `abs(count)` `DISBAND`s and `min(count, len(homes))` `BUILD`s, and any excess reverts the least recently chosen picks back to `HOLD` or `WAIVE` (`is_explicit = false`).
 
 #### Request (`SingleOrderUpdateRequest`):
 ```json
@@ -707,9 +744,9 @@ Submits or modifies a single military instruction. Automatically triggers valida
 
 Returns `400` if the order names a province or coast that does not exist. A real but illegal move is accepted: the validator flags it, and the engine refuses it at adjudication.
 
-An order on a build slot must fit the slot: `404` for a slot the phase does not have (a home centre that is occupied, not owned, or any slot outside Winter), and `422` for a `BUILD` whose `origin` is not the slot's own home centre (`BUILD_FRANCE_BRE` builds only in `BRE`), a fleet `BUILD` in a centre with no coast, or one naming a coast the centre does not have (`F STP/EC`). Otherwise the stored order and its resolution would be filed under different slots. `/api/orders/batch` also answers `422` when two orders name the same `unit_id`, so no order silently replaces another. A refused batch changes nothing.
+An order on a build slot must fit the slot: `404` for a slot the phase does not have (a home centre that is occupied, not owned, or any slot outside Winter), and `422` for a `BUILD` whose `origin` is not the slot's own home centre (`BUILD_FRANCE_BRE` builds only in `BRE`), a fleet `BUILD` in a centre with no coast, or one on a split-coast centre that names no coast or a coast the centre does not have (`F STP`, `F STP/EC`): the server never picks a coast for the player. Otherwise the stored order and its resolution would be filed under different slots. `/api/orders/batch` also answers `422` when two orders name the same `unit_id`, so no order silently replaces another. A refused batch changes nothing.
 
-In multiplayer matches, callers must supply a valid `Authorization: Bearer <token>` matching the participant who claimed the Great Power; the creator has no override. Attempts by opponents (the host included) or unauthenticated callers to issue orders for claimed powers return `403 Forbidden` or `401 Unauthorized`. An empty seat is in Civil Disorder, so nobody orders it (`403`). A surrendered power is in Civil Disorder too: `/api/order`, `/api/orders/batch`, `/api/orders/clear-all`, `/api/finalize` and `/api/unfinalize` answer `403` for it in a live match (a sandbox is unaffected), until a player claims the seat again. A build slot (`BUILD_<POWER>_<PROVINCE>`) belongs to the power it names, whatever the order's `power` says, and in `/api/orders/batch` every unit must belong to the batch's `power` (otherwise `403`). Like `/api/order`, a batch may carry `turn` (e.g. `"Spring 1901 Movement"`): if the game has moved on it answers `409` and changes nothing. The client sends it when a player takes the orders of a move suggestion from press. Returned `GameState` is sanitized for the caller's own seat to preserve Fog of War.
+In multiplayer matches, callers must supply a valid `Authorization: Bearer <token>` matching the participant who claimed the Great Power; the creator has no override. Attempts by opponents (the host included) or unauthenticated callers to issue orders for claimed powers return `403 Forbidden` or `401 Unauthorized`. An empty seat is in Civil Disorder, so nobody orders it (`403`). A surrendered power is in Civil Disorder too: `/api/order`, `/api/orders/batch`, `/api/orders/clear-all`, `/api/finalize` and `/api/unfinalize` answer `403` for it in a live match (a sandbox is unaffected), until another player claims the seat after it is left. Re-entering one's own surrendered seat through `join` (which a game link or Resume does) keeps it surrendered. A build slot (`BUILD_<POWER>_<PROVINCE>`) belongs to the power it names, whatever the order's `power` says, and in `/api/orders/batch` every unit must belong to the batch's `power` (otherwise `403`). Like `/api/order`, a batch may carry `turn` (e.g. `"Spring 1901 Movement"`): if the game has moved on it answers `409` and changes nothing. The client sends it when a player takes the orders of a move suggestion from press. Returned `GameState` is sanitized for the caller's own seat to preserve Fog of War.
 
 The order contract, checked before anything is stored:
 
@@ -768,9 +805,9 @@ The optional `turn` (for example `"Spring 1901 Movement"`) refuses the request w
 ### 10. `POST /api/adjudicate`
 Permanently commits all submitted moves, resolves conflicts using the DATC `diplomacy` engine, advances phase (Movement -> Retreats -> Movement -> Adjustments), updates supply center ownership in Fall, and records turn history.
 
-In a live match, a retreat or adjustment phase that no player is involved in then plays out at once, so the response may be one or two phases further on. Movement phases always wait for the players. The same happens when `/api/finalize`, `/leave` or `/surrender` completes the set of players being waited for, so a match never stalls on a player who has gone.
+In a live match, a retreat or adjustment phase that no player is involved in then plays out at once, so the response may be one or two phases further on. Movement phases always wait for the players. The same happens when `/api/finalize`, `/release-seat`, `/kick`, `/ban`, or `/surrender` completes the set of players being waited for, so a match never stalls on a player who has gone.
 
-- **Multiplayer Security**: In multiplayer campaigns (`!is_sandbox`), manual adjudication requires authentic game creator authorization via a cryptographically signed Supabase JSON Web Token (`Authorization: Bearer <token>`). Missing, invalid, or expired tokens receive `401 Unauthorized`. Authenticated users who are not the game creator receive `403 Forbidden`. On an ephemeral multiplayer hypothetical branch (`sbx_` id in `PRIVATE_SANDBOXES`), the seat holder uses `POST /api/adjudicate` (`Step Turn Forward`) to advance only the private copy while `saved_sandbox_guard` blocks other users (`403`); the live match is untouched and real turn resolution clears ephemeral branches (`clear_ephemeral_sandboxes_for`). In normal multiplayer play, turns advance automatically upon consensus finalization; on the live match this endpoint acts as an administrative host override. A draft `solo_` sandbox keeps anonymous access, and a saved sandbox is open to its owner only (see `POST /api/games/save-sandbox`).
+- **Multiplayer Security**: In multiplayer campaigns (`!is_sandbox`), manual adjudication requires authentic game creator authorization via a cryptographically signed Supabase JSON Web Token (`Authorization: Bearer <token>`). Missing, invalid, or expired tokens receive `401 Unauthorized`. Authenticated users who are not the game creator receive `403 Forbidden`. On an ephemeral multiplayer hypothetical branch (`sbx_` id in `PRIVATE_SANDBOXES`), the seat holder uses `POST /api/adjudicate` (`Step Turn Forward`) to advance only the private copy while `saved_sandbox_guard` blocks other users (`403`); the live match is untouched and real turn resolution clears ephemeral branches (`clear_ephemeral_sandboxes_for`). The response always passes through `sanitize_game_state_for_viewer` for `viewer_power_for(gid, current_user)` so rival orders never leak if a turn advances during async loading. In normal multiplayer play, turns advance automatically upon consensus finalization; on the live match this endpoint acts as an administrative host override. A draft `solo_` sandbox keeps anonymous access, and a saved sandbox is open to its owner only (see `POST /api/games/save-sandbox`).
 - **Query Parameters**:
   - `game_id` *(required, string)*: The game. Leaving it out answers `422`.
   - `turn` *(optional, string)*: The turn the caller means to resolve, e.g. `Spring 1901 Movement`. If the game has already moved past it the call answers `409` and changes nothing, so a double-click or a second tab never resolves two phases. The app always sends it.
@@ -928,7 +965,7 @@ Strictly restricted to the creator/host of the room in multiplayer matches. Auth
   - `403 Forbidden`: Authenticated caller's `sub` does not match the room creator (`creator_id`).
 
 ### 11. `GET /api/admin/status`
-Checks creator authorization and available timeline rollback snapshots (`AdminStatusResponse`, including `history_entries` as `{index, season, year, phase}` metadata for creators).
+Checks creator authorization and available timeline rollback snapshots (`AdminStatusResponse`, including `history_entries` as `{index, season, year, phase}` metadata for creators). Calls `resolve_game(gid)` directly so `404` (missing game) and `503` (DB outage) propagate instead of returning a fallback `200 OK`, enforces `require_view_access` (accepting `X-Passcode` on private matches), fails closed (`403`) if a non-sandbox game in memory lacks a summary, and omits `creator_id` for non-creators when the host id is a UUID.
 
 ---
 
@@ -992,9 +1029,9 @@ Rules that hold on both endpoints and on the socket:
 - **An anonymous author is hidden from everyone but themself**, the host included: `sender` is `null` in every other player's copy. In those copies a private message's `recipients` lists the whole thread, the author included, because the real list leaves out exactly the author. The author's own copy keeps the real recipients.
 - **Game over changes nothing.** Once the game has a winner, private messages stay private, anonymous authors stay hidden and numbering is unchanged (#378). Players may keep sending press; only `orders` are refused.
 - **The host's press rule holds** (`GameRules.press`, picked when the match was created). Under `public` a message with any recipient answers `403`. Under `none` every message answers `403` until the game is over, when the public box opens; private messages stay refused. Reading is never limited by the rule.
-- **Before Start the public box is the waiting room chat** (status `pregame`, see [Waiting room chat](../features/new-game.md#waiting-room-chat)). Only seated players read or send it: a caller without a seat gets `403` on `GET` too, and the socket sends it to seated sockets only. Messages are signed and public without orders: recipients answer `403` (*Private messages open when the host starts the game.*), `anonymous` answers `403`, and `orders` answer `409`. The press rule does not apply yet. Each message carries `waiting_room: true` and `seat_since` (the sender seat's `joined_at`, `null` in an anonymous copy), so a client names the author only while the same player holds the seat. At Start the messages become the game's public press, still marked `waiting_room`, unless the match has no press, when they are deleted.
+- **Before Start the public box is the waiting room chat** (status `pregame`, see [Waiting room chat](../features/new-game.md#waiting-room-chat)). Only seated players read or send it: a caller without a seat gets `403` on `GET` too, and the socket sends it to seated sockets only. Messages are signed and public without orders: recipients answer `403` (*Private messages open when the host starts the game.*), `anonymous` answers `403`, and `orders` answer `409`. The press rule does not apply yet. Every press message carries `seat_since` (the sender seat's `joined_at`; `null` to other readers and spectators on anonymous messages, shown on the author seat's own copy), so a client names the author only while the same player holds the seat. At Start the waiting-room messages become the game's public press, still marked `waiting_room`, unless the match has no press, when they are deleted.
 - Sandboxes have no press: a solo or saved sandbox answers `409`, a private sandbox copy (`sbx_`) `404`. A failed Supabase read answers `503`, never an empty feed.
-- A player who takes over a seat reads that seat's earlier press. A private message can only go to seats someone holds, so nobody inherits a message sent to an empty seat.
+- A player who takes over a seat reads that seat's earlier press (private threads and sent anonymous messages included), and their fresh seat claim resets that seat's read cursors so inherited press starts unread. A private message can only go to seats someone holds, so nobody inherits a message sent to an empty seat.
 - **`seq` is the reader's own count.** Each player's messages are numbered 1, 2, 3… among the messages that player may read, so its gaps show nothing about other players' private press. The game-wide count stays on the server.
 - **Messages may suggest orders across all active phases.** Public press (signed or anonymous), signed private threads, and one-to-one anonymous backchannels may carry `orders` during `Movement`, `Retreats`, or `Adjustments`. Public press allows any power's units or build slots on the board (so anonymous public suggestions never reveal the author), signed private threads allow the sender and recipients, and one-to-one backchannels allow only the recipient's units or build slots. `orders` is exactly what the sender attached: the server never reads it from the game's orders and never writes it to them, so sending one changes no `GameState`. Public suggestions are included in `spectator_view` / `spectator_feed` as read-only copies. A seated recipient who wants to follow a suggestion sends their own part through `POST /api/orders/batch`.
 
@@ -1064,7 +1101,7 @@ The sender is `power`, which must be the caller's own seat. The sender is droppe
 | `403` | The caller does not hold `power`'s seat, or that power has surrendered. Before Start: recipients or `anonymous`. The match's press rule forbids the message: recipients under `public` or `none`, or anything under `none` before the game is over. |
 | `400` | A suggested order names a province or coast that does not exist. |
 | `409` | The game is a sandbox, or `orders` are attached before Start, when the game is over or in an unsupported phase. |
-| `422` | `reply_to_id` names a message that does not exist or that some reader of this message cannot read. The body is empty (with no `orders`) or longer than 1000 characters, the only recipient is the sender, or a recipient's seat is empty. With `orders`: the message is an anonymous group thread (2+ recipients), a unit or build slot does not exist or belongs to a disallowed power (outside the thread, or not the recipient in a 1-to-1 backchannel), an order type does not fit the current phase or target (e.g., non-dislodged unit in Retreats, `RETREAT` without target, `BUILD_` slot outside Adjustments, inland fleet build), or a unit/slot has two orders. |
+| `422` | `reply_to_id` names a message that does not exist or that some reader of this message cannot read. The body is empty (with no `orders`), longer than 1000 characters, contains a non-`traitoro.us` URL/web link, or is flagged for hate by OpenAI Moderation (when `OPENAI_API_KEY` is configured), the only recipient is the sender, or a recipient's seat is empty. With `orders`: the message is an anonymous group thread (2+ recipients), a unit or build slot does not exist or belongs to a disallowed power (outside the thread, or not the recipient in a 1-to-1 backchannel), an order type does not fit the current phase or target (e.g., non-dislodged unit in Retreats, `RETREAT` without target, `BUILD_` slot outside Adjustments, inland fleet build), or a unit/slot has two orders. |
 | `429` | The seat sent more than 8 messages within 10 seconds. |
 
 ### `POST /api/press/read`
@@ -1127,8 +1164,8 @@ Establishes a persistent, low-latency WebSocket connection scoped to a specific 
   - Immediately transmits the sanitized `game_update` payload tailored to the connected viewer's power.
 - **Client Heartbeats & Refresh**:
   - Send `{"type": "ping"}` -> Server replies `{"type": "pong"}` to maintain Cloud Run & proxy connections.
-  - Send `{"type": "refresh"}` -> Server runs `tick_timer` (resolving a deadline that has passed), then resends the latest authoritative `game_update`. The client sends this when its countdown reaches zero; `ping` does not run the clock.
-- **Close codes**: `4004` (no such game), `4403` (passcode refused) and `4429` (too many wrong passcodes) are permanent, and the client does not reconnect. `1013` means try again later (the database could not be read).
+  - Send `{"type": "refresh"}` -> Server re-checks `socket_has_access` (closing revoked sockets with `4403`), enforces a per-socket cooldown (`REFRESH_COOLDOWN_SECONDS = 1.0`, first refresh immediate; same cooldown on `/ws/lobby`), runs `tick_timer` (resolving a deadline that has passed), then resends the latest authoritative `game_update`. The client sends this when its countdown reaches zero; `ping` does not run the clock.
+- **Close codes**: `4004` (no such game), `4403` (passcode refused or access revoked mid-connection—kicked, host-banned on a private match, or deleted account) and `4429` (too many wrong passcodes) are permanent, and the client does not reconnect. `1013` means try again later (the database could not be read).
 
 ```mermaid
 sequenceDiagram
@@ -1160,7 +1197,7 @@ sequenceDiagram
   - Whenever a power finalizes or unfinalizes (`/api/finalize`, `/api/unfinalize`).
   - Whenever a turn is adjudicated (`/api/adjudicate`).
   - Whenever a scenario is reset (`/api/scenario`).
-  - Whenever a player joins, leaves, or surrenders a sovereign power (`/api/games/{id}/join`, `/api/games/{id}/leave`, `/api/games/{id}/surrender`).
+  - Whenever a player joins, releases a seat, is kicked/banned, or surrenders a sovereign power (`/api/games/{id}/join`, `/release-seat`, `/kick`, `/ban`, `/surrender`).
   - Whenever an administrator modifies game state (rollback, board edit, turn jump).
 
 #### Server Broadcast (`WebSocketGameUpdate`):
@@ -1216,5 +1253,37 @@ Establishes a persistent WebSocket feed for the multiplayer match browser.
       "finalized_powers": ["GERMANY"]
     }
   ]
+}
+```
+
+---
+
+## Detailed Specifications: Client Telemetry
+
+### `POST /api/client-errors`
+Accepts a bounded, redacted client-side error report from React `ErrorBoundary`s or global `error` / `unhandledrejection` handlers and logs it as a structured `client_error` event via `backend/telemetry.py`.
+
+- **Limits**:
+  - Request body capped at `8192` bytes (`413 Content Too Large`).
+  - Rate-limited per client IP address (`10` reports per `60s` sliding window, returning `429 Too Many Requests`).
+- **Redaction**:
+  - `route` is collapsed to a parameter-free route template (`/game/:game_id`, `/users/:username`, `/studio/:map_id`, `/_other`, etc.) with query strings and hashes stripped.
+  - `message` (capped at `300` chars) and `component_stack` (capped at `1500` chars) have URL queries, UUIDs, game IDs, emails, and JWTs stripped. Any extra fields are ignored.
+
+#### Request Body (`ClientErrorReport`):
+```json
+{
+  "message": "Cannot read properties of undefined",
+  "component_stack": "at GameMap...",
+  "app_version": "abc1234",
+  "route": "/game/:game_id",
+  "source": "error_boundary"
+}
+```
+
+#### Response (`202 Accepted`):
+```json
+{
+  "status": "accepted"
 }
 ```

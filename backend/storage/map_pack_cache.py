@@ -8,13 +8,11 @@ off.
 """
 
 import time
-from typing import Generic, TypeVar
 
-V = TypeVar("V")
 Key = str | tuple[str, str]
 
 
-class PackCache(Generic[V]):
+class PackCache[V]:
     """Entries keyed by a map id, or a `(map_id, part)` pair, with the version they were read at."""
 
     def __init__(self, ttl_seconds: float) -> None:

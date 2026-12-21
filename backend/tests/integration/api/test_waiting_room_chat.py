@@ -11,7 +11,7 @@ from storage.store import GAME_SUMMARIES
 from tests.integration.security.helpers import ALICE_ID, BOB_ID, client, make_jwt
 from tests.ws_testing import receive_json
 
-from .test_waiting_room import CAROL_ID, headers, join, new_game, remove, start
+from .test_waiting_room import CAROL_ID, headers, join, kick, new_game, start
 
 pytestmark = [pytest.mark.waiting_room, pytest.mark.usefixtures("forget_games_made_by_test")]
 
@@ -84,8 +84,8 @@ def test_nobody_without_a_seat_reads_or_writes_it():
     assert read(gid, CAROL_ID).status_code == 403
     assert post(gid, CAROL_ID, "ENGLAND", "Let me in").status_code == 403
 
-    # A removed player loses the chat with the seat.
-    assert remove(gid, "GERMANY").status_code == 200
+    # A kicked player loses the chat with the seat.
+    assert kick(gid, "GERMANY").status_code == 200
     assert read(gid, BOB_ID).status_code == 403
 
 

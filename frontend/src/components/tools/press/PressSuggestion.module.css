@@ -6,8 +6,8 @@
     gap: 4px;
     margin-top: 4px;
     padding: 6px 8px;
-    border: 1px solid var(--legacy-border-5b4a1e);
-    border-radius: 5px;
+    border: 1px solid var(--gold-deep);
+    border-radius: calc(5px * var(--corner-scale));
     background: color-mix(in srgb, var(--amber-deep) 10%, transparent);
   }
 
@@ -51,8 +51,8 @@
     gap: 4px;
     flex-shrink: 0;
     padding: 3px 10px;
-    border: 1px solid var(--legacy-border-7c5a16);
-    border-radius: 5px;
+    border: 1px solid var(--gold-deep);
+    border-radius: calc(5px * var(--corner-scale));
     background: var(--surface-panel);
     color: var(--gold-text);
     font: inherit;
@@ -64,23 +64,26 @@
   button.card-btn:hover:not(:disabled) {
     border-color: var(--amber-hover);
     background: var(--surface-panel);
-    color: var(--legacy-ink-fffbeb);
+    color: var(--text-ivory);
   }
 
   button.card-btn[aria-pressed="true"] {
     background: color-mix(in srgb, var(--amber-deep) 35%, transparent);
   }
 
+  /* Flat ink stamp on the dispatch card instead of the heavy themed primary button hardware. */
   button.card-btn[data-adopt="true"] {
-    border-color: var(--amber-deep);
-    background: var(--amber-deep);
-    color: var(--legacy-ink-fffbeb);
+    border-color: var(--text-primary);
+    background: var(--text-primary);
+    color: var(--surface-panel);
+    box-shadow: none;
+    text-shadow: none;
   }
 
   button.card-btn[data-adopt="true"]:hover:not(:disabled) {
-    border-color: var(--amber-hover);
-    background: var(--amber-hover);
-    color: var(--color-white);
+    opacity: 0.88;
+    filter: none;
+    box-shadow: none;
   }
 
   button.card-btn:disabled {
@@ -104,7 +107,7 @@
     width: 32px;
     flex-shrink: 0;
     padding: 0;
-    border: 1px solid var(--legacy-border-3a475c);
+    border: 1px solid var(--border-slate);
     border-radius: var(--radius-sm);
     background: var(--surface-panel);
     color: var(--text-subtle);
@@ -147,7 +150,7 @@
   }
 
   :global([data-layout="compact"]) .suggest-btn:hover {
-    border-color: var(--legacy-border-3a475c);
+    border-color: var(--border-slate);
     color: var(--text-subtle);
   }
 

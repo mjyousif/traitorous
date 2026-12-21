@@ -1,11 +1,15 @@
 // @scenario press
-// @description Press (chat) between three seated players: public box, a private thread a third player never receives, one-way anonymous DMs in the Backchannel inbox, anonymous messages in a group thread and the public box, province links lighting the map, unread badges, the phone drawer, and a move suggestion written on the map, shown to its recipient and taken into their orders.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+// @description Press (chat) between three seated players: public box, a private thread a third player never receives, one-way anonymous DMs in the Backchannel inbox, anonymous messages in a group thread and the public box, province links lighting the map, unread badges, the phone drawer, and a move suggestion written on the map, shown to its recipient, taken into their orders, and looked at again on its own turn years later.
+import { type Browser, expect, type Page, test } from './fixtures';
 import {
   clickProvince,
   DEFAULT_E2E_API_URL,
   ScenarioRecorder,
+  standingRowHeights,
 } from './helpers';
+
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
 
 interface Player {
   id: string;
@@ -15,22 +19,28 @@ interface Player {
 }
 
 const ALICE: Player = {
-  id: 'local_press_alice',
+  id: `local_press_alice_${RUN_TAG}`,
   email: 'press.alice@example.com',
   name: 'Alice',
   power: 'FRANCE',
 };
 const BOB: Player = {
-  id: 'local_press_bob',
+  id: `local_press_bob_${RUN_TAG}`,
   email: 'press.bob@example.com',
   name: 'Bob',
   power: 'GERMANY',
 };
 const CAROL: Player = {
-  id: 'local_press_carol',
+  id: `local_press_carol_${RUN_TAG}`,
   email: 'press.carol@example.com',
   name: 'Carol',
   power: 'ENGLAND',
+};
+const DAVE: Player = {
+  id: `local_press_dave_${RUN_TAG}`,
+  email: 'press.dave@example.com',
+  name: 'Dave',
+  power: 'FRANCE',
 };
 
 /** The unsigned token the app sends for a local demo sign-in (see lib/supabase.ts). */
@@ -141,6 +151,8 @@ test.describe('Scenario: Press between three players', () => {
       await expect(alice.locator('[data-testid="press-recipient-GERMANY"]:visible')).toBeEnabled();
       await expect(alice.locator('[data-testid="press-recipient-ITALY"]:visible')).toBeDisabled();
       await expect(alice.locator('[data-testid="press-recipient-FRANCE"]')).toHaveCount(0);
+      // The own row, with no button, is as tall as the rest.
+      expect(new Set(await standingRowHeights(alice)).size).toBe(1);
       await recorder.recordStep(alice, 'empty_public_box_under_standings');
 
       // 2. Public press reaches the other players live, over the game socket.
@@ -290,6 +302,37 @@ test.describe('Scenario: Press between three players', () => {
       const bob = await openAs(browser, BOB, matchName);
       recorder.attachListeners(alice);
       recorder.attachListeners(bob);
+      // Bob also has the match open on his phone, where Press is a sheet over the map.
+      const bobPhone = await openAs(browser, BOB, matchName, true);
+      recorder.attachListeners(bobPhone);
+      const viewOnPhone = async (button: string) => {
+        await bobPhone.locator('[data-testid="mobile-press-toggle"]').tap();
+        const sheet = bobPhone.locator('[data-testid="mobile-press-sheet"]');
+        await expect(sheet).toHaveAttribute('data-open', 'true');
+        await bobPhone
+          .locator('[data-testid="press-channel-FRANCE+GERMANY"]:visible')
+          .tap();
+        await messages(bobPhone)
+          .last()
+          .locator(`[data-testid="${button}"]`)
+          .tap();
+        // Viewing closes the sheet to show the map.
+        await expect(sheet).not.toHaveAttribute('data-open', 'true');
+      };
+      // Hide stays in the sheet, so the sheet is closed afterwards to show the map.
+      const hideOnPhone = async (button: string) => {
+        await bobPhone.locator('[data-testid="mobile-press-toggle"]').tap();
+        const sheet = bobPhone.locator('[data-testid="mobile-press-sheet"]');
+        await expect(sheet).toHaveAttribute('data-open', 'true');
+        const hide = messages(bobPhone)
+          .last()
+          .locator(`[data-testid="${button}"]`);
+        await expect(hide).toHaveText('Hide');
+        await hide.tap();
+        await expect(hide).toHaveText('View');
+        await bobPhone.locator('[data-testid="press-sheet-close-btn"]').tap();
+        await expect(sheet).not.toHaveAttribute('data-open', 'true');
+      };
 
       // 1. The lamp button is offered in public press and private threads, and hidden in
       // anonymous group threads.
@@ -380,19 +423,140 @@ test.describe('Scenario: Press between three players', () => {
       await expect(bob.getByTestId('suggestion-draft-header')).toBeVisible();
       await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toBeVisible();
-      await recorder.recordStep(bob, 'recipient_views_suggestion_on_map');
+      await recorder.recordStep(bob, 'year_x_desktop_view');
+
+      // The same on the phone, while the turn is still being played.
+      await viewOnPhone('suggestion-show');
+      await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toBeVisible();
+      await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toBeVisible();
+      await recorder.recordStep(bobPhone, 'year_x_phone_view');
       expect((await ordersOf(BOB, gameId)).GER_A_MUN.order_type).toBe('HOLD');
+
+      // Hide puts the live board back, with Bob's real orders (all holds) on it.
+      await show.click();
+      await expect(show).toHaveText('View');
+      await expect(bob.getByTestId('suggestion-draft-header')).toHaveCount(0);
+      await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
+      await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toHaveCount(0);
+      await recorder.recordStep(bob, 'year_x_desktop_hide');
+      await hideOnPhone('suggestion-show');
+      await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
+      await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toHaveCount(0);
+      await recorder.recordStep(bobPhone, 'year_x_phone_hide');
 
       // 5. Back on the live board, Bob takes it: his own unit gets the order, France's half
       //    stays a claim.
-      await show.click();
-      await expect(bob.getByTestId('suggestion-draft-header')).toHaveCount(0);
       await card.locator('[data-testid="suggestion-use-orders"]').click();
       await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
       await recorder.recordStep(bob, 'recipient_took_the_orders');
       expect((await ordersOf(BOB, gameId)).GER_A_MUN.target).toBe('BUR');
       expect((await ordersOf(ALICE, gameId)).FRA_A_PAR.order_type).toBe('HOLD');
+
+      // 6. Years later the suggestion can no longer be used, but it can still be looked at on
+      //    the board of the turn it was for (#668). Every seated player finalizes each
+      //    movement phase until Spring 1904; Winters with nothing to build play out at once.
+      for (let guard = 0; guard < 12; guard += 1) {
+        const { state } = await api(
+          ALICE,
+          `/api/game?game_id=${gameId}&power=FRANCE`,
+        );
+        if (state.year >= 1904) break;
+        const turn = `${state.season} ${state.year} ${state.phase}`;
+        for (const [player, power] of [
+          [ALICE, 'FRANCE'],
+          [BOB, 'GERMANY'],
+          [CAROL, 'ENGLAND'],
+        ] as const) {
+          await api(player, `/api/finalize?game_id=${gameId}`, {
+            power,
+            force: true,
+            turn,
+          });
+        }
+      }
+      const live = await api(ALICE, `/api/game?game_id=${gameId}&power=FRANCE`);
+      expect(`${live.state.season} ${live.state.year}`).toBe('Spring 1904');
+      await expect(bob.getByTestId('turn-history')).toContainText('Spring 1904', {
+        timeout: 15000,
+      });
+      await expect(card.locator('[data-testid="suggestion-stale"]')).toBeVisible({
+        timeout: 15000,
+      });
+      await expect(card.locator('[data-testid="suggestion-show"]')).toHaveCount(0);
+      await expect(
+        card.locator('[data-testid="suggestion-use-orders"]'),
+      ).toHaveCount(0);
+      const showPast = card.locator('[data-testid="suggestion-show-past"]');
+      await expect(showPast).toBeEnabled();
+      await showPast.click();
+      await expect(showPast).toHaveAttribute('aria-pressed', 'true');
+      // The board is Spring 1901's, with France's suggested move in place of the hold it gave.
+      await expect(bob.getByTestId('turn-history')).toContainText('Spring 1901');
+      await expect(bob.getByTestId('history-lock-bar')).toContainText(
+        "France's suggestion, Spring 1901 Movement",
+      );
+      await expect(bob.getByTestId('suggestion-pill')).toBeVisible();
+      await expect(bob.getByTestId('suggestion-take')).toHaveCount(0);
+      await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toBeVisible();
+      await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
+      await recorder.recordStep(bob, 'year_x_plus_n_desktop_view');
+
+      // The same on the phone: its draft of the current turn ended when the turn did. The
+      // turn's toast goes first, so it does not cover the pill.
+      await expect(bobPhone.getByText('Phase advanced')).toHaveCount(0, {
+        timeout: 20000,
+      });
+      await viewOnPhone('suggestion-show-past');
+      await expect(bobPhone.getByTestId('turn-history')).toContainText(
+        'Spring 1901',
+      );
+      await expect(bobPhone.getByTestId('suggestion-pill')).toBeVisible();
+      await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toBeVisible();
+      await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toBeVisible();
+      // Finalize is greyed with the rest of the locked peek, as the desktop panel is (#672);
+      // Press stays at full strength, since it still works.
+      const opacityOf = (testId: string) =>
+        bobPhone
+          .getByTestId(testId)
+          .evaluate((el) => Number(getComputedStyle(el).opacity));
+      await expect(bobPhone.getByTestId('macro-sheet-controls')).toHaveAttribute(
+        'inert',
+        '',
+      );
+      await expect.poll(() => opacityOf('macro-sheet-controls')).toBeLessThan(0.5);
+      expect(await opacityOf('mobile-press-toggle')).toBe(1);
+      await recorder.recordStep(bobPhone, 'year_x_plus_n_phone_view');
+
+      // Hide leaves Spring 1901 on show as it was really played: France held.
+      await showPast.click();
+      await expect(showPast).toHaveText('View');
+      await expect(bob.getByTestId('suggestion-pill')).toHaveCount(0);
+      await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
+      await expect(bob.getByTestId('turn-history')).toContainText('Spring 1901');
+      await recorder.recordStep(bob, 'year_x_plus_n_desktop_hide');
+      await hideOnPhone('suggestion-show-past');
+      await expect(bobPhone.getByTestId('suggestion-pill')).toHaveCount(0);
+      await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
+      await expect(bobPhone.getByTestId('turn-history')).toContainText(
+        'Spring 1901',
+      );
+      await recorder.recordStep(bobPhone, 'year_x_plus_n_phone_hide');
+
+      // The pill's close does the same.
+      await showPast.click();
+      await expect(bob.getByTestId('suggestion-pill')).toBeVisible();
+      await bob.getByTestId('suggestion-close').click();
+      await expect(bob.getByTestId('suggestion-pill')).toHaveCount(0);
+      await expect(showPast).toHaveText('View');
+
+      // The match is now waiting on Alice in Spring 1904, which would make it the lobby's
+      // featured game for the tests after this one, so it goes.
+      const deleted = await fetch(`${DEFAULT_E2E_API_URL}/api/games/${gameId}`, {
+        method: 'DELETE',
+        headers: demoHeaders(ALICE),
+      });
+      expect(deleted.ok).toBe(true);
 
       recorder.finalize('PASSED');
     } catch (error) {
@@ -576,6 +740,149 @@ test.describe('Scenario: Press between three players', () => {
         mobilePressBtn.locator('[data-testid="press-unread-badge"]'),
       ).toHaveCount(0);
       await recorder.recordStep(mobile, 'mobile_cleared_live_when_desktop_reads');
+
+      recorder.finalize('PASSED');
+    } catch (error) {
+      recorder.finalize('FAILED');
+      throw error;
+    }
+  });
+
+  test('replacement player inherits private press as unread and sees former player labels', async ({
+    browser,
+  }) => {
+    const recorder = new ScenarioRecorder('press_takeover');
+    const matchName = `Press takeover ${Date.now()}`;
+    try {
+      const gameId = await createMatch(matchName);
+      // Alice (France) and Bob (Germany) exchange public, private, and anonymous press.
+      await api(ALICE, `/api/press?game_id=${gameId}`, {
+        power: ALICE.power,
+        recipients: [],
+        anonymous: false,
+        body: 'France public treaty.',
+      });
+      await api(ALICE, `/api/press?game_id=${gameId}`, {
+        power: ALICE.power,
+        recipients: [BOB.power],
+        anonymous: false,
+        body: 'France private pact.',
+      });
+      await api(ALICE, `/api/press?game_id=${gameId}`, {
+        power: ALICE.power,
+        recipients: [BOB.power],
+        anonymous: true,
+        body: 'Anonymous tip from France.',
+      });
+      await api(BOB, `/api/press?game_id=${gameId}`, {
+        power: BOB.power,
+        recipients: [ALICE.power],
+        anonymous: false,
+        body: 'Germany agrees to pact.',
+      });
+      // Alice marks everything read before surrendering and leaving.
+      await api(ALICE, `/api/press/read?game_id=${gameId}`, {
+        power: ALICE.power,
+        channel: 'public',
+        seq: 1,
+      });
+      await api(ALICE, `/api/press/read?game_id=${gameId}`, {
+        power: ALICE.power,
+        channel: 'FRANCE+GERMANY',
+        seq: 4,
+      });
+      await api(ALICE, `/api/games/${gameId}/surrender`, {
+        power: ALICE.power,
+        user_id: ALICE.id,
+        leave: true,
+      });
+
+      // Dave takes over France.
+      await api(DAVE, `/api/games/${gameId}/join`, {
+        power: DAVE.power,
+        user_id: DAVE.id,
+        email: DAVE.email,
+        display_name: DAVE.name,
+      });
+
+      // Phone: Dave sees the inherited press as unread before opening Press.
+      const davePhone = await openAs(browser, DAVE, matchName, true);
+      recorder.attachListeners(davePhone);
+      const mobilePressBtn = davePhone.locator('[data-testid="mobile-press-toggle"]');
+      await expect(mobilePressBtn.locator('[data-testid="press-unread-badge"]')).toHaveText('4');
+      await recorder.recordStep(davePhone, 'phone_replacement_unread_badge');
+
+      // Desktop: Dave sees unread private thread count (public auto-marks read once scrolled into view),
+      // opens the inherited thread, sees former player labels, and replies.
+      const daveDesktop = await openAs(browser, DAVE, matchName, false);
+      recorder.attachListeners(daveDesktop);
+      await daveDesktop.locator('[data-testid="press-section"]').scrollIntoViewIfNeeded();
+      await expect(daveDesktop.locator('[data-testid="press-unread-total"]')).toHaveText('3');
+      const daveThread = daveDesktop.locator('[data-testid="press-channel-FRANCE+GERMANY"]');
+      await expect(daveThread.locator('[data-testid="press-unread"]')).toHaveText('3');
+      await recorder.recordStep(daveDesktop, 'desktop_replacement_unread_badge');
+
+      await daveThread.click();
+      await expect(messages(daveDesktop)).toHaveCount(3);
+      await expect(messages(daveDesktop).nth(0).locator('[data-testid="press-author"]')).toHaveText(
+        'France',
+      );
+      await expect(
+        messages(daveDesktop).nth(0).locator('[data-testid="press-player-name"]'),
+      ).toHaveText('· former player');
+      await expect(messages(daveDesktop).nth(0)).not.toHaveAttribute('data-mine', 'true');
+      await expect(messages(daveDesktop).nth(1).locator('[data-testid="press-author"]')).toHaveText(
+        'France',
+      );
+      await expect(
+        messages(daveDesktop).nth(1).locator('[data-testid="press-player-name"]'),
+      ).toHaveText('· former player');
+      await expect(messages(daveDesktop).nth(1)).toContainText('anonymously');
+      await expect(messages(daveDesktop).nth(2).locator('[data-testid="press-author"]')).toHaveText(
+        'Germany',
+      );
+      await expect(
+        messages(daveDesktop).nth(2).locator('[data-testid="press-player-name"]'),
+      ).toHaveText(`· ${BOB.name}`);
+
+      await send(daveDesktop, 'New France envoy reporting in.');
+      await expect(messages(daveDesktop)).toHaveCount(4);
+      await expect(messages(daveDesktop).nth(3).locator('[data-testid="press-author"]')).toHaveText(
+        'You',
+      );
+      await expect(messages(daveDesktop).nth(3)).toHaveAttribute('data-mine', 'true');
+      await recorder.recordStep(daveDesktop, 'desktop_replacement_thread_former_player');
+
+      // Phone: open the Press sheet and thread, verifying former player labels and Dave's new message.
+      await mobilePressBtn.tap();
+      const pressSheet = davePhone.locator('[data-testid="mobile-press-sheet"]');
+      await expect(pressSheet).toHaveAttribute('data-open', 'true');
+      await pressSheet.locator('[data-testid="press-channel-FRANCE+GERMANY"]').tap();
+      await expect(messages(davePhone)).toHaveCount(4);
+      await expect(
+        messages(davePhone).nth(0).locator('[data-testid="press-player-name"]'),
+      ).toHaveText('· former player');
+      await expect(
+        messages(davePhone).nth(1).locator('[data-testid="press-player-name"]'),
+      ).toHaveText('· former player');
+      await expect(messages(davePhone).nth(3).locator('[data-testid="press-author"]')).toHaveText(
+        'You',
+      );
+      await recorder.recordStep(davePhone, 'phone_replacement_thread_former_player');
+
+      // Bob sees Alice's old signed message as former player and Dave's new message under Dave's name.
+      const bobDesktop = await openAs(browser, BOB, matchName, false);
+      recorder.attachListeners(bobDesktop);
+      await bobDesktop.locator('[data-testid="press-section"]').scrollIntoViewIfNeeded();
+      await bobDesktop.locator('[data-testid="press-channel-FRANCE+GERMANY"]').click();
+      await expect(messages(bobDesktop)).toHaveCount(3);
+      await expect(
+        messages(bobDesktop).nth(0).locator('[data-testid="press-player-name"]'),
+      ).toHaveText('· former player');
+      await expect(
+        messages(bobDesktop).nth(2).locator('[data-testid="press-player-name"]'),
+      ).toHaveText(`· ${DAVE.name}`);
+      await recorder.recordStep(bobDesktop, 'desktop_bob_sees_former_and_new_holder');
 
       recorder.finalize('PASSED');
     } catch (error) {

@@ -1,38 +1,35 @@
 import { memo } from 'react';
+import { useMatchRules } from '../../../hooks/useMatchRules';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo } from '../../../types/diplomacy';
+import { displayedOwner } from '../../../utils/displayedOwner';
 import type { BoardPieceStyle } from '../../../utils/themePieces';
-import { getPieceStyleSpec, SupplyStar } from '../../MapPiece';
+import { getPieceStyleSpec, SupplyStar, usePieceScale } from '../../MapPiece';
 
 export const SupplyCentersLayer = memo<{
   provinces: Record<string, ProvinceInfo>;
   ownership: Record<string, Power>;
   pieceStyle: BoardPieceStyle;
-  occupied: string;
-}>(({ provinces, ownership, pieceStyle, occupied }) => {
+}>(({ provinces, ownership, pieceStyle }) => {
   const { allProvinceGeometries, layout, powerMeta } = useMapPack();
   const spec = getPieceStyleSpec(pieceStyle);
-  const usesUnitPoint = spec.starAnchor === 'unit';
-  // In styles that carry the star on the piece, only empty centers are drawn here
-  const carried = spec.pieceCarriesStar ? new Set(occupied.split(',')) : null;
+  const pieceScale = usePieceScale();
   const hasOwnershipData = Object.keys(ownership).length > 0;
+  const { inactive } = useMatchRules();
 
   return (
     <g className="supply-centers-layer" pointerEvents="none">
       {allProvinceGeometries.map((geom) => {
         const pInfo = provinces[geom.id];
-        const entry = layout[geom.id];
-        const point = usesUnitPoint ? entry?.unit : entry?.star;
-        if (
-          !pInfo ||
-          !pInfo.is_supply_center ||
-          !point ||
-          carried?.has(geom.id)
-        )
-          return null;
-        const owner =
-          ownership[geom.id] ||
-          (hasOwnershipData ? undefined : pInfo.home_power);
+        const point = layout[geom.id]?.star;
+        if (!pInfo || !pInfo.is_supply_center || !point) return null;
+        const owner = displayedOwner(
+          geom.id,
+          pInfo,
+          ownership,
+          hasOwnershipData,
+          inactive,
+        );
         return (
           <g
             key={`sc_${geom.id}`}
@@ -40,7 +37,7 @@ export const SupplyCentersLayer = memo<{
           >
             <SupplyStar
               ownerColor={owner ? powerMeta[owner]?.color : undefined}
-              scale={spec.starScale}
+              scale={spec.baseSize * pieceScale}
             />
           </g>
         );

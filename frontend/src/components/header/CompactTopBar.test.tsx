@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { notificationStore } from '../../lib/notificationStore';
 import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
 import { SurrenderModal } from '../game/SurrenderModal';
 import { CompactTopBar, type CompactTopBarProps } from './CompactTopBar';
@@ -337,7 +338,9 @@ describe('SurrenderModal on a phone', () => {
         game: summary,
         power: 'FRANCE',
         onSurrender: async () => {},
-        onLeave: async () => {},
+        onReleaseSeat: async () => {},
+        onHideGame: async () => {},
+        onDeleteSandbox: async () => {},
       }),
     );
 
@@ -351,8 +354,71 @@ describe('SurrenderModal on a phone', () => {
   });
 
   it('has no such note before the match starts', () => {
-    expect(renderModal({ ...MATCH, status: 'waiting' })).not.toContain(
+    expect(renderModal({ ...MATCH, status: 'pregame' })).not.toContain(
       'data-testid="surrender-choice-note"',
     );
+  });
+});
+
+describe('CompactTopBar: notification bell', () => {
+  it('shows the bell to a signed-in player and titles its page', async () => {
+    const onOpenNotifications = vi.fn();
+    const { rerender } = render(
+      <CompactTopBar
+        {...makeProps({ viewMode: 'lobby', onOpenNotifications })}
+      />,
+    );
+    expect(screen.queryByTestId('notification-bell')).not.toBeInTheDocument();
+
+    rerender(
+      <CompactTopBar
+        {...makeProps({
+          viewMode: 'notifications',
+          authUser: ALICE,
+          onOpenNotifications,
+        })}
+      />,
+    );
+    expect(screen.getByTestId('compact-brand')).toHaveTextContent(
+      'Notifications',
+    );
+    await userEvent.click(screen.getByTestId('notification-bell'));
+    expect(onOpenNotifications).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CompactTopBar: notifications on a board', () => {
+  it('moves the bell into the account menu, badging its trigger', async () => {
+    notificationStore.reset();
+    act(() => {
+      notificationStore.setAccount(ALICE.id);
+      notificationStore.syncCount(ALICE.id, {
+        unread_count: 2,
+        unread_game_ids: ['mp_2'],
+      });
+    });
+    const onOpenNotifications = vi.fn();
+    render(
+      <CompactTopBar
+        {...makeProps({
+          viewMode: 'multiplayer',
+          activeGameId: 'mp_1',
+          matchSummary: MATCH,
+          authUser: ALICE,
+          onOpenNotifications,
+        })}
+      />,
+    );
+    expect(screen.queryByTestId('notification-bell')).not.toBeInTheDocument();
+    expect(screen.getByTestId('account-menu-unread-count')).toHaveTextContent(
+      '2',
+    );
+    await userEvent.click(screen.getByTestId('account-menu-trigger'));
+    expect(
+      screen.getByTestId('account-menu-notifications-count'),
+    ).toHaveTextContent('2');
+    await userEvent.click(screen.getByTestId('account-menu-notifications'));
+    expect(onOpenNotifications).toHaveBeenCalledTimes(1);
+    notificationStore.reset();
   });
 });

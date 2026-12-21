@@ -27,6 +27,7 @@ import fieldStyles from '../ui/FormField.module.css';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Spinner } from '../ui/Spinner';
 import styles from './AuthModal.module.css';
+import { ForgotPasswordForm } from './ForgotPasswordForm';
 import { useConditionalPasskey } from './useConditionalPasskey';
 
 interface AuthModalProps {
@@ -45,6 +46,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   reasonBanner,
 }) => {
   const [tab, setTab] = useState<'signin' | 'signup' | 'magic'>(initialTab);
+  const [forgotMode, setForgotMode] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -65,7 +67,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   // Offer saved passkeys in the email field's autofill while signing in. Paused during the
   // passkey button's own prompt, since the browser runs one WebAuthn request at a time.
   const abortPasskeyAutofill = useConditionalPasskey(
-    showPasskeys && isOpen && tab !== 'signup' && !passkeyBusy,
+    showPasskeys && isOpen && !forgotMode && tab !== 'signup' && !passkeyBusy,
     { onSignedIn: finishPasskeySignIn, onError: setError },
   );
 
@@ -80,6 +82,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setShownWith({ isOpen, initialTab });
     if (isOpen) {
       setTab(initialTab);
+      setForgotMode(false);
       setError(null);
       setInfoMessage(null);
     }
@@ -210,175 +213,211 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
       )}
 
-      {showPasskeys && (
-        <Button
-          variant="secondary"
-          fullWidth
-          className={styles.passkeyBtn}
-          onClick={handlePasskey}
-          disabled={submitting}
-          data-testid="auth-passkey-signin"
-        >
-          {busyAction === 'passkey' ? (
-            <Spinner size={15} className={styles.oauthIcon} />
-          ) : (
-            <Fingerprint size={15} className={styles.oauthIcon} />
+      {forgotMode ? (
+        <ForgotPasswordForm
+          initialIdentifier={email}
+          onBack={() => {
+            setForgotMode(false);
+            setError(null);
+            setInfoMessage(null);
+          }}
+          onBusyChange={(busy) => setBusyAction(busy ? 'submit' : null)}
+        />
+      ) : (
+        <>
+          {showPasskeys && (
+            <Button
+              variant="secondary"
+              fullWidth
+              className={styles.passkeyBtn}
+              onClick={handlePasskey}
+              disabled={submitting}
+              data-testid="auth-passkey-signin"
+            >
+              {busyAction === 'passkey' ? (
+                <Spinner size={15} className={styles.oauthIcon} />
+              ) : (
+                <Fingerprint size={15} className={styles.oauthIcon} />
+              )}
+              {busyAction === 'passkey'
+                ? 'Waiting for passkey…'
+                : 'Sign in with a passkey'}
+            </Button>
           )}
-          {busyAction === 'passkey'
-            ? 'Waiting for passkey…'
-            : 'Sign in with a passkey'}
-        </Button>
-      )}
 
-      {/* One-Click OAuth Providers */}
-      <div className={styles.authOauthGrid}>
-        <Button
-          variant="secondary"
-          className={styles.oauthBtn}
-          onClick={() => handleOAuth('google')}
-          disabled={submitting}
-        >
-          {busyAction === 'google' ? (
-            <Spinner size={14} className={styles.oauthIcon} />
-          ) : (
-            <span className={styles.oauthIcon}>G</span>
-          )}
-          {busyAction === 'google' ? 'Connecting…' : 'Continue with Google'}
-        </Button>
-        <Button
-          variant="secondary"
-          className={styles.oauthBtn}
-          onClick={() => handleOAuth('discord')}
-          disabled={submitting}
-        >
-          {busyAction === 'discord' ? (
-            <Spinner size={14} className={styles.oauthIcon} />
-          ) : (
-            <span className={styles.oauthIcon}>◈</span>
-          )}
-          {busyAction === 'discord' ? 'Connecting…' : 'Continue with Discord'}
-        </Button>
-      </div>
-
-      <div className={styles.authDivider}>
-        <span>or use email credentials</span>
-      </div>
-
-      {/* Mode Switcher Tabs */}
-      <SegmentedControl<'signin' | 'signup' | 'magic'>
-        value={tab}
-        onChange={(nextTab) => {
-          setTab(nextTab);
-          setError(null);
-          setInfoMessage(null);
-        }}
-        ariaLabel="Authentication method"
-        semantics="tabs"
-        tone="gold"
-        size="md"
-        fullWidth
-        className={styles.authTabs}
-        options={[
-          {
-            value: 'signin',
-            label: 'Sign In',
-            icon: <LogIn size={14} />,
-            testId: 'auth-tab-signin',
-          },
-          {
-            value: 'signup',
-            label: 'Create Account',
-            icon: <UserPlus size={14} />,
-            testId: 'auth-tab-signup',
-          },
-          {
-            value: 'magic',
-            label: 'Magic Link',
-            icon: <Sparkles size={14} />,
-            testId: 'auth-tab-magic',
-          },
-        ]}
-      />
-
-      <form onSubmit={handleSubmit} className={styles.authForm}>
-        {tab === 'signup' && (
-          <div className={fieldStyles.field}>
-            <label htmlFor="auth-display-name">Public Username</label>
-            <input
-              id="auth-display-name"
-              type="text"
-              name="public_username"
-              autoComplete="nickname"
-              placeholder="e.g. Talleyrand (2–24 chars, no email)"
-              required
-              minLength={2}
-              maxLength={24}
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-            />
+          {/* One-Click OAuth Providers */}
+          <div className={styles.authOauthGrid}>
+            <Button
+              variant="secondary"
+              className={styles.oauthBtn}
+              onClick={() => handleOAuth('google')}
+              disabled={submitting}
+            >
+              {busyAction === 'google' ? (
+                <Spinner size={14} className={styles.oauthIcon} />
+              ) : (
+                <span className={styles.oauthIcon}>G</span>
+              )}
+              {busyAction === 'google' ? 'Connecting…' : 'Continue with Google'}
+            </Button>
+            <Button
+              variant="secondary"
+              className={styles.oauthBtn}
+              onClick={() => handleOAuth('discord')}
+              disabled={submitting}
+            >
+              {busyAction === 'discord' ? (
+                <Spinner size={14} className={styles.oauthIcon} />
+              ) : (
+                <span className={styles.oauthIcon}>◈</span>
+              )}
+              {busyAction === 'discord'
+                ? 'Connecting…'
+                : 'Continue with Discord'}
+            </Button>
           </div>
-        )}
 
-        <div className={fieldStyles.field}>
-          <label htmlFor="auth-email">
-            <Mail size={13} /> Email Address
-          </label>
-          <input
-            id="auth-email"
-            type="email"
-            name="email"
-            autoComplete="username webauthn"
-            placeholder="envoy@chancellery.eu"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+          <div className={styles.authDivider}>
+            <span>or use email credentials</span>
+          </div>
+
+          {/* Mode Switcher Tabs */}
+          <SegmentedControl<'signin' | 'signup' | 'magic'>
+            value={tab}
+            onChange={(nextTab) => {
+              setTab(nextTab);
+              setError(null);
+              setInfoMessage(null);
+            }}
+            ariaLabel="Authentication method"
+            semantics="tabs"
+            tone="gold"
+            size="md"
+            fullWidth
+            className={styles.authTabs}
+            options={[
+              {
+                value: 'signin',
+                label: 'Sign In',
+                icon: <LogIn size={14} />,
+                testId: 'auth-tab-signin',
+              },
+              {
+                value: 'signup',
+                label: 'Create Account',
+                icon: <UserPlus size={14} />,
+                testId: 'auth-tab-signup',
+              },
+              {
+                value: 'magic',
+                label: 'Magic Link',
+                icon: <Sparkles size={14} />,
+                testId: 'auth-tab-magic',
+              },
+            ]}
           />
-        </div>
 
-        {tab !== 'magic' && (
-          <div className={fieldStyles.field}>
-            <label htmlFor="auth-password">
-              <KeyRound size={13} /> Password
-            </label>
-            <input
-              id="auth-password"
-              type="password"
-              name="password"
-              autoComplete={
-                tab === 'signup' ? 'new-password' : 'current-password'
-              }
-              placeholder="Minimum 6 characters"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-        )}
+          <form onSubmit={handleSubmit} className={styles.authForm}>
+            {tab === 'signup' && (
+              <div className={fieldStyles.field}>
+                <label htmlFor="auth-display-name">Public Username</label>
+                <input
+                  id="auth-display-name"
+                  type="text"
+                  name="public_username"
+                  autoComplete="nickname"
+                  placeholder="e.g. Talleyrand (2–24 chars, no email)"
+                  required
+                  minLength={2}
+                  maxLength={24}
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                />
+              </div>
+            )}
 
-        {error && (
-          <div className={fieldStyles.errorAlert} role="alert">
-            {error}
-          </div>
-        )}
-        {infoMessage && <div className={styles.authInfoBox}>{infoMessage}</div>}
+            <div className={fieldStyles.field}>
+              <label htmlFor="auth-email">
+                <Mail size={13} /> Email Address
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                name="email"
+                autoComplete="username webauthn"
+                placeholder="envoy@chancellery.eu"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
 
-        <Button
-          type="submit"
-          variant="primary"
-          className={styles.authSubmitBtn}
-          disabled={submitting}
-        >
-          {busyAction === 'submit' && <Spinner size={15} />}
-          {busyAction === 'submit'
-            ? 'Authenticating...'
-            : tab === 'signin'
-              ? 'Sign In to Chancellery'
-              : tab === 'signup'
-                ? 'Create Diplomatic Account'
-                : 'Send Passwordless Magic Link'}
-        </Button>
-      </form>
+            {tab !== 'magic' && (
+              <div className={fieldStyles.field}>
+                <label htmlFor="auth-password">
+                  <KeyRound size={13} /> Password
+                </label>
+                <input
+                  id="auth-password"
+                  type="password"
+                  name="password"
+                  autoComplete={
+                    tab === 'signup' ? 'new-password' : 'current-password'
+                  }
+                  placeholder="Minimum 6 characters"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                {tab === 'signin' && (
+                  <div className={styles.forgotPasswordRow}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={styles.forgotPasswordLink}
+                      onClick={() => {
+                        setError(null);
+                        setInfoMessage(null);
+                        setForgotMode(true);
+                      }}
+                      disabled={submitting}
+                      data-testid="auth-forgot-password-btn"
+                    >
+                      Forgot password?
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {error && (
+              <div className={fieldStyles.errorAlert} role="alert">
+                {error}
+              </div>
+            )}
+            {infoMessage && (
+              <div className={styles.authInfoBox}>{infoMessage}</div>
+            )}
+
+            <Button
+              type="submit"
+              variant="primary"
+              className={styles.authSubmitBtn}
+              disabled={submitting}
+            >
+              {busyAction === 'submit' && <Spinner size={15} />}
+              {busyAction === 'submit'
+                ? 'Authenticating...'
+                : tab === 'signin'
+                  ? 'Sign In to Chancellery'
+                  : tab === 'signup'
+                    ? 'Create Diplomatic Account'
+                    : 'Send Passwordless Magic Link'}
+            </Button>
+          </form>
+        </>
+      )}
 
       <div className={styles.authFooterNote}>
         <span>Just want to experiment with moves?</span>

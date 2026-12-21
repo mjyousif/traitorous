@@ -17,6 +17,7 @@ import type { HistoryActionType } from '../../utils/historyHelpers';
 import type { SheetSnap } from '../../utils/sheetHelpers';
 import type { BoardUnitMark } from '../../utils/themePieces';
 import type { DirectEditMapHandlers } from '../GameMap';
+import type { AdminParticipantsSettings } from './AdminParticipantsSidebar';
 import type { AdminTurnClockSettings } from './AdminTurnClockSidebar';
 import type { DrawSectionProps } from './DrawSection';
 import type { HistoryHighlightFocus } from './HistoryTurnPanel';
@@ -43,7 +44,6 @@ export interface MacroSidebarProps {
   retreats?: Record<Power, Record<string, string[]>> | null;
   unitOptions?: Record<string, UnitMoveOptions> | null;
   isMultiplayer?: boolean;
-  isGameCreator?: boolean;
   gameOver?: boolean;
   onOpenAdminTools?: () => void;
   adminOverrideActive?: boolean;
@@ -66,7 +66,6 @@ export interface MacroSidebarProps {
   onSaveSandboxClick?: () => void;
   surrenderedPowers?: Power[];
   participants?: Record<string, GameParticipant>;
-  lobbyStatus?: string;
   // Collapsible Props
   collapsed?: boolean;
   onToggleCollapse?: () => void;
@@ -87,7 +86,7 @@ export interface MacroSidebarProps {
   historyActions?: readonly HistoryActionType[];
   /** Unit icon display setting so the history log matches the map's pieces. */
   unitMark?: BoardUnitMark;
-  /** UI spacing preference from Display Settings ('compact' | 'normal'). */
+  /** UI spacing preference from Display Settings ('compact' | 'normal'). Order cards are compact only when it is 'compact'. */
   uiSpacing?: UiSpacing;
   onToggleUiSpacing?: () => void;
   selectedHistoryOrderId?: string | null;
@@ -103,11 +102,17 @@ export interface MacroSidebarProps {
   /** True when the viewed history entry is an admin board edit. */
   historyIsAdmin?: boolean;
   onReturnToLive?: () => void;
+  onRewindToTurn?: () => void;
+  rewindingTurn?: boolean;
+  onResetSandbox?: () => void;
+  resettingSandbox?: boolean;
   /** Repurposes the right sidebar into the Edit Board Inspector. */
   directEditActive?: boolean;
   directEdit?: DirectEditMapHandlers;
   /** Repurposes the right sidebar into the Turn and Clock Settings panel. */
   turnClockSettings?: AdminTurnClockSettings;
+  /** Repurposes the right sidebar into the Player Management panel. */
+  playerManagementSettings?: AdminParticipantsSettings;
   /** Repurposes the right sidebar into the Press suggestion draft panel while writing one. */
   suggestionDraft?: SuggestionDraftSidebarData;
   /** Phone sheet only: opens the full-width Press sheet from the peek bar. */

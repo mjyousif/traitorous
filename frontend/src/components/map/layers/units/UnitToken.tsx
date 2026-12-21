@@ -11,8 +11,9 @@ import {
   PieceHitArea,
   PieceLift,
   type PieceLiftState,
-  pieceCarriesStar,
   pieceRim,
+  pieceTransform,
+  usePieceScale,
 } from '../../../MapPiece';
 import { UNIT_MARKERS } from './markers';
 import styles from './UnitToken.module.css';
@@ -33,8 +34,6 @@ export function UnitToken({
 }) {
   const {
     orders,
-    provinces,
-    ownership,
     unitsByProv,
     controlPower,
     canControl,
@@ -56,16 +55,7 @@ export function UnitToken({
     handleSelectUnitOnMap,
     onHoverUnit,
   } = ctx;
-  const hasOwnershipData = Object.keys(ownership).length > 0;
-  const getStarOwnerColor = (province: string): string | undefined => {
-    const pInfo = provinces[province];
-    const owner =
-      ownership[province] ||
-      (pInfo?.is_supply_center && hasOwnershipData
-        ? undefined
-        : pInfo?.home_power);
-    return owner ? getPowerMeta(owner).color : undefined;
-  };
+  const pieceScale = usePieceScale();
 
   const pt = getUnitPoint(unit);
   const meta = getPowerMeta(unit.power);
@@ -97,7 +87,11 @@ export function UnitToken({
   // A past turn's unit focused from the order list rises as far as a selected one.
   const lift: PieceLiftState =
     isSelected || isHistoryFocused ? 'selected' : isHovered ? 'hovered' : null;
-  const isHold = !order || order.order_type === 'HOLD';
+  const canReceiveHoldSupport =
+    !order ||
+    order.order_type === 'HOLD' ||
+    order.order_type === 'SUPPORT' ||
+    order.order_type === 'CONVOY';
   // On the turn being played, a dislodged unit's default DISBAND is not a choice yet, so it
   // keeps its DISLODGED! banner. A past turn (no control power) shows what happened.
   const isDisbanding =
@@ -109,7 +103,9 @@ export function UnitToken({
       order.order_type === 'HOLD' &&
       order.is_explicit,
   );
-  const holdSupCount = isHold ? supportCountByUnitId[unit.id] || 0 : 0;
+  const holdSupCount = canReceiveHoldSupport
+    ? supportCountByUnitId[unit.id] || 0
+    : 0;
 
   const simActive = showSimulationOverlay || sandboxMode;
   const simRes =
@@ -124,17 +120,7 @@ export function UnitToken({
   );
 
   const steppedAside = Boolean(unit.is_dislodged && unitsByProv[unit.province]);
-  // A dislodged unit stepped aside, so the star stays with the unit holding the province
-  const carriesStar =
-    pieceCarriesStar(
-      pieceStyle,
-      Boolean(provinces[unit.province]?.is_supply_center),
-    ) && !steppedAside;
-  const { frame, flagDirection } = describePiece(
-    unit.province,
-    unit.coast,
-    carriesStar,
-  );
+  const { frame } = describePiece(unit.province, unit.coast);
   const holdRing = isExplicitHold && !unit.is_dislodged;
   // Each piece style marks state its own way: the themes' pieces have their own markers.
   const markers = UNIT_MARKERS[getPieceStyleSpec(pieceStyle).markers];
@@ -150,7 +136,7 @@ export function UnitToken({
 
   return (
     <g
-      transform={`translate(${pt.x}, ${pt.y})`}
+      transform={pieceTransform(pt, pieceScale)}
       className={styles.mapUnitToken}
       data-selected={isSelected ? 'true' : 'false'}
       data-hovered={isHovered ? 'true' : 'false'}
@@ -192,11 +178,6 @@ export function UnitToken({
               lift,
               own: unit.power === activePower,
             })}
-            frame={frame}
-            flagDirection={flagDirection}
-            hasStar={Boolean(provinces[unit.province]?.is_supply_center)}
-            showStar={carriesStar}
-            starOwnerColor={getStarOwnerColor(unit.province)}
           />
         </g>
         {markers.Over && <markers.Over {...ringProps} />}

@@ -5,6 +5,7 @@ import {
   adjustmentOrdersFor,
   matchesHistoryActions,
   matchesHistoryPowers,
+  realTurnIndex,
   sameTurn,
   stepTurn,
   toggleHistoryAction,
@@ -23,6 +24,18 @@ describe('sameTurn', () => {
     expect(sameTurn(entries[0], moved)).toBe(true);
     expect(sameTurn(entries[0], entries[1])).toBe(false);
     expect(sameTurn(entries[0], { ...entries[0], year: 1902 })).toBe(false);
+  });
+});
+
+describe('realTurnIndex', () => {
+  it("finds a turn of the real game, never a sandbox's stepped one", () => {
+    const fall = { season: 'Fall', year: 1901, phase: 'Movement' };
+    expect(realTurnIndex(entries, fall)).toBe(1);
+    const stepped: TurnHistoryEntry[] = [
+      { ...entries[1], index: 0, hypothetical: true },
+    ];
+    expect(realTurnIndex(stepped, fall)).toBeNull();
+    expect(realTurnIndex([], fall)).toBeNull();
   });
 });
 

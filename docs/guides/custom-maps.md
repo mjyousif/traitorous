@@ -45,9 +45,10 @@ maps/<map_id>/
 ├── style.json             # Layer 4: theme colors, typography, power palettes, canonical placements
 ├── openings.json          # Optional opening lines (defaults to {"openings": []} if omitted)
 ├── LICENSE, NOTICE        # Optional: the pack's own licence, when it differs from the repo's AGPL-3.0
-└── art/                   # Layer 3 (optional): self-contained SVGs or PNG/WebP overlays & flags
-    ├── background.svg
-    ├── foreground.svg
+└── art/                   # Layer 3 (optional): baked raster backgrounds, filter-free SVGs & flags
+    ├── background.svg     # Authoring source (with blurs/gradients/grain)
+    ├── background.webp    # Built 2x raster served in gameplay (map_cli.py bake-art)
+    ├── foreground.svg     # Live filter-free SVG borders/coastlines
     ├── defs.svg
     └── flags/
         └── <power>.svg
@@ -99,13 +100,14 @@ All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelMo
 
 ### Art Layer (`art/`, Optional)
 
-- Allowed extensions: `.svg`, `.png`, `.webp` only (strictly enforced by `map_store.py`, `supabase_map_store.py`, and the Supabase `map-assets` bucket's 5 MiB / MIME policy). Paths with `..` or `\` are rejected with `400`.
+- Allowed extensions: `.svg`, `.png`, `.webp` only (strictly enforced by `map_store.py`, `supabase_map_store.py`, and the **private** Supabase `map-assets` bucket's 5 MiB / MIME policy—`public = false`, with no public read policy since `20261221000000_private_map_assets_bucket.sql`). Paths with `..` or `\` are rejected with `400`. All map art—including unpublished drafts—is served through authorized `GET /api/maps/{map_id}/art/{asset_path}`, which enforces `_readable(map_id, current_user)` (`404` for non-owners on drafts, `private, no-store` for owners).
+- **Two-Slot Performance Rule**: Author `background.svg` with all gradients, blurs, rivers, and grain, then bake `art/background.webp` at 2× via `python scripts/map_cli.py bake-art maps/<map_id>` (or automatically in Map Studio when uploading an SVG background) and point `manifest.json` `layers.art.background` at `{"kind": "image", "asset": "art/background.webp"}`. Keep `art/foreground.svg` as filter-free live SVG (`map_validator.py` rejects `<filter>` elements with `LIVE_SVG_FILTER`). Avoid full-board `overlay` textures (`OVERLAY_ART_PERF` warning); bake texture into `background.webp` instead.
 - Standalone SVG files (`background.svg`, `foreground.svg`, `flags/*.svg`) must be self-contained XML-valid `<svg viewBox="...">` documents with any required `<defs>` embedded cleanly.
 - **Native Rendering Fallback**: When a Map Pack omits `art.background` / `art.foreground` (or sets `style.theme.renderNativeBorders: true`), `GameMap` automatically draws a solid `seaFill` backdrop (`StaticBackgroundLayer`), solid land borders / dashed sea borders (`ProvincePolygon`), and hatched `IMPASSABLE` terrain (`NativeImpassableLayer`).
 
 ### Style Layer (`style.json` / `StyleLayer`)
 
-- **`theme`**: `parchment`, `neutralFill`, `neutralHoverFill`, `seaFill`, `defaultFillOpacity`, `defaultHoverOpacity`, `defaultShiftOpacity`, plus optional native border/stripe settings (`renderNativeBorders`, `borderColor`, `borderWidth`, `seaBorderColor`, `seaBorderWidth`, `seaBorderDasharray`, `impassableStripeColor`, `impassableStripeOpacity`), and an optional arrow style `arrows: { widthScale, wobble, halo, opacity, supportDasharray }` (see [Style Options for Map Looks](../frontend/map-renderer.md#style-options-for-map-looks)).
+- **`theme`**: `parchment`, `neutralFill`, `neutralHoverFill`, `seaFill`, `defaultFillOpacity`, `defaultHoverOpacity`, `defaultShiftOpacity`, plus optional native border/stripe settings (`renderNativeBorders`, `borderColor`, `borderWidth`, `seaBorderColor`, `seaBorderWidth`, `seaBorderDasharray`, `impassableStripeColor`, `impassableStripeOpacity`), an optional `seaBackdrop`, `impassableFill` (the open sea's colour in the background art, which the lobby's mini maps draw under the sea in place of the art), and an optional arrow style `arrows: { widthScale, wobble, halo, opacity, supportDasharray }` (see [Style Options for Map Looks](../frontend/map-renderer.md#style-options-for-map-looks)).
 - **`typography`**: Map keyed by `ProvinceType` (`LAND`, `COAST`, `SEA`, `IMPASSABLE`) specifying `{ fontStyle, fontWeight, uppercase, halo }`, plus optional `abbreviationSize`, `abbreviationSpacing`, `fontFamily` (a CSS font-family list), and `color` / `haloColor` (the names' ink and halo; the `COAST` values also restyle the coast tags).
 - **`powers`**: Map keyed by `PowerId` specifying `{ color, fillColor, borderColor, lightBg, flag?, uiColor?, fillOpacity?, hoverOpacity?, shiftOpacity?, pattern?, arrowColor? }`; `pattern` is hatching over the fill (`{ angle, spacing, width, color?, opacity }`) and `arrowColor` the colour of the power's move arrows.
 - **`provinces`**: Canonical coordinate layout keyed by province ID (`{ unit: [x, y], star?: [x, y], coasts?: { [coast]: [x, y] }, name?: { x, y, angle, size, spacing?, wrap? }, shortName?: string }`). `flagDirection` is derived dynamically at load time in `frontend/src/map/buildMapLayout.ts`.
@@ -178,7 +180,7 @@ The GitHub Actions deploy job (`.github/workflows/ci.yml`) runs `scripts/seed_ma
 | `MAPS_DIR` | repo `maps/` | Overrides the filesystem root scanned by `LocalFileMapStore`. |
 | `CUSTOM_MAPS_DIR` | `backend/.local_maps/` | Where Studio drafts and published maps are kept when Supabase persistence is off. |
 | `MAP_CACHE_TTL_SECONDS` | `300.0` | How often (seconds) `SupabaseMapStore` re-reads a pack's `updated_at`. Layers and art stay in memory until it moves (see [Caching & Pack Versions](../architecture/map-agnostic-engine.md#caching--pack-versions)). Set `0` to disable caching. |
-| `MAP_ASSETS_BASE_URL` | unset | Optional public CDN/GCS base URL (`<base>/<map_id>/<asset_path>`) overriding Supabase Storage `/storage/v1/object/map-assets` fetches. |
+| `MAP_ASSETS_BASE_URL` | unset | Optional public CDN/GCS base URL (`<base>/<map_id>/<asset_path>`) overriding backend-only Supabase Storage `/storage/v1/object/map-assets` fetches (the bucket itself is private; clients always read via `/api/maps/{id}/art/*`). |
 | `ENABLE_MAP_STUDIO` | `false` (`true` in local dev launchers) | Runtime feature flag enabling `/studio`, Studio UI entry points, and `/api/studio/maps/*` (exposed via `GET /api/features`; returns `404` on Studio routes when disabled). A hosted server refuses art uploads (`403`) unless `backend/copyright_agent.json` names a registered DMCA agent. |
 
 ---
@@ -201,10 +203,12 @@ The browser-based **Map & Nation Creator Studio** (`/studio` and `/studio/<map_i
 
 1. **Planar Province Node-Graph (`Nodes`)**: Place `LAND`, `COAST`, `SEA`, and `IMPASSABLE` nodes, toggle Supply Centers and home powers, configure split coasts (`NC`/`SC`/`EC`), and draw/edit `army` / `fleet` / `both` (and `border`-only for impassable regions) edges with real-time planar edge-crossing prevention and live `python-diplomacy` keyword/naming guards.
 2. **Procedural Border Synthesis (`Borders`)**: Generate a gap-free full-bleed Canonical Organic (plus Fantasy Atlas, Noisy Fractal, or Classic Voronoi) polygon partition with `IMPASSABLE` shapes, split-coast sectors, live Canonical Border Fidelity audit, Polylabel anchors, and shared-vertex dragging.
-3. **Optional Artwork & Stage Import (`Art`)**: Leave `art` empty for clean zero-art native rendering (`voidFill` off-map backdrop + opaque `seaFill`/`neutralFill` polygons), or upload/paste/export per-stage JSON/`.svg` assets (validated for magic bytes and SVG XSS/XXE safety: no scripts, event handlers, DOCTYPE or animation elements, and every link, `url()` and `<style>` reference must point inside the SVG as `#id`, since map art is drawn inline in the page) with pan/scale/opacity/blend alignment controls and AI cartography prompts.
+3. **Optional Artwork & Stage Import (`Art`)**: Leave `art` empty for clean zero-art native rendering (`voidFill` off-map backdrop + opaque `seaFill`/`neutralFill` polygons), or upload/paste/export per-stage JSON/`.svg` assets (validated for magic bytes and SVG XSS/XXE safety: no scripts, event handlers, DOCTYPE or animation elements, and every link, `url()` and `<style>` reference must point inside the SVG as `#id`, since map art is drawn inline in the page) with pan/scale/opacity/blend alignment controls and AI cartography prompts. Studio validates all art, flag, and skin refs (`backend/api/studio.py`): `svg` refs must be relative `art/*.svg` paths (never external URLs), and `image` refs must be relative `.png`/`.webp` paths or `https://` URLs (`http://`, `//`, `data:`, `javascript:`, and `/api/` refs are rejected). `_art_url` (`backend/api/maps.py`) likewise drops external SVGs, non-HTTPS images, and `/api/` refs.
 4. **Style & Marker Placement (`Style`)**: Drag unit anchors, SC stars, dislodged anchors, coast markers, and rotatable/wrappable province labels directly on the canvas, and tune `theme` colors and per-terrain typography.
 5. **Custom Nations & Flags (`Nations`)**: Define custom powers (`PowerId`, names, colors), design procedural SVG flags or upload custom flag files, configure `startSeason` / `startYear` / `victoryCenters`, and assign starting units.
 6. **DATC Validation, Playtest & Publish (`Publish`)**: Run full server DATC map compilation (`POST /api/studio/maps/validate`), launch a live Solo Sandbox playtest (`POST /api/studio/maps/{map_id}/playtest`), publish to the Lobby (`POST /api/studio/maps/{map_id}/publish`), and host multiplayer matches directly on published custom maps from the **Host New Multiplayer Game** dialog.
+
+Opening `/studio/<map_id>` (including **Return to Studio** after a playtest) shows a placeholder starter draft until that map loads. Until the load settles, Save, Playtest, Validate, Publish, Host, Revert and Delete stay disabled and the document hook refuses saves, publishes and uploads, so none of them can create or publish the placeholder as a new map.
 
 ### Manual Modes (A / B / C) vs. File / AI Workspace
 

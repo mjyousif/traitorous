@@ -1,6 +1,6 @@
 // @scenario new_game
 // @description The new game page at /new and its waiting room: the essentials, the starting-board preview and At a glance, countries left out of play, a press rule, the pace (live vote lengths, and a long-term clock that runs from Start with +1 Day and Pause), a random draw (the pool, Start dealing the countries out and the note of what each player drew), players picking their starting forces in a Setup turn (a fleet, a waive, and an undecided country getting its usual units), creating the game into the waiting room (only the countries in play) where the host picks a country, a second player joining live, the seated players' chat and its carry-over into press, the host's Start, remembered settings and Reset, and the phone layout with the preview first.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
 import { api, type Player, signInAs } from './match';
 
@@ -354,6 +354,17 @@ test.describe('Scenario: New game page', () => {
       await expect(drawPress.getByTestId('press-author')).toHaveText(
         'Metternich',
       );
+      // The five countries that sit out tint none of their home land (#750).
+      for (const prov of ['FIN', 'UKR', 'PRU', 'BOH', 'PIE', 'ARM']) {
+        await expect(
+          page.locator(
+            `[data-testid="province-path"][data-province-id="${prov}"]`,
+          ),
+        ).not.toHaveAttribute('data-owner');
+      }
+      await expect(
+        page.locator('[data-testid="province-path"][data-province-id="BUR"]'),
+      ).toHaveAttribute('data-owner', 'FRANCE');
       await recorder.recordStep(page, '08d_random_draw_started');
 
       // 8e. Starting forces (#293): the game opens on an empty board in a Setup turn, where each
@@ -431,6 +442,18 @@ test.describe('Scenario: New game page', () => {
       const phone = await hostPage(browser, true);
       page = phone;
       recorder.attachListeners(phone);
+      // The two-country draw on a phone: the countries that sit out tint nothing (#750).
+      await phone.goto(`/game/${drawId}`);
+      await phone.waitForSelector('[data-testid="unit-token"]', {
+        timeout: 15000,
+      });
+      await expect(
+        phone.locator('[data-testid="province-path"][data-province-id="UKR"]'),
+      ).not.toHaveAttribute('data-owner');
+      await expect(
+        phone.locator('[data-testid="province-path"][data-province-id="BUR"]'),
+      ).toHaveAttribute('data-owner', 'FRANCE');
+      await recorder.recordStep(phone, '09_phone_random_draw_board');
       await phone.goto('/new');
       await expect(phone.getByTestId('new-game-page')).toBeVisible({
         timeout: 15000,

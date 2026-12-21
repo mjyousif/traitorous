@@ -74,11 +74,15 @@ export function useSandboxSession({
     useState<boolean>(false);
   const [lastHypotheticalBranch, setLastHypotheticalBranch] = useState<{
     gameId: string;
+    parentGameId: string;
     originTurn: string;
   } | null>(null);
+  const clearLastHypotheticalBranch = () => setLastHypotheticalBranch(null);
   const sandboxBaseOrdersRef = useRef<string | null>(null);
   const [savingSandbox, setSavingSandbox] = useState<boolean>(false);
   const [togglingSandbox, setTogglingSandbox] = useState<boolean>(false);
+  const [rewindingSandbox, setRewindingSandbox] = useState<boolean>(false);
+  const [resettingSandbox, setResettingSandbox] = useState<boolean>(false);
 
   // Drafts and previews go to the private copy while there is one.
   const draftGameId = sandboxGameId ?? activeGameId;
@@ -122,6 +126,7 @@ export function useSandboxSession({
     !saveSandboxFromLobby &&
     lastHypotheticalBranch &&
     gameState &&
+    lastHypotheticalBranch.parentGameId === activeGameId &&
     lastHypotheticalBranch.originTurn === turnLabel(gameState)
       ? lastHypotheticalBranch.gameId
       : null;
@@ -254,8 +259,15 @@ export function useSandboxSession({
                 sandboxBaseOrdersRef.current),
         );
         setLastHypotheticalBranch(
-          hasHypotheticalEdits && sandboxGameId && sandboxOriginTurn
-            ? { gameId: sandboxGameId, originTurn: sandboxOriginTurn }
+          hasHypotheticalEdits &&
+            sandboxGameId &&
+            sandboxOriginTurn &&
+            activeGameId
+            ? {
+                gameId: sandboxGameId,
+                parentGameId: activeGameId,
+                originTurn: sandboxOriginTurn,
+              }
             : null,
         );
         sandboxBaseOrdersRef.current = null;
@@ -274,6 +286,69 @@ export function useSandboxSession({
       console.error(e);
     } finally {
       setTogglingSandbox(false);
+    }
+  };
+
+  const handleRewindSandbox = async (snapshotIndex: number) => {
+    const targetGameId =
+      sandboxMode && sandboxGameId
+        ? sandboxGameId
+        : viewMode === 'sandbox'
+          ? activeGameId
+          : null;
+    if (!targetGameId || rewindingSandbox) return;
+    setRewindingSandbox(true);
+    try {
+      const res = await apiFetch('/sandbox/rewind', {
+        method: 'POST',
+        query: { game_id: targetGameId },
+        json: { snapshot_index: snapshotIndex },
+      });
+      if (!res.ok) {
+        triggerToast(
+          await readErrorDetail(res, 'Could not rewind hypothetical turn.'),
+        );
+        return;
+      }
+      const st: GameState = await res.json();
+      applyServerState(st);
+      goLive();
+      setSelectedUnitId(null);
+      triggerToast(`Editing from ${turnLabel(st)}.`);
+    } catch (e) {
+      console.error(e);
+      triggerToast('Could not rewind hypothetical turn.');
+    } finally {
+      setRewindingSandbox(false);
+    }
+  };
+
+  const handleResetSandbox = async () => {
+    if (!sandboxMode || !sandboxGameId || resettingSandbox) return;
+    setResettingSandbox(true);
+    try {
+      const res = await apiFetch('/sandbox/reset', {
+        method: 'POST',
+        query: { game_id: sandboxGameId },
+      });
+      if (!res.ok) {
+        triggerToast(
+          await readErrorDetail(res, 'Could not reset hypothetical branch.'),
+        );
+        return;
+      }
+      const st: GameState = await res.json();
+      sandboxBaseOrdersRef.current = JSON.stringify(st.orders ?? {});
+      setLastHypotheticalBranch(null);
+      applyServerState(st);
+      goLive();
+      setSelectedUnitId(null);
+      triggerToast('Reset hypothetical branch to the live turn.');
+    } catch (e) {
+      console.error(e);
+      triggerToast('Could not reset hypothetical branch.');
+    } finally {
+      setResettingSandbox(false);
     }
   };
 
@@ -307,6 +382,17 @@ export function useSandboxSession({
     }
   };
 
+  const clearSandbox = () => {
+    setSandboxGameId(null);
+    setSandboxMode(false);
+    setShowSimulationOverlay(false);
+    setSandboxOriginTurn(null);
+    setHypotheticalMatchTimer(null);
+    setLastHypotheticalBranch(null);
+    sandboxBaseOrdersRef.current = null;
+    setSelectedUnitId(null);
+  };
+
   return {
     sandboxMode,
     setSandboxMode,
@@ -317,11 +403,15 @@ export function useSandboxSession({
     setHypotheticalMatchTimer,
     showSimulationOverlay,
     setShowSimulationOverlay,
+    clearSandbox,
     saveSandboxModalOpen,
     setSaveSandboxModalOpen,
     savingSandbox,
     canIncludeHypotheticalMoves,
+    clearLastHypotheticalBranch,
     togglingSandbox,
+    rewindingSandbox,
+    resettingSandbox,
     draftGameId,
     matchTimer,
     requireRealBoard,
@@ -330,6 +420,8 @@ export function useSandboxSession({
     handleSaveSandboxToAccount,
     handleClearForeignPreMoves,
     handleToggleSandboxMode,
+    handleRewindSandbox,
+    handleResetSandbox,
     handleLoadScenario,
   };
 }

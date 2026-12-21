@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from collections.abc import Mapping
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.game_state import MultiplayerGameSummary
 from domain.search import SearchGameHit, SearchMapHit, SearchUserHit
@@ -45,7 +45,7 @@ def _when_ts(stamp: str | None) -> float:
     try:
         parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
+            parsed = parsed.replace(tzinfo=UTC)
         return parsed.timestamp()
     except ValueError:
         return 0.0
@@ -89,6 +89,7 @@ def search_games(
         if rank is None:
             continue
 
+        redact = summary.has_passcode and not (is_participant or is_host)
         open_seats = open_powers(summary)
         action = (
             "open"
@@ -98,29 +99,29 @@ def search_games(
         topo = get_topology(summary.map_id)
         hit = SearchGameHit(
             game_id=summary.game_id,
-            name=summary.name,
+            name="Private campaign" if redact else summary.name,
             map_id=summary.map_id,
             map_name=topo.manifest.name,
             status=summary.status,
-            season=summary.season,
-            year=summary.year,
-            phase=summary.phase,
-            player_count=len(summary.participants),
+            season="Spring" if redact else summary.season,
+            year=1901 if redact else summary.year,
+            phase="Movement" if redact else summary.phase,
+            player_count=0 if redact else len(summary.participants),
             max_players=len(summary.rules.powers_in_play(topo.powers)),
             is_private=summary.is_private,
             has_passcode=summary.has_passcode,
             is_participant=is_participant,
             my_power=my_part.power if my_part else None,
-            open_powers=open_seats,
+            open_powers=[] if redact else open_seats,
             action=action,
-            winner=summary.winner,
+            winner=None if redact else summary.winner,
         )
         sort_key = (
             rank,
             0 if is_participant else 1,
             -_when_ts(summary.last_moved_at or summary.created_at),
             -_when_ts(summary.created_at),
-            summary.name.lower(),
+            ("Private campaign" if redact else summary.name).lower(),
         )
         scored.append((sort_key, hit))
 

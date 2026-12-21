@@ -22,6 +22,15 @@ export interface PressSuggestionContext {
   boardFree: boolean;
   /** The suggestion on the map now, if it is a message's. */
   viewingId: string | null;
+  /** Opens a passed turn in the turn selector, so a suggestion for it can be looked at there. */
+  pastTurns?: PastTurnOpener;
+}
+
+/** Opens the turn a passed suggestion was for. */
+export interface PastTurnOpener {
+  /** The message's turn is in the turn selector's list. */
+  has: (message: PressMessage) => boolean;
+  show: (message: PressMessage) => void;
 }
 
 export interface PressSuggestionCardProps extends PressSuggestionContext {
@@ -59,6 +68,7 @@ export const PressSuggestionCard: React.FC<PressSuggestionCardProps> = ({
   turn,
   boardFree,
   viewingId,
+  pastTurns,
   onShowMap,
 }) => {
   const current = turnLabel(message) === turn;
@@ -165,6 +175,34 @@ export const PressSuggestionCard: React.FC<PressSuggestionCardProps> = ({
         <p className={styles.cardStale} data-testid="suggestion-stale">
           For {message.season} {message.year}, which has passed.
         </p>
+      )}
+      {/* A passed suggestion can no longer be used, but it can be looked at on its own turn (#668). */}
+      {!current && pastTurns && (
+        <div className={styles.cardActions}>
+          <Button
+            variant="ghost"
+            className={styles.cardBtn}
+            data-testid="suggestion-show-past"
+            aria-pressed={shown}
+            disabled={!shown && !pastTurns.has(message)}
+            title={
+              shown
+                ? undefined
+                : `Show these orders on the board of ${message.season} ${message.year}`
+            }
+            onClick={() => {
+              if (shown) {
+                suggestionStore.clear();
+                return;
+              }
+              pastTurns.show(message);
+              suggestionStore.view(message);
+              onShowMap?.();
+            }}
+          >
+            {shown ? 'Hide' : 'View'}
+          </Button>
+        </div>
       )}
     </div>
   );

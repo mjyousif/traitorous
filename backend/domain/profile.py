@@ -69,13 +69,17 @@ class HistoricalGamesPage(BaseModel):
 
 
 class UserProfileResponse(BaseModel):
-    """Full profile payload returned by `/api/users/{username}/profile` and `/api/users/me/profile`."""
+    """Lightweight identity payload returned by `/api/users/{username}/profile` and `/api/users/me/profile`."""
 
     username: str
     display_name: str
     avatar_url: str | None = None
     joined_at: str | None = None
     is_self: bool = False
-    stats: CareerStats = Field(default_factory=CareerStats)
+
+
+class UserGamesResponse(BaseModel):
+    """Shared and paginated historical games returned by `/api/users/{username}/games` and `/api/users/me/games`."""
+
     shared_games: list[SharedGameEntry] = Field(default_factory=list)
     historical_games: HistoricalGamesPage = Field(default_factory=HistoricalGamesPage)

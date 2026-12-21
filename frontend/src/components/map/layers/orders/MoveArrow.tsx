@@ -1,6 +1,11 @@
 import { getPowerMeta } from '../../../../map/mapPackStore';
 import type { Order, Unit } from '../../../../types/diplomacy';
-import { getPieceStyleSpec, MapPiece, PieceOutline } from '../../../MapPiece';
+import {
+  getPieceStyleSpec,
+  MapPiece,
+  PieceOutline,
+  pieceTransform,
+} from '../../../MapPiece';
 import {
   computeArrow,
   resolveMoveTargetPoint,
@@ -10,7 +15,7 @@ import type { OrderLayerContext } from './orderLayerContext';
 import { GlassTube, pathStart, ThemedBadge, ThemedTag } from './themedArrows';
 
 /**
- * A move or retreat arrow, thicker for each support it receives, coloured by its issues or simulated
+ * A move or retreat arrow, a constant width however many supports it receives, coloured by its issues or simulated
  * outcome, with a +N support badge, a BOUNCED tag and a ghost piece where a simulated move lands.
  */
 export function MoveArrow({
@@ -40,7 +45,6 @@ export function MoveArrow({
     describePiece,
     pieceStyle,
     unitMark,
-    provinces,
   } = ctx;
   const look = useArrowStyle();
   const p1 = getUnitPoint(unit);
@@ -48,6 +52,7 @@ export function MoveArrow({
     unit.province,
     target,
     getProvincePoint(target, order.target_coast),
+    ctx.orderScale,
   );
 
   const unitIssues = issuesByUnit[unit.id] || [];
@@ -94,9 +99,7 @@ export function MoveArrow({
   }
 
   const strokeWidth =
-    (4.5 +
-      supCount * 1.8 +
-      (isSelectedOrHovered ? (historyView ? 2.2 : 1.2) : 0)) *
+    (4.5 + (isSelectedOrHovered ? (historyView ? 2.2 : 1.2) : 0)) *
     look.widthScale;
   const arrow = computeArrow(p1, p2, strokeWidth, 0.14, arrowScale);
   const { head, mid } = arrow;
@@ -241,7 +244,7 @@ export function MoveArrow({
 
       {/* GHOST PREVIEW UNIT TOKEN AT DESTINATION WHEN MOVE SUCCEEDS */}
       {simActive && simRes && simRes.succeeded && (
-        <g transform={`translate(${p2.x}, ${p2.y})`} opacity="0.88">
+        <g transform={pieceTransform(p2, ctx.pieceFit ?? 1)} opacity="0.88">
           <PieceOutline
             frame={ghostPiece.frame}
             unitType={unit.unit_type}
@@ -258,9 +261,6 @@ export function MoveArrow({
             color={meta.color}
             variant="ghost"
             rim="#34d399"
-            frame={ghostPiece.frame}
-            flagDirection={ghostPiece.flagDirection}
-            hasStar={Boolean(provinces[target]?.is_supply_center)}
           />
         </g>
       )}

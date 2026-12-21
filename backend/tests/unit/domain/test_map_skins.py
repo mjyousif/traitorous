@@ -9,6 +9,11 @@ from domain.studio import StudioMapBundle
 from pydantic import ValidationError
 from storage.map_store import DEFAULT_MAP_ID, LocalFileMapStore, _default_maps_dir
 
+REPO_ROOT = _default_maps_dir().parent
+# Looks whose background is painted in Python rather than baked from an SVG: the script is
+# the source the art is rebuilt from.
+PAINTED_LOOKS = {"pearl": "scripts/map_look_pearl.py"}
+
 
 @pytest.fixture(scope="module")
 def europe() -> tuple[MapManifest, StyleLayer]:
@@ -30,25 +35,44 @@ def _manifest(**extra) -> MapManifest:
     )
 
 
-def test_europe_draws_lamplit_for_the_1901_theme_and_classic_otherwise(europe):
+def test_europe_draws_lamplit_for_1901_pearl_for_aero_and_classic_otherwise(europe):
     manifest, style = europe
-    assert [skin.id for skin in manifest.skins] == ["classic", "lamplit"]
+    assert [skin.id for skin in manifest.skins] == ["classic", "lamplit", "pearl"]
     assert manifest.default_skin == "classic"
     assert find_skin(manifest, "1901").id == "lamplit"
+    assert find_skin(manifest, "aero").id == "pearl"
     assert find_skin(manifest, "default").id == "classic"
-    assert find_skin(manifest, "aero").id == "classic"
     check_skins(manifest, style)
 
 
 def test_europe_look_art_is_in_the_pack():
     store = LocalFileMapStore()
-    manifest = store.get_manifest(DEFAULT_MAP_ID)
-    pack = _default_maps_dir() / DEFAULT_MAP_ID
-    for skin in manifest.skins:
-        for slot in ("defs", "background", "overlay", "foreground"):
-            ref = getattr(skin.art, slot)
-            if ref is not None:
-                assert (pack / ref.asset).is_file(), f"{skin.id} {slot}: {ref.asset}"
+    maps_root = _default_maps_dir()
+    for map_id in (DEFAULT_MAP_ID, "ancient_greece"):
+        manifest = store.get_manifest(map_id)
+        pack = maps_root / map_id
+        assert manifest.layers.art.background is not None
+        assert manifest.layers.art.background.kind == "image"
+        assert (pack / manifest.layers.art.background.asset).is_file()
+        assert (pack / "art" / "background.svg").is_file()
+        assert manifest.layers.art.overlay is None
+        assert manifest.layers.art.foreground is not None
+        assert manifest.layers.art.foreground.kind == "svg"
+        assert (pack / manifest.layers.art.foreground.asset).is_file()
+        for skin in manifest.skins:
+            for slot in ("defs", "background", "overlay", "foreground"):
+                ref = getattr(skin.art, slot)
+                if ref is not None:
+                    assert (pack / ref.asset).is_file(), f"{skin.id} {slot}: {ref.asset}"
+            assert skin.art.overlay is None
+            if skin.art.background is not None:
+                assert skin.art.background.kind == "image"
+                source = (pack / skin.art.background.asset).with_suffix(".svg")
+                if skin.id in PAINTED_LOOKS:
+                    source = REPO_ROOT / PAINTED_LOOKS[skin.id]
+                assert source.is_file(), f"{skin.id} background source: {source}"
+            if skin.art.foreground is not None:
+                assert skin.art.foreground.kind == "svg"
 
 
 def test_europe_looks_recolour_territory_only(europe):

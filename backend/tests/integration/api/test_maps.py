@@ -21,8 +21,9 @@ def test_list_and_fetch_europe_1901_map_pack():
     assert layers["geometry"].startswith("/api/maps/europe_1901/geometry?v=")
     assert layers["style"].startswith("/api/maps/europe_1901/style?v=")
     assert layers["openings"].startswith("/api/maps/europe_1901/openings?v=")
+    assert layers["art"]["background"]["kind"] == "image"
     assert layers["art"]["background"]["asset"].startswith(
-        "/api/maps/europe_1901/art/background.svg?v="
+        "/api/maps/europe_1901/art/background.webp?v="
     )
 
     nodes_res = client.get(manifest["layers"]["nodes"])
@@ -47,7 +48,8 @@ def test_list_and_fetch_europe_1901_map_pack():
 
     bg_res = client.get(manifest["layers"]["art"]["background"]["asset"])
     assert bg_res.status_code == 200
-    assert bg_res.headers["content-type"].startswith("image/svg+xml")
+    assert bg_res.headers["content-type"].startswith("image/webp")
+    assert bg_res.content[:4] == b"RIFF"
 
     flag_res = client.get("/api/maps/europe_1901/art/flags/france.svg")
     assert flag_res.status_code == 200

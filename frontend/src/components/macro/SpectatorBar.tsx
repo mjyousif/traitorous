@@ -79,7 +79,7 @@ export const SpectatorBar: React.FC<SpectatorBarProps> = ({
           ))}
         </fieldset>
         <div className={styles.actions}>
-          {seatFree && !gameOver && (
+          {seatFree && !gameOver && !controls.surrenderBanned && (
             <Button
               variant="ghost"
               size="sm"

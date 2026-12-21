@@ -3,6 +3,7 @@
 # ruff: noqa: E402
 
 import logging
+import math
 import os
 import sys
 from contextlib import asynccontextmanager
@@ -20,6 +21,7 @@ from api import (
     admin,
     admin_timer,
     admin_units,
+    client_errors,
     draws,
     features,
     games,
@@ -27,7 +29,10 @@ from api import (
     internal,
     lobby,
     maps,
+    notification_feed,
+    notifications,
     orders,
+    participants,
     press,
     sandbox,
     search,
@@ -40,16 +45,19 @@ from api import (
     websocket,
 )
 from api.static_paths import resolve_static_path
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from runtime_mode import is_hosted
 from scenarios.presets import seed_dev_games
 from security.secrecy import saved_sandbox_guard
+from services.moderation import close_moderation_client
 from storage import supabase
-from storage.profiles import PROFILE_NAMES
+from storage.profiles import collect_summary_user_ids, ensure_profiles_loaded
 from storage.store import (
     GAME_SUMMARIES,
     UNSAVED_GAMES,
@@ -66,13 +74,13 @@ async def lifespan(app: FastAPI):
     if supabase.is_persistence_enabled():
         logger.info("Supabase database persistence enabled. Synchronizing active games...")
         try:
-            profile_names = await supabase.load_profile_names_from_db()
-            PROFILE_NAMES.update(profile_names)
             summaries = await supabase.load_all_summaries_from_db()
+            await ensure_profiles_loaded(collect_summary_user_ids(summaries.values()))
             for gid, summary in summaries.items():
                 if summary is not None and gid not in GAME_SUMMARIES:
                     hydrate_summary_profiles(summary)
                     GAME_SUMMARIES[gid] = summary
+            games.mark_lobby_refreshed()
             logger.info("Loaded %d game summaries from Supabase on startup.", len(summaries))
         except Exception as ex:
             logger.warning("Could not synchronize games on startup: %s", ex)
@@ -90,6 +98,7 @@ async def lifespan(app: FastAPI):
             except Exception as ex:
                 logger.warning("Could not flush unsaved game '%s' on shutdown: %s", gid, ex)
         await supabase.close_http_client()
+        await close_moderation_client()
 
 
 # The interactive docs describe every route to anyone, so a hosted server does not serve them.
@@ -105,8 +114,7 @@ app = FastAPI(
 )
 
 # CORS Middleware
-is_production = os.getenv("ENVIRONMENT", "").lower() == "production"
-if is_production:
+if is_hosted():
     allowed_origin = os.getenv("FRONTEND_ORIGIN")
     app.add_middleware(
         CORSMiddleware,
@@ -132,6 +140,25 @@ else:
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
+def _scrub_non_finite(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, dict):
+        return {k: _scrub_non_finite(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_scrub_non_finite(v) for v in value]
+    return value
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error_handler(_request: Request, exc: RequestValidationError):
+    """Return 422 even when invalid JSON contains non-finite floats (NaN/Infinity)."""
+    return JSONResponse(
+        status_code=422,
+        content={"detail": jsonable_encoder(_scrub_non_finite(exc.errors()))},
+    )
+
+
 def _content_security_policy() -> bytes:
     """The page may run only its own scripts and talk only to this server and Supabase.
 
@@ -139,10 +166,11 @@ def _content_security_policy() -> bytes:
     `security.map_assets`. Styles allow inline (React sets `style` attributes); fonts are
     self-hosted, so neither styles nor fonts may come from another host (#592). Images allow any https source (map art may be hosted elsewhere, and OAuth avatars are).
     """
-    supabase_origins = "https://*.supabase.co wss://*.supabase.co"
     configured = (os.getenv("SUPABASE_URL") or "").rstrip("/")
     if configured.startswith("https://"):
-        supabase_origins += f" {configured} wss://{configured.removeprefix('https://')}"
+        supabase_origins = f"{configured} wss://{configured.removeprefix('https://')}"
+    else:
+        supabase_origins = "https://*.supabase.co wss://*.supabase.co"
     directives = (
         "default-src 'self'",
         "script-src 'self'",
@@ -204,6 +232,7 @@ for http_router in (
     lobby,
     games,
     seats,
+    participants,
     waiting_room,
     draws,
     orders,
@@ -212,8 +241,11 @@ for http_router in (
     admin,
     admin_timer,
     admin_units,
+    client_errors,
     history,
     maps,
+    notification_feed,
+    notifications,
     press,
     search,
     stats,

@@ -105,13 +105,26 @@ export function getActiveOrderButton(
 }
 
 /**
- * A MOVE, SUPPORT or CONVOY the player has opened but not finished (no destination, unit or
- * army yet). The server's validator flags these too, but only after it answers.
+ * A MOVE, RETREAT, SUPPORT or CONVOY the player has opened but not finished (no destination,
+ * coast, unit or army yet). The server's validator flags these too, but only after it answers.
  */
-export function isOrderIncomplete(order: Order | undefined): boolean {
+export function isOrderIncomplete(
+  order: Order | undefined,
+  provinces?: Record<string, ProvinceInfo>,
+): boolean {
   if (!order) return false;
-  if (order.order_type === 'MOVE' || order.order_type === 'RETREAT')
-    return !order.target;
+  if (order.order_type === 'MOVE') return !order.target;
+  if (order.order_type === 'RETREAT') {
+    if (!order.target) return true;
+    if (
+      order.unit_type === 'F' &&
+      provinces?.[order.target]?.coasts?.length &&
+      !order.target_coast
+    ) {
+      return true;
+    }
+    return false;
+  }
   if (order.order_type === 'SUPPORT' || order.order_type === 'CONVOY') {
     return !order.aux_unit_origin || !order.target;
   }
@@ -292,6 +305,30 @@ export function formatOrderSummary(
     };
   }
 
+  if (order.order_type === 'RETREAT' && !order.target) {
+    return {
+      verb: 'RETREAT',
+      targetText: 'Choose a destination',
+      badgeColor: ORDER_COLOR.retreat,
+      fullSymbolic: `${order.unit_type} ${order.origin} R ?`,
+    };
+  }
+
+  if (
+    order.order_type === 'RETREAT' &&
+    order.unit_type === 'F' &&
+    order.target &&
+    provinces[order.target]?.coasts?.length &&
+    !order.target_coast
+  ) {
+    return {
+      verb: 'RETREAT',
+      targetText: `Retreat → ${provinceName(provinces, order.target)} (choose coast)`,
+      badgeColor: ORDER_COLOR.retreat,
+      fullSymbolic: `RETREAT ${order.unit_type} ${order.origin} ──► ${order.target}/?`,
+    };
+  }
+
   if (order.order_type === 'RETREAT') {
     const coastSuffix = order.target_coast ? ` (${order.target_coast})` : '';
     return {
@@ -337,7 +374,7 @@ export function getConsensusStatusInfo({
 }): ConsensusStatusInfo {
   const activeEnvoys = participants
     ? Object.values(participants).filter(
-        (p) => !p.surrendered && !surrenderedPowers.includes(p.power),
+        (p) => !surrenderedPowers.includes(p.power),
       )
     : [];
 

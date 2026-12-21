@@ -7,6 +7,7 @@ import type {
 import { turnLabel } from '../../../utils/timerHelpers';
 import type { PressSectionProps } from '../PressSection';
 import type { PressDrawContext } from './PressDrawCard';
+import type { PastTurnOpener } from './PressSuggestionCard';
 
 export interface PressSectionInput {
   /** The match whose press is shown; null where there is none (a sandbox). */
@@ -22,6 +23,7 @@ export interface PressSectionInput {
   onHighlightProvinces: (ids: string[]) => void;
   onProvincePicked?: () => void;
   draw?: PressDrawContext;
+  pastTurns?: PastTurnOpener;
 }
 
 /** What the Press section, the phone Press sheet and the drawer are drawn from. */
@@ -49,5 +51,6 @@ export function buildPressSectionProps(
     onHighlightProvinces: input.onHighlightProvinces,
     onProvincePicked: input.onProvincePicked,
     draw: input.draw,
+    pastTurns: input.pastTurns,
   };
 }

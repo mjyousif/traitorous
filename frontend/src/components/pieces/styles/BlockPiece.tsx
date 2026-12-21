@@ -1,11 +1,13 @@
-import { DEFAULT_RIM } from '../marks';
+import type { BoardUnitMark } from '../../../utils/themePieces';
+import { DEFAULT_RIM, UnitMarkGlyph } from '../marks';
 import type { PieceUnitType, PieceVariant } from '../pieceFrame';
 import { usePieceGradientId, WoodGradient } from '../pieceGradients';
 import { BLOCK_INK, Dreadnought, FieldGun } from '../themeMarks';
 
 /**
  * The 1901 theme's piece: a painted wooden Kriegsspiel block, square-ish for an army and
- * bow-ended for a fleet, its mark inked in ivory. The light on the wood is a gradient of the
+ * bow-ended for a fleet, its mark inked in ivory: its own field gun and dreadnought, or the
+ * player's marks when they choose them over the theme's. The light on the wood is a gradient of the
  * block's own (`pieceGradients.tsx`).
  */
 
@@ -24,12 +26,14 @@ const FLEET_SHADOW = 'M-21 -6.5H16L25 3L16 12.5H-21Z';
 
 export function BlockPiece({
   unitType,
+  mark,
   color,
   rim,
   variant,
   scale,
 }: {
   unitType: PieceUnitType;
+  mark: BoardUnitMark;
   color: string;
   rim: string;
   variant: PieceVariant;
@@ -63,7 +67,19 @@ export function BlockPiece({
         strokeLinejoin="round"
       />
       <path d={body} fill={`url(#${wood})`} />
-      {isArmy ? (
+      {mark !== 'kriegsspiel' ? (
+        // The fleet's block is shallower than the army's, so its mark is drawn smaller.
+        <g
+          transform={isArmy ? 'scale(0.82)' : 'translate(-1.5, 0) scale(0.66)'}
+        >
+          <UnitMarkGlyph
+            unitType={unitType}
+            mark={mark}
+            color={color}
+            ink={BLOCK_INK}
+          />
+        </g>
+      ) : isArmy ? (
         <g transform="scale(0.82)">
           <FieldGun cut={color} />
         </g>

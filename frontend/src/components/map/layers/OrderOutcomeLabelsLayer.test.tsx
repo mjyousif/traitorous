@@ -60,10 +60,9 @@ function draw(
     getUnitPoint: (u) => POINTS[u.province],
     getProvincePoint: (p) => POINTS[p],
     describePiece: () => ({
-      flagDirection: 1,
-      frame: getPieceFrame('classic'),
+      frame: getPieceFrame('compact'),
     }),
-    pieceStyle: 'classic',
+    pieceStyle: 'compact',
     unitMark: 'letters',
     arrowScale: 1,
     selectedUnitId: null,

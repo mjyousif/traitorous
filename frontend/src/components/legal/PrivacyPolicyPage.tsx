@@ -1,13 +1,10 @@
 import { ShieldCheck } from 'lucide-react';
 import type React from 'react';
-import { LEGAL_CONTACT_EMAIL, LegalContactLink } from './LegalContactLink';
+import { LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
 
 /** When the policy text last changed. Update it with every change to what the page says. */
-export const PRIVACY_POLICY_UPDATED = '6 December 2026';
-
-/** Where privacy questions, data requests and deletion help go. */
-export const PRIVACY_CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
+export const PRIVACY_POLICY_UPDATED = '15 December 2026';
 
 const ContactLink = LegalContactLink;
 
@@ -70,8 +67,25 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
         game, but we never show your name to anyone else.
       </li>
       <li>
+        <strong>Turn emails.</strong> In matches with a long clock, we email you
+        when a turn resolves and you have orders to give, and when the game
+        ends. We keep whether you want these emails and which turns we have
+        already emailed you about. You can turn them off in Account Settings or
+        with the link in any of them.
+      </li>
+      <li>
+        <strong>Notifications.</strong> When a turn resolves and you have orders
+        to give, or a match you play in ends, we keep a notice for your account
+        so the bell at the top of the page can show it. A notice holds the
+        match's name, the turn, your own country, the deadline and the winner,
+        and whether you have read it. It never holds your orders, messages or
+        other players' names.
+      </li>
+      <li>
         <strong>Display settings.</strong> Your piece style and similar
-        preferences, saved to your account so they follow you between devices.
+        preferences are kept in your browser, not on your account. Earlier
+        versions also saved them to your account; we read that copy once, to
+        bring your settings into your browser, and no longer update it.
       </li>
       <li>
         <strong>Server logs.</strong> Our hosting provider (Google Cloud)
@@ -81,11 +95,26 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
         whether it worked and how long it took, with no user, game or address in
         them.
       </li>
+      <li>
+        <strong>Client crash reports.</strong> If the page hits a JavaScript or
+        rendering error, your browser sends the error message, a trimmed
+        component stack, the app version and the page template (such as{' '}
+        <code>/game/:game_id</code>) to our server logs. We strip URL queries,
+        game IDs, user IDs, email addresses and tokens, and never include your
+        orders or press messages.
+      </li>
     </ul>
 
     <h2>How we use it</h2>
     <ul>
       <li>To run your games, show your profile and deliver your messages.</li>
+      <li>
+        To email you when a turn resolves in your long matches, unless you turn
+        that off. We send no marketing email.
+      </li>
+      <li>
+        To show you which of your matches need you, with the notification bell.
+      </li>
       <li>
         To keep the service secure, for example by limiting repeated wrong
         passcodes for a private match. We count those attempts by IP address in
@@ -102,8 +131,8 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
     <p>
       We use your browser's local storage to keep you signed in and to remember
       your settings: your display preferences such as piece style, your panel
-      widths, whether order cards are compact, and which messages you have read.
-      We use no advertising or tracking cookies.
+      widths, and which messages you have read. We use no advertising or
+      tracking cookies.
     </p>
 
     <h2>Who processes your data</h2>
@@ -115,8 +144,19 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
         <strong>Google Cloud</strong> runs our servers and keeps their logs.
       </li>
       <li>
+        <strong>Resend</strong> delivers our emails: sign-in links, password
+        resets and account confirmations, and turn emails. It receives your
+        email address and the email's text (for a turn email, the match name,
+        the turn and its deadline), never your orders or messages.
+      </li>
+      <li>
         <strong>Google</strong> or <strong>Discord</strong>, only if you choose
         to sign in with them.
+      </li>
+      <li>
+        <strong>OpenAI</strong> checks non-empty press message text for hate
+        content via its Moderation API when enabled; no account, game, or IP
+        metadata is included in the request.
       </li>
     </ul>
     <p>
@@ -141,6 +181,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       </li>
       <li>Server logs are deleted after 30 days.</li>
       <li>
+        Notifications are deleted after 30 days, and straight away with your
+        account or the match they are about.
+      </li>
+      <li>
         Statistics from finished games hold no personal data, so they are kept
         even after the game itself is deleted.
       </li>
@@ -152,9 +196,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       at any time, and delete your account yourself from Account Settings. You
       can also ask us for a copy of your data, ask us to correct it, or ask us
       to delete your account if you cannot sign in (see Contact below).
-      Depending on where you live (for example in the EU, the UK or California),
-      you may also have the right to object to or restrict how we use your data,
-      and to complain to your local data protection authority.
+      Depending on where you live (for example in the EU or the UK), you may
+      also have the right to object to or restrict how we use your data, and to
+      complain to your local data protection authority.
     </p>
 
     <h2>Children</h2>

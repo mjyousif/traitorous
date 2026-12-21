@@ -13,6 +13,7 @@ from domain.game_state import UnitMoveOptions
 from domain.orders import Order
 from engine.reachability.convoys import (
     army_convoy_destinations,
+    army_convoy_reach,
     fleet_convoy_options,
     own_fleet_convoy_destinations,
 )
@@ -54,6 +55,8 @@ def compute_unit_options(
     sea_fleets = set(stationed_sea_fleets(units, topology=topo))
     options: dict[str, UnitMoveOptions] = {}
     reach_by_unit: dict[str, set[str]] = {}
+    direct_by_unit: dict[str, set[str]] = {}
+    convoy_by_army: dict[str, set[str]] = {}
 
     for unit in units:
         if unit.is_dislodged:
@@ -61,6 +64,7 @@ def compute_unit_options(
         direct = direct_move_codes(unit, topology=topo)
         direct_bases = {split_province_code(code)[0] for code in direct}
         opt = UnitMoveOptions(direct_moves=direct)
+        direct_by_unit[unit.id] = direct_bases
         if unit.unit_type == UnitType.ARMY:
             active, potential = army_convoy_destinations(
                 unit, units, orders, sea_fleets, topology=topo
@@ -72,7 +76,8 @@ def compute_unit_options(
                 for c in own_fleet_convoy_destinations(unit, units, sea_fleets, topology=topo)
                 if c in potential
             ]
-            reach_by_unit[unit.id] = direct_bases | set(active) | set(potential)
+            convoy_by_army[unit.id] = set(active) | set(potential)
+            reach_by_unit[unit.id] = direct_bases | convoy_by_army[unit.id]
         else:
             armies, targets = fleet_convoy_options(unit, units, orders, sea_fleets, topology=topo)
             opt.convoyable_armies = armies
@@ -84,6 +89,47 @@ def compute_unit_options(
         if unit.id not in options:
             continue
         support_into = supportable_provinces(options[unit.id].direct_moves)
-        options[unit.id].valid_supports = valid_supports(unit, units, reach_by_unit, support_into)
+        reach = reach_by_unit
+        if unit.province in sea_fleets:
+            reach = _reach_without_convoying_fleet(
+                unit,
+                units,
+                reach_by_unit,
+                direct_by_unit,
+                convoy_by_army,
+                support_into,
+                sea_fleets,
+                topo,
+            )
+        options[unit.id].valid_supports = valid_supports(unit, units, reach, support_into)
 
     return options
+
+
+def _reach_without_convoying_fleet(
+    fleet: Unit,
+    units: list[Unit],
+    reach_by_unit: dict[str, set[str]],
+    direct_by_unit: dict[str, set[str]],
+    convoy_by_army: dict[str, set[str]],
+    support_into: set[str],
+    sea_fleets: set[str],
+    topo: BoardTopology,
+) -> dict[str, set[str]]:
+    """
+    `reach_by_unit` as a sea fleet supporting a move must see it: a fleet cannot convoy the
+    army it supports, so an army's convoy reach is recomputed without this fleet's sea zone.
+
+    Only armies a convoy could carry into a province the fleet supports into are recomputed;
+    for the rest the fleet's own chain makes no difference to its supports.
+    """
+    overrides: dict[str, set[str]] = {}
+    without = sea_fleets - {fleet.province}
+    for army in units:
+        by_convoy = convoy_by_army.get(army.id)
+        if not by_convoy or not (by_convoy - direct_by_unit[army.id]) & support_into:
+            continue
+        overrides[army.id] = direct_by_unit[army.id] | army_convoy_reach(
+            army, without, topology=topo
+        )
+    return {**reach_by_unit, **overrides} if overrides else reach_by_unit

@@ -85,15 +85,13 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
       role={isDrawer ? 'dialog' : undefined}
       aria-modal={isDrawer ? true : undefined}
     >
-      {!isDrawer &&
-        cameraPosition !== 'top-left' &&
-        cameraPosition !== 'bottom-left' && (
-          <SidebarCornerToggle
-            side="left"
-            collapsed={isCollapsedPanel}
-            onToggle={onToggleCollapse}
-          />
-        )}
+      {!isDrawer && cameraPosition !== 'top-left' && (
+        <SidebarCornerToggle
+          side="left"
+          collapsed={isCollapsedPanel}
+          onToggle={onToggleCollapse}
+        />
+      )}
       {isCollapsedPanel ? (
         <CollapsedRail
           onToggleCollapse={onToggleCollapse}
@@ -146,9 +144,7 @@ export const ToolsSidebar: React.FC<ToolsSidebarProps> = ({
               standingsSort={standingsSort}
               pressPower={
                 // The letter buttons pick a private thread, which only full press has.
-                press &&
-                !press.surrendered &&
-                (press.pressRule ?? 'full') === 'full'
+                press && (press.pressRule ?? 'full') === 'full'
                   ? (press.power ?? undefined)
                   : undefined
               }

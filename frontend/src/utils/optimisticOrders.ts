@@ -1,5 +1,6 @@
-import type { GameState, Order } from '../types/diplomacy';
+import type { GameState, Order, Power, ProvinceInfo } from '../types/diplomacy';
 import { turnLabel } from './timerHelpers';
+import { provinceName } from './turnFormat';
 
 export interface PendingOrder {
   seq: number;
@@ -8,17 +9,34 @@ export interface PendingOrder {
   order: Order;
 }
 
+export interface RevertedAdjustment {
+  kind: 'BUILD' | 'DISBAND';
+  power: Power;
+  origin: string;
+  limit: number;
+}
+
+function nextPickedSeq(orders: Record<string, Order>, power: Power): number {
+  let maxSeq = 0;
+  for (const o of Object.values(orders)) {
+    if (o.power === power && (o.picked_seq ?? 0) > maxSeq) {
+      maxSeq = o.picked_seq ?? 0;
+    }
+  }
+  return maxSeq + 1;
+}
+
 /**
- * Optimistically apply a single unit or build-slot order to a GameState snapshot.
- * Mirrors the server's normalization, Winter Adjustments caps, and finalization withdrawal
- * so the map and sidebar update immediately before the server response returns.
+ * Optimistically apply a single unit or build-slot order to a GameState snapshot,
+ * returning both the next state and any excess Winter Adjustments picks reverted by the cap.
  */
-export function applyOptimisticOrder(
+export function applyOptimisticOrderWithMeta(
   state: GameState,
   order: Order,
-): GameState {
+): { state: GameState; reverted: RevertedAdjustment[] } {
   const orders = { ...state.orders };
   const isBuildSlot = order.unit_id.startsWith('BUILD_');
+  const reverted: RevertedAdjustment[] = [];
 
   let normalized: Order;
   if (!isBuildSlot) {
@@ -42,47 +60,87 @@ export function applyOptimisticOrder(
     };
   }
 
+  const isAdjustments = state.phase === 'Adjustments';
+  if (
+    isAdjustments &&
+    ((!isBuildSlot && normalized.order_type === 'DISBAND') ||
+      (isBuildSlot && normalized.order_type === 'BUILD'))
+  ) {
+    normalized = {
+      ...normalized,
+      picked_seq: nextPickedSeq(orders, normalized.power),
+    };
+  } else {
+    normalized = { ...normalized, picked_seq: 0 };
+  }
+
   orders[normalized.unit_id] = normalized;
 
-  if (state.phase === 'Adjustments' && state.builds) {
+  if (isAdjustments && state.builds) {
+    const bInfo = state.builds[normalized.power];
     if (!isBuildSlot && normalized.order_type === 'DISBAND') {
-      const bInfo = state.builds[normalized.power];
       const maxDisbands = bInfo && bInfo.count < 0 ? Math.abs(bInfo.count) : 0;
-      if (maxDisbands > 0) {
-        const otherDisbands = (state.units ?? []).filter(
-          (u) =>
-            u.power === normalized.power &&
-            u.id !== normalized.unit_id &&
-            orders[u.id]?.order_type === 'DISBAND',
+      const disbands = (state.units ?? []).filter(
+        (u) =>
+          u.power === normalized.power &&
+          orders[u.id]?.order_type === 'DISBAND',
+      );
+      if (disbands.length > maxDisbands) {
+        disbands.sort(
+          (a, b) =>
+            Number(orders[a.id].is_explicit) -
+              Number(orders[b.id].is_explicit) ||
+            (orders[a.id].picked_seq ?? 0) - (orders[b.id].picked_seq ?? 0),
         );
-        while (1 + otherDisbands.length > maxDisbands) {
-          const toKeep = otherDisbands.shift();
-          if (!toKeep) break;
-          orders[toKeep.id] = { ...orders[toKeep.id], order_type: 'HOLD' };
+        const excessCount = disbands.length - maxDisbands;
+        for (const toKeep of disbands.slice(0, excessCount)) {
+          orders[toKeep.id] = {
+            ...orders[toKeep.id],
+            order_type: 'HOLD',
+            is_explicit: false,
+            picked_seq: 0,
+          };
+          reverted.push({
+            kind: 'DISBAND',
+            power: normalized.power,
+            origin: toKeep.province,
+            limit: maxDisbands,
+          });
         }
       }
     } else if (isBuildSlot && normalized.order_type === 'BUILD') {
-      const bInfo = state.builds[normalized.power];
       const homes = bInfo?.homes ?? [];
-      const maxBuilds = Math.min(bInfo?.count ?? 0, homes.length);
-      if (maxBuilds > 0) {
-        const otherBuilds: Order[] = [];
-        for (const home of homes) {
-          const slotId = `BUILD_${normalized.power}_${home}`;
-          if (
-            slotId !== normalized.unit_id &&
-            orders[slotId]?.order_type === 'BUILD'
-          ) {
-            otherBuilds.push(orders[slotId]);
-          }
+      const maxBuilds =
+        bInfo && bInfo.count > 0 && homes.length > 0
+          ? Math.min(bInfo.count, homes.length)
+          : 0;
+      const builds: Order[] = [];
+      for (const home of homes) {
+        const slotId = `BUILD_${normalized.power}_${home}`;
+        if (orders[slotId]?.order_type === 'BUILD') {
+          builds.push(orders[slotId]);
         }
-        otherBuilds.sort(
-          (a, b) => Number(a.is_explicit) - Number(b.is_explicit),
+      }
+      if (builds.length > maxBuilds) {
+        builds.sort(
+          (a, b) =>
+            Number(a.is_explicit) - Number(b.is_explicit) ||
+            (a.picked_seq ?? 0) - (b.picked_seq ?? 0),
         );
-        while (1 + otherBuilds.length > maxBuilds) {
-          const toWaive = otherBuilds.shift();
-          if (!toWaive) break;
-          orders[toWaive.unit_id] = { ...toWaive, order_type: 'WAIVE' };
+        const excessCount = builds.length - maxBuilds;
+        for (const toWaive of builds.slice(0, excessCount)) {
+          orders[toWaive.unit_id] = {
+            ...toWaive,
+            order_type: 'WAIVE',
+            is_explicit: false,
+            picked_seq: 0,
+          };
+          reverted.push({
+            kind: 'BUILD',
+            power: normalized.power,
+            origin: toWaive.origin,
+            limit: maxBuilds,
+          });
         }
       }
     }
@@ -93,10 +151,42 @@ export function applyOptimisticOrder(
     : state.finalized_powers;
 
   return {
-    ...state,
-    orders,
-    finalized_powers,
+    state: {
+      ...state,
+      orders,
+      finalized_powers,
+    },
+    reverted,
   };
+}
+
+/**
+ * Optimistically apply a single unit or build-slot order to a GameState snapshot.
+ * Mirrors the server's normalization, Winter Adjustments caps, and finalization withdrawal
+ * so the map and sidebar update immediately before the server response returns.
+ */
+export function applyOptimisticOrder(
+  state: GameState,
+  order: Order,
+): GameState {
+  return applyOptimisticOrderWithMeta(state, order).state;
+}
+
+/** Format a player-facing toast when an over-the-limit Winter Adjustment pick evicts an older one. */
+export function formatRevertedAdjustmentToast(
+  reverted: readonly RevertedAdjustment[],
+  provinces: Record<string, ProvinceInfo> | undefined,
+  powerLabel: string,
+): string | null {
+  if (reverted.length === 0) return null;
+  const first = reverted[0];
+  const names = reverted
+    .map((r) => provinceName(provinces, r.origin))
+    .join(', ');
+  if (first.kind === 'DISBAND') {
+    return `${names} switched back to Keep: ${powerLabel} disbands only ${first.limit}.`;
+  }
+  return `${names} build cleared: ${powerLabel} has only ${first.limit} ${first.limit === 1 ? 'build' : 'builds'}.`;
 }
 
 /**

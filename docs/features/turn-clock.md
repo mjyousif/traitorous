@@ -77,6 +77,29 @@ stateDiagram-v2
 2. Any client connects to `/ws/games/{game_id}` or loads `GET /api/game`.
 3. Every minute while overdue matches exist, Supabase `pg_cron` + `pg_net` invokes `POST /api/internal/tick-deadlines` (authorized via `INTERNAL_TICK_SECRET`) to wake Cloud Run, adjudicate expired `running` phases or settle expired `voting` windows, and unload cold state while keeping `GAME_SUMMARIES` updated.
 
+```mermaid
+sequenceDiagram
+    participant P as Player / Browser
+    participant Cron as Supabase pg_cron
+    participant API as FastAPI (turns / seats / internal)
+    participant Clk as phase_timer (tick_timer)
+    participant Adj as execute_adjudication
+
+    alt Player clock action (vote / extend / pause / ready)
+        P->>API: POST /api/games/{id}/timer/...
+        API->>API: require_timer_player (lacks_summary 403, seat authz first)
+        API->>Clk: Update timer state & settle if complete
+    else Timed match refills from waiting (2+ players)
+        P->>API: POST /api/games/{id}/join
+        API->>Clk: start_phase_clock() if timer is None & mode != off
+    else Countdown hits 0:00 or offline match overdue
+        P->>API: WS {type: refresh} (1.0s cooldown)
+        Cron->>API: POST /api/internal/tick-deadlines (Bearer secret)
+        API->>Clk: tick_timer() checks has_expired(deadline)
+        Clk->>Adj: Resolve expired running phase (under lock)
+    end
+```
+
 For the full infrastructure rationale (Cloud Run `min_instance_count = 0`, `cpu_idle = true`, DB-gated `pg_cron`, and 25-second heartbeats), see [Runtime & Infrastructure Model](../architecture/runtime-and-infrastructure.md).
 
 ---
@@ -90,7 +113,7 @@ The host runs these from **Wrench → Administrator → Turn and Clock Settings*
 | Start | `POST /api/games/{game_id}/timer/start` | Starts a clock in a match that has none (a No clock game, or one turned off): the first vote, or the phase's own length. |
 | Pause | `POST /api/admin/timer/pause?game_id=` | `paused` with `host_paused = true`, clearing votes, ready-ups and extension and pause requests, and keeping the time left. Players cannot ready up out of it. |
 | Resume | `POST /api/admin/timer/resume?game_id=` | Lifts any pause (a host pause or a voted one). A long-term game gets back the time it had left; otherwise the clock restarts the way a phase starts: a new vote in a live Movement phase, the phase's own length otherwise. |
-| Set time | `POST /api/admin/timer/deadline?game_id=` | Exactly one of `seconds_left`, `adjust_seconds` (running clock only) or `deadline` (Unix seconds, from the host's own clock). The clock runs to it whatever its stage, which ends a vote with no winner or lifts a pause. It must leave 10 seconds to 30 days. |
+| Set time | `POST /api/admin/timer/deadline?game_id=` | Exactly one of `seconds_left`, `adjust_seconds` (running clock only) or `deadline` (Unix seconds, from the host's own clock). The clock runs to it whatever its stage, which ends a vote with no winner or lifts a pause. It must leave 10 seconds to 30 days (`NaN`/`Infinity` rejected with `422` via `allow_inf_nan=False`). |
 | Turn off | `POST /api/admin/timer/stop?game_id=` | `timer = None`: the match is untimed until the host starts the clock again. |
 | Lengths | `PUT /api/admin/timer/settings?game_id=` | Saves `TimerSettings`, the pace included (the **Clock Lengths** card switches between Live and Long-term). They apply from the next vote or phase, never to the clock already counting, and survive a rollback and a scenario reset. |
 
@@ -109,8 +132,10 @@ The clock still never holds a phase back: a host-set deadline resolves like any 
 - **Sandboxes and finished games have no clock**: `start_phase_clock()` sets `game.timer = None` when `game.winner` is set or no `timer_players` exist.
 - **Only the host lifts a host pause**: `settle_timer()` never reopens a vote from a `host_paused` clock, and the ready route refuses it.
 - **Lengths are settings, not turn state**: a rollback and a scenario reset keep the current `timer_settings` rather than the snapshot's.
-- **The clock starts at Start**: a match is created with its pace but no `timer`; the waiting room's Start calls `start_phase_clock` unless the pace is No clock.
+- **The clock starts at Start (and restarts on refill from `waiting`)**: a match is created with its pace but no `timer`; the waiting room's Start calls `start_phase_clock` unless the pace is No clock. If a timed match drops below 2 players (`waiting`, `timer = None`) and later refills to 2+ players, `join_multiplayer_game` calls `start_phase_clock` to restart the clock when `timer_settings.mode != off` and the game is not over.
+- **Authz runs before timer inspection**: `require_timer_player` (`backend/api/turns.py`) fails closed on `lacks_summary(game.game_id)` (`403`) and runs `verify_power_authorization` *before* checking `game.timer` existence, membership, or stage—preventing clock-state probing and unauthorized actions on unclaimed seats.
 - **A paused long-term clock keeps its time**: every pause (players' or host's) stores `seconds_left`, and resuming gives it back. Setting a time clears it.
+- **Seat changes settle the clock last**: `timer_players` reads both the seats and `surrendered_powers`, so join, leave and surrender call `refresh_timer` only after they have changed both. A player who takes over a surrendered power is a clock player from the moment they join (#767); refreshed any earlier, `timer.players` would leave them out for the rest of the phase and the clock routes would answer `403`.
 - **Resilient expiry**: If auto-adjudication fails when a deadline expires, `tick_timer()` pauses the clock rather than looping on errors.
 
 ---

@@ -2,11 +2,14 @@
 
 import copy
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId, Unit
-from domain.game_state import AdminActionLogEntry, GameState
+from domain.game_state import PHASES_BY_SEASON, AdminActionLogEntry, GameState
 from domain.orders import Order, OrderType, SimulationResult
+from engine.adjudicator.resolver import compute_current_builds, create_diplomacy_game
+from engine.order_utils import create_default_orders, put_into_civil_disorder
+from engine.topology.registry import get_topology
 from security.auth import AuthUser
 from services.turn_service import publish_game_state
 from storage.phases import (
@@ -36,6 +39,57 @@ def resolve_admin_actor(
     return (current_user.user_id if current_user else None) or (
         summary.creator_id if summary else None
     )
+
+
+# Fields that belong to the live match rather than to any one turn: the host's clock lengths, the
+# match's rules, and the players' surrenders. A rollback or a new scenario replaces the board,
+# never these.
+MATCH_FIELDS_KEPT_ON_ROLLBACK = ("timer_settings", "rules", "surrendered_powers")
+
+
+def keep_match_fields(restored: GameState, current: GameState | None) -> None:
+    """Carry the live match's fields onto a restored turn or rebuilt board, and keep surrendered
+    powers in Civil Disorder so the new board does not hand them orders back."""
+    if current:
+        for field in MATCH_FIELDS_KEPT_ON_ROLLBACK:
+            setattr(restored, field, copy.deepcopy(getattr(current, field)))
+    for power in restored.surrendered_powers:
+        put_into_civil_disorder(restored, power)
+
+
+def reset_phase_state(state: GameState) -> None:
+    """Recompute builds/retreats for ``state.phase`` and reset orders to phase defaults."""
+    if state.phase == "Adjustments":
+        topo = get_topology(state.map_id)
+        state.builds = compute_current_builds(
+            state.units, state.ownership, state.year, topology=topo
+        )
+        state.retreats = None
+    elif state.phase == "Retreats":
+        topo = get_topology(state.map_id)
+        state.builds = None
+        r_game = create_diplomacy_game(
+            state.units, state.ownership, state.season, state.year, "Retreats", topology=topo
+        )
+        state.retreats = r_game.get_state().get("retreats", {})
+    else:
+        state.builds = None
+        state.retreats = None
+    state.orders = create_default_orders(state.units, state.phase, state.builds)
+
+
+def restore_admin_snapshot(state: GameState) -> None:
+    """Restore an ``Admin`` history snapshot to its recorded target turn and phase."""
+    res = state.admin_resolution
+    if res:
+        if res.next_season in PHASES_BY_SEASON:
+            state.season = res.next_season
+        if res.next_year is not None:
+            state.year = res.next_year
+    valid_phases = PHASES_BY_SEASON.get(state.season, ["Movement"])
+    state.phase = res.next_phase if res and res.next_phase in valid_phases else valid_phases[0]
+    reset_phase_state(state)
+    state.admin_resolution = None
 
 
 def compute_admin_orders(
@@ -226,7 +280,7 @@ def create_admin_log_entry(
 
     return AdminActionLogEntry(
         id=str(uuid.uuid4()),
-        timestamp=datetime.now(timezone.utc).isoformat(),
+        timestamp=datetime.now(UTC).isoformat(),
         actor_id=actor_id,
         actor=actor,
         season=season,

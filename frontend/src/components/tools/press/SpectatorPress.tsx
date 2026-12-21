@@ -27,6 +27,7 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
   onProvincePicked,
   visible = true,
   variant = 'section',
+  pastTurns,
 }) => {
   const press = usePressState();
   const { viewing } = useSuggestionState();
@@ -96,6 +97,7 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
           turn,
           boardFree: suggestTurn !== null,
           viewingId: viewing?.id ?? null,
+          pastTurns,
         }}
       />
       <p

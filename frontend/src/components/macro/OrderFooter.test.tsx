@@ -3,15 +3,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getPowerMeta } from '../../map/mapPackStore';
-
-import type { ConsensusStatusInfo } from '../../utils/orderHelpers';
 import { ClearAllButton, OrderFooter } from './OrderFooter';
-
-const CONSENSUS: ConsensusStatusInfo = {
-  isWaitingForPlayers: false,
-  title: 'Resolution Progress: 1/2 Finalized',
-  description: 'Waiting on: England',
-};
 
 const footer = (over: Partial<Parameters<typeof OrderFooter>[0]> = {}) => {
   const fns = {
@@ -29,7 +21,6 @@ const footer = (over: Partial<Parameters<typeof OrderFooter>[0]> = {}) => {
       gameOver={false}
       isAdjustmentPhase={false}
       isRetreatPhase={false}
-      consensusInfo={CONSENSUS}
       {...fns}
       {...over}
     />,
@@ -65,10 +56,10 @@ describe('ClearAllButton', () => {
     expect(screen.getByTestId('btn-clear-all')).toBeInTheDocument();
   });
 
-  it('sets data-compact in compact mode', () => {
+  it('is the small icon button in compact mode', () => {
     render(<ClearAllButton onClearAllOrders={vi.fn()} compact={true} />);
     const btn = screen.getByTestId('btn-clear-all');
-    expect(btn).toHaveAttribute('data-compact', 'true');
+    expect(btn).toHaveAttribute('data-size', 'sm');
     expect(btn).toHaveAccessibleName('Clear all orders');
   });
 
@@ -82,6 +73,28 @@ describe('ClearAllButton', () => {
 });
 
 describe('OrderFooter', () => {
+  it('tells a surrendered seat why it cannot finalize, in place of Finalize', () => {
+    const { onFinalizeClick } = footer({
+      isSurrendered: true,
+      isMultiplayer: true,
+    });
+    const btn = screen.getByTestId('btn-finalize-orders');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveTextContent('Units in Civil Disorder');
+    expect(btn).not.toHaveTextContent('Finalize');
+    // Drawn neutral, so it reads as off in every theme (a disabled confirm button stays bright).
+    expect(btn).toHaveAttribute('data-variant', 'neutral');
+    fireEvent.click(btn);
+    expect(onFinalizeClick).not.toHaveBeenCalled();
+  });
+
+  it('shortens the surrendered label on the phone sheet', () => {
+    footer({ isSurrendered: true, isMultiplayer: true, compactLabels: true });
+    expect(screen.getByTestId('btn-finalize-orders')).toHaveTextContent(
+      'Civil Disorder',
+    );
+  });
+
   it('is a fragment, so the sheet can style its buttons as direct children', () => {
     const { container } = footer();
     for (const child of Array.from(container.children)) {
@@ -150,11 +163,9 @@ describe('OrderFooter', () => {
   });
 
   describe('multiplayer', () => {
-    it('omits both the solo Resolve button and the consensus card (moved to turn clock)', () => {
+    it('omits the solo Resolve button', () => {
       footer({ isMultiplayer: true });
       expect(screen.queryByTestId('btn-adjudicate-phase')).toBeNull();
-      expect(screen.queryByTestId('mp-resolution-controls')).toBeNull();
-      expect(screen.queryByTestId('mp-consensus-status-card')).toBeNull();
     });
 
     it('does not render a host override button in the multiplayer footer', () => {

@@ -1,12 +1,14 @@
 """FastAPI router for tactical orders."""
 
-from domain.board import UnitType
+from domain.board import PowerId, UnitType
 from domain.game_state import GameState
 from domain.orders import OrderType
 from domain.requests import OrderSubmissionRequest, SetPowerRequest, SingleOrderUpdateRequest
 from engine.order_utils import (
     build_slot_power,
+    cap_adjustment_orders,
     create_default_orders,
+    next_picked_seq,
     normalize_unit_order,
     refresh_diagnostics_and_simulation,
 )
@@ -78,28 +80,13 @@ async def update_single_order(
     if req.order.unit_id in unit_map:
         unit = unit_map[req.order.unit_id]
         updated_order = normalize_unit_order(req.order, unit)
+        if game.phase == "Adjustments" and updated_order.order_type == OrderType.DISBAND:
+            updated_order.picked_seq = next_picked_seq(game.orders, unit.power)
+        else:
+            updated_order.picked_seq = 0
         game.orders[unit.id] = updated_order
-
-        # In Winter Adjustments when count < 0, cap DISBAND orders to abs(count)
-        if (
-            game.phase == "Adjustments"
-            and updated_order.order_type == OrderType.DISBAND
-            and game.builds
-        ):
-            b_info = game.builds.get(unit.power, {})
-            max_disbands = abs(b_info.get("count", 0)) if b_info.get("count", 0) < 0 else 0
-            if max_disbands > 0:
-                other_disbands = [
-                    game.orders[u.id]
-                    for u in game.units
-                    if u.power == unit.power
-                    and u.id != unit.id
-                    and u.id in game.orders
-                    and game.orders[u.id].order_type == OrderType.DISBAND
-                ]
-                while 1 + len(other_disbands) > max_disbands:
-                    to_keep = other_disbands.pop(0)
-                    to_keep.order_type = OrderType.HOLD
+        if game.phase == "Adjustments":
+            cap_adjustment_orders(game, unit.power)
 
         if unit.power in game.finalized_powers:
             game.finalized_powers.remove(unit.power)
@@ -108,30 +95,13 @@ async def update_single_order(
         updated_build.power = target_power
         if updated_build.unit_type == UnitType.ARMY:
             updated_build.origin_coast = None
+        if game.phase == "Adjustments" and updated_build.order_type == OrderType.BUILD:
+            updated_build.picked_seq = next_picked_seq(game.orders, target_power)
+        else:
+            updated_build.picked_seq = 0
         game.orders[req.order.unit_id] = updated_build
-
-        # If user selects BUILD on a home center when max build slots are already full, auto-waive an excess slot
-        if (
-            game.phase == "Adjustments"
-            and updated_build.order_type == OrderType.BUILD
-            and game.builds
-        ):
-            p_name = updated_build.power
-            b_info = game.builds.get(p_name, {})
-            homes = b_info.get("homes", [])
-            max_builds = min(b_info.get("count", 0), len(homes))
-            if max_builds > 0:
-                other_builds = [
-                    game.orders[f"BUILD_{p_name}_{h}"]
-                    for h in homes
-                    if f"BUILD_{p_name}_{h}" != req.order.unit_id
-                    and f"BUILD_{p_name}_{h}" in game.orders
-                    and game.orders[f"BUILD_{p_name}_{h}"].order_type == OrderType.BUILD
-                ]
-                other_builds.sort(key=lambda o: o.is_explicit)
-                while 1 + len(other_builds) > max_builds:
-                    to_waive = other_builds.pop(0)
-                    to_waive.order_type = OrderType.WAIVE
+        if game.phase == "Adjustments":
+            cap_adjustment_orders(game, target_power)
 
         if target_power in game.finalized_powers:
             game.finalized_powers.remove(target_power)
@@ -193,10 +163,17 @@ async def update_batch_orders(
                 )
         validate_order_phase(o, game.phase)
         validate_build_slot(game, o)
+    touched_powers: set[PowerId] = {req.power}
     for o in req.orders:
         if o.unit_id in unit_map:
             u = unit_map[o.unit_id]
-            game.orders[u.id] = normalize_unit_order(o, u)
+            updated = normalize_unit_order(o, u)
+            if game.phase == "Adjustments" and updated.order_type == OrderType.DISBAND:
+                updated.picked_seq = next_picked_seq(game.orders, u.power)
+            else:
+                updated.picked_seq = 0
+            game.orders[u.id] = updated
+            touched_powers.add(u.power)
         elif o.unit_id.startswith("BUILD_"):
             updated_b = o.model_copy()
             slot_power = build_slot_power(o.unit_id)
@@ -204,7 +181,16 @@ async def update_batch_orders(
                 updated_b.power = slot_power
             if updated_b.unit_type == UnitType.ARMY:
                 updated_b.origin_coast = None
+            if game.phase == "Adjustments" and updated_b.order_type == OrderType.BUILD:
+                updated_b.picked_seq = next_picked_seq(game.orders, updated_b.power)
+            else:
+                updated_b.picked_seq = 0
             game.orders[o.unit_id] = updated_b
+            touched_powers.add(updated_b.power)
+
+    if game.phase == "Adjustments":
+        for p in touched_powers:
+            cap_adjustment_orders(game, p)
 
     if req.power in game.finalized_powers:
         game.finalized_powers.remove(req.power)

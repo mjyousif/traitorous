@@ -1,0 +1,42 @@
+/* Every colour and shape comes from the --panel-* tokens a theme package sets
+   (styles/theme-*.css). */
+@layer components {
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--panel-radius);
+  }
+
+  :where(.panel) {
+    box-shadow: var(--panel-shadow);
+  }
+
+  .panel[data-tone="inset"] {
+    background: var(--panel-inset-bg);
+    border: 1px dashed var(--panel-inset-border);
+    border-radius: var(--panel-inset-radius);
+  }
+
+  .panel[data-tone="featured"] {
+    border: var(--hero-border);
+    border-radius: var(--hero-radius);
+  }
+
+  :where(.panel[data-tone="featured"]) {
+    box-shadow: var(--hero-shadow);
+  }
+
+  .panel[data-padding="sm"] {
+    padding: 12px 14px;
+  }
+
+  .panel[data-padding="md"] {
+    padding: 20px 24px;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .panel[data-padding="md"] {
+    padding: 16px 14px;
+  }
+}

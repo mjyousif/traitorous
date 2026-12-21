@@ -111,6 +111,7 @@ export const OrderParameterControls: React.FC<OrderParameterControlsProps> = ({
         order={order}
         provinces={provinces}
         units={units}
+        orders={orders}
         unitOptions={unitOptions}
         compact={compact}
         useNativeSelect={useNativeSelect}

@@ -73,7 +73,7 @@
     height: 26px;
     padding: 0;
     border: 1px solid var(--border-slate-strong);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: var(--surface-card);
     color: var(--text-primary);
     cursor: pointer;
@@ -84,40 +84,6 @@
     background: var(--surface-elevated);
     border-color: var(--text-muted);
     color: var(--color-white);
-  }
-
-  button.exit-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border: 1px solid var(--success-primary);
-    border-radius: 5px;
-    background: color-mix(
-      in srgb,
-      var(--success-strong) 55%,
-      var(--surface-panel)
-    );
-    color: var(--text-bright);
-    cursor: pointer;
-    transition: var(--transition-fast);
-  }
-
-  button.exit-btn:hover:not(:disabled) {
-    background: color-mix(
-      in srgb,
-      var(--success-strong) 70%,
-      var(--surface-panel)
-    );
-    color: var(--color-white);
-  }
-
-  button.exit-btn:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
   }
 
   .hypothetical-scroll-panel {
@@ -157,17 +123,18 @@
 
   :global([data-layout="compact"]) .sheet-header-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px 8px;
   }
 
   :global([data-layout="compact"]) .sheet-title {
     display: flex;
     align-items: center;
     gap: 6px;
-    min-width: 0;
-    flex: 1;
+    min-width: 140px;
+    flex: 1 1 auto;
   }
 
   :global([data-layout="compact"]) .sheet-label {
@@ -196,17 +163,14 @@
     flex-shrink: 0;
   }
 
-  :global([data-layout="compact"]) button.save-btn,
-  :global([data-layout="compact"]) button.exit-btn {
-    width: 40px;
-    height: 40px;
-    padding: 0;
-  }
-
   :global([data-layout="compact"]) button.sheet-resolve-btn {
     flex: 0 0 auto;
     min-height: 40px;
-    padding: 0 12px;
+    /* Clear of the plate's screw heads at both ends, where a theme has them. */
+    padding: 0 var(--button-confirm-footer-end-space, 12px);
+    /* Shrunk to its label beside the sandbox's name, it has no room for a theme's footer
+       decoration (1901's seal), so it drops it. */
+    --button-confirm-footer-decor: initial;
     font-size: 0.76rem;
   }
 

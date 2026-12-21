@@ -92,4 +92,15 @@ describe('PortraitPicker', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Nope.');
     expect(onChanged).not.toHaveBeenCalled();
   });
+
+  it('hides the gallery until toggled when collapsible', async () => {
+    render(<PortraitPicker collapsible onChanged={vi.fn()} />);
+    expect(screen.queryByTestId(`portrait-option-${first.id}`)).toBeNull();
+    await userEvent.click(screen.getByTestId('portrait-toggle'));
+    expect(
+      screen.getByTestId(`portrait-option-${first.id}`),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('portrait-toggle'));
+    expect(screen.queryByTestId(`portrait-option-${first.id}`)).toBeNull();
+  });
 });

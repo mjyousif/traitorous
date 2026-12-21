@@ -3,7 +3,7 @@
 import math
 import time
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
 from domain.board import PowerId, Unit, UnitType
 from domain.game_rules import GameRules
@@ -109,10 +109,17 @@ class PhaseTimer(BaseModel):
     @computed_field
     @property
     def remaining_seconds(self) -> float | None:
-        """Time left when this was sent, which lets clients count down without trusting their own clock."""
+        """Time left when this was sent, which lets clients count down without trusting their own clock.
+
+        Rounds up to the next tenth of a second while time remains so a client counting down
+        from this value never triggers expiry before `deadline` has actually passed (#765).
+        """
         if self.deadline is None:
             return None
-        return round(max(0.0, self.deadline - time.time()), 1)
+        left = self.deadline - time.time()
+        if left <= 0.0:
+            return 0.0
+        return math.ceil(left * 10) / 10
 
     @computed_field
     @property
@@ -267,10 +274,24 @@ class GameParticipant(BaseModel):
     joined_at: str
     surrendered: bool = False
     surrendered_at: str | None = None
+    ban_lifted_at: str | None = None
     game_over_seen_at: str | None = None
     # Set when the player leaves a finished game: it leaves their "My games" but the seat stays,
     # so the game keeps counting in their history and career stats.
     hidden_at: str | None = None
+
+
+class GameBan(BaseModel):
+    """One ban record per `(game_id, user_id)`, shared across surrender and host bans."""
+
+    user_id: str
+    display_name: str = ""
+    reason: Literal["surrender", "host_ban"] = "host_ban"
+    banned_by: str | None = None
+    banned_by_name: str = ""
+    banned_at: str
+    lifted_by: str | None = None
+    lifted_at: str | None = None
 
 
 class PreviewUnit(BaseModel):
@@ -311,7 +332,13 @@ class MultiplayerGameSummary(BaseModel):
     # When a phase last resolved. None until the first one does; the lobby then uses created_at.
     last_moved_at: str | None = None
     participants: dict[str, GameParticipant] = Field(default_factory=dict)
+    # Former participants who surrendered in this match; kept off `participants` so their
+    # seats are free while preserving the surrender ban (until `ban_lifted_at`) and stats.
+    surrendered_participants: list[GameParticipant] = Field(default_factory=list)
     finalized_powers: list[PowerId] = Field(default_factory=list)
+    # Powers that must act this phase (`engine.order_utils.get_required_finalizing_powers`).
+    # Defaults to empty so stored rows from before the column load cleanly.
+    required_powers: list[PowerId] = Field(default_factory=list)
     surrendered_powers: list[PowerId] = Field(default_factory=list)
     is_sandbox: bool = False
     is_draft: bool = False
@@ -324,10 +351,10 @@ class MultiplayerGameSummary(BaseModel):
     deadline: float | None = None
     # A copy of `GameState.rules`, so the lobby can show a match's options without its board.
     rules: GameRules = Field(default_factory=GameRules)
-    # How often the host has removed each player (by user id) from the waiting room. A second
-    # removal keeps them out until the game starts. Never leaves the server
-    # (`sanitize_summary_for_viewer` empties it) and is cleared at Start.
-    lobby_removals: dict[str, int] = Field(default_factory=dict)
+    # Unified ban records per `(game, user)`: server-only (`sanitize_summary_for_viewer` empties it).
+    bans: list[GameBan] = Field(default_factory=list)
+    # Computed per viewer by `sanitize_summary_for_viewer`: True when the viewer has an active ban.
+    viewer_banned: bool = False
     # The host's seat, filled in for a viewer by `sanitize_summary_for_viewer`, since the host's
     # account id (`creator_id`) is scrubbed for everyone else.
     host_power: PowerId | None = None

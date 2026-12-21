@@ -1,12 +1,12 @@
 // @scenario retreats
 // @order 4
 // @description Spring dislodgement detection, retreat destination validation, and retreat resolution.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
 
 test.describe('Scenario 04: Dislodgement & Retreat Resolution', () => {
-  test('detects dislodged units, orders valid retreat, and advances to Fall phase', async ({ page }) => {
+  test('detects dislodged units, orders valid retreat, and advances to Fall phase', async ({ page, browser }) => {
     const recorder = new ScenarioRecorder('retreats_dislodgement');
     recorder.attachListeners(page);
 
@@ -18,9 +18,12 @@ test.describe('Scenario 04: Dislodgement & Retreat Resolution', () => {
       await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
 
-      // Verify chronicle indicates retreats phase
+      // Verify chronicle indicates retreats phase and Germany still shows 3 units in standings
       const turnPill = page.locator('[data-testid="turn-chronicle-pill"]');
       await expect(turnPill).toContainText(/RETREATS/i, { timeout: 10000 });
+      await expect(
+        page.locator('[data-testid="power-standing-card"][data-power="GERMANY"]'),
+      ).toContainText('3 Units');
       await recorder.recordStep(page, '01_retreat_phase_loaded');
 
       // 3. Verify dislodged indicator exists
@@ -40,6 +43,8 @@ test.describe('Scenario 04: Dislodgement & Retreat Resolution', () => {
 
       const targetSelect = page.locator('[data-testid="select-retreat-target"]');
       await expect(targetSelect).toBeVisible();
+      await expect(targetSelect).toContainText('Retreat to…');
+      await recorder.recordStep(page, '02b_retreat_draft_incomplete');
       await targetSelect.click();
       await page.getByRole('option', { name: 'Ruhr' }).click();
 
@@ -63,7 +68,34 @@ test.describe('Scenario 04: Dislodgement & Retreat Resolution', () => {
       await page.getByTestId('display-settings-modal').getByRole('radio', { name: 'Normal', exact: true }).click();
       await page.getByTestId('display-settings-done').click();
 
-      // 6. Adjudicate retreats
+      // 6. Verify phone (390x844) layout on the same sandbox board
+      const phoneCtx = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      });
+      const phonePage = await phoneCtx.newPage();
+      recorder.attachListeners(phonePage);
+      try {
+        await openSandbox(phonePage, board);
+        await phonePage.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
+        await expect(phonePage.locator('[data-testid="turn-chronicle-pill"]')).toContainText(/RETREATS/i, {
+          timeout: 10000,
+        });
+        await recorder.recordStep(phonePage, '03c_retreat_phone');
+        await phonePage.locator('[data-testid="compact-tools-toggle"]').tap();
+        await expect(phonePage.locator('[data-testid="tools-drawer"]')).toBeVisible();
+        await expect(
+          phonePage.locator(
+            '[data-testid="tools-drawer"] [data-testid="power-standing-card"][data-power="GERMANY"]',
+          ),
+        ).toContainText('3 Units');
+        await recorder.recordStep(phonePage, '03d_retreat_phone_standings');
+      } finally {
+        await phoneCtx.close();
+      }
+
+      // 7. Adjudicate retreats
       const adjudicateBtn = page.locator('[data-testid="btn-adjudicate-phase"]');
       await expect(adjudicateBtn).toBeVisible();
       await adjudicateBtn.click();

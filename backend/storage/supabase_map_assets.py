@@ -5,7 +5,7 @@ Mixed into `SupabaseMapStore`, whose client, caches and pack version it uses.
 
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import quote
 
 import httpx
@@ -111,7 +111,7 @@ class SupabaseMapAssetsMixin:
         """
         url = f"{get_supabase_url()}/rest/v1/map_packs?id=eq.{quote(safe_id, safe='')}"
         headers = {**get_headers(), "Prefer": "return=minimal"}
-        updated_at = datetime.now(timezone.utc).isoformat()
+        updated_at = datetime.now(UTC).isoformat()
         try:
             resp = self._client.patch(url, headers=headers, json={"updated_at": updated_at})
             if resp.status_code not in (200, 204):

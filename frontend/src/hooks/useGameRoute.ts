@@ -35,6 +35,7 @@ export interface GameRouteOptions {
   openProfile?: (username: string | null) => Promise<boolean> | void;
   /** Opens the Account Settings page. */
   openSettings?: () => Promise<boolean> | void;
+  openNotifications?: () => Promise<boolean> | void;
   /** Opens the public Statistics page. */
   openStats?: () => Promise<boolean> | void;
   /** Opens the privacy policy. */
@@ -193,6 +194,11 @@ export function useGameRoute(options: GameRouteOptions) {
         finish(seq, opened === false ? 'push' : 'replace');
         return;
       }
+      if (route.kind === 'notifications') {
+        const opened = o.openNotifications ? await o.openNotifications() : true;
+        finish(seq, opened === false ? 'push' : 'replace');
+        return;
+      }
       if (route.kind === 'stats') {
         const opened = o.openStats ? await o.openStats() : true;
         finish(seq, opened === false ? 'push' : 'replace');
@@ -233,6 +239,7 @@ export function useGameRoute(options: GameRouteOptions) {
         o.viewMode !== 'lobby' &&
         o.viewMode !== 'profile' &&
         o.viewMode !== 'settings' &&
+        o.viewMode !== 'notifications' &&
         o.viewMode !== 'stats' &&
         o.viewMode !== 'privacy' &&
         o.viewMode !== 'newGame' &&

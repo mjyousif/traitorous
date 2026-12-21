@@ -13,9 +13,9 @@
     width: 32px;
     height: 32px;
     padding: 0;
-    border-radius: 7px;
+    border-radius: calc(7px * var(--corner-scale));
     background: var(--surface-raised);
-    border: 1px solid var(--legacy-border-3f4859);
+    border: 1px solid var(--border-mid);
     color: var(--text-primary);
     font-family: inherit;
     cursor: pointer;
@@ -24,7 +24,7 @@
 
   .trigger:hover,
   .trigger[data-open="true"] {
-    background: var(--legacy-bg-313949);
+    background: var(--surface-active);
     border-color: var(--gold-warm);
     color: var(--color-white);
   }
@@ -38,9 +38,11 @@
     max-height: calc(100vh - 84px);
     overflow-y: auto;
     padding: 14px;
-    border-radius: var(--radius-lg);
-    background: var(--legacy-bg-1a1f28);
-    border: 1px solid var(--legacy-border-3f4859);
+    border-radius: var(--popover-radius);
+    background: var(--surface-card-alt);
+    /* A theme's paper laid over the panel, as --modal-paper is over a dialog. */
+    background-image: var(--popover-paper);
+    border: 1px solid var(--border-mid);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
     color: var(--text-primary);
     transform-origin: top right;
@@ -97,42 +99,14 @@
   .divider {
     height: 1px;
     margin: 10px 0;
-    background: var(--legacy-bg-2c3342);
+    background: var(--surface-hover);
   }
 
   .menu-list {
     display: flex;
     flex-direction: column;
     gap: 3px;
-  }
-
-  .menu-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 8px 10px;
-    border-radius: var(--radius-md);
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.78rem;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-    transition: var(--transition-fast);
-  }
-
-  .menu-item:hover {
-    background: var(--surface-raised);
-    border-color: var(--legacy-border-353d4e);
-    color: var(--color-white);
-  }
-
-  .menu-item-icon {
-    flex: none;
-    color: var(--text-secondary);
+    border-top: var(--popover-list-rule);
   }
 
   .menu-item-chevron {
@@ -170,8 +144,8 @@
   }
 
   :global([data-layout="compact"]) .trigger {
-    width: 38px;
-    height: 40px;
+    width: 32px;
+    height: 36px;
     border-radius: var(--radius-lg);
   }
 
@@ -186,12 +160,11 @@
       env(safe-area-inset-bottom)
     );
     overscroll-behavior: contain;
-    border-radius: var(--radius-xl);
+    border-radius: var(--popover-radius-compact);
   }
 
-  :global([data-layout="compact"]) .menu-item,
   :global([data-layout="compact"]) .subview-back-btn {
-    min-height: 44px;
+    min-height: var(--touch-target);
     font-size: 0.88rem;
   }
 }

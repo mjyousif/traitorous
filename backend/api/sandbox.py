@@ -2,22 +2,26 @@
 
 import uuid
 
+from api.admin_utils import keep_match_fields, restore_admin_snapshot
 from domain.board import PowerId
 from domain.game_state import GameState
 from domain.ids import DEFAULT_MAP_ID
-from domain.requests import ScenarioRequest, SetPowerRequest
+from domain.requests import SandboxRewindRequest, ScenarioRequest, SetPowerRequest
 from engine.order_utils import (
     refresh_diagnostics_and_simulation,
     reset_foreign_orders,
 )
 from engine.topology.registry import get_topology
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from scenarios.presets import SCENARIO_IDS, build_scenario
 from security.auth import AuthUser, get_current_user
+from security.passcode import client_address
 from security.secrecy import (
     caller_holds_seat,
     reject_on_multiplayer_match,
     require_own_seat,
+    require_saved_sandbox_owner,
+    require_view_access,
     sanitize_admin_log,
     sanitize_game_state_for_viewer,
     verify_admin_access,
@@ -29,7 +33,12 @@ from services.game_setup import leave_out_inactive_powers, prepare_starting_boar
 from services.order_guards import reject_if_not_started
 from services.turn_service import publish_game_state
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
-from storage.phases import ensure_history_loaded, replace_all_phases, set_loaded_phase_state
+from storage.phases import (
+    ensure_history_loaded,
+    replace_all_phases,
+    set_loaded_phase_state,
+    truncate_phases_from,
+)
 from storage.store import (
     GAME_HISTORY,
     GAME_SUMMARIES,
@@ -39,6 +48,7 @@ from storage.store import (
     SANDBOX_BRANCHES,
     SANDBOX_CHECKPOINTS,
     SANDBOX_HISTORY_CHECKPOINTS,
+    adjudication_lock,
     check_game_capacity,
     clear_ephemeral_sandboxes_for,
     evict_game,
@@ -140,7 +150,9 @@ async def enter_sandbox_mode(
 )
 async def exit_sandbox_mode(
     req: SetPowerRequest,
+    request: Request,
     game_id: str = Query(),
+    x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
@@ -151,9 +163,11 @@ async def exit_sandbox_mode(
         if caller_holds_seat(summary, power, current_user):
             match = await close_private_sandbox(game)
             return sanitize_game_state_for_viewer(match, power)
+        match = await resolve_game(match_id)
+        require_view_access(match_id, current_user, x_passcode, client=client_address(request))
+        summary = GAME_SUMMARIES.get(match_id)
         if not summary or power not in summary.participants:
             evict_game(gid)
-        match = await resolve_game(match_id)
         return sanitize_game_state_for_viewer(match, viewer_power_for(match_id, current_user))
     reject_on_multiplayer_match(gid)
 
@@ -200,6 +214,111 @@ async def clear_foreign_pre_moves(
 
 
 @router.post(
+    "/api/sandbox/rewind",
+    response_model=GameState,
+    summary="Rewind Hypothetical or Sandbox Turn",
+    description="Rewind a multiplayer Hypothetical Mode branch or a solo/saved sandbox to an earlier turn and discard later turns.",
+)
+async def rewind_hypothetical_turn(
+    req: SandboxRewindRequest,
+    game_id: str = Query(),
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    game = await resolve_game(game_id)
+    gid = game.game_id
+    if gid in PRIVATE_SANDBOXES:
+        match_id, power = PRIVATE_SANDBOXES[gid]
+        require_own_seat(match_id, power, current_user)
+
+        async with adjudication_lock(gid):
+            current = GAMES.get(gid, game)
+            history_stack = GAME_HISTORY.get(gid, [])
+            if req.snapshot_index < 0 or req.snapshot_index >= len(history_stack):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Invalid hypothetical snapshot index {req.snapshot_index}.",
+                )
+            restored = history_stack[req.snapshot_index].model_copy(deep=True)
+            truncate_phases_from(gid, req.snapshot_index)
+            restored.game_id = gid
+            restored.active_power = power
+            restored.timer = None
+            restored.finalized_powers = []
+            restored.admin_log = list(current.admin_log)
+            restored.state_revision = max(restored.state_revision, current.state_revision) + 1
+            restored.board_revision = max(restored.board_revision, current.board_revision) + 1
+            GAMES[gid] = restored
+            refresh_diagnostics_and_simulation(restored)
+            return with_sanitized_admin_log(restored, current_user)
+
+    reject_on_multiplayer_match(gid)
+    require_saved_sandbox_owner(gid, current_user)
+    reject_if_not_started(game)
+
+    async with adjudication_lock(gid):
+        current = GAMES.get(gid, game)
+        history_stack = await ensure_history_loaded(gid)
+        if req.snapshot_index < 0 or req.snapshot_index >= len(history_stack):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid sandbox snapshot index {req.snapshot_index}.",
+            )
+        restored = history_stack[req.snapshot_index].model_copy(deep=True)
+        truncate_phases_from(gid, req.snapshot_index)
+        if restored.phase == "Admin":
+            restore_admin_snapshot(restored)
+        restored.game_id = gid
+        restored.finalized_powers = []
+        keep_match_fields(restored, current)
+        restored.admin_log = list(current.admin_log)
+        restored.state_revision = max(restored.state_revision, current.state_revision) + 1
+        restored.board_revision = max(restored.board_revision, current.board_revision) + 1
+        clear_ephemeral_sandboxes_for(gid)
+        GAMES[gid] = restored
+        await publish_game_state(restored, lobby=True)
+        return with_sanitized_admin_log(restored, current_user)
+
+
+@router.post(
+    "/api/sandbox/reset",
+    response_model=GameState,
+    summary="Reset Hypothetical Branch",
+    description="Discard all hypothetical turns and moves on a multiplayer Hypothetical Mode branch and reset to the live match's current turn.",
+)
+async def reset_hypothetical_branch(
+    game_id: str = Query(),
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    game = await resolve_game(game_id)
+    gid = game.game_id
+    if gid not in PRIVATE_SANDBOXES:
+        raise HTTPException(
+            status_code=409,
+            detail="Only a multiplayer Hypothetical Mode branch can be reset.",
+        )
+    match_id, power = PRIVATE_SANDBOXES[gid]
+    require_own_seat(match_id, power, current_user)
+    match = await resolve_game(match_id)
+    reject_if_not_started(match)
+
+    async with adjudication_lock(gid):
+        current = GAMES.get(gid, game)
+        sandbox = match.model_copy(deep=True)
+        sandbox.admin_log = sanitize_admin_log(match, viewer_ack_ids(current_user))
+        sandbox.game_id = gid
+        sandbox.active_power = power
+        sandbox.timer = None
+        sandbox.state_revision = max(sandbox.state_revision, current.state_revision) + 1
+        sandbox.board_revision = max(sandbox.board_revision, current.board_revision) + 1
+        reset_foreign_orders(sandbox, power)
+        GAMES[gid] = sandbox
+        set_loaded_phase_state(gid, phase_count=0, history=[])
+        PRIVATE_SANDBOX_TURNS[gid] = (match.season, match.year, match.phase)
+        refresh_diagnostics_and_simulation(sandbox)
+        return sandbox
+
+
+@router.post(
     "/api/scenario",
     response_model=GameState,
     tags=["Match & Tactical Operations"],
@@ -239,9 +358,8 @@ async def load_scenario(
         else (current.active_power if current.active_power in topo.power_set else topo.powers[0])
     )
     new_game = build_scenario(req.scenario_id, power, gid, map_id=target_map_id)
-    # The rules and the pace were fixed when the match was created; a new board keeps them.
-    new_game.rules = current.rules.model_copy(deep=True)
-    new_game.timer_settings = current.timer_settings.model_copy(deep=True)
+    # The rules, the pace and the players' surrenders belong to the match: a new board keeps them.
+    keep_match_fields(new_game, current)
     if req.scenario_id in ("standard_1901", f"{target_map_id}_start"):
         prepare_starting_board(new_game)
     else:

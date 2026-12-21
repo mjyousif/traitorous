@@ -1,24 +1,22 @@
 import type { ScrollAction } from './wheelIntent';
 /**
- * Per-player display preferences. They change only what this player sees on
- * their own map, so they never touch game state or the backend.
+ * Display preferences. They change only what is drawn in this browser, so they never touch game
+ * state or the backend, and they are kept in this browser only (`localStorage`), shared by whoever
+ * uses it.
  *
- * Saved values come from localStorage and from Supabase `user_metadata`, both of
- * which the player can edit, so everything read back goes through
- * `sanitizeDisplayPrefs` before it reaches the map.
+ * The player can edit `localStorage`, so everything read back goes through `sanitizeDisplayPrefs`
+ * before it reaches the map.
  */
 
-export const PIECE_STYLES = [
-  'classic',
-  'seated',
-  'compact',
-  'flags',
-  'nameplate',
-] as const;
+export const PIECE_STYLES = ['compact'] as const;
 export type PieceStyle = (typeof PIECE_STYLES)[number];
 
-export const UNIT_MARKS = ['icons', 'vehicles', 'nato', 'letters'] as const;
+export const UNIT_MARKS = ['icons', 'vehicles', 'letters'] as const;
 export type UnitMark = (typeof UNIT_MARKS)[number];
+
+/** The marks on a theme's own pieces (`themePieces.ts`): the theme's own, or one the player picks. */
+export const THEME_UNIT_MARKS = ['theme', ...UNIT_MARKS] as const;
+export type ThemeUnitMark = (typeof THEME_UNIT_MARKS)[number];
 
 export const UI_SPACINGS = ['compact', 'normal'] as const;
 export type UiSpacing = (typeof UI_SPACINGS)[number];
@@ -44,11 +42,14 @@ export const CAMERA_POSITIONS = [
 ] as const;
 export type CameraPosition = (typeof CAMERA_POSITIONS)[number];
 
+/** How big unit pieces are drawn on the map, as a percentage of their style's own size. */
+export const UNIT_SIZE = { min: 75, max: 200, step: 5 } as const;
+
 /**
  * Theme packages. Each is one stylesheet in `styles/` (`theme-<id>.css`) that sets the design
  * tokens under `[data-theme='<id>']`; the app writes the choice on `<html>`.
  */
-export const THEMES = ['default', 'aero', '1901'] as const;
+export const THEMES = ['1901', 'slate', 'aero'] as const;
 export type Theme = (typeof THEMES)[number];
 
 /** The match events that can play a sound, each with its own switch. */
@@ -72,6 +73,10 @@ export interface DisplayPrefs {
   theme: Theme;
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
+  /** The marks drawn on a theme's own pieces, while a theme that has them is on. */
+  themeUnitMark: ThemeUnitMark;
+  /** Percentage scale of every unit piece on the map. See `UNIT_SIZE`. */
+  unitSize: number;
   uiSpacing: UiSpacing;
   /** Full territory names ("Budapest") or upper-case abbreviations ("BUD"). */
   territoryNames: TerritoryNames;
@@ -79,6 +84,8 @@ export interface DisplayPrefs {
   orderButtons: OrderButtons;
   /** Where desktop map zoom controls sit, or 'hidden' to hide them. */
   cameraPosition: CameraPosition;
+  /** Ease the map between zoom levels on the zoom and fit buttons, instead of jumping. */
+  smoothZoom: boolean;
   /** How Great Powers are ordered in the standings list. */
   standingsSort: StandingsSort;
   /** What scrolling over the map does: guess trackpad or mouse, always zoom, or always pan. */
@@ -91,15 +98,18 @@ export interface DisplayPrefs {
   soundWhen: SoundWhen;
 }
 
-/** What a player sees until they choose. Star seat clears the most names without any action. */
+/** What a player sees until they choose: Piece at Classic size with separate stars. */
 export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
-  theme: 'default',
-  pieceStyle: 'seated',
+  theme: '1901',
+  pieceStyle: 'compact',
   unitMark: 'icons',
+  themeUnitMark: 'theme',
+  unitSize: 155,
   uiSpacing: 'normal',
   territoryNames: 'full',
   orderButtons: 'symbols',
   cameraPosition: 'top-left',
+  smoothZoom: true,
   standingsSort: 'score',
   scrollAction: 'auto',
   soundNotifications: true,
@@ -118,18 +128,18 @@ export const THEME_LABELS: Record<
   Theme,
   { name: string; description: string }
 > = {
-  default: {
-    name: 'Default',
+  '1901': {
+    name: '1901',
+    description:
+      'Dark umber, engraved brass, sealing wax, letters and telegrams.',
+  },
+  slate: {
+    name: 'Slate',
     description: 'Dark slate with brass accents.',
   },
   aero: {
     name: 'Frutiger Aero',
     description: 'Glossy glass pills with a soft highlight.',
-  },
-  '1901': {
-    name: '1901',
-    description:
-      'Dark umber, engraved brass, sealing wax, letters and telegrams.',
   },
 };
 
@@ -177,36 +187,9 @@ export const SOUND_WHEN_LABELS: Record<
   },
 };
 
-export const PIECE_STYLE_LABELS: Record<
-  PieceStyle,
-  { name: string; description: string }
-> = {
-  classic: {
-    name: 'Classic',
-    description: 'The original large tokens and separate stars.',
-  },
-  seated: {
-    name: 'Star seat',
-    description: 'A smaller token that carries the star on its rim.',
-  },
-  compact: {
-    name: 'Compact pieces',
-    description: 'The smallest tokens, with a small separate star.',
-  },
-  flags: {
-    name: 'Command flags',
-    description: 'A flag on a pole that can fly over borders and sea.',
-  },
-  nameplate: {
-    name: 'Name as piece',
-    description: 'The province name lights up in the unit’s colour.',
-  },
-};
-
 export const UNIT_MARK_LABELS: Record<UnitMark, string> = {
   icons: 'Swords and ship',
   vehicles: 'Tank and warship',
-  nato: 'NATO symbols',
   letters: 'A and F letters',
 };
 
@@ -310,7 +293,7 @@ export const CAMERA_POSITION_LABELS: Record<
   },
 };
 
-const STORAGE_KEY = 'traitorous_display_prefs';
+export const DISPLAY_PREFS_STORAGE_KEY = 'traitorous_display_prefs';
 
 const isTheme = (value: unknown): value is Theme =>
   THEMES.includes(value as Theme);
@@ -320,6 +303,9 @@ const isPieceStyle = (value: unknown): value is PieceStyle =>
 
 const isUnitMark = (value: unknown): value is UnitMark =>
   UNIT_MARKS.includes(value as UnitMark);
+
+const isThemeUnitMark = (value: unknown): value is ThemeUnitMark =>
+  THEME_UNIT_MARKS.includes(value as ThemeUnitMark);
 
 const isUiSpacing = (value: unknown): value is UiSpacing =>
   UI_SPACINGS.includes(value as UiSpacing);
@@ -354,26 +340,71 @@ function sanitizeSoundEvents(raw: unknown): SoundEventPrefs {
   return result;
 }
 
+function snapAndClampUnitSize(value: number): number {
+  const stepped = Math.round(value / UNIT_SIZE.step) * UNIT_SIZE.step;
+  return Math.min(UNIT_SIZE.max, Math.max(UNIT_SIZE.min, stepped));
+}
+
+/** The nearest slider step inside the range, or the default for anything but a number. */
+function sanitizeUnitSize(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return DEFAULT_DISPLAY_PREFS.unitSize;
+  }
+  return snapAndClampUnitSize(raw);
+}
+
+const V1_DEFAULT_UNIT_SIZE = 100;
+const V1_STYLE_RATIOS: Record<string, number> = {
+  classic: 1 / 0.65,
+  seated: 0.76 / 0.65,
+};
+
+function migratePiecePrefs(
+  candidate: Partial<Record<keyof DisplayPrefs, unknown>>,
+): { pieceStyle: PieceStyle; unitSize: number } {
+  const rawStyle = candidate.pieceStyle;
+  if (typeof rawStyle === 'string' && rawStyle in V1_STYLE_RATIOS) {
+    const v1Size =
+      typeof candidate.unitSize === 'number' &&
+      Number.isFinite(candidate.unitSize)
+        ? candidate.unitSize
+        : V1_DEFAULT_UNIT_SIZE;
+    return {
+      pieceStyle: 'compact',
+      unitSize: snapAndClampUnitSize(v1Size * V1_STYLE_RATIOS[rawStyle]),
+    };
+  }
+  return {
+    pieceStyle: isPieceStyle(rawStyle)
+      ? rawStyle
+      : DEFAULT_DISPLAY_PREFS.pieceStyle,
+    unitSize: sanitizeUnitSize(candidate.unitSize),
+  };
+}
+
 /** The change that flips the screen between compact and normal spacing. */
 export function toggledUiSpacing(prefs: DisplayPrefs): Partial<DisplayPrefs> {
   return { uiSpacing: prefs.uiSpacing === 'compact' ? 'normal' : 'compact' };
 }
 
-/** Keeps each valid setting and falls back to the default for anything else. */
+/** Keeps each valid setting, migrates retired piece options, and falls back to defaults. */
 export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
   const candidate = (raw && typeof raw === 'object' ? raw : {}) as Partial<
     Record<keyof DisplayPrefs, unknown>
   >;
+  const { pieceStyle, unitSize } = migratePiecePrefs(candidate);
   return {
     theme: isTheme(candidate.theme)
       ? candidate.theme
       : DEFAULT_DISPLAY_PREFS.theme,
-    pieceStyle: isPieceStyle(candidate.pieceStyle)
-      ? candidate.pieceStyle
-      : DEFAULT_DISPLAY_PREFS.pieceStyle,
+    pieceStyle,
     unitMark: isUnitMark(candidate.unitMark)
       ? candidate.unitMark
       : DEFAULT_DISPLAY_PREFS.unitMark,
+    themeUnitMark: isThemeUnitMark(candidate.themeUnitMark)
+      ? candidate.themeUnitMark
+      : DEFAULT_DISPLAY_PREFS.themeUnitMark,
+    unitSize,
     uiSpacing: isUiSpacing(candidate.uiSpacing)
       ? candidate.uiSpacing
       : DEFAULT_DISPLAY_PREFS.uiSpacing,
@@ -386,6 +417,10 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     cameraPosition: isCameraPosition(candidate.cameraPosition)
       ? candidate.cameraPosition
       : DEFAULT_DISPLAY_PREFS.cameraPosition,
+    smoothZoom:
+      typeof candidate.smoothZoom === 'boolean'
+        ? candidate.smoothZoom
+        : DEFAULT_DISPLAY_PREFS.smoothZoom,
     standingsSort: isStandingsSort(candidate.standingsSort)
       ? candidate.standingsSort
       : DEFAULT_DISPLAY_PREFS.standingsSort,
@@ -403,57 +438,48 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
   };
 }
 
-/** Returns the choice saved on this device, or null if nothing was ever chosen here. */
+/** Returns the choice saved in this browser, or null if nothing was ever chosen here. */
 export function readStoredDisplayPrefs(): DisplayPrefs | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(DISPLAY_PREFS_STORAGE_KEY);
     return raw ? sanitizeDisplayPrefs(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
 }
 
-export function writeStoredDisplayPrefs(prefs: DisplayPrefs): void {
+/** What is saved, as written, so settings this version does not know are kept. */
+function readRawStoredPrefs(): Record<string, unknown> {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    const parsed: unknown = JSON.parse(
+      localStorage.getItem(DISPLAY_PREFS_STORAGE_KEY) ?? 'null',
+    );
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
   } catch {
-    // Private windows can refuse storage. The choice still applies for this visit.
+    return {};
   }
-}
-
-export interface SignInPrefsInput {
-  /** The raw value saved on the account, or null if the account has none. */
-  accountPrefs: unknown | null;
-  /** The choice saved on this device, or null if nothing was chosen here. */
-  devicePrefs: DisplayPrefs | null;
-  /** True if the player changed a setting while the account was being read. */
-  editedDuringFetch: boolean;
-}
-
-export interface SignInPrefsResult {
-  /** The value to apply, or null to leave the current display alone. */
-  apply: DisplayPrefs | null;
-  /** The value to save to the account, or null if the account is already right. */
-  upload: DisplayPrefs | null;
 }
 
 /**
- * Decides what happens once an account's saved value has been read. Only call
- * this after a successful read: a failed read says nothing about the account,
- * and treating it as empty would overwrite the player's saved choice.
+ * Saves the settings that changed, merged into what is saved. Writing only the change means a
+ * tab that has not yet heard of another tab's choice, or an older version that does not know a
+ * setting, cannot put back its own stale copy of everything else. Migrates retired scaled styles
+ * once so subsequent reads never re-scale `unitSize`.
  */
-export function resolveSignInPrefs({
-  accountPrefs,
-  devicePrefs,
-  editedDuringFetch,
-}: SignInPrefsInput): SignInPrefsResult {
-  // A change made while waiting is newer than whatever the account holds
-  if (editedDuringFetch) {
-    return { apply: null, upload: devicePrefs };
+export function writeStoredDisplayPrefs(change: Partial<DisplayPrefs>): void {
+  try {
+    const raw = readRawStoredPrefs();
+    const migrated =
+      typeof raw.pieceStyle === 'string' && raw.pieceStyle in V1_STYLE_RATIOS
+        ? migratePiecePrefs(raw)
+        : {};
+    localStorage.setItem(
+      DISPLAY_PREFS_STORAGE_KEY,
+      JSON.stringify({ ...raw, ...migrated, ...change }),
+    );
+  } catch {
+    // Private windows can refuse storage. The choice still applies for this visit.
   }
-  if (accountPrefs !== null && accountPrefs !== undefined) {
-    return { apply: sanitizeDisplayPrefs(accountPrefs), upload: null };
-  }
-  // Someone who never chose keeps following the default, so nothing is pinned for them
-  return { apply: null, upload: devicePrefs };
 }

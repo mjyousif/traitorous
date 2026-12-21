@@ -3,8 +3,9 @@
 import logging
 import re
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from domain.board import PowerId, UnitType, validate_power_id
@@ -19,6 +20,7 @@ from domain.game_state import (
 from domain.ids import DEFAULT_MAP_ID, DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from engine.adjudicator.territory import displayed_owners
 from engine.topology.registry import get_topology
+from storage.supabase_ban_codec import build_game_bans_payload, decode_game_bans
 
 logger = logging.getLogger("diplomacy.database")
 
@@ -99,6 +101,17 @@ def game_type_from_summary(summary: MultiplayerGameSummary | None) -> str:
     return "PUBLIC"
 
 
+def is_lobby_hidden(summary: MultiplayerGameSummary | None) -> bool:
+    """True when a completed match has been hidden by every active participant (including any host)."""
+    if summary is None or summary.status != "completed" or not summary.participants:
+        return False
+    if not all(p.hidden_at is not None for p in summary.participants.values()):
+        return False
+    if summary.creator_id:
+        return any(p.user_id == summary.creator_id for p in summary.participants.values())
+    return True
+
+
 def flags_from_game_type(game_type: str) -> tuple[bool, bool, bool]:
     """Return `(is_private, is_sandbox, is_draft)` for a `game_type` value."""
     gt = game_type.upper()
@@ -124,7 +137,7 @@ def parse_iso_timestamp_to_epoch(val: Any) -> float | None:
         try:
             dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
             if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+                dt = dt.replace(tzinfo=UTC)
             return dt.timestamp()
         except ValueError:
             return None
@@ -135,12 +148,13 @@ def epoch_to_iso_timestamp(val: float | None) -> str | None:
     """Convert a Unix epoch float to an ISO8601 UTC timestamp string."""
     if val is None:
         return None
-    return datetime.fromtimestamp(float(val), tz=timezone.utc).isoformat()
+    return datetime.fromtimestamp(float(val), tz=UTC).isoformat()
 
 
 def build_board_preview_from_raw(
     raw: Any,
     map_id: str = DEFAULT_MAP_ID,
+    inactive_powers: Iterable[PowerId] = (),
 ) -> BoardPreview | None:
     """Build a BoardPreview from Postgres `board_preview(g)` output (or None when absent)."""
     if raw is None:
@@ -171,25 +185,29 @@ def build_board_preview_from_raw(
             )
         )
     topo = get_topology(map_id)
-    return BoardPreview(ownership=displayed_owners(ownership, topology=topo), units=units)
+    shown = displayed_owners(ownership, topology=topo, inactive_powers=inactive_powers)
+    return BoardPreview(ownership=shown, units=units)
 
 
 def _decode_normalized_participants(
     raw_parts: Any,
-) -> tuple[dict[str, GameParticipant], list[PowerId], list[PowerId]]:
-    """Decode embedded `game_participants` rows into summary participants and status lists."""
+) -> tuple[dict[str, GameParticipant], list[PowerId], list[PowerId], list[GameParticipant]]:
+    """Decode embedded `game_participants` rows into active seats, status lists, and surrendered history."""
     if raw_parts is None:
-        return {}, [], []
+        return {}, [], [], []
     if not isinstance(raw_parts, list):
         raise ValueError("game_participants must be a list")
 
     participants: dict[str, GameParticipant] = {}
     finalized: list[PowerId] = []
     surrendered: list[PowerId] = []
+    surrendered_participants: list[GameParticipant] = []
     for item in raw_parts:
         if not isinstance(item, dict):
             raise ValueError("participant row must be an object")
-        if item.get("left_at") is not None:
+        is_left = item.get("left_at") is not None
+        is_surrendered = bool(item.get("surrendered", False))
+        if is_left and not is_surrendered:
             continue
         pwr = validate_power_id(str(item["power"]))
         uid_val = item.get("user_id")
@@ -210,18 +228,24 @@ def _decode_normalized_participants(
             user_id=effective_uid,
             display_name=display_name,
             power=pwr,
-            joined_at=str(item.get("joined_at") or datetime.now(timezone.utc).isoformat()),
-            surrendered=bool(item.get("surrendered", False)),
+            joined_at=str(item.get("joined_at") or datetime.now(UTC).isoformat()),
+            surrendered=is_surrendered,
             surrendered_at=item.get("surrendered_at"),
+            ban_lifted_at=item.get("ban_lifted_at"),
             game_over_seen_at=item.get("game_over_seen_at"),
             hidden_at=item.get("hidden_at"),
         )
+        if is_surrendered:
+            surrendered_participants.append(part)
+            # Legacy surrendered-and-staying rows (`left_at is null` + `surrendered = true`)
+            # load as surrendered-and-out so their seats are claimable.
+            if not is_left and pwr not in surrendered:
+                surrendered.append(pwr)
+            continue
         participants[pwr] = part
         if item.get("is_finalized"):
             finalized.append(pwr)
-        if part.surrendered:
-            surrendered.append(pwr)
-    return participants, finalized, surrendered
+    return participants, finalized, surrendered, surrendered_participants
 
 
 def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None:
@@ -245,13 +269,26 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             raise ValueError(f"Unknown status {raw_status!r}")
 
         map_id = str(row.get("map_id") or DEFAULT_MAP_ID).strip() or DEFAULT_MAP_ID
-        participants, finalized, surrendered = _decode_normalized_participants(
-            row.get("game_participants")
+        participants, finalized, surrendered, surrendered_participants = (
+            _decode_normalized_participants(row.get("game_participants"))
         )
-        board = build_board_preview_from_raw(row.get("board_preview"), map_id=map_id)
+        # A row saved before the column existed reads `{}`: a classic game.
+        rules = GameRules.model_validate(row.get("rules") or {})
+        board = build_board_preview_from_raw(
+            row.get("board_preview"), map_id=map_id, inactive_powers=rules.inactive_powers
+        )
         raw_winner = row.get("winner")
         parsed_winner = validate_power_id(str(raw_winner)) if raw_winner else None
         draw_powers = [validate_power_id(str(p)) for p in (row.get("draw_powers") or [])]
+        app_status = to_app_status(raw_status)
+        raw_required = row.get("required_powers")
+        if raw_required is not None:
+            required_powers = [validate_power_id(str(p)) for p in raw_required]
+        elif is_sandbox or app_status in ("pregame", "completed") or parsed_winner or draw_powers:
+            required_powers = []
+        else:
+            surrendered_set = set(surrendered)
+            required_powers = [p for p in participants if p not in surrendered_set]
         creator_id = (
             str(row["host_user_id"])
             if row.get("host_user_id")
@@ -262,11 +299,12 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             if "has_passcode" in row and row.get("has_passcode") is not None
             else bool(row.get("passcode"))
         )
+        bans = decode_game_bans(row.get("game_bans"), surrendered_participants)
         return MultiplayerGameSummary(
             game_id=room_code,
             name=row.get("name") or f"Match {room_code}",
             map_id=map_id,
-            status=to_app_status(raw_status),
+            status=app_status,
             winner=parsed_winner,
             draw_powers=draw_powers,
             completed_at=row.get("completed_at"),
@@ -275,10 +313,12 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             phase=row.get("phase", "Movement"),
             created_by="",
             creator_id=creator_id,
-            created_at=row.get("created_at") or datetime.now(timezone.utc).isoformat(),
+            created_at=row.get("created_at") or datetime.now(UTC).isoformat(),
             last_moved_at=row.get("last_moved_at"),
             participants=participants,
+            surrendered_participants=surrendered_participants,
             finalized_powers=finalized,
+            required_powers=required_powers,
             surrendered_powers=surrendered,
             is_sandbox=is_sandbox,
             is_draft=is_draft,
@@ -286,11 +326,8 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
             has_passcode=has_pw,
             board=board,
             deadline=parse_iso_timestamp_to_epoch(row.get("deadline")),
-            # A row saved before the column existed reads `{}`: a classic game.
-            rules=GameRules.model_validate(row.get("rules") or {}),
-            lobby_removals={
-                str(uid): int(count) for uid, count in (row.get("lobby_removals") or {}).items()
-            },
+            rules=rules,
+            bans=bans,
         )
     except Exception as ex:
         logger.warning(
@@ -326,10 +363,83 @@ def serialize_participant_for_rpc(part: GameParticipant, *, is_finalized: bool) 
         "joined_at": part.joined_at,
         "surrendered": bool(part.surrendered),
         "surrendered_at": part.surrendered_at,
+        "ban_lifted_at": part.ban_lifted_at,
         "game_over_seen_at": part.game_over_seen_at,
         "hidden_at": part.hidden_at,
         "is_finalized": bool(is_finalized),
     }
+
+
+def build_sync_participants_payload(
+    summary: MultiplayerGameSummary, finalized_powers: Iterable[PowerId]
+) -> list[dict[str, Any]]:
+    """Build `p_seats` for `public.sync_game_participants` (active seats only)."""
+    finalized_set = set(finalized_powers)
+    return [
+        serialize_participant_for_rpc(part, is_finalized=part.power in finalized_set)
+        for part in summary.participants.values()
+    ]
+
+
+def build_surrendered_participants_payload(
+    summary: MultiplayerGameSummary,
+) -> list[dict[str, Any]]:
+    """Build `p_surrendered` for `public.sync_surrendered_participants`."""
+    return [
+        serialize_participant_for_rpc(part, is_finalized=False)
+        for part in summary.surrendered_participants
+    ]
+
+
+def build_participant_rpc_calls(
+    game_db_id: str,
+    summary: MultiplayerGameSummary,
+    finalized_powers: Iterable[PowerId],
+    surrendered_powers: Iterable[PowerId],
+    *,
+    phase_index: int = 0,
+) -> list[tuple[str, str, str, dict[str, Any]]]:
+    """Build `(op_name, rpc_name, description, json_payload)` tuples for participant sync."""
+    phase_idx = max(0, int(phase_index))
+    calls: list[tuple[str, str, str, dict[str, Any]]] = [
+        (
+            "sync_participants",
+            "sync_game_participants",
+            f"participant sync for '{summary.game_id}'",
+            {
+                "p_game_id": game_db_id,
+                "p_seats": build_sync_participants_payload(summary, finalized_powers),
+                "p_surrendered_powers": list(surrendered_powers),
+                "p_phase_index": phase_idx,
+            },
+        )
+    ]
+    if surrendered_payload := build_surrendered_participants_payload(summary):
+        calls.append(
+            (
+                "sync_surrendered_participants",
+                "sync_surrendered_participants",
+                f"surrendered participant sync for '{summary.game_id}'",
+                {
+                    "p_game_id": game_db_id,
+                    "p_surrendered": surrendered_payload,
+                    "p_phase_index": phase_idx,
+                },
+            )
+        )
+    if bans_payload := build_game_bans_payload(summary):
+        calls.append(
+            (
+                "sync_game_bans",
+                "sync_game_bans",
+                f"game bans sync for '{summary.game_id}'",
+                {
+                    "p_game_id": game_db_id,
+                    "p_bans": bans_payload,
+                },
+            )
+        )
+    return calls
 
 
 def _scrub_state_dict(data: dict[str, Any]) -> dict[str, Any]:

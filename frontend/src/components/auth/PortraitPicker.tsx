@@ -1,4 +1,4 @@
-import { Check, ImageOff } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, ImageOff } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import {
@@ -18,12 +18,16 @@ interface PortraitPickerProps {
   selectedId?: string | null;
   /** Called after a portrait is saved or cleared, with toast text and new avatar URL. */
   onChanged: (message: string, avatarUrl: string | null) => void;
+  /** Hide the gallery behind a "Change portrait" toggle (closed by default). */
+  collapsible?: boolean;
 }
 
 export const PortraitPicker: React.FC<PortraitPickerProps> = ({
   selectedId: controlledId,
   onChanged,
+  collapsible = false,
 }) => {
+  const [expanded, setExpanded] = useState(!collapsible);
   const isControlled = controlledId !== undefined;
   const [uncontrolledId, setUncontrolledId] = useState<string | null>(null);
   const [countryFilter, setCountryFilter] = useState<string>('ALL');
@@ -82,110 +86,150 @@ export const PortraitPicker: React.FC<PortraitPickerProps> = ({
             and in search.
           </p>
         </div>
-        {selectedId && (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={saving}
-            onClick={() => choose(null, '')}
-            data-testid="portrait-clear"
-          >
-            {savingId === '__clear__' ? (
-              <Spinner size={13} />
-            ) : (
-              <ImageOff size={13} aria-hidden="true" />
-            )}
-            <span>
-              {savingId === '__clear__' ? 'Removing...' : 'Remove Portrait'}
-            </span>
-          </Button>
-        )}
-      </div>
-
-      <div
-        className={styles.filterBar}
-        role="group"
-        aria-label="Filter portraits by nation"
-      >
-        <button
-          type="button"
-          className={cx(
-            styles.filterPill,
-            countryFilter === 'ALL' && styles.filterPillActive,
+        <div className={styles.headerActions}>
+          {collapsible && (
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-expanded={expanded}
+              aria-controls="portrait-gallery"
+              onClick={() => setExpanded((v) => !v)}
+              data-testid="portrait-toggle"
+            >
+              {expanded ? (
+                <ChevronUp size={13} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={13} aria-hidden="true" />
+              )}
+              <span>{expanded ? 'Hide Portraits' : 'Change Portrait'}</span>
+            </Button>
           )}
-          aria-pressed={countryFilter === 'ALL'}
-          onClick={() => setCountryFilter('ALL')}
-          data-testid="portrait-filter-ALL"
-        >
-          All ({LEADER_PORTRAITS.length})
-        </button>
-        {groups.map((g) => (
-          <button
-            key={g.country}
-            type="button"
-            className={cx(
-              styles.filterPill,
-              countryFilter === g.country && styles.filterPillActive,
-            )}
-            aria-pressed={countryFilter === g.country}
-            onClick={() => setCountryFilter(g.country)}
-            data-testid={`portrait-filter-${g.country}`}
-          >
-            {g.country}
-          </button>
-        ))}
+          {selectedId && (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={saving}
+              onClick={() => choose(null, '')}
+              data-testid="portrait-clear"
+            >
+              {savingId === '__clear__' ? (
+                <Spinner size={13} />
+              ) : (
+                <ImageOff size={13} aria-hidden="true" />
+              )}
+              <span>
+                {savingId === '__clear__' ? 'Removing...' : 'Remove Portrait'}
+              </span>
+            </Button>
+          )}
+        </div>
       </div>
 
-      <div className={styles.groups}>
-        {visibleGroups.map((group) => (
-          <div key={group.country} className={styles.group}>
-            <div className={styles.country}>{group.country}</div>
-            <div className={styles.grid} role="radiogroup">
-              {group.portraits.map((p) => {
-                const isSelected = selectedId === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    aria-label={`${p.name}, ${p.role}`}
-                    disabled={saving}
-                    className={cx(styles.option, isSelected && styles.selected)}
-                    data-testid={`portrait-option-${p.id}`}
-                    onClick={() => choose(p.id, p.name)}
-                  >
-                    <div className={styles.thumbWrap}>
-                      <img
-                        src={portraitUrl(p.id)}
-                        alt=""
-                        loading="lazy"
-                        className={styles.img}
-                      />
-                      {(isSelected || savingId === p.id) && (
-                        <span
-                          className={styles.selectedBadge}
-                          aria-hidden="true"
-                        >
-                          {savingId === p.id ? (
-                            <Spinner size={12} />
-                          ) : (
-                            <Check size={12} strokeWidth={3} />
-                          )}
-                        </span>
-                      )}
-                    </div>
-                    <div className={styles.caption}>
-                      <span className={styles.leaderName}>{p.name}</span>
-                      <span className={styles.leaderRole}>{p.role}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+      {collapsible && selectedPortrait && !expanded && (
+        <div className={styles.currentRow} data-testid="portrait-current">
+          <img
+            src={portraitUrl(selectedPortrait.id)}
+            alt=""
+            className={styles.currentImg}
+          />
+          <div className={styles.caption}>
+            <span className={styles.leaderName}>{selectedPortrait.name}</span>
+            <span className={styles.leaderRole}>{selectedPortrait.role}</span>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
+
+      {expanded && (
+        <div id="portrait-gallery" className={styles.gallery}>
+          <div
+            className={styles.filterBar}
+            role="group"
+            aria-label="Filter portraits by nation"
+          >
+            <button
+              type="button"
+              className={cx(
+                styles.filterPill,
+                countryFilter === 'ALL' && styles.filterPillActive,
+              )}
+              aria-pressed={countryFilter === 'ALL'}
+              onClick={() => setCountryFilter('ALL')}
+              data-testid="portrait-filter-ALL"
+            >
+              All ({LEADER_PORTRAITS.length})
+            </button>
+            {groups.map((g) => (
+              <button
+                key={g.country}
+                type="button"
+                className={cx(
+                  styles.filterPill,
+                  countryFilter === g.country && styles.filterPillActive,
+                )}
+                aria-pressed={countryFilter === g.country}
+                onClick={() => setCountryFilter(g.country)}
+                data-testid={`portrait-filter-${g.country}`}
+              >
+                {g.country}
+              </button>
+            ))}
+          </div>
+
+          <div className={styles.groups}>
+            {visibleGroups.map((group) => (
+              <div key={group.country} className={styles.group}>
+                <div className={styles.country}>{group.country}</div>
+                <div className={styles.grid} role="radiogroup">
+                  {group.portraits.map((p) => {
+                    const isSelected = selectedId === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        aria-label={`${p.name}, ${p.role}`}
+                        disabled={saving}
+                        className={cx(
+                          styles.option,
+                          isSelected && styles.selected,
+                        )}
+                        data-testid={`portrait-option-${p.id}`}
+                        onClick={() => choose(p.id, p.name)}
+                      >
+                        <div className={styles.thumbWrap}>
+                          <img
+                            src={portraitUrl(p.id)}
+                            alt=""
+                            loading="lazy"
+                            className={styles.img}
+                          />
+                          {(isSelected || savingId === p.id) && (
+                            <span
+                              className={styles.selectedBadge}
+                              aria-hidden="true"
+                            >
+                              {savingId === p.id ? (
+                                <Spinner size={12} />
+                              ) : (
+                                <Check size={12} strokeWidth={3} />
+                              )}
+                            </span>
+                          )}
+                        </div>
+                        <div className={styles.caption}>
+                          <span className={styles.leaderName}>{p.name}</span>
+                          <span className={styles.leaderRole}>{p.role}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {error && (
         <div role="alert" className={styles.error}>

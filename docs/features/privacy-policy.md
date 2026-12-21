@@ -28,13 +28,17 @@ flowchart LR
 | Data | Where it lives | What the page says |
 | :--- | :--- | :--- |
 | Email, OAuth name, passkey public key | Supabase Auth | Stored for the account; email never shown to others |
+| Auth emails (magic link, password reset, confirmation, email change) | Supabase Auth sends them through Resend SMTP (`scripts/configure_supabase_auth_smtp.py`, [deployment guide](../guides/google-cloud-deployment.md#auth-emails-through-resend-smtp)) | Resend is named as the processor for sign-in emails as well as turn emails; it gets the address and the email text |
 | Display name, portrait, career stats | `public.profiles`, game records | Public, so players can see who they play |
 | Games, seats, orders, history | `multiplayer_games`, `game_participants`, `game_phases` | Orders hidden until their turn resolves, then public |
-| Press | `press_threads`, `press_messages` | Private threads only for their members; anonymous authors stored but never shown |
-| Display preferences | Supabase `user_metadata`, `localStorage` | Saved to follow the player between devices |
-| Browser storage | `localStorage`: the Supabase session, display preferences (`utils/displayPrefs.ts`), sidebar widths (`utils/sidebarWidth.ts`), compact order cards (`macro/useCompactOrders.ts`), press read marks (`utils/pressHelpers.ts`) | Keeps the player signed in and remembers settings; no advertising or tracking cookies. Nothing else is kept in the browser (the lobby's sandbox needs an account and lives in the database) |
+| Press | `press_threads`, `press_messages`, OpenAI Moderation API (when enabled) | Private threads only for their members; anonymous authors stored but never shown; non-empty message text only (no user, game, or IP metadata) checked via OpenAI Moderation |
+| Turn emails (#494) | `notification_settings` (on/off, unsubscribe token), `notification_log` (which turn was emailed to which account); the address is read from Supabase Auth at send time and passed to Resend | Long matches only; turn off in Account Settings or by the link in each email; Resend gets the address and the email text, never orders or press |
+| In-app notifications (#683) | `public.notifications` (one row per notice: account, match, kind, turn, read time, and a payload of the match name, the reader's own power, the deadline and the winner); pruned after 30 days by `prune_notifications` | Kept for the bell; never orders, messages or other players' names; deleted after 30 days or with the account or match |
+| Display preferences | `localStorage` | Kept in the browser only, not on the account |
+| Browser storage | `localStorage`: the Supabase session, display preferences (`utils/displayPrefs.ts`), sidebar widths (`utils/sidebarWidth.ts`), press read marks (`utils/pressHelpers.ts`) | Keeps the player signed in and remembers settings; no advertising or tracking cookies. Nothing else is kept in the browser (the lobby's sandbox needs an account and lives in the database) |
 | Request logs (IP, URL, user agent) | Cloud Run / Cloud Logging | Kept 30 days (Cloud Logging's default `_Default` bucket) |
 | Endpoint telemetry | `backend/telemetry.py` | Route template, status and latency only; no user, game or address |
+| Client crash reports | `POST /api/client-errors` -> `backend/telemetry.py` (`client_error`) | Error message, trimmed component stack, app version and route template only; IDs, queries, emails, tokens, orders and press stripped |
 | Wrong-passcode counts | `security/passcode.py`, memory only | Counted by IP, never saved |
 | Finished-game statistics | `public.game_results` | No personal data, kept after the game is deleted |
 | Page assets, fonts included | This server (`frontend/src/styles/fonts.css`, Fontsource npm packages) | Nothing is loaded from a font, analytics or ad service, so a page view reaches no third party |

@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -156,16 +157,70 @@ def _seg_overlap(
     )
 
 
+def _build_ring_segments(
+    rings: list[list[tuple[float, float]]],
+) -> list[tuple[float, float, float, float, float, float, float, float, float, float, float]]:
+    segs: list[
+        tuple[float, float, float, float, float, float, float, float, float, float, float]
+    ] = []
+    for ring in rings:
+        n = len(ring)
+        for idx in range(n):
+            x1, y1 = ring[idx]
+            x2, y2 = ring[(idx + 1) % n]
+            length = math.hypot(x2 - x1, y2 - y1)
+            if length < 1.0:
+                continue
+            segs.append(
+                (
+                    x1,
+                    y1,
+                    x2,
+                    y2,
+                    min(x1, x2),
+                    min(y1, y2),
+                    max(x1, x2),
+                    max(y1, y2),
+                    (x2 - x1) / length,
+                    (y2 - y1) / length,
+                    length,
+                )
+            )
+    return segs
+
+
+def _seg_overlap_precomputed(
+    sa: tuple[float, float, float, float, float, float, float, float, float, float, float],
+    sb: tuple[float, float, float, float, float, float, float, float, float, float, float],
+) -> float:
+    ax1, ay1, _ax2, _ay2, aminx, aminy, amaxx, amaxy, ux, uy, da = sa
+    bx1, by1, bx2, by2, bminx, bminy, bmaxx, bmaxy, vx, vy, _db = sb
+    if amaxx + 4.5 < bminx or bmaxx + 4.5 < aminx or amaxy + 4.5 < bminy or bmaxy + 4.5 < aminy:
+        return 0.0
+    if abs(ux * vy - uy * vx) > 0.25:
+        return 0.0
+    t1, t2 = (
+        (bx1 - ax1) * ux + (by1 - ay1) * uy,
+        (bx2 - ax1) * ux + (by2 - ay1) * uy,
+    )
+    lo, hi = max(0.0, min(t1, t2)), min(da, max(t1, t2))
+    if hi - lo <= 1.0:
+        return 0.0
+    mid = (lo + hi) * 0.5
+    return hi - lo if _pt_to_seg(ax1 + mid * ux, ay1 + mid * uy, bx1, by1, bx2, by2) <= 4.5 else 0.0
+
+
 def audit_border_fidelity_py(
     nodes: NodeLayer, geometry: GeometryLayer, style: StyleLayer
 ) -> dict[str, Any]:
     nav_ids = sorted(pid for pid, p in nodes.provinces.items() if p.type != ProvinceType.IMPASSABLE)
-    rings_by_id, boxes, outside = {}, {}, []
+    segs_by_id, boxes, outside = {}, {}, []
     for pid in nav_ids:
         geom = geometry.provinces.get(pid)
         rings = _parse_rings(geom.path if geom else "")
         if rings:
-            rings_by_id[pid], boxes[pid] = rings, _bbox(rings)
+            segs_by_id[pid] = _build_ring_segments(rings)
+            boxes[pid] = _bbox(rings)
             ps = style.provinces.get(pid)
             if (
                 ps
@@ -187,24 +242,40 @@ def audit_border_fidelity_py(
 
     touching, phantoms = set(), []
     for i, a in enumerate(nav_ids):
-        ra, ba = rings_by_id.get(a), boxes.get(a)
-        if not ra or not ba:
+        sa_all, ba = segs_by_id.get(a), boxes.get(a)
+        if not sa_all or not ba:
             continue
         for b in nav_ids[i + 1 :]:
-            rb, bb = rings_by_id.get(b), boxes.get(b)
-            if not rb or not bb or ba[0] > bb[2] or ba[2] < bb[0] or ba[1] > bb[3] or ba[3] < bb[1]:
+            sb_all, bb = segs_by_id.get(b), boxes.get(b)
+            if (
+                not sb_all
+                or not bb
+                or ba[0] > bb[2]
+                or ba[2] < bb[0]
+                or ba[1] > bb[3]
+                or ba[3] < bb[1]
+            ):
+                continue
+            ox1, oy1, ox2, oy2 = (
+                max(ba[0], bb[0]),
+                max(ba[1], bb[1]),
+                min(ba[2], bb[2]),
+                min(ba[3], bb[3]),
+            )
+            sa_sub = [
+                s for s in sa_all if s[6] >= ox1 and s[4] <= ox2 and s[7] >= oy1 and s[5] <= oy2
+            ]
+            if not sa_sub:
+                continue
+            sb_sub = [
+                s for s in sb_all if s[6] >= ox1 and s[4] <= ox2 and s[7] >= oy1 and s[5] <= oy2
+            ]
+            if not sb_sub:
                 continue
             shared = 0.0
-            for pa in ra:
-                for pb in rb:
-                    for pi in range(len(pa)):
-                        a1, a2 = pa[pi], pa[(pi + 1) % len(pa)]
-                        for pj in range(len(pb)):
-                            shared += _seg_overlap(a1, a2, pb[pj], pb[(pj + 1) % len(pb)])
-                            if shared >= 6.0:
-                                break
-                        if shared >= 6.0:
-                            break
+            for sa in sa_sub:
+                for sb in sb_sub:
+                    shared += _seg_overlap_precomputed(sa, sb)
                     if shared >= 6.0:
                         break
                 if shared >= 6.0:
@@ -224,9 +295,24 @@ def audit_border_fidelity_py(
     }
 
 
+def _collect_live_art_svgs(pack_dir: Path, manifest: MapManifest) -> dict[str, str]:
+    art_svgs: dict[str, str] = {}
+    art_sets = [("", manifest.layers.art)] + [(f"skin '{s.id}' ", s.art) for s in manifest.skins]
+    for prefix, art in art_sets:
+        for slot in ("defs", "background", "overlay", "foreground"):
+            ref = getattr(art, slot)
+            if ref is None or ref.kind != "svg":
+                continue
+            path = pack_dir / ref.asset
+            if path.is_file():
+                art_svgs[f"{prefix}{slot}"] = path.read_text(encoding="utf-8")
+    return art_svgs
+
+
 def cmd_validate(args: argparse.Namespace) -> int:
+    target = Path(args.path)
     try:
-        payload = _load_pack_payload(Path(args.path))
+        payload = _load_pack_payload(target)
         manifest = MapManifest.model_validate(payload["manifest"])
         nodes = NodeLayer.model_validate(payload["nodes"])
         geometry = GeometryLayer.model_validate(payload["geometry"])
@@ -247,7 +333,8 @@ def cmd_validate(args: argparse.Namespace) -> int:
         )
         return 1
 
-    report = validate_map_pack(manifest, nodes, geometry, style)
+    art_svgs = _collect_live_art_svgs(target, manifest) if target.is_dir() else None
+    report = validate_map_pack(manifest, nodes, geometry, style, art_svgs=art_svgs)
     fidelity = audit_border_fidelity_py(nodes, geometry, style)
     border_ok = not fidelity["missing_borders"] and not fidelity["phantom_borders"]
     strict_ok = report.valid and (border_ok if args.strict_borders else True)
@@ -284,6 +371,8 @@ def cmd_validate(args: argparse.Namespace) -> int:
         )
         for e in report.errors:
             print(f"  [ERROR] {e.code}: {e.message}")
+        for w in report.warnings:
+            print(f"  [WARN]  {w.code}: {w.message}")
         for h in hints:
             print(f"  [HINT] {h}")
     return 0 if strict_ok else 1
@@ -514,7 +603,90 @@ def cmd_build_borders(args: argparse.Namespace) -> int:
     return subprocess.run(cmd, check=False).returncode  # noqa: S603
 
 
-def main() -> int:
+def _rasterize_svg_to_webp(svg_path: Path, out_path: Path, *, scale: float = 2.0) -> None:
+    try:
+        from PIL import Image  # noqa: PLC0415
+    except ModuleNotFoundError as ex:
+        raise SystemExit(
+            "Pillow is required to bake WebP map art (run with system Python that has Pillow installed)."
+        ) from ex
+    node = shutil.which("node")
+    if node is None:
+        raise SystemExit("Node.js is needed to rasterize map art via scripts/rasterize_svg.mjs")
+    if not (ROOT / "frontend" / "node_modules" / "playwright").exists():
+        raise SystemExit(
+            "frontend/node_modules/playwright is needed (run `npm ci` in frontend/) to rasterize map art"
+        )
+    rasterizer = ROOT / "scripts" / "rasterize_svg.mjs"
+    with tempfile.TemporaryDirectory() as tmp:
+        png_path = Path(tmp) / "out.png"
+        # Inputs are trusted pack SVG paths from maps/, not user-supplied content.
+        subprocess.run(  # noqa: S603
+            [
+                node,
+                str(rasterizer),
+                "--in",
+                str(svg_path),
+                "--out",
+                str(png_path),
+                "--scale",
+                str(scale),
+            ],
+            check=True,
+        )
+        Image.open(png_path).convert("RGB").save(out_path, "WEBP", quality=82, method=6)
+
+
+def _resolve_pack_dir(target: str) -> Path:
+    p = Path(target)
+    if p.is_dir() and (p / "manifest.json").is_file():
+        return p
+    candidate = ROOT / "maps" / target
+    if candidate.is_dir() and (candidate / "manifest.json").is_file():
+        return candidate
+    raise SystemExit(f"Map pack not found: {target}")
+
+
+def cmd_bake_art(args: argparse.Namespace) -> int:
+    if args.all:
+        pack_dirs = sorted(
+            d for d in (ROOT / "maps").iterdir() if d.is_dir() and (d / "manifest.json").is_file()
+        )
+    elif args.path:
+        pack_dirs = [_resolve_pack_dir(args.path)]
+    else:
+        raise SystemExit("Provide a map pack path/id or --all")
+
+    for pack_dir in pack_dirs:
+        if pack_dir.name == "europe_1901":
+            import build_map_looks  # noqa: PLC0415
+
+            build_map_looks.main()
+            continue
+        baked = 0
+        bg_svg = pack_dir / "art" / "background.svg"
+        if bg_svg.is_file():
+            out_webp = pack_dir / "art" / "background.webp"
+            _rasterize_svg_to_webp(bg_svg, out_webp, scale=args.scale)
+            print(f"{pack_dir.name}: {out_webp.name} {out_webp.stat().st_size // 1024} KB")
+            baked += 1
+        skins_dir = pack_dir / "art" / "skins"
+        if skins_dir.is_dir():
+            for skin_dir in sorted(d for d in skins_dir.iterdir() if d.is_dir()):
+                skin_svg = skin_dir / "background.svg"
+                if skin_svg.is_file():
+                    skin_webp = skin_dir / "background.webp"
+                    _rasterize_svg_to_webp(skin_svg, skin_webp, scale=args.scale)
+                    print(
+                        f"{pack_dir.name}/{skin_dir.name}: {skin_webp.name} {skin_webp.stat().st_size // 1024} KB"
+                    )
+                    baked += 1
+        if baked == 0:
+            print(f"{pack_dir.name}: no background.svg found to bake")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Traitorous Map Authoring & Validation CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_val = sub.add_parser(
@@ -542,12 +714,20 @@ def main() -> int:
     p_rn = sub.add_parser("render", help="Render map preview to SVG or PNG")
     p_rn.add_argument("path")
     p_rn.add_argument("--out", required=True)
-    args = parser.parse_args()
+    p_bake = sub.add_parser(
+        "bake-art",
+        help="Rasterize art/background.svg (and look backgrounds) to 2x WebP via Playwright",
+    )
+    p_bake.add_argument("path", nargs="?", help="Map pack directory or id (omit with --all)")
+    p_bake.add_argument("--all", action="store_true", help="Bake every map pack under maps/")
+    p_bake.add_argument("--scale", type=float, default=2.0, help="Raster scale factor (default: 2)")
+    args = parser.parse_args(argv)
     return {
         "validate": cmd_validate,
         "build-borders": cmd_build_borders,
         "scaffold": cmd_scaffold,
         "render": cmd_render,
+        "bake-art": cmd_bake_art,
     }[args.cmd](args)
 
 

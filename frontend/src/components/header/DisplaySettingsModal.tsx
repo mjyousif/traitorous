@@ -6,7 +6,6 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { DisplayPrefsSaveState } from '../../hooks/useDisplayPrefs';
 import { cx } from '../../utils/cx';
 import type { DisplayPrefs } from '../../utils/displayPrefs';
 import { Modal, ModalCloseButton, ModalFooter } from '../modal/Modal';
@@ -18,12 +17,9 @@ import {
 } from './DisplaySettingsMenu';
 import styles from './DisplaySettingsModal.module.css';
 
-const SAVE_MESSAGES: Record<DisplayPrefsSaveState, string> = {
-  device: 'Saved on this device. Sign in to keep it across devices.',
-  saving: 'Saving to your account…',
-  account: 'Saved to your account.',
-  failed: 'Couldn’t reach your account. Saved on this device.',
-};
+/** Display settings are kept in this browser only (#724). */
+const SAVED_MESSAGE =
+  'Saved in this browser. Other devices keep their own settings.';
 
 const CATEGORIES: Array<{
   id: DisplaySettingsCategory;
@@ -38,7 +34,6 @@ const CATEGORIES: Array<{
 export interface DisplaySettingsModalProps {
   isOpen: boolean;
   prefs: DisplayPrefs;
-  saveState: DisplayPrefsSaveState;
   onChange: (change: Partial<DisplayPrefs>) => void;
   onClose: () => void;
 }
@@ -50,7 +45,6 @@ export interface DisplaySettingsModalProps {
 export function DisplaySettingsModal({
   isOpen,
   prefs,
-  saveState,
   onChange,
   onClose,
 }: DisplaySettingsModalProps) {
@@ -132,13 +126,7 @@ export function DisplaySettingsModal({
       </div>
 
       <ModalFooter className={styles.displayModalFooter}>
-        <p
-          className={styles.displayModalStatus}
-          data-state={saveState}
-          role="status"
-        >
-          {SAVE_MESSAGES[saveState]}
-        </p>
+        <p className={styles.displayModalStatus}>{SAVED_MESSAGE}</p>
         <Button
           variant="primary"
           onClick={onClose}

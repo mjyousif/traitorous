@@ -7,7 +7,7 @@
     margin-top: 4px;
     padding: 7px 9px;
     border: 1px solid color-mix(in srgb, var(--info-primary) 45%, transparent);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: color-mix(in srgb, var(--info-blue) 12%, var(--surface-panel));
   }
 
@@ -54,7 +54,7 @@
     flex-shrink: 0;
     padding: 3px 10px;
     border: 1px solid color-mix(in srgb, var(--info-primary) 45%, transparent);
-    border-radius: 5px;
+    border-radius: calc(5px * var(--corner-scale));
     background: var(--surface-panel);
     color: var(--info-text);
     font: inherit;

@@ -19,6 +19,7 @@ def _state(
     retreats: dict | None = None,
     surrendered_powers: list[PowerId] | None = None,
     winner: PowerId | None = None,
+    draw_powers: list[PowerId] | None = None,
 ) -> GameState:
     return GameState(
         game_id="test_stats",
@@ -32,6 +33,7 @@ def _state(
         retreats=retreats,
         surrendered_powers=surrendered_powers or [],
         winner=winner,
+        draw_powers=draw_powers or [],
     )
 
 
@@ -459,6 +461,34 @@ def test_sc_timeline_captures_losses_elimination_surrender_and_awards():
     assert kingmaker.count == 1
 
 
+def test_support_with_no_destination_is_not_counted_as_a_support():
+    """A support draft with no target holds at adjudication, so it gave no support (#771)."""
+    units = [
+        Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
+        Unit(id="GER_A_BUR", power="GERMANY", unit_type=UnitType.ARMY, province="BUR"),
+    ]
+    ownership = {"PAR": "FRANCE", "MUN": "GERMANY"}
+    orders = {
+        "GER_A_BUR": Order(
+            unit_id="GER_A_BUR",
+            power="GERMANY",
+            unit_type=UnitType.ARMY,
+            origin="BUR",
+            order_type=OrderType.SUPPORT,
+            aux_unit_origin="PAR",
+            is_explicit=True,
+        ),
+    }
+    snap = _state(units=units, orders=orders, ownership=ownership)
+    res = adjudicate_turn(snap.units, snap.orders, snap.ownership, "Spring", 1901, "Movement")
+    current = _state(season="Fall", units=res.new_units, ownership=res.new_ownership)
+
+    ledger = compute_campaign_stats([snap], current)
+    assert ledger.powers["GERMANY"].foreign_supports_given == 0
+    assert ledger.powers["FRANCE"].foreign_supports_received == 0
+    assert ledger.support_matrix["GERMANY"]["FRANCE"] == 0
+
+
 def test_secrecy_invariant_ignores_live_unresolved_orders():
     units = [
         Unit(id="FRA_A_PAR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR"),
@@ -567,3 +597,89 @@ def test_press_messages_award_counts_all_types_only_after_game_over():
     assert award.power == "GERMANY"
     assert award.count == 3
     assert award.value == "3 messages"
+
+
+def test_dislodged_unit_awaiting_retreat_is_not_eliminated():
+    from engine.game_record import _outcome
+
+    current = _state(
+        season="Fall",
+        year=1905,
+        phase="Retreats",
+        units=[
+            Unit(
+                id="AUS_A_BOH",
+                power="AUSTRIA",
+                unit_type=UnitType.ARMY,
+                province="BOH",
+                is_dislodged=True,
+            ),
+        ],
+        retreats={"AUS_A_BOH": ["GAL"]},
+        ownership={},
+        draw_powers=["AUSTRIA", "FRANCE"],
+    )
+
+    ledger = compute_campaign_stats([], current)
+    aus = ledger.powers["AUSTRIA"]
+    assert aus.current_scs == 0
+    assert aus.is_eliminated is False
+    assert _outcome(aus, current.winner) == "survived"
+
+    # With no units and 0 SCs, the power is eliminated.
+    assert ledger.powers["ITALY"].is_eliminated is True
+    assert _outcome(ledger.powers["ITALY"], current.winner) == "eliminated"
+
+
+def test_press_messages_award_counts_on_draw():
+    from domain.press import PressMessage
+
+    messages = [
+        PressMessage(
+            id="p1",
+            seq=1,
+            sender="FRANCE",
+            anonymous=False,
+            recipients=[],
+            body="Draw proposal",
+            sent_at="2026-11-15T00:00:00+00:00",
+            season="Spring",
+            year=1905,
+            phase="Movement",
+        ),
+        PressMessage(
+            id="p2",
+            seq=2,
+            sender="GERMANY",
+            anonymous=False,
+            recipients=["FRANCE"],
+            body="Agreed",
+            sent_at="2026-11-15T00:01:00+00:00",
+            season="Spring",
+            year=1905,
+            phase="Movement",
+        ),
+        PressMessage(
+            id="p3",
+            seq=3,
+            sender="GERMANY",
+            anonymous=True,
+            recipients=[],
+            body="Cheers",
+            sent_at="2026-11-15T00:02:00+00:00",
+            season="Spring",
+            year=1905,
+            phase="Movement",
+        ),
+    ]
+
+    drawn = compute_campaign_stats(
+        [], _state(draw_powers=["FRANCE", "GERMANY"]), press_messages=messages
+    )
+    assert drawn.powers["FRANCE"].press_messages_sent == 1
+    assert drawn.powers["GERMANY"].press_messages_sent == 2
+    award = next((a for a in drawn.awards if a.id == "silver_tongue"), None)
+    assert award is not None
+    assert award.power == "GERMANY"
+    assert award.count == 2
+    assert award.value == "2 messages"

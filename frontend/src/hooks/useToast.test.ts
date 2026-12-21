@@ -46,13 +46,36 @@ describe('useToast', () => {
     expect(result.current.toastBanner).toBeNull();
   });
 
-  it('clears a repeated message on the first one’s timer', () => {
+  it('gives a repeated message a fresh timer', () => {
     const { result } = renderHook(() => useToast());
     act(() => result.current.triggerToast('Same'));
     act(() => vi.advanceTimersByTime(3000));
     act(() => result.current.triggerToast('Same'));
-    // The timers match on the text, so the first one clears the repeat too.
-    act(() => vi.advanceTimersByTime(1500));
+    // The first message's timer was cancelled, so the repeat stays its full time.
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS - 1));
+    expect(result.current.toastBanner).toBe('Same');
+    act(() => vi.advanceTimersByTime(1));
     expect(result.current.toastBanner).toBeNull();
+  });
+
+  it('dismisses the toast at once and cancels its timer', () => {
+    const { result } = renderHook(() => useToast());
+    act(() => result.current.triggerToast('First'));
+    act(() => vi.advanceTimersByTime(1000));
+    act(() => result.current.dismissToast());
+    expect(result.current.toastBanner).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+
+    // A later message keeps its own full time.
+    act(() => result.current.triggerToast('First'));
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS - 1));
+    expect(result.current.toastBanner).toBe('First');
+  });
+
+  it('leaves no timer behind once unmounted', () => {
+    const { result, unmount } = renderHook(() => useToast());
+    act(() => result.current.triggerToast('Bye'));
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

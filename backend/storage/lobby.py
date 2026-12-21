@@ -4,7 +4,7 @@ The public lobby holds only public matches: never a private campaign, a sandbox 
 A player's own games, private ones included, come from `summaries_for_user` instead.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 from domain.board import PowerId
@@ -82,8 +82,8 @@ def _when(stamp: str) -> datetime:
     try:
         parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     except ValueError:
-        return datetime.min.replace(tzinfo=timezone.utc)
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+        return datetime.min.replace(tzinfo=UTC)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
 def _turn_key(season: str, year: int) -> tuple[int, int]:

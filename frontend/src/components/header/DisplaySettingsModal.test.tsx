@@ -12,7 +12,6 @@ function renderModal(overrides: Partial<DisplaySettingsModalProps> = {}) {
   const props: DisplaySettingsModalProps = {
     isOpen: true,
     prefs: DEFAULT_DISPLAY_PREFS,
-    saveState: 'device',
     onChange: vi.fn(),
     onClose: vi.fn(),
     ...overrides,
@@ -30,7 +29,7 @@ describe('DisplaySettingsModal', () => {
   });
 
   it('defaults to Interface category and switches to Board Appearance', async () => {
-    renderModal({ saveState: 'account' });
+    renderModal();
 
     expect(
       screen.getByRole('dialog', { name: 'Display Settings' }),
@@ -44,31 +43,30 @@ describe('DisplaySettingsModal', () => {
     expect(screen.getByText('Zoom controls')).toBeInTheDocument();
     expect(screen.getByText('Standings order')).toBeInTheDocument();
     expect(screen.queryByText('Sound effects')).not.toBeInTheDocument();
-    expect(screen.queryByText('Piece style')).not.toBeInTheDocument();
+    expect(screen.queryByText('Army and fleet marks')).not.toBeInTheDocument();
 
     await userEvent.click(boardTab);
     expect(boardTab).toHaveAttribute('aria-selected', 'true');
     expect(interfaceTab).toHaveAttribute('aria-selected', 'false');
-    expect(screen.getByText('Piece style')).toBeInTheDocument();
+    expect(screen.queryByText('Piece style')).not.toBeInTheDocument();
     expect(screen.getByText('Army and fleet marks')).toBeInTheDocument();
     expect(screen.getByText('Territory names')).toBeInTheDocument();
     expect(screen.queryByText('Spacing')).not.toBeInTheDocument();
 
-    // Selected dropdown values match defaults after switching tabs.
-    expect(screen.getByTestId('display-piece-style-select')).toHaveTextContent(
-      'Star seat',
-    );
-    expect(screen.getByTestId('display-unit-mark-select')).toHaveTextContent(
-      'Swords and ship',
-    );
+    // The default marks are the chosen tile after switching tabs.
+    expect(
+      screen.getByRole('radio', { name: 'Field gun and dreadnought' }),
+    ).toBeChecked();
 
     await userEvent.click(interfaceTab);
     expect(screen.getByRole('radio', { name: 'Normal' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Compact' })).not.toBeChecked();
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Saved to your account.',
-    );
+    expect(
+      screen.getByText(
+        'Saved in this browser. Other devices keep their own settings.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('updates Interface preferences (spacing order, zoom dropdown + toggle, sound)', async () => {
@@ -182,8 +180,10 @@ describe('DisplaySettingsModal', () => {
     expect(props.onChange).toHaveBeenCalledWith({ orderButtons: 'letters' });
   });
 
-  it('updates Board Appearance preferences (theme, piece style dropdown, unit marks dropdown, territory names)', async () => {
-    const { props } = renderModal();
+  it('updates Board Appearance preferences (theme, unit marks, territory names)', async () => {
+    const { props } = renderModal({
+      prefs: { ...DEFAULT_DISPLAY_PREFS, theme: 'slate' },
+    });
 
     await userEvent.click(
       screen.getByRole('tab', { name: 'Board Appearance' }),
@@ -192,12 +192,9 @@ describe('DisplaySettingsModal', () => {
     await userEvent.click(screen.getByTestId('display-theme-1901'));
     expect(props.onChange).toHaveBeenCalledWith({ theme: '1901' });
 
-    await userEvent.click(screen.getByTestId('display-piece-style-select'));
-    await userEvent.click(screen.getByTestId('display-piece-style-classic'));
-    expect(props.onChange).toHaveBeenCalledWith({ pieceStyle: 'classic' });
-
-    await userEvent.click(screen.getByTestId('display-unit-mark-select'));
-    await userEvent.click(screen.getByTestId('display-unit-mark-letters'));
+    await userEvent.click(
+      screen.getByRole('radio', { name: 'A and F letters' }),
+    );
     expect(props.onChange).toHaveBeenCalledWith({ unitMark: 'letters' });
 
     await userEvent.click(
@@ -208,43 +205,39 @@ describe('DisplaySettingsModal', () => {
     });
   });
 
-  it('previews the piece style and marks under the pointer or keyboard before they are chosen', async () => {
-    const { props } = renderModal();
+  it('shows every unit mark as a tile and previews the chosen one', async () => {
+    const { props } = renderModal({
+      prefs: { ...DEFAULT_DISPLAY_PREFS, theme: 'slate', unitMark: 'vehicles' },
+    });
     await userEvent.click(
       screen.getByRole('tab', { name: 'Board Appearance' }),
     );
-    const board = () =>
-      within(screen.getByTestId('piece-preview-card')).getByRole('img');
-    expect(board()).toHaveAttribute('data-piece-style', 'seated');
-
-    await userEvent.click(screen.getByTestId('display-piece-style-select'));
-    await userEvent.hover(screen.getByTestId('display-piece-style-flags'));
-    expect(board()).toHaveAttribute('data-piece-style', 'flags');
-    expect(screen.getByTestId('piece-preview-card')).toHaveTextContent(
-      'Command flags',
+    const marks = screen.getByRole('group', { name: 'Army and fleet marks' });
+    expect(
+      within(marks)
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('data-testid')),
+    ).toEqual([
+      'display-unit-mark-icons',
+      'display-unit-mark-vehicles',
+      'display-unit-mark-letters',
+    ]);
+    expect(
+      within(marks).getByRole('radio', { name: 'Tank and warship' }),
+    ).toBeChecked();
+    const board = within(screen.getByTestId('piece-preview-card')).getByRole(
+      'img',
     );
+    expect(board).toHaveAttribute('data-piece-style', 'compact');
+    expect(board).toHaveAttribute('data-unit-mark', 'vehicles');
 
-    // Leaving the list, or closing it without choosing, goes back to the saved style.
-    await userEvent.unhover(screen.getByRole('listbox'));
-    expect(board()).toHaveAttribute('data-piece-style', 'seated');
-    await userEvent.click(screen.getByTestId('display-piece-style-select'));
-
-    // From the keyboard: opening lands on the saved style, the arrows move the preview.
-    screen.getByTestId('display-piece-style-select').focus();
+    // Arrow keys move between tiles like any radio group, choosing as they go.
+    within(marks).getByRole('radio', { name: 'Tank and warship' }).focus();
     await userEvent.keyboard('{ArrowDown}');
-    expect(board()).toHaveAttribute('data-piece-style', 'seated');
-    await userEvent.keyboard('{ArrowDown}');
-    expect(board()).toHaveAttribute('data-piece-style', 'compact');
-    expect(props.onChange).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByTestId('display-piece-style-select'));
-    expect(board()).toHaveAttribute('data-piece-style', 'seated');
-
-    await userEvent.click(screen.getByTestId('display-unit-mark-select'));
-    await userEvent.hover(screen.getByTestId('display-unit-mark-nato'));
-    expect(board()).toHaveAttribute('data-unit-mark', 'nato');
+    expect(props.onChange).toHaveBeenCalledWith({ unitMark: 'letters' });
   });
 
-  it('previews the theme pieces in place of the piece style and marks', async () => {
+  it('previews the theme pieces in place of the standard piece marks', async () => {
     renderModal({ prefs: { ...DEFAULT_DISPLAY_PREFS, theme: '1901' } });
     await userEvent.click(
       screen.getByRole('tab', { name: 'Board Appearance' }),
@@ -254,7 +247,7 @@ describe('DisplaySettingsModal', () => {
       'data-piece-style',
       'kriegsspiel',
     );
-    // The Pieces note names the theme's pieces; the card does not repeat it.
+    // The note above the marks names the theme's pieces; the card does not repeat it.
     expect(
       within(card).getByRole('img', { name: 'Kriegsspiel blocks preview' }),
     ).toBeInTheDocument();
@@ -265,6 +258,28 @@ describe('DisplaySettingsModal', () => {
     expect(
       screen.queryByTestId('display-piece-style-select'),
     ).not.toBeInTheDocument();
+  });
+
+  it("lets the player put their own marks on the theme's pieces", async () => {
+    const { props } = renderModal({
+      prefs: { ...DEFAULT_DISPLAY_PREFS, theme: '1901', unitMark: 'vehicles' },
+    });
+    await userEvent.click(
+      screen.getByRole('tab', { name: 'Board Appearance' }),
+    );
+    const board = () =>
+      within(screen.getByTestId('piece-preview-card')).getByRole('img');
+    // The theme's own marks until the player picks others; the Default theme's pick stays apart.
+    expect(board()).toHaveAttribute('data-unit-mark', 'kriegsspiel');
+    expect(
+      screen.getByRole('radio', { name: 'Field gun and dreadnought' }),
+    ).toBeChecked();
+    expect(screen.getByTestId('display-theme-unit-mark-letters')).toBeVisible();
+
+    await userEvent.click(
+      screen.getByRole('radio', { name: 'A and F letters' }),
+    );
+    expect(props.onChange).toHaveBeenCalledWith({ themeUnitMark: 'letters' });
   });
 
   it('closes via Done button, close button, backdrop click, and Escape', async () => {

@@ -1,6 +1,7 @@
 import { LayoutList, Rows3 } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
+import { useMatchRules } from '../../hooks/useMatchRules';
 import type { Power, ProvinceInfo, TurnRecord } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { CameraPosition } from '../../utils/displayPrefs';
@@ -59,6 +60,8 @@ export interface HistoryTurnPanelProps {
   onHoverOrder?: (focus: HistoryHighlightFocus | null) => void;
   onTogglePinOrder?: (focus: HistoryHighlightFocus) => void;
   onReturnToLive?: () => void;
+  onRewindToTurn?: () => void;
+  rewindingTurn?: boolean;
 }
 
 function emptyLabel(phaseKind: HistoryPhaseKind, filtered: boolean): string {
@@ -98,6 +101,8 @@ const HistoryOrdersContent: React.FC<{
   onHoverOrder?: (focus: HistoryHighlightFocus | null) => void;
   onTogglePinOrder?: (focus: HistoryHighlightFocus) => void;
   onReturnToLive?: () => void;
+  onRewindToTurn?: () => void;
+  rewindingTurn?: boolean;
 }> = ({
   log,
   filtered,
@@ -243,6 +248,8 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
   onHoverOrder,
   onTogglePinOrder,
   onReturnToLive,
+  onRewindToTurn,
+  rewindingTurn = false,
 }) => {
   const isSheet = variant === 'sheet';
   const compact = !isSheet && compactOrders;
@@ -251,6 +258,7 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
     () => availableHistoryFilters(historyTurn, provinces),
     [historyTurn, provinces],
   );
+  const { inactive } = useMatchRules();
   const rawLog = useMemo(
     () =>
       buildHistoryTurnLog(
@@ -258,8 +266,9 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
         provinces,
         historyPowers,
         historyActions,
+        inactive,
       ),
-    [historyTurn, provinces, historyPowers, historyActions],
+    [historyTurn, provinces, historyPowers, historyActions, inactive],
   );
   const trimmedSearch = searchQuery.trim().toLowerCase();
   const log = useMemo<HistoryTurnLog>(() => {
@@ -338,6 +347,8 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
               historyIsAdmin={historyIsAdmin}
               historyIsHypothetical={Boolean(historyTurn.hypothetical)}
               onReturnToLive={onReturnToLive}
+              onRewindToTurn={onRewindToTurn}
+              rewindingTurn={rewindingTurn}
             />
             <HistoryPeekSelection
               selectedOrder={selectedOrder}
@@ -395,16 +406,14 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
       data-history-view="true"
       aria-label="Past Turn Log"
     >
-      {onToggleCollapse &&
-        cameraPosition !== 'top-right' &&
-        cameraPosition !== 'bottom-right' && (
-          <SidebarCornerToggle
-            side="right"
-            collapsed={false}
-            onToggle={onToggleCollapse}
-            title="Collapse Turn Log"
-          />
-        )}
+      {onToggleCollapse && cameraPosition !== 'top-right' && (
+        <SidebarCornerToggle
+          side="right"
+          collapsed={false}
+          onToggle={onToggleCollapse}
+          title="Collapse Turn Log"
+        />
+      )}
       <SidebarBody>
         <div
           className={cx(styles.historyScrollPanel, scrollbarStyles.thin)}
@@ -425,6 +434,8 @@ export const HistoryTurnPanel: React.FC<HistoryTurnPanelProps> = ({
             onSelectHistoryPowers={(next) => onSelectHistoryPowers?.(next)}
             onSelectHistoryActions={(next) => onSelectHistoryActions?.(next)}
             onReturnToLive={onReturnToLive}
+            onRewindToTurn={onRewindToTurn}
+            rewindingTurn={rewindingTurn}
           />
 
           <div

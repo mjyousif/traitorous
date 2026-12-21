@@ -45,7 +45,7 @@ flowchart TD
 | Admin Direct-Edit | `useAdminMode`, `useAdminDirectEdit`, `useAdminActions` | Board edits are staged locally and committed atomically (`POST /api/admin/board-edit`, which answers `409` on a concurrent change). Leaving with staged edits asks first; admin audit entries must be acknowledged per participant. |
 | Turn history | `useTurnHistory` | The resolved-phase list is refetched whenever the live turn changes (covers socket updates and rollbacks); a phase on show is re-found by season, year and phase, and the view returns to live if it is gone. It always reads `activeGameId`, never `sandboxGameId`. While a past turn is set the map is read-only and the orders panel is dimmed. |
 | Match rules | `useMatchRulesValue`, `MatchRulesContext` (`hooks/useMatchRules.ts`) | What the open game's rules mean for the board, derived once in App and provided through context: the countries left out (`inactive`, read by `usePowersInPlay`), whether the start was custom (`customStart`, which hides the Openings button), and whether the turn is a Setup turn (`setupTurn`, which renames the phase box, the top bar's pill and the build list). Components read it with `useMatchRules()`. |
-| Toast | `useToast` | A new message replaces the current one; each clears after 4.5 seconds. |
+| Toast | `useToast` | A new message replaces the current one and gets its own 4.5 seconds; a tap, click, Enter or Space on the toast (`ui/Toast`, a button) closes it at once and cancels its timer. Desktop centres it at the bottom; the phone drops it from under the top bar (the bottom of a game belongs to the order sheet), or raises it from the bottom on a page with no top bar (the guest landing), so it never covers a page title (#713). |
 
 State the workspace alone uses (`mapRef`, `zoomPercent`, `hoveredUnitId`) and the turn-selector helpers stay in App so they survive a trip to the lobby. Hover ignores touch pointers, since a finger has no hover and a tap would leave the highlight on. `GameMap` reports zoom at most once per frame so zooming does not re-render App on every event. Derived values such as the order panel's progress counts are recomputed on render and never stored.
 
@@ -53,27 +53,26 @@ State the workspace alone uses (`mapRef`, `zoomPercent`, `hoveredUnitId`) and th
 
 Press (chat) is the one piece of game data that is not App state. `lib/pressStore.ts` is a small store holding the messages of the match on screen for the player's seat, read marks, the countries picked as recipients, and whether the socket is up. The game socket pushes `press` messages into it, `usePressSync` (called by `GameWorkspace`) loads `GET /api/press`, catches up with `?after=` when the socket returns, and polls while it is down. Components read it with `useSyncExternalStore`, so the Press section, the collapsed rail and the phone button share it without props. Read marks are kept in `localStorage` per game and seat, for the 30 most recently used games only (`MAX_READ_MARK_GAMES` in `utils/pressHelpers.ts`); saving a game's marks drops the rest of the oldest games. It drops anything for another match or seat and is emptied when the player leaves the board. A spectator's store has `power` null: the public feed only.
 
+The notification bell's unread count is held the same way (`lib/notificationStore.ts`): the signed-in account, `unreadCount` and `unreadGameIds`, emptied on sign-out. `useNotificationSync` (from `useAppSync`) fetches it on sign-in, focus and a slow poll, and marks the match on screen read; `useDiplomacyWebSocket` asks it to refresh on `notifications_changed` and `lobby_update`, spaced out so a burst is one request ([In-app Notifications](../features/notifications-and-sound.md#in-app-notifications)).
+
 A suggestion is held the same way (`lib/suggestionStore.ts`): a draft being written, a message being viewed, or a Spring 1901 opening being previewed from the order panel, only one at a time. `useSuggestionBoard` turns it into the board the map draws (suggested orders, defaults elsewhere) and ends it when the turn resolves, the game is over, the screen is left, or the board is needed for Hypothetical Mode, Direct-Edit or a past turn. A draft never reaches the server until it is sent as press. Adopting a suggestion is one `POST /api/orders/batch` for the player's own units or build slots and turn. An opening preview is drawn in Hypothetical Mode and sandboxes too (mode `opening`); using it is the same batch, sent to the board being played (`draftGameId`) through the applier `useMatchActions` registers (`setOpeningApplier`).
 
 ---
 
 ## Display Preferences (`useDisplayPrefs`)
 
-`hooks/useDisplayPrefs.ts` holds each player's choice of theme (`theme`, written on `<html>` as `data-theme`, see [Theme Packages](styling-and-themes.md#theme-packages)), piece style and marks, spacing, the compact order buttons (symbols or letters), territory names (full or abbreviated, see [Territory Names](../features/territory-names.md)), which the hook also hands to the map pack store, so each map is drawn in the theme's look (see [Map Looks](../features/map-looks.md)), and the match sounds: a master switch (`soundNotifications`), one switch per event (`soundEvents`: `dm`, `public`, `anon`, `turn`, `vote`, `admin`) and whether they play always (the default) or only in a background tab (`soundWhen`, see [Notifications & Sound](../features/notifications-and-sound.md)). It never touches game state or the FastAPI backend, because it only changes what that player sees.
+`hooks/useDisplayPrefs.ts` holds each player's choice of theme (`theme`, written on `<html>` as `data-theme`, see [Theme Packages](styling-and-themes.md#theme-packages)), piece style and marks, unit size (`unitSize`, a percentage clamped to `UNIT_SIZE`), spacing, the compact order buttons (symbols or letters), territory names (full or abbreviated, see [Territory Names](../features/territory-names.md)), which the hook also hands to the map pack store, so each map is drawn in the theme's look (see [Map Looks](../features/map-looks.md)), the map options (`smoothZoom`, handed to the map through `MapOptionsContext`, see [Map Options](../features/map-options.md)), and the match sounds: a master switch (`soundNotifications`), one switch per event (`soundEvents`: `dm`, `public`, `anon`, `turn`, `vote`, `admin`) and whether they play always (the default) or only in a background tab (`soundWhen`, see [Notifications & Sound](../features/notifications-and-sound.md)). It never touches game state or the FastAPI backend, because it only changes what that player sees.
 
 | Situation | What happens |
 | :--- | :--- |
 | Page load | The copy in `localStorage` applies at once, so the wrong style never flashes. Anyone with none gets `DEFAULT_DISPLAY_PREFS`. |
-| Changing a setting | Applies immediately and saves on the device, then saves to the account after 600ms, so clicking through options doesn't send a request per click. |
-| Signing in, account has a saved value | The account wins, and the device copy is updated. |
-| Signing in, account has none | The device's choice is uploaded. Someone who never chose uploads nothing, so they keep following the default. |
-| Changing a setting while the account is loading | The newer change is kept and saved over what the account held. |
-| An account read or save fails | The local value stays, and the menu says so. **A failed read is never treated as an empty account**, because the upload that follows would overwrite the player's saved choice. |
-| Signing out | The device keeps its last choice. |
+| Changing a setting | Applies immediately, and only the changed settings are merged into `localStorage` (`writeStoredDisplayPrefs`), so a stale tab or older version can't overwrite the rest. Nothing goes to the account. |
+| Another tab changes a setting | The `storage` event applies it here too. |
+| Signing in, out or switching accounts | Nothing changes: the settings belong to the browser. |
 
-Accounts store the value in Supabase `user_metadata.display_prefs`, next to `display_name`. It needs no table, migration or backend route. `fetchAccountDisplayPrefs` calls `supabase.auth.getUser()` rather than reading the cached session, so a choice made on another device appears on the next page load. Tabs already open pick up a change on their next load.
+Display settings used to be saved to the account as well; #724 removed writing them (because the two copies drifted: devices, tabs and app versions overwrote one another, and a device's copy was uploaded to whichever account signed in next), and #726 dropped the old `user_metadata.display_prefs` copy. See [Display Settings](../features/display-settings.md#how-choices-are-saved).
 
-Players can edit their own metadata, so everything read back goes through `sanitizeDisplayPrefs` before it reaches the map. It repairs each setting on its own, down to each sound switch, so one corrupted value never resets the rest; an old saved value with only `soundNotifications` keeps that choice as the master switch. Local demo accounts use a per-user `localStorage` key instead, so the same flow works without Supabase.
+The player can edit `localStorage`, so everything read back goes through `sanitizeDisplayPrefs` before it reaches the map. It repairs each setting on its own, down to each sound switch, so one corrupted value never resets the rest; an old saved value with only `soundNotifications` keeps that choice as the master switch.
 
 ---
 
@@ -111,6 +110,7 @@ App.applyServerState(st)
    - `useGameSession` keeps the lobby list: the player's own games from `/api/games/mine` (private campaigns and saved sandboxes included) merged with the public list from `/api/games` and the lobby socket.
    - **A player with games** gets the map-first homepage. `sortMyGames` (`utils/heroGame.ts`) orders their games: the ones waiting on their orders first (soonest clock deadline first, untimed ones after), then the ones waiting on others, finished campaigns, and saved sandboxes; ties go to a game that has resolved a turn, then to the most recently played. `pickHeroGame` takes the first that is not a sandbox for `lobby/FeaturedGameHero.tsx`, and the rest go to `lobby/OtherGamesStrip.tsx`. Both show the running phase clock (`deadlineLabel`, "Due in 5h") for a game that is waiting on someone; an untimed game shows none. Both draw `lobby/MiniMap.tsx` from the summary's `board`, which only `GET /api/games/mine` sends; a game with no `board` yet draws the bare map. Leave, Surrender and Delete sit behind the ⋯ menu (`lobby/GameActionsMenu.tsx`) and still open the surrender dialog.
    - **A guest, or a player with no games** (or only saved sandboxes), keeps the `LobbyHero` banner. `MyGamesSection` now holds only the guest's sign-in box and the no-games hint.
+   - **Nothing is guessed before the data is in.** Until `authReady`, `LobbyView` shows neither the guest landing nor a lobby, only the page shell. Once signed in, it shows `lobby/LobbyPlaceholders.tsx` (boxes borrowed from the hero and the strip, so nothing jumps) until the player's own games have loaded. `useGameSession` records whose list it holds (`myGamesOwner`, the token's `sub`, set when a `/games/mine` read ends, even a failed one), and `App` compares it with `authUser.id`. A later refresh keeps the loaded layout. Showing the guest landing or the "no games" layout for a frame was the bug in #715.
    - The public games are the browser (`lobby/GameBrowser.tsx`). `lobby/hooks/useLobbyBrowse.ts` holds its filters (seats open, full or all; countries that must be free; a turn at, before or after a season and year) and its page, and asks `GET /api/games/browse` for that one page. Changing a filter goes back to page 1, an older reply never replaces a newer one, and a page emptied since the last look steps back to the new last page. The lobby list is its refresh signal: whenever the lobby socket or Refresh replaces it, the open page is asked for again, so a seat someone just took turns taken without a reload. The query and the row helpers are pure functions in `utils/lobbyBrowse.ts`.
    - Each row (`lobby/GameBrowserRow.tsx`) shows the name, turn, host and a strip of the seven seats, each `data-seat` `free`, `taken` or `mine`, with its buttons. A browse row carries no user ids, so the player's seat comes from their own games (`myPowerIn`): a game they are in offers **Resume**; otherwise **Watch** opens it without a seat (signed out too) and **Join** opens the row into the seats, where a seat is claimed. A guest's claim opens the sign-in prompt. Public games never have a passcode, so the browser never asks for one; private games are joined, or watched with **Watch without a seat**, from **Join with code**.
 2. **Creating a Match (`POST /api/games`)**:
@@ -122,9 +122,9 @@ App.applyServerState(st)
    - Claims an available Great Power for the user, setting `lockedPower` so moves cannot be submitted for rival nations.
    - Joining never changes what other players see: the server leaves the shared game's `active_power` alone in multiplayer.
 4. **Surrender & Civil Disorder (`POST /api/games/{id}/surrender`)**:
-   - When a player concedes, the power enters Civil Disorder, defaulting to passive hold without player command.
-5. **Leaving / Vacating (`POST /api/games/{id}/leave`)**:
-   - Frees the claimed seat or deletes saved sandboxes.
+   - When a player concedes, the power enters Civil Disorder, its seat is freed, any ephemeral `sbx_*` branch is evicted, and `lockedPower` becomes `null` (transitioning to spectator view if watching, or back to lobby).
+5. **Release Seat / Hide / Delete**:
+   - `POST /api/games/{id}/release-seat` frees a waiting-room seat before Start; `POST /api/games/{id}/hide` hides a finished match from My Games; `DELETE /api/games/{id}` deletes a saved sandbox.
 6. **Watching (`useSpectate`)**:
    - Opens a match with `viewMode` `multiplayer` and `lockedPower` null. `isSpectating` is that state, and while it holds the client never sends a `power` (`fetchGame`, the fallback poll, the socket and press): without a token, a named `power` would claim a seat taken without an account.
    - The map takes no clicks (`readOnly`), Hypothetical Mode is hidden (it needs a seat), and press is the public box alone (`pressStore` with `power` null, which the socket's `power: null` pushes land in). Leaving does not remember the match as the previous game, since there is no seat to return to.
@@ -185,7 +185,7 @@ While `sandboxGameId` is set, the board shows the ephemeral private copy and is 
 `useSandboxSession` opens `SaveSandboxModal` in two ways, and `handleSaveSandboxToAccount` sends the chosen name:
 
 1. **New Sandbox from the lobby** (`handleOpenNewSandboxModal`): a guest gets the sign-up prompt. Otherwise it sends `POST /api/games/new-sandbox`, so the server builds a fresh Spring 1901 board as a new `saved_` sandbox, and the app switches `activeGameId` and `activeGameSummary` to it, sets `viewMode` to `'sandbox'` and loads it.
-2. **Save Sandbox from a board** (`handleOpenSaveSandboxModal`) sends `POST /api/games/save-sandbox?game_id=<source>`: the source is the draft being played in Hypothetical Mode or a sandbox (`draftGameId`), else the player's last hypothetical branch for this turn when they choose to include it, else the board itself. The server promotes a draft (`is_draft: true`) in place and copies anything else, as the caller may see it.
+2. **Save Sandbox from a board** (`handleOpenSaveSandboxModal`) sends `POST /api/games/save-sandbox?game_id=<source>`: the source is the draft being played in Hypothetical Mode or a sandbox (`draftGameId`), else the player's last hypothetical branch for this game and turn when they choose to include it (cleared on game switch and sign-out), else the board itself. The server promotes a draft (`is_draft: true`) in place and copies anything else, as the caller may see it.
 
 Either way the lobby list is refetched, so the new sandbox shows in the player's games. The frontend no longer calls `POST /api/games/solo-sandbox` or keeps a draft id in `localStorage`; Studio playtest is the only path that opens a draft `solo_` sandbox.
 
@@ -195,20 +195,13 @@ Either way the lobby list is refetched, so the new sandbox shows in the player's
 
 To guarantee seamless multiplayer coordination, the frontend maintains a persistent WebSocket connection via the custom hook `useDiplomacyWebSocket`, which `useGameSync` calls with its two handlers:
 
-```
-                           CLIENT BROWSER (useGameSync)
-                                      │
-            ┌─────────────────────────┴─────────────────────────┐
-            │ viewMode === 'lobby'                              │ viewMode !== 'lobby'
-            ▼                                                   ▼
-     ws://.../ws/lobby                                   ws://.../ws/games/{activeGameId}
-            │                                                   │
-            ▼                                                   ▼
-  handleWsLobbyUpdate                                  handleWsGameUpdate
-  - Update gamesList (public part)                     - Update gameState
-  - Re-read /api/games/mine
-  - Update participant counts                          - Update activeGameSummary
-                                                       - Trigger phase-advance toast
+```mermaid
+flowchart TD
+    Client["Browser Client (useGameSync)"]
+    Client -->|"viewMode === 'lobby'"| LobbyWS["ws://.../ws/lobby"]
+    Client -->|"viewMode !== 'lobby'"| GameWS["ws://.../ws/games/{activeGameId}"]
+    LobbyWS --> LobbyH["handleWsLobbyUpdate<br/>Update gamesList (public part)<br/>Re-read /api/games/mine<br/>Update participant counts"]
+    GameWS --> GameH["handleWsGameUpdate<br/>isStaleServerState guard<br/>Update gameState & summary<br/>Trigger phase-advance toast"]
 ```
 
 ### Key Capabilities:
@@ -218,11 +211,12 @@ To guarantee seamless multiplayer coordination, the frontend maintains a persist
    - Automatically detects when `season`, `year`, or `phase` transitions occur and triggers a persistent toast announcement to notify the commander.
 3. **Connection Resilience**:
    - Sends a `{ type: 'ping' }` heartbeat every 25 seconds to keep proxies and serverless Cloud Run instances active. Each socket owns its heartbeat, and a late close event from a replaced socket is ignored.
-   - Reconnects after an unexpected drop using exponential backoff with equal jitter (1s base delay, `[500ms, 1s]` on the first retry, capped at 30s, and reset on `onopen`) to avoid synchronized reconnect bursts. It stops for good on `4004` (game deleted), `4403` (passcode missing or wrong) and `4429` (too many wrong passcodes), because a retry cannot fix them (`shouldReconnect`). The fallback HTTP poll then takes over.
-   - Game sockets ask for the auth handshake (`?handshake=1`) and send `{ type: 'auth', token }` as their first message, with the token from `getAuthHeaders`. The server works out the player's seat from it, so it shows them their own orders and lets a seated player into a private match without the passcode. The socket reconnects when the player signs in or out (`authKey`).
+   - Reconnects after an unexpected drop using exponential backoff with equal jitter (1s base delay, `[500ms, 1s]` on the first retry, capped at 30s, and reset on `onopen`) to avoid synchronized reconnect bursts. It stops for good on `4004` (game deleted), `4403` (passcode missing/wrong, or access revoked mid-connection—kicked, host-banned on a private match, or deleted account) and `4429` (too many wrong passcodes), because a retry cannot fix them (`shouldReconnect`). The fallback HTTP poll then takes over.
+   - Game sockets ask for the auth handshake (`?handshake=1`) and send `{ type: 'auth', token }` as their first message, with the token from `getAuthHeaders`. The server works out the player's seat from it, so it shows them their own orders and lets a seated player into a private match without the passcode. The socket reconnects when the player signs in or out (`authKey`). Signing out or deleting an account (`useBoardExits`) calls `resetSession` (clearing `matchPasscodes`, active board/seat state, and bumping `boardRequestSeq`), calls `clearSandbox`, and exits off-lobby views back to `'lobby'`.
    - The passcode a player types when joining or watching a private match is kept in `matchPasscodes` for this visit only and sent in the socket's first `auth` message (never its URL), `fetchGame` and the fallback poll (`X-Passcode`), for anyone not yet seated.
-   - When the turn clock reaches zero, `PhaseTimerWidget` calls `onExpire`, and the app sends `{ type: 'refresh' }`. Only `refresh` makes the server run the clock; `ping` just keeps the connection open. Without a socket, the fallback poll runs the clock within 4 seconds. The countdown keeps `onExpire` in a ref, so a new callback never restarts it from an old server value.
+   - When the turn clock reaches zero, `PhaseTimerWidget` calls `onExpire`, and the app sends `{ type: 'refresh' }` (throttled server-side to `REFRESH_COOLDOWN_SECONDS = 1.0` per socket on both game and lobby sockets). Only `refresh` makes the server run the clock; `ping` just keeps the connection open. Without a socket, the fallback poll runs the clock within 4 seconds. The countdown keeps `onExpire` in a ref, so a new callback never restarts it from an old server value.
 4. **Requests and stale replies**:
-   - Every call that acts on a game sends the player's token, through `authedFetch` (`lib/supabase.ts`) or `getAuthHeaders`. The server finds the player's seat and their saved sandboxes from it, so a call sent without it is treated as a stranger's.
+   - Every call that acts on a game sends the player's token, through `authedFetch` (`lib/supabase.ts`) or `getAuthHeaders`. `authedFetch` attaches `Authorization` **only** to same-origin URLs (`isSameOriginUrl`), omitting it on cross-origin and protocol-relative (`//...`) URLs. The server finds the player's seat and their saved sandboxes from it, so a call sent without it is treated as a stranger's.
    - `handleAdjudicateTurn` (in `useMatchActions`) ignores a click while a resolve is in flight and sends the turn it means (`?turn=`), so a double-click resolves one phase.
    - `fetchGame` (in `useGameSession`) and joining a match bump `boardRequestSeq`. A `GET /api/game` reply that comes back after a newer request is dropped, so a slow load cannot replace a match the player has just joined.
+   - `applyServerState` (`useGameSession`), `handleWsGameUpdate`, and fallback polling (`fetchLiveGameState` in `useGameSync`, called via `fetchLiveGameStateRef`) guard against out-of-order updates using `isStaleServerState` (`state_revision`), skipping stale `simulationResult` and `activeGameSummary` updates. Phase-advance toasts fire outside the `setGameState` updater (StrictMode-safe).

@@ -8,10 +8,18 @@ import { browseRow } from './lobby.testkit';
 const mockSendIdentifierMagicLink = vi.fn();
 const mockCompleteLocalMagicLinkByIdentifier = vi.fn();
 const mockLoginWithIdentifier = vi.fn();
+const mockRequestPasswordReset = vi.fn();
 const mockSignInWithOAuthProvider = vi.fn();
 const mockSignInWithPasskey = vi.fn();
 const mockUpdateAccountDisplayName = vi.fn();
 let mockSupabaseConfigured = true;
+let mockPasskeysSupported = false;
+let mockConditionalPasskeyAvailable = false;
+
+vi.mock('../../lib/accountCredentials', () => ({
+  requestPasswordReset: (...args: unknown[]) =>
+    mockRequestPasswordReset(...args),
+}));
 
 vi.mock('../../lib/accountEmail', () => ({
   sendIdentifierMagicLink: (...args: unknown[]) =>
@@ -33,8 +41,8 @@ vi.mock('../../lib/supabase', () => ({
 }));
 
 vi.mock('../../lib/passkeys', () => ({
-  passkeysSupported: () => false,
-  conditionalPasskeyAvailable: async () => false,
+  passkeysSupported: () => mockPasskeysSupported,
+  conditionalPasskeyAvailable: async () => mockConditionalPasskeyAvailable,
   signInWithPasskey: (...args: unknown[]) => mockSignInWithPasskey(...args),
 }));
 
@@ -70,6 +78,8 @@ function setup(over: Partial<GuestLandingProps> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   mockSupabaseConfigured = true;
+  mockPasskeysSupported = false;
+  mockConditionalPasskeyAvailable = false;
   stubBrowseFetch();
 });
 
@@ -263,5 +273,58 @@ describe('GuestLanding', () => {
 
     await user.click(screen.getByTestId('landing-skip-username-btn'));
     expect(onSkipUsernameSetup).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports Forgot password? from the password step and handles errors', async () => {
+    mockRequestPasswordReset
+      .mockResolvedValueOnce({
+        sent: false,
+        error: 'Too many password reset requests.',
+      })
+      .mockResolvedValueOnce({ sent: true, error: null });
+    const { user } = setup();
+
+    await user.type(screen.getByTestId('landing-email-input'), 'Metternich');
+    await user.click(screen.getByTestId('landing-submit-btn'));
+    await user.click(await screen.findByTestId('landing-password-mode-btn'));
+
+    await user.click(screen.getByTestId('landing-forgot-password-btn'));
+    expect(screen.getByTestId('landing-reset-header')).toHaveTextContent(
+      'Reset password',
+    );
+    expect(screen.getByTestId('landing-email-input')).toHaveValue('Metternich');
+
+    await user.click(screen.getByTestId('landing-submit-btn'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many password reset requests.',
+    );
+
+    await user.click(screen.getByTestId('landing-submit-btn'));
+    expect(mockRequestPasswordReset).toHaveBeenCalledWith('Metternich');
+    expect(await screen.findByTestId('landing-reset-sent')).toHaveTextContent(
+      'If an account matches that email or username, a password reset link has been sent.',
+    );
+
+    await user.click(screen.getByTestId('landing-reset-back-btn'));
+    expect(screen.getByTestId('landing-password-header')).toHaveTextContent(
+      'Sign in with password',
+    );
+  });
+
+  it('does not show an unprompted error banner when background conditional passkey autofill fails', async () => {
+    mockPasskeysSupported = true;
+    mockConditionalPasskeyAvailable = true;
+    mockSignInWithPasskey.mockResolvedValue({
+      user: null,
+      cancelled: false,
+      error: "Passkeys aren't set up for localhost.",
+    });
+    setup();
+    await waitFor(() => {
+      expect(mockSignInWithPasskey).toHaveBeenCalledWith(
+        expect.objectContaining({ conditional: true }),
+      );
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

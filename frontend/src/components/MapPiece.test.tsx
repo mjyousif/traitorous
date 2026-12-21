@@ -8,9 +8,8 @@ import {
   type UnitMark,
 } from '../utils/displayPrefs';
 import {
-  getPieceFrame,
   MapPiece,
-  makePiecePill,
+  PIECE_BASE_SIZE,
   type PieceUnitType,
   type PieceVariant,
 } from './MapPiece';
@@ -24,21 +23,10 @@ interface DrawOptions {
   unitType?: PieceUnitType;
   variant?: PieceVariant;
   rim?: string;
-  flagDirection?: 1 | -1;
-  hasStar?: boolean;
-  showStar?: boolean;
-  starOwnerColor?: string;
-  pillName?: string;
-  pillAngle?: number;
 }
 
 function draw(options: DrawOptions = {}) {
-  const { style = 'classic', pillName = 'Paris', pillAngle = 0 } = options;
-  const pill =
-    style === 'nameplate'
-      ? makePiecePill(pillName, 11, pillAngle, options.hasStar ?? false)
-      : null;
-  const frame = getPieceFrame(style, options.flagDirection ?? 1, pill);
+  const { style = 'compact' } = options;
   const { container } = render(
     <svg>
       <MapPiece
@@ -48,11 +36,6 @@ function draw(options: DrawOptions = {}) {
         color="#336699"
         variant={options.variant}
         rim={options.rim}
-        frame={frame}
-        flagDirection={options.flagDirection}
-        hasStar={options.hasStar}
-        showStar={options.showStar}
-        starOwnerColor={options.starOwnerColor}
       />
     </svg>,
   );
@@ -74,16 +57,8 @@ describe('MapPiece: every style, mark, unit type and variant', () => {
               const labels = [...svg.querySelectorAll('text')].map(
                 (t) => t.textContent,
               );
-              // Only discs carry the build plus; flags and plates ignore the variant
-              const expected =
-                variant === 'build' && !['flags', 'nameplate'].includes(style)
-                  ? `+${unitType}`
-                  : unitType;
-              if (style === 'nameplate') {
-                expect(labels).toEqual([unitType, 'Paris']);
-              } else {
-                expect(labels).toEqual([expected]);
-              }
+              const expected = variant === 'build' ? `+${unitType}` : unitType;
+              expect(labels).toEqual([expected]);
             }
           });
         }
@@ -92,11 +67,11 @@ describe('MapPiece: every style, mark, unit type and variant', () => {
   }
 });
 
-describe('MapPiece: discs (classic, seated, compact)', () => {
-  it('draws a classic army as a circle with a shadow and no scale', () => {
+describe('MapPiece: discs (compact)', () => {
+  it('draws a disc army as a circle with a shadow at the shared baseSize', () => {
     const svg = draw();
     const g = svg.querySelector(':scope > g') as SVGGElement;
-    expect(g.hasAttribute('transform')).toBe(false);
+    expect(g).toHaveAttribute('transform', `scale(${PIECE_BASE_SIZE})`);
     const circles = g.querySelectorAll(':scope > circle');
     expect(circles).toHaveLength(2);
     expect(circles[0]).toHaveAttribute('r', '18.2');
@@ -105,7 +80,7 @@ describe('MapPiece: discs (classic, seated, compact)', () => {
     expect(circles[1]).toHaveAttribute('stroke-width', '2.8');
   });
 
-  it('draws a classic fleet as a five-point shield', () => {
+  it('draws a disc fleet as a five-point shield', () => {
     const svg = draw({ unitType: 'F' });
     const polygons = svg.querySelectorAll('polygon');
     expect(polygons).toHaveLength(2);
@@ -132,24 +107,14 @@ describe('MapPiece: discs (classic, seated, compact)', () => {
     expect(build.querySelector('circle')).toHaveAttribute('r', '16');
   });
 
-  it.each([
-    ['classic', undefined],
-    ['seated', 'scale(0.76)'],
-    ['compact', 'scale(0.65)'],
-  ] as const)('%s scales its disc by %s', (style, transform) => {
+  it.each(PIECE_STYLES)('%s scales its disc by baseSize', (style) => {
     const g = draw({ style }).querySelector(':scope > g') as SVGGElement;
-    if (transform) expect(g).toHaveAttribute('transform', transform);
-    else expect(g.hasAttribute('transform')).toBe(false);
+    expect(g).toHaveAttribute('transform', `scale(${PIECE_BASE_SIZE})`);
   });
 
   it('prefixes a build letter with a plus', () => {
     const svg = draw({ variant: 'build', unitType: 'F' });
     expect(svg.querySelector('text')?.textContent).toBe('+F');
-  });
-
-  it('carries no star unless asked, even in the seated style', () => {
-    const svg = draw({ style: 'seated' });
-    expect(svg.querySelector('g[transform="translate(11, 11)"]')).toBeNull();
   });
 
   it('shapes ghost and build fleets smaller than a live one', () => {
@@ -171,24 +136,6 @@ describe('MapPiece: discs (classic, seated, compact)', () => {
       '#ff0000',
     );
   });
-
-  it('carries the supply star only in the seated style, and only when asked', () => {
-    const star = (style: PieceStyle, showStar: boolean) =>
-      draw({ style, showStar, starOwnerColor: '#abcdef' }).querySelector(
-        'g[transform="translate(11, 11)"]',
-      );
-    expect(star('seated', true)).not.toBeNull();
-    expect(
-      star('seated', true)?.querySelector('g')?.getAttribute('transform'),
-    ).toBe('scale(0.62)');
-    expect(star('seated', true)?.querySelector('circle')).toHaveAttribute(
-      'fill',
-      '#abcdef',
-    );
-    expect(star('seated', false)).toBeNull();
-    expect(star('classic', true)).toBeNull();
-    expect(star('compact', true)).toBeNull();
-  });
 });
 
 describe('MapPiece: marks', () => {
@@ -200,7 +147,7 @@ describe('MapPiece: marks', () => {
     for (const mark of UNIT_MARKS) {
       for (const unitType of UNIT_TYPES) seen.add(glyph(mark, unitType));
     }
-    expect(seen.size).toBe(8);
+    expect(seen.size).toBe(UNIT_MARKS.length * UNIT_TYPES.length);
   });
 
   it('draws crossed swords for an army and a sailing ship for a fleet', () => {
@@ -217,13 +164,6 @@ describe('MapPiece: marks', () => {
     ).toHaveLength(4);
   });
 
-  it('draws the NATO armour box and naval ring', () => {
-    expect(draw({ mark: 'nato' }).querySelector('ellipse')).not.toBeNull();
-    expect(
-      draw({ mark: 'nato', unitType: 'F' }).querySelector('circle[r="10.5"]'),
-    ).not.toBeNull();
-  });
-
   it('uses Cinzel letters sized for the variant', () => {
     const text = draw({ variant: 'unit' }).querySelector('text');
     expect(text).toHaveAttribute('font-size', '14.5');
@@ -232,155 +172,5 @@ describe('MapPiece: marks', () => {
     const ghost = draw({ variant: 'ghost' }).querySelector('text');
     expect(ghost).toHaveAttribute('font-size', '12.5');
     expect(ghost).toHaveAttribute('y', '5');
-  });
-});
-
-describe('MapPiece: flags', () => {
-  it('draws a pole, a four-corner flag and a hub for an army', () => {
-    const svg = draw({ style: 'flags', mark: 'icons' });
-    expect(svg.querySelector('line')).toHaveAttribute('y2', '-29');
-    expect(svg.querySelector('polygon')).toHaveAttribute(
-      'points',
-      '0,-29 27,-29 20,-22 27,-15 0,-15',
-    );
-    expect(svg.querySelector('circle[r="3.4"]')).not.toBeNull();
-    expect(
-      svg.querySelector('g[transform="translate(9.5, -22) scale(0.6)"]'),
-    ).not.toBeNull();
-  });
-
-  it('draws a tapering pennant with a smaller mark for a fleet', () => {
-    const svg = draw({ style: 'flags', mark: 'icons', unitType: 'F' });
-    expect(svg.querySelector('polygon')).toHaveAttribute(
-      'points',
-      '0,-29 30,-22 0,-15',
-    );
-    expect(
-      svg.querySelector('g[transform="translate(8.5, -22) scale(0.5)"]'),
-    ).not.toBeNull();
-  });
-
-  it('outlines the cloth in the rim colour', () => {
-    const svg = draw({ style: 'flags', rim: '#ff0000' });
-    expect(svg.querySelector('polygon')).toHaveAttribute('stroke', '#ff0000');
-    expect(svg.querySelector('polygon')).toHaveAttribute('stroke-width', '1.3');
-    expect(svg.querySelector('circle[r="3.4"]')).toHaveAttribute(
-      'stroke-width',
-      '1.2',
-    );
-  });
-
-  it('mirrors for the other flag direction', () => {
-    const svg = draw({ style: 'flags', flagDirection: -1 });
-    expect(svg.querySelector('polygon')).toHaveAttribute(
-      'points',
-      '0,-29 -27,-29 -20,-22 -27,-15 0,-15',
-    );
-    expect(
-      svg.querySelector('g[transform="translate(-9.5, -22) scale(0.6)"]'),
-    ).not.toBeNull();
-  });
-
-  it('drops the hub when the province has a star for the pole to rise from', () => {
-    expect(
-      draw({ style: 'flags', hasStar: true }).querySelector('circle[r="3.4"]'),
-    ).toBeNull();
-    expect(
-      draw({ style: 'flags', hasStar: false }).querySelector('circle[r="3.4"]'),
-    ).not.toBeNull();
-  });
-});
-
-describe('MapPiece: nameplate pills', () => {
-  it('draws a rounded plate for an army and a pointed one for a fleet', () => {
-    const army = draw({ style: 'nameplate' });
-    expect(army.querySelector('rect')).not.toBeNull();
-    expect(army.querySelector('polygon')).toBeNull();
-    const fleet = draw({ style: 'nameplate', unitType: 'F' });
-    expect(fleet.querySelector('rect')).toBeNull();
-    expect(fleet.querySelector('polygon')).not.toBeNull();
-  });
-
-  it('writes the province name at the pill text position', () => {
-    const svg = draw({ style: 'nameplate', pillName: 'Burgundy' });
-    const name = [...svg.querySelectorAll('text')].find(
-      (t) => t.textContent === 'Burgundy',
-    );
-    expect(name).toBeDefined();
-    expect(name).toHaveAttribute('font-size', '11');
-    expect(name).toHaveAttribute('dominant-baseline', 'central');
-    expect(name).toHaveAttribute(
-      'x',
-      String(makePiecePill('Burgundy', 11, 0).textX),
-    );
-  });
-
-  it('shapes the fleet plate with a point at each end, scaled to the height', () => {
-    const pill = makePiecePill('Paris', 11, 0);
-    const svg = draw({ style: 'nameplate', unitType: 'F' });
-    const hw = pill.width / 2;
-    const hh = pill.height / 2;
-    const point = hh * 0.7;
-    expect(svg.querySelector('polygon')).toHaveAttribute(
-      'points',
-      `${-hw},${-hh} ${hw},${-hh} ${hw + point},0 ${hw},${hh} ${-hw},${hh} ${-hw - point},0`,
-    );
-  });
-
-  it('places the star a fixed distance from the right end', () => {
-    const pill = makePiecePill('Paris', 11, 0, true);
-    const svg = draw({ style: 'nameplate', hasStar: true });
-    expect(
-      svg.querySelector(`g[transform="translate(${pill.width / 2 - 7}, 0)"]`),
-    ).not.toBeNull();
-  });
-
-  it('rotates by the pill angle', () => {
-    const svg = draw({ style: 'nameplate', pillAngle: 20 });
-    expect(svg.querySelector(':scope > g')).toHaveAttribute(
-      'transform',
-      'rotate(20)',
-    );
-  });
-
-  it('shows a small supply star at the end only when the province has one', () => {
-    const withStar = draw({
-      style: 'nameplate',
-      hasStar: true,
-      starOwnerColor: '#123456',
-    });
-    expect(
-      withStar.querySelector('g[transform^="translate("] circle[r="8.5"]'),
-    ).not.toBeNull();
-    expect(
-      withStar.querySelector('g[transform="scale(0.5)"] circle'),
-    ).toHaveAttribute('fill', '#123456');
-    expect(
-      draw({ style: 'nameplate', hasStar: false }).querySelector(
-        'circle[r="8.5"]',
-      ),
-    ).toBeNull();
-  });
-
-  it('outlines the plate in the rim colour, one and a half units wide', () => {
-    for (const unitType of ['A', 'F'] as const) {
-      const shape = draw({
-        style: 'nameplate',
-        unitType,
-        rim: '#ff0000',
-      }).querySelector(unitType === 'A' ? 'rect' : 'polygon');
-      expect(shape).toHaveAttribute('stroke', '#ff0000');
-      expect(shape).toHaveAttribute('stroke-width', '1.4');
-    }
-  });
-
-  it('puts the mark at the start of the pill', () => {
-    const pill = makePiecePill('Paris', 11, 0);
-    const svg = draw({ style: 'nameplate' });
-    expect(
-      svg.querySelector(
-        `g[transform="translate(${-pill.width / 2 + 10}, 0) scale(0.56)"]`,
-      ),
-    ).not.toBeNull();
   });
 });

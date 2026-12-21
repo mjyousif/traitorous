@@ -5,7 +5,7 @@ The rules are in `engine/draws.py` and the request guards in `services/draw_guar
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_state import GameState, MultiplayerGameSummary
@@ -19,15 +19,18 @@ from engine.draws import (
     remaining_powers,
     withdraw_proposal,
 )
+from engine.order_utils import turn_label
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, status
 from security.auth import AuthUser, get_current_user
 from security.secrecy import caller_holds_seat, sanitize_game_state_for_viewer, viewer_power_for
 from services.draw_guards import require_draw_table, require_drawable
+from services.notifications.feed import record_turn_notices
 from services.turn_service import publish_game_state
 from storage.completed_stats import record_completion
 from storage.press import add_press, next_press_seq, persist_press, press_of
 from storage.store import (
+    GAME_SUMMARIES,
     adjudication_lock,
     clear_ephemeral_sandboxes_for,
     resolve_game_with_summary,
@@ -133,6 +136,7 @@ async def _announce_draw_in_press(
         None if action == "propose" else _find_proposal_message_id(messages, game, powers, proposer)
     )
     recipients = [p for p in powers if p != actor]
+    summary = GAME_SUMMARIES.get(game.game_id)
     message = PressMessage(
         id=str(uuid.uuid4()),
         seq=next_press_seq(game.game_id),
@@ -140,13 +144,16 @@ async def _announce_draw_in_press(
         anonymous=False,
         recipients=recipients,
         body="",
-        sent_at=datetime.now(timezone.utc).isoformat(),
+        sent_at=datetime.now(UTC).isoformat(),
         season=game.season,
         year=game.year,
         phase=game.phase,
         draw_powers=list(powers),
         draw_action=action,
         reply_to_id=reply_to_id,
+        seat_since=summary.participants[actor].joined_at
+        if summary and actor in summary.participants
+        else None,
     )
     add_press(game.game_id, message, all_powers=topo.powers)
     await manager.broadcast_press(game.game_id, message)
@@ -193,6 +200,7 @@ async def accept_draw(
         await record_completion(game)
         clear_ephemeral_sandboxes_for(game.game_id)
         await publish_game_state(game, lobby=True)
+        await record_turn_notices(game, turn_label(game))
         if newly_accepted:
             await _announce_draw_in_press(
                 game, req.power, list(proposal.powers), "accept", proposal.proposer

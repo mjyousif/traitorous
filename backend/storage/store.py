@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from domain.board import PowerId
@@ -15,6 +15,7 @@ from domain.game_state import (
 )
 from engine.adjudicator.territory import displayed_owners
 from engine.game_over import is_game_over
+from engine.order_utils import get_required_finalizing_powers
 from engine.reachability import compute_unit_options
 from engine.topology.registry import get_topology
 from fastapi import HTTPException, status
@@ -49,7 +50,7 @@ from storage.press import (
 )
 from storage.press_cursors import has_unsaved_press_cursors
 from storage.profiles import PROFILE_NAMES as PROFILE_NAMES
-from storage.profiles import resolve_participant_name
+from storage.profiles import resolve_display_name, resolve_participant_name
 from storage.supabase import GAME_DB_IDS as GAME_DB_IDS
 from storage.supabase import LoadedGame, SupabaseUnavailable
 
@@ -66,6 +67,8 @@ GAME_SUMMARIES: dict[str, MultiplayerGameSummary] = {}
 GAME_PASSCODES: dict[str, str] = {}
 UNSAVED_GAMES: set[str] = set()
 SAVES_RUNNING: dict[str, bool] = {}
+_SAVE_DONE_EVENTS: dict[str, asyncio.Event] = {}
+_DELETING_DEPTH: dict[str, int] = {}
 PRIVATE_SANDBOXES: dict[str, tuple[str, PowerId]] = {}
 PRIVATE_SANDBOX_TURNS: dict[str, tuple[str, int, str]] = {}
 # Preserves a solo/saved sandbox's hypothetical branch for the current real turn across exit/re-enter.
@@ -97,13 +100,40 @@ def _participants_signature(
         )
         for pwr, part in sorted(summary.participants.items())
     )
-    return (seats, surrendered)
+    surrendered_parts = tuple(
+        (
+            p.power,
+            p.user_id,
+            p.surrendered_at,
+            p.ban_lifted_at,
+        )
+        for p in summary.surrendered_participants
+    )
+    bans = tuple(
+        (
+            b.user_id,
+            b.display_name if not supabase.is_valid_uuid(b.user_id) else None,
+            b.reason,
+            b.banned_by,
+            b.banned_at,
+            b.lifted_by,
+            b.lifted_at,
+        )
+        for b in sorted(summary.bans, key=lambda b: (b.user_id, b.banned_at))
+    )
+    return (seats, surrendered, surrendered_parts, bans)
 
 
 def hydrate_summary_profiles(summary: MultiplayerGameSummary) -> MultiplayerGameSummary:
     """Resolve participants' display_name from PROFILE_NAMES (UUID-authoritative)."""
     for part in summary.participants.values():
         part.display_name = resolve_participant_name(part)
+    for part in summary.surrendered_participants:
+        part.display_name = resolve_participant_name(part)
+    for ban in summary.bans:
+        ban.display_name = resolve_display_name(ban.user_id, fallback=ban.display_name)
+        if ban.banned_by:
+            ban.banned_by_name = resolve_display_name(ban.banned_by, fallback=ban.banned_by_name)
     return summary
 
 
@@ -214,7 +244,9 @@ def sync_summary(game_id: str) -> None:
         summary.surrendered_powers = list(st.surrendered_powers)
         summary.rules = st.rules.model_copy(deep=True)
         summary.board = BoardPreview(
-            ownership=displayed_owners(st.ownership, topology=topo),
+            ownership=displayed_owners(
+                st.ownership, topology=topo, inactive_powers=st.rules.inactive_powers
+            ),
             units=[
                 PreviewUnit(
                     power=u.power, unit_type=u.unit_type, province=u.province, coast=u.coast
@@ -231,7 +263,7 @@ def sync_summary(game_id: str) -> None:
             summary.winner = st.winner
             summary.draw_powers = list(st.draw_powers)
             if not summary.completed_at:
-                summary.completed_at = datetime.now(timezone.utc).isoformat()
+                summary.completed_at = datetime.now(UTC).isoformat()
         elif summary.status == "completed":
             summary.status = "active" if len(summary.participants) >= 2 else "waiting"
             summary.winner = None
@@ -239,13 +271,18 @@ def sync_summary(game_id: str) -> None:
             summary.completed_at = None
             # Rollback, scenario reset: a game that is no longer won has no stats record.
             mark_result_removed(game_id)
+        summary.required_powers = (
+            []
+            if is_game_over(st) or summary.status == "pregame"
+            else get_required_finalizing_powers(st, summary)
+        )
 
 
 async def persist_game(game_id: str) -> None:
     """Persist the game row, seat changes, incremental phase mutations, and the stats record."""
     if not supabase.is_persistence_enabled():
         return
-    if game_id in PRIVATE_SANDBOXES:
+    if game_id in PRIVATE_SANDBOXES or game_id in supabase.DELETING_GAMES:
         return
     if game_id not in GAMES:
         return
@@ -255,10 +292,14 @@ async def persist_game(game_id: str) -> None:
         SAVES_RUNNING[game_id] = True
         return
 
+    done_event = asyncio.Event()
+    _SAVE_DONE_EVENTS[game_id] = done_event
     saved = False
     try:
         repeat = True
         while repeat:
+            if game_id in supabase.DELETING_GAMES:
+                return
             SAVES_RUNNING[game_id] = False
             state = GAMES.get(game_id)
             if not state:
@@ -277,6 +318,8 @@ async def persist_game(game_id: str) -> None:
                 current_phase_index=phase_count,
                 sync_participants=sync_seats,
             )
+            if game_id in supabase.DELETING_GAMES:
+                return
             if saved and sync_seats:
                 _LAST_PARTICIPANTS_SIG[game_id] = sig
             if saved and has_unsaved_phases(game_id):
@@ -288,7 +331,14 @@ async def persist_game(game_id: str) -> None:
             repeat = SAVES_RUNNING[game_id]
     finally:
         SAVES_RUNNING.pop(game_id, None)
-    if saved and not has_unsaved_phases(game_id) and not has_pending_result(game_id):
+        _SAVE_DONE_EVENTS.pop(game_id, None)
+        done_event.set()
+    if (
+        saved
+        and game_id not in supabase.DELETING_GAMES
+        and not has_unsaved_phases(game_id)
+        and not has_pending_result(game_id)
+    ):
         UNSAVED_GAMES.discard(game_id)
 
 
@@ -327,6 +377,11 @@ def cache_loaded_game(game_id: str, loaded: LoadedGame) -> GameState:
     GAMES[game_id] = state
     if summary:
         hydrate_summary_profiles(summary)
+        summary.required_powers = (
+            []
+            if is_game_over(state) or summary.status == "pregame"
+            else get_required_finalizing_powers(state, summary)
+        )
         GAME_SUMMARIES[game_id] = summary
         _LAST_PARTICIPANTS_SIG[game_id] = _participants_signature(summary, state)
     set_loaded_phase_state(game_id, phase_count=phase_count, history=history)
@@ -366,13 +421,28 @@ async def delete_game_everywhere(game_id: str) -> None:
     still queued is sent first, so a won game is not lost from the statistics and an un-won one
     does not stay in them.
     """
-    if has_pending_result(game_id) and supabase.is_persistence_enabled():
-        if not await flush_result_mutation(game_id):
-            logger.warning("Could not save the stats record of '%s' before deleting it.", game_id)
-    forget_game_result(game_id)
-    evict_game(game_id)
-    if supabase.is_persistence_enabled():
-        await supabase.delete_game_from_db(game_id)
+    _DELETING_DEPTH[game_id] = _DELETING_DEPTH.get(game_id, 0) + 1
+    supabase.DELETING_GAMES.add(game_id)
+    try:
+        save_done = _SAVE_DONE_EVENTS.get(game_id)
+        if save_done is not None:
+            await save_done.wait()
+        if has_pending_result(game_id) and supabase.is_persistence_enabled():
+            if not await flush_result_mutation(game_id):
+                logger.warning(
+                    "Could not save the stats record of '%s' before deleting it.", game_id
+                )
+        forget_game_result(game_id)
+        evict_game(game_id)
+        if supabase.is_persistence_enabled():
+            await supabase.delete_game_from_db(game_id)
+    finally:
+        remaining = _DELETING_DEPTH.get(game_id, 1) - 1
+        if remaining <= 0:
+            _DELETING_DEPTH.pop(game_id, None)
+            supabase.DELETING_GAMES.discard(game_id)
+        else:
+            _DELETING_DEPTH[game_id] = remaining
 
 
 def check_game_capacity() -> None:

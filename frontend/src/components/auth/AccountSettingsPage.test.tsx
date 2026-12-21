@@ -9,6 +9,7 @@ import type { AuthUser } from '../../types/diplomacy';
 import { AccountSettingsPage } from './AccountSettingsPage';
 
 vi.mock('../../lib/supabase', () => ({
+  supabase: null,
   updateAccountDisplayName: vi.fn(),
 }));
 
@@ -19,6 +20,12 @@ vi.mock('../../lib/passkeys', () => ({
 vi.mock('../../lib/portraits', () => ({
   loadOwnAvatarUrl: vi.fn(),
   saveAccountPortrait: vi.fn(),
+}));
+
+vi.mock('./EmailNotificationsSection', () => ({
+  EmailNotificationsSection: () => (
+    <div data-testid="account-email-notifications" />
+  ),
 }));
 
 vi.mock('./PasskeysSection', () => ({
@@ -149,5 +156,30 @@ describe('AccountSettingsPage', () => {
       />,
     );
     expect(screen.getByTestId('account-passkeys')).toBeInTheDocument();
+    expect(screen.getByTestId('account-signin-section')).toBeInTheDocument();
+  });
+
+  it('groups settings into Profile, Security, Notifications and Account with a jump nav', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    render(
+      <AccountSettingsPage
+        user={baseUser}
+        onBackToLobby={vi.fn()}
+        onOpenProfile={vi.fn()}
+        onOpenAuth={vi.fn()}
+        onUpdated={vi.fn()}
+        onSignOut={vi.fn()}
+        onAccountDeleted={vi.fn()}
+      />,
+    );
+    for (const id of ['profile', 'security', 'notifications', 'account']) {
+      expect(screen.getByTestId(`account-section-${id}`)).toBeInTheDocument();
+    }
+    expect(
+      screen.getByTestId('account-email-notifications'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('account-nav-security'));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,21 +1,41 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** How long a toast stays up, in milliseconds. */
 export const TOAST_DURATION_MS = 4500;
 
 /**
- * The one toast banner under the top bar. A new message replaces the one showing, and each
- * message clears itself after a few seconds unless a newer one has taken its place.
+ * The one toast banner. A new message replaces the one showing and gets its own full time;
+ * a tap on the toast (`dismissToast`) clears it at once. Only one timer is ever pending.
  */
 export function useToast() {
   const [toastBanner, setToastBanner] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const triggerToast = (msg: string) => {
-    setToastBanner(msg);
-    setTimeout(() => {
-      setToastBanner((prev) => (prev === msg ? null : prev));
-    }, TOAST_DURATION_MS);
-  };
+  const cancelTimer = useCallback(() => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+  }, []);
 
-  return { toastBanner, triggerToast };
+  const triggerToast = useCallback(
+    (msg: string) => {
+      cancelTimer();
+      setToastBanner(msg);
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        setToastBanner(null);
+      }, TOAST_DURATION_MS);
+    },
+    [cancelTimer],
+  );
+
+  const dismissToast = useCallback(() => {
+    cancelTimer();
+    setToastBanner(null);
+  }, [cancelTimer]);
+
+  useEffect(() => cancelTimer, [cancelTimer]);
+
+  return { toastBanner, triggerToast, dismissToast };
 }

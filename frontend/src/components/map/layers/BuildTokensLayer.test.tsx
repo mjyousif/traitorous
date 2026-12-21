@@ -2,7 +2,6 @@
 
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FRANCE_PROVINCES } from '../../../test/mapFixtures';
 import type { Order, Power } from '../../../types/diplomacy';
 import type { Point } from '../../../types/mapPack';
 import { buildOrder, waiveOrder } from '../../../utils/orderBuilders';
@@ -22,6 +21,7 @@ function draw(
     selectedUnitId?: string | null;
     hoveredUnitId?: string | null;
     dragMoved?: boolean;
+    namePoints?: Record<string, Point>;
   } = {},
 ) {
   const onSelectUnit = vi.fn();
@@ -34,15 +34,16 @@ function draw(
       <BuildTokensLayer
         buildHomes={buildHomes}
         orders={orders}
-        provinces={FRANCE_PROVINCES}
         selectedUnitId={extra.selectedUnitId ?? null}
         hoveredUnitId={extra.hoveredUnitId ?? null}
-        pieceStyle="classic"
+        pieceStyle="compact"
         unitMark="letters"
         getProvincePoint={getProvincePoint}
+        getProvinceNamePoint={
+          extra.namePoints ? (p) => extra.namePoints?.[p] : undefined
+        }
         describePiece={() => ({
-          flagDirection: 1,
-          frame: getPieceFrame('classic'),
+          frame: getPieceFrame('compact'),
         })}
         touchHitRadius={() => 0}
         dragMovedRef={{ current: extra.dragMoved ?? false }}
@@ -165,5 +166,17 @@ describe('BuildTokensLayer', () => {
     expect(
       waived.token('BUILD_FRANCE_PAR').querySelector('[stroke="#22c55e"]'),
     ).not.toBeNull();
+  });
+
+  it('flips the build pill above the piece when the province label sits below it', () => {
+    const { token } = draw(
+      { PAR: 'FRANCE' },
+      { BUILD_FRANCE_PAR: waiveOrder('BUILD_FRANCE_PAR', 'FRANCE', 'PAR') },
+      { namePoints: { PAR: { x: 560, y: 789 } } },
+    );
+    const pillGroup = token('BUILD_FRANCE_PAR').querySelector(
+      'g[transform^="translate(0,"]',
+    );
+    expect(pillGroup).toHaveAttribute('transform', 'translate(0, -17)');
   });
 });

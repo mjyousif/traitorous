@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   NARROW_DESKTOP_QUERY,
   TABLET_COLLAPSED_QUERY,
@@ -24,6 +24,17 @@ function renderLayout(initial: WorkspaceLayoutOptions = GAME) {
 }
 
 describe('useWorkspaceLayout: desktop rails', () => {
+  beforeEach(() => {
+    stubViewportQueries({
+      [NARROW_DESKTOP_QUERY]: false,
+      [TABLET_COLLAPSED_QUERY]: false,
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('starts with both sidebars open', () => {
     const { result } = renderLayout();
     expect(result.current.leftSidebarCollapsed).toBe(false);
@@ -215,5 +226,86 @@ describe('useWorkspaceLayout: tablet and narrow-desktop viewports', () => {
     unmount();
     expect(media.listenerCount(NARROW_DESKTOP_QUERY)).toBe(0);
     expect(media.listenerCount(TABLET_COLLAPSED_QUERY)).toBe(0);
+  });
+
+  // #820: widened from a phone, the panels used to animate out from the 44px rail, and a
+  // browser that skipped those frames left them stuck at 44px with their controls clipped.
+  describe('crossing a breakpoint', () => {
+    let frames: FrameRequestCallback[];
+    const runFrame = () => {
+      const due = frames;
+      frames = [];
+      for (const cb of due) cb(0);
+    };
+
+    beforeEach(() => {
+      frames = [];
+      vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+        frames.push(cb);
+        return frames.length;
+      });
+      vi.stubGlobal('cancelAnimationFrame', () => {
+        frames = [];
+      });
+    });
+
+    it('skips the sidebar animation until the new widths are painted', () => {
+      const media = stubViewportQueries({
+        [NARROW_DESKTOP_QUERY]: true,
+        [TABLET_COLLAPSED_QUERY]: true,
+      });
+      const { result } = renderLayout({ ...GAME, isCompact: false });
+      expect(result.current.layoutShifting).toBe(false);
+
+      act(() => media.setMatch(TABLET_COLLAPSED_QUERY, false));
+      expect(result.current.rightSidebarCollapsed).toBe(false);
+      expect(result.current.layoutShifting).toBe(true);
+
+      act(runFrame);
+      expect(result.current.layoutShifting).toBe(true);
+      act(runFrame);
+      expect(result.current.layoutShifting).toBe(false);
+    });
+
+    it('skips it when the phone layout starts or ends, in that same render', () => {
+      stubViewportQueries({
+        [NARROW_DESKTOP_QUERY]: false,
+        [TABLET_COLLAPSED_QUERY]: false,
+      });
+      const { result, rerender } = renderLayout({ ...GAME, isCompact: true });
+      expect(result.current.layoutShifting).toBe(false);
+
+      rerender({ ...GAME, isCompact: false });
+      expect(result.current.layoutShifting).toBe(true);
+      act(runFrame);
+      act(runFrame);
+      expect(result.current.layoutShifting).toBe(false);
+    });
+
+    it('waits again from the start when a second breakpoint follows the first', () => {
+      const media = stubViewportQueries({
+        [NARROW_DESKTOP_QUERY]: true,
+        [TABLET_COLLAPSED_QUERY]: true,
+      });
+      const { result } = renderLayout({ ...GAME, isCompact: false });
+
+      act(() => media.setMatch(TABLET_COLLAPSED_QUERY, false));
+      act(runFrame);
+      act(() => media.setMatch(NARROW_DESKTOP_QUERY, false));
+      act(runFrame);
+      expect(result.current.layoutShifting).toBe(true);
+      act(runFrame);
+      expect(result.current.layoutShifting).toBe(false);
+    });
+
+    it('leaves the animation on for a click on a toggle', () => {
+      stubViewportQueries({
+        [NARROW_DESKTOP_QUERY]: false,
+        [TABLET_COLLAPSED_QUERY]: false,
+      });
+      const { result } = renderLayout({ ...GAME, isCompact: false });
+      act(() => result.current.setRightSidebarCollapsed(true));
+      expect(result.current.layoutShifting).toBe(false);
+    });
   });
 });

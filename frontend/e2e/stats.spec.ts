@@ -1,7 +1,10 @@
 // @scenario stats
 // @description The public Statistics page (/stats): three multiplayer matches are won through the API, then Statistics is opened from the account menu and checked on desktop (country results, common moves, hot spots, the hot spots heatmap with each measure, the alliances/rivalries matrix, openings locked until 300 games) and on the phone layout.
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from './fixtures';
 import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
 
 interface Player {
   id: string;
@@ -10,12 +13,12 @@ interface Player {
 }
 
 const HOST: Player = {
-  id: 'local_stats_host',
+  id: `local_stats_host_${RUN_TAG}`,
   email: 'stats.host@example.com',
   name: 'Statistician',
 };
 const BOB: Player = {
-  id: 'local_stats_bob',
+  id: `local_stats_bob_${RUN_TAG}`,
   email: 'stats.bob@example.com',
   name: 'Bob',
 };
@@ -110,6 +113,21 @@ async function winMatch(n: number): Promise<string> {
   return gameId;
 }
 
+/** Signs a page in as the local demo host (the account menu is for signed-in players). */
+async function signInAsHost(page: Page) {
+  await page.context().addInitScript((user) => {
+    localStorage.setItem(
+      'traitorous_local_auth_user',
+      JSON.stringify({
+        id: user.id,
+        email: user.email,
+        displayName: user.name,
+        isLocalDemo: true,
+      }),
+    );
+  }, HOST);
+}
+
 async function openStatsFromMenu(page: Page) {
   await page.getByTestId('account-menu-trigger').first().click();
   const item = page.getByTestId('account-menu-stats');
@@ -149,6 +167,7 @@ test.describe('Scenario: Public Statistics page', () => {
       expect(text).not.toContain(HOST.name);
 
       // 1. Desktop: open Statistics from the account menu.
+      await signInAsHost(page);
       await page.goto('/');
       await openStatsFromMenu(page);
       const totals = page.getByTestId('global-stats-totals');
@@ -166,17 +185,34 @@ test.describe('Scenario: Public Statistics page', () => {
       await recorder.recordStep(page, '02_desktop_moves_and_hot_spots');
 
       // 2b. The heatmap: each match ended with France taking Tunis, so Tunis is the hottest
-      // capture, and every measure can be shown.
+      // capture, and every measure can be shown. With zero bounces, Tunis stays grey (not blue).
       const heatmap = page.getByTestId('province-heatmap');
       await expect(heatmap).toBeVisible();
+      const tunis = heatmap.locator('[data-province-id="TUN"]');
+      await expect(page.getByTestId('heatmap-measure-bounces')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await expect(page.getByTestId('heatmap-legend')).toContainText(
+        'No bounces yet.',
+      );
+      const tunisBouncesFill = await tunis.evaluate(
+        (el) => getComputedStyle(el).fill,
+      );
+      await heatmap.scrollIntoViewIfNeeded();
+      await recorder.recordStep(page, '02a_desktop_heatmap_bounces');
+
       for (const measure of ['dislodgements', 'bounces', 'captures']) {
         await page.getByTestId(`heatmap-measure-${measure}`).click();
         await expect(
           page.getByTestId(`heatmap-measure-${measure}`),
         ).toHaveAttribute('aria-pressed', 'true');
       }
-      const tunis = heatmap.locator('[data-province-id="TUN"]');
       await expect(tunis).toHaveCSS('fill', /.+/);
+      const tunisCapturesFill = await tunis.evaluate(
+        (el) => getComputedStyle(el).fill,
+      );
+      expect(tunisCapturesFill).not.toBe(tunisBouncesFill);
       await tunis.hover();
       await expect(page.getByTestId('heatmap-readout')).toContainText(
         /Tunis: [\d.]+ per game \(\d+ captures over \d+ games\)/,
@@ -199,6 +235,7 @@ test.describe('Scenario: Public Statistics page', () => {
       // 4. Phone: the same page through the account menu.
       const phone = await phonePage(browser);
       recorder.attachListeners(phone);
+      await signInAsHost(phone);
       await phone.goto('/');
       await openStatsFromMenu(phone);
       await expect(phone.getByTestId('global-stats-totals')).toBeVisible({
@@ -207,10 +244,33 @@ test.describe('Scenario: Public Statistics page', () => {
       await expect(phone.getByTestId('compact-back-lobby-btn')).toBeVisible();
       await expect(phone.getByTestId('stats-back-lobby-btn')).toBeHidden();
       await recorder.recordStep(phone, '04_phone_stats_top');
+      // Scroll the Country Results table horizontally to verify the right-edge columns & sticky Country column.
+      const countriesTable = phone
+        .getByTestId('global-stats-countries')
+        .locator('table');
+      const scrolled = await countriesTable.evaluate((table) => {
+        const scroller = table.parentElement;
+        if (!scroller) return { overflows: false, scrollLeft: 0 };
+        const overflows = scroller.scrollWidth > scroller.clientWidth + 2;
+        scroller.scrollLeft = scroller.scrollWidth;
+        scroller.dispatchEvent(new Event('scroll'));
+        return { overflows, scrollLeft: scroller.scrollLeft };
+      });
+      expect(scrolled.overflows).toBe(true);
+      expect(scrolled.scrollLeft).toBeGreaterThan(0);
+      await recorder.recordStep(phone, '04b_phone_countries_scrolled');
       await phone
         .getByTestId('global-stats-hot-spots')
         .scrollIntoViewIfNeeded();
       await recorder.recordStep(phone, '05_phone_hot_spots');
+      // Phone: check the zero-bounces state too, then tap Tunis on captures.
+      await phone
+        .getByTestId('province-heatmap')
+        .scrollIntoViewIfNeeded();
+      await expect(phone.getByTestId('heatmap-legend')).toContainText(
+        'No bounces yet.',
+      );
+      await recorder.recordStep(phone, '05a_phone_heatmap_bounces');
       // Tapping a province reads it out on the phone too.
       await phone.getByTestId('heatmap-measure-captures').tap();
       await phone

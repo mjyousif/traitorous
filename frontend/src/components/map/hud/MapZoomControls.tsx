@@ -1,10 +1,11 @@
 import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { IconButton } from '../../ui/IconButton';
 import styles from './MapZoomControls.module.css';
 
 interface MapZoomControlsProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
-  /** Back to the camera's home: the player's own units. */
+  /** Fit the whole board on screen. */
   onReset: () => void;
 }
 
@@ -16,30 +17,33 @@ export function MapZoomControls({
 }: MapZoomControlsProps) {
   return (
     <div className={styles.mapZoomControls} role="group" aria-label="Map zoom">
-      <button
-        type="button"
+      <IconButton
+        tone="overlay"
+        size="lg"
         className={styles.mapZoomBtn}
         aria-label="Zoom in"
         onClick={onZoomIn}
       >
         <ZoomIn size={20} />
-      </button>
-      <button
-        type="button"
+      </IconButton>
+      <IconButton
+        tone="overlay"
+        size="lg"
         className={styles.mapZoomBtn}
         aria-label="Zoom out"
         onClick={onZoomOut}
       >
         <ZoomOut size={20} />
-      </button>
-      <button
-        type="button"
+      </IconButton>
+      <IconButton
+        tone="overlay"
+        size="lg"
         className={styles.mapZoomBtn}
-        aria-label="Back to my units"
+        aria-label="Fit Map"
         onClick={onReset}
       >
         <Maximize2 size={18} />
-      </button>
+      </IconButton>
     </div>
   );
 }

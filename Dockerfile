@@ -1,7 +1,7 @@
 # ==============================================================================
 # Stage 1: Build React/Vite Frontend
 # ==============================================================================
-FROM node:22-alpine AS frontend-builder
+FROM node:24-alpine AS frontend-builder
 WORKDIR /app/frontend
 
 COPY frontend/package*.json ./
@@ -21,7 +21,7 @@ RUN npm run build
 # ==============================================================================
 # Stage 2: Python FastAPI Production Runtime
 # ==============================================================================
-FROM python:3.11-slim AS runner
+FROM python:3.13-slim AS runner
 WORKDIR /app
 
 ENV PYTHONUNBUFFERED=1 \

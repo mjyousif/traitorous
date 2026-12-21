@@ -149,6 +149,8 @@ export interface PressSyncOptions {
   power: Power | null;
   /** A private match's passcode, which a spectator needs to read its press. */
   passcode?: string | null;
+  /** When the current holder took `power`'s seat, so inherited messages count as unread. */
+  seatJoinedAt?: string | null;
 }
 
 /**
@@ -160,6 +162,7 @@ export function usePressSync({
   gameId,
   power,
   passcode = null,
+  seatJoinedAt = null,
 }: PressSyncOptions) {
   const socketOpen = useSyncExternalStore(
     pressStore.subscribe,
@@ -181,9 +184,13 @@ export function usePressSync({
       pressStore.close();
       return;
     }
-    pressStore.open(gameId, power);
+    pressStore.open(gameId, power, seatJoinedAt);
     loadAll({ gameId, power, passcode });
   }, [gameId, power, passcode]);
+
+  useEffect(() => {
+    if (gameId) pressStore.setSeatJoinedAt(gameId, power, seatJoinedAt);
+  }, [gameId, power, seatJoinedAt]);
 
   useEffect(() => () => pressStore.close(), []);
 
@@ -259,12 +266,12 @@ export function usePressState(): PressState {
 
 /** Whether this screen has press, and how many unread messages wait in it. */
 export function usePressBadge(): { enabled: boolean; unread: number } {
-  const { gameId, power, messages, lastRead } = usePressState();
+  const { gameId, power, seatJoinedAt, messages, lastRead } = usePressState();
   return useMemo(
     () => ({
       enabled: gameId !== null,
-      unread: gameId ? totalUnread(messages, power, lastRead) : 0,
+      unread: gameId ? totalUnread(messages, power, lastRead, seatJoinedAt) : 0,
     }),
-    [gameId, power, messages, lastRead],
+    [gameId, power, seatJoinedAt, messages, lastRead],
   );
 }

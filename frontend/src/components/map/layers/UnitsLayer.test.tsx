@@ -17,6 +17,7 @@ import {
   HOVER_RIM,
   OWN_RIM,
   PIECE_LIFT_FILTER_ID,
+  PieceScaleContext,
 } from '../../MapPiece';
 import { UnitsLayer } from './UnitsLayer';
 import type { UnitLayerContext } from './units/unitLayerContext';
@@ -30,7 +31,11 @@ const A_PAR = unitAt('FRANCE', 'A', 'PAR');
 const A_BUR_GER = unitAt('GERMANY', 'A', 'BUR');
 const A_MAR = unitAt('FRANCE', 'A', 'MAR');
 
-function draw(units: Unit[], ctx: Partial<UnitLayerContext> = {}) {
+function draw(
+  units: Unit[],
+  ctx: Partial<UnitLayerContext> = {},
+  pieceScale = 1,
+) {
   const unitsByProv: Record<string, Unit> = {};
   for (const u of units) if (!u.is_dislodged) unitsByProv[u.province] = u;
   const controlPower = 'controlPower' in ctx ? ctx.controlPower : 'FRANCE';
@@ -51,12 +56,11 @@ function draw(units: Unit[], ctx: Partial<UnitLayerContext> = {}) {
     showSimulationOverlay: false,
     sandboxMode: false,
     simulationResult: null,
-    pieceStyle: 'classic',
+    pieceStyle: 'compact',
     unitMark: 'letters',
     getUnitPoint: (u) => POINTS[u.province],
     describePiece: () => ({
-      flagDirection: 1,
-      frame: getPieceFrame('classic'),
+      frame: getPieceFrame('compact'),
     }),
     touchHitRadius: () => 0,
     handleSelectUnitOnMap: vi.fn(),
@@ -64,9 +68,11 @@ function draw(units: Unit[], ctx: Partial<UnitLayerContext> = {}) {
     ...ctx,
   };
   const { container } = render(
-    <svg>
-      <UnitsLayer units={units} ctx={full} />
-    </svg>,
+    <PieceScaleContext.Provider value={pieceScale}>
+      <svg>
+        <UnitsLayer units={units} ctx={full} />
+      </svg>
+    </PieceScaleContext.Provider>,
   );
   const token = (u: Unit) =>
     container.querySelector<SVGGElement>(
@@ -91,6 +97,14 @@ describe('UnitsLayer', () => {
     });
     expect(token(A_BUR_GER)).toHaveAttribute('data-locked', 'true');
     expect(token(A_BUR_GER).dataset.controllable).toBe('false');
+  });
+
+  it("draws each unit and what surrounds it at the player's unit size", () => {
+    const { token } = draw([A_PAR], {}, 1.25);
+    expect(token(A_PAR)).toHaveAttribute(
+      'transform',
+      'translate(560, 760) scale(1.25)',
+    );
   });
 
   it('lets the sandbox command a foreign unit', () => {
@@ -175,6 +189,33 @@ describe('UnitsLayer', () => {
       );
     expect(badge(A_PAR)).toHaveAttribute('fill', '#f59e0b');
     expect(badge(A_MAR)).toHaveAttribute('fill', '#dc2626');
+  });
+
+  it('shows hold-support +N badges on SUPPORT and CONVOY units without drawing a hold ring, and hides them on MOVE units', () => {
+    const F_MAR = unitAt('FRANCE', 'F', 'MAR');
+    const { token } = draw([A_PAR, A_MAR, F_MAR], {
+      orders: {
+        [A_PAR.id]: orderFor(A_PAR, 'SUPPORT', {
+          aux_unit_origin: 'MAR',
+          target: 'MAR',
+        }),
+        [F_MAR.id]: orderFor(F_MAR, 'CONVOY', {
+          aux_unit_origin: 'PAR',
+          target: 'BUR',
+        }),
+        [A_MAR.id]: orderFor(A_MAR, 'MOVE', { target: 'BUR' }),
+      },
+      supportCountByUnitId: {
+        [A_PAR.id]: 1,
+        [F_MAR.id]: 2,
+        [A_MAR.id]: 1,
+      },
+    });
+    expect(token(A_PAR)).toHaveTextContent('+1');
+    expect(token(A_PAR).querySelector('polygon[stroke="#eab308"]')).toBeNull();
+    expect(token(F_MAR)).toHaveTextContent('+2');
+    expect(token(F_MAR).querySelector('polygon[stroke="#eab308"]')).toBeNull();
+    expect(token(A_MAR)).not.toHaveTextContent('+1');
   });
 
   it("hides a foreign unit's issues and supports", () => {

@@ -3,10 +3,9 @@ import { usePowersInPlay } from '../../hooks/usePowersInPlay';
 import { getPowerMeta, useMapPack } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
 import type { OpeningPlayed, ProvinceHeat } from '../../types/stats';
-import { cx } from '../../utils/cx';
 import { PowerFlag } from '../ui/PowerFlag';
-import scrollbarStyles from '../ui/Scrollbars.module.css';
 import styles from './CampaignStats.module.css';
+import { TableScroll } from './TableScroll';
 
 export interface OpeningsHotSpotsProps {
   openings?: Partial<Record<Power, OpeningPlayed>>;
@@ -34,7 +33,7 @@ export const OpeningsHotSpots: React.FC<OpeningsHotSpotsProps> = ({
       <div className={styles.sectionCard}>
         <span className={styles.sectionHeading}>First-Turn Openings</span>
         {hasOpenings ? (
-          <div className={cx(styles.tableScroll, scrollbarStyles.thin)}>
+          <TableScroll>
             <table className={styles.ledgerTable} data-fit="true">
               <tbody>
                 {inPlay.map((power) => {
@@ -69,7 +68,7 @@ export const OpeningsHotSpots: React.FC<OpeningsHotSpotsProps> = ({
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className={styles.chartNote}>No first-turn orders on record.</p>
         )}
@@ -80,7 +79,7 @@ export const OpeningsHotSpots: React.FC<OpeningsHotSpotsProps> = ({
           Most Fought-Over Provinces
         </span>
         {hot.length > 0 ? (
-          <div className={cx(styles.tableScroll, scrollbarStyles.thin)}>
+          <TableScroll>
             <table className={styles.ledgerTable} data-fit="true">
               <thead>
                 <tr>
@@ -108,7 +107,7 @@ export const OpeningsHotSpots: React.FC<OpeningsHotSpotsProps> = ({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className={styles.chartNote}>
             No province has been fought over yet.

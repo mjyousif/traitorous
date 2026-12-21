@@ -1,13 +1,16 @@
 """Synthesize and register in-memory `diplomacy.engine.map.Map` definitions from Map Packs."""
 
-import contextlib
+import collections
 import hashlib
-import io
 import os
 import tempfile
 
 from diplomacy.engine.map import CONVOYS_PATH_CACHE, MAP_CACHE, Map
-from diplomacy.utils.convoy_paths import MAX_CONVOY_LENGTH, _build_convoy_paths_cache
+from diplomacy.utils.convoy_paths import (
+    COAST_TYPES,
+    MAX_CONVOY_LENGTH,
+    _get_convoy_paths,
+)
 from domain.board import ProvinceType
 from domain.map_pack import MapManifest, NodeLayer, ProvinceNodeDef
 
@@ -131,6 +134,38 @@ def compile_map_text(manifest: MapManifest, nodes: NodeLayer) -> str:
     return "\n".join(lines) + "\n"
 
 
+class _NoProgress:
+    """Stands in for the progress queue `_get_convoy_paths` reports to."""
+
+    def put(self, _item: int) -> None:
+        pass
+
+
+def build_convoy_paths(map_obj: Map, max_convoy_length: int) -> dict[int, list]:
+    """Every convoy path on `map_obj`, bucketed by fleet count as `diplomacy` expects.
+
+    The library's own `_build_convoy_paths_cache` forks a process pool, a Manager and a progress
+    thread. Forked from the backend, which already runs other threads, a worker can inherit a held
+    lock and never exit; the pool's cleanup then waits on it on the event loop and the whole server
+    stops answering (seen on Linux CI). The search itself takes milliseconds, so it runs here,
+    in-process, with the library's own per-coast search.
+    """
+    coasts = [
+        loc.upper()
+        for loc in map_obj.locs
+        if map_obj.area_type(loc) in COAST_TYPES and "/" not in loc
+    ]
+    buckets: dict[int, list] = collections.OrderedDict(
+        (i, []) for i in range(1, len(map_obj.locs) + 1)
+    )
+    for coast in coasts:
+        for start, fleets, dests in _get_convoy_paths(
+            map_obj, coast, max_convoy_length, _NoProgress()
+        ):
+            buckets[len(fleets)].append((start, fleets, dests))
+    return buckets
+
+
 def register_diplomacy_map(manifest: MapManifest, nodes: NodeLayer) -> str:
     """Compile, validate, and register an in-memory `diplomacy.Map`, returning its cache key."""
     map_text = compile_map_text(manifest, nodes)
@@ -153,8 +188,7 @@ def register_diplomacy_map(manifest: MapManifest, nodes: NodeLayer) -> str:
             f"Compiled diplomacy map for '{manifest.id}' is invalid: {'; '.join(map_obj.error)}"
         )
 
-    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        convoy_paths = _build_convoy_paths_cache(map_obj, MAX_CONVOY_LENGTH)
+    convoy_paths = build_convoy_paths(map_obj, MAX_CONVOY_LENGTH)
     map_obj.name = cache_key
     map_obj.convoy_paths = convoy_paths
     CONVOYS_PATH_CACHE[cache_key] = convoy_paths

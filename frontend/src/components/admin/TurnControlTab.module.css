@@ -7,7 +7,7 @@
 
   .admin-card-section {
     background: var(--surface-card);
-    border: 1px solid var(--legacy-border-2d3546);
+    border: 1px solid var(--surface-hover);
     border-radius: var(--radius-xl);
     padding: 12px;
   }
@@ -88,8 +88,8 @@
     box-sizing: border-box;
     padding: 7px 10px;
     border-radius: var(--radius-md);
-    background: var(--legacy-bg-12151d);
-    border: 1px solid var(--legacy-border-323b4b);
+    background: var(--surface-deep);
+    border: 1px solid var(--surface-active);
     color: var(--text-bright);
     font-size: 0.78rem;
     outline: none;
@@ -103,8 +103,8 @@
     display: flex;
     align-items: stretch;
     border-radius: var(--radius-md);
-    background: var(--legacy-bg-12151d);
-    border: 1px solid var(--legacy-border-323b4b);
+    background: var(--surface-deep);
+    border: 1px solid var(--surface-active);
     overflow: hidden;
     min-width: 0;
   }
@@ -138,8 +138,8 @@
     flex-direction: column;
     width: 22px;
     flex-shrink: 0;
-    border-left: 1px solid var(--legacy-border-323b4b);
-    background: var(--legacy-bg-181d28);
+    border-left: 1px solid var(--surface-active);
+    background: var(--surface-card-alt);
   }
 
   .admin-year-step-btn {
@@ -158,11 +158,11 @@
   }
 
   .admin-year-step-btn + .admin-year-step-btn {
-    border-top: 1px solid var(--legacy-border-323b4b);
+    border-top: 1px solid var(--surface-active);
   }
 
   .admin-year-step-btn:hover:not(:disabled) {
-    background: var(--legacy-bg-232a3a);
+    background: var(--surface-elevated);
     color: var(--text-bright);
   }
 

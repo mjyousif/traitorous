@@ -2,7 +2,7 @@
   /* The dialogs of private campaigns and saved sandboxes (Modal supplies the shell). */
   .card {
     max-width: 480px;
-    background: var(--legacy-bg-181d26);
+    background: var(--surface-subtle);
     border: 1px solid var(--gold-primary);
     border-radius: calc(var(--modal-radius) - 2px);
     padding: 24px;

@@ -256,4 +256,32 @@ describe('MoveControls', () => {
     ).not.toBeNull();
     expect(engOpt.querySelector('svg')).toBeNull();
   });
+
+  it('sends via_convoy: false when selecting an adjacent province even if active_convoys includes it', () => {
+    const onUpdateOrder = vi.fn();
+    render(
+      <MoveControls
+        unit={A_BRE}
+        order={moveOrder(A_BRE, 'PAR', null, false)}
+        provinces={MACRO_PROVINCES}
+        reachable={REACHABLE}
+        unitOptions={{
+          ...OPTIONS_A_BRE,
+          active_convoys: ['GAS'],
+        }}
+        onUpdateOrder={onUpdateOrder}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('select-order-target'));
+    const gasOpt = screen.getByRole('option', { name: 'Gascony' });
+    fireEvent.click(gasOpt);
+    expect(onUpdateOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: 'GAS',
+        via_convoy: false,
+        is_explicit: true,
+      }),
+    );
+  });
 });

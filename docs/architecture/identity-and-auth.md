@@ -80,6 +80,8 @@ On top of that, the Vite dev server (and only it, never a production build or Vi
 
 With Supabase configured, sign-in is real Supabase Auth (email/password, magic link, OAuth, passkeys), and the session's access token becomes the Bearer token.
 
+Hosted Supabase Auth sends its emails (magic link, password reset, confirmation, email change) through Resend SMTP from `mail.traitoro.us`, never the built-in testing mailer, whose project-wide hourly cap would refuse real players with 429. The deploy job sets this from `scripts/configure_supabase_auth_smtp.py`, along with the project-wide hourly limit and the per-address cooldown (values in the [deployment guide](../guides/google-cloud-deployment.md#auth-emails-through-resend-smtp)). Local `--full` runs send them to Mailpit instead (`[local_smtp]` in `supabase/config.toml`).
+
 ## Passkeys
 
 Passkeys use Supabase Auth's built-in WebAuthn support (beta). A passkey sign-in ends in an ordinary Supabase session, so the backend verifies its token like any other and has no passkey code of its own.
@@ -108,7 +110,7 @@ A seat is a participant entry (`user_id`, `display_name`, `power`) keyed by powe
 
 ## Creator and admin
 
-There is no separate admin role in a match: the **creator** is the admin. A caller is the creator when the summary's `creator_id` equals their `user_id` (UUID). Every route asks `security.creator.is_creator`, so the rule is written once; a missing value never matches another missing one. The default demo game and sandboxes are not restricted by `verify_admin_access` (and `DELETE /api/games/{game_id}` also skips the creator check for guest-created matches whose `creator_id` is `guest`). Admin routes (turn controls, rollback, board edits, clock) all call `verify_admin_access`. The creator has no override on seats: only a seat's holder orders, clears or finalizes for it, and the host changes the board through the logged admin tools instead. Admin actions store `actor_id` (UUID) in the game's admin log and resolve `actor` dynamically from `PROFILE_NAMES` (defaulting to `"Envoy"`) before leaving the server.
+There is no separate admin role in a match: the **creator** is the admin. A caller is the creator when the summary's `creator_id` equals their `user_id` (UUID). Every route asks `security.creator.is_creator`, so the rule is written once; a missing value never matches another missing one. The default demo game and sandboxes are not restricted by `verify_admin_access` (and `DELETE /api/games/{game_id}` allows deleting guest-created matches whose `creator_id` is `guest` only when `guest_seats_allowed()` is `True`, failing closed with `401`/`403` when `creator_id` is missing or empty). Admin routes (turn controls, rollback, board edits, clock) all call `verify_admin_access`. The creator has no override on seats: only a seat's holder orders, clears or finalizes for it, and the host changes the board through the logged admin tools instead. Admin actions store `actor_id` (UUID) in the game's admin log and resolve `actor` dynamically from `PROFILE_NAMES` (defaulting to `"Envoy"`) before leaving the server.
 
 ## Private match passcodes
 
@@ -142,18 +144,19 @@ sequenceDiagram
 
 ## PII stripping
 
-User emails are never stored in game or admin blobs, never read by the backend, and never returned to any client:
+User emails are never stored in game or admin blobs and never returned to any client. The backend reads one from Supabase Auth only to sign in by username and to send a turn email:
 
 - `GameParticipant` and `AuthUser` carry no `email` field; legacy `email` keys in DB JSONB are ignored on read and dropped on save (seats are written by `serialize_participant_for_rpc`) and by migration.
 - `created_by` is never persisted (`save_game_to_db` has no column for it), and UUID `display_name` / `admin_log.actor` values are stripped from persisted state/history (`_serialize_state_for_db`).
 - `sanitize_summary_for_viewer` resolves participant `display_name` (`resolve_participant_name`) and `created_by` (`resolve_host_name`) from `PROFILE_NAMES` by UUID (falling back to `"Envoy"` or `"Unknown host"`), and drops `board` except in `GET /api/games/mine`.
 - `sanitize_admin_log` resolves `actor` from `actor_id` via `PROFILE_NAMES` (stripping `actor_id` and scrubbing legacy email actors to `"Envoy"`), and filters `acknowledged_by` to the viewer's own `user_id` and nameless tokens. Passcodes are never serialized to clients, only `has_passcode`.
+- Turn emails (`storage/notifications.load_confirmed_email`) read the address with the service role key just before sending, hand it to Resend and keep it nowhere: not in `profiles` (readable by everyone), not in game JSON, not in logs. The unsubscribe link carries a random `notification_settings.unsubscribe_token`, never a user id ([Turn Emails](../features/notifications-and-sound.md#turn-emails)).
 
 ## Deleted accounts
 
 A player deletes their own account with `DELETE /api/account` ([Account Deletion](../features/account-deletion.md)); the target is the token's `user_id`, never anything in the request. Two identity rules follow:
 
-- **Revoked tokens.** Deleting the Supabase Auth user does not invalidate tokens already issued, which stay validly signed until they expire. `get_current_user` therefore refuses any `user_id` in `DELETED_ACCOUNT_IDS` with 401, here, on every HTTP route and on the game socket. The set is held by the single server process.
+- **Revoked tokens.** Deleting the Supabase Auth user does not invalidate tokens already issued, which stay validly signed until they expire. `get_current_user` therefore refuses any `user_id` in `DELETED_ACCOUNT_IDS` with 401, here, on every HTTP route and on the game socket. Because process memory is lost on restart or Cloud Run scale-to-zero (#858), when persistence is enabled a UUID `user_id` missing from both `DELETED_ACCOUNT_IDS` and the short-lived active-account cache (`ACTIVE_ACCOUNT_TTL_SECONDS`) is verified against Supabase Auth (`auth_user_exists`): a `404` records the id in `DELETED_ACCOUNT_IDS` and refuses the token with 401, while a transient Auth error fails closed with 503.
 - **The deleted-account seat.** A finished game keeps a deleted player's seat under `DELETED_ACCOUNT_ID` (`domain/ids.py`), shown as "Former envoy". It names no account, so `names_an_account` puts it with account ids: no token-less caller may claim it or act for it (`resolve_seat_user`, `caller_holds_seat`, `require_seat_holder`, `verify_power_authorization`), and no token can carry it as its `sub`. In `game_participants` the row has `user_id` and `guest_id` both null, which `_decode_normalized_participants` reads back as that id.
 
 ## Related docs

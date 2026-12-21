@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -54,14 +54,23 @@ export class ScenarioRecorder {
     });
   }
 
-  async recordStep(page: Page, stepName: string): Promise<string> {
+  /**
+   * Saves a screenshot of the step. `E2E_SCREENSHOTS=0` (the runner's `--no-screenshots`, used on
+   * CI) skips the picture and its settle time, since Playwright captures one on failure anyway.
+   */
+  async recordStep(
+    page: Page,
+    stepName: string,
+    { settleMs = 300 }: { settleMs?: number } = {},
+  ): Promise<string> {
     this.stepCount += 1;
     const sanitizedName = stepName.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
     const filename = `step_${String(this.stepCount).padStart(2, '0')}_${sanitizedName}.png`;
     const fullPath = path.join(this.artifactDir, filename);
+    if (process.env.E2E_SCREENSHOTS === '0') return fullPath;
 
-    // Wait for animations and network idle
-    await page.waitForTimeout(300);
+    // Let the last paint (and any transition the app does not drop under reduced motion) settle.
+    await page.waitForTimeout(settleMs);
     await page.screenshot({ path: fullPath, fullPage: false });
 
     this.telemetry.steps.push({
@@ -93,6 +102,85 @@ export class ScenarioRecorder {
     }
   }
 }
+
+/**
+ * Waits until an element stops moving: its box is the same on two animation frames in a row.
+ * Use it after a slide or resize instead of a fixed sleep, before clicking by position.
+ */
+export async function waitForSettled(locator: Locator) {
+  await locator.waitFor({ state: 'visible' });
+  await expect
+    .poll(() =>
+      locator.evaluate(
+        (el) =>
+          new Promise<boolean>((resolve) => {
+            const box = () => JSON.stringify(el.getBoundingClientRect());
+            const before = box();
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => resolve(box() === before)),
+            );
+          }),
+      ),
+    )
+    .toBe(true);
+}
+
+/** The page fits its viewport: nothing scrolls sideways. */
+export async function expectNoSidewaysScroll(page: Page) {
+  const widths = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    inner: window.innerWidth,
+  }));
+  expect(widths.scroll).toBe(widths.inner);
+}
+
+/**
+ * Sets the page's text size to `scale` of normal, as Android's font-size setting does
+ * (1.5 for 150%; 1 restores it), and waits for the layout to settle.
+ */
+export async function setTextScale(page: Page, scale: number) {
+  await page.evaluate(async (scale) => {
+    document.documentElement.style.fontSize =
+      scale === 1 ? '' : `${scale * 100}%`;
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  }, scale);
+}
+
+/**
+ * Nothing inside `testId` runs past the viewport's left or right edge. Reads element boxes
+ * rather than `scrollWidth`, which a clipping ancestor can keep at the viewport width while
+ * a phone's visual viewport still pans sideways (#712).
+ */
+export async function expectNothingPastSideEdges(page: Page, testId: string) {
+  const overflowing = await page.evaluate((testId) => {
+    const width = document.documentElement.clientWidth;
+    const scope = document.querySelector(`[data-testid="${testId}"]`);
+    return [...(scope?.querySelectorAll('*') ?? [])]
+      .map((el) => ({ el, box: el.getBoundingClientRect() }))
+      .filter(({ box }) => box.right > width + 0.5 || box.left < -0.5)
+      .map(({ el, box }) => {
+        const id = el.getAttribute('data-testid');
+        return `${el.tagName.toLowerCase()}${id ? `[${id}]` : ''} ${Math.round(box.left)}–${Math.round(box.right)}px`;
+      });
+  }, testId);
+  expect(overflowing).toEqual([]);
+}
+
+/** Where the phone's order sheet stands: `peek`, `half` or `full`. */
+export async function sheetSnap(page: Page): Promise<string | null> {
+  return page
+    .locator('[data-testid="macro-sidebar"]')
+    .getAttribute('data-snap');
+}
+
+/** A phone browser context (390×844, touch), as every phone step uses. */
+export const PHONE = {
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  isMobile: true,
+};
 
 export const DEFAULT_E2E_API_URL =
   process.env.E2E_API_URL || 'http://localhost:8000';
@@ -279,4 +367,11 @@ export async function clickProvince(
   }
   if (tap) await page.touchscreen.tap(point.x, point.y);
   else await page.mouse.click(point.x, point.y);
+}
+
+/** Heights of the visible Diplomatic Standing rows, rounded to whole pixels. */
+export async function standingRowHeights(page: Page): Promise<number[]> {
+  return page
+    .locator('[data-testid="power-standing-card"]:visible')
+    .evaluateAll((cards) => cards.map((c) => Math.round(c.getBoundingClientRect().height)));
 }

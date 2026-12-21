@@ -4,8 +4,6 @@ import { showsAbbreviations } from '../../../data/provinceAbbreviations';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { ProvinceInfo } from '../../../types/diplomacy';
 import type { MapNamePlacement, NameTypography } from '../../../types/mapPack';
-import type { BoardPieceStyle } from '../../../utils/themePieces';
-import { getPieceStyleSpec } from '../../MapPiece';
 import styles from './MapNamesLayer.module.css';
 
 interface NameLine {
@@ -51,15 +49,9 @@ function nameLines(text: string, placement: MapNamePlacement): NameLine[] {
  * (NC/SC/EC) are the one shared decoration.
  */
 export const MapNamesLayer = memo<{
-  pieceStyle: BoardPieceStyle;
   provinces: Record<string, ProvinceInfo>;
-  occupied: string;
-}>(({ pieceStyle, provinces, occupied }) => {
+}>(({ provinces }) => {
   const { allProvinceGeometries, layout, style } = useMapPack();
-  const spec = getPieceStyleSpec(pieceStyle);
-  const hidden = spec.replacesOccupiedName
-    ? new Set(occupied.split(','))
-    : null;
   const coastTagsSvg = style.coastTags.map((tag) => tag.svg).join('');
   const abbreviated = showsAbbreviations(provinces);
 
@@ -79,9 +71,6 @@ export const MapNamesLayer = memo<{
         const pInfo = provinces[geom.id];
         if (!placement || !pInfo) return null;
         const typography = style.typography[pInfo.type];
-        // A piece that stands in for the name takes over on land; a fleet's piece
-        // sits on the sea's unit slot, so the sea's name stays.
-        if (hidden?.has(geom.id) && pInfo.type !== 'SEA') return null;
 
         const shown = typography.uppercase
           ? pInfo.name.toUpperCase()

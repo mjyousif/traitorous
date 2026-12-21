@@ -2,7 +2,7 @@
 
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_state import AdminActionLogEntry, GameState, TimerStage
@@ -21,6 +21,8 @@ from engine.phase_timer import (
 )
 from engine.topology.registry import get_topology
 from fastapi import BackgroundTasks
+from services.notifications.adjudication import notify_turn_resolved
+from services.notifications.feed import record_turn_notices
 from services.order_guards import reject_if_game_over
 from services.readiness import everyone_is_ready
 from storage import store
@@ -85,9 +87,7 @@ def timer_players(game: GameState) -> list[PowerId]:
     return [
         part.power
         for part in summary.participants.values()
-        if not part.surrendered
-        and part.power not in game.surrendered_powers
-        and part.power in in_game
+        if part.power not in game.surrendered_powers and part.power in in_game
     ]
 
 
@@ -107,6 +107,7 @@ async def execute_adjudication(
     admin_entry: AdminActionLogEntry | None = None,
     *,
     expected_turn: str | None = None,
+    require_ready: bool = False,
 ) -> GameState:
     """Resolve the phase being played, then any phase nobody is left to wait for.
 
@@ -119,14 +120,25 @@ async def execute_adjudication(
       board when it called). A caller that waited for the lock while another resolved that turn
       finds the board has moved on and does nothing, rather than resolving the next turn too.
       A caller that awaits anything between deciding and calling passes the label it decided on.
+    - `require_ready`: when True (auto-resolution triggered by readiness), re-verify
+      `everyone_is_ready(game)` inside the lock so an unfinalize or order edit arriving during
+      an earlier `await` cancels resolution.
+
+    Once the loop is done, still inside the lock, the players who must act next get an in-app
+    notice (`services.notifications.feed`, #683); once released, they are emailed, once for the
+    whole run (`services.notifications.adjudication`, #494). Neither ever raises.
     """
     expected = expected_turn or turn_label(game)
     async with adjudication_lock(game.game_id):
         if turn_label(game) != expected:
             return game
+        if require_ready and not everyone_is_ready(game):
+            return game
         await _resolve_phase(game, admin_entry)
         while everyone_is_ready(game):
             await _resolve_phase(game)
+        await record_turn_notices(game, expected)
+    await notify_turn_resolved(game, expected)
     return game
 
 
@@ -185,13 +197,13 @@ async def _resolve_phase(game: GameState, admin_entry: AdminActionLogEntry | Non
             summary.winner = result.winner
             summary.status = "completed"
             if not summary.completed_at:
-                summary.completed_at = datetime.now(timezone.utc).isoformat()
+                summary.completed_at = datetime.now(UTC).isoformat()
         # Stored once, from the same pass that fills the War Ledger (best effort).
         await record_completion(game)
     if game.timer:
         start_phase_clock(game, timer_players(game), time.time())
     if summary := GAME_SUMMARIES.get(gid):
-        summary.last_moved_at = datetime.now(timezone.utc).isoformat()
+        summary.last_moved_at = datetime.now(UTC).isoformat()
     if gid not in PRIVATE_SANDBOXES and SANDBOX_CHECKPOINTS.get(gid) is None:
         clear_ephemeral_sandboxes_for(gid)
     await publish_game_state(game, lobby=True)

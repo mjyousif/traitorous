@@ -1,9 +1,12 @@
 """Request and response bodies for the HTTP API and WebSocket messages."""
 
+from typing import Literal
+
 from domain.board import PowerId, ProvinceInfo, Unit
 from domain.game_rules import GameRules
 from domain.game_state import (
     ClockMode,
+    GameBan,
     GameState,
     MultiplayerGameSummary,
     TimerChoice,
@@ -24,6 +27,10 @@ class OrderSubmissionRequest(BaseModel):
 
 class SetPowerRequest(BaseModel):
     power: PowerId
+
+
+class SandboxRewindRequest(BaseModel):
+    snapshot_index: int = Field(ge=0)
 
 
 class SingleOrderUpdateRequest(BaseModel):
@@ -51,9 +58,9 @@ class TimerDeadlineRequest(BaseModel):
     now, a change to the running deadline, or a wall-clock Unix time.
     """
 
-    seconds_left: float | None = None
-    adjust_seconds: float | None = None
-    deadline: float | None = None
+    seconds_left: float | None = Field(default=None, allow_inf_nan=False)
+    adjust_seconds: float | None = Field(default=None, allow_inf_nan=False)
+    deadline: float | None = Field(default=None, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def _exactly_one(self) -> "TimerDeadlineRequest":
@@ -120,8 +127,13 @@ class JoinGameRequest(BaseModel):
     passcode: str | None = None
 
 
-class LeaveGameRequest(BaseModel):
-    user_id: str
+class ReleaseSeatRequest(BaseModel):
+    user_id: str | None = None
+    power: PowerId | None = None
+
+
+class HideGameRequest(BaseModel):
+    user_id: str | None = None
     power: PowerId | None = None
 
 
@@ -132,17 +144,35 @@ class StartGameRequest(BaseModel):
     user_id: str | None = None
 
 
-class RemovePlayerRequest(BaseModel):
-    """The host removes the player in `power`'s seat from the waiting room."""
+class KickParticipantRequest(BaseModel):
+    """The host frees a player's seat in the waiting room or mid-match without banning them."""
 
     power: PowerId
     user_id: str | None = None
 
 
+class BanParticipantRequest(BaseModel):
+    """The host bans a player from the match (by seat `power` or `target_user_id`)."""
+
+    power: PowerId | None = None
+    target_user_id: str | None = None
+    user_id: str | None = None
+
+
+class UnbanParticipantRequest(BaseModel):
+    """The host lifts an active ban for `target_user_id`."""
+
+    target_user_id: str
+    user_id: str | None = None
+
+
+class GameBansResponse(BaseModel):
+    bans: list[GameBan]
+
+
 class SurrenderRequest(BaseModel):
     power: PowerId
-    user_id: str
-    leave: bool = True
+    user_id: str | None = None
 
 
 class DrawProposeRequest(BaseModel):
@@ -270,12 +300,32 @@ class DeleteAccountResponse(BaseModel):
     deleted_games: int = 0
 
 
+class NotificationSettingsResponse(BaseModel):
+    """The caller's turn-email setting (#494), and whether this server sends turn emails at all."""
+
+    email_on_adjudication: bool = True
+    delivery_enabled: bool = False
+
+
+class UpdateNotificationSettingsRequest(BaseModel):
+    email_on_adjudication: bool
+
+
 class MagicLinkRequest(BaseModel):
     identifier: str
     redirect_to: str | None = None
 
 
 class MagicLinkResponse(BaseModel):
+    sent: bool = True
+
+
+class PasswordResetRequest(BaseModel):
+    identifier: str
+    redirect_to: str | None = None
+
+
+class PasswordResetResponse(BaseModel):
     sent: bool = True
 
 
@@ -287,3 +337,13 @@ class LoginRequest(BaseModel):
 class LoginResponse(BaseModel):
     access_token: str
     refresh_token: str
+
+
+class ClientErrorReport(BaseModel):
+    """Bounded client-side error report sent to POST /api/client-errors."""
+
+    message: str = Field(..., min_length=1, max_length=1000)
+    component_stack: str = Field(default="", max_length=4000)
+    app_version: str = Field(default="unknown", max_length=64)
+    route: str = Field(default="/", max_length=128)
+    source: Literal["error_boundary", "window_error", "unhandled_rejection"] = "error_boundary"

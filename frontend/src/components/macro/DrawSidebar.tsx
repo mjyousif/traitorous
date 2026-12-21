@@ -58,7 +58,7 @@ export const DrawSidebar: React.FC<DrawSidebarProps> = ({
 
   const exitButton = (
     <SidebarExitButton
-      className={styles.drawExitBtn}
+      tone="info"
       data-testid="draw-exit-btn"
       onClick={onClose}
       aria-label="Return to orders"
@@ -132,15 +132,13 @@ export const DrawSidebar: React.FC<DrawSidebarProps> = ({
       data-testid="macro-sidebar"
       aria-label="Draw Proposal"
     >
-      {onToggleCollapse &&
-        cameraPosition !== 'top-right' &&
-        cameraPosition !== 'bottom-right' && (
-          <SidebarCornerToggle
-            side="right"
-            collapsed={false}
-            onToggle={onToggleCollapse}
-          />
-        )}
+      {onToggleCollapse && cameraPosition !== 'top-right' && (
+        <SidebarCornerToggle
+          side="right"
+          collapsed={false}
+          onToggle={onToggleCollapse}
+        />
+      )}
       <SidebarBody>
         <SidebarModeHeader
           className={styles.drawHeaderBar}

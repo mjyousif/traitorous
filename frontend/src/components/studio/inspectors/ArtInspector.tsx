@@ -1,6 +1,10 @@
 import { RotateCcw, Trash2, Upload } from 'lucide-react';
 import type { ArtLayerRef } from '../../../types/mapPack';
 import { cx } from '../../../utils/cx';
+import {
+  bakeSvgFileToWebp,
+  isSvgFile,
+} from '../../../utils/studio/bakeSvgBackground';
 import type { StudioDraft } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
@@ -64,12 +68,16 @@ export function ArtInspector({
     file: File | undefined,
   ) => {
     if (!file) return;
-    const ext = file.name.toLowerCase().endsWith('.png')
+    let uploadFile = file;
+    if (slot === 'background' && isSvgFile(file)) {
+      uploadFile = await bakeSvgFileToWebp(file, draft.manifest.viewBox);
+    }
+    const ext = uploadFile.name.toLowerCase().endsWith('.png')
       ? '.png'
-      : file.name.toLowerCase().endsWith('.webp')
+      : uploadFile.name.toLowerCase().endsWith('.webp')
         ? '.webp'
         : '.svg';
-    const ref = await onUploadArtFile(`${slot}${ext}`, file);
+    const ref = await onUploadArtFile(`${slot}${ext}`, uploadFile);
     if (ref) updateLayerRef(slot, ref);
   };
 
@@ -80,6 +88,11 @@ export function ArtInspector({
   ) => (
     <div className={styles.sectionCard}>
       <h3 className={styles.sectionTitle}>{label}</h3>
+      <p className={styles.mutedHint}>
+        {slot === 'background'
+          ? 'Uploaded SVGs are baked to 2× WebP for smooth pan and zoom.'
+          : 'Keep foreground crisp as live SVG without <filter> elements.'}
+      </p>
       {uploadsEnabled ? (
         <label className={styles.fileDropLabel}>
           <Upload size={14} />

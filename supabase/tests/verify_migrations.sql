@@ -13,7 +13,10 @@ grant select, insert, update, delete on
   public.press_read_cursors,
   public.map_packs,
   public.game_results,
-  public.game_power_results
+  public.game_power_results,
+  public.notification_settings,
+  public.notification_log,
+  public.notifications
 to anon, authenticated;
 
 do $$
@@ -1249,5 +1252,237 @@ begin
 
   delete from public.multiplayer_games where id = gid;
   delete from auth.users where id = kept;
+end
+$$;
+
+-- Stale draft sandboxes are reaped (#437): only unsaved DRAFT rows past their window, with their
+-- phases; saved sandboxes, matches and fresh drafts stay.
+do $$
+declare
+  owner uuid := '43743743-7437-4374-3743-743743743743';
+  old_guest uuid;
+  reaped integer;
+begin
+  if has_function_privilege('anon', 'public.reap_stale_drafts(integer, integer, integer)', 'execute')
+     or has_function_privilege('authenticated', 'public.reap_stale_drafts(integer, integer, integer)', 'execute') then
+    raise exception 'Clients must not be able to run the draft reaper';
+  end if;
+
+  insert into auth.users (id, email) values (owner, 'drafts@example.com');
+
+  insert into public.multiplayer_games (room_code, name, status, game_type, creator_guest_id, updated_at)
+  values
+    ('solo_reap_guest_old', 'Old guest draft', 'active', 'DRAFT', 'guest', now() - interval '40 days'),
+    ('solo_reap_guest_new', 'Fresh guest draft', 'active', 'DRAFT', 'guest', now() - interval '10 days');
+  insert into public.multiplayer_games (room_code, name, status, game_type, host_user_id, updated_at)
+  values
+    ('solo_reap_user_mid', 'User draft, 40 days', 'active', 'DRAFT', owner, now() - interval '40 days'),
+    ('solo_reap_user_old', 'User draft, 100 days', 'active', 'DRAFT', owner, now() - interval '100 days'),
+    ('saved_reap_old', 'Saved sandbox', 'active', 'SANDBOX', owner, now() - interval '400 days'),
+    ('mp_reap_old', 'Old match', 'completed', 'PUBLIC', owner, now() - interval '400 days');
+
+  select id into old_guest from public.multiplayer_games where room_code = 'solo_reap_guest_old';
+  insert into public.game_phases (game_id, phase_index, year, season, phase, snapshot)
+  values (old_guest, 0, 1901, 'Spring', 'Movement', '{}'::jsonb);
+
+  -- A batch of 1 still takes everything due, a row at a time.
+  reaped := public.reap_stale_drafts(30, 90, 1);
+  if reaped <> 2 then
+    raise exception 'Expected 2 stale drafts reaped, got %', reaped;
+  end if;
+  if exists (
+    select 1 from public.multiplayer_games
+    where room_code in ('solo_reap_guest_old', 'solo_reap_user_old')
+  ) then
+    raise exception 'A stale draft survived the reaper';
+  end if;
+  if (
+    select count(*) from public.multiplayer_games
+    where room_code in ('solo_reap_guest_new', 'solo_reap_user_mid', 'saved_reap_old', 'mp_reap_old')
+  ) <> 4 then
+    raise exception 'The reaper deleted a fresh draft, a saved sandbox or a match';
+  end if;
+  if exists (select 1 from public.game_phases where game_id = old_guest) then
+    raise exception 'A reaped draft left its phases behind';
+  end if;
+  if public.reap_stale_drafts() <> 0 then
+    raise exception 'A second run found more to reap';
+  end if;
+
+  delete from public.multiplayer_games where room_code like '%\_reap\_%';
+  delete from auth.users where id = owner;
+end
+$$;
+
+-- Issue #494: turn emails. The two tables are the backend's alone, a turn is logged once per
+-- account, and deleting the account or the match removes its rows.
+do $$
+declare
+  member uuid := '49449449-4944-4944-4944-494494494494';
+  cnt integer;
+  token uuid;
+begin
+  insert into auth.users (id, email, raw_user_meta_data)
+  values (member, 'turns@example.com', '{"display_name": "Turns"}'::jsonb);
+  insert into public.multiplayer_games (room_code, name, status, game_type, host_user_id)
+  values ('mp_turn_email', 'Turn email match', 'active', 'PUBLIC', member);
+
+  insert into public.notification_settings (user_id) values (member);
+  select unsubscribe_token into token from public.notification_settings where user_id = member;
+  if token is null then
+    raise exception 'notification_settings gave no unsubscribe token';
+  end if;
+  if not (select email_on_adjudication from public.notification_settings where user_id = member) then
+    raise exception 'Turn emails should default to on';
+  end if;
+
+  insert into public.notification_log (game_code, turn_label, user_id)
+  values ('mp_turn_email', 'Spring 1901 Movement', member)
+  on conflict do nothing;
+  insert into public.notification_log (game_code, turn_label, user_id)
+  values ('mp_turn_email', 'Spring 1901 Movement', member)
+  on conflict do nothing;
+  select count(*) into cnt from public.notification_log where user_id = member;
+  if cnt <> 1 then
+    raise exception 'A turn was logged % times for one account', cnt;
+  end if;
+
+  perform set_config('request.jwt.claim.sub', member::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  set local role authenticated;
+  -- The grants at the top of this file mirror Supabase's defaults, so this proves RLS blocks it.
+  select count(*) into cnt from public.notification_settings;
+  if cnt <> 0 then raise exception 'authenticated saw % notification_settings rows', cnt; end if;
+  select count(*) into cnt from public.notification_log;
+  if cnt <> 0 then raise exception 'authenticated saw % notification_log rows', cnt; end if;
+  reset role;
+
+  delete from public.multiplayer_games where room_code = 'mp_turn_email';
+  if exists (select 1 from public.notification_log where game_code = 'mp_turn_email') then
+    raise exception 'Deleting a match left its notification_log rows';
+  end if;
+  delete from auth.users where id = member;
+  if exists (select 1 from public.notification_settings where user_id = member) then
+    raise exception 'Deleting an account left its notification_settings row';
+  end if;
+end
+$$;
+
+-- Issue #683: the notification bell. Notices are the backend's alone, one per (account, match,
+-- kind, turn), deleted with the account or match, and pruned after 30 days.
+do $$
+declare
+  member uuid := '68368368-6836-6836-6836-683683683683';
+  player uuid := '68368368-6836-6836-6836-683683683684';
+  cnt integer;
+begin
+  insert into auth.users (id, email, raw_user_meta_data)
+  values (member, 'bell@example.com', '{"display_name": "Bell"}'::jsonb);
+  insert into public.multiplayer_games (room_code, name, status, game_type, host_user_id)
+  values ('mp_bell', 'Bell match', 'active', 'PUBLIC', member);
+
+  insert into public.notifications (user_id, game_code, kind, turn_label, payload)
+  values (member, 'mp_bell', 'orders_due', 'Fall 1901 Movement', '{"power_name": "France"}')
+  on conflict (user_id, game_code, kind, turn_label) do nothing;
+  insert into public.notifications (user_id, game_code, kind, turn_label, payload)
+  values (member, 'mp_bell', 'orders_due', 'Fall 1901 Movement', '{"power_name": "France"}')
+  on conflict (user_id, game_code, kind, turn_label) do nothing;
+  select count(*) into cnt from public.notifications where user_id = member;
+  if cnt <> 1 then
+    raise exception 'One turn made % notices for one account', cnt;
+  end if;
+
+  begin
+    insert into public.notifications (user_id, game_code, kind, turn_label)
+    values (member, 'mp_bell', 'press', 'Fall 1901 Movement');
+    raise exception 'An unknown notice kind was accepted';
+  exception when check_violation then null;
+  end;
+
+  perform set_config('request.jwt.claim.sub', member::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  set local role authenticated;
+  -- The grants at the top of this file mirror Supabase's defaults, so this proves RLS blocks it.
+  select count(*) into cnt from public.notifications;
+  if cnt <> 0 then raise exception 'authenticated saw % notifications rows', cnt; end if;
+  reset role;
+
+  -- The prune deletes only notices past the window.
+  insert into public.notifications (user_id, game_code, kind, turn_label, created_at)
+  values (member, 'mp_bell', 'game_over', 'Fall 1907 Movement', now() - interval '31 days');
+  if public.prune_notifications() <> 1 then
+    raise exception 'The prune did not delete exactly the stale notice';
+  end if;
+  select count(*) into cnt from public.notifications where user_id = member;
+  if cnt <> 1 then raise exception 'The prune left % notices, expected 1', cnt; end if;
+
+  delete from public.multiplayer_games where room_code = 'mp_bell';
+  if exists (select 1 from public.notifications where game_code = 'mp_bell') then
+    raise exception 'Deleting a match left its notices';
+  end if;
+  -- A player who is not the host deletes their account while the match goes on.
+  insert into auth.users (id, email, raw_user_meta_data)
+  values (player, 'bell.player@example.com', '{"display_name": "Bell Player"}'::jsonb);
+  insert into public.multiplayer_games (room_code, name, status, game_type, host_user_id)
+  values ('mp_bell', 'Bell match', 'active', 'PUBLIC', member);
+  insert into public.notifications (user_id, game_code, kind, turn_label)
+  values (player, 'mp_bell', 'orders_due', 'Spring 1902 Movement');
+  delete from auth.users where id = player;
+  if exists (select 1 from public.notifications where user_id = player) then
+    raise exception 'Deleting an account left its notices';
+  end if;
+  delete from public.multiplayer_games where room_code = 'mp_bell';
+  delete from auth.users where id = member;
+end
+$$;
+
+-- Issue #852: Deleting a registered account that has a `public.game_bans` row (surrender or host
+-- ban) must succeed. `user_id`, `banned_by`, and `lifted_by` are set null; the row survives with
+-- both `user_id` and `guest_id` null (matching `game_participants`).
+\i supabase/migrations/20261220000000_game_bans_allow_deleted_user.sql
+\i supabase/migrations/20261220000000_game_bans_allow_deleted_user.sql
+
+do $$
+declare
+  banned_user uuid := '85285285-8528-4852-8528-000000000001';
+  host_user uuid := '85285285-8528-4852-8528-000000000002';
+  gid uuid;
+  ban_row public.game_bans%rowtype;
+begin
+  delete from public.multiplayer_games where room_code = 'mig_ban_delete';
+  delete from auth.users where id in (banned_user, host_user);
+
+  insert into auth.users (id, email)
+  values
+    (banned_user, 'banned.852@example.com'),
+    (host_user, 'host.852@example.com');
+
+  insert into public.multiplayer_games (room_code, name, status, game_type, host_user_id)
+  values ('mig_ban_delete', 'Ban Delete Test', 'active', 'PUBLIC', host_user)
+  returning id into gid;
+
+  insert into public.game_bans (game_id, user_id, guest_id, reason, banned_by, lifted_by, lifted_at)
+  values (gid, banned_user, null, 'surrender', banned_user, host_user, now());
+
+  delete from auth.users where id = banned_user;
+
+  select * into ban_row from public.game_bans where game_id = gid;
+  if not found then
+    raise exception 'Expected game_bans row to survive deleting the banned user';
+  end if;
+  if ban_row.user_id is not null or ban_row.guest_id is not null then
+    raise exception 'Expected deleted user ban to have null user_id and guest_id, got % / %',
+      ban_row.user_id, ban_row.guest_id;
+  end if;
+  if ban_row.banned_by is not null then
+    raise exception 'Expected banned_by to be set null when banned user is deleted, got %',
+      ban_row.banned_by;
+  end if;
+  if ban_row.lifted_by is distinct from host_user then
+    raise exception 'Expected lifted_by to remain host_user, got %', ban_row.lifted_by;
+  end if;
+
+  delete from public.multiplayer_games where id = gid;
+  delete from auth.users where id = host_user;
 end
 $$;

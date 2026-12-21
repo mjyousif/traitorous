@@ -1,7 +1,15 @@
 // @scenario lobby_browser
-// @description Lobby game browser with two players: open-seat, country, turn and full filters, a private campaign never listed, a signed-in player claiming a seat from an opened row and then seeing Resume, and a guest on a phone watching that seat turn taken live and being asked to sign in to claim.
-import { type Browser, expect, type Page, test } from '@playwright/test';
-import { DEFAULT_E2E_API_URL, ScenarioRecorder } from './helpers';
+// @description Lobby game browser with two players: open-seat, country, turn and full filters, a private campaign never listed, a signed-in player claiming a seat from an opened row and then seeing Resume, and a guest on a phone seeing a spectate-only browser (Watch, no seats, filters or Join), with the guest landing still fitting the screen at 150% text size.
+import { type Browser, expect, type Page, test } from './fixtures';
+import {
+  DEFAULT_E2E_API_URL,
+  expectNothingPastSideEdges,
+  ScenarioRecorder,
+  setTextScale,
+} from './helpers';
+
+// A run's own players: a reused local server still holds the games of earlier runs.
+const RUN_TAG = Date.now().toString(36);
 
 interface Player {
   id: string;
@@ -10,12 +18,12 @@ interface Player {
 }
 
 const HOST: Player = {
-  id: 'local_browser_host',
+  id: `local_browser_host_${RUN_TAG}`,
   email: 'browser.host@example.com',
   name: 'Hostess',
 };
 const BOB: Player = {
-  id: 'local_browser_bob',
+  id: `local_browser_bob_${RUN_TAG}`,
   email: 'browser.bob@example.com',
   name: 'Bob',
 };
@@ -167,9 +175,19 @@ test.describe('Scenario: Lobby game browser', () => {
       ).toHaveText('Not started');
       await expect(row(bob, full)).toHaveCount(0);
       await expect(row(bob, secret)).toHaveCount(0);
-      await expect(
-        bob.getByTestId('browser-list').locator('> li').first(),
-      ).toHaveAttribute('data-testid', `browser-row-${moved}`);
+      // Other specs' public games can share the list when files run in parallel, so compare
+      // the order of this test's own rows only.
+      const ours = [open, italian, moved].map((id) => `browser-row-${id}`);
+      await expect
+        .poll(async () =>
+          (
+            await bob!
+              .getByTestId('browser-list')
+              .locator('> li')
+              .evaluateAll((rows) => rows.map((r) => r.dataset.testid ?? ''))
+          ).find((id) => ours.includes(id)),
+        )
+        .toBe(`browser-row-${moved}`);
       await expect(seat(bob, open, 'FRANCE')).toHaveAttribute(
         'data-seat',
         'taken',
@@ -213,32 +231,32 @@ test.describe('Scenario: Lobby game browser', () => {
       await recorder.recordStep(bob, '04_full_games');
       await clearFilters(bob);
 
-      // 5. A guest on a phone has the lobby open on the same game, with Guest Hero above the fold
-      //    and browser filters collapsed behind a Filters toggle until tapped.
+      // 5. A guest on a phone has the lobby open on the same game, with the sign-in column above
+      //    the games.
       guest = await openLobby(browser, null, true);
       recorder.attachListeners(guest);
       await expect(guest.locator('[data-layout="compact"]')).toHaveCount(1);
-      const guestHeroBox = await guest.getByTestId('lobby-hero').boundingBox();
-      const guestBrowserBox = await guest.getByTestId('game-browser').boundingBox();
-      expect(guestHeroBox && guestBrowserBox && guestHeroBox.y < guestBrowserBox.y).toBe(true);
+      const guestSignInBox = await guest
+        .getByRole('region', { name: 'TRAITOROUS' })
+        .boundingBox();
+      const guestBrowserBox = await guest
+        .getByTestId('game-browser')
+        .boundingBox();
+      expect(
+        guestSignInBox &&
+          guestBrowserBox &&
+          guestSignInBox.y < guestBrowserBox.y,
+      ).toBe(true);
 
-      const filtersToggle = guest.getByTestId('browser-filters-toggle');
-      await expect(filtersToggle).toBeVisible();
-      await expect(filtersToggle).toHaveAttribute('aria-expanded', 'false');
-      await expect(guest.getByTestId('browser-filters-body')).toBeHidden();
-      await filtersToggle.tap();
-      await expect(guest.getByTestId('browser-filters-body')).toBeVisible();
-      await guest.getByTitle('Italy must be unclaimed').tap();
-      await filtersToggle.tap();
-      await expect(filtersToggle).toHaveText(/Filters \(1\)/);
-      await guest.getByTestId('browser-filters-quick-clear').tap();
-      await expect(filtersToggle).toHaveText('Filters');
-
-      await expect(seat(guest, open, 'ITALY')).toHaveAttribute(
-        'data-seat',
-        'free',
-        { timeout: 15000 },
-      );
+      // A guest's browser is spectate-only: no filters, and rows show Watch with no seats or Join.
+      await expect(guest.getByTestId('browser-filters')).toHaveCount(0);
+      await expect(
+        row(guest, open).getByTestId('browser-row-watch'),
+      ).toBeVisible({ timeout: 15000 });
+      await expect(seat(guest, open, 'ITALY')).toHaveCount(0);
+      await expect(
+        row(guest, open).getByRole('button', { name: 'Join' }),
+      ).toHaveCount(0);
 
       // 6. Bob opens the row into its seats and claims Italy, which enters the game's waiting
       //    room (the host has not started it).
@@ -257,36 +275,28 @@ test.describe('Scenario: Lobby game browser', () => {
         { timeout: 15000 },
       );
 
-      // 7. The guest's page turns Italy taken without a reload.
-      await expect(seat(guest, open, 'ITALY')).toHaveAttribute(
-        'data-seat',
-        'taken',
-        { timeout: 15000 },
-      );
-      await scrollToTop(guest, 'browser-list');
+      // 7. The guest's page never lists seats, so Bob's claim changes nothing there and the
+      //    phone layout still fits the screen.
+      await expect(seat(guest, open, 'ITALY')).toHaveCount(0);
+      await scrollToTop(guest, 'game-browser');
       const width = await guest.evaluate(() => ({
         scroll: document.documentElement.scrollWidth,
         inner: window.innerWidth,
       }));
       expect(width.scroll).toBeLessThanOrEqual(width.inner);
-      await recorder.recordStep(guest, '06_phone_seat_taken_live');
+      await expectNothingPastSideEdges(guest, 'guest-landing');
+      await expectNothingPastSideEdges(guest, 'lobby-footer');
+      await recorder.recordStep(guest, '06_phone_guest_spectate_only');
+      // With the phone's text size raised to 150%, the wordmark and the sign-in column shrink
+      // to the screen instead of widening the page past it (#712).
+      await scrollToTop(guest, 'guest-landing');
+      await setTextScale(guest, 1.5);
+      await expectNothingPastSideEdges(guest, 'guest-landing');
+      await expectNothingPastSideEdges(guest, 'lobby-footer');
+      await recorder.recordStep(guest, '06b_phone_guest_text_150');
+      await setTextScale(guest, 1);
 
-      // 8. The guest opens the row; claiming asks them to sign in.
-      await row(guest, open).getByRole('button', { name: 'Join' }).click();
-      await expect(
-        row(guest, open).getByRole('button', { name: /Italy\s*Taken/ }),
-      ).toBeDisabled();
-      await recorder.recordStep(guest, '07_phone_row_open');
-      await row(guest, open)
-        .getByRole('button', { name: /Claim Turkey/ })
-        .click();
-      const authModal = guest.getByRole('dialog', {
-        name: 'Diplomatic Credentials',
-      });
-      await expect(authModal).toContainText('claim Turkey');
-      await recorder.recordStep(guest, '08_phone_guest_claim_signs_in');
-
-      // 9. Back in the lobby, Bob's row offers Resume and marks Italy his.
+      // 8. Back in the lobby, Bob's row offers Resume and marks Italy his.
       await bob.goto('/');
       await expect(seat(bob, open, 'ITALY')).toHaveAttribute(
         'data-seat',
@@ -299,18 +309,22 @@ test.describe('Scenario: Lobby game browser', () => {
       await scrollToTop(bob, 'browser-filters');
       await recorder.recordStep(bob, '09_desktop_resume_own_game');
 
-      // 10. Refreshing the lobby spins Refresh and shows the header loading spinner.
+      // 9. Refreshing the lobby spins Refresh and shows the header loading spinner.
       let releaseBrowse: (() => void) | null = null;
       const browseHeld = new Promise<void>((resolve) => {
         releaseBrowse = resolve;
       });
+      const refreshBtn = bob.getByTestId('game-browser-refresh');
+      await expect(refreshBtn).toBeEnabled();
       await bob.route('**/api/games/browse**', async (route) => {
         await browseHeld;
         await route.continue();
       });
-      await bob.getByTestId('game-browser-refresh').click();
+      // Other specs' new games can refresh the lobby by themselves, and that load is held too,
+      // leaving Refresh disabled. So press it without waiting for it to be enabled: either the
+      // press or that refresh puts the lobby in the loading state checked below.
+      await refreshBtn.dispatchEvent('click');
       await expect(bob.getByTestId('game-browser-spinner')).toBeVisible();
-      const refreshBtn = bob.getByTestId('game-browser-refresh');
       await expect(refreshBtn).toBeDisabled();
       const refreshIcon = refreshBtn.locator('[data-spinning="true"]');
       await expect(refreshIcon).toBeVisible();

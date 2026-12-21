@@ -460,3 +460,102 @@ def test_load_overdue_game_ids_queries_and_falls_back():
             assert "deadline=lte." in fallback_client.get.call_args_list[1][0][0]
 
     asyncio.run(run_test())
+
+
+def test_load_all_summaries_paginates_past_1000_row_cap():
+    async def run_test():
+        def make_row(i: int) -> dict:
+            return {
+                "id": f"00000000-0000-0000-0000-{i:012d}",
+                "room_code": f"game_{i:04d}",
+                "name": f"Match {i}",
+                "game_type": "PUBLIC",
+                "status": "active",
+                "phase": "Orders",
+                "season": "Spring",
+                "year": 1901,
+                "game_participants": [],
+            }
+
+        total_rows = 1005
+        all_rows = [make_row(i) for i in range(total_rows)]
+        called_urls: list[str] = []
+
+        async def fake_get(url: str, **_kwargs):
+            called_urls.append(url)
+            if "offset=0" in url:
+                return httpx.Response(status_code=200, json=all_rows[:1000])
+            if "offset=1000" in url:
+                return httpx.Response(status_code=200, json=all_rows[1000:])
+            return httpx.Response(status_code=200, json=all_rows[:1000])
+
+        mock_client = AsyncMock(spec=httpx.AsyncClient)
+        mock_client.get.side_effect = fake_get
+
+        with patch.dict(
+            os.environ,
+            {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"},
+        ):
+            summaries = await load_all_summaries_from_db(client=mock_client)
+
+        assert len(summaries) == total_rows
+        assert "game_0000" in summaries
+        assert "game_1004" in summaries
+        assert len(called_urls) == 2
+        assert "order=id.asc" in called_urls[0]
+        assert "limit=1000" in called_urls[0]
+        assert "offset=0" in called_urls[0]
+        assert "offset=1000" in called_urls[1]
+
+    asyncio.run(run_test())
+
+
+def test_load_all_summaries_handles_exact_page_multiple():
+    async def run_test():
+        def make_row(i: int) -> dict:
+            return {
+                "id": f"00000000-0000-0000-0000-{i:012d}",
+                "room_code": f"game_{i:04d}",
+                "name": f"Match {i}",
+                "game_type": "PUBLIC",
+                "status": "active",
+                "phase": "Orders",
+                "season": "Spring",
+                "year": 1901,
+                "game_participants": [],
+            }
+
+        page1 = [make_row(i) for i in range(1000)]
+        mock_client = AsyncMock(spec=httpx.AsyncClient)
+        mock_client.get.side_effect = [
+            httpx.Response(status_code=200, json=page1),
+            httpx.Response(status_code=200, json=[]),
+        ]
+
+        with patch.dict(
+            os.environ,
+            {"SUPABASE_URL": "https://proj.supabase.co", "SUPABASE_KEY": "test_key"},
+        ):
+            summaries = await load_all_summaries_from_db(client=mock_client)
+
+        assert len(summaries) == 1000
+        assert mock_client.get.call_count == 2
+        assert "offset=1000" in mock_client.get.call_args_list[1].args[0]
+
+    asyncio.run(run_test())
+
+
+def test_http_client_keepalive_exceeds_notification_poll_interval():
+    from storage.supabase_http import SUPABASE_KEEPALIVE_EXPIRY_SECONDS
+
+    async def run_test():
+        await close_http_client()
+        try:
+            client = get_http_client()
+            pool = client._transport._pool  # type: ignore[attr-defined]
+            assert SUPABASE_KEEPALIVE_EXPIRY_SECONDS >= 150.0
+            assert pool._keepalive_expiry == SUPABASE_KEEPALIVE_EXPIRY_SECONDS
+        finally:
+            await close_http_client()
+
+    asyncio.run(run_test())

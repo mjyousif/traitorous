@@ -1,6 +1,7 @@
 """Centralized UUID-based profile name resolution and public name sanitization."""
 
-from collections.abc import Mapping
+import time
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from domain.game_state import AdminActionLogEntry, GameParticipant, MultiplayerGameSummary
@@ -9,6 +10,8 @@ from storage.supabase_codec import is_valid_uuid
 
 PROFILE_NAMES: dict[str, str] = {}
 PROFILE_META: dict[str, dict[str, str | None]] = {}
+PROFILE_FETCHED_AT: dict[str, float] = {}
+PROFILE_TTL_SECONDS = 300.0
 
 DEFAULT_DISPLAY_NAME = "Envoy"
 UNKNOWN_HOST_NAME = "Unknown host"
@@ -108,6 +111,12 @@ def resolve_actor_name(
     return sanitize_public_name(entry.actor) or DEFAULT_DISPLAY_NAME
 
 
+def mark_profile_fresh(user_id: str | None) -> None:
+    """Record that `user_id`'s profile name was just fetched or updated."""
+    if is_valid_uuid(user_id) and user_id:
+        PROFILE_FETCHED_AT[user_id] = time.monotonic()
+
+
 async def ensure_profile_loaded(user_id: str | None) -> None:
     """Populate `PROFILE_NAMES[user_id]` on demand from `public.profiles` for a registered UUID."""
     if (
@@ -116,22 +125,25 @@ async def ensure_profile_loaded(user_id: str | None) -> None:
         or not supabase.is_persistence_enabled()
     ):
         return
-    name = await supabase.load_profile_name_from_db(user_id)  # type: ignore[arg-type]
+    try:
+        name = await supabase.load_profile_name_from_db(user_id)  # type: ignore[arg-type]
+    except supabase.SupabaseUnavailable:
+        return
     clean = sanitize_public_name(name)
     if clean and user_id:
         PROFILE_NAMES[user_id] = clean
+    mark_profile_fresh(user_id)
 
 
 async def ensure_profile_meta_loaded(user_id: str | None) -> None:
     """Populate `PROFILE_META[user_id]` (and name if missing) on demand from `public.profiles`."""
-    if (
-        not is_valid_uuid(user_id)
-        or user_id in PROFILE_META
-        or not supabase.is_persistence_enabled()
-    ):
+    if not user_id or not is_valid_uuid(user_id) or not supabase.is_persistence_enabled():
         return
-    row = await supabase.load_profile_row_from_db(user_id)  # type: ignore[arg-type]
-    if not row or not user_id:
+    cached = PROFILE_META.get(user_id)
+    if cached is not None and "created_at" in cached:
+        return
+    row = await supabase.load_profile_row_from_db(user_id)
+    if not row:
         return
     PROFILE_META[user_id] = {
         "avatar_url": row.get("avatar_url"),
@@ -140,6 +152,65 @@ async def ensure_profile_meta_loaded(user_id: str | None) -> None:
     clean = sanitize_public_name(row.get("display_name"))
     if clean:
         PROFILE_NAMES.setdefault(user_id, clean)
+    mark_profile_fresh(user_id)
+
+
+def collect_summary_user_ids(summaries: Iterable[MultiplayerGameSummary | None]) -> set[str]:
+    """Collect all valid registered user UUIDs referenced as host or participant in summaries."""
+    uids: set[str] = set()
+    for summary in summaries:
+        if summary is None:
+            continue
+        if is_valid_uuid(summary.creator_id) and summary.creator_id:
+            uids.add(summary.creator_id)
+        for part in summary.participants.values():
+            if is_valid_uuid(part.user_id) and part.user_id:
+                uids.add(part.user_id)
+        for part in summary.surrendered_participants:
+            if is_valid_uuid(part.user_id) and part.user_id:
+                uids.add(part.user_id)
+        for ban in summary.bans:
+            for uid in (ban.user_id, ban.banned_by, ban.lifted_by):
+                if is_valid_uuid(uid) and uid:
+                    uids.add(uid)
+    return uids
+
+
+async def ensure_profiles_loaded(
+    user_ids: Iterable[str],
+    *,
+    ttl: float = PROFILE_TTL_SECONDS,
+) -> None:
+    """Batch-fetch missing or TTL-expired profile names by UUID via `id=in.(...)`."""
+    if not supabase.is_persistence_enabled():
+        return
+    now = time.monotonic()
+    to_fetch: list[str] = []
+    seen: set[str] = set()
+    for uid in user_ids:
+        if not uid or uid in seen or not is_valid_uuid(uid):
+            continue
+        seen.add(uid)
+        fetched_at = PROFILE_FETCHED_AT.get(uid)
+        if fetched_at is not None:
+            if (now - fetched_at) >= ttl:
+                to_fetch.append(uid)
+        elif uid not in PROFILE_NAMES:
+            to_fetch.append(uid)
+
+    if not to_fetch:
+        return
+
+    fetched = await supabase.load_profile_names_by_ids_from_db(to_fetch)
+    if fetched is None:
+        return
+
+    refreshed_at = time.monotonic()
+    for uid in to_fetch:
+        clean = sanitize_public_name(fetched.get(uid))
+        if clean:
+            PROFILE_NAMES[uid] = clean
+        PROFILE_FETCHED_AT[uid] = refreshed_at
 
 
 def collect_known_users(

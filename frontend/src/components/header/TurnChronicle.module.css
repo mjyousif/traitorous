@@ -18,8 +18,8 @@
     height: 24px;
     padding: 0;
     border: 1px solid var(--amber-deep);
-    border-radius: 5px;
-    background: var(--legacy-bg-78350f);
+    border-radius: calc(5px * var(--corner-scale));
+    background: var(--amber-darkest);
     color: var(--gold-text);
     cursor: pointer;
     transition: background 0.12s ease;
@@ -62,7 +62,7 @@
     height: 34px;
     padding: 0;
     border: 1px solid var(--topbar-control-border);
-    border-radius: 7px;
+    border-radius: calc(7px * var(--corner-scale));
     background: var(--topbar-control-bg);
     color: var(--topbar-step-ink);
     cursor: pointer;
@@ -95,7 +95,7 @@
     height: 34px;
     padding: 0 10px;
     border: 1px solid var(--topbar-control-border);
-    border-radius: 7px;
+    border-radius: calc(7px * var(--corner-scale));
     background: var(--topbar-control-bg);
     color: var(--topbar-control-ink);
     font-size: 0.84rem;
@@ -116,8 +116,8 @@
   }
 
   .turn-chronicle-pill[data-viewing-past="true"] .dropdown-trigger {
-    background: var(--legacy-bg-1b1a16);
-    border-color: var(--legacy-border-6b5426);
+    background: var(--surface-page);
+    border-color: var(--gold-deep);
     color: var(--gold-text);
     padding-right: 34px;
   }
@@ -129,20 +129,28 @@
 
   .turn-chronicle-pill[data-viewing-past="true"]
     .dropdown-trigger:hover:not(:disabled) {
-    background: var(--legacy-bg-242117);
-    border-color: var(--legacy-border-9a742c);
+    background: color-mix(in srgb, var(--gold-deep) 22%, var(--surface-page));
+    border-color: var(--gold-dark);
   }
 
   .turn-chronicle-pill[data-viewing-past="true"][data-admin-phase="true"]
     .dropdown-trigger {
-    background: var(--legacy-bg-241417);
+    background: color-mix(
+      in srgb,
+      var(--danger-darkest) 22%,
+      var(--surface-page)
+    );
     border-color: var(--danger-deep);
     color: var(--danger-text-soft);
   }
 
   .turn-chronicle-pill[data-viewing-past="true"][data-admin-phase="true"]
     .dropdown-trigger:hover:not(:disabled) {
-    background: var(--legacy-bg-2d181b);
+    background: color-mix(
+      in srgb,
+      var(--danger-darkest) 25%,
+      var(--surface-page)
+    );
     border-color: var(--danger-strong);
   }
 
@@ -228,18 +236,18 @@
   }
 
   .turn-chronicle-pill[data-viewing-past="true"] .turn-phase-label {
-    color: var(--legacy-ink-b99345);
+    color: var(--gold-primary);
   }
 
   .turn-chronicle-pill[data-viewing-past="true"][data-admin-phase="true"]
     .turn-phase-label {
-    color: var(--legacy-ink-d47979);
+    color: color-mix(in srgb, var(--danger-light) 85%, var(--surface-page));
   }
 
   .turn-chronicle-history
     .dropdown-option[aria-selected="true"]
     .turn-phase-label {
-    color: var(--legacy-ink-b99345);
+    color: var(--gold-primary);
   }
 
   .turn-chronicle-history[data-turn-dir="back"] .dropdown-value-text {
@@ -357,11 +365,11 @@
     flex: 1 1 auto;
     width: auto;
     min-width: 0;
-    gap: 3px;
+    gap: 2px;
   }
 
   :global([data-layout="compact"]) .turn-chronicle-pill .chronicle-step {
-    width: 26px;
+    width: 20px;
     height: 40px;
   }
 
@@ -375,7 +383,7 @@
   :global([data-layout="compact"])
     .turn-chronicle-pill[data-viewing-past="true"]
     .dropdown-trigger {
-    padding-right: 36px;
+    padding-right: 24px;
   }
 
   :global([data-layout="compact"]) .turn-chronicle-history .dropdown-root {
@@ -389,9 +397,9 @@
   :global([data-layout="compact"]) .turn-chronicle-history .dropdown-trigger {
     height: 40px;
     min-height: 40px;
-    padding: 2px 6px;
-    font-size: 0.76rem;
-    line-height: 1.12;
+    padding: 2px 4px;
+    font-size: 0.72rem;
+    line-height: 1.1;
   }
 
   :global([data-layout="compact"])
@@ -420,7 +428,7 @@
     .dropdown-value-text
     .turn-phase-label {
     margin-left: 0;
-    font-size: 0.64rem;
+    font-size: 0.62rem;
   }
 
   :global([data-layout="compact"]) .turn-chronicle-history .dropdown-menu {
@@ -441,8 +449,8 @@
   }
 
   :global([data-layout="compact"]) .turn-chronicle-live-btn {
-    right: 5px;
-    width: 28px;
-    height: 28px;
+    right: 2px;
+    width: 20px;
+    height: 20px;
   }
 }

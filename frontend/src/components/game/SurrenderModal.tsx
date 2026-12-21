@@ -17,7 +17,9 @@ interface SurrenderModalProps {
   game: MultiplayerGameSummary | null;
   power: Power | null;
   onSurrender: (gameId: string, power: Power, leave: boolean) => Promise<void>;
-  onLeave: (gameId: string, power: Power) => Promise<void>;
+  onReleaseSeat: (gameId: string, power: Power) => Promise<void>;
+  onHideGame: (gameId: string, power: Power) => Promise<void>;
+  onDeleteSandbox: (gameId: string) => Promise<void>;
 }
 
 export const SurrenderModal: React.FC<SurrenderModalProps> = ({
@@ -26,10 +28,12 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
   game,
   power,
   onSurrender,
-  onLeave,
+  onReleaseSeat,
+  onHideGame,
+  onDeleteSandbox,
 }) => {
   const [busyAction, setBusyAction] = useState<
-    'leave' | 'spectate' | 'surrender-leave' | null
+    'release' | 'hide' | 'delete' | 'spectate' | 'surrender-leave' | null
   >(null);
   const loading = busyAction !== null;
 
@@ -37,7 +41,12 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
 
   const meta = getPowerMeta(power);
   const isSandbox = Boolean(game.is_sandbox);
-  const isActiveMatch = game.status === 'active' && !isSandbox;
+  const isFinished =
+    !isSandbox &&
+    (game.status === 'completed' ||
+      Boolean(game.winner) ||
+      (game.draw_powers?.length ?? 0) > 0);
+  const isActiveMatch = !isSandbox && !isFinished && game.status !== 'pregame';
 
   const handleSurrenderAndLeave = async () => {
     setBusyAction('surrender-leave');
@@ -59,10 +68,30 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
     }
   };
 
-  const handleLeaveOnly = async () => {
-    setBusyAction('leave');
+  const handleReleaseSeat = async () => {
+    setBusyAction('release');
     try {
-      await onLeave(game.game_id, power);
+      await onReleaseSeat(game.game_id, power);
+      onClose();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleHideGame = async () => {
+    setBusyAction('hide');
+    try {
+      await onHideGame(game.game_id, power);
+      onClose();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDeleteSandbox = async () => {
+    setBusyAction('delete');
+    try {
+      await onDeleteSandbox(game.game_id);
       onClose();
     } finally {
       setBusyAction(null);
@@ -75,6 +104,7 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
       onBackdropClick={loading ? undefined : onClose}
       onEscape={loading ? undefined : onClose}
       cardClassName={styles.surrenderModalCard}
+      cardProps={{ 'data-testid': 'surrender-modal' }}
     >
       {/* Modal Header */}
       <div className={styles.surrenderModalHeader}>
@@ -95,16 +125,20 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
             <div className={styles.surrenderOverline}>
               {isSandbox
                 ? 'TACTICAL SANDBOX REMOVAL'
-                : isActiveMatch
-                  ? 'SURRENDER SOVEREIGN COMMAND'
-                  : 'VACATE POWER IN LOBBY'}
+                : isFinished
+                  ? 'HIDE FINISHED CAMPAIGN'
+                  : isActiveMatch
+                    ? 'SURRENDER SOVEREIGN COMMAND'
+                    : 'VACATE POWER IN LOBBY'}
             </div>
             <h2 className={styles.surrenderMainTitle}>
               {isSandbox
                 ? `Delete "${game.name}"?`
-                : isActiveMatch
-                  ? `Surrender & Leave ${meta.shortName}?`
-                  : `Leave Campaign Lobby for ${meta.shortName}?`}
+                : isFinished
+                  ? `Hide "${game.name}" from My Games?`
+                  : isActiveMatch
+                    ? `Surrender & Leave ${meta.shortName}?`
+                    : `Release ${meta.shortName} in Lobby?`}
             </h2>
           </div>
         </div>
@@ -142,6 +176,11 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
             profile? All recorded movements, pre-moves, and scenarios in this
             saved game will be permanently deleted.
           </p>
+        ) : isFinished ? (
+          <p>
+            This campaign has finished. Hiding it removes it from your My Games
+            list while keeping its board, history, and your career stats intact.
+          </p>
         ) : isActiveMatch ? (
           <div className={styles.surrenderConsequencesBox}>
             <div className={styles.consequenceItem}>
@@ -158,18 +197,18 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
             <div className={styles.consequenceItem}>
               <LogOut size={18} className={styles.warnIcon} />
               <div>
-                <strong>Vacating Sovereign Seat:</strong>
+                <strong>Surrender Is Final:</strong>
                 <p>
-                  Your claim to {meta.shortName} will be vacated, allowing
-                  another envoy from the Chancellery to claim it, or leaving the
-                  power in neutral civil disorder.
+                  Your seat in {meta.shortName} will be freed for another envoy
+                  to claim, and you will become a spectator and cannot take a
+                  seat in this match again.
                 </p>
               </div>
             </div>
           </div>
         ) : (
           <p>
-            This campaign has not commenced yet. Vacating your seat will release{' '}
+            This campaign has not commenced yet. Releasing your seat will free{' '}
             <strong>{meta.shortName}</strong> so another diplomat can claim it.
             You can re-join at any time before the campaign begins if seats
             remain open.
@@ -184,14 +223,29 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
         </Button>
 
         {isSandbox ? (
-          <Button variant="danger" onClick={handleLeaveOnly} disabled={loading}>
-            {busyAction === 'leave' ? (
+          <Button
+            variant="danger"
+            onClick={handleDeleteSandbox}
+            disabled={loading}
+          >
+            {busyAction === 'delete' ? (
               <Spinner size={15} />
             ) : (
               <Trash2 size={15} />
             )}
             <span>
-              {busyAction === 'leave' ? 'Deleting...' : 'Delete Saved Study'}
+              {busyAction === 'delete' ? 'Deleting...' : 'Delete Saved Study'}
+            </span>
+          </Button>
+        ) : isFinished ? (
+          <Button variant="danger" onClick={handleHideGame} disabled={loading}>
+            {busyAction === 'hide' ? (
+              <Spinner size={15} />
+            ) : (
+              <LogOut size={15} />
+            )}
+            <span>
+              {busyAction === 'hide' ? 'Hiding...' : 'Hide from My Games'}
             </span>
           </Button>
         ) : isActiveMatch ? (
@@ -200,7 +254,7 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
               variant="secondary"
               onClick={handleSurrenderSpectate}
               disabled={loading}
-              title="Concede command to Civil Disorder, but remain in the room as an observer"
+              title="Concede command to Civil Disorder, free your seat, and watch as a spectator"
             >
               {busyAction === 'spectate' ? (
                 <Spinner size={14} />
@@ -232,14 +286,18 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
             </Button>
           </div>
         ) : (
-          <Button variant="danger" onClick={handleLeaveOnly} disabled={loading}>
-            {busyAction === 'leave' ? (
+          <Button
+            variant="danger"
+            onClick={handleReleaseSeat}
+            disabled={loading}
+          >
+            {busyAction === 'release' ? (
               <Spinner size={15} />
             ) : (
               <LogOut size={15} />
             )}
             <span>
-              {busyAction === 'leave' ? 'Leaving...' : 'Vacate & Leave Lobby'}
+              {busyAction === 'release' ? 'Releasing...' : 'Release Seat'}
             </span>
           </Button>
         )}

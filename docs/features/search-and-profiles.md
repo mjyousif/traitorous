@@ -35,13 +35,13 @@ Traitorous provides a unified global search command palette (`Cmd+K` / `Ctrl+K` 
 
 - **Self-Profile Navigation**: Signed-in users can open **My Profile** from `AccountDropdownMenu`, routing to `/profile`.
 - **Profile Header**: Shows avatar/monogram, display name, `@username` handle, join date, and a contextual CTA: **Edit Profile** (routes to `/settings`, `AccountSettingsPage.tsx`) when `is_self` is true, or **Invite to Game** (copying an invite link for an open room or hosting a new campaign) otherwise.
-- **Career Statistics Grid**: Aggregated across completed multiplayer campaigns (`services/profile_service.py`). The numbers come from each game's stored statistics record ([Finished-Game Stats Records](../architecture/consistency-and-persistence.md#finished-game-stats-records)): `_career_lines` reads the per-power rows of every finished game the player was in with one batched query (`stored_power_lines` / `load_power_lines`), so a profile never loads or re-adjudicates a game. Only a game with no usable record (a bot game, or one won before records existed and not yet backfilled) has its ledger rebuilt from history (`storage/completed_stats.py`, cached in a small `COMPLETED_STATS_CACHE`). If the records cannot be read the profile answers `503` rather than showing zeroed stats:
+- **Career Statistics Grid**: Aggregated across completed multiplayer campaigns (`services/profile_service.py`). The numbers come from each game's stored statistics record ([Finished-Game Stats Records](../architecture/consistency-and-persistence.md#finished-game-stats-records)): `_career_lines` (`backend/api/users.py`) reads the per-power rows of every finished game the player was in with one batched query (`stored_power_lines` / `load_power_lines`), so a profile never loads or re-adjudicates a game. Only a game with no usable record (a bot game, or one won before records existed and not yet backfilled) has its ledger rebuilt from history (`storage/completed_stats.py`, cached in a small `COMPLETED_STATS_CACHE`). If profile, search, or stats records cannot be read from Supabase, the query raises `SupabaseUnavailable` and `GET /api/search` / `GET /api/users/*` answer `503` rather than returning false `404`s or zeroed/empty results (and failed lookups are never cached as fresh):
   - **Games Played** & **Win Rate** (Solos & Draws)
   - **Survival Rate** (completed with $\ge 1$ supply center)
   - **Favorite Nation** (most played Great Power)
   - **Units Created**, **Units Destroyed**, **Foreign Supports Given**, and **Foreign Support Received**
 - **Game History Tabs**:
-  - **Historical Games**: Paginated list of completed campaigns showing nation played, final SC count, result (`Solo`, `Draw`, `Survived`, `Eliminated`, `Surrendered`), and a **Stats & Replay** action opening the match and its War Ledger.
+  - **Historical Games**: Paginated list of completed campaigns showing nation played, final SC count, result (`Solo`, `Draw`, `Survived`, `Eliminated`, `Surrendered`), and a **Stats & Replay** action opening the match and its War Ledger. `useUserProfile` resets `page`, `games`, and `gamesError` when `username` or `authUserId` changes (clearing the prior account's `shared_games`), and `UserProfilePage` surfaces `gamesError` (`role="alert"` + Retry) above `ProfileGameHistory` even when earlier pages are already loaded.
   - **Shared Games** *(omitted on self-profile)*: Lobby, active, and finished matches where both viewer and target user hold seats, showing each player's nation and outcome.
 
 ---
@@ -53,17 +53,23 @@ flowchart LR
     UI["SearchCommandModal / UserProfilePage"]
     SearchAPI["GET /api/search"]
     ProfileAPI["GET /api/users/me|username/profile"]
+    GamesAPI["GET /api/users/me|username/games"]
+    StatsAPI["GET /api/users/me|username/stats"]
     Services["services/search_service.py / profile_service.py"]
     Cache["GAME_SUMMARIES + PROFILE_NAMES"]
     Records["game_results + game_power_results (one batched read)"]
     DB["Supabase Postgres (pg_trgm + composite indexes)"]
 
     UI -->|"250ms debounce + AbortController"| SearchAPI
-    UI -->|"/profile or /users/:username"| ProfileAPI
+    UI -->|"header (immediate)"| ProfileAPI
+    UI -->|"history + shared (paginated)"| GamesAPI
+    UI -->|"career stats (skeleton while loading)"| StatsAPI
     SearchAPI --> Services
-    ProfileAPI --> Services
+    GamesAPI --> Services
+    StatsAPI --> Services
     Services --> Cache
     SearchAPI -->|"trigram/exact lookup when DB enabled"| DB
-    ProfileAPI -->|"participant/profile hydration"| DB
-    ProfileAPI -->|"career stats"| Records
+    ProfileAPI -->|"profiles table"| DB
+    GamesAPI -->|"batch LOBBY_COLUMNS summaries"| DB
+    StatsAPI -->|"career stats"| Records
 ```

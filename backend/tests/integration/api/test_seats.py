@@ -11,6 +11,7 @@ from tests.integration.api.helpers import (
 )
 
 client = TestClient(app)
+pytestmark = pytest.mark.usefixtures("forget_games_made_by_test")
 
 
 def test_joining_does_not_change_the_power_other_players_see():
@@ -64,10 +65,10 @@ def test_leave_waiting_lobby_vacates_power():
     assert res.status_code == 200
     assert "FRANCE" in res.json()["summary"]["participants"]
 
-    # Napoleon leaves the match
+    # Napoleon surrenders FRANCE (releasing the seat)
     leave_res = client.post(
-        f"/api/games/{gid}/leave",
-        json={"user_id": "user_napoleon", "email": "napoleon@fr.gov", "power": "FRANCE"},
+        f"/api/games/{gid}/surrender",
+        json={"user_id": "user_napoleon", "power": "FRANCE"},
     )
     assert leave_res.status_code == 200
     assert "FRANCE" not in leave_res.json()["summary"]["participants"]
@@ -116,10 +117,10 @@ def test_leave_active_match_resets_orders_to_civil_disorder():
     assert fin_res.status_code == 200
     assert "RUSSIA" in fin_res.json()["state"]["finalized_powers"]
 
-    # Russian envoy leaves the campaign
+    # Russian envoy surrenders the campaign
     leave_res = client.post(
-        f"/api/games/{gid}/leave",
-        json={"user_id": "bot_romanov", "email": "tsar@diplomacy.eu", "power": "RUSSIA"},
+        f"/api/games/{gid}/surrender",
+        json={"user_id": "bot_romanov", "power": "RUSSIA"},
     )
     assert leave_res.status_code == 200
     updated_state = leave_res.json()["state"]
@@ -134,29 +135,30 @@ def test_leave_active_match_resets_orders_to_civil_disorder():
     assert updated_state["orders"]["RUS_A_WAR"]["target"] is None
 
 
-def test_surrender_power_with_and_without_leaving():
+def test_surrender_frees_seat_and_records_ban():
     client = TestClient(app)
     gid = "mp_concert_104"
 
-    # Bismarck surrenders without leaving (spectating)
+    # Bismarck surrenders: single action frees the seat and enters Civil Disorder.
     surr1 = client.post(
         f"/api/games/{gid}/surrender",
-        json={"power": "GERMANY", "user_id": "bot_bismarck", "leave": False},
+        json={"power": "GERMANY", "user_id": "bot_bismarck"},
     )
     assert surr1.status_code == 200
     data1 = surr1.json()
     assert "GERMANY" in data1["state"]["surrendered_powers"]
-    assert "GERMANY" in data1["summary"]["participants"]
-    assert data1["summary"]["participants"]["GERMANY"]["surrendered"] is True
+    assert "GERMANY" not in data1["summary"]["participants"]
+    assert any(
+        p["power"] == "GERMANY" and p["user_id"] == "bot_bismarck"
+        for p in data1["summary"]["surrendered_participants"]
+    )
 
-    # Bismarck now surrenders and leaves
+    # Surrendering the now-empty seat again is refused.
     surr2 = client.post(
         f"/api/games/{gid}/surrender",
-        json={"power": "GERMANY", "user_id": "bot_bismarck", "leave": True},
+        json={"power": "GERMANY", "user_id": "bot_bismarck"},
     )
-    assert surr2.status_code == 200
-    data2 = surr2.json()
-    assert "GERMANY" not in data2["summary"]["participants"]
+    assert surr2.status_code == 403
 
 
 def test_non_participant_cannot_surrender():
@@ -196,6 +198,40 @@ def test_claim_surrendered_power_clears_surrender_status():
     assert data["summary"]["participants"]["GERMANY"]["display_name"] == "Wilhelm"
 
 
+def test_surrendered_player_cannot_rejoin_any_seat():
+    """Surrendering is final: the surrenderer cannot reclaim their old power or any other."""
+    client = TestClient(app)
+    gid = "mp_concert_104"
+    surr = client.post(
+        f"/api/games/{gid}/surrender",
+        json={"power": "GERMANY", "user_id": "bot_bismarck"},
+    )
+    assert surr.status_code == 200
+
+    for target_power in ("GERMANY", "AUSTRIA"):
+        again = client.post(
+            f"/api/games/{gid}/join",
+            json={"power": target_power, "user_id": "bot_bismarck", "display_name": "Bismarck"},
+        )
+        assert again.status_code == 403
+
+    unit = next(u for u in GAMES[gid].units if u.power == "GERMANY")
+    refused = client.post(
+        f"/api/order?game_id={gid}",
+        json={
+            "order": {
+                "unit_id": unit.id,
+                "power": "GERMANY",
+                "unit_type": unit.unit_type.value,
+                "origin": unit.province,
+                "order_type": "HOLD",
+                "is_explicit": True,
+            },
+        },
+    )
+    assert refused.status_code == 403
+
+
 def test_leave_saved_sandbox_deletes_it():
     client = TestClient(app)
 
@@ -209,12 +245,8 @@ def test_leave_saved_sandbox_deletes_it():
     assert save_res.status_code == 200
     saved_gid = save_res.json()["game_id"]
 
-    # Leave/delete it
-    del_res = client.post(
-        f"/api/games/{saved_gid}/leave",
-        json={"user_id": "user_student", "email": "student@uni.eu"},
-        headers=student,
-    )
+    # Delete it via dedicated DELETE route
+    del_res = client.delete(f"/api/games/{saved_gid}", headers=student)
     assert del_res.status_code == 200
 
     # Ensure it no longer exists
@@ -274,7 +306,7 @@ def test_leave_game_bumps_state_revision_once():
     before_rev = GAMES[gid].state_revision
 
     leave_res = client.post(
-        f"/api/games/{gid}/leave",
+        f"/api/games/{gid}/surrender",
         json={"power": "GERMANY", "user_id": "guest_ger"},
     )
     assert leave_res.status_code == 200
