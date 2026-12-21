@@ -3,11 +3,11 @@
     position: absolute;
     z-index: var(--z-map-hud);
     width: 248px;
-    background: rgba(18, 22, 29, 0.96);
-    border: 1.5px solid #eab308;
+    background: var(--hud-bg);
+    border: 1.5px solid var(--gold-primary);
     border-radius: var(--radius-lg);
     padding: 8px 10px;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+    box-shadow: var(--hud-shadow);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -15,9 +15,17 @@
     animation: 0.12s ease-out global(pop-in);
   }
 
+  .unit-floating-menu[data-tone="build"] {
+    border-color: var(--success-green);
+  }
+
+  .build-menu-icon {
+    color: var(--success-text);
+  }
+
   .unit-floating-menu[data-dragging="true"] {
     opacity: 0.92;
-    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.8);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
   }
 
   .floating-menu-header {
@@ -26,7 +34,7 @@
     justify-content: space-between;
     gap: 6px;
     padding-bottom: 5px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid var(--hud-separator);
     cursor: grab;
     user-select: none;
     touch-action: none;
@@ -65,8 +73,8 @@
   }
 
   .floating-close-btn:hover {
-    background: var(--border-slate);
-    color: var(--color-white);
+    background: var(--hud-control-hover-bg);
+    color: var(--hud-control-hover-ink);
   }
 
   .tactical-power-dot {
@@ -93,36 +101,48 @@
     justify-content: center;
     gap: 4px;
     padding: 6px 8px;
-    border-radius: var(--radius-sm);
-    border: 1px solid #3f4859;
-    background: var(--surface-raised);
-    color: var(--text-primary);
+    border-radius: var(--toggle-radius);
+    border: 1px solid var(--toggle-border);
+    background: var(--toggle-bg);
+    color: var(--toggle-ink);
+    box-shadow: var(--toggle-shadow);
+    font-family: var(--toggle-font);
+    letter-spacing: var(--toggle-letter-spacing);
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: var(--toggle-weight);
     cursor: pointer;
     transition: var(--transition-fast);
   }
 
   .tactical-mode-btn:hover {
-    background: #333b4d;
+    background: var(--toggle-hover-bg);
+    color: var(--toggle-hover-ink);
   }
 
-  .tactical-mode-btn[data-state="active"] {
-    background: #2563eb;
-    border-color: #60a5fa;
-    color: var(--color-white);
+  .tactical-mode-btn[data-tone="danger"] {
+    border-color: var(--danger-primary);
+    color: var(--danger-text);
   }
 
+  .tactical-mode-btn[data-state="active"],
   .tactical-mode-btn[data-state="hold"] {
-    background: #0d9488;
-    border-color: #2dd4bf;
-    color: var(--color-white);
+    background: var(--toggle-on-bg);
+    border-color: var(--toggle-on-border);
+    color: var(--toggle-on-ink);
+    box-shadow: var(--toggle-on-shadow);
+    text-shadow: var(--toggle-text-shadow);
+  }
+
+  .tactical-mode-btn[data-tone="danger"][data-state="active"] {
+    background: var(--toggle-danger-on-bg);
+    border-color: var(--toggle-danger-on-border);
+    color: var(--toggle-danger-on-ink);
   }
 
   .tactical-mode-btn[data-state="muted"] {
-    background: #475569;
-    border-color: #94a3b8;
-    color: var(--color-white);
+    background: var(--surface-active);
+    border-color: var(--border-slate-strong);
+    color: var(--text-primary);
   }
 
   .floating-menu-hint {
@@ -161,7 +181,7 @@
     gap: 4px;
     min-height: 40px;
     padding: 0 12px;
-    border: 1px solid #3f4859;
+    border: 1px solid var(--toggle-border);
     border-radius: var(--radius-md);
     font-size: 0.85rem;
     font-weight: 600;

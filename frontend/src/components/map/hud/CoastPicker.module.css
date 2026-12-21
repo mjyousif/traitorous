@@ -10,18 +10,18 @@
     );
     transform: translate(-50%, -50%);
     z-index: var(--z-map-hud);
-    background: #1e242d;
-    border: 2px solid #eab308;
+    background: var(--hud-bg);
+    border: 2px solid var(--gold-primary);
     border-radius: var(--radius-lg);
     padding: 16px 20px;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    box-shadow: var(--hud-shadow);
   }
 
   .coast-picker-title {
     font-weight: 700;
     font-size: 0.9rem;
     margin-bottom: 12px;
-    color: #fef08a;
+    color: var(--gold-text);
   }
 
   .coast-picker-buttons {
@@ -31,20 +31,22 @@
 
   .coast-btn {
     padding: 8px 14px;
-    background: #2563eb;
-    color: var(--color-white);
-    border: none;
-    border-radius: var(--radius-sm);
-    font-weight: 600;
+    background: var(--toggle-on-bg);
+    color: var(--toggle-on-ink);
+    border: 1px solid var(--toggle-on-border);
+    border-radius: var(--toggle-radius);
+    box-shadow: var(--toggle-on-shadow);
+    font-family: var(--toggle-font);
+    font-weight: var(--toggle-weight);
     cursor: pointer;
   }
 
   .coast-cancel-btn {
     padding: 8px 12px;
-    background: var(--border-slate);
-    color: var(--text-primary);
-    border: none;
-    border-radius: var(--radius-sm);
+    background: var(--toggle-bg);
+    color: var(--toggle-ink);
+    border: 1px solid var(--toggle-border);
+    border-radius: var(--toggle-radius);
     cursor: pointer;
   }
 }

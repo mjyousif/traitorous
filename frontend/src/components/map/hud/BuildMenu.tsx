@@ -68,11 +68,9 @@ export function BuildMenu({
         docked && floatingStyles.dockedBar,
       )}
       data-docked={docked ? 'true' : undefined}
+      data-tone="build"
       data-testid={compact ? 'unit-docked-bar' : 'unit-floating-menu'}
-      style={{
-        ...floatingStyle,
-        borderColor: '#22c55e',
-      }}
+      style={floatingStyle}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
@@ -86,7 +84,7 @@ export function BuildMenu({
             size={13}
             className={floatingStyles.floatingDragGrip}
           />
-          <PlusCircle size={13} style={{ color: '#4ade80' }} />
+          <PlusCircle size={13} className={floatingStyles.buildMenuIcon} />
           <strong>Build in {provinceName(provinces, home)}</strong>
         </div>
         <button

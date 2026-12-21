@@ -135,8 +135,8 @@ export function UnitMenu({
             </button>
             <button
               className={floatingStyles.tacticalModeBtn}
+              data-tone="danger"
               data-state={isChosenDisband(order) ? 'active' : undefined}
-              style={{ borderColor: '#ef4444', color: '#fca5a5' }}
               onClick={() => {
                 onUpdateOrder(disbandOrder(unit));
                 clearSelection();
@@ -172,10 +172,10 @@ export function UnitMenu({
             </button>
             <button
               className={floatingStyles.tacticalModeBtn}
+              data-tone="danger"
               data-state={
                 order?.order_type === 'DISBAND' ? 'active' : undefined
               }
-              style={{ borderColor: '#ef4444', color: '#fca5a5' }}
               onClick={() => {
                 onUpdateOrder(disbandOrder(unit));
                 clearSelection();
