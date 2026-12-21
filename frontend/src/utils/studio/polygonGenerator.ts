@@ -247,6 +247,7 @@ export function buildCoastPath(
 export interface GeneratedBordersResult {
   geometry: GeometryLayer;
   provinceStyles: Record<string, ProvinceStyle>;
+  fallbackReason?: string;
 }
 
 /**
@@ -302,6 +303,10 @@ export function generateBordersFromGraph(
         )
       : null;
   const sourceCells = dualCells ?? rawCells;
+  const fallbackReason =
+    resolvedStyle === 'dual' && !dualCells
+      ? 'Dual-graph planarization failed (crossing edges or degree < 3 island nodes) — fell back to clipped Voronoi.'
+      : undefined;
   const shapedCells =
     resolvedStyle === 'classic'
       ? sourceCells
@@ -381,6 +386,7 @@ export function generateBordersFromGraph(
   return {
     geometry: { provinces: provincesGeom, impassableShapes },
     provinceStyles: nextStyles,
+    ...(fallbackReason && { fallbackReason }),
   };
 }
 
