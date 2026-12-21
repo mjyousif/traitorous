@@ -16,7 +16,7 @@ from security.auth import AuthUser, get_current_user
 from services.notifications.resend import email_config
 from storage.notifications import (
     load_email_settings,
-    save_email_on_adjudication,
+    save_notification_settings,
     unsubscribe_by_token,
 )
 from storage.supabase_codec import is_valid_uuid
@@ -29,25 +29,28 @@ def _account_id(current_user: AuthUser | None) -> str:
     """The caller's account id. With Supabase only a real account (a uuid) has a setting; without
     it (local development) a demo sign-in gets one in memory, so the card can be tried out."""
     if not current_user or not current_user.is_authenticated or not current_user.user_id:
-        raise HTTPException(status_code=401, detail="Sign in to manage email settings.")
+        raise HTTPException(status_code=401, detail="Sign in to manage notification settings.")
     if is_persistence_enabled() and not is_valid_uuid(current_user.user_id):
-        raise HTTPException(status_code=401, detail="Sign in to manage email settings.")
+        raise HTTPException(status_code=401, detail="Sign in to manage notification settings.")
     return current_user.user_id
 
 
 @router.get(
     "/api/notifications/settings",
     response_model=NotificationSettingsResponse,
-    summary="The caller's turn-email setting",
+    summary="The caller's notification channel settings",
 )
 async def get_notification_settings(current_user: AuthUser | None = Depends(get_current_user)):
     user_id = _account_id(current_user)
     settings = await load_email_settings([user_id])
     if settings is None:
-        raise HTTPException(status_code=503, detail="Email settings are unavailable right now.")
+        raise HTTPException(
+            status_code=503, detail="Notification settings are unavailable right now."
+        )
     setting = settings.get(user_id)
     return NotificationSettingsResponse(
         email_on_adjudication=setting.enabled if setting else True,
+        push_on_adjudication=setting.push_enabled if setting else False,
         delivery_enabled=email_config() is not None,
     )
 
@@ -55,17 +58,23 @@ async def get_notification_settings(current_user: AuthUser | None = Depends(get_
 @router.put(
     "/api/notifications/settings",
     response_model=NotificationSettingsResponse,
-    summary="Turn the caller's turn emails on or off",
+    summary="Update the caller's notification channel settings",
 )
 async def update_notification_settings(
     req: UpdateNotificationSettingsRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     user_id = _account_id(current_user)
-    if not await save_email_on_adjudication(user_id, req.email_on_adjudication):
-        raise HTTPException(status_code=503, detail="Could not save your email setting.")
-    return NotificationSettingsResponse(
+    saved = await save_notification_settings(
+        user_id,
         email_on_adjudication=req.email_on_adjudication,
+        push_on_adjudication=req.push_on_adjudication,
+    )
+    if saved is None:
+        raise HTTPException(status_code=503, detail="Could not save your notification settings.")
+    return NotificationSettingsResponse(
+        email_on_adjudication=saved.enabled,
+        push_on_adjudication=saved.push_enabled,
         delivery_enabled=email_config() is not None,
     )
 

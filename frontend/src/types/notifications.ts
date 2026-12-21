@@ -38,3 +38,18 @@ export type MarkReadTarget =
   | { ids: string[] }
   | { game_id: string }
   | { all: true };
+
+/** Mirrors `NotificationSettingsResponse` in `backend/domain/requests.py` (#494, #831). */
+export interface NotificationSettings {
+  email_on_adjudication: boolean;
+  /** Stored for #832 (Web Push); hidden in Account Settings until push ships. */
+  push_on_adjudication: boolean;
+  /** Whether this server sends turn emails at all (needs Resend configuration). */
+  delivery_enabled: boolean;
+}
+
+/** Mirrors `UpdateNotificationSettingsRequest` in `backend/domain/requests.py`. */
+export interface UpdateNotificationSettings {
+  email_on_adjudication?: boolean;
+  push_on_adjudication?: boolean;
+}

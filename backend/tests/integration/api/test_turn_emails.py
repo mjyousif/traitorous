@@ -6,9 +6,10 @@ import uuid
 import pytest
 from domain.game_state import ClockMode
 from engine.order_utils import turn_label
-from services.notifications import adjudication
+from services.notifications import adjudication, feed
 from services.notifications.resend import EmailConfig
 from services.turn_service import execute_adjudication
+from storage import notification_feed
 from storage.notifications import EmailSetting
 from storage.store import GAME_SUMMARIES, GAMES
 from tests.integration.api.helpers import _dislodge_russia_in_silesia, _seated_game
@@ -20,27 +21,27 @@ BOB = str(uuid.UUID(int=2))
 CONFIG = EmailConfig(api_key="re_test", app_url="https://traitoro.us", sender="T <t@example.com>")
 
 
+@pytest.fixture(autouse=True)
+def _empty_feed():
+    notification_feed.forget_local_notices()
+    yield
+    notification_feed.forget_local_notices()
+
+
 class FakeMail:
-    """Stands in for Supabase (settings, log, addresses) and Resend."""
+    """Stands in for Supabase (settings, addresses) and Resend."""
 
     def __init__(self, monkeypatch):
         self.opted_out: set[str] = set()
-        self.log: set[tuple[str, str, str]] = set()
         self.batches: list[tuple[list[dict], str]] = []
         self.fail_send = False
         monkeypatch.setattr(adjudication, "email_config", lambda: CONFIG)
         monkeypatch.setattr(adjudication, "load_email_settings", self.settings)
-        monkeypatch.setattr(adjudication, "claim_turn_emails", self.claim)
         monkeypatch.setattr(adjudication, "load_confirmed_email", self.address)
         monkeypatch.setattr(adjudication, "send_batch", self.send)
 
     async def settings(self, user_ids):
         return {u: EmailSetting(u, u not in self.opted_out, f"tok-{u[-1]}") for u in user_ids}
-
-    async def claim(self, game_code, turn, user_ids):
-        fresh = {u for u in user_ids if (game_code, turn, u) not in self.log}
-        self.log |= {(game_code, turn, u) for u in fresh}
-        return fresh
 
     async def address(self, user_id):
         return f"player-{user_id[-1]}@example.com"
@@ -130,10 +131,27 @@ def test_resolving_the_same_turn_twice_emails_it_once(mail):
     game = GAMES[game_id]
     _resolve(game_id)
 
-    sent_again = asyncio.run(adjudication.notify_turn_resolved(game, "Spring 1901 Movement"))
+    written_again = asyncio.run(feed.record_turn_notices(game, "Spring 1901 Movement"))
+    sent_again = asyncio.run(
+        adjudication.notify_turn_resolved(game, "Spring 1901 Movement", written_again)
+    )
 
+    assert written_again == set()
     assert sent_again == 0
     assert len(mail.batches) == 1
+
+
+def test_failed_notice_write_sends_no_email(mail, monkeypatch):
+    game_id = _long_match()
+
+    async def fail_record(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(feed, "record_notices", fail_record)
+    _resolve(game_id)
+
+    assert turn_label(GAMES[game_id]) == "Fall 1901 Movement"
+    assert mail.batches == []
 
 
 def test_a_failed_send_never_stops_the_turn(mail, caplog):
@@ -151,7 +169,8 @@ def test_the_game_ending_emails_everyone_seated_with_the_winner(mail):
     game = GAMES[game_id]
     game.winner = "FRANCE"
 
-    asyncio.run(adjudication.notify_turn_resolved(game, "Fall 1907 Movement"))
+    written = asyncio.run(feed.record_turn_notices(game, "Fall 1907 Movement"))
+    asyncio.run(adjudication.notify_turn_resolved(game, "Fall 1907 Movement", written))
 
     assert mail.recipients() == ["player-1@example.com", "player-2@example.com"]
     message = mail.batches[0][0][0]
@@ -173,5 +192,7 @@ def test_turn_emails_are_off_without_configuration(monkeypatch):
     game_id = _long_match()
     for name in ("RESEND_API_KEY", "PUBLIC_APP_URL"):
         monkeypatch.delenv(name, raising=False)
-    sent = asyncio.run(adjudication.notify_turn_resolved(GAMES[game_id], "Spring 1901 Movement"))
+    sent = asyncio.run(
+        adjudication.notify_turn_resolved(GAMES[game_id], "Spring 1901 Movement", {HOST, BOB})
+    )
     assert sent == 0

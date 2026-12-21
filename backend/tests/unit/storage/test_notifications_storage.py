@@ -1,4 +1,4 @@
-"""Supabase calls behind turn emails (#494): the claim log, settings and reading an address."""
+"""Supabase calls behind notification settings (#494, #831) and reading an address."""
 
 import asyncio
 import json
@@ -22,42 +22,8 @@ def _client(handler):
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
 
-def test_claiming_returns_only_the_accounts_not_logged_yet(supabase):
-    seen = []
-
-    def handler(request):
-        seen.append(request)
-        return httpx.Response(201, json=[{"user_id": B}])
-
-    claimed = asyncio.run(
-        notifications.claim_turn_emails("mp_x", "Spring 1901 Movement", [A, B], _client(handler))
-    )
-
-    assert claimed == {B}
-    assert "ignore-duplicates" in seen[0].headers["Prefer"]
-    assert json.loads(seen[0].content) == [
-        {"game_code": "mp_x", "turn_label": "Spring 1901 Movement", "user_id": A},
-        {"game_code": "mp_x", "turn_label": "Spring 1901 Movement", "user_id": B},
-    ]
-
-
-def test_a_failed_claim_emails_nobody(supabase):
-    claimed = asyncio.run(
-        notifications.claim_turn_emails(
-            "mp_x", "Spring 1901 Movement", [A], _client(lambda r: httpx.Response(503))
-        )
-    )
-    assert claimed == set()
-
-
-def test_guests_are_never_claimed(supabase):
-    def handler(request):
-        raise AssertionError("no call expected")
-
-    assert (
-        asyncio.run(notifications.claim_turn_emails("mp_x", "t", ["guest_1"], _client(handler)))
-        == set()
-    )
+def test_notification_log_writer_is_retired():
+    assert not hasattr(notifications, "claim_turn_emails")
 
 
 @pytest.mark.parametrize(
@@ -78,15 +44,24 @@ def test_existing_settings_only_issue_a_single_get(supabase):
 
     def handler(request):
         calls.append(request.method)
+        assert "push_on_adjudication" in str(request.url)
         return httpx.Response(
             200,
-            json=[{"user_id": A, "email_on_adjudication": False, "unsubscribe_token": B}],
+            json=[
+                {
+                    "user_id": A,
+                    "email_on_adjudication": False,
+                    "push_on_adjudication": True,
+                    "unsubscribe_token": B,
+                }
+            ],
         )
 
     settings = asyncio.run(notifications.load_email_settings([A], _client(handler)))
 
     assert calls == ["GET"]
     assert settings[A].enabled is False
+    assert settings[A].push_enabled is True
     assert settings[A].unsubscribe_token == B
 
 
@@ -100,13 +75,21 @@ def test_settings_are_made_for_accounts_that_have_none(supabase):
         assert "return=representation" in request.headers["Prefer"]
         return httpx.Response(
             201,
-            json=[{"user_id": A, "email_on_adjudication": True, "unsubscribe_token": B}],
+            json=[
+                {
+                    "user_id": A,
+                    "email_on_adjudication": True,
+                    "push_on_adjudication": False,
+                    "unsubscribe_token": B,
+                }
+            ],
         )
 
     settings = asyncio.run(notifications.load_email_settings([A], _client(handler)))
 
     assert calls == ["GET", "POST"]
     assert settings[A].enabled is True
+    assert settings[A].push_enabled is False
     assert settings[A].unsubscribe_token == B
 
 
@@ -121,19 +104,66 @@ def test_settings_refetches_when_a_concurrent_insert_wins(supabase):
             return httpx.Response(201, json=[])
         return httpx.Response(
             200,
-            json=[{"user_id": A, "email_on_adjudication": False, "unsubscribe_token": B}],
+            json=[
+                {
+                    "user_id": A,
+                    "email_on_adjudication": False,
+                    "push_on_adjudication": False,
+                    "unsubscribe_token": B,
+                }
+            ],
         )
 
     settings = asyncio.run(notifications.load_email_settings([A], _client(handler)))
 
     assert calls == ["GET", "POST", "GET"]
     assert settings[A].enabled is False
+    assert settings[A].push_enabled is False
     assert settings[A].unsubscribe_token == B
+
+
+def test_saving_one_switch_omits_the_other_and_returns_merged_row(supabase):
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(
+            200,
+            json=[
+                {
+                    "user_id": A,
+                    "email_on_adjudication": False,
+                    "push_on_adjudication": True,
+                    "unsubscribe_token": B,
+                }
+            ],
+        )
+
+    saved = asyncio.run(
+        notifications.save_notification_settings(
+            A, email_on_adjudication=False, client=_client(handler)
+        )
+    )
+
+    body = json.loads(seen[0].content)
+    assert body["user_id"] == A
+    assert body["email_on_adjudication"] is False
+    assert "push_on_adjudication" not in body
+    assert "merge-duplicates" in seen[0].headers["Prefer"]
+    assert "return=representation" in seen[0].headers["Prefer"]
+    assert saved.enabled is False
+    assert saved.push_enabled is True
 
 
 def test_settings_are_none_when_supabase_does_not_answer(supabase):
     client = _client(lambda r: httpx.Response(500))
     assert asyncio.run(notifications.load_email_settings([A], client)) is None
+    assert (
+        asyncio.run(
+            notifications.save_notification_settings(A, email_on_adjudication=False, client=client)
+        )
+        is None
+    )
 
 
 def test_unsubscribing_tells_a_known_token_from_an_unknown_one(supabase):

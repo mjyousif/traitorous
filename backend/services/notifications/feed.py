@@ -63,26 +63,27 @@ def build_drafts(game: GameState) -> tuple[NotificationKind, list[NoticeDraft]]:
     return (NotificationKind.GAME_OVER if over else NotificationKind.ORDERS_DUE), drafts
 
 
-async def record_turn_notices(game: GameState, resolved: str) -> int:
-    """Write this resolution's notices and ping their readers; returns how many were written.
+async def record_turn_notices(game: GameState, resolved: str) -> set[str]:
+    """Write this resolution's notices and ping their readers; returns newly inserted user ids.
 
     `resolved` is the turn that started the resolution. An `orders_due` notice is about the
-    phase now open; a `game_over` notice about the turn that ended the match.
+    phase now open; a `game_over` notice about the turn that ended the match. Channels such as
+    email fan out only to the returned accounts, so a retried resolution sends nothing twice.
     """
     try:
         if not notices_turns(game):
-            return 0
+            return set()
         kind, drafts = build_drafts(game)
         turn = resolved if kind == NotificationKind.GAME_OVER else turn_label(game)
         written = await record_notices(game.game_id, kind, turn, drafts)
         if written is None:
             logger.warning("Notices for %s were not written; the turn stands.", game.game_id)
-            return 0
+            return set()
         await manager.notify_accounts(written)
-        return len(written)
+        return written
     except Exception:
         logger.exception("Notices for %s failed; the turn stands.", game.game_id)
-        return 0
+        return set()
 
 
 async def clear_orders_due(game_id: str, user_id: str | None) -> None:

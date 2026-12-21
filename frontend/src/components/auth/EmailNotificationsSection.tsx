@@ -14,9 +14,9 @@ export interface EmailNotificationsSectionProps {
 }
 
 /**
- * Account Settings' Turn Emails card (#494): one switch for "email me when a turn resolves". It belongs
- * to the account, not the browser, so it is saved on the server and holds on every device. Only
- * long matches send these emails.
+ * Account Settings' Notifications card (#494, #831): per-channel switches saved on the account so
+ * they hold on every device. In-app bell notices are always on. Push stays hidden until Web Push
+ * ships (#832). Only long matches send turn emails.
  */
 export const EmailNotificationsSection: React.FC<
   EmailNotificationsSectionProps
@@ -58,10 +58,12 @@ export const EmailNotificationsSection: React.FC<
   return (
     <section
       className={styles.card}
-      aria-label="Turn Emails"
+      aria-labelledby="notifications-settings-heading"
       data-testid="email-notifications-section"
     >
-      <h2 className={styles.title}>Turn Emails</h2>
+      <h2 id="notifications-settings-heading" className={styles.title}>
+        Notifications
+      </h2>
       {settings ? (
         <label className={styles.row}>
           <input

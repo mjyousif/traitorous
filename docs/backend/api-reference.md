@@ -591,16 +591,17 @@ While players are connected, the game WebSocket and `GET /api/game` evaluate dea
 ---
 
 ### `GET` / `PUT /api/notifications/settings`
-The caller's turn-email setting ([Turn Emails](../features/notifications-and-sound.md#turn-emails)). Needs a signed-in account (`401` for a guest or no token). An account with no stored row reads as on, and the first read makes its row. `delivery_enabled` is false while the server has no `RESEND_API_KEY` or `PUBLIC_APP_URL`; the setting is kept either way.
+The caller's notification channel settings ([Turn Emails](../features/notifications-and-sound.md#turn-emails)). Needs a signed-in account (`401` for a guest or no token). An account with no stored row reads as email on and push off, and the first read makes its row. `push_on_adjudication` is stored now for Web Push (#832) and is hidden in the UI until then. `delivery_enabled` is false while the server has no `RESEND_API_KEY` or `PUBLIC_APP_URL`; the settings are kept either way.
 
 #### Request (`UpdateNotificationSettingsRequest`, `PUT` only):
+Send either field or both (omitted fields keep their stored value; `{}` returns `422`):
 ```json
-{ "email_on_adjudication": false }
+{ "email_on_adjudication": false, "push_on_adjudication": false }
 ```
 
 #### Response (`NotificationSettingsResponse`):
 ```json
-{ "email_on_adjudication": false, "delivery_enabled": true }
+{ "email_on_adjudication": false, "push_on_adjudication": false, "delivery_enabled": true }
 ```
 
 ---
