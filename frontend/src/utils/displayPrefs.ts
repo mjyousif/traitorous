@@ -1,3 +1,4 @@
+import type { ScrollAction } from './wheelIntent';
 /**
  * Display preferences. They change only what is drawn in this browser, so they never touch game
  * state or the backend, and they are kept in this browser only (`localStorage`), shared by whoever
@@ -27,6 +28,10 @@ export const ORDER_BUTTONS = ['symbols', 'letters'] as const;
 export type OrderButtons = (typeof ORDER_BUTTONS)[number];
 export const STANDINGS_SORTS = ['score', 'default'] as const;
 export type StandingsSort = (typeof STANDINGS_SORTS)[number];
+
+/** What a two-finger scroll does on the map (`utils/wheelIntent.ts`). A pinch always zooms. */
+export const SCROLL_ACTIONS = ['auto', 'zoom', 'pan'] as const;
+export type { ScrollAction } from './wheelIntent';
 
 export const CAMERA_POSITIONS = [
   'top-left',
@@ -83,6 +88,8 @@ export interface DisplayPrefs {
   smoothZoom: boolean;
   /** How Great Powers are ordered in the standings list. */
   standingsSort: StandingsSort;
+  /** What scrolling over the map does: guess trackpad or mouse, always zoom, or always pan. */
+  scrollAction: ScrollAction;
   /** The master sound switch: off silences every event below. */
   soundNotifications: boolean;
   /** Which match events play their sound. */
@@ -104,6 +111,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   cameraPosition: 'top-left',
   smoothZoom: true,
   standingsSort: 'score',
+  scrollAction: 'auto',
   soundNotifications: true,
   soundEvents: {
     dm: true,
@@ -227,6 +235,24 @@ export const ORDER_BUTTON_LABELS: Record<
   },
 };
 
+export const SCROLL_ACTION_LABELS: Record<
+  ScrollAction,
+  { name: string; description: string }
+> = {
+  auto: {
+    name: 'Automatic',
+    description: 'A trackpad scroll moves the map; a mouse wheel zooms.',
+  },
+  zoom: {
+    name: 'Zoom',
+    description: 'Scrolling always zooms. Pinch zooms too.',
+  },
+  pan: {
+    name: 'Move the map',
+    description: 'Scrolling always moves the map. Pinch to zoom.',
+  },
+};
+
 export const STANDINGS_SORT_LABELS: Record<
   StandingsSort,
   { name: string; description: string }
@@ -292,6 +318,9 @@ const isOrderButtons = (value: unknown): value is OrderButtons =>
 
 const isCameraPosition = (value: unknown): value is CameraPosition =>
   CAMERA_POSITIONS.includes(value as CameraPosition);
+
+const isScrollAction = (value: unknown): value is ScrollAction =>
+  SCROLL_ACTIONS.includes(value as ScrollAction);
 
 const isStandingsSort = (value: unknown): value is StandingsSort =>
   STANDINGS_SORTS.includes(value as StandingsSort);
@@ -395,6 +424,9 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     standingsSort: isStandingsSort(candidate.standingsSort)
       ? candidate.standingsSort
       : DEFAULT_DISPLAY_PREFS.standingsSort,
+    scrollAction: isScrollAction(candidate.scrollAction)
+      ? candidate.scrollAction
+      : DEFAULT_DISPLAY_PREFS.scrollAction,
     soundNotifications:
       typeof candidate.soundNotifications === 'boolean'
         ? candidate.soundNotifications

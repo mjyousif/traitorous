@@ -20,6 +20,7 @@ const VEHICLES: DisplayPrefs = {
   cameraPosition: 'top-right',
   smoothZoom: true,
   standingsSort: 'score',
+  scrollAction: 'auto',
   soundNotifications: true,
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
   soundWhen: 'background',

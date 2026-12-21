@@ -15,7 +15,7 @@ Display Settings let each player choose how the app and the board look to them: 
 
 **Display Settings** is in the account menu whenever a board is open. It opens a dialog with three categories (a sidebar on a wide screen, tabs on a phone):
 
-- **Interface**: Spacing (and Order buttons under Compact), Zoom controls, Map, Standings order.
+- **Interface**: Spacing (and Order buttons under Compact), Zoom controls, Map, Scrolling on the map, Standings order.
 - **Board Appearance**: Theme, Army and fleet marks, Unit size, Territory names, with a small piece preview.
 - **Notifications**: Sound effects, a switch per kind of event, and when sounds play.
 
@@ -29,6 +29,7 @@ Every change applies to the board behind the dialog at once. A status line says 
 | Order buttons | Symbols, Letters | The order-type buttons on Compact rows (shield, arrow… or `H`, `M`, `S`, `C`) | Shown only under Compact |
 | Zoom controls | Top left, Top right, Bottom left, Bottom right, Hidden | Where the zoom and Fit Map buttons sit on a wide screen; Hidden removes them (phones too) | [Map Renderer](../frontend/map-renderer.md#pan--zoom-engine) |
 | Map | Smooth zoom on/off | The map options, the same list as the panel under Fit Map | [Map Options](map-options.md) |
+| Scrolling on the map | Automatic, Zoom, Move the map | Whether scrolling pans (trackpad) or zooms (mouse wheel); pinch always zooms | [Map Renderer](../frontend/map-renderer.md#pan--zoom-engine) |
 | Standings order | By Score, Default | Standings sorted by centres and units with ranks, or in the standard order of the Great Powers | |
 | Theme | Default, Frutiger Aero, 1901 | The app's look, and which of a map's looks is drawn | [Themes](themes.md), [Map Looks](map-looks.md) |
 | Army and fleet marks | Swords and ship, Tank and warship, A and F letters | The mark on each piece, and the unit icons in the order panel | |

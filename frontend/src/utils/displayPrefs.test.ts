@@ -8,6 +8,8 @@ import {
   ORDER_BUTTONS,
   PIECE_STYLES,
   readStoredDisplayPrefs,
+  SCROLL_ACTION_LABELS,
+  SCROLL_ACTIONS,
   sanitizeDisplayPrefs,
   THEME_LABELS,
   THEME_UNIT_MARKS,
@@ -31,6 +33,7 @@ const COMPACT_AND_TANKS: DisplayPrefs = {
   cameraPosition: 'top-right',
   smoothZoom: true,
   standingsSort: 'default',
+  scrollAction: 'auto',
   soundNotifications: true,
   soundEvents: { ...DEFAULT_DISPLAY_PREFS.soundEvents, admin: false },
   soundWhen: 'always',
@@ -47,6 +50,7 @@ const COMPACT_LETTERS: DisplayPrefs = {
   cameraPosition: 'top-left',
   smoothZoom: false,
   standingsSort: 'score',
+  scrollAction: 'auto',
   soundNotifications: false,
   soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
   soundWhen: 'background',
@@ -90,6 +94,7 @@ describe('sanitizeDisplayPrefs', () => {
             cameraPosition: 'top-left',
             smoothZoom: true,
             standingsSort: 'score',
+            scrollAction: 'auto',
             soundNotifications: true,
             soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
             soundWhen: 'always',
@@ -254,6 +259,17 @@ describe('sanitizeDisplayPrefs', () => {
     ).toBe('top-left');
   });
 
+  it('keeps any scroll action choice and repairs a bad one', () => {
+    for (const action of SCROLL_ACTIONS) {
+      expect(sanitizeDisplayPrefs({ scrollAction: action }).scrollAction).toBe(
+        action,
+      );
+    }
+    expect(sanitizeDisplayPrefs({ scrollAction: 'tilt' }).scrollAction).toBe(
+      'auto',
+    );
+  });
+
   it('drops fields it does not recognise', () => {
     expect(
       sanitizeDisplayPrefs({ ...COMPACT_AND_TANKS, extra: 'value' }),
@@ -274,6 +290,9 @@ describe('option labels', () => {
     );
     expect(Object.keys(CAMERA_POSITION_LABELS).sort()).toEqual(
       [...CAMERA_POSITIONS].sort(),
+    );
+    expect(Object.keys(SCROLL_ACTION_LABELS).sort()).toEqual(
+      [...SCROLL_ACTIONS].sort(),
     );
   });
 });

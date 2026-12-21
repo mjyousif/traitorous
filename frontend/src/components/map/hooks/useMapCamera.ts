@@ -25,10 +25,12 @@ import {
   WIDE_CAMERA_OPTIONS,
   zoomAtPoint,
 } from '../../../utils/mapCameraHelpers';
+import type { ScrollAction } from '../../../utils/wheelIntent';
 import { useMapZoomReport } from '../../pieces/ZoomPieceScaleProvider';
 import { useMapOptions } from '../mapOptions';
 import { readMapInsets } from './mapInsets';
 import { useCameraTween } from './useCameraTween';
+import { useMapWheel } from './useMapWheel';
 
 /** How long the zoom must stay still before a phone's tap targets are resized for it. */
 const TOUCH_TARGET_SETTLE_MS = 150;
@@ -48,6 +50,8 @@ export interface UseMapCameraOptions {
   onZoomChange?: (zoomPercent: number) => void;
   /** Runs after every camera write, so anything placed in screen space (the floating unit menu) follows. */
   onCameraSync: () => void;
+  /** What a two-finger scroll does (Display Settings). A pinch always zooms. */
+  scrollAction?: ScrollAction;
   /** Ease between zoom levels on the buttons (#678). Defaults to the player's map option. */
   smoothZoom?: boolean;
 }
@@ -84,6 +88,7 @@ export function useMapCamera({
   ownUnitsCentre,
   onZoomChange,
   onCameraSync,
+  scrollAction = 'auto',
   smoothZoom,
 }: UseMapCameraOptions): MapCamera {
   const mapOptions = useMapOptions();
@@ -194,6 +199,28 @@ export function useMapCamera({
     };
   }, []);
 
+  // The svg's box, kept current by a ResizeObserver, so a burst of wheel events (a trackpad sends
+  // dozens a second) does not force a layout read each.
+  const svgRectRef = useRef<DOMRect | null>(null);
+  useEffect(() => {
+    const svgEl = svgRef.current;
+    if (!svgEl) return;
+    const measure = () => {
+      svgRectRef.current = svgEl.getBoundingClientRect();
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(measure);
+    observer?.observe(svgEl);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, [svgRef]);
+
   // A pinch or a wheel spin already moves smoothly; only the buttons jump, so only they ease.
   const tween = useCameraTween(cameraRef, syncCameraDOM, reportZoom);
   const { animateTo, cancel: cancelTween, targetRef: tweenTargetRef } = tween;
@@ -222,7 +249,8 @@ export function useMapCamera({
   /** A client-space point in viewBox units, allowing for the letterbox around the board. */
   const clientToViewBox = useCallback(
     (pt: Point): Point => {
-      const rect = svgRef.current?.getBoundingClientRect();
+      const rect =
+        svgRectRef.current ?? svgRef.current?.getBoundingClientRect();
       const W = rect?.width || 980;
       const H = rect?.height || 860;
       return elementPointToViewBox(
@@ -235,30 +263,19 @@ export function useMapCamera({
     [svgRef],
   );
 
-  // Native non-passive wheel listener for smooth cursor-anchored zooming
-  useEffect(() => {
-    const svgEl = svgRef.current;
-    if (!svgEl) return;
+  const scrollActionRef = useRef(scrollAction);
+  scrollActionRef.current = scrollAction;
 
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      cancelTween();
-      const current = cameraRef.current;
-      const factor = Math.exp(-e.deltaY * 0.0014);
-      const next = zoomAtPoint(
-        current,
-        clientToViewBox({ x: e.clientX, y: e.clientY }),
-        Number((current.zoom * factor).toFixed(3)),
-        cameraOptionsRef.current,
-      );
-      if (next.zoom === current.zoom) return;
-      cameraRef.current = next;
-      scheduleCameraSync();
-    };
-
-    svgEl.addEventListener('wheel', onWheel, { passive: false });
-    return () => svgEl.removeEventListener('wheel', onWheel);
-  }, [svgRef, scheduleCameraSync, clientToViewBox, cancelTween]);
+  useMapWheel({
+    svgRef,
+    svgRectRef,
+    cameraRef,
+    cameraOptionsRef,
+    scrollActionRef,
+    clientToViewBox,
+    scheduleCameraSync,
+    cancelTween,
+  });
 
   /**
    * Zooms about the middle of the view, so whatever is in the middle stays there. On a wide

@@ -181,7 +181,16 @@ test.describe('Display Settings', () => {
       await expect(modalToggle).not.toBeChecked();
       await modalToggle.click();
       await expect(modalToggle).toBeChecked();
+      await expect(modal.getByTestId('scroll-action-auto')).toBeChecked();
       await rec.recordStep(page, 'display_settings_map_group');
+      const scrollZoom = modal.getByTestId('scroll-action-zoom');
+      const scrollPan = modal.getByTestId('scroll-action-pan');
+      await scrollPan.scrollIntoViewIfNeeded();
+      await scrollZoom.click();
+      await expect(scrollZoom).toBeChecked();
+      await modal.getByTestId('scroll-action-auto').click();
+      await expect(modal.getByTestId('scroll-action-auto')).toBeChecked();
+      await rec.recordStep(page, 'display_settings_scroll_action');
       await page.getByTestId('display-settings-done').click();
       await bar.getByRole('button', { name: 'Map options' }).click();
       await expect(toggle).toBeChecked();
@@ -281,6 +290,7 @@ test.describe('Display Settings', () => {
         await expect(
           modal.getByRole('checkbox', { name: /Smooth zoom/ }),
         ).toBeChecked();
+        await expect(modal.getByTestId('scroll-action-auto')).toBeChecked();
         await rec.recordStep(page, 'phone_display_settings_map_group');
 
         // 2. The per-event sound switches fit the phone modal.

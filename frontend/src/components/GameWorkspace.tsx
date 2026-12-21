@@ -230,6 +230,7 @@ export function GameWorkspace({
   const onRewindToTurn = canRewind
     ? () => sandboxBranch?.onRewind(turnHistory.viewedSourceIndex!)
     : undefined;
+  const toggleRightSidebar = () => setRightSidebarCollapsed((prev) => !prev);
   return (
     <main
       ref={workspaceRef}
@@ -303,12 +304,11 @@ export function GameWorkspace({
             onDockedBarChange={handleDockedBarChange}
             {...boardPieces(displayPrefs)}
             cameraPosition={displayPrefs.cameraPosition}
+            scrollAction={displayPrefs.scrollAction}
             leftSidebarCollapsed={leftSidebarCollapsed}
             rightSidebarCollapsed={rightSidebarCollapsed}
             onToggleLeftSidebar={() => setLeftSidebarCollapsed((prev) => !prev)}
-            onToggleRightSidebar={() =>
-              setRightSidebarCollapsed((prev) => !prev)
-            }
+            onToggleRightSidebar={toggleRightSidebar}
             provinces={provinces}
             units={historyTurn?.units ?? gameState.units}
             orders={
@@ -385,7 +385,7 @@ export function GameWorkspace({
           <OrderButtonsContext.Provider value={displayPrefs.orderButtons}>
             <MacroSidebar
               collapsed={rightSidebarCollapsed}
-              onToggleCollapse={() => setRightSidebarCollapsed((prev) => !prev)}
+              onToggleCollapse={toggleRightSidebar}
               cameraPosition={displayPrefs.cameraPosition}
               variant={isCompact ? 'sheet' : 'panel'}
               sheetSnap={sheetSnap}
