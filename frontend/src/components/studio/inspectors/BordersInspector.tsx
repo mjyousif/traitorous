@@ -8,9 +8,11 @@ import type {
   BorderWorkflowMode,
   StudioDraft,
 } from '../../../utils/studio/studioTypes';
+import { auditWorldLegality } from '../../../utils/studio/worldLegalityAudit';
 import { Button } from '../../ui/Button';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import type { TerrainBrushController } from '../hooks/useTerrainBrush';
+import { NaturalWorldCard } from './NaturalWorldCard';
 import styles from './StudioInspector.module.css';
 import { TerrainBrushCard } from './TerrainBrushCard';
 
@@ -48,6 +50,10 @@ export function BordersInspector({
     () => auditBorderFidelity(draft.nodes, draft.edges, draft.geometry),
     [draft.nodes, draft.edges, draft.geometry],
   );
+  const legalityIssues = useMemo(
+    () => auditWorldLegality(draft.nodes, draft.geometry, draft.edges),
+    [draft.nodes, draft.geometry, draft.edges],
+  );
 
   const handleGenerate = () => {
     let toastSummary = '';
@@ -58,14 +64,7 @@ export function BordersInspector({
           {
             workflowMode,
             style: borderStyle,
-            smoothing:
-              borderStyle === 'atlas'
-                ? 3
-                : borderStyle === 'organic' ||
-                    borderStyle === 'dual' ||
-                    borderStyle === 'fractal'
-                  ? 2
-                  : 0,
+            smoothing: borderStyle === 'organic' ? 2 : 0,
             organicJitter: Math.max(coastRoughness, inlandMeander) * 0.25,
             coastRoughness,
             inlandMeander,
@@ -108,6 +107,11 @@ export function BordersInspector({
       className={cx(styles.inspectorBody, scrollbarStyles.thin)}
       data-testid="studio-borders-inspector"
     >
+      <NaturalWorldCard
+        onCommitDraft={onCommitDraft}
+        triggerToast={triggerToast}
+      />
+
       <div className={styles.sectionCard}>
         <h3 className={styles.sectionTitle}>Border Workflow &amp; Generator</h3>
         <p className={styles.mutedHint}>
@@ -154,11 +158,8 @@ export function BordersInspector({
                 setBorderStyle(e.target.value as BorderStylePreset)
               }
             >
-              <option value="organic">Organic Micro-Mesh (Recommended)</option>
-              <option value="dual">Dual-Graph Planar</option>
-              <option value="fractal">Noisy Fractal (Voronoi)</option>
-              <option value="atlas">Fantasy Atlas (Organic fBm)</option>
-              <option value="classic">Classic Polygonal (Voronoi)</option>
+              <option value="organic">Organic</option>
+              <option value="classic">Voronoi</option>
             </select>
           </div>
         )}
@@ -273,16 +274,27 @@ export function BordersInspector({
       <div className={styles.sectionCard} data-testid="studio-border-fidelity">
         <h3 className={styles.sectionTitle}>Canonical Border Fidelity</h3>
         {fidelity.missingBorders.length === 0 &&
-        fidelity.phantomBorders.length === 0 ? (
+        fidelity.phantomBorders.length === 0 &&
+        legalityIssues.length === 0 ? (
           <div className={styles.validBanner}>
             <CheckCircle2 size={15} />
             <span>
-              100% Canonical Fidelity ({fidelity.matchedEdgeCount}/
+              100% Legal &amp; Faithful ({fidelity.matchedEdgeCount}/
               {fidelity.canonicalEdgeCount} edges)
             </span>
           </div>
         ) : (
           <div className={styles.issueList}>
+            {legalityIssues.slice(0, 5).map((issue) => (
+              <div
+                key={`leg_${issue.code}_${issue.provinceId}`}
+                className={styles.issueBtn}
+                data-severity="warning"
+              >
+                <AlertTriangle size={13} />
+                <span>{issue.detail}</span>
+              </div>
+            ))}
             {fidelity.missingBorders.slice(0, 5).map(([a, b]) => (
               <div
                 key={`miss_${a}_${b}`}

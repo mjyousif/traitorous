@@ -1,6 +1,6 @@
 import type { MapViewBox, NodeLayer, Point } from '../../types/mapPack';
 import { buildFineMesh, type FineMesh } from './fineMesh';
-import { extractProvincePolygons } from './organicBoundaryMerge';
+import { extractProvinceMultiPolygons } from './organicBoundaryMerge';
 import { MinHeap, routeCorridorAStar } from './organicCorridors';
 import { computeDensityMetrics, computePhysicalFields } from './organicField';
 import { edgesFromNodeLayer } from './planarGraph';
@@ -67,6 +67,7 @@ function elevationMultiplier(pType: string, elev: number): number {
 
 export interface OrganicBuildResult {
   cells: Map<string, Point[]>;
+  multiCells: Map<string, Point[][]>;
   meshCells: number;
   unclaimedCells: number;
 }
@@ -448,15 +449,22 @@ export function buildOrganicBorderCells(
     if (owner[i] < 0) unclaimedCells++;
   }
 
+  const multiCells = extractProvinceMultiPolygons(
+    mesh,
+    owner,
+    pidList,
+    nodes,
+    options,
+    nodePositions,
+  );
+  const cells = new Map<string, Point[]>();
+  for (const [pid, rings] of multiCells.entries()) {
+    if (rings.length > 0) cells.set(pid, rings[0]);
+  }
+
   return {
-    cells: extractProvincePolygons(
-      mesh,
-      owner,
-      pidList,
-      nodes,
-      options,
-      nodePositions,
-    ),
+    cells,
+    multiCells,
     meshCells: nCells,
     unclaimedCells,
   };

@@ -40,14 +40,12 @@
       "homePower": null,
       "coasts": [],
       "armyAdj": [
-        "AET",
         "EPI",
         "PAE",
         "PEL"
       ],
       "fleetAdj": {
         "": [
-          "AET",
           "EPI",
           "INS"
         ]
@@ -82,7 +80,6 @@
       "homePower": "MACEDONIA",
       "coasts": [],
       "armyAdj": [
-        "AET",
         "AMP",
         "CHA",
         "EPI",
@@ -211,14 +208,12 @@
       "armyAdj": [
         "AET",
         "EPI",
-        "EUB",
         "LOC",
         "PEL",
         "PHC"
       ],
       "fleetAdj": {
         "": [
-          "EUB",
           "LOC",
           "NAE",
           "PEL"
@@ -234,21 +229,16 @@
       "coasts": [],
       "armyAdj": [
         "CEP",
-        "CRC",
         "EPI",
-        "ILL",
         "LOC",
-        "PEL",
         "PHC",
         "THS"
       ],
       "fleetAdj": {
         "": [
           "CEP",
-          "CRC",
           "EPI",
           "GOC",
-          "ILL",
           "INS",
           "PHC"
         ]
@@ -316,7 +306,6 @@
           "ATT",
           "EUB",
           "GOC",
-          "MYR",
           "PHC"
         ]
       }
@@ -331,8 +320,7 @@
       "armyAdj": [
         "ARG",
         "BOE",
-        "COR",
-        "EUB"
+        "COR"
       ],
       "fleetAdj": {
         "": [
@@ -340,7 +328,6 @@
           "ARG",
           "BOE",
           "COR",
-          "EUB",
           "MYR"
         ]
       }
@@ -399,13 +386,11 @@
       "armyAdj": [
         "ACH",
         "ARC",
-        "CEP",
         "MES"
       ],
       "fleetAdj": {
         "": [
           "ACH",
-          "CEP",
           "INS",
           "MES"
         ]
@@ -439,16 +424,12 @@
         "ARC",
         "ATT",
         "COR",
-        "CYC",
         "LAC"
       ],
       "fleetAdj": {
         "": [
-          "AEG",
           "ATT",
           "COR",
-          "CRS",
-          "CYC",
           "LAC",
           "MYR"
         ]
@@ -483,21 +464,13 @@
       "armyAdj": [
         "ARC",
         "ARG",
-        "CRT",
-        "CYC",
-        "MES",
-        "RHO"
+        "MES"
       ],
       "fleetAdj": {
         "": [
           "ARG",
-          "CRS",
-          "CRT",
-          "CYC",
-          "EMD",
           "MED",
-          "MYR",
-          "RHO"
+          "MYR"
         ]
       }
     },
@@ -508,12 +481,9 @@
       "isSupplyCenter": true,
       "homePower": null,
       "coasts": [],
-      "armyAdj": [
-        "AET"
-      ],
+      "armyAdj": [],
       "fleetAdj": {
         "": [
-          "AET",
           "INS"
         ]
       }
@@ -526,13 +496,11 @@
       "homePower": null,
       "coasts": [],
       "armyAdj": [
-        "AET",
-        "ELI"
+        "AET"
       ],
       "fleetAdj": {
         "": [
           "AET",
-          "ELI",
           "INS"
         ]
       }
@@ -545,33 +513,15 @@
       "homePower": "ATHENS",
       "coasts": [],
       "armyAdj": [
-        "ATT",
         "BOE",
-        "CHI",
-        "CYC",
-        "LES",
-        "LOC",
-        "RHO",
-        "SAM",
-        "THS"
+        "LOC"
       ],
       "fleetAdj": {
         "": [
           "AEG",
-          "ATT",
           "BOE",
-          "CHI",
-          "CYC",
-          "EMD",
-          "HEL",
-          "ICA",
-          "LES",
           "LOC",
-          "MYR",
-          "NAE",
-          "RHO",
-          "SAM",
-          "THS"
+          "NAE"
         ]
       }
     },
@@ -597,12 +547,9 @@
       "isSupplyCenter": true,
       "homePower": null,
       "coasts": [],
-      "armyAdj": [
-        "EUB"
-      ],
+      "armyAdj": [],
       "fleetAdj": {
         "": [
-          "EUB",
           "HEL",
           "ICA"
         ]
@@ -615,13 +562,10 @@
       "isSupplyCenter": true,
       "homePower": null,
       "coasts": [],
-      "armyAdj": [
-        "EUB"
-      ],
+      "armyAdj": [],
       "fleetAdj": {
         "": [
           "AEG",
-          "EUB",
           "ICA"
         ]
       }
@@ -633,12 +577,9 @@
       "isSupplyCenter": false,
       "homePower": null,
       "coasts": [],
-      "armyAdj": [
-        "EUB"
-      ],
+      "armyAdj": [],
       "fleetAdj": {
         "": [
-          "EUB",
           "ICA"
         ]
       }
@@ -650,19 +591,12 @@
       "isSupplyCenter": true,
       "homePower": "ATHENS",
       "coasts": [],
-      "armyAdj": [
-        "ARG",
-        "EUB",
-        "LAC"
-      ],
+      "armyAdj": [],
       "fleetAdj": {
         "": [
           "AEG",
-          "ARG",
           "CRS",
-          "EUB",
           "ICA",
-          "LAC",
           "MYR"
         ]
       }
@@ -674,16 +608,11 @@
       "isSupplyCenter": true,
       "homePower": null,
       "coasts": [],
-      "armyAdj": [
-        "EUB",
-        "LAC"
-      ],
+      "armyAdj": [],
       "fleetAdj": {
         "": [
           "EMD",
-          "EUB",
-          "ICA",
-          "LAC"
+          "ICA"
         ]
       }
     },
@@ -694,14 +623,11 @@
       "isSupplyCenter": true,
       "homePower": null,
       "coasts": [],
-      "armyAdj": [
-        "LAC"
-      ],
+      "armyAdj": [],
       "fleetAdj": {
         "": [
           "CRS",
           "EMD",
-          "LAC",
           "MED"
         ]
       }
@@ -932,11 +858,9 @@
           "AEG",
           "ARG",
           "ATT",
-          "BOE",
           "COR",
           "CRS",
           "CYC",
-          "EUB",
           "LAC",
           "MED"
         ]
@@ -978,7 +902,6 @@
           "AEG",
           "AEO",
           "CHR",
-          "EUB",
           "ICA",
           "LEM",
           "LES",
@@ -1019,7 +942,6 @@
       "armyAdj": [],
       "fleetAdj": {
         "": [
-          "ARG",
           "ATT",
           "BOE",
           "CHI",
@@ -1050,7 +972,6 @@
           "CRS",
           "CYC",
           "EMD",
-          "EUB",
           "HEL",
           "ION",
           "LES",
@@ -1070,12 +991,10 @@
       "fleetAdj": {
         "": [
           "AEG",
-          "ARG",
           "CRT",
           "CYC",
           "EMD",
           "ICA",
-          "LAC",
           "MED",
           "MYR"
         ]
@@ -1094,9 +1013,7 @@
           "CAR",
           "CRS",
           "CRT",
-          "EUB",
           "ICA",
-          "LAC",
           "RHO"
         ]
       }

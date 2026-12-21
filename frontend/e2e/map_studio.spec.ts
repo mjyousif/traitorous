@@ -210,6 +210,40 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       ).toBeVisible();
       await expect(mobilePage.getByTestId('studio-delete-btn')).toBeDisabled();
       await recorder.recordStep(mobilePage, '13_mobile_studio_locked_390x844');
+
+      // Verify Natural World Generator + Legality audit on desktop & phone (fresh draft)
+      await page.goto('/studio');
+      await expect(page.getByTestId('map-studio-page')).toBeVisible({
+        timeout: 15000,
+      });
+      await page
+        .getByRole('tablist', { name: 'Map Studio stages' })
+        .getByRole('tab', { name: 'Borders' })
+        .click();
+      await expect(page.getByTestId('studio-natural-world-card')).toBeVisible();
+      await page.getByTestId('studio-generate-world-btn').click();
+      await expect(page.getByTestId('studio-border-fidelity')).toContainText(
+        '100% Legal & Faithful',
+        { timeout: 10000 },
+      );
+      await recorder.recordStep(page, '14_desktop_natural_world_legal');
+
+      await mobilePage.goto('/studio');
+      await expect(mobilePage.getByTestId('compact-top-bar')).toBeVisible({
+        timeout: 15000,
+      });
+      await mobilePage
+        .getByRole('tablist', { name: 'Map Studio stages' })
+        .getByRole('tab', { name: 'Borders' })
+        .click();
+      await expect(
+        mobilePage.getByTestId('studio-natural-world-card'),
+      ).toBeVisible();
+      await mobilePage.getByTestId('studio-generate-world-btn').click();
+      await expect(
+        mobilePage.getByTestId('studio-border-fidelity'),
+      ).toContainText('100% Legal & Faithful', { timeout: 10000 });
+      await recorder.recordStep(mobilePage, '15_mobile_natural_world_390x844');
       await mobileCtx.close();
 
       recorder.finalize('PASSED');

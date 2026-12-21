@@ -30,6 +30,7 @@ export interface SynthesizeBordersResult {
   nodes?: NodeLayer;
   summary: string;
   unclaimedCells: number;
+  fallbackReason?: string;
 }
 
 function buildStylesAndGeom(
@@ -147,7 +148,9 @@ export function synthesizeBordersForDraft(
       );
       return {
         ...res,
-        summary: `Synthesized ${count} province polygons (${preset}).`,
+        summary: res.fallbackReason
+          ? `Synthesized ${count} province polygons (Voronoi fallback). ${res.fallbackReason}`
+          : `Synthesized ${count} province polygons (${preset}).`,
         unclaimedCells: 0,
       };
     }
@@ -158,12 +161,8 @@ export function synthesizeBordersForDraft(
       options,
       draft.edges,
     );
-    const ringsMap = new Map<string, Point[][]>();
-    for (const [pid, poly] of organic.cells.entries()) {
-      ringsMap.set(pid, [poly]);
-    }
     const built = buildStylesAndGeom(
-      ringsMap,
+      organic.multiCells,
       [],
       draft.nodes,
       draft.nodePositions,
