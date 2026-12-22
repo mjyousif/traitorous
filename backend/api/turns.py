@@ -16,6 +16,7 @@ from domain.requests import (
 )
 from engine.game_over import is_game_over
 from engine.order_utils import (
+    confirm_orders,
     refresh_diagnostics_and_simulation,
     turn_label,
 )
@@ -127,9 +128,7 @@ async def finalize_power_orders(
     topo = get_topology(game.map_id)
     if is_setup_turn(game.season, game.year, game.phase, topo):
         game.orders = fill_unpicked_setup_slots(game.orders, topo, power=req.power)
-    for ord_obj in game.orders.values():
-        if ord_obj.power == req.power:
-            ord_obj.is_explicit = True
+    confirm_orders(game, req.power)
 
     if req.power not in game.finalized_powers:
         game.finalized_powers.append(req.power)

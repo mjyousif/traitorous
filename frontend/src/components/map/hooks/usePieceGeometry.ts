@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo, Unit } from '../../../types/diplomacy';
 import type { MapLayout, Point } from '../../../types/mapPack';
+import { centreOf } from '../../../utils/mapCameraHelpers';
 import type { BoardPieceStyle } from '../../../utils/themePieces';
 import {
   getPieceArrowScale,
@@ -15,6 +16,8 @@ export interface UsePieceGeometryOptions {
   provinces: Record<string, ProvinceInfo>;
   pieceStyle: BoardPieceStyle;
   activePower: Power;
+  /** The winter's builds; null outside an adjustment phase. */
+  builds?: Record<Power, { count: number; homes: string[] }> | null;
 }
 
 export interface PieceGeometry {
@@ -34,8 +37,8 @@ export interface PieceGeometry {
   ) => { frame: PieceFrame };
   /** A unit's point, stepped aside if it was dislodged by a unit now in its province. */
   getUnitPoint: (unit: Unit) => Point;
-  /** Where a phone's camera starts: the middle of the player's own units, if they have any. */
-  ownUnitsCentre: Point | null;
+  /** Where a phone's camera starts: the home centres to build in, or else the player's units. */
+  startPoint: Point | null;
 }
 
 /** Where pieces stand on the board and how they are drawn, in the player's piece style. */
@@ -43,6 +46,7 @@ export function usePieceGeometry({
   units,
   pieceStyle,
   activePower,
+  builds = null,
 }: UsePieceGeometryOptions): PieceGeometry {
   const { unitsByProv, dislodgedByProv, unitsById } = useMemo(() => {
     const byProv: Record<string, Unit> = {};
@@ -106,16 +110,14 @@ export function usePieceGeometry({
     [unitsByProv, getProvincePoint, describePiece, layout, pieceScale],
   );
 
-  // Where a phone's camera starts: the middle of the player's own units, if they have any.
-  const ownUnitsCentre = useMemo((): Point | null => {
+  const startPoint = useMemo((): Point | null => {
+    const slots = builds?.[activePower];
+    if (slots && slots.count > 0 && slots.homes.length > 0) {
+      return centreOf(slots.homes.map((home) => getProvincePoint(home)));
+    }
     const own = units.filter((u) => u.power === activePower && !u.is_dislodged);
-    if (own.length === 0) return null;
-    const pts = own.map((u) => getUnitPoint(u));
-    return {
-      x: pts.reduce((sum, p) => sum + p.x, 0) / pts.length,
-      y: pts.reduce((sum, p) => sum + p.y, 0) / pts.length,
-    };
-  }, [units, activePower, getUnitPoint]);
+    return centreOf(own.map((u) => getUnitPoint(u)));
+  }, [units, activePower, builds, getUnitPoint, getProvincePoint]);
 
   return {
     unitsByProv,
@@ -126,6 +128,6 @@ export function usePieceGeometry({
     getProvincePoint,
     describePiece,
     getUnitPoint,
-    ownUnitsCentre,
+    startPoint,
   };
 }

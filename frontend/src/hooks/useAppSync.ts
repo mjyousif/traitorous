@@ -42,6 +42,7 @@ export function useAppSync({
     viewMode,
     activeGameId: session.activeGameId,
     playerPower: session.isSpectator ? null : playerPower,
+    provinces: session.provinces,
     sandboxGameId: sandbox.sandboxGameId,
     sandboxOriginTurn: sandbox.sandboxOriginTurn,
     setSandboxOriginTurn: sandbox.setSandboxOriginTurn,

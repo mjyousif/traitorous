@@ -201,11 +201,21 @@ export function pinchStep(
   return zoomAtPoint(moved, nextMid, camera.zoom * ratio, options);
 }
 
+/** The middle of some board points, or null for none. */
+export function centreOf(points: Point2D[]): Point2D | null {
+  if (points.length === 0) return null;
+  return {
+    x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+    y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+  };
+}
+
 /**
  * The starting view on a phone. A portrait screen fits the board to its width, which leaves it
  * a thin strip, so this zooms until the board fills the height instead, and centres on `focus`
- * (the player's own units) when there is one. A screen as wide as the board already fills
- * just gets the usual default.
+ * when there is one, as far as the board's edge allows: dragging may show the desk beside the
+ * board, but the map never opens on it (#988). A screen as wide as the board already fills just
+ * gets the usual default.
  */
 export function getPhoneDefaultCamera(
   width: number,
@@ -227,7 +237,10 @@ export function getPhoneDefaultCamera(
   const target = focus ?? { x: cx, y: cy };
   return clampCamera(
     {
-      x: (cx - target.x) * zoom,
+      x: Math.min(
+        cx * (zoom - 1),
+        Math.max(-(vw - cx) * (zoom - 1), (cx - target.x) * zoom),
+      ),
       // The board fills the height exactly, so only sideways panning is needed.
       y: 0,
       zoom,

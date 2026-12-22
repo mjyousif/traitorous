@@ -29,6 +29,7 @@ interface Options {
   moveModeChosen?: boolean;
   pendingAuxOrigin?: string | null;
   compact?: boolean;
+  disbandsSettled?: boolean;
 }
 
 function setup({
@@ -39,6 +40,7 @@ function setup({
   moveModeChosen = false,
   pendingAuxOrigin = null,
   compact = false,
+  disbandsSettled = false,
 }: Options = {}) {
   const interaction = {
     interactionMode: mode,
@@ -65,6 +67,7 @@ function setup({
       order={order}
       isRetreatPhase={phase === 'Retreats'}
       isAdjustmentPhase={phase === 'Adjustments'}
+      disbandsSettled={disbandsSettled}
       interaction={interaction}
       onUpdateOrder={onUpdateOrder}
     />,
@@ -173,6 +176,20 @@ describe('UnitMenu in a retreat phase', () => {
         'Click a green province on the map to Retreat, or click Disband',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('lights Retreat once it is pressed, over a saved disband (#984)', () => {
+    setup({
+      unit: OUT,
+      phase: 'Retreats',
+      order: orderFor(OUT, 'DISBAND'),
+      moveModeChosen: true,
+    });
+    expect(button('Retreat')).toHaveAttribute('data-state', 'active');
+    expect(button('Disband')).not.toHaveAttribute('data-state');
+    expect(screen.getByTestId('floating-menu-hint')).toHaveTextContent(
+      'Click a green province to Retreat',
+    );
   });
 
   it('disbands, or hands Retreat to the click state machine', async () => {

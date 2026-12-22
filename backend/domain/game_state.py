@@ -9,7 +9,7 @@ from domain.board import PowerId, Unit, UnitType
 from domain.game_rules import GameRules
 from domain.ids import DEFAULT_MAP_ID
 from domain.issues import ValidationIssue
-from domain.orders import Order, SimulationResult
+from domain.orders import Order, SimulationResult, UnitLoss
 from pydantic import BaseModel, Field, computed_field, model_validator
 
 
@@ -215,6 +215,9 @@ class GameState(BaseModel):
     turn_history: list[str] = Field(default_factory=list)
     builds: dict[str, Any] | None = None
     retreats: dict[str, Any] | None = None
+    # Units lost without a disband order when the last turn resolved, for their owners to be told
+    # (#982). Public, like every resolved phase. Holds until the next turn resolves.
+    unit_losses: list[UnitLoss] = Field(default_factory=list)
     winner: PowerId | None = None  # Set once the game has been won; no further turns resolve
     # Set once a draw is agreed: the powers that share it. Like `winner`, the game is then over.
     draw_powers: list[PowerId] = Field(default_factory=list)

@@ -72,7 +72,7 @@ The map features smooth multi-modal navigation without a camera library. The cam
 
 ### Phone camera (`compact` prop)
 App passes `compact` from `useCompactLayout()`. On a phone the map:
-- **Starts filling the screen's height**, centred on the player's own units (`getPhoneDefaultCamera`). A portrait screen would otherwise fit the board to its width and leave a thin strip. The camera goes back to this view when the layout turns compact and when the player's power changes.
+- **Starts filling the screen's height**, centred on the player's own units, or in winter on the open home centres when builds are owed (`usePieceGeometry`'s `startPoint`, `getPhoneDefaultCamera`), and never past the side of the board. A portrait screen would otherwise fit the board to its width and leave a thin strip. The camera goes back to this view when the layout turns compact and when the player's power changes.
 - **Fit Map shows the whole board** (`getPhoneFitCamera`, the plain `DEFAULT_CAMERA` fit): both sides and the top and bottom in view, letterboxed. It does not return to the fill-height start, which crops the board's sides (#731).
 - **Zooms to `6.0x`** (`COMPACT_MAX_ZOOM`), because pieces are only about 27px across at `3.0x`.
 - **Shows zoom buttons on the map**: zoom in, zoom out (each by 1.5×) and Fit Map, `IconButton`s (`tone="overlay"`, a `--touch-target` square) in the bottom-right corner (`MapZoomControls.module.css`).
@@ -274,9 +274,10 @@ The map supports direct board-level order entry across all phases:
 ### 2. Retreat Phase
 - Dislodged units are rendered with an offset position and pulsating amber badge.
 - Clicking a dislodged unit lights its valid retreat destinations (`getValidRetreatDestinations`, from the game's `retreats` and the unit's `unit_options`, which in Retreats are the adjudicator's retreat options).
-- Clicking an eligible destination province immediately dispatches a `RETREAT` order; clicking the unit's action card disbands it.
+- Clicking an eligible destination province immediately dispatches a `RETREAT` order; clicking the unit's action card disbands it. **Retreat** in the unit menu lights when pressed and asks for a green province; **Disband** looks like any other button until it is chosen.
 
 ### 3. Winter Adjustments Phase
 - Vacant home supply centers pulse with gold recruitment rings when builds are available.
 - Clicking a home center opens a unit recruitment badge (`BUILD A` or `BUILD F`, with coast pickers for `STP`).
+- A centre waived on purpose loses its green fill and reads `WAIVED` instead of `+ BUILD HERE`; it can still be clicked to build after all.
 - If in a deficit, clicking existing units marks them for `DISBAND`.

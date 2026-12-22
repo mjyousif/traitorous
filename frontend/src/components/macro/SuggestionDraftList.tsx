@@ -11,6 +11,7 @@ import type {
   ValidationIssue,
 } from '../../types/diplomacy';
 import {
+  disbandsSettled,
   formatOrderSummary,
   getReachableDestinations,
   getValidRetreatDestinations,
@@ -92,6 +93,7 @@ export const SuggestionDraftList: React.FC<SuggestionDraftListProps> = ({
     {groups.map((group) => {
       const groupMeta = getPowerMeta(group.power);
       const buildCount = builds?.[group.power]?.count ?? 0;
+      const settled = disbandsSettled(group.power, builds, boardOrders);
       return (
         <section
           key={group.power}
@@ -188,6 +190,7 @@ export const SuggestionDraftList: React.FC<SuggestionDraftListProps> = ({
                     isRetreatPhase={isRetreatPhase}
                     isAdjustmentPhase={isAdjustmentPhase}
                     buildCount={buildCount}
+                    disbandsSettled={settled}
                     compact={compactOrders}
                     unitMark={unitMark}
                     useNativeSelect={isSheet}

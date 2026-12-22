@@ -45,8 +45,8 @@ export interface UseMapCameraOptions {
   compact: boolean;
   /** Switching powers on a phone moves the camera home to the new power's units. */
   activePower: Power;
-  /** Where a phone's camera starts: the middle of the player's own units, if they have any. */
-  ownUnitsCentre: Point | null;
+  /** The board point a phone's camera starts on: open home centres in winter, or the units. */
+  startPoint: Point | null;
   onZoomChange?: (zoomPercent: number) => void;
   /** Runs after every camera write, so anything placed in screen space (the floating unit menu) follows. */
   onCameraSync: () => void;
@@ -85,7 +85,7 @@ export function useMapCamera({
   cameraGroupRef,
   compact,
   activePower,
-  ownUnitsCentre,
+  startPoint,
   onZoomChange,
   onCameraSync,
   scrollAction = 'auto',
@@ -319,8 +319,8 @@ export function useMapCamera({
     [zoomAboutCentre, headingCamera],
   );
 
-  const ownUnitsCentreRef = useRef(ownUnitsCentre);
-  ownUnitsCentreRef.current = ownUnitsCentre;
+  const startPointRef = useRef(startPoint);
+  startPointRef.current = startPoint;
 
   const getHomeCamera = useCallback(() => {
     const rect = svgRef.current?.getBoundingClientRect();
@@ -337,7 +337,7 @@ export function useMapCamera({
     return getPhoneDefaultCamera(
       rect?.width ?? 0,
       rect?.height ?? 0,
-      ownUnitsCentreRef.current,
+      startPointRef.current,
       cameraOptionsRef.current,
     );
   }, [compact, svgRef]);

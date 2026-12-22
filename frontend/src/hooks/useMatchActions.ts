@@ -22,6 +22,7 @@ import {
   formatRevertedAdjustmentToast,
 } from '../utils/optimisticOrders';
 import { turnLabel } from '../utils/timerHelpers';
+import { lossesOf, summarizeLosses } from '../utils/unitLosses';
 import type { ViewMode } from '../utils/viewMode';
 
 export interface OrderPendingState {
@@ -308,8 +309,17 @@ export function useMatchActions({
           setSanityModalOpen(true);
         } else {
           setSanityModalOpen(false);
+          // Finalizing last resolves the turn, so this reply may carry what it cost.
+          const lost =
+            turnLabel(data.state) !== turnLabel(gameState)
+              ? summarizeLosses(
+                  lossesOf(data.state.unit_losses, playerPower),
+                  provinces,
+                )
+              : '';
           triggerToast(
-            `${getPowerMeta(playerPower).name} orders locked & finalized!`,
+            lost ||
+              `${getPowerMeta(playerPower).name} orders locked & finalized!`,
           );
           fetchGamesList();
         }

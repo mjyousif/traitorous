@@ -57,7 +57,7 @@ def validate_adjustments(
                 IssueSeverity.WARNING,
                 IssueCode.UNASSIGNED_UNIT,
                 f"Select {rem} More Unit{'s' if rem > 1 else ''} to Disband",
-                f"{p_label} has {len(pwr_units)} units but fewer supply centers and must disband {needed_disbands} unit{'s' if needed_disbands > 1 else ''} ({len(disbanding_units)}/{needed_disbands} selected).",
+                f"{p_label} has {len(pwr_units)} units but fewer supply centers and must disband {needed_disbands} unit{'s' if needed_disbands > 1 else ''} ({len(disbanding_units)}/{needed_disbands} selected). If you don't choose, the game disbands the units farthest from home.",
                 [u.id for u in pwr_units],
                 [u.province for u in pwr_units],
                 pwr,
@@ -94,8 +94,9 @@ def validate_adjustments(
                 and orders[f"BUILD_{pwr}_{h}"].order_type == OrderType.WAIVE
                 and not orders[f"BUILD_{pwr}_{h}"].is_explicit
             ]
-            unused = slots - len(chosen)
-            if unused > 0 and undecided:
+            # A centre waived on purpose is decided, so it is never one of the unused builds (#985).
+            unused = min(slots - len(chosen), len(undecided))
+            if unused > 0:
                 add_issue(
                     IssueSeverity.WARNING,
                     IssueCode.UNASSIGNED_UNIT,

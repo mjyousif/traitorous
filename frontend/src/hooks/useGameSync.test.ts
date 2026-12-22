@@ -222,6 +222,32 @@ describe('useGameSync: game updates', () => {
     expect(opts.triggerToast).toHaveBeenCalledWith(message);
   });
 
+  it('tells the player which of their units the turn took (#982)', () => {
+    board = state();
+    renderSync({ ...opts, gameState: board });
+    const loss = {
+      unit_type: 'F',
+      season: 'Spring',
+      year: 1901,
+      phase: 'Movement',
+      reason: 'no_retreat',
+    } as const;
+    socket.options.onGameUpdate(
+      update(
+        state({
+          phase: 'Retreats',
+          unit_losses: [
+            { ...loss, power: 'FRANCE', province: 'BRE' },
+            { ...loss, power: 'ENGLAND', province: 'NTH' },
+          ],
+        }),
+      ),
+    );
+    expect(opts.triggerToast).toHaveBeenCalledWith(
+      'Phase advanced: Spring 1901 (Retreats). Your fleet in BRE had no retreat and was destroyed.',
+    );
+  });
+
   it('announces a phase advance only once per update', () => {
     board = state();
     const setGameState = vi.fn((next: unknown) => {

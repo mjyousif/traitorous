@@ -56,7 +56,8 @@ export function useMapInteraction({
 
   const [hoveredProv, setHoveredProv] = useState<string | null>(null);
   const [pickedMode, setInteractionMode] = useState<MapInteractionMode>('MOVE');
-  // True once the player presses Move on this selection, which replaces a saved Hold's highlight
+  // True once the player presses Move or Retreat on this selection, which replaces a saved Hold's
+  // or Disband's highlight
   const [moveModeChosen, setMoveModeChosen] = useState<boolean>(false);
   const [pickedAuxOrigin, setPendingAuxOrigin] = useState<string | null>(null);
   const [pendingCoastChoice, setPendingCoastChoice] =

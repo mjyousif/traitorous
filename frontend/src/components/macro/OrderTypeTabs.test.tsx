@@ -3,12 +3,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { A_BRE, F_ENG, MACRO_PROVINCES } from '../../test/macroFixtures';
 import { orderFor, unitAt } from '../../test/mapFixtures';
+import type { Order } from '../../types/diplomacy';
 import { OrderTypeTabs } from './OrderTypeTabs';
 import { OrderButtonsContext } from './orderButtonsContext';
 
 const tabs = (over: Partial<Parameters<typeof OrderTypeTabs>[0]> = {}) => {
   const handleOrderTypeChange = vi.fn();
-  const { container } = render(
+  const { container, unmount } = render(
     <OrderTypeTabs
       unit={A_BRE}
       order={undefined}
@@ -18,11 +19,12 @@ const tabs = (over: Partial<Parameters<typeof OrderTypeTabs>[0]> = {}) => {
       isRetreatPhase={false}
       isAdjustmentPhase={false}
       buildCount={0}
+      disbandsSettled
       handleOrderTypeChange={handleOrderTypeChange}
       {...over}
     />,
   );
-  return { container, handleOrderTypeChange };
+  return { container, handleOrderTypeChange, unmount };
 };
 
 const names = (c: HTMLElement) =>
@@ -78,6 +80,7 @@ describe('OrderTypeTabs compact buttons', () => {
           isRetreatPhase={false}
           isAdjustmentPhase={false}
           buildCount={0}
+          disbandsSettled
           compact
           handleOrderTypeChange={vi.fn()}
           {...over}
@@ -196,8 +199,31 @@ describe('OrderTypeTabs in winter', () => {
     expect(winter({ buildCount: Number.NaN }).container.innerHTML).toBe('');
   });
 
-  it('offers Keep or Disband when units must go, and Keep is active', () => {
-    const { container, handleOrderTypeChange } = winter({ buildCount: -1 });
+  it('lights Keep only for a choice, or once every disband owed is picked (#983)', () => {
+    const keep = () => screen.getByTestId('btn-adjustment-keep');
+    const drawn = (
+      order: Partial<Order>,
+      disbandsSettled: boolean,
+    ): string | null => {
+      const { unmount } = winter({
+        buildCount: -1,
+        order: orderFor(A_BRE, 'HOLD', order),
+        disbandsSettled,
+      });
+      const pressed = keep().getAttribute('aria-pressed');
+      unmount();
+      return pressed;
+    };
+    expect(drawn({ is_explicit: false }, false)).toBe('false');
+    expect(drawn({ is_explicit: true }, false)).toBe('true');
+    expect(drawn({ is_explicit: false }, true)).toBe('true');
+  });
+
+  it('offers Keep or Disband when units must go', () => {
+    const { container, handleOrderTypeChange } = winter({
+      buildCount: -1,
+      disbandsSettled: true,
+    });
     expect(names(container)).toEqual(['Keep Unit', 'Disband Unit']);
     expect(container.querySelector('[data-active="true"]')).toHaveTextContent(
       'Keep Unit',

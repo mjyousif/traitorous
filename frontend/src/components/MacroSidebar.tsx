@@ -7,6 +7,7 @@ import { cx } from '../utils/cx';
 import { isOpeningTurn } from '../utils/openings';
 import { computeOrderProgress } from '../utils/orderProgress';
 import { turnLabel } from '../utils/turnFormat';
+import { lossesOf } from '../utils/unitLosses';
 import styles from './MacroSidebar.module.css';
 
 import { useClearAllConfirm } from './macro/ClearAllBar';
@@ -212,6 +213,9 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       progress={progress}
       isAdjustmentPhase={isAdjustmentPhase}
       isRetreatPhase={isRetreatPhase}
+      isFinalized={isFinalized}
+      losses={spectator ? [] : lossesOf(props.unitLosses, activePower)}
+      provinces={provinces}
     />
   );
 

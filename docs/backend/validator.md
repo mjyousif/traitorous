@@ -80,9 +80,9 @@ When units are dislodged during combat resolution:
 
 ### 3. Winter Adjustments Phase
 Compares supply center count against active units:
-1. **Disband Deficit & Cap**: If `units > supply_centers`, the power must order `DISBAND` on `units - supply_centers` units. If fewer disbands are selected, an `UNASSIGNED_UNIT` warning indicates how many more units must be disbanded. If more `DISBAND` orders are stored than `abs(count)` (or any when `count >= 0`), an `EXCESS_ADJUSTMENTS` error is emitted even before finalization (`include_unassigned_warnings=False`).
+1. **Disband Deficit & Cap**: If `units > supply_centers`, the power must order `DISBAND` on `units - supply_centers` units. If fewer disbands are selected, an `UNASSIGNED_UNIT` warning indicates how many more units must be disbanded, and that the game otherwise disbands the units farthest from home. If more `DISBAND` orders are stored than `abs(count)` (or any when `count >= 0`), an `EXCESS_ADJUSTMENTS` error is emitted even before finalization (`include_unassigned_warnings=False`).
 2. **Build Quota & Location**: If `supply_centers > units`, builds (`BUILD`) are only permitted up to the quota (`min(count, len(homes))`) and strictly in the power's vacant **home supply centers**. If more `BUILD` orders are stored than the power is allowed, an `EXCESS_ADJUSTMENTS` error is emitted.
-3. **Unused Builds**: Every build slot starts on a default `WAIVE`. While a power has unused builds and at least one slot it has not decided on, an `UNASSIGNED_UNIT` warning says how many would be lost. Ordering the builds, or choosing `Waive` on purpose, clears it. On a Setup turn (`validate_orders(..., year=)` sees Adjustments before the map's start year) the message says an unpicked centre gets its usual starting unit instead of being waived.
+3. **Unused Builds**: Every build slot starts on a default `WAIVE`. While a power has unused builds and at least one slot it has not decided on, an `UNASSIGNED_UNIT` warning says how many would be lost, never counting a slot waived on purpose. Ordering the builds, or choosing `Waive` on purpose, clears it. On a Setup turn (`validate_orders(..., year=)` sees Adjustments before the map's start year) the message says an unpicked centre gets its usual starting unit instead of being waived.
 
 ---
 
@@ -119,4 +119,4 @@ if blocking_issues and not req.force:
    - Click **"Go Back & Revise Orders"** to modify orders.
    - Click **"Fix Order"** on an issue card to jump directly to the unit.
    - Click **"Yes, I'm Sure — Finalize Anyway"**, which resubmits `POST /api/finalize` with `force: true`.
-4. On a successful finalize every order of the power is marked `is_explicit`, so the defaults it accepted count as chosen.
+4. On a successful finalize every order of the power is marked `is_explicit`, so the defaults it accepted count as chosen, except the units of a power that still owes winter disbands.

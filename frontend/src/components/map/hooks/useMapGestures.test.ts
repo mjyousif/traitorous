@@ -45,7 +45,7 @@ function setup() {
       cameraGroupRef: box.cameraGroupRef,
       compact: false,
       activePower: 'FRANCE',
-      ownUnitsCentre: null,
+      startPoint: null,
       onZoomChange,
       onCameraSync: () => {},
     });

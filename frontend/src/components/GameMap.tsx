@@ -197,6 +197,8 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       reachableMap,
       issuesByProvince,
       controllableBuildHomes,
+      openBuildHomes,
+      selectedDisbandsSettled,
       touchHitRadius,
       interaction,
       interactionMode,
@@ -309,6 +311,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
             order={orders[selectedUnit.id]}
             isRetreatPhase={isRetreatPhase}
             isAdjustmentPhase={isAdjustmentPhase}
+            disbandsSettled={selectedDisbandsSettled}
             interaction={interaction}
             onUpdateOrder={onUpdateOrder}
           />
@@ -347,7 +350,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
               isAdjustmentPhase={isAdjustmentPhase}
               directEditActive={directEditActive}
               relocatingUnit={relocatingUnit}
-              buildHomes={controllableBuildHomes}
+              buildHomes={openBuildHomes}
               selectedUnit={selectedUnit}
               selectedUnitOptions={selectedUnitOptions}
               selectedBuildProv={selectedBuildProv}

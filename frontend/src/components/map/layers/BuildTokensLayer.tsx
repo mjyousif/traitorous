@@ -2,6 +2,7 @@ import type React from 'react';
 import { getPowerMeta } from '../../../map/mapPackStore';
 import type { Order, Power } from '../../../types/diplomacy';
 import type { Point } from '../../../types/mapPack';
+import { isChosenWaive } from '../../../utils/orderHelpers';
 import type {
   BoardPieceStyle,
   BoardUnitMark,
@@ -38,8 +39,8 @@ interface BuildTokensLayerProps {
 }
 
 /**
- * A winter's build slots: the piece being built (or "+ BUILD HERE" while waived), on its home
- * centre and coast. A slot is selected like a unit, to open its build menu.
+ * A winter's build slots: the piece being built, "+ BUILD HERE" while undecided, or a quiet
+ * "WAIVED" once the player leaves it empty, on its home centre and coast. A slot is selected like a unit, to open its build menu.
  */
 export function BuildTokensLayer({
   buildHomes,
@@ -65,6 +66,7 @@ export function BuildTokensLayer({
         const isSelected = selectedUnitId === bId;
         const isHovered = hoveredUnitId === bId;
         const isWaived = bOrder?.order_type === 'WAIVE';
+        const isDeclined = isChosenWaive(bOrder);
         const uType = bOrder?.unit_type || 'A';
         const cst = uType === 'F' ? bOrder?.origin_coast : null;
         const pt = getProvincePoint(homeProv, cst);
@@ -91,6 +93,7 @@ export function BuildTokensLayer({
             data-build-id={bId}
             data-home-province={homeProv}
             data-power={pwr}
+            data-waived={isDeclined ? 'true' : undefined}
             onClick={(e) => {
               e.stopPropagation();
               if (dragMovedRef.current) return;
@@ -169,23 +172,23 @@ export function BuildTokensLayer({
             ) : (
               <g transform={`translate(0, ${pillY})`}>
                 <rect
-                  x="-36"
+                  x={isDeclined ? -24 : -36}
                   y="-8"
-                  width="72"
+                  width={isDeclined ? 48 : 72}
                   height="16"
                   rx="4"
                   fill="#334155"
-                  stroke="#cbd5e1"
+                  stroke={isDeclined ? '#64748b' : '#cbd5e1'}
                   strokeWidth="1.2"
                 />
                 <text
                   y="3.5"
                   textAnchor="middle"
-                  fill="#e2e8f0"
+                  fill={isDeclined ? '#cbd5e1' : '#e2e8f0'}
                   fontSize="8.5"
                   fontWeight="800"
                 >
-                  + BUILD HERE
+                  {isDeclined ? 'WAIVED' : '+ BUILD HERE'}
                 </text>
               </g>
             )}

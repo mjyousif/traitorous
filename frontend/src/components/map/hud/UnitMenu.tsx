@@ -14,6 +14,7 @@ import { disbandOrder, holdOrder } from '../../../utils/orderBuilders';
 import {
   getActiveOrderButton,
   isChosenDisband,
+  isUnitKept,
 } from '../../../utils/orderHelpers';
 import { provinceName, unitTypeName } from '../../../utils/turnFormat';
 import type { MapInteraction } from '../hooks/useMapInteraction';
@@ -32,6 +33,8 @@ interface UnitMenuProps {
   order: Order | undefined;
   isRetreatPhase: boolean;
   isAdjustmentPhase: boolean;
+  /** Every disband the power owes has been picked, so the rest are kept. */
+  disbandsSettled: boolean;
   interaction: Pick<
     MapInteraction,
     | 'interactionMode'
@@ -59,6 +62,7 @@ export function UnitMenu({
   order,
   isRetreatPhase,
   isAdjustmentPhase,
+  disbandsSettled,
   interaction,
   onUpdateOrder,
 }: UnitMenuProps) {
@@ -69,6 +73,9 @@ export function UnitMenu({
     order,
     interaction.moveModeChosen,
   );
+  // Pressing Retreat replaces a saved Disband's highlight until a province is picked.
+  const retreating =
+    order?.order_type === 'RETREAT' || interaction.moveModeChosen;
   const tap = compact ? 'Tap' : 'Click';
   const tapLower = tap.toLowerCase();
   return (
@@ -125,11 +132,7 @@ export function UnitMenu({
           >
             <button
               className={floatingStyles.tacticalModeBtn}
-              data-state={
-                order?.order_type === 'RETREAT' || interaction.moveModeChosen
-                  ? 'active'
-                  : undefined
-              }
+              data-state={retreating ? 'active' : undefined}
               onClick={interaction.chooseRetreat}
             >
               <MoveRight size={13} />
@@ -138,7 +141,9 @@ export function UnitMenu({
             <button
               className={floatingStyles.tacticalModeBtn}
               data-tone="danger"
-              data-state={isChosenDisband(order) ? 'active' : undefined}
+              data-state={
+                !retreating && isChosenDisband(order) ? 'active' : undefined
+              }
               onClick={() => {
                 onUpdateOrder(disbandOrder(unit));
                 clearSelection();
@@ -152,7 +157,7 @@ export function UnitMenu({
             className={floatingStyles.floatingMenuHint}
             data-testid="floating-menu-hint"
           >
-            {interaction.moveModeChosen
+            {retreating
               ? `${tap} a green province to Retreat`
               : `${tap} a green province on the map to Retreat, or ${tapLower} Disband`}
           </div>
@@ -165,7 +170,9 @@ export function UnitMenu({
           >
             <button
               className={floatingStyles.tacticalModeBtn}
-              data-state={order?.order_type !== 'DISBAND' ? 'hold' : undefined}
+              data-state={
+                isUnitKept(order, disbandsSettled) ? 'hold' : undefined
+              }
               onClick={() => {
                 onUpdateOrder(holdOrder(unit));
                 clearSelection();

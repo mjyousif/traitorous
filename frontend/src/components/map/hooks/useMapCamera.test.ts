@@ -44,7 +44,7 @@ function setup(
     cameraGroupRef: box.cameraGroupRef,
     compact: false,
     activePower: 'FRANCE',
-    ownUnitsCentre: PARIS,
+    startPoint: PARIS,
     onZoomChange,
     onCameraSync,
     ...overrides,
@@ -291,7 +291,7 @@ describe('useMapCamera', () => {
       ...initialProps,
       compact: true,
       activePower: 'RUSSIA' as Power,
-      ownUnitsCentre: MOSCOW,
+      startPoint: MOSCOW,
     });
     expect(result.current.cameraRef.current).toEqual(phoneHome(MOSCOW));
 
@@ -335,7 +335,7 @@ describe('useMapCamera', () => {
     );
     act(() => result.current.stepZoom(0.5));
     const zoomed = result.current.cameraRef.current;
-    rerender({ ...initialProps, compact: true, ownUnitsCentre: MOSCOW });
+    rerender({ ...initialProps, compact: true, startPoint: MOSCOW });
     expect(result.current.cameraRef.current).toBe(zoomed);
   });
 
@@ -382,7 +382,7 @@ describe('useKeepSelectionInView', () => {
           cameraGroupRef: box.cameraGroupRef,
           compact,
           activePower: 'FRANCE',
-          ownUnitsCentre: PARIS,
+          startPoint: PARIS,
           onCameraSync: () => {},
         });
         useKeepSelectionInView(camera, {

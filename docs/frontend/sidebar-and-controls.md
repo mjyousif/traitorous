@@ -229,7 +229,8 @@ Pieces must not be defined inside `MacroSidebar`: a component defined in a rende
 
 ### 1. Header & Phase-Aware Instructions
 - The header shows the active nation's short name (matching the left standings), and a status badge only when in `Civil Disorder`. A surrendered seat's panel is read-only like a spectator's: compact rows with no live order buttons, a map that takes no orders, and a disabled footer button reading **Units in Civil Disorder** (**Civil Disorder** in the phone sheet).
-- **Winter Adjustments**: Summarizes build allowances (`+X` home builds allowed, `Y/X` assigned) or disband requirements (`-X` units required to disband).
+- **Winter Adjustments**: Summarizes build allowances (`+X` home builds allowed, `Y/X` assigned) or disband requirements (`-X` units required to disband). A power owed builds with every home centre occupied is told so, and a power that finalized with disbands unpicked is told that the game will choose them.
+- **Units lost**: a red notice (`unit-loss-notice`) names each unit the last phase took without the player ordering it, and stays until the next phase resolves.
 - **Retreats**: Prompts for retreat destinations or disbands. Until the player picks, a dislodged unit's card reads `NO ORDER · Disbands unless it retreats` and neither button is pressed: the server's default DISBAND (`is_explicit: false`) is what happens if nobody acts, not a choice.
 
 ### 2. Header Actions (`Clear`, `Openings` & `Propose draw`)

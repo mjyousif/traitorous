@@ -292,7 +292,6 @@ export function GameWorkspace({
         </ErrorBoundary>
       )}
 
-      {/* CENTER: Europe Map */}
       <ErrorBoundary name="GameMap" variant="panel">
         <ZoomPieceScaleProvider unitSize={displayPrefs.unitSize}>
           <GameMap
@@ -432,6 +431,7 @@ export function GameWorkspace({
               builds={sidebarBoard.builds}
               retreats={sidebarBoard.retreats}
               unitOptions={sidebarBoard.unit_options}
+              unitLosses={gameState.unit_losses}
               isMultiplayer={viewMode === 'multiplayer'}
               gameOver={gameOver}
               directEditActive={directEditActive}

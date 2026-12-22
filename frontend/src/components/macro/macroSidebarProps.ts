@@ -12,6 +12,7 @@ import type {
   UnitMoveOptions,
   ValidationIssue,
 } from '../../types/diplomacy';
+import type { UnitLoss } from '../../types/unitLoss';
 import type { CameraPosition, UiSpacing } from '../../utils/displayPrefs';
 import type { HistoryActionType } from '../../utils/historyHelpers';
 import type { SheetSnap } from '../../utils/sheetHelpers';
@@ -43,6 +44,8 @@ export interface MacroSidebarProps {
   builds?: Record<Power, { count: number; homes: string[] }> | null;
   retreats?: Record<Power, Record<string, string[]>> | null;
   unitOptions?: Record<string, UnitMoveOptions> | null;
+  /** What the last turn took from each power without its say (`GameState.unit_losses`). */
+  unitLosses?: UnitLoss[];
   isMultiplayer?: boolean;
   gameOver?: boolean;
   onOpenAdminTools?: () => void;

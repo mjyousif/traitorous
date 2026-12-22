@@ -47,6 +47,8 @@ export interface UnitMacroCardProps {
   isRetreatPhase: boolean;
   isAdjustmentPhase: boolean;
   buildCount: number;
+  /** Every disband the power owes has been picked, so the rest are kept. */
+  disbandsSettled?: boolean;
   compact?: boolean;
   /** True while watching a live match whose orders are masked until resolution. */
   ordersHidden?: boolean;
@@ -87,6 +89,7 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
   isRetreatPhase,
   isAdjustmentPhase,
   buildCount,
+  disbandsSettled = true,
   compact = false,
   ordersHidden = false,
   unitMark = 'icons',
@@ -208,6 +211,7 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
           isRetreatPhase={isRetreatPhase}
           isAdjustmentPhase={isAdjustmentPhase}
           buildCount={buildCount}
+          disbandsSettled={disbandsSettled}
           ordersHidden={ordersHidden}
           useNativeSelect={useNativeSelect}
           hasIssuesToggle={hasIssuesToggle}
@@ -245,6 +249,7 @@ export const UnitMacroCard: React.FC<UnitMacroCardProps> = ({
           isRetreatPhase={isRetreatPhase}
           isAdjustmentPhase={isAdjustmentPhase}
           buildCount={buildCount}
+          disbandsSettled={disbandsSettled}
           ordersHidden={ordersHidden}
           useNativeSelect={useNativeSelect}
           handleOrderTypeChange={handleOrderTypeChange}

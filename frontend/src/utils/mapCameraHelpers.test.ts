@@ -17,6 +17,7 @@ import {
   MAP_CENTER_X,
   MAP_CENTER_Y,
   MAP_VIEWBOX_HEIGHT,
+  MAP_VIEWBOX_WIDTH,
   MAX_ZOOM,
   MIN_TOUCH_RADIUS_PX,
   MIN_ZOOM,
@@ -247,6 +248,19 @@ describe('touch camera helpers (issue #54)', () => {
     close(project(cam, focus).x, MAP_CENTER_X);
     expect(cam).toEqual(clampCamera(cam, { maxZoom: COMPACT_MAX_ZOOM }));
   });
+
+  it.each([
+    ['west', { x: 60, y: 900 }, 0, 0],
+    ['east', { x: MAP_VIEWBOX_WIDTH - 60, y: 900 }, MAP_VIEWBOX_WIDTH, 1],
+  ])(
+    'getPhoneDefaultCamera stops at the %s edge of the board (#988)',
+    (_edge, focus, boardEdge, side) => {
+      const cam = getPhoneDefaultCamera(375, 700, focus, {
+        maxZoom: COMPACT_MAX_ZOOM,
+      });
+      close(project(cam, { x: boardEdge, y: 900 }).x, side * MAP_VIEWBOX_WIDTH);
+    },
+  );
 
   it('getPhoneDefaultCamera keeps the usual view on a wide screen or with no size', () => {
     expect(getPhoneDefaultCamera(812, 330, null)).toEqual(DEFAULT_CAMERA);
