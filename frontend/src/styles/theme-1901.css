@@ -90,6 +90,7 @@
   --info-sky-strong: #8aaed4;
   --info-blue: #5f88b8;
   --info-blue-strong: #9dbbdc;
+  --info-blue-solid: #47698c;
   --info-strong: #c3d6ec;
 
   --violet-text: #c9b1e6;
@@ -324,15 +325,15 @@
   --toggle-hover-ink: var(--text-bright);
   --toggle-on-bg: linear-gradient(
     180deg,
-    #e7c978 0%,
-    #c9a24c 55%,
-    #b48b34 100%
+    #a9812e 0%,
+    #c49d46 50%,
+    #d6b462 100%
   );
-  --toggle-on-border: #7a5a14;
-  --toggle-on-ink: #2e1e04;
+  --toggle-on-border: #5e430b;
+  --toggle-on-ink: #241602;
   --toggle-on-shadow:
-    inset 0 1px 2px rgba(70, 45, 5, 0.35),
-    inset 0 -1px 0 rgba(255, 240, 190, 0.5);
+    inset 0 2px 5px rgba(42, 26, 4, 0.55), inset 0 1px 0 rgba(42, 26, 4, 0.35),
+    inset 0 -1px 0 rgba(255, 240, 190, 0.35);
   --toggle-warning-on-bg: linear-gradient(180deg, #d9893a 0%, #a8650a 100%);
   --toggle-warning-on-border: #6b3a02;
   --toggle-warning-on-ink: #fff4dc;

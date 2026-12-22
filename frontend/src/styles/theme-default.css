@@ -189,7 +189,9 @@
   --toggle-on-bg: var(--border-slate);
   --toggle-on-border: var(--text-muted);
   --toggle-on-ink: var(--color-white);
-  --toggle-on-shadow: initial;
+  --toggle-on-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
   --toggle-warning-on-bg: #ea580c;
   --toggle-warning-on-border: #fdba74;
   --toggle-warning-on-ink: #fff;

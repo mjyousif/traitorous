@@ -112,6 +112,9 @@ describe('PhaseTimerWidget', () => {
     for (const option of ['15 min', '20 min', '30 min', 'Pause']) {
       expect(html).toContain(option);
     }
+    expect(html).toContain('data-active="true"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).not.toContain('data-selected="true"');
     expect(html).not.toContain('role="timer"');
     expect(html).toContain('Yet to vote:');
     expect(html).toContain('England, Italy');
@@ -122,6 +125,13 @@ describe('PhaseTimerWidget', () => {
     const html = render({ timer: running });
     expect(html).not.toContain('role="timer"');
     expect(html.replace(/<!-- -->/g, '')).toContain('5 Minutes (0/3)');
+    expect(html).not.toContain('Undo');
+    const asked = render({
+      timer: { ...running, extend_requests: ['FRANCE'] },
+    });
+    expect(asked).toContain('data-active="true"');
+    expect(asked).toContain('aria-pressed="true"');
+    expect(asked).toContain('· Undo');
   });
 
   it('shows who a paused game is waiting on', () => {

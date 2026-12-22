@@ -183,10 +183,9 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
                 </Button>
               )}
               {!spectateOnly && (
-                <button
-                  type="button"
-                  className={styles.button}
-                  data-variant="join"
+                <Button
+                  variant="primary"
+                  size="sm"
                   aria-expanded={joinable && !pool ? showSeats : undefined}
                   disabled={!joinable || signingUp}
                   onClick={
@@ -212,7 +211,7 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
                     ) : (
                       <ChevronDown size={13} />
                     ))}
-                </button>
+                </Button>
               )}
             </>
           )}

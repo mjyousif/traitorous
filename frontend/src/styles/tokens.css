@@ -93,6 +93,8 @@
   --info-sky-strong: #0ea5e9;
   --info-blue: #3b82f6;
   --info-blue-strong: #2563eb;
+  /* Info-blue fill guaranteed to carry white ink (1901's --info-blue-strong is pale text). */
+  --info-blue-solid: #2563eb;
   --info-strong: #0284c7;
 
   --violet-text: #c4b5fd;

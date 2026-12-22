@@ -29,8 +29,6 @@
   --legacy-bg-2d0e0e-a96: rgba(45, 14, 14, 0.96);
   --legacy-bg-2f2c24: #2f2c24;
   --legacy-bg-8f6319: #8f6319;
-  --legacy-bg-b48223-a20: rgba(180, 130, 35, 0.2);
-  --legacy-bg-b48223-a32: rgba(180, 130, 35, 0.32);
   --legacy-bg-e11d48-a18: rgba(225, 29, 72, 0.18);
   --legacy-bg-ea580c-a15: rgba(234, 88, 12, 0.15);
   --legacy-bg-facc15-a10: rgba(250, 204, 21, 0.1);
@@ -43,7 +41,6 @@
   --legacy-ink-f7ebd2: #f7ebd2;
   --legacy-ink-fee2e2: #fee2e2;
   --legacy-ink-fef08a: #fef08a;
-  --legacy-ink-fef3c7: #fef3c7;
 }
 
 [data-theme]:not([data-theme="slate"]),
@@ -146,16 +143,6 @@
   );
   --legacy-bg-2f2c24: var(--surface-card);
   --legacy-bg-8f6319: var(--gold-dark);
-  --legacy-bg-b48223-a20: color-mix(
-    in srgb,
-    var(--gold-primary) 20%,
-    transparent
-  );
-  --legacy-bg-b48223-a32: color-mix(
-    in srgb,
-    var(--gold-primary) 32%,
-    transparent
-  );
   --legacy-bg-e11d48-a18: color-mix(
     in srgb,
     var(--danger-primary) 18%,
@@ -192,5 +179,4 @@
   --legacy-ink-f7ebd2: var(--text-parchment);
   --legacy-ink-fee2e2: var(--text-ivory);
   --legacy-ink-fef08a: var(--gold-text);
-  --legacy-ink-fef3c7: var(--text-parchment);
 }

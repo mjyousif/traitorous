@@ -107,34 +107,6 @@
     gap: 6px;
   }
 
-  button.button {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 11px;
-    border-radius: var(--radius-sm);
-    font-size: 0.75rem;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  button.button[data-variant="join"] {
-    background: var(--surface-raised);
-    border: 1px solid var(--gold-primary);
-    color: var(--gold-text);
-  }
-
-  button.button[data-variant="join"]:hover:not(:disabled) {
-    background: var(--surface-active);
-  }
-
-  button.button[data-variant="join"]:disabled {
-    border-color: var(--border-mid);
-    color: var(--text-dim);
-    cursor: not-allowed;
-  }
-
   .claim-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);

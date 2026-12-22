@@ -121,34 +121,6 @@
     flex-wrap: wrap;
     padding-top: 4px;
   }
-
-  .game-over-primary-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    padding: 9px 16px;
-    border-radius: var(--radius-md);
-    font-size: 0.84rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: var(--transition-base);
-    border: 1px solid var(--gold-metal);
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--gold-metal) 28%, transparent) 0%,
-      var(--legacy-bg-b48223-a20) 100%
-    );
-    color: var(--legacy-ink-fef3c7);
-  }
-
-  .game-over-primary-btn:hover {
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--gold-metal) 42%, transparent) 0%,
-      var(--legacy-bg-b48223-a32) 100%
-    );
-  }
 }
 
 @layer compact {
@@ -171,9 +143,5 @@
   :global([data-layout="compact"]) .game-over-actions {
     flex-direction: column-reverse;
     align-items: stretch;
-  }
-
-  :global([data-layout="compact"]) .game-over-primary-btn {
-    min-height: 44px;
   }
 }

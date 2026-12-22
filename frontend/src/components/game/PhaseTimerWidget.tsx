@@ -1,4 +1,4 @@
-import { ChevronUp, Pause, Play, Plus, Users } from 'lucide-react';
+import { Check, ChevronUp, Pause, Play, Plus, Users } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type {
@@ -19,6 +19,7 @@ import {
   powersYetToVote,
   timerOptions,
 } from '../../utils/timerHelpers';
+import { ToggleButton } from '../ui/ToggleButton';
 import styles from './PhaseTimerWidget.module.css';
 
 /** Classic 1901 pocketwatch icon in Lucide's 24x24 2px-stroke style. */
@@ -177,6 +178,7 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
           {isHost ? (
             <button
               type="button"
+              className={styles.phaseTimerStart}
               data-testid="btn-timer-start"
               onClick={onStart}
             >
@@ -201,17 +203,16 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
           </p>
           <div className={styles.phaseTimerOptions}>
             {timerOptions(timer).map(({ choice, label }) => (
-              <button
+              <ToggleButton
                 key={choice}
-                type="button"
-                data-selected={myVote === choice ? 'true' : undefined}
-                aria-pressed={myVote === choice}
+                className={styles.phaseTimerToggle}
+                active={myVote === choice}
                 disabled={!isPlayer}
                 onClick={() => onVote(choice)}
               >
                 <span>{label}</span>
                 <strong>{countVotes(timer, choice)}</strong>
-              </button>
+              </ToggleButton>
             ))}
           </div>
           <p className={styles.phaseTimerNote}>
@@ -244,15 +245,14 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
             <Pause size={14} /> Game Paused
           </div>
           {isPlayer && (
-            <button
-              type="button"
+            <ToggleButton
+              className={styles.phaseTimerToggle}
               data-testid="btn-timer-ready"
-              data-selected={amReady ? 'true' : undefined}
-              aria-pressed={amReady}
+              active={amReady}
               onClick={() => onReady(!amReady)}
             >
               {amReady ? 'Ready: Click to Undo' : 'Ready Up'}
-            </button>
+            </ToggleButton>
           )}
           <p className={styles.phaseTimerNote}>
             <strong>
@@ -322,17 +322,18 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
         )}
         {isPlayer
           ? requests.map((r) => (
-              <button
+              <ToggleButton
                 key={r.key}
-                type="button"
+                className={styles.phaseTimerToggle}
                 data-testid={`btn-timer-${r.key}`}
-                data-selected={r.asked ? 'true' : undefined}
-                aria-pressed={r.asked}
-                title={r.title}
+                active={r.asked}
+                title={r.asked ? 'Click to withdraw your request' : r.title}
                 onClick={() => r.onToggle(!r.asked)}
               >
-                {r.icon} {r.label} ({r.count}/{timer.extensions_needed})
-              </button>
+                {r.asked ? <Check size={13} aria-hidden="true" /> : r.icon}{' '}
+                {r.label} ({r.count}/{timer.extensions_needed})
+                {r.asked ? ' · Undo' : ''}
+              </ToggleButton>
             ))
           : !farOff && (
               <p className={styles.phaseTimerNote}>Clock is running.</p>

@@ -21,6 +21,7 @@ import {
   powerCode,
   powerShortName,
 } from '../../utils/powerHelpers';
+import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { ToggleButton } from '../ui/ToggleButton';
@@ -180,14 +181,15 @@ export const GameBrowserFilters: React.FC<GameBrowserFiltersProps> = ({
             onChange={(e) => typeYear(e.target.value)}
           />
           {hasActiveFilters(filters) && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               className={styles.clear}
               onClick={() => onChange(DEFAULT_BROWSE_FILTERS)}
             >
               <X size={12} />
               <span>Clear filters</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>

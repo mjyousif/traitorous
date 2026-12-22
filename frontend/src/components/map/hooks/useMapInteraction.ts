@@ -463,7 +463,10 @@ export function useMapInteraction({
       setMoveModeChosen(true);
       setPendingAuxOrigin(null);
     },
-    chooseRetreat: () => setInteractionMode('MOVE'),
+    chooseRetreat: () => {
+      setInteractionMode('MOVE');
+      setMoveModeChosen(true);
+    },
     chooseSupport: () => {
       setInteractionMode('SUPPORT_PICK_UNIT');
       setPendingAuxOrigin(null);

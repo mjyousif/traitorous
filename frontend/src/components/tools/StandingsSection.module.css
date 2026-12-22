@@ -175,7 +175,7 @@
 
   .press-pick-btn[data-active="true"] {
     border-color: var(--info-primary);
-    background: var(--info-blue-strong);
+    background: var(--info-blue-solid);
     color: var(--color-white);
     box-shadow: 0 0 0 2px
       color-mix(in srgb, var(--info-primary) 30%, transparent);
