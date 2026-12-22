@@ -342,6 +342,10 @@
   --heat-high: #9ec5f4;
   --heat-none: #5c5f66;
 
+  /* ---- Desk under the board and frame border (components/map/desk/) ---- */
+  --desk-base: #1c0b06;
+  --desk-frame-border: rgba(180, 130, 45, 0.26);
+
   /* ---- Paper: what a theme lays over a dialog (components/modal/Modal.module.css), a press
      message (tools/PressSection.module.css) or the toast (ui/Toast.module.css) ---- */
   --modal-radius: 14px;

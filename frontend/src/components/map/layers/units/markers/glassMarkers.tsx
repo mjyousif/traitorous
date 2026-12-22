@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 import { PieceOutline } from '../../../../MapPiece';
-import type { UnitMarkerSet, UnitRingsProps } from './markerTypes';
+import type {
+  BuildBannerProps,
+  BuildRingProps,
+  UnitMarkerSet,
+  UnitRingsProps,
+} from './markerTypes';
 
 /**
  * Frutiger Aero's markers, glass and glow: a hold is a ring of glass beads, a dislodged
@@ -195,10 +200,45 @@ function GlossPill({ text, color }: { text: string; color: string }) {
   );
 }
 
+function BuildRing({ frame, unitType, empty, highlighted }: BuildRingProps) {
+  return (
+    <>
+      {empty && highlighted && (
+        <PieceOutline
+          frame={frame}
+          radius={28}
+          fill="rgba(52, 211, 153, 0.2)"
+          stroke="#34d399"
+          strokeWidth="3"
+        />
+      )}
+      <PieceOutline
+        frame={frame}
+        unitType={empty ? undefined : unitType}
+        radius={23}
+        fill={empty ? 'rgba(255, 255, 255, 0.22)' : 'rgba(16, 185, 129, 0.16)'}
+        stroke={empty ? '#94a3b8' : '#10b981'}
+        strokeOpacity={empty ? '0.8' : '0.9'}
+        strokeWidth="2.6"
+        strokeDasharray="6 4"
+      />
+    </>
+  );
+}
+
+function BuildBanner({ kind, label }: BuildBannerProps) {
+  const color =
+    kind === 'build' ? '#059669' : kind === 'waived' ? '#64748b' : '#475569';
+  return <GlossPill text={label} color={color} />;
+}
+
 export const GLASS_MARKERS: UnitMarkerSet = {
   Rings,
   Over: null,
   disbandingOpacity: 0.5,
+  buildRim: '#34d399',
+  BuildRing,
+  BuildBanner,
   HoldBadge: ({ count }) => (
     <GlossBadge r={9} color="#0d9488">
       <text

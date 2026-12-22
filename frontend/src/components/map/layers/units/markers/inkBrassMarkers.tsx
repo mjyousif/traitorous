@@ -1,5 +1,10 @@
 import { PieceHoldOutline, PieceOutline } from '../../../../MapPiece';
-import type { UnitMarkerSet, UnitRingsProps } from './markerTypes';
+import type {
+  BuildBannerProps,
+  BuildRingProps,
+  UnitMarkerSet,
+  UnitRingsProps,
+} from './markerTypes';
 
 /**
  * The 1901 theme's markers, ink and brass: a hold is a double gold frame, a unit that lost
@@ -166,11 +171,100 @@ function Slip({ text }: { text: string }) {
   );
 }
 
+function BuildRing({ frame, unitType, empty, highlighted }: BuildRingProps) {
+  return (
+    <>
+      {empty && highlighted && (
+        <PieceOutline
+          frame={frame}
+          radius={28}
+          fill="rgba(201, 162, 39, 0.22)"
+          stroke={GOLD}
+          strokeWidth="2.2"
+        />
+      )}
+      <PieceOutline
+        frame={frame}
+        unitType={empty ? undefined : unitType}
+        radius={23.5}
+        fill={empty ? 'rgba(59, 36, 18, 0.22)' : 'rgba(201, 162, 39, 0.16)'}
+        stroke={empty ? PAPER : GOLD}
+        strokeOpacity={empty ? '0.82' : '1'}
+        strokeWidth="2"
+        strokeDasharray={BROKEN_INK}
+      />
+      {!empty && (
+        <PieceOutline
+          frame={frame}
+          unitType={unitType}
+          radius={26.5}
+          fill="none"
+          stroke={GOLD}
+          strokeOpacity="0.6"
+          strokeWidth="1"
+          strokeDasharray="4 5 10 4"
+        />
+      )}
+    </>
+  );
+}
+
+function BuildBanner({ kind, label }: BuildBannerProps) {
+  const scaleX = kind === 'empty' ? 1.24 : label.includes('/') ? 1.12 : 1;
+  const ink =
+    kind === 'build' ? '#2c5230' : kind === 'waived' ? '#6b5336' : SCORCH;
+  return (
+    <>
+      <path
+        d={SLIP}
+        transform={`translate(1.2, 1.6) scale(${scaleX}, 1)`}
+        fill="rgba(10, 6, 2, 0.5)"
+      />
+      <path
+        d={SLIP}
+        transform={`scale(${scaleX}, 1)`}
+        fill={PAPER}
+        stroke={kind === 'build' ? GOLD : '#6b4a2a'}
+        strokeWidth={kind === 'build' ? '0.9' : '0.6'}
+      />
+      <ellipse
+        cx={-29 * scaleX}
+        cy="1"
+        rx="4.5"
+        ry="7"
+        fill={SCORCH}
+        fillOpacity="0.28"
+      />
+      <ellipse
+        cx={29.5 * scaleX}
+        cy="-1"
+        rx="4.2"
+        ry="7"
+        fill={SCORCH}
+        fillOpacity="0.32"
+      />
+      <text
+        y="3.4"
+        textAnchor="middle"
+        fill={ink}
+        fontSize={kind === 'empty' ? '8.5' : '9.2'}
+        fontWeight="700"
+        fontFamily={SERIF}
+      >
+        {label}
+      </text>
+    </>
+  );
+}
+
 export const INK_BRASS_MARKERS: UnitMarkerSet = {
   Rings,
   Over,
   Tag: ({ text }) => <Slip text={text} />,
   disbandingOpacity: 1,
+  buildRim: GOLD,
+  BuildRing,
+  BuildBanner,
   HoldBadge: ({ count }) => (
     <>
       <circle r="9" cy="1" fill="rgba(10, 6, 2, 0.5)" />

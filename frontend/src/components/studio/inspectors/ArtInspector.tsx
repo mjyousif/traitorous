@@ -189,6 +189,7 @@ export function ArtInspector({
           <div className={fieldStyles.field}>
             <label>Blend Mode</label>
             <select
+              className={styles.selectInput}
               value={ref.blendMode ?? ''}
               onChange={(e) =>
                 updateLayerRef(slot, {

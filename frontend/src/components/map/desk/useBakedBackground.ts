@@ -36,7 +36,8 @@ export function useBakedBackground(
       const dpr = window.devicePixelRatio || 1;
       const w = Math.round(el.clientWidth * dpr);
       const h = Math.round(el.clientHeight * dpr);
-      const key = `${w}x${h}@${dpr}`;
+      const theme = document.documentElement.dataset.theme ?? '';
+      const key = `${w}x${h}@${dpr}:${theme}`;
       if (w === 0 || h === 0 || key === painted) return;
       const canvas = document.createElement('canvas');
       canvas.width = w;
@@ -62,6 +63,14 @@ export function useBakedBackground(
 
     const observer = new ResizeObserver(schedule);
     observer.observe(el);
+    const themeObserver =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(schedule)
+        : null;
+    themeObserver?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
     // A change of browser zoom or screen changes the device pixel ratio without resizing
     // anything. Each query matches one ratio, so a new one is made after every change.
     let dprQuery: MediaQueryList | null = null;
@@ -83,6 +92,7 @@ export function useBakedBackground(
     return () => {
       disposed = true;
       observer.disconnect();
+      themeObserver?.disconnect();
       dprQuery?.removeEventListener('change', onDprChange);
       if (timer !== null) window.clearTimeout(timer);
       if (url) URL.revokeObjectURL(url);

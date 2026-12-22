@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { premultipliedStops } from './deskPainting';
+import {
+  DESK_COLOR,
+  deskPaletteForTheme,
+  premultipliedStops,
+} from './deskPainting';
 
 describe('premultipliedStops', () => {
   it('keeps both end stops as given', () => {
@@ -39,5 +43,20 @@ describe('premultipliedStops', () => {
     for (let i = 1; i < offsets.length; i++) {
       expect(offsets[i]).toBeGreaterThan(offsets[i - 1]);
     }
+  });
+});
+
+describe('deskPaletteForTheme', () => {
+  it('keeps mahogany and frame shadow for default and other themes', () => {
+    const def = deskPaletteForTheme(undefined);
+    expect(def.base).toBe(DESK_COLOR);
+    expect(def.frameShadow).not.toBeNull();
+    expect(deskPaletteForTheme('aero').base).toBe(DESK_COLOR);
+  });
+
+  it('uses umber desk with no inner frame shadow for 1901', () => {
+    const desk = deskPaletteForTheme('1901');
+    expect(desk.base).toBe('#1c130b');
+    expect(desk.frameShadow).toBeNull();
   });
 });

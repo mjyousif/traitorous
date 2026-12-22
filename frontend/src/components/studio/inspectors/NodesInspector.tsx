@@ -203,6 +203,7 @@ export function NodesInspector({
                 <label htmlFor="studio-prov-type">Terrain</label>
                 <select
                   id="studio-prov-type"
+                  className={styles.selectInput}
                   value={prov.type}
                   onChange={(e) => {
                     const type = e.target.value as ProvinceType;
@@ -330,6 +331,7 @@ export function NodesInspector({
                     <label htmlFor="studio-prov-home">Home Power</label>
                     <select
                       id="studio-prov-home"
+                      className={styles.selectInput}
                       value={prov.homePower ?? ''}
                       onChange={(e) => {
                         const homePower = e.target.value || null;

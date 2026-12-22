@@ -1,5 +1,10 @@
 import { PieceHoldOutline, PieceOutline } from '../../../../MapPiece';
-import type { UnitMarkerSet, UnitRingsProps } from './markerTypes';
+import type {
+  BuildBannerProps,
+  BuildRingProps,
+  UnitMarkerSet,
+  UnitRingsProps,
+} from './markerTypes';
 
 /** The map's own markers, for every piece style the player can pick. */
 
@@ -54,11 +59,93 @@ function Rings({
   );
 }
 
+function BuildRing({ frame, unitType, empty, highlighted }: BuildRingProps) {
+  return (
+    <>
+      {empty && highlighted && (
+        <PieceOutline
+          frame={frame}
+          radius={28}
+          fill="rgba(34, 197, 94, 0.25)"
+          stroke="#22c55e"
+          strokeWidth="3.5"
+        />
+      )}
+      <PieceOutline
+        frame={frame}
+        unitType={empty ? undefined : unitType}
+        radius={23}
+        fill={empty ? 'rgba(100, 116, 139, 0.2)' : 'rgba(22, 163, 74, 0.22)'}
+        stroke={empty ? '#64748b' : '#16a34a'}
+        strokeWidth="2.6"
+        strokeDasharray="5 3"
+      />
+    </>
+  );
+}
+
+function BuildBanner({ kind, label }: BuildBannerProps) {
+  if (kind === 'build') {
+    const width = label.includes('/') ? 64 : 52;
+    return (
+      <>
+        <rect
+          x={-width / 2}
+          y="-8"
+          width={width}
+          height="16"
+          rx="4"
+          fill="#15803d"
+          stroke="#fef3c7"
+          strokeWidth="1.2"
+        />
+        <text
+          y="3.5"
+          textAnchor="middle"
+          fill="#ffffff"
+          fontSize="8.5"
+          fontWeight="800"
+        >
+          {label}
+        </text>
+      </>
+    );
+  }
+  const waived = kind === 'waived';
+  const width = waived ? 48 : 72;
+  return (
+    <>
+      <rect
+        x={-width / 2}
+        y="-8"
+        width={width}
+        height="16"
+        rx="4"
+        fill="#334155"
+        stroke={waived ? '#64748b' : '#cbd5e1'}
+        strokeWidth="1.2"
+      />
+      <text
+        y="3.5"
+        textAnchor="middle"
+        fill={waived ? '#cbd5e1' : '#e2e8f0'}
+        fontSize="8.5"
+        fontWeight="800"
+      >
+        {label}
+      </text>
+    </>
+  );
+}
+
 export const STANDARD_MARKERS: UnitMarkerSet = {
   Rings,
   Over: null,
   Tag: null,
   disbandingOpacity: 1,
+  buildRim: '#4ade80',
+  BuildRing,
+  BuildBanner,
   HoldBadge: ({ count }) => (
     <>
       <circle r="9" fill="#0f766e" stroke="#fef3c7" strokeWidth="1.5" />

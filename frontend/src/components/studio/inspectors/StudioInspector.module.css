@@ -313,7 +313,7 @@
     padding: 8px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-slate);
-    background: var(--surface-canvas, #0f141e);
+    background: var(--surface-deep);
     color: var(--text-primary);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11px;
