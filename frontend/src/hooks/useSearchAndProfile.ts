@@ -218,5 +218,14 @@ export function useSearchAndProfile({
     handleSelectSearchGame,
     handleSelectSearchUser,
     handleHostNewGameFromProfile,
+    routeProps: {
+      profileUsername,
+      openProfile,
+      openSettings,
+      openStats,
+      openPrivacy,
+      openNewGame: () => openNewGame(),
+      openTerms,
+    },
   };
 }

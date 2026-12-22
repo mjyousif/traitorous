@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { MultiplayerGameSummary } from '../../types/diplomacy';
 import {
@@ -47,25 +47,24 @@ function setup(
 }
 
 describe('FeaturedGameHero', () => {
-  it('shows the board beside what the game is waiting for', () => {
+  it('shows the board beside its title, flag, and phase', () => {
     setup();
     const hero = screen.getByTestId('featured-game-hero');
     expect(hero).toHaveAttribute('data-urgency', 'your-move');
-    expect(screen.getByTestId('hero-status')).toHaveTextContent('Your move');
+    expect(screen.queryByTestId('hero-status')).toBeNull();
     expect(screen.getByTestId('hero-game-name')).toHaveTextContent(
       'Concert of Vienna',
     );
-    expect(within(hero).getByText('Fall 1902 · Movement')).toBeInTheDocument();
-    // Burgundy is coloured French but is no supply center, so it is not counted.
     expect(screen.getByTestId('hero-seat')).toHaveTextContent(
-      'You are France · 3 centers',
+      'Fall 1902 Movement',
     );
-    expect(screen.getByTestId('hero-progress')).toHaveTextContent(
-      'Due in 14h · 1 of 3 finalized',
-    );
+    expect(screen.queryByTestId('hero-progress')).toBeNull();
     expect(
       screen.getByRole('img', { name: 'Board of Concert of Vienna' }),
     ).toHaveAttribute('data-has-board', 'true');
+    expect(
+      screen.getByRole('img', { name: 'Board of Concert of Vienna' }),
+    ).toHaveAttribute('preserveAspectRatio', 'xMidYMid slice');
     expect(screen.getByTestId('mini-map-unit')).toHaveAttribute(
       'data-mine',
       'true',
@@ -73,9 +72,9 @@ describe('FeaturedGameHero', () => {
     expect(screen.queryByTestId('hero-no-board')).toBeNull();
   });
 
-  it('resumes as the seat the player holds', () => {
+  it('resumes as the seat the player holds when clicking the card', () => {
     const props = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Resume as France' }));
+    fireEvent.click(screen.getByTestId('featured-game-hero'));
     expect(props.onEnterGame).toHaveBeenCalledExactlyOnceWith(
       props.game,
       'FRANCE',
@@ -117,48 +116,20 @@ describe('FeaturedGameHero', () => {
     expect(more).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('shows no deadline for an untimed game, and one center in the singular', () => {
-    setup({
-      deadline: null,
-      finalized_powers: ['FRANCE', 'ITALY'],
-      board: { ownership: { PAR: 'FRANCE' }, units: [] },
-    });
-    expect(screen.getByTestId('hero-status')).toHaveTextContent(
-      'Waiting on others',
-    );
-    expect(screen.getByTestId('hero-progress')).toHaveTextContent(
-      /^2 of 3 finalized$/,
-    );
-    expect(screen.getByTestId('hero-seat')).toHaveTextContent(
-      'You are France · 1 center',
-    );
-  });
-
-  it('says so when a game has no board yet, and leaves the centers out', () => {
+  it('says so when a game has no board yet', () => {
     setup({ board: null });
     expect(screen.getByTestId('hero-no-board')).toBeInTheDocument();
     expect(screen.getByTestId('mini-map')).toHaveAttribute(
       'data-has-board',
       'false',
     );
-    expect(screen.getByTestId('hero-seat')).toHaveTextContent('You are France');
-    expect(screen.getByTestId('hero-seat')).not.toHaveTextContent('center');
   });
 
-  it('turns to the past tense for a finished game, with no clock or progress', () => {
+  it('marks a finished game and opens it on click', () => {
     const props = setup({ status: 'completed', winner: 'ITALY' });
-    expect(screen.getByTestId('featured-game-hero')).toHaveAttribute(
-      'data-urgency',
-      'finished',
-    );
-    expect(screen.getByTestId('hero-status')).toHaveTextContent(
-      'Finished · see the result',
-    );
-    expect(screen.getByTestId('hero-seat')).toHaveTextContent(
-      'You were France',
-    );
-    expect(screen.queryByTestId('hero-progress')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Review board' }));
+    const hero = screen.getByTestId('featured-game-hero');
+    expect(hero).toHaveAttribute('data-urgency', 'finished');
+    fireEvent.click(hero);
     expect(props.onEnterGame).toHaveBeenCalledTimes(1);
   });
 

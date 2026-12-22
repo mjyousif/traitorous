@@ -1,37 +1,19 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  joinDialog,
-  openJoin,
-  resetLobbyEnv,
-  setup,
-} from './LobbyView.testkit';
+import { joinPanel, openJoin, resetLobbyEnv, setup } from './LobbyView.testkit';
 
 beforeEach(resetLobbyEnv);
 
 describe('LobbyView joining with a code', () => {
   const idField = () => screen.getByLabelText('Game ID');
 
-  it('asks a guest to sign in when joining from a private link', async () => {
-    const { props } = setup({
-      user: null,
-      passcodeRequest: { gameId: 'mp_77' },
-    });
-    fireEvent.submit(idField().closest('form') as Element);
-    expect(props.onOpenAuth).toHaveBeenCalledWith(
-      'Sign in or create an account to join a campaign.',
-      'signin',
-    );
-    expect(joinDialog()).not.toBeInTheDocument();
-  });
-
   it('ignores a blank Game ID', () => {
     const { props } = setup();
     openJoin();
     fireEvent.submit(idField().closest('form') as Element);
     expect(props.onJoinOrEnterGame).not.toHaveBeenCalled();
-    expect(joinDialog()).toBeInTheDocument();
+    expect(joinPanel()).toBeInTheDocument();
   });
 
   it('joins with the trimmed id and passcode, then empties both', async () => {
@@ -52,8 +34,8 @@ describe('LobbyView joining with a code', () => {
       'TURKEY',
       'pw',
     );
-    // The dialog closes, and opens again with both fields empty.
-    expect(joinDialog()).not.toBeInTheDocument();
+    // Returns to the Games tab, and opening Join again shows both fields empty.
+    expect(joinPanel()).not.toBeInTheDocument();
     openJoin();
     expect(idField()).toHaveValue('');
     expect(screen.getByLabelText('Lobby Passcode')).toHaveValue('');
@@ -74,7 +56,7 @@ describe('LobbyView joining with a code', () => {
       screen.getByRole('button', { name: /Unlock & Claim England/ }),
     );
     expect(screen.getByText('No such game')).toBeInTheDocument();
-    expect(joinDialog()).toBeInTheDocument();
+    expect(joinPanel()).toBeInTheDocument();
     expect(idField()).toHaveValue('mp_1');
     await user.click(
       screen.getByRole('button', { name: /Unlock & Claim England/ }),

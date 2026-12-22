@@ -20,12 +20,12 @@
      and footer layout from Button[data-size="footer"]. Only font-size / adjudicate sizing overrides
      are set here: `button.x` outranks Button's own `.button` rules. */
   button.unfinalize-btn {
-    font-size: 0.8rem;
+    font-size: 0.9rem;
   }
 
   button.adjudicate-turn-btn {
     gap: 6px;
     padding: 11px 14px;
-    font-size: 0.78rem;
+    font-size: 0.9rem;
   }
 }

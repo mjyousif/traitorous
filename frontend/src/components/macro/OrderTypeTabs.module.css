@@ -17,16 +17,16 @@
   button.order-tab-btn {
     flex: 1;
     min-width: 0;
-    padding: 5px 6px;
-    font-size: 0.68rem;
+    padding: 6px 6px;
+    font-size: 0.8rem;
   }
 
   button.order-tab-btn[data-compact="true"] {
-    flex: 0 0 22px;
-    width: 22px;
-    height: 22px;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
     padding: 0;
-    font-size: 0.66rem;
+    font-size: 0.74rem;
     border-radius: calc(var(--toggle-radius) - 1px);
   }
 
@@ -46,7 +46,7 @@
   :global([data-layout="compact"]) button.order-tab-btn {
     min-height: 40px;
     padding: 6px 8px;
-    font-size: 0.76rem;
+    font-size: 0.84rem;
   }
 
   :global([data-layout="compact"]) button.order-tab-btn[data-compact="true"] {
