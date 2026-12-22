@@ -71,6 +71,11 @@ Then evaluate the screenshots. The E2E suite exists so that **you** read them. A
 6. For a **new** scenario, capture a screenshot after every meaningful state change, name the steps by what they show, and add Playwright assertions for the critical facts so the run fails loudly as well.
 7. **Plan the screenshot set from the issue before you run anything**: the issue's own scenario (if it says "years later", play years on, not one turn), each new action and its undo (View *and* Hide), each on desktop and phone. If no existing step screenshots one of those states, add the steps (section 6).
 8. Report what each opened screenshot showed (see section 5). Don't claim a pass for images you didn't open.
+9. **Before-screenshots for visual changes to existing UI**: capture the baseline from `origin/main` in a temporary detached worktree instead of stashing:
+   - `git worktree add --detach <scratch>\before_wt origin/main`
+   - Junction `node_modules` (`cmd /c mklink /J "<scratch>\before_wt\frontend\node_modules" "<repo>\frontend\node_modules"`) and run `npm run build` (~1 s).
+   - Run the matching E2E scenario (or, if an unrelated spec is broken on `main`, a scratch Playwright script against `--host 127.0.0.1` with `ALLOW_INSECURE_DEV_AUTH=true`, `ENVIRONMENT=test`, and `ENABLE_MAP_STUDIO=true` when capturing Studio).
+   - Remove the junction (`cmd /c rmdir ...`) and `git worktree remove --force <scratch>\before_wt` immediately after copying the images out.
 
 Don't commit `artifacts/`.
 ## 3. Documentation, contracts & legal freshness (always)
