@@ -11,13 +11,7 @@
  * rest match the sound events in `displayPrefs.SOUND_EVENTS`.
  */
 export type AttentionChimeKind =
-  | 'move'
-  | 'turn'
-  | 'vote'
-  | 'dm'
-  | 'public'
-  | 'anon'
-  | 'admin';
+  'move' | 'turn' | 'vote' | 'dm' | 'public' | 'anon' | 'admin';
 
 let sharedAudioCtx: AudioContext | null = null;
 

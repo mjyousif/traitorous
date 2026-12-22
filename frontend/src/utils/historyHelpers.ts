@@ -43,8 +43,7 @@ export function stepTurn(
 export type HistoryMovementActionType = 'HOLD' | 'SUPPORT' | 'CONVOY' | 'MOVE';
 export type HistoryAdjustmentActionType = 'BUILD' | 'DISBAND' | 'WAIVE';
 export type HistoryActionType =
-  | HistoryMovementActionType
-  | HistoryAdjustmentActionType;
+  HistoryMovementActionType | HistoryAdjustmentActionType;
 
 export const ALL_HISTORY_ACTIONS: readonly HistoryMovementActionType[] = [
   'HOLD',

@@ -2,9 +2,7 @@ import { parseGameRoute } from '../utils/gameRoute';
 import { API_BASE } from './apiBase';
 
 export type ClientErrorSource =
-  | 'error_boundary'
-  | 'window_error'
-  | 'unhandled_rejection';
+  'error_boundary' | 'window_error' | 'unhandled_rejection';
 
 export interface ClientErrorInput {
   message: string;

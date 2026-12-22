@@ -24,11 +24,7 @@ import { provinceName, unitTypeName } from './turnFormat';
 export type { HistoryOwnershipChange };
 
 export type HistoryOutcomeTone =
-  | 'success'
-  | 'danger'
-  | 'warning'
-  | 'neutral'
-  | 'admin';
+  'success' | 'danger' | 'warning' | 'neutral' | 'admin';
 
 export interface HistoryOrderEntry {
   id: string;
@@ -52,10 +48,7 @@ export interface HistoryPowerGroup {
 }
 
 export type HistoryPhaseKind =
-  | 'Movement'
-  | 'Retreats'
-  | 'Adjustments'
-  | 'Admin';
+  'Movement' | 'Retreats' | 'Adjustments' | 'Admin';
 
 export interface HistoryTurnLog {
   phaseKind: HistoryPhaseKind;

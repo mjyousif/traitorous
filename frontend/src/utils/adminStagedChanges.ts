@@ -15,12 +15,7 @@ import { powerShortName } from './powerHelpers';
 import { provinceName, unitTypeName } from './turnFormat';
 
 export type StagedChangeKind =
-  | 'destroy'
-  | 'spawn'
-  | 'update'
-  | 'relocate'
-  | 'ownership'
-  | 'order';
+  'destroy' | 'spawn' | 'update' | 'relocate' | 'ownership' | 'order';
 
 export interface StagedChangeEntry {
   id: string;
