@@ -52,14 +52,15 @@ BLOCKED_CATEGORY_LABELS: dict[str, str] = {
 
 
 _URL_PATTERN = re.compile(
-    r"(?:https?://\S+|www\.\S+|(?<![a-z0-9-])(?:[a-z0-9-]+\.)+(?:com|org|net|io|co|gg|me|tv|dev|app|xyz|info|biz|edu|gov|uk|de|fr|ru|ca|au|ai|ly|to|cc|us|eu)(?::\d+)?(?:/\S*)?(?=$|[\s.,!?;:)>\]'\"]))",
+    r"(?:https?://\S+|www\.\S+|(?<![a-z0-9-])(?:[a-z0-9-]+\.)+(?:com|org|net|io|co|gg|me|tv|dev|app|xyz|info|biz|edu|gov|uk|de|fr|ru|ca|au|ai|ly|to|cc|us|eu)(?::\d+)?(?:[/\\]\S*)?(?=$|[\s.,!?;:)>\]'\"]))",
     re.IGNORECASE,
 )
 
 
 def _extract_host(url_match: str) -> str:
     cleaned = url_match.rstrip(".,!?;:)>]'\"")
-    without_scheme = re.sub(r"^https?://", "", cleaned, flags=re.IGNORECASE)
+    # Browsers read a backslash in a web address as a slash.
+    without_scheme = re.sub(r"^https?://", "", cleaned, flags=re.IGNORECASE).replace("\\", "/")
     authority = without_scheme.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
     if "@" in authority:
         authority = authority.rsplit("@", 1)[1]

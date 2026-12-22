@@ -1,10 +1,15 @@
 """Cached per-map BoardTopology lookup backed by the active MapStore."""
 
+import time
+
 from domain.ids import DEFAULT_MAP_ID
 from engine.topology.board import BoardTopology
 from storage import map_store
 
 _TOPOLOGY_CACHE: dict[str, BoardTopology] = {}
+_MISSING_TTL_SECONDS = 60.0
+# When each map was last found missing, so a list holding its games does not look it up every time.
+_MISSING_SINCE: dict[str, float] = {}
 
 
 def get_topology(map_id: str = DEFAULT_MAP_ID) -> BoardTopology:
@@ -25,11 +30,31 @@ def get_topology(map_id: str = DEFAULT_MAP_ID) -> BoardTopology:
     return topology
 
 
+def find_topology(map_id: str) -> BoardTopology | None:
+    """The topology for `map_id`, or None when its map pack no longer exists.
+
+    For code that walks many games: a custom map can be deleted while sandboxes still use it, and
+    one such game must not fail the rest.
+    """
+    missing_since = _MISSING_SINCE.get(map_id)
+    if missing_since is not None:
+        if time.monotonic() - missing_since < _MISSING_TTL_SECONDS:
+            return None
+        _MISSING_SINCE.pop(map_id, None)
+    try:
+        return get_topology(map_id)
+    except (map_store.MapNotFoundError, map_store.InvalidMapAssetError):
+        _MISSING_SINCE[map_id] = time.monotonic()
+        return None
+
+
 def invalidate_topology(map_id: str) -> None:
     """Evict a single cached BoardTopology entry so edits take effect immediately."""
     _TOPOLOGY_CACHE.pop(map_id, None)
+    _MISSING_SINCE.pop(map_id, None)
 
 
 def clear_topology_cache() -> None:
     """Clear cached BoardTopology instances (used by tests and map reloads)."""
     _TOPOLOGY_CACHE.clear()
+    _MISSING_SINCE.clear()

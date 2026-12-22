@@ -9,7 +9,7 @@ from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
 from domain.ids import DEFAULT_MAP_ID
 from domain.requests import GameBootstrapResponse
 from engine.order_utils import refresh_diagnostics_and_simulation
-from engine.topology.registry import get_topology
+from engine.topology.registry import find_topology, get_topology
 from fastapi import HTTPException
 from scenarios.presets import build_scenario
 from security.auth import AuthUser
@@ -100,6 +100,8 @@ async def try_load_draft_sandbox(
     if not (game and summary and summary.is_sandbox and summary.is_draft):
         return None
     if not caller_owns_saved_sandbox(summary, current_user):
+        return None
+    if find_topology(game.map_id) is None:
         return None
     if current_user and summary.creator_id in (None, "", "guest"):
         summary.creator_id = current_user.user_id

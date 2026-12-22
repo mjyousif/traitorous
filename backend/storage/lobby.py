@@ -11,7 +11,7 @@ from domain.board import PowerId
 from domain.game_state import MultiplayerGameSummary
 from domain.requests import LobbyBrowsePage, LobbyGameRow
 from engine.game_over import is_game_over
-from engine.topology.registry import get_topology
+from engine.topology.registry import find_topology, get_topology
 from storage.profiles import resolve_host_name
 from storage.store import GAME_SUMMARIES
 
@@ -31,7 +31,12 @@ def is_public_listing(summary: MultiplayerGameSummary) -> bool:
 
 
 def public_summaries() -> list[MultiplayerGameSummary]:
-    return [s for s in GAME_SUMMARIES.values() if is_public_listing(s)]
+    """Every listed match whose map still exists: a row needs the map to count its seats."""
+    return [
+        s
+        for s in GAME_SUMMARIES.values()
+        if is_public_listing(s) and find_topology(s.map_id) is not None
+    ]
 
 
 def summaries_for_user(user_id: str) -> list[MultiplayerGameSummary]:

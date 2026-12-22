@@ -57,6 +57,7 @@ from scenarios.presets import seed_dev_games
 from security.secrecy import saved_sandbox_guard
 from services.moderation import close_moderation_client
 from storage import supabase
+from storage.map_store import MapNotFoundError
 from storage.profiles import collect_summary_user_ids, ensure_profiles_loaded
 from storage.store import (
     GAME_SUMMARIES,
@@ -156,6 +157,15 @@ async def _validation_error_handler(_request: Request, exc: RequestValidationErr
     return JSONResponse(
         status_code=422,
         content={"detail": jsonable_encoder(_scrub_non_finite(exc.errors()))},
+    )
+
+
+@app.exception_handler(MapNotFoundError)
+async def _map_not_found_handler(_request: Request, _exc: MapNotFoundError):
+    """A custom map can be deleted while a sandbox still uses it; opening that game is a 404."""
+    return JSONResponse(
+        status_code=404,
+        content={"detail": "The map this uses no longer exists."},
     )
 
 

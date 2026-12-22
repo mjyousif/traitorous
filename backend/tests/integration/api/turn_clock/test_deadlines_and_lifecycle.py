@@ -382,7 +382,7 @@ def test_untimed_match_stays_untimed_when_refilled_from_waiting(client):
     assert GAMES[gid].timer is None
 
 
-def test_completed_match_does_not_restart_clock_on_refill(client):
+def test_completed_match_is_not_refilled_and_its_clock_stays_off(client):
     gid = make_match(client, powers=["FRANCE", "ENGLAND"])
     GAMES[gid].timer_settings.mode = ClockMode.LIVE
     GAMES[gid].winner = "FRANCE"
@@ -394,7 +394,7 @@ def test_completed_match_does_not_restart_clock_on_refill(client):
         f"/api/games/{gid}/join",
         json={"power": "ENGLAND", "user_id": "user_REPLACEMENT", "email": "rep@example.com"},
     )
-    assert joined.status_code == 200
+    assert joined.status_code == 409
     assert GAMES[gid].timer is None
 
 
