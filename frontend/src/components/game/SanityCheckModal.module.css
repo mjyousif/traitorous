@@ -56,7 +56,7 @@
     font-size: 1.12rem;
     font-weight: 800;
     color: var(--text-bright);
-    margin-top: 2px;
+    margin: 2px 0 0;
   }
 
   .sanity-summary-banner {
@@ -181,6 +181,10 @@
   }
 
   /* Admin Action Warning Modal */
+  .admin-warning-body {
+    padding: 16px 22px;
+  }
+
   .admin-warning-intro {
     margin: 0 0 12px;
     font-size: 0.84rem;
@@ -238,7 +242,8 @@
 @layer compact {
   :global([data-layout="compact"]) .sanity-modal-header,
   :global([data-layout="compact"]) .sanity-summary-banner,
-  :global([data-layout="compact"]) .sanity-issues-list {
+  :global([data-layout="compact"]) .sanity-issues-list,
+  :global([data-layout="compact"]) .admin-warning-body {
     padding-left: 16px;
     padding-right: 16px;
   }

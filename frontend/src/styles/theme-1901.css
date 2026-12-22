@@ -254,7 +254,8 @@
   --button-ghost-hover-shadow: initial;
   --button-ghost-hover-filter: initial;
 
-  /* Finalize seals the orders with the brass plate; Resolve is the leather. */
+  /* Finalize seals the orders with the brass plate and wax seal; sandbox Resolve uses the plain
+     brass primary plate, and solo match Resolve uses leather (neutral). */
   --button-confirm-bg: var(--button-primary-bg);
   --button-confirm-border: var(--button-primary-border);
   --button-confirm-ink: var(--button-primary-ink);

@@ -47,7 +47,10 @@ export const AdminActionWarningModal: React.FC<
             <div className={sanityStyles.sanityOverline}>
               ADMINISTRATIVE INTERVENTION NOTICE
             </div>
-            <h2 id="admin-warning-title">
+            <h2
+              id="admin-warning-title"
+              className={sanityStyles.sanityMainTitle}
+            >
               Match State Modified by Administrator
             </h2>
           </div>
@@ -55,7 +58,7 @@ export const AdminActionWarningModal: React.FC<
       </div>
 
       {/* Content list */}
-      <div>
+      <div className={sanityStyles.adminWarningBody}>
         <p className={sanityStyles.adminWarningIntro}>
           The match creator or administrator has intervened and modified the
           board or turn state for this match. Review the actions taken below:
