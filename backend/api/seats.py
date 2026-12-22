@@ -136,13 +136,13 @@ async def join_multiplayer_game(
         )
 
     # Only a waiting room lets a player change seats. A started match that drops below two players
-    # reads "waiting" again, and leaving a country there still takes a surrender.
+    # reads "waiting" again, and its last player still keeps the country they have.
     if not summary.is_sandbox and not waiting_room.in_waiting_room(summary):
         for p_key, part in summary.participants.items():
             if part.user_id == effective_user_id and p_key != req.power:
                 raise HTTPException(
                     status_code=409,
-                    detail=f"You already command {p_key} in this match. Surrender first before taking another seat.",
+                    detail=f"You already command {p_key} in this match, and countries cannot be changed once it has started.",
                 )
 
     await ensure_profile_loaded(effective_user_id)

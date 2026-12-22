@@ -69,7 +69,7 @@ An empty seat that nobody ever claimed behaves the same way, because nobody ever
 
 ## Invariants
 
-- **Surrender is final (no mid-match seat-switching).** One `surrender` action always frees the seat, puts the power in Civil Disorder, and bars the surrenderer from claiming any seat in that match unless the host lifts the ban (`ban_lifted_at`). Once a match has started (any status but `pregame`, so also one that dropped below two players and reads `waiting`), `POST /api/games/{id}/join` rejects switching directly to another open seat with `409 Conflict` (directing the player to surrender first).
+- **Surrender is final (no mid-match seat-switching).** One `surrender` action always frees the seat, puts the power in Civil Disorder, and bars the surrenderer from claiming any seat in that match unless the host lifts the ban (`ban_lifted_at`). Once a match has started (any status but `pregame`, so also one that dropped below two players and reads `waiting`), `POST /api/games/{id}/join` rejects switching directly to another open seat with `409 Conflict`.
 - **A finished match gives out no seats.** `join` answers `409` for an empty country once the game is over; a player can still re-enter the seat they hold.
 - **A surrendered player has spectator visibility only**: no orders, no seat press, no draw vote, and no Hypothetical Mode.
 - **Civil Disorder never moves, retreats or builds.** It holds, disbands or waives, and drops any order the player had chosen.
