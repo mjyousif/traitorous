@@ -1,0 +1,185 @@
+@layer components {
+  .nav-tabs {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    flex-wrap: nowrap;
+  }
+
+  .active-indicator {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: var(--radius-md);
+    background: var(--segmented-on-bg);
+    box-shadow: var(--segmented-on-shadow);
+  }
+
+  .active-indicator[data-animate="true"] {
+    transition:
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  button.nav-tab-option {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    box-shadow: none;
+    color: var(--segmented-ink);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  button.nav-tab-option:active {
+    transform: scale(0.95);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .active-indicator[data-animate="true"],
+    button.nav-tab-option {
+      transition: none;
+    }
+    button.nav-tab-option:active {
+      transform: none;
+    }
+  }
+
+  button.nav-tab-option:hover {
+    color: var(--segmented-hover-ink);
+    background: var(--segmented-hover-bg);
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  button.nav-tab-option[data-active="true"],
+  button.nav-tab-option[data-active="true"]:hover {
+    background: transparent;
+    color: var(--text-bright);
+    box-shadow: none;
+    border-color: transparent;
+  }
+
+  .profile-label {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .games-menu-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .games-dropdown-bridge {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    padding-top: 6px;
+    z-index: var(--z-header-popover);
+  }
+
+  .games-dropdown {
+    min-width: 176px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-slate-strong);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    animation: games-dropdown-enter 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes games-dropdown-enter {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .games-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color 140ms ease,
+      color 140ms ease;
+  }
+
+  .games-dropdown-item:hover {
+    background: color-mix(in srgb, var(--text-bright) 10%, transparent);
+    color: var(--text-bright);
+  }
+
+  .games-dropdown-item:focus-visible {
+    outline: 2px solid var(--info-sky);
+    outline-offset: -2px;
+  }
+
+  .compact-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+    background: var(--topbar-bg);
+    border-bottom: 1px solid var(--topbar-edge);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .nav-tabs {
+    width: 100%;
+    padding: 0;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  :global([data-layout="compact"]) .nav-tab-option {
+    padding: 7px 11px;
+    font-size: 0.78rem;
+    gap: 5px;
+    min-height: 36px;
+  }
+}

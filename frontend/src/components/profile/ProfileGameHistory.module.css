@@ -35,7 +35,7 @@
     border: 1px dashed var(--border-slate);
     text-align: center;
     color: var(--text-muted);
-    font-size: 0.88rem;
+    font-size: 0.98rem;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -52,7 +52,7 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
   }
 
   .game-row {
@@ -103,7 +103,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-    font-size: 0.78rem;
+    font-size: 0.88rem;
     color: var(--text-muted);
   }
 
@@ -112,7 +112,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    font-size: 0.78rem;
+    font-size: 0.88rem;
     color: var(--text-secondary);
   }
 
@@ -161,6 +161,12 @@
     background: var(--gold-tint);
     border-color: var(--gold-primary);
     color: var(--gold-text);
+  }
+
+  .result-badge[data-result="your-move"] {
+    background: var(--success-tint);
+    border-color: var(--success-primary);
+    color: var(--success-text);
   }
 
   .result-badge[data-result="survived"] {

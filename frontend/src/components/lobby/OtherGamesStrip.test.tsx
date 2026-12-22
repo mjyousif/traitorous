@@ -108,20 +108,12 @@ describe('OtherGamesStrip', () => {
 
   it('enters a game as the seat the player holds', () => {
     const { props } = setup();
-    fireEvent.click(
-      within(card('Balkan Powder Keg')).getByRole('button', {
-        name: 'Resume as Austria',
-      }),
-    );
+    fireEvent.click(card('Balkan Powder Keg'));
     expect(props.onEnterGame).toHaveBeenCalledExactlyOnceWith(
       WAITING,
       'AUSTRIA',
     );
-    fireEvent.click(
-      within(card('Saved Study')).getByRole('button', {
-        name: 'Open sandbox',
-      }),
-    );
+    fireEvent.click(card('Saved Study'));
     expect(props.onEnterGame).toHaveBeenLastCalledWith(SANDBOX, 'ITALY');
   });
 
@@ -196,5 +188,13 @@ describe('OtherGamesStrip', () => {
     fireEvent.scroll(belt);
     expect(prev).toBeEnabled();
     expect(next).toBeEnabled();
+  });
+
+  it('renders a custom heading and testId when provided', () => {
+    setup({ heading: 'Waiting For Next Turn', testId: 'waiting-games-strip' });
+    expect(screen.getByTestId('waiting-games-strip')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Waiting For Next Turn' }),
+    ).toBeInTheDocument();
   });
 });
