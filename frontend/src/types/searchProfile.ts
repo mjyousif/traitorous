@@ -45,11 +45,7 @@ export interface GlobalSearchResponse {
 }
 
 export type HistoricalGameResult =
-  | 'Solo'
-  | 'Draw'
-  | 'Survived'
-  | 'Eliminated'
-  | 'Surrendered';
+  'Solo' | 'Draw' | 'Survived' | 'Eliminated' | 'Surrendered';
 
 export interface CareerStats {
   games_played: number;

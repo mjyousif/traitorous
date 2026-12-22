@@ -39,12 +39,7 @@ export interface GuestLandingProps {
 }
 
 type AuthStep =
-  | 'entry'
-  | 'choose'
-  | 'sent'
-  | 'password'
-  | 'reset'
-  | 'reset-sent';
+  'entry' | 'choose' | 'sent' | 'password' | 'reset' | 'reset-sent';
 type BusyAction = 'passkey' | 'google' | 'discord' | 'submit' | null;
 
 /**

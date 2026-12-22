@@ -5,16 +5,10 @@ import type { GameState, TimerSettings } from '../../../types/diplomacy';
 export type ClockAction = 'start' | 'pause' | 'resume' | 'stop';
 
 export type ClockBusyAction =
-  | 'state'
-  | 'set-left'
-  | 'nudge'
-  | 'set-end'
-  | 'save-settings';
+  'state' | 'set-left' | 'nudge' | 'set-end' | 'save-settings';
 
 export type DeadlineChange =
-  | { seconds_left: number }
-  | { adjust_seconds: number }
-  | { deadline: number };
+  { seconds_left: number } | { adjust_seconds: number } | { deadline: number };
 
 /**
  * The host's overrides of the phase clock (issue #393): `/api/admin/timer/*?game_id=`, plus

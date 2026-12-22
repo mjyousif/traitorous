@@ -3,8 +3,7 @@ export type ScrollAction = 'auto' | 'zoom' | 'pan';
 
 /** What one wheel event asks the camera to do: zoom by a factor, or pan by screen pixels. */
 export type WheelIntent =
-  | { kind: 'zoom'; factor: number }
-  | { kind: 'pan'; dx: number; dy: number };
+  { kind: 'zoom'; factor: number } | { kind: 'pan'; dx: number; dy: number };
 
 /** The parts of a `WheelEvent` the camera reads. */
 export type WheelInput = Pick<

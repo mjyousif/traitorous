@@ -35,9 +35,7 @@ export interface NotificationFeed extends NotificationCount {
 
 /** Exactly one target: some notices, one match's, or all of them. */
 export type MarkReadTarget =
-  | { ids: string[] }
-  | { game_id: string }
-  | { all: true };
+  { ids: string[] } | { game_id: string } | { all: true };
 
 /** Mirrors `NotificationSettingsResponse` in `backend/domain/requests.py` (#494, #831). */
 export interface NotificationSettings {

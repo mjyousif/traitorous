@@ -41,27 +41,15 @@ export const DEFAULT_STUDIO_THEME: StyleLayer['theme'] = {
 export type StudioWorkspaceMode = 'manual' | 'ai-file';
 
 export type BorderWorkflowMode =
-  | 'graph-organic'
-  | 'mask-auto-graph'
-  | 'mask-edge-locked';
+  'graph-organic' | 'mask-auto-graph' | 'mask-edge-locked';
 
 export type TerrainBrushMode = 'none' | 'land' | 'sea' | 'impassable';
 
 export type StudioStage =
-  | 'nodes'
-  | 'borders'
-  | 'art'
-  | 'style'
-  | 'nations'
-  | 'publish';
+  'nodes' | 'borders' | 'art' | 'style' | 'nations' | 'publish';
 
 export type StudioTool =
-  | 'select'
-  | 'add-land'
-  | 'add-sea'
-  | 'add-impassable'
-  | 'draw-edge'
-  | 'delete';
+  'select' | 'add-land' | 'add-sea' | 'add-impassable' | 'draw-edge' | 'delete';
 
 export type StudioEdgeMode = 'army' | 'fleet' | 'both' | 'border';
 
@@ -156,11 +144,7 @@ export interface StudioDraft {
 }
 
 export type BorderStylePreset =
-  | 'organic'
-  | 'dual'
-  | 'fractal'
-  | 'atlas'
-  | 'classic';
+  'organic' | 'dual' | 'fractal' | 'atlas' | 'classic';
 
 export interface BorderGenOptions {
   smoothing: number;

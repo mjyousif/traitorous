@@ -16,10 +16,7 @@ import { powersInPlay } from './powersInPlay';
 export const GRACE_PERIOD_MS = 24 * 60 * 60 * 1000;
 
 export type CompletedCampaignPhase =
-  | 'active'
-  | 'unwitnessed'
-  | 'grace'
-  | 'archived';
+  'active' | 'unwitnessed' | 'grace' | 'archived';
 
 export interface CompletedCampaignStatus {
   phase: CompletedCampaignPhase;

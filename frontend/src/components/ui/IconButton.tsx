@@ -4,13 +4,7 @@ import styles from './IconButton.module.css';
 
 /** The colour family of an icon action. `overlay` is for controls drawn over the map. */
 export type IconButtonTone =
-  | 'neutral'
-  | 'danger'
-  | 'info'
-  | 'success'
-  | 'gold'
-  | 'warning'
-  | 'overlay';
+  'neutral' | 'danger' | 'info' | 'success' | 'gold' | 'warning' | 'overlay';
 
 /** `soft` is a tinted chip; `solid` a filled one with bright ink, for the one action that
  * leaves a mode (the sidebar banners' exit buttons); `ghost` shows no chip until hovered,

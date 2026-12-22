@@ -261,11 +261,7 @@ export interface OpeningSource {
 }
 
 export type OpeningApproach =
-  | 'standard'
-  | 'defensive'
-  | 'flexible'
-  | 'aggressive'
-  | 'gambit';
+  'standard' | 'defensive' | 'flexible' | 'aggressive' | 'gambit';
 
 export const OPENING_APPROACHES: OpeningApproach[] = [
   'standard',
