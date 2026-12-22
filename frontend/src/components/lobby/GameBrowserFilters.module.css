@@ -75,17 +75,7 @@
   }
 
   .clear {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
     margin-left: auto;
-    padding: 4px 9px;
-    border-radius: var(--radius-sm);
-    background: none;
-    border: 1px solid var(--border-mid);
-    color: var(--text-secondary);
-    font-size: 0.72rem;
-    cursor: pointer;
   }
 }
 

@@ -53,11 +53,11 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
     font-size: 0.8rem;
+    line-height: 1.25;
     color: var(--text-bright);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .floating-close-btn {
@@ -117,11 +117,6 @@
   .tactical-mode-btn:hover {
     background: var(--toggle-hover-bg);
     color: var(--toggle-hover-ink);
-  }
-
-  .tactical-mode-btn[data-tone="danger"] {
-    border-color: var(--danger-primary);
-    color: var(--danger-text);
   }
 
   .tactical-mode-btn[data-state="active"],

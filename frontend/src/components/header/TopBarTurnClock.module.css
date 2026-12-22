@@ -108,8 +108,7 @@
   .popover {
     position: absolute;
     top: calc(100% + 10px);
-    left: 50%;
-    transform: translateX(-50%);
+    right: 0;
     z-index: var(--z-header-popover);
     width: min(260px, calc(100vw - 24px));
     border-radius: calc(9px * var(--corner-scale));
@@ -129,6 +128,7 @@
     position: fixed;
     top: 58px;
     left: 50%;
+    right: auto;
     transform: translateX(-50%);
     width: min(300px, calc(100vw - 24px));
   }

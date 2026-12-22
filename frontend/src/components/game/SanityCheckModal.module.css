@@ -176,25 +176,8 @@
   }
 
   .sanity-force-confirm-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
     padding: 10px 18px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--amber-primary);
-    background: linear-gradient(
-      180deg,
-      var(--amber-hover) 0%,
-      var(--amber-deep) 100%
-    );
-    color: var(--color-white);
     font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .sanity-force-confirm-btn:hover {
-    filter: brightness(1.1);
   }
 
   /* Admin Action Warning Modal */

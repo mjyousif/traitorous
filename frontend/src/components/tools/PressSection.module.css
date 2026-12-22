@@ -421,16 +421,16 @@
     width: 34px;
     flex-shrink: 0;
     border: 1px solid
-      color-mix(in srgb, var(--info-blue-strong) 60%, var(--surface-card));
+      color-mix(in srgb, var(--info-blue-solid) 60%, var(--surface-card));
     border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--info-blue-strong) 85%, black);
+    background: color-mix(in srgb, var(--info-blue-solid) 85%, black);
     color: var(--color-white);
     cursor: pointer;
     transition: background 0.12s ease;
   }
 
   .send-btn:hover:not(:disabled) {
-    background: var(--info-blue-strong);
+    background: var(--info-blue-solid);
   }
 
   .send-btn:disabled {

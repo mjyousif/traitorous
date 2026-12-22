@@ -126,7 +126,9 @@ export function UnitMenu({
             <button
               className={floatingStyles.tacticalModeBtn}
               data-state={
-                order?.order_type === 'RETREAT' ? 'active' : undefined
+                order?.order_type === 'RETREAT' || interaction.moveModeChosen
+                  ? 'active'
+                  : undefined
               }
               onClick={interaction.chooseRetreat}
             >
@@ -150,7 +152,9 @@ export function UnitMenu({
             className={floatingStyles.floatingMenuHint}
             data-testid="floating-menu-hint"
           >
-            {`${tap} a green province on the map to Retreat, or ${tapLower} Disband`}
+            {interaction.moveModeChosen
+              ? `${tap} a green province to Retreat`
+              : `${tap} a green province on the map to Retreat, or ${tapLower} Disband`}
           </div>
         </>
       ) : isAdjustmentPhase ? (

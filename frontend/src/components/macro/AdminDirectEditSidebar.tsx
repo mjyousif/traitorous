@@ -136,8 +136,9 @@ export function AdminDirectEditSidebar({
             ))}
         </button>
       </span>
-      <button
-        type="button"
+      <Button
+        variant="primary"
+        size="sm"
         className={styles.adminApplyBtn}
         data-testid="btn-admin-apply-edits"
         onClick={(e) => {
@@ -148,7 +149,7 @@ export function AdminDirectEditSidebar({
       >
         {committing && <Spinner size={12} />}
         <span>{committing ? 'Applying…' : 'Apply'}</span>
-      </button>
+      </Button>
       <Button
         variant="secondary"
         size="sm"

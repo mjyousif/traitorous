@@ -40,6 +40,10 @@
     color: var(--_on-ink);
   }
 
+  .toggle[data-active="true"]:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
   :where(.toggle[data-active="true"]) {
     box-shadow: var(--_on-shadow);
   }

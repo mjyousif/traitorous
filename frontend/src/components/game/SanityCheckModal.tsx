@@ -151,8 +151,8 @@ export const SanityCheckModal: React.FC<SanityCheckModalProps> = ({
         >
           Go Back &amp; Revise Orders
         </Button>
-        <button
-          type="button"
+        <Button
+          variant="caution"
           className={sanityStyles.sanityForceConfirmBtn}
           data-testid="btn-sanity-force-confirm"
           disabled={finalizing}
@@ -162,7 +162,7 @@ export const SanityCheckModal: React.FC<SanityCheckModalProps> = ({
           <span>
             {finalizing ? 'Finalizing…' : "Yes, I'm Sure — Finalize Anyway"}
           </span>
-        </button>
+        </Button>
       </ModalFooter>
     </Modal>
   );

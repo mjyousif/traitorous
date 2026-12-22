@@ -13,6 +13,7 @@ import {
   myPowerIn,
   pageCount,
 } from '../../utils/lobbyBrowse';
+import { Button } from '../ui/Button';
 import { Panel } from '../ui/Panel';
 import { Spinner, spinIconClass } from '../ui/Spinner';
 import styles from './GameBrowser.module.css';
@@ -123,9 +124,9 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
           )}
         </div>
         {!spectateOnly && (
-          <button
-            type="button"
-            className={styles.refresh}
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={onRefreshGames}
             disabled={busy}
             aria-busy={busy || undefined}
@@ -138,7 +139,7 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
               aria-hidden="true"
             />
             <span>Refresh</span>
-          </button>
+          </Button>
         )}
       </div>
 

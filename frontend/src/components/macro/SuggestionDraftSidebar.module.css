@@ -114,14 +114,14 @@
 
   button.send-btn {
     border: 1px solid
-      color-mix(in srgb, var(--info-blue-strong) 60%, var(--surface-card));
-    background: color-mix(in srgb, var(--info-blue-strong) 85%, black);
+      color-mix(in srgb, var(--info-blue-solid) 60%, var(--surface-card));
+    background: color-mix(in srgb, var(--info-blue-solid) 85%, black);
     color: var(--color-white);
   }
 
   button.send-btn:hover:not(:disabled) {
     border-color: var(--info-primary);
-    background: var(--info-blue-strong);
+    background: var(--info-blue-solid);
     color: var(--color-white);
   }
 

@@ -239,15 +239,14 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       </div>
 
       <div className={styles.gameOverActions}>
-        <button
-          type="button"
-          className={styles.gameOverPrimaryBtn}
+        <Button
+          variant="ghost"
           data-testid="game-over-inspect-btn"
           onClick={onInspectBoard}
         >
           <Eye size={15} />
           <span>{inspectLabel}</span>
-        </button>
+        </Button>
         <Button
           variant="secondary"
           data-testid="game-over-lobby-btn"
