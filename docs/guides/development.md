@@ -475,6 +475,16 @@ Claude Code reads project skills from `.claude/skills/` instead. `scripts/link_s
 - If `.claude/skills` is already a real folder, the script leaves it alone and warns, since it may hold your own skills.
 - Never copy a skill into `.claude/skills`. Add or edit it in `.agents/skills/` and add its row to the `AGENTS.md` table; `backend/tests/unit/test_agent_docs.py` fails if the table and the folders drift.
 
+### Security review
+
+The `security-audit` skill reviews changes for ways the site or its players could be attacked. It runs in three places:
+
+- **While working**: agents load it for security-relevant changes, and `verify-change` asks for it before a PR.
+- **On pull requests**: `.github/workflows/security-review.yml` runs it when a PR touches one of the paths listed there. When you add a folder that handles sign-in, untrusted input, stored data or deployment, add it to that list. It uses the same `CLAUDE_CODE_OAUTH_TOKEN` secret as the general review, and does not run on drafts, forks or Dependabot PRs.
+- **On request**: ask for a full audit with `/security-audit`.
+
+**Invariant**: This repository is public, so details of a hole that is already live never go in a PR, issue, commit or committed file until the fix is deployed.
+
 ---
 
 ## Agent Playtest Harness (`scripts/playtest/`)
