@@ -399,7 +399,7 @@ export function saveReadMarks(
 
 /** Mirrors `_URL_PATTERN` in `backend/services/moderation.py` for pre-send validation. */
 const URL_PATTERN_SOURCE =
-  '(?:https?:\\/\\/\\S+|www\\.\\S+|(?<![a-z0-9-])(?:[a-z0-9-]+\\.)+(?:com|org|net|io|co|gg|me|tv|dev|app|xyz|info|biz|edu|gov|uk|de|fr|ru|ca|au|ai|ly|to|cc|us|eu)(?::\\d+)?(?:\\/\\S*)?(?=$|[\\s.,!?;:)>\\]\'"]))';
+  '(?:https?:\\/\\/\\S+|www\\.\\S+|(?<![a-z0-9-])(?:[a-z0-9-]+\\.)+(?:com|org|net|io|co|gg|me|tv|dev|app|xyz|info|biz|edu|gov|uk|de|fr|ru|ca|au|ai|ly|to|cc|us|eu)(?::\\d+)?(?:[\\/\\\\]\\S*)?(?=$|[\\s.,!?;:)>\\]\'"]))';
 
 const TRAILING_PUNCT_RE = /[.,!?;:)>\]'"]+$/;
 const GAME_PATH_RE = /^\/game\/(mp_[A-Za-z0-9_]+)\/?$/;
@@ -413,7 +413,8 @@ function extractUrlHost(urlMatch: string): string {
     /^https?:\/\//i,
     '',
   );
-  const authority = withoutScheme.split(/[/?#]/, 1)[0];
+  // Browsers read a backslash in a web address as a slash.
+  const authority = withoutScheme.split(/[/\\?#]/, 1)[0];
   const hostPort = authority.includes('@')
     ? authority.slice(authority.lastIndexOf('@') + 1)
     : authority;

@@ -19,7 +19,7 @@ from domain.game_state import (
 )
 from domain.ids import DEFAULT_MAP_ID, DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from engine.adjudicator.territory import displayed_owners
-from engine.topology.registry import get_topology
+from engine.topology.registry import find_topology
 from storage.supabase_ban_codec import build_game_bans_payload, decode_game_bans
 
 logger = logging.getLogger("diplomacy.database")
@@ -184,7 +184,9 @@ def build_board_preview_from_raw(
                 coast=u.get("coast"),
             )
         )
-    topo = get_topology(map_id)
+    topo = find_topology(map_id)
+    if topo is None:
+        return None
     shown = displayed_owners(ownership, topology=topo, inactive_powers=inactive_powers)
     return BoardPreview(ownership=shown, units=units)
 

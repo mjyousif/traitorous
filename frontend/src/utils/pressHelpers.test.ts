@@ -270,6 +270,9 @@ describe('containsUrl', () => {
     expect(containsUrl('Visit example.com.')).toBe(true);
     expect(containsUrl('https://traitoro.us@evil.com/phish')).toBe(true);
     expect(containsUrl('https://nottraitoro.us/game/mp_123')).toBe(true);
+    expect(containsUrl('http://example.com\\@traitoro.us')).toBe(true);
+    expect(containsUrl('http://example.com\\.traitoro.us')).toBe(true);
+    expect(containsUrl('example.com\\@traitoro.us')).toBe(true);
     expect(containsUrl('https://traitoro.us/game/mp_123')).toBe(false);
     expect(containsUrl('Check out www.traitoro.us/game/mp_123!')).toBe(false);
     expect(containsUrl('Join traitoro.us/game/mp_abc')).toBe(false);

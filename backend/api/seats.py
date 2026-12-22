@@ -129,7 +129,15 @@ async def join_multiplayer_game(
         action="re-enter this claimed seat",
     )
 
-    if not summary.is_sandbox and summary.status == "active":
+    finished = is_game_over(game_state) or summary.status == "completed"
+    if finished and existing is None and not summary.is_sandbox:
+        raise HTTPException(
+            status_code=409, detail="This match has finished, so its seats cannot be taken."
+        )
+
+    # Only a waiting room lets a player change seats. A started match that drops below two players
+    # reads "waiting" again, and leaving a country there still takes a surrender.
+    if not summary.is_sandbox and not waiting_room.in_waiting_room(summary):
         for p_key, part in summary.participants.items():
             if part.user_id == effective_user_id and p_key != req.power:
                 raise HTTPException(

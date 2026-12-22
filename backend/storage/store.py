@@ -17,7 +17,7 @@ from engine.adjudicator.territory import displayed_owners
 from engine.game_over import is_game_over
 from engine.order_utils import get_required_finalizing_powers
 from engine.reachability import compute_unit_options
-from engine.topology.registry import get_topology
+from engine.topology.registry import find_topology
 from fastapi import HTTPException, status
 from storage import supabase
 from storage.game_results import (
@@ -232,9 +232,16 @@ def clear_ephemeral_sandboxes_for(game_id: str) -> None:
 
 
 def sync_summary(game_id: str) -> None:
+    """Copy the loaded game's public facts onto its lobby summary.
+
+    A game whose map has been deleted keeps its last summary, so its owner can still see and
+    delete it.
+    """
     if game_id in GAME_SUMMARIES and game_id in GAMES:
         st = GAMES[game_id]
-        topo = get_topology(st.map_id)
+        topo = find_topology(st.map_id)
+        if topo is None:
+            return
         summary = GAME_SUMMARIES[game_id]
         summary.map_id = st.map_id
         summary.season = st.season
@@ -365,14 +372,20 @@ def cache_loaded_game(game_id: str, loaded: LoadedGame) -> GameState:
     if loaded.db_id:
         GAME_DB_IDS[game_id] = loaded.db_id
 
-    # Options are never saved (see DERIVED_STATE_FIELDS), so rebuild them from the board.
-    state.unit_options = compute_unit_options(
-        state.units,
-        state.orders,
-        state.phase,
-        retreats=state.retreats,
-        winner=is_game_over(state),
-        topology=get_topology(state.map_id),
+    # Options are never saved (see DERIVED_STATE_FIELDS), so rebuild them from the board. A game
+    # whose map has been deleted still loads, so it can be deleted, but has nothing to order.
+    topo = find_topology(state.map_id)
+    state.unit_options = (
+        compute_unit_options(
+            state.units,
+            state.orders,
+            state.phase,
+            retreats=state.retreats,
+            winner=is_game_over(state),
+            topology=topo,
+        )
+        if topo is not None
+        else {}
     )
     GAMES[game_id] = state
     if summary:

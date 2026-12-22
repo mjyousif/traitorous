@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 from domain.game_state import MultiplayerGameSummary
 from domain.search import SearchGameHit, SearchMapHit, SearchUserHit
-from engine.topology.registry import get_topology
+from engine.topology.registry import find_topology
 from storage.lobby import open_powers
 from storage.profiles import ProfileRecord, resolve_username_slug
 
@@ -89,6 +89,10 @@ def search_games(
         if rank is None:
             continue
 
+        topo = find_topology(summary.map_id)
+        if topo is None:
+            continue
+
         redact = summary.has_passcode and not (is_participant or is_host)
         open_seats = open_powers(summary)
         action = (
@@ -96,7 +100,6 @@ def search_games(
             if is_participant
             else ("join" if summary.status != "completed" and len(open_seats) > 0 else "spectate")
         )
-        topo = get_topology(summary.map_id)
         hit = SearchGameHit(
             game_id=summary.game_id,
             name="Private campaign" if redact else summary.name,
