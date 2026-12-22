@@ -71,6 +71,24 @@ def test_the_deadline_day_is_the_utc_day():
     assert msg["subject"].endswith("orders due Sat 12 Dec")
 
 
+def test_the_deadline_and_subject_use_the_readers_timezone():
+    late = datetime(2026, 12, 12, 23, 30, tzinfo=UTC).timestamp()
+    # Tokyo is UTC+9 -> Sunday 13 Dec 08:30 JST
+    assert format_deadline(late, "Asia/Tokyo") == "Sun 13 Dec, 08:30 JST"
+    tokyo_msg = build_message(
+        _email(deadline=late, timezone="Asia/Tokyo"), CONFIG.sender, "a@example.com"
+    )
+    assert tokyo_msg["subject"].endswith("orders due Sun 13 Dec")
+    assert "by Sun 13 Dec, 08:30 JST." in tokyo_msg["text"]
+    assert "Sun 13 Dec, 08:30 JST</span>." in tokyo_msg["html"]
+
+    # Los Angeles is UTC-8 in December -> Saturday 12 Dec 15:30 PST
+    assert format_deadline(late, "America/Los_Angeles") == "Sat 12 Dec, 15:30 PST"
+
+    # Unknown timezone falls back cleanly to UTC
+    assert format_deadline(late, "Mars/Olympus_Mons") == "Sat 12 Dec, 23:30 UTC"
+
+
 def test_the_game_over_email_keeps_its_subject_and_body():
     msg = build_message(
         _email(next_turn=None, deadline=None, winner_name="French Republic"),

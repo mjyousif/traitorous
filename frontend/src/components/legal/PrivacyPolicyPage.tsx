@@ -4,7 +4,7 @@ import { LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
 
 /** When the policy text last changed. Update it with every change to what the page says. */
-export const PRIVACY_POLICY_UPDATED = '15 December 2026';
+export const PRIVACY_POLICY_UPDATED = '22 December 2026';
 
 const ContactLink = LegalContactLink;
 
@@ -69,9 +69,11 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       <li>
         <strong>Turn emails.</strong> In matches with a long clock, we email you
         when a turn resolves and you have orders to give, and when the game
-        ends. We keep whether you want these emails and which turns we have
-        already emailed you about. You can turn them off in Account Settings or
-        with the link in any of them.
+        ends. We keep whether you want these emails, which turns we have already
+        emailed you about, and (if you choose one) your preferred email timezone
+        to format deadlines. Your timezone is never shown to other players and
+        can be cleared back to UTC at any time. You can turn emails off in
+        Account Settings or with the link in any of them.
       </li>
       <li>
         <strong>Notifications.</strong> When a turn resolves and you have orders

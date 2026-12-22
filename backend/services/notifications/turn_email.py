@@ -7,8 +7,9 @@ orders, press, other players' names or the match's passcode.
 
 import html
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 # The one address for everything legal; mirrors LEGAL_CONTACT_EMAIL in the frontend's
 # components/legal/LegalContactLink.tsx.
@@ -31,12 +32,23 @@ class TurnEmail:
     next_turn: str | None = None  # The phase now waiting on the reader
     deadline: float | None = None  # Unix time that phase's clock ends
     winner_name: str | None = None  # Set when the resolution ended the match
+    timezone: str | None = None  # Reader's chosen IANA timezone; None falls back to UTC
 
 
-def format_deadline(deadline: float) -> str:
-    """'Sat 12 Dec, 18:00 UTC'. Readers are anywhere, so the time is given in UTC."""
-    moment = datetime.fromtimestamp(deadline, tz=UTC)
-    return f"{moment:%a} {moment.day} {moment:%b}, {moment:%H:%M} UTC"
+def _resolve_tz(timezone: str | None) -> tzinfo:
+    if not timezone:
+        return UTC
+    try:
+        return ZoneInfo(timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        return UTC
+
+
+def format_deadline(deadline: float, timezone: str | None = None) -> str:
+    """'Sat 12 Dec, 18:00 UTC' (or the reader's chosen timezone, e.g. 'Sat 12 Dec, 10:00 PST')."""
+    moment = datetime.fromtimestamp(deadline, tz=_resolve_tz(timezone))
+    zone = moment.tzname() or "UTC"
+    return f"{moment:%a} {moment.day} {moment:%b}, {moment:%H:%M} {zone}"
 
 
 def _due_subject(email: TurnEmail) -> str:
@@ -46,7 +58,7 @@ def _due_subject(email: TurnEmail) -> str:
         turn, phase = email.next_turn or "", ""
     subject = f"{email.game_name}: {turn} {_DUE_WORD.get(phase, 'orders')} due"
     if email.deadline:
-        moment = datetime.fromtimestamp(email.deadline, tz=UTC)
+        moment = datetime.fromtimestamp(email.deadline, tz=_resolve_tz(email.timezone))
         subject += f" {moment:%a} {moment.day} {moment:%b}"
     return subject
 
@@ -61,7 +73,7 @@ def _lines(email: TurnEmail) -> tuple[str, list[str], str]:
         ]
         return subject, body, "See the final board"
     due = f"{email.next_turn} orders for {email.power_name} are due"
-    due += f" by {format_deadline(email.deadline)}." if email.deadline else "."
+    due += f" by {format_deadline(email.deadline, email.timezone)}." if email.deadline else "."
     resolved = f"{email.resolved} has resolved in {email.game_name}."
     return _due_subject(email), [due, resolved], "Open the match"
 
@@ -95,7 +107,7 @@ def _telegram_body(email: TurnEmail, paragraphs: list[str]) -> str:
         return f'<tr><td style="{lead}">{stamp}<br>{esc(paragraphs[0])}</td></tr>'
     due = f"{email.next_turn} orders for {email.power_name} are due"
     due = (
-        f"{esc(due)} by {_stamp(format_deadline(email.deadline), '#861b16', '#a3302a')}."
+        f"{esc(due)} by {_stamp(format_deadline(email.deadline, email.timezone), '#861b16', '#a3302a')}."
         if email.deadline
         else f"{esc(due)}."
     )

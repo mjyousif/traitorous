@@ -23,10 +23,11 @@ def test_emails_are_on_and_push_off_until_the_player_changes_them():
     assert res.json() == {
         "email_on_adjudication": True,
         "push_on_adjudication": False,
+        "timezone": None,
         "delivery_enabled": False,
     }
 
-    # Updating one switch preserves the other.
+    # Updating one switch preserves the others.
     res = client.put(
         "/api/notifications/settings", json={"email_on_adjudication": False}, headers=headers
     )
@@ -34,6 +35,7 @@ def test_emails_are_on_and_push_off_until_the_player_changes_them():
     assert res.json() == {
         "email_on_adjudication": False,
         "push_on_adjudication": False,
+        "timezone": None,
         "delivery_enabled": False,
     }
 
@@ -44,11 +46,13 @@ def test_emails_are_on_and_push_off_until_the_player_changes_them():
     assert res.json() == {
         "email_on_adjudication": False,
         "push_on_adjudication": True,
+        "timezone": None,
         "delivery_enabled": False,
     }
     assert client.get("/api/notifications/settings", headers=headers).json() == {
         "email_on_adjudication": False,
         "push_on_adjudication": True,
+        "timezone": None,
         "delivery_enabled": False,
     }
 
@@ -56,6 +60,34 @@ def test_emails_are_on_and_push_off_until_the_player_changes_them():
 def test_updating_settings_requires_at_least_one_field():
     headers = make_auth_headers(_account(), "p@example.com")
     assert client.put("/api/notifications/settings", json={}, headers=headers).status_code == 422
+
+
+def test_timezone_can_be_set_validated_preserved_and_cleared():
+    uid = _account()
+    headers = make_auth_headers(uid, "p@example.com")
+
+    bad = client.put(
+        "/api/notifications/settings", json={"timezone": "Not/A_Real_Zone"}, headers=headers
+    )
+    assert bad.status_code == 422
+
+    saved = client.put(
+        "/api/notifications/settings", json={"timezone": "America/Los_Angeles"}, headers=headers
+    )
+    assert saved.status_code == 200
+    assert saved.json()["timezone"] == "America/Los_Angeles"
+
+    # Toggling email preserves timezone.
+    toggled = client.put(
+        "/api/notifications/settings", json={"email_on_adjudication": False}, headers=headers
+    )
+    assert toggled.status_code == 200
+    assert toggled.json()["timezone"] == "America/Los_Angeles"
+
+    # Sending null explicitly clears timezone back to UTC.
+    cleared = client.put("/api/notifications/settings", json={"timezone": None}, headers=headers)
+    assert cleared.status_code == 200
+    assert cleared.json()["timezone"] is None
 
 
 def test_signed_out_callers_cannot_read_or_change_settings():
@@ -90,6 +122,7 @@ def test_one_player_cannot_read_or_change_another_players_setting():
     assert alice_read.json() == {
         "email_on_adjudication": True,
         "push_on_adjudication": False,
+        "timezone": None,
         "delivery_enabled": False,
     }
 
@@ -108,7 +141,11 @@ def test_one_player_cannot_read_or_change_another_players_setting():
 def test_opening_the_link_asks_before_it_unsubscribes():
     uid = _account()
     headers = make_auth_headers(uid, "p@example.com")
-    client.put("/api/notifications/settings", json={"push_on_adjudication": True}, headers=headers)
+    client.put(
+        "/api/notifications/settings",
+        json={"push_on_adjudication": True, "timezone": "Europe/London"},
+        headers=headers,
+    )
     token = notifications._LOCAL_SETTINGS[uid].unsubscribe_token
 
     page = client.get(f"/api/notifications/unsubscribe/{token}")
@@ -125,6 +162,7 @@ def test_opening_the_link_asks_before_it_unsubscribes():
     after = client.get("/api/notifications/settings", headers=headers).json()
     assert after["email_on_adjudication"] is False
     assert after["push_on_adjudication"] is True
+    assert after["timezone"] == "Europe/London"
 
 
 def test_an_unknown_or_malformed_token_is_not_found():

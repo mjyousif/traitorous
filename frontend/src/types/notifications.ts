@@ -42,6 +42,8 @@ export interface NotificationSettings {
   email_on_adjudication: boolean;
   /** Stored for #832 (Web Push); hidden in Account Settings until push ships. */
   push_on_adjudication: boolean;
+  /** Optional IANA timezone for turn-email deadlines; null falls back to UTC. */
+  timezone: string | null;
   /** Whether this server sends turn emails at all (needs Resend configuration). */
   delivery_enabled: boolean;
 }
@@ -50,4 +52,5 @@ export interface NotificationSettings {
 export interface UpdateNotificationSettings {
   email_on_adjudication?: boolean;
   push_on_adjudication?: boolean;
+  timezone?: string | null;
 }

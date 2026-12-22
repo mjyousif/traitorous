@@ -1,6 +1,8 @@
 """Request and response bodies for the HTTP API and WebSocket messages."""
 
+from functools import cache
 from typing import Literal
+from zoneinfo import available_timezones
 
 from domain.board import PowerId, ProvinceInfo, Unit
 from domain.game_rules import GameRules
@@ -304,17 +306,35 @@ class NotificationSettingsResponse(BaseModel):
 
     email_on_adjudication: bool = True
     push_on_adjudication: bool = False
+    timezone: str | None = None
     delivery_enabled: bool = False
+
+
+@cache
+def _known_timezones() -> frozenset[str]:
+    """Cached IANA timezone set so request validation does not rescan the tz database."""
+    return frozenset(available_timezones())
 
 
 class UpdateNotificationSettingsRequest(BaseModel):
     email_on_adjudication: bool | None = None
     push_on_adjudication: bool | None = None
+    timezone: str | None = None
 
     @model_validator(mode="after")
-    def _require_at_least_one_setting(self) -> "UpdateNotificationSettingsRequest":
-        if self.email_on_adjudication is None and self.push_on_adjudication is None:
-            raise ValueError("Provide email_on_adjudication or push_on_adjudication.")
+    def _validate_settings(self) -> "UpdateNotificationSettingsRequest":
+        updating_timezone = "timezone" in self.model_fields_set
+        if (
+            self.email_on_adjudication is None
+            and self.push_on_adjudication is None
+            and not updating_timezone
+        ):
+            raise ValueError("Provide email_on_adjudication, push_on_adjudication or timezone.")
+        if updating_timezone and self.timezone is not None:
+            tz = self.timezone.strip()
+            if not tz or len(tz) > 64 or tz not in _known_timezones():
+                raise ValueError("Invalid timezone.")
+            self.timezone = tz
         return self
 
 

@@ -31,7 +31,10 @@ from storage.supabase_http import (
 )
 from telemetry import record_supabase_query
 
-_SELECT_COLUMNS = "user_id,email_on_adjudication,push_on_adjudication,unsubscribe_token"
+_SELECT_COLUMNS = "user_id,email_on_adjudication,push_on_adjudication,unsubscribe_token,timezone"
+
+# Sentinel meaning "leave stored timezone unchanged" when saving partial updates.
+UNSET: Any = object()
 
 
 @dataclass(frozen=True)
@@ -42,6 +45,7 @@ class EmailSetting:
     enabled: bool
     unsubscribe_token: str
     push_enabled: bool = False
+    timezone: str | None = None
 
 
 # user_id -> EmailSetting, used only without Supabase.
@@ -92,11 +96,14 @@ def _rows_to_settings(rows: Any) -> dict[str, EmailSetting]:
         if not isinstance(row, dict) or not row.get("user_id") or not row.get("unsubscribe_token"):
             continue
         uid = str(row["user_id"])
+        tz_raw = row.get("timezone")
+        tz = tz_raw.strip() if isinstance(tz_raw, str) and tz_raw.strip() else None
         out[uid] = EmailSetting(
             uid,
             bool(row.get("email_on_adjudication", True)),
             str(row["unsubscribe_token"]),
             bool(row.get("push_on_adjudication", False)),
+            tz,
         )
     return out
 
@@ -163,17 +170,19 @@ async def save_notification_settings(
     *,
     email_on_adjudication: bool | None = None,
     push_on_adjudication: bool | None = None,
+    timezone: Any = UNSET,
     client: httpx.AsyncClient | None = None,
 ) -> EmailSetting | None:
     """Update the given notification switches and return the saved row, or None on failure.
 
-    Omitted fields keep their stored value (or column default for a new row).
+    Omitted fields keep their stored value (or column default for a new row). Pass
+    ``timezone=None`` to clear a saved timezone back to UTC.
     """
     if not is_persistence_enabled():
         if not user_id:
             return None
         current = _LOCAL_SETTINGS.get(
-            user_id, EmailSetting(user_id, True, str(uuid.uuid4()), False)
+            user_id, EmailSetting(user_id, True, str(uuid.uuid4()), False, None)
         )
         updated = EmailSetting(
             user_id=user_id,
@@ -182,6 +191,7 @@ async def save_notification_settings(
             push_enabled=(
                 current.push_enabled if push_on_adjudication is None else push_on_adjudication
             ),
+            timezone=current.timezone if timezone is UNSET else timezone,
         )
         _LOCAL_SETTINGS[user_id] = updated
         return updated
@@ -192,6 +202,8 @@ async def save_notification_settings(
         payload["email_on_adjudication"] = email_on_adjudication
     if push_on_adjudication is not None:
         payload["push_on_adjudication"] = push_on_adjudication
+    if timezone is not UNSET:
+        payload["timezone"] = timezone
     rows = await postgrest_request(
         "notification_settings_save",
         "post",
@@ -206,7 +218,7 @@ async def save_notification_settings(
 
 
 async def unsubscribe_by_token(token: str, client: httpx.AsyncClient | None = None) -> bool | None:
-    """Turn off emails for the account holding `token` (push setting is untouched).
+    """Turn off emails for the account holding `token` (push and timezone settings untouched).
 
     True when it did, False when no account holds that token, None when Supabase did not answer.
     """
@@ -215,7 +227,9 @@ async def unsubscribe_by_token(token: str, client: httpx.AsyncClient | None = No
     if not is_persistence_enabled():
         for uid, current in _LOCAL_SETTINGS.items():
             if current.unsubscribe_token == token:
-                _LOCAL_SETTINGS[uid] = EmailSetting(uid, False, token, current.push_enabled)
+                _LOCAL_SETTINGS[uid] = EmailSetting(
+                    uid, False, token, current.push_enabled, current.timezone
+                )
                 return True
         return False
     rows = await postgrest_request(
