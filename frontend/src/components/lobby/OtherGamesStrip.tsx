@@ -1,10 +1,4 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  FlaskConical,
-  Play,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, FlaskConical } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
@@ -13,21 +7,16 @@ import type {
   Power,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import { deadlineLabel, describeMyGame } from '../../utils/heroGame';
-import { Button } from '../ui/Button';
-import { Panel } from '../ui/Panel';
-import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
-import { Spinner } from '../ui/Spinner';
-import { StatusBadge } from '../ui/StatusBadge';
-import { GameActionsMenu } from './GameActionsMenu';
-import { MiniMap } from './MiniMap';
+import { LobbyGameCard } from './LobbyGameCard';
 import styles from './OtherGamesStrip.module.css';
 
 export interface OtherGamesStripProps {
   user: AuthUser;
   /** The player's games other than the hero's, already in `sortMyGames` order. */
   games: MultiplayerGameSummary[];
+  heading?: string;
+  testId?: string;
   nowMs?: number;
   enteringGameId?: string | null;
   onEnterGame: (game: MultiplayerGameSummary, power: Power) => void;
@@ -41,6 +30,8 @@ const SCROLL_EDGE_TOLERANCE_PX = 2;
 export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
   user,
   games,
+  heading = 'Your other games',
+  testId = 'other-games-strip',
   nowMs = Date.now(),
   enteringGameId = null,
   onEnterGame,
@@ -89,13 +80,9 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
   const showBeltControls = canScrollLeft || canScrollRight;
 
   return (
-    <section
-      className={styles.strip}
-      data-testid="other-games-strip"
-      aria-label="Your other games"
-    >
+    <section className={styles.strip} data-testid={testId} aria-label={heading}>
       <div className={styles.header}>
-        <h2 className={styles.heading}>Your other games</h2>
+        <h2 className={styles.heading}>{heading}</h2>
         {showBeltControls && (
           <div
             className={styles.beltControls}
@@ -136,94 +123,18 @@ export const OtherGamesStrip: React.FC<OtherGamesStripProps> = ({
           data-testid="other-games-belt"
           onScroll={updateScrollButtons}
         >
-          {games.map((game) => {
-            const copy = describeMyGame(game, user, nowMs);
-            const live =
-              copy.urgency === 'your-move' || copy.urgency === 'waiting';
-            const due = live ? deadlineLabel(game.deadline, nowMs) : null;
-            return (
-              <Panel
-                as="article"
-                key={game.game_id}
-                tone={copy.urgency === 'your-move' ? 'featured' : 'default'}
-                padding="none"
-                className={styles.card}
-                data-testid="my-game-card"
-                data-urgency={copy.urgency}
-              >
-                <div className={styles.thumb}>
-                  {game.is_sandbox && !game.board ? (
-                    <FlaskConical size={28} aria-hidden="true" />
-                  ) : (
-                    <MiniMap
-                      mapId={game.map_id}
-                      board={game.board}
-                      viewerPower={
-                        copy.pool || copy.seatless ? null : copy.power
-                      }
-                      showUnits={false}
-                      label={`Board of ${game.name}`}
-                    />
-                  )}
-                </div>
-                <div className={styles.body}>
-                  <StatusBadge
-                    status={copy.urgency}
-                    size="sm"
-                    testId="my-game-status"
-                  >
-                    {copy.status}
-                  </StatusBadge>
-                  <h3 className={styles.name} data-testid="my-game-name">
-                    {game.name}
-                  </h3>
-                  <p className={styles.meta}>
-                    {!copy.pool && !copy.seatless && (
-                      <PowerFlag
-                        power={copy.power}
-                        mapId={game.map_id}
-                        width={18}
-                        height={12}
-                      />
-                    )}
-                    <span>{copy.turn}</span>
-                  </p>
-                  {due && (
-                    <p className={styles.meta} data-testid="my-game-due">
-                      <Clock size={13} aria-hidden="true" />
-                      <span>{due}</span>
-                    </p>
-                  )}
-                </div>
-                <div className={styles.actions}>
-                  <Button
-                    variant="secondary"
-                    className={styles.enter}
-                    disabled={enteringGameId === game.game_id}
-                    onClick={() => onEnterGame(game, copy.power)}
-                  >
-                    {enteringGameId === game.game_id ? (
-                      <Spinner size={13} />
-                    ) : (
-                      <Play size={13} />
-                    )}
-                    <span>
-                      {enteringGameId === game.game_id
-                        ? 'Entering...'
-                        : copy.enterLabel}
-                    </span>
-                  </Button>
-                  {!copy.seatless && (
-                    <GameActionsMenu
-                      gameName={game.name}
-                      leaveLabel={copy.leaveLabel}
-                      onLeave={() => onOpenSurrenderModal(game, copy.power)}
-                    />
-                  )}
-                </div>
-              </Panel>
-            );
-          })}
+          {games.map((game) => (
+            <div className={styles.sharedCard} key={game.game_id}>
+              <LobbyGameCard
+                user={user}
+                game={game}
+                nowMs={nowMs}
+                entering={enteringGameId === game.game_id}
+                onEnterGame={onEnterGame}
+                onOpenSurrenderModal={onOpenSurrenderModal}
+              />
+            </div>
+          ))}
           {onNewSandbox && (
             <button
               type="button"

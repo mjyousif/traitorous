@@ -1,7 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { vi } from 'vitest';
 import type { LobbyGameRow } from '../types/diplomacy';
+import {
+  type JoinMode,
+  type LobbyHomeTab,
+  LobbyNavTabs,
+} from './header/LobbyNavTabs';
 import { LobbyView } from './LobbyView';
 import { browseFetch, browsePage, game, ME, seat } from './lobby/lobby.testkit';
 
@@ -30,6 +36,43 @@ export function resetLobbyEnv() {
 }
 
 export type Props = React.ComponentProps<typeof LobbyView>;
+
+function LobbyHarness(props: Props) {
+  const [tab, setTab] = useState<LobbyHomeTab>(props.activeTab ?? 'games');
+  const [joinMode, setJoinMode] = useState<JoinMode>(
+    props.joinMode ?? 'public',
+  );
+  return (
+    <>
+      <LobbyNavTabs
+        activeTab={tab}
+        showStudio={Boolean(props.onOpenStudio)}
+        onSelectTab={(next) => {
+          if (next === 'studio') {
+            props.onOpenStudio?.();
+            return;
+          }
+          if (next === 'host') {
+            props.onHostGame?.();
+            return;
+          }
+          if (next === 'profile' || next === 'stats') {
+            return;
+          }
+          setTab(next);
+        }}
+      />
+      <LobbyView
+        {...props}
+        activeTab={tab}
+        onTabChange={setTab}
+        joinMode={joinMode}
+        onJoinModeChange={setJoinMode}
+      />
+    </>
+  );
+}
+
 export function setup(over: Partial<Props> = {}) {
   const props: Props = {
     user: ME,
@@ -46,14 +89,40 @@ export function setup(over: Partial<Props> = {}) {
     ...over,
   };
   const user = userEvent.setup();
-  const view = render(<LobbyView {...props} />);
-  return { props, user, view };
+  const view = render(<LobbyHarness {...props} />);
+  return {
+    props,
+    user,
+    view: {
+      ...view,
+      rerender: (next: React.ReactElement<Props>) =>
+        view.rerender(<LobbyHarness {...next.props} />),
+    },
+  };
 }
 
-/** Opens the Join with code dialog from the action row. */
-export const openJoin = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'Join with code' }));
-export const joinDialog = () => screen.queryByTestId('join-with-code-dialog');
+const openJoinTab = () => {
+  const joinBtn = screen.queryByTestId('btn-join-game');
+  if (joinBtn) {
+    fireEvent.click(joinBtn);
+    return;
+  }
+  const gamesTab = screen.getByTestId('lobby-tab-games');
+  fireEvent.mouseEnter(gamesTab.parentElement!);
+  fireEvent.click(screen.getByTestId('lobby-games-menu-join'));
+};
+
+/** Opens /join -> Private from the Games Join pane or top-bar Games menu. */
+export const openJoin = () => {
+  openJoinTab();
+  fireEvent.click(screen.getByTestId('join-mode-private'));
+};
+/** Opens /join -> Public from the Games Join pane or top-bar Games menu. */
+export const openJoinPublic = () => {
+  openJoinTab();
+  fireEvent.click(screen.getByTestId('join-mode-public'));
+};
+export const joinPanel = () => screen.queryByTestId('join-tab-panel');
 
 export const OPEN = game({ game_id: 'mp_open', name: 'Open Table' });
 export const MINE = game({

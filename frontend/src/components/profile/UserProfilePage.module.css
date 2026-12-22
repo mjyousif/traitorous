@@ -1,26 +1,15 @@
 @layer components {
   .profile-page {
     flex: 1;
+    display: flex;
+    flex-direction: column;
     overflow-y: auto;
-    padding: 24px 32px 48px;
+    padding: 28px 36px;
     background: radial-gradient(
       circle at 50% 0%,
       var(--surface-elevated) 0%,
       var(--surface-page) 70%
     );
-  }
-
-  .profile-inner {
-    max-width: 1080px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-
-  .top-nav-row {
-    display: flex;
-    align-items: center;
   }
 
   .state-card {
@@ -47,7 +36,7 @@
     margin: 0;
     max-width: 420px;
     color: var(--text-muted);
-    font-size: 0.9rem;
+    font-size: 0.98rem;
   }
 
   .spinner {
@@ -208,7 +197,7 @@
   }
 
   .stat-label {
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -234,7 +223,7 @@
   }
 
   .stat-sub {
-    font-size: 0.75rem;
+    font-size: 0.88rem;
     color: var(--text-subtle);
   }
 
@@ -265,37 +254,7 @@
 
 @layer compact {
   :global([data-layout="compact"]) .profile-page {
-    padding: 14px 12px 32px;
-  }
-
-  :global([data-layout="compact"]) .profile-inner {
-    gap: 16px;
-  }
-
-  :global([data-layout="compact"]) .top-nav-row {
-    display: none;
-  }
-
-  :global([data-layout="compact"]) .header-card {
-    padding: 16px;
-  }
-
-  :global([data-layout="compact"]) .avatar-large {
-    width: 52px;
-    height: 52px;
-    font-size: 1.1rem;
-  }
-
-  :global([data-layout="compact"]) .display-name {
-    font-size: 1.25rem;
-  }
-
-  :global([data-layout="compact"]) .header-actions {
-    width: 100%;
-  }
-
-  :global([data-layout="compact"]) .header-actions button {
-    width: 100%;
+    padding: 14px 12px 28px;
   }
 
   :global([data-layout="compact"]) .stats-grid {

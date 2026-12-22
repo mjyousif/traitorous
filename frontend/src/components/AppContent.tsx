@@ -22,6 +22,7 @@ import { themePieceFor } from '../utils/themePieces';
 import type { ViewMode } from '../utils/viewMode';
 import { LoadingScreen } from './AppStatusScreens';
 import { GameWorkspaceSkeleton } from './GameWorkspaceSkeleton';
+import type { JoinMode, LobbyHomeTab } from './header/LobbyNavTabs';
 import { LobbyView } from './LobbyView';
 import { type MapOptions, MapOptionsContext } from './map/mapOptions';
 import { ThemePieceContext } from './pieces/themePieceContext';
@@ -136,6 +137,10 @@ export interface AppContentProps {
   /** Whether Map Studio may upload art (off when hosted with no DMCA agent). */
   mapArtUploads: boolean;
   triggerToast: (msg: string) => void;
+  lobbyTab?: LobbyHomeTab;
+  onLobbyTabChange?: (tab: LobbyHomeTab) => void;
+  joinMode?: JoinMode;
+  onJoinModeChange?: (mode: JoinMode) => void;
 }
 
 export function AppContent({
@@ -184,6 +189,10 @@ export function AppContent({
   copyrightAgent,
   mapArtUploads,
   triggerToast,
+  lobbyTab,
+  onLobbyTabChange,
+  joinMode,
+  onJoinModeChange,
 }: AppContentProps) {
   if (viewMode === 'studio' && mapStudioEnabled) {
     return (
@@ -219,6 +228,10 @@ export function AppContent({
         onSkipUsernameSetup={() => {
           void signOutUser().finally(() => setAuthUser(null));
         }}
+        activeTab={lobbyTab}
+        onTabChange={onLobbyTabChange}
+        joinMode={joinMode}
+        onJoinModeChange={onJoinModeChange}
         onHostGame={() => void searchProfile.openNewGame()}
         onJoinOrEnterGame={seats.handleJoinOrEnterMultiplayerGame}
         onWatchGame={spectate.watchGame}
@@ -233,6 +246,7 @@ export function AppContent({
           mapStudioEnabled ? () => void studioNav.openStudio(null) : undefined
         }
         onOpenSurrenderModal={seats.handleOpenSurrenderModal}
+        uiSpacing={displayPrefs.uiSpacing}
       />
     );
   }

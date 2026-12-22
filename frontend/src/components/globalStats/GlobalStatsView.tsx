@@ -1,8 +1,9 @@
-import { ArrowLeft, BarChart3, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import type React from 'react';
 import { DEFAULT_MAP_ID } from '../../map/mapPackLoader';
 import type { GlobalStatsResponse } from '../../types/globalStats';
 import { cx } from '../../utils/cx';
+import { LobbyPageShell } from '../lobby/LobbyPageShell';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { Spinner } from '../ui/Spinner';
@@ -16,13 +17,12 @@ import { OpeningsPanel } from './OpeningsPanel';
 import { useGlobalStats } from './useGlobalStats';
 
 export interface GlobalStatsViewProps {
-  onBackToLobby: () => void;
+  onBackToLobby?: () => void;
   mapId?: string;
 }
 
 /** The public Statistics page (`/stats`): numbers across every finished multiplayer match. */
 export const GlobalStatsView: React.FC<GlobalStatsViewProps> = ({
-  onBackToLobby,
   mapId = DEFAULT_MAP_ID,
 }) => {
   const { state, retry } = useGlobalStats(mapId);
@@ -32,30 +32,10 @@ export const GlobalStatsView: React.FC<GlobalStatsViewProps> = ({
       className={cx(styles.page, scrollbarStyles.thin)}
       data-testid="global-stats-page"
     >
-      <div className={styles.inner}>
-        <div className={styles.topNavRow}>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onBackToLobby}
-            data-testid="stats-back-lobby-btn"
-          >
-            <ArrowLeft size={14} />
-            <span>Back to Lobby</span>
-          </Button>
-        </div>
-
-        <header className={styles.headerCard}>
-          <BarChart3 size={26} className={styles.goldAccent} aria-hidden />
-          <div className={styles.headerText}>
-            <h1 className={styles.title}>Statistics</h1>
-            <p className={styles.subtitle}>
-              Every finished multiplayer match: which countries win, the moves
-              they make, where the fighting is, and who sides with whom.
-            </p>
-          </div>
-        </header>
-
+      <LobbyPageShell
+        title="Stats"
+        subtitle="Every finished multiplayer match: which countries win, the moves they make, where the fighting is, and who sides with whom."
+      >
         {state.status === 'loading' && (
           <div className={styles.stateCard} data-testid="global-stats-loading">
             <Spinner size={22} label="Loading statistics" />
@@ -74,7 +54,7 @@ export const GlobalStatsView: React.FC<GlobalStatsViewProps> = ({
         )}
 
         {state.status === 'ready' && <StatsBody data={state.data} />}
-      </div>
+      </LobbyPageShell>
     </main>
   );
 };
