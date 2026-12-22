@@ -47,7 +47,7 @@ def _require_internal_tick_auth(authorization: str | None = Header(default=None)
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Unauthorized.")
     token = authorization[len("Bearer ") :].strip()
-    if not token or not hmac.compare_digest(token, expected):
+    if not token or not hmac.compare_digest(token.encode("utf-8"), expected.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Unauthorized.")
 
 

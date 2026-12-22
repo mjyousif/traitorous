@@ -221,7 +221,12 @@ def make_token(
     user_id: str, email: str, secret: str = TEST_JWT_SECRET, exp_offset: int = 3600
 ) -> str:
     return jwt.encode(
-        {"sub": user_id, "email": email, "exp": int(time.time()) + exp_offset},
+        {
+            "sub": user_id,
+            "email": email,
+            "aud": "authenticated",
+            "exp": int(time.time()) + exp_offset,
+        },
         secret,
         algorithm="HS256",
     )

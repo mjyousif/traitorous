@@ -13,6 +13,7 @@ import jwt
 from domain.ids import DELETED_ACCOUNT_ID
 from domain.requests import AuthUser
 from fastapi import Depends, HTTPException, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from runtime_mode import hosted_reason
 from storage import supabase
@@ -86,8 +87,18 @@ def decode_unverified_dev_token(token: str) -> AuthUser:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token payload: a development token needs an expiry ('exp').",
         )
+    sub = claims.get("sub")
+    if sub is None:
+        user_id = "dev_user"
+    elif not isinstance(sub, str) or not sub:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token payload: subject ('sub') must be a non-empty string.",
+        )
+    else:
+        user_id = sub
     return AuthUser(
-        user_id=claims.get("sub") or "dev_user",
+        user_id=user_id,
         is_authenticated=True,
     )
 
@@ -98,7 +109,7 @@ def get_jwks_client(supabase_url: str) -> jwt.PyJWKClient | None:
         return None
     if supabase_url not in _JWKS_CLIENTS:
         jwks_url = f"{supabase_url}/auth/v1/.well-known/jwks.json"
-        _JWKS_CLIENTS[supabase_url] = jwt.PyJWKClient(jwks_url, cache_keys=True)
+        _JWKS_CLIENTS[supabase_url] = jwt.PyJWKClient(jwks_url, cache_keys=True, timeout=5)
     return _JWKS_CLIENTS[supabase_url]
 
 
@@ -168,44 +179,49 @@ async def get_current_user(
     """
     if not credentials:
         return None
-    user = _verify_token(credentials.credentials)
+    user = await run_in_threadpool(_verify_token, credentials.credentials)
     await _ensure_account_not_deleted(user.user_id)
     return user
 
 
 def _verify_token(token: str) -> AuthUser:
     """The caller a bearer token names, once its signature, expiry and audience check out."""
+    if is_insecure_dev_auth_allowed():
+        return decode_unverified_dev_token(token)
+
     jwt_secret = get_jwt_secret()
     jwt_pub_key = get_jwt_public_key()
     sb_url = get_supabase_url()
-    dev_allowed = is_insecure_dev_auth_allowed()
+
+    if not jwt_secret and not jwt_pub_key and not sb_url:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Supabase authentication provider is not configured on this server.",
+        )
 
     # Determine algorithm from token header
     try:
         header = jwt.get_unverified_header(token)
-        alg = header.get("alg", "HS256")
-    except Exception:
+    except jwt.PyJWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Malformed token header.",
+        )
+
+    alg = header.get("alg")
+    if not isinstance(alg, str):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Malformed token header.",
         )
 
     if alg.lower() == "none":
-        if dev_allowed:
-            return decode_unverified_dev_token(token)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Insecure 'none' algorithm token rejected in production.",
         )
 
-    # Dev fallback when neither secrets nor Supabase URL are configured in local environment
-    if not jwt_secret and not jwt_pub_key and not sb_url:
-        if dev_allowed:
-            return decode_unverified_dev_token(token)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Supabase authentication provider is not configured on this server.",
-        )
+    decode_options = {"require": ["sub"]}
 
     try:
         if alg == "ES256":
@@ -215,7 +231,8 @@ def _verify_token(token: str) -> AuthUser:
                     token,
                     jwt_pub_key,
                     algorithms=["ES256"],
-                    options={"verify_aud": False},
+                    audience="authenticated",
+                    options=decode_options,
                 )
             elif sb_url:
                 jwks_client = get_jwks_client(sb_url)
@@ -229,11 +246,10 @@ def _verify_token(token: str) -> AuthUser:
                     token,
                     signing_key.key,
                     algorithms=["ES256"],
-                    options={"verify_aud": False},
+                    audience="authenticated",
+                    options=decode_options,
                 )
             else:
-                if dev_allowed:
-                    return decode_unverified_dev_token(token)
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Token signed with ES256, but no public key or Supabase URL configured.",
@@ -241,8 +257,6 @@ def _verify_token(token: str) -> AuthUser:
         elif alg == "HS256":
             # Symmetric HS256 verification
             if not jwt_secret:
-                if dev_allowed:
-                    return decode_unverified_dev_token(token)
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Token signed with HS256, but no symmetric JWT secret configured on server.",
@@ -251,7 +265,8 @@ def _verify_token(token: str) -> AuthUser:
                 token,
                 jwt_secret,
                 algorithms=["HS256"],
-                options={"verify_aud": False},
+                audience="authenticated",
+                options=decode_options,
             )
         else:
             raise HTTPException(
@@ -260,20 +275,19 @@ def _verify_token(token: str) -> AuthUser:
             )
 
         user_id = payload.get("sub")
-        if not user_id:
+        if not isinstance(user_id, str) or not user_id:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token payload: missing subject ('sub').",
             )
 
-        aud = payload.get("aud")
-        if aud and aud != "authenticated":
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid token audience.",
-            )
-
         return AuthUser(user_id=user_id, is_authenticated=True)
+    except jwt.PyJWKClientConnectionError as exc:
+        logger.warning("Could not fetch JWKS signing keys: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service is temporarily unavailable. Try again.",
+        ) from exc
     except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

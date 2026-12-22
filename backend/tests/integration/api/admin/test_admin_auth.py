@@ -193,7 +193,12 @@ def test_admin_es256_asymmetric_jwt_verification(monkeypatch):
 
     def make_es256_token(user_id: str, email: str, exp_offset: int = 3600) -> str:
         return jwt.encode(
-            {"sub": user_id, "email": email, "exp": int(time.time()) + exp_offset},
+            {
+                "sub": user_id,
+                "email": email,
+                "aud": "authenticated",
+                "exp": int(time.time()) + exp_offset,
+            },
             private_key,
             algorithm="ES256",
         )

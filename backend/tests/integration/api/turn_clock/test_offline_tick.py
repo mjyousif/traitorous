@@ -55,6 +55,14 @@ def test_internal_tick_rejects_missing_or_wrong_bearer_token(client):
     )
 
 
+def test_internal_tick_rejects_non_ascii_bearer_token(client):
+    res = client.post(
+        "/api/internal/tick-deadlines",
+        headers={b"Authorization": b"Bearer \xe9"},
+    )
+    assert res.status_code == 401
+
+
 def test_internal_tick_response_exposes_only_counts_with_hidden_orders(client):
     gid = make_match(client, powers=["FRANCE", "ENGLAND"])
     start_clock(client, gid)
