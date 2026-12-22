@@ -298,7 +298,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
       : 'Resolve Phase';
   const resolveButton = (
     <Button
-      variant="confirm"
+      variant="primary"
       size="footer"
       className={isSheet ? styles.sheetResolveBtn : undefined}
       data-testid="btn-adjudicate-phase"

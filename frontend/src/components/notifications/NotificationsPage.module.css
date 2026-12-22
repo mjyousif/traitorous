@@ -105,12 +105,15 @@
     color: var(--gold-text);
   }
 
+  /* Notification rows hold body sentences, not button labels, so restore body font and tracking. */
   .row-text {
     display: flex;
     flex-direction: column;
     gap: 2px;
     flex: 1;
     min-width: 0;
+    font-family: var(--font-sans);
+    letter-spacing: normal;
   }
 
   .row-title {
@@ -135,8 +138,10 @@
     align-items: center;
     gap: 8px;
     flex-shrink: 0;
+    font-family: var(--font-sans);
     font-size: 0.75rem;
     font-weight: 400;
+    letter-spacing: normal;
     color: var(--text-muted);
   }
 

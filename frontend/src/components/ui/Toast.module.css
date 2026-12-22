@@ -21,8 +21,8 @@
     font-size: 0.8rem;
     font-weight: 600;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-    /* A button (a tap closes it), so undo the browser's button look. */
-    font-family: inherit;
+    /* A button (a tap closes it), so undo the browser's button look while keeping the surface's font (e.g. 1901's telegram typewriter). */
+    font-family: var(--font-sans);
     text-align: left;
     cursor: pointer;
   }
