@@ -24,7 +24,7 @@ import { GameMap } from './GameMap';
 import styles from './GameWorkspace.module.css';
 import type { GameWorkspaceProps } from './gameWorkspaceProps';
 import { MacroSidebar } from './MacroSidebar';
-import { OrderButtonsContext } from './macro/orderButtonsContext';
+import { OrderPanelProviders } from './macro/OrderPanelProviders';
 import { useDrawWorkspace } from './macro/useDrawPanel';
 import { SuggestionPill } from './map/hud/SuggestionPill';
 import { ZoomPieceScaleProvider } from './pieces/ZoomPieceScaleProvider';
@@ -40,17 +40,14 @@ import { useWorkspaceSuggestion } from './useWorkspaceSuggestion';
 
 export type { GameWorkspaceProps } from './gameWorkspaceProps';
 
-// Stable empties for a past turn, so memoized layers are not rebuilt every render.
+// Stable empties for a past turn, so memoized layers don't rebuild.
 const NO_ISSUES: ValidationIssue[] = [];
 const NO_PROVINCES: string[] = [];
 const NO_POWERS: Power[] = [];
 
 /**
- * The game screen of a sandbox or a match: the tools sidebar (a drawer on a phone), the map
- * with the turn clock over it, and the order sidebar (a pull-up sheet on a phone). A past turn
- * from the turn selector is drawn on the map with nothing on it selectable. A move suggestion
- * from press takes the board the same way: the map holds its orders and the order sidebar is
- * locked, so the player's real orders stay as they are.
+ * The game screen: tools sidebar (a drawer on a phone), map, and order sidebar (a pull-up sheet on
+ * a phone). A past turn or a press suggestion takes over the map and locks the order sidebar.
  */
 export function GameWorkspace({
   viewMode,
@@ -126,8 +123,7 @@ export function GameWorkspace({
     setHoveredHistoryFocus,
     togglePinnedHistoryFocus,
   } = useHistoryFocus(viewingHistory, historyTurn, turnHistory.powers);
-  // On desktop, sidebars float over the map so deferring them to a transition keeps the
-  // initial board mount well under 200 ms without shifting the map's layout.
+  // Desktop sidebars float over the map, so a transition mounts them after the board (< 200 ms).
   const [sidebarsReady, setSidebarsReady] = useState(isCompact);
   useEffect(() => {
     if (sidebarsReady) return;
@@ -137,8 +133,7 @@ export function GameWorkspace({
   const ownPower = lockedPower ?? playerPower;
   const { selectFromSidebar, selectFromMap, suppressUnitMenu } =
     useSidebarSelection(selectedUnitId, setSelectedUnitId);
-  // Press is for a multiplayer match: a seated player's, or the public box for a spectator. The
-  // summary names the match even while the board shows the player's private sandbox copy.
+  // Only a match has press, for a seat or a spectator. The summary names it in Hypothetical Mode too.
   const pressGameId =
     viewMode === 'multiplayer' &&
     (lockedPower || spectator) &&
@@ -152,6 +147,7 @@ export function GameWorkspace({
       toolsDrawerOpen,
       closeToolsDrawer,
     });
+  const covered = isCompact && (toolsDrawerOpen || pressSheetOpen);
   const gameOver = isGameOver(gameState);
   usePressSync({
     gameId: pressGameId,
@@ -301,6 +297,7 @@ export function GameWorkspace({
         <ZoomPieceScaleProvider unitSize={displayPrefs.unitSize}>
           <GameMap
             compact={isCompact}
+            covered={covered}
             onDockedBarChange={handleDockedBarChange}
             {...boardPieces(displayPrefs)}
             cameraPosition={displayPrefs.cameraPosition}
@@ -382,7 +379,10 @@ export function GameWorkspace({
       {/* RIGHT SIDEBAR: Core Gameplay Orders & Unit Command */}
       {(isCompact || sidebarsReady) && (
         <ErrorBoundary name="MacroSidebar" variant="panel">
-          <OrderButtonsContext.Provider value={displayPrefs.orderButtons}>
+          <OrderPanelProviders
+            orderButtons={displayPrefs.orderButtons}
+            covered={covered}
+          >
             <MacroSidebar
               collapsed={rightSidebarCollapsed}
               onToggleCollapse={toggleRightSidebar}
@@ -457,7 +457,7 @@ export function GameWorkspace({
               onSaveSandboxClick={handleOpenSaveSandboxModal}
               orderPending={orderPending}
             />
-          </OrderButtonsContext.Provider>
+          </OrderPanelProviders>
         </ErrorBoundary>
       )}
 

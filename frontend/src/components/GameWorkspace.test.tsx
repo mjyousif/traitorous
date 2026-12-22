@@ -436,6 +436,8 @@ describe('GameWorkspace: a past turn', () => {
     expect(pressSheet).toHaveAttribute('data-open', 'true');
     expect(pressSheet).not.toHaveAttribute('inert');
 
+    // What the sheet or the drawer covers is out of reach.
+    expect(seen.map.covered).toBe(true);
     rerender(<GameWorkspace {...p} toolsDrawerOpen={false} />);
     rerender(<GameWorkspace {...p} toolsDrawerOpen={true} />);
     expect(pressSheet).not.toHaveAttribute('data-open');

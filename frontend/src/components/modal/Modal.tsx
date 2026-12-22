@@ -2,6 +2,7 @@ import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { cx } from '../../utils/cx';
 import styles from './Modal.module.css';
+import { useModalFocus } from './useModalFocus';
 
 const escapeStack: Array<() => void> = [];
 
@@ -54,7 +55,8 @@ interface ModalProps {
  * The shell the app's dialogs share: a dimmed backdrop and a card in its middle. It owns what
  * they have in common, the dimming, the card's width and the phone rules (the card fits the
  * visible height); each dialog's own module styles what is inside. The card is a `letter`
- * surface, so a theme can give a dialog a palette of its own (ink on paper, say).
+ * surface, so a theme can give a dialog a palette of its own (ink on paper, say). Keyboard focus
+ * moves into the card, stays there and goes back afterwards (`useModalFocus`).
  */
 export const Modal: React.FC<ModalProps> = ({
   scrim = 'standard',
@@ -67,6 +69,7 @@ export const Modal: React.FC<ModalProps> = ({
   cardProps,
   children,
 }) => {
+  const cardRef = useModalFocus();
   const onEscapeRef = useRef(onEscape);
   onEscapeRef.current = onEscape;
   const hasEscape = Boolean(onEscape);
@@ -95,6 +98,10 @@ export const Modal: React.FC<ModalProps> = ({
       {...backdropProps}
     >
       <div
+        ref={cardRef}
+        role="dialog"
+        aria-modal
+        tabIndex={-1}
         className={cx(styles.card, cardClassName)}
         data-phone={phone}
         data-surface="letter"

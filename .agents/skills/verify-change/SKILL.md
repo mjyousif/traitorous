@@ -40,6 +40,7 @@ In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the de
 - turn selector, past turns on the map, `/api/history` → `history`
 - convoy reachability, fleet chains, green/blue convoy highlights → `convoy_scenarios`
 - Game Over modal, victory conclusion, winner pill → `game_over`
+- keyboard focus: `Modal`, `useDismissableLayer`, `IconSelectDropdown`, `useFocusHandoff`, the phone overlays → `keyboard`
 - press (chat), its section in the tools sidebar, `/api/press` → `press`
 - Spring 1901 openings (a map pack's `openings.json`, `macro/OpeningsList.tsx`, the opening preview in `suggestionStore`) → `openings`
 - homepage for a player with games: map hero, mini map, other-games strip, `board` on `/api/games/mine`, the placeholders a fresh load shows before auth and the player's games are in → `lobby_home`

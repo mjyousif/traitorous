@@ -108,9 +108,11 @@ export const PhaseContext: React.FC<{
 export const DrawButton: React.FC<{
   hasProposal: boolean;
   compact: boolean;
+  buttonRef?: React.Ref<HTMLButtonElement>;
   onClick: () => void;
-}> = ({ hasProposal, compact, onClick }) => (
+}> = ({ hasProposal, compact, buttonRef, onClick }) => (
   <IconButton
+    ref={buttonRef}
     tone={hasProposal ? 'warning' : 'info'}
     size={compact ? 'sm' : 'md'}
     data-testid="draw-propose-btn"
@@ -128,9 +130,11 @@ export const HypotheticalButton: React.FC<{
   sandboxMode: boolean;
   togglingSandbox: boolean;
   compact: boolean;
+  buttonRef?: React.Ref<HTMLButtonElement>;
   onToggle: () => void;
-}> = ({ sandboxMode, togglingSandbox, compact, onToggle }) => (
+}> = ({ sandboxMode, togglingSandbox, compact, buttonRef, onToggle }) => (
   <IconButton
+    ref={buttonRef}
     tone="success"
     size={compact ? 'sm' : 'md'}
     data-testid="btn-toggle-sandbox"

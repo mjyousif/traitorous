@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TurnHistoryEntry } from '../../types/diplomacy';
 import { TurnChronicle, type TurnChronicleProps } from './TurnChronicle';
@@ -23,6 +24,20 @@ function renderChronicle(overrides: Partial<TurnChronicleProps> = {}) {
   return { ...view, props };
 }
 
+/** The chronicle with its turn held in state, as the app holds it, starting on a past turn. */
+function LiveChronicle() {
+  const [viewIndex, setViewIndex] = useState<number | null>(1);
+  return (
+    <TurnChronicle
+      turn={{ season: 'Fall', year: 1901, phase: 'Movement' }}
+      entries={ENTRIES}
+      viewIndex={viewIndex}
+      onSelect={setViewIndex}
+      onStep={(delta) => setViewIndex((at) => (at ?? 2) + delta)}
+    />
+  );
+}
+
 describe('TurnChronicle', () => {
   it('keeps the full fixed-width bar with disabled history controls before any turn resolves', () => {
     renderChronicle({
@@ -37,6 +52,20 @@ describe('TurnChronicle', () => {
     expect(screen.getByTestId('turn-history-prev')).toBeDisabled();
     expect(screen.getByTestId('turn-history-next')).toBeDisabled();
     expect(screen.getByTestId('turn-history-select')).toBeDisabled();
+  });
+
+  it('keeps focus in the control when a button disables or removes itself', async () => {
+    const user = userEvent.setup();
+    render(<LiveChronicle />);
+    screen.getByTestId('turn-history-prev').focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByTestId('turn-history-prev')).toBeDisabled();
+    expect(screen.getByTestId('turn-history-next')).toHaveFocus();
+
+    screen.getByTestId('turn-history-live').focus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByTestId('turn-history-live')).toBeNull();
+    expect(screen.getByTestId('turn-history-select')).toHaveFocus();
   });
 
   it('steps turns, selects from IconSelectDropdown, and returns to live', async () => {

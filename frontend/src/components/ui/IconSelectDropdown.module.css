@@ -118,7 +118,12 @@
   .icon-select-dropdown-option:focus-visible {
     background: var(--surface-elevated);
     color: var(--text-bright);
-    outline: none;
+  }
+
+  /* Inset, so the scrolling list does not clip it. */
+  .icon-select-dropdown-option:focus-visible {
+    outline: 2px solid var(--info-sky);
+    outline-offset: -2px;
   }
 
   .icon-select-dropdown-option[data-selected="true"] {

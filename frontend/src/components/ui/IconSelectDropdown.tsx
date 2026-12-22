@@ -60,6 +60,9 @@ export interface IconSelectDropdownProps<T extends string = string> {
   onHoverOption?: (value: T | null) => void;
 }
 
+/** Letters typed closer together than this spell one word when jumping to an option. */
+const TYPE_AHEAD_MS = 600;
+
 type PendingFocusTarget = 'selected' | 'first' | 'last' | null;
 
 /** Custom accessible dropdown supporting leading icons/flags, keyboard nav, and native `<select>` fallback. */
@@ -88,6 +91,7 @@ export function IconSelectDropdown<T extends string = string>({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef<PendingFocusTarget>(null);
+  const typeAheadRef = useRef({ text: '', at: 0 });
   const onHoverOptionRef = useRef(onHoverOption);
   onHoverOptionRef.current = onHoverOption;
 
@@ -237,17 +241,47 @@ export function IconSelectDropdown<T extends string = string>({
     }
   };
 
-  const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+  const pickOption = (next: T | null) => {
+    onChange(next);
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  /** The option a typed character jumps to, or null when the key is not type-ahead. */
+  const typeAheadIndex = (
+    e: React.KeyboardEvent<HTMLDivElement>,
+    currentIdx: number,
+  ): number | null => {
+    if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return null;
+    const last = typeAheadRef.current;
+    const typing = last.text !== '' && e.timeStamp - last.at < TYPE_AHEAD_MS;
+    // A space only counts inside a name ("North Sea"); otherwise it picks the option.
+    if (e.key === ' ' && !typing) {
+      typeAheadRef.current = { text: '', at: 0 };
+      return null;
+    }
+    const text = (typing ? last.text : '') + e.key.toLowerCase();
+    typeAheadRef.current = { text, at: e.timeStamp };
+    // The same letter again steps through the options that start with it.
+    const repeated = [...text].every((char) => char === text[0]);
+    const query = repeated ? text[0] : text;
+    const labels = [
+      ...(emptyOption ? [emptyOption.label] : []),
+      ...options.map((opt) => opt.label),
+    ];
+    const from = Math.max(currentIdx + (repeated ? 1 : 0), 0);
+    for (let step = 0; step < labels.length; step++) {
+      const idx = (from + step) % labels.length;
+      if (labels[idx].toLowerCase().startsWith(query)) return idx;
+    }
+    return currentIdx;
+  };
+
+  // On the root, not the list: after a mouse click opens the list, focus is still on the trigger.
+  const handleOpenKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!isMenuOpen) return;
     if (e.key === 'Tab') {
       setOpen(false);
-      return;
-    }
-    if (
-      e.key !== 'ArrowDown' &&
-      e.key !== 'ArrowUp' &&
-      e.key !== 'Home' &&
-      e.key !== 'End'
-    ) {
       return;
     }
     const buttons = Array.from(
@@ -256,10 +290,9 @@ export function IconSelectDropdown<T extends string = string>({
     );
     if (buttons.length === 0) return;
 
-    e.preventDefault();
     const activeEl = document.activeElement as HTMLButtonElement | null;
     const currentIdx = activeEl ? buttons.indexOf(activeEl) : -1;
-    let nextIdx = 0;
+    let nextIdx: number | null = null;
 
     if (e.key === 'ArrowDown') {
       nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % buttons.length;
@@ -272,7 +305,11 @@ export function IconSelectDropdown<T extends string = string>({
       nextIdx = 0;
     } else if (e.key === 'End') {
       nextIdx = buttons.length - 1;
+    } else {
+      nextIdx = typeAheadIndex(e, currentIdx);
     }
+    if (nextIdx === null) return;
+    e.preventDefault();
 
     buttons[nextIdx]?.focus();
     if (nextIdx < optionValues.length) {
@@ -286,6 +323,13 @@ export function IconSelectDropdown<T extends string = string>({
       data-disabled={disabled ? 'true' : undefined}
       data-open={isMenuOpen ? 'true' : undefined}
       ref={containerRef}
+      onKeyDown={handleOpenKeyDown}
+      onKeyUp={(e) => {
+        // Firefox clicks a button as Space is released, even one typed as part of a name.
+        if (e.key === ' ' && typeAheadRef.current.text.endsWith(' ')) {
+          e.preventDefault();
+        }
+      }}
     >
       <button
         ref={triggerRef}
@@ -300,10 +344,13 @@ export function IconSelectDropdown<T extends string = string>({
         aria-haspopup="listbox"
         aria-expanded={isMenuOpen}
         onKeyDown={handleTriggerKeyDown}
-        onClick={() => {
-          if (!disabled) {
-            setOpen((prev) => !prev);
+        onClick={(e) => {
+          if (disabled) return;
+          // Enter and Space click with `detail` 0: put focus in the list, like the arrow keys.
+          if (e.detail === 0 && !isMenuOpen) {
+            pendingFocusRef.current = 'selected';
           }
+          setOpen((prev) => !prev);
         }}
       >
         {leadingIcon && (
@@ -353,7 +400,6 @@ export function IconSelectDropdown<T extends string = string>({
           )}
           role="listbox"
           aria-labelledby={id}
-          onKeyDown={handleMenuKeyDown}
           onPointerLeave={(e) => {
             if (e.pointerType !== 'touch') {
               onHoverOption?.(null);
@@ -376,10 +422,7 @@ export function IconSelectDropdown<T extends string = string>({
                   onHoverOption?.(null);
                 }
               }}
-              onClick={() => {
-                onChange(null);
-                setOpen(false);
-              }}
+              onClick={() => pickOption(null)}
             >
               <span>{emptyOption.label}</span>
             </button>
@@ -407,10 +450,7 @@ export function IconSelectDropdown<T extends string = string>({
                     onHoverOption?.(opt.value);
                   }
                 }}
-                onClick={() => {
-                  onChange(opt.value);
-                  setOpen(false);
-                }}
+                onClick={() => pickOption(opt.value)}
               >
                 {opt.icon}
                 <span>{opt.content ?? opt.label}</span>

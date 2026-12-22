@@ -123,6 +123,8 @@ export interface GameMapProps {
   overlay?: React.ReactNode;
   /** Phone layout: raises zoom ceiling, frames player's units, and puts zoom buttons on the map. */
   compact?: boolean;
+  /** A phone sheet or drawer covers the map, so nothing on it takes focus or taps. */
+  covered?: boolean;
   /** Phone only: notifies App when the docked unit bar appears/hides so the sheet lowers. */
   onDockedBarChange?: (visible: boolean) => void;
   /** Past turn from the turn selector: read-only, all powers drawn with resolution status. */
@@ -230,6 +232,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
         className={styles.mapViewportContainer}
         data-testid="map-viewport-container"
         data-map-viewport=""
+        inert={props.covered}
       >
         {/* Top map overlays: desktop keeps independent absolute positioning via display: contents;
             phone stacks them cleanly inside a single flex column so active overlays never collide. */}
