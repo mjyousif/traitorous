@@ -24,7 +24,7 @@ function setup(smoothZoom = true) {
     cameraGroupRef: box.cameraGroupRef,
     compact: false,
     activePower: 'FRANCE',
-    ownUnitsCentre: null,
+    startPoint: null,
     onZoomChange,
     onCameraSync: vi.fn(),
     smoothZoom,

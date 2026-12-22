@@ -4,6 +4,7 @@ import {
   adjustmentOrdersFor,
   type HistoryActionType,
 } from '../../../utils/historyHelpers';
+import { isChosenWaive } from '../../../utils/orderHelpers';
 
 export interface UseBuildHomesOptions {
   orders: Record<string, Order>;
@@ -76,4 +77,20 @@ export function useBuildHomes({
     canEditAnyPower,
     suggestPowers,
   ]);
+}
+
+/** The slots still lit as places to build: a centre left empty on purpose is settled (#985). */
+export function useOpenBuildHomes(
+  buildHomes: Record<string, Power>,
+  orders: Record<string, Order>,
+): Record<string, Power> {
+  return useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(buildHomes).filter(
+          ([home, power]) => !isChosenWaive(orders[`BUILD_${power}_${home}`]),
+        ),
+      ),
+    [buildHomes, orders],
+  );
 }

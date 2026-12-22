@@ -2,10 +2,12 @@
 
 import logging
 import time
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_state import AdminActionLogEntry, GameState, TimerStage
+from domain.orders import UnitLoss
 from engine.adjudicator.resolver import adjudicate_turn
 from engine.adjudicator.territory import supply_center_owners
 from engine.order_utils import (
@@ -20,6 +22,7 @@ from engine.phase_timer import (
     start_phase_clock,
 )
 from engine.topology.registry import get_topology
+from engine.unit_losses import find_unit_losses
 from fastapi import BackgroundTasks
 from services.notifications.adjudication import notify_turn_resolved
 from services.notifications.feed import record_turn_notices
@@ -136,14 +139,22 @@ async def execute_adjudication(
             return game
         await _resolve_phase(game, admin_entry)
         while everyone_is_ready(game):
-            await _resolve_phase(game)
+            await _resolve_phase(game, earlier_losses=game.unit_losses)
         written = await record_turn_notices(game, expected)
     await notify_turn_resolved(game, expected, written)
     return game
 
 
-async def _resolve_phase(game: GameState, admin_entry: AdminActionLogEntry | None = None) -> None:
-    """Resolve the current phase. Only `execute_adjudication` calls it, holding the game's lock."""
+async def _resolve_phase(
+    game: GameState,
+    admin_entry: AdminActionLogEntry | None = None,
+    earlier_losses: Sequence[UnitLoss] = (),
+) -> None:
+    """Resolve the current phase. Only `execute_adjudication` calls it, holding the game's lock.
+
+    `earlier_losses` are those of the phases already resolved in the same run, which the players
+    never saw: they stay on the board's `unit_losses` with this phase's own.
+    """
     gid = game.game_id
 
     reject_if_game_over(game)
@@ -161,6 +172,7 @@ async def _resolve_phase(game: GameState, admin_entry: AdminActionLogEntry | Non
         retreats=game.retreats,
         topology=topo,
     )
+    losses = find_unit_losses(game.units, game.orders, result, game.season, game.year, game.phase)
     prev_label = turn_label(game)
     next_season = result.next_season or ("Fall" if game.season == "Spring" else "Spring")
     next_year = result.next_year or (game.year if game.season == "Spring" else game.year + 1)
@@ -181,6 +193,7 @@ async def _resolve_phase(game: GameState, admin_entry: AdminActionLogEntry | Non
     game.ownership = result.new_ownership
     game.builds = result.builds
     game.retreats = result.retreats
+    game.unit_losses = [*earlier_losses, *losses]
     game.finalized_powers = []
     # A draw is offered for the turn being played; the board it was weighed on has changed.
     game.draw_proposal = None

@@ -310,6 +310,7 @@ async def admin_set_turn(
     game.phase = req.phase
     game.finalized_powers = []
     game.draw_proposal = None
+    game.unit_losses = []
     reset_phase_state(game)
     clear_ephemeral_sandboxes_for(gid)
     if game.timer:

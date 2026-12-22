@@ -62,7 +62,7 @@ The server keeps a default for every unit and build slot (`create_default_orders
 | Adjustments (builds) | `WAIVE` | An empty slot, no tab pressed |
 | Adjustments (disbands owed) | Units chosen by the adjudication library | The disband count still owed |
 
-A default is shown as unordered until the player picks it (`isChosenDisband`, `isChosenWaive`), so it never looks like a choice the player made. Finalizing marks every order of the power explicit: the defaults the player let stand count as chosen.
+A default is shown as unordered until the player picks it (`isChosenDisband`, `isChosenWaive`), so it never looks like a choice the player made. Finalizing marks every order of the power explicit: the defaults the player let stand count as chosen. The exception is a winter with disbands still unpicked (`engine/order_utils.confirm_orders`): the units left undecided stay undecided, because the game will choose among them, so **Keep Unit** and the Retained pill light only for a unit kept by choice or once every disband is picked (`disbandsSettled`, `isUnitKept`).
 
 ## Warnings and Errors
 
@@ -95,6 +95,7 @@ flowchart TD
 ## When the Turn Resolves
 
 - **Multiplayer**: the match resolves by itself once every power it is waiting for has finalized (`services/readiness.everyone_is_ready`). It waits for powers that are seated, not surrendered and have a decision to make: units in a Movement phase, a dislodged unit in Retreats, builds or disbands owed in Adjustments. A power owed builds with every home centre occupied is not waited for. The check runs after each finalize, and after a player leaves or surrenders.
+- **Units lost without being asked** are named to their owner. Resolving a phase records each unit that was destroyed with no retreat, bounced in its retreat, left without a retreat order, or disbanded by the game in winter (`engine/unit_losses.py`, `GameState.unit_losses`). The toast for the new phase says so, and the order panel keeps the notice until the next phase resolves. A disband the player ordered is never listed.
 - **A phase nobody is involved in** (a Retreats or Adjustments phase with no seated player owing anything) plays out at once. A Movement phase always waits, so a match with nobody left playing never runs on.
 - **The clock** can also resolve a phase at its deadline; it never holds one back ([Turn Clock](turn-clock.md)).
 - **Solo and saved sandboxes, and Hypothetical Mode**, resolve when the player presses **Resolve** (`POST /api/adjudicate`). In a live match only the host can force-resolve, and that is logged ([Admin & Creator Controls](admin-and-creator-controls.md)).

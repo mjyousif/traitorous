@@ -35,6 +35,7 @@ export interface UnitCardCompactRowProps {
   isRetreatPhase: boolean;
   isAdjustmentPhase: boolean;
   buildCount: number;
+  disbandsSettled: boolean;
   ordersHidden?: boolean;
   useNativeSelect: boolean;
   /** Clickable icon that expands/collapses diagnostic alerts. */
@@ -68,6 +69,7 @@ export function UnitCardCompactRow({
   isRetreatPhase,
   isAdjustmentPhase,
   buildCount,
+  disbandsSettled,
   ordersHidden = false,
   useNativeSelect,
   hasIssuesToggle,
@@ -126,6 +128,7 @@ export function UnitCardCompactRow({
                 isRetreatPhase={isRetreatPhase}
                 isAdjustmentPhase={isAdjustmentPhase}
                 buildCount={buildCount}
+                disbandsSettled={disbandsSettled}
                 compact={true}
                 handleOrderTypeChange={handleOrderTypeChange}
               />
@@ -148,6 +151,7 @@ export function UnitCardCompactRow({
                 isRetreatPhase={isRetreatPhase}
                 isAdjustmentPhase={isAdjustmentPhase}
                 buildCount={buildCount}
+                disbandsSettled={disbandsSettled}
                 compact={true}
                 handleOrderTypeChange={handleOrderTypeChange}
               />
@@ -169,6 +173,7 @@ export function UnitCardCompactRow({
               isRetreatPhase={isRetreatPhase}
               isAdjustmentPhase={isAdjustmentPhase}
               buildCount={buildCount}
+              disbandsSettled={disbandsSettled}
               compact={true}
               handleOrderTypeChange={handleOrderTypeChange}
             />

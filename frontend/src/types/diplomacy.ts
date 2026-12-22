@@ -7,6 +7,7 @@ import type {
   StartUnlock,
 } from './newGame';
 import type { PhaseTimer, TimerSettings } from './turnClock';
+import type { UnitLoss } from './unitLoss';
 
 export type { LobbyBrowsePage, LobbyGameRow, MatchStatus } from './lobby';
 export type { Assignment, StartingForces } from './newGame';
@@ -188,6 +189,8 @@ export interface GameState {
   turn_history: string[];
   builds?: Record<Power, { count: number; homes: string[] }> | null;
   retreats?: Record<Power, Record<string, string[]>> | null;
+  /** Units lost without a disband order when the last turn resolved. */
+  unit_losses?: UnitLoss[];
   winner?: Power | null;
   /** Set once a draw is agreed: the powers sharing it. The game is then over, like a win. */
   draw_powers?: Power[];

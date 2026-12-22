@@ -41,6 +41,7 @@ export interface UnitCardDetailProps {
   isRetreatPhase: boolean;
   isAdjustmentPhase: boolean;
   buildCount: number;
+  disbandsSettled: boolean;
   ordersHidden?: boolean;
   useNativeSelect: boolean;
   handleOrderTypeChange: (unit: Unit, type: OrderType) => void;
@@ -74,6 +75,7 @@ export function UnitCardDetail({
   isRetreatPhase,
   isAdjustmentPhase,
   buildCount,
+  disbandsSettled,
   ordersHidden = false,
   useNativeSelect,
   handleOrderTypeChange,
@@ -102,7 +104,8 @@ export function UnitCardDetail({
     >
       <Trash2 size={11} /> Disbanding
     </span>
-  ) : isAdjustmentPhase || (isRetreatPhase && !unit.is_dislodged) ? (
+  ) : (isAdjustmentPhase && disbandsSettled) ||
+    (isRetreatPhase && !unit.is_dislodged) ? (
     <span
       className={cx(styles.unitMiniPill, styles.confirmed)}
       data-testid="unit-mini-pill"
@@ -180,6 +183,7 @@ export function UnitCardDetail({
             isRetreatPhase={isRetreatPhase}
             isAdjustmentPhase={isAdjustmentPhase}
             buildCount={buildCount}
+            disbandsSettled={disbandsSettled}
             handleOrderTypeChange={handleOrderTypeChange}
           />
           {(isRetreatPhase ? unit.is_dislodged : !isAdjustmentPhase) && (

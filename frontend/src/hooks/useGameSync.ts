@@ -11,6 +11,7 @@ import type {
   MultiplayerGameSummary,
   PhaseTimer,
   Power,
+  ProvinceInfo,
   SimulationResult,
   WebSocketGameUpdate,
   WebSocketLobbyUpdate,
@@ -18,6 +19,7 @@ import type {
 import { currentGameRoute } from '../utils/gameRoute';
 import { isStaleServerState } from '../utils/optimisticOrders';
 import { turnLabel } from '../utils/timerHelpers';
+import { lossesOf, summarizeLosses } from '../utils/unitLosses';
 import type { ViewMode } from '../utils/viewMode';
 import { useDiplomacyWebSocket } from './useDiplomacyWebSocket';
 
@@ -29,6 +31,8 @@ export interface GameSyncOptions {
   activeGameId: string;
   /** The seat to read the match from; null for a spectator, who names none. */
   playerPower: Power | null;
+  /** Province names, for telling the player which units a turn cost them. */
+  provinces?: Record<string, ProvinceInfo>;
   /** The private sandbox copy's id while the player is in one. The real match keeps moving behind it. */
   sandboxGameId: string | null;
   /** Real match turn label captured when Hypothetical Mode opened, so turn advances clear the branch. */
@@ -66,6 +70,7 @@ export function useGameSync({
   viewMode,
   activeGameId,
   playerPower,
+  provinces,
   sandboxGameId,
   sandboxOriginTurn = null,
   setSandboxOriginTurn,
@@ -145,9 +150,12 @@ export function useGameSync({
           prev.year !== update.state.year ||
           prev.phase !== update.state.phase)
       ) {
-        triggerToast(
-          `Phase advanced: ${update.state.season} ${update.state.year} (${update.state.phase})`,
+        const lost = summarizeLosses(
+          lossesOf(update.state.unit_losses, playerPower),
+          provinces,
         );
+        const turn = `${update.state.season} ${update.state.year} (${update.state.phase})`;
+        triggerToast(`Phase advanced: ${turn}${lost && `. ${lost}`}`);
       }
       gameStateRef.current = update.state;
 
@@ -157,7 +165,7 @@ export function useGameSync({
         setSimulationResult(update.state.preview);
       }
     },
-    [activeGameId, sandboxGameId, triggerToast],
+    [activeGameId, sandboxGameId, triggerToast, playerPower, provinces],
   );
 
   const handleWsLobbyUpdate = useCallback(

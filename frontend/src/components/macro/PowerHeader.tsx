@@ -2,8 +2,14 @@ import { ChevronDown, Eye, Flag, Handshake } from 'lucide-react';
 import type React from 'react';
 import { useMatchRules } from '../../hooks/useMatchRules';
 import { getPowerMeta } from '../../map/mapPackStore';
-import type { Power, ValidationIssue } from '../../types/diplomacy';
+import type {
+  Power,
+  ProvinceInfo,
+  ValidationIssue,
+} from '../../types/diplomacy';
+import type { UnitLoss } from '../../types/unitLoss';
 import type { OrderProgress } from '../../utils/orderProgress';
+import { describeLoss } from '../../utils/unitLosses';
 import { IconButton } from '../ui/IconButton';
 import { PowerFlag } from '../ui/PowerFlag';
 import { Spinner } from '../ui/Spinner';
@@ -31,13 +37,36 @@ export const StatusBadge: React.FC<{
   );
 };
 
-/** What the phase asks of this power: winter builds or disbands, or the retreat count. */
+/** What a power with disbands to make is told, before and after it finalizes. */
+function disbandText(needed: number, picked: number, isFinalized: boolean) {
+  const left = needed - picked;
+  if (isFinalized && left > 0) {
+    return `The game will disband ${left} more unit${left > 1 ? 's' : ''} for you, farthest from home first. Unlock to choose.`;
+  }
+  return `Disband ${needed} unit${needed > 1 ? 's' : ''} (${picked}/${needed} selected).`;
+}
+
+/**
+ * What the last turn cost this power without its say, then what the phase asks of it: winter
+ * builds or disbands, or the retreat count.
+ */
 export const PhaseContext: React.FC<{
   activePower: Power;
   progress: OrderProgress;
   isAdjustmentPhase: boolean;
   isRetreatPhase: boolean;
-}> = ({ activePower, progress, isAdjustmentPhase, isRetreatPhase }) => {
+  isFinalized?: boolean;
+  losses?: UnitLoss[];
+  provinces?: Record<string, ProvinceInfo>;
+}> = ({
+  activePower,
+  progress,
+  isAdjustmentPhase,
+  isRetreatPhase,
+  isFinalized = false,
+  losses = [],
+  provinces,
+}) => {
   const {
     buildCount,
     buildHomes,
@@ -50,8 +79,28 @@ export const PhaseContext: React.FC<{
     scCountByPower,
   } = progress;
   const { setupTurn } = useMatchRules();
+  // The server lowers the build count to the open home centres, so a build with nowhere to go
+  // shows only as more centres than units (#986).
+  const blockedBuilds =
+    buildHomes.length === 0
+      ? scCountByPower[activePower] - myActiveFieldUnits.length
+      : 0;
   return (
     <>
+      {losses.length > 0 && (
+        <div
+          className={styles.macroPhaseContextBox}
+          data-testid="unit-loss-notice"
+          data-phase="loss"
+        >
+          <strong>{losses.length > 1 ? 'UNITS LOST:' : 'UNIT LOST:'}</strong>
+          {losses.map((loss) => (
+            <div key={`${loss.phase}-${loss.province}-${loss.unit_type}`}>
+              {describeLoss(loss, provinces)}
+            </div>
+          ))}
+        </div>
+      )}
       {isAdjustmentPhase && setupTurn && (
         <div
           className={styles.macroPhaseContextBox}
@@ -80,10 +129,14 @@ export const PhaseContext: React.FC<{
           </strong>{' '}
           {buildCount > 0 && buildHomes.length > 0
             ? `Build up to ${maxAllowedBuilds} unit${maxAllowedBuilds > 1 ? 's' : ''} in open home centers (${assignedBuildsCount}/${maxAllowedBuilds} assigned).`
-            : buildCount > 0 && buildHomes.length === 0
-              ? `+${buildCount} surplus, but home centers are occupied.`
+            : buildCount >= 0 && blockedBuilds > 0
+              ? `You are owed ${blockedBuilds} build${blockedBuilds > 1 ? 's' : ''}, but have no open home center to build in.`
               : buildCount < 0
-                ? `Disband ${neededDisbands} unit${neededDisbands > 1 ? 's' : ''} (${assignedDisbandsCount}/${neededDisbands} selected).`
+                ? disbandText(
+                    neededDisbands,
+                    assignedDisbandsCount,
+                    isFinalized,
+                  )
                 : `Forces in equilibrium (${myActiveFieldUnits.length} units = ${scCountByPower[activePower]} SCs).`}
         </div>
       )}

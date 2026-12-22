@@ -94,11 +94,23 @@ describe('BuildTokensLayer', () => {
     );
   });
 
-  it('shows a waived slot as a place to build, with no piece', () => {
-    const { token } = draw(
+  it('marks a centre left empty on purpose as waived, still there to pick (#985)', () => {
+    const { token, onSelectUnit } = draw(
       { PAR: 'FRANCE' },
       { BUILD_FRANCE_PAR: waiveOrder('BUILD_FRANCE_PAR', 'FRANCE', 'PAR') },
     );
+    expect(token('BUILD_FRANCE_PAR')).toHaveTextContent('WAIVED');
+    expect(token('BUILD_FRANCE_PAR')).not.toHaveTextContent('BUILD HERE');
+    fireEvent.click(token('BUILD_FRANCE_PAR'));
+    expect(onSelectUnit).toHaveBeenCalledWith('BUILD_FRANCE_PAR');
+  });
+
+  it('shows an undecided slot as a place to build, with no piece', () => {
+    const undecided = {
+      ...waiveOrder('BUILD_FRANCE_PAR', 'FRANCE', 'PAR'),
+      is_explicit: false,
+    };
+    const { token } = draw({ PAR: 'FRANCE' }, { BUILD_FRANCE_PAR: undecided });
     expect(token('BUILD_FRANCE_PAR')).toHaveTextContent('+ BUILD HERE');
     expect(token('BUILD_FRANCE_PAR')).not.toHaveTextContent('BUILD A');
   });

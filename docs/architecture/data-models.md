@@ -254,6 +254,7 @@ Complete server snapshot of a game session.
 | `board_revision` | `number` | Bumped only when the board or turn changes (adjudication, board edit, set-turn, rollback, scenario load). `POST /api/admin/board-edit` sends it back as `expected_revision`. |
 | `draw_powers` | `Power[]` | Set once a draw is agreed: the powers sharing it (`winner` stays `null`). Like a win, the game is then over (`is_game_over`). Empty otherwise. |
 | `draw_proposal` | `DrawProposal?` | The draw on the table: `{ proposer, powers, accepted, season, year, phase }`. Public. It holds for the turn it names and is cleared when that phase resolves, a member declines, leaves or surrenders, or the draw is agreed. |
+| `unit_losses` | `UnitLoss[]` | Units lost without their player ordering a disband when the last phase resolved: `{ power, unit_type, province, season, year, phase, reason }`, with `reason` one of `no_retreat`, `retreat_failed`, `no_order`, `winter`. Public, since the resolved turn already shows it. Replaced when the next phase resolves and cleared by set-turn. |
 | `unit_options` | `Record<string, UnitMoveOptions>` | Server-computed move, convoy and support options per unit ID (`direct_moves`, `active_convoys`, `potential_convoys`, `own_fleet_convoys`, `convoyable_armies`, `convoy_targets`, `valid_supports`). Rebuilt on every refresh, on load, and from masked orders in `sanitize_game_state_for_viewer`; excluded from Supabase persistence (`DERIVED_STATE_FIELDS`). |
 
 ### 5a. `SimulationResult` and `UnitMoveOptions`

@@ -280,6 +280,7 @@ export const UnitOrderList: React.FC<UnitOrderListProps> = ({
             isRetreatPhase={isRetreatPhase}
             isAdjustmentPhase={isAdjustmentPhase}
             buildCount={buildCount}
+            disbandsSettled={assignedDisbandsCount >= neededDisbands}
             compact={compactOrders}
             ordersHidden={ordersHidden}
             unitMark={unitMark}

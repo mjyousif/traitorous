@@ -100,6 +100,19 @@ def create_default_orders(
     return orders
 
 
+def confirm_orders(game: GameState, power: PowerId) -> None:
+    """Finalizing: every order the power let stand counts as chosen, except in a winter it still
+    owes disbands. The game picks those itself, so a unit nobody spoke for is not kept by choice
+    (#983)."""
+    own = [o for o in game.orders.values() if o.power == power]
+    count = (game.builds or {}).get(power, {}).get("count", 0) if game.phase == "Adjustments" else 0
+    picked = sum(o.order_type == OrderType.DISBAND for o in own)
+    disbands_left = count < 0 and picked < -count
+    for order in own:
+        if not (disbands_left and order.order_type == OrderType.HOLD):
+            order.is_explicit = True
+
+
 def refresh_diagnostics_and_simulation(game: GameState) -> None:
     """Re-run real-time tactical validation and non-destructive turn simulation."""
     if is_game_over(game):

@@ -1,12 +1,13 @@
 import type React from 'react';
-import { useImperativeHandle, useRef, useState } from 'react';
-import type { Power, Unit } from '../../../types/diplomacy';
-import { canPlaceUnitTypeInProvince } from '../../../utils/adminHelpers';
+import { useImperativeHandle, useRef } from 'react';
+import type { Power } from '../../../types/diplomacy';
 import type { HistoryActionType } from '../../../utils/historyHelpers';
+import { disbandsSettled } from '../../../utils/orderHelpers';
 import type { GameMapHandle, GameMapProps } from '../../GameMap';
 import type { OrderLayerContext } from '../layers/orders/orderLayerContext';
 import type { UnitLayerContext } from '../layers/units/unitLayerContext';
-import { useBuildHomes } from './useBuildHomes';
+import { useBuildHomes, useOpenBuildHomes } from './useBuildHomes';
+import { useDirectEditClicks } from './useDirectEditClicks';
 import { useKeepSelectionInView, useMapCamera } from './useMapCamera';
 import { useMapGestures } from './useMapGestures';
 import { resolveMapHudDismiss, useMapHudEscape } from './useMapHudEscape';
@@ -83,15 +84,21 @@ export function useGameMap(
     getProvincePoint,
     describePiece,
     getUnitPoint,
-    ownUnitsCentre,
-  } = usePieceGeometry({ units, provinces, pieceStyle, activePower });
+    startPoint,
+  } = usePieceGeometry({
+    units,
+    provinces,
+    pieceStyle,
+    activePower,
+    builds: isAdjustmentPhase ? builds : null,
+  });
 
   const camera = useMapCamera({
     svgRef,
     cameraGroupRef,
     compact,
     activePower,
-    ownUnitsCentre,
+    startPoint,
     onZoomChange,
     scrollAction,
     // The floating menu sits in screen space, so it follows every write (always after render).
@@ -178,6 +185,10 @@ export function useGameMap(
     suggestPowers: suggestion?.editablePowers ?? null,
   });
 
+  const openBuildHomes = useOpenBuildHomes(controllableBuildHomes, orders);
+  const selectedDisbandsSettled =
+    !selectedUnit || disbandsSettled(selectedUnit.power, builds, orders);
+
   const touchHitRadius = useTouchHitRadius({
     compact,
     units,
@@ -223,95 +234,23 @@ export function useGameMap(
     [stepZoom, resetCamera],
   );
 
-  const [directEditCoastChoice, setDirectEditCoastChoice] = useState<{
-    unitId: string;
-    target: string;
-    coasts: string[];
-  } | null>(null);
-
-  if (!directEditActive && directEditCoastChoice)
-    setDirectEditCoastChoice(null);
-
-  const inspectedProvince =
-    directEditActive && directEdit ? directEdit.inspectedProvince : null;
-  const inspectedUnit = inspectedProvince
-    ? (unitsByProv[inspectedProvince] ?? null)
-    : null;
-  const relocatingUnit =
-    directEditActive && directEdit?.relocatingUnitId
-      ? (unitsById[directEdit.relocatingUnitId] ?? null)
-      : null;
-
-  const handleDirectEditSelectUnit = (unit: Unit, e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    if (dragMovedRef.current || !directEdit) return;
-    setDirectEditCoastChoice(null);
-    // While moving a piece, every other piece's square is occupied and so not a legal target.
-    // Clicking the moving piece itself just cancels the move.
-    if (relocatingUnit) {
-      if (unit.id === relocatingUnit.id) directEdit.setRelocatingUnitId(null);
-      return;
-    }
-    if (directEdit.inspectedProvince === unit.province) {
-      directEdit.setInspectedProvince(null);
-      directEdit.setRelocatingUnitId(null);
-      onSelectUnit(null);
-    } else {
-      directEdit.setInspectedProvince(unit.province);
-      directEdit.setRelocatingUnitId(null);
-      onSelectUnit(unit.id);
-    }
-  };
-
-  const handleDirectEditClickProvince = (
-    provId: string,
-    explicitCoast?: string | null,
-  ) => {
-    if (dragMovedRef.current || !directEdit) return;
-    setDirectEditCoastChoice(null);
-    const relocId = directEdit.relocatingUnitId;
-    const relocUnit = relocId ? unitsById[relocId] : null;
-    const occupant = unitsByProv[provId] ?? null;
-
-    if (relocUnit) {
-      // Moving a piece: only legal targets react, and incompatible or occupied squares ignore clicks.
-      const provInfo = provinces[provId];
-      if (
-        provId === relocUnit.province ||
-        occupant ||
-        !provInfo ||
-        !canPlaceUnitTypeInProvince(relocUnit.unit_type, provInfo.type)
-      ) {
-        return;
-      }
-      if (
-        relocUnit.unit_type === 'F' &&
-        provInfo &&
-        provInfo.coasts?.length > 1 &&
-        !explicitCoast
-      ) {
-        setDirectEditCoastChoice({
-          unitId: relocUnit.id,
-          target: provId,
-          coasts: provInfo.coasts,
-        });
-        return;
-      }
-      directEdit.onStageRelocateUnit(relocUnit.id, provId, explicitCoast);
-      onSelectUnit(relocUnit.id);
-      return;
-    }
-
-    if (directEdit.inspectedProvince === provId) {
-      directEdit.setInspectedProvince(null);
-      directEdit.setRelocatingUnitId(null);
-      onSelectUnit(null);
-    } else {
-      directEdit.setInspectedProvince(provId);
-      directEdit.setRelocatingUnitId(null);
-      onSelectUnit(occupant ? occupant.id : null);
-    }
-  };
+  const {
+    directEditCoastChoice,
+    setDirectEditCoastChoice,
+    inspectedProvince,
+    inspectedUnit,
+    relocatingUnit,
+    handleDirectEditSelectUnit,
+    handleDirectEditClickProvince,
+  } = useDirectEditClicks({
+    directEditActive,
+    directEdit,
+    provinces,
+    unitsByProv,
+    unitsById,
+    dragMovedRef,
+    onSelectUnit,
+  });
 
   const menuPlacement = useUnitMenuPlacement({
     compact,
@@ -474,6 +413,8 @@ export function useGameMap(
     reachableMap,
     issuesByProvince: orderOverlay.issuesByProvince,
     controllableBuildHomes,
+    openBuildHomes,
+    selectedDisbandsSettled,
     touchHitRadius,
     interaction,
     interactionMode,

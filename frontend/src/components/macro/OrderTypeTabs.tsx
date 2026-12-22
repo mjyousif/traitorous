@@ -6,7 +6,7 @@ import type {
   ProvinceInfo,
   Unit,
 } from '../../types/diplomacy';
-import { isChosenDisband } from '../../utils/orderHelpers';
+import { isChosenDisband, isUnitKept } from '../../utils/orderHelpers';
 import { ToggleButton } from '../ui/ToggleButton';
 import styles from './OrderTypeTabs.module.css';
 import { useOrderButtons } from './orderButtonsContext';
@@ -20,6 +20,8 @@ interface OrderTypeTabsProps {
   isRetreatPhase: boolean;
   isAdjustmentPhase: boolean;
   buildCount: number;
+  /** Every disband the power owes has been picked, so the rest are kept. */
+  disbandsSettled: boolean;
   compact?: boolean;
   handleOrderTypeChange: (unit: Unit, type: OrderType) => void;
 }
@@ -49,6 +51,7 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
   isRetreatPhase,
   isAdjustmentPhase,
   buildCount,
+  disbandsSettled,
   compact = false,
   handleOrderTypeChange,
 }) => {
@@ -124,7 +127,7 @@ export const OrderTypeTabs: React.FC<OrderTypeTabsProps> = ({
           data-testid="btn-adjustment-keep"
           data-compact={compact ? 'true' : undefined}
           data-compact-label={compact ? 'true' : undefined}
-          active={!isDisbanding}
+          active={isUnitKept(order, disbandsSettled) && !isDisbanding}
           title="Keep unit"
           className={styles.orderTabBtn}
           onClick={() => handleOrderTypeChange(unit, 'HOLD')}

@@ -2,7 +2,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MatchRulesContext } from '../../hooks/useMatchRules';
-import { A_PAR, issue, progressFor } from '../../test/macroFixtures';
+import {
+  A_PAR,
+  issue,
+  MACRO_PROVINCES,
+  progressFor,
+} from '../../test/macroFixtures';
 import { unitAt } from '../../test/mapFixtures';
 import {
   HistoryLockBar,
@@ -95,11 +100,19 @@ describe('PhaseContext', () => {
     expect(container.textContent).not.toContain('WINTER ADJUSTMENTS');
   });
 
-  it('explains a surplus with no open home, and a power in equilibrium', () => {
+  it('explains a build owed with no open home, and a power in equilibrium', () => {
+    // The server lowers the count to the open homes, so it says 0 builds here (#986).
     expect(
-      ctx({ builds: { FRANCE: { count: 1, homes: [] } } as never }, 'A')
-        .textContent,
-    ).toContain('+1 surplus, but home centers are occupied.');
+      ctx(
+        {
+          units: [A_PAR],
+          builds: { FRANCE: { count: 0, homes: [] } } as never,
+        },
+        'A',
+      ).textContent,
+    ).toContain(
+      'You are owed 2 builds, but have no open home center to build in.',
+    );
     expect(ctx({}, 'A').textContent).toContain(
       'Forces in equilibrium (3 units = 3 SCs).',
     );
@@ -114,6 +127,49 @@ describe('PhaseContext', () => {
       ctx({ builds: { FRANCE: { count: -2, homes: [] } } as never }, 'A')
         .textContent,
     ).toContain('Disband 2 units (0/2 selected).');
+  });
+
+  it('says after finalizing that the game picks the disbands left', () => {
+    const { container } = render(
+      <PhaseContext
+        activePower="FRANCE"
+        progress={progressFor({
+          builds: { FRANCE: { count: -2, homes: [] } } as never,
+        })}
+        isAdjustmentPhase
+        isRetreatPhase={false}
+        isFinalized
+      />,
+    );
+    expect(container.textContent).toContain(
+      'The game will disband 2 more units for you, farthest from home first.',
+    );
+  });
+
+  it('names the units the last turn took, in any phase (#982)', () => {
+    render(
+      <PhaseContext
+        activePower="FRANCE"
+        progress={progressFor({})}
+        isAdjustmentPhase={false}
+        isRetreatPhase={false}
+        provinces={MACRO_PROVINCES}
+        losses={[
+          {
+            power: 'FRANCE',
+            unit_type: 'F',
+            province: 'BRE',
+            season: 'Fall',
+            year: 1901,
+            phase: 'Movement',
+            reason: 'no_retreat',
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByTestId('unit-loss-notice')).toHaveTextContent(
+      'UNIT LOST:Your fleet in Brest had no retreat and was destroyed.',
+    );
   });
 
   it('counts dislodged units in a retreat phase', () => {

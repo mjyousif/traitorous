@@ -6,6 +6,7 @@ from domain.game_state import GameState
 from domain.orders import OrderType
 from engine.order_utils import (
     build_slot_power,
+    confirm_orders,
     create_default_orders,
     default_build_slot,
     fleet_coast,
@@ -128,3 +129,34 @@ def test_resetting_foreign_orders_keeps_only_the_players_own():
 
 def test_turn_label_formats_season_year_and_phase():
     assert turn_label(board("Fall", 1903, "Retreats")) == "Fall 1903 Retreats"
+
+
+@pytest.mark.parametrize(
+    ("disbanded", "kept_is_a_choice"),
+    [([], False), (["PAR"], False), (["PAR", "MAR"], True)],
+)
+def test_finalizing_with_disbands_unpicked_does_not_mark_units_kept(disbanded, kept_is_a_choice):
+    # Two disbands owed: until both are picked, the game may still take any of the rest (#983).
+    units = [
+        Unit(id=f"FRA_A_{p}", power="FRANCE", unit_type=UnitType.ARMY, province=p)
+        for p in ("PAR", "MAR", "BUR")
+    ]
+    builds = {"FRANCE": {"count": -2, "homes": []}}
+    orders = create_default_orders(units, "Adjustments", builds)
+    for province in disbanded:
+        orders[f"FRA_A_{province}"].order_type = OrderType.DISBAND
+    game = GameState(
+        game_id="g",
+        season="Winter",
+        year=1901,
+        phase="Adjustments",
+        units=units,
+        orders=orders,
+        ownership={},
+        builds=builds,
+    )
+
+    confirm_orders(game, "FRANCE")
+
+    assert game.orders["FRA_A_BUR"].is_explicit is kept_is_a_choice
+    assert all(game.orders[f"FRA_A_{p}"].is_explicit for p in disbanded)

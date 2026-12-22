@@ -50,6 +50,25 @@ class OrderResolution(BaseModel):
     reason: str = ""
 
 
+class UnitLossReason(str, Enum):
+    NO_RETREAT = "no_retreat"  # Dislodged with nowhere to go
+    RETREAT_FAILED = "retreat_failed"  # Ordered to retreat, but bounced or could not get there
+    NO_ORDER = "no_order"  # Dislodged and never ordered to retreat or disband
+    WINTER = "winter"  # Picked by the rules because the player left a disband unpicked
+
+
+class UnitLoss(BaseModel):
+    """A unit a power lost without ordering its disband, and the phase that took it."""
+
+    power: PowerId
+    unit_type: UnitType
+    province: str
+    season: str
+    year: int
+    phase: str
+    reason: UnitLossReason
+
+
 class SimulationResult(BaseModel):
     resolutions: dict[str, OrderResolution]
     summary: list[str]

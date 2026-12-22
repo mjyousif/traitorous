@@ -88,6 +88,12 @@
     color: var(--gold-soft);
   }
 
+  .macro-phase-context-box[data-phase="loss"] {
+    background: color-mix(in srgb, var(--danger-primary) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--danger-primary) 45%, transparent);
+    color: var(--danger-text-soft);
+  }
+
   .macro-phase-context-box[data-phase="retreat"] {
     background: var(--legacy-bg-ea580c-a15);
     border: 1px solid var(--legacy-border-ea580c-a35);

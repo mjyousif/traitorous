@@ -90,3 +90,21 @@ def test_each_game_has_its_own_lock_and_eviction_forgets_it():
     assert first in ADJUDICATION_LOCKS
     evict_game(first)
     assert first not in ADJUDICATION_LOCKS
+
+
+def test_a_unit_lost_in_a_phase_that_chained_on_is_still_told_and_the_next_turn_clears_it():
+    game_id = _seated_game()
+    _dislodge_russia_in_silesia(game_id)
+    game = GAMES[game_id]
+    game.finalized_powers = ["FRANCE", "GERMANY"]
+
+    asyncio.run(execute_adjudication(game))
+
+    # Russia's army went in the Retreats phase nobody waited for, on the way to Fall.
+    assert turn_label(game) == "Fall 1901 Movement"
+    assert [(x.power, x.province, x.phase) for x in game.unit_losses] == [
+        ("RUSSIA", "SIL", "Retreats")
+    ]
+
+    asyncio.run(execute_adjudication(game))
+    assert game.unit_losses == []

@@ -18,13 +18,18 @@ const PROVINCES: Record<string, ProvinceInfo> = {
   },
 };
 
-function geometry(units: Unit[], pieceStyle: PieceStyle = 'compact') {
+function geometry(
+  units: Unit[],
+  pieceStyle: PieceStyle = 'compact',
+  builds: Parameters<typeof usePieceGeometry>[0]['builds'] = null,
+) {
   return renderHook(() =>
     usePieceGeometry({
       units,
       provinces: PROVINCES,
       pieceStyle,
       activePower: 'FRANCE',
+      builds,
     }),
   ).result.current;
 }
@@ -82,10 +87,23 @@ describe('usePieceGeometry', () => {
     const g = geometry([A_PAR, A_MAR, A_BUR_GER]);
     const par = g.getProvincePoint('PAR');
     const mar = g.getProvincePoint('MAR');
-    expect(g.ownUnitsCentre).toEqual({
+    expect(g.startPoint).toEqual({
       x: (par.x + mar.x) / 2,
       y: (par.y + mar.y) / 2,
     });
-    expect(geometry([A_BUR_GER]).ownUnitsCentre).toBeNull();
+    expect(geometry([A_BUR_GER]).startPoint).toBeNull();
+  });
+
+  it('starts on the open home centres while builds are owed (#988)', () => {
+    const slots = (count: number, homes: string[]) =>
+      geometry([A_BUR_OUT, A_PAR], 'compact', { FRANCE: { count, homes } });
+    const g = slots(2, ['BRE', 'MAR']);
+    const bre = g.getProvincePoint('BRE');
+    const mar = g.getProvincePoint('MAR');
+    expect(g.startPoint).toEqual({
+      x: (bre.x + mar.x) / 2,
+      y: (bre.y + mar.y) / 2,
+    });
+    expect(slots(-1, []).startPoint).toEqual(g.getProvincePoint('PAR'));
   });
 });

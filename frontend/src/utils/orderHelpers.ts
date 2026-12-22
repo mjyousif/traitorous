@@ -149,6 +149,35 @@ export function isChosenWaive(order: Order | undefined): boolean {
 }
 
 /**
+ * Whether a power has picked every disband it owes this winter (or owes none). Until it has, the
+ * game may still take any unit it did not pick, so none of them is safe (#983).
+ */
+export function disbandsSettled(
+  power: Power,
+  builds: Record<Power, { count: number }> | null | undefined,
+  orders: Record<string, Order>,
+): boolean {
+  const owed = -(builds?.[power]?.count ?? 0);
+  if (!(owed > 0)) return true;
+  const picked = Object.values(orders).filter(
+    (o) => o.power === power && o.order_type === 'DISBAND',
+  ).length;
+  return picked >= owed;
+}
+
+/**
+ * Whether a winter unit's Keep is lit: the player pressed it, or every disband owed has been
+ * picked from the others. The server's default hold is not a choice while disbands are owed.
+ */
+export function isUnitKept(
+  order: Order | undefined,
+  settled: boolean,
+): boolean {
+  if (order?.order_type === 'DISBAND') return false;
+  return settled || Boolean(order?.is_explicit);
+}
+
+/**
  * The colour of each kind of order, as theme tokens (`--order-*` in `styles/theme-default.css`),
  * so a theme package restyles the order cards without a code change.
  */

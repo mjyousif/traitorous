@@ -176,3 +176,30 @@ def test_adjudicator_never_drops_surplus_build_or_disband_without_validator_issu
         builds={"FRANCE": {"count": -1, "homes": []}},
     )
     assert any(i.code == IssueCode.EXCESS_ADJUSTMENTS for i in issues_d)
+
+
+def test_a_centre_waived_on_purpose_is_not_an_unused_build():
+    # Three builds owed: one ordered, Paris waived on purpose, only Brest undecided (#985).
+    orders = [
+        _french_build_slot("MAR", OrderType.BUILD, True),
+        _french_build_slot("PAR", OrderType.WAIVE, True),
+        _french_build_slot("BRE", OrderType.WAIVE, False),
+    ]
+
+    warnings = _build_warnings(orders, count=3)
+
+    assert [w.title for w in warnings] == ["1 Unused Build"]
+    assert warnings[0].provinces == ["BRE"]
+
+
+def test_an_unpicked_disband_says_the_game_will_choose():
+    units = [
+        Unit(id=f"FRA_A_{p}", power="FRANCE", unit_type=UnitType.ARMY, province=p)
+        for p in ("PAR", "MAR")
+    ]
+
+    issues = validate_orders(
+        units, {}, phase="Adjustments", builds={"FRANCE": {"count": -1, "homes": []}}
+    )
+
+    assert "the game disbands the units farthest from home" in issues[0].message
