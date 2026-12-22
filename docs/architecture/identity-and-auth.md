@@ -48,16 +48,16 @@ flowchart TD
 
 `backend/security/auth.py` verifies Supabase-issued JWTs:
 
-- **ES256** (asymmetric): verified with `SUPABASE_JWT_PUBLIC_KEY` when set, otherwise against the project's JWKS endpoint derived from `SUPABASE_URL` (the JWKS client is cached).
+- **ES256** (asymmetric): verified with `SUPABASE_JWT_PUBLIC_KEY` when set, otherwise against the project's JWKS endpoint derived from `SUPABASE_URL` (the JWKS client is cached with a short 5 s timeout). Verification runs off the event loop via `run_in_threadpool`, so a slow or unreachable JWKS endpoint does not stall other requests; connection failures (`PyJWKClientConnectionError`) log a warning and return **503** ("Authentication service is temporarily unavailable. Try again.").
 - **HS256** (symmetric): verified with `SUPABASE_JWT_SECRET`.
-- Any other algorithm is rejected. A token needs a `sub`; an `aud` other than `authenticated` is rejected; expired or otherwise invalid tokens give 401.
+- A non-string or missing `alg` header, `alg: "none"`, or any other algorithm is rejected with 401. PyJWT natively enforces `audience="authenticated"` (tokens missing `aud` or carrying another audience are rejected) and `require: ["sub"]`, and `sub` must be a non-empty string. Expired or otherwise invalid tokens give 401.
 - If no key, secret or Supabase URL is configured at all, a production server answers 500 ("authentication provider is not configured") rather than trusting anything.
 
 **Identity comes only from the token.** No route reads an `X-User-Id` or `X-User-Email` header, and request bodies carry no `user_id` / `email` for admin actions. A `user_id` in a create, join, leave, surrender or save-sandbox body is read only through `resolve_seat_user`: a signed-in caller is their token's id whatever the body says, and a caller with no token may name a guest seat id only in local mode, and never an account (UUID) id (401), so nobody can sit down, or skip a private match's passcode, as another player.
 
 A rejected token answers a generic `Invalid authentication token.`; the library's reason is logged, not returned.
 
-**Insecure dev fallback.** All unverified paths go through one helper, `decode_unverified_dev_token`, which requires an `exp` claim and refuses an expired one (401), so a demo token that leaks stops working and none lives forever. The unverified paths (an `alg: none` token, or a signed token with no matching key configured) are only taken when `ALLOW_INSECURE_DEV_AUTH=true`; `ENVIRONMENT=development` or `test` alone does not enable them. Even with the flag they stay off on Cloud Run (`K_SERVICE` or `K_REVISION` set) and under `ENVIRONMENT=production`, and the refusal is logged once at `ERROR`. Otherwise `alg: none` is rejected with 401. Treat this switch as a deployment-safety boundary: it must never be on in production.
+**Insecure dev fallback.** A single consolidated check at the top of `_verify_token` routes requests to `decode_unverified_dev_token` when `ALLOW_INSECURE_DEV_AUTH=true` (and the server is not hosted). `decode_unverified_dev_token` requires an `exp` claim, refuses an expired one (401), and requires `sub` to be either omitted/`null` (defaulting to `"dev_user"`) or a non-empty string (401 otherwise), so a demo token that leaks stops working and none lives forever. `ENVIRONMENT=development` or `test` alone does not enable it. Even with the flag it stays off on Cloud Run (`K_SERVICE` or `K_REVISION` set) and under `ENVIRONMENT=production`, and the refusal is logged once at `ERROR`. Otherwise `alg: none` is rejected with 401. Treat this switch as a deployment-safety boundary: it must never be on in production.
 
 The game WebSocket verifies the same token through the same function, but receives it in a first `auth` message rather than a header (see [the handshake](secrecy-and-authorization.md#websocket-handshake-and-broadcast)).
 
