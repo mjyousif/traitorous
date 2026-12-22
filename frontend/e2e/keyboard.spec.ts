@@ -167,7 +167,7 @@ test.describe('Scenario: Keyboard only', () => {
 
       // 8. The brand opens the lobby.
       await enterOn(page, 'brand-block');
-      await expect(page).toHaveURL(/\/$/);
+      await expect(page).toHaveURL(/\/games$/);
       recorder.finalize('PASSED');
     } catch (err) {
       recorder.finalize('FAILED');
