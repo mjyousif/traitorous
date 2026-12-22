@@ -104,7 +104,10 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
       onBackdropClick={loading ? undefined : onClose}
       onEscape={loading ? undefined : onClose}
       cardClassName={styles.surrenderModalCard}
-      cardProps={{ 'data-testid': 'surrender-modal' }}
+      cardProps={{
+        'data-testid': 'surrender-modal',
+        'aria-labelledby': 'surrender-title',
+      }}
     >
       {/* Modal Header */}
       <div className={styles.surrenderModalHeader}>
@@ -131,7 +134,7 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
                     ? 'SURRENDER SOVEREIGN COMMAND'
                     : 'VACATE POWER IN LOBBY'}
             </div>
-            <h2 className={styles.surrenderMainTitle}>
+            <h2 id="surrender-title" className={styles.surrenderMainTitle}>
               {isSandbox
                 ? `Delete "${game.name}"?`
                 : isFinished

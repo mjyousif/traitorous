@@ -1126,6 +1126,15 @@ describe('MacroSidebar draw panel', () => {
     expect(screen.getAllByTestId('unit-macro-card')).toHaveLength(3);
   });
 
+  it('moves focus to the exit button of the draw view and back to the draw button', () => {
+    sidebar({ draw: drawProps() });
+    screen.getByTestId('draw-propose-btn').focus();
+    fireEvent.click(screen.getByTestId('draw-propose-btn'));
+    expect(screen.getByTestId('draw-exit-btn')).toHaveFocus();
+    fireEvent.click(screen.getByTestId('draw-exit-btn'));
+    expect(screen.getByTestId('draw-propose-btn')).toHaveFocus();
+  });
+
   it('replaces the phone sheet with the draw view when clicked', () => {
     sidebar({ variant: 'sheet', sheetSnap: 'half', draw: drawProps() });
     fireEvent.click(screen.getByTestId('draw-propose-btn'));

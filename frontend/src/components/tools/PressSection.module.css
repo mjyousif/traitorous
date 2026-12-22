@@ -350,11 +350,8 @@
 
   .composer-input:focus {
     outline: none;
-    border-color: color-mix(
-      in srgb,
-      var(--info-primary) 60%,
-      var(--surface-card)
-    );
+    border-color: var(--input-focus-border);
+    box-shadow: var(--input-focus-ring);
   }
 
   .composer-input:disabled {

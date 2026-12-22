@@ -51,6 +51,7 @@ Phones have no rails. The right sidebar becomes a pull-up order sheet and the le
 - [Right Sidebar: Tactical Command & Orders (`MacroSidebar.tsx`)](#right-sidebar-tactical-command--orders-macrosidebartsx)
 - [Right sidebar modes](#right-sidebar-modes)
 - [Collapsible Sidebar Rails](#collapsible-sidebar-rails)
+- [Keyboard Focus](#keyboard-focus)
 
 ---
 
@@ -135,7 +136,7 @@ In the compact layout the game screen is the map, with everything else layered o
 - **Spacer**: the sheet leaves a spacer as tall as its peek, so the map ends where the peek begins and the phone camera fits the map that is actually visible.
 
 ### Tools drawer (`ToolsSidebar variant="drawer"`) & Dedicated Press Sheet (`MobilePressSheet.tsx`)
-- ≡ in the top bar opens the Tools drawer over the game area, below the top bar, so ≡ can close it again. Tapping the backdrop or pressing Escape also closes it, and focus goes back to ≡.
+- ≡ in the top bar opens the Tools drawer over the game area, below the top bar, so ≡ can close it again. Tapping the backdrop or pressing Escape also closes it, and focus goes back to ≡. While the drawer or the Press sheet is open, the map and the order sheet behind it are `inert` (`CoveredContext`, read by `BottomSheet`), so Tab cannot reach a control the player can't see.
 - It shows the same Standings section as the desktop sidebar (the Hypothetical Mode toggle is in the order sheet's header). In a match with Press, it shows a full-width `Open Press & Diplomacy` launcher button (and tapping any power's envelope in Standings opens Press directly to that thread) instead of cramming Press inside the 320px drawer.
 - `MobilePressSheet.tsx` opens full-width and full-height (`dvh`-aware for on-screen keyboards) from either the sheet peek's `Press` button or the drawer, rendering `PressSection variant="sheet"` with inline `PressRecipientBar` chips (`[Public]` + each power with unread badges), horizontally scrolling channel tabs, expanded message history, and composer. Both overlays stay mounted while closed (`inert`) so animations and drafts persist.
 
@@ -290,3 +291,14 @@ Desktop only. When either sidebar is collapsed:
 - Sits in the main lobby footer (`LobbyView.tsx`).
 - Displays the build revision as a 7-character SHA (`rev <sha>`, `parseBuildRevision().short` in `utils/buildRevision.ts`) with one-click clipboard copy and a link to the commit on GitHub. The app never shows, announces or copies the full hash: the tooltip, the screen-reader labels and the copied text all use the short one, and the full hash appears only in the link's URL. CI stamps the full 40-character `github.sha`, so the badge must shorten it: shown whole, it ran off a phone's screen and let the lobby drag sideways (#712). On a phone the badge can also shrink with an ellipsis and the footer links wrap, so no stamp can widen the page.
 
+---
+
+## Keyboard Focus
+
+Focus is always on something the player can see. These rules keep it there, and the `keyboard` E2E scenario plays them on desktop and phone:
+
+- **Dialogs** (`Modal`, through `useModalFocus`): opening one focuses its card, or the field that takes focus itself. Tab and Shift+Tab stay inside the topmost dialog, and closing it returns focus to what had it before. A new dialog gets this from `Modal`; it adds only its `aria-labelledby`.
+- **Menus and popovers** (`useDismissableLayer`): one closes when focus moves outside it, without pulling focus back. A menu item that closes its own menu calls `returnFocusToTrigger` first, so a dialog it opens has the trigger to return to.
+- **Dropdowns** (`IconSelectDropdown`): Enter, Space and the arrow keys open the list with the current choice focused, typing jumps to a name, and a pick returns focus to the dropdown.
+- **Buttons that remove or disable themselves** (`useFocusHandoff`): as it is pressed, the button names its successor, which takes focus once it is on the page and enabled. Draw and Hypothetical Mode hand over to the exit button of the panel they open and back, Finalize to Orders Finalized, and the turn arrows to each other at either end of the history.
+- **Transitions**: a control that takes focus as its sheet slides in must not transition `all`. That also animates the inherited `visibility`, and the browser refuses to focus a hidden element.

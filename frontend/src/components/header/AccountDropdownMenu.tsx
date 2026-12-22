@@ -16,7 +16,10 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
-import { useDismissableLayer } from '../../hooks/useDismissableLayer';
+import {
+  returnFocusToTrigger,
+  useDismissableLayer,
+} from '../../hooks/useDismissableLayer';
 import { useNotificationState } from '../../hooks/useNotifications';
 import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
@@ -89,6 +92,7 @@ export function AccountDropdownMenu({
   const inGame = isBoardView(viewMode);
 
   const closeMenu = () => {
+    returnFocusToTrigger(rootRef, toggleRef);
     setOpen(false);
     setChangeGameOpen(false);
   };

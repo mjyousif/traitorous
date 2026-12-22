@@ -38,6 +38,11 @@
     width: 100%;
   }
 
+  /* The card takes focus only so that Tab starts inside it; the ring belongs on its controls. */
+  .card:focus {
+    outline: none;
+  }
+
   /* The paper a theme lays over a dialog's own colour (a letter's grain and foxing); none in the
      default theme. Two classes outrank a dialog's \`background\` shorthand, which would reset it. */
   .backdrop > .card {

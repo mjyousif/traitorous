@@ -17,6 +17,7 @@ import {
   snapHeights,
 } from '../../utils/sheetHelpers';
 import styles from './BottomSheet.module.css';
+import { useCovered } from './coveredContext';
 import scrollbarStyles from './Scrollbars.module.css';
 
 export interface BottomSheetProps {
@@ -55,6 +56,7 @@ export function BottomSheet({
   label,
   testId,
 }: BottomSheetProps) {
+  const covered = useCovered();
   const sheetRef = useRef<HTMLElement | null>(null);
   const headRef = useRef<HTMLDivElement | null>(null);
   const [containerHeight, setContainerHeight] = useState(0);
@@ -209,6 +211,7 @@ export function BottomSheet({
         data-snap={snap}
         data-testid={testId}
         aria-label={label}
+        inert={covered}
         style={sheetStyle}
       >
         <div ref={headRef} className={styles.bottomSheetHead}>

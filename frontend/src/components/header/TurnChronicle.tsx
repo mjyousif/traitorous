@@ -1,6 +1,7 @@
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import type React from 'react';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
+import { useFocusHandoff } from '../../hooks/useFocusHandoff';
 import { useOptionalMapPack } from '../../map/mapPackStore';
 import type { TurnHistoryEntry } from '../../types/diplomacy';
 import { isSetupTurn } from '../../utils/setupTurn';
@@ -68,6 +69,9 @@ export const TurnChronicle: React.FC<TurnChronicleProps> = ({
   onStep,
 }) => {
   const selectId = useId();
+  const prevRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const handOff = useFocusHandoff();
 
   const hasHistory = entries.length > 0;
   const controlsDisabled = locked || !hasHistory;
@@ -167,7 +171,14 @@ export const TurnChronicle: React.FC<TurnChronicleProps> = ({
           type="button"
           className={styles.chronicleStep}
           data-testid="turn-history-prev"
-          onClick={() => onStep?.(-1)}
+          ref={prevRef}
+          onClick={() => {
+            // The first turn disables this button, and the live turn the next one.
+            handOff(() =>
+              prevRef.current?.disabled ? nextRef.current : prevRef.current,
+            );
+            onStep?.(-1);
+          }}
           disabled={controlsDisabled || viewIndex === 0}
           aria-label="Previous turn"
           title={locked ? 'Locked while in admin mode' : 'Previous turn'}
@@ -179,7 +190,13 @@ export const TurnChronicle: React.FC<TurnChronicleProps> = ({
           type="button"
           className={styles.chronicleStep}
           data-testid="turn-history-next"
-          onClick={() => onStep?.(1)}
+          ref={nextRef}
+          onClick={() => {
+            handOff(() =>
+              nextRef.current?.disabled ? prevRef.current : nextRef.current,
+            );
+            onStep?.(1);
+          }}
           disabled={controlsDisabled || !viewingPast}
           aria-label="Next turn"
           title={locked ? 'Locked while in admin mode' : 'Next turn'}
@@ -219,7 +236,15 @@ export const TurnChronicle: React.FC<TurnChronicleProps> = ({
               className={styles.turnChronicleLiveBtn}
               data-testid="turn-history-live"
               data-admin-phase={viewingAdmin ? 'true' : undefined}
-              onClick={() => onSelect?.(null)}
+              onClick={() => {
+                handOff(
+                  () =>
+                    document.getElementById(
+                      selectId,
+                    ) as HTMLButtonElement | null,
+                );
+                onSelect?.(null);
+              }}
               aria-label="Back to live"
               title="Back to live"
             >
