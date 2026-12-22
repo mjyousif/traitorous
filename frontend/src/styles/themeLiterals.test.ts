@@ -17,7 +17,6 @@ import { describe, expect, it } from 'vitest';
 const EXEMPT = [
   'components/map/',
   'components/pieces/',
-  'components/studio/',
   'GameMap',
   'MiniMap',
   'MapPiece',
@@ -31,6 +30,7 @@ const EXEMPT = [
  */
 const SCRIPT_EXEMPT = [
   ...EXEMPT,
+  'components/studio/',
   'utils/studio/',
   'utils/powerHelpers',
   'header/BoardAppearanceSettings',

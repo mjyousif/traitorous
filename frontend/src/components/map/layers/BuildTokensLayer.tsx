@@ -8,15 +8,16 @@ import type {
   BoardUnitMark,
 } from '../../../utils/themePieces';
 import {
+  getPieceStyleSpec,
   MapPiece,
   type PieceFrame,
   PieceHitArea,
   PieceLift,
-  PieceOutline,
   pieceTransform,
   usePieceScale,
 } from '../../MapPiece';
 import type { PieceGeometry } from '../hooks/usePieceGeometry';
+import { UNIT_MARKERS } from './units/markers';
 import tokenStyles from './units/UnitToken.module.css';
 
 interface BuildTokensLayerProps {
@@ -58,6 +59,7 @@ export function BuildTokensLayer({
   onHoverUnit,
 }: BuildTokensLayerProps) {
   const pieceScale = usePieceScale();
+  const markers = UNIT_MARKERS[getPieceStyleSpec(pieceStyle).markers];
   return (
     <g className="build-tokens-layer">
       {Object.entries(buildHomes).map(([homeProv, pwr]) => {
@@ -82,7 +84,6 @@ export function BuildTokensLayer({
           ? buildPiece.frame.steppedAsideBannerY
           : buildPiece.frame.bannerY;
         const buildLabel = `BUILD ${uType}${cst ? `/${cst}` : ''}`;
-        const buildPillWidth = cst ? 64 : 52;
 
         return (
           <g
@@ -110,28 +111,11 @@ export function BuildTokensLayer({
               frame={buildPiece.frame}
               minRadius={touchHitRadius(bId, buildPiece.frame)}
             />
-            {/* A waived slot has no piece to lift, so picking it still rings it */}
-            {isWaived && (isSelected || isHovered) && (
-              <PieceOutline
-                frame={buildPiece.frame}
-                radius={28}
-                fill="rgba(34, 197, 94, 0.25)"
-                stroke="#22c55e"
-                strokeWidth="3.5"
-              />
-            )}
-            <PieceOutline
+            <markers.BuildRing
               frame={buildPiece.frame}
               unitType={isWaived ? undefined : uType}
-              radius={23}
-              fill={
-                isWaived
-                  ? 'rgba(100, 116, 139, 0.2)'
-                  : 'rgba(22, 163, 74, 0.22)'
-              }
-              stroke={isWaived ? '#64748b' : '#16a34a'}
-              strokeWidth="2.6"
-              strokeDasharray="5 3"
+              empty={isWaived}
+              highlighted={isSelected || isHovered}
             />
             {!isWaived ? (
               <>
@@ -144,52 +128,19 @@ export function BuildTokensLayer({
                     unitType={uType}
                     color={meta.color}
                     variant="build"
-                    rim="#4ade80"
+                    rim={markers.buildRim}
                   />
                 </PieceLift>
                 <g transform={`translate(0, ${pillY})`}>
-                  <rect
-                    x={-buildPillWidth / 2}
-                    y="-8"
-                    width={buildPillWidth}
-                    height="16"
-                    rx="4"
-                    fill="#15803d"
-                    stroke="#fef3c7"
-                    strokeWidth="1.2"
-                  />
-                  <text
-                    y="3.5"
-                    textAnchor="middle"
-                    fill="#ffffff"
-                    fontSize="8.5"
-                    fontWeight="800"
-                  >
-                    {buildLabel}
-                  </text>
+                  <markers.BuildBanner kind="build" label={buildLabel} />
                 </g>
               </>
             ) : (
               <g transform={`translate(0, ${pillY})`}>
-                <rect
-                  x={isDeclined ? -24 : -36}
-                  y="-8"
-                  width={isDeclined ? 48 : 72}
-                  height="16"
-                  rx="4"
-                  fill="#334155"
-                  stroke={isDeclined ? '#64748b' : '#cbd5e1'}
-                  strokeWidth="1.2"
+                <markers.BuildBanner
+                  kind={isDeclined ? 'waived' : 'empty'}
+                  label={isDeclined ? 'WAIVED' : '+ BUILD HERE'}
                 />
-                <text
-                  y="3.5"
-                  textAnchor="middle"
-                  fill={isDeclined ? '#cbd5e1' : '#e2e8f0'}
-                  fontSize="8.5"
-                  fontWeight="800"
-                >
-                  {isDeclined ? 'WAIVED' : '+ BUILD HERE'}
-                </text>
               </g>
             )}
           </g>

@@ -15,6 +15,66 @@ export type GradientStop = readonly [offset: number, color: Rgba];
 /** The desk's base colour, also the container's own background until the image is ready. */
 export const DESK_COLOR = '#1c0b06';
 
+export interface DeskPalette {
+  base: string;
+  grain: readonly GradientStop[];
+  seam: Rgba;
+  vignette: readonly GradientStop[];
+  /** Edge shadow inside the desk canvas itself. */
+  deskShadow: string;
+  /** Brass hairline along the top edge of the desk. */
+  topRule: string;
+  /** Inner shadow darkening the map's edges inside its frame, or null for no edge vignette. */
+  frameShadow: { blur: number; color: string } | null;
+}
+
+const DEFAULT_DESK: DeskPalette = {
+  base: DESK_COLOR,
+  grain: [
+    [0, [36, 14, 7, 1]],
+    [48 / 144, [45, 18, 10, 1]],
+    [96 / 144, [26, 9, 5, 1]],
+    [1, [36, 14, 7, 1]],
+  ],
+  seam: [64, 24, 13, 0.25],
+  vignette: [
+    [0, [255, 214, 153, 0.08]],
+    [0.68, [18, 6, 3, 0.55]],
+    [1, [5, 2, 1, 0.92]],
+  ],
+  deskShadow: 'rgba(0,0,0,0.85)',
+  topRule: 'rgba(212,163,73,0.22)',
+  frameShadow: { blur: 42, color: 'rgba(8,3,1,0.78)' },
+};
+
+/** 1901's umber desk matching its sidebars (#241910 / #1c130b), with no frame shadow over Lamplit. */
+const UMBER_DESK: DeskPalette = {
+  base: '#1c130b',
+  grain: [
+    [0, [30, 21, 13, 1]],
+    [48 / 144, [38, 26, 16, 1]],
+    [96 / 144, [24, 16, 10, 1]],
+    [1, [30, 21, 13, 1]],
+  ],
+  seam: [62, 45, 29, 0.24],
+  vignette: [
+    [0, [230, 196, 122, 0.05]],
+    [0.7, [24, 16, 10, 0.35]],
+    [1, [12, 8, 5, 0.68]],
+  ],
+  deskShadow: 'rgba(0,0,0,0.65)',
+  topRule: 'rgba(201,160,74,0.24)',
+  frameShadow: null,
+};
+
+/** The desk palette for the active `data-theme` on `<html>`. */
+export function deskPaletteForTheme(theme: string | undefined): DeskPalette {
+  return theme === '1901' ? UMBER_DESK : DEFAULT_DESK;
+}
+
+const currentTheme = (ctx: CanvasRenderingContext2D): string | undefined =>
+  ctx.canvas.ownerDocument?.documentElement?.dataset?.theme;
+
 const rgba = ([r, g, b, a]: Rgba) => `rgba(${r},${g},${b},${a})`;
 
 /**
@@ -75,23 +135,11 @@ function insetShadow(
   ctx.restore();
 }
 
-const VIGNETTE: readonly GradientStop[] = [
-  [0, [255, 214, 153, 0.08]],
-  [0.68, [18, 6, 3, 0.55]],
-  [1, [5, 2, 1, 0.92]],
-];
-const GRAIN: readonly GradientStop[] = [
-  [0, [36, 14, 7, 1]],
-  [48 / 144, [45, 18, 10, 1]],
-  [96 / 144, [26, 9, 5, 1]],
-  [1, [36, 14, 7, 1]],
-];
 /** One wood-grain band, in CSS pixels. */
 const GRAIN_PERIOD = 144;
 /** The plank seams: a dark line `SEAM_WIDTH` wide every `SEAM_PERIOD`, in CSS pixels. */
 const SEAM_PERIOD = 16;
 const SEAM_WIDTH = 2;
-const SEAM_COLOR: Rgba = [64, 24, 13, 0.25];
 
 function tile(
   ctx: CanvasRenderingContext2D,
@@ -116,14 +164,17 @@ export function paintDesk(
   h: number,
   dpr: number,
 ): void {
-  ctx.fillStyle = DESK_COLOR;
+  const palette = deskPaletteForTheme(currentTheme(ctx));
+  ctx.fillStyle = palette.base;
   ctx.fillRect(0, 0, w, h);
 
   const grainH = Math.round(GRAIN_PERIOD * dpr);
   const grain = tile(ctx, 1, grainH);
   if (grain) {
     const g = grain.createLinearGradient(0, grainH, 0, 0);
-    for (const [offset, color] of GRAIN) g.addColorStop(offset, rgba(color));
+    for (const [offset, color] of palette.grain) {
+      g.addColorStop(offset, rgba(color));
+    }
     grain.fillStyle = g;
     grain.fillRect(0, 0, 1, grainH);
     const pattern = ctx.createPattern(grain.canvas, 'repeat');
@@ -139,7 +190,7 @@ export function paintDesk(
 
   const seams = tile(ctx, SEAM_PERIOD * dpr, 1);
   if (seams) {
-    seams.fillStyle = rgba(SEAM_COLOR);
+    seams.fillStyle = rgba(palette.seam);
     seams.fillRect(0, 0, SEAM_WIDTH * dpr, 1);
     const pattern = ctx.createPattern(seams.canvas, 'repeat');
     if (pattern) {
@@ -152,14 +203,14 @@ export function paintDesk(
   const cy = h * 0.48;
   const radius = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
   const vignette = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-  for (const [offset, color] of premultipliedStops(VIGNETTE)) {
+  for (const [offset, color] of premultipliedStops(palette.vignette)) {
     vignette.addColorStop(offset, rgba(color));
   }
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, w, h);
 
-  insetShadow(ctx, { x: 0, y: 0, w, h }, 85 * dpr, 'rgba(0,0,0,0.85)');
-  ctx.fillStyle = 'rgba(212,163,73,0.22)';
+  insetShadow(ctx, { x: 0, y: 0, w, h }, 85 * dpr, palette.deskShadow);
+  ctx.fillStyle = palette.topRule;
   ctx.fillRect(0, 0, w, 2 * dpr);
 }
 
@@ -174,5 +225,7 @@ export function paintFrameShadow(
   dpr: number,
 ): void {
   ctx.clearRect(0, 0, w, h);
-  insetShadow(ctx, { x: 0, y: 0, w, h }, 42 * dpr, 'rgba(8,3,1,0.78)');
+  const shadow = deskPaletteForTheme(currentTheme(ctx)).frameShadow;
+  if (!shadow) return;
+  insetShadow(ctx, { x: 0, y: 0, w, h }, shadow.blur * dpr, shadow.color);
 }

@@ -182,6 +182,7 @@ export function NationsInspector({
           <div className={fieldStyles.field}>
             <label>Start Season</label>
             <select
+              className={styles.selectInput}
               value={draft.manifest.startSeason}
               onChange={(e) =>
                 onCommitDraft((prev) => ({
@@ -259,6 +260,7 @@ export function NationsInspector({
         <div className={styles.row2}>
           <input
             aria-label="New nation name"
+            className={styles.selectInput}
             placeholder="e.g. Carthage"
             value={newPowerName}
             onChange={(e) => setNewPowerName(e.target.value)}

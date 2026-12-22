@@ -124,6 +124,7 @@ export function FlagDesignerCard({
         <div className={fieldStyles.field}>
           <label>Pattern</label>
           <select
+            className={styles.selectInput}
             value={pattern}
             onChange={(e) => setPattern(e.target.value as FlagPattern)}
           >
@@ -138,6 +139,7 @@ export function FlagDesignerCard({
         <div className={fieldStyles.field}>
           <label>Emblem</label>
           <select
+            className={styles.selectInput}
             value={emblem}
             onChange={(e) => setEmblem(e.target.value as FlagEmblem)}
           >

@@ -38,8 +38,9 @@
     gap: 6px;
     padding: 6px;
     border-radius: var(--radius-md);
-    background: rgba(19, 23, 32, 0.88);
-    border: 1px solid var(--border-slate);
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    box-shadow: var(--hud-shadow);
   }
 
   .layerToggleBtn {
@@ -73,8 +74,9 @@
     gap: 4px;
     padding: 4px;
     border-radius: var(--radius-md);
-    background: rgba(19, 23, 32, 0.9);
-    border: 1px solid var(--border-slate);
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    box-shadow: var(--hud-shadow);
   }
 
   .zoomBtn {

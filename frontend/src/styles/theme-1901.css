@@ -398,6 +398,15 @@
   --hud-control-active-bg: #503b25;
   --hud-separator: #4d3923;
 
+  /* ---- Desk under the board: umber matching the sidebars ---- */
+  --desk-base: #1c130b;
+  --desk-frame-border: rgba(180, 130, 45, 0.26);
+
+  /* ---- Statistics heatmap: oxblood-umber to brass, warm stone for no data ---- */
+  --heat-low: #5c1f1a;
+  --heat-high: #f0c96a;
+  --heat-none: #5c5347;
+
   /* ---- Top bar: a dark leather band with brass-edged plates ---- */
   --topbar-bg: linear-gradient(180deg, #3a2716 0%, #26190e 100%);
   --topbar-edge: #0f0904;

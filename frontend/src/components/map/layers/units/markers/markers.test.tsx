@@ -75,3 +75,39 @@ describe('order tags', () => {
     }
   });
 });
+
+describe('winter build markers', () => {
+  it('renders build, empty and waived banners for every marker set', () => {
+    for (const set of ['standard', 'inkBrass', 'glass'] as const) {
+      const { BuildBanner } = UNIT_MARKERS[set];
+      expect(
+        draw(<BuildBanner kind="build" label="BUILD A" />).textContent,
+      ).toBe('BUILD A');
+      expect(
+        draw(<BuildBanner kind="empty" label="+ BUILD HERE" />).textContent,
+      ).toBe('+ BUILD HERE');
+      expect(
+        draw(<BuildBanner kind="waived" label="WAIVED" />).textContent,
+      ).toBe('WAIVED');
+    }
+  });
+
+  it('uses distinct rims and paper slips for inkBrass build markers', () => {
+    expect(UNIT_MARKERS.inkBrass.buildRim).not.toBe(
+      UNIT_MARKERS.standard.buildRim,
+    );
+    const slip = draw(
+      <UNIT_MARKERS.inkBrass.BuildBanner kind="empty" label="+ BUILD HERE" />,
+    );
+    expect(slip.querySelectorAll('path').length).toBeGreaterThanOrEqual(2);
+    const active = draw(
+      <UNIT_MARKERS.inkBrass.BuildRing
+        frame={getPieceFrame('kriegsspiel')}
+        unitType="A"
+        empty={false}
+        highlighted={false}
+      />,
+    );
+    expect(active.querySelectorAll('polygon')).toHaveLength(2);
+  });
+});
