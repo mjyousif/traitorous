@@ -67,6 +67,7 @@ Read the matching `.agents/skills/<name>/SKILL.md` before starting that kind of 
 | `verify-change` | Finishing any change: picks pytest / tsc / vitest / build / E2E checks and walks the docs & legal checklist |
 | `codebase-modularity` | Adding, refactoring, or reviewing code to enforce file size ceilings and prevent monoliths |
 | `secrecy-review` | Adding or changing an endpoint, WebSocket message, broadcast, save path, sandbox, press, or admin action |
+| `security-audit` | Touching sign-in, accounts, limits, endpoints, sockets, migrations/RLS, uploads, rendered SVG/HTML, dependencies, CI, or deploy; or auditing the app |
 | `frontend-change` | Editing the map, sidebars, top bar, modals, CSS, display settings, piece styles, or phone layout |
 | `open-pr` | Committing, opening or updating a PR, attaching screenshots, or resolving stacked-PR conflicts |
 | `db-persistence` | Modifying Supabase persistence, migrations, profile resolution, or lobby/game serialization |
