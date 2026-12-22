@@ -1,6 +1,6 @@
 import { MessagesSquare, X } from 'lucide-react';
 import type React from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useOverlayFocusEscape } from '../../../hooks/useOverlayFocusEscape';
 import { cx } from '../../../utils/cx';
 import chromeStyles from '../../ui/SidebarChrome.module.css';
@@ -41,10 +41,18 @@ export function useMobilePressSheet({
     setPressSheetOpen(true);
   };
 
+  // The Press button sits in the order sheet, which is inert until the Press sheet has closed, so
+  // focus goes back after that render.
+  const restoreFocusRef = useRef(false);
   const closePressSheet = () => {
+    restoreFocusRef.current = true;
     setPressSheetOpen(false);
-    pressToggleRef.current?.focus();
   };
+  useEffect(() => {
+    if (pressSheetOpen || !restoreFocusRef.current) return;
+    restoreFocusRef.current = false;
+    pressToggleRef.current?.focus();
+  }, [pressSheetOpen]);
 
   return { pressToggleRef, pressSheetOpen, openPressSheet, closePressSheet };
 }

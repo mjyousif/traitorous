@@ -41,6 +41,14 @@ describe('TopHeader: brand and navigation', () => {
     expect(props.onBackToLobby).toHaveBeenCalledTimes(1);
   });
 
+  it('reaches the brand first with Tab and opens the lobby with Enter', async () => {
+    const { props } = renderHeader();
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: /traitorous/i })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(props.onBackToLobby).toHaveBeenCalledTimes(1);
+  });
+
   it('omits Open in Local Sandbox in Game Settings', async () => {
     const { props, rerender } = renderHeader({
       viewMode: 'multiplayer',

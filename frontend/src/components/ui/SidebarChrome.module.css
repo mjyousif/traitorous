@@ -129,7 +129,12 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: var(--transition-fast);
+    /* Not `all`: that would also animate the `visibility` a sliding sheet passes down, and a
+       button that is still hidden when the sheet opens cannot take focus. */
+    transition:
+      background 0.12s ease,
+      border-color 0.12s ease,
+      color 0.12s ease;
   }
 
   .sidebar-collapse-toggle-btn:hover {

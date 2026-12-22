@@ -81,6 +81,7 @@ export interface HypotheticalSidebarProps {
   onClearAllOrders?: () => void;
   onAdjudicateTurn: () => void;
   onToggleSandboxMode?: () => void;
+  exitRef?: React.Ref<HTMLButtonElement>;
   onSaveSandboxClick?: () => void;
   onResetSandbox?: () => void;
   resettingSandbox?: boolean;
@@ -133,6 +134,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
   onUpdateOrder,
   onAdjudicateTurn,
   onToggleSandboxMode,
+  exitRef,
   onSaveSandboxClick,
   onResetSandbox,
   resettingSandbox = false,
@@ -271,6 +273,7 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
   const exitButton =
     isHypothetical && onToggleSandboxMode ? (
       <SidebarExitButton
+        ref={exitRef}
         tone="success"
         data-testid="hypothetical-exit-btn"
         disabled={togglingSandbox}

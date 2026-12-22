@@ -1,5 +1,5 @@
 import type React from 'react';
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useMatchRules } from '../hooks/useMatchRules';
 import { getPowerMeta } from '../map/mapPackStore';
 
@@ -9,27 +9,16 @@ import { computeOrderProgress } from '../utils/orderProgress';
 import { turnLabel } from '../utils/turnFormat';
 import styles from './MacroSidebar.module.css';
 
-const AdminDirectEditSidebar = lazy(() =>
-  import('./macro/AdminDirectEditSidebar').then((m) => ({
-    default: m.AdminDirectEditSidebar,
-  })),
-);
-const AdminParticipantsSidebar = lazy(() =>
-  import('./macro/AdminParticipantsSidebar').then((m) => ({
-    default: m.AdminParticipantsSidebar,
-  })),
-);
-const AdminTurnClockSidebar = lazy(() =>
-  import('./macro/AdminTurnClockSidebar').then((m) => ({
-    default: m.AdminTurnClockSidebar,
-  })),
-);
-
 import { useClearAllConfirm } from './macro/ClearAllBar';
 import { CollapsedRail } from './macro/CollapsedRail';
 import { DrawSidebar } from './macro/DrawSidebar';
 import { HistoryTurnPanel } from './macro/HistoryTurnPanel';
 import { HypotheticalSidebar } from './macro/HypotheticalSidebar';
+import {
+  AdminDirectEditSidebar,
+  AdminParticipantsSidebar,
+  AdminTurnClockSidebar,
+} from './macro/lazyAdminSidebars';
 import { MacroLiveBody } from './macro/MacroLivePanel';
 import { MacroSheet } from './macro/MacroSheet';
 import type { MacroSidebarProps } from './macro/macroSidebarProps';
@@ -47,6 +36,7 @@ import { SuggestionDraftSidebar } from './macro/SuggestionDraftSidebar';
 import { UnitOrderList } from './macro/UnitOrderList';
 import { useOpeningsPanel } from './macro/useOpeningsPanel';
 import { usePanelCardScroll } from './macro/usePanelCardScroll';
+import { useSidebarFocusHandoff } from './macro/useSidebarFocusHandoff';
 import chromeStyles from './ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from './ui/SidebarCornerToggle';
 
@@ -188,6 +178,10 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
     }
   }
   if (drawOpen && !draw) setDrawOpen(false);
+  const focus = useSidebarFocusHandoff({
+    setDrawOpen,
+    onToggleSandboxMode: props.onToggleSandboxMode,
+  });
 
   // The pieces of the expanded panel. The desktop panel and the phone sheet arrange the same
   // pieces differently, so neither copies the other.
@@ -197,16 +191,18 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       <DrawButton
         hasProposal={Boolean(draw.proposal)}
         compact={compactOrders}
-        onClick={() => setDrawOpen(true)}
+        buttonRef={focus.drawButtonRef}
+        onClick={focus.openDraw}
       />
     ) : null;
   const hypotheticalButton =
-    isMultiplayer && props.onToggleSandboxMode && !spectator && !gameOver ? (
+    isMultiplayer && focus.toggleSandboxMode && !spectator && !gameOver ? (
       <HypotheticalButton
         sandboxMode={sandboxMode}
         togglingSandbox={togglingSandbox}
         compact={compactOrders}
-        onToggle={props.onToggleSandboxMode}
+        buttonRef={focus.sandboxButtonRef}
+        onToggle={focus.toggleSandboxMode}
       />
     ) : null;
 
@@ -377,7 +373,8 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         variant={variant}
         sheetSnap={sheetSnap}
         draw={draw}
-        onClose={() => setDrawOpen(false)}
+        exitRef={focus.drawExitRef}
+        onClose={focus.closeDraw}
       />
     );
   }
@@ -393,6 +390,8 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
       isRetreatPhase={isRetreatPhase}
       compactOrders={compactOrders}
       togglingSandbox={togglingSandbox}
+      onToggleSandboxMode={focus.toggleSandboxMode}
+      exitRef={focus.sandboxExitRef}
       openingsButton={opening.button}
       openingsList={opening.list}
     />

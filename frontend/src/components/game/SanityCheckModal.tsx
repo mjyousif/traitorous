@@ -47,7 +47,10 @@ export const SanityCheckModal: React.FC<SanityCheckModalProps> = ({
       onEscape={onClose}
       cardClassName={sanityStyles.sanityModalCard}
       backdropProps={{ 'data-testid': 'sanity-modal-backdrop' }}
-      cardProps={{ 'data-testid': 'sanity-check-modal' }}
+      cardProps={{
+        'data-testid': 'sanity-check-modal',
+        'aria-labelledby': 'sanity-check-title',
+      }}
     >
       {/* Modal Header */}
       <div className={sanityStyles.sanityModalHeader}>
@@ -59,7 +62,10 @@ export const SanityCheckModal: React.FC<SanityCheckModalProps> = ({
             <div className={sanityStyles.sanityOverline}>
               PRE-FINALIZATION TACTICAL SANITY CHECK
             </div>
-            <h2 className={sanityStyles.sanityMainTitle}>
+            <h2
+              id="sanity-check-title"
+              className={sanityStyles.sanityMainTitle}
+            >
               Hold On — Are You Sure You Want to Finalize {meta.shortName}
               &apos;s Orders?
             </h2>

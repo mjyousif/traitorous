@@ -15,7 +15,10 @@ import {
 import type React from 'react';
 import { useId, useRef, useState } from 'react';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback';
-import { useDismissableLayer } from '../../hooks/useDismissableLayer';
+import {
+  returnFocusToTrigger,
+  useDismissableLayer,
+} from '../../hooks/useDismissableLayer';
 import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { gameLink, isLinkableGameId } from '../../utils/gameRoute';
@@ -128,6 +131,7 @@ export function GameSettingsMenu({
     menuView === 'admin' && !showAdmin ? 'main' : menuView;
 
   const closeMenu = () => {
+    returnFocusToTrigger(rootRef, toggleRef);
     setOpen(false);
     setMenuView('main');
   };

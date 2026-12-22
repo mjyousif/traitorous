@@ -1,7 +1,10 @@
 import { Flag, MoreHorizontal } from 'lucide-react';
 import type React from 'react';
 import { useRef, useState } from 'react';
-import { useDismissableLayer } from '../../hooks/useDismissableLayer';
+import {
+  returnFocusToTrigger,
+  useDismissableLayer,
+} from '../../hooks/useDismissableLayer';
 import styles from './GameActionsMenu.module.css';
 
 export interface GameActionsMenuProps {
@@ -58,6 +61,7 @@ export const GameActionsMenu: React.FC<GameActionsMenuProps> = ({
             data-testid="leave-campaign-btn"
             onClick={(event) => {
               event.stopPropagation();
+              returnFocusToTrigger(rootRef, triggerRef);
               setOpen(false);
               onLeave();
             }}

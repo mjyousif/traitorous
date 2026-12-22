@@ -1,6 +1,7 @@
 import { AlertTriangle, Eraser, Flag, Lock, Play, Unlock } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { useFocusHandoff } from '../../hooks/useFocusHandoff';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
 import type { PowerMeta } from '../../types/diplomacy';
 import { Button } from '../ui/Button';
@@ -155,6 +156,14 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
   onAdjudicateTurn,
 }) => {
   const finalizing = Boolean(orderPending?.finalizing);
+  // The button is disabled while the request runs, which drops focus, and comes back as the other
+  // one of the pair. The sanity check opened meanwhile takes focus itself and returns it here.
+  const lockButtonRef = useRef<HTMLButtonElement>(null);
+  const handOff = useFocusHandoff();
+  const pressLock = (action: () => void) => () => {
+    handOff(() => lockButtonRef.current);
+    action();
+  };
   const adjudicating = Boolean(orderPending?.adjudicating);
   const warningText = compactLabels
     ? `Finalize (${blockingIssueCount} Warning${blockingIssueCount > 1 ? 's' : ''})`
@@ -184,6 +193,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
     <>
       {!isFinalized ? (
         <Button
+          ref={lockButtonRef}
           variant={
             isSurrendered
               ? 'neutral'
@@ -195,7 +205,7 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
           data-testid="btn-finalize-orders"
           disabled={isSurrendered || finalizing}
           data-warning={blockingIssueCount > 0 ? 'true' : undefined}
-          onClick={onFinalizeClick}
+          onClick={pressLock(onFinalizeClick)}
         >
           {finalizing ? (
             <>
@@ -222,12 +232,13 @@ export const OrderFooter: React.FC<OrderFooterProps> = ({
         </Button>
       ) : (
         <Button
+          ref={lockButtonRef}
           variant="confirmed"
           size="footer"
           data-testid="btn-unfinalize-orders"
           disabled={isSurrendered || finalizing}
           className={styles.unfinalizeBtn}
-          onClick={onUnfinalizeClick}
+          onClick={pressLock(onUnfinalizeClick)}
         >
           {finalizing ? <Spinner size={15} /> : <Unlock size={15} />}
           <span>{finalizing ? 'Unlocking…' : unfinalizeText}</span>

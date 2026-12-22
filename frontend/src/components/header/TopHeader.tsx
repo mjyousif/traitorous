@@ -132,16 +132,21 @@ export function TopHeader({
   return (
     <header className={styles.imperialTopHeader}>
       <div className={styles.brandAndNav}>
-        <div
+        <a
+          href="/"
           className={styles.brandBlock}
-          data-clickable="true"
           data-testid="brand-block"
-          onClick={onBackToLobby}
+          onClick={(event) => {
+            // Ctrl, Cmd or Shift + click opens the lobby in a new tab or window, as on any link.
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            onBackToLobby();
+          }}
           title="Return to Main Lobby"
         >
           <BrandEmblem />
           <h1 className={styles.brandTitle}>TRAITOROUS</h1>
-        </div>
+        </a>
       </div>
 
       {/* Center Board Readout (Only when viewing Map Board) */}

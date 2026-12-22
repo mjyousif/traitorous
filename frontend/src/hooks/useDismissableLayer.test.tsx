@@ -81,6 +81,19 @@ describe('useDismissableLayer', () => {
     }
   });
 
+  it('dismisses once focus moves outside, without pulling it back', async () => {
+    const onDismiss = vi.fn();
+    render(<Harness open onDismiss={onDismiss} />);
+    screen.getByTestId('inside-btn').focus();
+    await Promise.resolve();
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    screen.getByTestId('outside-btn').focus();
+    await Promise.resolve();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('outside-btn')).toHaveFocus();
+  });
+
   it('does not attach listeners while closed and cleans up on close/unmount', () => {
     const onDismiss = vi.fn();
     const { rerender, unmount } = render(

@@ -31,11 +31,11 @@ export const AdminActionWarningModal: React.FC<
       cardClassName={sanityStyles.sanityModalCard}
       backdropProps={{
         'data-testid': 'admin-warning-modal-backdrop',
-        role: 'dialog',
-        'aria-modal': true,
+      }}
+      cardProps={{
+        'data-testid': 'admin-action-warning-modal',
         'aria-labelledby': 'admin-warning-title',
       }}
-      cardProps={{ 'data-testid': 'admin-action-warning-modal' }}
     >
       {/* Header */}
       <div className={sanityStyles.sanityModalHeader}>

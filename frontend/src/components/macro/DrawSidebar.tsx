@@ -25,6 +25,7 @@ export interface DrawSidebarProps {
   onToggleCollapse?: () => void;
   cameraPosition?: CameraPosition;
   draw: DrawSectionProps;
+  exitRef?: React.Ref<HTMLButtonElement>;
   onClose: () => void;
 }
 
@@ -39,6 +40,7 @@ export const DrawSidebar: React.FC<DrawSidebarProps> = ({
   onToggleCollapse,
   cameraPosition = 'top-left',
   draw,
+  exitRef,
   onClose,
 }) => {
   const {
@@ -58,6 +60,7 @@ export const DrawSidebar: React.FC<DrawSidebarProps> = ({
 
   const exitButton = (
     <SidebarExitButton
+      ref={exitRef}
       tone="info"
       data-testid="draw-exit-btn"
       onClick={onClose}
