@@ -117,6 +117,7 @@ async def _notify(config: EmailConfig, game: GameState, resolved: str, inserted:
             next_turn=None if winner else turn_label(game),
             deadline=None if winner else deadline,
             winner_name=winner,
+            timezone=settings[uid].timezone,
         )
         messages.append(build_message(email, config.sender, address))
     if not messages:

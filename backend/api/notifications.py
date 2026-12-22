@@ -15,6 +15,7 @@ from fastapi.responses import HTMLResponse
 from security.auth import AuthUser, get_current_user
 from services.notifications.resend import email_config
 from storage.notifications import (
+    UNSET,
     load_email_settings,
     save_notification_settings,
     unsubscribe_by_token,
@@ -51,6 +52,7 @@ async def get_notification_settings(current_user: AuthUser | None = Depends(get_
     return NotificationSettingsResponse(
         email_on_adjudication=setting.enabled if setting else True,
         push_on_adjudication=setting.push_enabled if setting else False,
+        timezone=setting.timezone if setting else None,
         delivery_enabled=email_config() is not None,
     )
 
@@ -65,16 +67,19 @@ async def update_notification_settings(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     user_id = _account_id(current_user)
+    tz_update = req.timezone if "timezone" in req.model_fields_set else UNSET
     saved = await save_notification_settings(
         user_id,
         email_on_adjudication=req.email_on_adjudication,
         push_on_adjudication=req.push_on_adjudication,
+        timezone=tz_update,
     )
     if saved is None:
         raise HTTPException(status_code=503, detail="Could not save your notification settings.")
     return NotificationSettingsResponse(
         email_on_adjudication=saved.enabled,
         push_on_adjudication=saved.push_enabled,
+        timezone=saved.timezone,
         delivery_enabled=email_config() is not None,
     )
 

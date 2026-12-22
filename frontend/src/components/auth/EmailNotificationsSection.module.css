@@ -51,10 +51,76 @@
     color: var(--text-muted);
     max-width: 560px;
   }
+
+  .timezoneField {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+    padding-left: 26px;
+  }
+
+  .timezoneLabel {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-soft);
+  }
+
+  .timezoneControls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .timezoneSelect {
+    min-width: 220px;
+    max-width: 100%;
+    padding: 6px 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-slate);
+    background: var(--surface-input, var(--surface-panel));
+    color: var(--text-ivory);
+    font-size: 0.85rem;
+  }
+
+  .timezoneSelect:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .deviceTzBtn {
+    padding: 6px 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-slate);
+    background: transparent;
+    color: var(--gold-warm);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .deviceTzBtn:hover:not(:disabled) {
+    border-color: var(--gold-warm);
+  }
+
+  .deviceTzBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }
 
 @layer compact {
   :global([data-layout="compact"]) .card {
     padding: 16px;
+  }
+
+  :global([data-layout="compact"]) .timezoneField {
+    padding-left: 0;
+  }
+
+  :global([data-layout="compact"]) .timezoneSelect {
+    width: 100%;
   }
 }

@@ -45,6 +45,7 @@ def test_existing_settings_only_issue_a_single_get(supabase):
     def handler(request):
         calls.append(request.method)
         assert "push_on_adjudication" in str(request.url)
+        assert "timezone" in str(request.url)
         return httpx.Response(
             200,
             json=[
@@ -53,6 +54,7 @@ def test_existing_settings_only_issue_a_single_get(supabase):
                     "email_on_adjudication": False,
                     "push_on_adjudication": True,
                     "unsubscribe_token": B,
+                    "timezone": "America/New_York",
                 }
             ],
         )
@@ -63,6 +65,7 @@ def test_existing_settings_only_issue_a_single_get(supabase):
     assert settings[A].enabled is False
     assert settings[A].push_enabled is True
     assert settings[A].unsubscribe_token == B
+    assert settings[A].timezone == "America/New_York"
 
 
 def test_settings_are_made_for_accounts_that_have_none(supabase):
@@ -149,6 +152,7 @@ def test_saving_one_switch_omits_the_other_and_returns_merged_row(supabase):
     assert body["user_id"] == A
     assert body["email_on_adjudication"] is False
     assert "push_on_adjudication" not in body
+    assert "timezone" not in body
     assert "merge-duplicates" in seen[0].headers["Prefer"]
     assert "return=representation" in seen[0].headers["Prefer"]
     assert saved.enabled is False

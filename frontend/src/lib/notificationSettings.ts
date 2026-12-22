@@ -57,3 +57,9 @@ export async function saveEmailOnAdjudication(
 ): Promise<Result> {
   return saveNotificationSettings({ email_on_adjudication: enabled });
 }
+
+export async function saveNotificationTimezone(
+  timezone: string | null,
+): Promise<Result> {
+  return saveNotificationSettings({ timezone });
+}
