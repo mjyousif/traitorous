@@ -1,6 +1,8 @@
 """Request and response bodies for the HTTP API and WebSocket messages."""
 
+from functools import cache
 from typing import Literal
+from zoneinfo import available_timezones
 
 from domain.board import PowerId, ProvinceInfo, Unit
 from domain.game_rules import GameRules
@@ -308,6 +310,12 @@ class NotificationSettingsResponse(BaseModel):
     delivery_enabled: bool = False
 
 
+@cache
+def _known_timezones() -> frozenset[str]:
+    """Cached IANA timezone set so request validation does not rescan the tz database."""
+    return frozenset(available_timezones())
+
+
 class UpdateNotificationSettingsRequest(BaseModel):
     email_on_adjudication: bool | None = None
     push_on_adjudication: bool | None = None
@@ -323,10 +331,8 @@ class UpdateNotificationSettingsRequest(BaseModel):
         ):
             raise ValueError("Provide email_on_adjudication, push_on_adjudication or timezone.")
         if updating_timezone and self.timezone is not None:
-            from zoneinfo import available_timezones
-
             tz = self.timezone.strip()
-            if not tz or len(tz) > 64 or tz not in available_timezones():
+            if not tz or len(tz) > 64 or tz not in _known_timezones():
                 raise ValueError("Invalid timezone.")
             self.timezone = tz
         return self

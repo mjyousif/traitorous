@@ -88,27 +88,6 @@
     opacity: 0.55;
     cursor: not-allowed;
   }
-
-  .deviceTzBtn {
-    padding: 6px 10px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-slate);
-    background: transparent;
-    color: var(--gold-warm);
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .deviceTzBtn:hover:not(:disabled) {
-    border-color: var(--gold-warm);
-  }
-
-  .deviceTzBtn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
 }
 
 @layer compact {

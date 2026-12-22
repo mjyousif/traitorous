@@ -6,6 +6,7 @@ import {
   saveEmailOnAdjudication,
   saveNotificationTimezone,
 } from '../../lib/notificationSettings';
+import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import { Spinner } from '../ui/Spinner';
 import styles from './EmailNotificationsSection.module.css';
@@ -191,15 +192,15 @@ export const EmailNotificationsSection: React.FC<
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                className={styles.deviceTzBtn}
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={timezoneDisabled}
                 onClick={handleUseDeviceTimezone}
                 data-testid="use-device-timezone-btn"
               >
                 Use device timezone
-              </button>
+              </Button>
             </div>
             <span className={styles.description}>
               Deadlines in turn emails are shown in this timezone (UTC if
