@@ -56,5 +56,13 @@ export function useAuthSession() {
     openAuthPrompt,
     passwordRecoveryOpen,
     closePasswordRecovery,
+    modalProps: {
+      authUser,
+      setAuthUser: applyAuthUser,
+      authModalOpen,
+      setAuthModalOpen,
+      authModalTab,
+      authModalReason,
+    },
   };
 }

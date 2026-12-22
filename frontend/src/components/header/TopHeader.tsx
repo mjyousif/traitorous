@@ -11,6 +11,7 @@ import { BrandEmblem } from '../ui/BrandEmblem';
 import { Button } from '../ui/Button';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import { GameSettingsMenu } from './GameSettingsMenu';
+import { LobbyNavTabs, type TopNavTab } from './LobbyNavTabs';
 import { NotificationBell } from './NotificationBell';
 import { TopBarTurnClock, type TopBarTurnClockProps } from './TopBarTurnClock';
 import styles from './TopHeader.module.css';
@@ -71,6 +72,9 @@ export interface TopHeaderProps {
   /** Live turn clock shown beside the season/year readout while on a board. */
   turnClock?: TopBarTurnClockProps;
   sandboxMode?: boolean;
+  topNavTab?: TopNavTab | null;
+  sandboxCount?: number;
+  onSelectTopNavTab?: (tab: TopNavTab) => void;
 }
 
 /**
@@ -125,6 +129,9 @@ export function TopHeader({
   onReturnToStudio,
   turnClock,
   sandboxMode = false,
+  topNavTab = null,
+  sandboxCount = 0,
+  onSelectTopNavTab,
 }: TopHeaderProps) {
   const inGame = isBoardView(viewMode) && !inWaitingRoom;
   const gameOver = Boolean(winner) || drawPowers.length > 0;
@@ -149,8 +156,8 @@ export function TopHeader({
         </a>
       </div>
 
-      {/* Center Board Readout (Only when viewing Map Board) */}
-      {inGame && (
+      {/* Center Board Readout (in-game) or Top Navigation Tabs (outside game) */}
+      {inGame ? (
         <div className={styles.headerCenterTelemetry}>
           {turn && (
             <TurnChronicle
@@ -190,6 +197,21 @@ export function TopHeader({
             </div>
           )}
         </div>
+      ) : (
+        !inWaitingRoom &&
+        onSelectTopNavTab && (
+          <div className={styles.headerCenterTelemetry}>
+            <LobbyNavTabs
+              activeTab={topNavTab}
+              profileLabel={authUser?.displayName ?? null}
+              sandboxCount={sandboxCount}
+              showStudio={Boolean(onOpenStudio)}
+              onSelectTab={onSelectTopNavTab}
+              onOpenAccount={onOpenAccount}
+              onOpenDisplaySettings={onOpenDisplaySettings}
+            />
+          </div>
+        )
       )}
 
       {/* Right Header Controls: Search, Game Settings & Account Menu */}

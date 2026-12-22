@@ -10,8 +10,10 @@ import type {
 } from '../types/diplomacy';
 import { drawPowersOf } from '../utils/gameOver';
 import { filterAndSortMyGames } from '../utils/heroGame';
-import type { ViewMode } from '../utils/viewMode';
+import { isBoardView, type ViewMode } from '../utils/viewMode';
 import { CompactTopBar } from './header/CompactTopBar';
+import { LobbyNavTabs, type TopNavTab } from './header/LobbyNavTabs';
+import navTabStyles from './header/LobbyNavTabs.module.css';
 import type { TopBarTurnClockProps } from './header/TopBarTurnClock';
 import { TopHeader, type TopHeaderProps } from './header/TopHeader';
 import { Toast } from './ui/Toast';
@@ -69,6 +71,8 @@ export interface AppHeaderProps {
   onReturnToStudio?: () => void;
   turnClock?: TopBarTurnClockProps;
   sandboxMode?: boolean;
+  topNavTab?: TopNavTab | null;
+  onSelectTopNavTab?: (tab: TopNavTab) => void;
 }
 
 /**
@@ -125,8 +129,17 @@ export function AppHeader({
   onReturnToStudio,
   turnClock,
   sandboxMode = false,
+  topNavTab = null,
+  onSelectTopNavTab,
 }: AppHeaderProps) {
   const myGames = filterAndSortMyGames(games, authUser);
+  const sandboxCount = myGames.filter((g) => g.is_sandbox).length;
+  const inWaitingRoom = isWaitingRoom(activeGameSummary);
+  const showCompactNavStrip =
+    isCompact &&
+    !isBoardView(viewMode) &&
+    !inWaitingRoom &&
+    Boolean(onSelectTopNavTab);
   const isLockedPowerSurrendered = Boolean(
     lockedPower && gameState?.surrendered_powers?.includes(lockedPower),
   );
@@ -186,6 +199,9 @@ export function AppHeader({
     onReturnToStudio,
     turnClock,
     sandboxMode,
+    topNavTab,
+    sandboxCount,
+    onSelectTopNavTab,
   };
 
   // The signed-out landing page carries its own brand, so it shows no top bar.
@@ -195,12 +211,27 @@ export function AppHeader({
   return (
     <>
       {hideTopBar ? null : isCompact ? (
-        <CompactTopBar
-          {...headerProps}
-          toolsOpen={toolsDrawerOpen}
-          onToggleTools={() => setToolsDrawerOpen((open) => !open)}
-          toolsToggleRef={toolsToggleRef}
-        />
+        <>
+          <CompactTopBar
+            {...headerProps}
+            toolsOpen={toolsDrawerOpen}
+            onToggleTools={() => setToolsDrawerOpen((open) => !open)}
+            toolsToggleRef={toolsToggleRef}
+          />
+          {showCompactNavStrip && onSelectTopNavTab && (
+            <div
+              className={navTabStyles.compactStrip}
+              data-testid="compact-nav-strip"
+            >
+              <LobbyNavTabs
+                activeTab={topNavTab}
+                sandboxCount={sandboxCount}
+                showStudio={Boolean(onOpenStudio)}
+                onSelectTab={onSelectTopNavTab}
+              />
+            </div>
+          )}
+        </>
       ) : (
         <TopHeader {...headerProps} />
       )}

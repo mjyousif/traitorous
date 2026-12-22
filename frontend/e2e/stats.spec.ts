@@ -226,9 +226,9 @@ test.describe('Scenario: Public Statistics page', () => {
       );
       await recorder.recordStep(page, '03_desktop_rivalries_and_openings');
 
-      // 3. Back to the lobby, then Back in the browser returns to /stats.
-      await page.getByTestId('stats-back-lobby-btn').click();
-      await expect(page).toHaveURL(/\/$/);
+      // 3. Back to the lobby via the top bar, then Back in the browser returns to /stats.
+      await page.getByTestId('lobby-tab-games').click();
+      await expect(page).toHaveURL(/\/games$/);
       await page.goBack();
       await expect(page.getByTestId('global-stats-page')).toBeVisible();
 
@@ -242,7 +242,7 @@ test.describe('Scenario: Public Statistics page', () => {
         timeout: 15000,
       });
       await expect(phone.getByTestId('compact-back-lobby-btn')).toBeVisible();
-      await expect(phone.getByTestId('stats-back-lobby-btn')).toBeHidden();
+      await expect(phone.getByTestId('stats-back-lobby-btn')).toHaveCount(0);
       await recorder.recordStep(phone, '04_phone_stats_top');
       // Scroll the Country Results table horizontally to verify the right-edge columns & sticky Country column.
       const countriesTable = phone

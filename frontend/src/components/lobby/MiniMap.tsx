@@ -14,6 +14,8 @@ export interface MiniMapProps {
   viewerPower?: Power | null;
   /** Units are left off the thumbnails, where they would be specks. */
   showUnits?: boolean;
+  /** Scales the map to fill its container without letterboxing (`preserveAspectRatio="xMidYMid slice"`). */
+  cover?: boolean;
   /**
    * Lays the board's stripes over land nobody can enter. At a thumbnail's size they would only
    * blur, so there it keeps the flat colour.
@@ -68,6 +70,7 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
     board,
     viewerPower = null,
     showUnits = true,
+    cover = false,
     stripedLand = false,
     label,
     provinceFill,
@@ -176,6 +179,7 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
             : undefined
         }
         viewBox={viewBoxString}
+        preserveAspectRatio={cover ? 'xMidYMid slice' : undefined}
         role="img"
         aria-label={label}
         data-testid="mini-map"

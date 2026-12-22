@@ -11,7 +11,7 @@
 
   .power-banner-title {
     font-family: var(--font-display);
-    font-size: 0.98rem;
+    font-size: 1.08rem;
     font-weight: 800;
     color: var(--sidebar-title);
     display: flex;
@@ -41,7 +41,7 @@
     gap: 5px;
     padding: 4px 10px;
     border-radius: var(--radius-pill);
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     font-weight: 700;
   }
 
@@ -72,7 +72,7 @@
     margin-top: 8px;
     padding: 6px 10px;
     border-radius: var(--radius-sm);
-    font-size: 0.68rem;
+    font-size: 0.8rem;
     line-height: 1.35;
   }
 
@@ -104,7 +104,7 @@
     border-bottom: 1px solid var(--gold-deep);
     background: var(--surface-page);
     color: var(--amber-primary);
-    font-size: 0.72rem;
+    font-size: 0.84rem;
   }
 
   .history-lock-main-row {
@@ -132,7 +132,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.7rem;
+    font-size: 0.82rem;
     font-weight: 500;
     color: color-mix(in srgb, var(--text-parchment) 85%, var(--surface-page));
     letter-spacing: 0.02em;
@@ -182,15 +182,15 @@
 
   .history-lock-filter-row {
     display: grid;
-    grid-template-columns: 46px minmax(0, 1fr) 22px;
+    grid-template-columns: 54px minmax(0, 1fr) 22px;
     align-items: start;
     gap: 6px;
   }
 
   .history-lock-filter-row-label {
-    font-size: 0.65rem;
+    font-size: 0.78rem;
     font-weight: 600;
-    line-height: 23px;
+    line-height: 26px;
     color: var(--text-muted);
   }
 
@@ -203,17 +203,17 @@
   .history-lock-filter-section .history-lock-filter-chip {
     flex: 0 0 auto;
     min-width: 0;
-    height: 23px;
-    padding: 0 2px;
-    font-size: 0.61rem;
+    height: 26px;
+    padding: 0 3px;
+    font-size: 0.76rem;
   }
 
   .history-lock-filter-section .history-lock-action-chip {
     flex: 0 0 auto;
     min-width: 0;
-    height: 23px;
-    padding: 0 6px;
-    font-size: 0.61rem;
+    height: 26px;
+    padding: 0 8px;
+    font-size: 0.76rem;
   }
 
   .history-lock-filter-section
@@ -359,7 +359,7 @@
 
   .clear-all-warning {
     margin: 4px 0 0;
-    font-size: 0.72rem;
+    font-size: 0.84rem;
     color: var(--danger-text-soft);
     line-height: 1.45;
   }

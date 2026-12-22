@@ -9,7 +9,7 @@
     flex: 1;
     min-width: 0;
     padding: 9px 12px;
-    font-size: 0.9rem;
+    font-size: 0.96rem;
   }
 
   .select {
@@ -19,7 +19,7 @@
     background: var(--input-bg);
     color: var(--input-ink);
     font-family: var(--input-font);
-    font-size: 0.9rem;
+    font-size: 0.96rem;
   }
 
   .select:focus {

@@ -1,11 +1,4 @@
-import {
-  ArrowLeft,
-  Bell,
-  CheckCheck,
-  Crown,
-  LogIn,
-  Scroll,
-} from 'lucide-react';
+import { CheckCheck, Crown, LogIn, Scroll } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNotificationState } from '../../hooks/useNotifications';
 import {
@@ -17,6 +10,7 @@ import type { AppNotification } from '../../types/notifications';
 import { cx } from '../../utils/cx';
 import { relativeTime } from '../../utils/lobbyBrowse';
 import { notificationText } from '../../utils/notificationText';
+import { LobbyPageShell } from '../lobby/LobbyPageShell';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { Spinner } from '../ui/Spinner';
@@ -37,7 +31,6 @@ export interface NotificationsPageProps {
  */
 export function NotificationsPage({
   user,
-  onBackToLobby,
   onOpenAuth,
   onOpenGame,
 }: NotificationsPageProps) {
@@ -46,20 +39,11 @@ export function NotificationsPage({
       className={cx(styles.page, scrollbarStyles.thin)}
       data-testid="notifications-page"
     >
-      <div className={styles.inner}>
-        <div className={styles.topNavRow}>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onBackToLobby}
-            data-testid="notifications-back-lobby-btn"
-          >
-            <ArrowLeft size={14} />
-            <span>Back to Lobby</span>
-          </Button>
-        </div>
-
-        {!user ? (
+      {!user ? (
+        <LobbyPageShell
+          title="Notifications"
+          subtitle="Orders due, match conclusions, and campaign updates."
+        >
           <div
             className={styles.stateCard}
             data-testid="notifications-auth-required"
@@ -78,14 +62,10 @@ export function NotificationsPage({
               <span>Sign In / Register</span>
             </Button>
           </div>
-        ) : (
-          <NotificationsFeed
-            key={user.id}
-            user={user}
-            onOpenGame={onOpenGame}
-          />
-        )}
-      </div>
+        </LobbyPageShell>
+      ) : (
+        <NotificationsFeed key={user.id} user={user} onOpenGame={onOpenGame} />
+      )}
     </main>
   );
 }
@@ -186,94 +166,93 @@ function NotificationsFeed({ user, onOpenGame }: NotificationsFeedProps) {
 
   const now = new Date();
   return (
-    <section className={styles.card} aria-labelledby="notifications-title">
-      <header className={styles.cardHeader}>
-        <div className={styles.titleRow}>
-          <Bell size={18} className={styles.goldAccent} />
-          <h1 id="notifications-title">Notifications</h1>
-        </div>
+    <LobbyPageShell
+      title="Notifications"
+      subtitle="Orders due, match conclusions, and campaign updates."
+      headerActions={
         <Button
           variant="secondary"
-          size="sm"
           onClick={() => void markAllRead()}
           disabled={unreadCount === 0}
           data-testid="notifications-mark-all-read"
         >
-          <CheckCheck size={14} />
+          <CheckCheck size={15} />
           <span>Mark all read</span>
         </Button>
-      </header>
+      }
+    >
+      <section className={styles.card} aria-label="Notifications feed">
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
 
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
+        {loading ? (
+          <div className={styles.loading}>
+            <Spinner />
+          </div>
+        ) : notices.length === 0 ? (
+          <p className={styles.empty} data-testid="notifications-empty">
+            Nothing yet. You will be told here when your orders are due and when
+            a match ends.
+          </p>
+        ) : (
+          <ul className={styles.list} data-testid="notifications-list">
+            {notices.map((notice) => {
+              const text = notificationText(notice, now);
+              return (
+                <li key={notice.id}>
+                  <Button
+                    variant="ghost"
+                    fullWidth
+                    className={styles.row}
+                    data-unread={notice.read ? undefined : 'true'}
+                    data-testid="notification-row"
+                    onClick={() => open(notice)}
+                  >
+                    <span className={styles.rowIcon} aria-hidden="true">
+                      {notice.kind === 'game_over' ? (
+                        <Crown size={16} />
+                      ) : (
+                        <Scroll size={16} />
+                      )}
+                    </span>
+                    <span className={styles.rowText}>
+                      <span className={styles.rowTitle}>{text.title}</span>
+                      <span className={styles.rowDetail}>{text.detail}</span>
+                    </span>
+                    <span className={styles.rowMeta}>
+                      <time dateTime={notice.created_at}>
+                        {relativeTime(notice.created_at, now.getTime())}
+                      </time>
+                      {!notice.read && (
+                        <span
+                          className={styles.unreadDot}
+                          aria-label="Unread"
+                          role="img"
+                        />
+                      )}
+                    </span>
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
-      {loading ? (
-        <div className={styles.loading}>
-          <Spinner />
-        </div>
-      ) : notices.length === 0 ? (
-        <p className={styles.empty} data-testid="notifications-empty">
-          Nothing yet. You will be told here when your orders are due and when a
-          match ends.
-        </p>
-      ) : (
-        <ul className={styles.list} data-testid="notifications-list">
-          {notices.map((notice) => {
-            const text = notificationText(notice, now);
-            return (
-              <li key={notice.id}>
-                <Button
-                  variant="ghost"
-                  fullWidth
-                  className={styles.row}
-                  data-unread={notice.read ? undefined : 'true'}
-                  data-testid="notification-row"
-                  onClick={() => open(notice)}
-                >
-                  <span className={styles.rowIcon} aria-hidden="true">
-                    {notice.kind === 'game_over' ? (
-                      <Crown size={16} />
-                    ) : (
-                      <Scroll size={16} />
-                    )}
-                  </span>
-                  <span className={styles.rowText}>
-                    <span className={styles.rowTitle}>{text.title}</span>
-                    <span className={styles.rowDetail}>{text.detail}</span>
-                  </span>
-                  <span className={styles.rowMeta}>
-                    <time dateTime={notice.created_at}>
-                      {relativeTime(notice.created_at, now.getTime())}
-                    </time>
-                    {!notice.read && (
-                      <span
-                        className={styles.unreadDot}
-                        aria-label="Unread"
-                        role="img"
-                      />
-                    )}
-                  </span>
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {hasMore && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => void loadMore()}
-          disabled={loadingMore}
-          data-testid="notifications-load-more"
-        >
-          {loadingMore ? 'Loading…' : 'Show older'}
-        </Button>
-      )}
-    </section>
+        {hasMore && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void loadMore()}
+            disabled={loadingMore}
+            data-testid="notifications-load-more"
+          >
+            {loadingMore ? 'Loading…' : 'Show older'}
+          </Button>
+        )}
+      </section>
+    </LobbyPageShell>
   );
 }
