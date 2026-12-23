@@ -1,7 +1,9 @@
 -- Behavioral assertions run after all supabase/migrations/*.sql have been applied twice.
 
-grant select, update on public.profiles to authenticated;
-grant select on public.profiles to anon;
+-- Mirror Supabase's default table grants on profiles, then replay the migration that revokes writes.
+grant select, insert, update, delete on public.profiles to anon, authenticated;
+\i supabase/migrations/20261223180000_profiles_backend_only_writes.sql
+
 -- Mirror Supabase default table grants so RLS checks below prove RLS (not missing grants) blocks access.
 grant select, insert, update, delete on
   public.multiplayer_games,
@@ -45,28 +47,48 @@ begin
     raise exception 'Expected display_name Bismarck, got %', name2;
   end if;
 
-  -- 3. RLS on public.profiles: authenticated user u1 can update own row, not u2's row.
+  -- 3. Browsers read public.profiles but never write it: not even their own row.
   perform set_config('request.jwt.claim.sub', u1::text, true);
   perform set_config('request.jwt.claim.role', 'authenticated', true);
   set local role authenticated;
 
-  update public.profiles set display_name = 'Talleyrand' where id = u1;
-  get diagnostics updated_count = row_count;
-  if updated_count <> 1 then
-    raise exception 'Expected authenticated user to update own profile, updated % rows', updated_count;
+  if not exists (select 1 from public.profiles where id = u1) then
+    raise exception 'Expected profiles to stay readable';
   end if;
 
-  update public.profiles set display_name = 'Hacked' where id = u2;
-  get diagnostics updated_count = row_count;
-  if updated_count <> 0 then
-    raise exception 'Expected RLS to block updating another profile, updated % rows', updated_count;
-  end if;
+  begin
+    update public.profiles set display_name = 'Talleyrand' where id = u1;
+    raise exception 'Expected a browser update of its own profile to be denied';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.profiles set avatar_url = 'https://example.com/a.png' where id = u1;
+    raise exception 'Expected a browser update of its own avatar to be denied';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.profiles (id, display_name) values (u1, 'Talleyrand')
+    on conflict (id) do update set display_name = excluded.display_name;
+    raise exception 'Expected a browser profile upsert to be denied';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.profiles where id = u1;
+    raise exception 'Expected a browser profile delete to be denied';
+  exception when insufficient_privilege then null;
+  end;
 
   reset role;
-  select display_name into name2 from public.profiles where id = u2;
-  if name2 is distinct from 'Bismarck' then
-    raise exception 'Expected u2 profile to remain Bismarck, got %', name2;
-  end if;
+
+  -- The backend still writes, and avatars are limited to bundled portraits.
+  set local role service_role;
+  update public.profiles set avatar_url = '/portraits/foch.jpg' where id = u1;
+  begin
+    update public.profiles set avatar_url = 'https://example.com/a.png' where id = u1;
+    raise exception 'Expected profiles_avatar_url_portrait to reject an outside avatar';
+  exception when check_violation then null;
+  end;
+  reset role;
 
   -- 4. Seed a packed row with canonical status and verify 20261112000002 + email-sanitized profile triggers.
   insert into public.multiplayer_games (room_code, name, host_user_id, status, game_state)
@@ -177,11 +199,7 @@ do $$
 declare
   u1 uuid := '11111111-1111-1111-1111-111111111111';
 begin
-  -- 6. CHECK constraint on public.profiles blocks direct PostgREST writes with emails or invalid lengths.
-  perform set_config('request.jwt.claim.sub', u1::text, true);
-  perform set_config('request.jwt.claim.role', 'authenticated', true);
-  set local role authenticated;
-
+  -- 6. CHECK constraint on public.profiles blocks writes with emails or invalid lengths.
   begin
     update public.profiles set display_name = 'victim@example.com' where id = u1;
     raise exception 'Expected profiles_display_name_valid to reject email display_name';
@@ -198,7 +216,37 @@ begin
       null;
   end;
 
-  reset role;
+end
+$$;
+
+-- A replay over data that predates the avatar rule clears anything that is not a bundled portrait.
+alter table public.profiles drop constraint profiles_avatar_url_portrait;
+
+do $$
+begin
+  insert into auth.users (id, email) values
+    ('a7a7a7a7-0000-4000-8000-000000000001', 'outside-avatar@example.com'),
+    ('a7a7a7a7-0000-4000-8000-000000000002', 'portrait-avatar@example.com');
+  update public.profiles set avatar_url = 'https://example.com/a.png'
+  where id = 'a7a7a7a7-0000-4000-8000-000000000001';
+  update public.profiles set avatar_url = '/portraits/foch.jpg'
+  where id = 'a7a7a7a7-0000-4000-8000-000000000002';
+end
+$$;
+
+\i supabase/migrations/20261223180000_profiles_backend_only_writes.sql
+\i supabase/migrations/20261223180000_profiles_backend_only_writes.sql
+
+do $$
+declare
+  got text[];
+begin
+  select array_agg(avatar_url order by id) into got
+  from public.profiles where id::text like 'a7a7a7a7-%';
+  if got is distinct from array[null, '/portraits/foch.jpg'] then
+    raise exception 'Unexpected avatars after the clean-up: %', got;
+  end if;
+  delete from auth.users where id::text like 'a7a7a7a7-%';
 end
 $$;
 
