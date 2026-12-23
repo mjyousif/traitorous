@@ -15,6 +15,7 @@ from storage.press import (
     load_press_from_db,
     next_press_seq,
     save_press_to_db,
+    thread_identity,
 )
 from storage.store import GAME_PRESS
 from storage.supabase import GAME_DB_IDS, SupabaseUnavailable
@@ -309,3 +310,9 @@ def test_load_press_paginates_past_1000_row_cap_and_advances_seq():
     finally:
         GAME_DB_IDS.pop("room_1", None)
         clear_press_tracking("room_1")
+
+
+def test_thread_key_separator_depends_on_the_power_ids():
+    assert thread_identity("AA", ["BB_CC"])[0] == "AA|BB_CC"
+    assert thread_identity("AA_BB", ["CC"])[0] == "AA_BB|CC"
+    assert thread_identity("GERMANY", ["FRANCE"])[0] == "FRANCE_GERMANY"
