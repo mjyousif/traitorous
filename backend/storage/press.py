@@ -60,7 +60,9 @@ def thread_identity(sender: PowerId, recipients: list[PowerId]) -> tuple[str, st
     if not distinct_recips:
         return ("public", "public", [])
     members = sorted({sender, *distinct_recips})
-    thread_key = "_".join(members)
+    # Power ids may contain "_", so their threads are joined with "|" instead.
+    separator = "|" if any("_" in p for p in members) else "_"
+    thread_key = separator.join(members)
     thread_type = "direct" if len(members) <= 2 else "group"
     return (thread_key, thread_type, members)
 
