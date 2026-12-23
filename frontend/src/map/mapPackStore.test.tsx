@@ -7,10 +7,12 @@ import { useStandingsSort } from '../components/tools/useStandingsSort';
 import type { LoadedMapPack } from '../types/mapPack';
 import { computeOrderProgress } from '../utils/orderProgress';
 import { buildLoadedMapPack } from './buildMapLayout';
+import { setPackFetch } from './mapPackLoader';
 import {
   activateMapPack,
   getActiveMapId,
   getLoadedMapPack,
+  MapPackProvider,
   setLoadedMapPack,
   useMapPack,
   useMapPackById,
@@ -156,6 +158,63 @@ function buildCustomTriPack(id = 'custom_tri'): LoadedMapPack {
     openings: { openings: [] },
   });
 }
+
+describe('MapPackProvider load errors', () => {
+  const defaultPack = getLoadedMapPack('europe_1901');
+
+  afterEach(() => {
+    setPackFetch((url, init) => fetch(url, init));
+    setLoadedMapPack(defaultPack);
+  });
+
+  it('clears a failed load once the mapId switches to a map that is already loaded', async () => {
+    setPackFetch(async () => new Response('nope', { status: 500 }));
+
+    const { rerender } = render(
+      <MapPackProvider mapId="broken_map_1056" fallback={<p>loading</p>}>
+        <p>board</p>
+      </MapPackProvider>,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Failed to load map resources',
+    );
+    expect(screen.queryByText('board')).toBeNull();
+
+    rerender(
+      <MapPackProvider mapId="europe_1901" fallback={<p>loading</p>}>
+        <p>board</p>
+      </MapPackProvider>,
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('board')).toBeInTheDocument();
+  });
+
+  it('ignores a load that fails after the mapId has switched to a loaded map', async () => {
+    let failLoad: (res: Response) => void = () => {};
+    setPackFetch(
+      () =>
+        new Promise<Response>((resolve) => {
+          failLoad = resolve;
+        }),
+    );
+
+    const { rerender } = render(
+      <MapPackProvider mapId="broken_map_1056" fallback={<p>loading</p>}>
+        <p>board</p>
+      </MapPackProvider>,
+    );
+    rerender(
+      <MapPackProvider mapId="europe_1901" fallback={<p>loading</p>}>
+        <p>board</p>
+      </MapPackProvider>,
+    );
+    await act(async () => {
+      failLoad(new Response('nope', { status: 500 }));
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('board')).toBeInTheDocument();
+  });
+});
 
 describe('Multi-map store & arbitrary power counts', () => {
   const defaultPack = getLoadedMapPack('europe_1901');
