@@ -85,7 +85,10 @@ export function StyleInspector({
               <NumberInput
                 value={pStyle.unit[0]}
                 onCommit={(x) =>
-                  updateProvStyle((c) => ({ ...c, unit: [x, c.unit[1]] }))
+                  updateProvStyle(
+                    (c) => ({ ...c, unit: [x, c.unit[1]] }),
+                    `prov-${selectedProvinceId}-unit-x`,
+                  )
                 }
               />
             </div>
@@ -94,7 +97,10 @@ export function StyleInspector({
               <NumberInput
                 value={pStyle.unit[1]}
                 onCommit={(y) =>
-                  updateProvStyle((c) => ({ ...c, unit: [c.unit[0], y] }))
+                  updateProvStyle(
+                    (c) => ({ ...c, unit: [c.unit[0], y] }),
+                    `prov-${selectedProvinceId}-unit-y`,
+                  )
                 }
               />
             </div>
@@ -107,10 +113,13 @@ export function StyleInspector({
                 <NumberInput
                   value={pStyle.star?.[0] ?? pStyle.unit[0] - 16}
                   onCommit={(x) =>
-                    updateProvStyle((c) => ({
-                      ...c,
-                      star: [x, c.star?.[1] ?? c.unit[1] - 16],
-                    }))
+                    updateProvStyle(
+                      (c) => ({
+                        ...c,
+                        star: [x, c.star?.[1] ?? c.unit[1] - 16],
+                      }),
+                      `prov-${selectedProvinceId}-star-x`,
+                    )
                   }
                 />
               </div>
@@ -119,10 +128,13 @@ export function StyleInspector({
                 <NumberInput
                   value={pStyle.star?.[1] ?? pStyle.unit[1] - 16}
                   onCommit={(y) =>
-                    updateProvStyle((c) => ({
-                      ...c,
-                      star: [c.star?.[0] ?? c.unit[0] - 16, y],
-                    }))
+                    updateProvStyle(
+                      (c) => ({
+                        ...c,
+                        star: [c.star?.[0] ?? c.unit[0] - 16, y],
+                      }),
+                      `prov-${selectedProvinceId}-star-y`,
+                    )
                   }
                 />
               </div>
@@ -153,10 +165,13 @@ export function StyleInspector({
                   <NumberInput
                     value={pStyle.name.angle}
                     onCommit={(angle) =>
-                      updateProvStyle((c) => ({
-                        ...c,
-                        name: c.name ? { ...c.name, angle } : undefined,
-                      }))
+                      updateProvStyle(
+                        (c) => ({
+                          ...c,
+                          name: c.name ? { ...c.name, angle } : undefined,
+                        }),
+                        `prov-${selectedProvinceId}-angle`,
+                      )
                     }
                   />
                 </div>
@@ -167,10 +182,13 @@ export function StyleInspector({
                     max={48}
                     value={pStyle.name.size}
                     onCommit={(size) =>
-                      updateProvStyle((c) => ({
-                        ...c,
-                        name: c.name ? { ...c.name, size } : undefined,
-                      }))
+                      updateProvStyle(
+                        (c) => ({
+                          ...c,
+                          name: c.name ? { ...c.name, size } : undefined,
+                        }),
+                        `prov-${selectedProvinceId}-size`,
+                      )
                     }
                   />
                 </div>
@@ -180,10 +198,13 @@ export function StyleInspector({
                     step={0.5}
                     value={pStyle.name.spacing ?? 0}
                     onCommit={(spacing) =>
-                      updateProvStyle((c) => ({
-                        ...c,
-                        name: c.name ? { ...c.name, spacing } : undefined,
-                      }))
+                      updateProvStyle(
+                        (c) => ({
+                          ...c,
+                          name: c.name ? { ...c.name, spacing } : undefined,
+                        }),
+                        `prov-${selectedProvinceId}-spacing`,
+                      )
                     }
                   />
                 </div>
@@ -197,21 +218,24 @@ export function StyleInspector({
                     max={5}
                     value={pStyle.name.wrap?.after ?? 0}
                     onCommit={(after) =>
-                      updateProvStyle((c) => ({
-                        ...c,
-                        name: c.name
-                          ? {
-                              ...c.name,
-                              wrap:
-                                after > 0
-                                  ? {
-                                      after,
-                                      leading: c.name.wrap?.leading ?? 12,
-                                    }
-                                  : undefined,
-                            }
-                          : undefined,
-                      }))
+                      updateProvStyle(
+                        (c) => ({
+                          ...c,
+                          name: c.name
+                            ? {
+                                ...c.name,
+                                wrap:
+                                  after > 0
+                                    ? {
+                                        after,
+                                        leading: c.name.wrap?.leading ?? 12,
+                                      }
+                                    : undefined,
+                              }
+                            : undefined,
+                        }),
+                        `prov-${selectedProvinceId}-wrap`,
+                      )
                     }
                   />
                 </div>

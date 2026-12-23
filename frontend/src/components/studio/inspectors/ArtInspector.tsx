@@ -132,7 +132,11 @@ export function ArtInspector({
               <NumberInput
                 value={ref.offsetX ?? 0}
                 onCommit={(offsetX) =>
-                  updateLayerRef(slot, { ...ref, offsetX })
+                  updateLayerRef(
+                    slot,
+                    { ...ref, offsetX },
+                    `art-${slot}-offsetX`,
+                  )
                 }
               />
             </div>
@@ -141,7 +145,11 @@ export function ArtInspector({
               <NumberInput
                 value={ref.offsetY ?? 0}
                 onCommit={(offsetY) =>
-                  updateLayerRef(slot, { ...ref, offsetY })
+                  updateLayerRef(
+                    slot,
+                    { ...ref, offsetY },
+                    `art-${slot}-offsetY`,
+                  )
                 }
               />
             </div>
