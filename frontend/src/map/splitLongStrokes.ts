@@ -204,7 +204,10 @@ export function isPreSplitAsset(asset: object): boolean {
   return preSplitAssets.has(asset);
 }
 
-/** The map art's SVG markup with its long unfilled outlines split (cached per markup). */
+/**
+ * The map art's SVG markup with its long unfilled outlines split (cached per markup). Give it
+ * `cleanSvg` output: it reads only double-quoted attributes with escaped values.
+ */
 export function splitLongStrokes(svg: string): string {
   const hit = cache.get(svg);
   if (hit !== undefined) return hit;

@@ -4,6 +4,7 @@ import { showsAbbreviations } from '../../../data/provinceAbbreviations';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { ProvinceInfo } from '../../../types/diplomacy';
 import type { MapNamePlacement, NameTypography } from '../../../types/mapPack';
+import { InlineSvg } from '../../ui/InlineSvg';
 import styles from './MapNamesLayer.module.css';
 
 interface NameLine {
@@ -58,12 +59,12 @@ export const MapNamesLayer = memo<{
   return (
     <g className="authentic-names-layer" pointerEvents="none">
       {coastTagsSvg && (
-        <g
+        <InlineSvg
           className={styles.coastTags}
           style={coastTagInk(style.typography.COAST)}
           data-ink={style.typography.COAST?.color ? '' : undefined}
           data-font={style.typography.COAST?.fontFamily ? '' : undefined}
-          dangerouslySetInnerHTML={{ __html: coastTagsSvg }}
+          markup={coastTagsSvg}
         />
       )}
       {allProvinceGeometries.map((geom) => {

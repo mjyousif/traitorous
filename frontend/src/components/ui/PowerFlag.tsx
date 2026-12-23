@@ -5,6 +5,7 @@ import {
   useOptionalMapPack,
 } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
+import { InlineSvg } from './InlineSvg';
 
 export interface PowerFlagProps extends React.SVGProps<SVGSVGElement> {
   power: Power;
@@ -60,7 +61,7 @@ export const PowerFlag: React.FC<PowerFlagProps> = ({
     >
       {title ? <title>{title}</title> : null}
       {flag?.kind === 'svg' ? (
-        <g dangerouslySetInnerHTML={{ __html: flag.svg }} />
+        <InlineSvg markup={flag.svg} />
       ) : flag?.kind === 'image' ? (
         <image
           href={flag.url}

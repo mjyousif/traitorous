@@ -11,7 +11,7 @@ from domain.studio import MapValidationIssue, MapValidationReport, MapValidation
 from engine.map_graph_validator import validate_topology_and_edges
 from engine.map_keywords import validate_datc_naming
 from engine.topology.diplomacy_map import compile_map_text
-from security.map_assets import validate_svg_fragment
+from security.map_assets import sanitize_svg_fragment
 from storage.map_store import InvalidMapAssetError
 
 _MAP_ID_RE = re.compile(r"^[a-z0-9_-]{1,64}$")
@@ -261,7 +261,7 @@ def _validate_geometry_and_style(
 
     for tag in style.coast_tags:
         try:
-            validate_svg_fragment(tag.svg)
+            sanitize_svg_fragment(tag.svg)
         except InvalidMapAssetError as ex:
             _add_issue(
                 errors,

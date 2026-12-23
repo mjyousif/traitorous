@@ -4,6 +4,7 @@ import base64
 import binascii
 import re
 import xml.etree.ElementTree as ET  # noqa: S405 - DOCTYPE/ENTITY declarations rejected before parsing
+from xml.sax.saxutils import escape
 
 from storage.map_store import InvalidMapAssetError
 
@@ -15,24 +16,24 @@ _ALLOWED_EXTENSIONS: dict[str, str] = {
     ".webp": "image/webp",
 }
 
-_FORBIDDEN_SVG_TAGS = frozenset(
-    {
-        "script",
-        "foreignobject",
-        "iframe",
-        "object",
-        "embed",
-        "audio",
-        "video",
-        "animate",
-        "animatemotion",
-        "animatetransform",
-        "animatecolor",
-        "set",
-        "handler",
-        "listener",
-    }
-)
+_SVG_NS = "http://www.w3.org/2000/svg"
+_XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
+_XML_ATTR_PREFIX = "{http://www.w3.org/XML/1998/namespace}"
+_MAX_SVG_DEPTH = 100
+# The elements map art may use. `frontend/src/map/cleanSvg.ts` draws the same list
+# (`test_frontend_draws_the_same_svg_elements`).
+_ALLOWED_SVG_ELEMENTS = (
+    "svg g defs symbol use switch title desc "
+    "path rect circle ellipse line polyline polygon text tspan textPath "
+    "linearGradient radialGradient stop pattern clipPath mask marker filter "
+    "feBlend feColorMatrix feComponentTransfer feComposite feConvolveMatrix feDiffuseLighting "
+    "feDisplacementMap feDistantLight feDropShadow feFlood feFuncA feFuncB feFuncG feFuncR "
+    "feGaussianBlur feMerge feMergeNode feMorphology feOffset fePointLight feSpecularLighting "
+    "feSpotLight feTile feTurbulence"
+).split()
+_CANONICAL_TAGS = {name.lower(): name for name in _ALLOWED_SVG_ELEMENTS}
+# Elements that hold plain text only.
+_TEXT_ONLY_TAGS = frozenset({"title", "desc"})
 _DANGEROUS_XML_DECL_RE = re.compile(r"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 # Browsers drop ASCII tabs and newlines anywhere in a URL, and leading or trailing control
 # characters and spaces, so `java&#9;script:` still runs. Values are compared with them removed.
@@ -125,74 +126,115 @@ def decode_base64_asset(content_base64: str) -> bytes:
     return data
 
 
-def _local_tag(tag: str) -> str:
-    return tag.split("}", 1)[-1].lower()
+def _split_name(name: str) -> tuple[str, str]:
+    """An ElementTree name as `(namespace, local name)`."""
+    if name.startswith("{"):
+        namespace, _, local = name[1:].partition("}")
+        return namespace, local
+    return "", name
 
 
-def _validate_svg_element_tree(root: ET.Element) -> None:
-    for elem in root.iter():
-        tag_name = _local_tag(elem.tag)
-        if tag_name in _FORBIDDEN_SVG_TAGS:
-            raise InvalidMapAssetError(f"SVG contains forbidden element '<{tag_name}>'.")
-        if tag_name == "style":
-            _check_css("".join(elem.itertext()), "<style>")
-        for attr_name, attr_val in elem.attrib.items():
-            attr_local = _local_tag(attr_name)
-            if attr_local.startswith("on"):
+def _clean_attributes(elem: ET.Element) -> dict[str, str]:
+    """The attributes to keep, checked. Attributes of other vocabularies are left out."""
+    cleaned: dict[str, str] = {}
+    for name, value in elem.attrib.items():
+        namespace, local = _split_name(name)
+        lower = local.lower()
+        if lower.startswith("on"):
+            raise InvalidMapAssetError(f"SVG contains forbidden event handler attribute '{lower}'.")
+        if lower in ("href", "src", "action", "formaction"):
+            if not _is_local_ref(value):
                 raise InvalidMapAssetError(
-                    f"SVG contains forbidden event handler attribute '{attr_local}'."
+                    f"SVG attribute '{lower}' may only point inside the SVG ('#id')."
                 )
-            if attr_local in ("href", "src", "action", "formaction"):
-                if not _is_local_ref(attr_val):
-                    raise InvalidMapAssetError(
-                        f"SVG attribute '{attr_local}' may only point inside the SVG ('#id')."
-                    )
-            elif "url(" in attr_val.lower() or attr_local in _CSS_VALUE_ATTRS:
-                _check_css(attr_val, f"attribute '{attr_local}'")
+        elif "url(" in value.lower() or lower in _CSS_VALUE_ATTRS:
+            _check_css(value, f"attribute '{lower}'")
+        if not namespace:
+            cleaned[local] = value
+        elif name == _XLINK_HREF:
+            # Plain `href` means the same and needs no namespace declaration.
+            cleaned.setdefault("href", value)
+        elif name.startswith(_XML_ATTR_PREFIX):
+            cleaned[name] = value
+    return cleaned
 
 
-def validate_svg_document(svg_bytes: bytes) -> None:
-    """Validate a full SVG document against XXE, scripts, event handlers, and external links."""
+def _clean_element(elem: ET.Element, depth: int = 0) -> ET.Element | None:
+    """A copy of `elem` holding only allowed SVG, or None for editor data the map never draws."""
+    if depth > _MAX_SVG_DEPTH:
+        raise InvalidMapAssetError("SVG elements are nested too deeply.")
+    namespace, local = _split_name(elem.tag)
+    lower = local.lower()
+    if namespace not in ("", _SVG_NS) or lower == "metadata":
+        return None
+    if lower == "style":
+        raise InvalidMapAssetError(
+            "SVG <style> blocks are not supported. Export with inline styles or attributes."
+        )
+    tag = _CANONICAL_TAGS.get(lower)
+    if tag is None:
+        raise InvalidMapAssetError(f"SVG contains unsupported element '<{lower}>'.")
+    cleaned = ET.Element(tag, _clean_attributes(elem))
+    cleaned.text = elem.text
+    last: ET.Element | None = None
+    for child in elem:
+        if tag in _TEXT_ONLY_TAGS:
+            raise InvalidMapAssetError(f"SVG <{tag}> may only contain text.")
+        kept = _clean_element(child, depth + 1)
+        if kept is not None:
+            kept.tail = child.tail
+            cleaned.append(kept)
+            last = kept
+        elif child.tail and last is not None:
+            last.tail = (last.tail or "") + child.tail
+        elif child.tail:
+            cleaned.text = (cleaned.text or "") + child.tail
+    return cleaned
+
+
+def _parse_svg(text: str) -> ET.Element:
+    if _DANGEROUS_XML_DECL_RE.search(text):
+        raise InvalidMapAssetError("SVG cannot contain DOCTYPE or ENTITY declarations.")
+    try:
+        return ET.fromstring(text)  # noqa: S314
+    except (ET.ParseError, ValueError) as ex:
+        raise InvalidMapAssetError(f"Malformed SVG XML: {ex}") from ex
+
+
+def sanitize_svg_document(svg_bytes: bytes) -> bytes:
+    """Check a full SVG document and return it rewritten from its parsed elements."""
     try:
         text = svg_bytes.decode("utf-8")
     except UnicodeDecodeError as ex:
         raise InvalidMapAssetError("SVG payload must be valid UTF-8.") from ex
-    if _DANGEROUS_XML_DECL_RE.search(text):
-        raise InvalidMapAssetError("SVG cannot contain DOCTYPE or ENTITY declarations.")
-    try:
-        root = ET.fromstring(text)  # noqa: S314
-    except ET.ParseError as ex:
-        raise InvalidMapAssetError(f"Malformed SVG XML: {ex}") from ex
-    if _local_tag(root.tag) != "svg":
+    root = _clean_element(_parse_svg(text))
+    if root is None or root.tag != "svg":
         raise InvalidMapAssetError("SVG root element must be <svg>.")
-    _validate_svg_element_tree(root)
+    root.set("xmlns", _SVG_NS)
+    return ET.tostring(root, encoding="unicode").encode("utf-8")
 
 
-def validate_svg_fragment(svg_text: str) -> None:
-    """Validate an inline SVG fragment (e.g. `style.coastTags[].svg`) against XSS/XXE."""
+def sanitize_svg_fragment(svg_text: str) -> str:
+    """Check an inline SVG fragment (e.g. `style.coastTags[].svg`) and return it rewritten."""
     if not svg_text.strip():
-        return
-    if _DANGEROUS_XML_DECL_RE.search(svg_text):
-        raise InvalidMapAssetError("SVG fragment cannot contain DOCTYPE or ENTITY declarations.")
-    wrapped = f"<svg xmlns='http://www.w3.org/2000/svg'>{svg_text}</svg>"
-    try:
-        root = ET.fromstring(wrapped)  # noqa: S314
-    except ET.ParseError as ex:
-        raise InvalidMapAssetError(f"Malformed SVG fragment: {ex}") from ex
-    _validate_svg_element_tree(root)
+        return ""
+    root = _clean_element(_parse_svg(f"<svg xmlns='{_SVG_NS}'>{svg_text}</svg>"))
+    if root is None:  # The wrapper is always kept.
+        return ""
+    children = "".join(ET.tostring(child, encoding="unicode") for child in root)
+    return escape(root.text or "") + children
 
 
-def validate_art_bytes(data: bytes, content_type: str) -> None:
-    """Verify magic bytes or XML structure for uploaded `.svg`, `.png`, or `.webp` payloads."""
+def sanitize_art_bytes(data: bytes, content_type: str) -> bytes:
+    """Check an uploaded `.svg`, `.png` or `.webp` and return the bytes to store."""
     if content_type == "image/svg+xml":
-        validate_svg_document(data)
-        return
+        return sanitize_svg_document(data)
     if content_type == "image/png":
         if not data.startswith(b"\x89PNG\r\n\x1a\n"):
             raise InvalidMapAssetError("File bytes do not match PNG signature.")
-        return
+        return data
     if content_type == "image/webp":
         if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
             raise InvalidMapAssetError("File bytes do not match WebP signature.")
-        return
+        return data
     raise InvalidMapAssetError(f"Unsupported content type '{content_type}'.")

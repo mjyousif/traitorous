@@ -1,4 +1,5 @@
 import type { LoadedFlagAsset } from '../../../types/mapPack';
+import { InlineSvg } from '../../ui/InlineSvg';
 
 export function DraftFlagPreview({
   flag,
@@ -22,7 +23,7 @@ export function DraftFlagPreview({
       }}
     >
       {flag?.kind === 'svg' ? (
-        <g dangerouslySetInnerHTML={{ __html: flag.svg }} />
+        <InlineSvg markup={flag.svg} />
       ) : flag?.kind === 'image' ? (
         <image
           href={flag.url}

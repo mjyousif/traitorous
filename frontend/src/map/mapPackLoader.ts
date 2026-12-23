@@ -13,6 +13,7 @@ import type {
   StyleLayer,
 } from '../types/mapPack';
 import { buildLoadedMapPack } from './buildMapLayout';
+import { cleanSvg } from './cleanSvg';
 import { applySkinArt, applySkinStyle, resolveSkin } from './mapSkins';
 import { markPreSplitAsset, splitLongStrokes } from './splitLongStrokes';
 
@@ -140,7 +141,7 @@ async function loadArtAsset(
       : { kind: 'image', url };
   }
   const rawSvg = await fetchText(url, mapId);
-  const svg = splitStrokes ? splitLongStrokes(rawSvg) : rawSvg;
+  const svg = splitStrokes ? splitLongStrokes(cleanSvg(rawSvg)) : rawSvg;
   const asset: LoadedArtAsset = alignment
     ? { kind: 'svg', svg, alignment }
     : { kind: 'svg', svg };
