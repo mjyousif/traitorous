@@ -134,7 +134,7 @@ function addAdminTurnEntries(
         verb: 'SPAWN',
         detail: `Spawned ${unitWord} in ${provinceName(provinces, order.origin)}${coast ? ` (${coast})` : ''}`,
         outcomeLabel: 'Added',
-        outcomeTone: 'admin',
+        outcomeTone: 'success',
         highlightUnitId: order.unit_id,
         highlightProvinces: collectProvinces(order.origin),
       });
@@ -161,7 +161,7 @@ function addAdminTurnEntries(
         verb: 'RELOCATE',
         detail: `Relocated → ${provinceName(provinces, order.target)}${targetCoast}`,
         outcomeLabel: 'Moved',
-        outcomeTone: 'admin',
+        outcomeTone: 'neutral',
         highlightUnitId: order.unit_id,
         highlightProvinces: collectProvinces(order.origin, order.target),
       });

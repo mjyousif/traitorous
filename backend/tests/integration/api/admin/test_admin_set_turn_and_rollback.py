@@ -256,3 +256,25 @@ def test_rollback_admin_snapshot_falls_back_on_invalid_next_phase_or_season():
         1902,
         "Movement",
     )
+
+
+def test_rollback_clears_draw_proposal_from_snapshot():
+    """Issue #946: rolling back a turn must not resurrect a pending draw proposal."""
+    game_id, host_headers, bob_headers, _carol_headers = _three_player_match()
+
+    propose_res = client.post(
+        f"/api/games/{game_id}/draw/propose",
+        json={"power": "GERMANY"},
+        headers=bob_headers,
+    )
+    assert propose_res.status_code == 200
+    assert GAMES[game_id].draw_proposal is not None
+
+    adj_res = client.post(f"/api/adjudicate?game_id={game_id}", headers=host_headers)
+    assert adj_res.status_code == 200
+    assert adj_res.json()["draw_proposal"] is None
+
+    rb_res = client.post(f"/api/admin/rollback?game_id={game_id}", headers=host_headers)
+    assert rb_res.status_code == 200
+    assert rb_res.json()["draw_proposal"] is None
+    assert GAMES[game_id].draw_proposal is None

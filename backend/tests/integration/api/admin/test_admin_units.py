@@ -151,3 +151,41 @@ def test_army_moved_by_admin_is_a_real_unit_that_captures_its_province():
 
     assert resolved["ownership"]["SPA"] == "FRANCE"
     assert [u["province"] for u in resolved["units"] if u["id"] == "FRA_A_MAR"] == ["SPA"]
+
+
+def test_board_edit_clears_finalized_powers():
+    """Issue #945: a board edit must unfinalize powers so nobody resolves on unseen orders."""
+    game_id = "mp_concert_104"
+    creator_headers = make_auth_headers("bot_bismarck", "bismarck@diplomacy.eu")
+    GAMES[game_id].finalized_powers = ["GERMANY", "FRANCE"]
+
+    res = direct_edit(game_id, creator_headers, moves={"GER_A_BER": "PRU"})
+    assert res.status_code == 200
+    assert res.json()["finalized_powers"] == []
+
+
+def test_board_edit_rejects_two_units_in_same_province():
+    """Issue #947: placing two non-dislodged units in one province must return 400."""
+    game_id = "mp_concert_104"
+    creator_headers = make_auth_headers("bot_bismarck", "bismarck@diplomacy.eu")
+    state = client.get(f"/api/game?game_id={game_id}", headers=creator_headers).json()["state"]
+    units = [dict(u) for u in state["units"]]
+    before_count = len(units)
+    next(u for u in units if u["id"] == "GER_A_BER")["province"] = "MUN"
+
+    res = client.post(
+        f"/api/admin/board-edit?game_id={game_id}",
+        json={
+            "expected_revision": state["board_revision"],
+            "expected_season": state["season"],
+            "expected_year": state["year"],
+            "expected_phase": state["phase"],
+            "units": units,
+            "ownership": state["ownership"],
+        },
+        headers=creator_headers,
+    )
+    assert res.status_code == 400
+    assert "Two units cannot share" in res.json()["detail"]
+    assert len(GAMES[game_id].units) == before_count
+    assert next(u for u in GAMES[game_id].units if u.id == "GER_A_BER").province == "BER"

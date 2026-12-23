@@ -101,10 +101,11 @@ async function openAs(
   }, player);
   const page = await context.newPage();
   await page.goto('/');
-  const row = page
-    .locator('[data-testid="featured-game-hero"], [data-testid="my-game-row"]')
-    .filter({ hasText: matchName });
-  await row.getByRole('button', { name: /^Resume as/ }).click();
+  await page
+    .getByRole('button', {
+      name: new RegExp(`^Resume as .+ in ${matchName}$`),
+    })
+    .click();
   await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
   return page;
 }
@@ -297,7 +298,20 @@ test.describe('Scenario: Admin Resolve Turn override', () => {
       await expect(
         bob.locator('[data-testid="order-arrow"][data-order-unit="ENG_F_EDI"]'),
       ).toHaveCount(0);
+      // Issue #945: a board edit must unfinalize Bob so nobody resolves on unseen orders.
+      await expect(bob.getByTestId('btn-finalize-orders')).toBeVisible({
+        timeout: 5000,
+      });
       await rec.recordStep(bob, 'player_impacted_order_reset_unimpacted_kept');
+
+      // Bob re-finalizes so Alice's finalize below auto-adjudicates Spring 1901 -> Fall 1901.
+      await api(BOB, `/api/finalize?game_id=${gameId}`, {
+        power: 'ENGLAND',
+        force: true,
+      });
+      await expect(bob.getByTestId('btn-unfinalize-orders')).toBeVisible({
+        timeout: 5000,
+      });
 
       // 1h. Branch 2: Turn moves on (Spring 1901 -> Fall 1901) while Alice has staged edits -> 409 Conflict & Discard Draft & Reload
       await expect(alice.getByTestId('toast-banner')).toHaveCount(0, {
@@ -366,6 +380,19 @@ test.describe('Scenario: Admin Resolve Turn override', () => {
       await alice.getByTestId('game-settings-admin-settings').click();
       await alice.getByTestId('btn-exit-admin-mode').click();
 
+      // 1j. Open the Admin Edit history entry on desktop to verify #972 tag tones and 1901 build marker
+      await alice.getByTestId('turn-history-select').click();
+      await alice.getByRole('option', { name: /Admin Edit/ }).click();
+      await expect(alice.getByTestId('history-orders-section')).toBeVisible();
+      await expect(alice.getByTestId('history-orders-section')).toContainText(
+        'Added',
+      );
+      await expect(alice.getByTestId('history-orders-section')).toContainText(
+        'Moved',
+      );
+      await rec.recordStep(alice, 'admin_edit_history_desktop');
+      await alice.getByTestId('turn-history-live').click();
+
       // 2. Host opens Administrator submenu inside Game Settings and sees Resolve Turn
       await alice.getByTestId('game-settings-trigger').click();
       await alice.getByTestId('game-settings-admin-settings').click();
@@ -416,6 +443,28 @@ test.describe('Scenario: Admin Resolve Turn override', () => {
         alicePhone.getByTestId('btn-admin-resolve-turn'),
       ).toBeVisible();
       await rec.recordStep(alicePhone, 'mobile_admin_menu_resolve_turn');
+
+      // 7. Phone Admin Edit history view with sheet raised to verify #972 tags on compact layout
+      await alicePhone.getByTestId('game-settings-trigger').click();
+      await alicePhone.locator('[data-testid="turn-history-select"]').tap();
+      await alicePhone.getByRole('option', { name: /Admin Edit/ }).tap();
+      await expect(
+        alicePhone.locator('[data-testid="turn-chronicle-pill"]'),
+      ).toHaveAttribute('data-viewing-past', 'true');
+      await alicePhone.locator('[data-testid="bottom-sheet-handle"]').tap();
+      await expect(
+        alicePhone.getByTestId('history-orders-section'),
+      ).toBeVisible();
+      await expect(
+        alicePhone.getByTestId('history-orders-section'),
+      ).toContainText('Added');
+      await expect(
+        alicePhone.getByTestId('history-orders-section'),
+      ).toContainText('Moved');
+      await alicePhone
+        .getByTestId('history-orders-section')
+        .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await rec.recordStep(alicePhone, 'mobile_admin_edit_history_sheet');
       rec.finalize('PASSED');
     } catch (error) {
       rec.finalize('FAILED');

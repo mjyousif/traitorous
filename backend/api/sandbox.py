@@ -244,6 +244,7 @@ async def rewind_hypothetical_turn(
             restored.active_power = power
             restored.timer = None
             restored.finalized_powers = []
+            restored.draw_proposal = None
             restored.admin_log = list(current.admin_log)
             restored.state_revision = max(restored.state_revision, current.state_revision) + 1
             restored.board_revision = max(restored.board_revision, current.board_revision) + 1
@@ -269,6 +270,7 @@ async def rewind_hypothetical_turn(
             restore_admin_snapshot(restored)
         restored.game_id = gid
         restored.finalized_powers = []
+        restored.draw_proposal = None
         keep_match_fields(restored, current)
         restored.admin_log = list(current.admin_log)
         restored.state_revision = max(restored.state_revision, current.state_revision) + 1

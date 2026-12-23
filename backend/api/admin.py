@@ -233,6 +233,7 @@ async def admin_rollback_turn(
         restore_admin_snapshot(prev_state)
 
     prev_state.finalized_powers = []
+    prev_state.draw_proposal = None
     keep_match_fields(prev_state, current)
     if current and current.timer:
         prev_state.timer = current.timer
