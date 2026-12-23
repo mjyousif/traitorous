@@ -38,7 +38,7 @@ export const DEFAULT_STUDIO_THEME: StyleLayer['theme'] = {
   impassableStripeOpacity: 0.14,
 };
 
-export type StudioWorkspaceMode = 'manual' | 'ai-file';
+export type StudioWorkspaceMode = 'manual' | 'ai-file' | 'world-crop';
 
 export type BorderWorkflowMode =
   'graph-organic' | 'mask-auto-graph' | 'mask-edge-locked';
