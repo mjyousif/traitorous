@@ -50,6 +50,21 @@ const asLook = (skin: string): LoadedMapPack => ({
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+describe('the theme the store starts on', () => {
+  const startWith = async (theme: string) => {
+    localStorage.setItem('traitorous_display_prefs', JSON.stringify({ theme }));
+    vi.resetModules();
+    const fresh = await import('./mapPackStore');
+    localStorage.clear();
+    return fresh.getMapTheme();
+  };
+
+  it('is the saved one, but never Aero before the server says it is on', async () => {
+    expect(await startWith('slate')).toBe('slate');
+    expect(await startWith('aero')).toBe('1901');
+  });
+});
+
 describe('setMapTheme', () => {
   beforeEach(() => {
     setMapTheme('slate');

@@ -7,6 +7,7 @@ import {
   readStoredDisplayPrefs,
   type Theme,
 } from '../utils/displayPrefs';
+import { shownTheme } from '../utils/themeFlags';
 import {
   DEFAULT_MAP_ID,
   fetchMapPack,
@@ -23,9 +24,12 @@ const pendingMapRequests = new Map<string, Promise<LoadedMapPack>>();
 
 // The player's interface theme, which picks the look every map is drawn in (a look names the
 // themes it serves). Read from the device at start so the first load is already in the right
-// look; `setMapTheme` keeps it current.
-let mapTheme: Theme =
-  readStoredDisplayPrefs()?.theme ?? DEFAULT_DISPLAY_PREFS.theme;
+// look; `setMapTheme` keeps it current. The server's flags are not known yet, so a saved Frutiger
+// Aero starts as the default theme.
+let mapTheme: Theme = shownTheme(
+  readStoredDisplayPrefs()?.theme ?? DEFAULT_DISPLAY_PREFS.theme,
+  false,
+);
 
 function emitChange(): void {
   for (const listener of listeners) {

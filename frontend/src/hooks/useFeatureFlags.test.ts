@@ -20,18 +20,29 @@ describe('useFeatureFlags', () => {
 
     const { result } = renderHook(() => useFeatureFlags());
     expect(result.current).toEqual({
-      flags: { mapStudio: false, mapArtUploads: false, copyrightAgent: null },
+      flags: {
+        mapStudio: false,
+        mapArtUploads: false,
+        aeroTheme: false,
+        copyrightAgent: null,
+      },
       ready: false,
     });
 
     resolveFlags({
       mapStudio: true,
       mapArtUploads: false,
+      aeroTheme: false,
       copyrightAgent: null,
     });
     await waitFor(() =>
       expect(result.current).toEqual({
-        flags: { mapStudio: true, mapArtUploads: false, copyrightAgent: null },
+        flags: {
+          mapStudio: true,
+          mapArtUploads: false,
+          aeroTheme: false,
+          copyrightAgent: null,
+        },
         ready: true,
       }),
     );
@@ -51,6 +62,7 @@ describe('useFeatureFlags', () => {
     resolveFlags({
       mapStudio: true,
       mapArtUploads: false,
+      aeroTheme: false,
       copyrightAgent: null,
     });
     await Promise.resolve();

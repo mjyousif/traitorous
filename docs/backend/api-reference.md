@@ -44,7 +44,7 @@ flowchart LR
 ### Runtime Feature Flags
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/features` | Return active runtime feature flags (`Cache-Control: no-store`; `ENABLE_MAP_STUDIO`, defaults `false`, and the registered DMCA agent) | *None* | `FeatureFlags` |
+| `GET` | `/api/features` | Return active runtime feature flags (`Cache-Control: no-store`; `ENABLE_MAP_STUDIO` and `ENABLE_AERO_THEME`, both default `false`, and the registered DMCA agent) | *None* | `FeatureFlags` |
 
 ### Client Telemetry
 | Method | Endpoint | Description | Request Body | Response Model |
@@ -211,11 +211,12 @@ The `/api/features` router ([`backend/api/features.py`](../../backend/api/featur
   {
     "map_studio": false,
     "map_art_uploads": false,
+    "aero_theme": false,
     "copyright_agent": null
   }
   ```
   `copyright_agent` is `null` until [`backend/copyright_agent.json`](../../backend/copyright_agent.json) is fully filled in, then `{ "name", "address", "phone", "email", "designation" }` (all public: the statute asks for them on the site, and the Terms of Service shows them).
-- **Evaluation semantics**: Reads `ENABLE_MAP_STUDIO` dynamically (`1`/`true`/`yes`/`on` → `true`; `0`/`false`/`no`/`off`, unset, empty, or unrecognized → `false`, failing closed). `map_art_uploads` is `map_studio`, except that on a hosted server (`runtime_mode.is_hosted()`) it stays `false` until `copyright_agent` is set; while it is `false`, `POST /api/studio/maps/{map_id}/assets` answers `403` (see [Terms of Service](../features/terms-of-service.md#art-uploads-and-the-dmca-agent)). When `map_studio` is `false`, `_StudioFeatureRoute` in [`backend/api/studio.py`](../../backend/api/studio.py) short-circuits every `/api/studio/maps/*` route with `404 Not Found` prior to body parsing or authentication.
+- **Evaluation semantics**: Reads `ENABLE_MAP_STUDIO` and `ENABLE_AERO_THEME` dynamically (`1`/`true`/`yes`/`on` → `true`; `0`/`false`/`no`/`off`, unset, empty, or unrecognized → `false`, failing closed). `map_art_uploads` is `map_studio`, except that on a hosted server (`runtime_mode.is_hosted()`) it stays `false` until `copyright_agent` is set; while it is `false`, `POST /api/studio/maps/{map_id}/assets` answers `403` (see [Terms of Service](../features/terms-of-service.md#art-uploads-and-the-dmca-agent)). When `map_studio` is `false`, `_StudioFeatureRoute` in [`backend/api/studio.py`](../../backend/api/studio.py) short-circuits every `/api/studio/maps/*` route with `404 Not Found` prior to body parsing or authentication.
 
 See [Runtime Feature Flags](../architecture/feature-flags.md) for full lifecycle details.
 

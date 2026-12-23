@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setMapTheme } from '../map/mapPackStore';
 import {
   DEFAULT_DISPLAY_PREFS,
@@ -7,6 +7,7 @@ import {
   readStoredDisplayPrefs,
   writeStoredDisplayPrefs,
 } from '../utils/displayPrefs';
+import { shownTheme } from '../utils/themeFlags';
 
 export interface UseDisplayPrefsResult {
   prefs: DisplayPrefs;
@@ -16,14 +17,17 @@ export interface UseDisplayPrefsResult {
 /**
  * Holds the display preferences of this browser. A change applies at once and is saved in this
  * browser only; other open tabs follow it. Nothing is saved to or read from the account (#724, #726).
+ *
+ * `aeroTheme` is the server's Frutiger Aero flag. While it is off, `prefs.theme` is the default in
+ * place of a saved Aero, and the saved choice stays as it is.
  */
-export function useDisplayPrefs(): UseDisplayPrefsResult {
-  const [prefs, setPrefs] = useState<DisplayPrefs>(
+export function useDisplayPrefs(aeroTheme = false): UseDisplayPrefsResult {
+  const [savedPrefs, setPrefs] = useState<DisplayPrefs>(
     () => readStoredDisplayPrefs() ?? DEFAULT_DISPLAY_PREFS,
   );
 
-  const prefsRef = useRef<DisplayPrefs>(prefs);
-  prefsRef.current = prefs;
+  const prefsRef = useRef<DisplayPrefs>(savedPrefs);
+  prefsRef.current = savedPrefs;
 
   // Another tab changed the settings, or cleared site storage (key null)
   useEffect(() => {
@@ -38,6 +42,11 @@ export function useDisplayPrefs(): UseDisplayPrefsResult {
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
+
+  const prefs = useMemo<DisplayPrefs>(() => {
+    const theme = shownTheme(savedPrefs.theme, aeroTheme);
+    return theme === savedPrefs.theme ? savedPrefs : { ...savedPrefs, theme };
+  }, [savedPrefs, aeroTheme]);
 
   // The theme sits on <html> so portalled modals, toasts and the loading screen follow it,
   // and the map store draws each map in the look the theme asks for.

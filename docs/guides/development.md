@@ -133,6 +133,8 @@ The Map & Nation Creator Studio (`/studio`, Lobby/Account menu entry points, and
   ```
 - **Toggling in Cloud Run / Terraform / CI**: Update `ENABLE_MAP_STUDIO=true|false` directly on the Cloud Run service (no Docker rebuild required), set `vars.ENABLE_MAP_STUDIO` in GitHub Actions, or set `enable_map_studio = true` in `terraform/terraform.tfvars`. See [Runtime Feature Flags Architecture & Runbook](../architecture/feature-flags.md) for full details.
 
+`ENABLE_AERO_THEME` gates the Frutiger Aero theme the same way: off in production, on in the local launchers unless your shell sets it.
+
 > [!WARNING]
 > With this flag the backend trusts unsigned tokens, and it also reads other tokens without checking their signature if it has no Supabase keys, so anyone who can reach it can act as any player. It belongs on a local machine only. Never set `ALLOW_INSECURE_DEV_AUTH=true`, `ENVIRONMENT=development` or `ENVIRONMENT=test` in `scripts/deploy.*`, `terraform/`, the `Dockerfile` or CI. The deployed container runs Uvicorn directly, so it never gets the flag from these launchers, and a flag that did leak into Cloud Run would be ignored.
 

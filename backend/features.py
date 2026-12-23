@@ -35,6 +35,7 @@ class FeatureFlags(BaseModel):
 
     map_studio: bool = False
     map_art_uploads: bool = False
+    aero_theme: bool = False
     copyright_agent: CopyrightAgent | None = None
 
 
@@ -116,10 +117,17 @@ def is_map_art_upload_enabled() -> bool:
     return False
 
 
+def is_aero_theme_enabled() -> bool:
+    """Whether players may pick the Frutiger Aero theme. A theme is drawn only in the browser, so
+    there is no endpoint to guard: the frontend reads this flag and hides the theme."""
+    return parse_bool_env("ENABLE_AERO_THEME", default=False)
+
+
 def get_feature_flags() -> FeatureFlags:
     """Return the current public runtime feature flags."""
     return FeatureFlags(
         map_studio=is_map_studio_enabled(),
         map_art_uploads=is_map_art_upload_enabled(),
+        aero_theme=is_aero_theme_enabled(),
         copyright_agent=get_copyright_agent(),
     )

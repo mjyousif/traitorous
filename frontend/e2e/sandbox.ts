@@ -44,12 +44,12 @@ export async function createSandbox(
 }
 
 /**
- * Opens the sandbox the way its owner does: signed in, from their games in the lobby (the owner
- * has no other game). A sandbox has no address of its own, so a reload lands on the lobby and
+ * Opens the sandbox the way its owner does: signed in, from the lobby's Sandboxes tab (the
+ * owner has no other game). A sandbox has no address of its own, so a reload lands on the lobby and
  * needs this again.
  */
 export async function openSandbox(page: Page, board: SandboxBoard) {
   await signInAs(page, board.owner);
-  await page.goto('/');
+  await page.goto('/sandboxes');
   await page.getByRole('button', { name: 'Open sandbox' }).click();
 }

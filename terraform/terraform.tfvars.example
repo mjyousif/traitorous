@@ -13,5 +13,6 @@ supabase_anon_key      = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 # resend_api_key       = "re_..."
 # public_app_url       = "https://traitoro.us"
 
-# Runtime feature flags (keep false in production until ready to launch Map Creator Studio)
+# Runtime feature flags (keep false in production until ready to launch each feature)
 # enable_map_studio = false
+# enable_aero_theme = false

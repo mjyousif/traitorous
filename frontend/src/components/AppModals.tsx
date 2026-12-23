@@ -136,6 +136,7 @@ export interface AppModalsProps {
   onCloseDisplaySettings?: () => void;
   displayPrefs?: DisplayPrefs;
   onChangeDisplayPrefs?: (change: Partial<DisplayPrefs>) => void;
+  aeroThemeEnabled?: boolean;
 }
 
 /**
@@ -194,6 +195,7 @@ export function AppModals({
   onCloseDisplaySettings,
   displayPrefs,
   onChangeDisplayPrefs,
+  aeroThemeEnabled = false,
 }: AppModalsProps) {
   return (
     <>
@@ -365,6 +367,7 @@ export function AppModals({
               <DisplaySettingsModal
                 isOpen={displaySettingsOpen}
                 prefs={displayPrefs}
+                aeroThemeEnabled={aeroThemeEnabled}
                 onChange={onChangeDisplayPrefs}
                 onClose={onCloseDisplaySettings}
               />

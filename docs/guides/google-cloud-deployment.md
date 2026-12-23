@@ -101,7 +101,7 @@ terraform apply -var="project_id=your-gcp-project-id"
   - Terraform owns the service's whole environment list: a variable set by hand in the console is removed on the next `terraform apply`. `PORT` is not set, because Cloud Run reserves it. `FRONTEND_ORIGIN` (`var.frontend_origin`) is the one origin CORS allows when hosted (`runtime_mode.is_hosted()`, i.e. on Cloud Run or under `ENVIRONMENT=production`); leave it empty when the frontend is served from the same container. `SUPABASE_KEY` is the service role key only.
 - [`terraform/monitoring.tf`](../../terraform/monitoring.tf): Provisions 5 Google Cloud Log-Based Metrics (`google_logging_metric`) extracting structured JSON fields emitted by [`backend/telemetry.py`](../../backend/telemetry.py).
 - [`terraform/dashboards.tf`](../../terraform/dashboards.tf): Provisions 3 Google Cloud Monitoring Dashboards (`google_monitoring_dashboard`) for API Endpoint Performance, Cloud Run Infrastructure & Scale-to-Zero Health, and Game Engine & Supabase Persistence.
-- [`terraform/variables.tf`](../../terraform/variables.tf): Configurable parameters (`project_id`, `region`, `service_name`, container image, Supabase URL, anon key, service role key, JWT secret, `enable_map_studio` defaulting to `false`).
+- [`terraform/variables.tf`](../../terraform/variables.tf): Configurable parameters (`project_id`, `region`, `service_name`, container image, Supabase URL, anon key, service role key, JWT secret, `enable_map_studio` and `enable_aero_theme`, both defaulting to `false`).
 - [`terraform/outputs.tf`](../../terraform/outputs.tf): Emits the live Cloud Run service URL, Artifact Registry endpoint, and provisioned Cloud Monitoring Dashboard resource IDs.
 
 ---
@@ -161,6 +161,7 @@ Add the following optional **Repository Variables** under **Settings > Secrets a
 - `AUTH_EMAIL_SENDER`: *(Optional)* From address of Supabase Auth emails; unset means `noreply@mail.traitoro.us` (sender name `Traitorous`).
 - `AUTH_EMAILS_PER_HOUR`: *(Optional)* Project-wide limit on Supabase Auth emails per hour; unset means 30.
 - `ENABLE_MAP_STUDIO`: Set to `true` or `false` to control the Map & Nation Creator Studio across CI deployments. Leave unset to preserve whatever value is configured directly on the Cloud Run service (`--update-env-vars` omits empty variables).
+- `ENABLE_AERO_THEME`: The same, for the Frutiger Aero theme.
 
 ---
 
@@ -179,6 +180,7 @@ The test suite (`backend/tests/`) is left out of the image by [`.dockerignore`](
 Experimental capabilities can be dark-launched behind runtime environment variables evaluated by [`backend/features.py`](../../backend/features.py) and exposed to the frontend via `GET /api/features` (`Cache-Control: no-store`). Because flags are read at runtime rather than baked into the Vite bundle (`VITE_*`), toggling a flag on Cloud Run requires no Docker image rebuild.
 
 - **`ENABLE_MAP_STUDIO`** *(default `false` in production; `true` in local dev launchers)*: Gates `/studio`, `/studio/:mapId`, Studio UI entry points, the Host Game **Map Theater** selector, and all `/api/studio/maps/*` routes (`404 Not Found` when disabled). Public `/api/maps/*` endpoints remain active for existing games. On Cloud Run, Studio's art uploads stay off unless `backend/copyright_agent.json` names a registered DMCA agent (see [Art uploads and the DMCA agent](../features/terms-of-service.md#art-uploads-and-the-dmca-agent)).
+- **`ENABLE_AERO_THEME`** *(default `false` in production; `true` in local dev launchers)*: Offers the Frutiger Aero theme in Display Settings. While it is off, players who had picked it see 1901.
 - **Instant Cloud Run toggle**:
   ```bash
   gcloud run services update traitorous --region us-central1 --update-env-vars ENABLE_MAP_STUDIO=true

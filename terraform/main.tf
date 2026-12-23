@@ -182,6 +182,11 @@ resource "google_cloud_run_v2_service" "diplomacy_service" {
         name  = "ENABLE_MAP_STUDIO"
         value = tostring(var.enable_map_studio)
       }
+
+      env {
+        name  = "ENABLE_AERO_THEME"
+        value = tostring(var.enable_aero_theme)
+      }
     }
   }
 }

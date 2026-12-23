@@ -12,6 +12,7 @@ function renderModal(overrides: Partial<DisplaySettingsModalProps> = {}) {
   const props: DisplaySettingsModalProps = {
     isOpen: true,
     prefs: DEFAULT_DISPLAY_PREFS,
+    aeroThemeEnabled: false,
     onChange: vi.fn(),
     onClose: vi.fn(),
     ...overrides,
@@ -203,6 +204,20 @@ describe('DisplaySettingsModal', () => {
     expect(props.onChange).toHaveBeenCalledWith({
       territoryNames: 'abbreviated',
     });
+  });
+
+  it('offers Frutiger Aero only while its flag is on', async () => {
+    const { props, rerender } = renderModal();
+    await userEvent.click(
+      screen.getByRole('tab', { name: 'Board Appearance' }),
+    );
+    expect(screen.getByTestId('display-theme-1901')).toBeInTheDocument();
+    expect(screen.getByTestId('display-theme-slate')).toBeInTheDocument();
+    expect(screen.queryByTestId('display-theme-aero')).not.toBeInTheDocument();
+
+    rerender(<DisplaySettingsModal {...props} aeroThemeEnabled />);
+    await userEvent.click(screen.getByTestId('display-theme-aero'));
+    expect(props.onChange).toHaveBeenCalledWith({ theme: 'aero' });
   });
 
   it('shows every unit mark as a tile and previews the chosen one', async () => {

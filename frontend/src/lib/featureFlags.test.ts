@@ -26,6 +26,7 @@ describe('fetchFeatureFlags', () => {
     expect(flags).toEqual({
       mapStudio: true,
       mapArtUploads: false,
+      aeroTheme: false,
       copyrightAgent: null,
     });
     expect(mockFetch).toHaveBeenCalledWith('/api/features', {
@@ -47,6 +48,20 @@ describe('fetchFeatureFlags', () => {
     expect(await fetchFeatureFlags()).toEqual(DEFAULT_FEATURE_FLAGS);
   });
 
+  it('reads aero_theme strictly', async () => {
+    for (const [sent, read] of [
+      [true, true],
+      [false, false],
+      ['true', false],
+    ]) {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ aero_theme: sent }),
+      });
+      expect((await fetchFeatureFlags()).aeroTheme).toBe(read);
+    }
+  });
+
   it('reads a well-formed copyright agent and drops a malformed one', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -59,6 +74,7 @@ describe('fetchFeatureFlags', () => {
     expect(await fetchFeatureFlags()).toEqual({
       mapStudio: true,
       mapArtUploads: true,
+      aeroTheme: false,
       copyrightAgent: AGENT,
     });
 

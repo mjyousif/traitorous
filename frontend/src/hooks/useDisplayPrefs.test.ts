@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getMapTheme } from '../map/mapPackStore';
 import {
   DEFAULT_DISPLAY_PREFS,
   type DisplayPrefs,
@@ -100,6 +101,26 @@ describe('useDisplayPrefs in this browser', () => {
       unitMark: 'vehicles',
       theme: 'aero',
     });
+  });
+
+  it('draws the default theme for a saved Aero while its flag is off, and keeps the choice', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme: 'aero' }));
+    const { result, rerender } = renderHook(
+      ({ aeroTheme }) => useDisplayPrefs(aeroTheme),
+      { initialProps: { aeroTheme: false } },
+    );
+    expect(result.current.prefs.theme).toBe('1901');
+    expect(document.documentElement.dataset.theme).toBe('1901');
+    expect(getMapTheme()).toBe('1901');
+
+    // Changing something else must not write the stand-in theme over the saved one
+    act(() => result.current.updatePrefs({ unitMark: 'letters' }));
+    expect(storedPrefs()).toEqual({ theme: 'aero', unitMark: 'letters' });
+
+    rerender({ aeroTheme: true });
+    expect(result.current.prefs.theme).toBe('aero');
+    expect(document.documentElement.dataset.theme).toBe('aero');
+    expect(getMapTheme()).toBe('aero');
   });
 
   it('follows a change made in another tab', () => {

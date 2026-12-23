@@ -27,6 +27,7 @@ def agent_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     path = tmp_path / "copyright_agent.json"
     path.write_text(json.dumps({key: None for key in _AGENT}), encoding="utf-8")
     monkeypatch.setattr(features, "COPYRIGHT_AGENT_PATH", path)
+    monkeypatch.delenv("ENABLE_AERO_THEME", raising=False)
     return path
 
 
@@ -48,7 +49,12 @@ def test_features_defaults_to_disabled_and_is_uncached(monkeypatch: pytest.Monke
     monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
     res = client.get("/api/features")
     assert res.status_code == 200
-    assert res.json() == {"map_studio": False, "map_art_uploads": False, "copyright_agent": None}
+    assert res.json() == {
+        "map_studio": False,
+        "map_art_uploads": False,
+        "aero_theme": False,
+        "copyright_agent": None,
+    }
     assert res.headers.get("cache-control") == "no-store"
 
 
@@ -71,6 +77,7 @@ def test_studio_endpoints_return_404_when_disabled(
     assert feat_res.json() == {
         "map_studio": False,
         "map_art_uploads": False,
+        "aero_theme": False,
         "copyright_agent": None,
     }
 
@@ -89,11 +96,30 @@ def test_studio_flag_truthy_values_enable_feature_and_routes(
 
     feat_res = client.get("/api/features")
     assert feat_res.status_code == 200
-    assert feat_res.json() == {"map_studio": True, "map_art_uploads": True, "copyright_agent": None}
+    assert feat_res.json() == {
+        "map_studio": True,
+        "map_art_uploads": True,
+        "aero_theme": False,
+        "copyright_agent": None,
+    }
 
     studio_res = client.get("/api/studio/maps", headers=alice_headers())
     assert studio_res.status_code == 200
     assert "templates" in studio_res.json()
+
+
+@pytest.mark.parametrize(
+    "raw_value,enabled",
+    [("true", True), (" ON ", True), ("1", True), ("", False), ("false", False), ("maybe", False)],
+)
+def test_aero_theme_flag_is_read_on_its_own(
+    monkeypatch: pytest.MonkeyPatch, raw_value: str, enabled: bool
+):
+    monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
+    monkeypatch.setenv("ENABLE_AERO_THEME", raw_value)
+    body = client.get("/api/features").json()
+    assert body["aero_theme"] is enabled
+    assert body["map_studio"] is False
 
 
 def test_public_maps_remain_available_when_studio_disabled(monkeypatch: pytest.MonkeyPatch):
@@ -133,6 +159,7 @@ def test_hosted_studio_works_but_refuses_art_without_a_dmca_agent(monkeypatch: p
     assert client.get("/api/features").json() == {
         "map_studio": True,
         "map_art_uploads": False,
+        "aero_theme": False,
         "copyright_agent": None,
     }
     assert client.get("/api/studio/maps", headers=alice_headers()).status_code == 200
@@ -182,6 +209,7 @@ def test_hosted_art_uploads_open_once_the_dmca_agent_is_registered(
     assert client.get("/api/features").json() == {
         "map_studio": True,
         "map_art_uploads": True,
+        "aero_theme": False,
         "copyright_agent": _AGENT,
     }
     assert _upload_status() != 403
@@ -195,5 +223,6 @@ def test_dmca_agent_alone_enables_neither_studio_nor_uploads(
     assert client.get("/api/features").json() == {
         "map_studio": False,
         "map_art_uploads": False,
+        "aero_theme": False,
         "copyright_agent": _AGENT,
     }
