@@ -18,6 +18,8 @@ export interface UsePieceGeometryOptions {
   activePower: Power;
   /** The winter's builds; null outside an adjustment phase. */
   builds?: Record<Power, { count: number; homes: string[] }> | null;
+  /** Units dislodged by the current past-turn resolution (not yet marked `is_dislodged` in `units`). */
+  dislodgedIds?: ReadonlySet<string>;
 }
 
 export interface PieceGeometry {
@@ -47,6 +49,7 @@ export function usePieceGeometry({
   pieceStyle,
   activePower,
   builds = null,
+  dislodgedIds,
 }: UsePieceGeometryOptions): PieceGeometry {
   const { unitsByProv, dislodgedByProv, unitsById } = useMemo(() => {
     const byProv: Record<string, Unit> = {};
@@ -94,7 +97,10 @@ export function usePieceGeometry({
   const getUnitPoint = useCallback(
     (unit: Unit): Point => {
       const basePt = getProvincePoint(unit.province, unit.coast);
-      if (unit.is_dislodged && unitsByProv[unit.province]) {
+      const steppedAside =
+        (unit.is_dislodged && Boolean(unitsByProv[unit.province])) ||
+        Boolean(dislodgedIds?.has(unit.id));
+      if (steppedAside) {
         const customDislodged = layout[unit.province]?.dislodged;
         if (customDislodged) {
           return customDislodged;
@@ -107,7 +113,14 @@ export function usePieceGeometry({
       }
       return basePt;
     },
-    [unitsByProv, getProvincePoint, describePiece, layout, pieceScale],
+    [
+      unitsByProv,
+      dislodgedIds,
+      getProvincePoint,
+      describePiece,
+      layout,
+      pieceScale,
+    ],
   );
 
   const startPoint = useMemo((): Point | null => {

@@ -18,6 +18,8 @@ const GOLD = '#c9a227';
 const PAPER = '#efe2c4';
 const SCORCH = '#3b2412';
 const SERIF = '"IM Fell English SC", "Palatino Linotype", Georgia, serif';
+const SLIP_FONT = '"EB Garamond", "Palatino Linotype", Georgia, serif';
+const SLIP_BASE_WIDTH = 66;
 
 /** A dash pattern with uneven gaps, like a frame inked by hand with a dry nib. */
 const BROKEN_INK = '11 2 5 3 14 2.5 3 2';
@@ -124,46 +126,64 @@ const SLIP =
   'L33 2L30.8 5.2L31.5 8L23 7.4L14 8.3L5 7.5L-4 8.4L-13 7.6L-22 8.3L-30 7.6L-32.5 4.2' +
   'L-30.2 1L-33 -2.5L-30.5 -5Z';
 
-/** The torn, scorched paper slip under a beaten unit, spattered red. */
+/** The torn, scorched paper slip under a beaten unit or failed order, fitted to its text. */
 function Slip({ text }: { text: string }) {
+  const width = Math.max(38, Math.round(text.length * 6.4 + 16));
+  const scaleX = width / SLIP_BASE_WIDTH;
+  const slipTransform = scaleX === 1 ? undefined : `scale(${scaleX}, 1)`;
   return (
     <>
       <path
         d={SLIP}
-        transform="translate(1.2, 1.6)"
+        transform={`translate(1.2, 1.6)${scaleX === 1 ? '' : ` scale(${scaleX}, 1)`}`}
         fill="rgba(10, 6, 2, 0.5)"
       />
-      <path d={SLIP} fill={PAPER} stroke="#6b4a2a" strokeWidth="0.6" />
-      <ellipse cx="-29" cy="1" rx="5" ry="7" fill={SCORCH} fillOpacity="0.35" />
+      <path
+        d={SLIP}
+        transform={slipTransform}
+        fill={PAPER}
+        stroke="#6b4a2a"
+        strokeWidth="0.6"
+      />
       <ellipse
-        cx="29.5"
+        cx={-29 * scaleX}
+        cy="1"
+        rx={5 * scaleX}
+        ry="7"
+        fill={SCORCH}
+        fillOpacity="0.35"
+      />
+      <ellipse
+        cx={29.5 * scaleX}
         cy="-1"
-        rx="4.5"
+        rx={4.5 * scaleX}
         ry="7"
         fill={SCORCH}
         fillOpacity="0.4"
       />
       <ellipse
-        cx="18"
+        cx={18 * scaleX}
         cy="7"
-        rx="5"
+        rx={5 * scaleX}
         ry="1.6"
         fill={SCORCH}
         fillOpacity="0.22"
       />
       <g fill={INK_RED}>
-        <circle cx="-20" cy="-4.8" r="1.3" />
-        <circle cx="-17.4" cy="-6" r="0.6" />
-        <circle cx="21" cy="4.6" r="1" />
-        <circle cx="24" cy="2.6" r="0.5" />
-        <circle cx="-23" cy="5" r="0.5" />
+        <circle cx={-20 * scaleX} cy="-4.8" r="1.3" />
+        <circle cx={-17.4 * scaleX} cy="-6" r="0.6" />
+        <circle cx={21 * scaleX} cy="4.6" r="1" />
+        <circle cx={24 * scaleX} cy="2.6" r="0.5" />
+        <circle cx={-23 * scaleX} cy="5" r="0.5" />
       </g>
       <text
-        y="3.6"
+        y="3.5"
         textAnchor="middle"
         fill={INK_RED}
-        fontSize="10.5"
-        fontFamily={SERIF}
+        fontSize="10"
+        fontWeight="700"
+        fontFamily={SLIP_FONT}
+        style={{ fontVariantNumeric: 'lining-nums' }}
       >
         {text}
       </text>
@@ -282,7 +302,8 @@ export const INK_BRASS_MARKERS: UnitMarkerSet = {
         fill="#2a1a08"
         fontSize="10"
         fontWeight="700"
-        fontFamily={SERIF}
+        fontFamily={SLIP_FONT}
+        style={{ fontVariantNumeric: 'lining-nums' }}
       >
         +{count}
       </text>

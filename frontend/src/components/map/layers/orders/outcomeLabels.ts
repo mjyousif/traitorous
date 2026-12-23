@@ -25,6 +25,13 @@ export interface OutcomeLabel extends LabelRequest {
 /** The DISLODGED! banner under a piece, as the standard markers draw it. */
 const BANNER = { width: 76, height: 16 };
 
+/** The base width of the torn paper slip path in `inkBrassMarkers.tsx`. */
+export const INK_BRASS_SLIP_MIN_WIDTH = 38;
+
+export function inkBrassSlipWidth(text: string): number {
+  return Math.max(INK_BRASS_SLIP_MIN_WIDTH, Math.round(text.length * 6.4 + 16));
+}
+
 /** How big a label is drawn in each look, so placement keeps it clear of pieces. */
 export function labelSize(
   kind: OutcomeLabelKind,
@@ -36,10 +43,17 @@ export function labelSize(
       ? { width: 32, height: 22 }
       : { width: 24, height: 24 };
   }
-  if (markers === 'inkBrass') return { width: 66, height: 17 };
+  if (markers === 'inkBrass') {
+    return { width: inkBrassSlipWidth(text), height: 17 };
+  }
   if (markers === 'glass')
     return { width: Math.round(text.length * 6.2 + 16), height: 17 };
   return { width: Math.round(text.length * 6.2 + 14), height: 20 };
+}
+
+function isNoConvoyReason(reason: string): boolean {
+  const lower = reason.toLowerCase();
+  return lower.includes('no convoy') || lower.includes('convoy path missing');
 }
 
 /** Every outcome label on a past turn: bounced moves, cut supports, a failed move's +N. */
@@ -118,14 +132,21 @@ export function collectOutcomeLabels(
             ? bounceLabel(res.attack_strength, opposing)
             : '✕ BOUNCED';
         add(u, `move:${u.id}`, 'tag', text, mid, dir);
+      } else if (
+        o.order_type === 'MOVE' &&
+        !res.succeeded &&
+        isNoConvoyReason(res.reason)
+      ) {
+        add(u, `move:${u.id}`, 'tag', 'NO CONVOY', mid, dir);
       } else if (!res.succeeded && supCount > 0) {
         add(u, `move:${u.id}`, 'badge', `+${supCount}`, mid, dir);
       }
     } else if (
       o.order_type === 'SUPPORT' &&
       o.aux_unit_origin &&
-      res.cut &&
-      !u.is_dislodged
+      !u.is_dislodged &&
+      !res.succeeded &&
+      (res.cut || !res.dislodged)
     ) {
       const from = getUnitPoint(u);
       const to =
@@ -138,11 +159,12 @@ export function collectOutcomeLabels(
               0.14,
               arrowScale,
             ).mid);
+      const isCut = Boolean(res.cut);
       add(
         u,
-        `cut:${u.id}`,
+        `${isCut ? 'cut' : 'void'}:${u.id}`,
         'tag',
-        'CUT',
+        isCut ? 'CUT' : 'VOID',
         { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 },
         { x: to.x - from.x, y: to.y - from.y },
       );
@@ -165,7 +187,10 @@ export function pieceObstacles(
   const boxes: MapBox[] = [];
   for (const u of units) {
     const pt = getUnitPoint(u);
-    const steppedAside = Boolean(u.is_dislodged && held.has(u.province));
+    const steppedAside = Boolean(
+      (u.is_dislodged && held.has(u.province)) ||
+        (ctx.historyView && resolutions[u.id]?.dislodged),
+    );
     const { frame } = describePiece(u.province, u.coast);
     const fp = pieceFootprint(frame, u.unit_type);
     boxes.push({

@@ -1,6 +1,6 @@
 import type { Unit } from '../../../../types/diplomacy';
 import { getPieceStyleSpec } from '../../../MapPiece';
-import { useArrowStyle } from './arrowStyle';
+import { FAILED_OPACITY, useArrowStyle } from './arrowStyle';
 import type { OrderLayerContext } from './orderLayerContext';
 import { PieceRingAt } from './PieceRingAt';
 import {
@@ -31,6 +31,9 @@ export function ConvoyChain({
     selectedUnitId,
     hoveredUnitId,
     historyView = false,
+    showSimulationOverlay,
+    sandboxMode,
+    simulationResult,
     pieceStyle,
     arrowScale,
   } = ctx;
@@ -48,6 +51,11 @@ export function ConvoyChain({
     historyView && (hoveredUnitId || selectedUnitId),
   );
   const isDimmed = hasHistoryFocus && !isFocused;
+  const simActive = showSimulationOverlay || sandboxMode;
+  const simRes = simActive ? simulationResult?.resolutions[unit.id] : null;
+  const isFadedFailure = Boolean(
+    historyView && simRes && !simRes.succeeded && !isFocused,
+  );
   const look = useArrowStyle();
   const chainPath = look.wobble(
     `M ${armyPt.x},${armyPt.y} L ${fleetPt.x},${fleetPt.y} L ${destPt.x},${destPt.y}`,
@@ -57,7 +65,9 @@ export function ConvoyChain({
   return (
     <g
       pointerEvents="none"
-      opacity={(isDimmed ? 0.22 : 1) * look.opacity}
+      opacity={
+        (isDimmed ? 0.22 : isFadedFailure ? FAILED_OPACITY : 1) * look.opacity
+      }
       data-testid="order-arrow"
       data-order-unit={unit.id}
       data-order-type="CONVOY"

@@ -1,3 +1,4 @@
+import { Ban } from 'lucide-react';
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { HistoryPowerGroup as HistoryPowerGroupModel } from '../../utils/historyTurnLog';
@@ -49,9 +50,11 @@ export const HistoryPowerGroup: React.FC<{
           };
           const isSelected = selectedOrderId === entry.id;
           const hideDetail =
+            !entry.detail ||
             entry.verb === 'HOLD' ||
             entry.verb === 'BUILD' ||
-            entry.verb === 'DISBAND';
+            entry.verb === 'DISBAND' ||
+            entry.verb === 'WAIVE';
           const compactDetail = hideDetail ? null : entry.detail;
           const unitIconSize = compact ? 18 : 19;
           const unitIcon = entry.unitType ? (
@@ -71,6 +74,13 @@ export const HistoryPowerGroup: React.FC<{
                 color={meta.color}
               />
             </svg>
+          ) : entry.iconKind === 'ban' ? (
+            <Ban
+              className={styles.historyUnitMarkIcon}
+              size={compact ? 15 : 16}
+              aria-hidden="true"
+              data-testid="history-order-waive-icon"
+            />
           ) : null;
           return (
             <Card

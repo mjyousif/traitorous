@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useImperativeHandle, useRef } from 'react';
+import { useImperativeHandle, useMemo, useRef } from 'react';
 import type { Power } from '../../../types/diplomacy';
 import type { HistoryActionType } from '../../../utils/historyHelpers';
 import { disbandsSettled } from '../../../utils/orderHelpers';
@@ -76,6 +76,19 @@ export function useGameMap(
   const isAdjustmentPhase = phase === 'Adjustments' || season === 'Winter';
   const isRetreatPhase = phase === 'Retreats';
 
+  const historyDislodgedIds = useMemo<ReadonlySet<string> | undefined>(() => {
+    if (!historyView || !(showSimulationOverlay || sandboxMode)) {
+      return undefined;
+    }
+    const resolutions = simulationResult?.resolutions;
+    if (!resolutions) return undefined;
+    const ids = new Set<string>();
+    for (const [id, res] of Object.entries(resolutions)) {
+      if (res.dislodged) ids.add(id);
+    }
+    return ids.size > 0 ? ids : undefined;
+  }, [historyView, showSimulationOverlay, sandboxMode, simulationResult]);
+
   const {
     unitsByProv,
     dislodgedByProv,
@@ -91,6 +104,7 @@ export function useGameMap(
     pieceStyle,
     activePower,
     builds: isAdjustmentPhase ? builds : null,
+    dislodgedIds: historyDislodgedIds,
   });
 
   const camera = useMapCamera({
@@ -107,6 +121,7 @@ export function useGameMap(
   const {
     cameraRef,
     touchPxPerUnit,
+    pxPerUnit,
     scheduleCameraSync,
     scaleZoom,
     stepZoom,
@@ -310,6 +325,7 @@ export function useGameMap(
     pieceStyle,
     unitMark,
     arrowScale,
+    pxPerUnit,
     selectedUnitId,
     hoveredUnitId,
     historyView,
@@ -351,6 +367,7 @@ export function useGameMap(
     showSimulationOverlay,
     sandboxMode,
     simulationResult,
+    phase,
     pieceStyle,
     unitMark,
     getUnitPoint,

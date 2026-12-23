@@ -339,4 +339,79 @@ describe('UnitsLayer highlights', () => {
     });
     expect(rimOf(disbanding.token(A_PAR))).toBe('#fca5a5');
   });
+
+  it('draws the hold ring only in the Movement phase (#970)', () => {
+    const orders = {
+      [A_PAR.id]: orderFor(A_PAR, 'HOLD', { is_explicit: true }),
+    };
+    expect(
+      draw([A_PAR], { orders, phase: 'Movement' })
+        .token(A_PAR)
+        .querySelector('polygon[stroke="#eab308"]'),
+    ).not.toBeNull();
+    expect(
+      draw([A_PAR], { orders, phase: 'Retreats' })
+        .token(A_PAR)
+        .querySelector('polygon[stroke="#eab308"]'),
+    ).toBeNull();
+    expect(
+      draw([A_PAR], { orders, phase: 'Adjustments' })
+        .token(A_PAR)
+        .querySelector('polygon[stroke="#eab308"]'),
+    ).toBeNull();
+  });
+
+  it('marks an auto-disbanded unit on a past turn even when its stored order is HOLD (#966)', () => {
+    const orders = {
+      [A_PAR.id]: orderFor(A_PAR, 'HOLD', { is_explicit: false }),
+    };
+    const sim = {
+      resolutions: {
+        [A_PAR.id]: {
+          order_type: 'DISBAND',
+          succeeded: true,
+        } as OrderResolution,
+      },
+    } as unknown as SimulationResult;
+    const past = draw([A_PAR], {
+      controlPower: null,
+      orders,
+      showSimulationOverlay: true,
+      simulationResult: sim,
+      phase: 'Adjustments',
+    });
+    expect(past.token(A_PAR)).toHaveTextContent('✕ DISBAND');
+    expect(rimOf(past.token(A_PAR))).toBe('#fca5a5');
+  });
+
+  it('treats simRes.dislodged like is_dislodged on a past turn and drops the hold ring (#965)', () => {
+    const orders = {
+      [A_PAR.id]: orderFor(A_PAR, 'HOLD', { is_explicit: true }),
+    };
+    const sim = {
+      resolutions: {
+        [A_PAR.id]: {
+          order_type: 'HOLD',
+          succeeded: false,
+          dislodged: true,
+        } as OrderResolution,
+      },
+    } as unknown as SimulationResult;
+    const past = draw([A_PAR], {
+      controlPower: null,
+      orders,
+      showSimulationOverlay: true,
+      simulationResult: sim,
+      phase: 'Movement',
+    });
+    expect(
+      past
+        .token(A_PAR)
+        .querySelector('[data-testid="dislodged-unit-indicator"]'),
+    ).not.toBeNull();
+    expect(
+      past.token(A_PAR).querySelector('polygon[stroke="#eab308"]'),
+    ).toBeNull();
+    expect(rimOf(past.token(A_PAR))).toBe('#fdba74');
+  });
 });

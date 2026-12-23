@@ -196,4 +196,52 @@ describe('OrderOutcomeLabelsLayer', () => {
     );
     expect(labels()[0]).toHaveAttribute('opacity', '0.22');
   });
+
+  it('labels failed convoys as NO CONVOY and void supports as VOID (#968)', () => {
+    const orders = {
+      [A_BRE.id]: orderFor(A_BRE, 'MOVE', {
+        target: 'PIC',
+        via_convoy: true,
+      }),
+      [A_BUR.id]: orderFor(A_BUR, 'SUPPORT', {
+        aux_unit_origin: 'PAR',
+        target: 'GAS',
+      }),
+    };
+    const { labels } = draw([A_BRE, A_BUR], orders, {
+      [A_BRE.id]: resolution(A_BRE, {
+        succeeded: false,
+        reason: 'Convoy path missing or disrupted moving to Picardy.',
+      }),
+      [A_BUR.id]: resolution(A_BUR, {
+        order_type: 'SUPPORT',
+        succeeded: false,
+        cut: false,
+        dislodged: false,
+        reason: 'Support void: Paris did not move to Gascony.',
+      }),
+    });
+    const text = labels().map((l) => l.textContent);
+    expect(text).toContain('NO CONVOY');
+    expect(text).toContain('VOID');
+  });
+
+  it('scales outcome labels up when pxPerUnit is small and fits inkBrass slips to their text (#969)', () => {
+    const { container } = draw(
+      [A_PAR, A_PIC, A_BUR],
+      BOUNCE_ORDERS,
+      BOUNCE_RESOLUTIONS,
+      { pieceStyle: 'kriegsspiel', pxPerUnit: 0.56 },
+    );
+    const layer = container.querySelector('[data-testid="outcome-labels"]')!;
+    const transform = layer.getAttribute('transform') ?? '';
+    const match = /scale\(([\d.]+)\)/.exec(transform);
+    expect(match).not.toBeNull();
+    // At 0.56 px/unit, scale >= 10 / (10 * 0.56) ≈ 1.786 so text is >= 10px on screen.
+    expect(Number(match![1]) * 10 * 0.56).toBeGreaterThanOrEqual(10);
+
+    const textEl = layer.querySelector('text')!;
+    expect(textEl.getAttribute('font-family')).toContain('EB Garamond');
+    expect(textEl.style.fontVariantNumeric).toBe('lining-nums');
+  });
 });
