@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { ART_UPLOADS_OFF_NOTE } from './artUploadsNote';
+import { NumberInput } from './NumberInput';
 import styles from './StudioInspector.module.css';
 
 export interface ArtInspectorProps {
@@ -128,27 +129,19 @@ export function ArtInspector({
           <div className={styles.row2}>
             <div className={fieldStyles.field}>
               <label>Offset X</label>
-              <input
-                type="number"
+              <NumberInput
                 value={ref.offsetX ?? 0}
-                onChange={(e) =>
-                  updateLayerRef(slot, {
-                    ...ref,
-                    offsetX: Number(e.target.value) || 0,
-                  })
+                onCommit={(offsetX) =>
+                  updateLayerRef(slot, { ...ref, offsetX })
                 }
               />
             </div>
             <div className={fieldStyles.field}>
               <label>Offset Y</label>
-              <input
-                type="number"
+              <NumberInput
                 value={ref.offsetY ?? 0}
-                onChange={(e) =>
-                  updateLayerRef(slot, {
-                    ...ref,
-                    offsetY: Number(e.target.value) || 0,
-                  })
+                onCommit={(offsetY) =>
+                  updateLayerRef(slot, { ...ref, offsetY })
                 }
               />
             </div>
