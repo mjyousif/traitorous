@@ -325,58 +325,51 @@ export function useStudioCanvas({
       }
 
       if (drag.kind === 'node') {
-        commitDrag(
-          (prev) => ({
-            ...prev,
-            nodePositions: { ...prev.nodePositions, [drag.provinceId]: pt },
-          }),
-        );
+        commitDrag((prev) => ({
+          ...prev,
+          nodePositions: { ...prev.nodePositions, [drag.provinceId]: pt },
+        }));
         return;
       }
 
       if (drag.kind === 'vertex' && vertexEditMode) {
         const oldPt = drag.current;
         setDrag({ kind: 'vertex', origin: drag.origin, current: pt });
-        commitDrag(
-          (prev) => ({
-            ...prev,
-            geometry: moveSharedPolygonVertex(prev.geometry, oldPt, pt, 3),
-          }),
-        );
+        commitDrag((prev) => ({
+          ...prev,
+          geometry: moveSharedPolygonVertex(prev.geometry, oldPt, pt, 3),
+        }));
         return;
       }
 
       if (drag.kind === 'marker') {
-        commitDrag(
-          (prev) =>
-            applyMarkerPositionInDraft(prev, drag.provinceId, drag.marker, pt),
+        commitDrag((prev) =>
+          applyMarkerPositionInDraft(prev, drag.provinceId, drag.marker, pt),
         );
         return;
       }
 
       if (drag.kind === 'coast-marker') {
-        commitDrag(
-          (prev) => {
-            const pStyle = prev.style.provinces[drag.provinceId];
-            if (!pStyle) return prev;
-            return {
-              ...prev,
-              style: {
-                ...prev.style,
-                provinces: {
-                  ...prev.style.provinces,
-                  [drag.provinceId]: {
-                    ...pStyle,
-                    coasts: {
-                      ...(pStyle.coasts ?? {}),
-                      [drag.coast]: [pt.x, pt.y],
-                    },
+        commitDrag((prev) => {
+          const pStyle = prev.style.provinces[drag.provinceId];
+          if (!pStyle) return prev;
+          return {
+            ...prev,
+            style: {
+              ...prev.style,
+              provinces: {
+                ...prev.style.provinces,
+                [drag.provinceId]: {
+                  ...pStyle,
+                  coasts: {
+                    ...(pStyle.coasts ?? {}),
+                    [drag.coast]: [pt.x, pt.y],
                   },
                 },
               },
-            };
-          },
-        );
+            },
+          };
+        });
         return;
       }
 
@@ -385,25 +378,23 @@ export function useStudioCanvas({
           (Math.atan2(pt.y - drag.center.y, pt.x - drag.center.x) * 180) /
             Math.PI,
         );
-        commitDrag(
-          (prev) => {
-            const pStyle = prev.style.provinces[drag.provinceId];
-            if (!pStyle?.name) return prev;
-            return {
-              ...prev,
-              style: {
-                ...prev.style,
-                provinces: {
-                  ...prev.style.provinces,
-                  [drag.provinceId]: {
-                    ...pStyle,
-                    name: { ...pStyle.name, angle },
-                  },
+        commitDrag((prev) => {
+          const pStyle = prev.style.provinces[drag.provinceId];
+          if (!pStyle?.name) return prev;
+          return {
+            ...prev,
+            style: {
+              ...prev.style,
+              provinces: {
+                ...prev.style.provinces,
+                [drag.provinceId]: {
+                  ...pStyle,
+                  name: { ...pStyle.name, angle },
                 },
               },
-            };
-          },
-        );
+            },
+          };
+        });
       }
     },
     [

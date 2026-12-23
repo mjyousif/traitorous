@@ -27,6 +27,8 @@ import { buildStudioPreviewPack } from './studioPreviewPack';
 import { useStudioRulesLock } from './useStudioRulesLock';
 
 const MAX_HISTORY = 40;
+/** Commits with one `coalesceKey` closer together than this share an undo step. */
+const COALESCE_MS = 1000;
 
 export interface UseStudioDocumentOptions {
   initialMapId?: string | null;
@@ -44,6 +46,11 @@ export function useStudioDocument({
   const [redoStack, setRedoStack] = useState<StudioDraft[]>([]);
   const [inlineSvgs, setInlineSvgs] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
+  // The run of same-key commits in progress; anything else ends it.
+  const coalesceRef = useRef<{ key: string; at: number } | null>(null);
+  const endCoalesce = useCallback(() => {
+    coalesceRef.current = null;
+  }, []);
   // A studio opened on an existing map (e.g. "Return to Studio" after a
   // playtest) starts on a placeholder starter draft until that map loads.
   // Mutating actions are refused meanwhile so they never save or publish the
@@ -83,6 +90,7 @@ export function useStudioDocument({
     library,
     useCallback(
       (forked: StudioDraft) => {
+        endCoalesce();
         setDraft(forked);
         setUndoStack([]);
         setRedoStack([]);
@@ -92,18 +100,33 @@ export function useStudioDocument({
           `Forked as '${forked.manifest.name}' (${forked.manifest.id}).`,
         );
       },
-      [triggerToast],
+      [endCoalesce, triggerToast],
     ),
   );
 
   const commitDraft = useCallback(
     (
       updater: (prev: StudioDraft) => StudioDraft,
-      options: { recordUndo?: boolean; syncEdges?: boolean } = {},
+      options: {
+        recordUndo?: boolean;
+        syncEdges?: boolean;
+        coalesceKey?: string;
+      } = {},
     ) => {
-      const { recordUndo = true, syncEdges = false } = options;
+      const { recordUndo = true, syncEdges = false, coalesceKey } = options;
+      const now = Date.now();
+      const last = coalesceRef.current;
+      const joinsRun =
+        coalesceKey !== undefined &&
+        last?.key === coalesceKey &&
+        now - last.at < COALESCE_MS;
+      coalesceRef.current =
+        recordUndo && coalesceKey !== undefined
+          ? { key: coalesceKey, at: now }
+          : null;
       setDraft((prev) => {
-        if (recordUndo) {
+        if (joinsRun) setRedoStack([]);
+        else if (recordUndo) {
           // StrictMode runs this updater twice; push `prev` only once.
           setUndoStack((stack) =>
             stack.at(-1) === prev
@@ -134,6 +157,7 @@ export function useStudioDocument({
   );
 
   const undo = useCallback(() => {
+    endCoalesce();
     setUndoStack((stack) => {
       if (stack.length === 0) return stack;
       const previous = stack[stack.length - 1];
@@ -145,9 +169,10 @@ export function useStudioDocument({
       setServerReport(null);
       return stack.slice(0, -1);
     });
-  }, []);
+  }, [endCoalesce]);
 
   const redo = useCallback(() => {
+    endCoalesce();
     setRedoStack((stack) => {
       if (stack.length === 0) return stack;
       const [next, ...rest] = stack;
@@ -159,7 +184,7 @@ export function useStudioDocument({
       setServerReport(null);
       return rest;
     });
-  }, []);
+  }, [endCoalesce]);
 
   const fetchLibrary = useCallback(async () => {
     setLoadingLibrary(true);
@@ -201,6 +226,7 @@ export function useStudioDocument({
           detail,
           cloneId ? { cloneAsId: cloneId } : {},
         );
+        endCoalesce();
         setDraft(loaded);
         syncBaselineFromDraft(loaded);
         setUndoStack([]);
@@ -221,7 +247,7 @@ export function useStudioDocument({
         setLoadingMap(false);
       }
     },
-    [setLoadingMap, syncBaselineFromDraft, triggerToast],
+    [endCoalesce, setLoadingMap, syncBaselineFromDraft, triggerToast],
   );
 
   useEffect(() => {
@@ -236,6 +262,7 @@ export function useStudioDocument({
 
   const startTemplate = useCallback(
     (kind: 'blank' | 'aegean') => {
+      endCoalesce();
       setDraft(
         kind === 'blank'
           ? createBlankStarterDraft()
@@ -253,7 +280,7 @@ export function useStudioDocument({
           : 'Loaded the Aegean 3-power starter.',
       );
     },
-    [clearBaseline, triggerToast],
+    [clearBaseline, endCoalesce, triggerToast],
   );
 
   const saveDraft = useCallback(
@@ -266,6 +293,7 @@ export function useStudioDocument({
         );
         return null;
       }
+      endCoalesce();
       setSaving(true);
       try {
         const updatedDraft = await persistStudioDraft(target);
@@ -286,6 +314,7 @@ export function useStudioDocument({
     },
     [
       draft,
+      endCoalesce,
       fetchLibrary,
       isBlockedByLock,
       refuseWhileLoading,

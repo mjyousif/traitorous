@@ -16,7 +16,11 @@ export interface ArtInspectorProps {
   draft: StudioDraft;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
-    options?: { recordUndo?: boolean; syncEdges?: boolean },
+    options?: {
+      recordUndo?: boolean;
+      syncEdges?: boolean;
+      coalesceKey?: string;
+    },
   ) => void;
   onUploadArtFile: (
     assetPath: string,
@@ -47,20 +51,24 @@ export function ArtInspector({
   const updateLayerRef = (
     slot: 'background' | 'foreground' | 'defs',
     ref: ArtLayerRef | undefined,
+    coalesceKey?: string,
   ) => {
-    onCommitDraft((prev) => ({
-      ...prev,
-      manifest: {
-        ...prev.manifest,
-        layers: {
-          ...prev.manifest.layers,
-          art: {
-            ...prev.manifest.layers.art,
-            [slot]: ref,
+    onCommitDraft(
+      (prev) => ({
+        ...prev,
+        manifest: {
+          ...prev.manifest,
+          layers: {
+            ...prev.manifest.layers,
+            art: {
+              ...prev.manifest.layers.art,
+              [slot]: ref,
+            },
           },
         },
-      },
-    }));
+      }),
+      { coalesceKey },
+    );
   };
 
   const handleUpload = async (
@@ -158,10 +166,11 @@ export function ArtInspector({
               step={0.02}
               value={ref.scale ?? 1}
               onChange={(e) =>
-                updateLayerRef(slot, {
-                  ...ref,
-                  scale: Number(e.target.value),
-                })
+                updateLayerRef(
+                  slot,
+                  { ...ref, scale: Number(e.target.value) },
+                  `art-${slot}-scale`,
+                )
               }
             />
           </div>
@@ -178,10 +187,11 @@ export function ArtInspector({
               step={0.05}
               value={ref.opacity ?? 1}
               onChange={(e) =>
-                updateLayerRef(slot, {
-                  ...ref,
-                  opacity: Number(e.target.value),
-                })
+                updateLayerRef(
+                  slot,
+                  { ...ref, opacity: Number(e.target.value) },
+                  `art-${slot}-opacity`,
+                )
               }
             />
           </div>

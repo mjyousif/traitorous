@@ -15,7 +15,11 @@ export interface StyleInspectorProps {
   selectedProvinceId: string | null;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
-    options?: { recordUndo?: boolean; syncEdges?: boolean },
+    options?: {
+      recordUndo?: boolean;
+      syncEdges?: boolean;
+      coalesceKey?: string;
+    },
   ) => void;
 }
 
@@ -37,20 +41,26 @@ export function StyleInspector({
     ? draft.style.provinces[selectedProvinceId]
     : undefined;
 
-  const updateProvStyle = (updater: (cur: ProvinceStyle) => ProvinceStyle) => {
+  const updateProvStyle = (
+    updater: (cur: ProvinceStyle) => ProvinceStyle,
+    coalesceKey?: string,
+  ) => {
     if (!selectedProvinceId || !pStyle) return;
-    onCommitDraft((prev) => ({
-      ...prev,
-      style: {
-        ...prev.style,
-        provinces: {
-          ...prev.style.provinces,
-          [selectedProvinceId]: updater(
-            prev.style.provinces[selectedProvinceId] ?? pStyle,
-          ),
+    onCommitDraft(
+      (prev) => ({
+        ...prev,
+        style: {
+          ...prev.style,
+          provinces: {
+            ...prev.style.provinces,
+            [selectedProvinceId]: updater(
+              prev.style.provinces[selectedProvinceId] ?? pStyle,
+            ),
+          },
         },
-      },
-    }));
+      }),
+      { coalesceKey },
+    );
   };
 
   return (
@@ -240,10 +250,13 @@ export function StyleInspector({
                     placeholder="e.g. NTH"
                     value={pStyle.shortName ?? ''}
                     onChange={(e) =>
-                      updateProvStyle((c) => ({
-                        ...c,
-                        shortName: e.target.value || undefined,
-                      }))
+                      updateProvStyle(
+                        (c) => ({
+                          ...c,
+                          shortName: e.target.value || undefined,
+                        }),
+                        `prov-${selectedProvinceId}-short-name`,
+                      )
                     }
                   />
                 </div>

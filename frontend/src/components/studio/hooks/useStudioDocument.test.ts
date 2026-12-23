@@ -166,3 +166,47 @@ describe('useStudioDocument rules lock & fork', () => {
     expect(result.current.rulesChanged).toBe(false);
   });
 });
+
+describe('useStudioDocument coalesced undo', () => {
+  afterEach(() => vi.useRealTimers());
+
+  type Doc = ReturnType<typeof useStudioDocument>;
+  const rename = (doc: Doc, name: string, key?: string) =>
+    doc.commitDraft(
+      (prev) => ({ ...prev, manifest: { ...prev.manifest, name } }),
+      { coalesceKey: key },
+    );
+
+  it('keeps a run of same-key commits as one step', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useStudioDocument({}));
+    const original = result.current.draft.manifest.name;
+
+    for (const name of ['A', 'Ab', 'Abc']) {
+      act(() => rename(result.current, name, 'map-name'));
+      act(() => vi.advanceTimersByTime(600));
+    }
+    act(() => result.current.undo());
+    expect(result.current.draft.manifest.name).toBe(original);
+    expect(result.current.canUndo).toBe(false);
+  });
+
+  it('starts a new step after a pause, another key, or an undo', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useStudioDocument({}));
+
+    act(() => rename(result.current, 'A', 'map-name'));
+    act(() => vi.advanceTimersByTime(1500));
+    act(() => rename(result.current, 'B', 'map-name'));
+    act(() => rename(result.current, 'C', 'other'));
+    act(() => result.current.undo());
+    expect(result.current.draft.manifest.name).toBe('B');
+
+    act(() => rename(result.current, 'D', 'map-name'));
+    expect(result.current.canRedo).toBe(false);
+    act(() => result.current.undo());
+    expect(result.current.draft.manifest.name).toBe('B');
+    act(() => result.current.undo());
+    expect(result.current.draft.manifest.name).toBe('A');
+  });
+});
