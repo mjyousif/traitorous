@@ -101,7 +101,10 @@ async def _notify(config: EmailConfig, game: GameState, resolved: str, inserted:
     game_link = f"{config.app_url}/game/{game.game_id}"
     timer = game.timer
     deadline = timer.deadline if timer and timer.stage == TimerStage.RUNNING else None
+    over = is_game_over(game)
     winner = topo.power_name(game.winner) if game.winner else None
+    is_draw = not winner and bool(game.draw_powers)
+    draw_powers = tuple(topo.power_name(p) for p in game.draw_powers) if is_draw else ()
     messages = []
     for uid, address in zip(order, addresses, strict=True):
         if not address:
@@ -114,13 +117,16 @@ async def _notify(config: EmailConfig, game: GameState, resolved: str, inserted:
             unsubscribe_link=(
                 f"{config.app_url}/api/notifications/unsubscribe/{settings[uid].unsubscribe_token}"
             ),
-            next_turn=None if winner else turn_label(game),
-            deadline=None if winner else deadline,
+            next_turn=None if over else turn_label(game),
+            deadline=None if over else deadline,
             winner_name=winner,
+            is_draw=is_draw,
+            draw_powers=draw_powers,
             timezone=settings[uid].timezone,
         )
         messages.append(build_message(email, config.sender, address))
     if not messages:
         return 0
-    key = f"adj-{game.game_id}-{resolved.replace(' ', '-')}"
+    prefix = "draw" if is_draw else "adj"
+    key = f"{prefix}-{game.game_id}-{resolved.replace(' ', '-')}"
     return await send_batch(config, messages, key)

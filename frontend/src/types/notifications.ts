@@ -2,7 +2,7 @@
  * In-app notices (#683). Mirrors `backend/domain/notifications.py`.
  *
  * A notice says only what a turn email may say: the match's name, the turn, the reader's own
- * power, the deadline and the winner.
+ * power, the deadline, and the winner or agreed draw powers.
  */
 
 export type NotificationKind = 'orders_due' | 'game_over';
@@ -18,6 +18,8 @@ export interface AppNotification {
   /** Unix time (seconds) the phase's clock ends; null without a running clock. */
   deadline: number | null;
   winner_name: string | null;
+  /** Display names of the powers sharing an agreed draw; null/absent otherwise. */
+  draw_powers?: string[] | null;
   created_at: string;
   read: boolean;
 }

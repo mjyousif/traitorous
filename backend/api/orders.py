@@ -157,6 +157,10 @@ async def update_batch_orders(
         )
     for o in req.orders:
         validate_order_lengths(o)
+        if o.unit_id not in unit_map and not o.unit_id.startswith("BUILD_"):
+            raise HTTPException(
+                status_code=404, detail=f"Unit or build order {o.unit_id} not found."
+            )
         validate_order_references(o, topology=topo)
         if is_multiplayer_match(game.game_id):
             owner = (

@@ -1,7 +1,8 @@
 """In-app notices (#683): the bell's feed of what happened in a player's matches while away.
 
 A notice says only what a turn email may say (#494): the match's name, the turn, the reader's own
-power, the deadline and the winner. Never orders, press, another player's name or a passcode.
+power, the deadline, and the winner or agreed draw powers. Never orders, press, another player's
+name or a passcode.
 """
 
 from enum import StrEnum
@@ -32,6 +33,7 @@ class Notification(BaseModel):
     power_name: str = ""
     deadline: float | None = None  # Unix time the phase's clock ends; None without a clock
     winner_name: str | None = None
+    draw_powers: list[str] | None = None
     created_at: str
     read: bool = False
 

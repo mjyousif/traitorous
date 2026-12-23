@@ -6,6 +6,7 @@ orders, press, other players' names or the match's passcode.
 """
 
 import html
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, tzinfo
 from typing import Any
@@ -20,6 +21,17 @@ CONTACT_EMAIL = "privacy@traitoro.us"
 _DUE_WORD = {"Movement": "orders", "Retreats": "retreats", "Adjustments": "builds"}
 
 
+def format_power_list(names: Sequence[str]) -> str:
+    """Join display names with English prose ('A and B' / 'A, B, and C')."""
+    if not names:
+        return ""
+    if len(names) == 1:
+        return names[0]
+    if len(names) == 2:
+        return f"{names[0]} and {names[1]}"
+    return f"{', '.join(names[:-1])}, and {names[-1]}"
+
+
 @dataclass(frozen=True)
 class TurnEmail:
     """One reader's email, before it is addressed."""
@@ -32,6 +44,8 @@ class TurnEmail:
     next_turn: str | None = None  # The phase now waiting on the reader
     deadline: float | None = None  # Unix time that phase's clock ends
     winner_name: str | None = None  # Set when the resolution ended the match
+    is_draw: bool = False  # Set when an agreed draw ended the match
+    draw_powers: tuple[str, ...] = ()  # Display names of the powers sharing the draw
     timezone: str | None = None  # Reader's chosen IANA timezone; None falls back to UTC
 
 
@@ -72,6 +86,13 @@ def _lines(email: TurnEmail) -> tuple[str, list[str], str]:
             "won the game."
         ]
         return subject, body, "See the final board"
+    if email.is_draw:
+        subject = f"{email.game_name}: Game ended in a draw"
+        shared = f", shared by {format_power_list(email.draw_powers)}" if email.draw_powers else ""
+        body = [
+            f"The game ended in an agreed draw in {email.game_name} during {email.resolved}{shared}."
+        ]
+        return subject, body, "See the final board"
     due = f"{email.next_turn} orders for {email.power_name} are due"
     due += f" by {format_deadline(email.deadline, email.timezone)}." if email.deadline else "."
     resolved = f"{email.resolved} has resolved in {email.game_name}."
@@ -98,11 +119,11 @@ def _stamp(label: str, ink: str, border: str) -> str:
 
 def _telegram_body(email: TurnEmail, paragraphs: list[str]) -> str:
     """The typed lines: the due line (deadline stamped in red), then what resolved; or, at the
-    end of the match, a green GAME OVER stamp and the winner."""
+    end of the match, a green GAME OVER stamp and the outcome."""
     esc = html.escape
     lead = f"padding:18px 22px 6px;{_TYPED};font-size:16px;line-height:1.7;color:#1f140a"
     after = f"padding:6px 22px 8px;{_TYPED};font-size:14px;line-height:1.7;color:#47341d"
-    if email.winner_name:
+    if email.winner_name or email.is_draw:
         stamp = _stamp("Game over", "#275a33", "#3a7547")
         return f'<tr><td style="{lead}">{stamp}<br>{esc(paragraphs[0])}</td></tr>'
     due = f"{email.next_turn} orders for {email.power_name} are due"

@@ -313,6 +313,7 @@ def test_accepting_a_draw_retires_orders_due_and_sends_game_over_notice():
         assert notice["kind"] == "game_over"
         assert notice["turn"] == draw_turn
         assert notice["winner_name"] is None
+        assert set(notice["draw_powers"]) == {"French Republic", "German Empire"}
         assert notice["deadline"] is None
 
 
