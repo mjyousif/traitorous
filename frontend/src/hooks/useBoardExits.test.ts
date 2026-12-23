@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { signOutUser } from '../lib/supabase';
 import type { AuthUser, MultiplayerGameSummary } from '../types/diplomacy';
 import { type BoardExitsOptions, useBoardExits } from './useBoardExits';
 
@@ -79,6 +80,18 @@ describe('useBoardExits', () => {
     const opts = options(false);
     const { result } = renderHook(() => useBoardExits(opts));
     await expect(result.current.handleBackToLobby()).resolves.toBe(false);
+    expect(opts.setViewMode).not.toHaveBeenCalled();
+  });
+
+  it('stays signed in when staged edits are kept', async () => {
+    vi.mocked(signOutUser).mockClear();
+    const opts = options(false);
+    const { result } = renderHook(() => useBoardExits(opts));
+    await result.current.handleSignOut();
+    expect(opts.confirmIfDirty).toHaveBeenCalledWith('sign out');
+    expect(signOutUser).not.toHaveBeenCalled();
+    expect(opts.closeAdminTools).not.toHaveBeenCalled();
+    expect(opts.clearSession).not.toHaveBeenCalled();
     expect(opts.setViewMode).not.toHaveBeenCalled();
   });
 
