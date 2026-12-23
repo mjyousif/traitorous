@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pressStore } from '../../lib/pressStore';
@@ -97,6 +97,44 @@ describe('WaitingRoomChat', () => {
     expect(
       screen.queryByRole('button', { name: /anonymous/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it('keeps what is typed while a message is on its way (#1055)', async () => {
+    const user = userEvent.setup();
+    supabase.authedFetch.mockResolvedValueOnce(
+      reply(200, { power: 'FRANCE', messages: [], last_read: {} }),
+    );
+    renderChat();
+    const input = screen.getByTestId('press-input');
+    await waitFor(() => expect(input).toBeEnabled());
+
+    let answer!: (res: unknown) => void;
+    const hold = () =>
+      supabase.authedFetch.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      );
+    hold();
+    await user.type(input, 'One{Enter}Two');
+    expect(input).toHaveValue('Two');
+    await act(async () =>
+      answer(
+        reply(
+          200,
+          message({ id: 'm2', sender: 'FRANCE', body: 'One', seq: 1 }),
+        ),
+      ),
+    );
+    expect(input).toHaveValue('Two');
+
+    // A refused message comes back above whatever was typed after it.
+    hold();
+    await user.type(input, '{Enter}Three');
+    await act(async () => answer(reply(429, { detail: 'Too quick.' })));
+    expect(input).toHaveValue('Two\nThree');
+    expect(screen.getByRole('alert')).toHaveTextContent('Too quick.');
   });
 
   it('says a no-press game clears the chat at the start', async () => {

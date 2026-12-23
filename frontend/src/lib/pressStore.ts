@@ -5,6 +5,15 @@ import {
   saveReadMarks,
 } from '../utils/pressHelpers';
 
+/** An unsent message, which belongs to the conversation it was written in. */
+export interface PressDraft {
+  text: string;
+  /** The mask it was written under, so coming back to it never signs an anonymous message. */
+  anonymous: boolean;
+  /** Why it could not be sent, until it is edited. */
+  error: string | null;
+}
+
 /**
  * The press of the match on screen, for the seat the player holds. It lives outside React so
  * the game socket can add to it and the Press section, the collapsed rail and the phone's top
@@ -31,6 +40,13 @@ export interface PressState {
    * because they are picked on the Diplomatic Standing rows, outside the Press section.
    */
   recipients: Power[];
+  /** Whether the mask is on, for a conversation with no draft of its own. */
+  anonymous: boolean;
+  /**
+   * Unsent messages by conversation. They are here so that they outlive the Press section,
+   * which unmounts when the sidebar collapses or the layout changes.
+   */
+  drafts: Record<string, PressDraft>;
   /** Whether the game socket is up. While it is down the press is polled. */
   socketOpen: boolean;
 }
@@ -44,6 +60,8 @@ const EMPTY: PressState = {
   lastRead: {},
   serverLastRead: {},
   recipients: [],
+  anonymous: false,
+  drafts: {},
   socketOpen: false,
 };
 
@@ -83,6 +101,14 @@ function mergeReadMarks(
     }
   }
   return next ?? current;
+}
+
+/** The drafts with one conversation's replaced, or dropped once there is nothing in it. */
+function withDraft(channel: string, draft: PressDraft) {
+  const drafts = { ...state.drafts };
+  if (draft.text || draft.error) drafts[channel] = draft;
+  else delete drafts[channel];
+  return drafts;
 }
 
 export const pressStore = {
@@ -226,6 +252,42 @@ export const pressStore = {
         ? state.recipients.filter((p) => p !== power)
         : [...state.recipients, power],
     );
+  },
+
+  /** Writes a conversation's draft. The mask it is under stays on once it is sent or emptied. */
+  setDraft(channel: string, text: string): void {
+    if (state.power === null) return;
+    const anonymous = state.drafts[channel]?.anonymous ?? state.anonymous;
+    set({
+      ...state,
+      anonymous,
+      drafts: withDraft(channel, { text, anonymous, error: null }),
+    });
+  },
+  /** Puts the mask on or off for the open conversation, and the ones with no draft. */
+  setAnonymous(channel: string, anonymous: boolean): void {
+    if (state.power === null) return;
+    const text = state.drafts[channel]?.text ?? '';
+    set({
+      ...state,
+      anonymous,
+      drafts: withDraft(channel, { text, anonymous, error: null }),
+    });
+  },
+  /**
+   * Gives a refused message back to the conversation it was written in, with the reason. Text
+   * written there since is kept instead. Nothing happens once another match or seat is open.
+   */
+  failDraft(
+    gameId: string,
+    power: Power,
+    channel: string,
+    draft: PressDraft,
+  ): void {
+    if (!inScope(gameId, power)) return;
+    const current = state.drafts[channel];
+    const next = current?.text ? { ...current, error: draft.error } : draft;
+    set({ ...state, drafts: withDraft(channel, next) });
   },
 
   setSocketOpen(open: boolean): void {

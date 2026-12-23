@@ -20,6 +20,7 @@ import {
   PUBLIC_CHANNEL,
 } from '../../utils/pressHelpers';
 import { CollapsibleSection } from '../ui/CollapsibleSection';
+import { CountBadge } from '../ui/CountBadge';
 import styles from './PressSection.module.css';
 import { PressChannelTabs } from './press/PressChannelTabs';
 import { PressComposer } from './press/PressComposer';
@@ -115,12 +116,9 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   // thread the player was never in.
   const [browseKey, setBrowseKey] = useState<string | null>(null);
   const recipients = press.recipients;
-  const [anonymous, setAnonymous] = useState(false);
-  const [text, setText] = useState('');
   const [pendingMessages, setPendingMessages] = useState<PendingPressMessage[]>(
     [],
   );
-  const [error, setError] = useState<string | null>(null);
   const [onScreen, setOnScreen] = useState(true);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -146,6 +144,11 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
     [ready, press.messages, press.lastRead, power, activeKey, viewerJoinedAt],
   );
   const active = channels.find((c) => c.key === activeKey) ?? channels[0];
+  // The draft is the open conversation's own: what is written to one country must never be
+  // sitting in the box when the public one opens.
+  const written = ready ? press.drafts[active.key] : undefined;
+  const text = written?.text ?? '';
+  const sendAnonymous = written?.anonymous ?? (ready && press.anonymous);
   const unread = channels.reduce((sum, c) => sum + c.unread, 0);
   const unreadByThread = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -182,12 +185,10 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
     // Set after the recipients, whose change clears it.
     setSeenRecipients(pressStore.getState().recipients);
     setBrowseKey(mine || key === PUBLIC_CHANNEL ? null : key);
-    setError(null);
   };
   const changeAnonymous = (next: boolean) => {
-    setAnonymous(next);
+    pressStore.setAnonymous(active.key, next);
     setBrowseKey(null);
-    setError(null);
   };
 
   const inOwnThread =
@@ -202,7 +203,6 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
       'Select a power in Diplomatic Standing to send an anonymous message.';
   else if (!inOwnThread) blocked = 'You are not in this thread.';
 
-  const sendAnonymous = anonymous;
   let destination = sendAnonymous
     ? 'To everyone, unsigned.'
     : 'To everyone, in the public box.';
@@ -251,15 +251,19 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   const handleSend = async () => {
     const body = text.trim();
     if ((!body && sendable.length === 0) || blocked) return;
+    const channelKey = active.key;
+    const requestAnonymous = sendAnonymous;
     if (body && containsUrl(body)) {
-      setError('Links and URLs are not allowed in press messages.');
+      pressStore.failDraft(gameId, power, channelKey, {
+        text,
+        anonymous: requestAnonymous,
+        error: 'Links and URLs are not allowed in press messages.',
+      });
       return;
     }
     const now = Date.now();
     const pendingId = `pending-${now}-${Math.random().toString(36).slice(2, 8)}`;
-    const channelKey = active.key;
     const requestRecipients = [...recipients];
-    const requestAnonymous = sendAnonymous;
     const requestOrders = [...sendable];
     const requestReplyTo =
       draftIsHere && draft?.sourceMessageId ? draft.sourceMessageId : undefined;
@@ -276,8 +280,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
         createdAt: now,
       },
     ]);
-    setText('');
-    setError(null);
+    pressStore.setDraft(channelKey, '');
 
     try {
       await sendPress(gameId, {
@@ -293,10 +296,12 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
         suggestionStore.clear();
       }
     } catch (ex) {
-      setText((cur) => (cur ? cur : body));
-      setError(
-        ex instanceof Error ? ex.message : 'The message could not be sent.',
-      );
+      pressStore.failDraft(gameId, power, channelKey, {
+        text: body,
+        anonymous: requestAnonymous,
+        error:
+          ex instanceof Error ? ex.message : 'The message could not be sent.',
+      });
     } finally {
       setPendingMessages((prev) => prev.filter((p) => p.id !== pendingId));
     }
@@ -386,13 +391,13 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
         <PressComposer
           plainOnly={surrendered}
           draft={text}
-          onDraftChange={setText}
+          onDraftChange={(next) => pressStore.setDraft(active.key, next)}
           anonymous={sendAnonymous}
           onAnonymousChange={changeAnonymous}
           destination={destination}
           blocked={blocked}
           sending={false}
-          error={error}
+          error={written?.error ?? null}
           onSend={handleSend}
           suggest={
             canSuggest || draftIsHere
@@ -419,13 +424,13 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
       collapsible={false}
       badge={
         unread > 0 ? (
-          <span
-            className={styles.unreadBadge}
-            data-testid="press-unread-total"
-            title={`${unread} unread`}
-          >
-            {unread > 99 ? '99+' : unread}
-          </span>
+          <CountBadge
+            count={unread}
+            size="md"
+            testId="press-unread-total"
+            role="status"
+            ariaLabel={`${unread} unread press ${unread === 1 ? 'message' : 'messages'}`}
+          />
         ) : undefined
       }
     >

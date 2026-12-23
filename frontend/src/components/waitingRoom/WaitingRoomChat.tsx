@@ -76,6 +76,8 @@ export const WaitingRoomChat: React.FC<WaitingRoomChatProps> = ({
     if (!body) return;
     setSending(true);
     setError(null);
+    // Emptied now, not once it is sent: the next message can be typed in the meantime.
+    setDraft('');
     try {
       await sendPress(gameId, {
         power,
@@ -84,8 +86,8 @@ export const WaitingRoomChat: React.FC<WaitingRoomChatProps> = ({
         body,
         orders: [],
       });
-      setDraft('');
     } catch (ex) {
+      setDraft((next) => (next ? `${body}\n${next}` : body));
       setError(
         ex instanceof Error ? ex.message : 'The message could not be sent.',
       );

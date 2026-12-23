@@ -1,5 +1,5 @@
 // @scenario press
-// @description Press (chat) between three seated players: public box, a private thread a third player never receives, one-way anonymous DMs in the Backchannel inbox, anonymous messages in a group thread and the public box, province links lighting the map, unread badges, the phone drawer, and a move suggestion written on the map, shown to its recipient, taken into their orders, and looked at again on its own turn years later.
+// @description Press (chat) between three seated players: public box, a private thread a third player never receives, one-way anonymous DMs in the Backchannel inbox, anonymous messages in a group thread and the public box, province links lighting the map, unread badges, a draft kept per conversation, the phone drawer, and a move suggestion written on the map, shown to its recipient, taken into their orders, and looked at again on its own turn years later.
 import { type Browser, expect, type Page, test } from './fixtures';
 import {
   clickProvince,
@@ -111,10 +111,10 @@ async function openAs(
   }, player);
   const page = await context.newPage();
   await page.goto('/');
-  const row = page
-    .locator('[data-testid="featured-game-hero"], [data-testid="my-game-row"]')
-    .filter({ hasText: matchName });
-  await row.getByRole('button', { name: /^Resume as/ }).click();
+  // Featured on its own, the game's card is the button itself, so it is found by its name.
+  await page
+    .getByRole('button', { name: new RegExp(`^Resume as .+ in ${matchName}$`) })
+    .click();
   await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
   return page;
 }
@@ -550,14 +550,6 @@ test.describe('Scenario: Press between three players', () => {
       await expect(bob.getByTestId('suggestion-pill')).toHaveCount(0);
       await expect(showPast).toHaveText('View');
 
-      // The match is now waiting on Alice in Spring 1904, which would make it the lobby's
-      // featured game for the tests after this one, so it goes.
-      const deleted = await fetch(`${DEFAULT_E2E_API_URL}/api/games/${gameId}`, {
-        method: 'DELETE',
-        headers: demoHeaders(ALICE),
-      });
-      expect(deleted.ok).toBe(true);
-
       recorder.finalize('PASSED');
     } catch (error) {
       recorder.finalize('FAILED');
@@ -640,6 +632,114 @@ test.describe('Scenario: Press between three players', () => {
       await expect(alice.locator('[data-testid="tools-drawer-layer"]')).not.toHaveAttribute('data-open', 'true');
       await expect(pressSheet).toHaveAttribute('data-open', 'true');
       await expect(alice.locator('[data-testid="press-destination"]:visible')).toHaveText('Private to Germany.');
+
+      recorder.finalize('PASSED');
+    } catch (error) {
+      recorder.finalize('FAILED');
+      throw error;
+    }
+  });
+
+  test('drafts: each conversation keeps its own, and typing ahead of a slow send', async ({
+    browser,
+  }) => {
+    const recorder = new ScenarioRecorder('press_drafts');
+    const matchName = `Press drafts ${Date.now()}`;
+    const secret = 'I will take Munich next turn.';
+    try {
+      const gameId = await createMatch(matchName);
+      const feed = async () =>
+        (await api(CAROL, `/api/press?game_id=${gameId}&power=ENGLAND`)).messages;
+      const alice = await openAs(browser, ALICE, matchName);
+      const phone = await openAs(browser, ALICE, matchName, true);
+      recorder.attachListeners(alice);
+      recorder.attachListeners(phone);
+      await phone.locator('[data-testid="mobile-press-toggle"]').tap();
+
+      for (const [page, name] of [
+        [alice, 'desktop'],
+        [phone, 'phone'],
+      ] as const) {
+        const input = page.locator('[data-testid="press-input"]:visible');
+        const england = page.locator('[data-testid="press-recipient-ENGLAND"]:visible');
+        // 1. A private draft, then the public box: it is empty, and Enter sends nothing.
+        await england.click();
+        await input.fill(secret);
+        await recorder.recordStep(page, `${name}_private_draft`);
+        await page.locator('[data-testid="press-channel-public"]:visible').click();
+        await expect(input).toHaveValue('');
+        await input.press('Enter');
+        await recorder.recordStep(page, `${name}_public_box_empty`);
+        expect(await feed()).toEqual([]);
+        // 2. Back in the thread, the draft is still there.
+        await england.click();
+        await expect(input).toHaveValue(secret);
+        await recorder.recordStep(page, `${name}_private_draft_is_back`);
+      }
+
+      // 3. The desktop draft outlives the collapsed sidebar and the phone layout.
+      await alice.locator('[data-testid="tools-sidebar-collapse-btn"]').click();
+      await expect(alice.locator('[data-testid="press-input"]:visible')).toHaveCount(0);
+      await recorder.recordStep(alice, 'desktop_collapsed_rail_press_button_clear');
+      await alice.locator('[data-testid="tools-rail-press-btn"]').click();
+      await expect(alice.locator('[data-testid="press-input"]:visible')).toHaveValue(secret);
+      await alice.setViewportSize({ width: 700, height: 900 });
+      await alice.locator('[data-testid="mobile-press-toggle"]').click();
+      await expect(alice.locator('[data-testid="press-input"]:visible')).toHaveValue(secret);
+      await alice.setViewportSize({ width: 1440, height: 900 });
+      await expect(alice.locator('[data-testid="press-input"]:visible')).toHaveValue(secret);
+
+      // 4. Unread press elsewhere is counted in a badge on the section's header.
+      await api(BOB, `/api/press?game_id=${gameId}`, {
+        power: BOB.power,
+        recipients: ['FRANCE'],
+        anonymous: false,
+        body: 'A word in private?',
+      });
+      await expect(alice.locator('[data-testid="press-unread-total"]')).toHaveText('1');
+      await recorder.recordStep(alice, 'desktop_unread_badge_on_header');
+
+      // 5. The waiting room chat: text typed while a message is on its way is kept.
+      const waiting = await api(ALICE, '/api/games', {
+        name: `${matchName} waiting`,
+        creator_power: ALICE.power,
+        user_id: ALICE.id,
+        email: ALICE.email,
+        display_name: ALICE.name,
+      });
+      for (const [page, name] of [
+        [alice, 'desktop'],
+        [phone, 'phone'],
+      ] as const) {
+        await page.goto(`/game/${waiting.game_id}`);
+        const chat = page.getByTestId('waiting-room-chat');
+        const input = chat.getByTestId('press-input');
+        await expect(input).toBeEnabled();
+        let release = () => {};
+        const held = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await page.route('**/api/press?*', async (route) => {
+          if (route.request().method() === 'POST') await held;
+          await route.continue();
+        });
+        await input.fill(`First from the ${name}`);
+        await input.press('Enter');
+        await input.fill('And another thing');
+        release();
+        await expect(
+          chat.getByTestId('press-message').filter({ hasText: `First from the ${name}` }),
+        ).toHaveCount(1);
+        await expect(chat.getByTestId('press-send')).toBeEnabled();
+        await expect(input).toHaveValue('And another thing');
+        await chat.scrollIntoViewIfNeeded();
+        await recorder.recordStep(page, `${name}_waiting_room_typed_ahead`);
+      }
+      const deleted = await fetch(
+        `${DEFAULT_E2E_API_URL}/api/games/${waiting.game_id}`,
+        { method: 'DELETE', headers: demoHeaders(ALICE) },
+      );
+      expect(deleted.ok).toBe(true);
 
       recorder.finalize('PASSED');
     } catch (error) {
