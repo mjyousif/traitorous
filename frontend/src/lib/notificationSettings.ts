@@ -2,8 +2,7 @@ import type {
   NotificationSettings,
   UpdateNotificationSettings,
 } from '../types/notifications';
-import { apiUrl, readErrorDetail } from './api';
-import { authedFetch } from './supabase';
+import { apiFetch, readErrorDetail } from './api';
 
 export type { NotificationSettings, UpdateNotificationSettings };
 
@@ -18,7 +17,7 @@ async function read(res: Response, fallback: string): Promise<Result> {
 
 export async function loadNotificationSettings(): Promise<Result> {
   try {
-    const res = await authedFetch(apiUrl('/notifications/settings'));
+    const res = await apiFetch('/notifications/settings');
     return await read(res, 'Unable to load notification settings.');
   } catch (err) {
     return {
@@ -35,10 +34,9 @@ export async function saveNotificationSettings(
   update: UpdateNotificationSettings,
 ): Promise<Result> {
   try {
-    const res = await authedFetch(apiUrl('/notifications/settings'), {
+    const res = await apiFetch('/notifications/settings', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(update),
+      json: update,
     });
     return await read(res, 'Unable to save your notification settings.');
   } catch (err) {

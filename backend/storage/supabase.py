@@ -63,7 +63,9 @@ from storage.supabase_http import (
     SupabaseUnavailable,
     _elapsed_ms,
     _execute_http,
+    _execute_read_list,
     _execute_write_op,
+    _get_json_list,
     fetch_all_pages,
     get_headers,
     get_supabase_url,
@@ -134,28 +136,14 @@ async def resolve_game_db_id(game_id: str, client: httpx.AsyncClient | None = No
         f"{get_supabase_url()}/rest/v1/multiplayer_games"
         f"?room_code=eq.{quote(game_id, safe='')}&select=id"
     )
-    start, status_code = time.perf_counter(), 0
-    try:
-        resp = await _execute_http("get", url, get_headers(), client=client)
-        status_code = resp.status_code
-        if resp.status_code != 200:
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        rows = resp.json()
-        if not isinstance(rows, list):
-            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
-        if not rows:
-            record_supabase_query("resolve_game_id", "not_found", status_code, _elapsed_ms(start))
-            return None
-        db_id = str(rows[0]["id"])
-        GAME_DB_IDS[game_id] = db_id
-        record_supabase_query("resolve_game_id", "ok", status_code, _elapsed_ms(start))
-        return db_id
-    except SupabaseUnavailable:
-        record_supabase_query("resolve_game_id", "error", status_code, _elapsed_ms(start))
-        raise
-    except Exception as ex:
-        record_supabase_query("resolve_game_id", "error", status_code, _elapsed_ms(start))
-        raise SupabaseUnavailable(str(ex)) from ex
+    rows = await _execute_read_list(
+        "resolve_game_id", url, get_headers(), client=client, empty_status="not_found"
+    )
+    if not rows:
+        return None
+    db_id = str(rows[0]["id"])
+    GAME_DB_IDS[game_id] = db_id
+    return db_id
 
 
 async def load_game_from_db(
@@ -173,13 +161,7 @@ async def load_game_from_db(
     start, status_code = time.perf_counter(), 0
 
     try:
-        resp = await _execute_http("get", url, get_headers(), client=client)
-        status_code = resp.status_code
-        if resp.status_code != 200:
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        rows = resp.json()
-        if not isinstance(rows, list):
-            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+        rows, status_code = await _get_json_list(url, get_headers(), client=client)
         if not rows:
             record_supabase_query("load_game", "not_found", status_code, _elapsed_ms(start))
             return None
@@ -219,9 +201,10 @@ async def load_game_from_db(
         )
 
     except Exception as ex:
-        record_supabase_query("load_game", "error", status_code, _elapsed_ms(start))
+        err_status = ex.status_code if isinstance(ex, SupabaseUnavailable) else status_code
+        record_supabase_query("load_game", "error", err_status, _elapsed_ms(start))
         logger.warning("Supabase exception loading game '%s': %s", game_id, ex)
-        raise SupabaseUnavailable(str(ex)) from ex
+        raise SupabaseUnavailable(str(ex), status_code=err_status) from ex
 
 
 async def load_all_summaries_from_db(

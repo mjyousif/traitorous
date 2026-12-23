@@ -10,6 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { copyText as writeClipboardText } from '../../../utils/clipboard';
 import { cx } from '../../../utils/cx';
 import {
   type AiBriefParams,
@@ -88,11 +89,11 @@ export function AiFileInspector({
   const activeReport = serverReport ?? clientReport;
 
   const copyText = async (text: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
+    const copied = await writeClipboardText(text);
+    if (copied) {
       setPromptPreview(null);
       triggerToast?.(`Copied ${label} to clipboard.`);
-    } catch {
+    } else {
       setPromptPreview(text);
       triggerToast?.(`Clipboard unavailable — ${label} shown below.`);
     }

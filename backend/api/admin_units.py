@@ -20,7 +20,6 @@ from security.auth import AuthUser, get_current_user
 from security.secrecy import (
     sanitize_game_state_for_viewer,
     verify_admin_access,
-    viewer_ack_ids,
     viewer_power_for,
 )
 from services.order_guards import reject_if_not_started
@@ -214,8 +213,4 @@ async def admin_batch_board_edit(
     actor_id = resolve_admin_actor(gid, current_user)
     await ensure_profile_loaded(actor_id)
     await record_admin_history_and_log(gid, before_state, game, summary_lines, actor_id=actor_id)
-    return sanitize_game_state_for_viewer(
-        game,
-        viewer_power_for(gid, current_user),
-        viewer_ack_ids(current_user),
-    )
+    return sanitize_game_state_for_viewer(game, viewer_power_for(gid, current_user))

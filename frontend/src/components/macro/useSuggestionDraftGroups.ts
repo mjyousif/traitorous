@@ -57,6 +57,20 @@ export function useSuggestionDraftGroups({
     return availablePowers
       .map((power) => {
         const items: DraftItem[] = [];
+        const appendUnits = (wantDislodged: boolean) => {
+          for (const unit of units) {
+            if (
+              unit.power === power &&
+              Boolean(unit.is_dislodged) === wantDislodged
+            ) {
+              const order =
+                stagedById.get(unit.id) ??
+                boardOrders[unit.id] ??
+                holdOrder(unit, false);
+              items.push({ kind: 'unit', id: unit.id, unit, order });
+            }
+          }
+        };
         if (isAdjustmentPhase) {
           const buildInfo = builds?.[power];
           if (buildInfo && buildInfo.count > 0 && buildInfo.homes.length > 0) {
@@ -70,36 +84,10 @@ export function useSuggestionDraftGroups({
               items.push({ kind: 'build', id, homeProv: home, order });
             }
           } else if (buildInfo && buildInfo.count < 0) {
-            for (const unit of units) {
-              if (unit.power === power && !unit.is_dislodged) {
-                const order =
-                  stagedById.get(unit.id) ??
-                  boardOrders[unit.id] ??
-                  holdOrder(unit, false);
-                items.push({ kind: 'unit', id: unit.id, unit, order });
-              }
-            }
-          }
-        } else if (isRetreatPhase) {
-          for (const unit of units) {
-            if (unit.power === power && unit.is_dislodged) {
-              const order =
-                stagedById.get(unit.id) ??
-                boardOrders[unit.id] ??
-                holdOrder(unit, false);
-              items.push({ kind: 'unit', id: unit.id, unit, order });
-            }
+            appendUnits(false);
           }
         } else {
-          for (const unit of units) {
-            if (unit.power === power && !unit.is_dislodged) {
-              const order =
-                stagedById.get(unit.id) ??
-                boardOrders[unit.id] ??
-                holdOrder(unit, false);
-              items.push({ kind: 'unit', id: unit.id, unit, order });
-            }
-          }
+          appendUnits(isRetreatPhase);
         }
         return { power, items };
       })

@@ -6,39 +6,18 @@ import json
 import time
 from pathlib import Path
 
-import jwt
 from domain.orders import OrderType
 from fastapi.testclient import TestClient
 from main import app
 from storage.store import GAMES
+from tests.auth_helpers import TEST_JWT_SECRET
+from tests.auth_helpers import auth_headers as auth_headers
+from tests.auth_helpers import make_jwt as make_jwt
 
-JWT_SECRET = "test-secret-at-least-32-chars-long-12345"
+JWT_SECRET = TEST_JWT_SECRET
 
 
 client = TestClient(app)
-
-
-def make_jwt(
-    user_id: str,
-    email: str,
-    secret: str = JWT_SECRET,
-    exp_offset: int = 3600,
-    aud: str = "authenticated",
-) -> str:
-    payload = {"sub": user_id, "email": email, "exp": int(time.time()) + exp_offset}
-    if aud:
-        payload["aud"] = aud
-    return jwt.encode(payload, secret, algorithm="HS256")
-
-
-def auth_headers(
-    user_id: str,
-    email: str,
-    secret: str = JWT_SECRET,
-    exp_offset: int = 3600,
-    aud: str = "authenticated",
-) -> dict:
-    return {"Authorization": f"Bearer {make_jwt(user_id, email, secret, exp_offset, aud)}"}
 
 
 def load_quickstart():

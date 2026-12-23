@@ -7,7 +7,6 @@ from datetime import UTC, datetime
 from api.match_ids import new_match_id
 from api.saved_sandbox_helpers import file_saved_sandbox, fresh_sandbox_board, new_saved_sandbox_id
 from api.solo_sandbox_helpers import collect_export_history, create_or_resume_solo_sandbox
-from domain.board import validate_power_id
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from domain.ids import DEFAULT_MAP_ID
 from domain.requests import (
@@ -470,17 +469,9 @@ async def get_game(
     game = await resolve_game(game_id)
     gid = game.game_id
     topo = get_topology(game.map_id)
-    requested_power: str | None = None
-    if power is not None:
-        try:
-            requested_power = validate_power_id(power)
-        except ValueError as ex:
-            raise HTTPException(status_code=422, detail=str(ex)) from ex
-        if requested_power not in topo.power_set:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Power '{requested_power}' does not exist on map '{game.map_id}'.",
-            )
+    from api.admin_utils import resolve_requested_power
+
+    requested_power = resolve_requested_power(power, game.map_id, topo)
     # Before the clock is ticked, so a caller who may not see the match cannot resolve its turn.
     require_view_access(gid, current_user, x_passcode, client=client_address(request))
     await turn_service.tick_timer(game)

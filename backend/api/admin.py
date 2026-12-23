@@ -5,7 +5,6 @@ import time
 from datetime import UTC, datetime
 
 from api.admin_utils import (
-    create_admin_log_entry,
     keep_match_fields,
     record_admin_history_and_log,
     reset_phase_state,
@@ -43,7 +42,6 @@ from security.secrecy import (
     require_view_access,
     sanitize_game_state_for_viewer,
     verify_admin_access,
-    viewer_ack_ids,
     viewer_power_for,
     with_sanitized_admin_log,
 )
@@ -242,28 +240,17 @@ async def admin_rollback_turn(
     if not prev_state.turn_history and current and current.turn_history:
         prev_state.turn_history = list(current.turn_history)
     summary_line = f"[ADMIN OVERRIDE] Rolled back turn to {turn_label(prev_state)} Phase."
-    prev_state.turn_history.insert(0, summary_line)
-
-    actor_id = resolve_admin_actor(gid, current_user)
-    await ensure_profile_loaded(actor_id)
     if current and current.admin_log:
         prev_state.admin_log = list(current.admin_log)
-    prev_state.admin_log.append(
-        create_admin_log_entry(
-            gid,
-            season=prev_state.season,
-            year=prev_state.year,
-            phase=prev_state.phase,
-            summary_lines=[summary_line],
-            actor_id=actor_id,
-        )
-    )
-    prev_state.state_revision = (
-        max(prev_state.state_revision, current.state_revision if current else 1) + 1
-    )
-    prev_state.board_revision = (
-        max(prev_state.board_revision, current.board_revision if current else 1) + 1
-    )
+    from api.admin_utils import append_admin_log
+    from engine.order_utils import bump_revisions
+
+    await append_admin_log(prev_state, [summary_line], current_user)
+    if current is not None:
+        bump_revisions(prev_state, current)
+    else:
+        prev_state.state_revision = max(prev_state.state_revision, 1) + 1
+        prev_state.board_revision = max(prev_state.board_revision, 1) + 1
 
     clear_ephemeral_sandboxes_for(gid)
     GAMES[gid] = prev_state
@@ -329,11 +316,7 @@ async def admin_set_turn(
         [summary_line],
         actor_id=actor_id,
     )
-    return sanitize_game_state_for_viewer(
-        game,
-        viewer_power_for(gid, current_user),
-        viewer_ack_ids(current_user),
-    )
+    return sanitize_game_state_for_viewer(game, viewer_power_for(gid, current_user))
 
 
 @router.post(

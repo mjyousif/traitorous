@@ -468,7 +468,7 @@
 
 /* ---- Letters: every dialog is a sheet of cream writing paper in sepia ink. The palette above is
    swapped for an ink-on-paper one inside it, so every control in a dialog follows. ---- */
-[data-theme="1901"] [data-surface="letter"] {
+[data-theme="1901"] :is([data-surface="letter"], [data-surface="telegram"]) {
   color-scheme: light;
   color: var(--text-ivory);
   --text-ivory: #2b1d10;
@@ -514,6 +514,9 @@
   --violet-primary: #66478c;
   --violet-strong: #4d3270;
   --ink-on-accent: #3a2606;
+}
+
+[data-theme="1901"] [data-surface="letter"] {
   --surface-page: #ead9b3;
   --surface-panel: #f1e4c4;
   --surface-deep: #e6d3a9;
@@ -614,55 +617,10 @@
 
 /* ---- Telegrams: press messages and the toast are typed on a buff telegraph form ---- */
 [data-theme="1901"] [data-surface="telegram"] {
-  color-scheme: light;
-  color: var(--text-ivory);
   --font-sans: "Special Elite", "Courier New", Courier, monospace;
   font-family: var(--font-sans);
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  --text-ivory: #2b1d10;
-  --text-bright: #1f140a;
-  --text-soft: #281a0d;
-  --text-primary: #33230f;
-  --text-secondary: #47341d;
-  --text-muted: #65502f;
-  --text-subtle: #705a38;
-  --text-dim: #877152;
-  --text-parchment: #3a2606;
-
-  --gold-text: #6a4a10;
-  --gold-primary: #b8892e;
-  --gold-dark: #8a6417;
-  --gold-bright: #a27a2b;
-  --gold-warm: #b08636;
-  --gold-light: #c49c4e;
-  --gold-soft: #74500f;
-  --gold-metal: #ad862a;
-  --gold-deep: #5e430d;
-  --amber-text: #844600;
-  --amber-primary: #c27a12;
-  --amber-tint: rgba(194, 122, 18, 0.16);
-  --yellow-primary: #a88317;
-  --danger-text-soft: #641212;
-  --danger-text: #861b16;
-  --danger-light: #9e2c26;
-  --danger-primary: #a3302a;
-  --danger-tint: rgba(163, 48, 42, 0.13);
-  --success-soft: #1d4628;
-  --success-text: #275a33;
-  --success-primary: #3a7547;
-  --success-strong: #2e6a3e;
-  --success-tint: rgba(58, 117, 71, 0.15);
-  --info-pale: #1a3253;
-  --info-text: #22436b;
-  --info-primary: #2d5786;
-  --info-sky: #2d5786;
-  --info-sky-strong: #244a74;
-  --info-blue: #2d5786;
-  --violet-text: #472d6a;
-  --violet-primary: #66478c;
-  --violet-strong: #4d3270;
-  --ink-on-accent: #3a2606;
   --surface-card: #efdfae;
   --surface-card-alt: #e9d59e;
   --surface-raised: #f3e6bd;

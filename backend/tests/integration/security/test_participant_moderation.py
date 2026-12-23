@@ -2,7 +2,6 @@
 
 import os
 
-import jwt
 import pytest
 from fastapi.testclient import TestClient
 from main import app
@@ -18,13 +17,11 @@ OUTSIDER_ID = "00000000-0000-0000-0000-000000000d0d"
 
 
 def _h(user_id: str, email: str) -> dict[str, str]:
-    secret = os.getenv("SUPABASE_JWT_SECRET", "k" * 32)
-    token = jwt.encode(
-        {"sub": user_id, "email": email, "aud": "authenticated"},
-        secret,
-        algorithm="HS256",
+    from tests.auth_helpers import auth_headers
+
+    return auth_headers(
+        user_id, email, secret=os.getenv("SUPABASE_JWT_SECRET", "k" * 32), exp_offset=None
     )
-    return {"Authorization": f"Bearer {token}"}
 
 
 def _create_match(*, passcode: str | None = None) -> str:

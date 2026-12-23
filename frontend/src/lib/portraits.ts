@@ -1,15 +1,13 @@
-import { apiUrl, readErrorDetail } from './api';
-import { authedFetch } from './supabase';
+import { apiFetch, readErrorDetail } from './api';
 
 /** Choose a bundled WWI leader portrait as the profile picture (null clears it). */
 export async function saveAccountPortrait(
   portraitId: string | null,
 ): Promise<{ avatarUrl: string | null; error: string | null }> {
   try {
-    const res = await authedFetch(apiUrl('/account/portrait'), {
+    const res = await apiFetch('/account/portrait', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ portrait_id: portraitId }),
+      json: { portrait_id: portraitId },
     });
     if (!res.ok) {
       return {
@@ -30,7 +28,7 @@ export async function saveAccountPortrait(
 /** The signed-in user's stored `avatar_url`, or null. */
 export async function loadOwnAvatarUrl(): Promise<string | null> {
   try {
-    const res = await authedFetch(apiUrl('/users/me/profile'));
+    const res = await apiFetch('/users/me/profile');
     if (!res.ok) return null;
     const body = (await res.json()) as { avatar_url?: string | null };
     return body.avatar_url ?? null;

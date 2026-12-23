@@ -30,6 +30,10 @@ _REJECTED_KEYS_LOGGED: set[str] = set()
 class SupabaseUnavailable(Exception):
     """Supabase gave no usable answer, so nothing can be concluded about what it holds."""
 
+    def __init__(self, message: str = "", *, status_code: int = 0) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
 
 class SupabaseRateLimited(SupabaseUnavailable):
     """Supabase refused with HTTP 429: the caller asked too soon (e.g. the per-address email
@@ -169,6 +173,76 @@ async def _execute_http(
     return await getattr(c, method)(url, **kwargs)
 
 
+def escape_ilike(value: str, *, strip_or_delimiters: bool = False) -> str:
+    """Escape PostgREST `ilike` wildcard characters (and `or=(...)` delimiters when requested)."""
+    escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").replace("*", "")
+    if strip_or_delimiters:
+        for ch in ("(", ")", ",", '"'):
+            escaped = escaped.replace(ch, "")
+    return escaped
+
+
+async def _get_json_list(
+    url: str,
+    headers: dict[str, str],
+    *,
+    client: httpx.AsyncClient | None = None,
+) -> tuple[list[Any], int]:
+    """GET a PostgREST collection URL and verify HTTP 200 with a JSON list body."""
+    resp = await _execute_http("get", url, headers, client=client)
+    if resp.status_code != 200:
+        raise SupabaseUnavailable(
+            f"HTTP {resp.status_code} {resp.text}", status_code=resp.status_code
+        )
+    rows = resp.json()
+    if not isinstance(rows, list):
+        raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+    return rows, resp.status_code
+
+
+async def _execute_read_list(
+    operation: str,
+    url: str,
+    headers: dict[str, str],
+    *,
+    client: httpx.AsyncClient | None = None,
+    label: str | None = None,
+    raise_on_error: bool = True,
+    empty_status: str = "ok",
+) -> list[Any] | None:
+    """Execute a Supabase list GET request, record telemetry, and fail closed on errors."""
+    start, status_code = time.perf_counter(), 0
+    try:
+        resp = await _execute_http("get", url, headers, client=client)
+        status_code = resp.status_code
+        if status_code != 200:
+            record_supabase_query(operation, "error", status_code, _elapsed_ms(start))
+            if label:
+                logger.warning("Supabase %s failed: HTTP %d %s", label, status_code, resp.text)
+            if raise_on_error:
+                raise SupabaseUnavailable(f"HTTP {status_code} {resp.text}")
+            return None
+        rows = resp.json()
+        if not isinstance(rows, list):
+            record_supabase_query(operation, "error", status_code, _elapsed_ms(start))
+            if raise_on_error:
+                raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+            return None
+        record_supabase_query(
+            operation, "ok" if rows else empty_status, status_code, _elapsed_ms(start)
+        )
+        return rows
+    except SupabaseUnavailable:
+        raise
+    except Exception as ex:
+        record_supabase_query(operation, "error", status_code, _elapsed_ms(start))
+        if label:
+            logger.warning("Supabase exception during %s: %s", label, ex)
+        if raise_on_error:
+            raise SupabaseUnavailable(str(ex)) from ex
+        return None
+
+
 async def fetch_all_pages(
     base_url: str,
     headers: dict[str, str],
@@ -187,13 +261,7 @@ async def fetch_all_pages(
     separator = "&" if "?" in base_url else "?"
     while True:
         page_url = f"{base_url}{separator}limit={page_size}&offset={offset}"
-        resp = await _execute_http("get", page_url, headers, client=client)
-        status_code = resp.status_code
-        if resp.status_code != 200:
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        page = resp.json()
-        if not isinstance(page, list):
-            raise SupabaseUnavailable(f"Unexpected response: {page!r}")
+        page, status_code = await _get_json_list(page_url, headers, client=client)
         rows.extend(page)
         if len(page) < page_size:
             break

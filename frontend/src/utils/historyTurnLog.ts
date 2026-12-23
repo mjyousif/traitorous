@@ -5,7 +5,6 @@ import type {
   Power,
   ProvinceInfo,
   TurnRecord,
-  Unit,
   UnitType,
 } from '../types/diplomacy';
 import { addAdjustmentEntries } from './historyAdjustmentEntries';
@@ -20,6 +19,7 @@ import {
 } from './historyOwnershipChanges';
 import { holdOrder } from './orderBuilders';
 import { formatOrderSummary, splitProvinceCode } from './orderHelpers';
+import { indexActiveUnitsByProvince } from './orderProgress';
 import { provinceName, unitTypeName } from './turnFormat';
 
 export type { HistoryOwnershipChange };
@@ -271,10 +271,7 @@ function addMovementEntries(
   buckets: Map<Power, HistoryOrderEntry[]>,
 ) {
   const resMap = turn.resolution?.resolutions ?? {};
-  const unitsByProv: Record<string, Unit> = {};
-  for (const unit of turn.units) {
-    if (!unit.is_dislodged) unitsByProv[unit.province] = unit;
-  }
+  const unitsByProv = indexActiveUnitsByProvince(turn.units);
 
   for (const unit of turn.units) {
     if (!matchesHistoryPowers(unit.power, selectedPowers)) continue;

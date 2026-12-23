@@ -15,6 +15,7 @@ import {
   matchesHistoryPowers,
 } from '../../../utils/historyHelpers';
 import { canUnitSupportInto } from '../../../utils/orderHelpers';
+import { indexIssuesByUnit } from '../../../utils/orderProgress';
 import {
   computeQuadraticCurve,
   resolveMoveTargetPoint,
@@ -91,13 +92,9 @@ export function useOrderOverlay({
       ? issues
       : issues.filter((i) => i.power === activePower);
 
-    const byUnit: Record<string, ValidationIssue[]> = {};
+    const byUnit = indexIssuesByUnit(visibleIssues);
     const byProvince: Record<string, ValidationIssue[]> = {};
     for (const iss of visibleIssues) {
-      for (const uid of iss.unit_ids) {
-        if (!byUnit[uid]) byUnit[uid] = [];
-        byUnit[uid].push(iss);
-      }
       if (iss.severity !== 'info') {
         for (const pid of iss.provinces) {
           if (!byProvince[pid]) byProvince[pid] = [];

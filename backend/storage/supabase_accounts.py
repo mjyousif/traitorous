@@ -19,6 +19,7 @@ from storage.supabase_http import (
     _elapsed_ms,
     _execute_http,
     _execute_write_op,
+    _get_json_list,
     get_headers,
     get_supabase_url,
     is_persistence_enabled,
@@ -46,13 +47,7 @@ async def load_account_game_ids(user_id: str, client: httpx.AsyncClient | None =
     start, status_code = time.perf_counter(), 0
     try:
         for url in queries:
-            resp = await _execute_http("get", url, get_headers(), client=client)
-            status_code = resp.status_code
-            if resp.status_code != 200:
-                raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-            rows = resp.json()
-            if not isinstance(rows, list):
-                raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+            rows, status_code = await _get_json_list(url, get_headers(), client=client)
             for row in rows:
                 game = row.get("multiplayer_games", row) if isinstance(row, dict) else None
                 code = game.get("room_code") if isinstance(game, dict) else None
@@ -97,12 +92,7 @@ async def _resolve_email_for_username(
         f"{base}/rest/v1/profiles"
         f"?display_name=ilike.{quote(clean, safe='')}&select=id,display_name&limit=10"
     )
-    prof_resp = await _execute_http("get", prof_url, get_headers(), client=client)
-    if prof_resp.status_code != 200:
-        raise SupabaseUnavailable(f"HTTP {prof_resp.status_code} {prof_resp.text}")
-    rows = prof_resp.json()
-    if not isinstance(rows, list):
-        raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+    rows, _ = await _get_json_list(prof_url, get_headers(), client=client)
     matched_id = next(
         (
             str(r["id"])

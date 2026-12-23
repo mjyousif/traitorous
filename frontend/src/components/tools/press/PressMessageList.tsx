@@ -1,4 +1,4 @@
-import { Swords, VenetianMask } from 'lucide-react';
+import { Swords } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { showsAbbreviations } from '../../../data/provinceAbbreviations';
@@ -30,6 +30,7 @@ import {
   PressDrawCard,
   type PressDrawContext,
 } from './PressDrawCard';
+import { formatReplyLabel, PressMessageHeader } from './PressMessageHeader';
 import {
   PressSuggestionCard,
   type PressSuggestionContext,
@@ -298,21 +299,11 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
           message.draw_action ||
             (repliedTo?.draw_powers && repliedTo.draw_powers.length > 0),
         );
-        const replyLabel = repliedTo
-          ? isDrawReply
-            ? repliedTo.sender === null
-              ? 'Response to draw proposal'
-              : repliedToMine
-                ? 'Response to your draw proposal'
-                : `Response to ${powerShortName(repliedTo.sender)}'s draw proposal`
-            : repliedTo.sender === null
-              ? 'Counter-suggestion to anonymous orders'
-              : repliedToMine
-                ? 'Counter-suggestion to your orders'
-                : `Counter-suggestion to ${powerShortName(repliedTo.sender)}'s orders`
-          : isDrawReply
-            ? 'Response to draw proposal'
-            : 'Counter-suggestion';
+        const replyLabel = formatReplyLabel(
+          repliedTo,
+          repliedToMine,
+          isDrawReply,
+        );
         return (
           <div key={message.id} className={styles.messageWrap}>
             {(!previous || !sameDivider(previous, message)) && (
@@ -359,50 +350,24 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
               }
               style={color ? { borderLeftColor: color } : undefined}
             >
-              <header className={styles.messageHeader}>
-                <span className={styles.messageAuthor}>
-                  {nameOnly ? null : message.sender ? (
-                    <PowerFlag
-                      power={message.sender}
-                      width={17}
-                      height={12}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <VenetianMask size={13} aria-hidden="true" />
-                  )}
-                  <span data-testid="press-author">
-                    {hidden
-                      ? 'Anonymous'
-                      : mine
-                        ? 'You'
-                        : nameOnly
-                          ? playerName
-                          : powerShortName(message.sender as Power)}
-                  </span>
-                  {playerName && !nameOnly && (
-                    <span
-                      className={styles.playerName}
-                      data-testid="press-player-name"
-                      title={playerName}
-                    >
-                      · {playerName}
-                    </span>
-                  )}
-                  {message.anonymous && !hidden && (
-                    <span
-                      className={styles.anonymousTag}
-                      title="Sent anonymously"
-                    >
-                      <VenetianMask size={11} aria-hidden="true" />
-                      anonymously
-                    </span>
-                  )}
-                </span>
-                <time className={styles.messageTime} dateTime={message.sent_at}>
-                  {formatPressTime(message.sent_at)}
-                </time>
-              </header>
+              <PressMessageHeader
+                iconPower={message.sender}
+                authorLabel={
+                  hidden
+                    ? 'Anonymous'
+                    : mine
+                      ? 'You'
+                      : nameOnly
+                        ? (playerName ?? '')
+                        : powerShortName(message.sender as Power)
+                }
+                playerName={playerName}
+                nameOnly={nameOnly}
+                showAnonymousTag={Boolean(message.anonymous && !hidden)}
+                anonymousTitle="Sent anonymously"
+                sentAt={message.sent_at}
+                timeLabel={formatPressTime(message.sent_at)}
+              />
               {message.body && (
                 <PressBody
                   body={message.body}
@@ -446,30 +411,12 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
               data-anonymous={pending.anonymous ? 'true' : undefined}
               style={color ? { borderLeftColor: color } : undefined}
             >
-              <header className={styles.messageHeader}>
-                <span className={styles.messageAuthor}>
-                  {viewer ? (
-                    <PowerFlag
-                      power={viewer}
-                      width={17}
-                      height={12}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <VenetianMask size={13} aria-hidden="true" />
-                  )}
-                  <span data-testid="press-author">You</span>
-                  {pending.anonymous && (
-                    <span
-                      className={styles.anonymousTag}
-                      title="Sending anonymously"
-                    >
-                      <VenetianMask size={11} aria-hidden="true" />
-                      anonymously
-                    </span>
-                  )}
-                </span>
-              </header>
+              <PressMessageHeader
+                iconPower={viewer}
+                authorLabel="You"
+                showAnonymousTag={Boolean(pending.anonymous)}
+                anonymousTitle="Sending anonymously"
+              />
               {pending.body && (
                 <PressBody
                   body={pending.body}

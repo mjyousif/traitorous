@@ -262,7 +262,6 @@ export function AdminDirectEditSidebar({
             : inspectedUnit.id,
         );
       }}
-      onStageRelocateUnit={directEdit.onStageRelocateUnit}
       onStageSpawnOrUpdateUnit={directEdit.onStageSpawnOrUpdateUnit}
       onStageDestroyUnit={directEdit.onStageDestroyUnit}
       onStageOwnership={directEdit.onStageOwnership}

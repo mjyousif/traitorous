@@ -13,9 +13,8 @@ from domain.requests import (
     SetPowerRequest,
     SurrenderRequest,
 )
-from engine.draws import drop_member as drop_draw_member
 from engine.game_over import is_game_over
-from engine.order_utils import put_into_civil_disorder, turn_label
+from engine.order_utils import turn_label
 from engine.phase_timer import start_phase_clock
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -33,9 +32,9 @@ from services import waiting_room
 from services.readiness import everyone_is_ready
 from services.seat_vacancy import (
     active_ban_for,
-    evict_seat_private_sandboxes,
     record_game_ban,
     record_surrender_participant,
+    vacate_seat_mid_match,
 )
 from services.turn_service import (
     execute_adjudication,
@@ -364,20 +363,7 @@ async def surrender_power(
         action=f"surrender command of {p_val}",
     )
 
-    if req.power not in game_state.surrendered_powers:
-        game_state.surrendered_powers.append(req.power)
-
-    put_into_civil_disorder(game_state, req.power)
-    drop_draw_member(game_state, req.power)
-
-    if req.power in game_state.finalized_powers:
-        game_state.finalized_powers.remove(req.power)
-
     disp = resolve_participant_name(part)
-    game_state.turn_history.append(
-        f"{p_val} ({disp}) has formally surrendered! Sovereign forces have entered Civil Disorder."
-    )
-
     record_surrender_participant(summary, part, p_val)
     record_game_ban(
         summary,
@@ -386,11 +372,16 @@ async def surrender_power(
         reason="surrender",
         banned_by=part.user_id,
     )
-    evict_seat_private_sandboxes(game_id, p_val)
-    if len(summary.participants) < 2 and summary.status == "active":
-        summary.status = "waiting"
+    vacate_seat_mid_match(
+        game_state,
+        summary,
+        p_val,
+        history_line=(
+            f"{p_val} ({disp}) has formally surrendered! Sovereign forces have entered Civil Disorder."
+        ),
+        remove_participant=False,
+    )
 
-    refresh_timer(game_state)
     expected_turn = turn_label(game_state)
     await publish_game_state(game_state, lobby=True, bump_revision=True)
     if everyone_is_ready(game_state):

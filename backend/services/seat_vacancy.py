@@ -28,18 +28,6 @@ def active_ban_for(summary: MultiplayerGameSummary, user_id: str) -> GameBan | N
     return None
 
 
-def is_user_banned(summary: MultiplayerGameSummary, user_id: str) -> bool:
-    """True when `user_id` currently has an active ban (surrender or host ban) in `summary`."""
-    return active_ban_for(summary, user_id) is not None
-
-
-def is_surrender_banned(summary: MultiplayerGameSummary, user_id: str) -> bool:
-    """True when `user_id` has an unlifted surrender in this match and may not take any seat."""
-    return any(
-        p.user_id == user_id and p.ban_lifted_at is None for p in summary.surrendered_participants
-    )
-
-
 def record_game_ban(
     summary: MultiplayerGameSummary,
     *,
@@ -146,6 +134,7 @@ def vacate_seat_mid_match(
     power: PowerId,
     *,
     history_line: str,
+    remove_participant: bool = True,
 ) -> None:
     """Free `power`'s seat in a started match: Civil Disorder, drop from draws, evict `sbx_*`, and update clock."""
     if power not in game.surrendered_powers:
@@ -155,7 +144,8 @@ def vacate_seat_mid_match(
     if power in game.finalized_powers:
         game.finalized_powers.remove(power)
     game.turn_history.append(history_line)
-    summary.participants.pop(power, None)
+    if remove_participant:
+        summary.participants.pop(power, None)
     evict_seat_private_sandboxes(game.game_id, power)
     if len(summary.participants) < 2 and summary.status == "active":
         summary.status = "waiting"

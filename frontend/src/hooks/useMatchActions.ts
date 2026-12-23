@@ -176,6 +176,33 @@ export function useMatchActions({
       .then(() => undefined);
   };
 
+  const submitOrderBatch = async (
+    targetGameId: string,
+    power: Power,
+    orders: Order[],
+    successToast: string,
+  ): Promise<string | null> => {
+    if (!gameState) return 'There are no orders here.';
+    try {
+      const res = await apiFetch('/orders/batch', {
+        method: 'POST',
+        query: { game_id: targetGameId },
+        json: { power, orders, turn: turnLabel(gameState) },
+      });
+      if (!res.ok) {
+        return readErrorDetail(res, 'Those orders were not accepted.');
+      }
+      clearPendingOrders?.();
+      applyServerState(await res.json());
+      setSelectedUnitId(null);
+      triggerToast(successToast);
+      return null;
+    } catch (e) {
+      console.error(e);
+      return 'Those orders could not be sent.';
+    }
+  };
+
   // Taking a move suggestion from press: the player's own part of it replaces those units'
   // orders in one all-or-nothing batch. The Press section reaches this through the store.
   const adoptOrders = async (orders: Order[]): Promise<string | null> => {
@@ -184,30 +211,12 @@ export function useMatchActions({
     }
     if (!requireRealBoard('use suggested orders'))
       return 'Leave Hypothetical Mode first.';
-    try {
-      const res = await apiFetch('/orders/batch', {
-        method: 'POST',
-        query: { game_id: activeGameId },
-        json: {
-          power: lockedPower,
-          orders,
-          turn: turnLabel(gameState),
-        },
-      });
-      if (!res.ok) {
-        return readErrorDetail(res, 'Those orders were not accepted.');
-      }
-      clearPendingOrders?.();
-      applyServerState(await res.json());
-      setSelectedUnitId(null);
-      triggerToast(
-        `Suggested orders copied to ${orders.length} of your units. Review them, then finalize.`,
-      );
-      return null;
-    } catch (e) {
-      console.error(e);
-      return 'Those orders could not be sent.';
-    }
+    return submitOrderBatch(
+      activeGameId,
+      lockedPower,
+      orders,
+      `Suggested orders copied to ${orders.length} of your units. Review them, then finalize.`,
+    );
   };
   const adoptRef = useRef(adoptOrders);
   adoptRef.current = adoptOrders;
@@ -223,24 +232,12 @@ export function useMatchActions({
     orders: Order[],
   ): Promise<string | null> => {
     if (!gameState || orders.length === 0) return 'There are no orders here.';
-    try {
-      const res = await apiFetch('/orders/batch', {
-        method: 'POST',
-        query: { game_id: draftGameId },
-        json: { power, orders, turn: turnLabel(gameState) },
-      });
-      if (!res.ok) {
-        return readErrorDetail(res, 'Those orders were not accepted.');
-      }
-      clearPendingOrders?.();
-      applyServerState(await res.json());
-      setSelectedUnitId(null);
-      triggerToast('Opening orders filled in. Review them, then finalize.');
-      return null;
-    } catch (e) {
-      console.error(e);
-      return 'Those orders could not be sent.';
-    }
+    return submitOrderBatch(
+      draftGameId,
+      power,
+      orders,
+      'Opening orders filled in. Review them, then finalize.',
+    );
   };
   const applyOpeningRef = useRef(applyOpening);
   applyOpeningRef.current = applyOpening;

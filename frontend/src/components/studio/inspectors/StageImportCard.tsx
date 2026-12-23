@@ -6,6 +6,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useState } from 'react';
+import { copyText } from '../../../utils/clipboard';
 import {
   buildStageAiPrompt,
   exportStagePayload,
@@ -79,10 +80,9 @@ export function StageImportCard({
 
   const handleCopyPrompt = async () => {
     const prompt = buildStageAiPrompt(draft, stage);
-    try {
-      await navigator.clipboard.writeText(prompt);
+    if (await copyText(prompt)) {
       triggerToast?.(`Copied AI ${stage} prompt to clipboard.`);
-    } catch {
+    } else {
       setPasteOpen(true);
       setPasteText(prompt);
       triggerToast?.('Clipboard unavailable — prompt shown in box below.');

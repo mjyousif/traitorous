@@ -160,16 +160,12 @@ def test_ws_lobby_hears_about_resolved_turns():
 
         import os
 
-        import jwt
+        from tests.auth_helpers import TEST_JWT_SECRET, auth_headers
 
-        secret = os.getenv("SUPABASE_JWT_SECRET", "test-secret-at-least-32-chars-long-12345")
-        token = jwt.encode(
-            {"sub": "host", "email": "host@test.com", "aud": "authenticated"},
-            secret,
-            algorithm="HS256",
-        )
+        secret = os.getenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)
         res = client.post(
-            f"/api/adjudicate?game_id={game_id}", headers={"Authorization": f"Bearer {token}"}
+            f"/api/adjudicate?game_id={game_id}",
+            headers=auth_headers("host", "host@test.com", secret=secret, exp_offset=None),
         )
         assert res.status_code == 200
 

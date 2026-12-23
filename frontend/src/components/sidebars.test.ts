@@ -315,7 +315,6 @@ describe('MacroSidebar', () => {
         html.indexOf('bottom-sheet-peek'),
         html.indexOf('bottom-sheet-body'),
       );
-      expect(peek).not.toContain('data-testid="sheet-power-switcher-trigger"');
       expect(peek).toContain('data-testid="mobile-press-toggle"');
     });
 

@@ -11,6 +11,7 @@ import type {
   ProvinceInfo,
   Unit,
 } from '../../types/diplomacy';
+import { indexActiveUnitsByProvince } from '../../utils/orderProgress';
 import { formatPowerList } from '../../utils/powerHelpers';
 import {
   buildChannels,
@@ -215,13 +216,10 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
       : `Private to ${formatPowerList(recipients)}.`;
   }
 
-  const unitsByProvince = useMemo(() => {
-    const byProvince: Record<string, Unit> = {};
-    for (const unit of units) {
-      if (!unit.is_dislodged) byProvince[unit.province] = unit;
-    }
-    return byProvince;
-  }, [units]);
+  const unitsByProvince = useMemo(
+    () => indexActiveUnitsByProvince(units),
+    [units],
+  );
 
   // A suggestion is written for one channel (public, signed thread, or 1-to-1 anonymous).
   // Switching countries or toggling the mask into an anonymous group thread discards it.

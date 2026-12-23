@@ -5,7 +5,7 @@ import uuid
 from collections import defaultdict, deque
 from datetime import UTC, datetime
 
-from domain.board import PowerId, validate_power_id
+from domain.board import PowerId
 from domain.game_state import GameState
 from domain.press import (
     MAX_PRESS_BODY_LENGTH,
@@ -180,17 +180,9 @@ async def read_press(
     game = await _press_match(game_id)
     gid = game.game_id
     topo = get_topology(game.map_id)
-    requested_power: str | None = None
-    if power is not None:
-        try:
-            requested_power = validate_power_id(power)
-        except ValueError as ex:
-            raise HTTPException(status_code=422, detail=str(ex)) from ex
-        if requested_power not in topo.power_set:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Power '{requested_power}' does not exist on map '{game.map_id}'.",
-            )
+    from api.admin_utils import resolve_requested_power
+
+    requested_power = resolve_requested_power(power, game.map_id, topo)
     seat = viewer_power_for(gid, current_user, requested_power)
     _refuse_unheld(requested_power, seat)
     if seat is None:

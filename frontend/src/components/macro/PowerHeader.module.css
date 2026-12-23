@@ -394,53 +394,6 @@
     min-width: 0;
   }
 
-  :global([data-layout="compact"]) .power-switcher-trigger {
-    flex: 1;
-    min-width: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-    min-height: 36px;
-    padding: 2px 8px 2px 4px;
-    margin-left: -4px;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: rgba(255, 255, 255, 0.04);
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  :global([data-layout="compact"]) .power-switcher-title-row {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    max-width: 100%;
-  }
-
-  :global([data-layout="compact"]) .power-switcher-trigger:active,
-  :global([data-layout="compact"])
-    .power-switcher-trigger[aria-expanded="true"] {
-    background: rgba(255, 255, 255, 0.1);
-  }
-
-  :global([data-layout="compact"]) .power-switcher-trigger:focus-visible {
-    outline: 2px solid var(--info-sky);
-    outline-offset: 1px;
-  }
-
-  :global([data-layout="compact"]) .power-switcher-chevron {
-    flex-shrink: 0;
-    color: var(--text-muted);
-    transition: transform 0.15s ease;
-  }
-
-  :global([data-layout="compact"]) .power-switcher-chevron[data-open="true"] {
-    transform: rotate(180deg);
-  }
-
   :global([data-layout="compact"]) .macro-sheet-power .power-name-text {
     font-family: var(--font-display);
     font-size: 0.94rem;

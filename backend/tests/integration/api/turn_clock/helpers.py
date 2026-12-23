@@ -2,27 +2,16 @@
 
 import time
 
-import jwt
 from storage.store import GAMES
+from tests.auth_helpers import TEST_JWT_SECRET, auth_headers
 
-TEST_JWT_SECRET = "test-secret-at-least-32-chars-long-12345"
 ALL_POWERS = ["FRANCE", "ENGLAND", "GERMANY", "ITALY", "AUSTRIA", "RUSSIA", "TURKEY"]
 HOST_ID = "timer_host"
 HOST_EMAIL = "host@example.com"
 
 
 def host_headers() -> dict:
-    token = jwt.encode(
-        {
-            "sub": HOST_ID,
-            "email": HOST_EMAIL,
-            "exp": int(time.time()) + 3600,
-            "aud": "authenticated",
-        },
-        TEST_JWT_SECRET,
-        algorithm="HS256",
-    )
-    return {"Authorization": f"Bearer {token}"}
+    return auth_headers(HOST_ID, HOST_EMAIL, secret=TEST_JWT_SECRET)
 
 
 def make_match(client, powers=ALL_POWERS) -> str:

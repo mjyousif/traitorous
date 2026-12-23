@@ -113,6 +113,34 @@ def confirm_orders(game: GameState, power: PowerId) -> None:
             order.is_explicit = True
 
 
+def recompute_phase_metadata(
+    game: GameState, topology: Any | None = None, *, force_retreats: bool = False
+) -> Any:
+    """Recompute `game.builds` / `game.retreats` for `game.phase` and return the topology."""
+    topo = topology or get_topology(game.map_id)
+    if game.phase == "Adjustments":
+        game.builds = compute_current_builds(game.units, game.ownership, game.year, topology=topo)
+        game.retreats = None
+    elif game.phase == "Retreats":
+        game.builds = None
+        if force_retreats or not game.retreats:
+            r_game = create_diplomacy_game(
+                game.units, game.ownership, game.season, game.year, "Retreats", topology=topo
+            )
+            game.retreats = r_game.get_state().get("retreats", {})
+    else:
+        game.builds = None
+        game.retreats = None
+    return topo
+
+
+def bump_revisions(target: GameState, *others: GameState | None) -> None:
+    """Advance `state_revision` and `board_revision` past `target` and every state in `others`."""
+    states = [target, *(s for s in others if s is not None)]
+    target.state_revision = max(s.state_revision for s in states) + 1
+    target.board_revision = max(s.board_revision for s in states) + 1
+
+
 def refresh_diagnostics_and_simulation(game: GameState) -> None:
     """Re-run real-time tactical validation and non-destructive turn simulation."""
     if is_game_over(game):
@@ -123,26 +151,13 @@ def refresh_diagnostics_and_simulation(game: GameState) -> None:
         game.preview = None
         return
 
-    topo = get_topology(game.map_id)
-
-    if game.phase == "Adjustments":
-        game.builds = compute_current_builds(game.units, game.ownership, game.year, topology=topo)
-        game.retreats = None
+    topo = recompute_phase_metadata(game)
+    if game.phase == "Adjustments" and game.builds:
         for p_name, b_info in game.builds.items():
             if b_info.get("count", 0) > 0:
                 for h in b_info.get("homes", []):
                     slot = default_build_slot(validate_power_id(p_name), h)
                     game.orders.setdefault(slot.unit_id, slot)
-    elif game.phase == "Retreats":
-        game.builds = None
-        if not game.retreats:
-            r_game = create_diplomacy_game(
-                game.units, game.ownership, game.season, game.year, "Retreats", topology=topo
-            )
-            game.retreats = r_game.get_state().get("retreats", {})
-    else:
-        game.builds = None
-        game.retreats = None
 
     game.issues = validate_orders(
         game.units,
@@ -243,27 +258,29 @@ def get_required_finalizing_powers(game: GameState, summary: Any | None) -> list
     return claimed_powers
 
 
-def build_slot_province(slot_id: str) -> str | None:
-    """The home centre a build slot (`BUILD_<POWER>_<PROVINCE>`) is for."""
+def _parse_build_slot(slot_id: str) -> tuple[str, str] | None:
     if not slot_id.startswith("BUILD_"):
         return None
     rest = slot_id.removeprefix("BUILD_")
     if "_" not in rest:
         return None
-    _, prov = rest.rsplit("_", 1)
-    return prov or None
+    pwr, prov = rest.rsplit("_", 1)
+    return pwr, prov
+
+
+def build_slot_province(slot_id: str) -> str | None:
+    """The home centre a build slot (`BUILD_<POWER>_<PROVINCE>`) is for."""
+    parsed = _parse_build_slot(slot_id)
+    return (parsed[1] or None) if parsed else None
 
 
 def build_slot_power(slot_id: str) -> PowerId | None:
     """The power a build slot (`BUILD_<POWER>_<PROVINCE>`) belongs to, whatever an order claims."""
-    if not slot_id.startswith("BUILD_"):
+    parsed = _parse_build_slot(slot_id)
+    if not parsed:
         return None
-    rest = slot_id.removeprefix("BUILD_")
-    if "_" not in rest:
-        return None
-    pwr, _ = rest.rsplit("_", 1)
     try:
-        return validate_power_id(pwr)
+        return validate_power_id(parsed[0])
     except ValueError:
         return None
 

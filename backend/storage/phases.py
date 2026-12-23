@@ -1,7 +1,6 @@
 """Normalized `public.game_phases` persistence, lazy history loading, and War Ledger stats cache."""
 
 import logging
-import time
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
@@ -14,15 +13,13 @@ from storage import supabase
 from storage.supabase_codec import deserialize_phase_row, serialize_phase_snapshot
 from storage.supabase_http import (
     SupabaseUnavailable,
-    _elapsed_ms,
-    _execute_http,
+    _execute_read_list,
     _execute_write_op,
     get_headers,
     get_supabase_url,
     is_persistence_enabled,
     is_valid_room_code,
 )
-from telemetry import record_supabase_query
 
 logger = logging.getLogger("diplomacy.database")
 
@@ -86,10 +83,8 @@ def set_loaded_phase_state(
         GAME_PHASE_COUNTS[game_id] = max(0, int(phase_count))
 
 
-def append_resolved_phase(game_id: str, snapshot: GameState) -> int:
-    """Append a resolved phase snapshot without a 30-phase cap (issue #342)."""
-    idx = current_phase_count(game_id)
-    clean_snap = snapshot.model_copy(
+def _clean_phase_snapshot(snapshot: GameState) -> GameState:
+    return snapshot.model_copy(
         deep=True,
         update={
             "preview": None,
@@ -101,6 +96,12 @@ def append_resolved_phase(game_id: str, snapshot: GameState) -> int:
             "unit_options": {},
         },
     )
+
+
+def append_resolved_phase(game_id: str, snapshot: GameState) -> int:
+    """Append a resolved phase snapshot without a 30-phase cap (issue #342)."""
+    idx = current_phase_count(game_id)
+    clean_snap = _clean_phase_snapshot(snapshot)
     if game_id in GAME_HISTORY_LOADED or not _uses_db_phases(game_id):
         GAME_HISTORY.setdefault(game_id, []).append(clean_snap)
         GAME_HISTORY_LOADED.add(game_id)
@@ -113,18 +114,7 @@ def append_resolved_phase(game_id: str, snapshot: GameState) -> int:
 
 def upsert_phase_at(game_id: str, phase_index: int, snapshot: GameState) -> None:
     """Update an existing resolved phase snapshot (e.g. consolidated Admin intervention)."""
-    clean_snap = snapshot.model_copy(
-        deep=True,
-        update={
-            "preview": None,
-            "issues": [],
-            "timer": None,
-            "finalized_powers": [],
-            "turn_history": [],
-            "admin_log": [],
-            "unit_options": {},
-        },
-    )
+    clean_snap = _clean_phase_snapshot(snapshot)
     if game_id in GAME_HISTORY_LOADED or not _uses_db_phases(game_id):
         history = GAME_HISTORY.setdefault(game_id, [])
         if 0 <= phase_index < len(history):
@@ -189,29 +179,16 @@ async def load_phase_entries_from_db(
         f"?game_id=eq.{quote(resolved_id, safe='')}"
         f"&select=phase_index,season,year,phase&order=phase_index.asc"
     )
-    start, status_code = time.perf_counter(), 0
-    try:
-        resp = await _execute_http("get", url, get_headers(), client=client)
-        status_code = resp.status_code
-        if resp.status_code != 200:
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        rows = resp.json()
-        if not isinstance(rows, list):
-            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
-        entries = [
-            TurnHistoryEntry(
-                index=int(r["phase_index"]),
-                season=str(r["season"]),
-                year=int(r["year"]),
-                phase=str(r["phase"]),
-            )
-            for r in rows
-        ]
-        record_supabase_query("load_phase_entries", "ok", status_code, _elapsed_ms(start))
-        return entries
-    except Exception as ex:
-        record_supabase_query("load_phase_entries", "error", status_code, _elapsed_ms(start))
-        raise SupabaseUnavailable(str(ex)) from ex
+    rows = await _execute_read_list("load_phase_entries", url, get_headers(), client=client)
+    return [
+        TurnHistoryEntry(
+            index=int(r["phase_index"]),
+            season=str(r["season"]),
+            year=int(r["year"]),
+            phase=str(r["phase"]),
+        )
+        for r in (rows or [])
+    ]
 
 
 async def load_phase_from_db(
@@ -230,23 +207,14 @@ async def load_phase_from_db(
         f"?game_id=eq.{quote(resolved_id, safe='')}&phase_index=eq.{int(phase_index)}"
         f"&select=phase_index,year,season,phase,state_revision,snapshot"
     )
-    start, status_code = time.perf_counter(), 0
+    rows = await _execute_read_list(
+        "load_phase", url, get_headers(), client=client, empty_status="not_found"
+    )
+    if not rows:
+        return None
     try:
-        resp = await _execute_http("get", url, get_headers(), client=client)
-        status_code = resp.status_code
-        if resp.status_code != 200:
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        rows = resp.json()
-        if not isinstance(rows, list):
-            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
-        if not rows:
-            record_supabase_query("load_phase", "not_found", status_code, _elapsed_ms(start))
-            return None
-        snap = deserialize_phase_row(rows[0], game_id)
-        record_supabase_query("load_phase", "ok", status_code, _elapsed_ms(start))
-        return snap
+        return deserialize_phase_row(rows[0], game_id)
     except Exception as ex:
-        record_supabase_query("load_phase", "error", status_code, _elapsed_ms(start))
         raise SupabaseUnavailable(str(ex)) from ex
 
 
@@ -265,31 +233,19 @@ async def load_all_phases_from_db(
         f"?game_id=eq.{quote(resolved_id, safe='')}"
         f"&select=phase_index,year,season,phase,state_revision,snapshot&order=phase_index.asc"
     )
-    start, status_code = time.perf_counter(), 0
-    try:
-        resp = await _execute_http("get", url, get_headers(), client=client)
-        status_code = resp.status_code
-        if resp.status_code != 200:
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        rows = resp.json()
-        if not isinstance(rows, list):
-            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
-        phases: list[GameState] = []
-        for r in rows:
-            try:
-                phases.append(deserialize_phase_row(r, game_id))
-            except Exception as ex:
-                logger.warning(
-                    "Skipping unparseable game_phases row for %s[%s]: %s",
-                    game_id,
-                    r.get("phase_index"),
-                    ex,
-                )
-        record_supabase_query("load_all_phases", "ok", status_code, _elapsed_ms(start))
-        return phases
-    except Exception as ex:
-        record_supabase_query("load_all_phases", "error", status_code, _elapsed_ms(start))
-        raise SupabaseUnavailable(str(ex)) from ex
+    rows = await _execute_read_list("load_all_phases", url, get_headers(), client=client)
+    phases: list[GameState] = []
+    for r in rows or []:
+        try:
+            phases.append(deserialize_phase_row(r, game_id))
+        except Exception as ex:
+            logger.warning(
+                "Skipping unparseable game_phases row for %s[%s]: %s",
+                game_id,
+                r.get("phase_index"),
+                ex,
+            )
+    return phases
 
 
 async def upsert_phases_to_db(
