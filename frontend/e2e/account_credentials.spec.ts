@@ -1,5 +1,5 @@
 // @scenario account_credentials
-// @description Account Settings section nav, a taken username refused and another accepted, collapsible portrait gallery, Notifications card (email off and on), Sign-in card (change password & email) and Sign-In dialog Forgot password? flow. Desktop and phone.
+// @description Account Settings section nav, a generated username offered to a new player, a taken username refused and another accepted, collapsible portrait gallery, Notifications card (email off and on), Sign-in card (change password & email) and Sign-In dialog Forgot password? flow. Desktop and phone.
 import { expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 
@@ -23,6 +23,38 @@ async function openSettingsSignedIn(page: Page, tag: string) {
   await page.goto('/settings');
   await expect(page.getByTestId('account-settings-page')).toBeVisible();
   return user;
+}
+
+/** A new player without a username is offered the generated one and may keep it. */
+async function exerciseGeneratedUsername(
+  page: Page,
+  rec: ScenarioRecorder,
+  prefix: string,
+) {
+  await page.context().addInitScript(
+    (stored) => {
+      if (sessionStorage.getItem('e2e_new_player')) return;
+      sessionStorage.setItem('e2e_new_player', '1');
+      localStorage.setItem(
+        'traitorous_local_auth_user',
+        JSON.stringify(stored),
+      );
+    },
+    {
+      ...demoPlayer(`${prefix}_new`),
+      displayName: 'Envoy 4821',
+      needsUsernameSetup: true,
+    },
+  );
+  await page.goto('/');
+  await expect(page.getByTestId('landing-public-username-input')).toHaveValue(
+    'Envoy 4821',
+  );
+  await rec.recordStep(page, `${prefix}_generated_username_offered`);
+  await page.getByTestId('landing-set-username-btn').click();
+  await expect(page.getByTestId('landing-username-setup')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'My Games' })).toBeVisible();
+  await rec.recordStep(page, `${prefix}_generated_username_kept`);
 }
 
 /** The dev server has no accounts table to hold names, so the refusal is stubbed. */
@@ -190,10 +222,14 @@ async function exerciseCredentialsFlow(
 test.describe('Account credentials flows', () => {
   test('supports changing password/email in settings and forgot-password on desktop', async ({
     page,
+    browser,
   }) => {
     const rec = new ScenarioRecorder('account_credentials');
     rec.attachListeners(page);
     try {
+      const newPlayer = await browser.newPage();
+      await exerciseGeneratedUsername(newPlayer, rec, 'desktop');
+      await newPlayer.close();
       await openSettingsSignedIn(page, 'desktop');
       await exerciseCredentialsFlow(page, rec, 'desktop');
       rec.finalize('PASSED');
@@ -205,11 +241,16 @@ test.describe('Account credentials flows', () => {
 
   test('supports changing password/email in settings and forgot-password on phone', async ({
     page,
+    browser,
   }) => {
     const rec = new ScenarioRecorder('account_credentials_mobile');
     rec.attachListeners(page);
     try {
-      await page.setViewportSize({ width: 390, height: 844 });
+      const size = { width: 390, height: 844 };
+      const newPlayer = await browser.newPage({ viewport: size });
+      await exerciseGeneratedUsername(newPlayer, rec, 'mobile');
+      await newPlayer.close();
+      await page.setViewportSize(size);
       await openSettingsSignedIn(page, 'mobile');
       await exerciseCredentialsFlow(page, rec, 'mobile');
       rec.finalize('PASSED');

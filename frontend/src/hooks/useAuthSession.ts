@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadOwnDisplayName } from '../lib/portraits';
 import { getInitialAuthUser, subscribeToAuthChanges } from '../lib/supabase';
 import type { AuthUser } from '../types/diplomacy';
-
-const DEFAULT_DISPLAY_NAME = 'Envoy';
+import { isGeneratedName } from '../utils/generatedName';
 
 export type AuthModalTab = 'signin' | 'signup';
 
@@ -40,7 +39,7 @@ export function useAuthSession() {
     setAuthUserState({
       ...u,
       displayName: known.name,
-      needsUsernameSetup: known.name === DEFAULT_DISPLAY_NAME,
+      needsUsernameSetup: isGeneratedName(known.name),
     });
   }, []);
 

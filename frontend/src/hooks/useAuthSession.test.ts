@@ -106,13 +106,13 @@ describe('useAuthSession: the signed-in user', () => {
   });
 
   it('asks for a username when the chosen one was taken at sign-up', async () => {
-    profile.loadOwnDisplayName.mockResolvedValue('Envoy');
+    profile.loadOwnDisplayName.mockResolvedValue('Envoy 4821');
     supabase.getInitialAuthUser.mockResolvedValue(ALICE);
     const { result } = renderHook(() => useAuthSession());
     await waitFor(() =>
       expect(result.current.authUser?.needsUsernameSetup).toBe(true),
     );
-    expect(result.current.authUser?.displayName).toBe('Envoy');
+    expect(result.current.authUser?.displayName).toBe('Envoy 4821');
   });
 
   it('stops listening on unmount', async () => {

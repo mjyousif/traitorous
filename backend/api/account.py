@@ -2,6 +2,7 @@
 
 import re
 
+from domain.ids import DEFAULT_DISPLAY_NAME
 from domain.requests import (
     DeleteAccountResponse,
     LoginRequest,
@@ -180,6 +181,8 @@ async def update_account_profile(
         raise HTTPException(status_code=401, detail="Authentication required.")
 
     clean_name = normalize_display_name(req.display_name)
+    if clean_name.lower() == DEFAULT_DISPLAY_NAME.lower():
+        raise HTTPException(status_code=409, detail=USERNAME_TAKEN_DETAIL)
     try:
         saved = await supabase.upsert_profile_display_name(current_user.user_id, clean_name)
     except supabase.DisplayNameTaken as ex:

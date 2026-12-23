@@ -1,10 +1,40 @@
 -- Display names identify an account at sign-in, so no two accounts may share one.
---   1. Rename existing repeats: the oldest account keeps the name, later ones get " 2", " 3", ...
---   2. Enforce uniqueness, ignoring case and spacing. 'Envoy', the placeholder for an account that
---      has not chosen a name yet, is exempt.
---   3. Sign-up with a name that is taken falls back to 'Envoy' instead of failing.
+--   1. Give every account still called 'Envoy', the old shared default, its own 'Envoy 1234'.
+--   2. Rename other repeats: the oldest account keeps the name, later ones get " 2", " 3", ...
+--   3. Enforce uniqueness, ignoring case and spacing.
+--   4. Sign-up without a usable name, or with one that is taken, gets a generated name.
 -- The index expression collapses spaces so that the clean-up in 20261121000000, which runs again
 -- on every deploy, can never turn two different names into the same one.
+
+create or replace function public.generate_display_name()
+returns text
+language plpgsql
+volatile
+set search_path = public
+as $$
+declare
+  candidate text;
+  low bigint := 1000;
+  attempts integer := 0;
+begin
+  loop
+    candidate := 'Envoy ' || (low + floor(random() * low * 9))::bigint;
+    exit when not exists (
+      select 1
+      from public.profiles
+      where lower(regexp_replace(btrim(display_name), '[[:space:]]+', ' ', 'g')) = lower(candidate)
+    );
+    -- A crowded range gets one more digit.
+    attempts := attempts + 1;
+    if attempts % 20 = 0 then
+      low := low * 10;
+    end if;
+  end loop;
+  return candidate;
+end;
+$$;
+
+revoke execute on function public.generate_display_name() from public, anon, authenticated;
 
 -- No name may change between the clean-up and the index build.
 lock table public.profiles in share row exclusive mode;
@@ -16,6 +46,16 @@ declare
   candidate text;
   n integer;
 begin
+  for repeat_row in
+    select id
+    from public.profiles
+    where lower(regexp_replace(btrim(display_name), '[[:space:]]+', ' ', 'g')) = 'envoy'
+  loop
+    update public.profiles
+    set display_name = public.generate_display_name(), updated_at = timezone('utc'::text, now())
+    where id = repeat_row.id;
+  end loop;
+
   for repeat_row in
     select id, clean
     from (
@@ -31,7 +71,6 @@ begin
           regexp_replace(btrim(display_name), '[[:space:]]+', ' ', 'g') as clean
         from public.profiles
       ) names
-      where lower(clean) <> 'envoy'
     ) ranked
     where rank > 1
     order by created_at, id
@@ -56,8 +95,7 @@ end
 $$;
 
 create unique index if not exists idx_profiles_display_name_unique
-  on public.profiles (lower(regexp_replace(btrim(display_name), '[[:space:]]+', ' ', 'g')))
-  where lower(regexp_replace(btrim(display_name), '[[:space:]]+', ' ', 'g')) <> 'envoy';
+  on public.profiles (lower(regexp_replace(btrim(display_name), '[[:space:]]+', ' ', 'g')));
 
 create or replace function public.handle_new_user()
 returns trigger
@@ -77,20 +115,21 @@ begin
     or position('@' in raw_name) > 0
     or char_length(raw_name) < 2
     or char_length(raw_name) > 24
+    or lower(raw_name) = 'envoy'
   then
-    raw_name := 'Envoy';
+    raw_name := public.generate_display_name();
   end if;
 
-  begin
-    insert into public.profiles (id, display_name)
-    values (new.id, raw_name)
-    on conflict (id) do nothing;
-  exception when unique_violation then
-    insert into public.profiles (id, display_name)
-    values (new.id, 'Envoy')
-    on conflict (id) do nothing;
-  end;
-  return new;
+  loop
+    begin
+      insert into public.profiles (id, display_name)
+      values (new.id, raw_name)
+      on conflict (id) do nothing;
+      return new;
+    exception when unique_violation then
+      raw_name := public.generate_display_name();
+    end;
+  end loop;
 end;
 $$;
 

@@ -451,6 +451,17 @@ def test_taking_another_players_username_returns_409_and_keeps_the_old_name(
     assert PROFILE_NAMES["user_a"] == "OriginalName"
 
 
+def test_the_stand_in_name_cannot_be_chosen(clean_profiles):
+    PROFILE_NAMES["user_a"] = "OriginalName"
+    res = client.patch(
+        "/api/account/profile",
+        headers=_auth_headers(user_id="user_a", email="a@test.com"),
+        json={"display_name": " envoy "},
+    )
+    assert res.status_code == 409
+    assert PROFILE_NAMES["user_a"] == "OriginalName"
+
+
 def test_update_portrait_db_failure_returns_503_and_does_not_mutate_cache(
     clean_profiles, monkeypatch
 ):

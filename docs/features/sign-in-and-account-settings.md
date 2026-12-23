@@ -50,9 +50,9 @@ flowchart LR
 
 A player's public name is their **username** (a profile row keyed by their account id), never anything from their email.
 
-- **At sign-up** the dialog asks for one. A player who arrives without one (by Google, Discord or a magic link) is asked to choose it straight away (`GuestUsernameSetup` on the lobby landing); until then they show as "Envoy".
+- **At sign-up** the dialog asks for one. A player who arrives without one (by Google, Discord or a magic link) is asked to choose it straight away (`GuestUsernameSetup` on the lobby landing); until then they show under a generated name such as "Envoy 4821", which the form offers so they can keep it.
 - **Rules**: 2 to 24 characters after collapsing spaces, and no `@`, checked by the form, the server (`422`) and a database trigger.
-- **Unique**: no two accounts share a username, ignoring case and spacing (a database index; a rename to a taken one answers `409`). "Envoy" is the placeholder and is exempt. Signing up with a taken username still creates the account, as "Envoy", and the player is asked to choose another.
+- **Unique**: no two accounts share a username, ignoring case and spacing (a database index; a rename to a taken one answers `409`). Plain "Envoy" is reserved: it is what the app shows when it cannot read a name. Signing up with a taken username still creates the account, under a generated name, and the player is asked to choose another.
 - **The profile's name wins.** The browser session keeps its own copy of the username, so `useAuthSession` reads the stored one after sign-in and shows that.
 - **Changing it** (`PATCH /api/account/profile`) and updating a portrait (`PUT /api/account/portrait`) persist to `public.profiles` **before** updating `PROFILE_NAMES`/`PROFILE_META` or broadcasting (`503` on DB failure when persistence is enabled for a UUID user), then push the new name to everyone watching them and to the lobby. `ensure_profile_meta_loaded` refetches when a cached entry lacks `created_at`. Names are looked up by account id when a match is shown, so no match keeps the old one.
 
@@ -75,7 +75,7 @@ A player's public name is their **username** (a profile row keyed by their accou
 
 - **Who is calling comes only from the verified token.** Nothing reads a user id or email from a header or a request body.
 - **Names resolve by account id, never by email.** No public name is ever taken from an email address, and `@` is refused in usernames at sign-up, on change and in the database.
-- **A username signs in only the one account that holds it.** A lookup that finds none or more than one, or the "Envoy" placeholder, finds no account.
+- **A username signs in only the one account that holds it.** A lookup that finds none or more than one, or plain "Envoy", finds no account.
 - **Emails never leave the server to anyone else.** Sign-in by username never returns the email, and summaries, profiles, logs and game saves hold no email.
 - **A guest seat exists only in local mode.** On the hosted site, taking a seat needs an account ([Local mode and hosted](../architecture/identity-and-auth.md#local-mode-and-hosted)).
 - **Sign-out and account deletion clear account-scoped client state.** `useBoardExits` clears `matchPasscodes`, resets active board/seat state (`resetSession`, bumping `boardRequestSeq`), clears sandbox state (`clearSandbox`), and returns off-lobby views to `'lobby'`; `fetchMyGames` guards against stale replies with `myGamesSeqRef`; and `NotificationsFeed` remounts keyed by `user.id`.

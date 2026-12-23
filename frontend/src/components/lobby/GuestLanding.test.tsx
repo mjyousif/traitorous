@@ -275,6 +275,31 @@ describe('GuestLanding', () => {
     expect(onSkipUsernameSetup).toHaveBeenCalledTimes(1);
   });
 
+  it('lets a new player keep the generated username', async () => {
+    const pending = {
+      id: 'user-new',
+      email: 'new@example.test',
+      displayName: 'Envoy 4821',
+      needsUsernameSetup: true,
+    };
+    mockUpdateAccountDisplayName.mockResolvedValue({
+      user: { ...pending, needsUsernameSetup: false },
+      error: null,
+    });
+    const { user } = setup({ pendingUser: pending });
+
+    expect(screen.getByTestId('landing-public-username-input')).toHaveValue(
+      'Envoy 4821',
+    );
+    await user.click(screen.getByTestId('landing-set-username-btn'));
+    await waitFor(() =>
+      expect(mockUpdateAccountDisplayName).toHaveBeenCalledWith(
+        pending,
+        'Envoy 4821',
+      ),
+    );
+  });
+
   it('supports Forgot password? from the password step and handles errors', async () => {
     mockRequestPasswordReset
       .mockResolvedValueOnce({

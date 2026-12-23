@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { updateAccountDisplayName } from '../../lib/supabase';
 import type { AuthUser } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
+import { isGeneratedName } from '../../utils/generatedName';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import { Spinner } from '../ui/Spinner';
@@ -25,7 +26,11 @@ export const GuestUsernameSetup: React.FC<GuestUsernameSetupProps> = ({
   onSkip,
   onSuccess,
 }) => {
-  const [publicUsername, setPublicUsername] = useState('');
+  const [typedUsername, setTypedUsername] = useState<string | null>(null);
+  // The generated name is offered, so a player can keep it by just continuing.
+  const publicUsername =
+    typedUsername ??
+    (isGeneratedName(pendingUser.displayName) ? pendingUser.displayName : '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,7 +88,7 @@ export const GuestUsernameSetup: React.FC<GuestUsernameSetupProps> = ({
               id="landing-public-username"
               type="text"
               value={publicUsername}
-              onChange={(e) => setPublicUsername(e.target.value)}
+              onChange={(e) => setTypedUsername(e.target.value)}
               required
               minLength={2}
               maxLength={24}

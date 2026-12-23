@@ -3,8 +3,8 @@
 # The bundled default Map Pack identifier.
 DEFAULT_MAP_ID = "europe_1901"
 
-# The name shown for an account that has not chosen one. Any number of accounts may have it, so it
-# never identifies one (`idx_profiles_display_name_unique` exempts it).
+# The name shown when an account's own name is not known. No account may take it; one that has not
+# chosen a name is stored with a generated one ("Envoy 4821", `generate_display_name()`).
 DEFAULT_DISPLAY_NAME = "Envoy"
 
 # The seat id a finished game keeps for a player whose account was deleted (#591). It names no
