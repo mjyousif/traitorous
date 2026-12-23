@@ -36,6 +36,7 @@ export interface UnitLayerContext {
   showSimulationOverlay: boolean;
   sandboxMode: boolean;
   simulationResult: SimulationResult | null;
+  phase?: string;
   pieceStyle: BoardPieceStyle;
   unitMark: BoardUnitMark;
   getUnitPoint: PieceGeometry['getUnitPoint'];

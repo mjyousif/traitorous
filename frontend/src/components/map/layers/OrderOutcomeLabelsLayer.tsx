@@ -22,9 +22,9 @@ const TAG_RED = '#be123c';
 const BADGE_TEAL = '#0f766e';
 
 /**
- * A past turn's outcome labels (✕ 1 vs 2, CUT, a failed move's +N), drawn over the pieces and
- * placed so they cover no piece and no other label. Hovering or tapping a label brings it to
- * the front, in case it still sits under another one.
+ * A past turn's outcome labels (✕ 1 vs 2, CUT, VOID, NO CONVOY, a failed move's +N), drawn over
+ * the pieces and placed so they cover no piece and no other label. Hovering or tapping a label
+ * brings it to the front, in case it still sits under another one.
  */
 export function OrderOutcomeLabelsLayer({
   units,

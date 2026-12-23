@@ -196,4 +196,72 @@ describe('OrderOutcomeLabelsLayer', () => {
     );
     expect(labels()[0]).toHaveAttribute('opacity', '0.22');
   });
+
+  it('labels failed convoys as NO CONVOY and void supports as VOID (#968)', () => {
+    const orders = {
+      [A_BRE.id]: orderFor(A_BRE, 'MOVE', {
+        target: 'PIC',
+        via_convoy: true,
+      }),
+      [A_BUR.id]: orderFor(A_BUR, 'SUPPORT', {
+        aux_unit_origin: 'PAR',
+        target: 'GAS',
+      }),
+    };
+    const { labels } = draw([A_BRE, A_BUR], orders, {
+      [A_BRE.id]: resolution(A_BRE, {
+        succeeded: false,
+        reason: 'Convoy path missing or disrupted moving to Picardy.',
+      }),
+      [A_BUR.id]: resolution(A_BUR, {
+        order_type: 'SUPPORT',
+        succeeded: false,
+        cut: false,
+        dislodged: false,
+        reason: 'Support void: Paris did not move to Gascony.',
+      }),
+    });
+    const text = labels().map((l) => l.textContent);
+    expect(text).toContain('NO CONVOY');
+    expect(text).toContain('VOID');
+  });
+
+  it('uses EB Garamond lining numerals and fits inkBrass slips to their text (#969)', () => {
+    const { container } = draw(
+      [A_PAR, A_PIC, A_BUR],
+      BOUNCE_ORDERS,
+      BOUNCE_RESOLUTIONS,
+      { pieceStyle: 'kriegsspiel' },
+    );
+    const layer = container.querySelector('[data-testid="outcome-labels"]')!;
+    const textEl = layer.querySelector('text')!;
+    expect(textEl.getAttribute('font-family')).toContain('EB Garamond');
+    expect(textEl.style.fontVariantNumeric).toBe('lining-nums');
+
+    const cutOrders = {
+      [A_BUR.id]: orderFor(A_BUR, 'SUPPORT', {
+        aux_unit_origin: 'PIC',
+        target: 'PIC',
+      }),
+    };
+    const cutDraw = draw(
+      [A_BUR],
+      cutOrders,
+      {
+        [A_BUR.id]: resolution(A_BUR, {
+          order_type: 'SUPPORT',
+          succeeded: false,
+          cut: true,
+        }),
+      },
+      { pieceStyle: 'kriegsspiel' },
+    );
+    const cutPath = cutDraw.container
+      .querySelector('[data-testid="outcome-label"] path[fill="#efe2c4"]')!
+      .getAttribute('transform')!;
+    const match = /scale\(([\d.]+), 1\)/.exec(cutPath);
+    expect(match).not.toBeNull();
+    // "CUT" (3 chars -> width 38) should be narrower than the base 66-unit slip.
+    expect(Number(match![1])).toBeLessThan(1);
+  });
 });

@@ -389,7 +389,12 @@ describe('buildHistoryTurnLog', () => {
       'GERMANY',
     ]);
     expect(log.groups[0].entries[0].outcomeLabel).toBe('Built');
-    expect(log.groups[1].entries[0].outcomeLabel).toBe('Waived');
+    expect(log.groups[1].entries[0]).toMatchObject({
+      outcomeLabel: 'Waived',
+      iconKind: 'ban',
+      locationLabel: '1 build waived',
+      detail: '',
+    });
     expect(log.groups[2].entries[0]).toMatchObject({
       outcomeLabel: 'Auto-disband',
       outcomeTone: 'danger',
@@ -544,5 +549,251 @@ describe('buildHistoryTurnLog', () => {
     expect(
       buildHistoryTurnLog(fallTurn, richProvs, ['ITALY']).ownershipChanges,
     ).toEqual([]);
+  });
+
+  it('lists Dislodged or Destroyed over Bounced/Cut when a unit is also dislodged (#967)', () => {
+    const turn = {
+      index: 1,
+      season: 'Fall',
+      year: 1901,
+      phase: 'Movement',
+      ownership: {},
+      units: [
+        {
+          id: 'RUS_F_SEV',
+          power: 'RUSSIA',
+          unit_type: 'F',
+          province: 'SEV',
+          is_dislodged: false,
+        },
+        {
+          id: 'AUS_A_VIE',
+          power: 'AUSTRIA',
+          unit_type: 'A',
+          province: 'VIE',
+          is_dislodged: false,
+        },
+        {
+          id: 'GER_A_MUN',
+          power: 'GERMANY',
+          unit_type: 'A',
+          province: 'MUN',
+          is_dislodged: false,
+        },
+      ],
+      orders: {
+        RUS_F_SEV: {
+          unit_id: 'RUS_F_SEV',
+          power: 'RUSSIA',
+          unit_type: 'F',
+          origin: 'SEV',
+          order_type: 'MOVE',
+          target: 'RUM',
+          via_convoy: false,
+          is_explicit: true,
+        },
+        AUS_A_VIE: {
+          unit_id: 'AUS_A_VIE',
+          power: 'AUSTRIA',
+          unit_type: 'A',
+          origin: 'VIE',
+          order_type: 'SUPPORT',
+          aux_unit_origin: 'BUD',
+          target: 'GAL',
+          via_convoy: false,
+          is_explicit: true,
+        },
+        GER_A_MUN: {
+          unit_id: 'GER_A_MUN',
+          power: 'GERMANY',
+          unit_type: 'A',
+          origin: 'MUN',
+          order_type: 'MOVE',
+          target: 'BUR',
+          via_convoy: false,
+          is_explicit: true,
+        },
+      },
+      resolution: {
+        summary: [],
+        new_units: [],
+        new_ownership: {},
+        resolutions: {
+          RUS_F_SEV: {
+            unit_id: 'RUS_F_SEV',
+            origin: 'SEV',
+            order_type: 'MOVE',
+            target: 'RUM',
+            succeeded: false,
+            bounced: true,
+            cut: false,
+            dislodged: true,
+            attack_strength: 1,
+            defense_strength: 1,
+            reason:
+              'Bounced attempting to move to Rumania (strength 1). Dislodged by the attack from Armenia! (No valid retreat — unit destroyed!)',
+          },
+          AUS_A_VIE: {
+            unit_id: 'AUS_A_VIE',
+            origin: 'VIE',
+            order_type: 'SUPPORT',
+            succeeded: false,
+            bounced: false,
+            cut: true,
+            dislodged: true,
+            attack_strength: 1,
+            defense_strength: 1,
+            reason: 'Dislodged by the attack from Bohemia! Support broken.',
+          },
+          GER_A_MUN: {
+            unit_id: 'GER_A_MUN',
+            origin: 'MUN',
+            order_type: 'MOVE',
+            target: 'BUR',
+            succeeded: false,
+            bounced: true,
+            cut: false,
+            dislodged: true,
+            attack_strength: 1,
+            defense_strength: 1,
+            reason:
+              'Bounced attempting to move to Burgundy (strength 1). Dislodged by the attack from Tyrolia!',
+          },
+        },
+      },
+    } as unknown as TurnRecord;
+
+    const log = buildHistoryTurnLog(turn, PROVINCES, []);
+    const byId = Object.fromEntries(
+      log.groups.flatMap((g) => g.entries.map((e) => [e.id, e])),
+    );
+    expect(byId.RUS_F_SEV.outcomeLabel).toBe('Destroyed');
+    expect(byId.RUS_F_SEV.outcomeTone).toBe('danger');
+    expect(byId.RUS_F_SEV.reason).toContain('Bounced');
+    expect(byId.AUS_A_VIE.outcomeLabel).toBe('Dislodged');
+    expect(byId.GER_A_MUN.outcomeLabel).toBe('Dislodged');
+  });
+
+  it('summarizes waived winter builds per country from turn.builds instead of listing every unused home SC (#971)', () => {
+    const turn = {
+      index: 2,
+      season: 'Winter',
+      year: 1901,
+      phase: 'Adjustments',
+      ownership: {},
+      builds: {
+        ENGLAND: { count: 1, homes: ['EDI', 'LON', 'LVP'] },
+        AUSTRIA: { count: 1, homes: ['BUD'] },
+        TURKEY: { count: 2, homes: ['ANK', 'CON', 'SMY'] },
+      },
+      units: [],
+      orders: {
+        BUILD_ENGLAND_LVP: {
+          unit_id: 'BUILD_ENGLAND_LVP',
+          power: 'ENGLAND',
+          unit_type: 'A',
+          origin: 'LVP',
+          order_type: 'BUILD',
+          via_convoy: false,
+          is_explicit: true,
+        },
+        BUILD_ENGLAND_EDI: {
+          unit_id: 'BUILD_ENGLAND_EDI',
+          power: 'ENGLAND',
+          unit_type: 'A',
+          origin: 'EDI',
+          order_type: 'WAIVE',
+          via_convoy: false,
+          is_explicit: false,
+        },
+        BUILD_ENGLAND_LON: {
+          unit_id: 'BUILD_ENGLAND_LON',
+          power: 'ENGLAND',
+          unit_type: 'A',
+          origin: 'LON',
+          order_type: 'WAIVE',
+          via_convoy: false,
+          is_explicit: false,
+        },
+        BUILD_AUSTRIA_BUD: {
+          unit_id: 'BUILD_AUSTRIA_BUD',
+          power: 'AUSTRIA',
+          unit_type: 'A',
+          origin: 'BUD',
+          order_type: 'WAIVE',
+          via_convoy: false,
+          is_explicit: false,
+        },
+        BUILD_TURKEY_ANK: {
+          unit_id: 'BUILD_TURKEY_ANK',
+          power: 'TURKEY',
+          unit_type: 'A',
+          origin: 'ANK',
+          order_type: 'WAIVE',
+          via_convoy: false,
+          is_explicit: false,
+        },
+        BUILD_TURKEY_CON: {
+          unit_id: 'BUILD_TURKEY_CON',
+          power: 'TURKEY',
+          unit_type: 'A',
+          origin: 'CON',
+          order_type: 'WAIVE',
+          via_convoy: false,
+          is_explicit: false,
+        },
+        BUILD_TURKEY_SMY: {
+          unit_id: 'BUILD_TURKEY_SMY',
+          power: 'TURKEY',
+          unit_type: 'A',
+          origin: 'SMY',
+          order_type: 'WAIVE',
+          via_convoy: false,
+          is_explicit: false,
+        },
+      },
+      resolution: {
+        summary: [],
+        new_units: [],
+        new_ownership: {},
+        resolutions: {
+          BUILD_ENGLAND_LVP: {
+            unit_id: 'BUILD_ENGLAND_LVP',
+            origin: 'LVP',
+            order_type: 'BUILD',
+            succeeded: true,
+            bounced: false,
+            cut: false,
+            dislodged: false,
+            attack_strength: 1,
+            defense_strength: 1,
+            reason: 'Built Army in Liverpool.',
+          },
+        },
+      },
+    } as unknown as TurnRecord;
+
+    const log = buildHistoryTurnLog(turn, PROVINCES, []);
+    const byPower = Object.fromEntries(
+      log.groups.map((g) => [g.power, g.entries]),
+    );
+    expect(byPower.ENGLAND).toHaveLength(1);
+    expect(byPower.ENGLAND[0].verb).toBe('BUILD');
+    expect(byPower.AUSTRIA).toHaveLength(1);
+    expect(byPower.AUSTRIA[0]).toMatchObject({
+      verb: 'WAIVE',
+      iconKind: 'ban',
+      locationLabel: '1 build waived',
+      detail: '',
+      outcomeLabel: 'Waived',
+    });
+    expect(byPower.TURKEY).toHaveLength(1);
+    expect(byPower.TURKEY[0]).toMatchObject({
+      verb: 'WAIVE',
+      iconKind: 'ban',
+      locationLabel: '2 builds waived',
+      detail: '',
+      outcomeLabel: 'Waived',
+    });
   });
 });

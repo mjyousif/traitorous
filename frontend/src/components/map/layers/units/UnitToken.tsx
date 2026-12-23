@@ -47,6 +47,7 @@ export function UnitToken({
     showSimulationOverlay,
     sandboxMode,
     simulationResult,
+    phase = 'Movement',
     pieceStyle,
     unitMark,
     getUnitPoint,
@@ -92,11 +93,20 @@ export function UnitToken({
     order.order_type === 'HOLD' ||
     order.order_type === 'SUPPORT' ||
     order.order_type === 'CONVOY';
+  const simActive = showSimulationOverlay || sandboxMode;
+  const simRes =
+    simActive && isUnitOrderVisible(unit)
+      ? simulationResult?.resolutions[unit.id]
+      : null;
+  const isPastTurn = controlPower === null;
   // On the turn being played, a dislodged unit's default DISBAND is not a choice yet, so it
-  // keeps its DISLODGED! banner. A past turn (no control power) shows what happened.
-  const isDisbanding =
-    order?.order_type === 'DISBAND' &&
-    (controlPower === null || isChosenDisband(order));
+  // keeps its DISLODGED! banner. A past turn (no control power) shows what happened, including
+  // automatic winter disbands whose stored order is still HOLD.
+  const isDisbanding = Boolean(
+    (order?.order_type === 'DISBAND' &&
+      (isPastTurn || isChosenDisband(order))) ||
+      (isPastTurn && simActive && simRes?.order_type === 'DISBAND'),
+  );
   const isExplicitHold = Boolean(
     isUnitOrderVisible(unit) &&
       order &&
@@ -106,29 +116,29 @@ export function UnitToken({
   const holdSupCount = canReceiveHoldSupport
     ? supportCountByUnitId[unit.id] || 0
     : 0;
-
-  const simActive = showSimulationOverlay || sandboxMode;
-  const simRes =
-    simActive && isUnitOrderVisible(unit)
-      ? simulationResult?.resolutions[unit.id]
-      : null;
   const isAdvancingInSim = Boolean(
     simActive &&
       isUnitOrderVisible(unit) &&
       order?.order_type === 'MOVE' &&
       simRes?.succeeded,
   );
-
-  const steppedAside = Boolean(unit.is_dislodged && unitsByProv[unit.province]);
+  // On a past movement turn, the unit record isn't marked is_dislodged yet; read the resolution.
+  const isDislodged = Boolean(
+    unit.is_dislodged || (isPastTurn && simActive && simRes?.dislodged),
+  );
+  const steppedAside = Boolean(
+    (unit.is_dislodged && unitsByProv[unit.province]) ||
+      (isPastTurn && simActive && simRes?.dislodged),
+  );
   const { frame } = describePiece(unit.province, unit.coast);
-  const holdRing = isExplicitHold && !unit.is_dislodged;
+  const holdRing = isExplicitHold && !isDislodged && phase === 'Movement';
   // Each piece style marks state its own way: the themes' pieces have their own markers.
   const markers = UNIT_MARKERS[getPieceStyleSpec(pieceStyle).markers];
   const ringProps = {
     frame,
     unitType: unit.unit_type,
     unitId: unit.id,
-    dislodged: Boolean(unit.is_dislodged),
+    dislodged: isDislodged,
     disbanding: isDisbanding,
     holdRing,
   };
@@ -159,7 +169,7 @@ export function UnitToken({
       <PieceHitArea frame={frame} minRadius={touchHitRadius(unit.id, frame)} />
 
       {/* Rings that hug the piece grow with it, so a lifted piece never outgrows them */}
-      {(unit.is_dislodged || isDisbanding || holdRing) && (
+      {(isDislodged || isDisbanding || holdRing) && (
         <g transform={liftTransform(lift)}>
           <markers.Rings {...ringProps} />
         </g>
@@ -173,7 +183,7 @@ export function UnitToken({
             unitType={unit.unit_type}
             color={meta.color}
             rim={pieceRim({
-              dislodged: Boolean(unit.is_dislodged),
+              dislodged: isDislodged,
               disbanding: isDisbanding,
               lift,
               own: unit.power === activePower,

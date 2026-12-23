@@ -22,6 +22,7 @@ function geometry(
   units: Unit[],
   pieceStyle: PieceStyle = 'compact',
   builds: Parameters<typeof usePieceGeometry>[0]['builds'] = null,
+  dislodgedIds?: ReadonlySet<string>,
 ) {
   return renderHook(() =>
     usePieceGeometry({
@@ -30,6 +31,7 @@ function geometry(
       pieceStyle,
       activePower: 'FRANCE',
       builds,
+      dislodgedIds,
     }),
   ).result.current;
 }
@@ -105,5 +107,15 @@ describe('usePieceGeometry', () => {
       y: (bre.y + mar.y) / 2,
     });
     expect(slots(-1, []).startPoint).toEqual(g.getProvincePoint('PAR'));
+  });
+
+  it('steps a unit aside when its id is in dislodgedIds on a past turn (#965)', () => {
+    const g = geometry([A_BUR_GER], 'compact', null, new Set([A_BUR_GER.id]));
+    const base = g.getProvincePoint('BUR');
+    const { dislodgeOffset } = g.describePiece('BUR', null).frame;
+    expect(g.getUnitPoint(A_BUR_GER)).toEqual({
+      x: base.x + dislodgeOffset.x,
+      y: base.y + dislodgeOffset.y,
+    });
   });
 });

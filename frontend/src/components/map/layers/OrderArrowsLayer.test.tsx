@@ -435,6 +435,38 @@ describe('OrderArrowsLayer', () => {
     );
   });
 
+  it('fades a failed convoy chain in historyView (#968)', () => {
+    const orders = {
+      [F_ENG.id]: orderFor(F_ENG, 'CONVOY', {
+        aux_unit_origin: 'BRE',
+        target: 'PIC',
+      }),
+    };
+    const sim = {
+      resolutions: {
+        [F_ENG.id]: resolution(F_ENG, {
+          order_type: 'CONVOY',
+          succeeded: false,
+          dislodged: true,
+        }),
+      },
+    } as unknown as SimulationResult;
+    const faded = draw([F_ENG], orders, {
+      historyView: true,
+      showSimulationOverlay: true,
+      simulationResult: sim,
+    });
+    expect(faded.arrow(F_ENG)).toHaveAttribute('opacity', '0.45');
+
+    const focused = draw([F_ENG], orders, {
+      historyView: true,
+      showSimulationOverlay: true,
+      simulationResult: sim,
+      hoveredUnitId: F_ENG.id,
+    });
+    expect(focused.arrow(F_ENG)).toHaveAttribute('opacity', '1');
+  });
+
   it('highlights the focused order and dims others in historyView', () => {
     const { arrow } = draw(
       [A_PAR, A_BUR],

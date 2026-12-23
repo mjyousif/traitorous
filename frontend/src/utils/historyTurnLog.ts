@@ -8,6 +8,7 @@ import type {
   Unit,
   UnitType,
 } from '../types/diplomacy';
+import { addAdjustmentEntries } from './historyAdjustmentEntries';
 import {
   type HistoryActionType,
   matchesHistoryActions,
@@ -30,6 +31,7 @@ export interface HistoryOrderEntry {
   id: string;
   power: Power;
   unitType: UnitType | null;
+  iconKind?: 'ban';
   locationLabel: string;
   verb: string;
   detail: string;
@@ -76,6 +78,21 @@ function collectProvinces(...codes: (string | null | undefined)[]): string[] {
   return Array.from(seen);
 }
 
+function dislodgedOutcome(res: OrderResolution): {
+  label: string;
+  tone: HistoryOutcomeTone;
+  includeReason: boolean;
+} {
+  const lower = res.reason.toLowerCase();
+  const destroyed =
+    lower.includes('no valid retreat') || lower.includes('unit destroyed');
+  return {
+    label: destroyed ? 'Destroyed' : 'Dislodged',
+    tone: 'danger',
+    includeReason: true,
+  };
+}
+
 function outcomeForMovement(
   orderType: Order['order_type'],
   res: OrderResolution | undefined,
@@ -83,21 +100,19 @@ function outcomeForMovement(
   if (!res) return { label: 'Resolved', tone: 'neutral', includeReason: false };
   if (orderType === 'HOLD') {
     return res.dislodged
-      ? { label: 'Dislodged', tone: 'danger', includeReason: true }
+      ? dislodgedOutcome(res)
       : { label: 'Held', tone: 'neutral', includeReason: false };
   }
   if (orderType === 'MOVE') {
+    if (res.dislodged) return dislodgedOutcome(res);
     if (res.bounced)
       return { label: 'Bounced', tone: 'danger', includeReason: true };
-    if (res.dislodged)
-      return { label: 'Dislodged', tone: 'danger', includeReason: true };
     if (!res.succeeded)
       return { label: 'Failed', tone: 'danger', includeReason: true };
     return { label: 'Succeeded', tone: 'success', includeReason: false };
   }
+  if (res.dislodged) return dislodgedOutcome(res);
   if (res.cut) return { label: 'Cut', tone: 'warning', includeReason: true };
-  if (res.dislodged)
-    return { label: 'Dislodged', tone: 'danger', includeReason: true };
   if (!res.succeeded)
     return { label: 'Failed', tone: 'danger', includeReason: true };
   return { label: 'Succeeded', tone: 'success', includeReason: false };
@@ -180,112 +195,6 @@ function addAdminTurnEntries(
           (line) => line.includes('Updated order') && matchesSelected(line),
         )
         .map((line) => line.replace(/^\[ADMIN OVERRIDE\]\s*/i, ''));
-}
-
-function addAdjustmentEntries(
-  turn: TurnRecord,
-  provinces: Record<string, ProvinceInfo>,
-  selectedPowers: readonly Power[],
-  selectedActions: readonly HistoryActionType[],
-  buckets: Map<Power, HistoryOrderEntry[]>,
-) {
-  const resMap = turn.resolution?.resolutions ?? {};
-  const seenKeys = new Set<string>();
-
-  for (const order of Object.values(turn.orders)) {
-    if (order.order_type !== 'BUILD' && order.order_type !== 'WAIVE') continue;
-    seenKeys.add(order.unit_id);
-    if (!matchesHistoryPowers(order.power, selectedPowers)) continue;
-    if (!matchesHistoryActions(order.order_type, selectedActions)) continue;
-    const res = resMap[order.unit_id];
-    const coast = order.origin_coast || order.target_coast;
-    const unitWord = unitTypeName(order.unit_type);
-    if (order.order_type === 'BUILD') {
-      const buildCoast = order.unit_type === 'F' ? coast : null;
-      pushGrouped(buckets, {
-        id: order.unit_id,
-        power: order.power,
-        unitType: order.unit_type,
-        locationLabel: formatLocationLabel(order.origin, buildCoast, provinces),
-        verb: 'BUILD',
-        detail: `Built ${unitWord} in ${provinceName(provinces, order.origin)}${
-          order.unit_type === 'F' && coast ? ` (${coast})` : ''
-        }`,
-        outcomeLabel: res && !res.succeeded ? 'Waived' : 'Built',
-        outcomeTone: res && !res.succeeded ? 'neutral' : 'success',
-        highlightUnitId: order.unit_id,
-        highlightProvinces: collectProvinces(order.origin),
-      });
-    } else {
-      const homeLabel = `Home SC (${provinceName(provinces, order.origin)})`;
-      pushGrouped(buckets, {
-        id: order.unit_id,
-        power: order.power,
-        unitType: null,
-        locationLabel: homeLabel,
-        verb: 'WAIVE',
-        detail: `Waived build in ${provinceName(provinces, order.origin)}`,
-        outcomeLabel: 'Waived',
-        outcomeTone: 'neutral',
-        highlightUnitId: order.unit_id,
-        highlightProvinces: collectProvinces(order.origin),
-      });
-    }
-  }
-
-  for (const [key, res] of Object.entries(resMap)) {
-    if (seenKeys.has(key) || res.order_type !== 'BUILD') continue;
-    const inferredPower = getAllPowers().find((p) =>
-      key.startsWith(`BUILD_${p}_`),
-    );
-    if (!inferredPower || !matchesHistoryPowers(inferredPower, selectedPowers))
-      continue;
-    if (!matchesHistoryActions('BUILD', selectedActions)) continue;
-    const inferredType: UnitType = res.reason.toLowerCase().includes('fleet')
-      ? 'F'
-      : 'A';
-    const loc = provinceName(provinces, res.origin);
-    pushGrouped(buckets, {
-      id: key,
-      power: inferredPower,
-      unitType: inferredType,
-      locationLabel: loc,
-      verb: 'BUILD',
-      detail:
-        res.reason || `Built unit in ${provinceName(provinces, res.origin)}`,
-      outcomeLabel: 'Built',
-      outcomeTone: 'success',
-      highlightUnitId: key,
-      highlightProvinces: collectProvinces(res.origin),
-    });
-  }
-
-  for (const unit of turn.units) {
-    if (!matchesHistoryPowers(unit.power, selectedPowers)) continue;
-    const order = turn.orders[unit.id];
-    const res = resMap[unit.id];
-    const isDisband =
-      order?.order_type === 'DISBAND' || res?.order_type === 'DISBAND';
-    if (!isDisband) continue;
-    if (!matchesHistoryActions('DISBAND', selectedActions)) continue;
-    const unitWord = unitTypeName(unit.unit_type);
-    const wasExplicit = order?.order_type === 'DISBAND';
-    pushGrouped(buckets, {
-      id: unit.id,
-      power: unit.power,
-      unitType: unit.unit_type,
-      locationLabel: formatLocationLabel(unit.province, unit.coast, provinces),
-      verb: 'DISBAND',
-      detail:
-        !wasExplicit && res?.reason
-          ? res.reason
-          : `Disbanded ${unitWord} in ${provinceName(provinces, unit.province)}`,
-      outcomeLabel: wasExplicit ? 'Disbanded' : 'Auto-disband',
-      outcomeTone: 'danger',
-      highlightUnitId: unit.id,
-      highlightProvinces: collectProvinces(unit.province),
-    });
-  }
 }
 
 function addRetreatEntries(
@@ -444,6 +353,7 @@ export function buildHistoryTurnLog(
       selectedPowers,
       selectedActions,
       buckets,
+      pushGrouped,
     );
   } else if (phaseKind === 'Retreats') {
     addRetreatEntries(turn, provinces, selectedPowers, buckets);
