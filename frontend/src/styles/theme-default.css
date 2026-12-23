@@ -361,8 +361,9 @@
   --press-message-paper: none;
   --toast-paper: none;
 
-  /* ---- The lobby's featured game (lobby/FeaturedGameHero.module.css): its frame, the rule
-     between the map and its caption, and a shadow a theme may cast. ---- */
+  /* ---- A page's featured panel (ui/Panel.module.css) and the lobby's loading box
+     (lobby/LobbyPlaceholders.module.css): the frame, the rule between the box's map and
+     caption, and a shadow a theme may cast. ---- */
   --hero-radius: calc(14px * var(--corner-scale));
   --hero-border: 1px solid var(--gold-primary);
   --hero-divider: 1px solid var(--surface-active);

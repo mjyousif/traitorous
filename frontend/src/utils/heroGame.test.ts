@@ -8,7 +8,6 @@ import {
   finalizedLabel,
   gameUrgency,
   myPowerIn,
-  pickHeroGame,
   sortMyGames,
   supplyCenterCount,
 } from './heroGame';
@@ -98,7 +97,7 @@ describe('gameUrgency', () => {
   });
 });
 
-describe('sortMyGames and pickHeroGame', () => {
+describe('sortMyGames', () => {
   const dueSoon = mine({ game_id: 'soon', deadline: inSeconds(600) });
   const dueLater = mine({ game_id: 'later', deadline: inSeconds(7200) });
   const untimedOld = mine({
@@ -165,21 +164,6 @@ describe('sortMyGames and pickHeroGame', () => {
     ).toEqual(['fresh', 'untimed_old']);
   });
 
-  it('features the most pressing game', () => {
-    expect(pickHeroGame([waitingNew, dueLater, dueSoon], ME)?.game_id).toBe(
-      'soon',
-    );
-    expect(pickHeroGame([finished, waitingOld], ME)?.game_id).toBe(
-      'waiting_old',
-    );
-  });
-
-  it('features a finished game only when nothing else is left, and never a sandbox', () => {
-    expect(pickHeroGame([sandbox, finished], ME)?.game_id).toBe('finished');
-    expect(pickHeroGame([sandbox], ME)).toBeNull();
-    expect(pickHeroGame([], ME)).toBeNull();
-  });
-
   it('ranks a real move due ahead of an equilibrium Winter even with a closer deadline', () => {
     const equilibriumWinter = mine({
       game_id: 'winter_eq',
@@ -200,9 +184,6 @@ describe('sortMyGames and pickHeroGame', () => {
     expect(
       sortMyGames([equilibriumWinter, springMove], ME).map((g) => g.game_id),
     ).toEqual(['spring_move', 'winter_eq']);
-    expect(pickHeroGame([equilibriumWinter, springMove], ME)?.game_id).toBe(
-      'spring_move',
-    );
   });
 });
 

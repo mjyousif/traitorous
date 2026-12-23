@@ -100,14 +100,6 @@ export function sortMyGames(
   });
 }
 
-/** The game the hero features: the most pressing one that is not a saved sandbox. */
-export function pickHeroGame(
-  games: MultiplayerGameSummary[],
-  user: AuthUser | null,
-): MultiplayerGameSummary | null {
-  return sortMyGames(games, user).find((g) => !g.is_sandbox) ?? null;
-}
-
 /**
  * Current games the signed-in user is involved in (seated or saved sandbox), filtered
  * by post-completion visibility and sorted by urgency.

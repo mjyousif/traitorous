@@ -22,10 +22,6 @@ def _client(handler):
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
 
-def test_notification_log_writer_is_retired():
-    assert not hasattr(notifications, "claim_turn_emails")
-
-
 @pytest.mark.parametrize(
     ("user", "expected"),
     [

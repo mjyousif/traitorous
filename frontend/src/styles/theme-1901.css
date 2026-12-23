@@ -457,7 +457,7 @@
      carry white text, so a move tag gets a faded ink blue of its own. ---- */
   --order-move: #47698c;
 
-  /* ---- The lobby's featured game: a map mounted in a square brass frame, a double rule round
+  /* ---- The featured panel and the lobby's loading box: a map mounted in a square brass frame, a double rule round
      it and a single one between the map and its caption. ---- */
   --hero-border: 3px double var(--gold-primary);
   --hero-divider: 1px solid

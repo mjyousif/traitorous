@@ -20,7 +20,7 @@ Traitorous supports both **sandboxes** (freeform tactical boards where one playe
 
 A sandbox belongs to the account that saved it, so making one needs a sign-in. There are three ways onto a sandbox board:
 
-- **New Sandbox** in the lobby (`btn-new-sandbox` in `LobbyHero`, also `open-new-sandbox-card` at the end of the games strip) opens `SaveSandboxModal`. Saving calls `POST /api/games/new-sandbox`, which builds a fresh `standard_1901` board on the server (Spring 1901, France active, default orders, no history) and saves it as a `saved_<8-hex>` sandbox owned by the caller, then the app opens it. A guest gets the sign-up prompt instead.
+- **New Sandbox** in the lobby (`btn-new-sandbox` on the Sandboxes tab, or the Sandbox pane a player with no games sees on My Games) opens `SaveSandboxModal`. Saving calls `POST /api/games/new-sandbox`, which builds a fresh `standard_1901` board on the server (Spring 1901, France active, default orders, no history) and saves it as a `saved_<8-hex>` sandbox owned by the caller, then the app opens it. A guest gets the sign-up prompt instead.
 - **Save Sandbox** in the top bar's Game Settings menu, from any board, calls `POST /api/games/save-sandbox`, which copies that board into a new `saved_` sandbox (or promotes a draft in place): a live match as the player may see it (their own orders, everyone else holding, no clock) with its resolved history, and from Hypothetical Mode optionally the hypothetical moves and turns too.
 - **Studio playtest** (`POST /api/studio/maps/{map_id}/playtest`) opens a draft `solo_<8-hex>` sandbox on a custom map pack.
 

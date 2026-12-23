@@ -1,11 +1,11 @@
-# Lobby Browse, Filtering & Featured Games
+# Lobby Browse, Filtering & My Games
 
-The lobby lets players discover public matches, resume their own active campaigns, host new games, or join a private campaign by room code and passcode. It separates a signed-in player's personal games ("My Games" + Featured Hero) from the public game browser, while keeping private games, sandboxes, and drafts out of public listings.
+The lobby lets players discover public matches, resume their own active campaigns, host new games, or join a private campaign by room code and passcode. It separates a signed-in player's personal games ("My Games") from the public game browser, while keeping private games, sandboxes, and drafts out of public listings.
 
 ## Contents
 
 - [Public Browser vs. Personal Games](#public-browser-vs-personal-games)
-- [Featured Game Hero & Urgency Sorting](#featured-game-hero--urgency-sorting)
+- [My Games & Urgency Sorting](#my-games--urgency-sorting)
 - [Filtering, Sorting & Paging](#filtering-sorting--paging)
 - [Mini-Map Previews & Joining Seats](#mini-map-previews--joining-seats)
 - [Invariants](#invariants)
@@ -24,19 +24,19 @@ Two separate endpoints power the lobby ([`backend/api/lobby.py`](../../backend/a
 flowchart LR
     Lobby["LobbyView"] -->|"Signed in"| Mine["GET /api/games/mine"]
     Lobby -->|"All visitors"| Browse["GET /api/games/browse?seats=...&page=..."]
-    Mine --> Hero["FeaturedGameHero (highest urgency) + OtherGamesStrip"]
+    Mine --> Cards["LobbyGameCard list, most urgent first"]
     Browse --> Browser["GameBrowser (filters, seat strip, pager)"]
 ```
 
 ---
 
-## Featured Game Hero & Urgency Sorting
+## My Games & Urgency Sorting
 
-When a signed-in player has games in `My Games`, the lobby surfaces one **Featured Game Hero** at the top ([`frontend/src/utils/heroGame.ts`](../../frontend/src/utils/heroGame.ts)) and places the rest in a secondary strip:
+When a signed-in player has games in `My Games`, the lobby lists them under *Your Move*, *Waiting For Next Turn* and *Past Games*, sorted by [`frontend/src/utils/heroGame.ts`](../../frontend/src/utils/heroGame.ts):
 
-- **Urgency tiers**: Games are classified into `'your-move'` (any non-sandbox, non-completed game where the player holds a non-surrendered, non-finalized seat), `'waiting'` (already finalized or surrendered), `'finished'` (completed), and `'sandbox'` (saved sandbox). `pickHeroGame()` skips saved sandboxes when selecting the Featured Hero. A match still in its [waiting room](new-game.md#waiting-room) (`pregame`) is `'waiting'`: nobody orders yet. It reads *Not started* in browse rows and the strip, *Ready to start* in the hero for a host whose Start is unlocked, and its button reads *Open waiting room*. In a game whose countries are [drawn at Start](new-game.md#random-draw) (`LobbyGameRow.draw_pending`), a browse row shows *n of N signed up* in place of its seats and offers *Sign up*, the country filter leaves it out, and the player's own cards say *Signed up* instead of naming a country.
+- **Urgency tiers**: Games are classified into `'your-move'` (any non-sandbox, non-completed game where the player holds a non-surrendered, non-finalized seat), `'waiting'` (already finalized or surrendered), `'finished'` (completed), and `'sandbox'` (saved sandbox). Saved sandboxes have their own tab. A match still in its [waiting room](new-game.md#waiting-room) (`pregame`) is `'waiting'`: nobody orders yet. It reads *Not started* in browse rows and on its card, *Ready to start* on the card of a host whose Start is unlocked, and its button reads *Open waiting room*. In a game whose countries are [drawn at Start](new-game.md#random-draw) (`LobbyGameRow.draw_pending`), a browse row shows *n of N signed up* in place of its seats and offers *Sign up*, the country filter leaves it out, and the player's own cards say *Signed up* instead of naming a country.
 - **Tie-breaking**: Within `'your-move'`, games with the earliest running deadline come first; otherwise started matches (`last_moved_at` set) precede unstarted lobbies, then games sort by most recent update.
-- **Hero action**: The hero card renders a live `MiniMap` preview, deadline/finalization summary, and a direct Resume action, while Leave remains tucked inside a secondary actions menu.
+- **Card action**: Each card draws a `MiniMap` preview, its status and any running deadline. Clicking it opens the game, while Leave stays inside a secondary actions menu.
 
 ---
 
@@ -62,8 +62,8 @@ Each public browser row shows a seat strip with one flag per power (`mine`, `fre
 ## Invariants
 
 - **Privacy of listings**: Private matches (`is_private`), drafts (`is_draft`), sandboxes (`is_sandbox`), and completed games never appear in `GET /api/games/browse`.
-- **Actionable "Your move" urgency**: `MultiplayerGameSummary.required_powers` (computed from `get_required_finalizing_powers`) drives the lobby's `"Your move"` badge, hero sorting, and `"N of M finalized"` progress, so phases where a seated player has nothing to order (equilibrium Winter Adjustments or Retreats with no dislodged unit) show `"Waiting on others"` instead.
-- **No guessed layout on load**: A fresh load never shows a signed-in player the sign-in page or the no-games banner before their session and own games have loaded; placeholders the size of the hero and strip stand in until then ([state management](../frontend/state-management.md#lobby--match-management-flow)).
+- **Actionable "Your move" urgency**: `MultiplayerGameSummary.required_powers` (computed from `get_required_finalizing_powers`) drives the lobby's `"Your move"` badge, the My Games order, and `"N of M finalized"` progress, so phases where a seated player has nothing to order (equilibrium Winter Adjustments or Retreats with no dislodged unit) show `"Waiting on others"` instead.
+- **No guessed layout on load**: A fresh load never shows a signed-in player the sign-in page or the no-games banner before their session and own games have loaded; blank placeholders stand in until then ([state management](../frontend/state-management.md#lobby--match-management-flow)).
 - **No PII in public rows**: Public rows expose only display names (never email addresses or raw user IDs of other players).
 
 ---
